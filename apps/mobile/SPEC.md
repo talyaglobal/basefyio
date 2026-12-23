@@ -5,6 +5,8 @@ the fixture in `fixtures/` that the unit tests of both apps read. Change the rul
 
 - Sections 1 to 5: the status card on Home
 - Sections 6 to 10: session and sign-in
+- Sections 11 to 16: Home, project and inbox
+- Section 17: visual rules
 
 # Home status card
 
@@ -149,3 +151,112 @@ Loaded with `GET /api/mobile/v1/bootstrap` after a launch with a session and aft
 | Success, also with `sessionEnded: false` (the session had ended before) | Signed out |
 | 404 `device_not_found`; 401 that a refresh does not cure; the refresh ends the session | Signed out: the server does not know the session any more |
 | 503, any other failure, no network | Still signed in: "Could not sign out" with Retry |
+
+# Home, project and inbox
+
+Home and the project screen follow sections 1 (lenient reading) and 5 (loading and failing) as well. Their data is also
+loaded again when the screen appears and the data is older than a minute.
+
+## 11. Numbers, ages and names (`byte-sizes.json`, `relative-time.json`, `project-states.json`)
+
+- Bytes: base 1024, the largest unit up to TB that gives 1 or more, one decimal, rounded **down**, no decimal when it is
+  zero. Digits and separators follow the language.
+- Ages: under a minute, or in the future, "just now"; then minutes, hours and days, always rounded down; from seven days
+  on the date.
+- Percentages of a plan are whole and rounded down.
+
+| Status of the server | Text |
+|---|---|
+| `ACTIVE` | Active |
+| `PAUSED` | Asleep |
+| `PROVISIONING` | Setting up |
+| `FAILED` | Setup failed |
+| `DEACTIVATED` | Deactivated |
+| Anything else | As the server wrote it |
+
+## 12. Home (`home-decoding.json`, `project-order.json`)
+
+`GET /api/mobile/v1/home` and `/projects` for the selected team, together. If one fails, the load has failed.
+
+From top to bottom:
+
+1. The team. With more than one it opens the choice; it is the same selection as in Account.
+2. The number of listed projects, one bar with a part per state, a legend with a number per state, and the unread critical
+   alerts and warnings, which open the inbox. Deactivated projects are not counted here.
+3. The projects: failed, setting up, active, asleep, unknown, then by name. A branch is directly below its project. Deactivated ones
+   are not listed; a line below says how many there are.
+4. Plan usage (section 13), when the answer has it. It has none for members who may not see billing.
+5. Platform status (section 14).
+
+| Situation | Shows |
+|---|---|
+| Loading, nothing loaded before | "Loading your projects…" |
+| No projects | "No projects yet" and where to create one. **Never** a purchase or an upgrade |
+| Failed, nothing loaded before | "Could not load your projects" with Retry. The platform status stays: it may explain the failure |
+| Failed, with data | The data, and "Could not refresh, Updated 3 min ago" with Retry |
+
+## 13. Plan usage (`usage-meters.json`)
+
+- The fullest meter first, those without a limit last. Three are shown, the rest after "Show all".
+- From 80% "Close to the limit", from 100% "Limit reached", each with an icon. A limit of zero is reached from the start.
+- A metric this version does not know is skipped.
+- Nothing here offers a larger plan.
+
+## 14. Availability by day (`availability-strip.json`)
+
+- Thirty bars up to the newest day in the answer. A bar is the part with the lowest availability on that day.
+- The scale runs from 98% to 100%, because all days look the same on a scale from zero. It is labelled. A lower day is the
+  shortest bar; a day without a measurement has none.
+- The details list every part as in section 4.
+
+## 15. Project
+
+`GET /api/mobile/v1/projects/{id}`. From top to bottom: name, state and what the state means; the main action; the
+setup steps while it is setting up or failed, with the error of the server; its newest notifications, up to three; its branches; details.
+
+| State | Action |
+|---|---|
+| Active | "Put to sleep", which asks first |
+| Asleep | "Wake up", at once |
+| Any other | None |
+
+- The actions are there only for those who can manage the project, and only when the app has a route for them. **The mobile API has none
+  yet, so only the demo mode shows them.**
+- After an action the project and the teams are loaded again. A failed one says so and changes nothing.
+- Slug and project id can be copied.
+
+## 16. Inbox (`inbox-groups.json`)
+
+The mobile API has no notifications yet: without the demo mode the inbox says that they are not available. Planned shape:
+`id`, `type`, `category`, `severity`, `projectId`, `projectName`, `title`, `message`, `createdAt`, `readAt`, `href`.
+
+- One group per project, and "Team and account" for the rest. The group whose worst unread notice is most severe comes
+  first, then the one with the newest notice. In a group the newest comes first.
+- Reading a notice does not move its group until the inbox is loaded again.
+- Critical and warning have an icon and a word. Info has only the icon; screen readers say the word.
+- A filter for each category that has a notice, with the number of unread ones. An unknown category has no filter.
+- A swipe marks a notice as read; screen readers get an action for it. It shows at once and is not undone when it fails.
+- The number on the tab counts unread critical notices and warnings, not info.
+
+# Visual rules
+
+## 17. Colour, type and components
+
+- **The stage** is the one saturated panel of a screen: the top of Home, of an active project and of the sign-in. In
+  other states the project header has the tint of the state, so the state is visible before anything is read.
+- **Gold** says "now" and nothing else: today in the availability chart, the running step of a setup, the caret on the
+  sign-in. At most one per screen. It never stands for a warning; warnings have their own colour, icon and word.
+- **Cobalt** is for the main action, the selection and data. States and severities always have an icon of their own shape and a word.
+- **Type:** Manrope for titles and large numerals, the font of the system for text, Source Code Pro for slugs, ids and
+  branch names. The files are the same in both apps (`licenses/`, `scripts/fonts.test.mjs`).
+- **The logo:** on Home the mark, on the sign-in the name. The large mark behind it is part of the ground, tone on tone.
+- Depth comes from tones and the materials of the platform: no gradients, glow or illustrations.
+- Text may grow to the largest size. Only the text of the tab bar on Android stops at 1.3x, because four tabs share the width.
+
+| Data | Component |
+|---|---|
+| Projects by state | One bar in parts, with a legend |
+| Share of a limit | Meter with both numbers |
+| Availability over 30 days | Bars on a labelled scale |
+| Setup | One part per step, and the list of steps |
+| State of a project | Icon and word; a chip on the project screen |

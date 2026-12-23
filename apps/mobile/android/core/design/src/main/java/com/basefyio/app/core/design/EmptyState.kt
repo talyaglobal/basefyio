@@ -46,7 +46,13 @@ fun EmptyState(
                 .padding(20.dp)
                 .size(32.dp),
         )
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = titleModifier)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = titleModifier,
+        )
         if (description != null) {
             Text(
                 text = description,

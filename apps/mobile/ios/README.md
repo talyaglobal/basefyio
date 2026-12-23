@@ -1,6 +1,6 @@
 # basefyio for iOS
 
-The native iOS and iPadOS app, written in SwiftUI: sign-in, four tabs, the live platform status and the account.
+The native iOS and iPadOS app, written in SwiftUI: sign-in, four tabs, the project screen and the account.
 
 | Path | Contents |
 |---|---|
@@ -8,7 +8,7 @@ The native iOS and iPadOS app, written in SwiftUI: sign-in, four tabs, the live 
 | `App/` | The `Basefyio` app target: screens, String Catalog, assets |
 | `Packages/BasefyioKit` | API client, session, sign-in, models, screen state and the generated `Strings`. No UI; also builds on macOS |
 | `Packages/BasefyioUI` | Generated colour tokens and shared views |
-| `UITests/` | Launch, status card states, signing in and out |
+| `UITests/` | Launch, status card states, signing in and out; `ScreenTests` has the screens with the data of the demo mode |
 | `scripts/` | Helpers the CI workflow uses |
 
 Deployment target iOS 26.0, Swift 6 language mode, no third-party dependencies.
@@ -73,4 +73,4 @@ status card and the accessibility identifiers.
   generated.
 - Debug builds accept `-statusScript ok,fail` as launch arguments and answer the status request from that script. The
   UI tests use it to show failures. `-sessionScript signIn` replaces the server, the browser and the storage of the
-  session; the names are in `App/SessionScript.swift`.
+  session; the names are in `App/SessionScript.swift`. `-demo data` starts the [demo mode](../README.md#demo-mode).

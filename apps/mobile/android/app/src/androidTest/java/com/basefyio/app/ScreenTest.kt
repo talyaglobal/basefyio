@@ -1,7 +1,9 @@
 package com.basefyio.app
 
 import android.os.Build
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.basefyio.app.core.design.BasefyioTheme
+import com.basefyio.app.core.design.LocalColorTokens
 import com.basefyio.app.core.network.BasefyioApi
 import com.basefyio.app.core.session.DeviceDetails
 import com.basefyio.app.core.session.Session
@@ -35,6 +38,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -229,6 +233,19 @@ class ScreenTest {
         compose.awaitTag("tab.account").performClick()
         compose.awaitTag("account.name").assertTextEquals("John Mercer")
         screenshot("android-account-default")
+    }
+
+    @Test
+    fun textWithoutASurfaceIsReadableInDark() {
+        var text = Color.Unspecified
+        var ink = Color.Unspecified
+        compose.setContent {
+            BasefyioTheme(darkTheme = true) {
+                text = LocalContentColor.current
+                ink = LocalColorTokens.current.textPrimary
+            }
+        }
+        compose.runOnIdle { assertEquals(ink, text) }
     }
 
     /** The largest text size: everything has to stay reachable and unclipped. The screenshots are the evidence. */

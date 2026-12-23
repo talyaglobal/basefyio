@@ -1,7 +1,7 @@
 # basefyio mobile apps
 
 Two native apps that show the same things in the same words: iOS in SwiftUI, Android in Jetpack Compose. So far they
-have the sign-in, four tabs, the platform status on Home and the account. They share no code; what they share is in this
+have the sign-in, Home, the project screen, the inbox and the account; Usage is a placeholder. They share no code; what they share is in this
 folder.
 
 | Path | Contents |
@@ -10,8 +10,9 @@ folder.
 | `messages/<locale>/<namespace>.json` | All user-facing text. English is the source |
 | `messages-notes/<namespace>.json` | Notes for translators |
 | `scripts/build-strings.mjs` | Turns the messages into the String Catalog, `Strings.swift` and `strings.xml` |
-| `SPEC.md` | Rules that both apps follow: the status card, the session and the sign-in |
-| `fixtures/` | Test cases for those rules, read by the unit tests of both apps |
+| `SPEC.md` | Rules that both apps follow, and the visual rules |
+| `fixtures/` | Test cases for those rules, read by the unit tests of both apps. `demo/` is the data of the demo mode |
+| `licenses/` | Licences of the bundled fonts |
 
 ## Generated files
 
@@ -46,6 +47,25 @@ them. Only `en` exists. Whoever adds the first translation also adds `mobile` to
 - A key without a translation shows the English text.
 - The product name is not a message. It is `app_name` on Android and `CFBundleDisplayName` on iOS.
 
+## Demo mode
+
+Debug builds can show the signed-in app without a server. Everything comes from `fixtures/demo/demo.json`, with a fixed
+clock, so screenshots are the same every time. Marking as read, waking up and putting to sleep work until the app ends.
+Release builds contain neither the data nor the code; both workflows check that.
+
+| | |
+|---|---|
+| iOS | Launch arguments `-demo data` |
+| Android | `adb shell am start -S -n com.basefyio.app/.MainActivity -e demo data` |
+
+`data` is a team with projects in every state and a second one without projects; `empty` only the second; `failed` cannot load
+anything but the platform status; `stale` loads once and fails afterwards.
+
+## Fonts
+
+Manrope SemiBold and Source Code Pro Medium, both under the SIL Open Font License, unchanged. Their names come from
+`tokens.json` through `native-tokens.mjs`.
+
 ## Colours and radii
 
 The apps get a short list of semantic colours, not the whole web palette. The list, and the variable of `tokens.json`
@@ -66,6 +86,18 @@ The same on both platforms, for UI tests that run on either. Do not rename one o
 | `home.status.loadFailed` | "Could not load status" |
 | `home.status.refreshFailed` | "Could not refresh" |
 | `home.status.retry` | Retry, in either failure |
+| `home.status.days`, `home.status.details` | The chart, and the row that opens the parts |
+| `home.team`, `home.projects.count`, `home.unread` | The team, "7 projects", the unread alerts |
+| `home.project.<slug>` | One project |
+| `home.usage.<metric>`, `home.usage.plan`, `home.usage.toggle` | One meter, the plan, "Show all" |
+| `home.loading`, `home.empty`, `home.loadFailed`, `home.retry` | Home without data |
+| `stale.notice`, `stale.retry` | "Could not refresh" above data that is shown, and Retry |
+| `project.name`, `project.state`, `project.wake`, `project.sleep`, `project.actionFailed` | The top of the project screen |
+| `project.setup.<step>`, `project.setup.error` | One step, and the error of the server |
+| `project.copySlug` | Copy the slug |
+| `inbox.filter.<category>`, `inbox.filter.all` | The filter; the chosen one is "selected" |
+| `inbox.group.<project id>`, `inbox.notice.<id>` | One group, one notice |
+| `inbox.empty`, `inbox.loadFailed` | Inbox without notices |
 | `signIn.title`, `signIn.signIn`, `signIn.createAccount` | The sign-in screen and its two buttons |
 | `signIn.progress` | While the browser is open and while the session is fetched |
 | `signIn.denied`, `signIn.failed`, `signIn.retry` | The messages of the sign-in, and Retry |
@@ -90,5 +122,4 @@ Debug builds do not need the first two: they use the custom scheme, which the da
 
 ## Not here yet
 
-The signed-in Home, Inbox and Usage, push notifications, translations, the final icon, the brand fonts and the visual
-design. Store builds are not signed or uploaded.
+Usage, routes for notifications and for waking a project, push notifications, translations and the final icon. Store builds are not signed or uploaded.

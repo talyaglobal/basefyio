@@ -1,8 +1,7 @@
 # basefyio for Android
 
 Native companion app (Kotlin, Jetpack Compose, Material 3): sign-in, four destinations (Home, Inbox,
-Usage, Account), a live "Platform status" card on Home, and the account. Inbox and Usage are not built
-yet.
+Usage, Account) and the project screen. Usage is not built yet.
 
 ## Modules
 
@@ -11,9 +10,11 @@ yet.
 | `:app` | Activity, adaptive navigation (bottom bar or rail), sign-in and account screens, launcher icon |
 | `:core:network` | Retrofit + OkHttp + kotlinx.serialization client, `X-Basefyio-Client` header |
 | `:core:session` | Encrypted storage, refresh, the state of sign-in, account and sign-out |
-| `:core:design` | Generated colour tokens, the Material scheme made from them, shared empty state |
+| `:core:design` | Generated colour tokens, the Material scheme made from them, fonts, icons, shared surfaces |
+| `:core:workspace` | Projects, usage and notices of a team: loading, rules, wording, state icons |
 | `:core:strings` | Generated text resources, nothing else |
-| `:feature:home` | Home screen and its ViewModel |
+| `:feature:home` | Home, with the chart of the platform status (Vico) |
+| `:feature:project`, `:feature:inbox` | The project screen, the inbox |
 
 Retrofit + OkHttp (not Ktor) because the API client will be generated from the mobile OpenAPI
 contract with OpenAPI Generator, which targets that stack.
@@ -50,7 +51,8 @@ Run from `apps/mobile/android`.
 ```
 
 `NavigationTest` starts the real app; `SessionFlowTest` signs in and out against a server on the device,
-with only the browser replaced; `StatusCardTest` uses scripted answers. The run uninstalls the app when it
+with only the browser replaced; `StatusCardTest` uses scripted answers; `ScreenTest` uses the demo mode
+([../README.md](../README.md#demo-mode)). The run uninstalls the app when it
 finishes. `Screenshots.kt` says how to photograph the screens during the run.
 
 ## Sign-in

@@ -29,11 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -102,8 +100,8 @@ fun SignInScreen(state: SignInState, onSignIn: () -> Unit, modifier: Modifier = 
 }
 
 /**
- * The upper part of the sign-in: the mark as large as the stage allows, its underscore as the selected cell of the
- * table, and the name below it.
+ * The upper part of the sign-in: the mark as large as the stage allows, its underscore as the caret that
+ * waits for what is typed next, and the name below it.
  */
 @Composable
 private fun BrandStage(modifier: Modifier = Modifier) {
@@ -124,13 +122,10 @@ private fun BrandStage(modifier: Modifier = Modifier) {
         val top = nameTop - 34.dp.toPx() - side
         translate(left, top) { with(mark) { draw(Size(side, side), colorFilter = ColorFilter.tint(tokens.stageChip)) } }
         val unit = side / 24.6f
-        val gap = 1.5.dp.toPx()
-        drawRoundRect(
+        drawRect(
             color = tokens.gold,
-            topLeft = Offset(left + 15.65f * unit - gap, top + 21.7f * unit - gap),
-            size = Size(8.2f * unit + 2 * gap, 2.4f * unit + 2 * gap),
-            cornerRadius = CornerRadius(4.dp.toPx()),
-            style = Stroke(3.dp.toPx()),
+            topLeft = Offset(left + 15.65f * unit, top + 21.7f * unit),
+            size = Size(8.2f * unit, 2.4f * unit),
         )
         translate(28.dp.toPx(), nameTop) { with(wordmark) { draw(name, colorFilter = ColorFilter.tint(tokens.onStage)) } }
     }

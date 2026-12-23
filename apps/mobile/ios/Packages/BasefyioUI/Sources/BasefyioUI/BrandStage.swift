@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The upper part of the sign-in: the mark as large as the stage allows, its underscore as the selected cell of the
-/// table, and the name below it.
+/// The upper part of the sign-in: the mark as large as the stage allows, its underscore as the caret that
+/// waits for what is typed next, and the name below it.
 public struct BrandStage: View {
     public init() {}
 
@@ -17,10 +17,9 @@ public struct BrandStage: View {
                         .frame(width: mark.width, height: mark.height)
                         .offset(x: mark.minX, y: mark.minY)
                     let unit = side / 24.6
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(Theme.gold, lineWidth: 3)
-                        .frame(width: 8.2 * unit + 6, height: 2.4 * unit + 6)
-                        .offset(x: mark.minX + 15.65 * unit - 3, y: mark.minY + 21.7 * unit - 3)
+                    Rectangle().fill(Theme.gold)
+                        .frame(width: 8.2 * unit, height: 2.4 * unit)
+                        .offset(x: mark.minX + 15.65 * unit, y: mark.minY + 21.7 * unit)
                     Wordmark().fill(Theme.onStage)
                         .frame(width: name.width, height: name.height)
                         .offset(x: name.minX, y: name.minY)

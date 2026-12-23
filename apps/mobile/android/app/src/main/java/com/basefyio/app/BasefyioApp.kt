@@ -160,8 +160,8 @@ fun MainTabs(
                         destination = item
                     },
                     icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                    label = { TabLabel(name) },
-                    badge = if (hasBadge) ({ Badge { Text(badgeText) } }) else null,
+                    label = { TabText(name) },
+                    badge = if (hasBadge) ({ Badge { TabText(badgeText) } }) else null,
                     colors = itemColors,
                     modifier = Modifier.navigationTag(item.tag, if (hasBadge) "$name, $unread" else name),
                 )
@@ -191,9 +191,9 @@ fun MainTabs(
     }
 }
 
-/** A name below its icon. Four of them share the width, so they stop growing before they touch each other. */
+/** A name or number in the tab bar. Four tabs share the width, so the text stops growing before it touches the next. */
 @Composable
-private fun TabLabel(text: String) {
+private fun TabText(text: String) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
         Text(text, maxLines = 1, softWrap = false)
