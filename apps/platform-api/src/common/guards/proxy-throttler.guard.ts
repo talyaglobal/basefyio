@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { ExecutionContext, Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
@@ -7,6 +7,7 @@ import {
   platformJwksUri,
   verifiedSessionClaims,
 } from '../auth/platform-signout-token';
+import { ENFORCED_KEY_PREFIX } from '../throttling/redis-throttler-storage';
 import { bearerOf } from './jwt-auth.guard';
 
 /** The versioned mobile surface, as Express matches it (without regard to case). */
@@ -29,7 +30,8 @@ const TOKEN_CHECK_TIMEOUT_MS = 1_000;
  * their own: mobile carriers put thousands of phones behind one IP. This
  * guard runs before the route's own guards, so it checks the token itself
  * (signature and expiry). A token that does not verify counts by IP, so
- * made-up tokens cannot be used to get fresh buckets.
+ * made-up tokens cannot be used to get fresh buckets. It is also the only
+ * part of the API where this limit refuses requests (RedisThrottlerStorage).
  */
 @Injectable()
 export class ProxyThrottlerGuard extends ThrottlerGuard {
@@ -45,6 +47,12 @@ export class ProxyThrottlerGuard extends ThrottlerGuard {
     if (!MOBILE_API_PATH.test(String(req?.path ?? ''))) return ip;
     const userId = await this.mobileUserId(req);
     return userId ? `user:${userId}` : ip;
+  }
+
+  protected generateKey(context: ExecutionContext, suffix: string, name: string): string {
+    const key = super.generateKey(context, suffix, name);
+    const mobile = MOBILE_API_PATH.test(String(context.switchToHttp().getRequest()?.path ?? ''));
+    return mobile ? `${ENFORCED_KEY_PREFIX}${key}` : key;
   }
 
   private async mobileUserId(req: Record<string, any>): Promise<string | null> {

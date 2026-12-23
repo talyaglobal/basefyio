@@ -56,10 +56,12 @@ describe('ProxyThrottlerGuard', () => {
     expect(await statuses('/api/mobile/v1/things', [{ token: a }])).toEqual([200]);
   });
 
-  it.each(['/api/projects', '/api/mobile/v10/things'])('%s: by IP, whoever is signed in', async (path) => {
+  it.each(['/api/projects', '/api/mobile/v10/things'])('%s: counted by IP, whoever is signed in, and not refused', async (path) => {
     h = await start();
-    expect(await statuses(path, [{ token: a }, { token: b }, { token: a }])).toEqual([200, 200, 429]);
-    expect(await statuses(path, [{ token: a, ip: '198.51.100.9' }])).toEqual([200]);
+    const get = (token: string) => request(h.app.getHttpServer()).get(path).set('X-Forwarded-For', '203.0.113.7').set('Authorization', `Bearer ${token}`);
+    expect((await get(a)).headers['x-ratelimit-remaining']).toBe('1');
+    expect((await get(b)).headers['x-ratelimit-remaining']).toBe('0');
+    expect((await get(a)).status).toBe(200);
   });
 
   it('mobile API switched off: by IP there too', async () => {

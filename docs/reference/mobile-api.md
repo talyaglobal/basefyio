@@ -26,8 +26,8 @@ installed app (a removed field, a new required parameter). No route serves the d
 - `Authorization: Bearer <access token>` of a signed-in session. Personal API tokens (`bf_pat_…`) are refused with 403.
 - `X-Basefyio-Client: ios/1.0.0 (12)` or `android/1.0.0 (12)`: platform, version, build. Missing or malformed: 400
   `client_header_required`. Older than the supported minimum: 426 `upgrade_required`, with `details.minimumVersion`.
-- Rate limit: 300 requests a minute per route, counted per signed-in user, because mobile carriers put many phones
-  behind one IP. Without a valid token the client's IP counts, as everywhere else.
+- Rate limit: 300 requests a minute per route, then 429 with `Retry-After`. Counted per signed-in user, because mobile
+  carriers put many phones behind one IP; without a valid token the client's IP counts.
 
 Every failure has the same shape, and `code` is always present and stable:
 

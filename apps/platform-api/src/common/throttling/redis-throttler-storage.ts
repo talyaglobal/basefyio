@@ -21,6 +21,9 @@ interface MemoryRecord {
   expiresAt: number;
 }
 
+/** Keys the limit is enforced for, see RedisThrottlerStorage. */
+export const ENFORCED_KEY_PREFIX = 'enforced:';
+
 /**
  * Rate-limit counters shared by every replica.
  *
@@ -31,9 +34,10 @@ interface MemoryRecord {
  * degrades to the old behaviour instead of refusing or waving through every
  * request.
  *
- * Blocking (a penalty window after the limit is hit) is not used by this
- * platform's throttlers, so a record never reports `isBlocked`; the guard
- * refuses on `totalHits > limit` exactly as before.
+ * ThrottlerGuard (6.x) refuses a request only when the record says `isBlocked`;
+ * it does not compare the hits with the limit itself. Only keys that start with
+ * ENFORCED_KEY_PREFIX report it, so for every other route the limit is counted
+ * and sent in the headers, but not enforced.
  */
 export class RedisThrottlerStorage implements ThrottlerStorage {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
@@ -55,17 +59,17 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
         .getClient()
         .eval(COUNT_HIT, 1, redisKey, String(ttl))) as [number, number];
       this.fallbackLogged = false;
-      return this.record(Number(hits), Number(ttlMs), limit);
+      return this.record(key, Number(hits), Number(ttlMs), limit);
     } catch (err: any) {
       if (!this.fallbackLogged) {
         this.fallbackLogged = true;
         this.logger.warn(`Rate limits counted in memory while Redis is unreachable: ${err?.message ?? err}`);
       }
-      return this.incrementInMemory(redisKey, ttl, limit);
+      return this.incrementInMemory(key, redisKey, ttl, limit);
     }
   }
 
-  private incrementInMemory(key: string, ttl: number, limit: number): ThrottlerStorageRecord {
+  private incrementInMemory(throttlerKey: string, key: string, ttl: number, limit: number): ThrottlerStorageRecord {
     const now = Date.now();
     let rec = this.memory.get(key);
     if (!rec || rec.expiresAt <= now) {
@@ -74,7 +78,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
       this.sweepMemory(now);
     }
     rec.hits += 1;
-    return this.record(rec.hits, rec.expiresAt - now, limit);
+    return this.record(throttlerKey, rec.hits, rec.expiresAt - now, limit);
   }
 
   /** Keep the fallback map from growing without bound during a long outage. */
@@ -85,12 +89,9 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     }
   }
 
-  private record(hits: number, ttlMs: number, _limit: number): ThrottlerStorageRecord {
-    return {
-      totalHits: hits,
-      timeToExpire: Math.max(1, Math.ceil(ttlMs / 1000)),
-      isBlocked: false,
-      timeToBlockExpire: 0,
-    };
+  private record(key: string, hits: number, ttlMs: number, limit: number): ThrottlerStorageRecord {
+    const timeToExpire = Math.max(1, Math.ceil(ttlMs / 1000));
+    const isBlocked = hits > limit && key.startsWith(ENFORCED_KEY_PREFIX);
+    return { totalHits: hits, timeToExpire, isBlocked, timeToBlockExpire: isBlocked ? timeToExpire : 0 };
   }
 }

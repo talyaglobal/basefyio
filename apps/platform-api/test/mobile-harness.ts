@@ -16,6 +16,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import * as jwt from 'jsonwebtoken';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { ProxyThrottlerGuard } from '../src/common/guards/proxy-throttler.guard';
+import { RedisThrottlerStorage } from '../src/common/throttling/redis-throttler-storage';
 import { JwtStrategy } from '../src/modules/auth/strategies/jwt.strategy';
 import { MobileSettings } from '../src/modules/mobile/mobile-settings.service';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -62,7 +63,14 @@ export async function mobileApp(opts: {
   };
   const prisma = { user: { findUnique: jest.fn(async () => ({ id: 'known' })) }, ...opts.prisma };
   const moduleRef = await Test.createTestingModule({
-    imports: [PassportModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: opts.limit ?? 300 }])],
+    imports: [
+      PassportModule,
+      ThrottlerModule.forRoot({
+        throttlers: [{ ttl: 60_000, limit: opts.limit ?? 300 }],
+        // The platform's own storage: it decides what is refused. Without Redis it counts in memory.
+        storage: new RedisThrottlerStorage({ getClient: () => ({ eval: () => Promise.reject(new Error('no Redis')) }) } as any),
+      }),
+    ],
     controllers: opts.controllers,
     providers: [
       { provide: ConfigService, useValue: { get: (key: string) => config[key] } },
