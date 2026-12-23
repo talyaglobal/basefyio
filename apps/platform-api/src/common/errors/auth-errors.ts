@@ -5,7 +5,7 @@ import { HttpException, HttpStatus } from '@nestjs/common';
  * can show its own text. `AllExceptionsFilter` copies `code` and `details` into the body.
  *
  * Codes are UPPER_SNAKE_CASE, name the situation and never change. A variable part of the sentence goes
- * into `details`. Convention and table of use: docs/ops/i18n-guards.md, "Error codes".
+ * into `details`. Convention: docs/ops/i18n-guards.md, "Error codes".
  */
 interface ErrorBody {
   code: string;

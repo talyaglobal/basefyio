@@ -1,6 +1,6 @@
 # i18n guards
 
-Automated checks that keep the interface translatable. English is the source language. Translations live only in catalogs, `apps/{admin-ui,website}/messages/<locale>/<namespace>.json`; the language list, negotiation, glossary and style guides live in `packages/i18n`.
+Automated checks that keep the interface translatable. English is the source language. Translations live only in catalogs, `apps/{admin-ui,website,platform-api}/messages/<locale>/<namespace>.json` (`platform-api`: the e-mails); the language list, negotiation, glossary and style guides live in `packages/i18n`.
 
 ## What runs
 
@@ -403,3 +403,35 @@ It starts `next dev` with `en-XA` and mocked upstream data (`scripts/i18n-sweep.
 - a translated head or JSON-LD on a page with an English body, plain English in the head of a translated one, and a missing or needless English-only notice.
 
 Exit code 1 when there is anything. It needs Playwright with Chromium (`npm ci` in `e2e`, or `SWEEP_PLAYWRIGHT=<folder that has it>`) and the `.next` folder for itself; it deletes `messages/en-XA` and stops its server at the end. What may stay English is in `scripts/i18n-sweep.allow.mjs`, each entry with its reason; keep it short. It cannot see dates and numbers fixed to English (`Intl` writes `en-XA` as English), text that needs a rare state, or English that is wrongly marked as English.
+
+## E-mails
+
+The text of the platform's e-mails to people is in `apps/platform-api/messages/en/<namespace>.json`, with notes in `messages-notes/`; the rules under "Messages" apply. The HTML stays in `src/modules/email/templates`. The build copies the catalogs to `dist/messages`, and `scripts/check-mail-catalogs.mjs` fails it when they cannot be loaded from there. A text that is missing or broken in a language is sent in English and logged once.
+
+**Not in catalogs, always English:** mails to our own inboxes (feedback, applications, inquiries, alerts, the Stripe summary). Mails a customer's project sends to its own users have their own templates and are not part of this.
+
+**Which language.** `EmailService.languageFor(to, recipient)` is the only place that decides. The first one that is known counts: a language stated for this mail (`locale`), the recipient's `User.locale` (by `userId`, otherwise by address), the one stored with the invitation, subscription or application (`storedLocale`), English. If that language is not switched on for e-mail, the mail is in English. A send site only passes what it knows:
+
+```ts
+await this.email.sendStudentVerifyEmail(to, otp, { userId });
+```
+
+**Adding a mail**
+
+1. Write the text in a catalog, and a note where it needs one. The subject and the plain text are messages too.
+2. Write the template with `const t = mailText(locale, 'team.invite')`: `t(key, values)` for HTML (values are escaped, `raw()` marks HTML that is ready), `t.text(key, values)` for the subject. Dates, amounts and figures come from `mail-format.ts`.
+3. Add a method with an optional `recipient` as its last argument to `EmailService`, or call `sendRendered(to, recipient, render)`. Fields added to a queue job are optional: older jobs are still in the queue.
+4. Add the mail to `apps/platform-api/test/mail-scenarios.ts` and run `npm test -- src/modules/email`. It compares every English mail with its snapshot, builds each one in the pseudo-locale and fails on a message nobody uses.
+
+**Kill switch:** `I18N_EMAIL_LOCALES`, a comma-separated list on every process that sends mail. Unset or `en` sends everything in English. Take a language out and restart the API to stop it; what is stored on accounts stays.
+
+## Error codes
+
+A refusal that a page shows carries a stable `code` next to its English `message`: `{ "statusCode": 401, "message": "Invalid credentials", "code": "INVALID_CREDENTIALS" }`. Pages translate by `code` ("Errors from the server"); scripts and older dashboards keep reading `message`.
+
+- `UPPER_SNAKE_CASE`, named after the situation, not after the words or the endpoint. A published code is never renamed. Older lower-case codes stay as they are.
+- One code, one meaning: when the person has to do something else, it is another code. The variable part of a sentence goes into `details` (`{ "provider": "GITHUB" }`), never into the code.
+- A new code changes neither the status nor the message, and tells nothing the message does not: an unknown address and a wrong password have the same one.
+- Throw an exception with an object: `throw new BadRequestException({ code, message, details })`. `AllExceptionsFilter` passes on `code` and `details`, and sets `Retry-After` from `details.retryAfterSeconds` on 429 and 503. Those of the sign-in pages are in `apps/platform-api/src/common/errors/auth-errors.ts`; add new ones there and to `auth.error-codes.spec.ts`.
+- Every rate limit is `RATE_LIMITED` (`rateLimited()`), with `retryAfterSeconds` when it is known.
+- Messages of the request validation have a code only where the rule carries one in its `context` (the password rules, the terms), and only when every message of the answer has the same one. `PASSWORD_TOO_WEAK` names the broken rule in `details.rule`, and all of them in `details.rules`.
