@@ -30,7 +30,5 @@ export const TEXTS = [
   { text: 'ok', selector: 'li' }, // the result of a tool call, as the tool prints it
   { text: 'Fax', selector: 'form' }, // the hidden trap field for bots; no reader meets it
   { text: /^\d+ min$/, selector: 'td' }, // a unit after a figure, like GB and ms: it stays as it is
-  // "A complete backend for your {kind}: …" at the foot of a use case takes the English label of the page
-  // into a translated sentence. Another wording is the owner's decision; until then it stays.
-  { text: /^\[Å çöɱþļéţé ƀåçķéñð ƒöŕ ýöûŕ /, selector: 'section > p' },
+  { text: /^[A-Z]{2}$/, selector: 'header button' }, // the code of the current language on the header's language button (EN, TR): a code, not a word
 ];
