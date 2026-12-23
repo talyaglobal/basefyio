@@ -160,6 +160,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/projects/\\[id\\]/realtime/**', 'apps/admin-ui/components/realtime-*.tsx', 'apps/admin-ui/lib/realtime-inspector.ts', 'apps/admin-ui/lib/realtime-channel-access.ts',
   // Embeddings.
   'apps/admin-ui/app/dashboard/projects/\\[id\\]/embeddings/**', 'apps/admin-ui/lib/embedding-key-card.ts',
+  // Integrations.
+  'apps/admin-ui/app/dashboard/projects/\\[id\\]/integrations/**', 'apps/admin-ui/lib/integration-access.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

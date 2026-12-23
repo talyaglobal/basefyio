@@ -29,7 +29,6 @@
     "apps/admin-ui/app/dashboard/projects/[id]/api-explorer/page.tsx": 41,
     "apps/admin-ui/app/dashboard/projects/[id]/branches/page.tsx": 1,
     "apps/admin-ui/app/dashboard/projects/[id]/export/page.tsx": 84,
-    "apps/admin-ui/app/dashboard/projects/[id]/integrations/page.tsx": 135,
     "apps/admin-ui/app/dashboard/projects/[id]/logs/page.tsx": 40,
     "apps/admin-ui/app/dashboard/projects/[id]/sql/page.tsx": 3,
     "apps/admin-ui/components/ai-assistant-v2.tsx": 84,
