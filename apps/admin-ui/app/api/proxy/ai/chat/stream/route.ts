@@ -40,6 +40,9 @@ export async function POST(request: NextRequest) {
   headers.set('Accept', 'text/event-stream');
   const forwardedFor = request.headers.get('x-forwarded-for');
   if (forwardedFor) headers.set('X-Forwarded-For', forwardedFor);
+  // Behind Cloudflare the forwarded address is the edge's; the API reads the visitor from this one.
+  const visitor = request.headers.get('cf-connecting-ip');
+  if (visitor) headers.set('CF-Connecting-IP', visitor);
 
   let upstream: Response;
   try {
