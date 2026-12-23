@@ -5,6 +5,7 @@ import { NOTICE_VERSION } from "@/components/careers/form-model";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { getOpenPostings } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
@@ -24,9 +25,11 @@ export default async function CareersPrivacyPage() {
   const base = siteUrl.replace(/\/$/, "");
   const mail = `mailto:${CONTACT_EMAIL}`;
 
+  const body = await bodyLanguage("/careers/privacy");
+
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
-      <Container size="prose" className="py-10 md:py-14">
+      <Container size="prose" {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

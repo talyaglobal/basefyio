@@ -5,6 +5,7 @@
    Colours are HSL triplets, consumed as hsl(var(--token)) or hsl(var(--token) / <alpha>). */
 @import "@basefyio/ui/tokens.css";
 @import "@basefyio/ui/base.css";
+@import "@basefyio/ui/fonts-i18n.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

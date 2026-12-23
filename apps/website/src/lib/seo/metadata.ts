@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
-import { SITE } from "./site";
+import { pageAddresses } from "@/lib/i18n/alternates";
+import { getSiteLocale } from "@/lib/i18n/server";
+import { ogLocale, SITE } from "./site";
 
 export type BuildMetadataInput = {
-  /** Absolute path on this site, e.g. "/blog/my-post". Used for canonical + OG url. */
+  /** English path on this site, e.g. "/blog/my-post", without a language prefix. Used for canonical, hreflang and OG url. */
   path: string;
   /** Page title without the brand suffix; the layout template adds " | basefyio". */
   title?: string;
@@ -60,7 +62,8 @@ export async function buildMetadata(
 ): Promise<Metadata> {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const path = input.path.startsWith("/") ? input.path : `/${input.path}`;
-  const url = `${base}${path}`;
+  const { locale, enabled } = await getSiteLocale();
+  const { canonical: url, languages, contentLocale } = pageAddresses({ url: `${base}${path}`, path, locale, enabled });
   const image = toAbsolute(base, input.image ?? SITE.defaultOgImage);
 
   const title = input.title ?? SITE.defaultTitle;
@@ -72,14 +75,14 @@ export async function buildMetadata(
     keywords: input.keywords
       ? [...SITE.keywords, ...input.keywords]
       : undefined,
-    alternates: { canonical: url, types: RSS_ALTERNATE },
+    alternates: { canonical: url, ...(languages && !input.noindex ? { languages } : {}), types: RSS_ALTERNATE },
     openGraph: {
       type: input.type ?? "website",
       url,
       title,
       description,
       siteName: SITE.name,
-      locale: SITE.locale,
+      locale: ogLocale(contentLocale),
       images: [{ url: image }],
       ...(input.type === "article"
         ? {

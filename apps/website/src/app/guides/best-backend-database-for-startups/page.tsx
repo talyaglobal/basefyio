@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Block, FaqList, Measure, NextStep, PageHeader, formatLongDate } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { GUIDE_STARTUP_BACKEND_UPDATED } from "@/lib/seo/dates";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
@@ -122,6 +123,8 @@ export default async function StartupBackendGuide() {
   const url = `${base}${PATH}`;
   const signupUrl = getAppSignupUrl();
 
+  const body = await bodyLanguage(PATH);
+
   return (
     <SiteShell>
       <JsonLd data={faqSchema(FAQS)} />
@@ -135,7 +138,7 @@ export default async function StartupBackendGuide() {
           siteUrl: base,
         })}
       />
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

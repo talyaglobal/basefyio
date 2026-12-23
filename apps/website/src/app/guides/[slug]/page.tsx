@@ -14,6 +14,7 @@ import {
   TableSurface,
 } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
@@ -51,6 +52,8 @@ export default async function GuidePage(props: Params) {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/guides/${g.slug}`;
 
+  const body = await bodyLanguage(`/guides/${g.slug}`);
+
   return (
     <SiteShell>
       <JsonLd data={faqSchema(g.faqs)} />
@@ -64,7 +67,7 @@ export default async function GuidePage(props: Params) {
           siteUrl: base,
         })}
       />
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

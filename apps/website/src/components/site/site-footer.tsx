@@ -1,5 +1,8 @@
+import { getLocale } from "@basefyio/i18n";
+import { getTranslations } from "next-intl/server";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { externalLinkProps } from "@/lib/external-link";
+import { getSiteLocale } from "@/lib/i18n/server";
 import { padVersion } from "@/lib/version-format";
 import { CompanyBlock } from "@/components/page/company-block";
 import { MarketingFeedback } from "@/components/marketing-feedback";
@@ -8,6 +11,7 @@ import { getAppPortalUrl } from "@/lib/site-url";
 import { GithubMark } from "@/ui/glyph";
 import { Logo } from "@/ui/logo";
 import { StatusPill } from "@/ui/status-pill";
+import { LanguageSwitcher, type LanguageOption } from "./language-switcher";
 import { HiringBadge } from "./menu-parts";
 import { GITHUB_URL, siteNav } from "./nav";
 import { NavLink } from "./nav-link";
@@ -33,7 +37,7 @@ export interface SiteFooterProps {
  */
 export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterProps) {
   const nav = siteNav(onApex);
-  const status = await getShellStatus();
+  const [status, { locale, enabled }] = await Promise.all([getShellStatus(), getSiteLocale()]);
   const version = process.env.NEXT_PUBLIC_RELEASE_VERSION;
   // Route handlers, not pages: plain anchors (next/link would try to prefetch them as pages).
   const apexRoot = nav.home.replace(/\/$/, "");
@@ -127,9 +131,25 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
               </a>
             </p>
           </div>
-          <ThemeSelect />
+          {enabled.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <LanguageMenu locale={locale} enabled={enabled} />
+              <ThemeSelect />
+            </div>
+          ) : (
+            <ThemeSelect />
+          )}
         </div>
       </div>
     </footer>
   );
+}
+
+function option(code: string): LanguageOption {
+  return { code, nativeName: getLocale(code)?.nativeName ?? code };
+}
+
+async function LanguageMenu({ locale, enabled }: { locale: string; enabled: string[] }) {
+  const t = await getTranslations("language");
+  return <LanguageSwitcher current={option(locale)} options={enabled.map(option)} label={t("label")} menuLabel={t("menu")} />;
 }

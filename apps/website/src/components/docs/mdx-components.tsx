@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
 import { Callout, type CalloutTone } from "@/ui/callout";
@@ -130,12 +130,12 @@ function heading(Tag: "h2" | "h3") {
  */
 function A({ href = "", children }: { href?: string; children?: ReactNode }) {
   if (href.startsWith("/docs")) {
-    return <NextLink href={docsPath(href)}>{children}</NextLink>;
+    return <LocaleLink href={docsPath(href)}>{children}</LocaleLink>;
   }
   if (href.startsWith("/") && !href.startsWith("//")) {
-    return getDocsOrigin() ? <a href={`${getSiteUrl()}${href}`}>{children}</a> : <NextLink href={href}>{children}</NextLink>;
+    return getDocsOrigin() ? <LocaleAnchor href={`${getSiteUrl()}${href}`}>{children}</LocaleAnchor> : <LocaleLink href={href}>{children}</LocaleLink>;
   }
-  return <a href={href}>{children}</a>;
+  return <LocaleAnchor href={href}>{children}</LocaleAnchor>;
 }
 
 function DocsCallout({ tone, label, children }: { tone?: CalloutTone; label?: string; children?: ReactNode }) {

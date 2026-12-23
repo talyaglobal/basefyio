@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { HubHeader } from "@/components/page/hub-header";
 import { COVER_TONES, PostCover } from "@/components/page/post-cover";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -99,12 +99,12 @@ function PostCard({ post, tone, featured = false }: { post: Post; tone: (typeof 
           {post.readingTime} min read
         </p>
         <h2 className={featured ? "text-doc-h2 font-semibold text-foreground md:text-site-h2" : "text-title-sm text-foreground"}>
-          <NextLink
+          <LocaleLink
             href={`/blog/${post.slug}`}
             className="after:absolute after:inset-0 group-hover:text-brand-text focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
           >
             {post.title}
-          </NextLink>
+          </LocaleLink>
         </h2>
         <p className="text-body text-muted-foreground">{post.description}</p>
       </div>

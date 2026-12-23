@@ -53,6 +53,9 @@ export interface ApplyFormProps {
   contactEmail: string;
   /** Absolute origin-less path of the posting, for "View the role". */
   roleHref: string;
+  /** Set on a page in another language: this form is in English (lib/i18n/server.ts). */
+  lang?: string;
+  dir?: "ltr";
 }
 
 const SECTIONS: Array<{ id: SectionId; title: string; optional?: boolean }> = [
@@ -74,7 +77,7 @@ function timeLabel(d: Date): string {
   return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref }: ApplyFormProps) {
+export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, lang, dir }: ApplyFormProps) {
   const [values, setValues] = useState<Values>(EMPTY_VALUES);
   const [cv, setCv] = useState<File | null>(null);
   const [cvRejected, setCvRejected] = useState<string | null>(null);
@@ -362,7 +365,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
   // ── Success ──────────────────────────────────────────────────────────────
   if (phase.kind === "done") {
     return (
-      <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-14">
+      <div lang={lang} dir={dir} className="mx-auto w-full max-w-6xl px-6 py-10 md:py-14">
         <Breadcrumb items={crumbs} className="mb-8" />
         <div className="mx-auto flex max-w-[40rem] flex-col gap-8 rounded-lg border border-border bg-background p-6 shadow-raised sm:p-10">
           <div className="flex flex-col gap-3">
@@ -417,7 +420,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
   const draftLine = savedAt ? `Draft saved on this device · ${timeLabel(savedAt)}` : "Your answers are saved on this device as you type.";
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
+    <div lang={lang} dir={dir} className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
       <Breadcrumb items={crumbs} className="mb-5" />
       <header className="mb-8 flex flex-col gap-2 lg:mb-10">
         <Heading level={1} size="site-h2">

@@ -9,7 +9,10 @@ import { Heading } from "@/ui/heading";
 import { Link } from "@/ui/link";
 import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
 import { getPublicApiUrl } from "@/lib/site-url";
+import { pageAddresses } from "@/lib/i18n/alternates";
+import { getSiteLocale } from "@/lib/i18n/server";
 import { getStatusOrigin, statusUrl } from "@/lib/public-hosts";
+import { ogLocale } from "@/lib/seo/site";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
 import { fetchFirstJson } from "@/lib/upstream-json";
 import type {
@@ -32,12 +35,13 @@ const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@talyasma
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const url = statusUrl();
+  const { locale, enabled } = await getSiteLocale();
+  const { canonical: url, languages, contentLocale } = pageAddresses({ url: statusUrl(), path: "/status", locale, enabled });
   return {
     title: { absolute: TITLE },
     description: DESCRIPTION,
-    alternates: { canonical: url },
-    openGraph: { title: TITLE, description: DESCRIPTION, url, type: "website" },
+    alternates: { canonical: url, ...(languages ? { languages } : {}) },
+    openGraph: { title: TITLE, description: DESCRIPTION, url, type: "website", ...(contentLocale === "en" ? {} : { locale: ogLocale(contentLocale) }) },
     twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
     robots: { index: true, follow: true },
   };

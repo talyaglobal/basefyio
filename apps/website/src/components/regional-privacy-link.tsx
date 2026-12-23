@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { usePrivacyRegion } from "@/components/use-privacy-region";
 
 const LINKS = {
@@ -13,8 +13,8 @@ export function RegionalPrivacyLink({ className }: { className?: string }) {
   const region = usePrivacyRegion();
   const link = region ? LINKS[region] : { href: "/privacy#regional", label: "Regional privacy" };
   return (
-    <Link href={link.href} className={className}>
+    <LocaleLink href={link.href} className={className}>
       {link.label}
-    </Link>
+    </LocaleLink>
   );
 }

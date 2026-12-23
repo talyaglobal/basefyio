@@ -981,6 +981,8 @@ export const api = {
       notifyTeamInvite?: boolean;
       notifyBrowserPush?: boolean;
       allowIdentityEdit?: boolean;
+      /** A language code of @basefyio/i18n; null clears the choice. */
+      locale?: string | null;
     }) {
       return request<UserProfile>('/auth/profile', {
         method: 'PUT',

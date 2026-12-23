@@ -1,4 +1,5 @@
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { LOCALE_CODES } from '@basefyio/i18n';
+import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -45,4 +46,9 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsBoolean()
   allowIdentityEdit?: boolean;
+
+  /** Interface language, an exact code of packages/i18n. null goes back to automatic detection. */
+  @IsOptional()
+  @IsIn(LOCALE_CODES as string[])
+  locale?: string | null;
 }

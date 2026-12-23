@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Block, FaqList, LinkRow, Measure, NextStep, PageHeader, PointList } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { guessLang } from "@/lib/code-lang";
@@ -40,11 +41,13 @@ export default async function UseCasePage(props: Params) {
   const url = `${base}/use-cases/${u.slug}`;
   const signupUrl = getAppSignupUrl();
 
+  const body = await bodyLanguage(`/use-cases/${u.slug}`);
+
   return (
     <SiteShell>
       <JsonLd data={faqSchema(u.faqs)} />
 
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

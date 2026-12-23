@@ -94,6 +94,8 @@ model User {
   /// Set when ROOT deactivates the account (Keycloak user disabled), cleared when it is activated again.
   /// Platform API tokens (`bf_pat_`) of a deactivated account are refused while it is set.
   disabledAt            DateTime? @map("disabled_at") @db.Timestamptz(6)
+  /// Interface language the user chose, a code of packages/i18n (e.g. "pt-BR"). NULL = no choice yet: detected per request.
+  locale                String?
   createdAt             DateTime  @default(now()) @map("created_at")
 
   activeTeam       Team?             @relation("ActiveTeam", fields: [activeTeamId], references: [id])

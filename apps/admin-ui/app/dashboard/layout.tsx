@@ -29,6 +29,7 @@ import { TourPrefsProvider } from '@/lib/tour-prefs';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { followActiveTeam } from '@/lib/view-team';
+import { useLocaleProfileSync } from '@/lib/i18n/use-language';
 import { readPreference, savePreference } from '@/lib/preferences';
 
 interface DashboardContextValue {
@@ -460,6 +461,9 @@ export default function DashboardLayout({
   const refreshProfile = useCallback(() => {
     fetchProfile().catch(() => {});
   }, [fetchProfile]);
+
+  // The language saved in the account and the bf_locale cookie follow each other, once per page load.
+  useLocaleProfileSync(profile);
 
   // Mirror ROOT status into a root-domain cookie so basefyio.com can show the
   // Admin link in its footer. Purely a UI hint; the routes stay API-gated.

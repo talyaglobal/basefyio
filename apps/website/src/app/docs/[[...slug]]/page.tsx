@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { padVersion } from "@/lib/version-format";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { DocLine } from "@/ui/doc-line";
 import { Prose } from "@/ui/prose";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { docsPath, docsUrl } from "@/lib/public-hosts";
 import { getAppPortalUrl } from "@/lib/site-url";
@@ -58,6 +59,7 @@ async function docsVersion(): Promise<{ value: string; href: string } | undefine
 export default async function DocsPage({ params }: { params: Promise<Params> }) {
   const page = pageFor((await params).slug);
   if (!page) notFound();
+  const body = await bodyLanguage(page.href);
 
   const [{ lead, content, toc }, version] = await Promise.all([renderDoc(page.slug), docsVersion()]);
   const { previous, next } = docsNeighbours(page.slug);
@@ -66,7 +68,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
 
   return (
     <div className="flex gap-10 py-8">
-      <article className="min-w-0 max-w-[45rem] flex-1">
+      <article {...body} className="min-w-0 max-w-[45rem] flex-1">
         <Breadcrumb
           className="print:hidden"
           items={[
@@ -105,18 +107,18 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
           <DocLine className="mt-3" updated={page.updated} version={version} editHref={editHref} />
           <nav aria-label="Previous and next page" className="mt-8 grid gap-4 sm:grid-cols-2">
             {previous ? (
-              <NextLink href={docsPath(previous.href)} className="group flex flex-col rounded-[8px] border border-border px-4 py-3 transition-colors duration-fast hover:border-border-strong">
+              <LocaleLink href={docsPath(previous.href)} className="group flex flex-col rounded-[8px] border border-border px-4 py-3 transition-colors duration-fast hover:border-border-strong">
                 <span className="text-body-sm text-muted-foreground">Previous · {previous.group}</span>
                 <span className="text-body font-medium text-foreground group-hover:text-link">{previous.nav}</span>
-              </NextLink>
+              </LocaleLink>
             ) : (
               <span />
             )}
             {next ? (
-              <NextLink href={docsPath(next.href)} className="group flex flex-col items-end rounded-[8px] border border-border px-4 py-3 text-right transition-colors duration-fast hover:border-border-strong">
+              <LocaleLink href={docsPath(next.href)} className="group flex flex-col items-end rounded-[8px] border border-border px-4 py-3 text-right transition-colors duration-fast hover:border-border-strong">
                 <span className="text-body-sm text-muted-foreground">Next · {next.group}</span>
                 <span className="text-body font-medium text-foreground group-hover:text-link">{next.nav}</span>
-              </NextLink>
+              </LocaleLink>
             ) : null}
           </nav>
         </footer>

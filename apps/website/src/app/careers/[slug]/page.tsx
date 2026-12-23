@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getOpenPostings, getPosting } from "@/lib/platform-data";
 import { jobPostingSchema } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
@@ -74,10 +75,12 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
         })
       : null;
 
+  const body = await bodyLanguage(`/careers/${posting.slug}`);
+
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
       {jsonLd ? <JsonLd data={jsonLd} /> : null}
-      <Container className="pb-28 pt-10 md:pt-14 lg:pb-16">
+      <Container {...body} className="pb-28 pt-10 md:pt-14 lg:pb-16">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },
@@ -126,7 +129,7 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
           </aside>
         </div>
       </Container>
-      <ApplyBar title={posting.title} accepting={accepting} applyHref={applyHref} />
+      <ApplyBar {...body} title={posting.title} accepting={accepting} applyHref={applyHref} />
     </SiteShell>
   );
 }

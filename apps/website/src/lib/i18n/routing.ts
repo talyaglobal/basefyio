@@ -1,0 +1,145 @@
+/**
+ * What the site answers for one request: which host it is, which language, and whether to render,
+ * rewrite or redirect. Pure, so the whole table is tested (routing.test.ts); src/middleware.ts only
+ * turns the decision into a response.
+ *
+ * One Next.js app, three public hosts. The apex is the marketing site; the docs answer on
+ * docs.<apex> and the status page on status.<apex>, each served from the same build by rewriting
+ * the path (the address bar keeps the short form). The old apex addresses forward permanently, so
+ * links and search results that still carry /docs or /status keep working. Localhost and plain IPs
+ * are left alone: there the docs stay under /docs.
+ *
+ * Languages: a prefix ("/tr/pricing") is taken off before the host rules run and put back on every
+ * redirect. An address without a prefix is negotiated (cookie, Accept-Language, time zone hint) and
+ * redirected when the answer is not English. An address with a prefix is never redirected for language.
+ */
+import { negotiate, parseLocaleCookie, parseZoneHint, type LocaleSource } from "@basefyio/i18n";
+import { apexOf, isLocalHostname } from "../public-hosts.ts";
+import { isUnlocalizedPath, localePrefix, splitLocalePrefix } from "./href.ts";
+import { hasTranslation, isTranslatedPath, type HasTranslation } from "./translations.ts";
+
+/** Request headers from the middleware to the renderer. A client's own copies are dropped. */
+export const LOCALE_HEADER = "x-bf-locale";
+export const LOCALE_SOURCE_HEADER = "x-bf-locale-source";
+
+/** "none": the language was not negotiated (an excluded page, a file that does not exist, a fetch from a page). */
+export type SiteLocaleSource = LocaleSource | "none";
+
+/** Names people try for docs pages that live under another section. */
+export const DOCS_ALIASES: Record<string, string> = {
+  "/embeddings": "/ai",
+  "/vector": "/ai",
+  "/pitr": "/backups",
+  "/rest-api": "/api",
+  "/connection": "/connect",
+  "/backup": "/backups",
+};
+
+export interface RouteInput {
+  /** x-forwarded-host or host, as sent (first entry, port included). */
+  host: string;
+  pathname: string;
+  /** With its "?", or "". */
+  search: string;
+  method: string;
+  cookie: string | null;
+  acceptLanguage: string | null;
+  /** Sec-Fetch-Dest. */
+  fetchDest: string | null;
+  /** The languages switched on for the site; `en` is always one of them. */
+  enabled: ReadonlyArray<string>;
+  /** Sections the docs host knows ("/data-engine", "/api", …); anything else forwards to the apex. */
+  docsSections: ReadonlyArray<string>;
+  translated?: HasTranslation;
+}
+
+export type RouteDecision =
+  | { kind: "redirect"; status: 307 | 308; location: string; vary: boolean }
+  | {
+      kind: "render";
+      /** The app path to render instead of the requested one, or null to leave the path alone. */
+      rewrite: string | null;
+      locale: string;
+      source: SiteLocaleSource;
+      /** The canonical address for the Link header (docs host only). */
+      canonical?: string;
+      vary: boolean;
+    };
+
+export function decideRoute(input: RouteInput): RouteDecision {
+  const { pathname, search, enabled, docsSections } = input;
+  const rawHost = input.host.split(",")[0].trim().toLowerCase();
+  const host = rawHost.replace(/:\d+$/, "");
+  if (!host) return { kind: "render", rewrite: null, locale: "en", source: "none", vary: false };
+
+  const local = isLocalHostname(host);
+  const origin = local ? `http://${rawHost}` : `https://${host}`;
+  const { locale: prefixLocale, path } = splitLocalePrefix(pathname);
+  const redirect = (status: 307 | 308, location: string, vary = false): RouteDecision => ({ kind: "redirect", status, location, vary });
+
+  // Prefixes that have no page of their own: English, a language that is switched off (temporary, so
+  // links survive switching it on again), and pages that exist in one language.
+  if (prefixLocale === "en") return redirect(308, `${origin}${path}${search}`);
+  if (prefixLocale && (!enabled.includes(prefixLocale) || isUnlocalizedPath(path))) return redirect(307, `${origin}${path}${search}`);
+
+  const target = local ? { path } : hostTarget(host, path, prefixLocale ? localePrefix(prefixLocale) : "", docsSections);
+  if ("location" in target) return redirect(308, `${target.location}${search}`);
+
+  const render = (locale: string, source: SiteLocaleSource, vary: boolean): RouteDecision => {
+    const canonical =
+      !local && host.startsWith("docs.")
+        ? `${origin}${isTranslatedPath(target.path, locale, input.translated ?? hasTranslation) ? withPrefix(localePrefix(locale), path) : path}`
+        : undefined;
+    return { kind: "render", rewrite: target.path === pathname ? null : target.path, locale, source, ...(canonical ? { canonical } : {}), vary };
+  };
+
+  if (prefixLocale) return render(prefixLocale, "prefix", false);
+  if (isUnlocalizedPath(path)) return render("en", "none", false);
+
+  const { locale, source } = negotiate({
+    cookie: parseLocaleCookie(input.cookie),
+    acceptLanguage: input.acceptLanguage,
+    zoneLocale: parseZoneHint(input.cookie, enabled),
+    enabled,
+  });
+  // With one language nothing depends on the headers, so nothing varies.
+  const vary = enabled.length > 1;
+  const prefix = localePrefix(locale);
+  if (!prefix) return render(locale, source, vary);
+  // Only a page load may change the language. A fetch comes from a page that is already open (a
+  // client-side navigation keeps the root layout, <html lang> included), so it gets what it asked for.
+  if (!["GET", "HEAD"].includes(input.method) || input.fetchDest === "empty") return render("en", "none", vary);
+  return redirect(307, `${origin}${withPrefix(prefix, path)}${search}`, vary);
+}
+
+function withPrefix(prefix: string, path: string): string {
+  return prefix && path === "/" ? prefix : `${prefix}${path}`;
+}
+
+/** The rules of the three public hosts, for a path without its language prefix. */
+function hostTarget(host: string, path: string, prefix: string, docsSections: ReadonlyArray<string>): { path: string } | { location: string } {
+  const to = (h: string, p: string) => ({ location: `https://${h}${withPrefix(prefix, p)}` });
+  const apex = apexOf(host);
+  const inDocs = path === "/docs" || path.startsWith("/docs/");
+  const withoutDocs = path.slice("/docs".length) || "/";
+
+  if (host.startsWith("docs.")) {
+    if (inDocs) return to(host, withoutDocs);
+    const alias = Object.hasOwn(DOCS_ALIASES, path) ? DOCS_ALIASES[path] : undefined;
+    if (alias) return to(host, alias);
+    const known = path === "/" || docsSections.some((s) => path === s || path.startsWith(`${s}/`));
+    if (!known) return to(apex, path);
+    return { path: path === "/" ? "/docs" : `/docs${path}` };
+  }
+
+  if (host.startsWith("status.")) {
+    if (path === "/") return { path: "/status" };
+    if (path === "/status") return to(host, "/");
+    return to(apex, path);
+  }
+
+  // The apex: the docs and the status page moved to hosts of their own.
+  if (inDocs) return to(`docs.${apex}`, withoutDocs);
+  if (path === "/status") return to(`status.${apex}`, "/");
+  return { path };
+}
