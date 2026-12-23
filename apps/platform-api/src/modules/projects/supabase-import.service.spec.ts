@@ -1012,7 +1012,7 @@ describe('SupabaseImportService.copyTableDataFromDirectPostgres', () => {
     const svc = service();
     // One small row, so the page query runs after the row widths are read.
     const { sourceClient, sourcePool, destPool } = pools(async (sql: string) =>
-      sql.startsWith('SELECT ctid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
+      sql.startsWith('SELECT tableoid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
     );
     await svc.copyTableDataFromDirectPostgres(sourcePool, destPool, 'drag_runs', COLUMNS);
     const sql = sourceClient.query.mock.calls.map((c: any[]) => c[0] as string).find((q: string) => q.startsWith('SELECT "id"'))!;

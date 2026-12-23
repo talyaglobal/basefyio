@@ -298,9 +298,10 @@ export class ProjectDataController {
   async getForeignKeys(
     @Param('projectId') projectId: string,
     @Param('tableName') tableName: string,
+    @Query('schema') schema?: string,
     @CurrentUser() user?: JwtPayload,
   ) {
-    return this.dataService.getForeignKeys(projectId, user?.sub, tableName);
+    return this.dataService.getForeignKeys(projectId, user?.sub, tableName, schema);
   }
 
   @Post('tables/:tableName/foreign-keys')

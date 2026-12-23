@@ -27,7 +27,7 @@ describe('ProjectDataService.updateRow compare-and-set (#146)', () => {
     await svc.updateRow('p', 'u', 't', { id: 3 }, { name: 'new' }, undefined, { name: 'old' });
     const update = sent.find((s) => s.sql.startsWith('UPDATE'))!;
     expect(update.sql).toBe(
-      'UPDATE "public"."t" SET "name" = $1 WHERE "id" IS NOT DISTINCT FROM $2 AND "name"::text IS NOT DISTINCT FROM $3::text RETURNING *',
+      'UPDATE "public"."t" SET "name" = $1 WHERE "id" = $2 AND "name"::text IS NOT DISTINCT FROM $3::text RETURNING *',
     );
     expect(update.params).toEqual(['new', 3, 'old']);
   });
@@ -36,7 +36,7 @@ describe('ProjectDataService.updateRow compare-and-set (#146)', () => {
     const { svc, sent } = service({ updatedRows: 1, rowStillThere: true });
     await svc.updateRow('p', 'u', 't', { id: 3 }, { name: 'new' });
     const update = sent.find((s) => s.sql.startsWith('UPDATE'))!;
-    expect(update.sql).toBe('UPDATE "public"."t" SET "name" = $1 WHERE "id" IS NOT DISTINCT FROM $2 RETURNING *');
+    expect(update.sql).toBe('UPDATE "public"."t" SET "name" = $1 WHERE "id" = $2 RETURNING *');
   });
 
   it('answers 409 when the row exists but its value changed meanwhile', async () => {
@@ -65,7 +65,7 @@ describe('ProjectDataService.updateRow compare-and-set (#146)', () => {
       one.svc.updateRow('p', 'u', 't', { id: 3 }, { name: 'new' }, undefined, { name: 'old' }),
     ).rejects.toBeInstanceOf(ConflictException);
     const exists1 = one.sent.find((s) => s.sql.startsWith('SELECT 1'))!;
-    expect(exists1.sql).toBe('SELECT 1 FROM "public"."t" WHERE "id" IS NOT DISTINCT FROM $1 LIMIT 1');
+    expect(exists1.sql).toBe('SELECT 1 FROM "public"."t" WHERE "id" = $1 LIMIT 1');
     expect(exists1.params).toEqual([3]);
 
     const many = service({ updatedRows: 0, rowStillThere: true });
@@ -74,7 +74,7 @@ describe('ProjectDataService.updateRow compare-and-set (#146)', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     const existsN = many.sent.find((s) => s.sql.startsWith('SELECT 1'))!;
     expect(existsN.sql).toBe(
-      'SELECT 1 FROM "public"."t" WHERE "a" IS NOT DISTINCT FROM $1 AND "b" IS NOT DISTINCT FROM $2 LIMIT 1',
+      'SELECT 1 FROM "public"."t" WHERE "a" = $1 AND "b" = $2 LIMIT 1',
     );
     expect(existsN.params).toEqual([1, 2]);
   });
@@ -82,9 +82,9 @@ describe('ProjectDataService.updateRow compare-and-set (#146)', () => {
   it('numbers a ctid address the same way', async () => {
     const { svc, sent } = service({ updatedRows: 0, rowStillThere: true });
     await expect(
-      svc.updateRow('p', 'u', 't', { _bf_ctid: '(0,1)' }, { name: 'new' }, undefined, { name: 'old' }),
+      svc.updateRow('p', 'u', 't', { _bf_ctid: '77/901/(0,1)' }, { name: 'new' }, undefined, { name: 'old' }),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(sent.find((s) => s.sql.startsWith('UPDATE'))!.sql).toContain('WHERE ctid = $2::tid');
-    expect(sent.find((s) => s.sql.startsWith('SELECT 1'))!.sql).toBe('SELECT 1 FROM "public"."t" WHERE ctid = $1::tid LIMIT 1');
+    expect(sent.find((s) => s.sql.startsWith('UPDATE'))!.sql).toContain('WHERE tableoid = $2::oid AND xmin::text = $3 AND ctid = $4::tid AND');
+    expect(sent.find((s) => s.sql.startsWith('SELECT 1'))!.sql).toBe('SELECT 1 FROM "public"."t" WHERE tableoid = $1::oid AND xmin::text = $2 AND ctid = $3::tid LIMIT 1');
   });
 });

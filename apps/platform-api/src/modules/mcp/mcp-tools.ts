@@ -254,7 +254,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     run: async (args, c) => {
       const [columns, foreignKeys] = await Promise.all([
         c.deps.data.getColumns(args.projectId, c.userId, args.table, args.schema),
-        c.deps.data.getForeignKeys(args.projectId, c.userId, args.table),
+        c.deps.data.getForeignKeys(args.projectId, c.userId, args.table, args.schema),
       ]);
       return { table: args.table, columns, foreignKeys };
     },

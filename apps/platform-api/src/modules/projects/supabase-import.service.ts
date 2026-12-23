@@ -114,7 +114,7 @@ import {
   runStatementGroup,
   sanitizeSchemaDump,
 } from './supabase-schema-dump.util';
-import { pageWidthSql, planPageReads, rowWidthSql, sourceSelectList, withTransientRetry } from './supabase-copy.util';
+import { SOURCE_ROW_BATCH, SOURCE_ROW_KEY, SOURCE_ROW_ORDER, pageWidthSql, planPageReads, rowWidthSql, sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
@@ -1780,7 +1780,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       open = true;
       const { rows: widths } = await client.query<{ t: string; w: string }>(
-        `SELECT ctid::text AS t, (${q.width}) AS w FROM ${q.from} ${where} ${window}`,
+        `SELECT ${SOURCE_ROW_KEY} AS t, (${q.width}) AS w FROM ${q.from} ${where} ${window}`,
         params,
       );
       const plan = planPageReads(widths, sourceMaxRowBytes());
@@ -1791,7 +1791,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       } else {
         for (const batch of plan.batches) {
           const res = await client.query(
-            `SELECT ${q.select} FROM ${q.from} WHERE ctid = ANY($1::tid[]) ORDER BY ${q.orderBy}`,
+            `SELECT ${q.select} FROM ${q.from} WHERE ${SOURCE_ROW_BATCH} ORDER BY ${q.orderBy}`,
             [batch],
           );
           missing += Math.max(0, batch.length - res.rows.length);
@@ -4027,7 +4027,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               let out: any[];
               if (plan.whole) {
                 const res = await src.query(
-                  `SELECT ${colList} FROM public."${sanitized}" ORDER BY ctid LIMIT $1 OFFSET $2`,
+                  `SELECT ${colList} FROM public."${sanitized}" ORDER BY ${SOURCE_ROW_ORDER} LIMIT $1 OFFSET $2`,
                   [pageSize, offset],
                 );
                 pageRows = Math.max(pageRows, res.rows.length);
@@ -4036,7 +4036,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                 out = [];
                 for (const batch of plan.batches) {
                   const res = await src.query(
-                    `SELECT ${colList} FROM public."${sanitized}" WHERE ctid = ANY($1::tid[]) ORDER BY ctid`,
+                    `SELECT ${colList} FROM public."${sanitized}" WHERE ${SOURCE_ROW_BATCH} ORDER BY ${SOURCE_ROW_ORDER}`,
                     [batch],
                   );
                   missingHere += Math.max(0, batch.length - res.rows.length);

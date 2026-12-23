@@ -66,7 +66,7 @@ describe('ProjectDataService.getRows ordering', () => {
   it('falls back to the physical row id when the table has no primary key', async () => {
     const { svc, dataQuery } = service({ pk: [] });
     await svc.getRows('p1', 'u1', 'legacy');
-    expect(dataQuery().sql).toContain('ORDER BY t.ctid ASC LIMIT');
+    expect(dataQuery().sql).toContain('ORDER BY t.tableoid ASC, t.ctid ASC LIMIT');
   });
 
   it('keeps a requested sort and appends the primary key as the tie-breaker', async () => {
@@ -127,10 +127,10 @@ describe('the internal _bf_ctid row address (#36)', () => {
 
   it('is never written by an update, but still addresses the row', async () => {
     const { svc, sent } = service({});
-    await svc.updateRow('p1', 'u1', 'legacy', { _bf_ctid: '(0,1)' }, { name: 'x', _bf_ctid: '(9,9)' });
+    await svc.updateRow('p1', 'u1', 'legacy', { _bf_ctid: '77/901/(0,1)' }, { name: 'x', _bf_ctid: '(9,9)' });
     const update = sent.find((s) => s.sql.startsWith('UPDATE'))!;
-    expect(update.sql).toBe('UPDATE "public"."legacy" SET "name" = $1 WHERE ctid = $2::tid RETURNING *');
-    expect(update.params).toEqual(['x', '(0,1)']);
+    expect(update.sql).toBe('UPDATE "public"."legacy" SET "name" = $1 WHERE tableoid = $2::oid AND xmin::text = $3 AND ctid = $4::tid RETURNING *');
+    expect(update.params).toEqual(['x', '77', '901', '(0,1)']);
   });
 
   it('refuses an update that only tries to set it', async () => {
