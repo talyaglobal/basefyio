@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "basefyio"
-include(":app", ":core:network", ":core:design", ":core:strings", ":feature:home")
+include(":app", ":core:network", ":core:session", ":core:design", ":core:strings", ":feature:home")

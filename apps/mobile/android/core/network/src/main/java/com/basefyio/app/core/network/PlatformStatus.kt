@@ -84,7 +84,8 @@ internal object PlatformStatusSerializer : KSerializer<PlatformStatus> {
     } catch (_: DateTimeException) {
         null
     }
-
-    private fun JsonObject.string(key: String): String? =
-        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 }
+
+/** The text under [key]; null when it is missing or not a text. */
+internal fun JsonObject.string(key: String): String? =
+    (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

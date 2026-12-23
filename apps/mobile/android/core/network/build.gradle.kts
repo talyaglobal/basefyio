@@ -21,7 +21,7 @@ android {
 }
 
 dependencies {
-    implementation(libs.okhttp)
+    api(libs.okhttp)
     implementation(libs.retrofit)
     implementation(libs.retrofit.serialization)
     implementation(libs.serialization.json)

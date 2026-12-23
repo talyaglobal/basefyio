@@ -8,6 +8,8 @@ agp = "9.4.1"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activity = "1.13.1"
+browser = "1.10.0"
+datastore = "1.3.0"
 lifecycle = "2.11.1"
 coroutines = "1.11.0"
 serialization = "1.13.0"
@@ -20,6 +22,8 @@ espresso = "3.7.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

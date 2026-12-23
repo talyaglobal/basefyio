@@ -17,13 +17,14 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Empty state for screens that need an account. Scrolls so large font sizes are never clipped. */
+/** An icon and a text in the middle of a screen. Scrolls so large font sizes are never clipped. */
 @Composable
-fun SignedOutState(
+fun EmptyState(
     icon: Painter,
     title: String,
-    description: String,
     modifier: Modifier = Modifier,
+    description: String? = null,
+    titleModifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
 ) {
     Column(
@@ -40,13 +41,15 @@ fun SignedOutState(
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = titleModifier)
+        if (description != null) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         footer()
     }
 }

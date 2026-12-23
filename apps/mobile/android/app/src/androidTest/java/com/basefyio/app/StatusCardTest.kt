@@ -48,7 +48,7 @@ class StatusCardTest {
         val viewModel = HomeViewModel {
             if (if (left.size > 1) left.removeFirst() else left.first()) status else throw IOException("offline")
         }
-        compose.setContent { BasefyioTheme { BasefyioApp(viewModel) } }
+        compose.setContent { BasefyioTheme { MainTabs(viewModel) {} } }
     }
 
     @Test

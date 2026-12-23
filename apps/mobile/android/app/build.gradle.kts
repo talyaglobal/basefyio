@@ -1,6 +1,19 @@
+import com.android.build.api.dsl.ApplicationBuildType
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+val productionApi = "https://api.basefyio.com/api/"
+val productionDashboard = "https://app.basefyio.com"
+
+fun ApplicationBuildType.server(apiUrl: String, dashboardUrl: String) {
+    buildConfigField("String", "API_URL", "\"$apiUrl\"")
+    buildConfigField("String", "DASHBOARD_URL", "\"$dashboardUrl\"")
+    // For the App Link in the manifest.
+    manifestPlaceholders["dashboardHost"] = URI(dashboardUrl).host
 }
 
 android {
@@ -21,7 +34,16 @@ android {
     }
 
     buildTypes {
+        // The servers this build talks to. Release builds always use production; debug builds take another server from
+        // -Pbasefyio.apiUrl=http://10.0.2.2:4000/api/ -Pbasefyio.dashboardUrl=http://10.0.2.2:3000
+        debug {
+            server(
+                apiUrl = providers.gradleProperty("basefyio.apiUrl").getOrElse(productionApi),
+                dashboardUrl = providers.gradleProperty("basefyio.dashboardUrl").getOrElse(productionDashboard),
+            )
+        }
         release {
+            server(productionApi, productionDashboard)
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -47,6 +69,7 @@ android {
 dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:network"))
+    implementation(project(":core:session"))
     implementation(project(":core:strings"))
     implementation(project(":feature:home"))
 
@@ -55,11 +78,15 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material3.navigation.suite)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.coroutines.android)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.test.runner)
     // The Compose rule pulls an older Espresso that does not run on new Android releases.
     androidTestImplementation(libs.androidx.test.espresso)
