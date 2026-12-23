@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -10,7 +10,7 @@ import { InquiryForm } from "@/components/enterprise/inquiry-form";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { ENTERPRISE } from "@/lib/content/plan-facts";
 import { getLaunchView } from "@/lib/launch-pricing";
-import { usd } from "@/lib/launch-pricing-core";
+import { formatUsd } from "@/lib/i18n/numbers";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPublicApiUrl, getSiteUrlFromRequest, signupUrl } from "@/lib/site-url";
 import { Button } from "@/ui/button";
@@ -30,14 +30,15 @@ export default async function EnterprisePage() {
   const [siteUrl, launch] = await Promise.all([getSiteUrlFromRequest(), getLaunchView()]);
   const base = siteUrl.replace(/\/$/, "");
   const url = `${base}/enterprise`;
-  const from = usd(launch.enterpriseFromUsd);
-  const [t, pricing, limitNames] = await Promise.all([
+  const [t, pricing, limitNames, locale] = await Promise.all([
     getTranslations("enterprise"),
     getTranslations("pricing"),
     getTranslations("pricing.limitNames"),
+    getLocale(),
   ]);
+  const from = formatUsd(launch.enterpriseFromUsd, locale);
   const included = [
-    ...enterpriseStartingLimits(pricing).map(([name, value]) => ({ key: name, line: t("includes.limit", { name: limitNames(name), value }) })),
+    ...enterpriseStartingLimits(pricing, locale).map(([name, value]) => ({ key: name, line: t("includes.limit", { name: limitNames(name), value }) })),
     ...EXTRAS.map((key) => ({ key, line: t(`includes.${key}`) })),
   ];
 
@@ -90,7 +91,7 @@ export default async function EnterprisePage() {
             <div className="flex flex-col gap-4 text-prose text-foreground">
               <p>
                 {launch.active
-                  ? t("price.startsLaunch", { price: from, regular: usd(launch.enterpriseRegularFromUsd) })
+                  ? t("price.startsLaunch", { price: from, regular: formatUsd(launch.enterpriseRegularFromUsd, locale) })
                   : t("price.starts", { price: from })}
               </p>
               <p>{t("price.higher")}</p>

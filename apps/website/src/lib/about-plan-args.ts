@@ -1,4 +1,4 @@
-import { usd } from "./launch-pricing-core.ts";
+import { formatUsd } from "./i18n/numbers.ts";
 
 interface Facts {
   plans: Record<"free" | "pro", { priceUsdPerMonth: number; maxProjects: number; databaseGb: number; fileStorageGb: number }>;
@@ -7,7 +7,8 @@ interface Facts {
 }
 
 /** The numbers of the two plan rows on /about, from plan-facts: `about.facts.values.freePlan` and `.paidPlans`. */
-export function aboutPlanArgs({ plans: { free, pro }, launch, enterprise }: Facts) {
+export function aboutPlanArgs({ plans: { free, pro }, launch, enterprise }: Facts, locale: string) {
+  const usd = (n: number) => formatUsd(n, locale);
   return {
     free: { price: usd(free.priceUsdPerMonth), projects: free.maxProjects, databaseGb: free.databaseGb, storageGb: free.fileStorageGb },
     paid: {

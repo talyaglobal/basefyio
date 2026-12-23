@@ -46,12 +46,6 @@ export function getShot(name: ShotName): Shot {
   };
 }
 
-/** "Captured from the dashboard, v5.5.8, 2026-12-15." */
-export function shotSourceLine(name: ShotName = "overview"): string {
-  const s = getShot(name);
-  return `Captured from the dashboard, v${s.version}, ${s.capturedOn}.`;
-}
-
 /**
  * True when the hero may show the screenshots: the manifest says they were captured from the demo
  * project (`source: "demo"`) and holds the three views. Until then the hero keeps its drawn windows,

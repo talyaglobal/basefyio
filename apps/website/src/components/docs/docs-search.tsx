@@ -4,7 +4,7 @@ import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useSiteLocale } from "@/components/i18n/locale-provider";
+import { useRecordLanguage, useSiteLocale } from "@/components/i18n/locale-provider";
 import { localizeHref } from "@/lib/i18n/href";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
@@ -84,6 +84,7 @@ function KeyHint({ text, keys }: { text: string; keys: ReactNode }) {
 export function DocsSearch({ className, text }: { className?: string; text: DocsSearchText }) {
   const router = useRouter();
   const { locale } = useSiteLocale();
+  const language = useRecordLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [records, setRecords] = useState<SearchRecord[] | null>(null);
@@ -259,6 +260,7 @@ export function DocsSearch({ className, text }: { className?: string; text: Docs
                       <LocaleAnchor
                         href={hrefOf(hit)}
                         tabIndex={-1}
+                        {...language(hit.record.href)}
                         className="block rounded-[6px] px-3 py-2"
                         onClick={(e) => {
                           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

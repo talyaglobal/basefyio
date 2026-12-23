@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDay } from "@/lib/i18n/dates";
 import { padVersion } from "@/lib/version-format";
 import { LocaleLink } from "@/ui/locale-link";
 import type { ChangelogReading } from "@/lib/platform-data";
@@ -7,7 +8,7 @@ import { Container } from "@/ui/container";
 import { cx } from "@/ui/cx";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
-import { isoDay, SourceLine } from "@/ui/source-line";
+import { SourceLine } from "@/ui/source-line";
 
 /**
  * Block 7: the last five releases from the changelog as a timeline (date, version, title), newest
@@ -15,6 +16,7 @@ import { isoDay, SourceLine } from "@/ui/source-line";
  */
 export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReading | null; changelogUrl: string }) {
   const t = useTranslations("home.shipped");
+  const locale = useLocale();
   const releases = changelog?.entries.filter((e) => e.version).slice(0, 5) ?? [];
   return (
     <Section spacing="spacious" aria-labelledby="shipped-title" data-home-section="shipped">
@@ -53,7 +55,7 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                     >
                       <span className="flex shrink-0 items-baseline gap-3 text-body-sm sm:w-48">
                         <time dateTime={r.date} className="tabular-nums text-muted-foreground">
-                          {isoDay(r.date)}
+                          {formatDay(r.date, locale)}
                         </time>
                         <span className="tabular-nums font-medium text-brand-text">v{padVersion(r.version)}</span>
                       </span>

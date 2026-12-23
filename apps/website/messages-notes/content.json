@@ -1,11 +1,13 @@
 {
   "meta.notFound": "The <title> of an address that has no page.",
   "breadcrumbs.learn": "The glossary section, as it appears in the breadcrumb.",
+  "englishOnly": "One line above an article that has no translation, on a page whose menus and buttons are translated.",
   "hubIntro.title": "Heading above the introduction of an index page.",
   "stack": "Sentence above the button at the end of comparison and integration pages.",
   "blog.meta.name": "Name of the blog in the structured data.",
   "blog.latest": "Precedes the date of the newest post; keep the space after the dot.",
   "blog.readingTime": "{minutes} is a whole number, 1 or more.",
+  "blog.tags": "<list></list> becomes the topics of the post, in English while the post is.",
   "changelog.kind": "Badge saying what sort of release it is. Little room.",
   "changelog.older": "Link to the release before; {title} is in English.",
   "changelog.newer": "Link to the release after; {title} is in English.",
@@ -24,5 +26,13 @@
   "term.inBasefyio": "Heading of links showing where {term} appears in the product.",
   "useCase.nextText": "{kind} is an English kind of application in lower case, for example \"saas application\".",
   "useCases.usesLabel": "Screen-reader name of the list of features a use case uses.",
-  "useCases.uses": "Visible word in front of that list. Noun or verb: \"(it) uses\"."
+  "useCases.uses": "Visible word in front of that list. Noun or verb: \"(it) uses\".",
+  "comparisons.meta.name": "Name of the list of comparisons in the structured data.",
+  "comparisons.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows.",
+  "comparisons.intro.plans": "Free and Pro are plan names. {price} is a dollar amount such as $20.",
+  "guides.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows.",
+  "integrations.intro.steps": "The anon key is the public key of a project; keep \"anon\".",
+  "integrations.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows.",
+  "terms.meta.title": "Learn is the name of the section, as in the menu.",
+  "terms.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows."
 }

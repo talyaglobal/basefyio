@@ -1,5 +1,6 @@
 import { LocaleAnchor } from "@/ui/locale-link";
 import type { Metadata } from "next";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { PageHeader, Measure } from "@/components/page/parts";
@@ -26,6 +27,7 @@ export default async function PrivacyPage() {
   return (
     <SiteShell>
       <Container {...body} className="py-10 md:py-14">
+        <EnglishOnlyNotice className="mb-6" />
         <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
         <Measure>

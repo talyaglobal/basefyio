@@ -1,4 +1,5 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatPercent } from "@/lib/i18n/numbers";
 import { Heading } from "@/ui/heading";
 
 /**
@@ -36,7 +37,7 @@ export function EducationLine({ className }: { className?: string }) {
   const t = useTranslations("pricing.education");
   return (
     <p className={className}>
-      {t.rich("line", { discount: "90%", nowrap: (words) => <span className="whitespace-nowrap">{words}</span> })}
+      {t.rich("line", { discount: formatPercent(90, useLocale()), nowrap: (words) => <span className="whitespace-nowrap">{words}</span> })}
     </p>
   );
 }

@@ -1,9 +1,9 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { PublicPosting } from "@/lib/platform-data";
 import { Button } from "@/ui/button";
 import type { ApiText } from "./api-text";
-import { formatDay } from "./posting";
+import { formatDate } from "@/lib/i18n/dates";
 
 function Row({ label, children, valueLanguage }: { label: string; children: ReactNode; valueLanguage?: ApiText }) {
   return (
@@ -29,6 +29,7 @@ export function PostingSidebar({
   /** Marks the values the API delivers on a page in another language. */
   apiText: ApiText;
 }) {
+  const locale = useLocale();
   const t = useTranslations("careers.sidebar");
   const common = useTranslations("careers.common");
   const labels = useTranslations("careers.labels");
@@ -43,12 +44,12 @@ export function PostingSidebar({
         {posting.compensation ? <Row label={t("compensation")} valueLanguage={apiText}>{posting.compensation}</Row> : null}
         {posting.publishedAt ? (
           <Row label={t("posted")}>
-            <time dateTime={posting.publishedAt}>{formatDay(posting.publishedAt)}</time>
+            <time dateTime={posting.publishedAt}>{formatDate(posting.publishedAt, locale)}</time>
           </Row>
         ) : null}
         {posting.closesAt ? (
           <Row label={t("closes")}>
-            <time dateTime={posting.closesAt}>{formatDay(posting.closesAt)}</time>
+            <time dateTime={posting.closesAt}>{formatDate(posting.closesAt, locale)}</time>
           </Row>
         ) : null}
       </dl>

@@ -25,11 +25,6 @@ export function groupByTeam(items: PublicPosting[]): Array<{ team: string; items
   return Array.from(groups, ([team, list]) => ({ team, items: list }));
 }
 
-/** "15 December 2026" in a fixed locale and zone, so server and browser agree. */
-export function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-}
-
 /** The Markdown marks removed: for the JSON-LD description and the page's meta description. */
 export function plainText(markdown: string): string {
   return markdown

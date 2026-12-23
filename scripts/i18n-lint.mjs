@@ -89,6 +89,25 @@ export function bucketOf(file, config = defaultConfig) {
   return null;
 }
 
+/** Name → initializer of every `const name = …`. A name declared more than once in the file is left out. */
+function constInitializers(ts, sf) {
+  const values = new Map();
+  const declared = new Set();
+  const visit = (node) => {
+    if ((ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) && ts.isIdentifier(node.name)) {
+      const name = node.name.text;
+      let value = ts.isVariableDeclaration(node) && node.parent.flags & ts.NodeFlags.Const ? node.initializer : undefined;
+      while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value))) value = value.expression;
+      if (declared.has(name)) values.delete(name);
+      else if (value) values.set(name, value);
+      declared.add(name);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return values;
+}
+
 /** Scans one file. Returns [{ kind, file, line, text }]; kind 'disable-reason' marks a malformed opt-out. */
 export function scanText(file, source, config = defaultConfig) {
   if (!config.EXTENSIONS.includes(path.extname(file)) || config.TEST_FILE.test(file) || !bucketOf(file, config)) return [];
@@ -98,6 +117,8 @@ export function scanText(file, source, config = defaultConfig) {
   const lineOf = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
   const found = [];
   const seen = new Set();
+  const extraFields = Object.entries(config.EXTRA_TEXT_FIELDS ?? {}).flatMap(([glob, names]) => (matches(file, [glob]) ? names : []));
+  const textFields = [...config.TEXT_FIELDS, ...extraFields];
   const literalRanges = [];
 
   // `const t = useTranslations('x')`, `const tErrors = await getTranslations('errors')`.
@@ -111,10 +132,32 @@ export function scanText(file, source, config = defaultConfig) {
     found.push({ kind, file, line: lineOf(start), text: decode(text).replace(/\s+/g, ' ').trim().slice(0, 160) });
   };
 
+  // `const LABEL = 'Some text'` shown further down: in RESOLVE_CONSTS files a name stands for its value.
+  const consts = matches(file, config.RESOLVE_CONSTS ?? []) ? constInitializers(ts, sf) : new Map();
+  const following = new Set();
+  /** The initializer of a constant, or the values of a constant table for `TABLE[key]` and `TABLE.key`. */
+  const constValues = (node) => {
+    if (ts.isIdentifier(node)) return consts.has(node.text) ? [consts.get(node.text)] : [];
+    const table = ts.isIdentifier(node.expression) && consts.get(node.expression.text);
+    if (!table || !ts.isObjectLiteralExpression(table)) return [];
+    const key = ts.isPropertyAccessExpression(node) ? node.name.text : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : null;
+    return table.properties.filter((p) => ts.isPropertyAssignment(p) && (key === null || fieldName(p.name) === key)).map((p) => p.initializer);
+  };
+
   /** The literals an expression can evaluate to. Conditions, call arguments and lookups are not results. */
   const results = (node, visit) => {
     if (!node) return;
     switch (node.kind) {
+      case K.Identifier:
+      case K.PropertyAccessExpression:
+      case K.ElementAccessExpression:
+        for (const value of constValues(node)) {
+          if (following.has(value)) continue; // const a = b; const b = a;
+          following.add(value);
+          results(value, visit);
+          following.delete(value);
+        }
+        break;
       case K.StringLiteral:
       case K.NoSubstitutionTemplateLiteral:
         visit(node, node.text);
@@ -172,13 +215,13 @@ export function scanText(file, source, config = defaultConfig) {
       if (!inCode) results(node.expression, (n, text) => add('jsx-expression', n, text, true));
     } else if (ts.isJsxAttribute(node) && node.initializer) {
       const name = node.name.getText(sf);
-      if (config.TEXT_FIELDS.includes(name) || config.TEXT_ATTRIBUTES.includes(name)) {
+      if (textFields.includes(name) || config.TEXT_ATTRIBUTES.includes(name)) {
         const value = ts.isJsxExpression(node.initializer) ? node.initializer.expression : node.initializer;
         results(value, (n, text) => add('attribute', n, text, false));
       }
     } else if (ts.isPropertyAssignment(node)) {
       const name = fieldName(node.name);
-      if (name && config.TEXT_FIELDS.includes(name)) results(node.initializer, (n, text) => add('field', n, text, false));
+      if (name && textFields.includes(name)) results(node.initializer, (n, text) => add('field', n, text, false));
     }
     ts.forEachChild(node, (c) => visit(c, code));
   };

@@ -56,3 +56,11 @@ export function isTranslatedPath(path: string, locale: string, has: HasTranslati
   const content = contentOf(path);
   return content ? has(content.kind, content.slug, locale) : true;
 }
+
+/**
+ * The language of the page's own text, and with it of its <head> and JSON-LD: `locale` where the page
+ * is offered in it, English otherwise, while the frame around it follows the reader.
+ */
+export function contentLocaleOf(path: string, locale: string, has: HasTranslation = hasTranslation): string {
+  return isTranslatedPath(path, locale, has) ? locale : DEFAULT_LOCALE;
+}

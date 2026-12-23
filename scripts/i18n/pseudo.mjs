@@ -15,8 +15,9 @@ const APPS = ['admin-ui', 'website'];
 const PSEUDO = 'en-XA';
 
 const PLAIN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const ACCENTED = [...'åƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÅƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ'];
-const MAP = new Map([...PLAIN].map((c, i) => [c, ACCENTED[i]]));
+/** The letters of the pseudo-locale, in the order of PLAIN. */
+export const ACCENTED = 'åƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÅƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ';
+const MAP = new Map([...PLAIN].map((c, i) => [c, [...ACCENTED][i]]));
 const accent = (s) => [...s].map((c) => MAP.get(c) ?? c).join('');
 const FILLER = accent('one two three four five six seven eight nine ten ');
 

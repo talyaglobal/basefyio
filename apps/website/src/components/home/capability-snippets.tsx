@@ -1,7 +1,8 @@
 import { Link2, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { formatFigure } from "@/lib/i18n/numbers";
 import { Badge } from "@/ui/badge";
 import { cx } from "@/ui/cx";
 import { DataGrid } from "@/ui/data-grid";
@@ -134,11 +135,11 @@ basefyio functions invoke hello --data '{"name":"Ada"}'`;
 
 /** Storage: a private bucket and a signed URL with its expiry (storage.mdx: 60 s to 7 days, default 1 hour). */
 export async function StorageSnippet() {
-  const t = await getTranslations("home.snippets");
+  const [t, locale] = await Promise.all([getTranslations("home.snippets"), getLocale()]);
   const files = [
     { name: "jane.png", type: "image/png", size: "182 KB" },
     { name: "sam.jpg", type: "image/jpeg", size: "96 KB" },
-    { name: "team-photo.webp", type: "image/webp", size: "1.2 MB" },
+    { name: "team-photo.webp", type: "image/webp", size: `${formatFigure("1.2", locale)} MB` },
   ];
   const signed = `await bf.storage.from('avatars')
   .createSignedUrl('jane.png', {

@@ -10,8 +10,9 @@ Automated checks that keep the interface translatable. English is the source lan
 | `node scripts/i18n-verify.mjs --structure-only` | Compares every translation with the English catalog. | Design guards |
 | `node packages/i18n/scripts/build-zones.mjs --check-locales` | The time zone table matches its inputs. | Design guards |
 | `node scripts/i18n/pseudo.mjs` | Builds the `en-XA` pseudo-locale from the English catalogs. | not run |
+| `node scripts/i18n-sweep.mjs` in `apps/website` | Opens every page of the site in `en-XA` and lists what is still in plain English. | not run |
 
-Tests: `node --test scripts/i18n-lint.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs packages/i18n/test/i18n.test.mjs`.
+Tests: `node --test scripts/i18n-lint.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs packages/i18n/test/i18n.test.mjs`, and `npm test` in `apps/website`.
 
 ## Hardcoded text: `i18n-lint`
 
@@ -25,6 +26,8 @@ It reports, in `apps/admin-ui/{app,components,lib,contexts}` and `apps/website/s
 - `toast`: the first argument of `toast(...)` and `toast.*(...)`.
 - `setter`: the first argument of a call named `set…Error`, `set…Message` or `set…Notice` (`setError`, `setFormMessage`), fallbacks and both sides of a condition included. Lone lower-case words are not counted: `form.setError('email', …)` names a field.
 - `field`: object fields with one of the text field names above.
+
+On the website (`EXTRA_TEXT_FIELDS`, `RESOLVE_CONSTS`) it also knows `lead`, `intro`, `eyebrow`, `kicker`, `windowTitle`, `shotAlt`, `answer`, `question`, `cta`, `sub` and `body`, and it follows a constant of the same file to its text: `const NOTE = 'Some text'` counts, on the line of the constant, when the file shows `{NOTE}`, `title={NOTE}` or `{TABLE[key]}`. The dashboard is counted without this, so its baseline did not move.
 
 It skips tests, code elements (`<code>`, `<pre>`, `<kbd>`), class names, ids, URLs, SQL and shell samples, strings made only of never-translate terms (the `error` list of `packages/i18n/glossary.json`), and everything inside `t(...)`, `t.rich(...)` or a function made by `useTranslations` / `getTranslations`.
 
@@ -53,7 +56,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | armed | the run fails | the run fails, so the baseline follows every drop |
 | not armed | warning | warning |
 
-`ARMED` starts empty: until there is a translation mechanism, new interface text on other branches must not fail CI. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
+`site` is armed: all of its text is in the catalogs, so hardcoded text in a website page or component fails CI. `site-content` and `site-legal` only report, as their English source stays in the code, and so do the dashboard's buckets until their text is extracted. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
 
 Text may move between files of one bucket. After moving text into a catalog:
 
@@ -77,7 +80,7 @@ The reason after `--` is mandatory.
 
 ### Limits
 
-It favours precision, so zero does not prove that nothing is left. It does not see text in fields and attributes outside the list above, in `throw new Error('…')`, in other calls, or strings returned from functions. Lone lower-case words in fields and attributes are taken for ids. The `en-XA` pseudo-locale shows those on screen.
+It favours precision, so zero does not prove that nothing is left. It does not see text in fields and attributes outside the list above, in `throw new Error('…')`, in other calls, strings returned from functions, or constants imported from another file. Lone lower-case words in fields and attributes are taken for ids. The `en-XA` pseudo-locale shows those on screen, and `i18n-sweep` lists them for the website.
 
 ## Catalogs: `i18n-verify`
 
@@ -164,9 +167,15 @@ Only page loads are redirected for language. A `fetch` from an open page is not,
 
 **Links.** Always write the English address. `Link`, `Button`, `NavLink` and `StatusPill` add the prefix, also on absolute links to our own three hosts; elsewhere use `LocaleLink` or `LocaleAnchor` from `src/ui/locale-link.tsx`, and `localizeHref` for `router.push`. `npm run seo:check` rejects other imports of `next/link`, `<a href="/…">` and hand-written prefixes.
 
-**English-only bodies.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether the body of a page exists in a language. It covers blog posts, releases, docs pages, the detail pages of `compare`, `guides`, `learn`, `integrations` and `use-cases`, job postings and their apply pages, and the legal pages (`/privacy`, `/terms`, `/subprocessors`, `/careers/privacy`). While it says no, which it does for all of them today, the prefixed page shows the English body in the localized frame, marked `lang="en" dir="ltr"` (`bodyLanguage`), its canonical is the English address, and it has no hreflang and no sitemap entry. Index and marketing pages follow the catalogs. A new page with its own English body goes into `contentOf` and spreads `bodyLanguage(path)` on the element that holds it. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
+**English-only bodies.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether the body of a page exists in a language. It covers blog posts, releases, docs pages, the detail pages of `compare`, `guides`, `learn`, `integrations` and `use-cases`, job postings and their apply pages, and the legal pages (`/privacy`, `/terms`, `/subprocessors`, `/careers/privacy`). While it says no, which it does for all of them today, the prefixed page shows the English body in the localized frame, marked `lang="en" dir="ltr"`, its canonical is the English address, and it has no hreflang and no sitemap entry. Index and marketing pages follow the catalogs. A new page with its own English body goes into `contentOf` and follows the three rules below. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
 
-**Text an API delivers** (incident titles and updates, job postings) stays as delivered. Put `lang="en" dir="ltr"` on the element that holds it, only on another language, and not on a container that also holds translated text (`components/careers/api-text.ts`).
+- **Marking.** `lang="en"` sits on text that really is English and on nothing else, or a screen reader reads Turkish with an English voice. Spread `bodyLanguage(path)` (or `recordLanguage()` for the titles in a list) on the element of the record text itself, not on a container that also holds the template's headings and buttons; primitives take it as `language`, `titleLanguage`, `listLanguage` or `captionLanguage`. The built-in words of a primitive that can sit inside an English body ("Copy", "Note") mark themselves with `frameText(locale)`. All of these are empty objects on an English page, so its markup carries no mark.
+- **Notice.** `<EnglishOnlyNotice />` goes above the body: one line in the reader's language, nothing in English and nothing once the body is translated. It marks itself, so it may stand inside an element marked as English.
+- **Head.** While `hasTranslation` says no, everything in `<head>` and in the JSON-LD is the English source, as the canonical is the English address; only the visible frame follows the reader. Once it says yes, all of it follows. The middleware passes the answer on in `x-bf-content-locale` (`contentLocale` of `getSiteLocale()`). Catalog text for a title, a description or JSON-LD on such a page comes from `getHeadTranslations(namespace)`, never from `getTranslations`; a breadcrumb item has a `schemaName` beside its visible `name`. The title of a "not found" answer has no body and follows the reader.
+
+**Dates and numbers** follow the language of the page. Dates and times come from `src/lib/i18n/dates.ts`, numbers, prices, rates and percentages from `src/lib/i18n/numbers.ts`; both take the locale (`useLocale()`, or `getLocale()` in an async component) and are light enough for the browser. English is not one style there: each helper or style keeps what its places have always printed (month first in the blog, day first on the status page, "2000" without a separator in a form message), so pick the one that prints the English you want. Prices stay US dollars. Unit words ("GB", "ms", "min") stay beside the figure. Numbers in a message are best passed as numbers (`{n, number}`, `#`). JSON-LD dates and prices and `<time dateTime>` keep the machine format. `src/lib/i18n/dates.test.ts` fails on a formatter fixed to `"en-US"` or `"en-GB"` anywhere else but in the English phrases of `lib/content/plan-facts.ts`. **Tabs that remember a choice** (`syncKey`) store `syncId`, an id, not the label, which is translated. **Meta `keywords`** stay English in every language by decision: search engines ignore them.
+
+**Text an API delivers** (incident titles, updates and postmortems, the names of the status page's components, job postings) stays as delivered: people write it in English. Put `lang="en" dir="ltr"` on the element that holds it, only on another language, and not on a container that also holds translated text (`components/careers/api-text.ts`).
 
 **Never** delete or expire `bf_tz_locale` on the server (it is the reload guard), and show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.
 
@@ -269,3 +278,18 @@ I18N_SITE_LOCALES=en,tr,en-XA npm run dev
 ```
 
 The pseudo-locale has no address of its own. Set the cookie `bf_locale=en-XA` in the browser (`document.cookie = "bf_locale=en-XA; path=/"`) and open the plain address. Delete `messages/en-XA` before `next build`, or its catalogs end up in the bundle.
+
+### Looking at the pages
+
+```
+cd apps/website
+node scripts/i18n-sweep.mjs [--only <part of host/path>] [--json]
+```
+
+It starts `next dev` with `en-XA` and mocked upstream data (`scripts/i18n-sweep.fixtures.cjs`), opens every sitemap address of the three hosts, the 404 page and a few pages the sitemap does not list, opens the menus and dialogs of the frame, and reads every text node, `aria-label`, `title`, `alt` and `placeholder`, hidden ones included. It prints, by address and element:
+
+- plain English outside code and outside `lang="en"`, and English values inside a translated sentence;
+- translated text inside `lang="en"`;
+- a translated head or JSON-LD on a page with an English body, plain English in the head of a translated one, and a missing or needless English-only notice.
+
+Exit code 1 when there is anything. It needs Playwright with Chromium (`npm ci` in `e2e`, or `SWEEP_PLAYWRIGHT=<folder that has it>`) and the `.next` folder for itself; it deletes `messages/en-XA` and stops its server at the end. What may stay English is in `scripts/i18n-sweep.allow.mjs`, each entry with its reason; keep it short. It cannot see dates and numbers fixed to English (`Intl` writes `en-XA` as English), text that needs a rare state, or English that is wrongly marked as English.

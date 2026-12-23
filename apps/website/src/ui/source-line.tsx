@@ -1,5 +1,7 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { HTMLAttributes, ReactNode } from "react";
+import { formatDay } from "@/lib/i18n/dates";
+import { frameText, type TextLanguage } from "@/lib/i18n/text-language";
 import { cx, requireText } from "./cx";
 import { Link } from "./link";
 
@@ -9,6 +11,8 @@ export interface Source {
   label: string;
   /** Where the reader can check it. */
   href?: string;
+  /** The language of the label, when it is record text without a translation. */
+  language?: TextLanguage;
 }
 
 /** What the date says, and its message in ui.sourceLine. */
@@ -30,11 +34,6 @@ export interface SourceLineProps extends Omit<HTMLAttributes<HTMLParagraphElemen
   dateLabel?: SourceDateLabel;
 }
 
-/** Shows an ISO date as YYYY-MM-DD: unambiguous in every locale. */
-export function isoDay(value: string): string {
-  return value.slice(0, 10);
-}
-
 /**
  * The plain line under a table, figure or response that says where it comes from:
  * "Source: GET /api/billing/plans · Read 2026-12-14". 13/20, secondary text, the label links.
@@ -42,18 +41,19 @@ export function isoDay(value: string): string {
  */
 export function SourceLine({ source, date, dateLabel = "As of", className, ...rest }: SourceLineProps) {
   const t = useTranslations("ui.sourceLine");
+  const locale = useLocale();
   const label = requireText(source?.label, "SourceLine source.label");
   return (
-    <p className={cx("text-body-sm text-muted-foreground", className)} {...rest}>
+    <p className={cx("text-body-sm text-muted-foreground", className)} {...frameText(locale)} {...rest}>
       {t.rich("source", {
         source: label,
-        link: (words: ReactNode) => (source.href ? <Link href={source.href}>{words}</Link> : <span>{words}</span>),
+        link: (words: ReactNode) => (source.href ? <Link href={source.href} {...source.language}>{words}</Link> : <span {...source.language}>{words}</span>),
       })}
       {date ? (
         <>
           <span aria-hidden="true"> · </span>
           <span className="whitespace-nowrap">
-            {t.rich(DATE_MESSAGE[dateLabel], { date: isoDay(date), time: (day: ReactNode) => <time dateTime={date}>{day}</time> })}
+            {t.rich(DATE_MESSAGE[dateLabel], { date: formatDay(date, locale), time: (day: ReactNode) => <time dateTime={date}>{day}</time> })}
           </span>
         </>
       ) : null}

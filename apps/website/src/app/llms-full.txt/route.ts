@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
   const siteUrl = await getSiteUrlFromRequest();
-  const body = `${generateLlmsFullTxt(createGeoProfile(siteUrl, englishTranslator("home")))}\n${docsLlmsFull()}`;
+  const body = `${generateLlmsFullTxt(createGeoProfile(siteUrl, englishTranslator("home"), "en"))}\n${docsLlmsFull()}`;
 
   return new Response(body, {
     headers: {

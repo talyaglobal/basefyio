@@ -6,8 +6,12 @@ import { aboutPlanArgs } from "./about-plan-args.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
+test("the prices of /about follow the reader's language", () => {
+  assert.deepEqual(["tr", "de", "ja"].map((l) => aboutPlanArgs(read("./content/plan-facts.json"), l).paid.enterprisePrice), ["$450", "450\u00a0$", "$450"]);
+});
+
 test("the plan rows of /about state the numbers of plan-facts", () => {
-  const args = aboutPlanArgs(read("./content/plan-facts.json"));
+  const args = aboutPlanArgs(read("./content/plan-facts.json"), "en");
   const t = createTranslator({ locale: "en", messages: read("../../messages/en/about.json"), namespace: "facts.values" as never }) as unknown as (
     key: string,
     values: Record<string, string | number>,

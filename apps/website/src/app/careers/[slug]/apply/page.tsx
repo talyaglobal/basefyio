@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { ClientMessages } from "@/components/i18n/client-messages";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { inSentence, metaLine } from "@/components/careers/api-text";
 import { ApplyForm } from "@/components/careers/apply-form";
 import { CONTACT_EMAIL } from "@/components/site/nav";
@@ -19,8 +21,11 @@ type Params = { slug: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const posting = await getPosting(slug);
-  const t = await getTranslations("careers.meta");
-  if (!posting) return { title: t("notFoundTitle"), robots: { index: false, follow: false } };
+  if (!posting) {
+    const t = await getTranslations("careers.meta");
+    return { title: t("notFoundTitle"), robots: { index: false, follow: false } };
+  }
+  const t = await getHeadTranslations("careers.meta");
   return buildMetadata({
     path: `/careers/${posting.slug}/apply`,
     title: t("applyTitle", { title: posting.title }),
@@ -44,6 +49,7 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
     return (
       <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
         <Container className="flex max-w-[40rem] flex-col items-start gap-4 py-16 md:py-24">
+          <EnglishOnlyNotice />
           <Heading level={1} size="site-h2">
             {t("title")}
           </Heading>
@@ -63,6 +69,7 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
       <ClientMessages paths={["ui.breadcrumb", "ui.copy", "ui.countedTextarea", "ui.errorSummary", "ui.field", "ui.fileDrop", "ui.input", "careers.apply"]}>
         <ApplyForm
           apiText={apiText}
+          notice={<EnglishOnlyNotice className="mb-6" />}
           slug={posting.slug}
           title={posting.title}
           meta={metaLine(posting, labels, apiText)}

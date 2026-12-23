@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type { TextLanguage } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import pill from "./pill.module.css";
 import styles from "./tabs.module.css";
@@ -10,6 +11,8 @@ export interface TabItem {
   /** Stable key, unique within the Tabs. */
   id: string;
   label: string;
+  /** With syncKey: what the choice is remembered by. The same in every language, unlike the label. */
+  syncId?: string;
   /** Rendered on the server and passed in; inactive panels stay in the HTML, hidden. */
   content: ReactNode;
   /** variant "strip" only: shown at the right end of the strip while this tab is selected (language, copy). */
@@ -31,7 +34,7 @@ export interface TabsProps {
   defaultId?: string;
   /**
    * Remember the choice under this name: every Tabs with the same syncKey on the page follows it,
-   * and the next visit starts on it (matched by label, e.g. "Python"). Without it nothing is remembered.
+   * and the next visit starts on it (matched by the items' syncId, e.g. "Python"). Without it nothing is remembered.
    */
   syncKey?: string;
   /** Default "underline". */
@@ -83,7 +86,8 @@ export function TabsClient({
   panelClassName,
   className,
   arrowLabels,
-}: TabsProps & { arrowLabels?: { previous: string; next: string } }) {
+  listLanguage,
+}: TabsProps & { arrowLabels?: { previous: string; next: string }; listLanguage?: TextLanguage }) {
   const base = useId();
   const [selected, setSelected] = useState<string>(defaultId ?? items[0]?.id ?? "");
   // Auto-advance runs until the reader takes over.
@@ -93,7 +97,7 @@ export function TabsClient({
   useEffect(() => {
     if (!syncKey) return;
     const pick = (wanted: string | null) => {
-      const match = wanted ? items.find((item) => item.label === wanted) : undefined;
+      const match = wanted ? items.find((item) => item.syncId === wanted) : undefined;
       if (match) setSelected(match.id);
     };
     try {
@@ -102,8 +106,8 @@ export function TabsClient({
       // storage blocked: keep the default
     }
     const onSync = (event: Event) => {
-      const detail = (event as CustomEvent<{ key: string; label: string }>).detail;
-      if (detail?.key === syncKey) pick(detail.label);
+      const detail = (event as CustomEvent<{ key: string; id: string }>).detail;
+      if (detail?.key === syncKey) pick(detail.id);
     };
     window.addEventListener(SYNC_EVENT, onSync);
     return () => window.removeEventListener(SYNC_EVENT, onSync);
@@ -113,13 +117,13 @@ export function TabsClient({
     setAuto(false);
     setSelected(id);
     const item = items.find((i) => i.id === id);
-    if (!syncKey || !item) return;
+    if (!syncKey || !item?.syncId) return;
     try {
-      window.localStorage.setItem(storageName(syncKey), item.label);
+      window.localStorage.setItem(storageName(syncKey), item.syncId);
     } catch {
       // storage blocked: the choice still applies on this page
     }
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key: syncKey, label: item.label } }));
+    window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key: syncKey, id: item.syncId } }));
   }
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -173,6 +177,7 @@ export function TabsClient({
       ref={listRef}
       role="tablist"
       aria-label={label}
+      {...listLanguage}
       onKeyDown={onKeyDown}
       className={cx(
         variant === "underline" && "flex gap-4 overflow-x-auto border-b border-border",

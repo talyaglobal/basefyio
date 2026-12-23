@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { EducationLine, PlanBasics } from "@/components/pricing/plan-basics";
 import { PlanCards } from "@/components/pricing/plan-cards";
 import { Button } from "@/ui/button";
@@ -13,15 +13,15 @@ import {
   formatPlanBytes,
   formatPlanCount,
   formatPlanPrice,
-  formatUsdRate,
   getPublicPlans,
   getPublicRates,
   type PlansReading,
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getLaunchView } from "@/lib/launch-pricing";
-import { ENTERPRISE_LIMITS_PHRASE } from "@/lib/content/plan-facts";
-import { usd, type LaunchView } from "@/lib/launch-pricing-core";
+import { ENTERPRISE } from "@/lib/content/plan-facts";
+import { formatFigure, formatPercent, formatUsd, formatUsdRate } from "@/lib/i18n/numbers";
+import type { LaunchView } from "@/lib/launch-pricing-core";
 import {
   getPublicApiUrl,
   getSiteUrlFromRequest,
@@ -46,17 +46,21 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+/** What the Enterprise starting price includes, as message values (the user limit is not one: there is none). */
+const { monthlyActiveUsers: _none, ...ENTERPRISE_LIMITS } = ENTERPRISE.limits;
+
 /** What each limit counts, as the platform measures it (fact sheet: plans.limits-scope, limits.*). */
 const WHAT_COUNTS = ["projects", "databaseSize", "fileStorage", "apiRequests", "bandwidth", "activeUsers", "members"] as const;
 
 /** How often file storage is measured again, and the error of the active-user estimate. */
 const STORAGE_HOURS = 6;
-const ESTIMATE_ERROR = "0.8%";
+const ESTIMATE_ERROR_PERCENT = 0.8;
 
 /** The education discount, the days a failed renewal may stay unpaid, and where limits are enforced. */
-const EDUCATION_DISCOUNT = "90%";
+const EDUCATION_DISCOUNT_PERCENT = 90;
 const FREEZE_AFTER_DAYS = 3;
-const ENFORCEMENT = { first: "80%", second: "100%", third: "110%", rateStatus: "429", paymentStatus: "402" };
+const ENFORCEMENT_PERCENT = { first: 80, second: 100, third: 110 };
+const ENFORCEMENT_STATUS = { rateStatus: "429", paymentStatus: "402" };
 
 /** The billing terms, in order. */
 const BILLING_TERMS = ["advance", "upgrade", "cancel", "card", "trial", "failed"] as const;
@@ -66,7 +70,9 @@ function pricingFaqs(
   pricing: Translator<"pricing">,
   reading: PlansReading | null,
   launch: LaunchView,
+  locale: string,
 ): Array<{ question: string; answer: string }> {
+  const usd = (n: number) => formatUsd(n, locale);
   const faqs: Array<{ question: string; answer: string }> = [];
   if (reading) {
     const free = reading.plans.find((p) => p.name === "free");
@@ -75,11 +81,11 @@ function pricingFaqs(
       question: t("cost.question"),
       answer: t("cost.answer", {
         free: free ? "listed" : "unlisted",
-        freePrice: free ? formatPlanPrice(free.priceMonthly) : "$0",
+        freePrice: free ? formatPlanPrice(free.priceMonthly, locale) : usd(0),
         count: free?.maxProjects ?? 0,
-        projects: free ? formatPlanCount(free.maxProjects, pricing) : "",
-        database: free ? formatPlanBytes(free.maxDbSizeBytes, pricing) : "",
-        storage: free ? formatPlanBytes(free.maxStorageBytes, pricing) : "",
+        projects: free ? formatPlanCount(free.maxProjects, pricing, locale) : "",
+        database: free ? formatPlanBytes(free.maxDbSizeBytes, pricing, locale) : "",
+        storage: free ? formatPlanBytes(free.maxStorageBytes, pricing, locale) : "",
         pro: pro ? (launch.active ? "launch" : "regular") : "unlisted",
         proPrice: pro ? usd(pro.priceMonthly / 100) : "",
         proRegular: usd(launch.proRegularUsd),
@@ -95,14 +101,14 @@ function pricingFaqs(
       price: usd(launch.enterpriseFromUsd),
       launch: launch.active ? "active" : "over",
       regular: usd(launch.enterpriseRegularFromUsd),
-      limits: ENTERPRISE_LIMITS_PHRASE,
+      ...ENTERPRISE_LIMITS,
     }),
   });
   faqs.push(
     { question: t("perProject.question"), answer: t("perProject.answer") },
     { question: t("overage.question"), answer: t("overage.answer") },
     { question: t("trial.question"), answer: t("trial.answer") },
-    { question: t("education.question"), answer: t("education.answer", { discount: EDUCATION_DISCOUNT }) },
+    { question: t("education.question"), answer: t("education.answer", { discount: formatPercent(EDUCATION_DISCOUNT_PERCENT, locale) }) },
   );
   return faqs;
 }
@@ -139,7 +145,7 @@ function productSchema(t: Translator<"pricing.meta">, base: string, reading: Pla
       {
         "@type": "Offer",
         name: "Enterprise",
-        description: t("enterpriseOffer", { limits: ENTERPRISE_LIMITS_PHRASE }),
+        description: t("enterpriseOffer", ENTERPRISE_LIMITS),
         price: launch.enterpriseFromUsd.toFixed(2),
         priceCurrency: "USD",
         url: `${base}/enterprise`,
@@ -177,15 +183,16 @@ export default async function PricingPage() {
     getLaunchView(),
   ]);
   const base = siteUrl.replace(/\/$/, "");
-  const [t, meta, faq, modal, cards, code] = await Promise.all([
+  const [t, meta, faq, modal, cards, code, locale] = await Promise.all([
     getTranslations("pricing"),
     getTranslations("pricing.meta"),
     getTranslations("pricing.faq"),
     getTranslations("enterprise.modal"),
     getTranslations("pricing.cards"),
     getTranslations("pricing.reach"),
+    getLocale(),
   ]);
-  const faqs = pricingFaqs(faq, t, plans, launch);
+  const faqs = pricingFaqs(faq, t, plans, launch, locale);
   const free = plans?.plans.find((p) => p.name === "free");
   const freeProjects = free && free.maxProjects ? free.maxProjects : null;
   const ratesSource = {
@@ -275,7 +282,7 @@ export default async function PricingPage() {
                       {t(`counts.${key}.limit`)}
                     </Th>
                     <Td className="align-top text-muted-foreground">
-                      {t(`counts.${key}.counts`, { hours: STORAGE_HOURS, error: ESTIMATE_ERROR })}
+                      {t(`counts.${key}.counts`, { hours: STORAGE_HOURS, error: formatPercent(ESTIMATE_ERROR_PERCENT, locale) })}
                     </Td>
                   </Tr>
                 ))}
@@ -295,17 +302,25 @@ export default async function PricingPage() {
             <p>
               {freeProjects
                 ? code.rich("addExample", {
-                    status: ENFORCEMENT.paymentStatus,
+                    status: ENFORCEMENT_STATUS.paymentStatus,
                     count: freeProjects,
-                    projects: String(freeProjects),
+                    projects: formatFigure(freeProjects, locale),
                     code: (words) => <InlineCode>{words}</InlineCode>,
                   })
                 : code.rich("add", {
-                    status: ENFORCEMENT.paymentStatus,
+                    status: ENFORCEMENT_STATUS.paymentStatus,
                     code: (words) => <InlineCode>{words}</InlineCode>,
                   })}
             </p>
-            <p>{code.rich("measured", { ...ENFORCEMENT, code: (words) => <InlineCode>{words}</InlineCode> })}</p>
+            <p>
+              {code.rich("measured", {
+                first: formatPercent(ENFORCEMENT_PERCENT.first, locale),
+                second: formatPercent(ENFORCEMENT_PERCENT.second, locale),
+                third: formatPercent(ENFORCEMENT_PERCENT.third, locale),
+                ...ENFORCEMENT_STATUS,
+                code: (words) => <InlineCode>{words}</InlineCode>,
+              })}
+            </p>
             <p>{t("reach.keep")}</p>
           </div>
         </Container>
@@ -335,13 +350,13 @@ export default async function PricingPage() {
                     <Tr>
                       <Th scope="row">{t("rates.storage")}</Th>
                       <Td className="whitespace-nowrap text-right tabular-nums">
-                        {t("rates.perGbMonth", { rate: formatUsdRate(rates.rates.diskUsdPerGbMonth) })}
+                        {t("rates.perGbMonth", { rate: formatUsdRate(rates.rates.diskUsdPerGbMonth, locale) })}
                       </Td>
                     </Tr>
                     <Tr>
                       <Th scope="row">{t("rates.egress")}</Th>
                       <Td className="whitespace-nowrap text-right tabular-nums">
-                        {t("rates.perGb", { rate: formatUsdRate(rates.rates.egressUsdPerGb) })}
+                        {t("rates.perGb", { rate: formatUsdRate(rates.rates.egressUsdPerGb, locale) })}
                       </Td>
                     </Tr>
                     <Tr>
@@ -349,7 +364,7 @@ export default async function PricingPage() {
                       <Td className="whitespace-nowrap text-right tabular-nums">
                         {rates.rates.apiRequestsUsdPerMillion === 0
                           ? t("rates.included")
-                          : t("rates.perMillion", { rate: formatUsdRate(rates.rates.apiRequestsUsdPerMillion) })}
+                          : t("rates.perMillion", { rate: formatUsdRate(rates.rates.apiRequestsUsdPerMillion, locale) })}
                       </Td>
                     </Tr>
                   </TBody>
@@ -373,16 +388,16 @@ export default async function PricingPage() {
                     {rates.rates.computeTiers.map((tier) => (
                       <Tr key={tier.name}>
                         <Th scope="row">{tier.name}</Th>
-                        <Td className="text-right tabular-nums">{tier.vcpu}</Td>
+                        <Td className="text-right tabular-nums">{formatFigure(tier.vcpu, locale)}</Td>
                         <Td className="whitespace-nowrap text-right tabular-nums">
-                          {tier.memoryGb} GB
+                          {formatFigure(tier.memoryGb, locale)} GB
                         </Td>
                         <Td className="text-right tabular-nums">
-                          {formatUsdRate(tier.hourlyUsd)}
+                          {formatUsdRate(tier.hourlyUsd, locale)}
                         </Td>
                         <Td className="text-right tabular-nums">
                           {tier.monthlyUsd !== undefined
-                            ? formatUsdRate(tier.monthlyUsd)
+                            ? formatUsdRate(tier.monthlyUsd, locale)
                             : "—"}
                         </Td>
                       </Tr>

@@ -1,5 +1,6 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { HTMLAttributes, ReactNode } from "react";
+import { frameText } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 
 /**
@@ -40,6 +41,7 @@ export function StatusLabel({ kind, plans, className, ...rest }: StatusLabelProp
         TONE[kind],
         className,
       )}
+      {...frameText(useLocale())}
       {...rest}
     >
       {kind === "plan-bound" && plans

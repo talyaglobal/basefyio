@@ -5,13 +5,14 @@ import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { GithubMark } from "@/ui/glyph";
 import { TypedLogo } from "@/ui/typed-logo";
-import { isBeta, RELEASE_LABEL } from "@/lib/release-stage";
+import { isBeta } from "@/lib/release-stage";
 import { DesktopNav } from "./desktop-nav";
 import { HeaderFrame } from "./header-frame";
 import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
 import { SELF_HOST_COMMAND, siteNav, translateNav } from "./nav";
-import { formatShortDate, getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
+import { formatDate } from "@/lib/i18n/dates";
+import { getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
 
 export interface SiteHeaderProps {
   /** False on the docs and status hosts, where links to the main site must be absolute. */
@@ -68,7 +69,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             trailing={
               isBeta() ? (
                 <Badge tone="brand" shape="pill" className="h-4 px-1.5 capitalize">
-                  {RELEASE_LABEL}
+                  {t("beta")}
                 </Badge>
               ) : undefined
             }
@@ -102,7 +103,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             careers: nav.careers,
           }}
           release={release}
-          releaseDate={release ? formatShortDate(release.date, locale) : null}
+          releaseDate={release ? formatDate(release.date, locale, "short") : null}
           status={status}
           openRoles={openRoles}
           selfHostCommand={SELF_HOST_COMMAND}

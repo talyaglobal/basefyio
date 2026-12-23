@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TextLanguage } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import styles from "./accordion.module.css";
 
@@ -18,6 +19,8 @@ export interface AccordionProps {
   headingLevel?: 2 | 3 | 4;
   /** A hairline above the first row too (default), for a list that stands on its own. */
   ruleTop?: boolean;
+  /** The language of the rows, when they are record text without a translation. */
+  language?: TextLanguage;
   className?: string;
 }
 
@@ -27,10 +30,10 @@ export interface AccordionProps {
  * plus at the right that turns into a minus. Where the browser supports it the row's height eases
  * open in 200ms (off under reduced motion).
  */
-export function Accordion({ items, headingLevel, ruleTop = true, className }: AccordionProps) {
+export function Accordion({ items, headingLevel, ruleTop = true, language, className }: AccordionProps) {
   const Heading = headingLevel ? (`h${headingLevel}` as const) : null;
   return (
-    <div className={cx(ruleTop && "border-t border-border", className)}>
+    <div className={cx(ruleTop && "border-t border-border", className)} {...language}>
       {items.map((item) => {
         const title = <span className="text-prose font-medium text-foreground">{item.title}</span>;
         return (

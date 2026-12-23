@@ -1,6 +1,7 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import type { Translator } from "@/i18n/translator";
+import { frameText, type TextLanguage } from "@/lib/i18n/text-language";
 import { CopyButton } from "./copy-button";
 import { cx } from "./cx";
 import { highlight, type CodeLanguage } from "./highlight";
@@ -33,6 +34,8 @@ export interface CodeBlockProps {
   lang: CodeLanguage;
   /** The title row: a file name, "Request", "Response". Defaults to the language name. */
   title?: ReactNode;
+  /** The language of `title` where it is one of the site's words inside a body in another language. The language name is marked by itself. */
+  titleLanguage?: TextLanguage;
   /** Show the copy button (default). Turn off for output the reader would not paste. */
   copy?: boolean;
   /** Hide the title row entirely. Also hides the copy button. */
@@ -62,6 +65,7 @@ export async function CodeBlock({
   code,
   lang,
   title,
+  titleLanguage,
   copy = true,
   bare = false,
   highlightLines,
@@ -70,10 +74,11 @@ export async function CodeBlock({
   copyEvent,
   className,
 }: CodeBlockProps) {
-  const [lines, t] = await Promise.all([highlight(code, lang), getTranslations("ui.code")]);
+  const [lines, t, locale] = await Promise.all([highlight(code, lang), getTranslations("ui.code"), getLocale()]);
   const language = languageName(lang, t);
   const label = title ?? language;
   const marked = new Set(highlightLines ?? []);
+  const labelLanguage = title === undefined ? frameText(locale) : titleLanguage;
 
   return (
     <div
@@ -86,7 +91,7 @@ export async function CodeBlock({
     >
       {bare ? null : (
         <div className="flex h-9 items-center justify-between gap-3 border-b border-border pl-4 pr-1.5">
-          <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground">{label}</span>
+          <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground" {...labelLanguage}>{label}</span>
           {copy ? <CopyButton text={code.replace(/\n+$/, "")} subject={language} event={copyEvent} /> : null}
         </div>
       )}
@@ -97,6 +102,9 @@ export async function CodeBlock({
         tabIndex={0}
         role="group"
         aria-label={typeof label === "string" ? label : language}
+        {...labelLanguage}
+        // Code reads from left to right in every language.
+        dir={frameText(locale).dir === "rtl" ? "ltr" : labelLanguage?.dir}
       >
         <code>
           {lines.map((line, i) => {

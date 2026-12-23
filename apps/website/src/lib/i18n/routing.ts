@@ -21,6 +21,8 @@ import { hasTranslation, isTranslatedPath, type HasTranslation } from "./transla
 /** Request headers from the middleware to the renderer. A client's own copies are dropped. */
 export const LOCALE_HEADER = "x-bf-locale";
 export const LOCALE_SOURCE_HEADER = "x-bf-locale-source";
+/** The language of the page's own text (contentLocaleOf): English inside a translated frame while a body has no translation. */
+export const CONTENT_LOCALE_HEADER = "x-bf-content-locale";
 
 /** "none": the language was not negotiated (an excluded page, a file that does not exist, a fetch from a page). */
 export type SiteLocaleSource = LocaleSource | "none";

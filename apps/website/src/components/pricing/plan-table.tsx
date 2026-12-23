@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { planTableRows, type PlansReading } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
 import { TableFrame } from "@/components/pricing/table-frame";
@@ -26,7 +26,7 @@ export function PlanTable({
   const t = useTranslations("pricing.table");
   const pricing = useTranslations("pricing");
   const { plans, readAt } = reading;
-  const rows = planTableRows(plans, pricing);
+  const rows = planTableRows(plans, pricing, useLocale());
   const pro = (name: string) => name === "pro";
   return (
     <TableFrame

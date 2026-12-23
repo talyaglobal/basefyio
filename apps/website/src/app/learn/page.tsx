@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
@@ -6,19 +7,17 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
+import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getTermsSorted } from "@/lib/content/glossary";
 import { Container } from "@/ui/container";
 
-const TITLE = "Learn — Backend & database Glossary";
-const DESCRIPTION =
-  "Clear definitions of backend, database, and API concepts — REST, row-level security, multi-tenancy, OAuth, ACID, and more. The basefyio glossary.";
-
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("content.terms.meta");
   return buildMetadata({
     path: "/learn",
-    title: TITLE,
-    description: DESCRIPTION,
+    title: t("title"),
+    description: t("description"),
     keywords: ["backend glossary", "database terms", "api glossary"],
   });
 }
@@ -26,36 +25,38 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LearnIndex() {
   const terms = getTermsSorted();
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
+  const [t, language] = await Promise.all([getTranslations("content.terms"), recordLanguage()]);
 
   return (
     <SiteShell>
       <JsonLd
         data={itemListSchema(
-          "basefyio Glossary",
-          terms.map((t) => ({
-            name: t.term,
-            url: `${base}/learn/${t.slug}`,
-            description: t.definition,
+          t("meta.name"),
+          terms.map((term) => ({
+            name: term.term,
+            url: `${base}/learn/${term.slug}`,
+            description: term.definition,
           })),
         )}
       />
       <Container className="py-10 md:py-14">
-        <HubHeader title={TITLE} lead={DESCRIPTION} shot="overview" windowTitle="Project overview · sample project" shotAlt="The project overview of a sample project in the dashboard" />
+        <HubHeader title={t("meta.title")} lead={t("meta.description")} shot="overview" windowTitle={t("windowTitle")} shotAlt={t("shotAlt")} />
 
         <HubIntro
           base={base}
           path="/learn"
-          name="basefyio Glossary"
-          description={DESCRIPTION}
-          paragraphs={["This glossary defines backend, database and API terms in plain language. Each entry opens with a short summary you can quote on its own.", "Entries also show how the concept appears in basefyio, with the default plan limits where they apply.", "Browse alphabetically below, or follow the related terms at the bottom of any entry."]}
-          items={terms.map((t) => ({ name: t.term, url: `${base}/learn/${t.slug}` }))}
+          name={t("meta.name")}
+          description={t("meta.description")}
+          paragraphs={[t("intro.scope"), t("intro.product"), t("intro.browse")]}
+          items={terms.map((term) => ({ name: term.term, url: `${base}/learn/${term.slug}` }))}
         />
 
         <IndexList glyph="learn"
-          items={terms.map((t) => ({
-            href: `/learn/${t.slug}`,
-            title: t.aka ? `${t.term} (${t.aka})` : t.term,
-            description: t.definition,
+          items={terms.map((term) => ({
+            href: `/learn/${term.slug}`,
+            title: term.aka ? `${term.term} (${term.aka})` : term.term,
+            description: term.definition,
+            language: language(`/learn/${term.slug}`),
           }))}
         />
       </Container>

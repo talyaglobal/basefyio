@@ -1,8 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { formatClock } from "@/lib/i18n/dates";
+import { formatFigure } from "@/lib/i18n/numbers";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
@@ -59,6 +61,8 @@ export interface ApplyFormProps {
   roleHref: string;
   /** Marks the delivered title on a page in another language (components/careers/api-text.ts). */
   apiText: ApiText;
+  /** The line that says the role is in English only, under the trail; rendered by the server. */
+  notice?: ReactNode;
 }
 
 const SECTIONS: Array<{ id: SectionId; optional?: boolean }> = [{ id: "about" }, { id: "work" }, { id: "practical", optional: true }];
@@ -69,13 +73,15 @@ const NEXT_STEPS = ["read", "talk", "answer"] as const;
 type Errors = Partial<Record<FieldName, Words>>;
 type Phase = { kind: "editing" } | { kind: "sending"; percent: number } | { kind: "done"; reference: string; email: string };
 
-function timeLabel(d: Date): string {
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
-export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, apiText }: ApplyFormProps) {
+export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, apiText, notice }: ApplyFormProps) {
   const t = useTranslations("careers.apply");
-  const say = (words: Words): string => ("text" in words ? words.text : t(words.key, words.values));
+  const locale = useLocale();
+  // The form's rules write a limit in plain figures ("2000"); a message shows it in the reader's.
+  const say = (words: Words): string => {
+    if ("text" in words) return words.text;
+    const values = Object.entries(words.values ?? {}).map(([name, v]) => [name, name === "max" || name === "min" ? formatFigure(v, locale) : v]);
+    return t(words.key, Object.fromEntries(values));
+  };
   const [values, setValues] = useState<Values>(EMPTY_VALUES);
   const [cv, setCv] = useState<File | null>(null);
   const [cvRejected, setCvRejected] = useState<FieldProblem | null>(null);
@@ -360,7 +366,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
   const crumbs = [
     { label: t("crumbs.careers"), href: "/careers" },
-    { label: title, href: roleHref, ...apiText },
+    { label: title, href: roleHref, language: apiText },
     { label: t("crumbs.apply") },
   ];
 
@@ -369,6 +375,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
     return (
       <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-14">
         <Breadcrumb items={crumbs} className="mb-8" />
+        {notice}
         <div className="mx-auto flex max-w-[40rem] flex-col gap-8 rounded-lg border border-border bg-background p-6 shadow-raised sm:p-10">
           <div className="flex flex-col gap-3">
             <Check aria-hidden="true" size={32} strokeWidth={1.75} className="text-success-text" />
@@ -423,11 +430,12 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
   // ── The form ─────────────────────────────────────────────────────────────
   const activeIndex = SECTIONS.findIndex((s) => s.id === active);
-  const draftLine = savedAt ? t("draft.savedAt", { time: timeLabel(savedAt) }) : t("draft.hint");
+  const draftLine = savedAt ? t("draft.savedAt", { time: formatClock(savedAt, locale) }) : t("draft.hint");
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
       <Breadcrumb items={crumbs} className="mb-5" />
+      {notice}
       <header className="mb-8 flex flex-col gap-2 lg:mb-10">
         <Heading level={1} size="site-h2">
           {inSentence((role) => t("title", { title: role }), title, apiText)}

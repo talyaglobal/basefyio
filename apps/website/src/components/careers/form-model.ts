@@ -198,7 +198,7 @@ export interface FieldProblem {
   values?: Record<string, string | number>;
 }
 
-// `count` picks the plural form; `max` and `min` are printed as they are, without digit grouping.
+// `count` picks the plural form; `max` and `min` are printed, in English without digit grouping.
 const tooLong = (max: number): FieldProblem => ({ key: "errors.tooLong", values: { count: max, max: String(max) } });
 const tooShort = (min: number): FieldProblem => ({ key: "errors.tooShort", values: { count: min, min: String(min) } });
 const problem = (key: FieldProblem["key"]): FieldProblem => ({ key });

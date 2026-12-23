@@ -1,5 +1,6 @@
 import { useId, type HTMLAttributes, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { cx } from "./cx";
+import type { TextLanguage } from "@/lib/i18n/text-language";
 import { SourceLine, type Source, type SourceDateLabel } from "./source-line";
 
 /**
@@ -18,6 +19,8 @@ const DENSITY: Record<TableDensity, string> = {
 export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "children"> {
   /** What the table lists. Shown above the top rule and used as the name of the scroll region. */
   caption: ReactNode;
+  /** The language of the caption, when it is record text without a translation. */
+  captionLanguage?: TextLanguage;
   density?: TableDensity;
   /** A source line under the table. Required in practice for any table of figures. */
   source?: Source;
@@ -33,7 +36,7 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "chil
  * so the header text and the body text line up inside the tint. Wide tables scroll sideways
  * inside a focusable region instead of breaking the page.
  */
-export function Table({ caption, density = "default", source, sourceDate, sourceDateLabel, className, children, ...rest }: TableProps) {
+export function Table({ caption, captionLanguage, density = "default", source, sourceDate, sourceDateLabel, className, children, ...rest }: TableProps) {
   const captionId = useId();
   return (
     <figure className="flex flex-col gap-2">
@@ -47,7 +50,7 @@ export function Table({ caption, density = "default", source, sourceDate, source
           )}
           {...rest}
         >
-          <caption id={captionId} className="caption-top pb-2 text-left text-body-sm font-medium text-foreground">
+          <caption id={captionId} className="caption-top pb-2 text-left text-body-sm font-medium text-foreground" {...captionLanguage}>
             {caption}
           </caption>
           {children}

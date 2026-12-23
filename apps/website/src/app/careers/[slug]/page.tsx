@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
-import { delivered, metaLine } from "@/components/careers/api-text";
+import { metaLine } from "@/components/careers/api-text";
 import { PostingMarkdown } from "@/components/careers/markdown";
 import { ApplyBar, PostingSidebar } from "@/components/careers/posting-sidebar";
 import { noAngles, plainText } from "@/components/careers/posting";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { getOpenPostings, getPosting } from "@/lib/platform-data";
-import { breadcrumbSchema, jobPostingSchema } from "@/lib/seo/json-ld";
+import { jobPostingSchema } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
-import { Breadcrumb } from "@/ui/breadcrumb";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
 import { Lead } from "@/ui/lead";
@@ -23,8 +25,11 @@ type Params = { slug: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const posting = await getPosting(slug);
-  const t = await getTranslations("careers.meta");
-  if (!posting) return { title: t("notFoundTitle"), robots: { index: false, follow: false } };
+  if (!posting) {
+    const t = await getTranslations("careers.meta");
+    return { title: t("notFoundTitle"), robots: { index: false, follow: false } };
+  }
+  const t = await getHeadTranslations("careers.meta");
   return buildMetadata({
     path: `/careers/${posting.slug}`,
     title: posting.title,
@@ -44,7 +49,7 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
   const accepting = listing?.accepting ?? true;
   const applyHref = `/careers/${posting.slug}/apply`;
   const remote = posting.workMode === "REMOTE";
-  const [t, labels] = await Promise.all([getTranslations("careers"), getTranslations("careers.labels")]);
+  const [t, labels, head] = await Promise.all([getTranslations("careers"), getTranslations("careers.labels"), getHeadTranslations("careers")]);
 
   const sections: Array<{ id: string; title: string; body: string | null | undefined }> = [
     { id: "about", title: t("posting.sections.about"), body: posting.about },
@@ -77,26 +82,19 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
 
   // Only what the API delivers is in English for certain; the frame around it follows the page.
   const apiText = await bodyLanguage(`/careers/${posting.slug}`);
-  const crumbs = [
-    { name: t("common.breadcrumbHome"), url: `${base}/` },
-    { name: t("meta.title"), url: `${base}/careers` },
-    { name: noAngles(posting.title), url },
-  ];
 
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
       {jsonLd ? <JsonLd data={jsonLd} /> : null}
       <Container className="pb-28 pt-10 md:pt-14 lg:pb-16">
-        {/* As <Breadcrumbs>, with the posting's title marked as delivered text. */}
-        <JsonLd data={breadcrumbSchema(crumbs)} />
-        <Breadcrumb
-          className="mb-6"
-          items={crumbs.map((crumb, i) =>
-            i === crumbs.length - 1
-              ? { label: crumb.name, ...apiText }
-              : { label: crumb.name, href: new URL(crumb.url).pathname || "/" },
-          )}
+        <Breadcrumbs
+          items={[
+            { name: t("common.breadcrumbHome"), schemaName: head("common.breadcrumbHome"), url: `${base}/` },
+            { name: t("meta.title"), schemaName: head("meta.title"), url: `${base}/careers` },
+            { name: noAngles(posting.title), url, language: apiText },
+          ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16">
           <article className="min-w-0">
             <header className="flex flex-col gap-4">

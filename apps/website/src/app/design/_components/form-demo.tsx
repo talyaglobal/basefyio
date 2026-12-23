@@ -24,7 +24,7 @@ export function FileDropStates({ theme }: { theme: Theme }) {
   const [file, setFile] = useState<FileSummary | null>(null);
   const [filled, setFilled] = useState<FileSummary | null>(SAMPLE_FILE);
   const [error, setError] = useState<string | undefined>();
-  const rules = `PDF or DOCX, up to ${formatBytes(MAX)}`;
+  const rules = `PDF or DOCX, up to ${formatBytes(MAX, "en")}`;
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <Field label="CV" required hint="Empty: drop a file or choose one." error={error} id={`${theme}-cv-empty`}>
@@ -36,7 +36,7 @@ export function FileDropStates({ theme }: { theme: Theme }) {
               setError(undefined);
               setFile(f);
             }}
-            onReject={(reason) => setError(reason === "size" ? `The file is larger than ${formatBytes(MAX)}.` : "Choose a PDF or DOCX file.")}
+            onReject={(reason) => setError(reason === "size" ? `The file is larger than ${formatBytes(MAX, "en")}.` : "Choose a PDF or DOCX file.")}
             accept={ACCEPT}
             maxBytes={MAX}
             {...CV_WORDS}

@@ -15,8 +15,9 @@ import { USE_CASES } from "@/lib/content/use-cases";
 import { GUIDES } from "@/lib/content/guides";
 import { GLOSSARY } from "@/lib/content/glossary";
 import { INTEGRATIONS } from "@/lib/content/integrations";
-import { ENTERPRISE, LAUNCH, PLAN, PLAN_DATA } from "@/lib/content/plan-facts";
+import { ENTERPRISE, LAUNCH, PLAN_DATA } from "@/lib/content/plan-facts";
 import { DOCS_PAGES } from "@/lib/docs/tree";
+import { formatUsd } from "@/lib/i18n/numbers";
 import { docsUrl } from "@/lib/public-hosts";
 import { SELF_HOST_COMMAND } from "@/components/site/nav";
 
@@ -113,16 +114,14 @@ function contentSections(llms: Translator<"llms">): NonNullable<GeoProfile["sect
 const SDK_INSTALL = "npm install basefyio-js";
 const CLI_INSTALL = "npm install -g basefyio-cli";
 
-/** US dollars as the plan facts print them. */
-const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
-
 /**
  * Build the profile against a resolved site origin (no trailing slash). The questions and answers
- * are in the language of `t`, a translator of "home": the home page passes the request's, llms.txt
+ * are in `locale`, the language of `t`, a translator of "home": the home page passes the request's, llms.txt
  * English. Everything else is read by llms.txt and llms-full.txt only and comes from the
  * source-only "llms" catalog, which is never translated.
  */
-export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoProfile {
+export function createGeoProfile(siteUrl: string, t: Translator<"home">, locale: string): GeoProfile {
+  const usd = (amount: number) => formatUsd(amount, locale);
   const url = siteUrl.replace(/\/$/, "");
   const { free, pro } = PLAN_DATA.plans;
   const llms = englishTranslator("llms");
@@ -187,17 +186,17 @@ export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoPro
       },
       {
         question: t("faq.items.isFree.question"),
-        answer: t("faq.items.isFree.answer", { price: PLAN.free.price, projects: free.maxProjects, databaseGb: free.databaseGb }),
+        answer: t("faq.items.isFree.answer", { price: usd(free.priceUsdPerMonth), projects: free.maxProjects, databaseGb: free.databaseGb }),
       },
       {
         question: t("faq.items.cost.question"),
         answer: t("faq.items.cost.answer", {
-          freePrice: PLAN.free.price,
+          freePrice: usd(free.priceUsdPerMonth),
           freeProjects: free.maxProjects,
           freeDatabaseGb: free.databaseGb,
           freeStorageGb: free.fileStorageGb,
-          proPrice: PLAN.pro.price,
-          proRegularPrice: LAUNCH.proRegular,
+          proPrice: usd(pro.priceUsdPerMonth),
+          proRegularPrice: usd(LAUNCH.proRegularUsd),
           proProjects: pro.maxProjects,
           proDatabaseGb: pro.databaseGb,
           proStorageGb: pro.fileStorageGb,
@@ -218,8 +217,8 @@ export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoPro
       {
         question: t("faq.items.smallBusiness.question"),
         answer: t("faq.items.smallBusiness.answer", {
-          freePrice: PLAN.free.price,
-          proPrice: PLAN.pro.price,
+          freePrice: usd(free.priceUsdPerMonth),
+          proPrice: usd(pro.priceUsdPerMonth),
           proProjects: pro.maxProjects,
           proDatabaseGb: pro.databaseGb,
         }),

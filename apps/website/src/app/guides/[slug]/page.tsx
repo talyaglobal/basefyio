@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   Block,
@@ -11,10 +11,11 @@ import {
   NextStep,
   PageHeader,
   SourceList,
-  formatLongDate,
   TableSurface,
 } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { formatDate } from "@/lib/i18n/dates";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
@@ -57,11 +58,12 @@ export default async function GuidePage(props: Params) {
   const url = `${base}/guides/${g.slug}`;
 
   const body = await bodyLanguage(`/guides/${g.slug}`);
-  const [t, shared, crumbs, pages] = await Promise.all([
+  const [t, shared, pages, locale, trail] = await Promise.all([
     getTranslations("content.guide"),
     getTranslations("content"),
-    getTranslations("content.breadcrumbs"),
     getTranslations("shell.nav.items"),
+    getLocale(),
+    sectionTrail(base, "guides"),
   ]);
 
   return (
@@ -77,29 +79,30 @@ export default async function GuidePage(props: Params) {
           siteUrl: base,
         })}
       />
-      <Container {...body} className="py-10 md:py-14">
+      <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: crumbs("home"), url: `${base}/` },
-            { name: pages("guides.label"), url: `${base}/guides` },
-            { name: g.title, url },
+            ...trail,
+            { name: g.title, url, language: body },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
         <PageHeader
           title={g.title}
           lead={g.answer}
+          language={body}
           meta={t.rich("written", {
-            date: formatLongDate(g.updated),
+            date: formatDate(g.updated, locale),
             time: (words) => <time dateTime={g.updated}>{words}</time>,
           })}
         />
 
         {g.sections.map((s, index) => (
-          <Block key={s.heading} title={s.heading} first={index === 0}>
+          <Block key={s.heading} title={s.heading} titleLanguage={body} first={index === 0}>
             {s.paragraphs || s.bullets ? (
               <Measure>
-                <Prose size="lg" className="text-muted-foreground">
+                <Prose size="lg" className="text-muted-foreground" {...body}>
                   {s.paragraphs?.map((p) => (
                     <p key={p}>{p}</p>
                   ))}
@@ -118,6 +121,7 @@ export default async function GuidePage(props: Params) {
                 <TableSurface>
                   <Table
                     caption={s.heading}
+                    captionLanguage={body}
                     density="prose"
                     source={{
                       label: g.sources ? t("sourcePages") : t("sourceDocs"),
@@ -126,14 +130,14 @@ export default async function GuidePage(props: Params) {
                     sourceDate={g.updated}
                     sourceDateLabel="Last reviewed"
                   >
-                    <THead>
+                    <THead {...body}>
                       <Tr>
                         {s.table.headers.map((h) => (
                           <Th key={h}>{h}</Th>
                         ))}
                       </Tr>
                     </THead>
-                    <TBody>
+                    <TBody {...body}>
                       {s.table.rows.map((row) => (
                         <Tr key={row[0]}>
                           {row.map((cell, i) =>
@@ -156,13 +160,13 @@ export default async function GuidePage(props: Params) {
         ))}
 
         <Block title={shared("faq")}>
-          <FaqList faqs={g.faqs} />
+          <FaqList faqs={g.faqs} language={body} />
         </Block>
 
         {g.sources ? (
           <Block title={shared("sources")} id="sources">
             <Measure>
-              <SourceList sources={g.sources} />
+              <SourceList sources={g.sources} language={body} />
               <p className="mt-3 text-body-sm text-muted-foreground">
                 {t("sourcesNote")}
               </p>
@@ -173,7 +177,7 @@ export default async function GuidePage(props: Params) {
         <Block title={t("related")}>
           <ul className="list-disc space-y-1 pl-6 text-prose text-muted-foreground marker:text-faint">
             {g.related.map(([label, href]) => (
-              <li key={href}>
+              <li key={href} {...body}>
                 <Link href={href.startsWith("/docs") ? docsUrl(href) : href}>
                   {label}
                 </Link>
@@ -182,7 +186,7 @@ export default async function GuidePage(props: Params) {
             {GUIDES.filter((o) => o.slug !== g.slug)
               .slice(0, 2)
               .map((o) => (
-                <li key={o.slug}>
+                <li key={o.slug} {...body}>
                   <Link href={`/guides/${o.slug}`}>{o.title}</Link>
                 </li>
               ))}

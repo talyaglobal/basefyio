@@ -87,7 +87,7 @@ export const BUCKETS = {
  * a stale baseline only warns. Arm a bucket in the same change that starts extracting its text.
  * `--strict` arms every bucket for one run.
  */
-export const ARMED = [];
+export const ARMED = ['site'];
 
 /** Zero tolerance, no baseline. Add a glob here once its text has moved into the catalogs. */
 export const STRICT_PATHS = [
@@ -105,6 +105,7 @@ export const STRICT_PATHS = [
   'apps/website/src/app/docs/**', 'apps/website/src/components/docs/**', 'apps/website/src/components/seo/**', 'apps/website/src/components/changelog/**',
   'apps/website/src/app/blog/**', 'apps/website/src/app/changelog/**', 'apps/website/src/app/use-cases/**',
   'apps/website/src/app/compare/[slug]/**', 'apps/website/src/app/guides/[slug]/**', 'apps/website/src/app/integrations/[slug]/**', 'apps/website/src/app/learn/[slug]/**',
+  'apps/website/src/app/compare/page.tsx', 'apps/website/src/app/guides/page.tsx', 'apps/website/src/app/integrations/page.tsx', 'apps/website/src/app/learn/page.tsx',
   // /status, /cli-connect and the plan helpers.
   'apps/website/src/app/status/**', 'apps/website/src/app/cli-connect/**', 'apps/website/src/lib/platform-data.ts',
 ];
@@ -114,6 +115,17 @@ export const TEXT_FIELDS = [
   'label', 'title', 'description', 'placeholder', 'text', 'message', 'heading',
   'confirmText', 'confirmLabel', 'cancelText', 'cancelLabel', 'summary', 'desc', 'hint', 'caption', 'note', 'tooltip', 'helperText', 'emptyText', 'subtitle',
 ];
+
+/** More such names, for the files under a glob. */
+export const EXTRA_TEXT_FIELDS = {
+  'apps/website/src/**': ['lead', 'intro', 'eyebrow', 'kicker', 'windowTitle', 'shotAlt', 'answer', 'question', 'cta', 'sub', 'body'],
+};
+
+/**
+ * Files where a constant shown as text counts as that text: `const X = 'Some text'` with `{X}`,
+ * `title={X}` or `{TABLE[key]}` in the same file. Not the dashboard: its baseline was taken without it.
+ */
+export const RESOLVE_CONSTS = ['apps/website/src/**'];
 
 /** Text only as JSX attributes. */
 export const TEXT_ATTRIBUTES = ['aria-label', 'alt'];

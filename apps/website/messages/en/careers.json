@@ -40,7 +40,7 @@
   },
   "facts": {
     "releases": {
-      "unit": "{count, plural, one {releases} other {releases}}",
+      "unit": "{count, plural, one {release} other {releases}}",
       "label": "in the last 30 days"
     },
     "version": "current version",
@@ -283,9 +283,9 @@
         "title": "Too many applications from here",
         "later": "Please try again later. Your answers are kept on this page and on this device.",
         "seconds": "Please try again in about {seconds, plural, one {# second} other {# seconds}}. Your answers are kept on this page and on this device.",
-        "minutes": "Please try again in about {minutes, plural, one {# minutes} other {# minutes}}. Your answers are kept on this page and on this device.",
+        "minutes": "Please try again in about {minutes, plural, one {# minute} other {# minutes}}. Your answers are kept on this page and on this device.",
         "hours": "Please try again in about {hours, plural, one {# hour} other {# hours}}. Your answers are kept on this page and on this device.",
-        "hoursMinutes": "Please try again in about {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minutes} other {# minutes}}. Your answers are kept on this page and on this device."
+        "hoursMinutes": "Please try again in about {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}. Your answers are kept on this page and on this device."
       },
       "careersClosed": {
         "title": "We are not taking applications right now",

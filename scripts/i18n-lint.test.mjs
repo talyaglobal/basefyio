@@ -40,6 +40,26 @@ test('attributes', () => {
   none(jsx('<Field placeholder="you@example.com" title="https://example.com" label="orders" />'));
 });
 
+test('website: a constant counts where it is shown', () => {
+  const site = (src) => scan(src, 'apps/website/src/components/example.tsx').map((v) => `${v.kind}:${v.line}:${v.text}`);
+  const src = [
+    "const NOTE = 'Shown further down';",
+    "const TITLE = `Plans of ${name}`;",
+    "const STATE = { up: 'All good', down: 'Not good' } as const;",
+    "const UNUSED = 'Never shown to anyone';",
+    'const LOOP = LOOP2; const LOOP2 = LOOP;',
+    'export const X = () => <Page title={TITLE} lead="A lead line">{NOTE}{STATE[s]}{STATE.up}{LOOP}</Page>;',
+  ].join('\n');
+  assert.deepEqual(site(src), ['jsx-expression:1:Shown further down', 'attribute:2:Plans of 0', 'jsx-expression:3:All good', 'jsx-expression:3:Not good', 'attribute:6:A lead line']);
+  // A name declared twice, a parameter and a `let` are not followed: which value is shown is not known.
+  assert.deepEqual(site("const a = 'Some text'; const X = ({ a }) => <p>{a}</p>;"), []);
+  assert.deepEqual(site("let a = 'Some text'; const X = () => <p>{a}</p>;"), []);
+  // The opt-out sits on the line of the constant.
+  assert.deepEqual(site("const A = 'Some text'; // i18n-lint-disable-line -- a proper name\nconst X = () => <p>{A}</p>;"), []);
+  // The dashboard is counted as before.
+  none(src.replace(/lead="[^"]*"/, ''));
+});
+
 test('toast first arguments', () => {
   assert.deepEqual(texts("toast.success('Saved'); toast.error(e.message || `Could not save ${x}`); toast('Copied', { id: 'Not text' });"), ['toast:Saved', 'toast:Could not save 0', 'toast:Copied']);
 });

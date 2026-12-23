@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   Block,
@@ -12,10 +13,11 @@ import {
   NextStep,
   PageHeader,
   SourceList,
-  formatLongDate,
   TableSurface,
 } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { formatDate } from "@/lib/i18n/dates";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
@@ -68,12 +70,14 @@ export default async function ComparisonPage(props: Params) {
   const reviewed = c.lastUpdated ?? COMPARISONS_FILE_REVIEWED;
 
   const body = await bodyLanguage(`/compare/${c.slug}`);
-  const [t, shared, crumbs, pages, closing] = await Promise.all([
+  const [t, head, shared, pages, closing, locale, trail] = await Promise.all([
     getTranslations("content.compare"),
+    getHeadTranslations("content.compare"),
     getTranslations("content"),
-    getTranslations("content.breadcrumbs"),
     getTranslations("shell.nav.items"),
     getTranslations("shell.closing"),
+    getLocale(),
+    sectionTrail(base, "compare"),
   ]);
 
   return (
@@ -90,25 +94,26 @@ export default async function ComparisonPage(props: Params) {
         })}
       />
 
-      <Container {...body} className="py-10 md:py-14">
+      <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: crumbs("home"), url: `${base}/` },
-            { name: pages("compare.label"), url: `${base}/compare` },
-            { name: t("breadcrumb", { competitor: c.competitor }), url },
+            ...trail,
+            { name: t("breadcrumb", { competitor: c.competitor }), url, schemaName: head("breadcrumb", { competitor: c.competitor }) },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
         <PageHeader
           title={c.title}
           lead={c.quickAnswer ?? c.intro}
+          language={body}
           meta={t.rich("written", {
-            date: formatLongDate(updated),
+            date: formatDate(updated, locale),
             time: (words) => <time dateTime={updated}>{words}</time>,
           })}
         >
           {c.quickAnswer ? (
-            <p className="mt-4 max-w-[42rem] text-prose-lg text-muted-foreground">
+            <p className="mt-4 max-w-[42rem] text-prose-lg text-muted-foreground" {...body}>
               {c.intro}
             </p>
           ) : null}
@@ -116,7 +121,7 @@ export default async function ComparisonPage(props: Params) {
 
         <Block title={t("verdict")} first>
           <Measure>
-            <p className="text-prose text-foreground">
+            <p className="text-prose text-foreground" {...body}>
               {c.quickAnswer ?? c.positioning} {PLAN_FACT_LINE}
             </p>
             {c.quickAnswer ? (
@@ -124,7 +129,7 @@ export default async function ComparisonPage(props: Params) {
                 <Heading level={3} size="doc-h3" className="mb-2 mt-6">
                   {t("different")}
                 </Heading>
-                <p className="text-prose text-muted-foreground">
+                <p className="text-prose text-muted-foreground" {...body}>
                   {c.positioning}
                 </p>
               </>
@@ -151,7 +156,7 @@ export default async function ComparisonPage(props: Params) {
                   <Th>{c.competitor}</Th>
                 </Tr>
               </THead>
-              <TBody>
+              <TBody {...body}>
                 {c.rows.map((row) => (
                   <Tr key={row.feature}>
                     <Th scope="row" className="w-[22%]">
@@ -177,7 +182,7 @@ export default async function ComparisonPage(props: Params) {
         {c.whenCompetitor && c.whenBasefyio ? (
           <>
             <Block title={t("chooseCompetitor", { competitor: c.competitor })}>
-              <Prose size="lg" className="text-muted-foreground">
+              <Prose size="lg" className="text-muted-foreground" {...body}>
                 <ul>
                   {c.whenCompetitor.map((item) => (
                     <li key={item}>{item}</li>
@@ -186,7 +191,7 @@ export default async function ComparisonPage(props: Params) {
               </Prose>
             </Block>
             <Block title={t("chooseBasefyio")}>
-              <Prose size="lg" className="text-muted-foreground">
+              <Prose size="lg" className="text-muted-foreground" {...body}>
                 <ul>
                   {c.whenBasefyio.map((item) => (
                     <li key={item}>{item}</li>
@@ -198,13 +203,13 @@ export default async function ComparisonPage(props: Params) {
         ) : null}
 
         <Block title={shared("faq")}>
-          <FaqList faqs={c.faqs} />
+          <FaqList faqs={c.faqs} language={body} />
         </Block>
 
         {c.sources ? (
           <Block title={shared("sources")} id="sources">
             <Measure>
-              <SourceList sources={c.sources} />
+              <SourceList sources={c.sources} language={body} />
               <p className="mt-3 text-body-sm text-muted-foreground">
                 {t.rich("sourcesNote", {
                   guide: (words) => <Link href="/guides/best-backend-database-for-startups">{words}</Link>,

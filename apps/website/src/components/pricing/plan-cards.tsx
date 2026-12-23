@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Translator } from "@/i18n/translator";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import {
   formatPlanBytes,
   formatPlanCount,
@@ -12,12 +12,13 @@ import { AssessmentModal } from "@/components/enterprise/assessment-modal";
 import { clientMessages } from "@/lib/i18n/client-messages";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { ENTERPRISE } from "@/lib/content/plan-facts";
-import { usd, type LaunchView } from "@/lib/launch-pricing-core";
+import { formatUsd } from "@/lib/i18n/numbers";
+import type { LaunchView } from "@/lib/launch-pricing-core";
 import { getPublicApiUrl, signupUrl } from "@/lib/site-url";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 
-/** A key of `pricing.limitNames` and the value as today's formatters print it. */
+/** A key of `pricing.limitNames` and the value in the reader's format. */
 type LimitRow = readonly [name: LimitName, value: string];
 type LimitName = "projects" | "databaseSize" | "fileStorage" | "bandwidth" | "apiRequests" | "activeUsers";
 
@@ -25,21 +26,22 @@ type LimitName = "projects" | "databaseSize" | "fileStorage" | "bandwidth" | "ap
 function keyLimits(
   p: Pick<PublicPlan, "maxProjects" | "maxDbSizeBytes" | "maxStorageBytes" | "maxBandwidthBytes" | "maxApiRequests" | "maxMau">,
   t: Translator<"pricing">,
+  locale: string,
 ): LimitRow[] {
   return [
-    ["projects", formatPlanCount(p.maxProjects, t)],
-    ["databaseSize", formatPlanBytes(p.maxDbSizeBytes, t)],
-    ["fileStorage", formatPlanBytes(p.maxStorageBytes, t)],
-    ["bandwidth", formatPlanBytes(p.maxBandwidthBytes, t)],
-    ["apiRequests", formatPlanCount(p.maxApiRequests, t)],
-    ["activeUsers", formatPlanCount(p.maxMau, t)],
+    ["projects", formatPlanCount(p.maxProjects, t, locale)],
+    ["databaseSize", formatPlanBytes(p.maxDbSizeBytes, t, locale)],
+    ["fileStorage", formatPlanBytes(p.maxStorageBytes, t, locale)],
+    ["bandwidth", formatPlanBytes(p.maxBandwidthBytes, t, locale)],
+    ["apiRequests", formatPlanCount(p.maxApiRequests, t, locale)],
+    ["activeUsers", formatPlanCount(p.maxMau, t, locale)],
   ];
 }
 
 const GIB = 1024 ** 3;
 
 /** What the Enterprise starting price includes (plan-facts.json; ENTERPRISE_PLAN in platform-api). */
-export const enterpriseStartingLimits = (t: Translator<"pricing">): readonly LimitRow[] =>
+export const enterpriseStartingLimits = (t: Translator<"pricing">, locale: string): readonly LimitRow[] =>
   keyLimits(
     {
       maxProjects: ENTERPRISE.limits.maxProjects,
@@ -50,6 +52,7 @@ export const enterpriseStartingLimits = (t: Translator<"pricing">): readonly Lim
       maxMau: ENTERPRISE.limits.monthlyActiveUsers,
     },
     t,
+    locale,
   );
 
 /**
@@ -69,6 +72,7 @@ const cardPlan = (name: string) => CARD_PLANS.find((plan) => plan === name);
 export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: LaunchView }) {
   const t = useTranslations("pricing.cards");
   const pricing = useTranslations("pricing");
+  const locale = useLocale();
   return (
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:gap-5">
       {plans.map((p) => {
@@ -86,7 +90,7 @@ export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: Laun
             <CardHead name={p.displayName} audience={known ? t(`audience.${known}`) : undefined} launch={pro && launch.active} />
             <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
               {t.rich("price", {
-                price: formatPlanPrice(p.priceMonthly),
+                price: formatPlanPrice(p.priceMonthly, locale),
                 amount: (words) => <Price>{words}</Price>,
                 regular: () =>
                   pro && launch.active ? (
@@ -98,7 +102,7 @@ export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: Laun
             <p className="mt-1 text-body text-muted-foreground">
               {free ? t("noCard") : pro && launch.active ? t("startingLimits") : t("flatPrice")}
             </p>
-            <Limits rows={keyLimits(p, pricing)} />
+            <Limits rows={keyLimits(p, pricing, locale)} />
             {known ? <p className="mt-4 text-body text-foreground">{t(`includes.${known}`)}</p> : null}
             {known ? <p className="mt-2 text-body text-muted-foreground">{t(`needMore.${known}`)}</p> : null}
             <div className="mt-auto pt-6">
@@ -136,7 +140,7 @@ function RegularPrice({ label, title, usdPerMonth }: { label: string; title: str
   return (
     <s className="text-prose font-normal tabular-nums text-faint" title={title}>
       <span className="sr-only">{label} </span>
-      {usd(usdPerMonth)}
+      {formatUsd(usdPerMonth, useLocale())}
     </s>
   );
 }
@@ -161,17 +165,18 @@ function Limits({ rows }: { rows: readonly LimitRow[] }) {
  * starting price stands struck through beside the launch price.
  */
 export async function EnterpriseCard({ launch }: { launch: LaunchView }) {
-  const [t, modal, pricing] = await Promise.all([
+  const [t, modal, pricing, locale] = await Promise.all([
     getTranslations("pricing.cards"),
     getTranslations("enterprise.modal"),
     getTranslations("pricing"),
+    getLocale(),
   ]);
   return (
     <li className="flex min-w-0 flex-col rounded-lg border border-border bg-background p-6 shadow-soft-sm lg:max-xl:p-4 md:max-lg:col-span-2">
       <CardHead name={ENTERPRISE.name} audience={t("audience.enterprise")} launch={launch.active} />
       <p className="mt-5 flex flex-wrap items-baseline gap-x-1 xl:gap-x-1.5">
         {t.rich("enterprisePrice", {
-          price: usd(launch.enterpriseFromUsd),
+          price: formatUsd(launch.enterpriseFromUsd, locale),
           from: (words) => <span className="text-body text-muted-foreground">{words}</span>,
           amount: (words) => <Price>{words}</Price>,
           regular: () =>
@@ -186,7 +191,7 @@ export async function EnterpriseCard({ launch }: { launch: LaunchView }) {
         })}
       </p>
       <p className="mt-1 text-body text-muted-foreground">{t("startingLimits")}</p>
-      <Limits rows={enterpriseStartingLimits(pricing)} />
+      <Limits rows={enterpriseStartingLimits(pricing, locale)} />
       <p className="mt-4 text-body text-foreground">{t("includes.enterprise")}</p>
       <p className="mt-2 text-body text-muted-foreground">
         {t("needMore.enterprise")}

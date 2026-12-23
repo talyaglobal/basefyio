@@ -1,6 +1,6 @@
 {
   "meta.title": "Page title and main heading of the pricing page; also its breadcrumb name.",
-  "meta.enterpriseOffer": "Structured data for search engines. {limits} is an English list of plan limits, e.g. '100 projects, 100 GB database'.",
+  "meta.enterpriseOffer": "Structured data for search engines.",
   "meta.enterprisePriceName": "Structured data: the name of the Enterprise price, a monthly minimum.",
   "unavailable.body": "Shown when the plan list cannot be loaded. 'docs' is a link.",
   "cards.price": "Price line of a plan card. <amount> is the large price ({price}, e.g. $20), <regular> is where the struck-through regular price appears (keep it empty), <unit> is the billing period. No spaces between the tags. Every word goes inside a tag.",
@@ -39,7 +39,7 @@
   "billing.cancel": "Dashboard > Billing is a menu path in the dashboard.",
   "billing.upgrade": "Pro rata: in proportion to the unused time. 'pro' here is not the plan name.",
   "faq.cost.answer": "Free, Pro and Enterprise are plan names. {freePrice}, {proPrice}, {proRegular}, {enterprisePrice}, {enterpriseRegular} are prices; {database}, {storage} sizes such as 1 GB; {projects} the formatted project count.",
-  "faq.enterprise.answer": "{price} and {regular} are prices; {limits} is an English list of plan limits.",
+  "faq.enterprise.answer": "{price} and {regular} are prices.",
   "faq.education.answer": "{discount} is a percentage such as 90%.",
   "planRows": "Row labels of the table of plans and their limits (the first column). Projects, bandwidth, database size, file storage, API requests and active users reuse limitNames.",
   "planRows.functionDuration": "Row: the longest time one run of a function may take.",

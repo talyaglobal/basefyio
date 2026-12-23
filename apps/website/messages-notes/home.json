@@ -47,6 +47,7 @@
   "worksWith.lead": "{name} is a package name.",
   "worksWith.codeLabel": "Screen reader name of the tabs that switch between frameworks.",
   "moveIn.database.link": "Link. Imperative.",
+  "showcase.captured": "Under a screenshot: when it was taken. {version} is the release number, {date} a date as 2026-12-15.",
   "showcase.caption": "Follows a sentence that says when the screenshot was taken.",
   "hosting.hosted.title": "Heading: run by basefyio (the opposite of self-hosted).",
   "hosting.hosted.start": "Row label: how you start. Noun. Narrow column.",
