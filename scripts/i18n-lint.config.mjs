@@ -82,7 +82,12 @@ export const BUCKETS = {
 export const ARMED = [];
 
 /** Zero tolerance, no baseline. Add a glob here once its text has moved into the catalogs. */
-export const STRICT_PATHS = [];
+export const STRICT_PATHS = [
+  // The website's shell and its primitives (docs/ops/i18n-guards.md, "Website").
+  'apps/website/src/ui/**',
+  'apps/website/src/components/site/**',
+  'apps/website/src/components/i18n/**',
+];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
 export const TEXT_FIELDS = [
