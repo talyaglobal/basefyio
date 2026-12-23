@@ -175,6 +175,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/ai-assistant.tsx', 'apps/admin-ui/components/ai-assistant-v2.tsx', 'apps/admin-ui/lib/agent-sql.ts', 'apps/admin-ui/lib/ai-project.ts', 'apps/admin-ui/lib/ai-plan-handoff.ts', 'apps/admin-ui/lib/ai-availability.ts',
   // Project auth.
   'apps/admin-ui/app/dashboard/projects/[id]/auth/**', 'apps/admin-ui/components/project-auth.tsx', 'apps/admin-ui/lib/smtp-form.ts', 'apps/admin-ui/lib/hosted-login.ts', 'apps/admin-ui/lib/oauth-errors.ts',
+  // The API token form (the list, components/api-tokens.tsx, is not extracted yet) and the copy helper.
+  'apps/admin-ui/app/dashboard/account/api-tokens/**', 'apps/admin-ui/components/api-token-create.tsx', 'apps/admin-ui/lib/copy-text.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

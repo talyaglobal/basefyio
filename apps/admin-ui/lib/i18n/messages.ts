@@ -4,6 +4,7 @@ import account from '../../messages/en/account.json';
 import advisorSection from '../../messages/en/advisorSection.json';
 import advisors from '../../messages/en/advisors.json';
 import apiExplorer from '../../messages/en/apiExplorer.json';
+import apiTokens from '../../messages/en/apiTokens.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import backups from '../../messages/en/backups.json';
@@ -64,6 +65,7 @@ const ENGLISH = {
   advisorSection,
   advisors,
   apiExplorer,
+  apiTokens,
   assistant,
   auth,
   backups,
