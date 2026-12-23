@@ -12,6 +12,7 @@ import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
+import costs from '../../messages/en/costs.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -56,6 +57,7 @@ const ENGLISH = {
   consoleAlerts,
   consoleGuide,
   contextHelp,
+  costs,
   errors,
   feedbackComposer,
   feedbacks,
