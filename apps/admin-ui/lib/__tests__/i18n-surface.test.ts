@@ -1,12 +1,17 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { AUTH_PATHS, type UiSurface } from '@/lib/i18n/surface';
 import { surfaceOnScreen, type SurfaceLanguages } from '@/lib/i18n/surface-crossing';
-import { ARMED, BUCKETS } from '../../../../scripts/i18n-lint.config.mjs';
-import baseline from '../../../../scripts/i18n-lint.baseline.json';
 
 const APP = resolve(__dirname, '../../app');
+
+// The lint configuration and its baseline live at the repository root. They are read when the
+// test runs and never imported: the image build type-checks this app without the rest of the
+// repository, and an import of a file outside the app stops that build.
+const SCRIPTS = resolve(__dirname, '../../../../scripts');
+type LintConfig = { ARMED: string[]; BUCKETS: Record<string, string[]> };
 
 /** The addresses of the pages under a folder of app/. */
 function pagesUnder(dir: string): string[] {
@@ -16,8 +21,11 @@ function pagesUnder(dir: string): string[] {
 }
 
 describe('AUTH_PATHS', () => {
-  it('is exactly the pages of the app-auth lint bucket, which is armed and at zero', () => {
-    const folders = (BUCKETS['app-auth'] as string[]).flatMap((g) => /^apps\/admin-ui\/app\/(.+)\/\*\*$/.exec(g)?.[1] ?? []);
+  it('is exactly the pages of the app-auth lint bucket, which is armed and at zero', async () => {
+    const config = pathToFileURL(join(SCRIPTS, 'i18n-lint.config.mjs')).href;
+    const { ARMED, BUCKETS } = (await import(/* @vite-ignore */ config)) as LintConfig;
+    const baseline: unknown = JSON.parse(readFileSync(join(SCRIPTS, 'i18n-lint.baseline.json'), 'utf8'));
+    const folders = BUCKETS['app-auth'].flatMap((g) => /^apps\/admin-ui\/app\/(.+)\/\*\*$/.exec(g)?.[1] ?? []);
     expect(folders.length).toBeGreaterThan(0);
     expect([...AUTH_PATHS].sort()).toEqual(folders.flatMap(pagesUnder).sort());
     expect(ARMED).toContain('app-auth');
