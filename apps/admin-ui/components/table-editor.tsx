@@ -2739,7 +2739,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         tables={tables}
         defaultTargetTable={selected}
         onCompleted={() => {
-          loadTables();
+          // Quiet: the spinner of a full reload takes the place of the whole editor, this dialog
+          // included, and it would come back at its first step instead of showing the result.
+          void loadTables({ quiet: true });
           if (selected) reloadTableData();
         }}
         onDownloadTemplate={columns.length > 0 ? downloadCsvTemplate : undefined}
