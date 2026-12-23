@@ -6,6 +6,9 @@ export interface BreadcrumbItem {
   label: string;
   /** Omit on the last item: it is the current page. */
   href?: string;
+  /** For a label in another language than the page: set on the element that holds it. */
+  lang?: string;
+  dir?: "ltr";
 }
 
 export interface BreadcrumbProps {
@@ -35,9 +38,11 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
                 </span>
               ) : null}
               {item.href && !last ? (
-                <Link href={item.href}>{item.label}</Link>
+                <Link href={item.href} lang={item.lang} dir={item.dir}>
+                  {item.label}
+                </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className="text-foreground">
+                <span aria-current={last ? "page" : undefined} className="text-foreground" lang={item.lang} dir={item.dir}>
                   {item.label}
                 </span>
               )}

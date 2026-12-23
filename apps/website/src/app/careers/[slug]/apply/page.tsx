@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { ClientMessages } from "@/components/i18n/client-messages";
+import { inSentence, metaLine } from "@/components/careers/api-text";
 import { ApplyForm } from "@/components/careers/apply-form";
-import { metaParts } from "@/components/careers/posting";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { getOpenPostings, getPosting } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -34,7 +34,8 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
   const [posting, listing] = await Promise.all([getPosting(slug), getOpenPostings()]);
   if (!posting) notFound();
 
-  const body = await bodyLanguage(`/careers/${posting.slug}/apply`);
+  // Only what the API delivers is in English for certain; the frame around it follows the page.
+  const apiText = await bodyLanguage(`/careers/${posting.slug}/apply`);
 
   const [t, labels] = await Promise.all([getTranslations("careers.closed"), getTranslations("careers.labels")]);
 
@@ -42,12 +43,12 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
   if (listing && !listing.accepting) {
     return (
       <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
-        <Container {...body} className="flex max-w-[40rem] flex-col items-start gap-4 py-16 md:py-24">
+        <Container className="flex max-w-[40rem] flex-col items-start gap-4 py-16 md:py-24">
           <Heading level={1} size="site-h2">
             {t("title")}
           </Heading>
           <p className="text-prose text-muted-foreground">
-            {t("body", { title: posting.title })}
+            {inSentence((title) => t("body", { title }), posting.title, apiText)}
           </p>
           <Button href="/careers" variant="secondary" size="lg">
             {t("back")}
@@ -61,10 +62,10 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
       <ClientMessages paths={["ui.breadcrumb", "ui.copy", "ui.countedTextarea", "ui.errorSummary", "ui.field", "ui.fileDrop", "ui.input", "careers.apply"]}>
         <ApplyForm
-          {...body}
+          apiText={apiText}
           slug={posting.slug}
           title={posting.title}
-          meta={metaParts(posting, labels).join(" · ")}
+          meta={metaLine(posting, labels, apiText)}
           openApplication={!!posting.openApplication}
           apiUrl={getPublicApiUrl()}
           contactEmail={CONTACT_EMAIL}

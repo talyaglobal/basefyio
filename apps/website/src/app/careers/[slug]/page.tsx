@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
+import { delivered, metaLine } from "@/components/careers/api-text";
 import { PostingMarkdown } from "@/components/careers/markdown";
 import { ApplyBar, PostingSidebar } from "@/components/careers/posting-sidebar";
-import { locationLine, metaParts, noAngles, plainText } from "@/components/careers/posting";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { noAngles, plainText } from "@/components/careers/posting";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getOpenPostings, getPosting } from "@/lib/platform-data";
-import { jobPostingSchema } from "@/lib/seo/json-ld";
+import { breadcrumbSchema, jobPostingSchema } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
+import { Breadcrumb } from "@/ui/breadcrumb";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
 import { Lead } from "@/ui/lead";
@@ -74,27 +75,36 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
         })
       : null;
 
-  const body = await bodyLanguage(`/careers/${posting.slug}`);
+  // Only what the API delivers is in English for certain; the frame around it follows the page.
+  const apiText = await bodyLanguage(`/careers/${posting.slug}`);
+  const crumbs = [
+    { name: t("common.breadcrumbHome"), url: `${base}/` },
+    { name: t("meta.title"), url: `${base}/careers` },
+    { name: noAngles(posting.title), url },
+  ];
 
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
       {jsonLd ? <JsonLd data={jsonLd} /> : null}
-      <Container {...body} className="pb-28 pt-10 md:pt-14 lg:pb-16">
-        <Breadcrumbs
-          items={[
-            { name: t("common.breadcrumbHome"), url: `${base}/` },
-            { name: t("meta.title"), url: `${base}/careers` },
-            { name: noAngles(posting.title), url },
-          ]}
+      <Container className="pb-28 pt-10 md:pt-14 lg:pb-16">
+        {/* As <Breadcrumbs>, with the posting's title marked as delivered text. */}
+        <JsonLd data={breadcrumbSchema(crumbs)} />
+        <Breadcrumb
+          className="mb-6"
+          items={crumbs.map((crumb, i) =>
+            i === crumbs.length - 1
+              ? { label: crumb.name, ...apiText }
+              : { label: crumb.name, href: new URL(crumb.url).pathname || "/" },
+          )}
         />
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16">
           <article className="min-w-0">
             <header className="flex flex-col gap-4">
-              <Heading level={1} size="site-h1">
+              <Heading level={1} size="site-h1" {...apiText}>
                 {posting.title}
               </Heading>
-              <p className="text-prose text-muted-foreground">{metaParts(posting, labels).join(" · ") || locationLine(posting, labels)}</p>
-              {posting.summary ? <Lead>{posting.summary}</Lead> : null}
+              <p className="text-prose text-muted-foreground">{metaLine(posting, labels, apiText)}</p>
+              {posting.summary ? <Lead {...apiText}>{posting.summary}</Lead> : null}
             </header>
 
             <div className="mt-10 flex flex-col gap-10">
@@ -103,7 +113,13 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
                   <Heading level={2} size="doc-h2" id={`sec-${s.id}`} className="mb-4">
                     {s.title}
                   </Heading>
-                  <PostingMarkdown source={s.body as string} />
+                  {apiText.lang ? (
+                    <div {...apiText}>
+                      <PostingMarkdown source={s.body as string} />
+                    </div>
+                  ) : (
+                    <PostingMarkdown source={s.body as string} />
+                  )}
                 </section>
               ))}
               <section aria-labelledby="sec-hire" className="border-t border-border pt-8">
@@ -126,11 +142,11 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
           </article>
 
           <aside aria-label={t("posting.aside")} className="lg:sticky lg:top-24 lg:self-start">
-            <PostingSidebar posting={posting} accepting={accepting} applyHref={applyHref} />
+            <PostingSidebar posting={posting} accepting={accepting} applyHref={applyHref} apiText={apiText} />
           </aside>
         </div>
       </Container>
-      <ApplyBar {...body} title={posting.title} accepting={accepting} applyHref={applyHref} />
+      <ApplyBar apiText={apiText} title={posting.title} accepting={accepting} applyHref={applyHref} />
     </SiteShell>
   );
 }
