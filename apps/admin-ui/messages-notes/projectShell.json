@@ -8,5 +8,6 @@
   "menu.button": "Button on a phone that opens the menu of the project.",
   "wake": "A question that opens with a project that is switched off. {name} is the project.",
   "paused.activate": "Button. Verb.",
-  "paused.activating": "The same button while it works."
+  "paused.activating": "The same button while it works.",
+  "dbTlsNotice": "Warning bar on a project. “guide” is a link to the documentation."
 }

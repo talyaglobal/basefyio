@@ -38,7 +38,7 @@ export async function GET(
       signal: request.signal,
     });
   } catch {
-    return new Response(JSON.stringify({ message: 'Failed to connect to realtime inspector' }), {
+    return new Response(JSON.stringify({ message: 'Failed to connect to realtime inspector', code: 'REALTIME_INSPECTOR_FAILED' }), { // i18n-lint-disable-line -- translated by its code (errors catalog)
       status: 502,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -46,7 +46,7 @@ export async function GET(
 
   if (!upstream.ok || !upstream.body) {
     // Pass the API's own error (403 not a member, 400 bad channel) through.
-    return new Response(upstream.ok ? JSON.stringify({ message: 'Failed to connect to realtime inspector' }) : upstream.body, {
+    return new Response(upstream.ok ? JSON.stringify({ message: 'Failed to connect to realtime inspector', code: 'REALTIME_INSPECTOR_FAILED' }) : upstream.body, { // i18n-lint-disable-line -- translated by its code (errors catalog)
       status: upstream.ok ? 502 : upstream.status,
       headers: { 'Content-Type': upstream.headers.get('Content-Type') || 'application/json' },
     });

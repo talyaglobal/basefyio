@@ -1,0 +1,15 @@
+{
+  "title": "Project settings page. DNS, TLS, CNAME, TXT, API and URL stay as they are.",
+  "customDomains.status": "Badge beside a domain name; little room.",
+  "customDomains.verify": "Button. Verb. The help texts name it, so use the same word there.",
+  "customDomains.price": "{price} is a number of US dollars such as 5.00; keep the $ sign.",
+  "field": "Names of form fields, listed after “Changed elsewhere:”.",
+  "conflict.keepMine": "Button: keep my edit.",
+  "conflict.useNew": "Button: take the other side's values.",
+  "transfer.move": "Button. Verb.",
+  "network.problem": "Ends the sentence of network.entry: Entry 2 (\"x\") <problem>.",
+  "danger": "“Deactivate” freezes a project; nothing is deleted.",
+  "ai.usage": "{count} is the number of calls; {used} and {cap} are US dollars, keep the $ signs.",
+  "pageSize.optionLocked": "{plan} is the name of a subscription plan.",
+  "restCsv.text": "{quote} is a single quote character."
+}

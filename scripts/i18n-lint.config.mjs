@@ -188,6 +188,16 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/projects/[id]/auth/**', 'apps/admin-ui/components/project-auth.tsx', 'apps/admin-ui/lib/smtp-form.ts', 'apps/admin-ui/lib/hosted-login.ts', 'apps/admin-ui/lib/oauth-errors.ts',
   // The API token form (the list, components/api-tokens.tsx, is not extracted yet) and the copy helper.
   'apps/admin-ui/app/dashboard/account/api-tokens/**', 'apps/admin-ui/components/api-token-create.tsx', 'apps/admin-ui/lib/copy-text.ts',
+  // The Connect page and dialog.
+  'apps/admin-ui/components/connection-strings.tsx', 'apps/admin-ui/components/connection-strings-lazy.tsx', 'apps/admin-ui/components/api-keys-panel.tsx', 'apps/admin-ui/lib/db-tls-examples.ts', 'apps/admin-ui/app/dashboard/projects/[id]/connect/page.tsx',
+  // Project settings, the data access switches and the list of API tokens.
+  'apps/admin-ui/components/project-settings-view.tsx', 'apps/admin-ui/components/data-access-options.tsx', 'apps/admin-ui/components/api-tokens.tsx', 'apps/admin-ui/components/custom-domains-card.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/settings/layout.tsx',
+  // One function's page: frame, code, schedules, triggers; and the leave guard.
+  'apps/admin-ui/components/functions/function-detail.tsx', 'apps/admin-ui/components/functions/code-tab.tsx', 'apps/admin-ui/components/functions/schedules-tab.tsx', 'apps/admin-ui/components/functions/triggers-tab.tsx', 'apps/admin-ui/lib/function-files.ts', 'apps/admin-ui/lib/use-leave-guard.ts',
+  // Guided tours and the small shared pieces.
+  'apps/admin-ui/components/tour/tour-provider.tsx', 'apps/admin-ui/components/tour/tour-button.tsx', 'apps/admin-ui/lib/tours/runner.ts', 'apps/admin-ui/lib/tours/text.ts', 'apps/admin-ui/components/export-progress-toast.tsx', 'apps/admin-ui/lib/progress-toast.ts', 'apps/admin-ui/components/project-activity-timeline.tsx', 'apps/admin-ui/components/db-tls-notice.tsx',
+  // The dashboard's proxy routes: their sentences are shown by code.
+  'apps/admin-ui/app/api/proxy/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

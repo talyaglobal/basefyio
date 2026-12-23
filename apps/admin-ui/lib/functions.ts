@@ -416,39 +416,48 @@ export const SCHEDULE_STATUS_TONE: Record<ScheduleStatus, 'success' | 'danger' |
 };
 
 /** Parse the optional payload text: empty means no payload; otherwise it must be valid JSON. */
-export function parsePayload(text: string): { ok: true; value: unknown | undefined } | { ok: false; message: string } {
+export function parsePayload(text: string): { ok: true; value: unknown | undefined } | { ok: false } {
   const t = text.trim();
   if (!t) return { ok: true, value: undefined };
   try {
     return { ok: true, value: JSON.parse(t) };
   } catch {
-    return { ok: false, message: 'The payload is not valid JSON.' };
+    return { ok: false };
   }
 }
 
 /** A light client check of a 5-field cron expression; the server is the authority. */
-export function cronProblem(cron: string): string | null {
+export function cronProblem(cron: string, t: Translator<'functions.schedules'>): string | null {
   const fields = cron.trim().split(/\s+/);
-  if (fields.length !== 5 || !fields[0]) return 'Use 5 fields: minute hour day-of-month month day-of-week.';
-  if (!fields.every((f) => /^[0-9A-Za-z*/,\-?]+$/.test(f))) return 'A field has characters a cron expression cannot use.';
+  if (fields.length !== 5 || !fields[0]) return t('cronFields');
+  if (!fields.every((f) => /^[0-9A-Za-z*/,\-?]+$/.test(f))) return t('cronCharacters');
   return null;
 }
 
+/** The arguments of functions.schedules.hint and .runs. */
+export interface CronHint {
+  kind: 'minute' | 'minutes' | 'hours' | 'hour' | 'hourAt' | 'day';
+  n: string;
+  time: string;
+  timezone: string;
+}
+
 /** A short hint for common patterns, else null. */
-export function cronHint(cron: string, timezone = 'UTC'): string | null {
+export function cronHint(cron: string, timezone = 'UTC'): CronHint | null {
+  const hint = (kind: CronHint['kind'], n = '', time = ''): CronHint => ({ kind, n, time, timezone });
   const f = cron.trim().split(/\s+/);
   if (f.length !== 5) return null;
   const [min, hour, dom, mon, dow] = f;
   const rest = dom === '*' && mon === '*' && dow === '*';
-  if (cron.trim() === '* * * * *') return 'every minute';
+  if (cron.trim() === '* * * * *') return hint('minute');
   let m = /^\*\/(\d+)$/.exec(min);
-  if (m && hour === '*' && rest) return `every ${m[1]} minutes`;
+  if (m && hour === '*' && rest) return hint('minutes', m[1]);
   m = /^\*\/(\d+)$/.exec(hour);
-  if (min === '0' && m && dom === '*' && mon === '*' && dow === '*') return `every ${m[1]} hours`;
-  if (min === '0' && hour === '*' && rest) return 'every hour';
-  if (/^\d+$/.test(min) && hour === '*' && rest) return `every hour at minute ${min}`;
+  if (min === '0' && m && dom === '*' && mon === '*' && dow === '*') return hint('hours', m[1]);
+  if (min === '0' && hour === '*' && rest) return hint('hour');
+  if (/^\d+$/.test(min) && hour === '*' && rest) return hint('hourAt', min);
   if (/^\d+$/.test(min) && /^\d+$/.test(hour) && rest) {
-    return `every day at ${hour.padStart(2, '0')}:${min.padStart(2, '0')} ${timezone}`;
+    return hint('day', '', `${hour.padStart(2, '0')}:${min.padStart(2, '0')}`);
   }
   return null;
 }
@@ -648,9 +657,13 @@ export function timeZoneOptions(): string[] {
 }
 
 /** "retry at <time> (attempt n of m)" while a retry is pending, else null. */
-export function retryNote(s: Pick<FunctionSchedule, 'retryAt' | 'attempt' | 'maxRetries'>, formatTime: (iso: string) => string): string | null {
+export function retryNote(
+  s: Pick<FunctionSchedule, 'retryAt' | 'attempt' | 'maxRetries'>,
+  formatTime: (iso: string) => string,
+  t: Translator<'functions.schedules'>,
+): string | null {
   if (!s.retryAt) return null;
-  return `retry at ${formatTime(s.retryAt)} (attempt ${Math.min(s.attempt + 1, s.maxRetries + 1)} of ${s.maxRetries + 1})`;
+  return t('retryAt', { time: formatTime(s.retryAt), attempt: String(Math.min(s.attempt + 1, s.maxRetries + 1)), total: String(s.maxRetries + 1) });
 }
 
 /** One line of text cut to `max` characters with an ellipsis. */

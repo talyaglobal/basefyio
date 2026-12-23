@@ -61,12 +61,12 @@ async function proxy(
 
   // Block path traversal attempts
   if (path.some((seg) => seg === '..' || seg === '.' || seg.includes('\0'))) {
-    return NextResponse.json({ message: 'Invalid path' }, { status: 400 });
+    return NextResponse.json({ message: 'Invalid path', code: 'PROXY_INVALID_PATH' }, { status: 400 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   // CSRF protection: reject cross-origin state-changing requests
   if (!validateOrigin(request)) {
-    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ message: 'Forbidden', code: 'PROXY_FORBIDDEN' }, { status: 403 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   const url = new URL(request.url);
@@ -123,7 +123,7 @@ async function proxy(
           tokenFromCookie = true;
         } else if (apiPath === 'auth/refresh') {
           // Nothing to refresh with: the session is genuinely gone.
-          const res = NextResponse.json({ message: 'No session' }, { status: 401 });
+          const res = NextResponse.json({ message: 'No session', code: 'PROXY_NO_SESSION' }, { status: 401 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
           clearRefreshCookie(request, res);
           return res;
         }
@@ -230,7 +230,7 @@ async function proxy(
     const cause = (err as { cause?: { code?: string } })?.cause?.code ?? (err as Error)?.name ?? 'unknown';
     console.error(`[proxy] no answer from the API: ${request.method} ${cause}`);
     return NextResponse.json(
-      { message: 'Backend unreachable' },
+      { message: 'Backend unreachable', code: 'BACKEND_UNREACHABLE' }, // i18n-lint-disable-line -- translated by its code (errors catalog)
       { status: 502 },
     );
   }

@@ -6,8 +6,6 @@ import { BetaBadge } from '@/components/beta-badge';
 import { Logo } from '@/components/ui/logo';
 import { TypedLogo } from '@/components/ui/typed-logo';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import { ContentLoader } from '@/components/ui/content-loader';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import Cookies from 'js-cookie';
@@ -48,6 +46,7 @@ import {
   Plug,
 } from 'lucide-react';
 import { onDemand } from '@/components/on-demand';
+import { ConnectionStringsView } from '@/components/connection-strings-lazy';
 import { errorText } from '@/lib/i18n/error-text';
 import { HeaderLanguageSwitcher, LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -82,12 +81,6 @@ function projectToListItem(p: Project): ProjectListItem {
     updatedAt: p.updatedAt,
   };
 }
-
-// Only inside the Connect dialog; it brings the schema validator (90 KB) with it.
-const ConnectionStringsView = dynamic(
-  () => import('@/components/connection-strings').then((m) => m.ConnectionStringsView),
-  { ssr: false, loading: () => <ContentLoader /> },
-);
 
 // Opened now and then, from any page: its code and its texts come when it is first opened.
 const FeedbackModal = onDemand({

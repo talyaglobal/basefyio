@@ -1,10 +1,12 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loader2, Maximize2 } from 'lucide-react';
 import { useExportProgress } from '@/lib/export-progress-context';
 
 export function ExportProgressToast() {
+  const t = useTranslations('common.exportToast');
   const {
     activeExports,
     setModalShowingExport,
@@ -26,9 +28,9 @@ export function ExportProgressToast() {
     <div className="fixed bottom-4 right-4 z-[9999] w-[340px] rounded-md border bg-background/95 p-3 shadow-float">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Export queue running</p>
+          <p className="text-sm font-semibold">{t('title')}</p>
           <p className="text-xs text-muted-foreground">
-            {running.length} active export{running.length === 1 ? '' : 's'}
+            {t('count', { count: running.length })}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -39,7 +41,7 @@ export function ExportProgressToast() {
               setModalShowingExport(true);
               onReopenModal?.();
             }}
-            title="Open export status"
+            title={t('open')}
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -57,7 +59,7 @@ export function ExportProgressToast() {
           </div>
         ))}
         {running.length > 4 && (
-          <p className="text-xs text-muted-foreground">+{running.length - 4} more in queue</p>
+          <p className="text-xs text-muted-foreground">{t('more', { count: String(running.length - 4) })}</p>
         )}
       </div>
 
@@ -69,11 +71,11 @@ export function ExportProgressToast() {
           onReopenModal?.();
         }}
       >
-        Show export status
+        {t('show')}
       </button>
 
       <p className="mt-1 text-center text-xs text-muted-foreground">
-        Current: {head.projectName}
+        {t('current', { name: head.projectName })}
       </p>
     </div>
   );

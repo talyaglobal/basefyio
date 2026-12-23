@@ -38,5 +38,9 @@
   "projectState": "Status of a project. “badge” is the same word on a small label: capitals where the language has them.",
   "projectStatus": "State of a project, on a small label.",
   "importToast": "Small box in the corner while an import runs; little room.",
-  "importToast.passwordsKept": "Follows the number of users added; keep the dot and spaces."
+  "importToast.passwordsKept": "Follows the number of users added; keep the dot and spaces.",
+  "leaveGuard": "Question asked before leaving a page with changes that are not saved. “confirm” is a button.",
+  "exportToast": "Small box in the corner while an export runs; little room.",
+  "ui.suggestions": "Screen reader name of the list under a search field of a picker.",
+  "toast": "Buttons of a short message. Verbs."
 }

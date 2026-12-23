@@ -1,22 +1,26 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
+import functions from '@/messages/en/functions.json';
 import { buildFileTree, filePathProblem, filesDiffer, hasEntrypoint, isBinaryFile, onActiveVersionChange } from '../function-files';
 import { bytesToText, packTarGz, textToBytes, unpackTarGz } from '../functions-archive';
 
+const t = createTranslator({ locale: 'en', messages: functions, namespace: 'code.path' });
+
 describe('filePathProblem', () => {
   it('accepts normal paths', () => {
-    expect(filePathProblem('lib/util.ts')).toBeNull();
-    expect(filePathProblem('_shared/db.ts')).toBeNull();
-    expect(filePathProblem('data.json', ['index.ts'])).toBeNull();
+    expect(filePathProblem('lib/util.ts', [], t)).toBeNull();
+    expect(filePathProblem('_shared/db.ts', [], t)).toBeNull();
+    expect(filePathProblem('data.json', ['index.ts'], t)).toBeNull();
   });
   it('rejects bad paths', () => {
     for (const p of ['', '/abs.ts', 'a\\b.ts', '../x.ts', 'a/../b.ts', 'a//b.ts', './a.ts', '_bf_x.ts', 'out/a.js', 'out', 'x'.repeat(256)]) {
-      expect(filePathProblem(p), p).not.toBeNull();
+      expect(filePathProblem(p, [], t), p).not.toBeNull();
     }
   });
   it('rejects duplicates and file/folder clashes', () => {
-    expect(filePathProblem('a.ts', ['a.ts'])).toMatch(/already exists/);
-    expect(filePathProblem('lib', ['lib/a.ts'])).toMatch(/folder/);
-    expect(filePathProblem('lib/a.ts/b.ts', ['lib/a.ts'])).toMatch(/is a file/);
+    expect(filePathProblem('a.ts', ['a.ts'], t)).toMatch(/already exists/);
+    expect(filePathProblem('lib', ['lib/a.ts'], t)).toMatch(/folder/);
+    expect(filePathProblem('lib/a.ts/b.ts', ['lib/a.ts'], t)).toMatch(/is a file/);
   });
 });
 

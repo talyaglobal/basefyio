@@ -21,8 +21,8 @@ export interface DbTlsClient {
   label: string;
   language: string;
   code: string;
-  /** One sentence on what this client needs that the others do not. */
-  note?: string;
+  /** Set when this client needs something the others do not: connectPage.verified.note.<note>, argument {file}. */
+  note?: 'psql' | 'postgres-js' | 'prisma' | 'jdbc';
 }
 
 interface Parts {
@@ -57,11 +57,11 @@ export function dbTlsClients(args: { uri: string; mode: DbTlsMode; rootCertFile:
       label: 'psql',
       language: 'shell',
       code: `psql "${uri}"`,
-      note: `Run it from the folder that holds ${rootCertFile}.`,
+      note: 'psql',
     },
     {
       id: 'node-postgres',
-      label: 'Node.js (node-postgres)',
+      label: 'Node.js (node-postgres)', // i18n-lint-disable-line -- a product name
       language: 'javascript',
       code: `import pg from 'pg';
 
@@ -71,7 +71,7 @@ const { rows } = await pool.query('select now()');`,
     },
     {
       id: 'postgres-js',
-      label: 'Node.js (postgres.js)',
+      label: 'Node.js (postgres.js)', // i18n-lint-disable-line -- a product name
       language: 'javascript',
       code: `import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
@@ -79,11 +79,11 @@ import postgres from 'postgres';
 const sql = postgres(process.env.DATABASE_URL, {
   ssl: { ca: readFileSync('${rootCertFile}', 'utf8') },${pooled ? '\n  prepare: false, // the pooler runs in transaction mode' : ''}
 });`,
-      note: 'postgres.js ignores sslrootcert in the URL, so the CA is passed as ssl.ca.',
+      note: 'postgres-js',
     },
     {
       id: 'prisma',
-      label: 'Prisma',
+      label: 'Prisma', // i18n-lint-disable-line -- a product name
       language: 'prisma',
       code: `# .env — a relative sslcert path is read from the folder of schema.prisma
 ${pooled ? 'DATABASE_URL' : 'DIRECT_URL'}="${prismaUri(uri, rootCertFile)}"
@@ -93,11 +93,11 @@ datasource db {
   provider  = "postgresql"
 ${pooled ? '  url       = env("DATABASE_URL")' : '  url       = env("DIRECT_URL")'}
 }`,
-      note: 'Prisma does not verify the server with sslmode=verify-full, so this form is different on purpose: sslmode=require with sslcert and sslaccept=strict makes it check the certificate against the CA. A relative sslcert path is read from the folder that holds schema.prisma, not from the working directory; in a deployed app use an absolute path.',
+      note: 'prisma',
     },
     {
       id: 'psycopg',
-      label: 'Python (psycopg)',
+      label: 'Python (psycopg)', // i18n-lint-disable-line -- a product name
       language: 'python',
       code: `import os
 import psycopg
@@ -108,7 +108,7 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
     },
     {
       id: 'pgx',
-      label: 'Go (pgx)',
+      label: 'Go (pgx)', // i18n-lint-disable-line -- a product name
       language: 'go',
       code: `conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
 if err != nil {
@@ -119,7 +119,7 @@ defer conn.Close(ctx)
     },
     {
       id: 'jdbc',
-      label: 'JDBC (Java)',
+      label: 'JDBC (Java)', // i18n-lint-disable-line -- a product name
       language: 'java',
       code: `String url = "jdbc:postgresql://${p?.host ?? 'HOST'}:${p?.port ?? 'PORT'}/${p?.database ?? 'DATABASE'}"
     + "?sslmode=verify-full&sslrootcert=${rootCertFile}";
@@ -127,7 +127,7 @@ Properties props = new Properties();
 props.setProperty("user", "${p?.user ?? 'USER'}");
 props.setProperty("password", System.getenv("DB_PASSWORD"));
 Connection conn = DriverManager.getConnection(url, props);`,
-      note: 'Do not set channelBinding=require (channel_binding=require in libpq); the default works and that setting does not. sslrootcert is read from the working directory unless you give a full path.',
+      note: 'jdbc',
     },
   ];
   return clients;

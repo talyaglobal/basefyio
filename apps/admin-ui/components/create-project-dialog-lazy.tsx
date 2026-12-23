@@ -14,6 +14,7 @@ const LoadedDialog = onDemand<Mounted>({
     return <CreateProjectDialog {...dialog} />;
   }),
   messages: {
+    dataAccess: (locale) => import(`../messages/${locale}/dataAccess.json`),
     createProject: (locale) => import(`../messages/${locale}/createProject.json`),
     migration: (locale) => import(`../messages/${locale}/migration.json`),
     migrationConsole: (locale) => import(`../messages/${locale}/migrationConsole.json`),

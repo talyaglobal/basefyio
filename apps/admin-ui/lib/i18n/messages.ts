@@ -14,9 +14,11 @@ import branches from '../../messages/en/branches.json';
 import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
+import connectPage from '../../messages/en/connectPage.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
+import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
 import documents from '../../messages/en/documents.json';
 import embeddings from '../../messages/en/embeddings.json';
@@ -47,6 +49,7 @@ import profile from '../../messages/en/profile.json';
 import projectAuth from '../../messages/en/projectAuth.json';
 import projectLogs from '../../messages/en/projectLogs.json';
 import projectShell from '../../messages/en/projectShell.json';
+import projectSettings from '../../messages/en/projectSettings.json';
 import projects from '../../messages/en/projects.json';
 import projectsOverview from '../../messages/en/projectsOverview.json';
 import projectsPlan from '../../messages/en/projectsPlan.json';
@@ -61,6 +64,7 @@ import tableDedupe from '../../messages/en/tableDedupe.json';
 import tableEditor from '../../messages/en/tableEditor.json';
 import tableKeys from '../../messages/en/tableKeys.json';
 import team from '../../messages/en/team.json';
+import tours from '../../messages/en/tours.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
 import usageMeter from '../../messages/en/usageMeter.json';
@@ -84,9 +88,11 @@ const ENGLISH = {
   blueprints,
   changelog,
   common,
+  connectPage,
   consoleAlerts,
   consoleGuide,
   contextHelp,
+  dataAccess,
   database,
   documents,
   embeddings,
@@ -117,6 +123,7 @@ const ENGLISH = {
   projectAuth,
   projectLogs,
   projectShell,
+  projectSettings,
   projects,
   projectsOverview,
   projectsPlan,
@@ -131,6 +138,7 @@ const ENGLISH = {
   tableEditor,
   tableKeys,
   team,
+  tours,
   trash,
   usage,
   usageMeter,

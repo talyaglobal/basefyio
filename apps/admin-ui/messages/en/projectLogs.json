@@ -38,5 +38,22 @@
   "loadFailedTitle": "The project logs could not be loaded.",
   "loadFailed": "Could not load the project logs",
   "tryAgain": "Try again",
-  "importDetail": "Supabase import detail"
+  "importDetail": "Supabase import detail",
+  "timeline": {
+    "empty": "No activity recorded yet. Imports, edits, SQL, and integrations will show up here.",
+    "by": "by {name}",
+    "system": "System",
+    "category": {
+      "supabaseImport": "Supabase import",
+      "project": "Project",
+      "credentials": "Credentials",
+      "sql": "SQL",
+      "auth": "Auth",
+      "database": "Database",
+      "storage": "Storage",
+      "dataImport": "Data import",
+      "export": "Export",
+      "backup": "Backup"
+    }
+  }
 }

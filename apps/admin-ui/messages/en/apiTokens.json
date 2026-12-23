@@ -49,5 +49,67 @@
     "copy": "Copy token",
     "copyFailed": "Could not copy. Select the token and copy it by hand.",
     "done": "Done"
+  },
+  "list": {
+    "loadFailed": "Failed to load API tokens",
+    "revokeTitle": "Revoke token",
+    "revokeText": "Revoke \"{name}\"? Any agent using it will immediately stop working. Revocation is permanent.",
+    "revoke": "Revoke",
+    "removeTitle": "Remove token",
+    "removeText": "Remove the revoked token \"{name}\" from the list?",
+    "remove": "Remove",
+    "revoked": "Token revoked",
+    "removed": "Token removed",
+    "revokeFailed": "Revoke failed",
+    "rollTitle": "Roll token",
+    "rollText": "Generate a new secret for \"{name}\"? The current secret stops working immediately.",
+    "roll": "Roll",
+    "rollFailed": "Roll failed",
+    "title": "API Tokens",
+    "description": "Scoped tokens for your agents and scripts to drive your account and projects over the API.",
+    "create": "Create Token",
+    "search": "Search tokens…",
+    "filter": {
+      "all": "All",
+      "active": "Active",
+      "revoked": "Revoked or expired"
+    },
+    "column": {
+      "token": "Token",
+      "permissions": "Permissions",
+      "lastUsed": "Last used",
+      "created": "Created",
+      "expires": "Expires",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "empty": "No API tokens yet. Create one to let an agent use your account.",
+    "noMatch": "No tokens match your filter.",
+    "expired": "Expired",
+    "never": "Never",
+    "edit": "Edit",
+    "rollSecret": "Roll secret",
+    "removeFromList": "Remove from list",
+    "ago": {
+      "justNow": "just now",
+      "minutes": "{count}m ago",
+      "hours": "{count}h ago",
+      "days": "{count}d ago",
+      "months": "{count}mo ago",
+      "years": "{count}y ago"
+    },
+    "state": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    }
+  },
+  "secret": {
+    "title": "Copy your API token",
+    "warning": "This is the only time the token is shown. Store it securely — you can't see it again.",
+    "copy": "Copy token",
+    "copyFailed": "Could not copy. Select the token and copy it by hand.",
+    "mcp": "Using this token with an AI agent? Get the setup and a ready prompt on the <link>MCP page</link>.",
+    "done": "Done"
   }
 }

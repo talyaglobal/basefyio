@@ -4,6 +4,8 @@ import { copyText } from '@/lib/copy-text';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import type { ProjectApiKeys } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
@@ -14,11 +16,8 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Check, Copy, Eye, KeyRound, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
 
-function when(iso: string | null): string {
-  return iso ? formatDateTime(iso) : 'never';
-}
-
-const copy = (text: string, what: string) => copyText(text, `${what} copied`);
+/** The arguments of a "last used: never / <date>" message. */
+const when = (iso: string | null) => (iso ? { state: 'date', date: formatDateTime(iso) } : { state: 'never', date: '' });
 
 /**
  * The project's server keys. The service_role key is masked; it can be revealed and copied
@@ -26,10 +25,12 @@ const copy = (text: string, what: string) => copyText(text, `${what} copied`);
  * for a new server. Secret keys are shown once, when they are created.
  */
 export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; onKeysChanged?: () => void }) {
+  const t = useTranslations('connectPage.apiKeys');
+  const tErrors = useTranslations('errors');
   const [keys, setKeys] = useState<ProjectApiKeys | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
-  const [shownOnce, setShownOnce] = useState<{ title: string; key: string } | null>(null);
+  const [shownOnce, setShownOnce] = useState<ShownOnce | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,8 +40,10 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       setKeys(await api.projects.apiKeys(projectId));
       setLoadError(null);
     } catch (err: any) {
-      setLoadError(err?.message || 'Could not load the API keys');
+      setLoadError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     }
+    // `t` changes with the language: the keys are not fetched again for that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
   useLiveArea({ project: projectId }, ['api-keys'], () => {
     // The key on screen may have been rotated by somebody else: never leave a dead key ready to copy.
@@ -57,7 +60,7 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
     try {
       setRevealed((await api.projects.revealServiceKey(projectId)).serviceKey);
     } catch (err: any) {
-      toast.error(err?.message || 'The key cannot be shown');
+      toast.error(errorText(err, tErrors, { fallback: t('cannotShow') }));
       await load();
     } finally {
       setBusy(false);
@@ -66,21 +69,20 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
 
   async function rotateAnon() {
     const ok = await confirmDialog({
-      title: 'Rotate the anon key',
-      description:
-        'A new anon key is created and the current one stops working immediately. Every web or mobile app that ships the current key will be refused until it is rebuilt or redeployed with the new one. Server keys are not affected.',
-      confirmText: 'Rotate',
+      title: t('rotateAnonTitle'),
+      description: t('rotateAnonText'),
+      confirmText: t('rotate'),
       destructive: true,
     });
     if (!ok) return;
     setBusy(true);
     try {
       await api.projects.rotateAnonKey(projectId);
-      toast.success('Anon key rotated — update your apps with the new key');
+      toast.success(t('anonRotated'));
       await load();
       onKeysChanged?.();
     } catch (err: any) {
-      toast.error(err?.message || 'Rotation failed');
+      toast.error(errorText(err, tErrors, { fallback: t('rotationFailed') }));
     } finally {
       setBusy(false);
     }
@@ -88,10 +90,9 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
 
   async function rotate() {
     const ok = await confirmDialog({
-      title: 'Rotate the service key',
-      description:
-        'A new service key is created and the current one stops working immediately. Every server that still uses the current key will be refused until you give it the new one. Secret keys are not affected.',
-      confirmText: 'Rotate',
+      title: t('rotateServiceTitle'),
+      description: t('rotateServiceText'),
+      confirmText: t('rotate'),
       destructive: true,
     });
     if (!ok) return;
@@ -99,11 +100,11 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
     try {
       const { serviceKey } = await api.projects.rotateServiceKey(projectId);
       setRevealed(null);
-      setShownOnce({ title: 'New service key', key: serviceKey });
+      setShownOnce({ title: { kind: 'newServiceKey' }, key: serviceKey });
       await load();
       onKeysChanged?.();
     } catch (err: any) {
-      toast.error(err?.message || 'Rotation failed');
+      toast.error(errorText(err, tErrors, { fallback: t('rotationFailed') }));
     } finally {
       setBusy(false);
     }
@@ -115,10 +116,10 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       const created = await api.projects.createSecretKey(projectId, newName.trim());
       setCreating(false);
       setNewName('');
-      setShownOnce({ title: `Secret key “${created.name}”`, key: created.key });
+      setShownOnce({ title: { kind: 'secretKeyTitle', name: created.name }, key: created.key });
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not create the key');
+      toast.error(errorText(err, tErrors, { fallback: t('createFailed') }));
     } finally {
       setBusy(false);
     }
@@ -126,26 +127,26 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
 
   async function revoke(id: string, name: string) {
     const ok = await confirmDialog({
-      title: 'Revoke secret key',
-      description: `Requests with “${name}” are refused from now on. This cannot be undone.`,
-      confirmText: 'Revoke',
+      title: t('revokeTitle'),
+      description: t('revokeText', { name }),
+      confirmText: t('revoke'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.projects.revokeSecretKey(projectId, id);
-      toast.success('Key revoked');
+      toast.success(t('revoked'));
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not revoke the key');
+      toast.error(errorText(err, tErrors, { fallback: t('revokeFailed') }));
     }
   }
 
   const failed = loadError && (
     <Alert
       variant="danger"
-      title={keys ? 'The keys below may be out of date.' : 'The API keys could not be loaded.'}
-      action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+      title={keys ? t('stale') : t('unavailable')}
+      action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>}
     >
       {loadError}
     </Alert>
@@ -159,16 +160,16 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       <div className="rounded-md border p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Anon key (public)</p>
-            <p className="text-xs text-muted-foreground">Safe in browsers and apps; row-level security decides what it can read.</p>
+            <p className="text-sm font-medium">{t('anonTitle')}</p>
+            <p className="text-xs text-muted-foreground">{t('anonText')}</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => copy(keys.anonKey, 'Anon key')}>
-              <Copy className="mr-1 h-4 w-4" /> Copy
+            <Button variant="outline" size="sm" onClick={() => copyText(keys.anonKey, t('anonCopied'))}>
+              <Copy className="mr-1 h-4 w-4" /> {t('copy')}
             </Button>
             {keys.canManage && (
               <Button variant="outline" size="sm" onClick={rotateAnon} disabled={busy}>
-                <RotateCcw className="mr-1 h-4 w-4" /> Rotate
+                <RotateCcw className="mr-1 h-4 w-4" /> {t('rotate')}
               </Button>
             )}
           </div>
@@ -180,23 +181,23 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       <div className="rounded-md border p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Service key (secret, full access)</p>
-            <p className="text-xs text-muted-foreground">Last used: {when(keys.serviceKey.lastUsedAt)}</p>
+            <p className="text-sm font-medium">{t('serviceTitle')}</p>
+            <p className="text-xs text-muted-foreground">{t('lastUsed', { state: when(keys.serviceKey.lastUsedAt).state, when: when(keys.serviceKey.lastUsedAt).date })}</p>
           </div>
           <div className="flex gap-2">
             {keys.serviceKey.revealable && !revealed && (
               <Button variant="outline" size="sm" onClick={reveal} disabled={busy}>
-                <Eye className="mr-1 h-4 w-4" /> Reveal
+                <Eye className="mr-1 h-4 w-4" /> {t('reveal')}
               </Button>
             )}
             {revealed && (
-              <Button variant="outline" size="sm" onClick={() => copy(revealed, 'Service key')}>
-                <Copy className="mr-1 h-4 w-4" /> Copy
+              <Button variant="outline" size="sm" onClick={() => copyText(revealed, t('serviceCopied'))}>
+                <Copy className="mr-1 h-4 w-4" /> {t('copy')}
               </Button>
             )}
             {keys.canManage && (
               <Button variant="outline" size="sm" onClick={rotate} disabled={busy}>
-                <RotateCcw className="mr-1 h-4 w-4" /> Rotate
+                <RotateCcw className="mr-1 h-4 w-4" /> {t('rotate')}
               </Button>
             )}
           </div>
@@ -206,8 +207,7 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
         </code>
         {!keys.serviceKey.revealable && (
           <p className="mt-2 text-xs text-muted-foreground">
-            This key is in use by an application, so it is no longer shown here. For a new server, create a secret key
-            below, or rotate this one.
+            {t('inUse')}
           </p>
         )}
       </div>
@@ -216,19 +216,19 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       <div className="rounded-md border p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Secret keys</p>
+            <p className="text-sm font-medium">{t('secretKeys')}</p>
             <p className="text-xs text-muted-foreground">
-              Same rights as the service key. Shown once when created; revoke one without touching the others.
+              {t('secretKeysText')}
             </p>
           </div>
           {keys.canManage && (
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus className="mr-1 h-4 w-4" /> New secret key
+              <Plus className="mr-1 h-4 w-4" /> {t('new')}
             </Button>
           )}
         </div>
         {keys.secretKeys.length === 0 ? (
-          <p className="py-2 text-xs text-muted-foreground">No secret keys yet.</p>
+          <p className="py-2 text-xs text-muted-foreground">{t('none')}</p>
         ) : (
           <ul className="divide-y text-sm">
             {keys.secretKeys.map((k) => (
@@ -237,11 +237,16 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
                   <p className="font-medium">{k.name}</p>
                   <p className="truncate font-mono text-xs text-muted-foreground">{k.hint}</p>
                   <p className="text-xs text-muted-foreground">
-                    Created {when(k.createdAt)} · last used {when(k.lastUsedAt)}
+                    {t('createdLastUsed', {
+                      createdState: when(k.createdAt).state,
+                      created: when(k.createdAt).date,
+                      usedState: when(k.lastUsedAt).state,
+                      used: when(k.lastUsedAt).date,
+                    })}
                   </p>
                 </div>
                 {keys.canManage && (
-                  <Button variant="ghost" size="sm" onClick={() => revoke(k.id, k.name)} aria-label={`Revoke ${k.name}`}>
+                  <Button variant="ghost" size="sm" onClick={() => revoke(k.id, k.name)} aria-label={t('revokeLabel', { name: k.name })}>
                     <Trash2 className="h-4 w-4 text-danger-text" />
                   </Button>
                 )}
@@ -251,7 +256,7 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
         )}
         {!keys.canManage && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Rotating and creating keys needs the team&apos;s credentials permission.
+            {t('needsPermission')}
           </p>
         )}
       </div>
@@ -259,23 +264,23 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       {/* new secret key: name */}
       <Dialog open={creating} onOpenChange={(open) => !busy && setCreating(open)}>
         <DialogContent aria-describedby={undefined} className="sm:max-w-md">
-          <DialogTitle>New secret key</DialogTitle>
-          <p className="text-sm text-muted-foreground">Name it after where it will be used, e.g. “production server”.</p>
+          <DialogTitle>{t('new')}</DialogTitle>
+          <p className="text-sm text-muted-foreground">{t('nameHint')}</p>
           <Input
             autoFocus
             value={newName}
             maxLength={60}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && newName.trim() && void create()}
-            placeholder="Key name"
-            aria-label="Key name"
+            placeholder={t('keyName')}
+            aria-label={t('keyName')}
           />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setCreating(false)} disabled={busy}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button onClick={create} disabled={busy || !newName.trim()}>
-              <KeyRound className="mr-1 h-4 w-4" /> Create
+              <KeyRound className="mr-1 h-4 w-4" /> {t('create')}
             </Button>
           </div>
         </DialogContent>
@@ -287,7 +292,11 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
   );
 }
 
-function ShownOnceDialog({ value, onClose }: { value: { title: string; key: string } | null; onClose: () => void }) {
+/** Which title the dialog carries: the words are chosen where it is drawn, so a change of language reaches them. */
+type ShownOnce = { title: { kind: 'newServiceKey' } | { kind: 'secretKeyTitle'; name: string }; key: string };
+
+function ShownOnceDialog({ value, onClose }: { value: ShownOnce | null; onClose: () => void }) {
+  const t = useTranslations('connectPage.apiKeys');
   const [copied, setCopied] = useState(false);
   useEffect(() => setCopied(false), [value]);
   return (
@@ -299,9 +308,9 @@ function ShownOnceDialog({ value, onClose }: { value: { title: string; key: stri
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => !copied && e.preventDefault()}
       >
-        <DialogTitle>{value?.title}</DialogTitle>
+        <DialogTitle>{value?.title.kind === 'secretKeyTitle' ? t('secretKeyTitle', { name: value.title.name }) : value ? t('newServiceKey') : null}</DialogTitle>
         <p className="text-sm text-muted-foreground">
-          Copy it now and store it on your server. It will not be shown again.
+          {t('shownOnce')}
         </p>
         <code className="block break-all rounded bg-muted px-2 py-2 font-mono text-xs">{value?.key}</code>
         <div className="flex justify-end gap-2">
@@ -309,13 +318,13 @@ function ShownOnceDialog({ value, onClose }: { value: { title: string; key: stri
             variant="outline"
             onClick={async () => {
               if (!value) return;
-              if (await copy(value.key, 'Key')) setCopied(true);
+              if (await copyText(value.key, t('keyCopied'))) setCopied(true);
             }}
           >
             {copied ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t('copied') : t('copy')}
           </Button>
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>{t('done')}</Button>
         </div>
       </DialogContent>
     </Dialog>

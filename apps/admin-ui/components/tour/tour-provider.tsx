@@ -10,6 +10,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
+import { useLocale, useTranslations } from 'next-intl';
+import { loadTourText, type TourText } from '@/lib/tours/text';
 import type { FeatureFlags } from '@/lib/types';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import { TOUR_ROUTES } from '@/lib/tours/routes';
@@ -107,6 +109,13 @@ export function TourProvider({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? '';
+  const locale = useLocale();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const t = useTranslations('shell.tour');
+  // Read through a ref: a new `t` must not give `start` a new identity.
+  const messageRef = useRef(t);
+  messageRef.current = t;
   const prefs = useTourPrefs();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -150,7 +159,7 @@ export function TourProvider({
   }, []);
 
   const startRun = useCallback(
-    (mod: RunnerModule, def: TourDef, steps: TourStep[]) => {
+    (mod: RunnerModule, text: TourText, def: TourDef, steps: TourStep[]) => {
       stopRun();
       const path = viewRef.current.path;
       let run: (TourRun & { path: string }) | null = null;
@@ -165,7 +174,8 @@ export function TourProvider({
       };
       const created = mod.runTour({
         def,
-        steps,
+        steps: text.steps(def, steps),
+        text: text.ui,
         getAutoEnabled: () => prefsRef.current.autoEnabled,
         setAutoEnabled: (on) => void prefsRef.current.setAutoEnabled(on),
         canCleanDom: () => runRef.current === null || runRef.current === run,
@@ -242,8 +252,9 @@ export function TourProvider({
 
     void (async () => {
       let mod: RunnerModule;
+      let text: TourText;
       try {
-        mod = await loadRunner();
+        [mod, text] = await Promise.all([loadRunner(), loadTourText(localeRef.current)]);
       } catch {
         if (!signal.aborted) decide('skipped');
         return;
@@ -283,7 +294,7 @@ export function TourProvider({
         }
         view.consumed = true;
         decide('shown');
-        startRun(mod, def, steps);
+        startRun(mod, text, def, steps);
         return;
       }
       if (!signal.aborted && viewRef.current === view) decide('skipped');
@@ -313,10 +324,11 @@ export function TourProvider({
 
     void (async () => {
       let mod: RunnerModule;
+      let text: TourText;
       try {
-        mod = await loadRunner();
+        [mod, text] = await Promise.all([loadRunner(), loadTourText(localeRef.current)]);
       } catch {
-        if (current()) toast.error('Could not load the tour. Try again.');
+        if (current()) toast.error(messageRef.current('loadFailed'));
         return;
       }
       if (!current()) return;
@@ -328,7 +340,7 @@ export function TourProvider({
       );
       if (!current()) return;
       if (!ready) {
-        toast.info('This page is still loading. Try again in a moment.');
+        toast.info(messageRef.current('stillLoading'));
         return;
       }
       setActiveTourId(def.id);
@@ -340,10 +352,10 @@ export function TourProvider({
       const steps = mod.visibleSteps(def, featuresRef.current);
       if (steps.length < MIN_MANUAL_STEPS) {
         if (runRef.current === null) setActiveTourId(null);
-        toast.info('There is nothing to show on this page yet.');
+        toast.info(messageRef.current('nothing'));
         return;
       }
-      startRun(mod, def, steps);
+      startRun(mod, text, def, steps);
     })();
   }, [matched, decide, stopRun, startRun]);
 

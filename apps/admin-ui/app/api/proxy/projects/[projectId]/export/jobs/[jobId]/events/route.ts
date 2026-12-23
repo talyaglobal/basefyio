@@ -25,7 +25,7 @@ export async function GET(
 
   if (!upstream.ok || !upstream.body) {
     return new Response(
-      JSON.stringify({ message: 'Failed to connect to export job stream' }),
+      JSON.stringify({ message: 'Failed to connect to export job stream', code: 'EXPORT_STREAM_FAILED' }), // i18n-lint-disable-line -- translated by its code (errors catalog)
       { status: upstream.status || 502, headers: { 'Content-Type': 'application/json' } },
     );
   }

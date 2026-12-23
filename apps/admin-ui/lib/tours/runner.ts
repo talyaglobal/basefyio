@@ -9,6 +9,7 @@ import type { FeatureFlags } from '@/lib/types';
 import { getTourDef } from './definitions';
 import { whenPasses } from './match';
 import { cleanupDriverDom, isBlocked, resolveAnchor } from './dom';
+import type { TourUiText } from './text';
 import { MAX_SHOWN_STEPS, type TourDef, type TourStep } from './types';
 
 export { getTourDef };
@@ -26,6 +27,8 @@ export interface TourRun {
 export interface RunOptions {
   def: TourDef;
   steps: TourStep[];
+  /** The words of the popover, in the reader's language (lib/tours/text.ts). */
+  text: TourUiText;
   /** Live read of the preference; the checkbox shows its opposite on every step. */
   getAutoEnabled: () => boolean;
   setAutoEnabled: (on: boolean) => void;
@@ -34,7 +37,6 @@ export interface RunOptions {
   onEnd: (outcome: TourOutcome) => void;
 }
 
-const OPT_OUT_HINT = 'Turns off automatic tours on every page. You can turn them back on in Account settings.';
 let renderCount = 0;
 
 /** Steps whose anchor is visible right now, in order, at most MAX_SHOWN_STEPS. */
@@ -42,11 +44,6 @@ export function visibleSteps(def: TourDef, features: Partial<FeatureFlags>): Tou
   return def.steps
     .filter((s) => whenPasses(s.when, features) && resolveAnchor(s.anchor) !== null)
     .slice(0, MAX_SHOWN_STEPS);
-}
-
-/** "3 of 8": the position of a step in the run it belongs to. */
-export function stepProgress(index: number, total: number): string {
-  return `${index + 1} of ${total}`;
 }
 
 function reducedMotion(): boolean {
@@ -57,7 +54,7 @@ function reducedMotion(): boolean {
   }
 }
 
-function addOptOut(popover: PopoverDOM, opts: Pick<RunOptions, 'getAutoEnabled' | 'setAutoEnabled'>) {
+function addOptOut(popover: PopoverDOM, opts: Pick<RunOptions, 'getAutoEnabled' | 'setAutoEnabled' | 'text'>) {
   renderCount += 1;
   const inputId = `basefyio-tour-optout-${renderCount}`;
   const hintId = `${inputId}-hint`;
@@ -65,7 +62,7 @@ function addOptOut(popover: PopoverDOM, opts: Pick<RunOptions, 'getAutoEnabled' 
   const label = document.createElement('label');
   label.className = 'basefyio-tour-optout';
   label.htmlFor = inputId;
-  label.title = OPT_OUT_HINT;
+  label.title = opts.text.optOutHint;
 
   const input = document.createElement('input');
   input.type = 'checkbox';
@@ -76,12 +73,12 @@ function addOptOut(popover: PopoverDOM, opts: Pick<RunOptions, 'getAutoEnabled' 
   input.addEventListener('change', () => opts.setAutoEnabled(!input.checked));
 
   const text = document.createElement('span');
-  text.textContent = "Don't show again";
+  text.textContent = opts.text.optOut;
 
   const hint = document.createElement('span');
   hint.id = hintId;
   hint.className = 'basefyio-tour-sr-only';
-  hint.textContent = OPT_OUT_HINT;
+  hint.textContent = opts.text.optOutHint;
 
   label.append(input, text, hint);
   popover.wrapper.appendChild(label);
@@ -124,7 +121,7 @@ export function runTour(opts: RunOptions): TourRun {
       align: s.align ?? 'start',
       // Fixed when the run starts (#347): the count never changes under the reader, and a step
       // that re-renders shows its own number, not the one of the step before it.
-      progressText: stepProgress(i, steps.length),
+      progressText: opts.text.progress(i + 1, steps.length),
     },
     data: { anchor: s.anchor },
   }));
@@ -144,10 +141,10 @@ export function runTour(opts: RunOptions): TourRun {
     disableActiveInteraction: true,
     showButtons: ['next', 'previous', 'close'],
     showProgress: true,
-    nextBtnText: 'Next',
-    prevBtnText: 'Back',
-    doneBtnText: 'Done',
-    closeBtnLabel: 'Close tour',
+    nextBtnText: opts.text.next,
+    prevBtnText: opts.text.back,
+    doneBtnText: opts.text.done,
+    closeBtnLabel: opts.text.close,
     popoverClass: 'basefyio-tour',
     onPopoverRender: (popover) => {
       try {
