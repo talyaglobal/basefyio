@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "./link";
 import type { Source } from "./source-line";
@@ -43,14 +44,15 @@ function formatValue(value: number | string): string {
  * Capability names never wrap, so that column is never squeezed by the long "not included" list.
  */
 export function LimitsTable({ caption, rows, source, sourceDate }: LimitsTableProps) {
+  const t = useTranslations("ui.limitsTable");
   return (
     <Table caption={caption} density="compact" source={source} sourceDate={sourceDate}>
       <THead>
         <Tr>
-          <Th className="whitespace-nowrap">Capability</Th>
-          <Th numeric>Limit</Th>
-          <Th>Plan</Th>
-          <Th>Docs</Th>
+          <Th className="whitespace-nowrap">{t("capability")}</Th>
+          <Th numeric>{t("limit")}</Th>
+          <Th>{t("plan")}</Th>
+          <Th>{t("docs")}</Th>
         </Tr>
       </THead>
       <TBody>
@@ -66,15 +68,15 @@ export function LimitsTable({ caption, rows, source, sourceDate }: LimitsTablePr
               </Td>
               <Td className="whitespace-nowrap">{row.plan}</Td>
               <Td>
-                <Link href={row.docsHref} variant="quiet" aria-label={`${row.capability}: docs`}>
-                  Docs
+                <Link href={row.docsHref} variant="quiet" aria-label={t("docsLinkFor", { capability: row.capability })}>
+                  {t("docsLink")}
                 </Link>
               </Td>
             </Tr>
           ) : (
             <Tr key={`not-included-${i}`}>
               <Th scope="row" className="whitespace-nowrap">
-                Not included
+                {t("notIncluded")}
               </Th>
               <Td colSpan={3}>{row.items.join(", ")}</Td>
             </Tr>

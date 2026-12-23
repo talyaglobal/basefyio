@@ -8,6 +8,7 @@ import { ErrorSummary } from "@/ui/error-summary";
 import { Field } from "@/ui/field";
 import { FileDrop, formatBytes, type FileSummary } from "@/ui/file-drop";
 import { Input } from "@/ui/input";
+import { PrefixedInput } from "@/ui/prefixed-input";
 import type { Theme } from "./theme-pair";
 
 const MAX = 10 * 1024 * 1024;
@@ -65,10 +66,10 @@ export function CareersFieldsDemo({ theme }: { theme: Theme }) {
         {(p) => <Input {...p} type="email" defaultValue="name@" autoComplete="off" />}
       </Field>
       <Field label="GitHub" hint="Optional." id={id("github")}>
-        {(p) => <Input {...p} prefixText="github.com/" placeholder="your-handle" autoComplete="off" />}
+        {(p) => <PrefixedInput {...p} prefixText="github.com/" placeholder="your-handle" autoComplete="off" />}
       </Field>
       <Field label="Website or portfolio" hint="Optional." error="Enter a web address without spaces." id={id("site")}>
-        {(p) => <Input {...p} prefixText="https://" defaultValue="my site.dev" autoComplete="off" />}
+        {(p) => <PrefixedInput {...p} prefixText="https://" defaultValue="my site.dev" autoComplete="off" />}
       </Field>
       <Field
         label="Something you built that you are proud of"

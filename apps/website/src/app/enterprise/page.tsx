@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { Block, Measure, PageHeader } from "@/components/page/parts";
 import { ENTERPRISE_EXTRAS, ENTERPRISE_STARTING_LIMITS } from "@/components/pricing/plan-cards";
 import { InquiryForm } from "@/components/enterprise/inquiry-form";
@@ -98,7 +99,9 @@ export default async function EnterprisePage() {
 
         <Block title="Request an assessment" id="assessment">
           <Measure>
-            <InquiryForm apiUrl={getPublicApiUrl()} contactEmail={CONTACT_EMAIL} />
+            <ClientMessages paths={["ui.field", "ui.errorSummary", "ui.countedTextarea"]}>
+              <InquiryForm apiUrl={getPublicApiUrl()} contactEmail={CONTACT_EMAIL} />
+            </ClientMessages>
           </Measure>
         </Block>
       </Container>

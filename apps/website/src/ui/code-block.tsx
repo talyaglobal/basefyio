@@ -1,14 +1,16 @@
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import type { Translator } from "@/i18n/translator";
 import { CopyButton } from "./copy-button";
 import { cx } from "./cx";
 import { highlight, type CodeLanguage } from "./highlight";
 
-export const LANGUAGE_NAME: Record<CodeLanguage, string> = {
+/** Names, the same in every language. */
+const LANGUAGE_NAME: Record<Exclude<CodeLanguage, "bash" | "text">, string> = {
   sql: "SQL",
   typescript: "TypeScript",
   tsx: "TSX",
   javascript: "JavaScript",
-  bash: "Terminal",
   json: "JSON",
   http: "HTTP",
   python: "Python",
@@ -17,8 +19,14 @@ export const LANGUAGE_NAME: Record<CodeLanguage, string> = {
   swift: "Swift",
   kotlin: "Kotlin",
   yaml: "YAML",
-  text: "Text",
 };
+
+/** What a block of this language is called above the code; `t` is a translator of "ui.code". */
+export function languageName(lang: CodeLanguage, t: Translator<"ui.code">): string {
+  if (lang === "bash") return t("terminal");
+  if (lang === "text") return t("text");
+  return LANGUAGE_NAME[lang];
+}
 
 export interface CodeBlockProps {
   code: string;
@@ -62,8 +70,9 @@ export async function CodeBlock({
   copyEvent,
   className,
 }: CodeBlockProps) {
-  const lines = await highlight(code, lang);
-  const label = title ?? LANGUAGE_NAME[lang];
+  const [lines, t] = await Promise.all([highlight(code, lang), getTranslations("ui.code")]);
+  const language = languageName(lang, t);
+  const label = title ?? language;
   const marked = new Set(highlightLines ?? []);
 
   return (
@@ -78,7 +87,7 @@ export async function CodeBlock({
       {bare ? null : (
         <div className="flex h-9 items-center justify-between gap-3 border-b border-border pl-4 pr-1.5">
           <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground">{label}</span>
-          {copy ? <CopyButton text={code.replace(/\n+$/, "")} subject={LANGUAGE_NAME[lang]} event={copyEvent} /> : null}
+          {copy ? <CopyButton text={code.replace(/\n+$/, "")} subject={language} event={copyEvent} /> : null}
         </div>
       )}
       {/* Focusable so a keyboard can scroll long lines; a named group, since a bare pre cannot carry a
@@ -87,7 +96,7 @@ export async function CodeBlock({
         className="overflow-x-auto px-4 py-3 text-code text-foreground focus-visible:outline-offset-[-2px]"
         tabIndex={0}
         role="group"
-        aria-label={typeof label === "string" ? label : LANGUAGE_NAME[lang]}
+        aria-label={typeof label === "string" ? label : language}
       >
         <code>
           {lines.map((line, i) => {

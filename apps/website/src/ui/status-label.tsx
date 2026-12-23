@@ -1,4 +1,5 @@
-import type { HTMLAttributes } from "react";
+import { useTranslations } from "next-intl";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
 /**
@@ -9,11 +10,8 @@ import { cx } from "./cx";
  */
 export type StatusKind = "preview" | "opt-in" | "plan-bound";
 
-const LABEL: Record<StatusKind, string> = {
-  preview: "Preview",
-  "opt-in": "Opt-in",
-  "plan-bound": "Plan-bound",
-};
+/** The words, in ui.statusLabel. */
+const LABEL = { preview: "preview", "opt-in": "optIn", "plan-bound": "planBound" } as const;
 
 const TONE: Record<StatusKind, string> = {
   preview: "border-warning-border text-warning-text",
@@ -34,6 +32,7 @@ export type StatusLabelProps =
  * as a note about the thing rather than a state of it, unlike Badge.
  */
 export function StatusLabel({ kind, plans, className, ...rest }: StatusLabelProps) {
+  const t = useTranslations("ui.statusLabel");
   return (
     <span
       className={cx(
@@ -43,8 +42,9 @@ export function StatusLabel({ kind, plans, className, ...rest }: StatusLabelProp
       )}
       {...rest}
     >
-      {LABEL[kind]}
-      {kind === "plan-bound" && plans ? <span className="font-normal">: {plans}</span> : null}
+      {kind === "plan-bound" && plans
+        ? t.rich("planBoundTo", { plans, names: (words: ReactNode) => <span className="font-normal">{words}</span> })
+        : t(LABEL[kind])}
     </span>
   );
 }

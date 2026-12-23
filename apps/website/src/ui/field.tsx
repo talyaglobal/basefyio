@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { cx } from "./cx";
 
@@ -29,6 +30,7 @@ export interface FieldProps {
  * reader keeps the hint while fixing the value.
  */
 export function Field({ label, hint, error, required, id, className, children }: FieldProps) {
+  const t = useTranslations("ui.field");
   const auto = useId();
   const controlId = id ?? `${auto}-control`;
   const hintId = `${controlId}-hint`;
@@ -39,7 +41,7 @@ export function Field({ label, hint, error, required, id, className, children }:
     <div className={cx("flex flex-col gap-1.5", className)}>
       <label htmlFor={controlId} className="text-body font-medium text-foreground">
         {label}
-        {required ? <span className="font-normal text-muted-foreground"> (required)</span> : null}
+        {required ? <span className="font-normal text-muted-foreground"> {t("required")}</span> : null}
       </label>
       {hint ? (
         <p id={hintId} className="-mt-1 text-body-sm text-muted-foreground">

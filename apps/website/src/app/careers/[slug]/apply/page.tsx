@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { ApplyForm } from "@/components/careers/apply-form";
 import { metaParts } from "@/components/careers/posting";
 import { CONTACT_EMAIL } from "@/components/site/nav";
@@ -54,16 +55,18 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
 
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
-      <ApplyForm
-        {...body}
-        slug={posting.slug}
-        title={posting.title}
-        meta={metaParts(posting).join(" · ")}
-        openApplication={!!posting.openApplication}
-        apiUrl={getPublicApiUrl()}
-        contactEmail={CONTACT_EMAIL}
-        roleHref={`/careers/${posting.slug}`}
-      />
+      <ClientMessages paths={["ui.breadcrumb", "ui.copy", "ui.countedTextarea", "ui.errorSummary", "ui.field", "ui.fileDrop", "ui.input"]}>
+        <ApplyForm
+          {...body}
+          slug={posting.slug}
+          title={posting.title}
+          meta={metaParts(posting).join(" · ")}
+          openApplication={!!posting.openApplication}
+          apiUrl={getPublicApiUrl()}
+          contactEmail={CONTACT_EMAIL}
+          roleHref={`/careers/${posting.slug}`}
+        />
+      </ClientMessages>
     </SiteShell>
   );
 }

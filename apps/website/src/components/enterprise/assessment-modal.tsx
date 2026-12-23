@@ -1,13 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import { X } from "lucide-react";
+import type { MessagesProps } from "@/components/i18n/messages-provider";
 import { Button } from "@/ui/button";
 import { Heading } from "@/ui/heading";
+import type { InquiryForm as InquiryFormType } from "./inquiry-form";
 
-/** Loaded with the first opening, so a pricing view fetches neither the form nor its human check. */
-const InquiryForm = dynamic(() => import("./inquiry-form").then((m) => m.InquiryForm), {
+/** Loaded with the first opening, so a pricing view fetches neither the form nor its human check, nor the message formatter. */
+const InquiryForm = dynamic(async () => {
+  const [{ InquiryForm: Form }, { MessagesProvider }] = await Promise.all([
+    import("./inquiry-form"),
+    import("@/components/i18n/messages-provider"),
+  ]);
+  return function InquiryFormWithMessages({ messages, ...props }: { messages: MessagesProps } & ComponentProps<typeof InquiryFormType>) {
+    return (
+      <MessagesProvider {...messages}>
+        <Form {...props} />
+      </MessagesProvider>
+    );
+  };
+}, {
   ssr: false,
   loading: () => (
     <p className="text-body text-muted-foreground" role="status">
@@ -22,7 +36,7 @@ const InquiryForm = dynamic(() => import("./inquiry-form").then((m) => m.Inquiry
  * sheet over the whole screen on a phone, a panel from sm. Closing keeps what was typed; after a
  * request was sent, the next opening starts with an empty form.
  */
-export function AssessmentModal({ apiUrl, contactEmail }: { apiUrl: string; contactEmail: string }) {
+export function AssessmentModal({ apiUrl, contactEmail, messages }: { apiUrl: string; contactEmail: string; messages: MessagesProps }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLSpanElement>(null);
   const pressedOutside = useRef(false);
@@ -104,6 +118,7 @@ export function AssessmentModal({ apiUrl, contactEmail }: { apiUrl: string; cont
             {mounted ? (
               <InquiryForm
                 key={formKey}
+                messages={messages}
                 apiUrl={apiUrl}
                 contactEmail={contactEmail}
                 onSent={() => {

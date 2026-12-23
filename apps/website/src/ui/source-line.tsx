@@ -1,4 +1,5 @@
-import type { HTMLAttributes } from "react";
+import { useTranslations } from "next-intl";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cx, requireText } from "./cx";
 import { Link } from "./link";
 
@@ -10,12 +11,23 @@ export interface Source {
   href?: string;
 }
 
+/** What the date says, and its message in ui.sourceLine. */
+const DATE_MESSAGE = {
+  "As of": "asOf",
+  Read: "read",
+  Recorded: "recorded",
+  Written: "written",
+  "Last reviewed": "lastReviewed",
+} as const;
+
+export type SourceDateLabel = keyof typeof DATE_MESSAGE;
+
 export interface SourceLineProps extends Omit<HTMLAttributes<HTMLParagraphElement>, "children"> {
   source: Source;
   /** ISO date (YYYY-MM-DD) or date-time of the reading or recording. */
   date?: string;
-  /** The verb before the date: "Recorded", "Measured", "Read". Default "As of". */
-  dateLabel?: string;
+  /** What happened on the date. A new one needs a message in ui.sourceLine. Default "As of". */
+  dateLabel?: SourceDateLabel;
 }
 
 /** Shows an ISO date as YYYY-MM-DD: unambiguous in every locale. */
@@ -29,16 +41,19 @@ export function isoDay(value: string): string {
  * An empty label throws during rendering, so a static build fails rather than ship an unsourced figure.
  */
 export function SourceLine({ source, date, dateLabel = "As of", className, ...rest }: SourceLineProps) {
+  const t = useTranslations("ui.sourceLine");
   const label = requireText(source?.label, "SourceLine source.label");
   return (
     <p className={cx("text-body-sm text-muted-foreground", className)} {...rest}>
-      <span>Source: </span>
-      {source.href ? <Link href={source.href}>{label}</Link> : <span>{label}</span>}
+      {t.rich("source", {
+        source: label,
+        link: (words: ReactNode) => (source.href ? <Link href={source.href}>{words}</Link> : <span>{words}</span>),
+      })}
       {date ? (
         <>
           <span aria-hidden="true"> · </span>
           <span className="whitespace-nowrap">
-            {dateLabel} <time dateTime={date}>{isoDay(date)}</time>
+            {t.rich(DATE_MESSAGE[dateLabel], { date: isoDay(date), time: (day: ReactNode) => <time dateTime={date}>{day}</time> })}
           </span>
         </>
       ) : null}

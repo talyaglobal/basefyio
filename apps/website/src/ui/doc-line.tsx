@@ -1,7 +1,15 @@
+import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
 import { cx } from "./cx";
 import { Link } from "./link";
 import { isoDay } from "./source-line";
+
+/** The installations a docs page names in its front matter, and their messages in ui.docLine. */
+const APPLIES = {
+  Hosted: "hostedOnly",
+  "Self-hosted": "selfHostedOnly",
+  "Hosted and self-hosted": "appliesToBoth",
+} as const;
 
 export interface DocLineProps {
   /** The platform version, read from the build or the changelog, never typed by hand; links to its changelog entry. */
@@ -15,7 +23,7 @@ export interface DocLineProps {
   /** e.g. "Default". */
   region?: string;
   /** Docs: which installation the page applies to. */
-  appliesTo?: "Hosted" | "Self-hosted" | "Hosted and self-hosted";
+  appliesTo?: keyof typeof APPLIES;
   /** Docs: the version the feature appeared in, e.g. "5.2.0". */
   since?: string;
   /** Docs: link to the page's Markdown source. */
@@ -31,46 +39,39 @@ export interface DocLineProps {
  * passed in; nothing here is hard-coded. No ground, no dots, no animation.
  */
 export function DocLine({ version, updated, dateLabel = "Updated", licence, region, appliesTo, since, markdownHref, editHref, className }: DocLineProps) {
+  const t = useTranslations("ui.docLine");
   const items: Array<{ key: string; node: ReactNode }> = [];
   if (version)
     items.push({
       key: "version",
-      node: (
-        <>
-          Version <Link href={version.href}>{version.value}</Link>
-        </>
-      ),
+      node: t.rich("version", { version: version.value, link: (words: ReactNode) => <Link href={version.href}>{words}</Link> }),
     });
   if (updated)
     items.push({
       key: "updated",
-      node: (
-        <>
-          {dateLabel} <time dateTime={updated}>{isoDay(updated)}</time>
-        </>
-      ),
+      node: t.rich(dateLabel === "Released" ? "released" : "updated", {
+        date: isoDay(updated),
+        time: (day: ReactNode) => <time dateTime={updated}>{day}</time>,
+      }),
     });
   if (licence)
     items.push({
       key: "licence",
-      node: licence.href ? (
-        <>
-          Licence <Link href={licence.href}>{licence.label}</Link>
-        </>
-      ) : (
-        <>Licence {licence.label}</>
-      ),
+      node: t.rich("licence", {
+        licence: licence.label,
+        link: (words: ReactNode) => (licence.href ? <Link href={licence.href}>{words}</Link> : words),
+      }),
     });
-  if (region) items.push({ key: "region", node: <>Region {region}</> });
+  if (region) items.push({ key: "region", node: t("region", { region }) });
   if (appliesTo)
     items.push({
       key: "applies",
       // The default is a plain statement; a restriction reads as one ("Hosted only").
-      node: appliesTo === "Hosted and self-hosted" ? <>Applies to hosted and self-hosted</> : <>{appliesTo} only</>,
+      node: t(APPLIES[appliesTo]),
     });
-  if (since) items.push({ key: "since", node: <>Since {since}</> });
-  if (markdownHref) items.push({ key: "md", node: <Link href={markdownHref}>View as Markdown</Link> });
-  if (editHref) items.push({ key: "edit", node: <Link href={editHref}>Edit this page on GitHub</Link> });
+  if (since) items.push({ key: "since", node: t("since", { version: since }) });
+  if (markdownHref) items.push({ key: "md", node: <Link href={markdownHref}>{t("markdown")}</Link> });
+  if (editHref) items.push({ key: "edit", node: <Link href={editHref}>{t("edit")}</Link> });
 
   if (items.length === 0) throw new Error("basefyio ui: DocLine needs at least one value.");
 

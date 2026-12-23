@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cx } from "./cx";
 import { Link } from "./link";
 
@@ -18,8 +19,9 @@ export interface BreadcrumbProps {
  * from screen readers.
  */
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
+  const t = useTranslations("ui.breadcrumb");
   return (
-    <nav aria-label="Breadcrumb" className={cx("text-body-sm", className)}>
+    <nav aria-label={t("label")} className={cx("text-body-sm", className)}>
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {items.map((item, i) => {
           const last = i === items.length - 1;

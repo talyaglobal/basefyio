@@ -1,15 +1,16 @@
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { CodeBlock } from "./code-block";
 import { cx, requireText } from "./cx";
 import type { CodeLanguage } from "./highlight";
-import { SourceLine, type Source } from "./source-line";
+import { SourceLine, type Source, type SourceDateLabel } from "./source-line";
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export interface ExchangeRequest {
   code: string;
   lang: CodeLanguage;
-  /** Default "Request". */
+  /** Default "Request" (ui.code.request). */
   title?: ReactNode;
 }
 
@@ -32,8 +33,8 @@ export interface ExchangeProps {
   recordedAt: string;
   /** Required: the script or endpoint that recorded it. An empty label throws during rendering. */
   source: Source;
-  /** The verb before the date in the source line. Default "Recorded". */
-  dateLabel?: string;
+  /** What happened on the date in the source line. Default "Recorded". */
+  dateLabel?: SourceDateLabel;
   /**
    * "auto" (default): side by side once the Exchange itself is at least 52rem wide (a container
    * query, so it works the same in a docs column and in a full-width band), stacked below that.
@@ -70,6 +71,7 @@ export async function Exchange({
   if (!source) throw new Error("basefyio ui: Exchange needs a source.");
   requireText(source.label, "Exchange source.label");
 
+  const t = await getTranslations("ui.code");
   const { body, lang: bodyLang, statusLine } = responseParts(response);
 
   return (
@@ -80,15 +82,14 @@ export async function Exchange({
           layout === "auto" && "[@container(min-width:52rem)]:grid-cols-2",
         )}
       >
-        <CodeBlock code={request.code} lang={request.lang} title={request.title ?? "Request"} />
+        <CodeBlock code={request.code} lang={request.lang} title={request.title ?? t("request")} />
         <CodeBlock
           code={body}
           lang={bodyLang}
-          title={
-            <>
-              Response <span className="font-bf-mono text-foreground">{statusLine}</span>
-            </>
-          }
+          title={t.rich("responseStatus", {
+            status: statusLine,
+            code: (words: ReactNode) => <span className="font-bf-mono text-foreground">{words}</span>,
+          })}
         />
       </div>
       <figcaption>

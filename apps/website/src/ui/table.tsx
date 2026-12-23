@@ -1,6 +1,6 @@
 import { useId, type HTMLAttributes, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { cx } from "./cx";
-import { SourceLine, type Source } from "./source-line";
+import { SourceLine, type Source, type SourceDateLabel } from "./source-line";
 
 /**
  * compact: 13/20, 32px rows. Data and reference tables.
@@ -22,8 +22,8 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "chil
   /** A source line under the table. Required in practice for any table of figures. */
   source?: Source;
   sourceDate?: string;
-  /** The verb before the source date; default "As of". */
-  sourceDateLabel?: string;
+  /** What happened on the source date; default "As of". */
+  sourceDateLabel?: SourceDateLabel;
   children: ReactNode;
 }
 

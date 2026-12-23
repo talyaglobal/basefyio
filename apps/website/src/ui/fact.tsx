@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cx, requireText } from "./cx";
 import { Link } from "./link";
@@ -33,6 +34,7 @@ function formatValue(value: number | string): string {
  * is checked again at render time, so a page with an unsourced Fact fails its static build.
  */
 export function Fact({ value, unit, label, source, date, layout = "inline", className }: FactProps) {
+  const t = useTranslations("ui.fact");
   if (!source) throw new Error("basefyio ui: Fact needs a source.");
   const sourceLabel = requireText(source.label, "Fact source.label");
   const href = requireText(source.href, "Fact source.href");
@@ -43,8 +45,8 @@ export function Fact({ value, unit, label, source, date, layout = "inline", clas
       <span className={className}>
         <data value={String(value)}>{shown}</data>
         {unit ? ` ${unit}` : null}{" "}
-        <Link href={href} className="text-body-sm" title={sourceLabel} aria-label={`Source: ${sourceLabel}`}>
-          (source)
+        <Link href={href} className="text-body-sm" title={sourceLabel} aria-label={t("sourceNamed", { source: sourceLabel })}>
+          {t("source")}
         </Link>
       </span>
     );

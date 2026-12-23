@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { SiteShell } from "@/components/site-shell";
 import { Badge, type BadgeTone } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -399,7 +400,9 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
             </p>
           )}
           <div className="mt-6 flex flex-wrap items-start gap-3">
-            <SubscribeUpdates apiUrl={getPublicApiUrl()} />
+            <ClientMessages paths={["ui.field"]}>
+              <SubscribeUpdates apiUrl={getPublicApiUrl()} />
+            </ClientMessages>
             <Button
               href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Problem report: basefyio")}`}
               variant="secondary"

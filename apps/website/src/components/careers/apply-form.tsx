@@ -13,6 +13,7 @@ import { Field } from "@/ui/field";
 import { FileDrop, type FileRejection } from "@/ui/file-drop";
 import { Heading } from "@/ui/heading";
 import { Input } from "@/ui/input";
+import { PrefixedInput } from "@/ui/prefixed-input";
 import { Link, linkClass } from "@/ui/link";
 import { Select } from "@/ui/select";
 import { TextButton } from "@/ui/text-button";
@@ -603,18 +604,18 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
               <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
                 <Field label="GitHub (optional)" id={controlId("githubUrl")} error={shown("githubUrl")}>
                   {(c) => (
-                    <Input {...c} size="lg" prefixText="github.com/" placeholder="username" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("githubUrl")} />
+                    <PrefixedInput {...c} size="lg" prefixText="github.com/" placeholder="username" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("githubUrl")} />
                   )}
                 </Field>
                 <Field label="LinkedIn (optional)" id={controlId("linkedinUrl")} error={shown("linkedinUrl")}>
                   {(c) => (
-                    <Input {...c} size="lg" prefixText="linkedin.com/in/" placeholder="your-name" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("linkedinUrl")} />
+                    <PrefixedInput {...c} size="lg" prefixText="linkedin.com/in/" placeholder="your-name" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("linkedinUrl")} />
                   )}
                 </Field>
               </div>
               <Field label="Website or portfolio (optional)" id={controlId("websiteUrl")} error={shown("websiteUrl")}>
                 {(c) => (
-                  <Input {...c} size="lg" prefixText="https://" placeholder="example.com/portfolio" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("websiteUrl")} />
+                  <PrefixedInput {...c} size="lg" prefixText="https://" placeholder="example.com/portfolio" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("websiteUrl")} />
                 )}
               </Field>
 

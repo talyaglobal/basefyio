@@ -1,8 +1,10 @@
+import { useTranslations } from "next-intl";
 import { cx } from "./cx";
 
 export interface SkipLinkProps {
   /** The id of the main content element, without "#". Default "main". */
   target?: string;
+  /** Default "Skip to content" (ui.skipLink). */
   label?: string;
   className?: string;
 }
@@ -11,7 +13,8 @@ export interface SkipLinkProps {
  * The first focusable element of a page. Invisible until focused, then a plain ink-on-paper
  * link in the top-left corner above everything.
  */
-export function SkipLink({ target = "main", label = "Skip to content", className }: SkipLinkProps) {
+export function SkipLink({ target = "main", label, className }: SkipLinkProps) {
+  const t = useTranslations("ui");
   return (
     <a
       href={`#${target}`}
@@ -20,7 +23,7 @@ export function SkipLink({ target = "main", label = "Skip to content", className
         className,
       )}
     >
-      {label}
+      {label ?? t("skipLink")}
     </a>
   );
 }

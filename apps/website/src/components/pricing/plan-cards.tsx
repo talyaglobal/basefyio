@@ -6,6 +6,7 @@ import {
   type PublicPlan,
 } from "@/lib/platform-data";
 import { AssessmentModal } from "@/components/enterprise/assessment-modal";
+import { clientMessages } from "@/lib/i18n/client-messages";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { ENTERPRISE } from "@/lib/content/plan-facts";
 import { usd, type LaunchView } from "@/lib/launch-pricing-core";
@@ -155,7 +156,7 @@ function Limits({ rows }: { rows: readonly LimitRow[] }) {
  * assessment (in a dialog) for anyone who needs more. While launch pricing runs, the regular
  * starting price stands struck through beside the launch price.
  */
-export function EnterpriseCard({ launch }: { launch: LaunchView }) {
+export async function EnterpriseCard({ launch }: { launch: LaunchView }) {
   return (
     <li className="flex min-w-0 flex-col rounded-lg border border-border bg-background p-6 shadow-soft-sm lg:max-xl:p-4 md:max-lg:col-span-2">
       <CardHead name="Enterprise" audience={AUDIENCE.enterprise} launch={launch.active} />
@@ -177,7 +178,11 @@ export function EnterpriseCard({ launch }: { launch: LaunchView }) {
         <Button href={signupUrl("enterprise")} variant="primary" size="lg" className="w-full">
           Choose Enterprise
         </Button>
-        <AssessmentModal apiUrl={getPublicApiUrl()} contactEmail={CONTACT_EMAIL} />
+        <AssessmentModal
+          apiUrl={getPublicApiUrl()}
+          contactEmail={CONTACT_EMAIL}
+          messages={await clientMessages(["ui.field", "ui.errorSummary", "ui.countedTextarea"])}
+        />
       </div>
     </li>
   );
