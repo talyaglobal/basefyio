@@ -5,7 +5,7 @@
 - Nouns keep their capital; everything else is sentence case. Compounds with English or product terms take hyphens: "SQL-Editor", "API-Schlüssel".
 - Quotation marks: „…“.
 - Text runs about 30% longer: choose the short word for buttons and tabs.
-- Numbers `1.234,5`, `20 %`. Dates `05.01.2027`, 24-hour time.
+- Numbers `1.234,5`, `20 %`. Dates `05.01.2027`, 24-hour time. The space between a figure and `%` or `$` is a non-breaking one (U+00A0), as the code prints it.
 
 ## Terms
 

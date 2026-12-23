@@ -17,7 +17,7 @@
   ],
   "agents.lead": [
     "20e75a5414f2",
-    "b28bf19876d3"
+    "290b2bc1b681"
   ],
   "agents.rules.audit.text": [
     "aa6b3326a19b",
@@ -41,7 +41,7 @@
   ],
   "agents.rules.readOnly.title": [
     "187a80fa7aec",
-    "6d2f79877f76"
+    "731242aaf914"
   ],
   "agents.rules.token.text": [
     "65a64d697bd9",
@@ -193,7 +193,7 @@
   ],
   "capabilities.items.realtime.worthKnowing": [
     "1d370e954f51",
-    "f94e39342184"
+    "d6855f3f29d6"
   ],
   "capabilities.items.restApi.does": [
     "a79aac069d06",
@@ -229,7 +229,7 @@
   ],
   "capabilities.items.vectors.worthKnowing": [
     "8360cf3c39d0",
-    "d0a61d38ad3c"
+    "06707fdb585c"
   ],
   "capabilities.lead": [
     "13506ae77873",
@@ -257,7 +257,7 @@
   ],
   "capabilities.title": [
     "7f36ea13f46f",
-    "10ce44ff548d"
+    "d58031a4bb16"
   ],
   "common.start": [
     "58265cc01151",
@@ -389,7 +389,7 @@
   ],
   "faq.items.quality.answer": [
     "d4d28fd490de",
-    "4e51d4f52da2"
+    "a013a6c5ee3e"
   ],
   "faq.items.quality.question": [
     "d95374b5e175",
@@ -413,7 +413,7 @@
   ],
   "faq.items.smallBusiness.answer": [
     "ea5638c405c3",
-    "6ae399203ff0"
+    "bdc282451fc2"
   ],
   "faq.items.smallBusiness.question": [
     "4c502ec56684",
@@ -421,7 +421,7 @@
   ],
   "faq.items.startups.answer": [
     "edb320e36d46",
-    "3c0ea50d2b3e"
+    "297c14c3a89c"
   ],
   "faq.items.startups.question": [
     "c32e38b6e78f",
@@ -437,7 +437,7 @@
   ],
   "faq.items.whatIs.answer": [
     "414f69543972",
-    "efcf8a5f53d9"
+    "f84f8a5c8076"
   ],
   "faq.items.whatIs.question": [
     "ed6b50c63bea",
@@ -461,7 +461,7 @@
   ],
   "hero.lead": [
     "4a1a5795ce38",
-    "c3ce6afde2cf"
+    "f2290373cb30"
   ],
   "hero.licence": [
     "0d9b16def981",
@@ -581,7 +581,7 @@
   ],
   "hero.slides.table.text": [
     "6c896e8e0a05",
-    "03074a74249f"
+    "120f95a0e23b"
   ],
   "hero.slides.table.title": [
     "af242ca13881",
@@ -593,7 +593,7 @@
   ],
   "hero.title": [
     "aa9daeea3c96",
-    "0ce7e9d68ac5"
+    "a62dc1e294d3"
   ],
   "hero.version": [
     "07ca4ac06c0f",
@@ -709,7 +709,7 @@
   ],
   "meta.ogTitle": [
     "5af522155c65",
-    "85a917982926"
+    "6a1103c34d0e"
   ],
   "moveIn.database.link": [
     "57e8a75be657",
@@ -717,7 +717,7 @@
   ],
   "moveIn.database.text": [
     "01c721de3d1f",
-    "a99f043dee42"
+    "a35a47600cfe"
   ],
   "moveIn.database.title": [
     "8e4f18dc4b15",
@@ -741,7 +741,7 @@
   ],
   "moveIn.supabase.text": [
     "2376d135e2d7",
-    "66f0723df59c"
+    "c1217df571d9"
   ],
   "moveIn.supabase.title": [
     "57554f17f167",
@@ -757,7 +757,7 @@
   ],
   "partners.blurbs.buildfyio": [
     "1dba15404c30",
-    "97c9fc2df68a"
+    "dc5b6170be00"
   ],
   "partners.blurbs.codefyio": [
     "98d6dfd9470e",
@@ -769,7 +769,7 @@
   ],
   "partners.blurbs.excelfyio": [
     "8ad23b756129",
-    "04dd5a9e5c4f"
+    "84ad7de9344f"
   ],
   "partners.blurbs.gitfyio": [
     "0482ee36742f",
@@ -841,7 +841,7 @@
   ],
   "showcase.lead": [
     "d791e5ad1b7e",
-    "f048f402e2da"
+    "fd47ff2954b3"
   ],
   "showcase.tabsLabel": [
     "f946436af177",

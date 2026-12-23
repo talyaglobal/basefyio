@@ -30,9 +30,9 @@
     "noMatch": "Ни на одной странице нет «{query}».",
     "corrected": "По запросу «{query}» ничего нет. Показаны результаты для «{corrected}».",
     "results": "Результаты",
-    "toMove": "{keys} — перемещение",
-    "toOpen": "{keys} — открыть",
-    "toClose": "{keys} — закрыть"
+    "toMove": "{keys} — перемещение",
+    "toOpen": "{keys} — открыть",
+    "toClose": "{keys} — закрыть"
   },
   "copyMarkdown": {
     "copy": "Копировать как Markdown",
