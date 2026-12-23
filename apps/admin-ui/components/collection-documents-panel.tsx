@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { pastedDocument } from '@/lib/json-paste';
+import { lastFilledPage, latestRequest } from '@/lib/latest-request';
+import { deleteEach } from '@/lib/bulk-delete';
+import { useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
@@ -99,8 +102,10 @@ function InsertDocumentDialog({
             onChange={(e) => setJson(e.target.value)}
             onBlur={prettifyJson}
             onPaste={(e) => {
-              const pasted = e.clipboardData.getData('text');
-              try { e.preventDefault(); setJson(JSON.stringify(JSON.parse(pasted), null, 2)); } catch { /* let default paste */ }
+              const next = pastedDocument(e.clipboardData.getData('text'), e.currentTarget);
+              if (next === null) return;
+              e.preventDefault();
+              setJson(next);
             }}
             spellCheck={false}
           />
@@ -185,8 +190,10 @@ function EditDocumentDialog({
             onChange={(e) => setJson(e.target.value)}
             onBlur={prettifyJson}
             onPaste={(e) => {
-              const pasted = e.clipboardData.getData('text');
-              try { e.preventDefault(); setJson(JSON.stringify(JSON.parse(pasted), null, 2)); } catch { /* let default paste */ }
+              const next = pastedDocument(e.clipboardData.getData('text'), e.currentTarget);
+              if (next === null) return;
+              e.preventDefault();
+              setJson(next);
             }}
             spellCheck={false}
           />
@@ -277,7 +284,10 @@ export function CollectionDocumentsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, collectionName, page, appliedFilter]);
 
+  const requests = useRef(latestRequest()).current;
+
   async function loadDocuments() {
+    const newest = requests.next();
     setDataLoading(true);
     try {
       let filter: Record<string, unknown> | undefined;
@@ -299,16 +309,25 @@ export function CollectionDocumentsPanel({
         limit: LIMIT,
         offset: page * LIMIT,
       });
+      if (!newest()) return;
+      const back = lastFilledPage(page, result.data.length, result.total, LIMIT);
+      if (back !== null) {
+        setPage(back);
+        return;
+      }
       setDocs(result);
       if (!appliedFilter) onTotalChange?.(result.total);
-      setSelectedDocs(new Set());
+      // A live refresh keeps the ticks of the documents that are still here.
+      const ids = new Set(result.data.map((d) => d.id));
+      setSelectedDocs((prev) => new Set([...prev].filter((id) => ids.has(id))));
     } catch (err: any) {
+      if (!newest()) return;
       // A refused filter must not leave the previous (unfiltered) list on screen,
       // which reads as "the filter matched everything" (#317).
       if (appliedFilter) setDocs(null);
       toast.error(err.message);
     } finally {
-      setDataLoading(false);
+      if (newest()) setDataLoading(false);
     }
   }
 
@@ -333,17 +352,14 @@ export function CollectionDocumentsPanel({
   async function handleBulkDelete() {
     if (selectedDocs.size === 0) return;
     if (!(await confirmDialog({ title: 'Delete documents', description: `Delete ${selectedDocs.size} selected document(s)?`, destructive: true }))) return;
-    try {
-      // bulk delete by iterating individual deletes (the bulk endpoint uses data filters, not id)
-      for (const docId of selectedDocs) {
-        await api.projects.deleteDocument(projectId, collectionName, docId);
-      }
-      toast.success(`${selectedDocs.size} document(s) deleted`);
-      setSelectedDocs(new Set());
-      loadDocuments();
-    } catch (err: any) {
-      toast.error(err.message);
-    }
+    // One by one: the bulk endpoint filters by data, not by id.
+    const { deleted, failed, reason } = await deleteEach([...selectedDocs], (docId) =>
+      api.projects.deleteDocument(projectId, collectionName, docId),
+    );
+    if (failed > 0) toast.error(`${failed} document(s) could not be deleted${deleted > 0 ? `, ${deleted} deleted` : ''}. ${reason ?? ''}`);
+    else toast.success(`${deleted} document(s) deleted`);
+    setSelectedDocs(new Set());
+    void loadDocuments();
   }
 
   function toggleDocSelection(docId: string) {

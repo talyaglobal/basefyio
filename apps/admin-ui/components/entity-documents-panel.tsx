@@ -1,7 +1,9 @@
 'use client';
 
+import { pastedDocument } from '@/lib/json-paste';
+import { lastFilledPage, latestRequest } from '@/lib/latest-request';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { EntityDefinitionInfo, DataEngineDoc, DataEnginePage } from '@/lib/types';
@@ -92,12 +94,10 @@ function InsertDocDialog({
             onChange={(e) => setJson(e.target.value)}
             onBlur={prettifyJson}
             onPaste={(e) => {
-              const pasted = e.clipboardData.getData('text');
-              try {
-                const parsed = JSON.parse(pasted);
-                e.preventDefault();
-                setJson(JSON.stringify(parsed, null, 2));
-              } catch { /* not valid JSON, let default paste happen */ }
+              const next = pastedDocument(e.clipboardData.getData('text'), e.currentTarget);
+              if (next === null) return;
+              e.preventDefault();
+              setJson(next);
             }}
             spellCheck={false}
           />
@@ -178,12 +178,10 @@ function EditDocDialog({
             onChange={(e) => setJson(e.target.value)}
             onBlur={prettifyJson}
             onPaste={(e) => {
-              const pasted = e.clipboardData.getData('text');
-              try {
-                const parsed = JSON.parse(pasted);
-                e.preventDefault();
-                setJson(JSON.stringify(parsed, null, 2));
-              } catch { /* not valid JSON, let default paste happen */ }
+              const next = pastedDocument(e.clipboardData.getData('text'), e.currentTarget);
+              if (next === null) return;
+              e.preventDefault();
+              setJson(next);
             }}
             spellCheck={false}
           />
@@ -310,7 +308,10 @@ export function EntityDocumentsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, entityName, page, appliedFilter]);
 
+  const requests = useRef(latestRequest()).current;
+
   async function loadDocuments() {
+    const newest = requests.next();
     setDataLoading(true);
     try {
       let filter: Record<string, unknown> | undefined;
@@ -326,11 +327,18 @@ export function EntityDocumentsPanel({
         limit: LIMIT,
         offset: page * LIMIT,
       });
+      if (!newest()) return;
+      const back = lastFilledPage(page, result.data.length, result.total, LIMIT);
+      if (back !== null) {
+        setPage(back);
+        return;
+      }
       setDocs(result);
     } catch (err: any) {
+      if (!newest()) return;
       toast.error(err.message);
     } finally {
-      setDataLoading(false);
+      if (newest()) setDataLoading(false);
     }
   }
 

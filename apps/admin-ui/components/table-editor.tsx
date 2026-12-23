@@ -80,6 +80,7 @@ import { useProject } from '@/contexts/project-context';
 import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
 import { deleteEach } from '@/lib/bulk-delete';
 import { TABLE_EXPORT_MAX, collectTableRows } from '@/lib/table-export';
+import { lastFilledPage } from '@/lib/latest-request';
 import { followSelection, itemToOpen } from '@/lib/grid-selection';
 import { readPreference, savePreference } from '@/lib/preferences';
 
@@ -1221,6 +1222,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         withColumns ? api.projects.columns(projectId, nameOf(table), schemaFor(table)) : null,
       ]);
       if (request !== rowsRequestRef.current) return;
+      const back = rows.totalIsApprox ? null : lastFilledPage(p - 1, rows.rows.length, rows.total, rows.limit);
+      if (back !== null) {
+        // The last row of the last page was deleted.
+        setPage(back + 1);
+        void fetchRows(back + 1, { withColumns });
+        return;
+      }
       if (cols) setColumns(cols);
       const before = dataRef.current?.rows ?? [];
       setSelectedRows((prev) => (prev.size ? followSelection(prev, before, rows.rows, getRowMatch) : prev));
