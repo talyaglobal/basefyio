@@ -100,7 +100,18 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
   const repairRealm = useCallback(async () => {
     setRepairing(true);
     try {
-      const res = await api.projects.repairRealm(projectId);
+      const res = await api.projects.repairRealm(projectId).catch(async (err: any) => {
+        if (err?.code !== 'realm_reset_required') throw err;
+        const ok = await confirmDialog({
+          title: 'Replace the authentication realm?',
+          description:
+            'The realm exists but does not work. Replacing it removes every user of this project: they have to sign up again. This cannot be undone. Your API keys stay the same.',
+          confirmText: 'Replace and remove users',
+          destructive: true,
+        });
+        return ok ? api.projects.repairRealm(projectId, { resetUsers: true }) : null;
+      });
+      if (!res) return;
       toast.success(res.message || 'Authentication repaired');
       await loadAll();
     } catch (err: any) {
@@ -171,10 +182,9 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
           <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-danger-text" />
           <h2 className="text-base font-semibold">Authentication service unavailable</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            This project&apos;s authentication realm could not be loaded — it may be
-            unhealthy and need to be re-provisioned. Re-provisioning creates a fresh
-            realm; your project API keys are unchanged, but existing Keycloak users
-            (SDK sign-in identities) will be reset.
+            This project&apos;s authentication could not be loaded. This is often
+            temporary, so try again first. If it stays this way, repair it: your
+            users are kept, and you are asked before anything is removed.
           </p>
           <div className="mt-4 flex items-center justify-center gap-2">
             <Button variant="outline" onClick={() => loadAll()} disabled={repairing}>

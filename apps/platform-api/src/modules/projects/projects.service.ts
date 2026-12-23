@@ -5047,7 +5047,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     let keysRotated = false;
     if (project.keycloakRealm) {
-      const realmThere = await this.keycloak.realmExists(project.keycloakRealm).catch(() => true);
+      // Only a clean not-found: making a realm again would replace the one that is there, users included.
+      const realmThere = await this.keycloak.getRealmState(project.keycloakRealm).then((state) => state !== 'missing', () => true);
       if (!realmThere) {
         await this.keycloak.createRealm(project.keycloakRealm, { registrationAllowed: await this.allowSignupOf(project.id) });
         const clients = await this.keycloak.createClients(project.keycloakRealm);

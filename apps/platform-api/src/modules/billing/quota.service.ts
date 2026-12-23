@@ -39,14 +39,14 @@ export class QuotaService {
         throw new ForbiddenException('Team has no subscription (free plan is not initialized)');
       }
 
-      sub = await this.prisma.subscription.create({
-        data: {
-          teamId,
-          planId: freePlan.id,
-          status: 'ACTIVE',
-        },
-        include: { plan: true },
+      // Two first requests of a team may arrive together: the second one takes the row of the first.
+      // (No `include` here: with one the upsert is a read and a write, and no longer safe against that.)
+      await this.prisma.subscription.upsert({
+        where: { teamId },
+        update: {},
+        create: { teamId, planId: freePlan.id, status: 'ACTIVE' },
       });
+      sub = await this.prisma.subscription.findUniqueOrThrow({ where: { teamId }, include: { plan: true } });
 
       await this.prisma.teamUsage.upsert({
         where: { teamId },

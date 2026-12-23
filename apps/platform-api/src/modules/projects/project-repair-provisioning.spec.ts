@@ -47,9 +47,9 @@ function build(opts: {
   svc.createDatabaseUser = async (user: string) => void calls.push(`createDatabaseUser:${user}`);
   svc.applyRlsBootstrap = async (db: string) => void calls.push(`applyRlsBootstrap:${db}`);
   svc.keycloak = {
-    realmExists: async () => {
+    getRealmState: async () => {
       if (opts.realmThrows) throw new Error('keycloak unreachable');
-      return opts.realmExists ?? true;
+      return opts.realmExists === false ? 'missing' : 'enabled';
     },
     createRealm: async (realm: string) => void calls.push(`createRealm:${realm}`),
     createClients: async (realm: string) => {
