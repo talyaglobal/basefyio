@@ -1,4 +1,4 @@
-import { isTransientSourceError, readsAsText, sourceSelectList, withTransientRetry } from './supabase-copy.util';
+import { isTransientSourceError, localNameOf, readsAsText, sourceNameOf, sourceSelectList, withTransientRetry } from './supabase-copy.util';
 
 describe('sourceSelectList', () => {
   it('reads temporal and binary columns as text so no driver object truncates them', () => {
@@ -34,8 +34,19 @@ describe('sourceSelectList', () => {
     ).toBe('"meta"::text AS "meta", "tags"::text AS "tags"');
   });
 
-  it('strips anything that is not an identifier character, like the rest of the copy', () => {
-    expect(sourceSelectList([{ column_name: 'a"; drop table x; --', data_type: 'text' }])).toBe('"adroptablex"');
+  it('quotes a name whole, whatever it holds', () => {
+    expect(sourceSelectList([{ column_name: 'a"; drop table x; --', data_type: 'text' }])).toBe('"a""; drop table x; --"');
+    expect(sourceSelectList([{ column_name: 'FirstName', source_name: 'First Name', data_type: 'text' }])).toBe('"First Name" AS "FirstName"');
+  });
+
+  it('tells which source name a shortened name stands for, and does not guess', () => {
+    expect(sourceNameOf('ab', ['a-b'], ['ab'])).toBe('a-b');
+    expect(sourceNameOf('ab', ['a-b', 'ab'], ['ab'])).toBe('ab');
+    expect(sourceNameOf('ab', ['a-b', 'a b'], ['ab'])).toBeUndefined();
+    expect(sourceNameOf('ab', ['a-b'], ['ab', 'a-b'])).toBeUndefined();
+    expect(localNameOf('a-b', ['a-b', 'ab'], ['ab'])).toBeNull();
+    expect(localNameOf('a-b', ['a-b'], ['ab'])).toBe('ab');
+    expect(localNameOf('a-b', ['a-b'], ['ab', 'a-b'])).toBe('a-b');
   });
 });
 

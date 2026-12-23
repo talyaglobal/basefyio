@@ -47,6 +47,19 @@ function sanitise(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9-]/g, '-');
 }
 
+/**
+ * One bucket has one name: a bucket is found under its physical name, so every spelling that leads there
+ * (`Docs`, `docs`) is the same bucket. Whatever is kept per bucket name (access rules, limits, catalog rows)
+ * is compared with this, never letter by letter.
+ */
+export function canonicalBucketName(bucketName: string): string {
+  return sanitise(bucketName);
+}
+
+export function sameBucketName(a: string, b: string): boolean {
+  return a === b || sanitise(a) === sanitise(b);
+}
+
 /** The project's namespace inside the store, trailing hyphen included: `bf-acme-x1y2z3-`. */
 export function physicalPrefix(bucketPrefix: string, projectPrefix: string): string {
   return sanitise(`${bucketPrefix}${projectPrefix}-`);

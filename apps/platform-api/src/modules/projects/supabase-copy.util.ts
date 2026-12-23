@@ -9,7 +9,35 @@
 export interface CopyColumn {
   column_name: string;
   data_type: string;
+  /** Its name at the source, where an earlier import shortened it here. */
+  source_name?: string;
 }
+
+/** A name as an SQL identifier, every character kept. */
+export const quoteName = (name: string): string => `"${name.replace(/"/g, '""')}"`;
+
+/** The name earlier imports gave a table or column: every character but letters, digits and `_` was dropped. */
+const shortenedName = (name: string): string => name.replace(/[^a-zA-Z0-9_]/g, '');
+
+/**
+ * The source's name of something called `local` here: the same name, or the one name that an earlier import
+ * shortened to it. Undefined when the source has no such name, or it cannot be told which of several it is.
+ */
+export function sourceNameOf(local: string, sourceNames: readonly string[], localNames: readonly string[]): string | undefined {
+  if (sourceNames.includes(local)) return local;
+  const candidates = sourceNames.filter((n) => shortenedName(n) === local && !localNames.includes(n));
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+/** The name here of something called `source` there, or null when it is not here. */
+export function localNameOf(source: string, sourceNames: readonly string[], localNames: readonly string[]): string | null {
+  if (localNames.includes(source)) return source;
+  const short = shortenedName(source);
+  return localNames.includes(short) && sourceNameOf(short, sourceNames, localNames) === source ? short : null;
+}
+
+/** The two names a source's table or column may have here. */
+export const possibleLocalNames = (source: string): string[] => [source, shortenedName(source)];
 
 /**
  * Types the Postgres driver turns into JavaScript objects: a `timestamptz`
@@ -41,6 +69,9 @@ const READ_AS_TEXT = [
   // an array literal (jsonb[] elements, quotes, NULLs, more dimensions). Their
   // text form is the literal itself (#418).
   'array',
+  // The driver makes objects of these two, which Postgres refuses.
+  'point',
+  'circle',
 ];
 
 export function readsAsText(dataType: string | undefined): boolean {
@@ -51,8 +82,10 @@ export function readsAsText(dataType: string | undefined): boolean {
 export function sourceSelectList(columns: CopyColumn[]): string {
   return columns
     .map((c) => {
-      const name = c.column_name.replace(/[^a-zA-Z0-9_]/g, '');
-      return readsAsText(c.data_type) ? `"${name}"::text AS "${name}"` : `"${name}"`;
+      const name = quoteName(c.column_name);
+      const from = quoteName(c.source_name ?? c.column_name);
+      if (readsAsText(c.data_type)) return `${from}::text AS ${name}`;
+      return from === name ? name : `${from} AS ${name}`;
     })
     .join(', ');
 }
@@ -73,12 +106,11 @@ export const SOURCE_ROW_BATCH = `ctid = ANY(ARRAY(SELECT split_part(k, '/', 2)::
  * measured: a compressed value's stored size can be a small fraction of what is read. Only numbers leave the server.
  */
 export function pageWidthSql(table: string, columns: CopyColumn[]): string {
-  const name = table.replace(/[^a-zA-Z0-9_]/g, '');
   const reads = columns.map((c) => {
-    const col = `"${c.column_name.replace(/[^a-zA-Z0-9_]/g, '')}"`;
+    const col = quoteName(c.source_name ?? c.column_name);
     return readsAsText(c.data_type) ? `${col}::text` : col;
   });
-  return `SELECT ${SOURCE_ROW_KEY} AS t, (${rowWidthSql(reads)}) AS w FROM public."${name}" ORDER BY ${SOURCE_ROW_ORDER} LIMIT $1 OFFSET $2`;
+  return `SELECT ${SOURCE_ROW_KEY} AS t, (${rowWidthSql(reads)}) AS w FROM public.${quoteName(table)} ORDER BY ${SOURCE_ROW_ORDER} LIMIT $1 OFFSET $2`;
 }
 
 /** The sum of the text lengths of the given (already quoted) expressions: a row's width as it is read. */

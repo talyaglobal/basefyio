@@ -16,7 +16,7 @@ import { CompanyBlock } from "@/components/page/company-block";
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
   "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information.";
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 23, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
@@ -101,6 +101,12 @@ export default async function PrivacyPage() {
             What the website and the dashboard keep in your browser. Only the analytics rows are
             optional; the others are needed to sign you in, remember a choice or run the page.
           </p>
+          <p>
+            The website opens in the language you chose in the language menu. If you have not
+            chosen one, it picks the language from the country your connection comes from, and
+            then from your browser&apos;s language. The country is used for that request only
+            and is not stored.
+          </p>
           <Table caption="Cookies and browser storage" density="prose">
             <THead>
               <Tr>
@@ -121,6 +127,24 @@ export default async function PrivacyPage() {
                 <Th scope="row"><code>theme</code></Th>
                 <Td>Local storage, website</Td>
                 <Td>Your colour theme (system, light or dark).</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_locale</code></Th>
+                <Td>Cookie, website and dashboard</Td>
+                <Td>The language you chose in the language menu, kept for one year so every page opens in it.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_site_locale</code></Th>
+                <Td>Session cookie, website and dashboard</Td>
+                <Td>The language the website was showing when you followed a link to the dashboard, so the sign-in page opens in the same language. It holds the language code only and ends when you close the browser.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_tz_locale</code></Th>
+                <Td>Session cookie, dashboard</Td>
+                <Td>The language that matches your browser&apos;s time zone, used only when neither a choice nor your browser&apos;s language settles it. It ends when you close the browser.</Td>
                 <Td>No</Td>
               </Tr>
               <Tr>

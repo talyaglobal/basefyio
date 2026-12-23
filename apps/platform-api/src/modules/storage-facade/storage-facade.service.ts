@@ -243,6 +243,7 @@ export class StorageFacadeService {
     // Off unless STORAGE_STRICT_OBJECT_NAMES=1: existing clients may write these characters (#602).
     if (strictObjectNames() && hasReservedNameChar(key)) throw StorageFacadeError.invalid(`Invalid object name. ${STRICT_NAME_RULE}.`);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
+    bucket = await this.ownName(project, bucket);
     const { limits, violation } = await this.limits.check(project.id, bucket, {
       size: Buffer.isBuffer(input.body) ? input.body.length : input.size,
       contentType: input.contentType,
@@ -357,6 +358,7 @@ export class StorageFacadeService {
     key: string,
     minioBucket: string,
   ): Promise<CatalogObjectRow | null> {
+    bucket = await this.ownName(project, bucket);
     if (this.rls(project)) {
       const rows = await this.runRls(project, who, (c) => c.query<CatalogObjectRow>(RLS_SELECT_SQL, [bucket, key]));
       if (rows.rows.length === 0) throw StorageFacadeError.notFound();
@@ -415,6 +417,7 @@ export class StorageFacadeService {
   async list(project: FacadeProject, who: FacadeCaller, bucket: string, body: Record<string, unknown> | undefined): Promise<FileObject[]> {
     const opts = normaliseListOptions(body);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
+    bucket = await this.ownName(project, bucket);
     if (this.rls(project)) {
       const q = buildListQuery(bucket, opts);
       const { rows } = await this.runRls(project, who, (c) => c.query<ListRow>(q.text, q.values));
@@ -459,6 +462,7 @@ export class StorageFacadeService {
   async remove(project: FacadeProject, who: FacadeCaller, bucket: string, keys: string[]): Promise<FileObject[]> {
     this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
+    bucket = await this.ownName(project, bucket);
     if (keys.length === 0) return [];
     if (this.rls(project)) {
       const { rows } = await this.runRls(project, who, (c) => c.query<ListRow>(RLS_DELETE_SQL, [bucket, keys]));
@@ -489,6 +493,8 @@ export class StorageFacadeService {
     destinationBucket: string = bucket,
   ): Promise<{ message: string }> {
     this.refuseAnonWriter(project, who);
+    bucket = await this.ownName(project, bucket);
+    destinationBucket = await this.ownName(project, destinationBucket);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const destPhysical =
       destinationBucket === bucket ? minioBucket : (await this.storage.resolveBucket(project.id, undefined, destinationBucket)).minioBucket;
@@ -545,6 +551,8 @@ export class StorageFacadeService {
     destinationBucket: string = bucket,
   ): Promise<{ Key: string }> {
     this.refuseAnonWriter(project, who);
+    bucket = await this.ownName(project, bucket);
+    destinationBucket = await this.ownName(project, destinationBucket);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const destPhysical =
       destinationBucket === bucket ? minioBucket : (await this.storage.resolveBucket(project.id, undefined, destinationBucket)).minioBucket;
@@ -632,6 +640,7 @@ export class StorageFacadeService {
   ): Promise<{ url: string; token: string }> {
     this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
+    bucket = await this.ownName(project, bucket);
     const existing = await this.storage.statObjectIn(minioBucket, key);
     if (existing && !upsert) throw StorageFacadeError.duplicate();
     const owner = ownerTag(who.caller);
@@ -659,7 +668,7 @@ export class StorageFacadeService {
     }
     let isPublic: boolean;
     if (this.rls(project)) {
-      const row = await this.catalog.getBucketIfAvailable(project.id, bucket);
+      const row = await this.catalog.getBucketIfAvailable(project.id, await this.ownName(project, bucket));
       isPublic = row ? row.public : await this.storage.bucketIsPublic(minioBucket);
     } else {
       isPublic = await this.storage.bucketIsPublic(minioBucket);
@@ -704,6 +713,7 @@ export class StorageFacadeService {
 
   async getBucket(project: FacadeProject, who: FacadeCaller, name: string): Promise<SupabaseBucket> {
     if (this.rls(project)) {
+      name = await this.ownName(project, name);
       const { rows } = await this.runRls(project, who, (c) => c.query<CatalogBucketRow>(`${RLS_BUCKETS_SQL} WHERE id = $1`, [name]));
       if (rows.length === 0) throw StorageFacadeError.bucketNotFound();
       return this.bucketFromRow(rows[0]);
@@ -923,6 +933,14 @@ export class StorageFacadeService {
 
   private rls(project: FacadeProject): boolean {
     return project.storageAuthz === 'rls';
+  }
+
+  /**
+   * The name the project's policies know a bucket by. A bucket answers to every spelling that leads to it, and its
+   * policies must judge all of them alike. Preset rules compare names themselves (sameBucketName).
+   */
+  private async ownName(project: FacadeProject, bucket: string): Promise<string> {
+    return this.rls(project) ? this.catalog.bucketId(project.id, bucket) : bucket;
   }
 
   /** In preset mode a bare anon key never writes; a signed-in user or the service key does. */

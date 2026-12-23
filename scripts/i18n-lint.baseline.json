@@ -209,7 +209,7 @@
     "apps/admin-ui/lib/use-leave-guard.ts": 3,
     "apps/website/src/app/careers/privacy/page.tsx": 74,
     "apps/website/src/app/guides/best-backend-database-for-startups/page.tsx": 47,
-    "apps/website/src/app/privacy/page.tsx": 101,
+    "apps/website/src/app/privacy/page.tsx": 111,
     "apps/website/src/app/subprocessors/page.tsx": 12,
     "apps/website/src/app/terms/page.tsx": 33,
     "apps/website/src/components/regional-privacy-link-client.tsx": 1,
