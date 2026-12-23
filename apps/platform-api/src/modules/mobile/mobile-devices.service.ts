@@ -125,6 +125,13 @@ export class MobileDevicesService {
     const { pushToken, pushEnvironment, locale, timezone } = dto;
     const pushTokenHash = pushToken ? createHash('sha256').update(pushToken).digest('hex') : null;
     await this.prisma.$transaction(async (tx) => {
+      // A token names one installation. Whoever used the app on it before must not get this user's notifications,
+      // nor this user theirs. The database refuses a second row with it (devices_live_push_token_excl); the lock lets
+      // two registrations of one token follow each other instead of one of them failing.
+      if (pushTokenHash) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${pushTokenHash}, 0))`;
+        await tx.device.updateMany({ where: { pushTokenHash, id: { not: id } }, data: NO_PUSH });
+      }
       const { count } = await tx.device.updateMany({
         where: { id, userId, revokedAt: null },
         data: {
@@ -137,12 +144,8 @@ export class MobileDevicesService {
           ...(appVersion ? { appVersion } : {}),
         },
       });
+      // Rolls the step above back as well: a device that is not signed in takes nothing from another.
       if (!count) throw this.notFound();
-      // A token names one installation. Whoever used the app on it before must not get this user's notifications,
-      // nor this user theirs.
-      if (pushToken) {
-        await tx.device.updateMany({ where: { pushTokenHash, id: { not: id } }, data: NO_PUSH });
-      }
     });
   }
 

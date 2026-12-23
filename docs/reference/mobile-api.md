@@ -157,7 +157,7 @@ These routes need no `X-Basefyio-Client` header. The dashboard serves the two as
 | `DELETE /api/mobile/v1/devices/:id` | Signs the device out. 503: nothing changed, try again |
 
 An unknown, signed-out or foreign device is 404 `device_not_found`. Devices are the table `devices`; a push token belongs to
-one entry at a time, the last that registered it. Nothing sends push notifications yet.
+one signed-in entry at a time, the last that registered it; the database enforces it. Nothing sends push notifications yet.
 
 Home and projects follow the web routes' access rules: 403 for a team the user is not in, 404 for an unknown project.
 `home.usage` is left out when the user's role may not see billing, `home.platform` when the status cannot be read.

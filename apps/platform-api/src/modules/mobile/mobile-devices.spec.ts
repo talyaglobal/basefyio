@@ -77,7 +77,16 @@ describe('/api/mobile/v1/devices', () => {
     email = { sendSignInNotification: jest.fn(async () => undefined) };
     account = { email: 'ada@example.test', firstName: 'Ada', lastName: null, notifySignIn: true, notifySignInNewDevice: true, locale: 'tr' };
     const prisma: Row = { device: deviceTable(rows), user: { findUnique: jest.fn(async () => account) } };
-    prisma.$transaction = (fn: (tx: unknown) => unknown) => fn(prisma);
+    prisma.$executeRaw = jest.fn(async () => 1);
+    prisma.$transaction = async (fn: (tx: unknown) => unknown) => {
+      const before = rows.map((r) => ({ ...r }));
+      try {
+        return await fn(prisma);
+      } catch (err) {
+        rows.splice(0, rows.length, ...before);
+        throw err;
+      }
+    };
     h = await mobileApp({
       controllers: [MobileDevicesController],
       providers: [MobileDevicesService, { provide: KeycloakAdminService, useValue: keycloak }, { provide: EmailService, useValue: email }],
