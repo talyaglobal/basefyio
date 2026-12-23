@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "basefyio durumu",
-    "description": "basefyio platformunun canlı erişilebilirliği: API, panel, auth, veritabanı endpoint'i, depolama, realtime; 30 saniyede bir ölçüm, aylık geçmiş ve olaylar."
+    "description": "basefyio'nun canlı erişilebilirliği: API, panel, kimlik doğrulama, veritabanı endpoint'i, depolama ve Realtime; 30 sn'de bir ölçüm, aylık geçmiş, olaylar."
   },
   "header": {
     "eyebrow": "basefyio durumu",
@@ -57,8 +57,8 @@
     "checks": "{count, plural, one {# kontrol} other {# kontrol}}",
     "areas": "{count, plural, one {# alan} other {# alan}}",
     "target": "hedef %{target}",
-    "met": "%{target} tuttu",
-    "missed": "%{target} tutmadı",
+    "met": "%{target} sağlandı",
+    "missed": "%{target} sağlanmadı",
     "last90": "90 gün {availability}"
   },
   "days": {
@@ -91,7 +91,7 @@
     "incidents": "Olaylar",
     "p95": "En kötü günlük p95",
     "downMinutes": "{minutes} dk",
-    "observedHours": "/ {hours} sa gözlem"
+    "observedHours": "/ ölçülen {hours} sa"
   },
   "history": {
     "noneIn": "{month} döneminde bildirilen olay yok.",
@@ -112,8 +112,8 @@
       "RESOLVED": "çözüldü"
     },
     "impact": {
-      "MINOR": "küçük etki",
-      "MAJOR": "büyük etki",
+      "MINOR": "düşük etki",
+      "MAJOR": "yüksek etki",
       "CRITICAL": "kritik etki"
     },
     "impactOther": "etki düzeyi: {impact}",
@@ -127,21 +127,21 @@
     "hoursMinutes": "{hours} sa {minutes} dk"
   },
   "footer": {
-    "method": "Genel internetten değil, platformun ağı içinden 30 saniyede bir ölçülür; gözlem noktalarının çoğunluğu başarısız olduğunda o dakika kesinti sayılır. Takvim ayı başına hedefler: API, auth ve veritabanı endpoint'i için %99,97; panel, depolama ve realtime için %99,9. Duyurulan bakımlar hesaba katılmaz; deploy'lar ise hariç tutulmaz. Her ay bittiğinde kaydedilir ve burada kalır.",
+    "method": "Genel internetten değil, platformun ağı içinden 30 saniyede bir ölçülür; gözlem noktalarının çoğunluğu başarısız olduğunda o dakika kesinti sayılır. Takvim ayı başına hedefler: API, kimlik doğrulama ve veritabanı endpoint'i için %99,97; panel, depolama ve gerçek zamanlı güncellemeler için %99,9. Duyurulan bakımlar hariç tutulur; deploy'lar ise hariç tutulmaz. Her ay bittiğinde kaydedilir ve burada kalır.",
     "wrong": "Bu sayfada görünmeyen bir sorun mu var? <link>Sorun bildirin</link>."
   },
   "subscribe": {
     "button": "Güncellemelere abone ol",
     "formLabel": "Durum güncellemelerine abone olun",
     "title": "Olay e-postaları",
-    "intro": "Bir olay açıldığında, değiştiğinde veya çözüldüğünde tek bir e-posta. Herhangi birinden abonelikten çıkabilirsiniz.",
+    "intro": "Bir olay açıldığında, değiştiğinde veya çözüldüğünde tek bir e-posta. Her e-postadan abonelikten çıkabilirsiniz.",
     "email": "E-posta adresi",
     "sending": "Gönderiliyor…",
     "send": "Onay gönder",
     "close": "Kapat",
     "failed": "Şu anda abone olunamadı. Bir dakika sonra tekrar deneyin.",
     "already": "Bu adres zaten güncellemeleri alıyor.",
-    "check": "Gelen kutunuza bakın: adresi onayladığınızda tamamdır.",
+    "check": "Gelen kutunuza bakın: adresi onayladığınızda aboneliğiniz başlar.",
     "unreachable": "API'ye ulaşılamadı. Bir dakika sonra tekrar deneyin."
   }
 }

@@ -20,7 +20,7 @@
     "freePlanNoCard": "Free plan için kart gerekmez.",
     "tabsLabel": "Örnek bir projenin özellikleri",
     "version": "Sürüm <link>{version}</link>",
-    "licence": "Lisans <link>AGPL-3.0 sunucu, MIT istemciler</link>",
+    "licence": "Lisans <link>sunucu AGPL-3.0, istemciler MIT</link>",
     "views": {
       "table": "Tablo editörü",
       "sql": "SQL editörü"
@@ -56,9 +56,9 @@
       },
       "realtime": {
         "label": "Realtime",
-        "alt": "todo-app örnek projesinin realtime sayfası, todos tablosu açık ve canlı olay görünümüyle.",
+        "alt": "todo-app örnek projesinin Realtime sayfası, todos tablosu etkin ve canlı olay görünümüyle.",
         "title": "Değişiklikler anında",
-        "text": "Bir tabloyu açın; uygulamanız satır düzeyinde güvenlik uygulanarak her ekleme, güncelleme ve silmeyi duysun."
+        "text": "Bir tablo için Realtime'ı açın; uygulamanız her ekleme, güncelleme ve silmeden, satır düzeyinde güvenlik uygulanmış olarak haberdar olsun."
       },
       "backup": {
         "label": "Yedekler",
@@ -67,10 +67,10 @@
         "text": "Her gece alınan yedekler sunucu dışına kopyalanır; veritabanınızı, kullanıcılarınızı ve dosyalarınızı istediğiniz zaman dışa aktarabilirsiniz."
       },
       "advisors": {
-        "label": "Danışmanlar",
-        "alt": "todo-app örnek projesinin danışmanlar sayfası, bir güvenlik bulgusu ve önerilen çözümüyle.",
+        "label": "Advisors",
+        "alt": "todo-app örnek projesinin Advisors sayfası, bir güvenlik bulgusu ve önerilen çözümüyle.",
         "title": "Sorun çıkmadan önce kontrol",
-        "text": "Danışmanlar şemanızı güvenlik ve hız sorunları için inceler, her birini düzeltecek SQL'i size verir."
+        "text": "Advisors, şemanızı güvenlik ve hız sorunlarına karşı inceler ve her birini düzeltecek SQL'i size verir."
       }
     }
   },
@@ -82,7 +82,7 @@
       "storage": "Storage",
       "realtime": "Realtime",
       "flows": "Flows",
-      "backupExport": "Yedek ve aktarım"
+      "backupExport": "Yedek, dışa aktar"
     },
     "sampleProject": "Örnek proje",
     "sampleData": "Örnek veri",
@@ -103,8 +103,8 @@
       "buildfyio": "Her repoyu canlıya alın",
       "nfyio": "SaaS için geliştirici bulutu",
       "payfyio": "Birleşik ödeme API'si",
-      "authfyio": "Passkey ve MFA ile Auth",
-      "envfyio": "Self-hosted secret yöneticisi",
+      "authfyio": "Passkey ve MFA ile kimlik doğrulama",
+      "envfyio": "Kendi sunucunuzda secret yöneticisi",
       "gitfyio": "Ekipler için Git barındırma",
       "codefyio": "Yapay zekâ odaklı kod editörü",
       "sharefyio": "API ve MCP olarak veritabanı",
@@ -266,7 +266,7 @@
     "title": "Elinizdeki veriyi getirin",
     "supabase": {
       "title": "Supabase'den",
-      "text": "Şemayı, veriyi ve kimlikleri korunan kullanıcıları içe aktarın. Veritabanı parolasıyla kullanıcıların parolaları da korunur.",
+      "text": "Şemayı, veriyi ve ID'leri korunan kullanıcıları içe aktarın. Veritabanı parolasını verirseniz kullanıcıların parolaları da korunur.",
       "link": "Taşıma rehberi"
     },
     "database": {
@@ -305,10 +305,10 @@
     }
   },
   "hosting": {
-    "title": "Bizde barındırın ya da kendi sunucularınızda",
+    "title": "Bizde ya da kendi sunucularınızda barındırın",
     "hosted": {
       "title": "Barındırılan",
-      "text": "Sunucuları, güncellemeleri ve yedekleri biz yürütürüz.",
+      "text": "Sunucuları, güncellemeleri ve yedekleri biz yönetiriz.",
       "start": "Başlangıç",
       "startValue": "Panelde bir proje oluşturun. Free plan için kart gerekmez.",
       "backups": "Yedekler",
@@ -333,7 +333,7 @@
       "sdkDocs": "SDK dokümanları",
       "mcp": "MCP sunucusu",
       "platformApi": "Platform API'sinin parçası. <link>Doküman</link>",
-      "unpublished": "Depoda mevcut; henüz bir paket kayıt defterinde yayınlanmadı."
+      "unpublished": "Depoda mevcut; henüz bir paket registry'sinde yayınlanmadı."
     }
   },
   "pricing": {
@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "basefyio'nun fiyatı ne kadar?",
-        "answer": "basefyio'nun {freePrice} tutarında bir Free planı vardır: organizasyon başına sayılmak üzere {freeProjects, plural, one {# proje} other {# proje}}, {freeDatabaseGb, number} GB veritabanı ve {freeStorageGb, number} GB dosya depolama. Pro aylık {proPrice} (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegularPrice} olan normal fiyat uygulanır) ({proProjects, plural, one {# proje} other {# proje}}, {proDatabaseGb, number} GB veritabanı, {proStorageGb, number} GB dosya depolama). Enterprise organizasyon başına fiyatlandırılır; başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegularPrice}); başlangıç limitlerinin üzerindeki limitler için teklif verilir. Plan dışı kullanım faturaya asla eklenmez. Self-hosting, AGPL kapsamında ücretsizdir."
+        "answer": "basefyio'nun Free planı {freePrice} fiyatındadır ve organizasyon başına {freeProjects, plural, one {# proje} other {# proje}}, {freeDatabaseGb, number} GB veritabanı ve {freeStorageGb, number} GB dosya depolama içerir. Pro aylık {proPrice} tutarındadır (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegularPrice} olan normal fiyat uygulanır) ve {proProjects, plural, one {# proje} other {# proje}}, {proDatabaseGb, number} GB veritabanı, {proStorageGb, number} GB dosya depolama içerir. Enterprise organizasyon başına fiyatlandırılır; başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegularPrice}); başlangıç limitlerinin üzerindeki limitler için teklif verilir. Planın üzerindeki kullanım faturaya asla eklenmez. Self-hosting, AGPL kapsamında ücretsizdir."
       },
       "migrate": {
         "question": "Mevcut veritabanımı basefyio'ya taşıyabilir miyim?",

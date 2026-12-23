@@ -1,20 +1,20 @@
 {
   "meta": {
     "title": "Fiyatlar",
-    "description": "Canlı okunan basefyio planları ve limitleri: her limit neyi sayar, limite ulaşınca ne olur, kullanım ücretleri ve faturalandırma.",
-    "productDescription": "Backend platformu: her projeye kendi SQL veritabanı, kimlik doğrulama, depolama, realtime ve REST API.",
+    "description": "basefyio planları ve limitleri, plan endpoint'inden canlı okunur: her limit neyi sayar, limite ulaşınca ne olur, kullanım ücretleri ve faturalandırma.",
+    "productDescription": "Backend platformu: her projeye kendi SQL veritabanı, kimlik doğrulama, depolama, gerçek zamanlı güncellemeler ve REST API.",
     "enterpriseOffer": "Başlangıç fiyatı. {maxProjects, plural, one {# proje} other {# proje}}, {databaseGb, number} GB veritabanı, {fileStorageGb, number} GB dosya depolama, ayda {egressGbPerMonth, number} GB bant genişliği ve ayda {apiRequestsPerMonth, plural, one {# API isteği} other {# API isteği}} içerir; daha yüksek limitler için teklif verilir.",
     "enterprisePriceName": "Aylık başlangıç fiyatı"
   },
   "hero": {
-    "lead": "Tüm organizasyonunuz için net bir aylık ücret ve net limitler. Ücretsiz başlayın, büyüdükçe yükseltin. Limiti aşan kullanım faturaya asla eklenmez."
+    "lead": "Tüm organizasyonunuz için net bir aylık ücret ve net limitler. Ücretsiz başlayın, büyüdükçe üst plana geçin. Limiti aşan kullanım faturaya asla eklenmez."
   },
   "unavailable": {
     "body": "Planlar şu anda görüntülenemiyor. Bir dakika sonra tekrar deneyin ya da limitleri <link>dokümanlardan</link> okuyun."
   },
   "cards": {
     "price": "<amount>{price}</amount><regular></regular><unit>/ ay</unit>",
-    "enterprisePrice": "<from>Başlangıç</from><amount>{price}</amount><regular></regular><unit>/ ay</unit>",
+    "enterprisePrice": "<from>Başlangıç:</from><amount>{price}</amount><regular></regular><unit>/ ay</unit>",
     "regularPrice": "Normal fiyat",
     "regularPriceTitle": "Lansmandan sonraki normal fiyat",
     "regularStartingPrice": "Normal başlangıç fiyatı",
@@ -31,7 +31,7 @@
       "enterprise": "Daha yüksek limit isteyen iş yükleri için."
     },
     "includes": {
-      "free": "Backend'in tamamı: SQL veritabanı, REST API, auth, dosya depolama ve realtime.",
+      "free": "Backend'in tamamı: SQL veritabanı, REST API, kimlik doğrulama, dosya depolama ve gerçek zamanlı güncellemeler.",
       "pro": "Free plandaki her şey, ayrıca platformun anahtarıyla yapay zekâ asistanı ve embedding.",
       "enterprise": "Pro plandaki her şey, ayrıca öncelikli destek."
     },
@@ -53,7 +53,7 @@
     "title": "Her planda neler var",
     "backend": {
       "title": "Backend'in tamamı",
-      "text": "Her projede SQL veritabanı, REST API, auth, dosya depolama ve realtime."
+      "text": "Her projede SQL veritabanı, REST API, kimlik doğrulama, dosya depolama ve gerçek zamanlı güncellemeler."
     },
     "functions": {
       "title": "Functions",
@@ -114,14 +114,14 @@
   },
   "reach": {
     "title": "Bir limite ulaştığınızda",
-    "add": "Projeler, ekip üyeleri ve dosya depolama, ekleme yaptığınız anda kontrol edilir. Limiti aşacak yeni bir proje, davet veya yükleme, HTTP <code>{status}</code> ve limiti ve planı belirten bir mesajla reddedilir.",
-    "addExample": "Projeler, ekip üyeleri ve dosya depolama, ekleme yaptığınız anda kontrol edilir. Limiti aşacak yeni bir proje, davet veya yükleme, HTTP <code>{status}</code> ve limiti ve planı belirten bir mesajla reddedilir; örneğin: “You have reached the maximum of {count, plural, one {{projects} project} other {{projects} projects}} on the Free plan. Please upgrade to create more projects.”",
-    "measured": "API istekleri, bant genişliği, aylık aktif kullanıcılar ve veritabanı boyutu sürekli ölçülür. Platformda bu dördünün her biri için bir uygulama ayarı vardır. Ayar uyarı modundayken hiçbir şey reddedilmez ve limiti aşan kullanım Faturalandırma bölümünde görünür. Ayar zorlama modundayken organizasyonun sahipleri, kullanım limitin {first} ve {second} düzeyine ulaştığında e-posta alır; reddetme ancak {third} aşıldıktan sonra başlar: bir sonraki ayın 1'ine kadar istekler HTTP <code>{rateStatus}</code> ile (API istekleri, bant genişliği), yeni kayıtlar <code>{paymentStatus}</code> ile (mevcut kullanıcılar giriş yapmaya devam edebilir; aylık aktif kullanıcılar) ve veri ekleyen yazma işlemleri <code>{paymentStatus}</code> ile (okuma ve silme çalışmaya devam eder; veritabanı boyutu) reddedilir.",
+    "add": "Projeler, ekip üyeleri ve dosya depolama, ekleme yaptığınız anda kontrol edilir. Limiti aşacak yeni bir proje, davet veya yükleme, limiti ve planı belirten bir mesaj ve HTTP <code>{status}</code> koduyla reddedilir.",
+    "addExample": "Projeler, ekip üyeleri ve dosya depolama, ekleme yaptığınız anda kontrol edilir. Limiti aşacak yeni bir proje, davet veya yükleme, limiti ve planı belirten bir mesaj ve HTTP <code>{status}</code> koduyla reddedilir; örneğin: “You have reached the maximum of {count, plural, one {{projects} project} other {{projects} projects}} on the Free plan. Please upgrade to create more projects.”",
+    "measured": "API istekleri, bant genişliği, aylık aktif kullanıcılar ve veritabanı boyutu sürekli ölçülür. Platformda bu dört ölçümün her biri için bir yaptırım ayarı vardır. Ayar uyarı modundayken hiçbir şey reddedilmez ve limiti aşan kullanım Billing (Faturalandırma) bölümünde görünür. Yaptırım modundayken organizasyonun sahipleri, kullanım limitin {first} ve {second} düzeyine ulaştığında e-posta alır; reddetme ancak {third} aşıldıktan sonra başlar. API istekleri ve bant genişliğinde istekler, bir sonraki ayın 1'ine kadar HTTP <code>{rateStatus}</code> ile reddedilir. Aylık aktif kullanıcılarda yeni kayıtlar <code>{paymentStatus}</code> ile reddedilir; mevcut kullanıcılar giriş yapmaya devam edebilir. Veritabanı boyutunda veri ekleyen yazma işlemleri <code>{paymentStatus}</code> ile reddedilir; okuma ve silme çalışmaya devam eder.",
     "keep": "Bir limiti aştığınızda hiçbir şey silinmez. Daha küçük bir plana geçmek için organizasyonun projeleri, üyeleri, dosya depolaması ve veritabanı boyutu önce o plana sığmalıdır."
   },
   "rates": {
     "title": "Kullanım ücretleri",
-    "intro": "Bu ücretler, Faturalandırma bölümündeki proje başına maliyet tahmininde kullanılır. Yalnızca tahmindir; planın üzerine ayrıca tahsil edilmez.",
+    "intro": "Bu ücretler, Billing (Faturalandırma) bölümündeki proje başına maliyet tahmininde kullanılır. Yalnızca tahmindir; planın üzerine ayrıca tahsil edilmez.",
     "usageCaption": "Depolama, giden trafik ve istekler",
     "itemColumn": "Kalem",
     "rateColumn": "Ücret",
@@ -143,8 +143,8 @@
   "billing": {
     "title": "Faturalandırma",
     "advance": "Planlar aylık ücretleri üzerinden, ABD doları olarak ve peşin tahsil edilir. Fiyatlara geçerli vergiler dahil değildir. Başlangıç limitlerinin üzerindeki Enterprise limitleri teklifte anlaşıldığı şekilde faturalandırılır.",
-    "upgrade": "Daha yüksek bir plana geçiş hemen tahsil edilir; mevcut dönemin kullanılmayan kısmı orantılı olarak (pro rata) mahsup edilir.",
-    "cancel": "Panel > Faturalandırma (Dashboard > Billing) bölümünden istediğiniz zaman iptal edebilirsiniz. İptal veya daha ucuz bir plana ya da Free'ye geçiş, ödenmiş dönemin sonunda yürürlüğe girer. Free'ye geçmek için önce açık bakiyenin ödenmesi de gerekir.",
+    "upgrade": "Daha yüksek bir plana geçişte ücret hemen tahsil edilir; mevcut dönemin kullanılmayan kısmı orantılı olarak (pro rata) mahsup edilir.",
+    "cancel": "Dashboard > Billing (Faturalandırma) bölümünden istediğiniz zaman iptal edebilirsiniz. İptal veya daha ucuz bir plana ya da Free'ye geçiş, ödenmiş dönemin sonunda yürürlüğe girer. Free'ye geçmek için önce açık bakiyenin ödenmesi de gerekir.",
     "card": "Ücretli planda kayıtlı bir kart tutulur. Free plan için kart gerekmez.",
     "trial": "Ücretsiz deneme süresi yoktur: ücretsiz olan plan Free plandır.",
     "failed": "Bir yenileme ödemesi başarısız olur ve {days, plural, one {# gün} other {# gün}} sonra hâlâ ödenmemişse, ödeme gerçekleşene kadar organizasyonun hesabı dondurulur."

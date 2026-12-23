@@ -277,7 +277,7 @@
   ],
   "editor.menu.backupExport": [
     "27fbc04773ba",
-    "53201b9a4b89"
+    "89182d22cda1"
   ],
   "editor.menu.data": [
     "cec3a9b89b2e",
@@ -349,7 +349,7 @@
   ],
   "faq.items.cost.answer": [
     "45efca5ebef0",
-    "384c0c886497"
+    "a515a60edd16"
   ],
   "faq.items.cost.question": [
     "71e8fc4e41d7",
@@ -465,19 +465,19 @@
   ],
   "hero.licence": [
     "0d9b16def981",
-    "827acadbcb8f"
+    "88f7dda624d8"
   ],
   "hero.slides.advisors.alt": [
     "fcf3f8205d0d",
-    "e933808ee6ae"
+    "2974ec6c13e7"
   ],
   "hero.slides.advisors.label": [
     "10b24db652db",
-    "8f0a704f3fdc"
+    "10b24db652db"
   ],
   "hero.slides.advisors.text": [
     "b91fb61ccd15",
-    "833c1131a017"
+    "c937580fe18a"
   ],
   "hero.slides.advisors.title": [
     "dc49c3d355fb",
@@ -517,7 +517,7 @@
   ],
   "hero.slides.realtime.alt": [
     "5b5229a0174c",
-    "319ca00f7423"
+    "20b9a8b9cd81"
   ],
   "hero.slides.realtime.label": [
     "c8cdbd2d94cf",
@@ -525,7 +525,7 @@
   ],
   "hero.slides.realtime.text": [
     "8adda897ad68",
-    "03a4a319c346"
+    "546331c9c5fc"
   ],
   "hero.slides.realtime.title": [
     "4492fbb446d5",
@@ -625,7 +625,7 @@
   ],
   "hosting.clients.unpublished": [
     "9b053fb2df3a",
-    "d2323d193a41"
+    "a45e9a12ed6d"
   ],
   "hosting.hosted.backups": [
     "3334fee2c77f",
@@ -657,7 +657,7 @@
   ],
   "hosting.hosted.text": [
     "e25e1b4056cc",
-    "de5c7ae14cc4"
+    "6f78db2ad5f2"
   ],
   "hosting.hosted.title": [
     "fbcec861446a",
@@ -701,7 +701,7 @@
   ],
   "hosting.title": [
     "f2d7b097b789",
-    "baf0a0d5b354"
+    "d0b7d1c2b5e8"
   ],
   "meta.description": [
     "9f30862f54e6",
@@ -741,7 +741,7 @@
   ],
   "moveIn.supabase.text": [
     "2376d135e2d7",
-    "e9469ae4491c"
+    "1fac9c54762e"
   ],
   "moveIn.supabase.title": [
     "57554f17f167",
@@ -753,7 +753,7 @@
   ],
   "partners.blurbs.authfyio": [
     "1cb6a07bb87a",
-    "e8d9f846f648"
+    "1d0105fb790f"
   ],
   "partners.blurbs.buildfyio": [
     "1dba15404c30",
@@ -765,7 +765,7 @@
   ],
   "partners.blurbs.envfyio": [
     "1f9e4c2e5dde",
-    "21c7619068c6"
+    "5c03161319f4"
   ],
   "partners.blurbs.excelfyio": [
     "8ad23b756129",

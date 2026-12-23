@@ -22,7 +22,7 @@
     "title": "Blog",
     "intro": {
       "topics": "Blogda basefyio ekibinin eğitimleri ve mühendislik notları yer alır: REST API'ler, satır düzeyinde güvenlik, çok kiracılılık, self-hosting ve sürüm notları.",
-      "posts": "Her yazıda yazarı ve tarihi görünür; yazı, söyleyeceğini en başta söyler.",
+      "posts": "Her yazının yazarı ve tarihi görünür; yazı, söyleyeceğini en başta söyler.",
       "order": "En yeni yazılar en üstte."
     },
     "empty": "Henüz yazı yok.",
@@ -101,28 +101,28 @@
   "useCase": {
     "more": "Diğer kullanım alanları",
     "nextTitle": "Geliştirmeye başlayın",
-    "nextText": "{kind} için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede."
+    "nextText": "Uygulamanız ({kind}) için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede."
   },
   "useCases": {
     "meta": {
       "title": "Kullanım Alanları",
-      "description": "Ekiplerin basefyio ile geliştirdikleri: SaaS, mobil backend, iç araçlar ve dahası. Her tür ürün için veritabanı, auth, depolama ve REST API.",
+      "description": "Ekiplerin basefyio ile geliştirdikleri: SaaS, mobil uygulama backend'i, iç araçlar ve dahası. Her ürün için veritabanı, kimlik doğrulama, depolama, REST API.",
       "name": "basefyio Kullanım Alanları"
     },
     "windowTitle": "Tablo editörü · örnek proje",
     "shotAlt": "Paneldeki örnek bir projenin tablo editörü",
     "intro": {
-      "scope": "Bu sayfalar, ekiplerin basefyio ile neler geliştirdiğini uygulama türüne göre gruplayarak ve her birinin hangi özelliklere dayandığını anlatır.",
+      "scope": "Bu sayfalar, ekiplerin basefyio ile neler geliştirdiğini uygulama türüne göre gruplayarak anlatır ve her birinin hangi özelliklere dayandığını gösterir.",
       "blocks": "Her projeye kendi SQL veritabanı, kimlik doğrulama alanı, dosya depolaması ve REST API'si verilir; böylece aynı yapı taşları çoğu kullanım alanını karşılar.",
       "start": "Ürününüze en yakın kullanım alanından başlayın, ardından dokümanlara giden bağlantılarını izleyin."
     },
     "usesLabel": "Kullandığı özellikler",
-    "uses": "Kullanır:"
+    "uses": "Kullanılanlar:"
   },
   "comparisons": {
     "meta": {
       "title": "basefyio karşılaştırmaları",
-      "description": "basefyio'nun Supabase, Firebase ve diğer backend platformlarıyla dürüst karşılaştırmaları: yalıtım, sorgular ve bağımlılık açısından nasıl olduğunu görün.",
+      "description": "basefyio'nun Supabase, Firebase ve diğer backend platformlarıyla dürüst karşılaştırmaları: yalıtım, sorgular ve tedarikçi bağımlılığı açısından farkları görün.",
       "name": "basefyio Karşılaştırmaları"
     },
     "windowTitle": "Projeye genel bakış · örnek proje",
@@ -136,7 +136,7 @@
   "guides": {
     "meta": {
       "title": "basefyio rehberleri",
-      "description": "Backend seçme ve işletme rehberleri: self-hosting, projeye özel veritabanı, kurtarma, realtime, yapay zekâ araması, güvenlik ve Supabase'den taşınma.",
+      "description": "Backend seçme ve işletme rehberleri: self-hosting, projeye özel veritabanı, kurtarma, Realtime, yapay zekâ araması, güvenlik, Supabase'den taşıma.",
       "name": "basefyio rehberleri"
     },
     "windowTitle": "SQL editörü · örnek proje",
@@ -150,7 +150,7 @@
   "integrations": {
     "meta": {
       "title": "Entegrasyonlar",
-      "description": "basefyio'yu Next.js, React, Vue, SvelteKit, React Native, Node.js ve daha fazlasıyla kullanın. basefyio-js SDK ile veritabanı, auth ve depolama.",
+      "description": "basefyio'yu Next.js, React, Vue, SvelteKit, React Native, Node.js ve daha fazlasıyla kullanın. basefyio-js SDK ile veritabanı, kimlik doğrulama, depolama.",
       "name": "basefyio Entegrasyonları"
     },
     "windowTitle": "REST API · örnek proje",

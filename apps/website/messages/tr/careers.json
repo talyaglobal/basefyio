@@ -162,7 +162,7 @@
     "optional": "İsteğe bağlı",
     "complete": ", tamamlandı",
     "sections": {
-      "about": "Sizin hakkınızda",
+      "about": "Hakkınızda",
       "work": "Çalışmalarınız",
       "practical": "Pratik bilgiler"
     },
@@ -199,7 +199,7 @@
       "linkedinPlaceholder": "adiniz-soyadiniz",
       "website": "Web sitesi veya portfolyo (isteğe bağlı)",
       "proudOf": "Geliştirip gurur duyduğunuz bir şey",
-      "proudOfPlaceholder": "Neydi, siz ne yaptınız, ne bozuldu ve nasıl düzelttiniz. Açık kod olması iyi olur ama şart değil.",
+      "proudOfPlaceholder": "Neydi, siz ne yaptınız, ne bozuldu ve nasıl düzelttiniz. Herkese açık kod paylaşırsanız seviniriz ama şart değil.",
       "interest": "Ne üzerinde çalışmak istersiniz?",
       "interestHint": "Platformun hangi bölümü ve orada ne yapacağınız.",
       "availability": "Ne zaman başlayabilirsiniz?",

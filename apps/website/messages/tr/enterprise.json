@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Enterprise",
-    "description": "basefyio Enterprise: hemen seçebileceğiniz başlangıç fiyatıyla daha yüksek limitler ve öncelikli destek. Fazlası mı gerekli? Değerlendirme isteyin.",
+    "description": "basefyio Enterprise: hemen seçebileceğiniz başlangıç fiyatıyla yüksek limitler ve öncelikli destek. Fazlası mı gerekli? Değerlendirme isteyin, teklif verelim.",
     "schemaName": "basefyio Enterprise"
   },
   "page": {
@@ -33,10 +33,10 @@
     "loading": "Form yükleniyor…"
   },
   "form": {
-    "intro": "Zorunlu olarak işaretli alanlar gereklidir; diğerleri teklifi boyutlandırmamıza yardımcı olur.",
+    "intro": "“Zorunlu” işaretli alanları doldurmanız gerekir; diğerleri teklifi boyutlandırmamıza yardımcı olur.",
     "humanCheck": "İnsan doğrulaması",
-    "about": "Sizin hakkınızda",
-    "name": "Ad",
+    "about": "Hakkınızda",
+    "name": "Ad soyad",
     "email": "İş e-postası",
     "company": "Şirket veya kuruluş",
     "system": "Sisteminiz",
@@ -91,7 +91,7 @@
       }
     },
     "errors": {
-      "name": "Adınızı girin.",
+      "name": "Adınızı ve soyadınızı girin.",
       "tooLong": "En fazla {max, plural, one {# karakter} other {# karakter}} kullanın.",
       "email": "İş e-posta adresinizi girin.",
       "emailFormat": "name@company.com biçiminde bir e-posta adresi girin.",
@@ -116,7 +116,7 @@
     "submit": "Değerlendirme iste",
     "done": {
       "title": "Teşekkürler, isteğinizi aldık",
-      "body": "Referans numaranız: <strong>{reference}</strong>. Ekibimizden biri isteğinizi okuyup sisteminizle ilgili sorularla veya bir teklifle e-posta ile yanıt verir. Verdiğiniz adrese kısa bir onay da gönderdik.",
+      "body": "Referans numaranız: <strong>{reference}</strong>. Ekibimizden biri isteğinizi okur ve sisteminizle ilgili sorular ya da bir teklif içeren bir e-postayla yanıt verir. Verdiğiniz adrese kısa bir onay da gönderdik.",
       "close": "Kapat"
     }
   }

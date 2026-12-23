@@ -25,7 +25,7 @@
     "values": {
       "name": "basefyio (web sitesi: basefyio.com)",
       "licenses": "Sunucu ve panel AGPL-3.0-or-later, SDK ve CLI MIT",
-      "hosting": "basefyio tarafından veya kendi sunucularınızda",
+      "hosting": "basefyio tarafından barındırılan veya kendi sunucularınızda",
       "freePlan": "{price}, {projects, plural, one {# proje} other {# proje}}, {databaseGb, number} GB veritabanı, {storageGb, number} GB dosya depolama (limitler ekip başınadır)",
       "paidPlans": "Pro aylık {proPrice} (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegular} olan normal fiyat uygulanır); Enterprise için başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegular})",
       "status": "Genel kullanıma açık"
@@ -45,6 +45,6 @@
   },
   "contact": {
     "title": "İletişim",
-    "body": "<mail>{email}</mail> adresine e-posta gönderin. Dokümantasyon <docs>dokümanlarda</docs>, hizmetin durumu ise <status>durum sayfasında</status>. Yasal: <privacy>gizlilik</privacy> ve <terms>koşullar</terms>."
+    "body": "<mail>{email}</mail> adresine e-posta gönderin. Dokümantasyon için <docs>dokümanlara</docs>, hizmetin durumu için <status>durum sayfasına</status> bakın. Yasal: <privacy>gizlilik</privacy> ve <terms>koşullar</terms>."
   }
 }
