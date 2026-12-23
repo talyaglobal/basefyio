@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import { LanguageSetting } from '@/components/language-switcher';
 import { PageHeader } from '@/components/ui/page-header';
@@ -37,6 +39,13 @@ export default function ProfilePage() {
   const router = useRouter();
   const { refreshUser } = useDashboard();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const t = useTranslations('profile.page');
+  const tInfo = useTranslations('profile.info');
+  const tGitHub = useTranslations('profile.github');
+  const tNotifications = useTranslations('profile.notifications');
+  const tPassword = useTranslations('profile.password');
+  const tSharedSessions = useTranslations('common.sessions');
+  const tErrors = useTranslations('errors');
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,7 +98,7 @@ export default function ProfilePage() {
         setNotifySignIn(p.notifySignIn);
         setNotifyTeamInvite(p.notifyTeamInvite);
       })
-      .catch(() => toast.error('Failed to load profile'))
+      .catch(() => toast.error(t('loadFailed')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -97,11 +106,11 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error(tInfo('notImage'));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image must be smaller than 2MB');
+      toast.error(tInfo('imageTooLarge'));
       return;
     }
     const reader = new FileReader();
@@ -136,9 +145,9 @@ export default function ProfilePage() {
       setAvatarPreview(updated.avatarUrl || null);
       setPendingAvatar(null);
       refreshUser();
-      toast.success('Profile updated');
+      toast.success(tInfo('updated'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update profile');
+      toast.error(errorText(err, tErrors, { fallback: tInfo('updateFailed') }));
     } finally {
       setSaving(false);
     }
@@ -147,23 +156,23 @@ export default function ProfilePage() {
   const handleLinkGitHub = async () => {
     const gh = githubInput.trim();
     if (!gh) {
-      toast.error('Enter a GitHub username');
+      toast.error(tGitHub('enterUsername'));
       return;
     }
     setGithubChecking(true);
     try {
       const res = await fetch(`https://api.github.com/users/${encodeURIComponent(gh)}`);
       if (!res.ok) {
-        toast.error(`GitHub user "${gh}" not found`);
+        toast.error(tGitHub('notFound', { name: gh }));
         return;
       }
       const updated = await api.auth.updateProfile({ githubUsername: gh });
       setProfile(updated);
       setGithubLinking(false);
       setGithubInput('');
-      toast.success(`GitHub account "${gh}" linked`);
+      toast.success(tGitHub('linked', { name: gh }));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to link GitHub');
+      toast.error(errorText(err, tErrors, { fallback: tGitHub('linkFailed') }));
     } finally {
       setGithubChecking(false);
     }
@@ -174,9 +183,9 @@ export default function ProfilePage() {
     try {
       const updated = await api.auth.updateProfile({ githubUsername: '' });
       setProfile(updated);
-      toast.success('GitHub account unlinked');
+      toast.success(tGitHub('unlinked'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to unlink GitHub');
+      toast.error(errorText(err, tErrors, { fallback: tGitHub('unlinkFailed') }));
     } finally {
       setGithubUnlinking(false);
     }
@@ -196,9 +205,9 @@ export default function ProfilePage() {
       if (notifyTeamInvite !== profile!.notifyTeamInvite) updates.notifyTeamInvite = notifyTeamInvite;
       const updated = await api.auth.updateProfile(updates);
       setProfile(updated);
-      toast.success('Notification preferences saved');
+      toast.success(tNotifications('saved'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to save');
+      toast.error(errorText(err, tErrors, { fallback: tNotifications('saveFailed') }));
     } finally {
       setSavingNotifs(false);
     }
@@ -209,19 +218,19 @@ export default function ProfilePage() {
 
   const handleChangePassword = async () => {
     if (needsCurrentPassword && !currentPassword) {
-      toast.error('Enter your current password');
+      toast.error(tPassword('enterCurrent'));
       return;
     }
     if (needsTotp && !/^\d{6,8}$/.test(totpCode.trim())) {
-      toast.error('Enter the code from your authenticator app');
+      toast.error(tPassword('enterTotp'));
       return;
     }
     if (newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters and include uppercase, lowercase, number, and special character.');
+      toast.error(tPassword('tooShort'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(tPassword('mismatch'));
       return;
     }
     setChangingPassword(true);
@@ -237,10 +246,10 @@ export default function ProfilePage() {
         return;
       }
       if (next.warning) {
-        toast.success('Password changed');
-        toast.warning(next.warning);
+        toast.success(tPassword('changed'));
+        toast.warning(tSharedSessions('othersNotEnded'));
       } else {
-        toast.success('Password changed. Your other devices are signed out.');
+        toast.success(tPassword('changedAll'));
       }
       setCurrentPassword('');
       setTotpCode('');
@@ -248,7 +257,7 @@ export default function ProfilePage() {
       setConfirmPassword('');
     } catch (err: any) {
       if (err?.code === 'TOTP_REQUIRED') setAskTotp(true);
-      toast.error(err.message || 'Failed to change password');
+      toast.error(errorText(err, tErrors, { fallback: tPassword('failed') }));
     } finally {
       setChangingPassword(false);
     }
@@ -265,20 +274,20 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground">
-        Profile not found
+        {t('notFound')}
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Profile Settings" description="Manage your account settings and preferences" />
+      <PageHeader title={t('title')} description={t('description')} />
 
       {/* Profile Information */}
       <div className="rounded-lg border bg-card p-6 space-y-6">
         <div className="flex items-center gap-2 text-sm font-medium">
           <User className="h-4 w-4" />
-          Profile Information
+          {tInfo('title')}
         </div>
 
         {/* Avatar */}
@@ -287,12 +296,12 @@ export default function ProfilePage() {
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-muted ring-2 ring-border">
               {avatarPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarPreview} alt="Avatar" className="h-full w-full object-cover" />
+                <img src={avatarPreview} alt={tInfo('avatarAlt')} className="h-full w-full object-cover" />
               ) : (
                 <User className="h-8 w-8 text-primary" />
               )}
             </div>
-            <button aria-label="Change profile photo"
+            <button aria-label={tInfo('changePhoto')}
               onClick={() => fileInputRef.current?.click()}
               className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
@@ -300,11 +309,11 @@ export default function ProfilePage() {
             </button>
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-medium">Profile Photo</p>
-            <p className="text-xs text-muted-foreground">JPG, PNG or GIF. Max 2MB.</p>
+            <p className="text-sm font-medium">{tInfo('photo')}</p>
+            <p className="text-xs text-muted-foreground">{tInfo('photoHint')}</p>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => fileInputRef.current?.click()}>
-                Upload
+                {tInfo('upload')}
               </Button>
               {avatarPreview && (
                 <Button
@@ -314,7 +323,7 @@ export default function ProfilePage() {
                   onClick={handleRemoveAvatar}
                 >
                   <X className="mr-1 h-3 w-3" />
-                  Remove
+                  {tInfo('removePhoto')}
                 </Button>
               )}
             </div>
@@ -326,7 +335,7 @@ export default function ProfilePage() {
 
         {/* Email */}
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{tInfo('email')}</Label>
           <Input
             id="email"
             type="email"
@@ -335,14 +344,14 @@ export default function ProfilePage() {
             aria-describedby="email-hint"
             className="bg-muted/50 text-muted-foreground"
           />
-          <p id="email-hint" className="text-xs text-muted-foreground">Your sign-in email address cannot be changed here.</p>
+          <p id="email-hint" className="text-xs text-muted-foreground">{tInfo('emailHint')}</p>
         </div>
 
         <div className="flex items-center justify-between">
           <Badge variant="secondary" className="text-xs">{profile.role}</Badge>
           <Button onClick={handleSaveProfile} disabled={!hasProfileChanges || saving} size="sm">
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-            Save Changes
+            {tInfo('save')}
           </Button>
         </div>
       </div>
@@ -351,7 +360,7 @@ export default function ProfilePage() {
       <div className="rounded-lg border bg-card p-6 space-y-4">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Github className="h-4 w-4" />
-          GitHub Account
+          {tGitHub('title')}
         </div>
 
         {profile.githubUsername ? (
@@ -373,7 +382,7 @@ export default function ProfilePage() {
                   {profile.githubUsername}
                   <Github className="h-3 w-3" />
                 </a>
-                <p className="text-xs text-muted-foreground">Connected</p>
+                <p className="text-xs text-muted-foreground">{tGitHub('connected')}</p>
               </div>
             </div>
             <Button
@@ -384,45 +393,46 @@ export default function ProfilePage() {
               disabled={githubUnlinking}
             >
               {githubUnlinking ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Unlink className="mr-1.5 h-3.5 w-3.5" />}
-              Unlink
+              {tGitHub('unlink')}
             </Button>
           </div>
         ) : githubLinking ? (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Enter your GitHub username to link your account.
+              {tGitHub('enterHint')}
             </p>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  {/* i18n-lint-disable-next-line -- an address */}
                   github.com/
                 </span>
                 <Input
                   value={githubInput}
                   onChange={(e) => setGithubInput(e.target.value)}
-                  placeholder="username"
+                  placeholder={tGitHub('username')}
                   className="pl-[96px]"
                   onKeyDown={(e) => e.key === 'Enter' && handleLinkGitHub()}
                 />
               </div>
               <Button onClick={handleLinkGitHub} disabled={githubChecking || !githubInput.trim()} size="sm">
                 {githubChecking ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1.5 h-3.5 w-3.5" />}
-                Link
+                {tGitHub('link')}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => { setGithubLinking(false); setGithubInput(''); }}>
-                Cancel
+                {tGitHub('cancel')}
               </Button>
             </div>
           </div>
         ) : (
           <div className="flex items-center justify-between rounded-md border border-dashed p-4">
             <div>
-              <p className="text-sm font-medium">No GitHub account linked</p>
-              <p className="text-xs text-muted-foreground">Link your GitHub to show on your profile</p>
+              <p className="text-sm font-medium">{tGitHub('none')}</p>
+              <p className="text-xs text-muted-foreground">{tGitHub('noneHint')}</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => setGithubLinking(true)}>
               <Link2 className="mr-1.5 h-3.5 w-3.5" />
-              Link GitHub
+              {tGitHub('linkGitHub')}
             </Button>
           </div>
         )}
@@ -434,7 +444,7 @@ export default function ProfilePage() {
       <div className="rounded-lg border bg-card p-6 space-y-4">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Bell className="h-4 w-4" />
-          Notifications
+          {tNotifications('title')}
         </div>
         <div className="inline-flex rounded-md border p-1">
           <button
@@ -444,7 +454,7 @@ export default function ProfilePage() {
               notifTab === 'email' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Email Notifications
+            {tNotifications('emailTab')}
           </button>
           <button
             type="button"
@@ -453,13 +463,13 @@ export default function ProfilePage() {
               notifTab === 'browser' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Browser Notifications
+            {tNotifications('browserTab')}
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
           {notifTab === 'email'
-            ? 'Choose which email notifications you want to receive.'
-            : 'Choose which in-app/browser notifications you want to receive. These settings are personal for your own account.'}
+            ? tNotifications('emailDescription')
+            : tNotifications('browserDescription')}
         </p>
 
         {notifTab === 'email' ? (
@@ -467,12 +477,12 @@ export default function ProfilePage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-md border px-4 py-3">
                 <div>
-                  <p className="text-sm font-medium">Sign-in alerts</p>
+                  <p className="text-sm font-medium">{tNotifications('signIn')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Get notified when someone signs in to your account
+                    {tNotifications('signInHint')}
                   </p>
                 </div>
-                <button role="switch" aria-checked={notifySignIn} aria-label="Sign-in notification emails"
+                <button role="switch" aria-checked={notifySignIn} aria-label={tNotifications('signInSwitch')}
                   onClick={() => setNotifySignIn(!notifySignIn)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                     notifySignIn ? 'bg-primary' : 'bg-muted'
@@ -488,12 +498,12 @@ export default function ProfilePage() {
 
               <div className="flex items-center justify-between rounded-md border px-4 py-3">
                 <div>
-                  <p className="text-sm font-medium">Team invitations</p>
+                  <p className="text-sm font-medium">{tNotifications('invites')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Get notified when you are invited to a team
+                    {tNotifications('invitesHint')}
                   </p>
                 </div>
-                <button role="switch" aria-checked={notifyTeamInvite} aria-label="Team invitation emails"
+                <button role="switch" aria-checked={notifyTeamInvite} aria-label={tNotifications('invitesSwitch')}
                   onClick={() => setNotifyTeamInvite(!notifyTeamInvite)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                     notifyTeamInvite ? 'bg-primary' : 'bg-muted'
@@ -511,7 +521,7 @@ export default function ProfilePage() {
             <div className="flex justify-end">
               <Button onClick={handleSaveNotifications} disabled={!hasNotifChanges || savingNotifs} size="sm">
                 {savingNotifs ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-                Save Preferences
+                {tNotifications('save')}
               </Button>
             </div>
           </>
@@ -519,18 +529,18 @@ export default function ProfilePage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between rounded-md border px-4 py-3">
               <div>
-                <p className="text-sm font-medium">Allow browser pop-up notifications</p>
+                <p className="text-sm font-medium">{tNotifications('popups')}</p>
                 <p className="text-xs text-muted-foreground">
-                  Permission: {permission}. {permission !== 'granted' ? 'Enable permission to receive browser pop-ups.' : 'Browser pop-ups are available.'}
+                  {permission !== 'granted' ? tNotifications('permissionMissing', { state: permission }) : tNotifications('permissionGranted')}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 {permission !== 'granted' && permission !== 'unsupported' && (
                   <Button size="sm" variant="outline" onClick={() => void requestPermission()}>
-                    Enable
+                    {tNotifications('enable')}
                   </Button>
                 )}
-                <button role="switch" aria-checked={browserNotificationsEnabled} aria-label="Browser notifications"
+                <button role="switch" aria-checked={browserNotificationsEnabled} aria-label={tNotifications('browserSwitch')}
                   onClick={() => setBrowserNotificationsEnabled(!browserNotificationsEnabled)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                     browserNotificationsEnabled ? 'bg-primary' : 'bg-muted'
@@ -547,12 +557,12 @@ export default function ProfilePage() {
 
             <div className="flex items-center justify-between rounded-md border px-4 py-3">
               <div>
-                <p className="text-sm font-medium">Feedback updates from other users</p>
+                <p className="text-sm font-medium">{tNotifications('feedback')}</p>
                 <p className="text-xs text-muted-foreground">
-                  Notify me when another user comments or changes my feedback.
+                  {tNotifications('feedbackHint')}
                 </p>
               </div>
-              <button role="switch" aria-checked={feedbackNotificationsEnabled} aria-label="Feedback notifications"
+              <button role="switch" aria-checked={feedbackNotificationsEnabled} aria-label={tNotifications('feedbackSwitch')}
                 onClick={() => setFeedbackNotificationsEnabled(!feedbackNotificationsEnabled)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                   feedbackNotificationsEnabled ? 'bg-primary' : 'bg-muted'
@@ -573,25 +583,25 @@ export default function ProfilePage() {
       <div className="rounded-lg border bg-card p-6 space-y-4">
         <div className="flex items-center gap-2 text-sm font-medium">
           <KeyRound className="h-4 w-4" />
-          Change Password
+          {tPassword('title')}
         </div>
         <p className="text-xs text-muted-foreground">
-          Enter your current password first, then set a new password (minimum 8 characters, with uppercase, lowercase, number, and special character).
+          {tPassword('rules')}
         </p>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="current-pw">Current Password</Label>
+            <Label htmlFor="current-pw">{tPassword('current')}</Label>
             <div className="relative">
               <Input
                 id="current-pw"
                 type={showCurrentPw ? 'text' : 'password'}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter current password"
+                placeholder={tPassword('currentPlaceholder')}
                 className="pr-10"
               />
-              <button aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
+              <button aria-label={showCurrentPw ? tPassword('hideCurrent') : tPassword('showCurrent')}
                 type="button"
                 onClick={() => setShowCurrentPw(!showCurrentPw)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -602,12 +612,12 @@ export default function ProfilePage() {
           </div>
           {needsTotp && (
             <div className="space-y-2">
-              <Label htmlFor="current-pw-totp">Authenticator code</Label>
+              <Label htmlFor="current-pw-totp">{tPassword('totp')}</Label>
               <Input
                 id="current-pw-totp"
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                placeholder="6-digit code"
+                placeholder={tPassword('totpPlaceholder')}
                 inputMode="numeric"
                 autoComplete="one-time-code"
               />
@@ -618,17 +628,17 @@ export default function ProfilePage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="new-pw">New Password</Label>
+              <Label htmlFor="new-pw">{tPassword('new')}</Label>
               <div className="relative">
                 <Input
                   id="new-pw"
                   type={showNewPw ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Min 8 chars + uppercase/lowercase/number/special"
+                  placeholder={tPassword('newPlaceholder')}
                   className="pr-10"
                 />
-                <button aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+                <button aria-label={showNewPw ? tPassword('hideNew') : tPassword('showNew')}
                   type="button"
                   onClick={() => setShowNewPw(!showNewPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -638,17 +648,17 @@ export default function ProfilePage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm-pw">Confirm New Password</Label>
+              <Label htmlFor="confirm-pw">{tPassword('confirm')}</Label>
               <div className="relative">
                 <Input
                   id="confirm-pw"
                   type={showConfirmPw ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repeat new password"
+                  placeholder={tPassword('confirmPlaceholder')}
                   className="pr-10"
                 />
-                <button aria-label={showConfirmPw ? 'Hide password confirmation' : 'Show password confirmation'}
+                <button aria-label={showConfirmPw ? tPassword('hideConfirm') : tPassword('showConfirm')}
                   type="button"
                   onClick={() => setShowConfirmPw(!showConfirmPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -659,7 +669,7 @@ export default function ProfilePage() {
             </div>
           </div>
           {newPassword && confirmPassword && newPassword !== confirmPassword && (
-            <p className="text-xs text-destructive">Passwords do not match</p>
+            <p className="text-xs text-destructive">{tPassword('mismatch')}</p>
           )}
         </div>
 
@@ -675,7 +685,7 @@ export default function ProfilePage() {
             size="sm"
           >
             {changingPassword ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <KeyRound className="mr-1.5 h-3.5 w-3.5" />}
-            Change Password
+            {tPassword('submit')}
           </Button>
         </div>
       </div>

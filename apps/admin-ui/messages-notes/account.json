@@ -1,0 +1,13 @@
+{
+  "info.removePhoto": "Button. Verb.",
+  "info.upload": "Button. Verb.",
+  "info.managedBy": "{provider} is Google, GitHub or another sign-in service.",
+  "info.platformRole": "Label before a badge with the person's role on the whole platform.",
+  "info.signsInWith": "Label before a badge with the way the person signs in.",
+  "emails.never": "One of three choices: which sign-ins send an email.",
+  "browser.permission": "{state} is one of the messages of browser.state.",
+  "tours": "Guided tours of the pages. “Tour button” is the button in the header.",
+  "download.ready": "{date} and {until} are date and time.",
+  "download.readyWithSize": "{size} is a file size such as 2.4 MB.",
+  "download.failedWithReason": "{reason} is a sentence from the server, usually in English."
+}
