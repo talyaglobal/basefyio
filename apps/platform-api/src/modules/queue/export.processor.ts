@@ -1,7 +1,7 @@
 import { DEDICATED_ADMIN_SELECT, DedicatedAdminRecord } from '../projects/admin-login';
 import { InjectQueue, OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
-import { Job, Queue } from 'bullmq';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Job, Queue, UnrecoverableError } from 'bullmq';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
@@ -153,7 +153,8 @@ export class ExportProcessor extends WorkerHost {
       include: { infrastructure: DEDICATED_ADMIN_SELECT },
     });
     if (!project) {
-      throw new NotFoundException('Project not found');
+      // Deleted or paused since it was queued: trying again cannot help.
+      throw new UnrecoverableError('Project not found');
     }
 
     const tempRoot = await mkdtemp(join(tmpdir(), 'basefyio-export-'));
@@ -329,11 +330,17 @@ export class ExportProcessor extends WorkerHost {
         ...(storageSummary ? { storage: storageSummary } : {}),
       };
     } catch (err: any) {
+      const reason = err?.message ?? 'Unknown error';
+      if (job.attemptsMade + 1 < (job.opts?.attempts ?? 1)) {
+        // The morning health check counts the "failed" records as nights, so only the last try writes one.
+        this.logger.warn(`Backup of "${project.slug}" failed and will be tried again: ${reason}`);
+        throw err;
+      }
       await this.activity.append(project.id, {
         userId: job.data.userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
         title: job.data.autoBackup ? 'Daily auto-backup failed' : 'Project export failed',
-        detail: err?.message ?? 'Unknown error',
+        detail: reason,
       });
       throw err;
     } finally {

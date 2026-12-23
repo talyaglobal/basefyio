@@ -485,7 +485,10 @@ export class ProjectExportService {
         await this.exportQueue.add('project-export', data, {
           removeOnComplete: { age: 24 * 60 * 60, count: 500 },
           removeOnFail: { age: 48 * 60 * 60, count: 500 },
-          attempts: 1,
+          // A database that does not answer for a moment must not cost the project a night's backup:
+          // again after 10 and after another 20 minutes, well before the 05:00 verification.
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 10 * 60_000 },
         });
         enqueued++;
       } catch (err: any) {

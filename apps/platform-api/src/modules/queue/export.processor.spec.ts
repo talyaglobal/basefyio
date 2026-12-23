@@ -354,6 +354,37 @@ describe('ExportProcessor.exportDatabase — row security', () => {
   });
 });
 
+describe('ExportProcessor.process — a nightly backup is tried again', () => {
+  const job = (attemptsMade: number, attempts = 3) => ({
+    id: 'j1',
+    attemptsMade,
+    opts: { attempts },
+    data: { projectId: 'p1', includeDatabase: true, includeAuth: false, includeStorage: false, includeConfig: false, autoBackup: true },
+    updateProgress: jest.fn(async () => undefined),
+  });
+  const titles = (p: any) => p.activity.append.mock.calls.map((c: any[]) => c[1].title);
+  beforeEach(() => {
+    process.env.BACKUP_TABLE_COUNTS = 'false';
+    execFileMock.mockImplementation((_cmd: string, _args: string[], _opts: unknown, cb: any) =>
+      cb(Object.assign(new Error('Command failed'), { stderr: 'pg_dump: error: connection refused' })),
+    );
+  });
+
+  it('records one failed night after the last try, not one per try', async () => {
+    const processor = makeProcessor();
+    for (const made of [0, 1]) await expect(processor.process(job(made))).rejects.toThrow(/connection refused/);
+    expect(titles(processor)).not.toContain('Daily auto-backup failed');
+    await expect(processor.process(job(2))).rejects.toThrow(/connection refused/);
+    expect(titles(processor).filter((t: string) => t === 'Daily auto-backup failed')).toHaveLength(1);
+  });
+
+  it('does not try again for a project that is gone', async () => {
+    const processor = makeProcessor();
+    processor.prisma.project.findFirst.mockResolvedValue(null);
+    await expect(processor.process(job(0))).rejects.toMatchObject({ name: 'UnrecoverableError' });
+  });
+});
+
 describe('ExportProcessor.createZipArchive — the database dump is never left out', () => {
   const storage = { ensurePlatformBucket: jest.fn(async () => undefined) };
   const make = () => {
