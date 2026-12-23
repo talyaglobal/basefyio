@@ -71,7 +71,7 @@ export async function fetchAppliedSet(
   let total: number | null | undefined = null;
 
   for (;;) {
-    const res = await exec(`SELECT name FROM "${table}" ORDER BY applied_at`, {
+    const res = await exec(`SELECT name FROM "${table}" ORDER BY name`, {
       page,
       limit: PAGE_SIZE,
       countTotal: page === 1,
@@ -103,6 +103,24 @@ export async function fetchAppliedSet(
   return names;
 }
 
+/** `--step`: a whole number of at least 1. Anything else would quietly pick the wrong migrations (-1 = all but one). */
+export function parseStep(raw: string | undefined, fallback: number): number {
+  if (raw === undefined) return fallback;
+  if (!/^\d+$/.test(raw.trim()) || Number(raw) < 1) {
+    throw new Error(`--step must be a whole number of at least 1, not "${raw}"`);
+  }
+  return Number(raw);
+}
+
+function stepOrExit(raw: string | undefined, fallback: number): number {
+  try {
+    return parseStep(raw, fallback);
+  } catch (err: any) {
+    error(err.message);
+    process.exit(1);
+  }
+}
+
 /** Pending = local files not yet applied, capped at maxStep (Infinity = all). */
 export function computePending(
   local: string[],
@@ -121,14 +139,14 @@ export function computePending(
 export function buildApplySql(table: string, file: string, up: string): string {
   const name = file.replace(/'/g, "''");
   const body = up.replace(/;\s*$/, '');
-  return `${body};\nINSERT INTO "${table}" (name) VALUES ('${name}')`;
+  return `${body}\n;\nINSERT INTO "${table}" (name) VALUES ('${name}')`;
 }
 
 /** The down SQL and the tracking DELETE as one atomic body (mirror of apply). */
 export function buildRollbackSql(table: string, file: string, down: string): string {
   const name = file.replace(/'/g, "''");
   const body = down.replace(/;\s*$/, '');
-  return `${body};\nDELETE FROM "${table}" WHERE name = '${name}'`;
+  return `${body}\n;\nDELETE FROM "${table}" WHERE name = '${name}'`;
 }
 
 /** Surface the server's status code and message, not axios's generic string. */
@@ -254,7 +272,7 @@ export async function migrationUp(options: UpOptions = {}) {
     process.exit(1);
   }
 
-  const maxStep = options.step ? parseInt(options.step, 10) : Infinity;
+  const maxStep = stepOrExit(options.step, Infinity);
 
   const spinner = createSpinner('Preparing migrations…');
 
@@ -290,7 +308,8 @@ export async function migrationUp(options: UpOptions = {}) {
 
         if (!up) {
           sp.fail(`No SQL found in ${file}`);
-          continue;
+          error('Migration stopped, so the ones after it do not run without it. Add its SQL or remove the file.');
+          process.exit(1);
         }
 
         // Apply the migration and record it in one atomic request, so a failure
@@ -329,7 +348,7 @@ export async function migrationDown(options: DownOptions = {}) {
     process.exit(1);
   }
 
-  const stepCount = options.step ? parseInt(options.step, 10) : 1;
+  const stepCount = stepOrExit(options.step, 1);
 
   const spinner = createSpinner('Preparing rollback…');
 
@@ -368,8 +387,9 @@ export async function migrationDown(options: DownOptions = {}) {
         const { down } = parseMigration(content);
 
         if (!down) {
-          sp.fail(`No -- down section in ${file} — skipping`);
-          continue;
+          sp.fail(`No -- down section in ${file}`);
+          error('Rollback stopped: undoing older migrations while this one stays could break it. Add a -- down section and run it again.');
+          process.exit(1);
         }
 
         // Run the down SQL and remove the tracking row in one atomic request,

@@ -279,8 +279,8 @@ A file without the `-- up` / `-- down` markers is applied whole and cannot be ro
 | Command | Does |
 |---|---|
 | `migration new <name>` | Creates `migrations/<timestamp>_<name>.sql` from the template above; the name is lower-cased and every character other than `a-z0-9` becomes `_`. |
-| `migration up` | Creates the tracking table `_bf_migrations (id, name, applied_at)` in the project database if needed, then applies every local file not recorded there, at most `--step` of them. Stops at the first failure and exits 1. `--dry-run` lists what would run. |
-| `migration down` | Runs the down part of the newest applied migrations, `--step` of them (default 1), and removes them from the tracking table. A file without a down part is skipped. |
+| `migration up` | Creates the tracking table `_bf_migrations (id, name, applied_at)` in the project database if needed, then applies every local file not recorded there, at most `--step` of them. Stops at the first failure, or at a file without SQL, and exits 1. `--dry-run` lists what would run. |
+| `migration down` | Runs the down part of the newest applied migrations, `--step` of them (default 1), and removes them from the tracking table. It stops with exit code 1 at a file without a down part, so nothing older is undone while that one stays. |
 | `migration status` | Lists every local file as applied or pending. |
 
 All migration SQL goes through the API (`POST /api/sql/execute`) as the owner, so the SQL guard
@@ -294,10 +294,9 @@ tolerate that (`if not exists`).
 basefyio logs [-n, --tail <lines>]          default: 50
 ```
 
-Reads the SQL audit log for the linked project. It does this by connecting **directly to the
-platform's own database** with built-in local-development credentials, so it only works on a
-development machine where that database is reachable that way. Against the hosted service or a
-production installation it prints “Could not fetch logs”.
+Shows your own last SQL runs on the linked project, from the CLI and the dashboard: time, duration, the
+statement, and the row count or the error. The newest is at the bottom. It calls
+`GET /api/sql/history`, which keeps the last 50 runs.
 
 ### Functions
 

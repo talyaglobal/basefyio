@@ -259,6 +259,19 @@ export async function dbDiff() {
   }
 }
 
+/** The API sends at most this many rows of one result. */
+const EXECUTE_MAX_ROWS = 1000;
+
+/** Header, divider and one line per row; json and arrays as JSON, NULL as an empty cell. */
+export function resultLines(rows: Record<string, unknown>[]): string[] {
+  const cols = Object.keys(rows[0]);
+  const text = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const cells = rows.map((r) => cols.map((c) => text(r[c])));
+  const widths = cols.map((c, i) => cells.reduce((w, r) => Math.max(w, r[i].length), c.length));
+  const line = (values: string[]) => values.map((v, i) => v.padEnd(widths[i])).join('  ');
+  return [line(cols), widths.map((w) => '─'.repeat(w)).join('  '), ...cells.map(line)];
+}
+
 interface ExecuteOptions {
   file?: string;
   query?: string;
@@ -296,27 +309,20 @@ export async function dbExecute(options: ExecuteOptions) {
   const spinner = createSpinner('Running…');
 
   try {
-    const result = await apiClient.executeSQL(config.projectId, sql);
+    const result = await apiClient.executeSQL(config.projectId, sql, { limit: EXECUTE_MAX_ROWS });
     spinner.succeed('Done');
 
     if (result?.rows?.length) {
       console.log();
-      // Print column headers
-      const cols = Object.keys(result.rows[0]);
-      const colWidths = cols.map((c) =>
-        Math.max(c.length, ...result.rows.map((r: any) => String(r[c] ?? '').length)),
-      );
-
-      const header = cols.map((c, i) => c.padEnd(colWidths[i])).join('  ');
-      const divider = colWidths.map((w) => '─'.repeat(w)).join('  ');
-
+      const [header, ...rows] = resultLines(result.rows);
       console.log('  ' + chalk.bold(header));
-      console.log('  ' + chalk.gray(divider));
-      for (const row of result.rows) {
-        console.log('  ' + cols.map((c, i) => String(row[c] ?? '').padEnd(colWidths[i])).join('  '));
-      }
+      console.log('  ' + chalk.gray(rows.shift()));
+      for (const line of rows) console.log('  ' + line);
       console.log();
       console.log(chalk.gray(`  ${result.rows.length} row(s)`));
+      if (result.rows.length >= EXECUTE_MAX_ROWS) {
+        warning(`Only the first ${EXECUTE_MAX_ROWS} rows are shown. Add LIMIT and OFFSET to the query to see others.`);
+      }
     } else {
       success(`Query executed. ${result?.rowCount ?? 0} row(s) affected.`);
     }

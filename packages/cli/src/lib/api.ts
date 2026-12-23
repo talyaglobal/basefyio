@@ -18,6 +18,15 @@ import {
   type RestoreFields,
 } from './backups.js';
 
+export interface SqlHistoryEntry {
+  id: string;
+  query: string;
+  rowCount: number | null;
+  duration: number | null;
+  error: string | null;
+  createdAt: string;
+}
+
 const refreshSavedSession = createRefresher(
   {
     read: () => {
@@ -408,6 +417,12 @@ export class ApiClient {
   }
 
   // SQL endpoints
+  /** The signed-in user's own runs on the project, newest first. */
+  async sqlHistory(projectId: string): Promise<SqlHistoryEntry[]> {
+    const { data } = await this.client.get('/api/sql/history', { params: { projectId } });
+    return data;
+  }
+
   async executeSQL(
     projectId: string,
     query: string,
@@ -427,7 +442,7 @@ export class ApiClient {
       ...(opts?.limit != null ? { limit: opts.limit } : {}),
       ...(opts?.countTotal != null ? { countTotal: opts.countTotal } : {}),
       ...(opts?.params != null ? { params: opts.params } : {}),
-    });
+    }, { headers: { 'x-basefyio-values': 'exact' } }); // microseconds and large numbers as stored
     return data;
   }
 

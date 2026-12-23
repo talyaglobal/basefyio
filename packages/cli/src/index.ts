@@ -506,8 +506,8 @@ program
 
 program
   .command('logs')
-  .description('Show SQL audit logs for the linked project')
-  .option('-n, --tail <lines>', 'Number of recent entries', '50')
+  .description('Show your last SQL runs on the linked project (up to 50)')
+  .option('-n, --tail <lines>', 'How many of the last runs', '50')
   .action(async (options) => {
     const { logsCommand } = await import('./commands/logs.js');
     await logsCommand(options);
