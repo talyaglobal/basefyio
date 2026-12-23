@@ -371,16 +371,7 @@ async function requestOnce<T>(
           clearTimeout(retryTimeout);
         }
         if (retry.ok) return parseOkJsonBody<T>(retry);
-        if (retry.status !== 401) {
-          const body = (await retry.json().catch(() => ({}))) as { message?: string; code?: string };
-          const err = new Error(body.message || `Request failed: ${retry.status}`) as Error & {
-            code?: string;
-            status?: number;
-          };
-          err.code = body.code || body.message;
-          err.status = retry.status;
-          throw err;
-        }
+        if (retry.status !== 401) throw await refusedError(path, retry);
         // A fresh token still answered 401: not a session problem we can fix
         // here, and no reason to log anyone out.
         throw new Error('Unauthorized');
@@ -407,29 +398,32 @@ async function requestOnce<T>(
     throw sessionEndedError();
   }
 
-  if (!res.ok) {
-    const errText = await res.text();
-    let body: { message?: string; code?: string; details?: unknown } = {};
-    if (errText.trim()) {
-      try {
-        body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
-      } catch {
-        body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
-      }
-    }
-    const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
-      code?: string;
-      status?: number;
-      details?: unknown;
-    };
-    err.details = body.details;
-    err.code = body.code || body.message;
-    err.status = res.status;
-    if (res.status === 402) notifyPlanLimit(path, err.message);
-    throw err;
-  }
+  if (!res.ok) throw await refusedError(path, res);
 
   return parseOkJsonBody<T>(res);
+}
+
+/** The error of a refused request, the same for the first try and the one after a silent refresh. */
+async function refusedError(path: string, res: Response): Promise<Error & { code?: string; status?: number; details?: unknown }> {
+  const errText = await res.text();
+  let body: { message?: string; code?: string; details?: unknown } = {};
+  if (errText.trim()) {
+    try {
+      body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
+    } catch {
+      body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
+    }
+  }
+  const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
+    code?: string;
+    status?: number;
+    details?: unknown;
+  };
+  err.details = body.details;
+  err.code = body.code || body.message;
+  err.status = res.status;
+  if (res.status === 402) notifyPlanLimit(path, err.message);
+  return err;
 }
 
 /** Plan limit reached (HTTP 402): one toast with a way to the plans, whichever screen made the call. */
