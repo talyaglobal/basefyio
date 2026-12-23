@@ -23,6 +23,7 @@ import home from '../../messages/en/home.json';
 import importData from '../../messages/en/importData.json';
 import importReport from '../../messages/en/importReport.json';
 import integrations from '../../messages/en/integrations.json';
+import mcp from '../../messages/en/mcp.json';
 import migration from '../../messages/en/migration.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
 import org from '../../messages/en/org.json';
@@ -71,6 +72,7 @@ const ENGLISH = {
   importData,
   importReport,
   integrations,
+  mcp,
   migration,
   migrationRepo,
   org,

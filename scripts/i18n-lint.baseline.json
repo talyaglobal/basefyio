@@ -71,8 +71,6 @@
     "apps/admin-ui/components/infra-costs-tab.tsx": 91,
     "apps/admin-ui/components/launch-pricing-card.tsx": 21,
     "apps/admin-ui/components/management-doc-page.tsx": 4,
-    "apps/admin-ui/components/mcp-connect.tsx": 16,
-    "apps/admin-ui/components/mcp-setup.tsx": 8,
     "apps/admin-ui/components/project-activity-timeline.tsx": 3,
     "apps/admin-ui/components/project-advisor-section.tsx": 26,
     "apps/admin-ui/components/project-advisors-panel.tsx": 41,

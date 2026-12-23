@@ -162,6 +162,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/projects/\\[id\\]/embeddings/**', 'apps/admin-ui/lib/embedding-key-card.ts',
   // Integrations.
   'apps/admin-ui/app/dashboard/projects/\\[id\\]/integrations/**', 'apps/admin-ui/lib/integration-access.ts',
+  // MCP.
+  'apps/admin-ui/components/mcp-connect.tsx', 'apps/admin-ui/components/mcp-setup.tsx',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
