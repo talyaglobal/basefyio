@@ -29,6 +29,8 @@ import {
 } from 'recharts';
 import { toast } from 'sonner';
 import { countryName } from '@/lib/country-names';
+import { formatChartDate, utcTimeWithLocal } from '@/lib/chart-dates';
+import { StatCard } from '@/components/console/ui';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { useDashboard } from '@/app/dashboard/layout';
 import { api } from '@/lib/api';
@@ -50,8 +52,9 @@ import type {
   ProjectDeletionReasonEntry,
   RolePermissionMatrix,
 } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { signInStateNotice } from '@/lib/management-users';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/ui/date-input';
@@ -59,8 +62,8 @@ import { CopyableId } from '@/components/ui/copyable-id';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
-import { InfraCostsTab } from '@/components/infra-costs-tab';
 import { LaunchPricingCard } from '@/components/launch-pricing-card';
+import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
 import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
 import { FormSelect } from '@/components/ui/form-select';
 
@@ -149,32 +152,16 @@ function isPlanDraftDirty(p: ManagementPlan, draft: PlanDraft | undefined): bool
   return (Object.keys(base) as (keyof PlanDraft)[]).some((k) => base[k] !== draft[k]);
 }
 
-const ADMIN_TABS = [
-  'users',
-  'plans',
-  'teams',
-  'rootAlerts',
-  'audit',
-  'permissions',
-  'deletionReasons',
-  'searchConsole',
-  'analytics',
-  'stripe',
-  'quickbooks',
-  'emailReports',
-  'infraCosts',
-] as const;
-type AdminTab = (typeof ADMIN_TABS)[number];
+// The old ?tab=infraCosts link now lives at /console/costs; the page redirects there.
+const LEGACY_COSTS_TAB = 'infraCosts';
 
-function tabFromSearch(search: string): AdminTab {
-  const t = new URLSearchParams(search).get('tab');
-  return ADMIN_TABS.find((x) => x === t) ?? 'users';
-}
+// Granting these hands a role control over customer accounts, plans or billing, so it is confirmed.
+const SENSITIVE_PERMISSIONS = new Set<string>(['canManageUsers', 'canManagePlans', 'canManageUserPackages']);
 
 const ROLE_PERMISSION_COLUMNS = [
   ['canAccessManagement', 'Admin Access'],
   ['canManageUsers', 'Manage Users'],
-  ['canManageTeams', 'Manage Teams'],
+  ['canManageTeams', 'Manage Organizations'],
   ['canManagePlans', 'Manage Plans'],
   ['canManageUserPackages', 'Manage User Packages'],
   ['canModerateFeedback', 'Moderate Feedback'],
@@ -242,6 +229,7 @@ export default function ManagementPage() {
   const [savingActiveUserId, setSavingActiveUserId] = useState<string | null>(null);
   const [unlockingUserId, setUnlockingUserId] = useState<string | null>(null);
   const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null);
+  const [internalTeamId, setInternalTeamId] = useState<string | null>(null);
   const [savingPackageUserId, setSavingPackageUserId] = useState<string | null>(null);
   const [savingPlanName, setSavingPlanName] = useState<string | null>(null);
   const [rolePermissions, setRolePermissions] = useState<RolePermissionMatrix[]>([]);
@@ -280,6 +268,14 @@ export default function ManagementPage() {
     typeof window === 'undefined' ? 'users' : tabFromSearch(window.location.search),
   );
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set());
+  const [tabLoadError, setTabLoadError] = useState<string | null>(null);
+  // Result of the last permission-matrix tick, shown beside the role for a few seconds.
+  const [roleMatrixStatus, setRoleMatrixStatus] = useState<{ role: string; ok: boolean; message: string } | null>(null);
+  const roleMatrixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const redirectToCosts = useMemo(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === LEGACY_COSTS_TAB,
+    [],
+  );
   const [usersPage, setUsersPage] = useState(1);
 
   const isRoot = profile?.role === 'ROOT';
@@ -423,6 +419,7 @@ export default function ManagementPage() {
     if (!managementPermissions && !isRoot) return;
     if (!force && loadedTabs.has(tab)) return;
     setTabLoading(true);
+    setTabLoadError(null);
     try {
       if (tab === 'plans' && (managementPermissions?.canManagePlans || isRoot)) {
         const plansData = await api.billing.managementPlans();
@@ -433,7 +430,7 @@ export default function ManagementPage() {
             return acc;
           }, {}),
         );
-      } else if (tab === 'teams' && (managementPermissions?.canManageTeams || isRoot)) {
+      } else if (tab === 'organizations' && (managementPermissions?.canManageTeams || isRoot)) {
         const teamsData = await api.auth.managementTeams();
         setTeams(teamsData);
         api.features.all().then(setFeatureFlags).catch(() => setFeatureFlags(null));
@@ -484,6 +481,7 @@ export default function ManagementPage() {
       }
       setLoadedTabs((prev) => new Set(prev).add(tab));
     } catch (err: any) {
+      setTabLoadError(err.message || 'Failed to load management data');
       toast.error(err.message || 'Failed to load management data');
     } finally {
       setTabLoading(false);
@@ -496,6 +494,7 @@ export default function ManagementPage() {
       if (force) plansHydratedRef.current = false;
       const requestId = ++usersRequestRef.current;
       setTabLoading(true);
+      setTabLoadError(null);
       try {
         const res = await api.auth.managementUsers({
           page: usersPage,
@@ -627,11 +626,16 @@ export default function ManagementPage() {
   }, [loading, activeTab, managementPermissions, isRoot, usersPage, usersSearchQ, loadUsersTab]);
 
   useEffect(() => {
+    if (redirectToCosts) router.replace('/console/costs');
+  }, [redirectToCosts, router]);
+
+  useEffect(() => {
+    if (redirectToCosts) return;
     const url = new URL(window.location.href);
     if (activeTab === 'users') url.searchParams.delete('tab');
     else url.searchParams.set('tab', activeTab);
     window.history.replaceState(null, '', url);
-  }, [activeTab]);
+  }, [activeTab, redirectToCosts]);
 
   useEffect(() => {
     if (usersPage > usersTotalPages) setUsersPage(usersTotalPages);
@@ -705,15 +709,53 @@ export default function ManagementPage() {
     }
   }
 
+  // A global flag changes the dashboard for ALL users, so it is confirmed first (on and off alike).
+  async function changeGlobalFlag(
+    key: 'organizations_ui' | 'nav_v2' | 'guided_tours',
+    label: string,
+    next: boolean,
+    doneMessage: string,
+  ) {
+    const ok = await confirmDialog({
+      title: `${next ? 'Switch on' : 'Switch off'} ${label}?`,
+      description: `This applies to ALL users of the dashboard within about 30 seconds, not just your account. You can switch it ${next ? 'off' : 'on'} again at any time.`,
+      confirmText: next ? 'Switch on for everyone' : 'Switch off for everyone',
+      destructive: !next,
+    });
+    if (!ok) return;
+    setSavingFlag(true);
+    try {
+      const flags = await api.features.set(key, next);
+      setFeatureFlags(flags);
+      toast.success(doneMessage);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not change the flag');
+    } finally {
+      setSavingFlag(false);
+    }
+  }
+
+  // First load of the active tab: show a skeleton instead of empty tables that read as "no data".
+  // The users tab shows placeholder rows in its own table instead (#383).
+  const showTabSkeleton = tabLoading && !loadedTabs.has(activeTab) && activeTab !== 'users';
+
+  async function handleRefresh() {
+    await loadPermissions();
+    setLoadedTabs(new Set());
+    plansHydratedRef.current = false;
+    if (activeTab === 'users' && (managementPermissions?.canManageUsers || isRoot)) {
+      await loadUsersTab(true);
+    } else if (activeTab !== 'users') {
+      await loadTabData(activeTab, true);
+    }
+  }
+
   if (profile === null || loading) {
+    // In-panel placeholder: the sidebar and top bar stay clickable while the page loads.
     return (
-      <div className="relative mx-auto max-w-6xl" style={{ minHeight: '60vh' }}>
-        <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-background/80 backdrop-blur-md">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">Loading...</p>
-          </div>
-        </div>
+      <div className="mx-auto max-w-6xl space-y-4" style={{ minHeight: '50vh' }}>
+        <Skeleton className="h-7 w-48" />
+        <TableSkeleton rows={6} columns={5} label="Loading…" />
       </div>
     );
   }
@@ -724,17 +766,8 @@ export default function ManagementPage() {
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-6" style={{ minHeight: '50vh' }}>
-      {/* The users tab shows placeholder rows in its own table instead (#383). */}
-      {tabLoading && !loadedTabs.has(activeTab) && activeTab !== 'users' && (
-        <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-background/80 backdrop-blur-md">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">Loading...</p>
-          </div>
-        </div>
-      )}
       {tabLoading && loadedTabs.has(activeTab) && (
-        <div className="fixed right-6 top-20 z-30 flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+        <div className="pointer-events-none fixed right-6 top-20 z-30 flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Refreshing…
         </div>
       )}
@@ -746,25 +779,17 @@ export default function ManagementPage() {
           <div>
             <h1 className="flex items-center gap-2 font-display text-title-lg tracking-normal">
               <ShieldCheck className="h-6 w-6 text-primary" />
-              Admin
+              Users &amp; billing
             </h1>
             <p className="text-sm text-muted-foreground">
-              Role-based admin area. Permissions are controlled by ROOT.
+              Users, organizations, plans and payments, plus audit logs, alerts and traffic reports.
+              What each role can open is set by ROOT. Infrastructure costs are in the console.
             </p>
           </div>
         </div>
         <Button
           variant="outline"
-          onClick={async () => {
-            await loadPermissions();
-            setLoadedTabs(new Set());
-            plansHydratedRef.current = false;
-            if (activeTab === 'users' && (managementPermissions?.canManageUsers || isRoot)) {
-              await loadUsersTab(true);
-            } else if (activeTab !== 'users') {
-              await loadTabData(activeTab, true);
-            }
-          }}
+          onClick={() => void handleRefresh()}
         >
           Refresh
         </Button>
@@ -820,13 +845,13 @@ export default function ManagementPage() {
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === 'teams'}
+          aria-selected={activeTab === 'organizations'}
           className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-            activeTab === 'teams'
+            activeTab === 'organizations'
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
           }`}
-          onClick={() => setActiveTab('teams')}
+          onClick={() => setActiveTab('organizations')}
         >
           Organizations
         </button>
@@ -921,21 +946,6 @@ export default function ManagementPage() {
           Stripe
         </button>
         )}
-        {(managementPermissions?.canManagePlans || isRoot) && (
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'infraCosts'}
-          className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-            activeTab === 'infraCosts'
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-          onClick={() => setActiveTab('infraCosts')}
-        >
-          Infrastructure Costs
-        </button>
-        )}
         {isRoot && (
         <button
           type="button"
@@ -968,6 +978,15 @@ export default function ManagementPage() {
         )}
       </div>
 
+      {/* The tab's own skeleton: it sits in the content area, so the sidebar stays clickable. */}
+      {showTabSkeleton && <TableSkeleton rows={6} columns={5} label="Loading…" />}
+      {tabLoadError && !tabLoading && !loadedTabs.has(activeTab) && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
+          <span>This section could not be loaded: {tabLoadError}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void handleRefresh()}>Retry</Button>
+        </div>
+      )}
+      <div className={showTabSkeleton ? 'hidden' : 'space-y-6'}>
       {activeTab === 'searchConsole' && canAccessManagement && (
         <section className="space-y-4 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2">
@@ -992,7 +1011,7 @@ export default function ManagementPage() {
               </p>
             </div>
           ) : gscData && gscData.configured && (gscData as any).error ? (
-            <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-700 dark:text-red-200">
+            <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
               <p className="font-medium">Failed to load Search Console data</p>
               <p className="mt-2 text-muted-foreground">{(gscData as any).error}</p>
             </div>
@@ -1005,17 +1024,14 @@ export default function ManagementPage() {
               </p>
 
               {/* Summary + URL inspection badges */}
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {sp && [
-                  { label: 'Clicks', value: sp.totals.clicks.toLocaleString('en-US'), color: 'from-blue-500/20 to-blue-600/10 border-blue-500/20' },
-                  { label: 'Impressions', value: sp.totals.impressions.toLocaleString('en-US'), color: 'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20' },
-                  { label: 'Avg CTR', value: `${sp.totals.ctr}%`, color: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20' },
-                  { label: 'Avg Position', value: String(sp.totals.avgPosition), color: 'from-amber-500/20 to-amber-600/10 border-amber-500/20' },
+                  { label: 'Clicks', value: sp.totals.clicks.toLocaleString('en-US'), tone: 'default' as const },
+                  { label: 'Impressions', value: sp.totals.impressions.toLocaleString('en-US'), tone: 'default' as const },
+                  { label: 'Avg CTR', value: `${sp.totals.ctr}%`, tone: 'default' as const },
+                  { label: 'Avg Position', value: String(sp.totals.avgPosition), tone: 'default' as const },
                 ].map((c) => (
-                  <div key={c.label} className={`rounded-xl border bg-gradient-to-br ${c.color} px-3 py-2 backdrop-blur-sm`}>
-                    <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{c.label}</div>
-                    <div className="text-lg font-bold tabular-nums">{c.value}</div>
-                  </div>
+                  <StatCard key={c.label} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
                 {gscData.urlInspection &&
                   typeof gscData.urlInspection === 'object' &&
@@ -1023,21 +1039,13 @@ export default function ManagementPage() {
                   (gscData.urlInspection as { issues: string[] }).issues.map((issue) => {
                     const isGood = /ALLOWED|SUCCESSFUL|INDEXING_ALLOWED/.test(issue);
                     return (
-                      <div
+                      <StatCard
                         key={issue}
-                        className={`rounded-xl border px-3 py-2 backdrop-blur-sm bg-gradient-to-br ${
-                          isGood
-                            ? 'from-emerald-500/15 to-emerald-600/5 border-emerald-500/20'
-                            : 'from-red-500/15 to-red-600/5 border-red-500/20'
-                        }`}
-                      >
-                        <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                          {issue.split(':')[0]?.trim()}
-                        </div>
-                        <div className={`text-sm font-semibold ${isGood ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                          {humanizeIssue(issue.split(':').slice(1).join(':').trim())}
-                        </div>
-                      </div>
+                        compact
+                        label={issue.split(':')[0]?.trim()}
+                        value={<span className="text-sm">{humanizeIssue(issue.split(':').slice(1).join(':').trim())}</span>}
+                        tone={isGood ? 'good' : 'bad'}
+                      />
                     );
                   })
                 }
@@ -1051,7 +1059,7 @@ export default function ManagementPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={sp.byDate.map((row) => ({
-                          label: row.date.slice(5),
+                          label: formatChartDate(row.date),
                           clicks: row.clicks,
                           impressions: row.impressions,
                         }))}
@@ -1078,7 +1086,7 @@ export default function ManagementPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={sp.byDate.map((row) => ({
-                          label: row.date.slice(5),
+                          label: formatChartDate(row.date),
                           ctr: row.ctr,
                           position: row.position,
                         }))}
@@ -1266,12 +1274,8 @@ export default function ManagementPage() {
               </p>
             </div>
           ) : gaData && gaData.configured ? (() => {
-            // GA4 days arrive as 20260924 or 2026-09-24; show "Sep 24" like every other date
-            const fmtLabel = (raw: string) => {
-              const iso = raw.length === 8 ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : raw.slice(0, 10);
-              const d = new Date(`${iso}T00:00:00Z`);
-              return Number.isNaN(d.getTime()) ? raw : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-            };
+            // GA4 days arrive as 20260924 or 2026-09-24; formatChartDate shows "Sep 24" like every other chart
+            const fmtLabel = formatChartDate;
             const fmtMetric = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
             const fmtDuration = (s: number) => {
               const m = Math.floor(s / 60);
@@ -1300,24 +1304,10 @@ export default function ManagementPage() {
               )}
 
               {/* Summary cards */}
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(gaData.summary || {}).map(([k, v], i) => {
-                  const colors = [
-                    'from-blue-500/20 to-blue-600/10 border-blue-500/20',
-                    'from-violet-500/20 to-violet-600/10 border-violet-500/20',
-                    'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20',
-                    'from-amber-500/20 to-amber-600/10 border-amber-500/20',
-                    'from-rose-500/20 to-rose-600/10 border-rose-500/20',
-                    'from-cyan-500/20 to-cyan-600/10 border-cyan-500/20',
-                    'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20',
-                  ];
-                  return (
-                    <div key={k} className={`rounded-xl border bg-gradient-to-br ${colors[i % colors.length]} px-3 py-2 backdrop-blur-sm`}>
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{fmtMetric(k)}</div>
-                      <div className="text-lg font-bold tabular-nums">{fmtSummary(k, Number(v))}</div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                {Object.entries(gaData.summary || {}).map(([k, v]) => (
+                  <StatCard key={k} compact label={fmtMetric(k)} value={fmtSummary(k, Number(v))} />
+                ))}
               </div>
 
               {/* Sessions & Page Views chart */}
@@ -1588,12 +1578,6 @@ export default function ManagementPage() {
         </section>
       )}
 
-      {activeTab === 'infraCosts' && (managementPermissions?.canManagePlans || isRoot) && (
-        <section className="space-y-6 rounded-xl border bg-card p-4">
-          <InfraCostsTab />
-        </section>
-      )}
-
       {activeTab === 'stripe' && (managementPermissions?.canManagePlans || isRoot) && (
         <section className="space-y-6 rounded-xl border bg-card p-4">
           <div className="flex items-start justify-between gap-4">
@@ -1602,8 +1586,8 @@ export default function ManagementPage() {
               <div>
                 <h2 className="text-base font-semibold">Stripe Overview</h2>
                 <p className="text-sm text-muted-foreground">
-                  Billed revenue, subscriptions, charges, and invoices for basefyio teams only. MRR here is what Stripe bills; the Overview shows the plans' list price.
-                  {stripeData?.summary?.otherProductSubscriptions > 0 && ` ${stripeData.summary.otherProductSubscriptions} subscriptions in this Stripe account belong to no basefyio team and are left out.`}
+                  Billed revenue, subscriptions, charges, and invoices for basefyio organizations only. MRR here is what Stripe bills; the Overview shows the plans' list price.
+                  {stripeData?.summary?.otherProductSubscriptions > 0 && ` ${stripeData.summary.otherProductSubscriptions} subscriptions in this Stripe account belong to no basefyio organization and are left out.`}
                 </p>
               </div>
             </div>
@@ -1612,7 +1596,7 @@ export default function ManagementPage() {
           {!stripeData ? (
             null
           ) : stripeData?.error || (stripeData && !stripeData.configured) ? (
-            <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-700 dark:text-red-200">
+            <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
               <p className="font-medium">Stripe not available</p>
               <p className="mt-2 text-muted-foreground">{stripeData?.error || stripeData?.message || 'Stripe is not configured.'}</p>
             </div>
@@ -1622,21 +1606,18 @@ export default function ManagementPage() {
             return (
             <div className="space-y-6">
               {/* Summary cards */}
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { label: 'Net Revenue', value: fmt(s.totalRevenue), color: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20' },
-                  { label: 'Gross', value: fmt(s.totalGross), color: 'from-blue-500/20 to-blue-600/10 border-blue-500/20' },
-                  { label: 'Stripe Fees', value: fmt(s.totalFees), color: 'from-rose-500/20 to-rose-600/10 border-rose-500/20' },
-                  { label: 'MRR', value: fmt(s.mrr), color: 'from-violet-500/20 to-violet-600/10 border-violet-500/20' },
-                  { label: 'Active Subs', value: String(s.activeSubscriptions), color: 'from-cyan-500/20 to-cyan-600/10 border-cyan-500/20' },
-                  { label: 'Past Due', value: String(s.pastDueSubscriptions), color: s.pastDueSubscriptions > 0 ? 'from-amber-500/20 to-amber-600/10 border-amber-500/20' : 'from-gray-500/10 to-gray-600/5 border-gray-500/15' },
-                  { label: 'Canceled', value: String(s.canceledSubscriptions), color: 'from-gray-500/10 to-gray-600/5 border-gray-500/15' },
-                  { label: 'Customers', value: String(s.totalCustomers), color: 'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20' },
-                ].map((c) => (
-                  <div key={c.label} className={`rounded-xl border bg-gradient-to-br ${c.color} px-3 py-2 backdrop-blur-sm`}>
-                    <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{c.label}</div>
-                    <div className="text-lg font-bold tabular-nums">{c.value}</div>
-                  </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {([
+                  { label: 'Net Revenue', value: fmt(s.totalRevenue), tone: 'good' },
+                  { label: 'Gross', value: fmt(s.totalGross), tone: 'default' },
+                  { label: 'Stripe Fees', value: fmt(s.totalFees), tone: 'bad' },
+                  { label: 'MRR', value: fmt(s.mrr), tone: 'default' },
+                  { label: 'Active Subs', value: String(s.activeSubscriptions), tone: 'default' },
+                  { label: 'Past Due', value: String(s.pastDueSubscriptions), tone: s.pastDueSubscriptions > 0 ? 'warn' : 'default' },
+                  { label: 'Canceled', value: String(s.canceledSubscriptions), tone: 'default' },
+                  { label: 'Customers', value: String(s.totalCustomers), tone: 'default' },
+                ] as const).map((c) => (
+                  <StatCard key={c.label} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
               </div>
 
@@ -1669,7 +1650,7 @@ export default function ManagementPage() {
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Team</th>
+                          <th className="px-3 py-2">Organization</th>
                           <th className="px-3 py-2">Customer</th>
                           <th className="px-3 py-2">Plan</th>
                           <th className="px-3 py-2 text-right">Amount</th>
@@ -1847,19 +1828,21 @@ export default function ManagementPage() {
               }
             };
 
+            // The server sends at 08:00 UTC; print that and the same moment in the browser's zone.
+            const sendAt = utcTimeWithLocal(8);
             const scheduleItems = [
-              { key: 'daily', label: 'Daily', desc: 'Every day at 08:00 UTC' },
-              { key: 'weekly', label: 'Weekly', desc: 'Every Friday at 08:00 UTC' },
-              { key: 'monthly', label: 'Monthly', desc: 'Last day of every month at 08:00 UTC' },
-              { key: 'yearly', label: 'Yearly', desc: 'December 31st at 08:00 UTC' },
+              { key: 'daily', label: 'Daily', desc: `Every day at ${sendAt}` },
+              { key: 'weekly', label: 'Weekly', desc: `Every Friday at ${sendAt}` },
+              { key: 'monthly', label: 'Monthly', desc: `Last day of every month at ${sendAt}` },
+              { key: 'yearly', label: 'Yearly', desc: `December 31st at ${sendAt}` },
             ];
 
             const contentItems = [
               { key: 'newUsers', label: 'New Users', desc: 'User signups in the period' },
               { key: 'newProjects', label: 'New Projects', desc: 'Projects created in the period' },
               { key: 'deletedProjects', label: 'Deleted Projects', desc: 'Projects deleted in the period' },
-              { key: 'newTeams', label: 'New Teams', desc: 'Teams created in the period' },
-              { key: 'deletedTeams', label: 'Deleted Teams', desc: 'Teams deleted in the period' },
+              { key: 'newTeams', label: 'New Organizations', desc: 'Organizations created in the period' },
+              { key: 'deletedTeams', label: 'Deleted Organizations', desc: 'Organizations deleted in the period' },
               { key: 'searchConsole', label: 'Search Console', desc: 'Google Search Console summary' },
               { key: 'analytics', label: 'Analytics', desc: 'Google Analytics (GA4) summary' },
               { key: 'stripe', label: 'Stripe', desc: 'Revenue, subscriptions, charges overview' },
@@ -1962,6 +1945,20 @@ export default function ManagementPage() {
                   nextValue: boolean,
                 ) => {
                   if (isRootRow) return;
+                  const label = ROLE_PERMISSION_COLUMNS.find(([k]) => k === key)?.[1] ?? key;
+                  if (nextValue && SENSITIVE_PERMISSIONS.has(key)) {
+                    const ok = await confirmDialog({
+                      title: `Grant "${label}" to ${row.role}?`,
+                      description: `Every ${row.role} account will be able to use "${label}" straight away. This affects customer accounts, plans and billing.`,
+                      confirmText: 'Grant permission',
+                    });
+                    if (!ok) return;
+                  }
+                  const showStatus = (ok: boolean, message: string) => {
+                    if (roleMatrixTimerRef.current) clearTimeout(roleMatrixTimerRef.current);
+                    setRoleMatrixStatus({ role: row.role, ok, message });
+                    roleMatrixTimerRef.current = setTimeout(() => setRoleMatrixStatus(null), 4000);
+                  };
                   setSavingRoleMatrixRole(row.role);
                   try {
                     const updated = await api.auth.updateManagementRolePermissions(row.role, {
@@ -1970,8 +1967,10 @@ export default function ManagementPage() {
                     setRolePermissions((prev) =>
                       prev.map((x) => (x.role === row.role ? updated : x)),
                     );
+                    showStatus(true, 'Saved');
                     toast.success(`${row.role} permissions updated`);
                   } catch (err: any) {
+                    showStatus(false, err.message || 'Failed to update role permissions');
                     toast.error(err.message || 'Failed to update role permissions');
                   } finally {
                     setSavingRoleMatrixRole(null);
@@ -1980,7 +1979,18 @@ export default function ManagementPage() {
 
                 return (
                   <tr key={row.role} className="border-b last:border-0">
-                    <td className="px-2 py-2 font-semibold">{row.role}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      {row.role}
+                      <span role="status" aria-live="polite" className="ml-2 text-xs font-normal">
+                        {isSaving ? (
+                          <span className="text-muted-foreground">Saving…</span>
+                        ) : roleMatrixStatus?.role === row.role ? (
+                          <span className={roleMatrixStatus.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                            {roleMatrixStatus.message}
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
                     {ROLE_PERMISSION_COLUMNS.map(([permissionKey, label]) => (
                       <td key={permissionKey} className="px-2 py-2">
                         <input
@@ -2017,7 +2027,7 @@ export default function ManagementPage() {
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
                 <th className="px-2 py-2">By</th>
-                <th className="px-2 py-2">Team</th>
+                <th className="px-2 py-2">Organization</th>
                 <th className="px-2 py-2">Project</th>
                 <th className="px-2 py-2">Event</th>
                 <th className="px-2 py-2">Reason</th>
@@ -2027,7 +2037,11 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {projectDeletionReasons.length === 0 ? (
+              {projectDeletionReasons.length === 0 && !loadedTabs.has('deletionReasons') ? (
+                <tr>
+                  <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>Loading…</td>
+                </tr>
+              ) : projectDeletionReasons.length === 0 ? (
                 <tr>
                   <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>
                     No project deletion reason records yet.
@@ -2151,7 +2165,7 @@ export default function ManagementPage() {
                 <th className="px-2 py-2">Name</th>
                 <th className="px-2 py-2">Email</th>
                 <th className="px-2 py-2">Sign In</th>
-                <th className="px-2 py-2">Teams</th>
+                <th className="px-2 py-2">Organizations</th>
                 <th className="px-2 py-2">Package</th>
                 <th className="px-2 py-2">Created</th>
                 <th className="px-2 py-2">Role</th>
@@ -2461,7 +2475,7 @@ export default function ManagementPage() {
                 <th className="px-2 py-2">Projects</th>
                 <th className="px-2 py-2">Storage (MB/GB)</th>
                 <th className="px-2 py-2">DB Size (MB/GB)</th>
-                <th className="px-2 py-2">Team Members</th>
+                <th className="px-2 py-2">Organization Members</th>
                 <th className="px-2 py-2">API Req / Mo</th>
                 <th className="px-2 py-2">Bandwidth (MB/GB)</th>
                 <th className="px-2 py-2">Public</th>
@@ -2566,7 +2580,7 @@ export default function ManagementPage() {
                     <Input
                       type="number"
                       value={d.maxTeamMembers}
-                      aria-label={`${p.displayName}: Team members`}
+                      aria-label={`${p.displayName}: Organization members`}
                       placeholder="Unlimited"
                       className="h-8 w-28"
                       onChange={(e) =>
@@ -2634,7 +2648,7 @@ export default function ManagementPage() {
                       disabled={p.name === 'free' || (p.subscriptionCount ?? 0) > 0}
                       title={
                         (p.subscriptionCount ?? 0) > 0
-                          ? `${p.subscriptionCount} team(s) are on this plan; move them to another plan first.`
+                          ? `${p.subscriptionCount} organization(s) are on this plan; move them to another plan first.`
                           : undefined
                       }
                       onClick={async () => {
@@ -2671,7 +2685,7 @@ export default function ManagementPage() {
 
       {activeTab === 'plans' && isRoot && <LaunchPricingCard />}
 
-      {activeTab === 'teams' && (managementPermissions?.canManageTeams || isRoot) && (
+      {activeTab === 'organizations' && (managementPermissions?.canManageTeams || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Organizations</h2>
@@ -2721,18 +2735,7 @@ export default function ManagementPage() {
                 <Switch aria-label="Organizations UI"
                   checked={!!featureFlags?.organizations_ui}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={async (next) => {
-                    setSavingFlag(true);
-                    try {
-                      const flags = await api.features.set('organizations_ui', next);
-                      setFeatureFlags(flags);
-                      toast.success(next ? 'Organization pages switched on' : 'Organization pages switched off');
-                    } catch (err: any) {
-                      toast.error(err?.message || 'Could not change the flag');
-                    } finally {
-                      setSavingFlag(false);
-                    }
-                  }}
+                  onCheckedChange={(next) => void changeGlobalFlag('organizations_ui', 'Organization pages', next, next ? 'Organization pages switched on' : 'Organization pages switched off')}
                 />
                 Organization pages in the dashboard
               </label>
@@ -2745,18 +2748,7 @@ export default function ManagementPage() {
                 <Switch aria-label="New navigation"
                   checked={!!featureFlags?.nav_v2}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={async (next) => {
-                    setSavingFlag(true);
-                    try {
-                      const flags = await api.features.set('nav_v2', next);
-                      setFeatureFlags(flags);
-                      toast.success(next ? 'New navigation switched on for everyone' : 'New navigation switched off');
-                    } catch (err: any) {
-                      toast.error(err?.message || 'Could not change the flag');
-                    } finally {
-                      setSavingFlag(false);
-                    }
-                  }}
+                  onCheckedChange={(next) => void changeGlobalFlag('nav_v2', 'New navigation', next, next ? 'New navigation switched on for everyone' : 'New navigation switched off')}
                 />
                 New navigation (nav_v2) for everyone
               </label>
@@ -2795,18 +2787,7 @@ export default function ManagementPage() {
                 <Switch aria-label="Guided tours"
                   checked={!!featureFlags?.guided_tours}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={async (next) => {
-                    setSavingFlag(true);
-                    try {
-                      const flags = await api.features.set('guided_tours', next);
-                      setFeatureFlags(flags);
-                      toast.success(next ? 'Guided tours switched on for everyone' : 'Guided tours switched off');
-                    } catch (err: any) {
-                      toast.error(err?.message || 'Could not change the flag');
-                    } finally {
-                      setSavingFlag(false);
-                    }
-                  }}
+                  onCheckedChange={(next) => void changeGlobalFlag('guided_tours', 'Guided tours', next, next ? 'Guided tours switched on for everyone' : 'Guided tours switched off')}
                 />
                 Guided tours for everyone
               </label>
@@ -2883,7 +2864,7 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {visibleTeams.length === 0 && (
+              {visibleTeams.length === 0 && loadedTabs.has('organizations') && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
                     No organizations match.
@@ -2893,7 +2874,18 @@ export default function ManagementPage() {
               {visibleTeams.map((t) => (
                 <tr key={t.id} className="border-b last:border-0">
                   <td className="px-2 py-2">
-                    <div className="font-medium">{t.name}</div>
+                    <div className="flex items-center gap-2 font-medium">
+                      {t.name}
+                      {t.isInternal && (
+                        <Badge
+                          variant="warning"
+                          title="Internal organization: left out of the customer KPIs (MRR, paying organizations, customer counts, capacity profile)"
+                          data-testid={`internal-badge-${t.id}`}
+                        >
+                          Internal
+                        </Badge>
+                      )}
+                    </div>
                     <div className="text-xs text-muted-foreground">{t.slug}</div>
                   </td>
                   <td className="px-2 py-2"><OrganizationKindBadge kind={t.kind ?? (t.isPersonal ? 'PERSONAL' : 'COMPANY')} /></td>
@@ -2918,6 +2910,38 @@ export default function ManagementPage() {
                     {formatDate(t.createdAt)}
                   </td>
                   <td className="px-2 py-2">
+                    {isRoot && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mr-2"
+                        disabled={internalTeamId === t.id}
+                        data-testid={`internal-toggle-${t.id}`}
+                        onClick={async () => {
+                          const next = !t.isInternal;
+                          const ok = await confirmDialog({
+                            title: next ? 'Mark organization as internal' : 'Mark organization as customer',
+                            description: next
+                              ? `Mark "${t.name}" as internal? It is removed from the customer KPIs: contracted MRR, paying organizations, customer counts and the capacity profile no longer include it (its projects and subscriptions too). It stays visible, counted on the "Internal (excluded from KPIs)" line, and nothing about its billing or its members changes.`
+                              : `Mark "${t.name}" as a customer organization again? It is counted in the customer KPIs (contracted MRR, paying organizations, customer counts and the capacity profile) from now on.`,
+                            confirmText: next ? 'Mark internal' : 'Mark as customer',
+                          });
+                          if (!ok) return;
+                          setInternalTeamId(t.id);
+                          try {
+                            await api.console.setTeamInternal(t.id, next);
+                            setTeams((prev) => prev.map((x) => (x.id === t.id ? { ...x, isInternal: next } : x)));
+                            toast.success(next ? `"${t.name}" is now internal (excluded from customer KPIs)` : `"${t.name}" is now counted as a customer`);
+                          } catch (err: any) {
+                            toast.error(err?.message || 'Could not change the organization');
+                          } finally {
+                            setInternalTeamId(null);
+                          }
+                        }}
+                      >
+                        {internalTeamId === t.id ? 'Saving...' : t.isInternal ? 'Mark as customer' : 'Mark internal'}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
@@ -3081,7 +3105,7 @@ export default function ManagementPage() {
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={7}>
                     {auditRangeInvalid
                       ? 'The "From" date is after the "To" date.'
-                      : auditLoading
+                      : auditLoading || auditShownKey === null
                         ? 'Loading…'
                         : 'No matching audit records.'}
                   </td>
@@ -3207,6 +3231,8 @@ export default function ManagementPage() {
       </section>
       )}
 
+      </div>
+
       <Dialog
         open={!!auditActionPreview}
         onOpenChange={(open) => {
@@ -3266,7 +3292,7 @@ export default function ManagementPage() {
                           : log.actorUserId)}
                     </p>
                     <p><span className="font-medium">When:</span> {formatDateTime(log.createdAt)}</p>
-                    <p><span className="font-medium">Team:</span> {teamName || '-'} {teamId ? `(${teamId})` : ''}</p>
+                    <p><span className="font-medium">Organization:</span> {teamName || '-'} {teamId ? `(${teamId})` : ''}</p>
                     <p><span className="font-medium">Project:</span> {projectName || '-'} {projectId ? `(${projectId})` : ''}</p>
                     <p>
                       <span className="font-medium">Resource:</span>{' '}

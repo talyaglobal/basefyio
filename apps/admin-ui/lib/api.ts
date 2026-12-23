@@ -193,6 +193,8 @@ import type {
   TeamCostReport,
   PlatformCostReport,
   InfraCostConfig,
+  QuickbooksSuspectSyncs,
+  QuickbooksRetryResult,
 } from './types';
 import type {
   DeployResult,
@@ -4402,6 +4404,15 @@ export const api = {
         { method: 'POST' },
       );
     },
+    quickbooksSuspectSyncs() {
+      return request<QuickbooksSuspectSyncs>('/admin/quickbooks/suspect-syncs');
+    },
+    quickbooksRetrySync(logId: string) {
+      return request<QuickbooksRetryResult>(
+        `/admin/quickbooks/retry/${encodeURIComponent(logId)}`,
+        { method: 'POST' },
+      );
+    },
     quickbooksSetAutoCreate(autoCreate: boolean) {
       return request<{ autoCreate: boolean }>('/admin/quickbooks/settings', {
         method: 'PATCH', body: JSON.stringify({ autoCreate }),
@@ -4705,6 +4716,13 @@ export const api = {
     },
     overview() {
       return request<ConsoleOverview>('/admin/console/overview');
+    },
+    /** ROOT only: mark an organization internal (left out of the customer KPIs) or customer again. */
+    setTeamInternal(teamId: string, isInternal: boolean) {
+      return request<{ teamId: string; slug: string; isInternal: boolean }>(
+        `/admin/console/teams/${encodeURIComponent(teamId)}/internal`,
+        { method: 'PATCH', body: JSON.stringify({ isInternal }) },
+      );
     },
     projects(includeDeleted = false) {
       return request<ConsoleProjectList>(`/admin/console/projects${includeDeleted ? '?includeDeleted=true' : ''}`);

@@ -15,8 +15,13 @@ const FILE = new URL('../../apps/platform-api/src/modules/root-console/test-lab-
 const KEEP = 50;
 const version = JSON.parse(readFileSync(new URL('../../apps/platform-api/package.json', import.meta.url), 'utf8')).version;
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const shortPaths = (t) =>
+  String(t ?? '')
+    .replace(/(?:\/[\w.@-]+)+\/((?:apps|packages|src|node_modules)\/)/g, '$1')
+    // The runner cuts long texts, sometimes in the middle of a path.
+    .replace(/\/(?:private|Users|home|tmp|var)\/[^\s():"']*/g, '(path)');
 /** Paths of the machine that ran the tests say nothing to a reader. */
-const tidy = (list = []) => list.map((f) => ({ name: clean(f.name, 300), message: clean(f.message).replace(/(?:\/[\w.@-]+)+\/((?:apps|packages|src)\/)/g, '$1') }));
+const tidy = (list = []) => list.map((f) => ({ name: clean(f.name, 300), message: clean(shortPaths(f.message)) }));
 
 function fromRunner({ id, label, status, commit, version: v, branch, passed, failed, skipped, startedAt, finishedAt, suites }) {
   return {

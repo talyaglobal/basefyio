@@ -94,6 +94,9 @@ export interface PitrClusterSettings {
   rollbackRetentionDays: number;
 }
 
+/** Bucket that holds the continuous WAL archive and base backups when `PITR_ARCHIVE_BUCKET` is unset. */
+export const DEFAULT_PITR_ARCHIVE_BUCKET = 'basefyio-pg-backups';
+
 export function pitrClusterSettings(env: Env = process.env): PitrClusterSettings {
   const namespace = dnsLabel(env, 'PITR_CLUSTER_NAMESPACE', 'basefyio-restore');
   return {
@@ -104,7 +107,7 @@ export function pitrClusterSettings(env: Env = process.env): PitrClusterSettings
     jobImage: (env.PITR_JOB_IMAGE || '').trim(),
     archiveSecret: dnsLabel(env, 'PITR_ARCHIVE_SECRET', 'pitr-archive-readonly'),
     archiveEndpoint: (env.PITR_ARCHIVE_ENDPOINT || 'http://minio.basefyio-data.svc.cluster.local:9000').trim(),
-    archiveBucket: dnsLabel(env, 'PITR_ARCHIVE_BUCKET', 'basefyio-pg-backups'),
+    archiveBucket: dnsLabel(env, 'PITR_ARCHIVE_BUCKET', DEFAULT_PITR_ARCHIVE_BUCKET),
     archiveServer: dnsLabel(env, 'PITR_ARCHIVE_SERVER', 'pg'),
     retentionDays: intFrom(env, 'PITR_ARCHIVE_RETENTION_DAYS', 7),
     resources: {

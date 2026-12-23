@@ -633,6 +633,8 @@ export interface ManagementTeam {
   isPersonal?: boolean;
   plan?: { name: string; displayName: string } | null;
   organizationMigratedAt?: string | null;
+  /** Marked internal by the owner: left out of the customer KPIs. */
+  isInternal?: boolean;
   projectsAwake?: number;
   projectsDeactivated?: number;
 }
@@ -2776,11 +2778,17 @@ export interface PlatformCostReport {
     allocatedPricedUsd: number;
     planRevenueUsd: number;
     payingTeams: number;
+    pastDueTeams?: number;
+    pastDueRevenueUsd?: number;
     marginVsAllocatedUsd: number;
     marginVsBillUsd: number;
     recoveryRatio: number;
     tierEstimateRawUsd: number;
     billShare: number;
+    /** Every figure covers customer teams only. */
+    scope?: 'customer teams only';
+    /** Organizations marked internal: not in the figures above. */
+    internal?: { teams: number; projects: number; payingSubscriptions: number };
   };
   teams: PlatformTeamCost[];
   storagePending: boolean;
@@ -2875,4 +2883,44 @@ export interface AuthUsersTableStatus {
   syncedAt: string | null;
   rows: number | null;
   table: 'absent' | 'table' | 'other';
+}
+
+export interface QuickbooksSyncRow {
+  id: string;
+  invoiceId: string;
+  salesReceiptId: string | null;
+  amountCents: number;
+  currency: string;
+  customerName: string | null;
+  status: 'success' | 'failed' | 'deleted' | string;
+  error: string | null;
+  intuitTid: string | null;
+  createdAt: string;
+  url: string | null;
+}
+
+export interface QuickbooksSuspectSync {
+  id: string;
+  invoiceId: string;
+  teamId: string | null;
+  amountCents: number;
+  currency: string;
+  customerName: string | null;
+  intuitTid: string | null;
+  createdAt: string;
+  /** Another log row for the same invoice already holds a receipt id. */
+  hasReceiptElsewhere: boolean;
+}
+
+export interface QuickbooksSuspectSyncs {
+  count: number;
+  shown: number;
+  totalAmountCents: number;
+  rows: QuickbooksSuspectSync[];
+}
+
+export interface QuickbooksRetryResult {
+  outcome: 'created' | 'already_synced';
+  salesReceiptId: string;
+  url: string;
 }

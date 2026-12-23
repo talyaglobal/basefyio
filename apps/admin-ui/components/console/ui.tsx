@@ -23,32 +23,44 @@ export function PageHeader({
   );
 }
 
+export type StatTone = 'default' | 'good' | 'bad' | 'warn' | 'info';
+
+const STAT_TONE_VALUE: Record<StatTone, string> = {
+  default: '',
+  good: 'text-emerald-600 dark:text-emerald-400',
+  bad: 'text-red-600 dark:text-red-400',
+  warn: 'text-amber-600 dark:text-amber-400',
+  info: 'text-sky-600 dark:text-sky-400',
+};
+
+/** The one stat tile: a neutral card whose value takes the tone colour. `compact` is the dense strip used on admin tabs. */
 export function StatCard({
   label,
   value,
   hint,
   icon: Icon,
   tone = 'default',
+  compact,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   icon?: ElementType;
-  tone?: 'default' | 'good' | 'bad';
+  tone?: StatTone;
+  compact?: boolean;
 }) {
   return (
-    <div className="h-full rounded-lg border bg-card p-4">
-      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <div className={cn('h-full rounded-lg border bg-card', compact ? 'px-3 py-2' : 'p-4')}>
+      <div
+        className={cn(
+          'flex items-center justify-between font-medium uppercase tracking-wide text-muted-foreground',
+          compact ? 'text-[10px]' : 'text-xs',
+        )}
+      >
         <span>{label}</span>
         {Icon && <Icon className="h-3.5 w-3.5" />}
       </div>
-      <div
-        className={cn(
-          'mt-2 text-2xl font-semibold tabular-nums',
-          tone === 'good' && 'text-emerald-600 dark:text-emerald-400',
-          tone === 'bad' && 'text-red-600 dark:text-red-400',
-        )}
-      >
+      <div className={cn('font-semibold tabular-nums', compact ? 'mt-0.5 text-lg' : 'mt-2 text-2xl', STAT_TONE_VALUE[tone])}>
         {value}
       </div>
       {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}

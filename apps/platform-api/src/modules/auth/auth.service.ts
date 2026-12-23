@@ -3018,6 +3018,7 @@ return 0
         ? { name: team.subscription.plan.name, displayName: team.subscription.plan.displayName }
         : null,
       organizationMigratedAt: team.organizationMigratedAt,
+      isInternal: team.isInternal,
       projectsAwake: counts.get(team.id)?.awake ?? 0,
       projectsDeactivated: counts.get(team.id)?.deactivated ?? 0,
     }));

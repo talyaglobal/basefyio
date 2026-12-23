@@ -1,5 +1,3278 @@
 [
  {
+  "id": "012a3fc6-4d12-4593-8c49-95c99ea3892a",
+  "label": "console fixes",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.18.3",
+  "commitSha": "1894c5c901c3",
+  "branch": "wp/console-fixes",
+  "passed": 12161,
+  "failed": 0,
+  "skipped": 140,
+  "startedAt": "2026-12-23T01:33:05.783Z",
+  "finishedAt": "2026-12-23T01:34:25.029Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 16916,
+    "passed": 1972,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 15438,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2960,
+    "passed": 484,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12054,
+    "passed": 2265,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 22202,
+    "passed": 5291,
+    "failed": 0,
+    "skipped": 68,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3292,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1291,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11560,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 14623,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 48838,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11813,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1419,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2605,
+    "passed": 1052,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1648,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1235,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 620,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1257,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 6088,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1542,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1088,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "e8304651-1685-4ea0-9063-a34772fbab9d",
+  "label": "v5.18.3 candidate",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.18.3",
+  "commitSha": "40c0f71ec916",
+  "branch": "wp/sprint-9",
+  "passed": 12029,
+  "failed": 0,
+  "skipped": 140,
+  "startedAt": "2026-12-23T01:17:04.853Z",
+  "finishedAt": "2026-12-23T01:18:25.106Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 17018,
+    "passed": 1972,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 15754,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2817,
+    "passed": 467,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12310,
+    "passed": 2263,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 23279,
+    "passed": 5225,
+    "failed": 0,
+    "skipped": 68,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3027,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1254,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11219,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 16416,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 48251,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11731,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1491,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3187,
+    "passed": 1005,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1970,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1551,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 799,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1281,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 7892,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 2241,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1439,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "4669abd1-a1c8-4e39-8399-724cfd5c4f57",
+  "label": "Functions acceptance on production, v5.18.2",
+  "environment": "production",
+  "status": "passed",
+  "version": "5.18.2",
+  "passed": 156,
+  "failed": 0,
+  "skipped": 10,
+  "startedAt": "2026-12-23T01:12:33.287Z",
+  "finishedAt": "2026-12-23T01:16:03.287Z",
+  "suites": [
+   {
+    "id": "live-auth",
+    "title": "Live Functions: auth",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 13304,
+    "passed": 33,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-conformance",
+    "title": "Live Functions: conformance",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 12928,
+    "passed": 25,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-deploy",
+    "title": "Live Functions: deploy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 22601,
+    "passed": 22,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-egress-ports",
+    "title": "Live Functions: egress-ports",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 8343,
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-egress",
+    "title": "Live Functions: egress",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 6496,
+    "passed": 18,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-events",
+    "title": "Live Functions: events",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 48205,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-scenarios",
+    "title": "Live Functions: scenarios",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 46340,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-schedules",
+    "title": "Live Functions: schedules",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 5863,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-secrets",
+    "title": "Live Functions: secrets",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 7167,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-stage15",
+    "title": "Live Functions: stage15",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 5896,
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-streaming",
+    "title": "Live Functions: streaming",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 12795,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-templates",
+    "title": "Live Functions: templates",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 17901,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 9,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "5956a76b-d3a6-479f-b056-c51bf2fd1972",
+  "label": "Release candidate v05.18.02",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.18.2",
+  "commitSha": "f5f113fa5fc0",
+  "branch": "wp/sprint-8",
+  "passed": 12029,
+  "failed": 0,
+  "skipped": 140,
+  "startedAt": "2026-12-23T00:52:27.628Z",
+  "finishedAt": "2026-12-23T00:53:48.213Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 16866,
+    "passed": 1972,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 15616,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2915,
+    "passed": 467,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12255,
+    "passed": 2263,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 22461,
+    "passed": 5225,
+    "failed": 0,
+    "skipped": 68,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3094,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1276,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11428,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 14974,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 48312,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11666,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1398,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3004,
+    "passed": 1005,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1697,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1297,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 631,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1267,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 18817,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1667,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1141,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "22fc7046-9446-4509-b252-e0d552d5f39e",
+  "label": "Older secrets encrypted",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.18.1",
+  "commitSha": "98dd21767a9d",
+  "branch": "wp/sprint-8",
+  "passed": 12029,
+  "failed": 0,
+  "skipped": 140,
+  "startedAt": "2026-12-23T00:23:02.824Z",
+  "finishedAt": "2026-12-23T00:24:22.921Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 16729,
+    "passed": 1972,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 15837,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2727,
+    "passed": 467,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12125,
+    "passed": 2263,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 23145,
+    "passed": 5225,
+    "failed": 0,
+    "skipped": 68,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 2840,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1215,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11897,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 17509,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 48338,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11811,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1419,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3457,
+    "passed": 1005,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2185,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1311,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 770,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1635,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 7026,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 2037,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1320,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "059d69b2-140c-47c7-8ada-1bfc83503ec2",
+  "label": "Release candidate v05.18.01",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.18.1",
+  "commitSha": "cc017d8f60ae",
+  "branch": "wp/secret-writes",
+  "passed": 12026,
+  "failed": 0,
+  "skipped": 138,
+  "startedAt": "2026-12-23T00:06:02.122Z",
+  "finishedAt": "2026-12-23T00:07:25.407Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 18166,
+    "passed": 1972,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 17545,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 4508,
+    "passed": 467,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 13055,
+    "passed": 2263,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 25025,
+    "passed": 5224,
+    "failed": 0,
+    "skipped": 66,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3362,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1568,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11439,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 17665,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 49234,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11703,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1588,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3657,
+    "passed": 1005,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1987,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1376,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 656,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1300,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 23505,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 13362,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 3812,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "4dfe3998-978c-4bfb-9e35-d7b3245d8299",
+  "label": "Secrets stored encrypted, on v5.17.2",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.17.2",
+  "commitSha": "b2a3488c736d",
+  "branch": "wp/secret-writes",
+  "passed": 11998,
+  "failed": 0,
+  "skipped": 138,
+  "startedAt": "2026-12-22T23:54:14.853Z",
+  "finishedAt": "2026-12-22T23:55:36.090Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 16964,
+    "passed": 1971,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 15779,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2898,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12441,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 23210,
+    "passed": 5224,
+    "failed": 0,
+    "skipped": 66,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 2929,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1221,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12679,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 17029,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 49575,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11736,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1426,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3215,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2077,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1385,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 855,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1288,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 6461,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1921,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1456,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "0bfcdeb7-f8b4-4f9c-912a-dae3aa8ffdc3",
+  "label": "Release candidate v05.17.02",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.17.2",
+  "commitSha": "e1c7fc28786f",
+  "branch": "wp/release-5172",
+  "passed": 11993,
+  "failed": 0,
+  "skipped": 136,
+  "startedAt": "2026-12-22T23:37:01.100Z",
+  "finishedAt": "2026-12-22T23:38:21.348Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 17377,
+    "passed": 1971,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 16019,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 3159,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12655,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 23479,
+    "passed": 5221,
+    "failed": 0,
+    "skipped": 64,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3319,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11467,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 16225,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 48582,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11718,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1500,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3347,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1703,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1335,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 620,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1234,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 21586,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 11755,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 3543,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "a143abbe-e952-4dc8-a1cc-fc1ecb1ac17b",
+  "label": "Secrets and reset links stored safely",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.17.1",
+  "commitSha": "6a8a48179159",
+  "branch": "wp/secret-writes",
+  "passed": 11996,
+  "failed": 0,
+  "skipped": 136,
+  "startedAt": "2026-12-22T22:59:09.500Z",
+  "finishedAt": "2026-12-22T23:00:31.433Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 17118,
+    "passed": 1971,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 17771,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2994,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12638,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 24195,
+    "passed": 5224,
+    "failed": 0,
+    "skipped": 64,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3207,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11541,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 17461,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 49511,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11655,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1313,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2977,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2139,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1652,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1023,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1579,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 7758,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 2739,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1723,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "864f9467-8376-4ed0-bdb3-079ecf0e451c",
+  "label": "Test servers on loopback, first attempt (fixed afterwards)",
+  "environment": "local",
+  "status": "failed",
+  "version": "5.17.1",
+  "commitSha": "ea99162152f7",
+  "branch": "wp/sprint-6",
+  "passed": 11416,
+  "failed": 87,
+  "skipped": 135,
+  "startedAt": "2026-12-22T22:55:45.579Z",
+  "finishedAt": "2026-12-22T22:56:26.292Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "failed",
+    "durationMs": 16983,
+    "passed": 1958,
+    "failed": 13,
+    "skipped": 46,
+    "failures": [
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses an unknown key, and refuses it again from the negative cache",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) serves a known key with one project query for both guards",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a project deactivated on this replica on the very next request (423)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a project deactivated on another replica within 5 s (TTL bound)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a deleted project and a rotated key",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) honours the Data API switch from the same row (403)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) still refuses the service key in the query string when it is cached",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
+     },
+     {
+      "name": "src/modules/api-tokens/platform-token-pipeline.spec.ts: platform token context through the Nest pipeline confines the handler’s membership lookups to the token team",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/api-tokens/platform-token-pipeline.spec.ts: platform token context through the Nest pipeline does not leak one request’s token into the next",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/api-tokens/platform-token-pipeline.spec.ts: platform token context through the Nest pipeline answers 403 to a token without the scope",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/db-certificates/db-certificates-public.controller.spec.ts: GET /api/public/projects/:id/database-ca.crt returns only the CA certificate, as a PEM download named like the connection string says",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/db-certificates/db-certificates-public.controller.spec.ts: GET /api/public/projects/:id/database-ca.crt answers 404 for an unknown project, without a session",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/db-certificates/db-certificates-public.controller.spec.ts: GET /api/public/projects/:id/database-ca.crt is rate limited per client",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     }
+    ],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 17275,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2699,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12528,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "failed",
+    "durationMs": 22411,
+    "passed": 5147,
+    "failed": 74,
+    "skipped": 64,
+    "failures": [
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 201 with PENDING status when dryRun=false",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 201 with DRY_RUN status when dryRun=true (no execute needed)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 400 when required fields are missing",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 200 on idempotent replay with matching key",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations/:id/execute returns 200 with COMPLETED status for a PENDING operation",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations/:id/execute transitions PENDING → RUNNING → COMPLETED in order",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations/:id/execute returns 400 when operation is already COMPLETED",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration dryRun contract dryRun=true operation is DRY_RUN at creation — execute is not needed",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration dryRun contract executor passes dryRun=true to provider.apply when op.dryRun=true",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration rollbackSpec leak guard GET /resources response contains no rollbackSpec field",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration rollbackSpec leak guard GET /operations/:id response contains no rollbackSpec field",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 403 when project.modules.provisioning = false",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 201 when project.modules = {} (default-enabled)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 201 when project.modules.provisioning = true (explicit enable)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 execute endpoint: guard falls through when no projectId in path (ownership check in executor)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 403 on GET /resources when module is disabled",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 201 with PENDING when dryRun=false (new project)",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 201 with DRY_RUN when dryRun=true",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 201 idempotent replay when same projectId + same key",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 409 when project already exists with a different idempotencyKey",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 403 when credentialRef belongs to a different team",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 409 when credentialRef is revoked",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 400 when required fields are missing",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
+     },
+     {
+      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) answers the right token without any JWT",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) refuses a wrong or missing token with 401",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) guards a differently-cased spelling of the path the same way",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) looks like a missing route when the feature is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) is still rate limited by the global throttler",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mssql/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mssql without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/pocketbase/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/pocketbase without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/appwrite/validate without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/appwrite without sign-in: 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb/validate signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres/validate signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql/validate signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase/validate signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     },
+     {
+      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase signed in: still 404 while the source is off",
+      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
+     }
+    ],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2894,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 6741,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "651210b7-b8b8-4de3-a540-9c77babfdf04",
+  "label": "Secrets stored encrypted, first version",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.17.1",
+  "commitSha": "53f837b5863a",
+  "branch": "wp/secret-writes",
+  "passed": 11996,
+  "failed": 0,
+  "skipped": 136,
+  "startedAt": "2026-12-22T22:52:58.941Z",
+  "finishedAt": "2026-12-22T22:54:17.282Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 16298,
+    "passed": 1971,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": [
+     {
+      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a deleted project and a rotated key",
+      "message": "Error: expected 200 \"OK\", got 404 \"Not Found\"\n    at Object.<anonymous> (src/common/guards/api-key-cache.controller.spec.ts:150:25)\n    at processTicksAndRejections (node:internal/process/task_queues:103:5)\n----\n    at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)\n    at node_modules/supertest/lib/test.js:365:13\n    at Test._assertFunction ((path)"
+     }
+    ]
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 16795,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 2637,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 11956,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 22337,
+    "passed": 5224,
+    "failed": 0,
+    "skipped": 64,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 2725,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 10946,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 15177,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 47582,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11630,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1351,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2833,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1725,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1285,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 672,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1304,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 6243,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1967,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1176,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "678127a2-caa8-4ea4-8df4-c396d02812f6",
+  "label": "Sprint 6 on v5.17.1",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.17.1",
+  "commitSha": "d1a51e38689e",
+  "branch": "wp/sprint-6",
+  "passed": 11992,
+  "failed": 0,
+  "skipped": 136,
+  "startedAt": "2026-12-22T22:49:11.873Z",
+  "finishedAt": "2026-12-22T22:50:42.093Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 20007,
+    "passed": 1971,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 24647,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 4284,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 15555,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 30667,
+    "passed": 5220,
+    "failed": 0,
+    "skipped": 64,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 4237,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12202,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 24039,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 50888,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 12260,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1745,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 4036,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3152,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2487,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1445,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 2250,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 9038,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 2132,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 3710,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
+  "id": "569a43ad-fce3-43f2-a184-31fd6c6098d6",
+  "label": "Sprint 6: tokens in a header",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.17.0",
+  "commitSha": "26773c3d1da7",
+  "branch": "wp/sprint-6",
+  "passed": 11990,
+  "failed": 0,
+  "skipped": 136,
+  "startedAt": "2026-12-22T22:46:29.910Z",
+  "finishedAt": "2026-12-22T22:48:00.936Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 21922,
+    "passed": 1971,
+    "failed": 0,
+    "skipped": 46,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 24557,
+    "passed": 602,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 4052,
+    "passed": 465,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 17931,
+    "passed": 2262,
+    "failed": 0,
+    "skipped": 5,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 30336,
+    "passed": 5218,
+    "failed": 0,
+    "skipped": 64,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 5890,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 12665,
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 22546,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 50422,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 12840,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 2826,
+    "passed": 238,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 4605,
+    "passed": 981,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2644,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2063,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1005,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 2186,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 26271,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 2243,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1593,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
   "id": "ec9ce9c1-dc62-4c9e-8614-03c422c5096e",
   "label": "Release candidate v05.17.00",
   "environment": "local",

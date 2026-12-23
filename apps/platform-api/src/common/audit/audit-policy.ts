@@ -40,6 +40,35 @@ export function isPlainRead(method: string, success: boolean, c: Pick<HttpAuditC
   return success && (m === 'GET' || m === 'HEAD') && c.event === null && c.severity === 'LOW';
 }
 
+/**
+ * Console-shell polling reads that are never recorded when they succeed. The audit log is a security record,
+ * so this is an explicit allow-list of exact routes, not a pattern: each one is a pure read the console shell
+ * repeats on a timer (or on every page load), returns only the caller's own session data or aggregate counts
+ * and carries no credentials, keys, exports or other users' data. Anything not named here is logged as before.
+ *
+ * Paths are compared after the `/api` prefix and the query string are removed, case- and slash-sensitive: a
+ * variant spelling (`/Auth/Profile`, `//auth/profile`) is simply not on the list and so is still logged.
+ * Only GET and HEAD qualify, and only successful responses: a failed poll (401/403/5xx) is still recorded.
+ */
+export const SKIPPED_POLLING_READS: readonly string[] = [
+  '/auth/profile', // own profile, loaded by the shell on every page
+  '/admin/console/alerts', // console alert badge, polled every 60 s
+  '/admin/careers/summary', // NEW-applications counter in the console sidebar, polled every 60 s
+  '/notifications', // own notification list (the bell); query string ignored
+  '/admin/capacity/overview', // capacity page, polled every 30 s
+];
+
+const SKIPPED_POLLING_SET = new Set(SKIPPED_POLLING_READS);
+
+export function isSkippedPollingRead(method: string, url: string, success: boolean): boolean {
+  if (!success) return false;
+  const m = (method || '').toUpperCase();
+  if (m !== 'GET' && m !== 'HEAD') return false;
+  let path = (url || '').split('?')[0];
+  if (path.startsWith('/api/')) path = path.slice(4);
+  return SKIPPED_POLLING_SET.has(path);
+}
+
 export class PlainReadLimiter {
   private window = 0;
   private counts = new Map<string, number>();
