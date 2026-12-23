@@ -42,6 +42,8 @@ describe('flows of a deleted project', () => {
     const { queue, scheduler } = setup({ p: status }, [scheduled('f', 'p')]);
     await scheduler.tick();
     expect(queue.add).toHaveBeenCalledTimes(1);
+    // A failed run's job is not kept in Redis for ever.
+    expect((queue.add.mock.calls as any[])[0][2].removeOnFail).toEqual({ age: 604_800, count: 1000 });
   });
 
   it('a schedule in the trash does not run, and moves on so that a restored project resumes', async () => {

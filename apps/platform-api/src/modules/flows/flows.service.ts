@@ -657,7 +657,8 @@ export class FlowsService {
         attempts: 2,
         backoff: { type: 'exponential', delay: 3000 },
         removeOnComplete: true,
-        removeOnFail: false,
+        // The run itself keeps its error; the job is only kept for a look at the queue.
+        removeOnFail: { age: 7 * 24 * 60 * 60, count: 1000 },
       },
     );
     try {
