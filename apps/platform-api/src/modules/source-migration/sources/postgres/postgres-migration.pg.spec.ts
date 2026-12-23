@@ -227,6 +227,33 @@ d('PostgreSQL migration from one database into another', () => {
     }
   }, 120_000);
 
+  it('a run that another worker takes over copies what is missing and nothing twice', async () => {
+    await source.pool.query(`create table keyless (v text); insert into keyless select 'v' || g from generate_series(1, 40) g`);
+    const dest = await freshDatabase(url!, 'mig_pg_takeover_test');
+    try {
+      const { svc, queue } = service(dest);
+      await svc.start({ ...input(), name: 'app', tables: ['public.customers', 'public.keyless', 'public.orders'] }, 'user-1');
+      const job = jobOf(queue);
+      const data = job.data;
+      await svc.process(job, () => false);
+      // As the first worker left it: gone before the orders and before foreign keys and triggers.
+      await dest.pool.query('drop trigger orders_touch on orders; alter table orders drop constraint orders_customer_id_fkey; truncate orders');
+
+      job.data = data;
+      job.attemptsStarted = 2;
+      const result = await svc.process(job, () => false);
+      expect(result.database).toMatchObject({ tables: 3, rows: 740, failedTables: [] });
+      expect(result.tables!.filter((t) => t.note).map((t) => t.table).sort()).toEqual(['customers', 'keyless']);
+      for (const t of ['public.customers', 'public.keyless', 'public.orders']) {
+        const [x, y] = await Promise.all([source.pool.query(CHECKSUM(t)), dest.pool.query(CHECKSUM(t))]);
+        expect({ t, ...y.rows[0] }).toEqual({ t, ...x.rows[0] });
+      }
+    } finally {
+      await dest.drop();
+      await source.pool.query('drop table keyless');
+    }
+  }, 120_000);
+
   it('checks the name again on every connection: a name that turns private after connecting is refused', async () => {
     // Public (here: the loopback test server) for the first connection, a private address afterwards (DNS rebinding).
     const answers = ['127.0.0.1'];

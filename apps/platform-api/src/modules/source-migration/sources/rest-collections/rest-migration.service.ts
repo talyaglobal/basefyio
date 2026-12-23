@@ -39,7 +39,7 @@ import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type No
 import { redactSecrets } from '../../redact';
 import { SourceError, type MigrationSourceKind, type SourceSummary } from '../../source';
 import { shapeDatabaseList, MAX_LISTED_DATABASES, type RawListedDatabase } from '../../database-list';
-import { applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables } from '../../targets/relational-target';
+import { COPIED_BEFORE_INTERRUPTION, applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables, rowsOfEarlierRun } from '../../targets/relational-target';
 import { failedStatementRecorder } from '../postgres/postgres-migration.service';
 import { quoteIdent } from '../postgres/postgres-source';
 import { EXTEND_IF_OWNER, REPLACE_IF_EQUAL, ADD_DISTINCT_TARGET, releasePostgresTeamLock, type RedisLike } from '../postgres/postgres-run-keys';
@@ -853,6 +853,14 @@ export abstract class RestCollectionMigrationService<C> {
         let lastReport = Date.now();
         try {
           await target.query('set statement_timeout = 0');
+          const earlier = await rowsOfEarlierRun(job, target, table.name);
+          if (earlier !== null) {
+            progress.database.rows += earlier;
+            progress.database.tables++;
+            progress.tables!.push({ ...this.reconciliation(table.name, null, earlier), note: COPIED_BEFORE_INTERRUPTION });
+            moved += table.bytes ?? 0;
+            continue;
+          }
           const res = await session.copyTable(table.name, plan.mappings.get(table.name)!, target, {
             isCancelled,
             maxBytes: streamCap !== undefined ? Math.max(1, streamCap - streamed) : undefined,

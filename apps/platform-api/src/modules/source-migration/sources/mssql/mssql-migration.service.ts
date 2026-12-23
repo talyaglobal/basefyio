@@ -43,7 +43,7 @@ import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type Ta
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
 import { CHOOSE_DATABASE, databaseListAnswer, TRUSTED_CERTIFICATE_WARNING, type DatabaseListAnswer } from '../../database-list';
-import { applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables } from '../../targets/relational-target';
+import { COPIED_BEFORE_INTERRUPTION, applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables, rowsOfEarlierRun } from '../../targets/relational-target';
 import { failedStatementRecorder } from '../postgres/postgres-migration.service';
 import { quoteIdent } from '../postgres/postgres-source';
 import {
@@ -866,6 +866,14 @@ export class MssqlMigrationService {
         let lastReport = Date.now();
         try {
           await target.query('set statement_timeout = 0');
+          const earlier = await rowsOfEarlierRun(job, target, table.name);
+          if (earlier !== null) {
+            progress.database.rows += earlier;
+            progress.database.tables++;
+            progress.tables!.push({ ...this.reconciliation(table.name, null, earlier), note: COPIED_BEFORE_INTERRUPTION });
+            moved += table.bytes ?? 0;
+            continue;
+          }
           const res = await session.copyTable(table.name, plan.mappings.get(table.name)!, target, {
             isCancelled,
             maxBytes: streamCap !== undefined ? Math.max(1, streamCap - streamed) : undefined,
