@@ -1,0 +1,45 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@, 30-day availability %@" : {
+      "comment" : "VoiceOver value of a status row: the state, then the percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, 30-day availability %2$@"
+          }
+        }
+      }
+    },
+    "30-day availability" : {},
+    "About" : {},
+    "Account" : {},
+    "All systems operational" : {},
+    "Build" : {},
+    "Could not load status" : {},
+    "Degraded" : {},
+    "Down" : {},
+    "Home" : {},
+    "Inbox" : {},
+    "Loading status…" : {},
+    "No data" : {},
+    "Operational" : {},
+    "Platform status" : {},
+    "Retry" : {},
+    "Sign in to see your account" : {},
+    "Sign in to see your notifications" : {},
+    "Sign in to see your usage" : {},
+    "Sign-in is not available in this version yet." : {},
+    "Some systems degraded" : {},
+    "Some systems down" : {},
+    "Status unknown" : {},
+    "Unknown" : {},
+    "Updated %@" : {
+      "comment" : "Time of day the status was measured, for example “Updated 14:05”."
+    },
+    "Usage" : {},
+    "Version" : {}
+  },
+  "version" : "1.0"
+}

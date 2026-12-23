@@ -1,0 +1,96 @@
+name: Mobile iOS
+
+# Builds the iOS app, tests it in a simulator and photographs the Home tab. Nothing is signed or published, so the
+# workflow needs no secrets.
+
+on:
+  push:
+    branches: ['wp/mobile-**', main, development]
+    paths:
+      - 'apps/mobile/ios/**'
+      - '.github/workflows/mobile-ios.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/ios/**'
+      - '.github/workflows/mobile-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build, test and screenshots
+    # GitHub's image with the newest Xcode major version (27); `macos-latest` still carries Xcode 26.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile/ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Select the newest released Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          app=$(scripts/select-xcode.sh)
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+          xcrun simctl list runtimes
+          xcrun simctl list devices available
+
+      - name: Generate the Xcode project
+        run: |
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
+
+      - name: Pick simulators
+        run: |
+          echo "IPHONE=$(scripts/pick-simulator.py iPhone 'iPhone 18 Pro')" >> "$GITHUB_ENV"
+          echo "IPAD=$(scripts/pick-simulator.py iPad 'iPad Pro 11-inch (M5)')" >> "$GITHUB_ENV"
+
+      - name: Unit and UI tests
+        run: |
+          mkdir -p build
+          xcodebuild test \
+            -project Basefyio.xcodeproj -scheme Basefyio \
+            -destination "id=$IPHONE" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/Tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log | grep -E "error:|warning:|Test |✔|✘|\*\* |passed|failed" || {
+              tail -80 build/xcodebuild.log; exit 1; }
+          xcrun xcresulttool get test-results summary --path build/Tests.xcresult
+
+      - name: Screenshots
+        run: |
+          app=build/DerivedData/Build/Products/Debug-iphonesimulator/Basefyio.app
+          scripts/screenshots.sh "$app" build/screenshots "$IPHONE" ios-home light dark
+          scripts/screenshots.sh "$app" build/screenshots "$IPAD" ios-ipad-home light
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: screenshots
+          path: apps/mobile/ios/build/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload the test result bundle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-results
+          path: |
+            apps/mobile/ios/build/Tests.xcresult
+            apps/mobile/ios/build/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 14

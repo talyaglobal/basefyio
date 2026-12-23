@@ -1,0 +1,326 @@
+{
+  "generatedAt": "2026-12-23T12:42:31.106Z",
+  "domain": "basefyio.com",
+  "overall": "operational",
+  "components": [
+    {
+      "probe": "api",
+      "label": "API",
+      "covers": [
+        "api.basefyio.com readiness (/api/health/ready)",
+        "REST data API (/api/rest/v1) with a project key, through admission control",
+        "Management API behind the dashboard (/api/projects, /api/organizations, \u2026)"
+      ],
+      "state": "operational",
+      "lastCheckedAt": "2026-12-23T12:42:30.004Z",
+      "latencyMs": 135,
+      "targetPct": 99.97,
+      "month": {
+        "availabilityPct": 99.818,
+        "downMinutes": 59,
+        "observedMinutes": 32437,
+        "budgetMinutes": 13.39,
+        "remainingMinutes": -45.61
+      },
+      "last30d": {
+        "availabilityPct": 99.841,
+        "downMinutes": 65
+      },
+      "last90d": {
+        "availabilityPct": 99.887,
+        "downMinutes": 92
+      },
+      "days": [
+        {
+          "day": "2026-12-22",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 1440
+        },
+        {
+          "day": "2026-12-23",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 761
+        }
+      ]
+    },
+    {
+      "probe": "dashboard",
+      "label": "Dashboard",
+      "covers": [
+        "app.basefyio.com sign-in page",
+        "The dashboard's proxy to the API (/api/proxy)",
+        "admin.basefyio.com root console"
+      ],
+      "state": "operational",
+      "lastCheckedAt": "2026-12-23T12:42:30.004Z",
+      "latencyMs": 85,
+      "targetPct": 99.9,
+      "month": {
+        "availabilityPct": 99.982,
+        "downMinutes": 6,
+        "observedMinutes": 32437,
+        "budgetMinutes": 44.64,
+        "remainingMinutes": 38.64
+      },
+      "last30d": {
+        "availabilityPct": 99.978,
+        "downMinutes": 9
+      },
+      "last90d": {
+        "availabilityPct": 99.968,
+        "downMinutes": 26
+      },
+      "days": [
+        {
+          "day": "2026-12-22",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 1440
+        },
+        {
+          "day": "2026-12-23",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 761
+        }
+      ]
+    },
+    {
+      "probe": "auth",
+      "label": "Auth",
+      "covers": [
+        "auth.basefyio.com OpenID discovery (Keycloak)",
+        "Sign-in, tokens and sessions for every project realm",
+        "Password reset and verification mail"
+      ],
+      "state": "operational",
+      "lastCheckedAt": "2026-12-23T12:42:30.004Z",
+      "latencyMs": 110,
+      "targetPct": 99.97,
+      "month": {
+        "availabilityPct": 99.837,
+        "downMinutes": 53,
+        "observedMinutes": 32437,
+        "budgetMinutes": 13.39,
+        "remainingMinutes": -39.61
+      },
+      "last30d": {
+        "availabilityPct": 99.843,
+        "downMinutes": 64
+      },
+      "last90d": {
+        "availabilityPct": 99.909,
+        "downMinutes": 74
+      },
+      "days": [
+        {
+          "day": "2026-12-22",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 1440
+        },
+        {
+          "day": "2026-12-23",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 761
+        }
+      ]
+    },
+    {
+      "probe": "database",
+      "label": "Database endpoint",
+      "covers": [
+        "db.basefyio.com:6432 connection pooler over TLS",
+        "SELECT 1 on a project database through the pooler",
+        "Read-only roles and direct connections"
+      ],
+      "state": "operational",
+      "lastCheckedAt": "2026-12-23T12:42:30.004Z",
+      "latencyMs": 47,
+      "targetPct": 99.97,
+      "month": {
+        "availabilityPct": 99.692,
+        "downMinutes": 100,
+        "observedMinutes": 32437,
+        "budgetMinutes": 13.39,
+        "remainingMinutes": -86.61
+      },
+      "last30d": {
+        "availabilityPct": 99.755,
+        "downMinutes": 100
+      },
+      "last90d": {
+        "availabilityPct": 99.87,
+        "downMinutes": 106
+      },
+      "days": [
+        {
+          "day": "2026-12-22",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 1440
+        },
+        {
+          "day": "2026-12-23",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 761
+        }
+      ]
+    },
+    {
+      "probe": "storage",
+      "label": "Storage",
+      "covers": [
+        "storage.basefyio.com public object download",
+        "Buckets, uploads and signed URLs (S3-compatible)"
+      ],
+      "state": "operational",
+      "lastCheckedAt": "2026-12-23T12:42:30.004Z",
+      "latencyMs": 102,
+      "targetPct": 99.9,
+      "month": {
+        "availabilityPct": 99.982,
+        "downMinutes": 6,
+        "observedMinutes": 32437,
+        "budgetMinutes": 44.64,
+        "remainingMinutes": 38.64
+      },
+      "last30d": {
+        "availabilityPct": 99.985,
+        "downMinutes": 6
+      },
+      "last90d": {
+        "availabilityPct": 99.991,
+        "downMinutes": 7
+      },
+      "days": [
+        {
+          "day": "2026-12-22",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 1440
+        },
+        {
+          "day": "2026-12-23",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 761
+        }
+      ]
+    },
+    {
+      "probe": "realtime",
+      "label": "Realtime",
+      "covers": [
+        "Server-sent event stream (/api/realtime/v1/stream)",
+        "Change feeds and channel bindings"
+      ],
+      "state": "operational",
+      "lastCheckedAt": "2026-12-23T12:42:30.004Z",
+      "latencyMs": 97,
+      "targetPct": 99.9,
+      "month": {
+        "availabilityPct": 99.96,
+        "downMinutes": 13,
+        "observedMinutes": 32437,
+        "budgetMinutes": 44.64,
+        "remainingMinutes": 31.64
+      },
+      "last30d": {
+        "availabilityPct": 99.966,
+        "downMinutes": 14
+      },
+      "last90d": {
+        "availabilityPct": 99.845,
+        "downMinutes": 127
+      },
+      "days": [
+        {
+          "day": "2026-12-22",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 1440
+        },
+        {
+          "day": "2026-12-23",
+          "availabilityPct": 100,
+          "downMinutes": 0,
+          "totalMinutes": 761
+        }
+      ]
+    }
+  ],
+  "incidents": {
+    "open": [],
+    "recent": []
+  },
+  "maintenance": [],
+  "tracked": [
+    {
+      "id": "provisioning",
+      "label": "Project provisioning",
+      "covers": [
+        "New project databases and realms",
+        "Branches, restores and project activation"
+      ],
+      "state": "operational"
+    },
+    {
+      "id": "backups",
+      "label": "Backups & point-in-time recovery",
+      "covers": [
+        "Nightly base backups",
+        "WAL archiving and restores"
+      ],
+      "state": "operational"
+    },
+    {
+      "id": "billing",
+      "label": "Billing & payments",
+      "covers": [
+        "Checkout, invoices and plan changes (Stripe)"
+      ],
+      "state": "operational"
+    },
+    {
+      "id": "website",
+      "label": "Website & docs",
+      "covers": [
+        "basefyio.com",
+        "docs.basefyio.com",
+        "status.basefyio.com"
+      ],
+      "state": "operational"
+    },
+    {
+      "id": "email",
+      "label": "E-mail delivery",
+      "covers": [
+        "Sign-up, reset, invite and project mail"
+      ],
+      "state": "operational"
+    },
+    {
+      "id": "functions",
+      "label": "Functions",
+      "covers": [
+        "Function calls (api.basefyio.com/functions/v1)",
+        "Deploys, schedules and logs"
+      ],
+      "state": "operational"
+    }
+  ],
+  "months": [
+    "2026-10",
+    "2026-11",
+    "2026-12"
+  ],
+  "live": true,
+  "vantages": [
+    "internal"
+  ]
+}
