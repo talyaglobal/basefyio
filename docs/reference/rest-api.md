@@ -271,6 +271,8 @@ DELETE /api/rest/v1/todos?id=eq.7
 - An insert body may be one object or an array; in the platform dialect the columns are the
   keys of the first row, plus any other column of the table a later row has a value for (rows
   without one get the column's default). An upsert uses the first row's keys only. 400 `Empty body` / `No columns provided`.
+- `limit`, `offset` and `order` do not narrow a `PATCH` or `DELETE`: every row the filters match is changed. Filter by
+  key (`?id=in.(1,2)`) to change some of them.
 - `PATCH` and `DELETE` without any filter are refused (400), so a missing `?id=eq.…` cannot
   touch every row.
 - Upsert: `Prefer: resolution=merge-duplicates` (or `ignore-duplicates`) on a `POST` becomes
