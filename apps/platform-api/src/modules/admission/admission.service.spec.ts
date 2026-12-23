@@ -77,20 +77,15 @@ describe('AdmissionService', () => {
     a.release();
   });
 
-  it('a draining process is counted, and refused only under enforce', async () => {
-    process.env.ADMISSION_MODE = 'log';
+  it('a stopping process serves the requests that still reach it, and counts them', async () => {
+    process.env.ADMISSION_MODE = 'enforce';
     const { service, metrics } = makeService();
     service.reconfigure();
     drainState.start();
-    const logged = await service.admit(anonymous);
-    expect(logged.decision).toBe('admit');
-    expect(metrics.increment).toHaveBeenCalledWith('admission_would_draining_anonymous');
-    logged.release();
-
-    process.env.ADMISSION_MODE = 'enforce';
-    service.reconfigure();
-    const refused = await service.admit(anonymous);
-    expect(refused.decision).toBe('draining');
+    const last = await service.admit(anonymous);
+    expect(last.decision).toBe('admit');
+    expect(metrics.increment).toHaveBeenCalledWith('admission_served_draining_anonymous');
+    last.release();
   });
 
   it('caches the plan lookup for a minute', async () => {

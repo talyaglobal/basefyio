@@ -43,13 +43,13 @@ export class AdmissionInterceptor implements NestInterceptor {
         429,
       );
     }
-    if (outcome.enforced && (outcome.decision === 'overloaded' || outcome.decision === 'draining')) {
+    if (outcome.enforced && outcome.decision === 'overloaded') {
       res.setHeader('Retry-After', '1');
       throw new HttpException(
         {
           statusCode: 503,
           code: 'overloaded',
-          message: outcome.decision === 'draining' ? 'This instance is restarting; retry in a second' : 'The platform is busy; retry in a second',
+          message: 'The platform is busy; retry in a second',
           retryAfterSeconds: 1,
         },
         503,
