@@ -245,3 +245,23 @@ describe('no password in a message or a log line', () => {
     }
   });
 });
+
+describe('foreign keys the server does not list', () => {
+  it.each([[1, []], [2, ['items']]])('refused %i time(s): the tables whose keys stay unread are %j', async (times, unread) => {
+    // The fake server stops at the pre-login, so the session's own query method is answered here.
+    const session = Object.create(MssqlSession.prototype) as any;
+    let asked = 0;
+    session.foreignKeysUnread = [];
+    session.tableInfo = new Map([['items', { objectId: 7, sourceSchema: 'dbo', sourceName: 'items', rows: 2, bytes: 1 }]]);
+    session.byId = new Map([[7, session.tableInfo.get('items')]]);
+    session.tables = async () => [];
+    session.run = async (sql: string) => {
+      if (sql.includes('sys.foreign_keys') && asked++ < times) throw new Error('timeout');
+      return [];
+    };
+    const [items] = await session.catalog(['items']);
+    expect(items.name).toBe('items');
+    expect(asked).toBe(2);
+    expect(session.foreignKeysUnread).toEqual(unread);
+  });
+});

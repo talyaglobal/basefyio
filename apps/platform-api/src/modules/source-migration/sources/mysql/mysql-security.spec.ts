@@ -136,6 +136,28 @@ describe('against a server that speaks the protocol', () => {
     await session.close();
   });
 
+  it.each([[1, []], [2, ['items']]])('foreign keys refused %i time(s): the tables whose keys stay unread are %j', async (times, unread) => {
+    let refused = 0;
+    const db: FakeDatabase = {
+      name: 'shop',
+      tables: [
+        { ...DB.tables[0], fks: [{ name: 'fk_parent', cols: ['id'], refTable: 'items', refCols: ['id'] }] },
+      ],
+    };
+    server = await startFakeMysql({
+      answer: (sql) =>
+        sql.includes('REFERENTIAL_CONSTRAINTS') && sql.includes('UPDATE_RULE') && refused++ < times
+          ? { error: { code: 1205, message: 'Lock wait timeout exceeded' } }
+          : catalogAnswer(db, sql),
+    });
+    const session = await MysqlSession.open(creds(server.port), new MysqlLoopbackDialer(true));
+    const [items] = await session.catalog(['items']);
+    expect(session.foreignKeysUnread).toEqual(unread);
+    expect(items.columns).toHaveLength(1);
+    expect(items.foreignKeys).toHaveLength(unread.length ? 0 : 1);
+    await session.close();
+  });
+
   it('a query the server never answers is ended by our own timer', async () => {
     server = await startFakeMysql({ answer: (sql) => (sql.includes('SUM(DATA_LENGTH') ? { hang: true } : catalogAnswer(DB, sql)) });
     const session = await MysqlSession.open(creds(server.port), new MysqlLoopbackDialer(true), { limits: { queryTimeoutMs: 300 } });
