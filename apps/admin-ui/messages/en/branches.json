@@ -1,0 +1,126 @@
+{
+  "panel": {
+    "title": "Preview branches",
+    "intro": "A branch is a separate project with its own database, auth realm and API keys, created from this project's schema (and optionally its data). Try a migration or a feature there; this project is never touched.",
+    "new": "New branch",
+    "isBranch": "This project is itself a preview branch of <parent>{name}</parent>. Branches are one level deep; create new branches from the parent project.",
+    "itsParent": "its parent",
+    "postgresOnly": "Preview branches are available for PostgreSQL projects only.",
+    "stale": "The list below may be out of date. {error}",
+    "notLoaded": "The preview branches could not be loaded. {error}",
+    "loadFailed": "Could not load preview branches",
+    "tryAgain": "Try again",
+    "loading": "Loading branches…",
+    "empty": "No preview branches yet.",
+    "columns": {
+      "branch": "Branch",
+      "copied": "Copied",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "setupFailed": "{error} Retry sets it up again; Delete removes it.",
+    "setupFailedNoReason": "Setup failed.",
+    "copyFailed": "{error} Reset copies it again from this project.",
+    "dataMode": {
+      "full": "Schema + data",
+      "schema": "Schema only"
+    },
+    "retryTitle": "Set this branch up again with the same name and copy mode",
+    "retry": "Retry",
+    "open": "Open",
+    "diffTitle": "Compare this branch's schema with this project",
+    "diff": "Diff",
+    "resetTitle": "Recreate this branch from this project's current schema",
+    "resetLabel": "Reset {name} from this project",
+    "deleteLabel": "Delete {name}",
+    "deleteWhenSetUp": "Can be deleted once its setup has finished or failed",
+    "removeFailed": "Remove this failed branch",
+    "moveToTrash": "Move this branch to the trash",
+    "limits": "Branches do not count toward the plan's project limit; each project can keep a few live branches at a time. Deleting this project moves its branches to the trash too; restoring it does not bring them back."
+  },
+  "chip": {
+    "settingUp": "Setting up",
+    "setupFailed": "Setup failed",
+    "copying": "Copying",
+    "failed": "Failed",
+    "partial": "Partial",
+    "ready": "Ready"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Starting setup} one {Setting up {first}} other {Setting up {first} and {second}}}… {seconds}s",
+    "slow": "{phase, select, starting {Starting setup} one {Setting up {first}} other {Setting up {first} and {second}}}… {seconds}s, slower than usual; it is marked failed if not done in {minutes} min",
+    "overdue": "{phase, select, starting {Starting setup} one {Setting up {first}} other {Setting up {first} and {second}}}… {seconds}s, past the limit; it is being marked failed"
+  },
+  "messages": {
+    "creating": "Creating preview branch \"{name}\". Its progress is shown in the list; you can leave this page.",
+    "createFailed": "Could not create the preview branch",
+    "accepted": "Preview branch \"{name}\" was accepted; its progress is shown in the list.",
+    "unknown": "The server did not answer while creating \"{name}\". It may exist already: check the list here before you try again.",
+    "notListed": "The server did not answer while creating \"{name}\" ({reason}). It is not in the list; try again.",
+    "noResponse": "no response",
+    "retrying": "Setting up \"{name}\" again. Its progress is shown in the list.",
+    "retryFailed": "Could not retry the preview branch",
+    "movedToTrash": "Preview branch \"{name}\" moved to trash",
+    "deleteFailed": "Could not delete the preview branch",
+    "reset": "Preview branch \"{name}\" reset. The new one is being set up; its progress is shown in the list.",
+    "resetFailed": "Could not reset the preview branch"
+  },
+  "delete": {
+    "title": "Delete preview branch \"{name}\"?",
+    "setupFailed": "Its setup failed, so it holds no data; it is removed at once. This project is not affected.",
+    "description": "The branch project, its database and its auth realm move to the trash and are purged after 24 hours. This project is not affected.",
+    "confirm": "Delete branch"
+  },
+  "reset": {
+    "title": "Reset \"{name}\" from this project?",
+    "description": "{mode, select, full {The branch is recreated from {project}'s current schema and data.} other {The branch is recreated from {project}'s current schema.}} Everything changed in the branch is lost. The current branch moves to the trash (restorable for 24 hours) and the new one gets its own URL and API keys. This project is only read.",
+    "thisProject": "this project",
+    "typeToConfirm": "Type <name>{name}</name> to confirm.",
+    "moving": "Moving the branch to the trash and starting the new one…",
+    "cancel": "Cancel",
+    "resetting": "Resetting…",
+    "confirm": "Reset branch"
+  },
+  "create": {
+    "title": "New preview branch",
+    "description": "{mode, select, full {Creates a separate project from {project}. The dialog closes at once and the branch appears in the list as \"Setting up\" (its database and authentication, usually 20 to 60 seconds), then \"Copying\" while the schema and data are copied. A setup that does not finish within 5 minutes is marked failed, and you can retry or delete it.} other {Creates a separate project from {project}. The dialog closes at once and the branch appears in the list as \"Setting up\" (its database and authentication, usually 20 to 60 seconds), then \"Copying\" while the schema is copied. A setup that does not finish within 5 minutes is marked failed, and you can retry or delete it.}}",
+    "name": "Branch name",
+    "nameRule": "2-40 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit.",
+    "whatToCopy": "What to copy",
+    "schemaOnly": "Schema only",
+    "schemaOnlyHint": "Tables, views, functions and policies, with no rows. Fast at any size.",
+    "schemaAndData": "Schema and data",
+    "schemaAndDataHint": "Every row as of now. Large databases are refused; branch schema-only instead.",
+    "notCopied": "Not copied: auth users, storage files, flows and realtime settings. The branch starts with an empty auth realm and empty buckets, and gets its own API keys.",
+    "cancel": "Cancel",
+    "creating": "Creating…",
+    "confirm": "Create branch"
+  },
+  "diff": {
+    "title": "Schema changes in \"{name}\"",
+    "description": "Compared with this project's current schema. Read only: nothing is applied. To carry a change over, run its definition in this project's SQL editor.",
+    "failed": "Could not compare the schemas",
+    "comparing": "Comparing schemas…",
+    "identical": "The branch has the same schema as this project.",
+    "summary": "{added} only in the branch · {removed} only in this project · {changed} changed · compared {time}",
+    "branchOnly": "Branch only",
+    "missing": "Missing in branch",
+    "changed": "Changed",
+    "thisProject": "This project",
+    "branch": "Branch",
+    "truncated": "More differences are not listed.",
+    "category": {
+      "tables": "Tables",
+      "columns": "Columns",
+      "constraints": "Constraints",
+      "indexes": "Indexes",
+      "views": "Views",
+      "functions": "Database functions",
+      "triggers": "Triggers",
+      "policies": "Policies",
+      "enums": "Enums",
+      "extensions": "Extensions"
+    }
+  }
+}

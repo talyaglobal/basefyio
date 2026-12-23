@@ -153,6 +153,7 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/functions/functions-settings-card.tsx', 'apps/admin-ui/components/functions/functions-usage-card.tsx',
   'apps/admin-ui/lib/function-templates.ts',
   'apps/admin-ui/components/project-advisors-panel.tsx', 'apps/admin-ui/components/project-slow-queries-panel.tsx', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/advisors/**',
+  'apps/admin-ui/components/project-branches-panel.tsx', 'apps/admin-ui/components/branch-schema-diff-dialog.tsx', 'apps/admin-ui/lib/branch-progress.ts', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/branches/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

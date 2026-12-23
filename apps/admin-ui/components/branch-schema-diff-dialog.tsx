@@ -1,23 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
+import { errorText } from '@/lib/i18n/error-text';
 import { api, type BranchSchemaDiff, type BranchSchemaDiffCategory } from '@/lib/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDateTime } from '@/lib/format';
 
-const CATEGORY_LABELS: Record<BranchSchemaDiffCategory, string> = {
-  tables: 'Tables',
-  columns: 'Columns',
-  constraints: 'Constraints',
-  indexes: 'Indexes',
-  views: 'Views',
-  functions: 'Database functions',
-  triggers: 'Triggers',
-  policies: 'Policies',
-  enums: 'Enums',
-  extensions: 'Extensions',
-};
+/** The categories in the order they are listed. */
+const CATEGORIES = [
+  'tables', 'columns', 'constraints', 'indexes', 'views', 'functions', 'triggers', 'policies', 'enums', 'extensions',
+] as const satisfies readonly BranchSchemaDiffCategory[];
 
 function Definition({ text }: { text: string }) {
   if (!text) return null;
@@ -42,8 +36,10 @@ export function BranchSchemaDiffDialog({
   branch: { id: string; branchName: string } | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useTranslations('branches.diff');
+  const tErrors = useTranslations('errors');
   const [diff, setDiff] = useState<BranchSchemaDiff | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ failure: unknown } | null>(null);
 
   useEffect(() => {
     setDiff(null);
@@ -53,14 +49,14 @@ export function BranchSchemaDiffDialog({
     api.projects
       .branchSchemaDiff(projectId, branch.id)
       .then((d) => !cancelled && setDiff(d))
-      .catch((err: any) => !cancelled && setError(err?.message || 'Could not compare the schemas'));
+      .catch((failure) => !cancelled && setError({ failure }));
     return () => {
       cancelled = true;
     };
   }, [projectId, branch]);
 
   const categories = diff
-    ? (Object.keys(CATEGORY_LABELS) as BranchSchemaDiffCategory[]).filter((c) => {
+    ? CATEGORIES.filter((c) => {
         const d = diff.categories[c];
         return d && d.added.length + d.removed.length + d.changed.length > 0;
       })
@@ -70,39 +66,42 @@ export function BranchSchemaDiffDialog({
     <Dialog open={!!branch} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Schema changes in &quot;{branch?.branchName}&quot;</DialogTitle>
+          <DialogTitle>{t('title', { name: branch?.branchName ?? '' })}</DialogTitle>
           <DialogDescription>
-            Compared with this project&apos;s current schema. Read only: nothing is applied. To carry a change over, run
-            its definition in this project&apos;s SQL editor.
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
 
         {error ? (
           <p className="rounded-md border border-danger-border bg-danger-subtle p-3 text-sm text-danger-text">
-            {error}
+            {errorText(error.failure, tErrors, { fallback: t('failed') })}
           </p>
         ) : !diff ? (
           <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Comparing schemas…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t('comparing')}
           </div>
         ) : diff.identical ? (
-          <p className="rounded-md border p-4 text-sm">The branch has the same schema as this project.</p>
+          <p className="rounded-md border p-4 text-sm">{t('identical')}</p>
         ) : (
           <div className="space-y-4 text-sm">
             <p className="text-xs text-muted-foreground">
-              {diff.summary.added} only in the branch · {diff.summary.removed} only in this project ·{' '}
-              {diff.summary.changed} changed · compared {formatDateTime(diff.comparedAt)}
+              {t('summary', {
+                added: String(diff.summary.added),
+                removed: String(diff.summary.removed),
+                changed: String(diff.summary.changed),
+                time: formatDateTime(diff.comparedAt),
+              })}
             </p>
             {categories.map((c) => {
               const d = diff.categories[c];
               return (
                 <section key={c} className="space-y-2 rounded-lg border p-3">
-                  <h3 className="font-semibold">{CATEGORY_LABELS[c]}</h3>
+                  <h3 className="font-semibold">{t(`category.${c}`)}</h3>
                   {d.added.map((o) => (
                     <div key={`a-${o.key}`}>
                       <p className="font-mono text-xs">
                         <span className="mr-2 rounded bg-success-subtle px-1.5 py-0.5 text-xs font-semibold text-success-text">
-                          Branch only
+                          {t('branchOnly')}
                         </span>
                         {o.key}
                       </p>
@@ -113,7 +112,7 @@ export function BranchSchemaDiffDialog({
                     <div key={`r-${o.key}`}>
                       <p className="font-mono text-xs">
                         <span className="mr-2 rounded bg-danger-subtle px-1.5 py-0.5 text-xs font-semibold text-danger-text">
-                          Missing in branch
+                          {t('missing')}
                         </span>
                         {o.key}
                       </p>
@@ -123,17 +122,17 @@ export function BranchSchemaDiffDialog({
                     <div key={`c-${o.key}`}>
                       <p className="font-mono text-xs">
                         <span className="mr-2 rounded bg-warning-subtle px-1.5 py-0.5 text-xs font-semibold text-warning-text">
-                          Changed
+                          {t('changed')}
                         </span>
                         {o.key}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">This project</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('thisProject')}</p>
                       <Definition text={o.parent} />
-                      <p className="mt-1 text-xs text-muted-foreground">Branch</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('branch')}</p>
                       <Definition text={o.branch} />
                     </div>
                   ))}
-                  {d.truncated && <p className="text-xs text-muted-foreground">More differences are not listed.</p>}
+                  {d.truncated && <p className="text-xs text-muted-foreground">{t('truncated')}</p>}
                 </section>
               );
             })}
