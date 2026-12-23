@@ -1,6 +1,23 @@
 {
   "components": {
     "schemas": {
+      "ExchangeMobileCodeDto": {
+        "properties": {
+          "code": {
+            "description": "`code` of the callback URL. Works once, for 5 minutes.",
+            "type": "string"
+          },
+          "nonce": {
+            "description": "The nonce this sign-in was started with.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "nonce"
+        ],
+        "type": "object"
+      },
       "MobileBootstrapDto": {
         "properties": {
           "features": {
@@ -64,6 +81,23 @@
         ],
         "type": "object"
       },
+      "MobileLoginStartedDto": {
+        "properties": {
+          "authorizeUrl": {
+            "description": "Open this page in the system browser sheet. It ends at https://<dashboard>/mobile-callback with `code` or `error`.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Id of this sign-in request. Valid for 15 minutes.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "authorizeUrl"
+        ],
+        "type": "object"
+      },
       "MobileMinimumVersionsDto": {
         "properties": {
           "android": {
@@ -80,6 +114,32 @@
         "required": [
           "ios",
           "android"
+        ],
+        "type": "object"
+      },
+      "MobileSessionDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "description": "Seconds the access token lives.",
+            "type": "integer"
+          },
+          "refreshToken": {
+            "description": "Keep it in the Keychain or behind the Keystore. Every refresh returns a new one.",
+            "type": "string"
+          },
+          "tokenType": {
+            "example": "Bearer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "tokenType"
         ],
         "type": "object"
       },
@@ -136,6 +196,39 @@
           "isRoot"
         ],
         "type": "object"
+      },
+      "StartMobileLoginDto": {
+        "properties": {
+          "appVersion": {
+            "example": "1.0.0",
+            "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$",
+            "type": "string"
+          },
+          "deviceName": {
+            "description": "Shown on the page that asks the user. Cut to 64 characters.",
+            "example": "Pixel 10",
+            "type": "string"
+          },
+          "nonce": {
+            "description": "32 random bytes in lower-case hex. Kept on the device; the code is useless without it.",
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce",
+          "platform",
+          "deviceName",
+          "appVersion"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -161,6 +254,91 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/api/auth/mobile/exchange": {
+      "post": {
+        "description": "Any failure is 404 `login_code_invalid`, and the code is spent either way: start again.",
+        "operationId": "exchangeMobileCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeMobileCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileSessionDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "summary": "Turn the one-time code into the session of this device",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/auth/mobile/start": {
+      "post": {
+        "operationId": "startMobileLogin",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartMobileLoginDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileLoginStartedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "summary": "Start a sign-in",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
     "/api/mobile/v1/bootstrap": {
       "get": {
         "operationId": "getBootstrap",

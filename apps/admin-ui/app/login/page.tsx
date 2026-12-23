@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { oauthLoginErrorMessage } from '@/lib/oauth-errors';
 import { loginNoticeMessage } from '@/lib/session-end';
+import { pendingMobileLogin } from '@/lib/mobile-authorize';
 import { api } from '@/lib/api';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,9 @@ function LoginForm() {
     // A backslash or control character lets a browser read `/\host` as `//host`.
     // eslint-disable-next-line no-control-regex
     if (n && n.startsWith('/') && !n.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(n)) return n;
+    // The mobile app waits for this sign-in, and `next` was lost on the way (social sign-in, sign-up).
+    const mobileLogin = pendingMobileLogin();
+    if (mobileLogin) return mobileLogin;
     return window.location.hostname.startsWith('admin.') ? '/console' : '/dashboard';
   };
   const [email, setEmail] = useState('');

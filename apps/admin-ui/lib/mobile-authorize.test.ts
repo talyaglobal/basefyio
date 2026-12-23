@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import {
+  forgetMobileLogin,
+  isMobileCallbackUrl,
+  mobileAuthorizePath,
+  mobileCallback,
+  rememberMobileLogin,
+  pendingMobileLogin,
+} from './mobile-authorize';
+
+const STATE = 'a'.repeat(32);
+const CODE = 'b'.repeat(64);
+
+function memory() {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  };
+}
+
+describe('the pending mobile sign-in of a tab', () => {
+  it('brings the user back until the request page takes over', () => {
+    const s = memory();
+    expect(pendingMobileLogin(s)).toBeNull();
+    rememberMobileLogin(mobileAuthorizePath(STATE, true), s);
+    expect(pendingMobileLogin(s)).toBe(`/mobile-authorize?state=${STATE}&retried=1`);
+    expect(pendingMobileLogin(s)).toBe(`/mobile-authorize?state=${STATE}&retried=1`);
+    forgetMobileLogin(s);
+    expect(pendingMobileLogin(s)).toBeNull();
+  });
+
+  it('is forgotten after 15 minutes', () => {
+    const s = memory();
+    rememberMobileLogin(mobileAuthorizePath(STATE), s, 0);
+    expect(pendingMobileLogin(s, 15 * 60 * 1000 + 1)).toBeNull();
+  });
+
+  it.each(['//evil.example', 'https://evil.example/mobile-authorize?state=' + STATE, '/dashboard', '/mobile-authorize?state=x'])(
+    'never leads anywhere else: %s',
+    (path) => {
+      const s = memory();
+      rememberMobileLogin(path, s);
+      expect(pendingMobileLogin(s)).toBeNull();
+    },
+  );
+});
+
+describe('isMobileCallbackUrl', () => {
+  const origin = 'https://app.example';
+  it('accepts only /mobile-callback on this dashboard', () => {
+    expect(isMobileCallbackUrl(`${origin}/mobile-callback?code=${CODE}`, origin)).toBe(true);
+    for (const bad of [
+      `https://evil.example/mobile-callback?code=${CODE}`,
+      `${origin}/login`,
+      `${origin}.evil.example/mobile-callback`,
+      'javascript:alert(1)',
+      `http://127.0.0.1:5000/callback?code=${CODE}`,
+      '',
+    ]) {
+      expect(isMobileCallbackUrl(bad, origin)).toBe(false);
+    }
+  });
+});
+
+describe('mobileCallback', () => {
+  const of = (q: string) => mobileCallback(new URLSearchParams(q));
+  it('hands the code to the app and passes nothing else on', () => {
+    expect(of(`code=${CODE}&x=1`)).toEqual({ kind: 'code', appUrl: `basefyio://auth/callback?code=${CODE}` });
+    expect(of('error=access_denied')).toEqual({ kind: 'denied', appUrl: 'basefyio://auth/callback?error=access_denied' });
+    for (const q of ['', 'code=<script>', 'error=Call+0800+now']) {
+      expect(of(q)).toEqual({ kind: 'failed', appUrl: 'basefyio://auth/callback?error=failed' });
+    }
+  });
+});

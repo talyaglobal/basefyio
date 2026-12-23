@@ -1144,6 +1144,22 @@ export const api = {
         body: JSON.stringify({ id }),
       });
     },
+    /** The device behind a mobile sign-in request (/mobile-authorize). */
+    getMobileLoginRequest(state: string) {
+      return request<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string }>(
+        `/auth/mobile/request?state=${encodeURIComponent(state)}`,
+      );
+    },
+    /** The proxy adds the refresh token from its HttpOnly cookie when none is passed. */
+    authorizeMobileLogin(state: string, refreshToken?: string) {
+      return request<{ redirectUrl: string; offlineUrl?: string }>('/auth/mobile/authorize', {
+        method: 'POST',
+        body: JSON.stringify({ state, refreshToken }),
+      });
+    },
+    denyMobileLogin(state: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/deny', { method: 'POST', body: JSON.stringify({ state }) });
+    },
     managementUsers(params?: { page?: number; pageSize?: number; q?: string }) {
       const sp = new URLSearchParams();
       if (params?.page != null && params.page > 0) {

@@ -49,7 +49,7 @@ function fill(route: string): string | null {
 // the deploy, so a 404 there is skipped (not failed). Remove an entry in the release after it is live.
 const NOT_LIVE_YET = new Set<string>(['/unsubscribe', '/dashboard/account/mcp', '/dashboard/projects/[id]/functions', '/dashboard/projects/[id]/functions/[slug]']);
 
-const PUBLIC_ONLY = new Set(['/', '/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth/handoff', '/cli-authorize']);
+const PUBLIC_ONLY = new Set(['/', '/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth/handoff', '/cli-authorize', '/mobile-authorize', '/mobile-callback']);
 
 // The component preview answers 404 unless a build sets NEXT_PUBLIC_MD_PREVIEW=1, so production has nothing to open there.
 const PREVIEW_ONLY = new Set(['/%5Fmd', '/_md']);

@@ -107,7 +107,7 @@ function getPersistedJob(): {
 }
 
 const STALE_JOB_MS = 12 * 60 * 60 * 1000;
-const PUBLIC_AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth', '/cli-authorize'];
+const PUBLIC_AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth', '/cli-authorize', '/mobile-authorize', '/mobile-callback'];
 
 function isPublicAuthPath(pathname: string | null): boolean {
   if (!pathname) return false;

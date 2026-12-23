@@ -5,6 +5,7 @@ import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { pendingMobileLogin } from '@/lib/mobile-authorize';
 import { api } from '@/lib/api';
 import { PlanOption } from '@/components/plan-option';
 import type { DisplayPlan } from '@/lib/plan-display';
@@ -130,6 +131,11 @@ function SignupForm() {
         startProactiveRefresh();
         window.history.replaceState(null, '', '/signup');
         toast.success('Account created');
+        const mobileLogin = pendingMobileLogin();
+        if (mobileLogin) {
+          router.push(mobileLogin);
+          return;
+        }
         // The plan chosen before the OAuth redirect: open billing on the plans so it can be taken.
         let chosenPlan: string | null = null;
         try {
@@ -150,7 +156,7 @@ function SignupForm() {
 
     // Already signed in: the sign-up form has nothing to offer, same as /login.
     if (isAuthenticated()) {
-      router.replace('/dashboard');
+      router.replace(pendingMobileLogin() ?? '/dashboard');
       return;
     }
 
@@ -261,7 +267,11 @@ function SignupForm() {
       setTokens(result);
       startProactiveRefresh();
       toast.success('Account created');
-      if (result.hasPendingInvites) {
+      // The mobile app waits for this sign-up: back to its request. Invites and plans are one visit away.
+      const mobileLogin = pendingMobileLogin();
+      if (mobileLogin) {
+        router.push(mobileLogin);
+      } else if (result.hasPendingInvites) {
         toast.info('You have pending team invites!');
         router.push('/dashboard/team');
       } else if (selectedPlan !== 'free') {
