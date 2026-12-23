@@ -1,6 +1,6 @@
 {
   "signupCode": {
-    "subject": "basefyio’ya katılmak için e-posta adresinizi doğrulayın",
+    "subject": "basefyio’ya katılmak için e-postanızı doğrulayın",
     "title": "E-posta adresinizi doğrulayın",
     "introNamed": "Merhaba {name}, <b>basefyio</b>’ya kaydoluyorsunuz. E-posta adresinizi doğrulayıp kaydı tamamlamak için lütfen aşağıdaki kodu girin.",
     "intro": "Merhaba, <b>basefyio</b>’ya kaydoluyorsunuz. E-posta adresinizi doğrulayıp kaydı tamamlamak için lütfen aşağıdaki kodu girin.",
