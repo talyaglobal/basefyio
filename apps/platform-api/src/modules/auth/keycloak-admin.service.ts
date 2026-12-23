@@ -1568,7 +1568,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     }));
   }
 
-  // ── Sessions / providers / lifecycle emails (Supabase-style auth dashboard) ──
+  // ── Sessions / providers / lifecycle emails (auth dashboard) ──
 
   /** Active sessions for a single realm user. */
   async listUserSessions(realmName: string, userId: string) {

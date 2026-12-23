@@ -31,3 +31,15 @@ describe('CodefyioController', () => {
     expect(manifest.actions.map((a: any) => a.action)).toContain('sql.run');
   });
 });
+
+describe('Codefyio manifest', () => {
+  it('describes the product by what it does, not as a variant of another one', () => {
+    const json = jest.fn();
+    const res: any = { header: jest.fn(), json };
+    const ctrl = new CodefyioController({} as any, {} as any, { get: () => undefined } as any);
+    ctrl.manifest({ headers: {} } as any, res);
+    const { summary } = json.mock.calls[0][0];
+    expect(summary).not.toMatch(/supabase|firebase|alternative|-style/i);
+    expect(require('../../../../codefyio.adapter.json').summary).toBe(summary);
+  });
+});
