@@ -593,6 +593,8 @@ export function openEventStream(
     onEvent: (type: string, data: string) => void;
     onError?: (error: Error & { status?: number }) => void;
     reconnect?: boolean;
+    /** For a stream with server pings: silence longer than this counts as a lost connection. */
+    silenceMs?: number;
   },
 ): EventStreamHandle {
   let closed = false;
@@ -648,17 +650,31 @@ export function openEventStream(
     const parser = createSseParser((type, data) => {
       if (!closed) handlers.onEvent(type, data);
     });
+    let silent = false;
+    let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+    const heard = () => {
+      if (!handlers.silenceMs) return;
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => {
+        silent = true;
+        void reader.cancel().catch(() => undefined);
+      }, handlers.silenceMs);
+    };
     try {
+      heard();
       while (!closed) {
         const { value, done } = await reader.read();
         if (done) break;
+        heard();
         parser.push(decoder.decode(value, { stream: true }));
       }
     } catch (err: any) {
       if (closed || err?.name === 'AbortError') return;
+    } finally {
+      clearTimeout(silenceTimer);
     }
     if (closed) return;
-    fail('Event stream ended');
+    fail(silent ? 'Event stream went silent' : 'Event stream ended');
     scheduleRetry();
   }
 
