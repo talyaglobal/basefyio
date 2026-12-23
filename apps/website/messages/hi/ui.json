@@ -1,0 +1,103 @@
+{
+  "skipLink": "सीधे कॉन्टेंट पर जाएँ",
+  "breadcrumb": {
+    "label": "ब्रेडक्रंब"
+  },
+  "copy": {
+    "copy": "कॉपी करें<hidden>: {subject}</hidden>",
+    "copied": "कॉपी हो गया<hidden>: {subject}</hidden>",
+    "failed": "कॉपी नहीं हुआ<hidden>: {subject}</hidden>",
+    "copiedStatus": "क्लिपबोर्ड पर कॉपी हो गया।",
+    "failedStatus": "कॉपी नहीं हो सका: यहाँ क्लिपबोर्ड उपलब्ध नहीं है। टेक्स्ट चुनकर कॉपी करें।"
+  },
+  "commandPill": {
+    "copy": "कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "failed": "कॉपी नहीं हुआ",
+    "copyCommand": "कमांड कॉपी करें: {command}",
+    "copiedCommand": "कमांड कॉपी हो गई: {command}",
+    "failedCommand": "कॉपी नहीं हुई, कमांड: {command}"
+  },
+  "code": {
+    "terminal": "टर्मिनल",
+    "text": "टेक्स्ट",
+    "files": "फ़ाइलें",
+    "request": "रिक्वेस्ट",
+    "response": "रिस्पॉन्स",
+    "responseStatus": "रिस्पॉन्स <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "पिछला",
+    "next": "अगला"
+  },
+  "callout": {
+    "note": "नोट",
+    "warning": "चेतावनी",
+    "danger": "खतरा"
+  },
+  "statusLabel": {
+    "preview": "प्रीव्यू",
+    "optIn": "ऑप्ट-इन",
+    "planBound": "प्लान पर निर्भर",
+    "planBoundTo": "प्लान पर निर्भर<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "स्रोत: <link>{source}</link>",
+    "asOf": "तारीख <time>{date}</time> तक की जानकारी",
+    "read": "पढ़ा गया: <time>{date}</time>",
+    "recorded": "दर्ज किया गया: <time>{date}</time>",
+    "written": "लिखा गया: <time>{date}</time>",
+    "lastReviewed": "पिछली समीक्षा: <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "वर्शन <link>{version}</link>",
+    "updated": "अपडेट: <time>{date}</time>",
+    "released": "रिलीज़: <time>{date}</time>",
+    "licence": "लाइसेंस <link>{licence}</link>",
+    "region": "रीजन {region}",
+    "appliesToBoth": "होस्टेड और सेल्फ़-होस्टेड दोनों पर लागू",
+    "hostedOnly": "सिर्फ़ होस्टेड",
+    "selfHostedOnly": "सिर्फ़ सेल्फ़-होस्टेड",
+    "since": "वर्शन {version} से",
+    "markdown": "Markdown में देखें",
+    "edit": "इस पेज को GitHub पर एडिट करें"
+  },
+  "fact": {
+    "source": "(स्रोत)",
+    "sourceNamed": "स्रोत: {source}"
+  },
+  "limitsTable": {
+    "capability": "सुविधा",
+    "limit": "लिमिट",
+    "plan": "प्लान",
+    "docs": "डॉक्स",
+    "docsLink": "डॉक्स",
+    "docsLinkFor": "{capability}: डॉक्स",
+    "notIncluded": "शामिल नहीं"
+  },
+  "dataGrid": {
+    "row": "रो"
+  },
+  "proseTable": "टेबल",
+  "field": {
+    "required": "(ज़रूरी)"
+  },
+  "input": {
+    "prefix": "<hidden>शुरुआत में है </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>अक्षर: </hidden>{count, number}, कम से कम {min, number} चाहिए",
+    "count": "<hidden>अक्षर: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, one {आगे बढ़ने के लिए # फ़ील्ड ठीक करें} other {आगे बढ़ने के लिए # फ़ील्ड ठीक करें}}"
+  },
+  "fileDrop": {
+    "prompt": "फ़ाइल यहाँ ड्रॉप करें, या <choose>फ़ाइल चुनें</choose>",
+    "release": "फ़ाइल जोड़ने के लिए छोड़ें",
+    "replace": "बदलें<hidden>: {name}</hidden>",
+    "remove": "हटाएँ<hidden>: {name}</hidden>",
+    "unknownType": "फ़ाइल",
+    "bytes": "{count, plural, one {{size} बाइट} other {{size} बाइट}}"
+  }
+}
