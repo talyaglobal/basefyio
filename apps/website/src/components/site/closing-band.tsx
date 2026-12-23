@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { docsUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanPrice, getPublicPlans } from "@/lib/platform-data";
 import { Button } from "@/ui/button";
@@ -25,12 +25,13 @@ const INSTALL_COMMAND = "npm install basefyio-js";
  */
 export async function ClosingBand({ onApex = true, className }: ClosingBandProps) {
   const nav = siteNav(onApex);
-  const [t, navT, pricing, plans, signedIn] = await Promise.all([
+  const [t, navT, pricing, plans, signedIn, locale] = await Promise.all([
     getTranslations("shell.closing"),
     getTranslations("shell.nav"),
     getTranslations("pricing"),
     getPublicPlans(),
     isSignedIn(),
+    getLocale(),
   ]);
   const freePlan = plans?.plans.find((p) => p.name === "free" && p.priceMonthly === 0) ?? null;
   const primary = signedIn ? nav.dashboard : nav.start;
@@ -49,9 +50,9 @@ export async function ClosingBand({ onApex = true, className }: ClosingBandProps
             <p className="max-w-[34rem] text-lead text-stage-muted">
               {freePlan?.maxProjects
                 ? t("freePlan", {
-                    price: formatPlanPrice(freePlan.priceMonthly),
+                    price: formatPlanPrice(freePlan.priceMonthly, locale),
                     projects: freePlan.maxProjects,
-                    database: formatPlanBytes(freePlan.maxDbSizeBytes, pricing),
+                    database: formatPlanBytes(freePlan.maxDbSizeBytes, pricing, locale),
                   })
                 : t("freePlanUnknown")}
             </p>

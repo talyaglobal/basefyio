@@ -1,4 +1,3 @@
-import { getLocale } from "@basefyio/i18n";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { padVersion } from "@/lib/version-format";
@@ -66,11 +65,4 @@ export async function getShellStatus(): Promise<ShellStatus | null> {
   const [t, summary] = await Promise.all([getTranslations("shell.status"), getStatusSummary()]);
   const state = overallState(summary);
   return state && { state, label: t(state) };
-}
-
-/** "14 Dec 2026", in UTC so the server and the reader agree. English dates are day first. */
-export function formatShortDate(iso: string, locale: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : (getLocale(locale)?.intl ?? locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
 }

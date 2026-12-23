@@ -1,9 +1,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
+import { formatDay } from "@/lib/i18n/dates";
 import { frameText } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import { Link } from "./link";
-import { isoDay } from "./source-line";
 
 /** The installations a docs page names in its front matter, and their messages in ui.docLine. */
 const APPLIES = {
@@ -41,6 +41,7 @@ export interface DocLineProps {
  */
 export function DocLine({ version, updated, dateLabel = "Updated", licence, region, appliesTo, since, markdownHref, editHref, className }: DocLineProps) {
   const t = useTranslations("ui.docLine");
+  const locale = useLocale();
   const items: Array<{ key: string; node: ReactNode }> = [];
   if (version)
     items.push({
@@ -51,7 +52,7 @@ export function DocLine({ version, updated, dateLabel = "Updated", licence, regi
     items.push({
       key: "updated",
       node: t.rich(dateLabel === "Released" ? "released" : "updated", {
-        date: isoDay(updated),
+        date: formatDay(updated, locale),
         time: (day: ReactNode) => <time dateTime={updated}>{day}</time>,
       }),
     });
@@ -77,7 +78,7 @@ export function DocLine({ version, updated, dateLabel = "Updated", licence, regi
   if (items.length === 0) throw new Error("basefyio ui: DocLine needs at least one value.");
 
   return (
-    <p className={cx("text-body-sm text-muted-foreground", className)} {...frameText(useLocale())}>
+    <p className={cx("text-body-sm text-muted-foreground", className)} {...frameText(locale)}>
       {items.map((item, i) => (
         <Fragment key={item.key}>
           {i > 0 ? <span aria-hidden="true"> · </span> : null}

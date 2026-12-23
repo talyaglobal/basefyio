@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createTranslator } from "next-intl";
-import { costSentence, usd, type LaunchView } from "../launch-pricing-core.ts";
+import { costSentence, type LaunchView } from "../launch-pricing-core.ts";
+import { formatUsd } from "./numbers.ts";
 
 /**
  * The cost answer of the pricing FAQ is one message with `select` branches. It must read as
@@ -28,11 +29,11 @@ test("the cost answer matches costSentence in every branch", () => {
           database: listed ? "1 GB" : "",
           storage: listed ? "1 GB" : "",
           pro: proUsd === null ? "unlisted" : active ? "launch" : "regular",
-          proPrice: proUsd === null ? "" : usd(proUsd),
-          proRegular: usd(view.proRegularUsd),
+          proPrice: proUsd === null ? "" : formatUsd(proUsd, "en"),
+          proRegular: formatUsd(view.proRegularUsd, "en"),
           launch: active ? "active" : "over",
-          enterprisePrice: usd(view.enterpriseFromUsd),
-          enterpriseRegular: usd(view.enterpriseRegularFromUsd),
+          enterprisePrice: formatUsd(view.enterpriseFromUsd, "en"),
+          enterpriseRegular: formatUsd(view.enterpriseRegularFromUsd, "en"),
         });
         assert.equal(
           answer,

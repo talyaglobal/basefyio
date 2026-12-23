@@ -11,7 +11,8 @@ import { HeaderFrame } from "./header-frame";
 import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
 import { SELF_HOST_COMMAND, siteNav, translateNav } from "./nav";
-import { formatShortDate, getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
+import { formatDate } from "@/lib/i18n/dates";
+import { getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
 
 export interface SiteHeaderProps {
   /** False on the docs and status hosts, where links to the main site must be absolute. */
@@ -102,7 +103,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             careers: nav.careers,
           }}
           release={release}
-          releaseDate={release ? formatShortDate(release.date, locale) : null}
+          releaseDate={release ? formatDate(release.date, locale, "short") : null}
           status={status}
           openRoles={openRoles}
           selfHostCommand={SELF_HOST_COMMAND}

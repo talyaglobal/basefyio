@@ -1,4 +1,5 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDay } from "@/lib/i18n/dates";
 import { getShot } from "@/lib/shots";
 import { getAppPortalUrl } from "@/lib/site-url";
 import { Container } from "@/ui/container";
@@ -18,6 +19,7 @@ const VIEWS = ["tables", "sql", "overview"] as const;
  */
 export function Showcase() {
   const t = useTranslations("home.showcase");
+  const locale = useLocale();
   return (
     <Section tone="navy" spacing="spacious" id="dashboard" aria-labelledby="dashboard-title" data-home-section="showcase">
       <Container className="flex flex-col gap-10 md:gap-12">
@@ -47,7 +49,7 @@ export function Showcase() {
                   <ProductShot name={id} alt={t(`views.${id}.alt`)} />
                 </Window>
                 <figcaption className="text-body-sm text-muted-foreground">
-                  {t("captured", { version: getShot(id).version, date: getShot(id).capturedOn })} {t("caption")}
+                  {t("captured", { version: getShot(id).version, date: formatDay(getShot(id).capturedOn, locale) })} {t("caption")}
                 </figcaption>
               </figure>
             ),

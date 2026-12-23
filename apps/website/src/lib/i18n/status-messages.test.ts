@@ -24,14 +24,16 @@ test("every state has a badge word and a headline", () => {
 
 test("a day's tooltip prints the figures as the API sends them", () => {
   const day = { day: "2026-12-22", availabilityPct: 99.95, downMinutes: 1, totalMinutes: 1440 };
-  assert.equal(dayTitle(day, t), "2026-12-22: 99.95 % · 1 min down of 1440 observed");
-  assert.equal(dayTitle({ ...day, availabilityPct: null }, t), "2026-12-22: no measurements");
-  assert.equal(dayTitle({ ...day, future: true }, t), "2026-12-22: not yet");
+  assert.equal(dayTitle(day, t, "en"), "2026-12-22: 99.95 % · 1 min down of 1440 observed");
+  assert.equal(dayTitle(day, t, "tr"), "22.12.2026: 99,95 % · 1 min down of 1.440 observed");
+  assert.equal(dayTitle(day, t, "ja"), "2026/12/22: 99.95 % · 1 min down of 1,440 observed");
+  assert.equal(dayTitle({ ...day, availabilityPct: null }, t, "en"), "2026-12-22: no measurements");
+  assert.equal(dayTitle({ ...day, future: true }, t, "en"), "2026-12-22: not yet");
 });
 
 test("an incident's duration", () => {
   const from = "2026-12-23T00:00:00Z";
-  assert.equal(durationLabel(from, from, t), "1 min");
-  assert.equal(durationLabel(from, "2026-12-23T02:00:00Z", t), "2 h");
-  assert.equal(durationLabel(from, "2026-12-24T17:05:00Z", t), "41 h 5 min");
+  assert.equal(durationLabel(from, from, t, "en"), "1 min");
+  assert.equal(durationLabel(from, "2026-12-23T02:00:00Z", t, "en"), "2 h");
+  assert.equal(durationLabel(from, "2026-12-24T17:05:00Z", t, "en"), "41 h 5 min");
 });

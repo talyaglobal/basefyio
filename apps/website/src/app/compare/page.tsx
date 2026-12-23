@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
@@ -32,7 +32,7 @@ export default async function CompareIndex() {
     getTranslations("content.compare"),
     recordLanguage(),
   ]);
-  const { free, paid } = aboutPlanArgs(PLAN_DATA);
+  const { free, paid } = aboutPlanArgs(PLAN_DATA, await getLocale());
   const plans = { projects: free.projects, databaseGb: free.databaseGb, price: paid.proPrice };
 
   return (

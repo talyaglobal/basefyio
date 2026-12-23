@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
 import { delivered } from "@/components/careers/api-text";
@@ -13,6 +13,8 @@ import { Link } from "@/ui/link";
 import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
 import { getPublicApiUrl } from "@/lib/site-url";
 import { pageAddresses } from "@/lib/i18n/alternates";
+import { formatDate, formatDateTime, formatDay } from "@/lib/i18n/dates";
+import { formatFigure, formatPercent, formatPercentRange } from "@/lib/i18n/numbers";
 import { getSiteLocale } from "@/lib/i18n/server";
 import { getStatusOrigin, statusUrl } from "@/lib/public-hosts";
 import { ogLocale } from "@/lib/seo/site";
@@ -105,8 +107,8 @@ const STATE_TONE: Record<ComponentState, BadgeTone> = {
   unknown: "neutral",
 };
 
-function pct(v: number | null): string {
-  return v === null ? "—" : `${v.toFixed(v >= 99.99 ? 3 : 2)} %`;
+function pct(v: number | null, locale: string): string {
+  return v === null ? "—" : formatPercent(v.toFixed(v >= 99.99 ? 3 : 2), locale, " %");
 }
 
 function dayClass(d: DayFigure): string {
@@ -117,14 +119,8 @@ function dayClass(d: DayFigure): string {
   return "bg-danger";
 }
 
-function fmtDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }) + " UTC";
-}
-
-function monthLabel(key: string): string {
-  const [y, m] = key.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
-}
+/** "November 2026" from "2026-11". */
+const monthLabel = (key: string, locale: string) => formatDate(`${key}-01`, locale, "month");
 
 // ── Pieces ─────────────────────────────────────────────────────────────────
 
@@ -140,10 +136,11 @@ function StateBadge({ state }: { state: ComponentState }) {
 
 function DayBars({ days, label }: { days: DayFigure[]; label: string }) {
   const t = useTranslations("status");
+  const locale = useLocale();
   return (
     <div className="mt-3 flex h-5 gap-[2px]" role="img" aria-label={t("days.chart", { component: label })}>
       {days.map((d) => (
-        <span key={d.day} className={`min-w-0 flex-1 rounded-[2px] ${dayClass(d)}`} title={dayTitle(d, t)} />
+        <span key={d.day} className={`min-w-0 flex-1 rounded-[2px] ${dayClass(d)}`} title={dayTitle(d, t, locale)} />
       ))}
     </div>
   );
@@ -171,13 +168,14 @@ function CoversList({ items, noun, apiText }: { items: string[]; noun: "checks" 
 
 function MetBadge({ met, targetPct }: { met: boolean | null; targetPct: number }) {
   const t = useTranslations("status.component");
-  const target = String(targetPct);
+  const target = formatFigure(targetPct, useLocale());
   if (met === null) return <span className="text-body-sm text-muted-foreground">{t("target", { target })}</span>;
   return met ? <Badge tone="success">{t("met", { target })}</Badge> : <Badge tone="danger">{t("missed", { target })}</Badge>;
 }
 
 function ProbeRow({ live, month, apiText }: { live: ComponentStatus; month: MonthComponent | undefined; apiText: ApiText }) {
   const t = useTranslations("status.component");
+  const locale = useLocale();
   const days = month?.days ?? live.days;
   const availability = month ? month.availabilityPct : live.month.availabilityPct;
   return (
@@ -188,17 +186,17 @@ function ProbeRow({ live, month, apiText }: { live: ComponentStatus; month: Mont
           <StateBadge state={live.state} />
           <CoversList items={live.covers} noun="checks" apiText={apiText} />
         </div>
-        <span className="text-prose font-medium tabular-nums">{pct(availability)}</span>
+        <span className="text-prose font-medium tabular-nums">{pct(availability, locale)}</span>
       </div>
       <DayBars days={days} label={live.label} />
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-body-sm text-muted-foreground">
-        <span>{days[0]?.day}</span>
+        <span>{days[0] && formatDay(days[0].day, locale)}</span>
         <span className="flex flex-wrap items-center gap-x-3">
           {month && <MetBadge met={month.met} targetPct={month.targetPct} />}
-          <span>{t("last90", { availability: pct(live.last90d.availabilityPct) })}</span>
-          {live.latencyMs !== null && <span>{live.latencyMs} ms</span>}
+          <span>{t("last90", { availability: pct(live.last90d.availabilityPct, locale) })}</span>
+          {live.latencyMs !== null && <span>{formatFigure(live.latencyMs, locale)} ms</span>}
         </span>
-        <span>{days[days.length - 1]?.day}</span>
+        <span>{days.length > 0 && formatDay(days[days.length - 1].day, locale)}</span>
       </div>
     </li>
   );
@@ -218,6 +216,7 @@ function TrackedRow({ t, apiText }: { t: TrackedComponent; apiText: ApiText }) {
 
 function IncidentItem({ i, labels, apiText }: { i: IncidentView; labels: Record<string, string>; apiText: ApiText }) {
   const t = useTranslations("status");
+  const locale = useLocale();
   const rule = i.excludedFromSlo
     ? "border-border-strong"
     : i.status === "RESOLVED"
@@ -237,8 +236,8 @@ function IncidentItem({ i, labels, apiText }: { i: IncidentView; labels: Record<
         </Badge>
       </div>
       <p className="mt-1 text-body-sm text-muted-foreground">
-        {fmtDateTime(i.startedAt)}
-        {i.resolvedAt ? <> → {fmtDateTime(i.resolvedAt)} · {durationLabel(i.startedAt, i.resolvedAt, t)}</> : <> · {t("incident.ongoing", { duration: durationLabel(i.startedAt, null, t) })}</>}
+        {formatDateTime(i.startedAt, locale)}
+        {i.resolvedAt ? <> → {formatDateTime(i.resolvedAt, locale)} · {durationLabel(i.startedAt, i.resolvedAt, t, locale)}</> : <> · {t("incident.ongoing", { duration: durationLabel(i.startedAt, null, t, locale) })}</>}
         {i.components.length > 0 && <> · {delivered(i.components.map((c) => labels[c] ?? c).join(", "), apiText)}</>}
         {i.auto && <> · {t("incident.auto")}</>}
       </p>
@@ -250,7 +249,7 @@ function IncidentItem({ i, labels, apiText }: { i: IncidentView; labels: Record<
             .map((u) => (
               <li key={u.ts}>
                 <span className="text-body-sm text-muted-foreground">
-                  {fmtDateTime(u.ts)} · {updateStatus(u.status, t)}
+                  {formatDateTime(u.ts, locale)} · {updateStatus(u.status, t)}
                 </span>
                 {u.text && <p {...apiText}>{u.text}</p>}
               </li>
@@ -295,16 +294,17 @@ function StatusBlock({ title, aside, children }: { title: string; aside?: React.
 
 function MonthNav({ history, current }: { history: StatusHistory; current: boolean }) {
   const t = useTranslations("status.month");
+  const locale = useLocale();
   return (
     <div className="flex flex-wrap items-center gap-1 text-body">
       {history.prevMonth ? (
-        <Button href={`?month=${history.prevMonth}`} variant="ghost" size="sm" icon={ChevronLeft} aria-label={t("previousLabel")} title={monthLabel(history.prevMonth)}>
+        <Button href={`?month=${history.prevMonth}`} variant="ghost" size="sm" icon={ChevronLeft} aria-label={t("previousLabel")} title={monthLabel(history.prevMonth, locale)}>
           {t("previous")}
         </Button>
       ) : null}
-      <span className="min-w-[9rem] text-center font-medium">{monthLabel(history.month)}</span>
+      <span className="min-w-[9rem] text-center font-medium">{monthLabel(history.month, locale)}</span>
       {history.nextMonth ? (
-        <Button href={`?month=${history.nextMonth}`} variant="ghost" size="sm" iconEnd={ChevronRight} aria-label={t("nextLabel")} title={monthLabel(history.nextMonth)}>
+        <Button href={`?month=${history.nextMonth}`} variant="ghost" size="sm" iconEnd={ChevronRight} aria-label={t("nextLabel")} title={monthLabel(history.nextMonth, locale)}>
           {t("next")}
         </Button>
       ) : null}
@@ -391,7 +391,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
           {data && (
             <p className="mt-2 text-body-sm text-muted-foreground">
               {pub.fromSnapshot ? <>{t("header.lastKnown")} · </> : ""}
-              {t("header.updated", { time: fmtDateTime(data.generatedAt) })}
+              {t("header.updated", { time: formatDateTime(data.generatedAt, locale) })}
               {data.vantages.length > 0 && (
                 <>
                   {" "}
@@ -462,7 +462,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
                   <span className="h-2.5 w-2.5 rounded-[2px] bg-success" aria-hidden="true" /> {t("legend.good")}
                 </li>
                 <li className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[2px] bg-warning" aria-hidden="true" /> 99 – 99.9 %
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-warning" aria-hidden="true" /> {formatPercentRange(99, 99.9, locale)}
                 </li>
                 <li className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-[2px] bg-danger" aria-hidden="true" /> {t("legend.bad")}
@@ -475,11 +475,11 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
 
             {history && (
               <StatusBlock
-                title={t("numbers.title", { month: monthLabel(history.month) })}
+                title={t("numbers.title", { month: monthLabel(history.month, locale) })}
                 aside={<span className="text-body-sm text-muted-foreground">{history.closed ? t("numbers.final") : t("numbers.inProgress")}</span>}
               >
                 <Table
-                  caption={t("numbers.caption", { month: monthLabel(history.month) })}
+                  caption={t("numbers.caption", { month: monthLabel(history.month, locale) })}
                   density="compact"
                   // i18n-lint-disable-next-line -- an endpoint, not text
                   source={{ label: "GET /api/platform-status/history", href: historyApi }}
@@ -500,16 +500,16 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
                     {history.components.map((m) => (
                       <Tr key={m.probe}>
                         <Th scope="row" {...apiText}>{m.label}</Th>
-                        <Td numeric>{pct(m.availabilityPct)}</Td>
+                        <Td numeric>{pct(m.availabilityPct, locale)}</Td>
                         <Td>
                           <MetBadge met={m.met} targetPct={m.targetPct} />
                         </Td>
                         <Td numeric>
-                          {t("numbers.downMinutes", { minutes: String(m.downMinutes) })}
-                          {m.observedMinutes ? <span className="text-muted-foreground"> {t("numbers.observedHours", { hours: String(Math.round(m.observedMinutes / 60)) })}</span> : null}
+                          {t("numbers.downMinutes", { minutes: formatFigure(m.downMinutes, locale) })}
+                          {m.observedMinutes ? <span className="text-muted-foreground"> {t("numbers.observedHours", { hours: formatFigure(Math.round(m.observedMinutes / 60), locale) })}</span> : null}
                         </Td>
-                        <Td numeric>{m.incidentCount}</Td>
-                        <Td numeric>{m.p95LatencyMs === null ? "—" : `${m.p95LatencyMs} ms`}</Td>
+                        <Td numeric>{formatFigure(m.incidentCount, locale)}</Td>
+                        <Td numeric>{m.p95LatencyMs === null ? "—" : `${formatFigure(m.p95LatencyMs, locale)} ms`}</Td>
                       </Tr>
                     ))}
                   </TBody>
@@ -519,11 +519,11 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
 
             <StatusBlock
               title={t("sections.history")}
-              aside={history ? <span className="text-body-sm text-muted-foreground">{monthLabel(history.month)}</span> : undefined}
+              aside={history ? <span className="text-body-sm text-muted-foreground">{monthLabel(history.month, locale)}</span> : undefined}
             >
               {monthIncidents.length === 0 ? (
                 <p className="text-prose text-muted-foreground">
-                  {history ? t("history.noneIn", { month: monthLabel(history.month) }) : t("history.noneThisMonth")}
+                  {history ? t("history.noneIn", { month: monthLabel(history.month, locale) }) : t("history.noneThisMonth")}
                 </p>
               ) : (
                 <IncidentList items={monthIncidents} labels={labels} apiText={apiText} />

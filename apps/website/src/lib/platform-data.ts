@@ -7,6 +7,7 @@
  * answers in time. Callers then drop the block to one plain sentence; no loader ever falls
  * back to typed-in numbers.
  */
+import { formatFigure, formatNumber, formatUsd } from "@/lib/i18n/numbers";
 import type { Translator } from "@/i18n/translator";
 import planFacts from "@/lib/content/plan-facts.json";
 import { offeredPlans } from "@/lib/offered-plans";
@@ -103,23 +104,22 @@ function isCapped(n: number | null): n is number {
 }
 
 /** Binary gigabytes, as the plans are defined (1 GB = 1024 MB); whole numbers. */
-export function formatPlanBytes(v: number | string | null | undefined, t: PlanTranslator): string {
+export function formatPlanBytes(v: number | string | null | undefined, t: PlanTranslator, locale: string): string {
   const n = toNumber(v);
   if (!isCapped(n)) return t("planValues.noLimit");
   const gb = n / 1024 ** 3;
-  if (gb >= 1024 && Number.isInteger(gb / 1024)) return `${(gb / 1024).toLocaleString("en-US")} TB`;
+  if (gb >= 1024 && Number.isInteger(gb / 1024)) return `${formatNumber(gb / 1024, locale)} TB`;
   const rounded = gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10;
-  return `${rounded.toLocaleString("en-US")} GB`;
+  return `${formatNumber(rounded, locale)} GB`;
 }
 
-export function formatPlanCount(v: number | null | undefined, t: PlanTranslator): string {
+export function formatPlanCount(v: number | null | undefined, t: PlanTranslator, locale: string): string {
   const n = toNumber(v);
-  return isCapped(n) ? n.toLocaleString("en-US") : t("planValues.noLimit");
+  return isCapped(n) ? formatNumber(n, locale) : t("planValues.noLimit");
 }
 
-export function formatPlanPrice(cents: number): string {
-  const usd = cents / 100;
-  return `$${Number.isInteger(usd) ? usd.toLocaleString("en-US") : usd.toFixed(2)}`;
+export function formatPlanPrice(cents: number, locale: string): string {
+  return formatUsd(cents / 100, locale, { cents: true });
 }
 
 export function hasPrioritySupport(plan: PublicPlan): boolean {
@@ -127,7 +127,7 @@ export function hasPrioritySupport(plan: PublicPlan): boolean {
 }
 
 /** The rows of the plan table: label, then one cell per plan, in plan order. */
-export function planTableRows(plans: PublicPlan[], t: PlanTranslator): Array<{ label: string; cells: string[] }> {
+export function planTableRows(plans: PublicPlan[], t: PlanTranslator, locale: string): Array<{ label: string; cells: string[] }> {
   const fl = plans.map((p) => p.functionLimits);
   const withFunctions = fl.every((f) => !!f);
   const fnRow = (label: string, cell: (f: NonNullable<PublicPlan["functionLimits"]>) => string) => ({
@@ -136,12 +136,12 @@ export function planTableRows(plans: PublicPlan[], t: PlanTranslator): Array<{ l
   });
   const functionRows = withFunctions
     ? [
-        fnRow(t("planRows.functionsPerProject"), (f) => formatPlanCount(f.functionsPerProject, t)),
-        fnRow(t("planRows.functionCalls"), (f) => formatPlanCount(f.callsPerMonth, t)),
-        fnRow(t("planRows.functionDuration"), (f) => `${f.wallClockSeconds} s`),
-        fnRow(t("planRows.functionMemory"), (f) => `${f.memoryMb} MB`),
-        fnRow(t("planRows.functionConcurrency"), (f) => formatPlanCount(f.concurrency, t)),
-        fnRow(t("planRows.cronInterval"), (f) => `${f.scheduleMinMinutes} min`),
+        fnRow(t("planRows.functionsPerProject"), (f) => formatPlanCount(f.functionsPerProject, t, locale)),
+        fnRow(t("planRows.functionCalls"), (f) => formatPlanCount(f.callsPerMonth, t, locale)),
+        fnRow(t("planRows.functionDuration"), (f) => `${formatFigure(f.wallClockSeconds, locale)} s`),
+        fnRow(t("planRows.functionMemory"), (f) => `${formatFigure(f.memoryMb, locale)} MB`),
+        fnRow(t("planRows.functionConcurrency"), (f) => formatPlanCount(f.concurrency, t, locale)),
+        fnRow(t("planRows.cronInterval"), (f) => `${formatFigure(f.scheduleMinMinutes, locale)} min`),
       ]
     : [];
   const embeddingRows =
@@ -154,26 +154,18 @@ export function planTableRows(plans: PublicPlan[], t: PlanTranslator): Array<{ l
         ]
       : [];
   return [
-    { label: t("planRows.price"), cells: plans.map((p) => formatPlanPrice(p.priceMonthly)) },
-    { label: t("limitNames.projects"), cells: plans.map((p) => formatPlanCount(p.maxProjects, t)) },
-    { label: t("limitNames.databaseSize"), cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes, t)) },
-    { label: t("limitNames.fileStorage"), cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes, t)) },
-    { label: t("limitNames.apiRequests"), cells: plans.map((p) => formatPlanCount(p.maxApiRequests, t)) },
-    { label: t("limitNames.bandwidth"), cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes, t)) },
-    { label: t("limitNames.activeUsers"), cells: plans.map((p) => formatPlanCount(p.maxMau, t)) },
-    { label: t("planRows.members"), cells: plans.map((p) => formatPlanCount(p.maxTeamMembers, t)) },
+    { label: t("planRows.price"), cells: plans.map((p) => formatPlanPrice(p.priceMonthly, locale)) },
+    { label: t("limitNames.projects"), cells: plans.map((p) => formatPlanCount(p.maxProjects, t, locale)) },
+    { label: t("limitNames.databaseSize"), cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes, t, locale)) },
+    { label: t("limitNames.fileStorage"), cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes, t, locale)) },
+    { label: t("limitNames.apiRequests"), cells: plans.map((p) => formatPlanCount(p.maxApiRequests, t, locale)) },
+    { label: t("limitNames.bandwidth"), cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes, t, locale)) },
+    { label: t("limitNames.activeUsers"), cells: plans.map((p) => formatPlanCount(p.maxMau, t, locale)) },
+    { label: t("planRows.members"), cells: plans.map((p) => formatPlanCount(p.maxTeamMembers, t, locale)) },
     ...functionRows,
     ...embeddingRows,
     { label: t("planRows.support"), cells: plans.map((p) => (hasPrioritySupport(p) ? t("planValues.priority") : "—")) },
   ];
-}
-
-/** A rate in US dollars with as many decimals as it needs to stay readable ($0.0028, $0.1425). */
-export function formatUsdRate(n: number): string {
-  if (n === 0) return "$0";
-  if (n >= 1) return `$${n.toFixed(2)}`;
-  const digits = Math.max(2, Math.min(6, -Math.floor(Math.log10(n)) + 3));
-  return `$${n.toFixed(digits).replace(/0+$/, "").replace(/\.$/, "")}`;
 }
 
 // ── Changelog ───────────────────────────────────────────────────────────────

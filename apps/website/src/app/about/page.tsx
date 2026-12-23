@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -31,7 +31,7 @@ export default async function AboutPage() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/about`;
   const t = await getTranslations("about");
-  const plans = aboutPlanArgs(PLAN_DATA);
+  const plans = aboutPlanArgs(PLAN_DATA, await getLocale());
 
   const facts = [
     ["name", t("facts.values.name")],

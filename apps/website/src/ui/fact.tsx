@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cx, requireText } from "./cx";
-import { getLocale } from "@basefyio/i18n";
+import { formatNumber } from "@/lib/i18n/numbers";
 import { Link } from "./link";
 import { SourceLine, type Source } from "./source-line";
 
@@ -27,7 +27,7 @@ export interface FactProps {
 }
 
 function formatValue(value: number | string, locale: string): string {
-  return typeof value === "number" ? value.toLocaleString(getLocale(locale)?.intl ?? locale) : value;
+  return typeof value === "number" ? formatNumber(value, locale) : value;
 }
 
 /**

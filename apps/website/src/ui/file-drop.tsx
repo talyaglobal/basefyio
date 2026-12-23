@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
+import { formatFigure } from "@/lib/i18n/numbers";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { cx } from "./cx";
@@ -53,14 +54,14 @@ export interface FileDropProps {
 const UNITS = ["bytes", "KB", "MB", "GB"];
 
 /** 1,024-based sizes with one decimal from KB up: "812 bytes", "48.2 KB", "1.4 MB". */
-export function formatBytes(size: number): string {
+export function formatBytes(size: number, locale: string): string {
   let value = size;
   let unit = 0;
   while (value >= 1024 && unit < UNITS.length - 1) {
     value /= 1024;
     unit++;
   }
-  return unit === 0 ? `${value} bytes` : `${value.toFixed(1)} ${UNITS[unit]}`;
+  return unit === 0 ? `${formatFigure(value, locale)} bytes` : `${formatFigure(value.toFixed(1), locale)} ${UNITS[unit]}`;
 }
 
 /** The short type word for the file card: the extension, upper-cased ("PDF", "DOCX"); null when nothing tells. */
@@ -110,6 +111,7 @@ export function FileDrop({
   className,
 }: FileDropProps) {
   const t = useTranslations("ui.fileDrop");
+  const locale = useLocale();
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
   const [over, setOver] = useState(false);
@@ -190,7 +192,7 @@ export function FileDrop({
             </p>
             <p className="flex items-center gap-2 text-body-sm text-muted-foreground">
               <Badge tone="brand">{typeWord(value) ?? t("unknownType")}</Badge>
-              <span className="tabular-nums">{value.size < 1024 ? t("bytes", { count: value.size, size: String(value.size) }) : formatBytes(value.size)}</span>
+              <span className="tabular-nums">{value.size < 1024 ? t("bytes", { count: value.size, size: formatFigure(value.size, locale) }) : formatBytes(value.size, locale)}</span>
             </p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">

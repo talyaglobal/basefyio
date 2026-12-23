@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { Translator } from "@/i18n/translator";
 import { externalLinkProps } from "@/lib/external-link";
 import { Partners } from "./partners";
@@ -87,10 +87,10 @@ function SlideView({ slide, t }: { slide: Slide; t: Translator<"home.hero"> }) {
 }
 
 /** The Free plan in a sentence. A plan without a project limit cannot be counted, so it has its own message. */
-function freePlanLine(plan: PublicPlan, t: Translator<"home.hero">, pricing: Translator<"pricing">): string {
-  const price = formatPlanPrice(plan.priceMonthly);
-  const database = formatPlanBytes(plan.maxDbSizeBytes, pricing);
-  const projects = formatPlanCount(plan.maxProjects, pricing);
+function freePlanLine(plan: PublicPlan, t: Translator<"home.hero">, pricing: Translator<"pricing">, locale: string): string {
+  const price = formatPlanPrice(plan.priceMonthly, locale);
+  const database = formatPlanBytes(plan.maxDbSizeBytes, pricing, locale);
+  const projects = formatPlanCount(plan.maxProjects, pricing, locale);
   const count = cappedCount(projects, plan.maxProjects);
   return count === null
     ? t("freePlanUncapped", { price, projects, database })
@@ -161,7 +161,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               </Button>
             </div>
             <p className="text-body text-muted-foreground">
-              {freePlan ? freePlanLine(freePlan, t, pricing) : t("freePlanNoCard")}
+              {freePlan ? freePlanLine(freePlan, t, pricing, await getLocale()) : t("freePlanNoCard")}
             </p>
           </div>
         </div>

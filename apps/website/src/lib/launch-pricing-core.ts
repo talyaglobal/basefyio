@@ -1,11 +1,12 @@
 /**
- * Launch pricing, the pure part (no imports, so `node --test` runs it as is; see
- * launch-pricing-core.test.ts). The live values come from `GET /api/billing/launch-pricing`
+ * Launch pricing, the pure part (relative imports only, so `node --test` runs it as is;
+ * see launch-pricing-core.test.ts). The live values come from `GET /api/billing/launch-pricing`
  * (set by ROOT in the console); lib/launch-pricing.ts reads them and falls back to
  * plan-facts.json. Whether launch pricing is running is decided here at render time, from the
  * end date, never from a cached flag, so a page never keeps the label past the end date for
  * longer than it is cached.
  */
+import { formatUsd } from "./i18n/numbers.ts";
 
 export type LaunchPricing = {
   /** ISO date-time the launch prices end, or null when no launch pricing is running. */
@@ -61,13 +62,12 @@ export function launchView(p: LaunchPricing, now: Date = new Date()): LaunchView
   };
 }
 
-export const usd = (n: number): string => `$${n.toLocaleString("en-US")}`;
-
 /**
- * One sentence on what basefyio costs, for the pricing FAQ and its JSON-LD. `pro` is the live
+ * The English sentence on what basefyio costs, which the pricing FAQ's message is tested against. `pro` is the live
  * Pro plan price in whole dollars (what Stripe charges today).
  */
 export function costSentence(v: LaunchView, free: string, proUsd: number | null): string {
+  const usd = (n: number) => formatUsd(n, "en");
   const parts: string[] = [free];
   if (proUsd !== null) {
     parts.push(
