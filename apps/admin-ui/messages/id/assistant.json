@@ -1,0 +1,10 @@
+{
+  "unavailable": {
+    "title": "Asisten AI tidak tersedia",
+    "message": "Asisten AI tidak tersedia di sini.",
+    "upgradeOrOwnKey": "<link>Upgrade paket</link> atau tambahkan key penyedia AI Anda sendiri di pengaturan AI proyek.",
+    "proFeature": "Asisten AI adalah fitur Pro",
+    "upgrade": "Upgrade paket",
+    "orOwnKey": "atau tambahkan key penyedia AI Anda sendiri di pengaturan AI proyek."
+  }
+}

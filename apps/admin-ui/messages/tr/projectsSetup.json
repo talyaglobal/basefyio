@@ -1,0 +1,38 @@
+{
+  "title": "Projeniz kuruluyor",
+  "progress": "Bu genellikle bir dakikadan kısa sürer. Bu sayfadan ayrılabilirsiniz; proje kurulmaya devam eder. {total, number} adımdan {done, number} tanesi tamamlandı.",
+  "failedTitle": "Proje kurulumu başarısız oldu",
+  "failedDescription": "Geride hiçbir şey kalmadı: bu proje için oluşturulan her şey kaldırıldı.",
+  "failedReason": "Proje kurulumu başarısız oldu.",
+  "ready": "“{name}” projesi hazır",
+  "steps": {
+    "database": {
+      "label": "Veritabanı",
+      "description": "PostgreSQL veritabanı, roller ve satır düzeyinde güvenlik"
+    },
+    "authentication": {
+      "label": "Kimlik doğrulama",
+      "description": "Giriş realm’i ve API anahtarları"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST API ve bağlantı havuzu"
+    }
+  },
+  "state": {
+    "pending": "Bekliyor",
+    "running": "Devam ediyor",
+    "done": "Tamamlandı",
+    "failed": "Başarısız"
+  },
+  "retry": "Kurulumu yeniden dene",
+  "retryFailed": "Kurulum yeniden denenemedi",
+  "delete": {
+    "button": "Projeyi sil",
+    "title": "Bu proje silinsin mi?",
+    "description": "“{name}” kurulamadı. Silerseniz hemen kaldırılır; çöp kutusuna hiçbir şey gitmez.",
+    "confirm": "Sil",
+    "done": "Proje silindi",
+    "failed": "Proje silinemedi"
+  }
+}

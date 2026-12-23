@@ -1,0 +1,106 @@
+{
+  "notFound": "Proyek tidak ditemukan.",
+  "name": {
+    "label": "Nama proyek",
+    "rename": "Ganti nama",
+    "required": "Nama wajib diisi",
+    "tooLong": "{max, plural, other {Nama terlalu panjang (maks. # karakter)}}",
+    "renamed": "Nama proyek diganti",
+    "renameFailed": "Gagal mengganti nama proyek"
+  },
+  "created": "Dibuat {date}",
+  "previewBranch": {
+    "of": "Branch pratinjau dari {parent}",
+    "ofAnother": "Branch pratinjau dari proyek lain",
+    "hint": "Branch pratinjau “{branch}” — buka proyek induk"
+  },
+  "actions": {
+    "changeStatus": "Ubah status proyek",
+    "sync": "Sinkronkan Perubahan",
+    "syncHint": "Ambil hanya yang bertambah di sumber sejak impor terakhir",
+    "menuLabel": "Tindakan proyek lainnya",
+    "menuTitle": "Tindakan lainnya",
+    "moveToTeam": "Pindahkan ke Tim",
+    "reimportZip": "Impor ulang dari ZIP",
+    "reimportSupabase": "Impor ulang Supabase",
+    "activate": "Aktifkan",
+    "deactivate": "Nonaktifkan"
+  },
+  "cards": {
+    "database": "Database",
+    "authRealm": "Auth Realm",
+    "anonKey": "Anon Key",
+    "loading": "Memuat...",
+    "commits": "Commit Terbaru",
+    "deployments": "Deployment Terbaru",
+    "noCommitMessage": "Tanpa pesan commit",
+    "justNow": "baru saja"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "Salin nama database",
+      "done": "Nama database disalin"
+    },
+    "host": {
+      "button": "Salin host",
+      "done": "Host disalin"
+    },
+    "authRealm": {
+      "button": "Salin auth realm",
+      "done": "Auth realm disalin"
+    },
+    "anonKey": {
+      "button": "Salin anon key",
+      "done": "Anon key disalin"
+    },
+    "failed": "Tidak dapat menyalin ke clipboard"
+  },
+  "status": {
+    "title": "Ubah status proyek",
+    "description": "{status, select, ACTIVE {“{name}” aktif. Pilih status yang diinginkan.} PAUSED {“{name}” nonaktif. Pilih status yang diinginkan.} DELETED {“{name}” sudah dihapus. Pilih status yang diinginkan.} PROVISIONING {“{name}” sedang disiapkan. Pilih status yang diinginkan.} FAILED {Penyiapan “{name}” gagal. Pilih status yang diinginkan.} other {Pilih status yang diinginkan untuk “{name}”.}}",
+    "current": "saat ini",
+    "options": {
+      "ACTIVE": {
+        "label": "Aktif",
+        "hint": "Melayani request. Mengaktifkan proyek nonaktif memulihkannya persis seperti sebelumnya."
+      },
+      "PAUSED": {
+        "label": "Nonaktif",
+        "hint": "API, login, penyimpanan, dan realtime-nya menjawab 423 sampai anggota tim mengaktifkannya lagi; request tidak mengaktifkannya. Tidak ada yang pernah dihapus."
+      },
+      "DELETE": {
+        "label": "Hapus",
+        "hint": "Pindahkan proyek ke sampah. Anda akan diminta mengetik namanya dulu."
+      }
+    },
+    "cancel": "Batal",
+    "apply": "Terapkan",
+    "applying": "Menerapkan…",
+    "continueToDelete": "Lanjut ke penghapusan",
+    "activated": "Proyek aktif kembali",
+    "deactivated": "Proyek dinonaktifkan. API-nya menjawab 423 sampai anggota tim mengaktifkannya.",
+    "failed": "Gagal mengubah status proyek"
+  },
+  "moveToTeam": {
+    "title": "Pindahkan Proyek ke Tim",
+    "description": "Pilih tim tujuan untuk <strong>“{name}”</strong>. Proyek akan dikeluarkan dari tim saat ini dan penetapan foldernya akan dihapus.",
+    "cancel": "Batal",
+    "confirm": "Pindahkan Proyek",
+    "moving": "Memindahkan…",
+    "moved": "“{name}” dipindahkan ke “{team}”",
+    "failed": "Gagal memindahkan proyek"
+  },
+  "resources": {
+    "title": "Resource",
+    "titleOnPlan": "Resource · Paket {plan}",
+    "unavailable": "Detail resource belum tersedia saat ini.",
+    "loading": "Memuat...",
+    "connection": "Koneksi",
+    "shared": "Bersama.",
+    "inProject": "{size} di proyek ini",
+    "ofLimit": "{used} dari {limit} di seluruh organisasi",
+    "ofUnlimited": "{used} dari Tak terbatas di seluruh organisasi",
+    "measured": "Diukur {date}.",
+    "uncapped": "Paket Anda tidak membatasi database maupun penyimpanan file."
+  }
+}

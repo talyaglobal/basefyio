@@ -1,0 +1,186 @@
+{
+  "skipToContent": "跳到正文",
+  "unreachable": {
+    "title": "无法连接服务器",
+    "description": "无法加载你的工作区。这通常是暂时的，请稍后重试。你的会话仍然有效。",
+    "retry": "重试"
+  },
+  "sessionEnded": {
+    "message": "你的会话已结束。请重新登录以保存；在此之前，你在这里输入的内容会保留。",
+    "signIn": "登录"
+  },
+  "accountSuspended": "你的账户已被暂停。请更新付款方式以访问此页面。",
+  "billingBanner": {
+    "suspended": "<plan>{planName}</plan> 套餐：账户因付款失败已被暂停。请更新付款方式。",
+    "pastDue": "<plan>{planName}</plan> 套餐：付款失败。请更新付款方式，以免服务中断。",
+    "noCard": "<plan>{planName}</plan> 套餐：请添加付款方式，以保持订阅有效。",
+    "action": {
+      "suspended": "重试付款",
+      "pastDue": "更新银行卡",
+      "noCard": "添加付款方式"
+    },
+    "dismiss": "忽略"
+  },
+  "cardRequired": {
+    "title": "需要绑定银行卡",
+    "titleFor": "{organization} 需要绑定银行卡",
+    "description": "除 Free 外的所有套餐都需要绑定银行卡。添加之前，此组织的控制台会停留在计费页面。你的项目和 API 会继续运行。",
+    "descriptionAskOwner": "除 Free 外的所有套餐都需要绑定银行卡。添加之前，此组织的控制台会停留在计费页面。你的项目和 API 会继续运行。请让组织所有者添加银行卡。",
+    "add": "添加银行卡"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · 项目 | basefyio",
+    "page": {
+      "overview": "概览",
+      "projects": "项目",
+      "team": "团队",
+      "billing": "计费",
+      "usage": "用量",
+      "account": "账户",
+      "profile": "个人资料",
+      "feedback": "反馈",
+      "whatsNew": "新功能",
+      "blueprints": "Blueprints",
+      "admin": "管理",
+      "members": "成员",
+      "settings": "设置",
+      "advisors": "Advisors",
+      "apiExplorer": "API 浏览器",
+      "auth": "Auth",
+      "backup": "备份",
+      "branches": "分支",
+      "collections": "集合",
+      "connect": "连接",
+      "data": "数据",
+      "database": "数据库",
+      "embeddings": "向量嵌入",
+      "export": "导出",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "集成",
+      "logs": "日志",
+      "realtime": "Realtime",
+      "sqlEditor": "SQL 编辑器",
+      "storage": "Storage",
+      "tables": "数据表",
+      "newOrganization": "新建组织",
+      "organization": "组织",
+      "projectOverview": "项目概览"
+    }
+  },
+  "header": {
+    "home": "basefyio 控制台",
+    "breadcrumb": "组织和项目",
+    "allOrgs": "{org, select, organization {所有组织} other {所有团队}}",
+    "selectOrg": "{org, select, organization {选择组织} other {选择团队}}",
+    "searchOrgs": "{org, select, organization {搜索组织…} other {搜索团队…}}",
+    "allOrgsHint": "{org, select, organization {查看所有组织的全部项目} other {查看所有团队的全部项目}}",
+    "noOrgs": "{org, select, organization {未找到组织。} other {未找到团队。}}",
+    "owner": "所有者",
+    "orgCounts": "{members, plural, other {# 位成员}} · {projects, plural, other {# 个项目}}",
+    "orgOverview": "组织概览",
+    "orgSettings": "组织设置",
+    "createOrg": "创建组织",
+    "teamSettings": "团队设置",
+    "newTeam": {
+      "open": "新建团队",
+      "name": "团队名称…",
+      "create": "创建",
+      "creating": "创建中…",
+      "cancel": "取消",
+      "created": "已创建团队“{name}”",
+      "failed": "团队创建失败"
+    },
+    "selectProject": "选择项目",
+    "projectsAcross": "{org, select, organization {所有组织中的项目} other {所有团队中的项目}}",
+    "projectsIn": "{name} 中的项目",
+    "projectsInUnnamed": "{org, select, organization {组织中的项目} other {团队中的项目}}",
+    "searchProjects": "搜索项目…",
+    "loading": "加载中…",
+    "noProjects": "未找到项目。",
+    "allProjects": "所有项目",
+    "branches": "分支",
+    "preview": "预览",
+    "production": "生产",
+    "connect": "连接",
+    "connectTo": "连接到 {project}",
+    "openMenu": "打开菜单",
+    "invites": "{count, plural, other {# 个邀请}}",
+    "feedback": "反馈",
+    "currentOrg": "{org, select, organization {组织：{name}} other {团队：{name}}}",
+    "currentUser": "用户：{name}",
+    "signOut": "退出登录",
+    "accountMenu": "账户菜单：{name}",
+    "accountSettings": "账户设置",
+    "unknownUser": "用户"
+  },
+  "nav": {
+    "label": "控制台",
+    "sections": "控制台分区",
+    "overview": "概览",
+    "dashboard": "控制台",
+    "projects": "项目",
+    "team": "{org, select, organization {组织} other {团队}}",
+    "usage": "用量",
+    "integrations": "集成",
+    "billing": "计费",
+    "account": "账户",
+    "apiTokens": "API 令牌",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "我的反馈",
+    "feedbacks": "反馈",
+    "changelog": "更新日志",
+    "docs": "文档",
+    "admin": "管理",
+    "updates": "{count, plural, other {# 项更新}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, other {你有 # 条反馈在等待你回复}}。这不是“待处理”反馈的数量。",
+      "changed": "{changed, plural, other {自你上次查看以来，有 # 条反馈有了新状态或回复}}。这不是“待处理”反馈的数量。",
+      "both": "{awaiting, plural, other {你有 # 条反馈在等待你回复}}；{changed, plural, other {自你上次查看以来，有 # 条反馈有了新状态或回复}}。这不是“待处理”反馈的数量。"
+    }
+  },
+  "sidebar": {
+    "label": "侧边栏控制",
+    "open": "展开",
+    "collapsed": "收起",
+    "auto": "悬停时展开"
+  },
+  "notifications": {
+    "title": "通知",
+    "alertsOn": "浏览器提醒已开启",
+    "alertsOff": "浏览器提醒已关闭",
+    "enable": "开启浏览器通知",
+    "empty": "暂无通知。",
+    "markAllRead": "全部已读",
+    "clear": "清除"
+  },
+  "changelog": {
+    "heading": "最新动态",
+    "dismiss": "忽略",
+    "readMore": "阅读全文 →",
+    "kind": {
+      "feature": "新功能",
+      "bugfix": "问题修复",
+      "improvement": "改进",
+      "breaking": "不兼容变更"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {组织：<name>{team}</name>} other {团队：<name>{team}</name>}}",
+    "all": "{org, select, organization {组织：<name>{team}</name>。此页面一次只显示一个组织，请从页眉的组织菜单中选择其他组织。} other {团队：<name>{team}</name>。此页面一次只显示一个团队，请从页眉的团队菜单中选择其他团队。}}"
+  },
+  "guide": {
+    "rail": "指南",
+    "title": "页面指南",
+    "show": "显示页面指南",
+    "hide": "隐藏页面指南",
+    "resize": "拖动以调整页面指南宽度",
+    "resizeHint": "拖动调整大小"
+  },
+  "sidePanel": {
+    "close": "关闭侧边面板"
+  }
+}

@@ -33,6 +33,96 @@
     "needMore": "この上限では足りませんか？価格は必要な分に応じて上がります。<link>アセスメントを依頼</link>"
   },
   "sessions": {
-    "othersNotEnded": "ほかの端末をログアウトできませんでした。Sign out of all devices（すべての端末からログアウト）を使用してください。"
+    "othersNotEnded": "ほかの端末をログアウトできませんでした。「すべての端末からログアウト」を使用してください。"
+  },
+  "loading": "読み込み中",
+  "theme": {
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム",
+    "current": "テーマ：{name}",
+    "title": "テーマ：{current}（クリックで{next}）",
+    "label": "テーマ：{current}。{next}に切り替え"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "description": "お探しのページは存在しないか、移動されました。",
+    "code": "エラー {code}",
+    "dashboard": "ダッシュボードへ",
+    "projects": "すべてのプロジェクト",
+    "retry": "もう一度試す",
+    "back": "戻る"
+  },
+  "crash": {
+    "updating": "最新バージョンに更新中…",
+    "message": "問題が発生しました。もう一度お試しください。",
+    "retry": "再試行"
+  },
+  "confirm": {
+    "title": "よろしいですか？",
+    "promptTitle": "値を入力",
+    "confirm": "確認",
+    "delete": "削除",
+    "ok": "OK",
+    "cancel": "キャンセル",
+    "typeToConfirm": "確認のため<strong>{text}</strong>と入力してください。",
+    "typePlaceholder": "ここに名前を入力"
+  },
+  "copy": {
+    "done": "{label}をコピーしました",
+    "failed": "コピーできませんでした",
+    "failedHint": "テキストを選択して⌘Cを押してください。",
+    "code": "コード",
+    "copyCode": "コードをコピー",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyLabel": "{label}をコピー",
+    "copyValue": "{label} {value}をコピー",
+    "clickToCopy": "{value}（クリックでコピー）",
+    "failedClipboard": "クリップボードにコピーできませんでした",
+    "reveal": "{label}を表示",
+    "hide": "{label}を非表示"
+  },
+  "ui": {
+    "close": "閉じる",
+    "breadcrumb": "パンくずリスト",
+    "loadingPage": "読み込み中…",
+    "remove": "{label}を削除",
+    "used": "{label}の使用量",
+    "selectDate": "日付を選択",
+    "select": "選択…",
+    "search": "検索…",
+    "noResults": "該当する結果はありません。"
+  },
+  "saveBar": {
+    "label": "未保存の変更",
+    "count": "{count, plural, other {未保存の変更#件}}",
+    "discard": "破棄",
+    "saving": "保存中",
+    "save": "変更を保存"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "稼働中",
+      "PAUSED": "無効",
+      "DEACTIVATED": "無効",
+      "DELETED": "削除済み",
+      "PROVISIONING": "準備中",
+      "FAILED": "セットアップ失敗"
+    },
+    "badge": {
+      "ACTIVE": "稼働中",
+      "PAUSED": "無効",
+      "DEACTIVATED": "無効",
+      "DELETED": "削除済み",
+      "PROVISIONING": "準備中",
+      "FAILED": "セットアップ失敗"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "正常",
+    "PAUSED": "一時停止",
+    "PROVISIONING": "準備中",
+    "ERROR": "エラー"
   }
 }

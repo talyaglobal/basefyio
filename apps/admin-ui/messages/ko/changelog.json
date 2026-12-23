@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "변경 이력",
+    "description": "basefyio의 최신 업데이트, 새 기능, 개선 사항입니다. 새로 출시된 내용을 확인하세요."
+  },
+  "list": {
+    "title": "변경 이력",
+    "description": "basefyio의 최신 업데이트, 새 기능, 개선 사항입니다.",
+    "empty": "아직 항목이 없습니다.",
+    "readMore": "더 보기 →"
+  },
+  "kind": {
+    "feature": "새 기능",
+    "bugfix": "버그 수정",
+    "improvement": "개선",
+    "breaking": "비호환 변경"
+  },
+  "article": {
+    "allUpdates": "전체 업데이트",
+    "nav": "릴리스 노트",
+    "older": "이전",
+    "newer": "다음"
+  }
+}

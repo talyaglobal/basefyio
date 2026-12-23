@@ -1,0 +1,106 @@
+{
+  "notFound": "未找到项目。",
+  "name": {
+    "label": "项目名称",
+    "rename": "重命名",
+    "required": "名称为必填项",
+    "tooLong": "{max, plural, other {名称过长（最多 # 个字符）}}",
+    "renamed": "项目已重命名",
+    "renameFailed": "项目重命名失败"
+  },
+  "created": "创建于 {date}",
+  "previewBranch": {
+    "of": "{parent} 的预览分支",
+    "ofAnother": "另一个项目的预览分支",
+    "hint": "预览分支“{branch}”：打开父项目"
+  },
+  "actions": {
+    "changeStatus": "更改项目状态",
+    "sync": "同步变更",
+    "syncHint": "仅拉取来源在上次导入之后新增的内容",
+    "menuLabel": "更多项目操作",
+    "menuTitle": "更多操作",
+    "moveToTeam": "移动到团队",
+    "reimportZip": "从 ZIP 重新导入",
+    "reimportSupabase": "重新导入 Supabase",
+    "activate": "启用",
+    "deactivate": "停用"
+  },
+  "cards": {
+    "database": "数据库",
+    "authRealm": "认证域",
+    "anonKey": "Anon 密钥",
+    "loading": "加载中…",
+    "commits": "最近的提交",
+    "deployments": "最近的部署",
+    "noCommitMessage": "无提交说明",
+    "justNow": "刚刚"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "复制数据库名称",
+      "done": "已复制数据库名称"
+    },
+    "host": {
+      "button": "复制主机地址",
+      "done": "已复制主机地址"
+    },
+    "authRealm": {
+      "button": "复制认证域",
+      "done": "已复制认证域"
+    },
+    "anonKey": {
+      "button": "复制 anon 密钥",
+      "done": "已复制 anon 密钥"
+    },
+    "failed": "无法复制到剪贴板"
+  },
+  "status": {
+    "title": "更改项目状态",
+    "description": "{status, select, ACTIVE {“{name}”正在运行。请选择目标状态。} PAUSED {“{name}”已停用。请选择目标状态。} DELETED {“{name}”已删除。请选择目标状态。} PROVISIONING {“{name}”正在开通。请选择目标状态。} FAILED {“{name}”设置失败。请选择目标状态。} other {请选择“{name}”的目标状态。}}",
+    "current": "当前",
+    "options": {
+      "ACTIVE": {
+        "label": "运行中",
+        "hint": "正常处理请求。启用已停用的项目会将其原样恢复。"
+      },
+      "PAUSED": {
+        "label": "已停用",
+        "hint": "在团队成员重新启用之前，其 API、登录、存储和实时功能返回 423；请求不会使它启用。永远不会删除任何内容。"
+      },
+      "DELETE": {
+        "label": "删除",
+        "hint": "将项目移至回收站。系统会先要求你输入项目名称。"
+      }
+    },
+    "cancel": "取消",
+    "apply": "应用",
+    "applying": "应用中…",
+    "continueToDelete": "继续删除",
+    "activated": "项目已恢复运行",
+    "deactivated": "项目已停用。在团队成员启用它之前，其 API 返回 423。",
+    "failed": "项目状态更改失败"
+  },
+  "moveToTeam": {
+    "title": "将项目移动到团队",
+    "description": "选择要将 <strong>“{name}”</strong> 移动到的团队。该项目将从当前团队移除，其文件夹归属会被清除。",
+    "cancel": "取消",
+    "confirm": "移动项目",
+    "moving": "移动中…",
+    "moved": "“{name}”已移动到“{team}”",
+    "failed": "项目移动失败"
+  },
+  "resources": {
+    "title": "资源",
+    "titleOnPlan": "资源 · {plan} 套餐",
+    "unavailable": "暂时无法显示资源详情。",
+    "loading": "加载中…",
+    "connection": "连接",
+    "shared": "共享。",
+    "inProject": "本项目 {size}",
+    "ofLimit": "整个组织已用 {used} / {limit}",
+    "ofUnlimited": "整个组织已用 {used}（不限量）",
+    "measured": "统计时间：{date}。",
+    "uncapped": "你的套餐不限制数据库或文件存储容量。"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "label": "项目",
+  "sections": "项目分区",
+  "nav": {
+    "overview": "概览",
+    "data": "数据",
+    "sqlEditor": "SQL 编辑器",
+    "query": "查询",
+    "database": "数据库",
+    "advisors": "Advisors",
+    "storage": "Storage",
+    "auth": "Auth",
+    "restApi": "REST API",
+    "realtime": "Realtime",
+    "connection": "连接",
+    "backup": "备份与导出",
+    "branches": "分支",
+    "integrations": "集成",
+    "flows": "Flows",
+    "functions": "Functions",
+    "embeddings": "AI / 向量嵌入",
+    "settings": "设置",
+    "logs": "项目日志",
+    "documentation": "文档"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "项目",
+  "apiKeys": {
+    "title": "API 密钥",
+    "copy": "复制 anon 密钥",
+    "copied": "已复制 anon 密钥",
+    "copyFailed": "无法复制到剪贴板"
+  },
+  "menu": {
+    "open": "打开项目菜单",
+    "button": "菜单",
+    "resize": "调整侧边栏宽度"
+  },
+  "refreshFailed": "项目刷新失败",
+  "movedToTrash": "此项目已移至回收站",
+  "missing": {
+    "title": "未找到项目",
+    "description": "该项目不存在，或者你无权访问。"
+  },
+  "loadFailed": {
+    "title": "无法加载项目",
+    "description": "加载此项目时出错。请稍后重试。"
+  },
+  "allProjects": "所有项目",
+  "wake": {
+    "title": "此项目已停用",
+    "byMember": "一位团队成员停用了“{name}”。在启用之前，其 API、登录、存储和实时功能不会响应任何请求。没有删除任何内容。要现在启用吗？",
+    "idle": "“{name}”有一段时间没有收到请求，因此已被停用。没有删除任何内容。要现在启用吗？",
+    "confirm": "是，立即启用",
+    "cancel": "暂不启用",
+    "done": "项目已恢复运行",
+    "failed": "项目启用失败"
+  },
+  "paused": {
+    "notice": "<strong>此项目已停用。</strong>其 API、登录、存储和实时功能不会响应。团队成员仍可在此打开它，并在控制台中运行 SQL。",
+    "activate": "启用",
+    "activating": "启用中…"
+  },
+  "crashed": "加载此项目时出错。"
+}

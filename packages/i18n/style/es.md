@@ -68,7 +68,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail, link → correo (electrónico), enlace
 - min, h, s (time) → min, h, s
 - Free plan → "plan Free"; free tier → nivel gratuito
-- sign out → cerrar sesión; "Sign out of all devices" (dashboard button) stays English, gloss "cerrar sesión en todos los dispositivos"
+- sign out → cerrar sesión; "Sign out of all devices" (dashboard button) → «Cerrar sesión en todos los dispositivos»
 - sign-up (the act) → registro; "Sign up" button → "Registrarse"
 - password, password reset → contraseña, restablecer la contraseña
 - verification code → código de verificación
@@ -84,7 +84,13 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail greeting → "Hola, {name}." (without a name "¡Hola!"); "You are getting this because …" → "Recibes este correo porque …"
 - "Welcome" → "Te damos la bienvenida" (not "Bienvenido": no gendered forms for the reader)
 - owner (of an organization) → propietario, phrased "figuras como propietario de"
-- dashboard page names in running text keep the English label with a gloss: "Billing (Facturación)", "Account (Cuenta)"
+- dashboard labels: translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in `apps/admin-ui/messages/es/`; screens not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label of their buttons and tabs in «…»
 - ICU plurals carry one, many ("# de …") and other
 - punctuation character (password rules) → signo de puntuación (never "carácter especial")
 - charge (a card) → hacer el cargo / cobrar (not "cargar", which reads as "load")
+- feedback (an item sent to us) → feedback ("Feedbacks" as menu name); comment → comentario (kept apart so delete texts are unambiguous); Issue, Idea → Problema, Idea
+- feedback statuses → Abierto, En curso, Esperando respuesta, Hecho, Cerrado
+- dashboard page names → Resumen, Proyectos, Ajustes, Uso, Administración, Novedades, Copias y exportación, Editor SQL, Explorador de API; roles → Propietario, Admin, Miembro
+- log, audit log → logs, registro de auditoría; folder, tag, trash → carpeta, etiqueta, papelera
+- page guide, tour → guía de la página, recorrido ("botón Recorrido")
+- branch labels PREVIEW / PRODUCTION → PREVIEW / PRODUCCIÓN; live (database, project) → en producción

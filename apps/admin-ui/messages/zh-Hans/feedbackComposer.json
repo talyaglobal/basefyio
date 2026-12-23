@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "你想反馈什么？",
+    "issue": "问题",
+    "issueHint": "我的项目遇到的",
+    "idea": "建议",
+    "ideaHint": "帮助改进 basefyio"
+  },
+  "issue": {
+    "title": "报告问题",
+    "description": "描述你遇到的问题。最多可以附加 {max, plural, other {# 个图片或短视频}}。",
+    "placeholder": "描述你遇到的问题…",
+    "submit": "发送报告",
+    "sent": "问题已提交，谢谢！"
+  },
+  "idea": {
+    "title": "分享建议",
+    "description": "为 basefyio 提出功能或改进建议。最多可以附加 {max, plural, other {# 个图片或短视频}}。",
+    "placeholder": "我改进 basefyio 的建议是…",
+    "submit": "发送建议",
+    "sent": "建议已提交，谢谢！"
+  },
+  "discard": {
+    "title": "要放弃这条反馈吗？",
+    "description": "你输入的内容尚未发送。",
+    "confirm": "放弃"
+  },
+  "back": "返回",
+  "page": "页面",
+  "description": "描述 <required>*</required>",
+  "attachments": "附件",
+  "addFile": "添加图片或视频",
+  "takeScreenshot": "截取屏幕",
+  "capturing": "正在截取…",
+  "cancel": "取消",
+  "pasteTip": "提示：按 Ctrl+V 粘贴",
+  "removeFile": "移除 {name}",
+  "uploading": "正在上传第 {current, number} 个，共 {total, number} 个…",
+  "sending": "发送中…",
+  "failed": "反馈发送失败",
+  "file": {
+    "notMedia": "{name}：仅支持图片或视频",
+    "imageTooLarge": "{name}：图片最大 5 MB",
+    "videoTooLarge": "{name}：视频最大 20 MB",
+    "uploadFailed": "{name}：{reason}",
+    "uploadFailedUnknown": "{name}：上传失败",
+    "skipped": "最多 {max, plural, other {# 个文件}}",
+    "limit": "最多允许 {max, plural, other {# 个文件}}",
+    "pasted": "{count, plural, other {已粘贴 # 个媒体文件}}"
+  },
+  "screenshot": {
+    "captured": "已截取屏幕！",
+    "timedOut": "未能截屏：屏幕选择器没有响应。请使用“添加图片或视频”，或按 Ctrl+V 粘贴。",
+    "blocked": "屏幕截取被阻止或已取消。请允许本网站共享屏幕，或改用“添加图片或视频”。",
+    "noScreen": "没有可截取的屏幕。请使用“添加图片或视频”，或按 Ctrl+V 粘贴。",
+    "failed": "截屏失败"
+  },
+  "preview": {
+    "title": "附件预览",
+    "unavailable": "此文件类型无法预览。"
+  }
+}

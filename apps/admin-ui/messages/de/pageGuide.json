@@ -1,0 +1,743 @@
+{
+  "label": "Seitenanleitung: {title}",
+  "onPage": "Was finden Sie auf dieser Seite?",
+  "tips": "Tipps",
+  "details": "Details",
+  "badge": "Seite",
+  "section": {
+    "workspace": "Arbeitsbereich",
+    "sheetToApp": "Sheet to App",
+    "whatsNew": "Neuigkeiten",
+    "project": "Projekt",
+    "functions": "Functions",
+    "team": "Team",
+    "organization": "Organisation",
+    "account": "Konto",
+    "apiTokens": "API-Token"
+  },
+  "pages": {
+    "overview": {
+      "title": "Übersicht",
+      "summary": "Eine Zusammenfassung Ihrer Projekte und der Team-Aktivität mit Abkürzungen zu den Stellen, die Aufmerksamkeit brauchen.",
+      "items": {
+        "1": "Summen der Projekte, aktiven Projekte, Teammitglieder und in diesem Monat erstellten Projekte",
+        "2": "Diagramm Neue Projekte für die letzten 6 Monate und das Diagramm Nach Status",
+        "3": "Neueste Projekte, nach letzter Änderung sortiert",
+        "4": "Ein Suchfeld, das Projekte in allen Ihren Teams findet",
+        "5": "Die Schaltflächen Neues Projekt und Sheet to App"
+      },
+      "tips": {
+        "1": "Jede Kennzahlenkarte ist ein Link: Öffnen Sie sie, um die passenden Projekte zu sehen.",
+        "2": "Klicken Sie im Diagramm Nach Status auf einen Balken, um die Projektliste nach diesem Status gefiltert zu öffnen.",
+        "3": "Wechseln Sie im Teammenü zwischen einem Team und allen Teams."
+      },
+      "details": {
+        "1": "Die Übersicht ist die erste Seite nach der Anmeldung. Sie beantwortet schnell zwei Fragen: wie viele Projekte Sie haben und in welchem Zustand, und was sich zuletzt geändert hat.",
+        "2": "Die Zahlen folgen dem oben im Menü gewählten Team. Bei „Alle Teams“ werden alle Teams zusammengezählt, denen Sie angehören.",
+        "3": "Auf dieser Seite werden keine Daten geändert. Neues Projekt öffnet den Dialog zur Projekterstellung; alles andere führt zur Seite mit den Details."
+      }
+    },
+    "projects": {
+      "title": "Projekte",
+      "summary": "Alle Projekte des ausgewählten Teams mit Ordnern, Tags, Sammelaktionen, Papierkorb und deaktivierten Projekten.",
+      "items": {
+        "1": "Raster oder Liste der Projekte mit Suche, Sortierung und dem Filter „Von mir erstellt“",
+        "2": "Ordner und Tags in der linken Seitenleiste; ziehen Sie ein Projekt darauf, um es einzuordnen",
+        "3": "Aktionen je Projekt: umbenennen, in Ordner oder Team verschieben, deaktivieren, löschen",
+        "4": "Sammelaktionen für ausgewählte Projekte",
+        "5": "Papierkorb: gelöschte Projekte, 24 Stunden aufbewahrt, bevor sie endgültig entfernt werden",
+        "6": "Deaktiviert: abgeschaltete Projekte, deren Daten vollständig erhalten bleiben"
+      },
+      "tips": {
+        "1": "Ein gelöschtes Projekt kann innerhalb von 24 Stunden aus dem Papierkorb wiederhergestellt werden.",
+        "2": "Das Deaktivieren ist umkehrbar und löscht nichts; Anfragen werden mit 423 beantwortet, bis Sie das Projekt wieder aktivieren.",
+        "3": "Sortieren Sie nach DB-Größe, um die Projekte mit dem größten Speicherbedarf zu finden."
+      },
+      "details": {
+        "1": "Hier ordnen und verwalten Sie Projekte als Ganzes. Die Arbeit innerhalb eines Projekts (Tabellen, Speicher, Auth) erfolgt auf den Projektseiten, die sich bei der Auswahl öffnen.",
+        "2": "Löschen verschiebt ein Projekt in den Papierkorb. Es antwortet sofort nicht mehr und wird nach 24 Stunden samt Datenbank und Anmeldeeinstellungen endgültig entfernt. Nur der Team-Eigentümer, ein Admin oder der Ersteller des Projekts kann es wiederherstellen oder endgültig löschen.",
+        "3": "Nach dem Deaktivieren beantwortet ein Projekt keine Anfragen mehr und die Anmeldung ist geschlossen, während jedes Byte an Daten bleibt. Aktivieren Sie es hier oder über sein Status-Badge erneut."
+      }
+    },
+    "blueprints": {
+      "title": "Sheet to App",
+      "summary": "Machen Sie aus einer Excel- oder CSV-Datei echte Datenbanktabellen für ein Projekt.",
+      "items": {
+        "1": "„New from Excel“: eine .xlsx-, .xls- oder .csv-Datei hochladen",
+        "2": "„Starter template“: eine Beispielarbeitsmappe zum Ausfüllen",
+        "3": "Eine Liste Ihrer Blueprints mit ihrem Status"
+      },
+      "tips": {
+        "1": "Jedes Blatt braucht eine Kopfzeile, gefolgt von Daten.",
+        "2": "Öffnen Sie einen Blueprint, um das Datenmodell zu prüfen, bevor eine Tabelle erstellt wird."
+      },
+      "details": {
+        "1": "Ein Blueprint ist das aus einer Tabellenkalkulation gelesene Datenmodell: Tabellen und Spalten aus den Blättern und Kopfzeilen. Beim Hochladen und Klicken auf „Analyze“ entsteht ein Entwurf; noch wird nichts in eine Datenbank geschrieben.",
+        "2": "Tabellen entstehen erst, wenn Sie den Blueprint öffnen, ihn freigeben und für ein Projekt Ihrer Wahl auf „Generate tables“ klicken."
+      }
+    },
+    "blueprint": {
+      "title": "Blueprint",
+      "summary": "Prüfen Sie das aus Ihrer Tabelle gelesene Datenmodell und erzeugen Sie dessen Tabellen in einem Projekt.",
+      "items": {
+        "1": "Datenmodell: die Tabellen und Spalten mit ihren Typen",
+        "2": "„Edit“, um den Entwurf des Modells zu ändern",
+        "3": "„Approve“, dann Zielprojekt wählen und „Generate tables“",
+        "4": "„Sync from Excel“, um eine aktualisierte Datei einzulesen",
+        "5": "Schema-Migrationen: Änderungen an erzeugten Tabellen planen und anwenden"
+      },
+      "tips": {
+        "1": "Aktivieren Sie „Import the rows too“, um zusammen mit den Tabellen auch die Daten zu laden.",
+        "2": "Vorhandene Tabellen mit gleichem Namen bleiben unverändert.",
+        "3": "Das Löschen eines Blueprints entfernt nicht die daraus erzeugten Tabellen."
+      },
+      "details": {
+        "1": "Diese Seite macht aus einem geprüften Tabellenmodell Tabellen in der Datenbank des ausgewählten Projekts. „Generate tables“ erstellt nur, was fehlt; eine vorhandene Tabelle wird nie überschrieben.",
+        "2": "Ändert sich die Tabellendatei, liest „Sync from Excel“ sie erneut und „Plan changes“ zeigt den Unterschied. Ein Plan, der Daten entfernen würde, verlangt vor dem Anwenden eine zusätzliche Bestätigung."
+      }
+    },
+    "changelog": {
+      "title": "Neuigkeiten",
+      "summary": "Neueste Updates, neue Funktionen und Korrekturen an basefyio, die neuesten zuerst.",
+      "items": {
+        "1": "Einträge nach Monaten gruppiert",
+        "2": "Ein Badge je Eintrag: Neue Funktion, Fehlerbehebung, Verbesserung oder Breaking Change",
+        "3": "Ein Link zu den vollständigen Release Notes"
+      },
+      "tips": {
+        "1": "Achten Sie auf das Badge Breaking Change, bevor Sie eine Integration aktualisieren.",
+        "2": "Öffnen Sie einen Eintrag für die vollständigen Release Notes und Links zu älteren und neueren Releases."
+      },
+      "details": {
+        "1": "Der Changelog listet auf, was sich wann an der Plattform geändert hat. Er ist schreibgeschützt und für alle Nutzer gleich.",
+        "2": "Damit finden Sie heraus, ob eine erwartete Korrektur ausgeliefert ist oder was ein neuer Bildschirm im Dashboard tut."
+      }
+    },
+    "changelogEntry": {
+      "title": "Release Notes",
+      "summary": "Die vollständigen Notes eines Releases: was sich geändert hat und warum es wichtig ist.",
+      "items": {
+        "1": "Art der Änderung, Datum und eine kurze Zusammenfassung",
+        "2": "Die ausführlichen Notes",
+        "3": "Links zu älteren und neueren Einträgen"
+      },
+      "tips": {
+        "1": "Mit „Alle Updates“ gelangen Sie zurück zur vollständigen Liste.",
+        "2": "Über die Links Älter und Neuer gehen Sie die Releases einzeln durch."
+      },
+      "details": {
+        "1": "Jede Release Note erklärt eine Änderung ausführlicher als die Liste. Sie ist schreibgeschützt.",
+        "2": "Breaking Changes sind markiert, damit Sie Ihre Integrationen prüfen können, bevor Sie sich auf das neue Verhalten verlassen."
+      }
+    },
+    "projectOverview": {
+      "title": "Projektübersicht",
+      "summary": "Der Zustand dieses Projekts auf einen Blick: Status, Ressourcen, Schlüssel und letzte Aktivität.",
+      "items": {
+        "1": "Status-Badge zum Aktivieren, Deaktivieren oder Löschen des Projekts",
+        "2": "Letztes Backup, letzter Import, verknüpfte Integrationen und ein Daten-Überblick",
+        "3": "Ressourcen: Tarif, Region, Rechenleistung, Datenbankgröße und Dateispeicher",
+        "4": "Datenbank-Host, Auth-Realm und anon-Schlüssel, jeweils mit Kopierschaltfläche",
+        "5": "Vorschläge von Advisors für den nächsten sinnvollen Schritt"
+      },
+      "tips": {
+        "1": "Klicken Sie auf den Projektnamen, um ihn zu ändern.",
+        "2": "Der anon-Schlüssel darf im Client-Code stehen; der service-Schlüssel gehört nur auf Server.",
+        "3": "Sind GitHub und Vercel verbunden, erscheinen hier neueste Commits und Deployments."
+      },
+      "details": {
+        "1": "Die Übersicht ist die Startseite eines Projekts. Hier prüfen Sie, ob es aktiv ist, wie viel seines Tarifs es nutzt, und kopieren die Werte, die eine App zum Verbinden braucht.",
+        "2": "Eine Statusänderung wirkt sofort. Deaktivierte Projekte antworten für API, Anmeldung, Speicher und Echtzeit mit 423, bis jemand sie aktiviert; nichts wird gelöscht. Löschen verschiebt das Projekt nach Eingabe seines Namens in den Papierkorb.",
+        "3": "Die Seitenleiste links führt zu allen Werkzeugen des Projekts: Daten, SQL, Speicher, Auth, Funktionen und Einstellungen."
+      }
+    },
+    "projectTables": {
+      "title": "Daten",
+      "summary": "Tabellen, Collections und Entitäten dieses Projekts ohne SQL durchsuchen und bearbeiten.",
+      "items": {
+        "1": "Eine Seitenleiste mit SQL-Tabellen, JSON-Collections und Entitäten, mit Suche und Filtern",
+        "2": "„Create New“: eine SQL-Tabelle, eine NoSQL-Collection oder eine Entität",
+        "3": "Ein Datenraster zum Hinzufügen, Bearbeiten und Löschen von Zeilen",
+        "4": "„Import Data“ aus CSV, XLSX oder JSON und „Export“ nach CSV oder JSON",
+        "5": "Spalten bearbeiten, Fremdschlüssel und ein Link zu den Row-Level-Security-Richtlinien der Tabelle"
+      },
+      "tips": {
+        "1": "Zum Bearbeiten eine Zelle doppelt anklicken oder Enter drücken.",
+        "2": "Eine Tabelle braucht einen Primärschlüssel, damit ihre Zeilen hier bearbeitet werden können.",
+        "3": "Aktivieren Sie Row Level Security, wenn Sie eine Tabelle erstellen, die Apps direkt lesen."
+      },
+      "details": {
+        "1": "Daten ist der visuelle Editor für alles, was in der Projektdatenbank liegt. SQL-Tabellen haben typisierte Spalten; Collections enthalten JSON-Dokumente mit flexiblem Schema.",
+        "2": "Jede Änderung wird sofort in die Live-Datenbank geschrieben. Das Löschen von Zeilen oder Tabellen lässt sich nicht rückgängig machen; bei einer Tabelle mit Zeilen müssen Sie daher zuerst ihren Namen eingeben.",
+        "3": "Für Massenänderungen oder Abfragen über mehrere Tabellen nutzen Sie den SQL-Editor. Beim Import ordnen Sie Dateispalten den Tabellenspalten zu und legen fest, was mit doppelten Zeilen geschieht."
+      }
+    },
+    "projectSql": {
+      "title": "SQL-Editor",
+      "summary": "SQL auf der Datenbank dieses Projekts schreiben und ausführen und mit den Ergebnissen arbeiten.",
+      "items": {
+        "1": "Ein Editor mit mehreren Tabs, Formatierung und dem Öffnen einer .sql-Datei",
+        "2": "„Run“, wahlweise mit getrennter Ausführung der Anweisungen und Fortsetzen nach Fehlern",
+        "3": "Gespeicherte Abfragen, für alle im Projekt geteilt, und ein Verlauf",
+        "4": "Ergebnisse seitenweise, als Markdown oder JSON kopierbar, Download als CSV oder Excel",
+        "5": "Fehlermeldungen mit Angabe von Zeile und Spalte"
+      },
+      "tips": {
+        "1": "Mit Esc brechen Sie eine zu lange laufende Abfrage ab.",
+        "2": "Eine geöffnete .sql-Datei wird in den Editor geladen, aber nicht ausgeführt.",
+        "3": "In Dokumentprojekten heißt diese Seite Abfrage und nimmt auch JS-Abfragen an."
+      },
+      "details": {
+        "1": "Der SQL-Editor spricht direkt mit der Projektdatenbank. Hier gehören Schemaänderungen, Berichte und einmalige Korrekturen hin.",
+        "2": "Anweisungen werden ausgeführt, sobald Sie auf „Run“ klicken. Schreibvorgänge und Schemaänderungen wirken sofort; prüfen Sie eine Anweisung, bevor Sie sie auf Produktionsdaten ausführen.",
+        "3": "Gespeicherte Abfragen sind für alle im Projekt sichtbar – so teilen Sie einfach Berichte mit Ihrem Team."
+      }
+    },
+    "projectDatabase": {
+      "title": "Datenbank",
+      "summary": "Die Struktur der Projektdatenbank ansehen und verwalten: Indizes, Trigger, Funktionen, Erweiterungen, Richtlinien und Rollen.",
+      "items": {
+        "1": "„Schemas“, „Columns“ und „Enums“, schreibgeschützt",
+        "2": "„Indexes“, „Triggers“ und „Database functions“, jeweils mit einer Aktion zum Erstellen",
+        "3": "Erweiterungen zum Ein- und Ausschalten und ein empfohlenes Paket per Klick",
+        "4": "„Policies“: Row Level Security je Tabelle, mit Vorlagen und SQL-Vorschau",
+        "5": "„Roles“: Datenbankrollen und API-Rollen"
+      },
+      "tips": {
+        "1": "Datenbankfunktionen lassen sich über die API unter /rpc/'<name>' aufrufen.",
+        "2": "Prüfen Sie die SQL-Vorschau, bevor Sie eine Richtlinie erstellen.",
+        "3": "Das Deaktivieren einer Erweiterung kann davon abhängige Objekte unbrauchbar machen."
+      },
+      "details": {
+        "1": "Diese Seite zeigt, wie die Datenbank jenseits der Zeilen aufgebaut ist. Entwickler legen hier Indizes für mehr Tempo an, schreiben Trigger und Funktionen und steuern, wer welche Zeilen lesen oder schreiben darf.",
+        "2": "Änderungen laufen gegen die Live-Datenbank. Das Entfernen eines Triggers oder einer Funktion und das Deaktivieren einer Erweiterung müssen erst bestätigt werden. Beim Speichern einer bearbeiteten Richtlinie wird sie in einer einzigen Transaktion ersetzt."
+      }
+    },
+    "projectAdvisors": {
+      "title": "Advisors",
+      "summary": "Sicherheits- und Leistungsprüfungen Ihres Datenbankschemas, jeweils mit einer Korrektur zum Prüfen.",
+      "items": {
+        "1": "Befunde unter „Security“ und „Performance“ gruppiert, nach Schweregrad",
+        "2": "Je Befund ein Korrekturvorschlag in SQL zum Kopieren oder Anwenden",
+        "3": "Langsame Abfragen: durchschnittliche, maximale und gesamte Zeit je Anweisung"
+      },
+      "tips": {
+        "1": "Lesen Sie das vorgeschlagene SQL, bevor Sie auf „Apply fix“ klicken; es läuft in der Projektdatenbank.",
+        "2": "Aktualisieren Sie nach einer Schemaänderung, damit die Befunde neu geprüft werden.",
+        "3": "Advisors prüft relationale Datenbanken; Dokumentprojekte zeigen keine Befunde."
+      },
+      "details": {
+        "1": "Advisors liest den Datenbankkatalog und weist auf Probleme wie Tabellen ohne Row Level Security oder fehlende Indizes hin. Der Scan liest nur; er ändert nie etwas.",
+        "2": "„Apply fix“ fragt nach und führt dann die Korrekturanweisung auf der Projektdatenbank aus. Die Liste langsamer Abfragen zeigt, wo ein Index oder eine Umformulierung lohnt."
+      }
+    },
+    "projectStorage": {
+      "title": "Storage",
+      "summary": "Dateien dieses Projekts in Buckets speichern und ausliefern, mit Zugriffsregeln und Upload-Limits.",
+      "items": {
+        "1": "Buckets mit Zugriff, Upload-Limits, Objektanzahl und Größe",
+        "2": "„New bucket“: öffentlich oder privat, mit Zugriffsregel für private Buckets",
+        "3": "Ein Dateibrowser zum Hochladen von Dateien und Ordnern, zur Vorschau, zum Kopieren von Links und zum Herunterladen",
+        "4": "Bucket-Einstellungen: Zugriffskontrolle, Upload-Limits und Löschen"
+      },
+      "tips": {
+        "1": "Private Buckets mit „Owner only“ sind der sicherste Standard für Dateien von Nutzern.",
+        "2": "Legen Sie eine maximale Dateigröße und erlaubte Dateitypen fest, um unerwünschte Uploads abzuweisen.",
+        "3": "Bei einem öffentlichen Bucket kann jeder mit der URL einer Datei alle Dateien darin lesen."
+      },
+      "details": {
+        "1": "Storage enthält Dateien wie Bilder, Dokumente und Exporte. Apps laden sie über die API hoch und lesen sie; hier verwalten Sie sie von Hand.",
+        "2": "Einen Bucket öffentlich zu machen und ihn zu löschen muss bestätigt werden. Beim Löschen werden alle Dateien im Bucket entfernt; das lässt sich nicht rückgängig machen.",
+        "3": "Uploads über dem Bucket-Limit werden abgelehnt. Existiert ein Dateiname bereits, wählen Sie Umbenennen, Überspringen oder Ersetzen."
+      }
+    },
+    "projectAuth": {
+      "title": "Authentifizierung",
+      "summary": "Die Nutzer Ihrer App und wie sie sich anmelden: Anbieter, Richtlinien, Sitzungen und E-Mails.",
+      "items": {
+        "1": "„Users“: hinzufügen, bearbeiten, Passwörter zurücksetzen und löschen",
+        "2": "„Sessions and MFA“: Sitzungen widerrufen und zweite Faktoren zurücksetzen",
+        "3": "„Policies“: Brute-Force-Schutz, Refresh-Token und Passwortregeln",
+        "4": "„Settings“: Selbstregistrierung, anonyme Anmeldung, E-Mail-Bestätigung, Passkeys und Bot-Schutz",
+        "5": "„Providers“: Google, Microsoft, Apple, GitHub und weitere, mit Weiterleitungs-URLs",
+        "6": "„Email“: der Versandanbieter und die E-Mail-Vorlagen"
+      },
+      "tips": {
+        "1": "Tragen Sie unter „Redirect URLs“ jede Adresse ein, zu der Ihre App nach der Anmeldung zurückkehrt.",
+        "2": "Kopieren Sie die angezeigte Callback-URL eines Anbieters in dessen Konsole.",
+        "3": "Klicken Sie nach Änderungen im Tab „Settings“ auf „Save Settings“."
+      },
+      "details": {
+        "1": "Diese Seite verwaltet die Personen, die sich in der App anmelden, die Sie auf diesem Projekt bauen – nicht die Mitglieder Ihres basefyio-Teams.",
+        "2": "Änderungen gelten für den laufenden Anmeldedienst. Das Löschen eines Nutzers oder das Zurücksetzen seiner MFA wirkt sofort; ein zurückgesetzter Nutzer muss erneut einen zweiten Faktor einrichten.",
+        "3": "Die Endpunkte für Registrierung und Anmeldung stehen oben, damit Entwickler schnell einen Client anbinden können."
+      }
+    },
+    "projectApi": {
+      "title": "REST-API",
+      "summary": "Eine Referenz der REST-Endpunkte dieses Projekts mit fertigen Anfragen je Tabelle zum Kopieren.",
+      "items": {
+        "1": "Eine Tabellenauswahl und die Basis-URL",
+        "2": "Beispiele zum Lesen, Einfügen, Ändern und Löschen für die gewählte Tabelle",
+        "3": "Kopierbare fetch- und curl-Befehle",
+        "4": "Eine Filterreferenz: Vergleiche, Paginierung, Sortierung und Spaltenauswahl"
+      },
+      "tips": {
+        "1": "Verwenden Sie im Browser-Code den anon-Schlüssel; der service-Schlüssel umgeht Row Level Security.",
+        "2": "Ändern und Löschen verlangen mindestens einen Filter, damit eine Anfrage nicht versehentlich eine ganze Tabelle ändert."
+      },
+      "details": {
+        "1": "Der Explorer ist eine aus Ihrem eigenen Schema erzeugte Dokumentation. Er sendet selbst keine Anfragen; kopieren Sie einen Befehl und führen Sie ihn in Ihrem Code oder Terminal aus.",
+        "2": "Die schreibenden Beispiele nutzen den service-Schlüssel, damit sie ohne Weiteres funktionieren. Ersetzen Sie ihn in Client-Apps durch den anon-Schlüssel und einen angemeldeten Nutzer, damit Ihre Richtlinien greifen."
+      }
+    },
+    "projectRealtime": {
+      "title": "Realtime",
+      "summary": "Einfügungen, Änderungen und Löschungen an abonnierte Clients senden und die Ereignisse live verfolgen.",
+      "items": {
+        "1": "Schalter je Tabelle sowie „Turn on all“ und „Turn off all“",
+        "2": "Zugriffsregeln für Broadcast-Kanäle",
+        "3": "Ereignisquelle: die API oder das Datenbank-Log",
+        "4": "Ein Live-Inspektor für Ereignisse mit Anhalten und Fortsetzen",
+        "5": "Die Limits, die für dieses Projekt gelten"
+      },
+      "tips": {
+        "1": "Aktivieren Sie Row Level Security, bevor Sie Echtzeit für eine Tabelle mit privaten Daten einschalten.",
+        "2": "Mit der API als Ereignisquelle wird reines SQL nur gesendet, wenn ein einzelnes INSERT, UPDATE oder DELETE auf RETURNING endet, und Schreibvorgänge von außerhalb der Plattform gar nicht; die Quelle Datenbank-Log erfasst sie.",
+        "3": "Verarbeiten Sie Ereignisse idempotent: Die Zustellung erfolgt nach bestem Bemühen, ohne Garantie."
+      },
+      "details": {
+        "1": "Mit Realtime reagieren Apps auf Datenänderungen ohne Polling. Clients abonnieren eine Tabelle und erhalten jede Änderung, sobald sie geschieht.",
+        "2": "Wird eine Tabelle eingeschaltet, beginnt das Senden sofort. Ohne Row Level Security gehen vollständige Zeilen an jeden, der einen API-Schlüssel des Projekts besitzt – die Seite warnt davor."
+      }
+    },
+    "projectConnect": {
+      "title": "Verbindung",
+      "summary": "Alles, was eine App oder ein Datenbankwerkzeug braucht, um sich mit diesem Projekt zu verbinden.",
+      "items": {
+        "1": "Umgebungsvariablen als ENV oder JSON, mit Framework-Snippets",
+        "2": "Ein KI-Prompt für die schnelle Anbindung, mit Platzhaltern statt Geheimnissen",
+        "3": "Verbindungsdaten für Pooler und Direktverbindung für Datenbankwerkzeuge",
+        "4": "Datenbankpasswort zurücksetzen",
+        "5": "Eine Nur-Lese-Rolle für BI-Werkzeuge und zusätzliche Datenbankrollen"
+      },
+      "tips": {
+        "1": "Verwenden Sie DATABASE_URL (gepoolt) in der App und DIRECT_URL für Migrationen.",
+        "2": "Das Zurücksetzen des Datenbankpassworts unterbricht Apps, die noch das alte verwenden.",
+        "3": "Die Nur-Lese-Rolle kann jede Zeile lesen, auch durch Row Level Security geschützte."
+      },
+      "details": {
+        "1": "Verbindung bündelt URLs, Schlüssel und Zugangsdaten des Projekts an einem Ort. Kopieren Sie sie in Ihre App, ein ORM oder Werkzeuge wie psql, DBeaver oder TablePlus.",
+        "2": "Das Datenbankpasswort ist ausgeblendet, wenn Sie nicht die Berechtigung haben, es zu sehen."
+      }
+    },
+    "projectBackup": {
+      "title": "Backup & Export",
+      "summary": "Die Datenbank auf einen früheren Zeitpunkt zurücksetzen, Backups prüfen und eine vollständige Kopie des Projekts herunterladen.",
+      "items": {
+        "1": "Point-in-Time-Wiederherstellung auf jeden Zeitpunkt im Aufbewahrungsfenster",
+        "2": "Zustand der Backups mit einer Wiederherstellungsprüfung auf Knopfdruck",
+        "3": "Export: Datenbank, Auth-Nutzer, Storage-Dateien und Projektkonfiguration in einem Archiv",
+        "4": "Cloud-Backups zum Herunterladen, Löschen oder Wiederherstellen"
+      },
+      "tips": {
+        "1": "Vor einer Point-in-Time- oder überschreibenden Wiederherstellung wird eine Kopie der aktuellen Datenbank gespeichert.",
+        "2": "Stellen Sie als neues Projekt wieder her, um alte Daten zu prüfen, ohne das Live-Projekt anzutasten.",
+        "3": "Führen Sie nach großen Änderungen „Verify now“ aus, um zu bestätigen, dass sich das neueste Backup wiederherstellen lässt."
+      },
+      "details": {
+        "1": "Diese Seite schützt das Projekt vor Fehlern und Datenverlust. Die Point-in-Time-Wiederherstellung setzt die Datenbank auf den gewählten Zeitpunkt zurück, nachdem Sie zur Bestätigung RESTORE eingegeben haben.",
+        "2": "„Verify now“ stellt das neueste Backup in einer Wegwerf-Datenbank wieder her, vergleicht die Tabellen und verwirft die Kopie; Ihr Projekt bleibt unberührt.",
+        "3": "Beim Wiederherstellen über das aktuelle Projekt wird der Projektname abgefragt. Als neues Projekt wiederhergestellt, zählt es zum Projektlimit Ihres Tarifs."
+      }
+    },
+    "projectBranches": {
+      "title": "Branches",
+      "summary": "Preview-Branches: getrennte Kopien dieses Projekts, um Änderungen gefahrlos auszuprobieren.",
+      "items": {
+        "1": "„New branch“: nur das Schema kopieren oder Schema und Daten",
+        "2": "Eine Liste der Branches mit ihrem Status",
+        "3": "Einen Branch vergleichen, zurücksetzen oder löschen"
+      },
+      "tips": {
+        "1": "Auth-Nutzer, Storage-Dateien, Flows und Realtime-Einstellungen werden nicht kopiert.",
+        "2": "Ein zurückgesetzter oder gelöschter Branch liegt 24 Stunden im Papierkorb.",
+        "3": "Branches gibt es für PostgreSQL-Projekte und nur eine Ebene tief."
+      },
+      "details": {
+        "1": "Ein Branch ist ein eigenes Projekt mit eigener Datenbank, Anmeldung und API-Schlüsseln, erstellt aus diesem. Das übergeordnete Projekt bleibt immer unberührt.",
+        "2": "Testen Sie in einem Branch eine Migration oder neue Funktion mit realistischen Daten und übernehmen Sie dieselbe Änderung ins übergeordnete Projekt, wenn sie funktioniert."
+      }
+    },
+    "projectIntegrations": {
+      "title": "Integrationen",
+      "summary": "Dieses Projekt mit einem GitHub-Repository, einem Vercel-Projekt oder einem Buildfyio-Projekt verknüpfen.",
+      "items": {
+        "1": "GitHub: Repository und Branch verbinden",
+        "2": "Vercel: ein Projekt verbinden und seine Deployments sehen",
+        "3": "Buildfyio: Workspace und Projekt wählen",
+        "4": "„Sync Variables“: Projekt-URL, Schlüssel und Datenbank-URLs an den verknüpften Dienst übertragen"
+      },
+      "tips": {
+        "1": "Team-Verbindungen werden einmal unter Team > Integrationen eingerichtet; Projekte nutzen sie mit.",
+        "2": "Sensible Werte werden beim verknüpften Dienst als verschlüsselte Variablen gespeichert."
+      },
+      "details": {
+        "1": "Integrationen ersparen Ihnen das Kopieren von Schlüsseln von Hand. Ist ein Dienst verknüpft, schreibt „Sync Variables“ die von Ihrer App benötigten Werte in dessen Umgebung.",
+        "2": "Fehlt die Team-Verbindung oder ist sie abgelaufen, führt die Karte zu den Team-Einstellungen, wo sie eingerichtet wird."
+      }
+    },
+    "projectFlows": {
+      "title": "Flows",
+      "summary": "Arbeit automatisieren mit einem Auslöser und einer Liste von Aktionen, die nacheinander laufen.",
+      "items": {
+        "1": "„New flow“: ein Name, ein Auslöser und eine oder mehrere Aktionen",
+        "2": "Auslöser: manuell, ein signierter Webhook oder ein Zeitplan in UTC",
+        "3": "Aktionen: eine Log-Zeile schreiben, eine HTTP-Anfrage senden oder eine reine Lese-SQL-Abfrage ausführen",
+        "4": "„Run“, „Run with input“, Aktivieren oder Deaktivieren und letzte Läufe mit Details zu den Schritten"
+      },
+      "tips": {
+        "1": "Speichern Sie das Webhook-Geheimnis, wenn es angezeigt wird; es wird nur einmal gezeigt.",
+        "2": "Mit Platzhaltern der Form {inputPlaceholder} übergeben Sie Eingabewerte an Aktionen."
+      },
+      "details": {
+        "1": "Flows erledigen kleine Automatisierungen ohne Code-Deployment: einen anderen Dienst nach Zeitplan aufrufen oder auf einen Webhook reagieren.",
+        "2": "Jeder Lauf wird mit seinen Schritten protokolliert, sodass Sie sehen, welche Aktion warum fehlschlug. Wird das Webhook-Geheimnis erneuert, scheitern Aufrufer mit dem alten."
+      }
+    },
+    "projectFunctions": {
+      "title": "Functions",
+      "summary": "Serverseitiges TypeScript, das bei Bedarf unter der Adresse Ihres Projekts läuft.",
+      "items": {
+        "1": "Eine Liste der Funktionen mit Status, Zugriff und aktiver Version",
+        "2": "„New function“ aus einer Vorlage, als erste Version deployt",
+        "3": "Im Editor erstellen oder per CLI deployen"
+      },
+      "tips": {
+        "1": "Der Name einer Funktion ist Teil ihrer Adresse und kann später nicht geändert werden.",
+        "2": "Beginnen Sie mit einer Vorlage, etwa einem Zahlungs-Webhook oder einer geplanten Aufräumaufgabe.",
+        "3": "Ist Functions für das Projekt ausgeschaltet, aktivieren Sie es unter Einstellungen."
+      },
+      "details": {
+        "1": "Functions führen eigenen Backend-Code neben dem Projekt aus: Webhooks, Anbindungen an andere Dienste, geplante Jobs und Logik, die nicht im Browser laufen darf.",
+        "2": "Beim Erstellen einer Funktion wird die gewählte Vorlage sofort deployt, sodass sie unter ihrer Adresse aufrufbar ist, sobald das Deployment abgeschlossen ist. Öffnen Sie eine Funktion, um Code zu bearbeiten, sie zu testen und Logs zu lesen."
+      }
+    },
+    "projectFunction": {
+      "title": "Funktion",
+      "summary": "Eine Funktion bearbeiten, deployen, testen und beobachten.",
+      "items": {
+        "1": "„Overview“: Adresse, wer sie aufrufen darf, Deployment und Nutzung",
+        "2": "„Code“: Dateien bearbeiten und eine neue Version deployen",
+        "3": "„Test“: eine echte Anfrage an die Live-Adresse senden",
+        "4": "„Invocations“, „Logs“ und „Metrics“",
+        "5": "„Versions“, „Schedules“, „Triggers“ und „Secrets“"
+      },
+      "tips": {
+        "1": "Eine Testanfrage ist ein echter Aufruf und zählt als Invocation.",
+        "2": "Verhält sich ein Deployment fehlerhaft, kehren Sie unter „Versions“ zu einer früheren Version zurück.",
+        "3": "Bewahren Sie API-Schlüssel in „Secrets“ auf, nie im Code."
+      },
+      "details": {
+        "1": "Diese Seite deckt das ganze Leben einer Funktion ab. „Deploy“ baut den Code und macht ihn, falls die Option angehakt bleibt, nach erfolgreichem Build zur aktiven Version.",
+        "2": "Der Zugriff bestimmt, wer sie aufrufen darf: Anfragen mit Projektschlüssel, angemeldete Nutzer oder alle. Solange die Funktion deaktiviert ist, wird jeder Aufruf abgelehnt.",
+        "3": "Zum Löschen einer Funktion wird ihr Name abgefragt; alle Versionen und der Verlauf werden entfernt."
+      }
+    },
+    "projectEmbeddings": {
+      "title": "KI / Embeddings",
+      "summary": "Vektorsuche auf der Projektdatenbank für semantische Suche, RAG und andere KI-Funktionen.",
+      "items": {
+        "1": "Vektorsuche für das Projekt aktivieren",
+        "2": "Embedding-Anbieter, Modell und API-Schlüssel",
+        "3": "Eine API-Referenz zum Speichern und Durchsuchen von Embeddings",
+        "4": "Ein Schnellstart und eine Erklärung, wohin Ihre Daten gehen"
+      },
+      "tips": {
+        "1": "Der Schlüssel Ihres eigenen Anbieters funktioniert in jedem Tarif.",
+        "2": "Bei einem Modellwechsel wird angeboten, die bereits gespeicherten Vektoren neu zu berechnen."
+      },
+      "details": {
+        "1": "Das Einschalten der Vektorsuche bereitet die Datenbank darauf vor, Embeddings zu speichern und nach Bedeutung zu durchsuchen. Das Ausschalten weist neue Anfragen ab, behält aber die gespeicherten Embeddings.",
+        "2": "Apps senden Text an die Embedding-Endpunkte; der gewählte Anbieter macht daraus Vektoren, die in Ihrer Projektdatenbank gespeichert werden."
+      }
+    },
+    "projectLogs": {
+      "title": "Projekt-Logs",
+      "summary": "Eine Zeitleiste der Aktionen in diesem Projekt: Änderungen, SQL, Importe, Auth-Einstellungen und mehr.",
+      "items": {
+        "1": "Eine Aktivitätsliste, die sich live aktualisiert",
+        "2": "Suche, ein Filter nach Ereignistyp und ein Zeitraum",
+        "3": "CSV exportieren"
+      },
+      "tips": {
+        "1": "Filtern Sie nach Typ, um schnell zu klären, „wer diese Tabelle geändert hat“.",
+        "2": "Ein Export enthält bis zu 500 Ereignisse pro Anfrage; grenzen Sie den Zeitraum ein, um mehr zu erhalten."
+      },
+      "details": {
+        "1": "Die Projekt-Logs halten fest, was Personen und Werkzeuge im Projekt getan haben, damit ein Team eine Änderung auf Urheber und Zeit zurückführen kann.",
+        "2": "Die Liste ist schreibgeschützt. Neue Ereignisse erscheinen oben, solange Sie auf der ersten Seite sind."
+      }
+    },
+    "projectSettings": {
+      "title": "Projekteinstellungen",
+      "summary": "Name, Datenzugriff, Netzwerkregeln, Domains und Lebenszyklus dieses Projekts.",
+      "items": {
+        "1": "Allgemein: Name, Beschreibung, Ordner und Tags",
+        "2": "Datenzugriff: die Data API und Vorgaben für neue Tabellen",
+        "3": "Netzwerkzugriff, Datenbank-TLS und eigene Domains",
+        "4": "Functions ein oder aus sowie der Anbieter des KI-Assistenten",
+        "5": "Inaktivität: das Projekt bei Leerlauf pausieren",
+        "6": "Gefahrenbereich: das Projekt deaktivieren oder löschen"
+      },
+      "tips": {
+        "1": "Ist die Data API ausgeschaltet, erhalten Apps 403, bis sie wieder an ist.",
+        "2": "Die Vorgaben zum Datenzugriff gelten für ab jetzt erstellte Tabellen.",
+        "3": "Ein pausiertes Projekt behält seine Daten und wacht mit einem Klick auf."
+      },
+      "details": {
+        "1": "Die Einstellungen enthalten die Entscheidungen, die das ganze Projekt betreffen. Die meisten gelten, sobald Sie speichern.",
+        "2": "Deaktivieren gibt einen Platz im Tarif frei und löscht nichts. Löschen verschiebt das Projekt in den Papierkorb, aus dem es nach der Aufbewahrungsfrist endgültig entfernt wird."
+      }
+    },
+    "team": {
+      "title": "Mitglieder & Rollen",
+      "summary": "Wer zu Ihrem Team gehört, was jede Rolle darf und welche Verbindungen das Team teilt.",
+      "items": {
+        "1": "Mitglieder mit ihren Rollen und unbeantwortete Einladungen",
+        "2": "Ein Mitglied per E-Mail einladen, bis zum Limit Ihres Tarifs",
+        "3": "Rollenberechtigungen für Eigentümer, Admins und Mitglieder",
+        "4": "Team-Integrationen: GitHub, Vercel und Buildfyio",
+        "5": "Das Team umbenennen, verlassen oder löschen"
+      },
+      "tips": {
+        "1": "Wenn Sie das Eigentum übertragen, werden Sie zu einem regulären Mitglied.",
+        "2": "Ein Team kann nur gelöscht werden, wenn es keine Projekte hat.",
+        "3": "Verbinden Sie GitHub oder Vercel einmal hier; danach kann jedes Projekt sie nutzen."
+      },
+      "details": {
+        "1": "Diese Seite legt fest, wer an Ihren Projekten arbeiten und was er ändern darf. Was Admins und Mitglieder dürfen, bestimmt der Eigentümer unter Rollenberechtigungen.",
+        "2": "Einladungen werden per E-Mail verschickt und sind begrenzt gültig; Sie können eine Erinnerung senden oder sie zurückziehen. Wird ein Mitglied entfernt, endet sein Zugriff auf die Projekte des Teams."
+      }
+    },
+    "usage": {
+      "title": "Nutzung",
+      "summary": "Wie viel der Tariflimits das Team gerade nutzt.",
+      "items": {
+        "1": "Projekte, Teammitglieder, Speicher und Datenbankgröße",
+        "2": "API-Anfragen und Bandbreite in diesem Monat",
+        "3": "Monatlich aktive Nutzer",
+        "4": "Nutzung von Functions"
+      },
+      "tips": {
+        "1": "Die Datenbankgröße wird stündlich gemessen, der Dateispeicher alle 6 Stunden.",
+        "2": "Größen verwenden binäre Einheiten: 1 GB sind 1.073.741.824 Bytes.",
+        "3": "Upgraden Sie von dieser Seite aus, wenn sich eine Anzeige dem Limit nähert."
+      },
+      "details": {
+        "1": "Die Nutzung zeigt jedes Tariflimit neben dem aktuellen Wert, sodass Sie ein Limit kommen sehen, bevor es etwas blockiert.",
+        "2": "Jede Anzeige gibt an, ob das Überschreiten ihres Limits nur warnt oder ob das Limit durchgesetzt wird. Anfragen, Bandbreite und monatlich aktive Nutzer werden laufend aktualisiert."
+      }
+    },
+    "billing": {
+      "title": "Abrechnung",
+      "summary": "Ihr Abonnement, Zahlungsmethoden, Rechnungsdaten und Rechnungen.",
+      "items": {
+        "1": "Aktueller Tarif, mit Kündigen oder Fortsetzen",
+        "2": "Zahlungsmethoden: eine Karte hinzufügen und den Standard wählen",
+        "3": "Rechnungsdaten, einschließlich Steuernummer",
+        "4": "Verfügbare Tarife und Upgrades",
+        "5": "Rechnungen zum Bezahlen, Herunterladen oder Prüfen"
+      },
+      "tips": {
+        "1": "Ein Upgrade zeigt vor der Bestätigung den heute anteilig fälligen Betrag.",
+        "2": "Studierende und Lehrkräfte können den Bildungsrabatt beantragen.",
+        "3": "Nur der Team-Eigentümer kann Zahlungs- oder Abrechnungseinstellungen ändern."
+      },
+      "details": {
+        "1": "In der Abrechnung verwaltet der Team-Eigentümer, was das Team bezahlt. Andere Mitglieder können sie ansehen, aber nicht ändern.",
+        "2": "Vor einem Upgrade sehen Sie den heute fälligen Betrag. Beim Wechsel zum Free-Tarif werden Sie zuerst durch die Schritte geführt; gelöscht wird für Sie nichts.",
+        "3": "Schlägt eine Zahlung fehl, zeigt ein Banner den Stand der erneuten Versuche und eine Schaltfläche „Pay now“."
+      }
+    },
+    "orgNew": {
+      "title": "Neue Organisation",
+      "summary": "Einen eigenen Bereich mit eigenen Projekten, Mitgliedern, Rollen und Tarif erstellen.",
+      "items": {
+        "1": "Name: 2 bis 60 Zeichen",
+        "2": "Art: Unternehmen, Startup, Agentur, Bildung und mehr",
+        "3": "Tarif: Free oder ein kostenpflichtiger Tarif über die Zahlung"
+      },
+      "tips": {
+        "1": "Sie können die Organisation später umbenennen; ihre Adresse ändert sich nie.",
+        "2": "Die Art ist nur eine Kennzeichnung und schränkt nichts ein."
+      },
+      "details": {
+        "1": "Eine Organisation hält Projekte, Personen und Abrechnung getrennt von Ihrer übrigen Arbeit, zum Beispiel eine je Kunde oder Firma.",
+        "2": "Ein kostenpflichtiger Tarif gilt, sobald die Zahlung erfolgreich ist; mit dem Free-Tarif wird die Organisation sofort erstellt."
+      }
+    },
+    "org": {
+      "title": "Organisation",
+      "summary": "Eine Zusammenfassung dieser Organisation: Projekte, Mitglieder, offene Einladungen und Tarif.",
+      "items": {
+        "1": "Karten für Projekte, Mitglieder, offene Einladungen und den Tarif",
+        "2": "Tabs für Projekte, Mitglieder, Abrechnung und Einstellungen",
+        "3": "Abkürzungen zum Öffnen der Projekte und zum Einladen eines Mitglieds"
+      },
+      "tips": {
+        "1": "Das Öffnen einer Organisation macht sie im Dashboard zur aktiven.",
+        "2": "Jede Karte führt zur Seite mit den Details."
+      },
+      "details": {
+        "1": "Die Organisationsübersicht ist der Ausgangspunkt für alles, was zu einer Organisation gehört.",
+        "2": "Sie liest nur Daten; die Tabs oben führen zu den Seiten, auf denen Sie Änderungen vornehmen."
+      }
+    },
+    "orgProjects": {
+      "title": "Projekte der Organisation",
+      "summary": "Alle Projekte dieser Organisation mit Status und Datenbanktyp.",
+      "items": {
+        "1": "Projektname und Adresse",
+        "2": "Status jedes Projekts",
+        "3": "Datenbanktyp und Erstellungsdatum"
+      },
+      "tips": {
+        "1": "Wählen Sie ein Projekt, um es zu öffnen.",
+        "2": "Ordner, Tags und Sammelaktionen finden Sie auf der Seite Projekte."
+      },
+      "details": {
+        "1": "Diese Tabelle ist ein schnelles Verzeichnis der Projekte der Organisation. Sie ist schreibgeschützt.",
+        "2": "Projekte werden auf der Seite Projekte und in den Einstellungen des jeweiligen Projekts erstellt, verschoben und gelöscht."
+      }
+    },
+    "orgSettings": {
+      "title": "Organisationseinstellungen",
+      "summary": "Profil, dauerhafte Adresse und Löschung dieser Organisation.",
+      "items": {
+        "1": "Profil: Name, Art, Beschreibung, Website und Logo",
+        "2": "Die dauerhafte Adresse, mit Kopierschaltfläche",
+        "3": "Organisation löschen, für den Eigentümer"
+      },
+      "tips": {
+        "1": "Nur ein Eigentümer oder Admin kann das Profil ändern.",
+        "2": "Verschieben oder löschen Sie alle Projekte, bevor Sie die Organisation löschen."
+      },
+      "details": {
+        "1": "Die Einstellungen beschreiben die Organisation für ihre Mitglieder. Die Adresse bleibt gleich, auch wenn sich der Name ändert, sodass Links weiter funktionieren.",
+        "2": "Das Löschen einer Organisation entzieht allen den Zugriff und lässt sich nicht rückgängig machen. Eine persönliche Organisation kann nicht gelöscht werden."
+      }
+    },
+    "account": {
+      "title": "Konto",
+      "summary": "Ihre persönlichen Angaben, Benachrichtigungen, Passwort und Sitzungen.",
+      "items": {
+        "1": "Kontoinformationen: Foto, Name und E-Mail",
+        "2": "E-Mail-Benachrichtigungen: E-Mails zur Anmeldung, Einladungen und Produktneuigkeiten",
+        "3": "Browser-Benachrichtigungen bei Sicherheitswarnungen",
+        "4": "Geführte Touren: automatisch starten oder erneut anzeigen",
+        "5": "Passwort und Sitzungen"
+      },
+      "tips": {
+        "1": "Wählen Sie für E-Mails zur Anmeldung „Nur neues Gerät oder neuer Browser“, um informiert zu bleiben, ohne überflutet zu werden.",
+        "2": "„Auf allen Geräten abmelden“ beendet alle Sitzungen, auch die der CLI.",
+        "3": "Melden Sie sich über einen externen Anbieter an, verwalten Sie Ihr Passwort dort."
+      },
+      "details": {
+        "1": "Kontoeinstellungen gehören Ihnen, nicht einem Team: Sie gelten in jedem Team und Projekt.",
+        "2": "Eine Passwortänderung meldet Ihre anderen Geräte ab. Das Abmelden auf allen Geräten beendet auch die Sitzung in diesem Tab."
+      }
+    },
+    "apiTokens": {
+      "title": "API-Token",
+      "summary": "Token mit begrenzten Rechten, mit denen Ihre Agenten und Skripte Konto und Projekte über die API steuern.",
+      "items": {
+        "1": "Ihre Token mit Berechtigungen, letzter Nutzung und Ablauf",
+        "2": "Create Token",
+        "3": "Ein Token bearbeiten, sein Geheimnis erneuern oder es widerrufen",
+        "4": "Filter für aktive sowie widerrufene oder abgelaufene Token"
+      },
+      "tips": {
+        "1": "Das Geheimnis eines Tokens wird nur einmal angezeigt; speichern Sie es sofort.",
+        "2": "Geben Sie jedem Agenten ein eigenes Token mit nur den nötigen Berechtigungen.",
+        "3": "Ein Widerruf ist endgültig und stoppt sofort jeden Agenten, der das Token nutzt."
+      },
+      "details": {
+        "1": "API-Token handeln in Ihrem Namen, behandeln Sie sie also wie Passwörter. Jedes Token ist auf die gewählten Scopes und optional auf eine Organisation beschränkt.",
+        "2": "Beim Erneuern wird das Geheimnis ersetzt, und das alte funktioniert sofort nicht mehr. Setzen Sie für nur zeitweise benötigte Token ein Ablaufdatum."
+      }
+    },
+    "apiTokenEdit": {
+      "title": "API-Token",
+      "summary": "Name, Organisationen, Berechtigungen und Ablauf eines Tokens wählen.",
+      "items": {
+        "1": "Name des Tokens",
+        "2": "Organisation: eine oder alle Ihre",
+        "3": "Berechtigungen, mit einer Nur-Lese-Vorauswahl für MCP",
+        "4": "Optionales Ablaufdatum"
+      },
+      "tips": {
+        "1": "Lassen Sie den Ablauf nur bei Token leer, die Sie selbst regelmäßig erneuern.",
+        "2": "Beim Bearbeiten eines Tokens bleibt sein Geheimnis erhalten."
+      },
+      "details": {
+        "1": "Ein Token kann nur, was seine Scopes erlauben. Wählen Sie den kleinsten Satz, der für die Aufgabe reicht.",
+        "2": "Nach dem Erstellen wird das Geheimnis einmal angezeigt. Kopieren Sie es in Ihren Agenten oder Ihr Skript, bevor Sie die Seite verlassen."
+      }
+    },
+    "mcp": {
+      "title": "MCP",
+      "summary": "Verbinden Sie einen KI-Agenten wie Claude Code oder Cursor mit Ihren basefyio-Projekten.",
+      "items": {
+        "1": "Schritt 1: ein Agenten-Token erstellen, nur lesend oder lesend und schreibend",
+        "2": "Schritt 2: einen Prompt kopieren und in Ihren Agenten einfügen",
+        "3": "Fertige Konfiguration für .env, Claude Code und andere Clients"
+      },
+      "tips": {
+        "1": "Beginnen Sie mit einem Nur-Lese-Token; es kann nichts ändern.",
+        "2": "Speichern Sie das Token als BASEFYIO_MCP_TOKEN; es wird nur einmal angezeigt.",
+        "3": "Verwalten oder widerrufen Sie das Token später unter API-Token."
+      },
+      "details": {
+        "1": "MCP ist ein Standard, über den KI-Agenten Werkzeuge nutzen. Mit einem Token von dieser Seite kann Ihr Agent Ihre Projekte lesen und mit Lese- und Schreibzugriff auch Daten ändern und schreibendes SQL ausführen.",
+        "2": "Der Agent handelt mit den Berechtigungen seines Tokens. Widerrufen Sie es unter API-Token, um den Zugriff sofort zu beenden."
+      }
+    },
+    "feedbacks": {
+      "title": "Ihre Feedbacks",
+      "summary": "Ihre gemeldeten Probleme und Ideen, ihr Status und das Gespräch mit den Entwicklern.",
+      "items": {
+        "1": "Ihre Feedbacks mit ihrem Status",
+        "2": "Suche und Filter nach Status",
+        "3": "Die Aktion des Entwicklers zu jedem Eintrag",
+        "4": "Kommentare, mit eingefügten Screenshots",
+        "5": "Eigene Einträge bearbeiten oder löschen"
+      },
+      "tips": {
+        "1": "Neues Feedback senden Sie über die Feedback-Schaltfläche in der Kopfzeile.",
+        "2": "Antworten Sie in den Kommentaren, wenn eine Korrektur Ihr Problem nicht löst."
+      },
+      "details": {
+        "1": "Jedes gemeldete Problem und jede Idee wird hier verfolgt, von Offen über In Arbeit bis Erledigt oder Geschlossen.",
+        "2": "Kommentare erreichen die Entwickler, die am Eintrag arbeiten. Öffnen Sie die Zeile zur Aktion des Entwicklers, um den ganzen Verlauf eines Eintrags zu sehen."
+      }
+    },
+    "fallback": {
+      "title": "Diese Seite",
+      "summary": "Die Werkzeuge für diesen Teil von basefyio. Fragen Sie den Assistenten unten zu allem, was Sie hier sehen.",
+      "items": {
+        "1": "Der Hauptinhalt der Seite, in der Mitte des Bildschirms",
+        "2": "Navigation zu verwandten Seiten in der linken Seitenleiste",
+        "3": "Der KI-Assistent in diesem Bereich, der die aktuelle Seite kennt"
+      },
+      "tips": {
+        "1": "Lassen Sie sich eine Einstellung vom Assistenten erklären, bevor Sie sie ändern.",
+        "2": "Änderungen auf den Dashboard-Seiten gelten für Ihre Live-Projekte."
+      },
+      "details": {
+        "1": "Für diese Seite gibt es noch keine geschriebene Anleitung. Der Assistent unten kann erklären, was Sie sehen, und nächste Schritte vorschlagen.",
+        "2": "Ist hier etwas unklar, senden Sie Feedback über die Kopfzeile, dann verbessert das Team die Seite."
+      }
+    }
+  }
+}

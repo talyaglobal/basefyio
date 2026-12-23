@@ -1,0 +1,38 @@
+{
+  "title": "Mise en place de votre projet",
+  "progress": "Cela prend généralement moins d’une minute. Vous pouvez quitter cette page ; la mise en place du projet continue. Étapes terminées : {done, number} sur {total, number}.",
+  "failedTitle": "La mise en place du projet a échoué",
+  "failedDescription": "Rien n’a été laissé derrière : tout ce qui avait été créé pour ce projet a été supprimé.",
+  "failedReason": "La mise en place du projet a échoué.",
+  "ready": "Le projet « {name} » est prêt",
+  "steps": {
+    "database": {
+      "label": "Base de données",
+      "description": "Base PostgreSQL, rôles et sécurité au niveau des lignes"
+    },
+    "authentication": {
+      "label": "Authentification",
+      "description": "Realm de connexion et clés d’API"
+    },
+    "api": {
+      "label": "API",
+      "description": "API REST et pooler de connexions"
+    }
+  },
+  "state": {
+    "pending": "En attente",
+    "running": "En cours",
+    "done": "Terminé",
+    "failed": "Échec"
+  },
+  "retry": "Réessayer",
+  "retryFailed": "Impossible de relancer la mise en place",
+  "delete": {
+    "button": "Supprimer le projet",
+    "title": "Supprimer ce projet ?",
+    "description": "« {name} » n’a pas pu être mis en place. Sa suppression est immédiate ; rien ne va dans la corbeille.",
+    "confirm": "Supprimer",
+    "done": "Projet supprimé",
+    "failed": "Impossible de supprimer le projet"
+  }
+}

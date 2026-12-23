@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "何を共有しますか？",
+    "issue": "問題",
+    "issueHint": "プロジェクトで発生した",
+    "idea": "アイデア",
+    "ideaHint": "basefyioの改善案"
+  },
+  "issue": {
+    "title": "問題を報告",
+    "description": "発生した問題を説明してください。添付できる画像や短い動画は最大{max, plural, other {#件}}です。",
+    "placeholder": "発生した問題を説明してください…",
+    "submit": "報告を送信",
+    "sent": "問題を報告しました。ありがとうございます！"
+  },
+  "idea": {
+    "title": "アイデアを共有",
+    "description": "basefyioの機能や改善を提案してください。添付できる画像や短い動画は最大{max, plural, other {#件}}です。",
+    "placeholder": "basefyioを改善するアイデア…",
+    "submit": "アイデアを送信",
+    "sent": "アイデアを送信しました。ありがとうございます！"
+  },
+  "discard": {
+    "title": "フィードバックを破棄しますか？",
+    "description": "入力した内容はまだ送信されていません。",
+    "confirm": "破棄"
+  },
+  "back": "戻る",
+  "page": "ページ",
+  "description": "説明 <required>*</required>",
+  "attachments": "添付ファイル",
+  "addFile": "画像や動画を追加",
+  "takeScreenshot": "スクリーンショット",
+  "capturing": "撮影中…",
+  "cancel": "キャンセル",
+  "pasteTip": "ヒント：Ctrl+Vで貼り付け",
+  "removeFile": "{name}を削除",
+  "uploading": "アップロード中 {current, number}/{total, number}…",
+  "sending": "送信中…",
+  "failed": "フィードバックを送信できませんでした",
+  "file": {
+    "notMedia": "{name}：画像または動画のみ追加できます",
+    "imageTooLarge": "{name}：画像は5 MBまでです",
+    "videoTooLarge": "{name}：動画は20 MBまでです",
+    "uploadFailed": "{name}：{reason}",
+    "uploadFailedUnknown": "{name}：アップロードに失敗しました",
+    "skipped": "ファイルは最大{max, plural, other {#件}}です",
+    "limit": "追加できるファイルは最大{max, plural, other {#件}}です",
+    "pasted": "{count, plural, other {#件のメディアを貼り付けました}}"
+  },
+  "screenshot": {
+    "captured": "スクリーンショットを撮りました！",
+    "timedOut": "スクリーンショットを撮れませんでした。画面の選択ウィンドウから応答がありません。「画像や動画を追加」を使うか、Ctrl+Vで貼り付けてください。",
+    "blocked": "画面のキャプチャがブロックされたか、キャンセルされました。このサイトの画面共有を許可するか、「画像や動画を追加」を使ってください。",
+    "noScreen": "キャプチャできる画面がありません。「画像や動画を追加」を使うか、Ctrl+Vで貼り付けてください。",
+    "failed": "スクリーンショットを撮れませんでした"
+  },
+  "preview": {
+    "title": "添付ファイルのプレビュー",
+    "unavailable": "この形式のファイルはプレビューできません。"
+  }
+}

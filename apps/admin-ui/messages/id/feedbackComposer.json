@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "Apa yang ingin Anda sampaikan?",
+    "issue": "Masalah",
+    "issueHint": "pada proyek saya",
+    "idea": "Ide",
+    "ideaHint": "untuk menyempurnakan basefyio"
+  },
+  "issue": {
+    "title": "Laporkan Masalah",
+    "description": "Jelaskan masalah yang Anda temui. Anda dapat melampirkan hingga {max, plural, other {# gambar atau video pendek}}.",
+    "placeholder": "Jelaskan masalah yang Anda temui...",
+    "submit": "Kirim Laporan",
+    "sent": "Masalah dilaporkan — terima kasih!"
+  },
+  "idea": {
+    "title": "Bagikan Ide",
+    "description": "Sarankan fitur atau peningkatan untuk basefyio. Anda dapat melampirkan hingga {max, plural, other {# gambar atau video pendek}}.",
+    "placeholder": "Ide saya untuk menyempurnakan basefyio adalah...",
+    "submit": "Kirim Ide",
+    "sent": "Ide terkirim — terima kasih!"
+  },
+  "discard": {
+    "title": "Buang masukan Anda?",
+    "description": "Yang Anda ketik belum terkirim.",
+    "confirm": "Buang"
+  },
+  "back": "Kembali",
+  "page": "Halaman",
+  "description": "Deskripsi <required>*</required>",
+  "attachments": "Lampiran",
+  "addFile": "Tambah gambar atau video",
+  "takeScreenshot": "Ambil Screenshot",
+  "capturing": "Mengambil...",
+  "cancel": "Batal",
+  "pasteTip": "Tip: tempel dengan Ctrl+V",
+  "removeFile": "Hapus {name}",
+  "uploading": "Mengunggah {current, number} dari {total, number}…",
+  "sending": "Mengirim…",
+  "failed": "Gagal mengirim masukan",
+  "file": {
+    "notMedia": "{name}: hanya gambar atau video",
+    "imageTooLarge": "{name}: ukuran gambar maksimal 5 MB",
+    "videoTooLarge": "{name}: ukuran video maksimal 20 MB",
+    "uploadFailed": "{name}: {reason}",
+    "uploadFailedUnknown": "{name}: unggahan gagal",
+    "skipped": "Paling banyak {max, plural, other {# file}}",
+    "limit": "Maksimal {max, plural, other {# file}}",
+    "pasted": "{count, plural, other {# media ditempel}}"
+  },
+  "screenshot": {
+    "captured": "Screenshot diambil!",
+    "timedOut": "Screenshot tidak diambil: tidak ada respons dari pemilih layar. Gunakan Tambah gambar atau video, atau tempel dengan Ctrl+V.",
+    "blocked": "Tangkapan layar diblokir atau dibatalkan. Izinkan berbagi layar untuk situs ini, atau gunakan Tambah gambar atau video.",
+    "noScreen": "Tidak ada layar yang dapat ditangkap. Gunakan Tambah gambar atau video, atau tempel dengan Ctrl+V.",
+    "failed": "Gagal mengambil screenshot"
+  },
+  "preview": {
+    "title": "Pratinjau lampiran",
+    "unavailable": "Pratinjau tidak tersedia untuk jenis file ini."
+  }
+}

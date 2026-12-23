@@ -1,0 +1,106 @@
+{
+  "notFound": "Proje bulunamadı.",
+  "name": {
+    "label": "Proje adı",
+    "rename": "Yeniden adlandır",
+    "required": "Ad zorunlu",
+    "tooLong": "{max, plural, one {Ad çok uzun (en fazla # karakter)} other {Ad çok uzun (en fazla # karakter)}}",
+    "renamed": "Proje yeniden adlandırıldı",
+    "renameFailed": "Proje yeniden adlandırılamadı"
+  },
+  "created": "Oluşturulma: {date}",
+  "previewBranch": {
+    "of": "{parent} projesinin preview branch’i",
+    "ofAnother": "Başka bir projenin preview branch’i",
+    "hint": "“{branch}” preview branch’i — ana projeyi açın"
+  },
+  "actions": {
+    "changeStatus": "Proje durumunu değiştir",
+    "sync": "Değişiklikleri eşitle",
+    "syncHint": "Yalnızca kaynağa son içe aktarmadan sonra eklenenleri al",
+    "menuLabel": "Diğer proje işlemleri",
+    "menuTitle": "Diğer işlemler",
+    "moveToTeam": "Ekibe taşı",
+    "reimportZip": "ZIP’ten yeniden içe aktar",
+    "reimportSupabase": "Supabase’i yeniden içe aktar",
+    "activate": "Etkinleştir",
+    "deactivate": "Devre dışı bırak"
+  },
+  "cards": {
+    "database": "Veritabanı",
+    "authRealm": "Auth realm",
+    "anonKey": "Anon anahtarı",
+    "loading": "Yükleniyor...",
+    "commits": "Son commit’ler",
+    "deployments": "Son deploy’lar",
+    "noCommitMessage": "Commit mesajı yok",
+    "justNow": "az önce"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "Veritabanı adını kopyala",
+      "done": "Veritabanı adı kopyalandı"
+    },
+    "host": {
+      "button": "Host’u kopyala",
+      "done": "Host kopyalandı"
+    },
+    "authRealm": {
+      "button": "Auth realm’i kopyala",
+      "done": "Auth realm kopyalandı"
+    },
+    "anonKey": {
+      "button": "Anon anahtarını kopyala",
+      "done": "Anon anahtarı kopyalandı"
+    },
+    "failed": "Panoya kopyalanamadı"
+  },
+  "status": {
+    "title": "Proje durumunu değiştir",
+    "description": "{status, select, ACTIVE {“{name}” etkin. Yeni durumunu seçin.} PAUSED {“{name}” devre dışı. Yeni durumunu seçin.} DELETED {“{name}” silinmiş. Yeni durumunu seçin.} PROVISIONING {“{name}” hazırlanıyor. Yeni durumunu seçin.} FAILED {“{name}” projesinin kurulumu başarısız. Yeni durumunu seçin.} other {“{name}” projesinin yeni durumunu seçin.}}",
+    "current": "mevcut",
+    "options": {
+      "ACTIVE": {
+        "label": "Etkin",
+        "hint": "İsteklere yanıt veriyor. Devre dışı bir projeyi etkinleştirmek onu aynen eski haline getirir."
+      },
+      "PAUSED": {
+        "label": "Devre dışı",
+        "hint": "API, giriş, depolama ve gerçek zamanlı hizmetleri, bir ekip üyesi yeniden etkinleştirene kadar 423 döndürür; istekler projeyi etkinleştirmez. Hiçbir şey asla silinmez."
+      },
+      "DELETE": {
+        "label": "Sil",
+        "hint": "Projeyi çöp kutusuna taşır. Önce adını yazmanız istenir."
+      }
+    },
+    "cancel": "İptal",
+    "apply": "Uygula",
+    "applying": "Uygulanıyor…",
+    "continueToDelete": "Silmeye devam et",
+    "activated": "Proje yeniden etkin",
+    "deactivated": "Proje devre dışı bırakıldı. Bir ekip üyesi etkinleştirene kadar API’si 423 döndürür.",
+    "failed": "Proje durumu değiştirilemedi"
+  },
+  "moveToTeam": {
+    "title": "Projeyi ekibe taşı",
+    "description": "<strong>“{name}”</strong> projesini taşıyacağınız ekibi seçin. Proje mevcut ekipten kaldırılır ve klasör ataması temizlenir.",
+    "cancel": "İptal",
+    "confirm": "Projeyi taşı",
+    "moving": "Taşınıyor…",
+    "moved": "“{name}”, “{team}” ekibine taşındı",
+    "failed": "Proje taşınamadı"
+  },
+  "resources": {
+    "title": "Kaynaklar",
+    "titleOnPlan": "Kaynaklar · {plan} planı",
+    "unavailable": "Kaynak ayrıntıları şu anda kullanılamıyor.",
+    "loading": "Yükleniyor...",
+    "connection": "Bağlantı",
+    "shared": "Paylaşımlı.",
+    "inProject": "Bu projede {size}",
+    "ofLimit": "Organizasyon genelinde {used} / {limit}",
+    "ofUnlimited": "Organizasyon genelinde {used} / sınırsız",
+    "measured": "Ölçüm: {date}.",
+    "uncapped": "Planınızda veritabanı veya dosya depolama limiti yok."
+  }
+}

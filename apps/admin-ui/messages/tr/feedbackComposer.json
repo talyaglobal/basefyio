@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "Ne paylaşmak istersiniz?",
+    "issue": "Sorun",
+    "issueHint": "projemle ilgili",
+    "idea": "Fikir",
+    "ideaHint": "basefyio’yu geliştirmek için"
+  },
+  "issue": {
+    "title": "Sorun bildirin",
+    "description": "Karşılaştığınız sorunu anlatın. En fazla {max, plural, one {# görsel veya kısa video} other {# görsel veya kısa video}} ekleyebilirsiniz.",
+    "placeholder": "Karşılaştığınız sorunu anlatın...",
+    "submit": "Raporu gönder",
+    "sent": "Sorun bildirildi, teşekkürler!"
+  },
+  "idea": {
+    "title": "Fikir paylaşın",
+    "description": "basefyio için bir özellik veya iyileştirme önerin. En fazla {max, plural, one {# görsel veya kısa video} other {# görsel veya kısa video}} ekleyebilirsiniz.",
+    "placeholder": "basefyio’yu geliştirmek için fikrim...",
+    "submit": "Fikri gönder",
+    "sent": "Fikriniz gönderildi, teşekkürler!"
+  },
+  "discard": {
+    "title": "Geri bildiriminiz silinsin mi?",
+    "description": "Yazdıklarınız henüz gönderilmedi.",
+    "confirm": "Sil"
+  },
+  "back": "Geri",
+  "page": "Sayfa",
+  "description": "Açıklama <required>*</required>",
+  "attachments": "Ekler",
+  "addFile": "Görsel veya video ekle",
+  "takeScreenshot": "Ekran görüntüsü al",
+  "capturing": "Alınıyor...",
+  "cancel": "İptal",
+  "pasteTip": "İpucu: Ctrl+V ile yapıştırın",
+  "removeFile": "{name} dosyasını kaldır",
+  "uploading": "{total, number} dosyadan {current, number}. yükleniyor…",
+  "sending": "Gönderiliyor…",
+  "failed": "Geri bildirim gönderilemedi",
+  "file": {
+    "notMedia": "{name}: yalnızca görsel veya video",
+    "imageTooLarge": "{name}: görseller en fazla 5 MB olabilir",
+    "videoTooLarge": "{name}: videolar en fazla 20 MB olabilir",
+    "uploadFailed": "{name}: {reason}",
+    "uploadFailedUnknown": "{name}: yüklenemedi",
+    "skipped": "En fazla {max, plural, one {# dosya} other {# dosya}}",
+    "limit": "En fazla {max, plural, one {# dosyaya} other {# dosyaya}} izin verilir",
+    "pasted": "{count, plural, one {# medya yapıştırıldı} other {# medya yapıştırıldı}}"
+  },
+  "screenshot": {
+    "captured": "Ekran görüntüsü alındı!",
+    "timedOut": "Ekran görüntüsü alınamadı: ekran seçiciden yanıt gelmedi. “Görsel veya video ekle” seçeneğini kullanın ya da Ctrl+V ile yapıştırın.",
+    "blocked": "Ekran yakalama engellendi veya iptal edildi. Bu site için ekran paylaşımına izin verin ya da “Görsel veya video ekle” seçeneğini kullanın.",
+    "noScreen": "Yakalanacak bir ekran bulunamadı. “Görsel veya video ekle” seçeneğini kullanın ya da Ctrl+V ile yapıştırın.",
+    "failed": "Ekran görüntüsü alınamadı"
+  },
+  "preview": {
+    "title": "Ek önizlemesi",
+    "unavailable": "Bu dosya türü için önizleme yok."
+  }
+}

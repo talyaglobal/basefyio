@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "Placer {name} dans la corbeille",
+    "description": "{hours, plural, one {Le projet cesse aussitôt de fonctionner et reste # heure dans la corbeille. D’ici là, le propriétaire de l’équipe peut le restaurer depuis Projets → Corbeille ; ensuite, il est définitivement supprimé avec toutes ses données.} many {Le projet cesse aussitôt de fonctionner et reste # d’heures dans la corbeille. D’ici là, le propriétaire de l’équipe peut le restaurer depuis Projets → Corbeille ; ensuite, il est définitivement supprimé avec toutes ses données.} other {Le projet cesse aussitôt de fonctionner et reste # heures dans la corbeille. D’ici là, le propriétaire de l’équipe peut le restaurer depuis Projets → Corbeille ; ensuite, il est définitivement supprimé avec toutes ses données.}}",
+    "warning": "{hours, plural, one {Après # heure dans la corbeille, la base de données, les fichiers, les utilisateurs et les paramètres de {name} sont irrécupérables.} many {Après # d’heures dans la corbeille, la base de données, les fichiers, les utilisateurs et les paramètres de {name} sont irrécupérables.} other {Après # heures dans la corbeille, la base de données, les fichiers, les utilisateurs et les paramètres de {name} sont irrécupérables.}}",
+    "branches": "{count, plural, one {# branche de prévisualisation est placée dans la corbeille avec lui :} many {# de branches de prévisualisation sont placées dans la corbeille avec lui :} other {# branches de prévisualisation sont placées dans la corbeille avec lui :}}",
+    "branchesNote": "Restaurer le projet plus tard ne les ramène pas ; chaque branche se restaure séparément.",
+    "why": "Pourquoi le supprimez-vous ? (facultatif)",
+    "details": "Autre chose à nous dire",
+    "detailsPlaceholder": "Autre chose à nous dire (facultatif)",
+    "typeName": "Saisissez <strong>{name}</strong> pour confirmer.",
+    "namePlaceholder": "Nom du projet",
+    "cancel": "Annuler",
+    "confirm": "Mettre à la corbeille",
+    "moving": "Déplacement…",
+    "moved": "« {name} » placé dans la corbeille",
+    "failed": "Impossible de placer le projet dans la corbeille"
+  },
+  "reasons": {
+    "performance": "Performances ou fiabilité insuffisantes.",
+    "trust": "J’ai perdu confiance dans l’entreprise ou dans son orientation future.",
+    "exploring": "Je ne faisais qu’explorer, ou c’était un projet personnel ou d’études.",
+    "cancelled": "Mon projet a été annulé ou mis en attente.",
+    "support": "Le support client ne m’a pas satisfait.",
+    "pricing_unpredictable": "Les tarifs sont imprévisibles et difficiles à budgéter.",
+    "too_expensive": "Trop cher",
+    "missing_feature": "Il manque à basefyio une fonctionnalité précise dont j’ai besoin.",
+    "company_closed": "Mon entreprise a fermé ou a été rachetée.",
+    "difficult": "Je l’ai trouvé difficile à utiliser ou à exploiter pour développer.",
+    "none": "Aucune de ces raisons"
+  }
+}

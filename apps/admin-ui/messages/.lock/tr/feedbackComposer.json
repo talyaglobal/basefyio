@@ -1,0 +1,186 @@
+{
+  "addFile": [
+    "9f343703fd8d",
+    "4f92a8851773"
+  ],
+  "attachments": [
+    "634de1147750",
+    "800c30e64b45"
+  ],
+  "back": [
+    "76900f1bfd16",
+    "b68a3150ea85"
+  ],
+  "cancel": [
+    "19766ed6ccb2",
+    "72278748133a"
+  ],
+  "capturing": [
+    "58c753bf3fe8",
+    "69a560fa7ce6"
+  ],
+  "choose.idea": [
+    "b202bcb90ca5",
+    "e296096889ec"
+  ],
+  "choose.ideaHint": [
+    "9fbf30caf788",
+    "d13e6f6dcb37"
+  ],
+  "choose.issue": [
+    "48dc76dfa23a",
+    "9e9121ff9388"
+  ],
+  "choose.issueHint": [
+    "95903bc43037",
+    "747f3aea769c"
+  ],
+  "choose.title": [
+    "27f80a2ee942",
+    "c0e9e9e53abc"
+  ],
+  "description": [
+    "21f98dde8d70",
+    "a6adecea96ca"
+  ],
+  "discard.confirm": [
+    "eb1a70e39274",
+    "f698e9b40f9f"
+  ],
+  "discard.description": [
+    "f8bffc7637ba",
+    "35973d1ab3c8"
+  ],
+  "discard.title": [
+    "a3435266e7a0",
+    "0de613402084"
+  ],
+  "failed": [
+    "71f5bad015f8",
+    "d41328e9ba1a"
+  ],
+  "file.imageTooLarge": [
+    "ea38866ca4b0",
+    "f811e02cb117"
+  ],
+  "file.limit": [
+    "fb55e38c54d1",
+    "85e567cbf9f9"
+  ],
+  "file.notMedia": [
+    "348de41d9171",
+    "fef43746ba08"
+  ],
+  "file.pasted": [
+    "609783d063e4",
+    "4f39c650a74b"
+  ],
+  "file.skipped": [
+    "4e39806338da",
+    "247097f01998"
+  ],
+  "file.uploadFailed": [
+    "c1e15352a360",
+    "c1e15352a360"
+  ],
+  "file.uploadFailedUnknown": [
+    "4a53a738bc78",
+    "22074155bb97"
+  ],
+  "file.videoTooLarge": [
+    "2c54869a8f19",
+    "b9e503cf95f8"
+  ],
+  "idea.description": [
+    "5b2a8b3d87e3",
+    "c3b126410704"
+  ],
+  "idea.placeholder": [
+    "c53bbe9c8aae",
+    "a5934ada4f41"
+  ],
+  "idea.sent": [
+    "9b9151780207",
+    "492e2c40b009"
+  ],
+  "idea.submit": [
+    "864ba8230b90",
+    "81b0e08041e6"
+  ],
+  "idea.title": [
+    "250593676783",
+    "816a1da33651"
+  ],
+  "issue.description": [
+    "debd7cd1ae72",
+    "b66e56dddb7f"
+  ],
+  "issue.placeholder": [
+    "d1d2d42f1c82",
+    "c5ac3e44b0a9"
+  ],
+  "issue.sent": [
+    "4d85b4f83865",
+    "78de56011490"
+  ],
+  "issue.submit": [
+    "91f496adfd7c",
+    "07a9b55700c2"
+  ],
+  "issue.title": [
+    "f6a30a10bc27",
+    "287405bdfff4"
+  ],
+  "page": [
+    "0a30a815d67d",
+    "6b2c64c33c7d"
+  ],
+  "pasteTip": [
+    "9fde78b8f347",
+    "4bde1d9e18aa"
+  ],
+  "preview.title": [
+    "c9e886952e4f",
+    "b6241a9fc5d5"
+  ],
+  "preview.unavailable": [
+    "c84ab7c4b5fc",
+    "0562b11bac59"
+  ],
+  "removeFile": [
+    "e6a3c4a1250a",
+    "9029b6c6c4cf"
+  ],
+  "screenshot.blocked": [
+    "99810a0ccab7",
+    "7b88f8476f70"
+  ],
+  "screenshot.captured": [
+    "2974758587c1",
+    "93b14edebcd9"
+  ],
+  "screenshot.failed": [
+    "92c858f1c6e6",
+    "400be35d029e"
+  ],
+  "screenshot.noScreen": [
+    "b5368271fdf5",
+    "f17bd5a232de"
+  ],
+  "screenshot.timedOut": [
+    "b135da3b9edb",
+    "6feeace4abb4"
+  ],
+  "sending": [
+    "b8ed5279e897",
+    "175531e71f84"
+  ],
+  "takeScreenshot": [
+    "95ec096b387e",
+    "a9ad0eacf219"
+  ],
+  "uploading": [
+    "2a85da383937",
+    "aef56dfe81e1"
+  ]
+}

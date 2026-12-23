@@ -1,0 +1,90 @@
+{
+  "markRead": "Marcar como lido",
+  "markDone": "Marcar como concluído",
+  "reopen": "Reabrir",
+  "failed": {
+    "read": "Não foi possível marcar o alerta como lido",
+    "done": "Não foi possível marcar o alerta como concluído",
+    "reopen": "Não foi possível reabrir o alerta"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Alertas ROOT: # aberto} many {Alertas ROOT: # de abertos} other {Alertas ROOT: # abertos}}",
+    "noneOpen": "Alertas ROOT: nenhum aberto",
+    "title": "Alertas ROOT",
+    "counts": "{open, plural, one {# aberto} many {# de abertos} other {# abertos}} · {unread, plural, one {# não lido} many {# de não lidos} other {# não lidos}}",
+    "none": "Nenhum alerta aberto.",
+    "unread": "Não lido:",
+    "showing": "Mostrando {shown, number} de {total, number}",
+    "all": "Todos os alertas"
+  },
+  "panel": {
+    "title": "Alertas ROOT",
+    "titleUnread": "Alertas ROOT (não lidos)",
+    "markAllReadDone": "Concluir os lidos",
+    "markAllReadDoneHint": "Marcar como concluídos todos os alertas lidos que ainda estão abertos",
+    "refresh": "Atualizar",
+    "statusLabel": "Status do alerta",
+    "status": {
+      "open": "Abertos",
+      "resolved": "Concluídos",
+      "all": "Todos"
+    },
+    "none": {
+      "open": "Nenhum alerta aberto.",
+      "resolved": "Nenhum alerta marcado como concluído ainda.",
+      "all": "Nenhum alerta."
+    },
+    "loading": "Carregando alertas…",
+    "loadFailed": "Não foi possível carregar os alertas root",
+    "actor": "Autor:",
+    "target": "Alvo:",
+    "resolved": "Concluído",
+    "resolvedBy": "Concluído por {name}",
+    "details": "Detalhes",
+    "done": "Concluído",
+    "bulkDone": "{count, plural, one {# alerta marcado como concluído} many {# de alertas marcados como concluídos} other {# alertas marcados como concluídos}}",
+    "bulkFailed": "Não foi possível marcar os alertas lidos como concluídos"
+  },
+  "details": {
+    "title": "Detalhes do alerta ROOT",
+    "description": "Contexto completo do aviso ou erro, incluindo a trilha de auditoria relacionada.",
+    "loadFailed": "Não foi possível carregar os detalhes do alerta",
+    "kind": "Tipo:",
+    "created": "Criado:",
+    "read": "Lido:",
+    "done": "Concluído:",
+    "yes": "Sim",
+    "no": "Não",
+    "doneAt": "Sim, {date}",
+    "doneBy": "Sim, por {name}",
+    "doneByAt": "Sim, por {name}, {date}",
+    "doneByYouAt": "Sim, por você, {date}",
+    "note": "Observação:",
+    "id": "ID:",
+    "auditId": "ID de auditoria relacionado:",
+    "noAuditId": "(nenhum)",
+    "whoActed": "Quem agiu:",
+    "whoAffected": "Quem / o que foi afetado:",
+    "noteLabel": "Observação ao marcar como concluído (opcional)",
+    "notePlaceholder": "O que foi feito a respeito",
+    "noAudit": "Este alerta não tem log de auditoria relacionado.",
+    "auditMissing": "O log de auditoria relacionado não foi encontrado nos registros recentes."
+  },
+  "audit": {
+    "title": "Auditoria relacionada",
+    "traceId": "ID de rastreamento:",
+    "action": "Ação:",
+    "actor": "Autor:",
+    "role": "Função:",
+    "resource": "Recurso:",
+    "result": "Resultado:",
+    "success": "SUCESSO",
+    "fail": "FALHA",
+    "severity": "Severidade:",
+    "time": "Horário:",
+    "before": "Antes",
+    "after": "Depois",
+    "metadata": "Metadados",
+    "notStored": "(nenhum — linha antiga ou campo não armazenado)"
+  }
+}

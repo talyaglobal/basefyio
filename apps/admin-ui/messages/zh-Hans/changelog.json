@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "更新日志",
+    "description": "basefyio 的最新更新、新功能和改进。及时了解我们发布的内容。"
+  },
+  "list": {
+    "title": "更新日志",
+    "description": "basefyio 的最新更新、新功能和改进。",
+    "empty": "暂无内容。",
+    "readMore": "阅读全文 →"
+  },
+  "kind": {
+    "feature": "新功能",
+    "bugfix": "问题修复",
+    "improvement": "改进",
+    "breaking": "不兼容变更"
+  },
+  "article": {
+    "allUpdates": "全部更新",
+    "nav": "版本说明",
+    "older": "较早版本",
+    "newer": "较新版本"
+  }
+}

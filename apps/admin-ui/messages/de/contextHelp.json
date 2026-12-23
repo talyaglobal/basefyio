@@ -1,0 +1,150 @@
+{
+  "close": "Hilfe schließen",
+  "quickStart": "Schnellstart",
+  "tips": "Tipps",
+  "fullDocs": "Vollständige Dokumentation lesen",
+  "pages": {
+    "overview": {
+      "title": "Projektübersicht",
+      "description": "Eine Zusammenfassung Ihres Projekts: Datenbankstatistiken, letzte Aktivitäten und Schnellaktionen.",
+      "steps": {
+        "1": "Prüfen Sie auf einen Blick die Anzahl der Tabellen und die Gesamtzahl der Zeilen.",
+        "2": "Sehen Sie sich die Advisors-Karten mit Tipps zu Sicherheit und Leistung an.",
+        "3": "Springen Sie über die Schnellaktionen zu häufigen Aufgaben."
+      },
+      "tips": {
+        "1": "Behalten Sie die Warnungen von Advisors im Blick: Sie melden fehlende RLS-Richtlinien und ungenutzte Indizes."
+      }
+    },
+    "tables": {
+      "title": "Tabelleneditor",
+      "description": "Erstellen, durchsuchen und ändern Sie Tabellen und Zeilen Ihrer Datenbank visuell – ganz ohne SQL.",
+      "steps": {
+        "1": "Wählen Sie links eine Tabelle aus (oder erstellen Sie eine neue).",
+        "2": "Klicken Sie auf „Edit table“, um die Spalten rechts anzusehen und zu ändern.",
+        "3": "Zeilen können Sie direkt im Datenraster hinzufügen, bearbeiten oder löschen.",
+        "4": "Filtern Sie Zeilen sofort über die Suchleiste."
+      },
+      "tips": {
+        "1": "Ein Rechtsklick auf eine Spaltenüberschrift sortiert oder blendet Spalten aus.",
+        "2": "Im Spaltenbereich können Sie Fremdschlüssel anlegen, um Tabellen zu verknüpfen."
+      }
+    },
+    "sql": {
+      "title": "SQL-Editor",
+      "description": "Schreiben und führen Sie SQL-Abfragen direkt auf Ihrer Datenbank aus. Die Ergebnisse erscheinen sofort.",
+      "steps": {
+        "1": "Schreiben Sie SQL in den Editor (die Autovervollständigung hilft bei Tabellen- und Spaltennamen).",
+        "2": "Führen Sie die Abfrage mit Ctrl+Enter (oder der Schaltfläche „Run“) aus.",
+        "3": "Die Ergebnisse stehen in der Tabelle darunter; ein Klick auf die Spaltenüberschrift sortiert.",
+        "4": "Exportieren Sie die Ergebnisse mit der Download-Schaltfläche als CSV oder JSON."
+      },
+      "tips": {
+        "1": "Speichern Sie häufig verwendete Abfragen.",
+        "2": "Sie können mehrere Anweisungen ausführen, getrennt durch Semikolons."
+      }
+    },
+    "storage": {
+      "title": "Storage",
+      "description": "Dateien hochladen, ordnen und ausliefern – mit S3-kompatiblem Objektspeicher (auf Basis von MinIO).",
+      "steps": {
+        "1": "Erstellen Sie einen Bucket, um Dateien zu ordnen (z. B. „avatars“, „documents“).",
+        "2": "Ziehen Sie Dateien zum Hochladen in die Bucket-Ansicht.",
+        "3": "Stellen Sie einen Bucket auf „Public“, um den direkten Zugriff per URL zu erlauben.",
+        "4": "Nutzen Sie vorsignierte URLs für zeitlich begrenzten Zugriff auf private Dateien."
+      },
+      "tips": {
+        "1": "Die maximale Dateigröße ist 50 MB. Größere Dateien laden Sie direkt per S3 mit vorsignierten URLs hoch.",
+        "2": "Öffentliche Buckets liefern Dateien direkt aus – ideal für Bilder und statische Inhalte."
+      }
+    },
+    "auth": {
+      "title": "Authentifizierung",
+      "description": "Verwalten Sie Nutzer, OAuth-Anbieter und Sitzungseinstellungen Ihres Projekts (auf Basis von Keycloak).",
+      "steps": {
+        "1": "In der Nutzertabelle sehen und durchsuchen Sie die registrierten Nutzer.",
+        "2": "Aktivieren Sie OAuth-Anbieter (Google, GitHub usw.) im Tab „Providers“.",
+        "3": "Konfigurieren Sie die Weiterleitungs-URLs je Anbieter.",
+        "4": "Behandeln Sie Anmeldung und Registrierung in Ihrer App mit dem SDK oder der REST-API."
+      },
+      "tips": {
+        "1": "Die Kombination aus anon-Schlüssel und JWT ergibt Row Level Security je angemeldetem Nutzer.",
+        "2": "Testen Sie Anmeldeabläufe mit dem integrierten Helfer für die Callback-URL."
+      }
+    },
+    "apiExplorer": {
+      "title": "REST-API",
+      "description": "Interaktive Referenz der automatisch erzeugten REST-Endpunkte Ihres Projekts. Kopieren und in Ihre App einfügen.",
+      "steps": {
+        "1": "Wählen Sie im Auswahlfeld eine Tabelle, um ihre CRUD-Endpunkte zu sehen.",
+        "2": "Jede Karte zeigt die vollständige URL, die Header und einen Beispiel-Body.",
+        "3": "Mit „Copy as curl“ erhalten Sie einen ausführbaren Befehl.",
+        "4": "Die Abfragesyntax finden Sie unten unter „Filter Reference“."
+      },
+      "tips": {
+        "1": "Verwenden Sie den anon-Schlüssel zum Lesen im Client und den service-Schlüssel zum Schreiben auf dem Server.",
+        "2": "Mit ?select=col1,col2 erhalten Sie nur die benötigten Spalten."
+      }
+    },
+    "connect": {
+      "title": "Verbindung",
+      "description": "Verbindungszeichenfolgen, API-Schlüssel und SDK-Konfiguration für Ihr Projekt.",
+      "steps": {
+        "1": "Kopieren Sie die Verbindungszeichenfolge für Ihr Framework (Next.js, Vite usw.).",
+        "2": "Für den Datenzugriff über HTTP nutzen Sie REST-URL und API-Schlüssel.",
+        "3": "Für ORM-Werkzeuge (Prisma, Drizzle usw.) nutzen Sie die direkte PostgreSQL-URI."
+      },
+      "tips": {
+        "1": "Die Pooler-URI nutzt PgBouncer für eine bessere Verbindungsverwaltung in Serverless-Umgebungen.",
+        "2": "Geben Sie den service-Schlüssel niemals in clientseitigem Code preis."
+      }
+    },
+    "backup": {
+      "title": "Backup & Export",
+      "description": "Erstellen Sie Datenbank-Backups, stellen Sie Snapshots wieder her und exportieren Sie Daten.",
+      "steps": {
+        "1": "Klicken Sie auf „Create Backup“, um einen pg_dump-Snapshot zu erzeugen.",
+        "2": "Laden Sie Backups zur sicheren Aufbewahrung als SQL-Dateien herunter.",
+        "3": "Stellen Sie ein früheres Backup wieder her, um Änderungen rückgängig zu machen."
+      },
+      "tips": {
+        "1": "Planen Sie regelmäßige Backups vor größeren Schemaänderungen oder Datenmigrationen ein."
+      }
+    },
+    "integrations": {
+      "title": "Integrationen",
+      "description": "Verbinden Sie Ihr Projekt mit GitHub für Migrationen und mit Vercel oder Buildfyio für Deployments.",
+      "steps": {
+        "1": "Verknüpfen Sie ein GitHub-Repository, um Ihre Schema-Migrationen zu versionieren.",
+        "2": "Verbinden Sie Vercel, um bei jedem Push auf Ihren Branch automatisch zu deployen.",
+        "3": "Verbinden Sie Buildfyio (über die Team-Verbindung oder ein API-Token), um dessen Deployments zu sehen und Umgebungsvariablen abzugleichen.",
+        "4": "Den Status jeder Integration sehen Sie in den Karten unten."
+      }
+    },
+    "embeddings": {
+      "title": "KI / Embeddings",
+      "description": "Erzeugen Sie Vektor-Embeddings aus Ihren Daten für semantische Suche und KI-Funktionen.",
+      "steps": {
+        "1": "Wählen Sie die Tabelle und die Textspalte aus.",
+        "2": "Wählen Sie ein Embedding-Modell und die Ziel-Vektorspalte.",
+        "3": "Starten Sie den Embedding-Job; der Fortschritt wird in Echtzeit angezeigt.",
+        "4": "Fragen Sie die Vektoren in SQL mit der Erweiterung pgvector ab."
+      },
+      "tips": {
+        "1": "Nutzen Sie JSONB-Spalten als Quelle, wenn sich Ihr Text über mehrere Felder verteilt."
+      }
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "description": "Projektkonfiguration: umbenennen, pausieren, Region ändern oder das Projekt löschen.",
+      "steps": {
+        "1": "Ändern Sie den Projektnamen oder den Slug.",
+        "2": "Pausieren Sie das Projekt, um die Abrechnung zu stoppen, wenn es nicht genutzt wird.",
+        "3": "Sehen Sie Ressourcennutzung und Tariflimits an."
+      },
+      "tips": {
+        "1": "Deaktivierte Projekte behalten alle Daten, beantworten aber keine API-Anfragen mehr, bis sie wieder aktiviert werden."
+      }
+    }
+  }
+}

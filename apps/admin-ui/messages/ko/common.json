@@ -33,6 +33,96 @@
     "needMore": "이 한도보다 더 많이 필요하신가요? 가격은 필요한 규모에 따라 올라갑니다. <link>평가 요청</link>"
   },
   "sessions": {
-    "othersNotEnded": "다른 기기에서 로그아웃하지 못했습니다. Sign out of all devices(모든 기기에서 로그아웃) 버튼을 사용하세요."
+    "othersNotEnded": "다른 기기에서 로그아웃하지 못했습니다. ‘모든 기기에서 로그아웃’ 버튼을 사용하세요."
+  },
+  "loading": "불러오는 중",
+  "theme": {
+    "light": "라이트",
+    "dark": "다크",
+    "system": "시스템",
+    "current": "테마: {name}",
+    "title": "테마: {current}(클릭하면 {next})",
+    "label": "테마: {current}. 전환 대상: {next}"
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없습니다",
+    "description": "찾으시는 페이지가 없거나 이동되었습니다.",
+    "code": "오류 {code}",
+    "dashboard": "대시보드로 이동",
+    "projects": "모든 프로젝트",
+    "retry": "다시 시도",
+    "back": "뒤로 가기"
+  },
+  "crash": {
+    "updating": "최신 버전으로 업데이트하는 중…",
+    "message": "문제가 발생했습니다. 다시 시도하세요.",
+    "retry": "다시 시도"
+  },
+  "confirm": {
+    "title": "계속하시겠습니까?",
+    "promptTitle": "값 입력",
+    "confirm": "확인",
+    "delete": "삭제",
+    "ok": "확인",
+    "cancel": "취소",
+    "typeToConfirm": "확인하려면 다음을 입력하세요: <strong>{text}</strong>",
+    "typePlaceholder": "여기에 이름 입력"
+  },
+  "copy": {
+    "done": "{label} 복사됨",
+    "failed": "복사하지 못했습니다",
+    "failedHint": "텍스트를 선택하고 ⌘C를 누르세요.",
+    "code": "코드",
+    "copyCode": "코드 복사",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyLabel": "{label} 복사",
+    "copyValue": "{label} {value} 복사",
+    "clickToCopy": "{value}(클릭하여 복사)",
+    "failedClipboard": "클립보드에 복사하지 못했습니다",
+    "reveal": "{label} 표시",
+    "hide": "{label} 숨기기"
+  },
+  "ui": {
+    "close": "닫기",
+    "breadcrumb": "탐색 경로",
+    "loadingPage": "불러오는 중…",
+    "remove": "{label} 삭제",
+    "used": "{label} 사용량",
+    "selectDate": "날짜 선택",
+    "select": "선택…",
+    "search": "검색…",
+    "noResults": "결과가 없습니다."
+  },
+  "saveBar": {
+    "label": "저장하지 않은 변경 사항",
+    "count": "{count, plural, other {저장하지 않은 변경 사항 #개}}",
+    "discard": "취소",
+    "saving": "저장 중",
+    "save": "변경 사항 저장"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "활성",
+      "PAUSED": "비활성화됨",
+      "DEACTIVATED": "비활성화됨",
+      "DELETED": "삭제됨",
+      "PROVISIONING": "생성 중",
+      "FAILED": "설정 실패"
+    },
+    "badge": {
+      "ACTIVE": "활성",
+      "PAUSED": "비활성화됨",
+      "DEACTIVATED": "비활성화됨",
+      "DELETED": "삭제됨",
+      "PROVISIONING": "생성 중",
+      "FAILED": "설정 실패"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "정상",
+    "PAUSED": "일시 중지됨",
+    "PROVISIONING": "생성 중",
+    "ERROR": "오류"
   }
 }

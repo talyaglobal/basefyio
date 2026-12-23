@@ -1,0 +1,23 @@
+{
+  "admin": {
+    "section": "Platform",
+    "title": "Yönetim",
+    "summary": "Yetkili personel için platform yönetimi: kullanıcılar, planlar, organizasyonlar, uyarılar ve raporlar.",
+    "items": {
+      "1": "Users: roller, paketler, durum ve parola sıfırlama",
+      "2": "Permissions: her rolün bu alanda neler yapabileceği",
+      "3": "Pricing Plans ve Organizations",
+      "4": "Root Alerts ve Audit Logs",
+      "5": "Search Console, Analytics ve Stripe raporları",
+      "6": "Infrastructure Costs ve Email Reports"
+    },
+    "tips": {
+      "1": "Her sekmenin kendi adresi vardır; bağlantı aynı sekmeyi açar.",
+      "2": "Yalnızca rolünüzün izin verdiği sekmeler görünür."
+    },
+    "details": {
+      "1": "Bu alan platformu işletenler içindir. Yöneticilerin hangi sekmeleri kullanabileceğine ROOT karar verir.",
+      "2": "Buradaki değişiklikler tüm müşterileri etkiler: rol, plan veya durum değişikliği hemen uygulanır."
+    }
+  }
+}

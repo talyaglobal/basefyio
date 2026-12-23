@@ -1,0 +1,38 @@
+{
+  "title": "Menyiapkan proyek Anda",
+  "progress": "Biasanya kurang dari satu menit. Anda boleh meninggalkan halaman ini; penyiapan proyek tetap berjalan. {done, number} dari {total, number} langkah selesai.",
+  "failedTitle": "Penyiapan proyek gagal",
+  "failedDescription": "Tidak ada yang tertinggal: semua yang dibuat untuk proyek ini telah dihapus.",
+  "failedReason": "Penyiapan proyek gagal.",
+  "ready": "Proyek “{name}” sudah siap",
+  "steps": {
+    "database": {
+      "label": "Database",
+      "description": "Database PostgreSQL, role, dan row level security"
+    },
+    "authentication": {
+      "label": "Autentikasi",
+      "description": "Realm login dan API key"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST API dan connection pooler"
+    }
+  },
+  "state": {
+    "pending": "Menunggu",
+    "running": "Berjalan",
+    "done": "Selesai",
+    "failed": "Gagal"
+  },
+  "retry": "Ulangi penyiapan",
+  "retryFailed": "Tidak dapat mengulangi penyiapan",
+  "delete": {
+    "button": "Hapus proyek",
+    "title": "Hapus proyek ini?",
+    "description": "“{name}” tidak dapat disiapkan. Menghapusnya akan langsung menyingkirkannya; tidak ada yang masuk ke sampah.",
+    "confirm": "Hapus",
+    "done": "Proyek dihapus",
+    "failed": "Tidak dapat menghapus proyek"
+  }
+}

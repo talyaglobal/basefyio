@@ -1,0 +1,10 @@
+{
+  "unavailable": {
+    "title": "Assistente de IA indisponível",
+    "message": "O assistente de IA não está disponível aqui.",
+    "upgradeOrOwnKey": "<link>Suba de plano</link> ou adicione sua própria chave de provedor de IA nas configurações de IA do projeto.",
+    "proFeature": "O assistente de IA é um recurso do Pro",
+    "upgrade": "Subir de plano",
+    "orOwnKey": "ou adicione sua própria chave de provedor de IA nas configurações de IA do projeto."
+  }
+}

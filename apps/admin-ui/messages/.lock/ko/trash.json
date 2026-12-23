@@ -1,0 +1,106 @@
+{
+  "dialog.branches": [
+    "5d22cf22f6a4",
+    "fdf03587dce4"
+  ],
+  "dialog.branchesNote": [
+    "7cb2226b90bf",
+    "10a5d7c01dc3"
+  ],
+  "dialog.cancel": [
+    "19766ed6ccb2",
+    "be876433993a"
+  ],
+  "dialog.confirm": [
+    "b250a454877d",
+    "fb1f440d02fd"
+  ],
+  "dialog.description": [
+    "2b331c183e12",
+    "124b0a4f7ce9"
+  ],
+  "dialog.details": [
+    "df5d2d9022ce",
+    "c2bc061a12eb"
+  ],
+  "dialog.detailsPlaceholder": [
+    "d1b4df861895",
+    "ed5232b0a9b9"
+  ],
+  "dialog.failed": [
+    "4954c9cb70c2",
+    "d97d261f8a69"
+  ],
+  "dialog.moved": [
+    "41da766bf973",
+    "f5d6e0d9a878"
+  ],
+  "dialog.moving": [
+    "d6b618622216",
+    "cdc76cc85c2b"
+  ],
+  "dialog.namePlaceholder": [
+    "25498193b898",
+    "08030927f230"
+  ],
+  "dialog.title": [
+    "a7cc472ef78b",
+    "b26e1cdaf6b9"
+  ],
+  "dialog.typeName": [
+    "9a204ab85f96",
+    "53d3508a62cc"
+  ],
+  "dialog.warning": [
+    "f8a2b6457c09",
+    "b0f906fe8962"
+  ],
+  "dialog.why": [
+    "9131e0e98f62",
+    "43c6b013b411"
+  ],
+  "reasons.cancelled": [
+    "2b52f94e4ea9",
+    "75e077abedc0"
+  ],
+  "reasons.company_closed": [
+    "d156256e6c6a",
+    "764eba04aacd"
+  ],
+  "reasons.difficult": [
+    "af33b3c2010b",
+    "089d9b4b6469"
+  ],
+  "reasons.exploring": [
+    "7be96b9ba3a4",
+    "79c4c6b95dcb"
+  ],
+  "reasons.missing_feature": [
+    "313080f35aea",
+    "01d0e9d2dedd"
+  ],
+  "reasons.none": [
+    "4b69dd367621",
+    "9e34566a20c4"
+  ],
+  "reasons.performance": [
+    "d7320bec4083",
+    "15391dc1df6e"
+  ],
+  "reasons.pricing_unpredictable": [
+    "973c3c035c9f",
+    "8d8d6551c617"
+  ],
+  "reasons.support": [
+    "251b54912f5e",
+    "f302eaa5e896"
+  ],
+  "reasons.too_expensive": [
+    "391badff403a",
+    "37e6aa1caf5d"
+  ],
+  "reasons.trust": [
+    "58478e58a792",
+    "9b64e5b2551e"
+  ]
+}

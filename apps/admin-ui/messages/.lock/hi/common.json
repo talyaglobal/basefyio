@@ -7,6 +7,102 @@
     "d5dc39b797a3",
     "7351ea175fa5"
   ],
+  "confirm.cancel": [
+    "19766ed6ccb2",
+    "f27d3081d92b"
+  ],
+  "confirm.confirm": [
+    "eebdd24a77d9",
+    "c3bd93384728"
+  ],
+  "confirm.delete": [
+    "e2d0a54968ea",
+    "251043240908"
+  ],
+  "confirm.ok": [
+    "565339bc4d33",
+    "eb00c4d7eb62"
+  ],
+  "confirm.promptTitle": [
+    "686ac0ba5487",
+    "840d7ef9a259"
+  ],
+  "confirm.title": [
+    "f0762c4f3bfc",
+    "8b8373291fdd"
+  ],
+  "confirm.typePlaceholder": [
+    "5dd82f5352d6",
+    "884348403c32"
+  ],
+  "confirm.typeToConfirm": [
+    "d8a06908fa51",
+    "c41fc31b9a91"
+  ],
+  "copy.clickToCopy": [
+    "8f8701231f40",
+    "d3ee2fee98ec"
+  ],
+  "copy.code": [
+    "340f463033e0",
+    "39113d40af3f"
+  ],
+  "copy.copied": [
+    "8d525e5f158b",
+    "9078df23e7da"
+  ],
+  "copy.copy": [
+    "e21f935f11d7",
+    "a079a15bf31e"
+  ],
+  "copy.copyCode": [
+    "49a0053f3b0d",
+    "54b5e6a9cac0"
+  ],
+  "copy.copyLabel": [
+    "63ba394601c5",
+    "5020143342f8"
+  ],
+  "copy.copyValue": [
+    "9270f4eb14f8",
+    "144604f6b4ff"
+  ],
+  "copy.done": [
+    "135b808fb418",
+    "de2676f565ab"
+  ],
+  "copy.failed": [
+    "dbb854f7d5b9",
+    "41e2b25f9e56"
+  ],
+  "copy.failedClipboard": [
+    "4cb23f3c3b90",
+    "f2eeaa5e7bf8"
+  ],
+  "copy.failedHint": [
+    "5b01ad8689bb",
+    "47db704335fa"
+  ],
+  "copy.hide": [
+    "466a69d37a66",
+    "d555cc772b53"
+  ],
+  "copy.reveal": [
+    "16db66500b2d",
+    "4367e0afaf43"
+  ],
+  "crash.message": [
+    "3ccd9d6586ef",
+    "0bc083228411"
+  ],
+  "crash.retry": [
+    "942087cc2d41",
+    "ad9fb53aee05"
+  ],
+  "crash.updating": [
+    "15707db89a95",
+    "35bb20cd5a09"
+  ],
   "language.current": [
     "d99eed9b5921",
     "26487479b977"
@@ -22,6 +118,10 @@
   "language.settingDescription": [
     "36328129a530",
     "89dede64e72e"
+  ],
+  "loading": [
+    "dc380888c4e2",
+    "c816bb86c2ac"
   ],
   "meta.description": [
     "9dc684e8314b",
@@ -46,6 +146,34 @@
   "newVersion.reload": [
     "bdc090ec61e3",
     "9bd5380997c2"
+  ],
+  "notFound.back": [
+    "6aadac2f2b7a",
+    "eb78b62aed24"
+  ],
+  "notFound.code": [
+    "c9aa5d2192be",
+    "2e0a50788a5c"
+  ],
+  "notFound.dashboard": [
+    "f085ee865703",
+    "8cb6fde27455"
+  ],
+  "notFound.description": [
+    "7b332c2fc454",
+    "d76e7a80f392"
+  ],
+  "notFound.projects": [
+    "4b87271b6b81",
+    "5d2c81e615e7"
+  ],
+  "notFound.retry": [
+    "d8b8392e2c54",
+    "ad9fb53aee05"
+  ],
+  "notFound.title": [
+    "a469ab4ca4e5",
+    "3cfa3754bc91"
   ],
   "notifications": [
     "788011833a5a",
@@ -83,8 +211,152 @@
     "e8a96feb64e2",
     "05f4a826519d"
   ],
+  "projectState.badge.ACTIVE": [
+    "630c2f1c0ee1",
+    "c6d9f73d8460"
+  ],
+  "projectState.badge.DEACTIVATED": [
+    "c0c606d7223e",
+    "3d7e24549889"
+  ],
+  "projectState.badge.DELETED": [
+    "f4d1780b4dc0",
+    "4855be0e9e20"
+  ],
+  "projectState.badge.FAILED": [
+    "c0bc19154c3a",
+    "112eec83b051"
+  ],
+  "projectState.badge.PAUSED": [
+    "c0c606d7223e",
+    "3d7e24549889"
+  ],
+  "projectState.badge.PROVISIONING": [
+    "7435bd10758f",
+    "0633fb529683"
+  ],
+  "projectState.name.ACTIVE": [
+    "92340695899b",
+    "c6d9f73d8460"
+  ],
+  "projectState.name.DEACTIVATED": [
+    "4840a57222fc",
+    "3d7e24549889"
+  ],
+  "projectState.name.DELETED": [
+    "b48ff39c2e0f",
+    "4855be0e9e20"
+  ],
+  "projectState.name.FAILED": [
+    "54d466a16d84",
+    "112eec83b051"
+  ],
+  "projectState.name.PAUSED": [
+    "4840a57222fc",
+    "3d7e24549889"
+  ],
+  "projectState.name.PROVISIONING": [
+    "c2b1b8e2e039",
+    "0633fb529683"
+  ],
+  "projectStatus.ACTIVE": [
+    "7f1e323b6272",
+    "de8521b11224"
+  ],
+  "projectStatus.ERROR": [
+    "54a0e8c17ebb",
+    "346faf2738d4"
+  ],
+  "projectStatus.PAUSED": [
+    "e159b06187d3",
+    "791ce7a32c75"
+  ],
+  "projectStatus.PROVISIONING": [
+    "c2b1b8e2e039",
+    "0633fb529683"
+  ],
+  "saveBar.count": [
+    "b3f2c8b46a04",
+    "8b39ddf7fe1f"
+  ],
+  "saveBar.discard": [
+    "eb1a70e39274",
+    "7efe0391c51b"
+  ],
+  "saveBar.label": [
+    "a710c2b90913",
+    "48b4c4ebe469"
+  ],
+  "saveBar.save": [
+    "dd0ae7a5cbcf",
+    "edf12fc40aca"
+  ],
+  "saveBar.saving": [
+    "096b73624b09",
+    "8e8e4ee6d3fa"
+  ],
   "sessions.othersNotEnded": [
     "85d3e5cf0a77",
-    "ab250adb6c49"
+    "ad074d9d9177"
+  ],
+  "theme.current": [
+    "7006d6982abd",
+    "4877c890b78a"
+  ],
+  "theme.dark": [
+    "60acc53f13a5",
+    "7a548522ed3a"
+  ],
+  "theme.label": [
+    "498b461d77e7",
+    "cb13b0f43d7c"
+  ],
+  "theme.light": [
+    "dbcd5e7bb7a0",
+    "361b6d62ec85"
+  ],
+  "theme.system": [
+    "6725e7bbcd28",
+    "dd73da44a4d5"
+  ],
+  "theme.title": [
+    "24aa4d7cea9f",
+    "3eca60eb4960"
+  ],
+  "ui.breadcrumb": [
+    "2bd873d6c734",
+    "164752a7dc44"
+  ],
+  "ui.close": [
+    "7d9eb7acb13e",
+    "ef9cca4a55ee"
+  ],
+  "ui.loadingPage": [
+    "ba3bbbe10d8b",
+    "ff524c65c4e2"
+  ],
+  "ui.noResults": [
+    "7ecdbfee6d1c",
+    "89a3736e03c1"
+  ],
+  "ui.remove": [
+    "57ce3c2ced60",
+    "5f892ec49013"
+  ],
+  "ui.search": [
+    "7f55382219f0",
+    "5bd0fb604e6b"
+  ],
+  "ui.select": [
+    "1339bddc2b28",
+    "f164195e2e04"
+  ],
+  "ui.selectDate": [
+    "3b4e173ea49d",
+    "3829cd6bca9a"
+  ],
+  "ui.used": [
+    "515626cd8fe0",
+    "eef82d3b9791"
   ]
 }

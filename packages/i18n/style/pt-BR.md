@@ -19,7 +19,7 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - branch → branch, feminine ("branches de preview")
 - deploy → deploy ("fazer deploy"; "implantação" is not used by developers)
 - release, changelog → versão, Changelog
-- dashboard → painel (the menu path "Dashboard > Billing" stays in English)
+- dashboard → painel
 - team, organization → equipe, organização (never swap them); company → empresa
 - team member → membro da equipe
 - plan, limit, usage → plano, limite, uso
@@ -68,7 +68,7 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - Learn (section name) → Aprender
 - GDPR → GDPR (not the European Portuguese "RGPD")
 - "being opened project by project" → "Liberação gradual, projeto por projeto"
-- sign out → sair ("Sair de todos os dispositivos" in prose; a dashboard button keeps its English label)
+- sign out → sair; the "Sign out of all devices" button → “Sair de todos os dispositivos”
 - sign-up (the process) → cadastro; to sign up (running text) → cadastrar-se / fazer o cadastro
 - password reset → redefinição de senha; reset (verb) → redefinir
 - verification code → código de verificação
@@ -87,3 +87,10 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - punctuation character → caractere de pontuação
 - upgrade (a plan) → subir de plano; monthly active users → usuários ativos por mês
 - the plural branch `many` reads like `other` with "de" ("# de dias")
+- feedback statuses → Aberto, Em andamento, Aguardando resposta, Concluído, Fechado; Issue, Idea → Problema, Ideia
+- dashboard page names → Visão geral, Projetos, Configurações, Uso, Administração, Novidades, Backup e exportação, Editor SQL, Explorador de API; roles → Proprietário, Admin, Membro
+- log, audit log → logs, log de auditoria; folder, tag, trash → pasta, tag, lixeira
+- page guide, tour → guia da página, tour
+- database role (PostgreSQL) → role; role of a person → função
+- live (database, project) → em produção
+- dashboard labels: translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in `apps/admin-ui/messages/pt-BR/`; screens not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label of their buttons and tabs in “…”

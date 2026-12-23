@@ -1,0 +1,10 @@
+{
+  "unavailable": {
+    "title": "KI-Assistent nicht verfügbar",
+    "message": "Der KI-Assistent ist hier nicht verfügbar.",
+    "upgradeOrOwnKey": "<link>Wechseln Sie den Tarif</link> oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters.",
+    "proFeature": "Der KI-Assistent ist eine Pro-Funktion",
+    "upgrade": "Tarif upgraden",
+    "orOwnKey": "oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters."
+  }
+}

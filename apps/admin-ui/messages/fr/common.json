@@ -33,6 +33,96 @@
     "needMore": "Besoin de dépasser ces limites ? Le prix évolue avec vos besoins. <link>Demander une étude</link>"
   },
   "sessions": {
-    "othersNotEnded": "Nous n’avons pas pu déconnecter vos autres appareils. Utilisez Sign out of all devices (se déconnecter de tous les appareils)."
+    "othersNotEnded": "Nous n’avons pas pu déconnecter vos autres appareils. Utilisez « Se déconnecter de tous les appareils »."
+  },
+  "loading": "Chargement",
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "current": "Thème : {name}",
+    "title": "Thème : {current} (cliquer pour {next})",
+    "label": "Thème : {current}. Passer à {next}"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La page que vous cherchez n’existe pas ou a été déplacée.",
+    "code": "Erreur {code}",
+    "dashboard": "Aller au tableau de bord",
+    "projects": "Tous les projets",
+    "retry": "Réessayer",
+    "back": "Retour"
+  },
+  "crash": {
+    "updating": "Mise à jour vers la dernière version…",
+    "message": "Un problème est survenu. Veuillez réessayer.",
+    "retry": "Réessayer"
+  },
+  "confirm": {
+    "title": "Êtes-vous sûr ?",
+    "promptTitle": "Saisissez une valeur",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "ok": "OK",
+    "cancel": "Annuler",
+    "typeToConfirm": "Saisissez <strong>{text}</strong> pour confirmer.",
+    "typePlaceholder": "Saisissez le nom ici"
+  },
+  "copy": {
+    "done": "Copié : {label}",
+    "failed": "Copie impossible",
+    "failedHint": "Sélectionnez le texte et appuyez sur ⌘C.",
+    "code": "Code",
+    "copyCode": "Copier le code",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyLabel": "Copier {label}",
+    "copyValue": "Copier {label} {value}",
+    "clickToCopy": "{value} (cliquer pour copier)",
+    "failedClipboard": "Impossible de copier dans le presse-papiers",
+    "reveal": "Afficher {label}",
+    "hide": "Masquer {label}"
+  },
+  "ui": {
+    "close": "Fermer",
+    "breadcrumb": "Fil d’Ariane",
+    "loadingPage": "Chargement…",
+    "remove": "Retirer {label}",
+    "used": "Consommation : {label}",
+    "selectDate": "Choisir une date",
+    "select": "Choisir...",
+    "search": "Rechercher...",
+    "noResults": "Aucun résultat."
+  },
+  "saveBar": {
+    "label": "Modifications non enregistrées",
+    "count": "{count, plural, one {# modification en attente} many {# de modifications en attente} other {# modifications en attente}}",
+    "discard": "Abandonner",
+    "saving": "Enregistrement",
+    "save": "Enregistrer"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Actif",
+      "PAUSED": "Désactivé",
+      "DEACTIVATED": "Désactivé",
+      "DELETED": "Supprimé",
+      "PROVISIONING": "En préparation",
+      "FAILED": "Échec de création"
+    },
+    "badge": {
+      "ACTIVE": "ACTIF",
+      "PAUSED": "DÉSACTIVÉ",
+      "DEACTIVATED": "DÉSACTIVÉ",
+      "DELETED": "SUPPRIMÉ",
+      "PROVISIONING": "EN PRÉPARATION",
+      "FAILED": "ÉCHEC"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "Sain",
+    "PAUSED": "En pause",
+    "PROVISIONING": "En préparation",
+    "ERROR": "Erreur"
   }
 }

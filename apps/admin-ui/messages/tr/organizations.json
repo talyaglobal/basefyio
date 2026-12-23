@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {Bir organizasyon seçin} other {Bir ekip seçin}}",
+    "usage": "{org, select, organization {Kullanım organizasyon bazında ölçülür. Kullanımını görmek istediğiniz organizasyonu seçin. Üst çubuktaki organizasyon menüsü de seçiminize uyar.} other {Kullanım ekip bazında ölçülür. Kullanımını görmek istediğiniz ekibi seçin. Üst çubuktaki ekip menüsü de seçiminize uyar.}}",
+    "billing": "{org, select, organization {Planlar, kartlar ve faturalar organizasyon bazında tutulur. Faturalandırmasını açmak istediğiniz organizasyonu seçin. Üst çubuktaki organizasyon menüsü de seçiminize uyar.} other {Planlar, kartlar ve faturalar ekip bazında tutulur. Faturalandırmasını açmak istediğiniz ekibi seçin. Üst çubuktaki ekip menüsü de seçiminize uyar.}}",
+    "organization": "{org, select, organization {Üyeler, roller ve ayarlar tek bir organizasyona aittir. Açmak istediğiniz organizasyonu seçin. Üst çubuktaki organizasyon menüsü de seçiminize uyar.} other {Üyeler, roller ve ayarlar tek bir ekibe aittir. Açmak istediğiniz ekibi seçin. Üst çubuktaki ekip menüsü de seçiminize uyar.}}",
+    "list": "{org, select, organization {Organizasyonlarınız} other {Ekipleriniz}}",
+    "personal": "Kişisel",
+    "counts": "{projects, plural, one {# proje} other {# proje}} · {members, plural, one {# üye} other {# üye}}",
+    "switchFailed": "{org, select, organization {Bu organizasyona geçilemedi} other {Bu ekibe geçilemedi}}"
+  },
+  "role": {
+    "OWNER": "Sahip",
+    "ADMIN": "Yönetici",
+    "MEMBER": "Üye"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "Şirket",
+      "description": "Ekibi ve müşterileri olan bir işletme"
+    },
+    "STARTUP": {
+      "label": "Girişim",
+      "description": "Erken aşamada, hızlı ilerleyen"
+    },
+    "AGENCY": {
+      "label": "Ajans",
+      "description": "Müşterileri için geliştiren"
+    },
+    "EDUCATION": {
+      "label": "Eğitim",
+      "description": "Okul, kurs veya araştırma grubu"
+    },
+    "NONPROFIT": {
+      "label": "Kâr amacı gütmeyen",
+      "description": "Bir üründen çok bir amaç için"
+    },
+    "OPEN_SOURCE": {
+      "label": "Açık kaynak",
+      "description": "Herkese açık bir proje ve katkıda bulunanları"
+    },
+    "OTHER": {
+      "label": "Diğer",
+      "description": "Yukarıdakilerin hiçbiri"
+    },
+    "PERSONAL": {
+      "label": "Kişisel",
+      "description": "Kaydolduğunuzda oluşturulan kendi organizasyonunuz"
+    }
+  },
+  "personalNote": "Kişisel: kaydolduğunuzda oluşturulan kendi organizasyonunuz. Bir şirket veya ekip için başka bir organizasyon oluşturun."
+}

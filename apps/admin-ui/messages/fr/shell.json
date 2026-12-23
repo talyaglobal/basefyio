@@ -1,0 +1,186 @@
+{
+  "skipToContent": "Aller au contenu",
+  "unreachable": {
+    "title": "Serveur injoignable",
+    "description": "Nous n’avons pas pu charger votre espace de travail. C’est généralement temporaire ; veuillez réessayer dans un instant. Votre session est toujours active.",
+    "retry": "Réessayer"
+  },
+  "sessionEnded": {
+    "message": "Votre session a pris fin. Reconnectez-vous pour enregistrer ; ce que vous avez saisi ici est conservé en attendant.",
+    "signIn": "Se connecter"
+  },
+  "accountSuspended": "Votre compte est suspendu. Veuillez mettre à jour votre moyen de paiement pour accéder à cette page.",
+  "billingBanner": {
+    "suspended": "Offre <plan>{planName}</plan> : compte suspendu après un échec de paiement. Veuillez mettre à jour votre moyen de paiement.",
+    "pastDue": "Offre <plan>{planName}</plan> : le paiement a échoué. Veuillez mettre à jour votre moyen de paiement pour éviter une interruption de service.",
+    "noCard": "Offre <plan>{planName}</plan> : ajoutez un moyen de paiement pour garder votre abonnement actif.",
+    "action": {
+      "suspended": "Relancer le paiement",
+      "pastDue": "Changer de carte",
+      "noCard": "Ajouter un moyen de paiement"
+    },
+    "dismiss": "Ignorer"
+  },
+  "cardRequired": {
+    "title": "Une carte de paiement est requise",
+    "titleFor": "Une carte de paiement est requise pour {organization}",
+    "description": "Toutes les offres sauf Free exigent une carte enregistrée. Tant qu’aucune n’est ajoutée, le tableau de bord reste limité à la facturation de cette organisation. Vos projets et API continuent de fonctionner.",
+    "descriptionAskOwner": "Toutes les offres sauf Free exigent une carte enregistrée. Tant qu’aucune n’est ajoutée, le tableau de bord reste limité à la facturation de cette organisation. Vos projets et API continuent de fonctionner. Demandez au propriétaire de l’organisation d’ajouter une carte.",
+    "add": "Ajouter une carte"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · Projet | basefyio",
+    "page": {
+      "overview": "Vue d’ensemble",
+      "projects": "Projets",
+      "team": "Équipe",
+      "billing": "Facturation",
+      "usage": "Utilisation",
+      "account": "Compte",
+      "profile": "Profil",
+      "feedback": "Retours",
+      "whatsNew": "Nouveautés",
+      "blueprints": "Blueprints",
+      "admin": "Admin",
+      "members": "Membres",
+      "settings": "Paramètres",
+      "advisors": "Advisors",
+      "apiExplorer": "Explorateur d’API",
+      "auth": "Auth",
+      "backup": "Sauvegarde",
+      "branches": "Branches",
+      "collections": "Collections",
+      "connect": "Connexion",
+      "data": "Données",
+      "database": "Base de données",
+      "embeddings": "Embeddings",
+      "export": "Export",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "Intégrations",
+      "logs": "Journaux",
+      "realtime": "Realtime",
+      "sqlEditor": "Éditeur SQL",
+      "storage": "Storage",
+      "tables": "Tables",
+      "newOrganization": "Nouvelle organisation",
+      "organization": "Organisation",
+      "projectOverview": "Vue d’ensemble du projet"
+    }
+  },
+  "header": {
+    "home": "Tableau de bord basefyio",
+    "breadcrumb": "Organisation et projet",
+    "allOrgs": "{org, select, organization {Toutes les organisations} other {Toutes les équipes}}",
+    "selectOrg": "{org, select, organization {Choisir une organisation} other {Choisir une équipe}}",
+    "searchOrgs": "{org, select, organization {Rechercher des organisations...} other {Rechercher des équipes...}}",
+    "allOrgsHint": "{org, select, organization {Voir les projets de toutes les organisations} other {Voir les projets de toutes les équipes}}",
+    "noOrgs": "{org, select, organization {Aucune organisation trouvée.} other {Aucune équipe trouvée.}}",
+    "owner": "Propriétaire",
+    "orgCounts": "{members, plural, one {# membre} many {# de membres} other {# membres}} · {projects, plural, one {# projet} many {# de projets} other {# projets}}",
+    "orgOverview": "Vue d’ensemble de l’organisation",
+    "orgSettings": "Paramètres de l’organisation",
+    "createOrg": "Créer une organisation",
+    "teamSettings": "Paramètres de l’équipe",
+    "newTeam": {
+      "open": "Nouvelle équipe",
+      "name": "Nom de l’équipe...",
+      "create": "Créer",
+      "creating": "Création...",
+      "cancel": "Annuler",
+      "created": "Équipe « {name} » créée",
+      "failed": "Impossible de créer l’équipe"
+    },
+    "selectProject": "Choisir un projet",
+    "projectsAcross": "{org, select, organization {Projets de toutes les organisations} other {Projets de toutes les équipes}}",
+    "projectsIn": "Projets de {name}",
+    "projectsInUnnamed": "{org, select, organization {Projets de l’organisation} other {Projets de l’équipe}}",
+    "searchProjects": "Rechercher des projets...",
+    "loading": "Chargement…",
+    "noProjects": "Aucun projet trouvé.",
+    "allProjects": "Tous les projets",
+    "branches": "Branches",
+    "preview": "APERÇU",
+    "production": "PRODUCTION",
+    "connect": "Connecter",
+    "connectTo": "Se connecter à {project}",
+    "openMenu": "Ouvrir le menu",
+    "invites": "{count, plural, one {# invitation} many {# d’invitations} other {# invitations}}",
+    "feedback": "Retours",
+    "currentOrg": "{org, select, organization {Organisation : {name}} other {Équipe : {name}}}",
+    "currentUser": "Utilisateur : {name}",
+    "signOut": "Se déconnecter",
+    "accountMenu": "Menu du compte : {name}",
+    "accountSettings": "Paramètres du compte",
+    "unknownUser": "Utilisateur"
+  },
+  "nav": {
+    "label": "Tableau de bord",
+    "sections": "Sections du tableau de bord",
+    "overview": "Vue d’ensemble",
+    "dashboard": "Tableau de bord",
+    "projects": "Projets",
+    "team": "{org, select, organization {Organisation} other {Équipe}}",
+    "usage": "Utilisation",
+    "integrations": "Intégrations",
+    "billing": "Facturation",
+    "account": "Compte",
+    "apiTokens": "Tokens d’API",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "Vos retours",
+    "feedbacks": "Retours",
+    "changelog": "Changelog",
+    "docs": "Docs",
+    "admin": "Admin",
+    "updates": "{count, plural, one {# nouveauté} many {# de nouveautés} other {# nouveautés}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, one {# de vos retours attend votre réponse} many {# de vos retours attendent votre réponse} other {# de vos retours attendent votre réponse}}. Ce n’est pas le nombre de retours au statut Ouvert.",
+      "changed": "{changed, plural, one {# de vos retours a un nouveau statut ou une nouvelle réponse depuis votre dernière visite} many {# de vos retours ont un nouveau statut ou une nouvelle réponse depuis votre dernière visite} other {# de vos retours ont un nouveau statut ou une nouvelle réponse depuis votre dernière visite}}. Ce n’est pas le nombre de retours au statut Ouvert.",
+      "both": "{awaiting, plural, one {# de vos retours attend votre réponse} many {# de vos retours attendent votre réponse} other {# de vos retours attendent votre réponse}} ; {changed, plural, one {# de vos retours a un nouveau statut ou une nouvelle réponse depuis votre dernière visite} many {# de vos retours ont un nouveau statut ou une nouvelle réponse depuis votre dernière visite} other {# de vos retours ont un nouveau statut ou une nouvelle réponse depuis votre dernière visite}}. Ce n’est pas le nombre de retours au statut Ouvert."
+    }
+  },
+  "sidebar": {
+    "label": "Affichage de la barre latérale",
+    "open": "Déployée",
+    "collapsed": "Réduite",
+    "auto": "Déployer au survol"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "alertsOn": "Alertes du navigateur activées",
+    "alertsOff": "Alertes du navigateur désactivées",
+    "enable": "Activer les notifications du navigateur",
+    "empty": "Aucune notification pour l’instant.",
+    "markAllRead": "Tout marquer lu",
+    "clear": "Effacer"
+  },
+  "changelog": {
+    "heading": "Nouveautés",
+    "dismiss": "Ignorer",
+    "readMore": "Lire la suite →",
+    "kind": {
+      "feature": "Nouveauté",
+      "bugfix": "Correctif",
+      "improvement": "Amélioration",
+      "breaking": "Changement incompatible"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {Organisation : <name>{team}</name>} other {Équipe : <name>{team}</name>}}",
+    "all": "{org, select, organization {Organisation : <name>{team}</name>. Cette page affiche une organisation à la fois. Choisissez-en une autre dans le menu des organisations de l’en-tête.} other {Équipe : <name>{team}</name>. Cette page affiche une équipe à la fois. Choisissez-en une autre dans le menu des équipes de l’en-tête.}}"
+  },
+  "guide": {
+    "rail": "Guide",
+    "title": "Guide de la page",
+    "show": "Afficher le guide de la page",
+    "hide": "Masquer le guide de la page",
+    "resize": "Faites glisser pour redimensionner le guide de la page",
+    "resizeHint": "Glisser pour redimensionner"
+  },
+  "sidePanel": {
+    "close": "Fermer le panneau latéral"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "label": "Projekt",
+  "sections": "Projektbereiche",
+  "nav": {
+    "overview": "Übersicht",
+    "data": "Daten",
+    "sqlEditor": "SQL-Editor",
+    "query": "Abfrage",
+    "database": "Datenbank",
+    "advisors": "Advisors",
+    "storage": "Storage",
+    "auth": "Auth",
+    "restApi": "REST-API",
+    "realtime": "Realtime",
+    "connection": "Verbindung",
+    "backup": "Backup & Export",
+    "branches": "Branches",
+    "integrations": "Integrationen",
+    "flows": "Flows",
+    "functions": "Functions",
+    "embeddings": "KI / Embeddings",
+    "settings": "Einstellungen",
+    "logs": "Projekt-Logs",
+    "documentation": "Dokumentation"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "Projekt",
+  "apiKeys": {
+    "title": "API-Schlüssel",
+    "copy": "anon-Schlüssel kopieren",
+    "copied": "anon-Schlüssel kopiert",
+    "copyFailed": "Kopieren in die Zwischenablage nicht möglich"
+  },
+  "menu": {
+    "open": "Projektmenü öffnen",
+    "button": "Menü",
+    "resize": "Breite der Seitenleiste ändern"
+  },
+  "refreshFailed": "Projekt konnte nicht aktualisiert werden",
+  "movedToTrash": "Dieses Projekt wurde in den Papierkorb verschoben",
+  "missing": {
+    "title": "Projekt nicht gefunden",
+    "description": "Dieses Projekt existiert nicht, oder Sie haben keinen Zugriff darauf."
+  },
+  "loadFailed": {
+    "title": "Das Projekt konnte nicht geladen werden",
+    "description": "Beim Laden dieses Projekts ist ein Fehler aufgetreten. Versuchen Sie es gleich noch einmal."
+  },
+  "allProjects": "Alle Projekte",
+  "wake": {
+    "title": "Dieses Projekt ist deaktiviert",
+    "byMember": "Ein Teammitglied hat „{name}“ deaktiviert. API, Anmeldung, Speicher und Echtzeit antworten erst wieder, wenn das Projekt aktiviert wird. Nichts wurde gelöscht. Möchten Sie es jetzt aktivieren?",
+    "idle": "„{name}“ hatte eine Zeit lang keine Anfragen und wurde deshalb deaktiviert. Nichts wurde gelöscht. Möchten Sie es jetzt aktivieren?",
+    "confirm": "Ja, aktivieren",
+    "cancel": "Nein, nicht jetzt",
+    "done": "Das Projekt ist wieder aktiv",
+    "failed": "Projekt konnte nicht aktiviert werden"
+  },
+  "paused": {
+    "notice": "<strong>Dieses Projekt ist deaktiviert.</strong> API, Anmeldung, Speicher und Echtzeit antworten nicht. Teammitglieder können es weiterhin hier öffnen und SQL im Dashboard ausführen.",
+    "activate": "Aktivieren",
+    "activating": "Wird aktiviert …"
+  },
+  "crashed": "Beim Laden dieses Projekts ist ein Fehler aufgetreten."
+}

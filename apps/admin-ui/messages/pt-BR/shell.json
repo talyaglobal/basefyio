@@ -1,0 +1,186 @@
+{
+  "skipToContent": "Pular para o conteúdo",
+  "unreachable": {
+    "title": "Não foi possível conectar ao servidor",
+    "description": "Não conseguimos carregar seu espaço de trabalho. Geralmente é temporário; tente de novo em instantes. Sua sessão continua ativa.",
+    "retry": "Tentar de novo"
+  },
+  "sessionEnded": {
+    "message": "Sua sessão terminou. Entre novamente para salvar; o que você digitou aqui é mantido até lá.",
+    "signIn": "Entrar"
+  },
+  "accountSuspended": "Sua conta está suspensa. Atualize sua forma de pagamento para acessar esta página.",
+  "billingBanner": {
+    "suspended": "Plano <plan>{planName}</plan>: conta suspensa por falha no pagamento. Atualize sua forma de pagamento.",
+    "pastDue": "Plano <plan>{planName}</plan>: o pagamento falhou. Atualize sua forma de pagamento para evitar a interrupção do serviço.",
+    "noCard": "Plano <plan>{planName}</plan>: adicione uma forma de pagamento para manter sua assinatura ativa.",
+    "action": {
+      "suspended": "Tentar pagar novamente",
+      "pastDue": "Atualizar cartão",
+      "noCard": "Adicionar forma de pagamento"
+    },
+    "dismiss": "Dispensar"
+  },
+  "cardRequired": {
+    "title": "É necessário um cartão de pagamento",
+    "titleFor": "É necessário um cartão de pagamento para {organization}",
+    "description": "Todos os planos, exceto o Free, exigem um cartão cadastrado. Até que um seja adicionado, o painel fica na página de faturamento desta organização. Seus projetos e APIs continuam funcionando.",
+    "descriptionAskOwner": "Todos os planos, exceto o Free, exigem um cartão cadastrado. Até que um seja adicionado, o painel fica na página de faturamento desta organização. Seus projetos e APIs continuam funcionando. Peça ao proprietário da organização para adicionar um cartão.",
+    "add": "Adicionar cartão"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · Projeto | basefyio",
+    "page": {
+      "overview": "Visão geral",
+      "projects": "Projetos",
+      "team": "Equipe",
+      "billing": "Faturamento",
+      "usage": "Uso",
+      "account": "Conta",
+      "profile": "Perfil",
+      "feedback": "Feedback",
+      "whatsNew": "Novidades",
+      "blueprints": "Blueprints",
+      "admin": "Administração",
+      "members": "Membros",
+      "settings": "Configurações",
+      "advisors": "Advisors",
+      "apiExplorer": "Explorador de API",
+      "auth": "Auth",
+      "backup": "Backup",
+      "branches": "Branches",
+      "collections": "Coleções",
+      "connect": "Conectar",
+      "data": "Dados",
+      "database": "Banco de dados",
+      "embeddings": "Embeddings",
+      "export": "Exportação",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "Integrações",
+      "logs": "Logs",
+      "realtime": "Realtime",
+      "sqlEditor": "Editor SQL",
+      "storage": "Storage",
+      "tables": "Tabelas",
+      "newOrganization": "Nova organização",
+      "organization": "Organização",
+      "projectOverview": "Visão geral do projeto"
+    }
+  },
+  "header": {
+    "home": "Painel do basefyio",
+    "breadcrumb": "Organização e projeto",
+    "allOrgs": "{org, select, organization {Todas as organizações} other {Todas as equipes}}",
+    "selectOrg": "{org, select, organization {Selecionar organização} other {Selecionar equipe}}",
+    "searchOrgs": "{org, select, organization {Buscar organizações...} other {Buscar equipes...}}",
+    "allOrgsHint": "{org, select, organization {Ver os projetos de todas as organizações} other {Ver os projetos de todas as equipes}}",
+    "noOrgs": "{org, select, organization {Nenhuma organização encontrada.} other {Nenhuma equipe encontrada.}}",
+    "owner": "Proprietário",
+    "orgCounts": "{members, plural, one {# membro} many {# de membros} other {# membros}} · {projects, plural, one {# projeto} many {# de projetos} other {# projetos}}",
+    "orgOverview": "Visão geral da organização",
+    "orgSettings": "Configurações da organização",
+    "createOrg": "Criar organização",
+    "teamSettings": "Configurações da equipe",
+    "newTeam": {
+      "open": "Nova equipe",
+      "name": "Nome da equipe...",
+      "create": "Criar",
+      "creating": "Criando...",
+      "cancel": "Cancelar",
+      "created": "Equipe “{name}” criada",
+      "failed": "Não foi possível criar a equipe"
+    },
+    "selectProject": "Selecionar projeto",
+    "projectsAcross": "{org, select, organization {Projetos de todas as organizações} other {Projetos de todas as equipes}}",
+    "projectsIn": "Projetos em {name}",
+    "projectsInUnnamed": "{org, select, organization {Projetos da organização} other {Projetos da equipe}}",
+    "searchProjects": "Buscar projetos...",
+    "loading": "Carregando…",
+    "noProjects": "Nenhum projeto encontrado.",
+    "allProjects": "Todos os projetos",
+    "branches": "Branches",
+    "preview": "PREVIEW",
+    "production": "PRODUÇÃO",
+    "connect": "Conectar",
+    "connectTo": "Conectar a {project}",
+    "openMenu": "Abrir menu",
+    "invites": "{count, plural, one {# convite} many {# de convites} other {# convites}}",
+    "feedback": "Feedback",
+    "currentOrg": "{org, select, organization {Organização: {name}} other {Equipe: {name}}}",
+    "currentUser": "Usuário: {name}",
+    "signOut": "Sair",
+    "accountMenu": "Menu da conta: {name}",
+    "accountSettings": "Configurações da conta",
+    "unknownUser": "Usuário"
+  },
+  "nav": {
+    "label": "Painel",
+    "sections": "Seções do painel",
+    "overview": "Visão geral",
+    "dashboard": "Painel",
+    "projects": "Projetos",
+    "team": "{org, select, organization {Organização} other {Equipe}}",
+    "usage": "Uso",
+    "integrations": "Integrações",
+    "billing": "Faturamento",
+    "account": "Conta",
+    "apiTokens": "Tokens de API",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "Seus feedbacks",
+    "feedbacks": "Feedbacks",
+    "changelog": "Changelog",
+    "docs": "Docs",
+    "admin": "Administração",
+    "updates": "{count, plural, one {# novidade} many {# de novidades} other {# novidades}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, one {# dos seus feedbacks aguarda sua resposta} many {# de seus feedbacks aguardam sua resposta} other {# dos seus feedbacks aguardam sua resposta}}. Esse não é o número de feedbacks abertos.",
+      "changed": "{changed, plural, one {# dos seus feedbacks tem status ou resposta novos desde a última vez que você olhou} many {# de seus feedbacks têm status ou resposta novos desde a última vez que você olhou} other {# dos seus feedbacks têm status ou resposta novos desde a última vez que você olhou}}. Esse não é o número de feedbacks abertos.",
+      "both": "{awaiting, plural, one {# dos seus feedbacks aguarda sua resposta} many {# de seus feedbacks aguardam sua resposta} other {# dos seus feedbacks aguardam sua resposta}}; {changed, plural, one {# dos seus feedbacks tem status ou resposta novos desde a última vez que você olhou} many {# de seus feedbacks têm status ou resposta novos desde a última vez que você olhou} other {# dos seus feedbacks têm status ou resposta novos desde a última vez que você olhou}}. Esse não é o número de feedbacks abertos."
+    }
+  },
+  "sidebar": {
+    "label": "Controle da barra lateral",
+    "open": "Expandida",
+    "collapsed": "Recolhida",
+    "auto": "Expandir ao passar o cursor"
+  },
+  "notifications": {
+    "title": "Notificações",
+    "alertsOn": "Alertas do navegador ativados",
+    "alertsOff": "Alertas do navegador desativados",
+    "enable": "Ativar notificações do navegador",
+    "empty": "Nenhuma notificação ainda.",
+    "markAllRead": "Marcar tudo lido",
+    "clear": "Limpar"
+  },
+  "changelog": {
+    "heading": "Novidades",
+    "dismiss": "Dispensar",
+    "readMore": "Leia mais →",
+    "kind": {
+      "feature": "Novo recurso",
+      "bugfix": "Correção de bug",
+      "improvement": "Melhoria",
+      "breaking": "Mudança incompatível"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {Organização: <name>{team}</name>} other {Equipe: <name>{team}</name>}}",
+    "all": "{org, select, organization {Organização: <name>{team}</name> — esta página mostra uma organização por vez. Escolha outra no menu de organização no cabeçalho.} other {Equipe: <name>{team}</name> — esta página mostra uma equipe por vez. Escolha outra no menu de equipe no cabeçalho.}}"
+  },
+  "guide": {
+    "rail": "Guia",
+    "title": "Guia da página",
+    "show": "Mostrar o guia da página",
+    "hide": "Ocultar o guia da página",
+    "resize": "Arraste para redimensionar o guia da página",
+    "resizeHint": "Arraste para redimensionar"
+  },
+  "sidePanel": {
+    "close": "Fechar o painel lateral"
+  }
+}

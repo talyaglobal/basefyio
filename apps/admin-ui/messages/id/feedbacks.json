@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Masukan",
+    "totalRoot": "{count, plural, other {total {count} masukan}}",
+    "totalOwn": "Lacak semua masukan Anda dan tindakan developer ({count})",
+    "refresh": "Segarkan",
+    "search": "Cari deskripsi masukan, pengguna, email...",
+    "empty": "Tidak ada masukan.",
+    "showMore": "Tampilkan lagi",
+    "showMoreRemaining": "Tampilkan lagi ({count} tersisa)",
+    "loadFailed": "Gagal memuat masukan",
+    "loadMoreFailed": "Gagal memuat masukan lainnya"
+  },
+  "filter": {
+    "all": "Semua ({count})",
+    "allTypes": "Semua Jenis",
+    "issues": "Masalah ({count})",
+    "ideas": "Ide ({count})",
+    "showDeleted": "Tampilkan yang dihapus ({count})",
+    "hideDeleted": "Sembunyikan yang dihapus ({count})",
+    "unread": "{count} belum dibaca"
+  },
+  "status": {
+    "OPEN": "Terbuka",
+    "IN_PROGRESS": "Dikerjakan",
+    "AWAITING_REPLY": "Menunggu balasan",
+    "DONE": "Selesai",
+    "CLOSED": "Ditutup"
+  },
+  "type": {
+    "BUG": "Masalah",
+    "FEATURE": "Ide",
+    "GENERAL": "Masalah"
+  },
+  "typeCounts": {
+    "every": "Masalah dan Ide menghitung masukan dari semua status.",
+    "one": "{status, select, OPEN {Masalah dan Ide hanya menghitung masukan berstatus Terbuka.} IN_PROGRESS {Masalah dan Ide hanya menghitung masukan berstatus Dikerjakan.} AWAITING_REPLY {Masalah dan Ide hanya menghitung masukan berstatus Menunggu balasan.} DONE {Masalah dan Ide hanya menghitung masukan berstatus Selesai.} CLOSED {Masalah dan Ide hanya menghitung masukan berstatus Ditutup.} other {Masalah dan Ide hanya menghitung masukan berstatus {status}.}}"
+  },
+  "card": {
+    "deleted": "Dihapus",
+    "title": "Judul",
+    "description": "Deskripsi",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "showLess": "Lebih sedikit",
+    "showMore": "Selengkapnya",
+    "page": "Halaman",
+    "history": "Buka riwayat aktivitas: {title}",
+    "developerAction": "Tindakan developer:",
+    "statusLabel": "Status: {title}",
+    "close": "Tutup Tiket",
+    "markDone": "Tandai selesai",
+    "edit": "Edit",
+    "more": "Tindakan lainnya",
+    "moreFor": "Tindakan lainnya: {title}",
+    "delete": "Hapus",
+    "imagePreview": "Buka pratinjau lampiran gambar",
+    "updated": "Masukan diperbarui",
+    "updateFailed": "Gagal memperbarui",
+    "statusUpdated": "Status diperbarui",
+    "statusFailed": "Gagal memperbarui status",
+    "deleteTitle": "Hapus masukan",
+    "deleteDescription": "Yakin ingin menghapus masukan ini?",
+    "deletedToast": "Masukan dihapus",
+    "deleteFailed": "Gagal menghapus"
+  },
+  "developerState": {
+    "deleted": "Dihapus",
+    "OPEN": "Menunggu peninjauan",
+    "IN_PROGRESS": "Developer sedang mengerjakannya",
+    "AWAITING_REPLY": "Menunggu balasan Anda",
+    "DONE": "Ditandai selesai",
+    "CLOSED": "Ditutup oleh developer"
+  },
+  "comment": {
+    "heading": "Komentar",
+    "edited": "diedit",
+    "reply": "Balas",
+    "replyLabel": "Balas komentar dari {author}",
+    "edit": "Edit",
+    "editLabel": "Edit komentar dari {author}",
+    "delete": "Hapus",
+    "deleteLabel": "Hapus komentar dari {author}",
+    "replyTo": "Balas ke <strong>{author}</strong>",
+    "replyingTo": "Membalas <strong>{author}</strong>",
+    "cancel": "Batal",
+    "save": "Simpan",
+    "placeholder": "Tulis komentar untuk tugas ini (Anda bisa menempel screenshot dengan Ctrl+V)",
+    "addMedia": "Tambah media",
+    "submit": "Komentari",
+    "filesSelected": "{count, plural, other {{count} file dipilih}}",
+    "previewFile": "Pratinjau file",
+    "previewNamed": "Pratinjau file {name}",
+    "removeFile": "Hapus file {name}",
+    "remove": "Hapus",
+    "added": "Komentar ditambahkan",
+    "addFailed": "Gagal berkomentar",
+    "updated": "Komentar diperbarui",
+    "updateFailed": "Gagal memperbarui komentar",
+    "deleteTitle": "Hapus komentar",
+    "deleteDescription": "Yakin ingin menghapus komentar ini? Balasannya akan tetap disimpan.",
+    "deleted": "Komentar dihapus",
+    "deleteFailed": "Gagal menghapus komentar"
+  },
+  "preview": {
+    "title": "Pratinjau lampiran",
+    "openTab": "Buka di tab baru",
+    "download": "Unduh"
+  },
+  "history": {
+    "title": "Riwayat aktivitas masukan",
+    "empty": "Belum ada aktivitas.",
+    "unknown": "Tidak diketahui",
+    "loadFailed": "Gagal memuat riwayat aktivitas"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "Terbuka",
+      "IN_PROGRESS": "Dikerjakan",
+      "AWAITING_REPLY": "Menunggu balasan",
+      "DONE": "Selesai",
+      "CLOSED": "Ditutup"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "Masukan dibuat",
+      "STATUS_CHANGED": "Status diubah",
+      "FEEDBACK_EDITED": "Masukan diedit",
+      "FEEDBACK_DELETED": "Masukan dihapus",
+      "COMMENT_ADDED": "Komentar ditambahkan",
+      "COMMENT_REPLIED": "Komentar dibalas",
+      "COMMENT_EDITED": "Komentar diedit",
+      "COMMENT_DELETED": "Komentar dihapus"
+    }
+  }
+}

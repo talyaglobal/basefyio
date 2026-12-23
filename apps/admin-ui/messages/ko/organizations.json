@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {조직 선택} other {팀 선택}}",
+    "usage": "{org, select, organization {사용량은 조직별로 측정됩니다. 사용량을 확인할 조직을 선택하세요. 상단 바의 조직 메뉴도 선택에 맞춰 바뀝니다.} other {사용량은 팀별로 측정됩니다. 사용량을 확인할 팀을 선택하세요. 상단 바의 팀 메뉴도 선택에 맞춰 바뀝니다.}}",
+    "billing": "{org, select, organization {플랜, 카드, 청구서는 조직별로 관리됩니다. 결제 정보를 열 조직을 선택하세요. 상단 바의 조직 메뉴도 선택에 맞춰 바뀝니다.} other {플랜, 카드, 청구서는 팀별로 관리됩니다. 결제 정보를 열 팀을 선택하세요. 상단 바의 팀 메뉴도 선택에 맞춰 바뀝니다.}}",
+    "organization": "{org, select, organization {멤버, 역할, 설정은 하나의 조직에 속합니다. 열 조직을 선택하세요. 상단 바의 조직 메뉴도 선택에 맞춰 바뀝니다.} other {멤버, 역할, 설정은 하나의 팀에 속합니다. 열 팀을 선택하세요. 상단 바의 팀 메뉴도 선택에 맞춰 바뀝니다.}}",
+    "list": "{org, select, organization {내 조직} other {내 팀}}",
+    "personal": "개인",
+    "counts": "{projects, plural, other {프로젝트 #개}} · {members, plural, other {멤버 #명}}",
+    "switchFailed": "{org, select, organization {이 조직으로 전환하지 못했습니다} other {이 팀으로 전환하지 못했습니다}}"
+  },
+  "role": {
+    "OWNER": "소유자",
+    "ADMIN": "관리자",
+    "MEMBER": "멤버"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "회사",
+      "description": "팀과 고객이 있는 비즈니스"
+    },
+    "STARTUP": {
+      "label": "스타트업",
+      "description": "초기 단계, 빠르게 성장 중"
+    },
+    "AGENCY": {
+      "label": "에이전시",
+      "description": "고객사를 위한 개발"
+    },
+    "EDUCATION": {
+      "label": "교육",
+      "description": "학교, 강좌, 연구 그룹"
+    },
+    "NONPROFIT": {
+      "label": "비영리",
+      "description": "제품보다 공익이 목적"
+    },
+    "OPEN_SOURCE": {
+      "label": "오픈 소스",
+      "description": "공개 프로젝트와 기여자"
+    },
+    "OTHER": {
+      "label": "기타",
+      "description": "위에 해당 없음"
+    },
+    "PERSONAL": {
+      "label": "개인",
+      "description": "가입할 때 만들어진 내 조직"
+    }
+  },
+  "personalNote": "개인 — 가입할 때 만들어진 내 조직입니다. 회사나 팀용으로는 다른 조직을 만드세요."
+}

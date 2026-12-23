@@ -33,6 +33,96 @@
     "needMore": "Precisa de mais do que esses limites? O preço cresce conforme o que você precisa. <link>Solicitar uma avaliação</link>"
   },
   "sessions": {
-    "othersNotEnded": "Não foi possível encerrar a sessão nos seus outros dispositivos. Use Sign out of all devices."
+    "othersNotEnded": "Não foi possível encerrar a sessão nos seus outros dispositivos. Use “Sair de todos os dispositivos”."
+  },
+  "loading": "Carregando",
+  "theme": {
+    "light": "Claro",
+    "dark": "Escuro",
+    "system": "Sistema",
+    "current": "Tema: {name}",
+    "title": "Tema: {current} (clique para {next})",
+    "label": "Tema: {current}. Mudar para {next}"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "description": "A página que você procura não existe ou foi movida.",
+    "code": "Erro {code}",
+    "dashboard": "Ir para o painel",
+    "projects": "Todos os projetos",
+    "retry": "Tentar de novo",
+    "back": "Voltar"
+  },
+  "crash": {
+    "updating": "Atualizando para a versão mais recente…",
+    "message": "Algo deu errado. Tente de novo.",
+    "retry": "Tentar de novo"
+  },
+  "confirm": {
+    "title": "Tem certeza?",
+    "promptTitle": "Digite um valor",
+    "confirm": "Confirmar",
+    "delete": "Excluir",
+    "ok": "OK",
+    "cancel": "Cancelar",
+    "typeToConfirm": "Digite <strong>{text}</strong> para confirmar.",
+    "typePlaceholder": "Digite o nome aqui"
+  },
+  "copy": {
+    "done": "{label}: copiado",
+    "failed": "Não foi possível copiar",
+    "failedHint": "Selecione o texto e pressione ⌘C.",
+    "code": "Código",
+    "copyCode": "Copiar código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyLabel": "Copiar {label}",
+    "copyValue": "Copiar {label} {value}",
+    "clickToCopy": "{value} (clique para copiar)",
+    "failedClipboard": "Não foi possível copiar para a área de transferência",
+    "reveal": "Mostrar {label}",
+    "hide": "Ocultar {label}"
+  },
+  "ui": {
+    "close": "Fechar",
+    "breadcrumb": "Trilha de navegação",
+    "loadingPage": "Carregando…",
+    "remove": "Remover {label}",
+    "used": "Uso de {label}",
+    "selectDate": "Selecionar data",
+    "select": "Selecionar...",
+    "search": "Buscar...",
+    "noResults": "Nenhum resultado encontrado."
+  },
+  "saveBar": {
+    "label": "Alterações não salvas",
+    "count": "{count, plural, one {# alteração não salva} many {# de alterações não salvas} other {# alterações não salvas}}",
+    "discard": "Descartar",
+    "saving": "Salvando",
+    "save": "Salvar alterações"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Ativo",
+      "PAUSED": "Desativado",
+      "DEACTIVATED": "Desativado",
+      "DELETED": "Excluído",
+      "PROVISIONING": "Provisionando",
+      "FAILED": "Falha na configuração"
+    },
+    "badge": {
+      "ACTIVE": "ATIVO",
+      "PAUSED": "DESATIVADO",
+      "DEACTIVATED": "DESATIVADO",
+      "DELETED": "EXCLUÍDO",
+      "PROVISIONING": "PROVISIONANDO",
+      "FAILED": "FALHA NA CONFIGURAÇÃO"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "Saudável",
+    "PAUSED": "Pausado",
+    "PROVISIONING": "Provisionando",
+    "ERROR": "Erro"
   }
 }

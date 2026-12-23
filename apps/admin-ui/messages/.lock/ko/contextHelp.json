@@ -1,0 +1,330 @@
+{
+  "close": [
+    "88f2b69280f6",
+    "7b8459b1af87"
+  ],
+  "fullDocs": [
+    "61a92fe2dc65",
+    "b530f90c5257"
+  ],
+  "pages.apiExplorer.description": [
+    "77ddd5fee5c1",
+    "8280a2a9e415"
+  ],
+  "pages.apiExplorer.steps.1": [
+    "1263d8a44b40",
+    "bbe6cf49f74a"
+  ],
+  "pages.apiExplorer.steps.2": [
+    "85e01eb5706e",
+    "a4a7fb962dd9"
+  ],
+  "pages.apiExplorer.steps.3": [
+    "75eb126db656",
+    "48738b6c8eaa"
+  ],
+  "pages.apiExplorer.steps.4": [
+    "729c49ab5d75",
+    "acef76df2d15"
+  ],
+  "pages.apiExplorer.tips.1": [
+    "f283be42d821",
+    "f51f24563137"
+  ],
+  "pages.apiExplorer.tips.2": [
+    "27c9131f5b26",
+    "78b4e4812520"
+  ],
+  "pages.apiExplorer.title": [
+    "41a52587276c",
+    "41a52587276c"
+  ],
+  "pages.auth.description": [
+    "c45d0daa66fb",
+    "b4a364ab97cf"
+  ],
+  "pages.auth.steps.1": [
+    "61d01a7c8672",
+    "da0323535b5f"
+  ],
+  "pages.auth.steps.2": [
+    "77f57d2f2d90",
+    "116994d18c4b"
+  ],
+  "pages.auth.steps.3": [
+    "305b085935c9",
+    "5ea87f86c65f"
+  ],
+  "pages.auth.steps.4": [
+    "1dbff2b58937",
+    "377eb3a01daa"
+  ],
+  "pages.auth.tips.1": [
+    "455c1e255e2f",
+    "0d4327834abc"
+  ],
+  "pages.auth.tips.2": [
+    "546ebc1ba35d",
+    "ac173cd20a82"
+  ],
+  "pages.auth.title": [
+    "66880d2d8216",
+    "c1d2fa4e6d1f"
+  ],
+  "pages.backup.description": [
+    "9fe76b361ffb",
+    "2d299433e2d6"
+  ],
+  "pages.backup.steps.1": [
+    "8cf45c286ee7",
+    "ce2599daae44"
+  ],
+  "pages.backup.steps.2": [
+    "21109d8b73e3",
+    "05e4491dd260"
+  ],
+  "pages.backup.steps.3": [
+    "ce9596b1762c",
+    "8d62f654b26c"
+  ],
+  "pages.backup.tips.1": [
+    "16fe96d929c6",
+    "454daf2fabdf"
+  ],
+  "pages.backup.title": [
+    "27fbc04773ba",
+    "c5f0a2bf3a1a"
+  ],
+  "pages.connect.description": [
+    "5f2c363e92f6",
+    "cd7ccbdcbc0b"
+  ],
+  "pages.connect.steps.1": [
+    "8d178a311a72",
+    "06d3efc66a64"
+  ],
+  "pages.connect.steps.2": [
+    "47f070f1e911",
+    "8966bc256b7a"
+  ],
+  "pages.connect.steps.3": [
+    "69d09e6e8331",
+    "389321a6f2dc"
+  ],
+  "pages.connect.tips.1": [
+    "b4fd49113d25",
+    "7232608cf4b1"
+  ],
+  "pages.connect.tips.2": [
+    "aa0ff9370a5c",
+    "5dd424799927"
+  ],
+  "pages.connect.title": [
+    "639a40e82b9a",
+    "32dd2947e742"
+  ],
+  "pages.embeddings.description": [
+    "9c4e21e8e322",
+    "2c44f1a95370"
+  ],
+  "pages.embeddings.steps.1": [
+    "b0f48c9548d3",
+    "0b0ac18ccee2"
+  ],
+  "pages.embeddings.steps.2": [
+    "e6bcea23cd31",
+    "2c72e471d7a9"
+  ],
+  "pages.embeddings.steps.3": [
+    "486a081ec476",
+    "d6c77f85defb"
+  ],
+  "pages.embeddings.steps.4": [
+    "576ad4685b95",
+    "dd31292e1e11"
+  ],
+  "pages.embeddings.tips.1": [
+    "fa6f03e31deb",
+    "655b9cf3f2c5"
+  ],
+  "pages.embeddings.title": [
+    "648f5e8fd668",
+    "028c75f6ea5f"
+  ],
+  "pages.integrations.description": [
+    "4e8e0b5df468",
+    "0ee1a31909b0"
+  ],
+  "pages.integrations.steps.1": [
+    "3c5e0257b649",
+    "c1a685cbcb76"
+  ],
+  "pages.integrations.steps.2": [
+    "d7e3c8e8fec7",
+    "85a745283afa"
+  ],
+  "pages.integrations.steps.3": [
+    "c968a9ba5f64",
+    "eaa9bf348012"
+  ],
+  "pages.integrations.steps.4": [
+    "2911caa7323c",
+    "c0154d97da52"
+  ],
+  "pages.integrations.title": [
+    "090512d93fcc",
+    "06a88dafeb06"
+  ],
+  "pages.overview.description": [
+    "f51317389554",
+    "02ae1c08bf31"
+  ],
+  "pages.overview.steps.1": [
+    "ecdaef73d45c",
+    "b2de65a64470"
+  ],
+  "pages.overview.steps.2": [
+    "eb39ff83bdf2",
+    "05f68a0b25d5"
+  ],
+  "pages.overview.steps.3": [
+    "0224ac3e3abb",
+    "449716793e2f"
+  ],
+  "pages.overview.tips.1": [
+    "2466bceb2c5b",
+    "6879ec5c70ab"
+  ],
+  "pages.overview.title": [
+    "bf5618b751d2",
+    "8633938f20d0"
+  ],
+  "pages.settings.description": [
+    "fec6d302c875",
+    "a07bd994b6e4"
+  ],
+  "pages.settings.steps.1": [
+    "46e96249dc25",
+    "1cb71a68225e"
+  ],
+  "pages.settings.steps.2": [
+    "313332c2384e",
+    "f16397d519c2"
+  ],
+  "pages.settings.steps.3": [
+    "8bc4acd7e7fd",
+    "fc1a26bcd387"
+  ],
+  "pages.settings.tips.1": [
+    "5096252c36b0",
+    "67dc1f7a0f70"
+  ],
+  "pages.settings.title": [
+    "74a883a037bc",
+    "115bced49291"
+  ],
+  "pages.sql.description": [
+    "2f28c65ab100",
+    "ff2ddb402750"
+  ],
+  "pages.sql.steps.1": [
+    "cce1004ccf8f",
+    "eecfd954c6b7"
+  ],
+  "pages.sql.steps.2": [
+    "afd732bf6c7c",
+    "a2c082b6261e"
+  ],
+  "pages.sql.steps.3": [
+    "192e1b7b2d8a",
+    "2d78966c8005"
+  ],
+  "pages.sql.steps.4": [
+    "aafb6cd7a41c",
+    "4c392a41150d"
+  ],
+  "pages.sql.tips.1": [
+    "9243a0de6535",
+    "760b10912355"
+  ],
+  "pages.sql.tips.2": [
+    "3c51b9f94bf1",
+    "2a9f4e7ac179"
+  ],
+  "pages.sql.title": [
+    "69b6be7cc63b",
+    "d9348bf25daa"
+  ],
+  "pages.storage.description": [
+    "f1dd8a1c6102",
+    "f958897036bd"
+  ],
+  "pages.storage.steps.1": [
+    "61af315b9ac6",
+    "d9ce6382c821"
+  ],
+  "pages.storage.steps.2": [
+    "0480e0713f40",
+    "0b8bfa6fdb01"
+  ],
+  "pages.storage.steps.3": [
+    "56ee42703491",
+    "8201a868e12d"
+  ],
+  "pages.storage.steps.4": [
+    "323d71792f2b",
+    "43efd69625bc"
+  ],
+  "pages.storage.tips.1": [
+    "bd44fd8ed6c2",
+    "414bc35e0bec"
+  ],
+  "pages.storage.tips.2": [
+    "ce61f92750fa",
+    "40e10f8d1b7a"
+  ],
+  "pages.storage.title": [
+    "a69c4dece144",
+    "a69c4dece144"
+  ],
+  "pages.tables.description": [
+    "331dc36542c5",
+    "4a3fc2a0958a"
+  ],
+  "pages.tables.steps.1": [
+    "001030ccac74",
+    "9abc4e03d5f8"
+  ],
+  "pages.tables.steps.2": [
+    "9645a6754ef1",
+    "ac5bd08f7be0"
+  ],
+  "pages.tables.steps.3": [
+    "f87d57a5aee5",
+    "977d3ed5e8d3"
+  ],
+  "pages.tables.steps.4": [
+    "5bb5d1200a68",
+    "cc8410d6e280"
+  ],
+  "pages.tables.tips.1": [
+    "8bb845001d60",
+    "617364037583"
+  ],
+  "pages.tables.tips.2": [
+    "b10f2f9cb58d",
+    "43ed8fa0be54"
+  ],
+  "pages.tables.title": [
+    "54682032a2c7",
+    "954c08e9b510"
+  ],
+  "quickStart": [
+    "328908a83269",
+    "9803ba4443d6"
+  ],
+  "tips": [
+    "3838a4d8cb8c",
+    "d9fcd43cf852"
+  ]
+}

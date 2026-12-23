@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "Pindahkan {name} ke sampah",
+    "description": "{hours, plural, other {Proyek langsung berhenti berfungsi dan berada di sampah selama # jam. Sebelum itu, pemilik tim dapat memulihkannya dari Proyek → Sampah; setelahnya proyek dihapus permanen beserta semua datanya.}}",
+    "warning": "{hours, plural, other {Setelah # jam di sampah, database, file, pengguna, dan pengaturan {name} tidak dapat dikembalikan.}}",
+    "branches": "{count, plural, other {# branch pratinjau ikut dipindahkan ke sampah:}}",
+    "branchesNote": "Memulihkan proyek nanti tidak mengembalikannya; setiap branch dipulihkan sendiri-sendiri.",
+    "why": "Mengapa Anda menghapusnya? (opsional)",
+    "details": "Hal lain yang ingin Anda sampaikan",
+    "detailsPlaceholder": "Hal lain yang ingin Anda sampaikan (opsional)",
+    "typeName": "Ketik <strong>{name}</strong> untuk mengonfirmasi.",
+    "namePlaceholder": "Nama proyek",
+    "cancel": "Batal",
+    "confirm": "Pindahkan ke sampah",
+    "moving": "Memindahkan…",
+    "moved": "“{name}” dipindahkan ke sampah",
+    "failed": "Gagal memindahkan proyek ke sampah"
+  },
+  "reasons": {
+    "performance": "Performa atau keandalan kurang memadai.",
+    "trust": "Saya kehilangan kepercayaan pada perusahaan atau arah ke depannya.",
+    "exploring": "Saya hanya menjajaki, atau ini proyek hobi/mahasiswa.",
+    "cancelled": "Proyek saya dibatalkan atau ditunda.",
+    "support": "Saya tidak puas dengan dukungan pelanggan yang saya terima.",
+    "pricing_unpredictable": "Harganya sulit diprediksi dan sulit dianggarkan.",
+    "too_expensive": "Terlalu mahal",
+    "missing_feature": "basefyio tidak memiliki fitur tertentu yang saya butuhkan.",
+    "company_closed": "Perusahaan saya tutup atau diakuisisi.",
+    "difficult": "Saya merasa sulit memakainya atau membangun dengannya.",
+    "none": "Bukan salah satu di atas"
+  }
+}

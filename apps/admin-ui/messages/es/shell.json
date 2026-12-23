@@ -1,0 +1,186 @@
+{
+  "skipToContent": "Saltar al contenido",
+  "unreachable": {
+    "title": "No se puede conectar con el servidor",
+    "description": "No pudimos cargar tu espacio de trabajo. Suele ser temporal: inténtalo de nuevo en un momento. Tu sesión sigue activa.",
+    "retry": "Reintentar"
+  },
+  "sessionEnded": {
+    "message": "Tu sesión ha terminado. Vuelve a iniciar sesión para guardar; lo que escribiste aquí se conserva hasta entonces.",
+    "signIn": "Iniciar sesión"
+  },
+  "accountSuspended": "Tu cuenta está suspendida. Actualiza tu método de pago para acceder a esta página.",
+  "billingBanner": {
+    "suspended": "Plan <plan>{planName}</plan>: cuenta suspendida por un fallo en el pago. Actualiza tu método de pago.",
+    "pastDue": "Plan <plan>{planName}</plan>: el pago ha fallado. Actualiza tu método de pago para evitar la interrupción del servicio.",
+    "noCard": "Plan <plan>{planName}</plan>: añade un método de pago para mantener activa tu suscripción.",
+    "action": {
+      "suspended": "Reintentar el pago",
+      "pastDue": "Actualizar tarjeta",
+      "noCard": "Añadir método de pago"
+    },
+    "dismiss": "Descartar"
+  },
+  "cardRequired": {
+    "title": "Se necesita una tarjeta de pago",
+    "titleFor": "Se necesita una tarjeta de pago para {organization}",
+    "description": "Todos los planes excepto Free necesitan una tarjeta registrada. Hasta que se añada una, el panel permanece en la facturación de esta organización. Tus proyectos y API siguen funcionando.",
+    "descriptionAskOwner": "Todos los planes excepto Free necesitan una tarjeta registrada. Hasta que se añada una, el panel permanece en la facturación de esta organización. Tus proyectos y API siguen funcionando. Pide al propietario de la organización que añada una tarjeta.",
+    "add": "Añadir tarjeta"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · Proyecto | basefyio",
+    "page": {
+      "overview": "Resumen",
+      "projects": "Proyectos",
+      "team": "Equipo",
+      "billing": "Facturación",
+      "usage": "Uso",
+      "account": "Cuenta",
+      "profile": "Perfil",
+      "feedback": "Feedback",
+      "whatsNew": "Novedades",
+      "blueprints": "Blueprints",
+      "admin": "Administración",
+      "members": "Miembros",
+      "settings": "Ajustes",
+      "advisors": "Advisors",
+      "apiExplorer": "Explorador de API",
+      "auth": "Auth",
+      "backup": "Copias",
+      "branches": "Ramas",
+      "collections": "Colecciones",
+      "connect": "Conectar",
+      "data": "Datos",
+      "database": "Base de datos",
+      "embeddings": "Embeddings",
+      "export": "Exportación",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "Integraciones",
+      "logs": "Logs",
+      "realtime": "Realtime",
+      "sqlEditor": "Editor SQL",
+      "storage": "Storage",
+      "tables": "Tablas",
+      "newOrganization": "Nueva organización",
+      "organization": "Organización",
+      "projectOverview": "Resumen del proyecto"
+    }
+  },
+  "header": {
+    "home": "Panel de basefyio",
+    "breadcrumb": "Organización y proyecto",
+    "allOrgs": "{org, select, organization {Todas las organizaciones} other {Todos los equipos}}",
+    "selectOrg": "{org, select, organization {Seleccionar organización} other {Seleccionar equipo}}",
+    "searchOrgs": "{org, select, organization {Buscar organizaciones...} other {Buscar equipos...}}",
+    "allOrgsHint": "{org, select, organization {Ver los proyectos de todas las organizaciones} other {Ver los proyectos de todos los equipos}}",
+    "noOrgs": "{org, select, organization {No se encontraron organizaciones.} other {No se encontraron equipos.}}",
+    "owner": "Propietario",
+    "orgCounts": "{members, plural, one {# miembro} many {# de miembros} other {# miembros}} · {projects, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}",
+    "orgOverview": "Resumen de la organización",
+    "orgSettings": "Ajustes de la organización",
+    "createOrg": "Crear organización",
+    "teamSettings": "Ajustes del equipo",
+    "newTeam": {
+      "open": "Nuevo equipo",
+      "name": "Nombre del equipo...",
+      "create": "Crear",
+      "creating": "Creando...",
+      "cancel": "Cancelar",
+      "created": "Equipo «{name}» creado",
+      "failed": "No se pudo crear el equipo"
+    },
+    "selectProject": "Seleccionar proyecto",
+    "projectsAcross": "{org, select, organization {Proyectos de todas las organizaciones} other {Proyectos de todos los equipos}}",
+    "projectsIn": "Proyectos de {name}",
+    "projectsInUnnamed": "{org, select, organization {Proyectos de la organización} other {Proyectos del equipo}}",
+    "searchProjects": "Buscar proyectos...",
+    "loading": "Cargando…",
+    "noProjects": "No se encontraron proyectos.",
+    "allProjects": "Todos los proyectos",
+    "branches": "Ramas",
+    "preview": "PREVIEW",
+    "production": "PRODUCCIÓN",
+    "connect": "Conectar",
+    "connectTo": "Conectar con {project}",
+    "openMenu": "Abrir menú",
+    "invites": "{count, plural, one {# invitación} many {# de invitaciones} other {# invitaciones}}",
+    "feedback": "Feedback",
+    "currentOrg": "{org, select, organization {Organización: {name}} other {Equipo: {name}}}",
+    "currentUser": "Usuario: {name}",
+    "signOut": "Cerrar sesión",
+    "accountMenu": "Menú de la cuenta: {name}",
+    "accountSettings": "Ajustes de la cuenta",
+    "unknownUser": "Usuario"
+  },
+  "nav": {
+    "label": "Panel",
+    "sections": "Secciones del panel",
+    "overview": "Resumen",
+    "dashboard": "Panel",
+    "projects": "Proyectos",
+    "team": "{org, select, organization {Organización} other {Equipo}}",
+    "usage": "Uso",
+    "integrations": "Integraciones",
+    "billing": "Facturación",
+    "account": "Cuenta",
+    "apiTokens": "Tokens de API",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "Tus feedbacks",
+    "feedbacks": "Feedbacks",
+    "changelog": "Changelog",
+    "docs": "Docs",
+    "admin": "Administración",
+    "updates": "{count, plural, one {# novedad} many {# de novedades} other {# novedades}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, one {# de tus feedbacks espera tu respuesta} many {# de tus feedbacks esperan tu respuesta} other {# de tus feedbacks esperan tu respuesta}}. No es el número de feedbacks abiertos.",
+      "changed": "{changed, plural, one {# de tus feedbacks tiene un estado o una respuesta nuevos desde la última vez que miraste} many {# de tus feedbacks tienen un estado o una respuesta nuevos desde la última vez que miraste} other {# de tus feedbacks tienen un estado o una respuesta nuevos desde la última vez que miraste}}. No es el número de feedbacks abiertos.",
+      "both": "{awaiting, plural, one {# de tus feedbacks espera tu respuesta} many {# de tus feedbacks esperan tu respuesta} other {# de tus feedbacks esperan tu respuesta}}; {changed, plural, one {# de tus feedbacks tiene un estado o una respuesta nuevos desde la última vez que miraste} many {# de tus feedbacks tienen un estado o una respuesta nuevos desde la última vez que miraste} other {# de tus feedbacks tienen un estado o una respuesta nuevos desde la última vez que miraste}}. No es el número de feedbacks abiertos."
+    }
+  },
+  "sidebar": {
+    "label": "Control de la barra lateral",
+    "open": "Expandida",
+    "collapsed": "Contraída",
+    "auto": "Expandir al pasar el cursor"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "alertsOn": "Alertas del navegador activadas",
+    "alertsOff": "Alertas del navegador desactivadas",
+    "enable": "Activar notificaciones del navegador",
+    "empty": "Todavía no hay notificaciones.",
+    "markAllRead": "Marcar todo leído",
+    "clear": "Borrar"
+  },
+  "changelog": {
+    "heading": "Novedades",
+    "dismiss": "Descartar",
+    "readMore": "Leer más →",
+    "kind": {
+      "feature": "Función nueva",
+      "bugfix": "Corrección de errores",
+      "improvement": "Mejora",
+      "breaking": "Cambio incompatible"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {Organización: <name>{team}</name>} other {Equipo: <name>{team}</name>}}",
+    "all": "{org, select, organization {Organización: <name>{team}</name> — esta página muestra una organización cada vez. Elige otra en el menú de organización de la cabecera.} other {Equipo: <name>{team}</name> — esta página muestra un equipo cada vez. Elige otro en el menú de equipo de la cabecera.}}"
+  },
+  "guide": {
+    "rail": "Guía",
+    "title": "Guía de la página",
+    "show": "Mostrar la guía de la página",
+    "hide": "Ocultar la guía de la página",
+    "resize": "Arrastra para cambiar el tamaño de la guía de la página",
+    "resizeHint": "Arrastra para cambiar el tamaño"
+  },
+  "sidePanel": {
+    "close": "Cerrar el panel lateral"
+  }
+}

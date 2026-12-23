@@ -33,6 +33,96 @@
     "needMore": "Butuh lebih dari batas ini? Harga naik sesuai kebutuhan Anda. <link>Minta asesmen</link>"
   },
   "sessions": {
-    "othersNotEnded": "Perangkat lain gagal di-logout. Gunakan Sign out of all devices."
+    "othersNotEnded": "Perangkat lain gagal di-logout. Gunakan “Logout dari semua perangkat”."
+  },
+  "loading": "Memuat",
+  "theme": {
+    "light": "Terang",
+    "dark": "Gelap",
+    "system": "Sistem",
+    "current": "Tema: {name}",
+    "title": "Tema: {current} (klik untuk {next})",
+    "label": "Tema: {current}. Ganti ke {next}"
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "description": "Halaman yang Anda cari tidak ada atau sudah dipindahkan.",
+    "code": "Error {code}",
+    "dashboard": "Ke dashboard",
+    "projects": "Semua proyek",
+    "retry": "Coba lagi",
+    "back": "Kembali"
+  },
+  "crash": {
+    "updating": "Memperbarui ke versi terbaru…",
+    "message": "Terjadi kesalahan. Coba lagi.",
+    "retry": "Coba lagi"
+  },
+  "confirm": {
+    "title": "Anda yakin?",
+    "promptTitle": "Masukkan nilai",
+    "confirm": "Konfirmasi",
+    "delete": "Hapus",
+    "ok": "OK",
+    "cancel": "Batal",
+    "typeToConfirm": "Ketik <strong>{text}</strong> untuk mengonfirmasi.",
+    "typePlaceholder": "Ketik namanya di sini"
+  },
+  "copy": {
+    "done": "{label} disalin",
+    "failed": "Gagal menyalin",
+    "failedHint": "Pilih teksnya lalu tekan ⌘C.",
+    "code": "Kode",
+    "copyCode": "Salin kode",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copyLabel": "Salin {label}",
+    "copyValue": "Salin {label} {value}",
+    "clickToCopy": "{value} (klik untuk menyalin)",
+    "failedClipboard": "Tidak dapat menyalin ke clipboard",
+    "reveal": "Tampilkan {label}",
+    "hide": "Sembunyikan {label}"
+  },
+  "ui": {
+    "close": "Tutup",
+    "breadcrumb": "Breadcrumb",
+    "loadingPage": "Memuat…",
+    "remove": "Hapus {label}",
+    "used": "{label} terpakai",
+    "selectDate": "Pilih tanggal",
+    "select": "Pilih...",
+    "search": "Cari...",
+    "noResults": "Tidak ada hasil."
+  },
+  "saveBar": {
+    "label": "Perubahan belum disimpan",
+    "count": "{count, plural, other {# perubahan belum disimpan}}",
+    "discard": "Buang",
+    "saving": "Menyimpan",
+    "save": "Simpan perubahan"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Aktif",
+      "PAUSED": "Nonaktif",
+      "DEACTIVATED": "Nonaktif",
+      "DELETED": "Dihapus",
+      "PROVISIONING": "Disiapkan",
+      "FAILED": "Penyiapan gagal"
+    },
+    "badge": {
+      "ACTIVE": "AKTIF",
+      "PAUSED": "NONAKTIF",
+      "DEACTIVATED": "NONAKTIF",
+      "DELETED": "DIHAPUS",
+      "PROVISIONING": "DISIAPKAN",
+      "FAILED": "PENYIAPAN GAGAL"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "Sehat",
+    "PAUSED": "Dijeda",
+    "PROVISIONING": "Disiapkan",
+    "ERROR": "Error"
   }
 }

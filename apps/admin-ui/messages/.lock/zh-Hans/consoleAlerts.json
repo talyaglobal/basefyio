@@ -1,0 +1,298 @@
+{
+  "audit.action": [
+    "7d9fda4ea853",
+    "c19eeeca947a"
+  ],
+  "audit.actor": [
+    "cf72bcca6c26",
+    "3d741740c4fa"
+  ],
+  "audit.after": [
+    "7b68fe551085",
+    "183532172d61"
+  ],
+  "audit.before": [
+    "9bb725005055",
+    "046e7fb9d455"
+  ],
+  "audit.fail": [
+    "425305e25df9",
+    "28384d7afd2e"
+  ],
+  "audit.metadata": [
+    "9eddf573cb50",
+    "aeae1c799c94"
+  ],
+  "audit.notStored": [
+    "a8f3300b26a6",
+    "814b09fce9c8"
+  ],
+  "audit.resource": [
+    "bc7538d5d44c",
+    "47b379c72052"
+  ],
+  "audit.result": [
+    "ccfbca650778",
+    "d104f60044d2"
+  ],
+  "audit.role": [
+    "44dd5f163cba",
+    "c0506b0b753a"
+  ],
+  "audit.severity": [
+    "ce9bf63abbec",
+    "22a193029985"
+  ],
+  "audit.success": [
+    "e2a8aca48c5b",
+    "053461ce86d2"
+  ],
+  "audit.time": [
+    "91ab197bfabc",
+    "2bfff9580494"
+  ],
+  "audit.title": [
+    "aae7ce89845f",
+    "15ad239f727a"
+  ],
+  "audit.traceId": [
+    "13181f136072",
+    "33fb2676f603"
+  ],
+  "details.auditId": [
+    "f1f841904046",
+    "698bb9f6f3de"
+  ],
+  "details.auditMissing": [
+    "eebb7a82e7a2",
+    "1ac6ac9ebbd1"
+  ],
+  "details.created": [
+    "22d435a37118",
+    "4bcfaa4e7ca9"
+  ],
+  "details.description": [
+    "e681308d4973",
+    "312ef5d01acd"
+  ],
+  "details.done": [
+    "025136485cfd",
+    "d097506c04c2"
+  ],
+  "details.doneAt": [
+    "b271c6b62960",
+    "74e374edee68"
+  ],
+  "details.doneBy": [
+    "5c644f6c7e21",
+    "38da002d32da"
+  ],
+  "details.doneByAt": [
+    "68214ce12e66",
+    "2f4ef387fdd3"
+  ],
+  "details.doneByYouAt": [
+    "3e0b95188d20",
+    "36cd65f9fc40"
+  ],
+  "details.id": [
+    "3ea36adcd1e0",
+    "98c5414f30db"
+  ],
+  "details.kind": [
+    "3a582f562bae",
+    "6ad9e6604585"
+  ],
+  "details.loadFailed": [
+    "0c814fdba1ae",
+    "7236ed907f4a"
+  ],
+  "details.no": [
+    "1ea442a134b2",
+    "0c70665b6eb6"
+  ],
+  "details.noAudit": [
+    "f700059001aa",
+    "c8254da8ef2c"
+  ],
+  "details.noAuditId": [
+    "552e423045fc",
+    "c7bcc6d27f3a"
+  ],
+  "details.note": [
+    "1150f05446e4",
+    "73226759270d"
+  ],
+  "details.noteLabel": [
+    "cba00e76a9d0",
+    "bab1540f25ae"
+  ],
+  "details.notePlaceholder": [
+    "c6cafec2552f",
+    "1a3e014b2300"
+  ],
+  "details.read": [
+    "7cdc77838b2f",
+    "6cdcde8a53fc"
+  ],
+  "details.title": [
+    "4c9f53c95b2a",
+    "8fd33288dadc"
+  ],
+  "details.whoActed": [
+    "a532a737dc11",
+    "3d741740c4fa"
+  ],
+  "details.whoAffected": [
+    "c5eb87db6b96",
+    "22761a2833f1"
+  ],
+  "details.yes": [
+    "85a39ab345d6",
+    "b5141d3d19e9"
+  ],
+  "failed.done": [
+    "e82546e7204c",
+    "80fc6c914a5b"
+  ],
+  "failed.read": [
+    "aafe7d2c5527",
+    "cd975f76d375"
+  ],
+  "failed.reopen": [
+    "3c902a0c35f0",
+    "c150b96cb604"
+  ],
+  "indicator.all": [
+    "2ead279c901d",
+    "a3aa207831e3"
+  ],
+  "indicator.counts": [
+    "dc54493be64f",
+    "6b325af24eca"
+  ],
+  "indicator.none": [
+    "90073d0e5898",
+    "332ff3f6fe1a"
+  ],
+  "indicator.noneOpen": [
+    "e8d2dbd8d66c",
+    "99a2f1771230"
+  ],
+  "indicator.open": [
+    "56726053dac4",
+    "42736f2e5813"
+  ],
+  "indicator.showing": [
+    "030ffd8c3c72",
+    "1d231a822687"
+  ],
+  "indicator.title": [
+    "da103a75eb4f",
+    "454fde125d81"
+  ],
+  "indicator.unread": [
+    "c99b9beabfa0",
+    "6366ff33ca7e"
+  ],
+  "markDone": [
+    "95acc4a22bde",
+    "dd2ef4b358cd"
+  ],
+  "markRead": [
+    "b49c9b6cdf43",
+    "1b4bc8cfe06c"
+  ],
+  "panel.actor": [
+    "cf72bcca6c26",
+    "3d741740c4fa"
+  ],
+  "panel.bulkDone": [
+    "dbaec07af5cc",
+    "2746d230bb3d"
+  ],
+  "panel.bulkFailed": [
+    "be3f789075df",
+    "ebfbdeefcbf9"
+  ],
+  "panel.details": [
+    "45989de49fb7",
+    "979a332955c8"
+  ],
+  "panel.done": [
+    "11a6767d5674",
+    "c0b3fbff51cc"
+  ],
+  "panel.loadFailed": [
+    "eaecb319ca6b",
+    "e183f0997f2e"
+  ],
+  "panel.loading": [
+    "4246f49e52b3",
+    "a4b301941ded"
+  ],
+  "panel.markAllReadDone": [
+    "68622a448d2a",
+    "0efb7d1c272b"
+  ],
+  "panel.markAllReadDoneHint": [
+    "ee90a6a8ec57",
+    "5ed7a0980b50"
+  ],
+  "panel.none.all": [
+    "1a31534e19ed",
+    "66cc5e3b15d1"
+  ],
+  "panel.none.open": [
+    "90073d0e5898",
+    "332ff3f6fe1a"
+  ],
+  "panel.none.resolved": [
+    "47ad6009eb68",
+    "a0c2a849f918"
+  ],
+  "panel.refresh": [
+    "0e9161011702",
+    "aee887434131"
+  ],
+  "panel.resolved": [
+    "11a6767d5674",
+    "f28461bb49c8"
+  ],
+  "panel.resolvedBy": [
+    "75c2f8e1149a",
+    "88110fe5381b"
+  ],
+  "panel.status.all": [
+    "a52ace420f21",
+    "5c55a67935af"
+  ],
+  "panel.status.open": [
+    "ed077f3d8125",
+    "83fbf42f9e87"
+  ],
+  "panel.status.resolved": [
+    "11a6767d5674",
+    "f28461bb49c8"
+  ],
+  "panel.statusLabel": [
+    "1bd9b65bfdbd",
+    "64a0c5673f74"
+  ],
+  "panel.target": [
+    "890d34fffcde",
+    "4d2d25a2888d"
+  ],
+  "panel.title": [
+    "6655e962b5ad",
+    "454fde125d81"
+  ],
+  "panel.titleUnread": [
+    "54e911a77e47",
+    "d7a73b4e3ef7"
+  ],
+  "reopen": [
+    "a886d1dc4f12",
+    "9f24062367f0"
+  ]
+}

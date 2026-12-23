@@ -91,3 +91,12 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - incident state → 조사 중, 원인 확인, 모니터링 중, 해결됨, 점검
 - feedback status → 열림, 진행 중, 답변 대기, 완료, 종료
 - application reference (code) → 접수 번호
+- alert (dashboard) → 경고 (알림 is a notification); audit log → 감사 로그; role, permission → 역할, 권한
+- owner, admin, member → 소유자, 관리자, 멤버
+- folder, tag → 폴더, 태그
+- project status → 활성 (active), 비활성 / 비활성화됨 (deactivated), 일시 중지 (paused), 생성 중 (provisioning), 설정 실패
+- feedback kinds → 문제 (issue), 아이디어 (idea)
+- guided tour, page guide → 둘러보기, 페이지 가이드; blueprint → 블루프린트; advisor (card) → 어드바이저
+- transfer ownership, leave (a team) → 소유권 이전, 나가기; compute, region → 컴퓨트, 리전
+- token secret, roll, scope → 시크릿, 교체, 범위; agent → 에이전트
+- dashboard labels: on screens that are not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) buttons, tabs and fields keep the English label (Run, Create Token, Save Settings); on translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) they are named by their translated label, exactly as in the catalog; menu entries and page names are translated

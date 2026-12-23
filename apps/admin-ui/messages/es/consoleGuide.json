@@ -1,0 +1,23 @@
+{
+  "admin": {
+    "section": "Plataforma",
+    "title": "Administración",
+    "summary": "Administración de la plataforma para personal autorizado: usuarios, planes, organizaciones, alertas e informes.",
+    "items": {
+      "1": "Users: roles, paquetes, estado y restablecimiento de contraseñas",
+      "2": "Permissions: qué puede hacer cada rol en esta área",
+      "3": "Pricing Plans y Organizations",
+      "4": "Root Alerts y Audit Logs",
+      "5": "Informes de Search Console, Analytics y Stripe",
+      "6": "Infrastructure Costs y Email Reports"
+    },
+    "tips": {
+      "1": "Cada pestaña tiene su propia dirección, así que un enlace abre la misma pestaña.",
+      "2": "Solo aparecen las pestañas que permite tu rol."
+    },
+    "details": {
+      "1": "Esta área es para quienes gestionan la plataforma. ROOT decide qué pestañas pueden usar los administradores.",
+      "2": "Los cambios aquí afectan a todos los clientes: un cambio de rol, plan o estado se aplica al instante."
+    }
+  }
+}

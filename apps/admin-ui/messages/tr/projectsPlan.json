@@ -1,0 +1,22 @@
+{
+  "region": "Bölge",
+  "regionDefault": "Varsayılan",
+  "compute": "İşlem gücü",
+  "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB RAM, bu projeye ayrılmış",
+  "sharedCompute": "Veritabanınız diğer projelerle birlikte paylaşımlı bir SQL veritabanı sunucusunda çalışır: sunucunun CPU ve belleğinden pay alır; kendisine ayrılmış CPU veya RAM yoktur.",
+  "databaseSize": "Veritabanı boyutu",
+  "databaseLimit": "Veritabanı boyutu: her saat ölçülür. Limit uygulanmaya başladığında, limit artı %10’luk ek payın ötesinde veri ekleyen yazmalar reddedilir; okuma ve silme her zaman çalışır. Verilerinizin sığmadığı bir plana geçemezsiniz.",
+  "fileStorage": "Dosya depolama",
+  "fileLimit": "Dosya depolama: limiti aşacak yüklemeler, dosya silene veya planınızı yükseltene kadar reddedilir.",
+  "storageBilling": "Depolama GB veya MB başına faturalandırılmaz: planın sabit aylık fiyatı, plan limitlerine kadar depolamayı kapsar.",
+  "pricing": "Fiyatlandırma ve limitler",
+  "summary": {
+    "title": "Neler alırsınız",
+    "titleOnPlan": "{plan} planında neler alırsınız",
+    "limit": "Organizasyon genelinde {size}",
+    "unlimited": "Organizasyon genelinde sınırsız",
+    "limitUnknown": "Planınızın limiti için Faturalandırma sayfasına bakın",
+    "billing": "Faturalandırma",
+    "atLimit": "Limite ulaşıldığında"
+  }
+}

@@ -33,6 +33,96 @@
     "needMore": "इन लिमिट से ज़्यादा चाहिए? कीमत आपकी ज़रूरत के साथ बढ़ती है। <link>असेसमेंट रिक्वेस्ट करें</link>"
   },
   "sessions": {
-    "othersNotEnded": "आपके दूसरे डिवाइस साइन आउट नहीं हो सके। “Sign out of all devices” (सभी डिवाइस से साइन आउट) इस्तेमाल करें।"
+    "othersNotEnded": "आपके दूसरे डिवाइस साइन आउट नहीं हो सके। “सभी डिवाइस से साइन आउट करें” इस्तेमाल करें।"
+  },
+  "loading": "लोड हो रहा है",
+  "theme": {
+    "light": "लाइट",
+    "dark": "डार्क",
+    "system": "सिस्टम",
+    "current": "थीम: {name}",
+    "title": "थीम: {current} ({next} के लिए क्लिक करें)",
+    "label": "थीम: {current}। {next} पर बदलें"
+  },
+  "notFound": {
+    "title": "पेज नहीं मिला",
+    "description": "आप जो पेज ढूँढ रहे हैं वह मौजूद नहीं है या कहीं और चला गया है।",
+    "code": "त्रुटि {code}",
+    "dashboard": "डैशबोर्ड पर जाएँ",
+    "projects": "सभी प्रोजेक्ट",
+    "retry": "फिर कोशिश करें",
+    "back": "वापस जाएँ"
+  },
+  "crash": {
+    "updating": "नए वर्शन पर अपडेट हो रहा है…",
+    "message": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।",
+    "retry": "फिर कोशिश करें"
+  },
+  "confirm": {
+    "title": "क्या आपको पक्का यकीन है?",
+    "promptTitle": "कोई वैल्यू डालें",
+    "confirm": "पुष्टि करें",
+    "delete": "डिलीट करें",
+    "ok": "ठीक है",
+    "cancel": "रद्द करें",
+    "typeToConfirm": "पुष्टि करने के लिए <strong>{text}</strong> टाइप करें।",
+    "typePlaceholder": "यहाँ नाम टाइप करें"
+  },
+  "copy": {
+    "done": "{label} कॉपी हो गया",
+    "failed": "कॉपी नहीं हो सका",
+    "failedHint": "टेक्स्ट चुनें और ⌘C दबाएँ।",
+    "code": "कोड",
+    "copyCode": "कोड कॉपी करें",
+    "copy": "कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "copyLabel": "{label} कॉपी करें",
+    "copyValue": "{label} {value} कॉपी करें",
+    "clickToCopy": "{value} (कॉपी करने के लिए क्लिक करें)",
+    "failedClipboard": "क्लिपबोर्ड में कॉपी नहीं हो सका",
+    "reveal": "{label} दिखाएँ",
+    "hide": "{label} छिपाएँ"
+  },
+  "ui": {
+    "close": "बंद करें",
+    "breadcrumb": "ब्रेडक्रम्ब",
+    "loadingPage": "लोड हो रहा है…",
+    "remove": "{label} हटाएँ",
+    "used": "{label}: इस्तेमाल",
+    "selectDate": "तारीख चुनें",
+    "select": "चुनें...",
+    "search": "खोजें...",
+    "noResults": "कोई नतीजा नहीं मिला।"
+  },
+  "saveBar": {
+    "label": "सेव न किए गए बदलाव",
+    "count": "{count, plural, one {# बदलाव सेव नहीं हुआ} other {# बदलाव सेव नहीं हुए}}",
+    "discard": "बदलाव छोड़ें",
+    "saving": "सेव हो रहा है",
+    "save": "बदलाव सेव करें"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "ऐक्टिव",
+      "PAUSED": "डीऐक्टिवेटेड",
+      "DEACTIVATED": "डीऐक्टिवेटेड",
+      "DELETED": "डिलीट किया गया",
+      "PROVISIONING": "तैयार हो रहा है",
+      "FAILED": "सेटअप विफल"
+    },
+    "badge": {
+      "ACTIVE": "ऐक्टिव",
+      "PAUSED": "डीऐक्टिवेटेड",
+      "DEACTIVATED": "डीऐक्टिवेटेड",
+      "DELETED": "डिलीट किया गया",
+      "PROVISIONING": "तैयार हो रहा है",
+      "FAILED": "सेटअप विफल"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "ठीक",
+    "PAUSED": "रुका हुआ",
+    "PROVISIONING": "तैयार हो रहा है",
+    "ERROR": "त्रुटि"
   }
 }

@@ -1,0 +1,10 @@
+{
+  "unavailable": {
+    "title": "Yapay zekâ asistanı kullanılamıyor",
+    "message": "Yapay zekâ asistanı burada kullanılamıyor.",
+    "upgradeOrOwnKey": "<link>Planı yükseltin</link> veya projenin yapay zekâ ayarlarına kendi yapay zekâ sağlayıcı anahtarınızı ekleyin.",
+    "proFeature": "Yapay zekâ asistanı bir Pro özelliğidir",
+    "upgrade": "Planı yükselt",
+    "orOwnKey": "veya projenin yapay zekâ ayarlarına kendi yapay zekâ sağlayıcı anahtarınızı ekleyin."
+  }
+}

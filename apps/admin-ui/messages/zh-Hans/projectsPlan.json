@@ -1,0 +1,22 @@
+{
+  "region": "区域",
+  "regionDefault": "默认",
+  "compute": "计算资源",
+  "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB RAM，为本项目专属预留",
+  "sharedCompute": "你的数据库与其他项目一起运行在共享的 SQL 数据库服务器上：它分享服务器的 CPU 和内存，不为其单独预留 CPU 或 RAM。",
+  "databaseSize": "数据库大小",
+  "databaseLimit": "数据库大小：每小时统计一次。执行限额后，超过限额加 10% 宽限的部分，新增数据的写入会被拒绝；读取和删除始终可用。无法切换到容纳不下它的套餐。",
+  "fileStorage": "文件存储",
+  "fileLimit": "文件存储：超出限额的上传会被拒绝，直到你删除文件或升级套餐。",
+  "storageBilling": "存储不按 GB 或 MB 计费：套餐的固定月费已涵盖套餐限额以内的用量。",
+  "pricing": "定价与限额",
+  "summary": {
+    "title": "包含内容",
+    "titleOnPlan": "{plan} 套餐包含内容",
+    "limit": "整个组织共 {size}",
+    "unlimited": "整个组织不限量",
+    "limitUnknown": "套餐限额请见“计费”页面",
+    "billing": "计费",
+    "atLimit": "达到限额时"
+  }
+}

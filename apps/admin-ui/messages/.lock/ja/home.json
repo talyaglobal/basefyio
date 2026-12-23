@@ -1,0 +1,222 @@
+{
+  "creation.clear": [
+    "83b12c2216ef",
+    "df8b14c87ba1"
+  ],
+  "creation.createdIn": [
+    "275f379c0abe",
+    "c707fe6c6ce4"
+  ],
+  "creation.description": [
+    "87d3cac8d028",
+    "9ca9de39e904"
+  ],
+  "creation.month": [
+    "b1461877b717",
+    "11e7a78af6ce"
+  ],
+  "creation.none": [
+    "07cfda7f780a",
+    "cf2a0dee2515"
+  ],
+  "creation.projects": [
+    "04e2a9728af7",
+    "61bc332bf3a6"
+  ],
+  "creation.title": [
+    "4f9ff7784f94",
+    "b3202f786c77"
+  ],
+  "description": [
+    "b3c70c96169a",
+    "a9ee086b88f2"
+  ],
+  "loading": [
+    "a5986e5e04f8",
+    "74cc2ae4d424"
+  ],
+  "newProject": [
+    "6f8d17646237",
+    "a582ee597220"
+  ],
+  "recent.createFirst": [
+    "d1436608562d",
+    "182a4d74b3fd"
+  ],
+  "recent.description": [
+    "382ac5f308f7",
+    "e526b080c50a"
+  ],
+  "recent.none": [
+    "f83c80652286",
+    "c59245518a42"
+  ],
+  "recent.title": [
+    "0fb712ece2d7",
+    "06f6a426ad5e"
+  ],
+  "recent.updated": [
+    "328a4d4c6ba2",
+    "b1651d4fcb4a"
+  ],
+  "recent.viewAll": [
+    "30a64216eaea",
+    "c600793bec9b"
+  ],
+  "scope.all": [
+    "4c6f7ee72d6c",
+    "35b38c290b30"
+  ],
+  "scope.none": [
+    "52e5205425e9",
+    "70bac91f0d9f"
+  ],
+  "scope.select": [
+    "7341e6054b28",
+    "ba51147c5eea"
+  ],
+  "search.clear": [
+    "3b7ea51793e9",
+    "414ce27b3694"
+  ],
+  "search.loading": [
+    "6970a1ced73d",
+    "116adc5b6c73"
+  ],
+  "search.noMatch": [
+    "d6ba1eb3ffe6",
+    "c506b1ed09c5"
+  ],
+  "search.none": [
+    "09b523661b66",
+    "29bce5553235"
+  ],
+  "search.placeholder": [
+    "f76707232f2e",
+    "9c9c348f60f0"
+  ],
+  "sheetToApp": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "sheetToAppHint": [
+    "dcf7744c98d5",
+    "597727fc7396"
+  ],
+  "stats.active": [
+    "80e50215f586",
+    "6e1aae19de21"
+  ],
+  "stats.activeShare": [
+    "5892fce97211",
+    "789f71ad3b1e"
+  ],
+  "stats.activeTeam": [
+    "b607b66d644e",
+    "16f20d863937"
+  ],
+  "stats.byStatus.ACTIVE": [
+    "6eea3c2e5cab",
+    "1064bbe3823c"
+  ],
+  "stats.byStatus.DEACTIVATED": [
+    "7550e04db9f2",
+    "b7a571146df3"
+  ],
+  "stats.byStatus.DELETED": [
+    "09c47bfdc5ef",
+    "b9f35bf75831"
+  ],
+  "stats.byStatus.FAILED": [
+    "e62b3384e70c",
+    "78d2a6a361a9"
+  ],
+  "stats.byStatus.PAUSED": [
+    "28c4400f33fd",
+    "9e3b9559ffcf"
+  ],
+  "stats.byStatus.PROVISIONING": [
+    "8d88c47e8cb8",
+    "66a68096032d"
+  ],
+  "stats.members": [
+    "e2204b3eaff6",
+    "de393fcafac7"
+  ],
+  "stats.owners": [
+    "e4314d103cc8",
+    "d5e9bcae4344"
+  ],
+  "stats.thisMonth": [
+    "fd787ef3d46c",
+    "8f33e4826d45"
+  ],
+  "stats.total": [
+    "4ae089883bdd",
+    "905d59e8cbf6"
+  ],
+  "stats.trend.less": [
+    "fc198cedf61d",
+    "f9928a01a661"
+  ],
+  "stats.trend.more": [
+    "ce67a82423c7",
+    "b7d7dbcc9ee7"
+  ],
+  "stats.trend.none": [
+    "01c6b7c96c42",
+    "7f355048be02"
+  ],
+  "stats.trend.same": [
+    "1fbd62d969fe",
+    "116f87adfd2c"
+  ],
+  "status.description": [
+    "2ce89dea8e17",
+    "3f72dc9cbf4f"
+  ],
+  "status.name.ACTIVE": [
+    "92340695899b",
+    "195d077e905e"
+  ],
+  "status.name.DEACTIVATED": [
+    "4840a57222fc",
+    "383bbb5e8490"
+  ],
+  "status.name.DELETED": [
+    "b48ff39c2e0f",
+    "d758cf179dd6"
+  ],
+  "status.none": [
+    "f83c80652286",
+    "c59245518a42"
+  ],
+  "status.projects": [
+    "04e2a9728af7",
+    "61bc332bf3a6"
+  ],
+  "status.title": [
+    "af9ce21cd674",
+    "899ac9a77754"
+  ],
+  "status.view.ACTIVE": [
+    "3456495b6c46",
+    "d2b454ca3032"
+  ],
+  "status.view.DEACTIVATED": [
+    "8a2d689d9526",
+    "643ed7cd8658"
+  ],
+  "status.view.DELETED": [
+    "6004b99787f4",
+    "cb7eadec86a2"
+  ],
+  "teamSwitched": [
+    "461dcf678a20",
+    "9efbd8d4abc9"
+  ],
+  "title": [
+    "d4b1ea5708dd",
+    "aaaf449bd4ea"
+  ]
+}

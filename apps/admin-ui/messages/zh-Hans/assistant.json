@@ -1,0 +1,10 @@
+{
+  "unavailable": {
+    "title": "AI 助手不可用",
+    "message": "此处无法使用 AI 助手。",
+    "upgradeOrOwnKey": "<link>升级套餐</link>，或在项目的 AI 设置中添加你自己的 AI 提供商密钥。",
+    "proFeature": "AI 助手是 Pro 功能",
+    "upgrade": "升级套餐",
+    "orOwnKey": "或在项目的 AI 设置中添加你自己的 AI 提供商密钥。"
+  }
+}

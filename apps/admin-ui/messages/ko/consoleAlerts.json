@@ -1,0 +1,90 @@
+{
+  "markRead": "읽음으로 표시",
+  "markDone": "완료로 표시",
+  "reopen": "다시 열기",
+  "failed": {
+    "read": "경고를 읽음으로 표시하지 못했습니다",
+    "done": "경고를 완료로 표시하지 못했습니다",
+    "reopen": "경고를 다시 열지 못했습니다"
+  },
+  "indicator": {
+    "open": "{count, plural, other {ROOT 경고: 미처리 #건}}",
+    "noneOpen": "ROOT 경고: 미처리 없음",
+    "title": "ROOT 경고",
+    "counts": "{open, plural, other {미처리 #건}} · {unread, plural, other {읽지 않음 #건}}",
+    "none": "미처리 경고가 없습니다.",
+    "unread": "읽지 않음:",
+    "showing": "{total, number}건 중 {shown, number}건 표시",
+    "all": "모든 경고"
+  },
+  "panel": {
+    "title": "ROOT 경고",
+    "titleUnread": "ROOT 경고(읽지 않음)",
+    "markAllReadDone": "읽은 항목 완료 처리",
+    "markAllReadDoneHint": "읽었지만 아직 미처리인 경고를 모두 완료로 표시",
+    "refresh": "새로고침",
+    "statusLabel": "경고 상태",
+    "status": {
+      "open": "미처리",
+      "resolved": "완료",
+      "all": "전체"
+    },
+    "none": {
+      "open": "미처리 경고가 없습니다.",
+      "resolved": "완료로 표시한 경고가 아직 없습니다.",
+      "all": "경고가 없습니다."
+    },
+    "loading": "경고를 불러오는 중…",
+    "loadFailed": "ROOT 경고를 불러오지 못했습니다",
+    "actor": "수행자:",
+    "target": "대상:",
+    "resolved": "완료",
+    "resolvedBy": "{name}님이 완료",
+    "details": "세부 정보",
+    "done": "완료",
+    "bulkDone": "{count, plural, other {경고 #건을 완료로 표시했습니다}}",
+    "bulkFailed": "읽은 경고를 완료로 표시하지 못했습니다"
+  },
+  "details": {
+    "title": "ROOT 경고 세부 정보",
+    "description": "관련 감사 추적을 포함한 전체 경고/오류 컨텍스트입니다.",
+    "loadFailed": "경고 세부 정보를 불러오지 못했습니다",
+    "kind": "종류:",
+    "created": "생성:",
+    "read": "읽음:",
+    "done": "완료:",
+    "yes": "예",
+    "no": "아니요",
+    "doneAt": "예, {date}",
+    "doneBy": "예, {name}님",
+    "doneByAt": "예, {name}님, {date}",
+    "doneByYouAt": "예, 본인, {date}",
+    "note": "메모:",
+    "id": "ID:",
+    "auditId": "관련 감사 ID:",
+    "noAuditId": "(없음)",
+    "whoActed": "수행자:",
+    "whoAffected": "영향을 받은 대상:",
+    "noteLabel": "완료 처리 메모(선택 사항)",
+    "notePlaceholder": "어떻게 조치했는지",
+    "noAudit": "이 경고에는 관련 감사 로그가 없습니다.",
+    "auditMissing": "최근 기록 범위에서 관련 감사 로그를 찾을 수 없습니다."
+  },
+  "audit": {
+    "title": "관련 감사",
+    "traceId": "추적 ID:",
+    "action": "작업:",
+    "actor": "수행자:",
+    "role": "역할:",
+    "resource": "리소스:",
+    "result": "결과:",
+    "success": "성공",
+    "fail": "실패",
+    "severity": "심각도:",
+    "time": "시간:",
+    "before": "변경 전",
+    "after": "변경 후",
+    "metadata": "메타데이터",
+    "notStored": "(없음 — 이전 형식의 행이거나 저장되지 않은 필드)"
+  }
+}

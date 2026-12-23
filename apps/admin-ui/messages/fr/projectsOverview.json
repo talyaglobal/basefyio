@@ -1,0 +1,106 @@
+{
+  "notFound": "Projet introuvable.",
+  "name": {
+    "label": "Nom du projet",
+    "rename": "Renommer",
+    "required": "Le nom est obligatoire",
+    "tooLong": "{max, plural, one {Nom trop long (# caractère max.)} many {Nom trop long (# de caractères max.)} other {Nom trop long (# caractères max.)}}",
+    "renamed": "Projet renommé",
+    "renameFailed": "Impossible de renommer le projet"
+  },
+  "created": "Créé le {date}",
+  "previewBranch": {
+    "of": "Branche de prévisualisation de {parent}",
+    "ofAnother": "Branche de prévisualisation d’un autre projet",
+    "hint": "Branche de prévisualisation « {branch} » : ouvrir le projet parent"
+  },
+  "actions": {
+    "changeStatus": "Changer le statut du projet",
+    "sync": "Synchroniser",
+    "syncHint": "Récupérer uniquement ce que la source a gagné depuis le dernier import",
+    "menuLabel": "Autres actions du projet",
+    "menuTitle": "Autres actions",
+    "moveToTeam": "Changer d’équipe",
+    "reimportZip": "Réimporter depuis un ZIP",
+    "reimportSupabase": "Réimporter Supabase",
+    "activate": "Activer",
+    "deactivate": "Désactiver"
+  },
+  "cards": {
+    "database": "Base de données",
+    "authRealm": "Realm Auth",
+    "anonKey": "Clé anon",
+    "loading": "Chargement...",
+    "commits": "Commits récents",
+    "deployments": "Déploiements récents",
+    "noCommitMessage": "Aucun message de commit",
+    "justNow": "à l’instant"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "Copier le nom de la base",
+      "done": "Nom de la base copié"
+    },
+    "host": {
+      "button": "Copier l’hôte",
+      "done": "Hôte copié"
+    },
+    "authRealm": {
+      "button": "Copier le realm Auth",
+      "done": "Realm Auth copié"
+    },
+    "anonKey": {
+      "button": "Copier la clé anon",
+      "done": "Clé anon copiée"
+    },
+    "failed": "Impossible de copier dans le presse-papiers"
+  },
+  "status": {
+    "title": "Changer le statut du projet",
+    "description": "{status, select, ACTIVE {« {name} » est actif. Choisissez son nouvel état.} PAUSED {« {name} » est désactivé. Choisissez son nouvel état.} DELETED {« {name} » est supprimé. Choisissez son nouvel état.} PROVISIONING {« {name} » est en préparation. Choisissez son nouvel état.} FAILED {La mise en place de « {name} » a échoué. Choisissez son nouvel état.} other {Choisissez le nouvel état de « {name} ».}}",
+    "current": "actuel",
+    "options": {
+      "ACTIVE": {
+        "label": "Actif",
+        "hint": "Traite les requêtes. Activer un projet désactivé le rétablit exactement comme il était."
+      },
+      "PAUSED": {
+        "label": "Désactivé",
+        "hint": "Son API, sa connexion utilisateur, son stockage et son temps réel répondent 423 jusqu’à ce qu’un membre de l’équipe le réactive ; les requêtes ne l’activent pas. Rien n’est jamais supprimé."
+      },
+      "DELETE": {
+        "label": "Supprimer",
+        "hint": "Placer le projet dans la corbeille. Il vous sera d’abord demandé de saisir son nom."
+      }
+    },
+    "cancel": "Annuler",
+    "apply": "Appliquer",
+    "applying": "Application…",
+    "continueToDelete": "Continuer",
+    "activated": "Le projet est de nouveau actif",
+    "deactivated": "Projet désactivé. Son API répond 423 jusqu’à ce qu’un membre de l’équipe l’active.",
+    "failed": "Impossible de changer le statut du projet"
+  },
+  "moveToTeam": {
+    "title": "Déplacer le projet vers une équipe",
+    "description": "Choisissez l’équipe vers laquelle déplacer <strong>« {name} »</strong>. Le projet sera retiré de l’équipe actuelle et son affectation à un dossier sera effacée.",
+    "cancel": "Annuler",
+    "confirm": "Déplacer le projet",
+    "moving": "Déplacement…",
+    "moved": "« {name} » déplacé vers « {team} »",
+    "failed": "Impossible de déplacer le projet"
+  },
+  "resources": {
+    "title": "Ressources",
+    "titleOnPlan": "Ressources · offre {plan}",
+    "unavailable": "Le détail des ressources n’est pas disponible pour le moment.",
+    "loading": "Chargement...",
+    "connection": "Connexion",
+    "shared": "Partagé.",
+    "inProject": "{size} dans ce projet",
+    "ofLimit": "{used} sur {limit} pour toute l’organisation",
+    "ofUnlimited": "{used} (illimité) pour toute l’organisation",
+    "measured": "Mesuré le {date}.",
+    "uncapped": "Votre offre ne plafonne ni la base de données ni le stockage de fichiers."
+  }
+}

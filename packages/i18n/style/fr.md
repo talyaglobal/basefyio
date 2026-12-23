@@ -21,7 +21,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - deploy → déployer, déploiement
 - release → version; release notes → notes de version
 - changelog → changelog (the word French developer sites use; "journal des modifications" is too long for menus)
-- dashboard → tableau de bord ("Dashboard" stays only as an on-screen English menu path)
+- dashboard → tableau de bord ("Dashboard" is translated too: the menu is translated)
 - team, organization → équipe, organisation (never swap them: limits are per organization); team member → membre de l’équipe
 - plan → offre ("Offre Free", "offre Pro"; "plan" reads as an anglicism in French pricing)
 - limit, usage, overage → limite, consommation (usage of a plan) / utilisation, dépassement
@@ -76,3 +76,10 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - plural messages carry `one`, `many` and `other`
 - punctuation character (password rules) → signe de ponctuation
 - no-break space before `%` and `$` → U+00A0 (as `Intl.NumberFormat('fr')` and the website catalogs do); before a time unit such as « s » → U+202F
+- visite guidée; the header button → « Visite »
+- alert, mark as done → alerte, marquer comme traitée; audit log → journal d’audit
+- feedback (an item) → retour; issue (feedback type) → problème; idea → idée
+- tag, folder, trash → tag, dossier, corbeille; deactivate / activate → désactiver / activer
+- compute (plan) → calcul; setup (of a project) → mise en place
+- Buttons, tabs and menu entries named in help texts: on screens that are translated (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) use the translated label exactly as in the catalog; on screens not yet translated (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label, in quotation marks. The menu entries that lead to those screens are translated and are named by their translated label.
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

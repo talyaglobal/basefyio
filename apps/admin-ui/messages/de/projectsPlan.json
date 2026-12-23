@@ -1,0 +1,22 @@
+{
+  "region": "Region",
+  "regionDefault": "Standard",
+  "compute": "Rechenleistung",
+  "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB RAM, für dieses Projekt reserviert",
+  "sharedCompute": "Ihre Datenbank läuft zusammen mit anderen Projekten auf einem gemeinsam genutzten SQL-Datenbankserver: Sie erhält einen Anteil an CPU und Arbeitsspeicher des Servers, ohne eigens reservierte CPU- oder RAM-Kapazität.",
+  "databaseSize": "Datenbankgröße",
+  "databaseLimit": "Datenbankgröße: wird stündlich gemessen. Sobald das Limit durchgesetzt wird, werden Schreibvorgänge, die Daten hinzufügen, jenseits des Limits plus 10 % Toleranz abgelehnt; Lesen und Löschen funktionieren immer. Zu einem Tarif, in den die Datenbank nicht passt, können Sie nicht wechseln.",
+  "fileStorage": "Dateispeicher",
+  "fileLimit": "Dateispeicher: Uploads, die das Limit überschreiten würden, werden abgelehnt, bis Sie Dateien löschen oder upgraden.",
+  "storageBilling": "Speicher wird nicht pro GB oder MB berechnet: Der pauschale Monatspreis des Tarifs deckt ihn bis zu den Tariflimits ab.",
+  "pricing": "Preise und Limits",
+  "summary": {
+    "title": "Das ist enthalten",
+    "titleOnPlan": "Das ist im Tarif {plan} enthalten",
+    "limit": "{size} in der gesamten Organisation",
+    "unlimited": "Unbegrenzt in der gesamten Organisation",
+    "limitUnknown": "Das Limit Ihres Tarifs steht unter „Abrechnung“",
+    "billing": "Abrechnung",
+    "atLimit": "Am Limit"
+  }
+}

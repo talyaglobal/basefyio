@@ -33,6 +33,96 @@
     "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>"
   },
   "sessions": {
-    "othersNotEnded": "Diğer cihazlardan çıkış yapılamadı. “Sign out of all devices” seçeneğini kullanın."
+    "othersNotEnded": "Diğer cihazlarınızdaki oturumlar kapatılamadı. “Tüm cihazlardan çıkış yap” seçeneğini kullanın."
+  },
+  "loading": "Yükleniyor",
+  "theme": {
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem",
+    "current": "Tema: {name}",
+    "title": "Tema: {current} ({next} için tıklayın)",
+    "label": "Tema: {current}. {next} temasına geç"
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "description": "Aradığınız sayfa yok veya taşınmış.",
+    "code": "Hata {code}",
+    "dashboard": "Panele git",
+    "projects": "Tüm projeler",
+    "retry": "Tekrar dene",
+    "back": "Geri dön"
+  },
+  "crash": {
+    "updating": "En son sürüme güncelleniyor…",
+    "message": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "retry": "Tekrar dene"
+  },
+  "confirm": {
+    "title": "Emin misiniz?",
+    "promptTitle": "Bir değer girin",
+    "confirm": "Onayla",
+    "delete": "Sil",
+    "ok": "Tamam",
+    "cancel": "İptal",
+    "typeToConfirm": "Onaylamak için <strong>{text}</strong> yazın.",
+    "typePlaceholder": "Adı buraya yazın"
+  },
+  "copy": {
+    "done": "{label} kopyalandı",
+    "failed": "Kopyalanamadı",
+    "failedHint": "Metni seçip ⌘C tuşlarına basın.",
+    "code": "Kod",
+    "copyCode": "Kodu kopyala",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyLabel": "Kopyala: {label}",
+    "copyValue": "Kopyala: {label} {value}",
+    "clickToCopy": "{value} (kopyalamak için tıklayın)",
+    "failedClipboard": "Panoya kopyalanamadı",
+    "reveal": "Göster: {label}",
+    "hide": "Gizle: {label}"
+  },
+  "ui": {
+    "close": "Kapat",
+    "breadcrumb": "İçerik haritası",
+    "loadingPage": "Yükleniyor…",
+    "remove": "Kaldır: {label}",
+    "used": "{label} kullanımı",
+    "selectDate": "Tarih seçin",
+    "select": "Seçin...",
+    "search": "Ara...",
+    "noResults": "Sonuç bulunamadı."
+  },
+  "saveBar": {
+    "label": "Kaydedilmemiş değişiklikler",
+    "count": "{count, plural, one {# kaydedilmemiş değişiklik} other {# kaydedilmemiş değişiklik}}",
+    "discard": "Vazgeç",
+    "saving": "Kaydediliyor",
+    "save": "Değişiklikleri kaydet"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Etkin",
+      "PAUSED": "Devre dışı",
+      "DEACTIVATED": "Devre dışı",
+      "DELETED": "Silinmiş",
+      "PROVISIONING": "Hazırlanıyor",
+      "FAILED": "Kurulum başarısız"
+    },
+    "badge": {
+      "ACTIVE": "ETKİN",
+      "PAUSED": "DEVRE DIŞI",
+      "DEACTIVATED": "DEVRE DIŞI",
+      "DELETED": "SİLİNMİŞ",
+      "PROVISIONING": "HAZIRLANIYOR",
+      "FAILED": "KURULUM BAŞARISIZ"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "Sağlıklı",
+    "PAUSED": "Duraklatılmış",
+    "PROVISIONING": "Hazırlanıyor",
+    "ERROR": "Hata"
   }
 }

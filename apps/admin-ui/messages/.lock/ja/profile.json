@@ -1,0 +1,322 @@
+{
+  "github.cancel": [
+    "19766ed6ccb2",
+    "bca84ea5c65f"
+  ],
+  "github.connected": [
+    "22965568d22a",
+    "5f22f0bb5868"
+  ],
+  "github.enterHint": [
+    "2b45dbccc1c2",
+    "e7370719febc"
+  ],
+  "github.enterUsername": [
+    "eeeafa55a55d",
+    "b994ef914806"
+  ],
+  "github.link": [
+    "a6a32dbc5618",
+    "e73b7be6f0d5"
+  ],
+  "github.linkFailed": [
+    "ac100b622e07",
+    "e260ed4c0b66"
+  ],
+  "github.linkGitHub": [
+    "3b7f3198864d",
+    "6ce0f3bbd54d"
+  ],
+  "github.linked": [
+    "e929ee4d8910",
+    "27b7820fcb0c"
+  ],
+  "github.none": [
+    "85866d01e856",
+    "807dde74a425"
+  ],
+  "github.noneHint": [
+    "5b6b70a01154",
+    "f75fb62177bd"
+  ],
+  "github.notFound": [
+    "8c4d8476723e",
+    "5b0589622595"
+  ],
+  "github.title": [
+    "b8d6a3e1772b",
+    "b1afe7a34e2a"
+  ],
+  "github.unlink": [
+    "b90108da0bd2",
+    "0af4ea2dddef"
+  ],
+  "github.unlinkFailed": [
+    "ba98fd80ad82",
+    "9843e148d998"
+  ],
+  "github.unlinked": [
+    "46b207b24e7a",
+    "aa9c3f380635"
+  ],
+  "github.username": [
+    "16f78a7d6317",
+    "a7ba12bc5307"
+  ],
+  "info.avatarAlt": [
+    "ca8e826d9c2e",
+    "038a7d00526c"
+  ],
+  "info.changePhoto": [
+    "ec55182579cd",
+    "12bfe320617d"
+  ],
+  "info.email": [
+    "969ccbd3cf63",
+    "dd4433300c45"
+  ],
+  "info.emailHint": [
+    "ccbb89bc039a",
+    "7e8ff850b708"
+  ],
+  "info.imageTooLarge": [
+    "4ca41fa4d740",
+    "1ea50d9c6570"
+  ],
+  "info.notImage": [
+    "024eff991771",
+    "e36b2405626b"
+  ],
+  "info.photo": [
+    "68aa270a85a1",
+    "14454240e3c6"
+  ],
+  "info.photoHint": [
+    "710cb4f54161",
+    "8c7135807f71"
+  ],
+  "info.removePhoto": [
+    "c3812fc4acb8",
+    "e9653dc3edcb"
+  ],
+  "info.save": [
+    "35322b5bb5a2",
+    "0488c153e8e0"
+  ],
+  "info.title": [
+    "64ceb89543b7",
+    "19043942d8d9"
+  ],
+  "info.updateFailed": [
+    "eeb7276dab30",
+    "790f5af7f127"
+  ],
+  "info.updated": [
+    "9c5551e87cb7",
+    "0dd2046f4531"
+  ],
+  "info.upload": [
+    "865e89de78d9",
+    "ad07dc06b67f"
+  ],
+  "notifications.browserDescription": [
+    "13bb964be04d",
+    "4de5502db6fd"
+  ],
+  "notifications.browserSwitch": [
+    "7761b572aba8",
+    "e728a1cf7fff"
+  ],
+  "notifications.browserTab": [
+    "8dbed02d4558",
+    "e728a1cf7fff"
+  ],
+  "notifications.emailDescription": [
+    "507f18495dba",
+    "2eabf461da59"
+  ],
+  "notifications.emailTab": [
+    "04e0f1e94f79",
+    "bbab29227002"
+  ],
+  "notifications.enable": [
+    "5342e09f2729",
+    "71714ba43d96"
+  ],
+  "notifications.feedback": [
+    "5e62d16947d5",
+    "b2a1a8227b10"
+  ],
+  "notifications.feedbackHint": [
+    "ebc6e9e3867a",
+    "9901e58d7fba"
+  ],
+  "notifications.feedbackSwitch": [
+    "affc9c23c68d",
+    "8bcee43c9de9"
+  ],
+  "notifications.invites": [
+    "11e27e077a34",
+    "1dddcc0e2c6d"
+  ],
+  "notifications.invitesHint": [
+    "6530404becba",
+    "f0aadf4b0503"
+  ],
+  "notifications.invitesSwitch": [
+    "ec562eaf45e2",
+    "1e56abc35902"
+  ],
+  "notifications.permissionGranted": [
+    "83b850ecb958",
+    "0ba2c184d650"
+  ],
+  "notifications.permissionMissing": [
+    "bb5c0bcb9b4f",
+    "4e51cfce7a16"
+  ],
+  "notifications.popups": [
+    "24414e92f250",
+    "318fc15d1866"
+  ],
+  "notifications.save": [
+    "e5b8e6907faa",
+    "b4fd2d361a81"
+  ],
+  "notifications.saveFailed": [
+    "2c07997249ab",
+    "c5291a547bd5"
+  ],
+  "notifications.saved": [
+    "f9c300252ac4",
+    "a2ee83db57dc"
+  ],
+  "notifications.signIn": [
+    "26ac39330238",
+    "e33b2b262c90"
+  ],
+  "notifications.signInHint": [
+    "32923cfd8773",
+    "dd2e979ee318"
+  ],
+  "notifications.signInSwitch": [
+    "838954c21c4d",
+    "a7d08eeb1bf0"
+  ],
+  "notifications.title": [
+    "788011833a5a",
+    "4b6ded8a7f18"
+  ],
+  "page.description": [
+    "2ff0853cff51",
+    "95703dfea129"
+  ],
+  "page.loadFailed": [
+    "92907d8c7089",
+    "bb1e5b500d24"
+  ],
+  "page.notFound": [
+    "999930725d06",
+    "d3d42ab13a11"
+  ],
+  "page.title": [
+    "4f1063c95669",
+    "6543d13db0a3"
+  ],
+  "password.changed": [
+    "3575725cdc20",
+    "5aa2462ec4a1"
+  ],
+  "password.changedAll": [
+    "e0227d77de3b",
+    "703925805b7f"
+  ],
+  "password.confirm": [
+    "642776c02c0d",
+    "1bbcfbab6894"
+  ],
+  "password.confirmPlaceholder": [
+    "0c89ec93844f",
+    "35f2903609e9"
+  ],
+  "password.current": [
+    "8ac76099cc66",
+    "d26d12df3fd8"
+  ],
+  "password.currentPlaceholder": [
+    "3e2b5dfbc2a1",
+    "809f85c13ee0"
+  ],
+  "password.enterCurrent": [
+    "27814c03a105",
+    "22fda4793084"
+  ],
+  "password.enterTotp": [
+    "897b7d69423d",
+    "ae5c8db6efe1"
+  ],
+  "password.failed": [
+    "98548a295325",
+    "c4694e31ed7d"
+  ],
+  "password.hideConfirm": [
+    "8e11932e6df8",
+    "1cfdf6c1b9f5"
+  ],
+  "password.hideCurrent": [
+    "9a4f4cce1605",
+    "362e0822ef77"
+  ],
+  "password.hideNew": [
+    "b536b39a2636",
+    "bf57c052483c"
+  ],
+  "password.mismatch": [
+    "b6eb82cd3300",
+    "df2f077ce464"
+  ],
+  "password.new": [
+    "7c451e0f436d",
+    "9c300d866ab2"
+  ],
+  "password.newPlaceholder": [
+    "958ef677a9cf",
+    "64b35cce9a3e"
+  ],
+  "password.rules": [
+    "f6dc9727099b",
+    "4de0e06e7fb7"
+  ],
+  "password.showConfirm": [
+    "f27b022ad179",
+    "9109ead78ba8"
+  ],
+  "password.showCurrent": [
+    "a4a6d9db0548",
+    "4832e654a5cb"
+  ],
+  "password.showNew": [
+    "328515984aec",
+    "9c23c467a1d5"
+  ],
+  "password.submit": [
+    "a949f4623074",
+    "e5445ed88750"
+  ],
+  "password.title": [
+    "a949f4623074",
+    "75c8ccb342a1"
+  ],
+  "password.tooShort": [
+    "91b0bb146a1e",
+    "7ee46958c193"
+  ],
+  "password.totp": [
+    "eab111732640",
+    "61a4cd510632"
+  ],
+  "password.totpPlaceholder": [
+    "0d1fa0dfcc9e",
+    "f2827aa4fd7b"
+  ]
+}

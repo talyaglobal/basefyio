@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Changelog",
+    "description": "Pembaruan, fitur baru, dan peningkatan terbaru basefyio. Ikuti terus apa yang kami rilis."
+  },
+  "list": {
+    "title": "Changelog",
+    "description": "Pembaruan, fitur baru, dan peningkatan terbaru basefyio.",
+    "empty": "Belum ada entri.",
+    "readMore": "Selengkapnya →"
+  },
+  "kind": {
+    "feature": "Fitur baru",
+    "bugfix": "Perbaikan bug",
+    "improvement": "Peningkatan",
+    "breaking": "Perubahan breaking"
+  },
+  "article": {
+    "allUpdates": "Semua pembaruan",
+    "nav": "Catatan rilis",
+    "older": "Lebih lama",
+    "newer": "Lebih baru"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "markRead": "Marcar leída",
+  "markDone": "Marcar hecha",
+  "reopen": "Reabrir",
+  "failed": {
+    "read": "No se pudo marcar la alerta como leída",
+    "done": "No se pudo marcar la alerta como hecha",
+    "reopen": "No se pudo reabrir la alerta"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Alertas ROOT: # abierta} many {Alertas ROOT: # de abiertas} other {Alertas ROOT: # abiertas}}",
+    "noneOpen": "Alertas ROOT: ninguna abierta",
+    "title": "Alertas ROOT",
+    "counts": "{open, plural, one {# abierta} many {# de abiertas} other {# abiertas}} · {unread, plural, one {# sin leer} many {# de sin leer} other {# sin leer}}",
+    "none": "No hay alertas abiertas.",
+    "unread": "Sin leer:",
+    "showing": "Mostrando {shown, number} de {total, number}",
+    "all": "Todas las alertas"
+  },
+  "panel": {
+    "title": "Alertas ROOT",
+    "titleUnread": "Alertas ROOT (sin leer)",
+    "markAllReadDone": "Cerrar las leídas",
+    "markAllReadDoneHint": "Marcar como hechas todas las alertas leídas que siguen abiertas",
+    "refresh": "Actualizar",
+    "statusLabel": "Estado de la alerta",
+    "status": {
+      "open": "Abiertas",
+      "resolved": "Hechas",
+      "all": "Todas"
+    },
+    "none": {
+      "open": "No hay alertas abiertas.",
+      "resolved": "Aún no hay alertas marcadas como hechas.",
+      "all": "No hay alertas."
+    },
+    "loading": "Cargando alertas…",
+    "loadFailed": "No se pudieron cargar las alertas root",
+    "actor": "Actor:",
+    "target": "Objetivo:",
+    "resolved": "Hecha",
+    "resolvedBy": "Hecha por {name}",
+    "details": "Detalles",
+    "done": "Hecha",
+    "bulkDone": "{count, plural, one {# alerta marcada como hecha} many {# de alertas marcadas como hechas} other {# alertas marcadas como hechas}}",
+    "bulkFailed": "No se pudieron marcar las alertas leídas como hechas"
+  },
+  "details": {
+    "title": "Detalles de la alerta ROOT",
+    "description": "Contexto completo del aviso o error, incluido el registro de auditoría relacionado.",
+    "loadFailed": "No se pudieron cargar los detalles de la alerta",
+    "kind": "Tipo:",
+    "created": "Creada:",
+    "read": "Leída:",
+    "done": "Hecha:",
+    "yes": "Sí",
+    "no": "No",
+    "doneAt": "Sí, {date}",
+    "doneBy": "Sí, por {name}",
+    "doneByAt": "Sí, por {name}, {date}",
+    "doneByYouAt": "Sí, por ti, {date}",
+    "note": "Nota:",
+    "id": "ID:",
+    "auditId": "ID de auditoría relacionado:",
+    "noAuditId": "(ninguno)",
+    "whoActed": "Quién actuó:",
+    "whoAffected": "Quién / qué se vio afectado:",
+    "noteLabel": "Nota al marcar como hecha (opcional)",
+    "notePlaceholder": "Qué se hizo al respecto",
+    "noAudit": "Esta alerta no tiene un registro de auditoría relacionado.",
+    "auditMissing": "No se encontró el registro de auditoría relacionado entre los registros recientes."
+  },
+  "audit": {
+    "title": "Auditoría relacionada",
+    "traceId": "ID de traza:",
+    "action": "Acción:",
+    "actor": "Actor:",
+    "role": "Rol:",
+    "resource": "Recurso:",
+    "result": "Resultado:",
+    "success": "ÉXITO",
+    "fail": "FALLO",
+    "severity": "Gravedad:",
+    "time": "Hora:",
+    "before": "Antes",
+    "after": "Después",
+    "metadata": "Metadatos",
+    "notStored": "(ninguno: fila antigua o campo no guardado)"
+  }
+}

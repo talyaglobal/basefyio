@@ -33,6 +33,96 @@
     "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>"
   },
   "sessions": {
-    "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Sign out of all devices“ (auf allen Geräten abmelden)."
+    "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Auf allen Geräten abmelden“."
+  },
+  "loading": "Wird geladen",
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "current": "Design: {name}",
+    "title": "Design: {current} (klicken für {next})",
+    "label": "Design: {current}. Zu {next} wechseln"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+    "code": "Fehler {code}",
+    "dashboard": "Zum Dashboard",
+    "projects": "Alle Projekte",
+    "retry": "Erneut versuchen",
+    "back": "Zurück"
+  },
+  "crash": {
+    "updating": "Aktualisierung auf die neueste Version …",
+    "message": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "retry": "Wiederholen"
+  },
+  "confirm": {
+    "title": "Sind Sie sicher?",
+    "promptTitle": "Wert eingeben",
+    "confirm": "Bestätigen",
+    "delete": "Löschen",
+    "ok": "OK",
+    "cancel": "Abbrechen",
+    "typeToConfirm": "Geben Sie zur Bestätigung <strong>{text}</strong> ein.",
+    "typePlaceholder": "Namen hier eingeben"
+  },
+  "copy": {
+    "done": "{label} kopiert",
+    "failed": "Kopieren nicht möglich",
+    "failedHint": "Markieren Sie den Text und drücken Sie ⌘C.",
+    "code": "Code",
+    "copyCode": "Code kopieren",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyLabel": "{label} kopieren",
+    "copyValue": "{label} {value} kopieren",
+    "clickToCopy": "{value} (zum Kopieren klicken)",
+    "failedClipboard": "Kopieren in die Zwischenablage nicht möglich",
+    "reveal": "{label} anzeigen",
+    "hide": "{label} verbergen"
+  },
+  "ui": {
+    "close": "Schließen",
+    "breadcrumb": "Brotkrümelnavigation",
+    "loadingPage": "Wird geladen …",
+    "remove": "{label} entfernen",
+    "used": "{label}: Verbrauch",
+    "selectDate": "Datum wählen",
+    "select": "Auswählen...",
+    "search": "Suchen...",
+    "noResults": "Keine Ergebnisse."
+  },
+  "saveBar": {
+    "label": "Ungespeicherte Änderungen",
+    "count": "{count, plural, one {# ungespeicherte Änderung} other {# ungespeicherte Änderungen}}",
+    "discard": "Verwerfen",
+    "saving": "Wird gespeichert",
+    "save": "Änderungen speichern"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Aktiv",
+      "PAUSED": "Deaktiviert",
+      "DEACTIVATED": "Deaktiviert",
+      "DELETED": "Gelöscht",
+      "PROVISIONING": "Wird eingerichtet",
+      "FAILED": "Fehlgeschlagen"
+    },
+    "badge": {
+      "ACTIVE": "AKTIV",
+      "PAUSED": "DEAKTIVIERT",
+      "DEACTIVATED": "DEAKTIVIERT",
+      "DELETED": "GELÖSCHT",
+      "PROVISIONING": "IN EINRICHTUNG",
+      "FAILED": "FEHLGESCHLAGEN"
+    }
+  },
+  "projectStatus": {
+    "ACTIVE": "Intakt",
+    "PAUSED": "Pausiert",
+    "PROVISIONING": "Wird eingerichtet",
+    "ERROR": "Fehler"
   }
 }

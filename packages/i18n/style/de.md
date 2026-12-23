@@ -69,4 +69,10 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - reference (request number) → Referenz
 - e-mail greeting → "Hallo {name}," (no name: "Hallo,"); "this e-mail" → "diese E-Mail"
 - button (in e-mail text) → Schaltfläche
-- English dashboard labels stay as on screen, gloss in brackets: Billing (Abrechnung), „Account“, „Sign out of all devices“
+- guided tour → geführte Tour (button „Tour“)
+- alert, mark as done → Warnung, als erledigt markieren; audit log → Audit-Log
+- issue (feedback type) → Problem; idea → Idee
+- tag, folder → Tag (der), Ordner
+- page guide (side panel) → Seitenanleitung; compute (plan) → Rechenleistung; owner → Eigentümer
+- Buttons, tabs and menu entries named in help texts: on screens that are translated (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) use the translated label exactly as in the catalog; on screens not yet translated (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label, in quotation marks. The menu entries that lead to those screens are translated and are named by their translated label.
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

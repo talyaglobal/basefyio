@@ -1,0 +1,8 @@
+{
+  "updating": "Actualizando a la última versión…",
+  "title": "Algo salió mal",
+  "description": "Se produjo un error inesperado. Inténtalo de nuevo. Si sigue ocurriendo, contacta con soporte.",
+  "descriptionWithReference": "Se produjo un error inesperado. Inténtalo de nuevo. Si sigue ocurriendo, contacta con soporte e indica la referencia {reference}.",
+  "retry": "Reintentar",
+  "home": "Ir al panel"
+}

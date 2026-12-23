@@ -1,0 +1,22 @@
+{
+  "region": "リージョン",
+  "regionDefault": "デフォルト",
+  "compute": "コンピュート",
+  "dedicatedCompute": "{size}・{vcpu, number} vCPU・{memory, number} GB RAM、このプロジェクト専用に確保",
+  "sharedCompute": "データベースは、ほかのプロジェクトと共有するSQLデータベースサーバー上で動作します。サーバーのCPUとメモリを分け合い、専用に確保されるCPUやRAMはありません。",
+  "databaseSize": "データベースサイズ",
+  "databaseLimit": "データベースサイズ：1時間ごとに計測します。上限が適用されると、上限に10%の猶予を加えた値を超える、データを追加する書き込みは拒否されます。読み取りと削除は常に可能です。データが収まらないプランには変更できません。",
+  "fileStorage": "ファイルストレージ",
+  "fileLimit": "ファイルストレージ：上限を超えるアップロードは、ファイルを削除するかアップグレードするまで拒否されます。",
+  "storageBilling": "ストレージはGB単位やMB単位では課金されません。プランの定額の月額料金で、プランの上限まで利用できます。",
+  "pricing": "料金と上限",
+  "summary": {
+    "title": "利用できる内容",
+    "titleOnPlan": "{plan}プランで利用できる内容",
+    "limit": "組織全体で{size}",
+    "unlimited": "組織全体で無制限",
+    "limitUnknown": "プランの上限は「請求」ページで確認できます",
+    "billing": "請求",
+    "atLimit": "上限到達時"
+  }
+}

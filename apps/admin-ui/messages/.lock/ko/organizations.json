@@ -1,0 +1,114 @@
+{
+  "chooser.billing": [
+    "332ef6a0bf2c",
+    "f356fc959832"
+  ],
+  "chooser.counts": [
+    "37e2ac1ee951",
+    "a021779d3f47"
+  ],
+  "chooser.list": [
+    "61bb1357fce8",
+    "d1306d8c924c"
+  ],
+  "chooser.organization": [
+    "1f41187040da",
+    "9d284d7f06cd"
+  ],
+  "chooser.personal": [
+    "845f9286400f",
+    "9b679df05d68"
+  ],
+  "chooser.switchFailed": [
+    "9b109eea3e3f",
+    "403b3127baba"
+  ],
+  "chooser.title": [
+    "84254490da8e",
+    "177e523ee4b4"
+  ],
+  "chooser.usage": [
+    "519563a5c0ce",
+    "6ea5dbbde84d"
+  ],
+  "kind.AGENCY.description": [
+    "c386050b38ed",
+    "425a4114e516"
+  ],
+  "kind.AGENCY.label": [
+    "86f357cfb8c2",
+    "23edd1f6d9cd"
+  ],
+  "kind.COMPANY.description": [
+    "79f3cb45126b",
+    "c021920ef603"
+  ],
+  "kind.COMPANY.label": [
+    "de4743c87973",
+    "a109dcd7f6f1"
+  ],
+  "kind.EDUCATION.description": [
+    "5eabb4e142e5",
+    "441c4a6c2494"
+  ],
+  "kind.EDUCATION.label": [
+    "512ab3c6b986",
+    "4da9a75910ed"
+  ],
+  "kind.NONPROFIT.description": [
+    "7bb5897ea6bb",
+    "c84a2f35ff48"
+  ],
+  "kind.NONPROFIT.label": [
+    "4a622328bddb",
+    "74425bfcb2ce"
+  ],
+  "kind.OPEN_SOURCE.description": [
+    "1fecc7267240",
+    "5de7c43022b3"
+  ],
+  "kind.OPEN_SOURCE.label": [
+    "67a0d2e0dab4",
+    "e43ce8d6f175"
+  ],
+  "kind.OTHER.description": [
+    "4b69dd367621",
+    "9e34566a20c4"
+  ],
+  "kind.OTHER.label": [
+    "f97e9da0e3b8",
+    "2991f61ced07"
+  ],
+  "kind.PERSONAL.description": [
+    "31b79f94e279",
+    "a1113088d00a"
+  ],
+  "kind.PERSONAL.label": [
+    "845f9286400f",
+    "9b679df05d68"
+  ],
+  "kind.STARTUP.description": [
+    "886defd581de",
+    "f86173ef9608"
+  ],
+  "kind.STARTUP.label": [
+    "65d48235a91e",
+    "1f280ff664ef"
+  ],
+  "personalNote": [
+    "c9bd0dade444",
+    "86b018fa4e4b"
+  ],
+  "role.ADMIN": [
+    "c1c224b03cd9",
+    "78496a61deb7"
+  ],
+  "role.MEMBER": [
+    "7c968fb71f50",
+    "f1098f2d21eb"
+  ],
+  "role.OWNER": [
+    "4b1b8aa3608a",
+    "e773fd6c6f12"
+  ]
+}

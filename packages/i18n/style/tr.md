@@ -6,7 +6,7 @@
 - Suffixes on names and abbreviations take an apostrophe and follow the spoken form: "basefyio'da", "API'ye", "SQL'i".
 - Quotation marks: “…”. No space before punctuation.
 - Numbers `1.234,5`, percent sign first: `%20`. Dates `5 Oca 2027`, 24-hour time.
-- Text that points at a dashboard screen, button or menu names it exactly as on screen (English until the dashboard is translated), with a Turkish gloss in parentheses when useful: “Dashboard > Billing (Faturalandırma)”. Revisit these when the dashboard is translated.
+- Text that points at a dashboard screen, button or menu: translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in `apps/admin-ui/messages/tr/`; screens not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label of their buttons and tabs in “…”. In website text a gloss may follow the label: “Dashboard > Billing (Faturalandırma)”.
 - In running text and lists use the Turkish word where English uses the lowercase one: “kimlik doğrulama”, “depolama”, “gerçek zamanlı güncellemeler”; “Auth”, “Storage”, “Realtime” only as module or menu names.
 - After a number the noun stays singular: "3 proje". Plural forms still need the ICU `one` and `other` branches.
 
@@ -71,7 +71,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail, link → e-posta, bağlantı
 - min, h, s (time) → dk, sa, sn
 - Free plan → "Free plan" as a label, "Free planı" / "Free planda" inside a sentence; free tier → ücretsiz katman
-- sign out → çıkış yapmak; “Sign out of all devices” → tüm cihazlardan çıkış (keep the English label when it names the dashboard button)
+- sign out → çıkış yapmak; “Sign out of all devices” → “Tüm cihazlardan çıkış yap” (the dashboard button’s label)
 - password, password reset → parola (not "şifre"), parola sıfırlama
 - verification code, code → doğrulama kodu, kod
 - two-factor authentication → iki adımlı doğrulama
@@ -88,3 +88,9 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - account page wording: “Account” (Hesap) sayfası
 - e-mail greeting → "Merhaba <ad>," (without a name "Merhaba,"); "your copy" → "sizde kalacak kopya"; "you can ignore this email" → "bu e-postayı dikkate almayabilirsiniz"; "you are getting this because …" → "Bu e-postayı, … için alıyorsunuz."; "contact support" → "destek ekibine başvurun"
 - punctuation character (password rule) → noktalama işareti
+- dashboard page names → Genel bakış, Projeler, Ayarlar, Kullanım, Yönetim (Admin), Geri bildirim, Yenilikler (What’s new), Sürüm notları (Changelog), Dokümanlar (Docs), Bağlantı (Connection), Yedekleme ve dışa aktarma, Branch’ler; SQL editor → SQL editörü; API explorer → API gezgini
+- roles: Owner, Admin, Member → Sahip, Yönetici, Üye (ROOT and Root stay)
+- feedback: Issue, Idea → Sorun, Fikir; statuses → Açık, Devam ediyor, Yanıt bekleniyor, Tamamlandı, Kapalı
+- log, audit log, activity → günlük, denetim günlüğü/kaydı, etkinlik
+- folder, tag, badge → klasör, etiket, rozet; page guide, tour → sayfa rehberi, tur
+- preview / production (branch labels) → ÖNİZLEME / CANLI; live (database, project) → canlı

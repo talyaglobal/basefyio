@@ -1,0 +1,186 @@
+{
+  "skipToContent": "本文へスキップ",
+  "unreachable": {
+    "title": "サーバーに接続できません",
+    "description": "ワークスペースを読み込めませんでした。通常は一時的な問題です。しばらくしてからもう一度お試しください。セッションは有効なままです。",
+    "retry": "もう一度試す"
+  },
+  "sessionEnded": {
+    "message": "セッションが終了しました。保存するにはもう一度ログインしてください。ここに入力した内容は、ログインするまで保持されます。",
+    "signIn": "ログイン"
+  },
+  "accountSuspended": "アカウントは停止されています。このページにアクセスするには、支払い方法を更新してください。",
+  "billingBanner": {
+    "suspended": "<plan>{planName}</plan>プラン：支払いに失敗したため、アカウントが停止されています。支払い方法を更新してください。",
+    "pastDue": "<plan>{planName}</plan>プラン：支払いに失敗しました。サービスの中断を避けるため、支払い方法を更新してください。",
+    "noCard": "<plan>{planName}</plan>プラン：サブスクリプションを継続するには、支払い方法を追加してください。",
+    "action": {
+      "suspended": "支払いを再試行",
+      "pastDue": "カードを更新",
+      "noCard": "支払い方法を追加"
+    },
+    "dismiss": "閉じる"
+  },
+  "cardRequired": {
+    "title": "支払い用カードが必要です",
+    "titleFor": "{organization}には支払い用カードが必要です",
+    "description": "Free以外のすべてのプランでは、カードの登録が必要です。登録するまで、この組織ではダッシュボードは請求画面のままになります。プロジェクトとAPIは引き続き稼働します。",
+    "descriptionAskOwner": "Free以外のすべてのプランでは、カードの登録が必要です。登録するまで、この組織ではダッシュボードは請求画面のままになります。プロジェクトとAPIは引き続き稼働します。組織のオーナーにカードの追加を依頼してください。",
+    "add": "カードを追加"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page}・{name} | basefyio",
+    "unnamedProject": "{page}・プロジェクト | basefyio",
+    "page": {
+      "overview": "概要",
+      "projects": "プロジェクト",
+      "team": "チーム",
+      "billing": "請求",
+      "usage": "使用量",
+      "account": "アカウント",
+      "profile": "プロフィール",
+      "feedback": "フィードバック",
+      "whatsNew": "新着情報",
+      "blueprints": "Blueprints",
+      "admin": "管理",
+      "members": "メンバー",
+      "settings": "設定",
+      "advisors": "Advisors",
+      "apiExplorer": "APIエクスプローラー",
+      "auth": "Auth",
+      "backup": "バックアップ",
+      "branches": "ブランチ",
+      "collections": "コレクション",
+      "connect": "接続",
+      "data": "データ",
+      "database": "データベース",
+      "embeddings": "埋め込み",
+      "export": "エクスポート",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "連携",
+      "logs": "ログ",
+      "realtime": "Realtime",
+      "sqlEditor": "SQLエディター",
+      "storage": "Storage",
+      "tables": "テーブル",
+      "newOrganization": "新しい組織",
+      "organization": "組織",
+      "projectOverview": "プロジェクトの概要"
+    }
+  },
+  "header": {
+    "home": "basefyioダッシュボード",
+    "breadcrumb": "組織とプロジェクト",
+    "allOrgs": "{org, select, organization {すべての組織} other {すべてのチーム}}",
+    "selectOrg": "{org, select, organization {組織を選択} other {チームを選択}}",
+    "searchOrgs": "{org, select, organization {組織を検索…} other {チームを検索…}}",
+    "allOrgsHint": "{org, select, organization {すべての組織のプロジェクトを表示} other {すべてのチームのプロジェクトを表示}}",
+    "noOrgs": "{org, select, organization {組織が見つかりません。} other {チームが見つかりません。}}",
+    "owner": "オーナー",
+    "orgCounts": "{members, plural, other {メンバー#人}}・{projects, plural, other {プロジェクト#件}}",
+    "orgOverview": "組織の概要",
+    "orgSettings": "組織の設定",
+    "createOrg": "組織を作成",
+    "teamSettings": "チーム設定",
+    "newTeam": {
+      "open": "新しいチーム",
+      "name": "チーム名…",
+      "create": "作成",
+      "creating": "作成中…",
+      "cancel": "キャンセル",
+      "created": "チーム「{name}」を作成しました",
+      "failed": "チームを作成できませんでした"
+    },
+    "selectProject": "プロジェクトを選択",
+    "projectsAcross": "{org, select, organization {すべての組織のプロジェクト} other {すべてのチームのプロジェクト}}",
+    "projectsIn": "{name}のプロジェクト",
+    "projectsInUnnamed": "{org, select, organization {組織のプロジェクト} other {チームのプロジェクト}}",
+    "searchProjects": "プロジェクトを検索…",
+    "loading": "読み込み中…",
+    "noProjects": "プロジェクトが見つかりません。",
+    "allProjects": "すべてのプロジェクト",
+    "branches": "ブランチ",
+    "preview": "プレビュー",
+    "production": "本番",
+    "connect": "接続",
+    "connectTo": "{project}に接続",
+    "openMenu": "メニューを開く",
+    "invites": "{count, plural, other {招待#件}}",
+    "feedback": "フィードバック",
+    "currentOrg": "{org, select, organization {組織：{name}} other {チーム：{name}}}",
+    "currentUser": "ユーザー：{name}",
+    "signOut": "ログアウト",
+    "accountMenu": "アカウントメニュー：{name}",
+    "accountSettings": "アカウント設定",
+    "unknownUser": "ユーザー"
+  },
+  "nav": {
+    "label": "ダッシュボード",
+    "sections": "ダッシュボードのセクション",
+    "overview": "概要",
+    "dashboard": "ダッシュボード",
+    "projects": "プロジェクト",
+    "team": "{org, select, organization {組織} other {チーム}}",
+    "usage": "使用量",
+    "integrations": "連携",
+    "billing": "請求",
+    "account": "アカウント",
+    "apiTokens": "APIトークン",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "自分のフィードバック",
+    "feedbacks": "フィードバック",
+    "changelog": "変更履歴",
+    "docs": "ドキュメント",
+    "admin": "管理",
+    "updates": "{count, plural, other {更新#件}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, other {返信が必要なフィードバックが#件あります}}。これは「未対応」のフィードバックの件数ではありません。",
+      "changed": "{changed, plural, other {前回確認した後に、ステータスの変更や返信があったフィードバックが#件あります}}。これは「未対応」のフィードバックの件数ではありません。",
+      "both": "{awaiting, plural, other {返信が必要なフィードバックが#件あります}}。{changed, plural, other {前回確認した後に、ステータスの変更や返信があったフィードバックが#件あります}}。これは「未対応」のフィードバックの件数ではありません。"
+    }
+  },
+  "sidebar": {
+    "label": "サイドバーの表示",
+    "open": "展開",
+    "collapsed": "折りたたみ",
+    "auto": "ホバーで展開"
+  },
+  "notifications": {
+    "title": "通知",
+    "alertsOn": "ブラウザー通知：オン",
+    "alertsOff": "ブラウザー通知：オフ",
+    "enable": "ブラウザー通知を有効にする",
+    "empty": "通知はまだありません。",
+    "markAllRead": "すべて既読",
+    "clear": "消去"
+  },
+  "changelog": {
+    "heading": "新着情報",
+    "dismiss": "閉じる",
+    "readMore": "続きを読む →",
+    "kind": {
+      "feature": "新機能",
+      "bugfix": "不具合の修正",
+      "improvement": "改善",
+      "breaking": "破壊的変更"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {組織：<name>{team}</name>} other {チーム：<name>{team}</name>}}",
+    "all": "{org, select, organization {組織：<name>{team}</name>。このページは一度に1つの組織を表示します。別の組織はヘッダーの組織メニューから選択してください。} other {チーム：<name>{team}</name>。このページは一度に1つのチームを表示します。別のチームはヘッダーのチームメニューから選択してください。}}"
+  },
+  "guide": {
+    "rail": "ガイド",
+    "title": "ページガイド",
+    "show": "ページガイドを表示",
+    "hide": "ページガイドを非表示",
+    "resize": "ドラッグしてページガイドの幅を変更",
+    "resizeHint": "ドラッグで幅を変更"
+  },
+  "sidePanel": {
+    "close": "サイドパネルを閉じる"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "notFound": "Proyecto no encontrado.",
+  "name": {
+    "label": "Nombre del proyecto",
+    "rename": "Cambiar nombre",
+    "required": "El nombre es obligatorio",
+    "tooLong": "{max, plural, one {El nombre es demasiado largo (máx. # carácter)} many {El nombre es demasiado largo (máx. # de caracteres)} other {El nombre es demasiado largo (máx. # caracteres)}}",
+    "renamed": "Nombre del proyecto cambiado",
+    "renameFailed": "No se pudo cambiar el nombre del proyecto"
+  },
+  "created": "Creado el {date}",
+  "previewBranch": {
+    "of": "Rama preview de {parent}",
+    "ofAnother": "Rama preview de otro proyecto",
+    "hint": "Rama preview «{branch}»: abrir el proyecto principal"
+  },
+  "actions": {
+    "changeStatus": "Cambiar el estado del proyecto",
+    "sync": "Sincronizar cambios",
+    "syncHint": "Traer solo lo que el origen ha ganado desde la última importación",
+    "menuLabel": "Más acciones del proyecto",
+    "menuTitle": "Más acciones",
+    "moveToTeam": "Mover a un equipo",
+    "reimportZip": "Reimportar desde ZIP",
+    "reimportSupabase": "Reimportar Supabase",
+    "activate": "Activar",
+    "deactivate": "Desactivar"
+  },
+  "cards": {
+    "database": "Base de datos",
+    "authRealm": "Realm de Auth",
+    "anonKey": "Clave anon",
+    "loading": "Cargando...",
+    "commits": "Commits recientes",
+    "deployments": "Despliegues recientes",
+    "noCommitMessage": "Sin mensaje de commit",
+    "justNow": "ahora mismo"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "Copiar el nombre de la base de datos",
+      "done": "Nombre de la base de datos copiado"
+    },
+    "host": {
+      "button": "Copiar host",
+      "done": "Host copiado"
+    },
+    "authRealm": {
+      "button": "Copiar realm de Auth",
+      "done": "Realm de Auth copiado"
+    },
+    "anonKey": {
+      "button": "Copiar clave anon",
+      "done": "Clave anon copiada"
+    },
+    "failed": "No se pudo copiar al portapapeles"
+  },
+  "status": {
+    "title": "Cambiar el estado del proyecto",
+    "description": "{status, select, ACTIVE {«{name}» está activo. Elige su nuevo estado.} PAUSED {«{name}» está desactivado. Elige su nuevo estado.} DELETED {«{name}» está eliminado. Elige su nuevo estado.} PROVISIONING {«{name}» se está aprovisionando. Elige su nuevo estado.} FAILED {La configuración de «{name}» falló. Elige su nuevo estado.} other {Elige el estado de «{name}».}}",
+    "current": "actual",
+    "options": {
+      "ACTIVE": {
+        "label": "Activo",
+        "hint": "Atiende solicitudes. Activar un proyecto desactivado lo recupera tal como estaba."
+      },
+      "PAUSED": {
+        "label": "Desactivado",
+        "hint": "Su API, inicio de sesión, almacenamiento y tiempo real responden 423 hasta que un miembro del equipo lo active de nuevo; las solicitudes no lo activan. Nunca se elimina nada."
+      },
+      "DELETE": {
+        "label": "Eliminar",
+        "hint": "Mueve el proyecto a la papelera. Antes se te pedirá escribir su nombre."
+      }
+    },
+    "cancel": "Cancelar",
+    "apply": "Aplicar",
+    "applying": "Aplicando…",
+    "continueToDelete": "Continuar para eliminar",
+    "activated": "El proyecto vuelve a estar activo",
+    "deactivated": "Proyecto desactivado. Su API responde 423 hasta que un miembro del equipo lo active.",
+    "failed": "No se pudo cambiar el estado del proyecto"
+  },
+  "moveToTeam": {
+    "title": "Mover proyecto a un equipo",
+    "description": "Selecciona el equipo al que mover <strong>«{name}»</strong>. El proyecto se quitará del equipo actual y se borrará su asignación de carpeta.",
+    "cancel": "Cancelar",
+    "confirm": "Mover proyecto",
+    "moving": "Moviendo…",
+    "moved": "«{name}» se movió a «{team}»",
+    "failed": "No se pudo mover el proyecto"
+  },
+  "resources": {
+    "title": "Recursos",
+    "titleOnPlan": "Recursos · plan {plan}",
+    "unavailable": "Los detalles de recursos no están disponibles ahora.",
+    "loading": "Cargando...",
+    "connection": "Conexión",
+    "shared": "Compartido.",
+    "inProject": "{size} en este proyecto",
+    "ofLimit": "{used} de {limit} en toda la organización",
+    "ofUnlimited": "{used} de ilimitado en toda la organización",
+    "measured": "Medido el {date}.",
+    "uncapped": "Tu plan no tiene límite de base de datos ni de almacenamiento de archivos."
+  }
+}

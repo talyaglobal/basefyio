@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "O que você quer compartilhar?",
+    "issue": "Problema",
+    "issueHint": "com meu projeto",
+    "idea": "Ideia",
+    "ideaHint": "para melhorar o basefyio"
+  },
+  "issue": {
+    "title": "Relatar um problema",
+    "description": "Descreva o problema que você encontrou. Você pode anexar até {max, plural, one {# imagem ou vídeo curto} many {# de imagens ou vídeos curtos} other {# imagens ou vídeos curtos}}.",
+    "placeholder": "Descreva o problema que você encontrou...",
+    "submit": "Enviar relato",
+    "sent": "Problema relatado. Obrigado!"
+  },
+  "idea": {
+    "title": "Compartilhar uma ideia",
+    "description": "Sugira um recurso ou melhoria para o basefyio. Você pode anexar até {max, plural, one {# imagem ou vídeo curto} many {# de imagens ou vídeos curtos} other {# imagens ou vídeos curtos}}.",
+    "placeholder": "Minha ideia para melhorar o basefyio é...",
+    "submit": "Enviar ideia",
+    "sent": "Ideia enviada. Obrigado!"
+  },
+  "discard": {
+    "title": "Descartar seu feedback?",
+    "description": "O que você digitou ainda não foi enviado.",
+    "confirm": "Descartar"
+  },
+  "back": "Voltar",
+  "page": "Página",
+  "description": "Descrição <required>*</required>",
+  "attachments": "Anexos",
+  "addFile": "Adicionar imagem ou vídeo",
+  "takeScreenshot": "Capturar tela",
+  "capturing": "Capturando...",
+  "cancel": "Cancelar",
+  "pasteTip": "Dica: cole com Ctrl+V",
+  "removeFile": "Remover {name}",
+  "uploading": "Enviando {current, number} de {total, number}…",
+  "sending": "Enviando…",
+  "failed": "Não foi possível enviar o feedback",
+  "file": {
+    "notMedia": "{name}: apenas imagens ou vídeos",
+    "imageTooLarge": "{name}: imagens podem ter no máximo 5 MB",
+    "videoTooLarge": "{name}: vídeos podem ter no máximo 20 MB",
+    "uploadFailed": "{name}: {reason}",
+    "uploadFailedUnknown": "{name}: falha no upload",
+    "skipped": "No máximo {max, plural, one {# arquivo} many {# de arquivos} other {# arquivos}}",
+    "limit": "Máximo permitido: {max, plural, one {# arquivo} many {# de arquivos} other {# arquivos}}",
+    "pasted": "{count, plural, one {# mídia colada} many {# de mídias coladas} other {# mídias coladas}}"
+  },
+  "screenshot": {
+    "captured": "Tela capturada!",
+    "timedOut": "A captura não foi feita: o seletor de tela não respondeu. Use “Adicionar imagem ou vídeo” ou cole com Ctrl+V.",
+    "blocked": "A captura de tela foi bloqueada ou cancelada. Permita o compartilhamento de tela para este site ou use “Adicionar imagem ou vídeo”.",
+    "noScreen": "Não havia nenhuma tela para capturar. Use “Adicionar imagem ou vídeo” ou cole com Ctrl+V.",
+    "failed": "Não foi possível capturar a tela"
+  },
+  "preview": {
+    "title": "Pré-visualização do anexo",
+    "unavailable": "Não há pré-visualização para este tipo de arquivo."
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "title": "프로젝트를 설정하는 중",
+  "progress": "보통 1분 이내에 완료됩니다. 이 페이지를 벗어나도 프로젝트 설정은 계속됩니다. {total, number}단계 중 {done, number}단계 완료.",
+  "failedTitle": "프로젝트 설정에 실패했습니다",
+  "failedDescription": "남은 것은 없습니다. 이 프로젝트를 위해 만든 항목은 모두 제거되었습니다.",
+  "failedReason": "프로젝트 설정에 실패했습니다.",
+  "ready": "‘{name}’ 프로젝트가 준비되었습니다",
+  "steps": {
+    "database": {
+      "label": "데이터베이스",
+      "description": "PostgreSQL 데이터베이스, 역할, 행 수준 보안"
+    },
+    "authentication": {
+      "label": "인증",
+      "description": "로그인 영역(realm)과 API 키"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST API와 연결 풀러"
+    }
+  },
+  "state": {
+    "pending": "대기 중",
+    "running": "진행 중",
+    "done": "완료",
+    "failed": "실패"
+  },
+  "retry": "설정 다시 시도",
+  "retryFailed": "설정을 다시 시도하지 못했습니다",
+  "delete": {
+    "button": "프로젝트 삭제",
+    "title": "이 프로젝트를 삭제하시겠습니까?",
+    "description": "‘{name}’ 프로젝트를 설정하지 못했습니다. 삭제하면 즉시 제거되며 휴지통으로 이동하지 않습니다.",
+    "confirm": "삭제",
+    "done": "프로젝트가 삭제되었습니다",
+    "failed": "프로젝트를 삭제하지 못했습니다"
+  }
+}

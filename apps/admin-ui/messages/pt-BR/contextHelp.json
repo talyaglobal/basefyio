@@ -1,0 +1,150 @@
+{
+  "close": "Fechar ajuda",
+  "quickStart": "Início rápido",
+  "tips": "Dicas",
+  "fullDocs": "Ler a documentação completa",
+  "pages": {
+    "overview": {
+      "title": "Visão geral do projeto",
+      "description": "Um resumo do seu projeto: estatísticas do banco de dados, atividade recente e ações rápidas.",
+      "steps": {
+        "1": "Veja de relance a quantidade de tabelas e o total de linhas.",
+        "2": "Confira os cartões do Advisors para ver dicas de segurança e desempenho.",
+        "3": "Use os botões de ação rápida para ir às tarefas comuns."
+      },
+      "tips": {
+        "1": "Fique de olho nos avisos do Advisors: eles apontam políticas de RLS ausentes e índices não usados."
+      }
+    },
+    "tables": {
+      "title": "Editor de tabelas",
+      "description": "Crie, navegue e altere as tabelas e linhas do seu banco de dados visualmente, sem SQL.",
+      "steps": {
+        "1": "Selecione uma tabela no painel esquerdo (ou crie uma nova).",
+        "2": "Clique em “Edit table” para ver e alterar as colunas no painel direito.",
+        "3": "Adicione, edite ou exclua linhas direto na grade de dados.",
+        "4": "Use a barra de busca para filtrar linhas na hora."
+      },
+      "tips": {
+        "1": "Clique com o botão direito no cabeçalho de uma coluna para ordenar ou ocultar colunas.",
+        "2": "O painel de colunas permite adicionar chaves estrangeiras para ligar tabelas."
+      }
+    },
+    "sql": {
+      "title": "Editor SQL",
+      "description": "Escreva e execute consultas SQL direto no seu banco de dados. Os resultados aparecem na hora.",
+      "steps": {
+        "1": "Escreva seu SQL no editor (o preenchimento automático ajuda com nomes de tabelas e colunas).",
+        "2": "Pressione Ctrl+Enter (ou o botão “Run”) para executar.",
+        "3": "Veja os resultados na tabela abaixo; clique no cabeçalho de uma coluna para ordenar.",
+        "4": "Exporte os resultados como CSV ou JSON com o botão de download."
+      },
+      "tips": {
+        "1": "Use as consultas salvas para guardar as que você usa com frequência.",
+        "2": "Você pode executar várias instruções separadas por ponto e vírgula."
+      }
+    },
+    "storage": {
+      "title": "Storage",
+      "description": "Envie, organize e sirva arquivos com armazenamento de objetos compatível com S3 (com tecnologia MinIO).",
+      "steps": {
+        "1": "Crie um bucket para organizar seus arquivos (ex.: “avatars”, “documents”).",
+        "2": "Envie arquivos arrastando-os para a visualização do bucket.",
+        "3": "Marque um bucket como “Public” para permitir acesso direto por URL.",
+        "4": "Use URLs pré-assinadas para dar acesso temporário a arquivos privados."
+      },
+      "tips": {
+        "1": "O tamanho máximo de arquivo é 50 MB. Para arquivos maiores, faça upload direto no S3 com URLs pré-assinadas.",
+        "2": "Buckets públicos servem arquivos diretamente: ótimos para imagens e arquivos estáticos."
+      }
+    },
+    "auth": {
+      "title": "Autenticação",
+      "description": "Gerencie os usuários auth do seu projeto, os provedores OAuth e as configurações de sessão (com tecnologia Keycloak).",
+      "steps": {
+        "1": "Veja e pesquise os usuários cadastrados na tabela de usuários.",
+        "2": "Ative provedores OAuth (Google, GitHub etc.) na aba “Providers”.",
+        "3": "Configure as URLs de redirecionamento de cada provedor.",
+        "4": "Use o SDK ou a API REST para tratar login e cadastro no seu app."
+      },
+      "tips": {
+        "1": "A combinação de chave anon + JWT dá segurança em nível de linha conforme o usuário conectado.",
+        "2": "Teste os fluxos de autenticação com o assistente de URL de callback integrado."
+      }
+    },
+    "apiExplorer": {
+      "title": "API REST",
+      "description": "Referência interativa dos endpoints REST gerados automaticamente para o seu projeto. Copie e cole no seu app.",
+      "steps": {
+        "1": "Selecione uma tabela no menu suspenso para ver os endpoints CRUD.",
+        "2": "Cada cartão mostra a URL completa, os cabeçalhos e um corpo de exemplo.",
+        "3": "Clique em “Copy as curl” para obter um comando pronto para executar.",
+        "4": "Consulte a referência de filtros no final para a sintaxe das consultas."
+      },
+      "tips": {
+        "1": "Use a chave anon para leituras no cliente e a chave service para escritas no servidor.",
+        "2": "Adicione ?select=col1,col2 para retornar apenas as colunas necessárias."
+      }
+    },
+    "connect": {
+      "title": "Conexão",
+      "description": "Strings de conexão, chaves de API e configuração do SDK do seu projeto.",
+      "steps": {
+        "1": "Copie a string de conexão do seu framework (Next.js, Vite etc.).",
+        "2": "Use a URL REST + a chave de API para acessar dados via HTTP.",
+        "3": "Use a URI direta do PostgreSQL em ferramentas ORM (Prisma, Drizzle etc.)."
+      },
+      "tips": {
+        "1": "A URI do pooler usa PgBouncer para gerenciar melhor as conexões em ambientes serverless.",
+        "2": "Nunca exponha a chave service em código do lado do cliente."
+      }
+    },
+    "backup": {
+      "title": "Backup e exportação",
+      "description": "Crie backups do banco de dados, restaure a partir de snapshots e exporte dados.",
+      "steps": {
+        "1": "Clique em “Create Backup” para gerar um snapshot com pg_dump.",
+        "2": "Baixe os backups como arquivos SQL para guardá-los.",
+        "3": "Restaure um backup anterior para desfazer mudanças."
+      },
+      "tips": {
+        "1": "Agende backups regulares antes de grandes mudanças de schema ou migrações de dados."
+      }
+    },
+    "integrations": {
+      "title": "Integrações",
+      "description": "Conecte seu projeto ao GitHub para migrations e ao Vercel ou Buildfyio para deploys.",
+      "steps": {
+        "1": "Vincule um repositório do GitHub para versionar as migrations do seu schema.",
+        "2": "Conecte o Vercel para fazer deploy automático quando você der push na sua branch.",
+        "3": "Conecte o Buildfyio (pela conexão da equipe ou com um token de API) para ver os deploys e sincronizar variáveis de ambiente.",
+        "4": "Confira o status de cada integração nos cartões abaixo."
+      }
+    },
+    "embeddings": {
+      "title": "IA / Embeddings",
+      "description": "Gere embeddings vetoriais a partir dos seus dados para busca semântica e recursos de IA.",
+      "steps": {
+        "1": "Selecione uma tabela e uma coluna de texto para gerar embeddings.",
+        "2": "Escolha um modelo de embedding e a coluna vetorial de destino.",
+        "3": "Execute a tarefa de embedding: o progresso aparece em tempo real.",
+        "4": "Consulte os vetores em SQL com a extensão pgvector."
+      },
+      "tips": {
+        "1": "Use colunas JSONB como origem se o seu texto se espalha por vários campos."
+      }
+    },
+    "settings": {
+      "title": "Configurações",
+      "description": "Configuração do projeto: renomeie, pause, mude a região ou exclua seu projeto.",
+      "steps": {
+        "1": "Atualize o nome ou o slug do projeto.",
+        "2": "Pause o projeto para interromper a cobrança quando não estiver em uso.",
+        "3": "Veja o uso de recursos e os limites do plano."
+      },
+      "tips": {
+        "1": "Projetos desativados mantêm todos os dados, mas param de atender requisições de API até serem ativados novamente."
+      }
+    }
+  }
+}

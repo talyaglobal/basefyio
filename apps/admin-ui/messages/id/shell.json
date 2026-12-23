@@ -1,0 +1,186 @@
+{
+  "skipToContent": "Lewati ke konten",
+  "unreachable": {
+    "title": "Tidak dapat menjangkau server",
+    "description": "Kami tidak dapat memuat workspace Anda. Biasanya ini hanya sementara — coba lagi sebentar lagi. Sesi Anda masih aktif.",
+    "retry": "Coba lagi"
+  },
+  "sessionEnded": {
+    "message": "Sesi Anda telah berakhir. Login lagi untuk menyimpan; yang Anda ketik di sini tetap ada sampai Anda melakukannya.",
+    "signIn": "Masuk"
+  },
+  "accountSuspended": "Akun Anda ditangguhkan. Perbarui metode pembayaran untuk mengakses halaman ini.",
+  "billingBanner": {
+    "suspended": "Paket <plan>{planName}</plan>: Akun ditangguhkan karena pembayaran gagal. Perbarui metode pembayaran Anda.",
+    "pastDue": "Paket <plan>{planName}</plan>: Pembayaran gagal. Perbarui metode pembayaran agar layanan tidak terganggu.",
+    "noCard": "Paket <plan>{planName}</plan>: Tambahkan metode pembayaran agar langganan Anda tetap aktif.",
+    "action": {
+      "suspended": "Coba Bayar Lagi",
+      "pastDue": "Perbarui Kartu",
+      "noCard": "Tambah Metode Pembayaran"
+    },
+    "dismiss": "Tutup"
+  },
+  "cardRequired": {
+    "title": "Kartu pembayaran diperlukan",
+    "titleFor": "Kartu pembayaran diperlukan untuk {organization}",
+    "description": "Setiap paket selain Free memerlukan kartu yang tersimpan. Sebelum kartu ditambahkan, dashboard tetap berada di penagihan untuk organisasi ini. Proyek dan API Anda tetap berjalan.",
+    "descriptionAskOwner": "Setiap paket selain Free memerlukan kartu yang tersimpan. Sebelum kartu ditambahkan, dashboard tetap berada di penagihan untuk organisasi ini. Proyek dan API Anda tetap berjalan. Minta pemilik organisasi menambahkan kartu.",
+    "add": "Tambah kartu"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · Proyek | basefyio",
+    "page": {
+      "overview": "Ringkasan",
+      "projects": "Proyek",
+      "team": "Tim",
+      "billing": "Penagihan",
+      "usage": "Pemakaian",
+      "account": "Akun",
+      "profile": "Profil",
+      "feedback": "Masukan",
+      "whatsNew": "Yang baru",
+      "blueprints": "Blueprints",
+      "admin": "Admin",
+      "members": "Anggota",
+      "settings": "Pengaturan",
+      "advisors": "Advisors",
+      "apiExplorer": "Penjelajah API",
+      "auth": "Auth",
+      "backup": "Backup",
+      "branches": "Branch",
+      "collections": "Koleksi",
+      "connect": "Hubungkan",
+      "data": "Data",
+      "database": "Database",
+      "embeddings": "Embedding",
+      "export": "Ekspor",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "Integrasi",
+      "logs": "Log",
+      "realtime": "Realtime",
+      "sqlEditor": "Editor SQL",
+      "storage": "Storage",
+      "tables": "Tabel",
+      "newOrganization": "Organisasi baru",
+      "organization": "Organisasi",
+      "projectOverview": "Ringkasan proyek"
+    }
+  },
+  "header": {
+    "home": "Dashboard basefyio",
+    "breadcrumb": "Organisasi dan proyek",
+    "allOrgs": "{org, select, organization {Semua Organisasi} other {Semua Tim}}",
+    "selectOrg": "{org, select, organization {Pilih organisasi} other {Pilih tim}}",
+    "searchOrgs": "{org, select, organization {Cari organisasi...} other {Cari tim...}}",
+    "allOrgsHint": "{org, select, organization {Lihat semua proyek di semua organisasi} other {Lihat semua proyek di semua tim}}",
+    "noOrgs": "{org, select, organization {Organisasi tidak ditemukan.} other {Tim tidak ditemukan.}}",
+    "owner": "Pemilik",
+    "orgCounts": "{members, plural, other {# anggota}} · {projects, plural, other {# proyek}}",
+    "orgOverview": "Ringkasan organisasi",
+    "orgSettings": "Pengaturan organisasi",
+    "createOrg": "Buat organisasi",
+    "teamSettings": "Pengaturan Tim",
+    "newTeam": {
+      "open": "Tim Baru",
+      "name": "Nama tim...",
+      "create": "Buat",
+      "creating": "Membuat...",
+      "cancel": "Batal",
+      "created": "Tim “{name}” dibuat",
+      "failed": "Gagal membuat tim"
+    },
+    "selectProject": "Pilih proyek",
+    "projectsAcross": "{org, select, organization {Proyek di semua organisasi} other {Proyek di semua tim}}",
+    "projectsIn": "Proyek di {name}",
+    "projectsInUnnamed": "{org, select, organization {Proyek di organisasi} other {Proyek di tim}}",
+    "searchProjects": "Cari proyek...",
+    "loading": "Memuat…",
+    "noProjects": "Proyek tidak ditemukan.",
+    "allProjects": "Semua proyek",
+    "branches": "Branch",
+    "preview": "PRATINJAU",
+    "production": "PRODUKSI",
+    "connect": "Hubungkan",
+    "connectTo": "Hubungkan ke {project}",
+    "openMenu": "Buka menu",
+    "invites": "{count, plural, other {# undangan}}",
+    "feedback": "Masukan",
+    "currentOrg": "{org, select, organization {Organisasi: {name}} other {Tim: {name}}}",
+    "currentUser": "Pengguna: {name}",
+    "signOut": "Logout",
+    "accountMenu": "Menu akun: {name}",
+    "accountSettings": "Pengaturan Akun",
+    "unknownUser": "Pengguna"
+  },
+  "nav": {
+    "label": "Dashboard",
+    "sections": "Bagian dashboard",
+    "overview": "Ringkasan",
+    "dashboard": "Dashboard",
+    "projects": "Proyek",
+    "team": "{org, select, organization {Organisasi} other {Tim}}",
+    "usage": "Pemakaian",
+    "integrations": "Integrasi",
+    "billing": "Penagihan",
+    "account": "Akun",
+    "apiTokens": "Token API",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "Masukan Anda",
+    "feedbacks": "Masukan",
+    "changelog": "Changelog",
+    "docs": "Docs",
+    "admin": "Admin",
+    "updates": "{count, plural, other {# pembaruan}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, other {# masukan Anda menunggu balasan Anda}}. Ini bukan jumlah masukan berstatus Terbuka.",
+      "changed": "{changed, plural, other {# masukan Anda punya status atau balasan baru sejak terakhir Anda lihat}}. Ini bukan jumlah masukan berstatus Terbuka.",
+      "both": "{awaiting, plural, other {# masukan Anda menunggu balasan Anda}}; {changed, plural, other {# masukan Anda punya status atau balasan baru sejak terakhir Anda lihat}}. Ini bukan jumlah masukan berstatus Terbuka."
+    }
+  },
+  "sidebar": {
+    "label": "Kontrol sidebar",
+    "open": "Selalu lebar",
+    "collapsed": "Diciutkan",
+    "auto": "Lebarkan saat disorot"
+  },
+  "notifications": {
+    "title": "Notifikasi",
+    "alertsOn": "Peringatan browser aktif",
+    "alertsOff": "Peringatan browser nonaktif",
+    "enable": "Aktifkan notifikasi browser",
+    "empty": "Belum ada notifikasi.",
+    "markAllRead": "Tandai semua dibaca",
+    "clear": "Bersihkan"
+  },
+  "changelog": {
+    "heading": "Yang Baru",
+    "dismiss": "Tutup",
+    "readMore": "Selengkapnya →",
+    "kind": {
+      "feature": "Fitur baru",
+      "bugfix": "Perbaikan bug",
+      "improvement": "Peningkatan",
+      "breaking": "Perubahan breaking"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {Organisasi: <name>{team}</name>} other {Tim: <name>{team}</name>}}",
+    "all": "{org, select, organization {Organisasi: <name>{team}</name> — halaman ini menampilkan satu organisasi dalam satu waktu. Pilih yang lain dari menu organisasi di header.} other {Tim: <name>{team}</name> — halaman ini menampilkan satu tim dalam satu waktu. Pilih yang lain dari menu tim di header.}}"
+  },
+  "guide": {
+    "rail": "Panduan",
+    "title": "Panduan halaman",
+    "show": "Tampilkan panduan halaman",
+    "hide": "Sembunyikan panduan halaman",
+    "resize": "Seret untuk mengubah ukuran panduan halaman",
+    "resizeHint": "Seret untuk mengubah ukuran"
+  },
+  "sidePanel": {
+    "close": "Tutup panel samping"
+  }
+}

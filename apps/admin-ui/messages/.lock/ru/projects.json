@@ -1,0 +1,846 @@
+{
+  "activity.description": [
+    "8fffe1d93659",
+    "470dbbd935b4"
+  ],
+  "activity.failed": [
+    "a2b2c7e281dd",
+    "a85ed7e0e48f"
+  ],
+  "activity.loading": [
+    "ba3bbbe10d8b",
+    "db491ef5033f"
+  ],
+  "activity.none": [
+    "aa570486b4d1",
+    "8cdf1c39e3d4"
+  ],
+  "activity.system": [
+    "6725e7bbcd28",
+    "6da215b1bdac"
+  ],
+  "activity.title": [
+    "d7d9c386e9a1",
+    "9595ac0f709e"
+  ],
+  "bulkDeactivate.confirm": [
+    "e1f8ea196b55",
+    "63950d66b9a1"
+  ],
+  "bulkDeactivate.lead": [
+    "10c3da0b129a",
+    "c9487de70ba2"
+  ],
+  "bulkDeactivate.text": [
+    "35a5c25a5d04",
+    "f356df138f3a"
+  ],
+  "bulkDeactivate.title": [
+    "dd5035e1b784",
+    "a16e1c99ae78"
+  ],
+  "bulkDelete.confirm": [
+    "0169371fe0d6",
+    "1d950b5a851c"
+  ],
+  "bulkDelete.details": [
+    "d3eefb6a33d1",
+    "14f661438aaa"
+  ],
+  "bulkDelete.detailsPlaceholder": [
+    "e06b5ce9b719",
+    "4e820e9aa2c4"
+  ],
+  "bulkDelete.lead": [
+    "a3d9fa4f9c4b",
+    "f492de2bf793"
+  ],
+  "bulkDelete.moving": [
+    "d6b618622216",
+    "8357d42ce567"
+  ],
+  "bulkDelete.reason": [
+    "01d8efda72cd",
+    "6a3d1e865fac"
+  ],
+  "bulkDelete.retention": [
+    "798f0719c046",
+    "4c1a6cf2bdd4"
+  ],
+  "bulkDelete.title": [
+    "9adcdf33dce1",
+    "299b4975d9f1"
+  ],
+  "bulkDelete.typeWord": [
+    "6830778360c3",
+    "30487b283382"
+  ],
+  "bulkDelete.typeWordFirst": [
+    "16f253ac76e1",
+    "fe7994563faa"
+  ],
+  "cancel": [
+    "19766ed6ccb2",
+    "8fbe9b75cbdf"
+  ],
+  "card.actions": [
+    "aac6defa1846",
+    "47483d8e6acb"
+  ],
+  "card.branch": [
+    "52656e8104ee",
+    "7ab76a2eea0a"
+  ],
+  "card.branchHint": [
+    "67eb8d711e51",
+    "7806fb60af36"
+  ],
+  "card.branchHintNamed": [
+    "173b618844fd",
+    "033ff1746330"
+  ],
+  "card.createdBy": [
+    "00dcbcc2521f",
+    "498a89732731"
+  ],
+  "card.createdByUnknown": [
+    "911ea7406e66",
+    "d9237d268a0f"
+  ],
+  "card.databaseType": [
+    "e6b72519aa0d",
+    "3261cf1abe97"
+  ],
+  "card.moreActions": [
+    "f8d46c2570e7",
+    "c4f678b17288"
+  ],
+  "card.size": [
+    "3859e2e7de7e",
+    "481574bc7e57"
+  ],
+  "card.sizeUnknown": [
+    "e2f79e5b6033",
+    "7e269d39127e"
+  ],
+  "card.summary": [
+    "c3004d9fd3fe",
+    "09803ea35cfa"
+  ],
+  "card.summaryUnknown": [
+    "a16c68874847",
+    "af5274995602"
+  ],
+  "color.custom": [
+    "a5f69a181be0",
+    "ca085cda8f15"
+  ],
+  "color.label": [
+    "6b73191a0a4b",
+    "92ab62ad6f3c"
+  ],
+  "color.swatch": [
+    "2ac9df9b61f6",
+    "8b56d7a63c52"
+  ],
+  "create": [
+    "4759498ac2a7",
+    "e2be34974ae4"
+  ],
+  "deactivateDialog.confirm": [
+    "fb1e6fa55327",
+    "44bb568694cc"
+  ],
+  "deactivateDialog.deactivating": [
+    "6752b4339754",
+    "c8dcda677fd7"
+  ],
+  "deactivateDialog.lead": [
+    "c0e9610e19b9",
+    "7a8ca7943603"
+  ],
+  "deactivateDialog.text": [
+    "c646dd238baa",
+    "219d6a858e2c"
+  ],
+  "deactivateDialog.title": [
+    "b73928d735d8",
+    "2036d8f37638"
+  ],
+  "deactivated.activate": [
+    "24433c70eba5",
+    "15fc037dc04b"
+  ],
+  "deactivated.activating": [
+    "230f6d1b67f9",
+    "fda635d7a74b"
+  ],
+  "deactivated.badge": [
+    "4840a57222fc",
+    "403888f9f88b"
+  ],
+  "deactivated.delete": [
+    "e2d0a54968ea",
+    "be99b1361201"
+  ],
+  "deactivated.none": [
+    "d1527d19ac7d",
+    "e20785b25419"
+  ],
+  "deactivated.noneHint": [
+    "e0d349acd02e",
+    "3842e3eb4083"
+  ],
+  "deactivated.openHint": [
+    "e90ece57901f",
+    "a3985e950ba1"
+  ],
+  "deactivated.policy": [
+    "b8bcd4aaf5a6",
+    "85d62c043510"
+  ],
+  "deactivated.policyLabel": [
+    "90fcbae9a4d0",
+    "eefe7b753c45"
+  ],
+  "deactivated.since": [
+    "966dd25b8101",
+    "99add1001206"
+  ],
+  "deactivated.sinceUnknown": [
+    "ed5c98c98760",
+    "ba4d1d3aff31"
+  ],
+  "deactivated.title": [
+    "41e3974ec6c9",
+    "30c4dfe580dd"
+  ],
+  "editDialog.description": [
+    "526e0087cc3f",
+    "b3680f2cba5f"
+  ],
+  "editDialog.descriptionPlaceholder": [
+    "00bffc0fc654",
+    "95027c84ed4d"
+  ],
+  "editDialog.name": [
+    "dcd1d5223f73",
+    "0918b4ba9268"
+  ],
+  "editDialog.namePlaceholder": [
+    "25498193b898",
+    "720a7014d17b"
+  ],
+  "editDialog.title": [
+    "f47434e4c28e",
+    "0f1ec316eb07"
+  ],
+  "filters.clearAll": [
+    "29a390f9237e",
+    "d449496dd3ee"
+  ],
+  "filters.removeStatus": [
+    "478c95d6583b",
+    "028fcee15e4c"
+  ],
+  "filters.removeTag": [
+    "9de2a7b92a4a",
+    "86d07982bccc"
+  ],
+  "filters.removeThisMonth": [
+    "37fabe95fd15",
+    "50709510d5e2"
+  ],
+  "filters.status.ACTIVE": [
+    "f65992f2f4db",
+    "6176c4f6c31f"
+  ],
+  "filters.status.DEACTIVATED": [
+    "c162a18b26f9",
+    "3f5e8afe9394"
+  ],
+  "filters.status.DELETED": [
+    "7db76c74d355",
+    "3e26a53fc53c"
+  ],
+  "filters.status.FAILED": [
+    "5f14fc110e95",
+    "dcea493485e4"
+  ],
+  "filters.status.PAUSED": [
+    "a699416c3de3",
+    "5dad2b88ce1e"
+  ],
+  "filters.status.PROVISIONING": [
+    "67281cdd6ac4",
+    "fecb6eb6e8ca"
+  ],
+  "filters.status.unknown": [
+    "8b586fc084ef",
+    "428df3716f74"
+  ],
+  "filters.thisMonth": [
+    "fe96be71b4a4",
+    "d8fa22c4e83f"
+  ],
+  "folderDialog.edit": [
+    "ccbf3854d898",
+    "50798a083d42"
+  ],
+  "folderDialog.name": [
+    "14d34edf50ef",
+    "67736ff50bc7"
+  ],
+  "folderDialog.new": [
+    "c75ba8074400",
+    "4a2311725e68"
+  ],
+  "folderDialog.quickTitle": [
+    "cf28f49ec597",
+    "4a2311725e68"
+  ],
+  "groupDelete.folder.confirm": [
+    "39f35f2d44d6",
+    "36572cd39a87"
+  ],
+  "groupDelete.folder.text": [
+    "0adb893668b0",
+    "33cc24f826e5"
+  ],
+  "groupDelete.folder.title": [
+    "39f35f2d44d6",
+    "0b29442dc5f9"
+  ],
+  "groupDelete.tag.confirm": [
+    "365635aa32b8",
+    "23ea76e7a941"
+  ],
+  "groupDelete.tag.text": [
+    "f3d652b5fe61",
+    "0311856497b2"
+  ],
+  "groupDelete.tag.title": [
+    "365635aa32b8",
+    "1e3e93763990"
+  ],
+  "list.count": [
+    "d607422698f9",
+    "d0fdc3870292"
+  ],
+  "list.newProject": [
+    "6f8d17646237",
+    "15d568b010da"
+  ],
+  "list.noMatch": [
+    "76125d30fd2e",
+    "f922ab660147"
+  ],
+  "list.noMatchHint": [
+    "d3a0cd264f2b",
+    "02ac81aa4449"
+  ],
+  "list.none": [
+    "f83c80652286",
+    "3a82717b96cc"
+  ],
+  "list.noneHint": [
+    "c04e24617148",
+    "69654060f1d3"
+  ],
+  "list.showMore": [
+    "99b601666255",
+    "1537d55e3888"
+  ],
+  "menu.activate": [
+    "3bcec4e85daa",
+    "cfe34c1e0bd0"
+  ],
+  "menu.addTag": [
+    "3e10b08cc874",
+    "d4c17779d21e"
+  ],
+  "menu.deactivate": [
+    "fb1e6fa55327",
+    "44bb568694cc"
+  ],
+  "menu.delete": [
+    "862996056422",
+    "b8d719c6e9a4"
+  ],
+  "menu.details": [
+    "d332face6162",
+    "0fefbd67d833"
+  ],
+  "menu.edit": [
+    "3217f28f2191",
+    "24a42af85b93"
+  ],
+  "menu.moveTo": [
+    "beb8194bc458",
+    "f48307dfff82"
+  ],
+  "menu.moveToTeam": [
+    "4327ac8a0d51",
+    "bbd72df3d70c"
+  ],
+  "menu.noFolder": [
+    "ca98f4c7bf9d",
+    "3128512b13a9"
+  ],
+  "moveToTeam.confirm": [
+    "4f42af97313a",
+    "3242783402f3"
+  ],
+  "moveToTeam.lead": [
+    "ddaf37f8f537",
+    "7f1e89822cb7"
+  ],
+  "moveToTeam.moving": [
+    "d6b618622216",
+    "8357d42ce567"
+  ],
+  "moveToTeam.note": [
+    "8697ee93968e",
+    "e3f067baf124"
+  ],
+  "moveToTeam.title": [
+    "e7abd59871b1",
+    "245ecae469a9"
+  ],
+  "permanentDelete.confirm": [
+    "7043731d53c8",
+    "abac4685c644"
+  ],
+  "permanentDelete.deleting": [
+    "685ecb984ac2",
+    "d68d922fa5e6"
+  ],
+  "permanentDelete.text": [
+    "25fda2f7b3a8",
+    "c4da81deace3"
+  ],
+  "permanentDelete.title": [
+    "7f8337d033cd",
+    "ae4014cb900e"
+  ],
+  "permanentDelete.warning": [
+    "3d6a45267218",
+    "f77d83cca068"
+  ],
+  "save": [
+    "1509f561f241",
+    "b4d30cae5289"
+  ],
+  "saving": [
+    "23e39291d613",
+    "bd97450c8556"
+  ],
+  "selection.addTag": [
+    "3e10b08cc874",
+    "d4c17779d21e"
+  ],
+  "selection.clear": [
+    "83b12c2216ef",
+    "407f871778d3"
+  ],
+  "selection.count": [
+    "35ace1d766e0",
+    "43e5c51d2db6"
+  ],
+  "selection.createFolder": [
+    "f747344cdf17",
+    "a61ff42dbd67"
+  ],
+  "selection.createTag": [
+    "dc7d603aa477",
+    "78f1d2131c14"
+  ],
+  "selection.deactivate": [
+    "08d8d7f0883a",
+    "a16e1c99ae78"
+  ],
+  "selection.delete": [
+    "ea0126d1b06d",
+    "c99990ac81a3"
+  ],
+  "selection.moveToFolder": [
+    "91d631e150a3",
+    "6b4c6038cb3c"
+  ],
+  "selection.noFolder": [
+    "e45585191c5b",
+    "23c66d3eef1b"
+  ],
+  "selection.noTags": [
+    "b57d852b14d2",
+    "c112cbd830fa"
+  ],
+  "selection.selectAll": [
+    "6ecd0dbba784",
+    "551be95a6c5c"
+  ],
+  "sidebar.allProjects": [
+    "cdd1b8830883",
+    "c079c214032e"
+  ],
+  "sidebar.clearTagFilter": [
+    "f040c387c849",
+    "803892dc4f9c"
+  ],
+  "sidebar.deactivated": [
+    "4840a57222fc",
+    "241fd37d7756"
+  ],
+  "sidebar.deleteFolder": [
+    "0027e2380379",
+    "c1610ca175c4"
+  ],
+  "sidebar.deleteTag": [
+    "9dcca461a390",
+    "82cbfaf38fc5"
+  ],
+  "sidebar.dropTag": [
+    "de2de9dde168",
+    "c484b6d39747"
+  ],
+  "sidebar.editFolder": [
+    "ca5ace380d6a",
+    "1300c7702579"
+  ],
+  "sidebar.editTag": [
+    "f98116fd228d",
+    "bb9b6bd39bf3"
+  ],
+  "sidebar.filterByTag": [
+    "2e0d54ac1da8",
+    "69a609568964"
+  ],
+  "sidebar.folder": [
+    "37eed747291b",
+    "274316bfdb24"
+  ],
+  "sidebar.folderIn": [
+    "05917c95eba3",
+    "0cfb792d4c4a"
+  ],
+  "sidebar.folders": [
+    "c4d6bb200f4c",
+    "3005c1bc505f"
+  ],
+  "sidebar.menu.folder.delete": [
+    "0fac0167c61c",
+    "36572cd39a87"
+  ],
+  "sidebar.menu.folder.edit": [
+    "ccbf3854d898",
+    "50798a083d42"
+  ],
+  "sidebar.menu.tag.delete": [
+    "01595e8f253b",
+    "23ea76e7a941"
+  ],
+  "sidebar.menu.tag.edit": [
+    "f2b35137a2f0",
+    "fd607d106710"
+  ],
+  "sidebar.newFolder": [
+    "cf28f49ec597",
+    "4a2311725e68"
+  ],
+  "sidebar.newTag": [
+    "609117d5b0f9",
+    "764e4b9bd472"
+  ],
+  "sidebar.noTags": [
+    "b57d852b14d2",
+    "c112cbd830fa"
+  ],
+  "sidebar.tagHint": [
+    "1b669c783800",
+    "422221147185"
+  ],
+  "sidebar.tags": [
+    "1331275bc537",
+    "a2800083983f"
+  ],
+  "sidebar.trash": [
+    "c560122ac470",
+    "ec1808413ddc"
+  ],
+  "tagDialog.edit": [
+    "f2b35137a2f0",
+    "fd607d106710"
+  ],
+  "tagDialog.name": [
+    "1ace926bc7cd",
+    "401a93dcf448"
+  ],
+  "tagDialog.new": [
+    "82148b3da229",
+    "764e4b9bd472"
+  ],
+  "tagDialog.quickTitle": [
+    "609117d5b0f9",
+    "764e4b9bd472"
+  ],
+  "title": [
+    "04e2a9728af7",
+    "5029f02d0a94"
+  ],
+  "toast.activateFailed": [
+    "fed10e16dd27",
+    "db0e0a32f883"
+  ],
+  "toast.activated": [
+    "101165302c20",
+    "d852ec2e1255"
+  ],
+  "toast.bulkDeactivateFailed": [
+    "d6903c644647",
+    "b71b5f441d64"
+  ],
+  "toast.bulkDeactivatePartlyFailed": [
+    "bdc4bc49d725",
+    "8857fae87774"
+  ],
+  "toast.bulkDeactivated": [
+    "3345908d0154",
+    "14c12e0b6050"
+  ],
+  "toast.deactivateFailed": [
+    "a7df85fba1f4",
+    "139f5541f37d"
+  ],
+  "toast.deactivated": [
+    "7f5262b34684",
+    "5087682d800e"
+  ],
+  "toast.folderCreateFailed": [
+    "6e99e5419d22",
+    "d8bdf06331ed"
+  ],
+  "toast.folderCreated": [
+    "b1dfe0e9670c",
+    "90e4a3fde1a8"
+  ],
+  "toast.folderDeleted": [
+    "796dc50ba898",
+    "60e80d39ae17"
+  ],
+  "toast.folderNameMissing": [
+    "bc159cd6384a",
+    "36fd18a01e29"
+  ],
+  "toast.folderUpdated": [
+    "1bafabfde564",
+    "709b897852f9"
+  ],
+  "toast.moveToTeamFailed": [
+    "c97b23673ed7",
+    "82a70b5e4c61"
+  ],
+  "toast.movedToFolder": [
+    "df35c539fa62",
+    "84285e50034c"
+  ],
+  "toast.movedToTeam": [
+    "9485dbfc1c51",
+    "3d5452966a8b"
+  ],
+  "toast.permanentDeleteFailed": [
+    "e0e158d1a1c5",
+    "8c3052c2db39"
+  ],
+  "toast.permanentlyDeleted": [
+    "3ed8775e57db",
+    "c78362569137"
+  ],
+  "toast.projectUpdated": [
+    "47c369c40e92",
+    "a33792a44a8c"
+  ],
+  "toast.restoreFailed": [
+    "8b9b3c1dca39",
+    "b527277807e2"
+  ],
+  "toast.restored": [
+    "a057f7630c93",
+    "24c163213d90"
+  ],
+  "toast.tagCreateFailed": [
+    "a455a9feda9e",
+    "e7aa9dcb4426"
+  ],
+  "toast.tagCreated": [
+    "6658557065dd",
+    "adb55b60b418"
+  ],
+  "toast.tagDeleted": [
+    "6d4f1ec37b2c",
+    "1d3848e2b2aa"
+  ],
+  "toast.tagNameMissing": [
+    "3e1c3d3a8735",
+    "eb1447eb047b"
+  ],
+  "toast.tagUpdated": [
+    "ba7947048701",
+    "1d9efa9c4d98"
+  ],
+  "toast.trashFailed": [
+    "c6fa59ec3e08",
+    "6bb03dcd7b8a"
+  ],
+  "toast.trashPartlyFailed": [
+    "838aa305f67d",
+    "f7902bb5af7f"
+  ],
+  "toast.trashed": [
+    "e7910071946d",
+    "405bd4cba5ea"
+  ],
+  "toolbar.clearSearch": [
+    "3b7ea51793e9",
+    "6e1f7baa472f"
+  ],
+  "toolbar.createdByMe": [
+    "f9182f6f2dc8",
+    "68ba5daab07f"
+  ],
+  "toolbar.createdByMeHint": [
+    "da70e8f0f3ca",
+    "4d1a96f62857"
+  ],
+  "toolbar.dashboard": [
+    "67b696468610",
+    "a119b7c93419"
+  ],
+  "toolbar.folders": [
+    "c4d6bb200f4c",
+    "3005c1bc505f"
+  ],
+  "toolbar.gridView": [
+    "47da4e5507b6",
+    "f24a1384850b"
+  ],
+  "toolbar.listView": [
+    "5d8c3e1b635e",
+    "93fd1e0f9feb"
+  ],
+  "toolbar.newProject": [
+    "6f8d17646237",
+    "15d568b010da"
+  ],
+  "toolbar.refresh": [
+    "b2f93130777b",
+    "50bead65a705"
+  ],
+  "toolbar.search": [
+    "9e079c7df9f1",
+    "6d6aeb9ea22e"
+  ],
+  "toolbar.searchPlaceholder": [
+    "b0c5facf5217",
+    "dc97458243d4"
+  ],
+  "toolbar.sheetToApp": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "toolbar.sheetToAppHint": [
+    "dcf7744c98d5",
+    "2bcb9086a77c"
+  ],
+  "toolbar.sidebar": [
+    "b5bd06b9b25c",
+    "5cf0ca18078b"
+  ],
+  "toolbar.sort": [
+    "a73ee8e1adc7",
+    "ff736a9ae527"
+  ],
+  "toolbar.sortBy.name-asc": [
+    "c0079cc49f26",
+    "2015a16eb489"
+  ],
+  "toolbar.sortBy.name-desc": [
+    "96338842c4d3",
+    "a03ad9928a4f"
+  ],
+  "toolbar.sortBy.newest": [
+    "d15efa178cf6",
+    "0cd8808fe1d2"
+  ],
+  "toolbar.sortBy.oldest": [
+    "505dc450753e",
+    "ebcc4d844bf7"
+  ],
+  "toolbar.sortBy.size-asc": [
+    "283c5b110cf9",
+    "25389e8edacf"
+  ],
+  "toolbar.sortBy.size-desc": [
+    "0c6c3efdd854",
+    "15fc009c4c02"
+  ],
+  "trash.back": [
+    "d9088c8aee01",
+    "6224e4fd8ec9"
+  ],
+  "trash.deleteForever": [
+    "7043731d53c8",
+    "abac4685c644"
+  ],
+  "trash.deleted": [
+    "b48ff39c2e0f",
+    "b23189c0265d"
+  ],
+  "trash.hoursLeft": [
+    "8a78c3d52837",
+    "54b2ad853895"
+  ],
+  "trash.minutesLeft": [
+    "77dab07f96e1",
+    "79172a8495c4"
+  ],
+  "trash.none": [
+    "52a78027bdd9",
+    "cea67e2c7c4f"
+  ],
+  "trash.noneHint": [
+    "0e3c224b0f4e",
+    "88e7ed2b9110"
+  ],
+  "trash.notAllowed": [
+    "0f6edce3128d",
+    "1a7eb4ab7109"
+  ],
+  "trash.policy": [
+    "a7178dfd1750",
+    "ded19d0da1a6"
+  ],
+  "trash.policyLabel": [
+    "57ed9a89c626",
+    "d9fd5d077c9e"
+  ],
+  "trash.restore": [
+    "a76e13b98392",
+    "76f55a988f8a"
+  ],
+  "trash.restoring": [
+    "fa31c224c001",
+    "d2c95f3ecc8f"
+  ],
+  "trash.retentionEnded": [
+    "2a1250d8fe2a",
+    "0ad9adae588b"
+  ],
+  "trash.title": [
+    "a420d00ec2d4",
+    "0bfb4a497412"
+  ],
+  "trash.viewActivity": [
+    "4bf3f8ddd7bf",
+    "491718b03b56"
+  ]
+}

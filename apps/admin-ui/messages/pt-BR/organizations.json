@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {Escolha uma organização} other {Escolha uma equipe}}",
+    "usage": "{org, select, organization {O uso é medido por organização. Escolha aquela cujo uso você quer ver. O menu de organização na barra superior acompanha sua escolha.} other {O uso é medido por equipe. Escolha aquela cujo uso você quer ver. O menu de equipe na barra superior acompanha sua escolha.}}",
+    "billing": "{org, select, organization {Planos, cartões e faturas são mantidos por organização. Escolha aquela cujo faturamento você quer abrir. O menu de organização na barra superior acompanha sua escolha.} other {Planos, cartões e faturas são mantidos por equipe. Escolha aquela cujo faturamento você quer abrir. O menu de equipe na barra superior acompanha sua escolha.}}",
+    "organization": "{org, select, organization {Membros, funções e configurações pertencem a uma organização. Escolha a que você quer abrir. O menu de organização na barra superior acompanha sua escolha.} other {Membros, funções e configurações pertencem a uma equipe. Escolha a que você quer abrir. O menu de equipe na barra superior acompanha sua escolha.}}",
+    "list": "{org, select, organization {Suas organizações} other {Suas equipes}}",
+    "personal": "Pessoal",
+    "counts": "{projects, plural, one {# projeto} many {# de projetos} other {# projetos}} · {members, plural, one {# membro} many {# de membros} other {# membros}}",
+    "switchFailed": "{org, select, organization {Não foi possível mudar para esta organização} other {Não foi possível mudar para esta equipe}}"
+  },
+  "role": {
+    "OWNER": "Proprietário",
+    "ADMIN": "Admin",
+    "MEMBER": "Membro"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "Empresa",
+      "description": "Um negócio com equipe e clientes"
+    },
+    "STARTUP": {
+      "label": "Startup",
+      "description": "Estágio inicial, em ritmo acelerado"
+    },
+    "AGENCY": {
+      "label": "Agência",
+      "description": "Desenvolve para clientes"
+    },
+    "EDUCATION": {
+      "label": "Educação",
+      "description": "Uma escola, um curso, um grupo de pesquisa"
+    },
+    "NONPROFIT": {
+      "label": "Sem fins lucrativos",
+      "description": "Uma causa, mais que um produto"
+    },
+    "OPEN_SOURCE": {
+      "label": "Open source",
+      "description": "Um projeto público e seus colaboradores"
+    },
+    "OTHER": {
+      "label": "Outro",
+      "description": "Nenhuma das anteriores"
+    },
+    "PERSONAL": {
+      "label": "Pessoal",
+      "description": "Sua própria organização, criada quando você se cadastrou"
+    }
+  },
+  "personalNote": "Pessoal: sua própria organização, criada quando você se cadastrou. Crie outra organização para uma empresa ou uma equipe."
+}

@@ -1,0 +1,150 @@
+{
+  "close": "Tutup bantuan",
+  "quickStart": "Mulai Cepat",
+  "tips": "Tips",
+  "fullDocs": "Baca dokumentasi lengkap",
+  "pages": {
+    "overview": {
+      "title": "Ringkasan Proyek",
+      "description": "Rangkuman proyek Anda — statistik database, aktivitas terbaru, dan aksi cepat.",
+      "steps": {
+        "1": "Lihat sekilas jumlah tabel dan total baris Anda.",
+        "2": "Tinjau kartu advisor untuk tips keamanan dan performa.",
+        "3": "Gunakan tombol aksi cepat untuk langsung ke tugas umum."
+      },
+      "tips": {
+        "1": "Perhatikan peringatan advisor — peringatan itu menandai kebijakan RLS yang belum ada dan indeks yang tidak terpakai."
+      }
+    },
+    "tables": {
+      "title": "Editor Tabel",
+      "description": "Buat, jelajahi, dan ubah tabel serta baris database secara visual — tanpa SQL.",
+      "steps": {
+        "1": "Pilih tabel dari panel kiri (atau buat yang baru).",
+        "2": "Klik “Edit table” untuk melihat dan mengubah kolom di panel kanan.",
+        "3": "Tambah, edit, atau hapus baris langsung di grid data.",
+        "4": "Gunakan bilah pencarian untuk memfilter baris seketika."
+      },
+      "tips": {
+        "1": "Klik kanan header kolom untuk mengurutkan atau menyembunyikan kolom.",
+        "2": "Panel kolom memungkinkan Anda menambahkan foreign key untuk menautkan tabel."
+      }
+    },
+    "sql": {
+      "title": "Editor SQL",
+      "description": "Tulis dan jalankan query SQL langsung ke database Anda. Hasilnya langsung tampil.",
+      "steps": {
+        "1": "Tulis SQL di editor (pelengkapan otomatis membantu nama tabel/kolom).",
+        "2": "Tekan Ctrl+Enter (atau tombol Run) untuk mengeksekusi.",
+        "3": "Lihat hasil di tabel di bawah — klik header kolom untuk mengurutkan.",
+        "4": "Ekspor hasil sebagai CSV atau JSON dengan tombol unduh."
+      },
+      "tips": {
+        "1": "Gunakan fitur query tersimpan untuk menyimpan query yang sering dipakai.",
+        "2": "Anda dapat menjalankan beberapa statement yang dipisahkan titik koma."
+      }
+    },
+    "storage": {
+      "title": "Storage",
+      "description": "Unggah, atur, dan sajikan file melalui penyimpanan objek yang kompatibel dengan S3 (didukung MinIO).",
+      "steps": {
+        "1": "Buat bucket untuk mengatur file Anda (misalnya “avatars”, “documents”).",
+        "2": "Unggah file dengan menyeretnya ke tampilan bucket.",
+        "3": "Alihkan bucket ke “Public” agar bisa diakses langsung lewat URL.",
+        "4": "Gunakan presigned URL untuk akses berbatas waktu ke file privat."
+      },
+      "tips": {
+        "1": "Ukuran file maksimal 50 MB. Untuk file lebih besar, gunakan unggahan S3 langsung dengan presigned URL.",
+        "2": "Bucket publik menyajikan file secara langsung — cocok untuk gambar dan aset statis."
+      }
+    },
+    "auth": {
+      "title": "Autentikasi",
+      "description": "Kelola pengguna auth proyek Anda, penyedia OAuth, dan pengaturan sesi (didukung Keycloak).",
+      "steps": {
+        "1": "Lihat dan cari pengguna terdaftar di tabel pengguna.",
+        "2": "Aktifkan penyedia OAuth (Google, GitHub, dll.) di tab Providers.",
+        "3": "Konfigurasikan URL redirect untuk setiap penyedia.",
+        "4": "Gunakan SDK atau REST API untuk menangani login/pendaftaran di aplikasi Anda."
+      },
+      "tips": {
+        "1": "Kombinasi anon key + JWT memberi Anda row level security berdasarkan pengguna yang login.",
+        "2": "Uji alur auth dengan pembantu callback URL bawaan."
+      }
+    },
+    "apiExplorer": {
+      "title": "REST API",
+      "description": "Referensi interaktif untuk endpoint REST proyek Anda yang dibuat otomatis. Salin dan tempel ke aplikasi Anda.",
+      "steps": {
+        "1": "Pilih tabel dari dropdown untuk melihat endpoint CRUD-nya.",
+        "2": "Setiap kartu menampilkan URL lengkap, header, dan contoh body.",
+        "3": "Klik “Copy as curl” untuk mendapatkan perintah siap pakai.",
+        "4": "Lihat Filter Reference di bagian bawah untuk sintaks query."
+      },
+      "tips": {
+        "1": "Gunakan anon key untuk pembacaan di sisi klien, service key untuk penulisan di sisi server.",
+        "2": "Tambahkan ?select=col1,col2 agar hanya kolom yang Anda perlukan yang dikembalikan."
+      }
+    },
+    "connect": {
+      "title": "Koneksi",
+      "description": "Connection string, API key, dan konfigurasi SDK untuk proyek Anda.",
+      "steps": {
+        "1": "Salin connection string untuk framework Anda (Next.js, Vite, dll.).",
+        "2": "Gunakan REST URL + API key untuk akses data berbasis HTTP.",
+        "3": "Gunakan URI PostgreSQL langsung untuk alat ORM (Prisma, Drizzle, dll.)."
+      },
+      "tips": {
+        "1": "URI pooler memakai PgBouncer untuk pengelolaan koneksi yang lebih baik di lingkungan serverless.",
+        "2": "Jangan pernah mengekspos service key di kode sisi klien."
+      }
+    },
+    "backup": {
+      "title": "Backup & Ekspor",
+      "description": "Buat backup database, pulihkan dari snapshot, dan ekspor data.",
+      "steps": {
+        "1": "Klik “Create Backup” untuk membuat snapshot pg_dump.",
+        "2": "Unduh backup sebagai file SQL untuk disimpan dengan aman.",
+        "3": "Pulihkan dari backup sebelumnya untuk membatalkan perubahan."
+      },
+      "tips": {
+        "1": "Jadwalkan backup rutin sebelum perubahan skema atau migrasi data besar."
+      }
+    },
+    "integrations": {
+      "title": "Integrasi",
+      "description": "Hubungkan proyek Anda ke GitHub untuk migrasi, dan ke Vercel atau Buildfyio untuk deployment.",
+      "steps": {
+        "1": "Tautkan repositori GitHub untuk mengontrol versi migrasi skema Anda.",
+        "2": "Hubungkan Vercel untuk auto-deploy saat Anda push ke branch.",
+        "3": "Hubungkan Buildfyio (lewat koneksi tim atau token API) untuk melihat deployment-nya dan menyinkronkan variabel lingkungan.",
+        "4": "Periksa status tiap integrasi di kartu di bawah."
+      }
+    },
+    "embeddings": {
+      "title": "AI / Embedding",
+      "description": "Buat embedding vektor dari data Anda untuk pencarian semantik dan fitur AI.",
+      "steps": {
+        "1": "Pilih tabel dan kolom teks yang akan di-embed.",
+        "2": "Pilih model embedding dan kolom vektor tujuan.",
+        "3": "Jalankan job embedding — kemajuannya ditampilkan secara realtime.",
+        "4": "Lakukan query vektor dengan ekstensi pgvector di SQL."
+      },
+      "tips": {
+        "1": "Gunakan kolom JSONB sebagai sumber jika teks Anda tersebar di beberapa field."
+      }
+    },
+    "settings": {
+      "title": "Pengaturan",
+      "description": "Konfigurasi proyek — ganti nama, jeda, ubah region, atau hapus proyek Anda.",
+      "steps": {
+        "1": "Perbarui nama atau slug proyek.",
+        "2": "Jeda proyek untuk menghentikan penagihan saat tidak digunakan.",
+        "3": "Lihat pemakaian resource dan batas paket."
+      },
+      "tips": {
+        "1": "Proyek nonaktif menyimpan semua datanya, tetapi tidak melayani request API sampai diaktifkan kembali."
+      }
+    }
+  }
+}

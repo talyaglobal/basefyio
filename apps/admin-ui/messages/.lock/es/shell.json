@@ -1,0 +1,594 @@
+{
+  "accountSuspended": [
+    "691107295976",
+    "9aac2fa87993"
+  ],
+  "activeTeam.all": [
+    "b9318d286f16",
+    "3c4e3a4c0195"
+  ],
+  "activeTeam.one": [
+    "96020e007648",
+    "7f1f0fd988b5"
+  ],
+  "billingBanner.action.noCard": [
+    "b610b1eccaa4",
+    "50b00e9b5415"
+  ],
+  "billingBanner.action.pastDue": [
+    "bfbd8bcbd39e",
+    "497098d2efed"
+  ],
+  "billingBanner.action.suspended": [
+    "1d82b1db3b4a",
+    "5b37572c26ac"
+  ],
+  "billingBanner.dismiss": [
+    "48845bff334a",
+    "1a878a55c594"
+  ],
+  "billingBanner.noCard": [
+    "16a0165186f0",
+    "aee6078a3554"
+  ],
+  "billingBanner.pastDue": [
+    "f67982ee4cbd",
+    "d65aa0c5909c"
+  ],
+  "billingBanner.suspended": [
+    "0c3fd6b6868f",
+    "be6f535595cb"
+  ],
+  "cardRequired.add": [
+    "769c53b24ede",
+    "17d71df24b9b"
+  ],
+  "cardRequired.description": [
+    "c40b87bdd372",
+    "c1d0c9f7a143"
+  ],
+  "cardRequired.descriptionAskOwner": [
+    "435e50f05519",
+    "5e08314bd7a1"
+  ],
+  "cardRequired.title": [
+    "741997742157",
+    "c49c12b43ece"
+  ],
+  "cardRequired.titleFor": [
+    "df9ebb66236d",
+    "1caa2a0f1b2f"
+  ],
+  "changelog.dismiss": [
+    "48845bff334a",
+    "1a878a55c594"
+  ],
+  "changelog.heading": [
+    "561b17edc33d",
+    "6269d80114a4"
+  ],
+  "changelog.kind.breaking": [
+    "c2d6524d7d5e",
+    "439b2be247db"
+  ],
+  "changelog.kind.bugfix": [
+    "65464e67e835",
+    "d1e173e6ff41"
+  ],
+  "changelog.kind.feature": [
+    "5e49e5343bb8",
+    "06c9bb40a0c3"
+  ],
+  "changelog.kind.improvement": [
+    "701971d67f72",
+    "f0fc50ad3e6d"
+  ],
+  "changelog.readMore": [
+    "50290b5b3294",
+    "cee1e816640c"
+  ],
+  "guide.hide": [
+    "915fb8eb1c55",
+    "0f64d0d40974"
+  ],
+  "guide.rail": [
+    "8dd65d0952ed",
+    "c25a816dd59a"
+  ],
+  "guide.resize": [
+    "8aed6fd22886",
+    "eb00ecb1aa7c"
+  ],
+  "guide.resizeHint": [
+    "31b2f1cdb2e9",
+    "6be128bb73f7"
+  ],
+  "guide.show": [
+    "7c7d9f4822c0",
+    "d86263525106"
+  ],
+  "guide.title": [
+    "834bca3a5843",
+    "8a1fa0eeb29d"
+  ],
+  "header.accountMenu": [
+    "d3c4729d360c",
+    "8175ed48653a"
+  ],
+  "header.accountSettings": [
+    "d0f9bc7a3b01",
+    "034122d51d17"
+  ],
+  "header.allOrgs": [
+    "4c6f7ee72d6c",
+    "1589a81dc933"
+  ],
+  "header.allOrgsHint": [
+    "90499afaedef",
+    "f4d6976a7bab"
+  ],
+  "header.allProjects": [
+    "4b87271b6b81",
+    "ac818106afa9"
+  ],
+  "header.branches": [
+    "2eee037c67fb",
+    "d4fe90e545b3"
+  ],
+  "header.breadcrumb": [
+    "a06d337629e7",
+    "30f963bd1fbe"
+  ],
+  "header.connect": [
+    "1a2303ede074",
+    "3b0b0fdfe2e3"
+  ],
+  "header.connectTo": [
+    "1e5879a142ed",
+    "8b6a2749d63c"
+  ],
+  "header.createOrg": [
+    "f14e1b22393c",
+    "b909824578c7"
+  ],
+  "header.currentOrg": [
+    "40b8e77278a9",
+    "23968d3128a2"
+  ],
+  "header.currentUser": [
+    "9991f5fb922b",
+    "110e35310d33"
+  ],
+  "header.feedback": [
+    "aac77df34720",
+    "aac77df34720"
+  ],
+  "header.home": [
+    "6114cab73c9a",
+    "1945a557d4f6"
+  ],
+  "header.invites": [
+    "d2fde2eb5904",
+    "9842c3c32135"
+  ],
+  "header.loading": [
+    "ba3bbbe10d8b",
+    "205443ee8856"
+  ],
+  "header.newTeam.cancel": [
+    "19766ed6ccb2",
+    "bb9dbb406dcb"
+  ],
+  "header.newTeam.create": [
+    "4759498ac2a7",
+    "3fe5ff266fc3"
+  ],
+  "header.newTeam.created": [
+    "e9d28cb0dd0f",
+    "191a3c3b2d6e"
+  ],
+  "header.newTeam.creating": [
+    "def70944c9bb",
+    "71915dbc8ef9"
+  ],
+  "header.newTeam.failed": [
+    "76a73955502a",
+    "33fbac6db948"
+  ],
+  "header.newTeam.name": [
+    "887c501665ba",
+    "1de52ee32ae7"
+  ],
+  "header.newTeam.open": [
+    "b5ad09892b09",
+    "2fd54e8d482b"
+  ],
+  "header.noOrgs": [
+    "52e5205425e9",
+    "617158025a76"
+  ],
+  "header.noProjects": [
+    "26e92309ba5b",
+    "e898a5b291f7"
+  ],
+  "header.openMenu": [
+    "b40b3713b43d",
+    "1a7de9bc490f"
+  ],
+  "header.orgCounts": [
+    "64dcf5c1472f",
+    "790ea40e179b"
+  ],
+  "header.orgOverview": [
+    "f1fa632a5717",
+    "9a5455f6c62c"
+  ],
+  "header.orgSettings": [
+    "4fd62541803a",
+    "6470de35c5bf"
+  ],
+  "header.owner": [
+    "4b1b8aa3608a",
+    "82001fa2ec57"
+  ],
+  "header.preview": [
+    "59e1f415bf9d",
+    "59e1f415bf9d"
+  ],
+  "header.production": [
+    "ba3fbef94da9",
+    "a0c69b71f5b5"
+  ],
+  "header.projectsAcross": [
+    "56cc4715fb8c",
+    "7566c4e07334"
+  ],
+  "header.projectsIn": [
+    "1d256995b291",
+    "cfaea2c74616"
+  ],
+  "header.projectsInUnnamed": [
+    "060affac6515",
+    "a0058457fa95"
+  ],
+  "header.searchOrgs": [
+    "bdf43bb17b52",
+    "eeef5f0c9042"
+  ],
+  "header.searchProjects": [
+    "c59dd5a3c5a2",
+    "cdc25be0faab"
+  ],
+  "header.selectOrg": [
+    "7341e6054b28",
+    "18273e4b1cbd"
+  ],
+  "header.selectProject": [
+    "dafa79fdef56",
+    "94252a4e0642"
+  ],
+  "header.signOut": [
+    "48f0d3d397d4",
+    "c6e6960395f4"
+  ],
+  "header.teamSettings": [
+    "098abbbae5db",
+    "97864aeb0d6e"
+  ],
+  "header.unknownUser": [
+    "b512d97e7cbf",
+    "63614ffde2d3"
+  ],
+  "nav.account": [
+    "7e1b0d5641f2",
+    "e436ddcd06e8"
+  ],
+  "nav.admin": [
+    "c1c224b03cd9",
+    "1a1b3e6ecc51"
+  ],
+  "nav.apiTokens": [
+    "674d6510aabb",
+    "fc205e3e22fa"
+  ],
+  "nav.billing": [
+    "3ac8bbca9a74",
+    "a838b6c699d2"
+  ],
+  "nav.changelog": [
+    "ead07c84baac",
+    "ead07c84baac"
+  ],
+  "nav.dashboard": [
+    "67b696468610",
+    "d0d91173008b"
+  ],
+  "nav.docs": [
+    "7af023c43013",
+    "7af023c43013"
+  ],
+  "nav.feedbackBadge.awaiting": [
+    "1bc62935d895",
+    "6476a611fa96"
+  ],
+  "nav.feedbackBadge.both": [
+    "9829dfe7443a",
+    "97cbba4ab72f"
+  ],
+  "nav.feedbackBadge.changed": [
+    "fdddd46c8bfd",
+    "e860e0df2b77"
+  ],
+  "nav.feedbacks": [
+    "c7b88aec6282",
+    "c7b88aec6282"
+  ],
+  "nav.integrations": [
+    "090512d93fcc",
+    "5beed665025d"
+  ],
+  "nav.label": [
+    "67b696468610",
+    "d0d91173008b"
+  ],
+  "nav.mcp": [
+    "53f13ae99ed5",
+    "53f13ae99ed5"
+  ],
+  "nav.overview": [
+    "d4b1ea5708dd",
+    "ed7bdc67c84b"
+  ],
+  "nav.projects": [
+    "04e2a9728af7",
+    "3c83b0107d0e"
+  ],
+  "nav.sections": [
+    "a1cbb539ae49",
+    "f15bdd837f48"
+  ],
+  "nav.sheetToApp": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "nav.team": [
+    "5925621afca3",
+    "7885f463e49f"
+  ],
+  "nav.updates": [
+    "eac00c948f31",
+    "eb6719b7cdb3"
+  ],
+  "nav.usage": [
+    "8d59829c1e15",
+    "da8920821e23"
+  ],
+  "nav.yourFeedbacks": [
+    "9cc9b6f98bc0",
+    "587d948f5591"
+  ],
+  "notifications.alertsOff": [
+    "4d9c356e31b9",
+    "6809aaf17679"
+  ],
+  "notifications.alertsOn": [
+    "351fa606ddfb",
+    "ca79ed3556bf"
+  ],
+  "notifications.clear": [
+    "83b12c2216ef",
+    "d50a3d446835"
+  ],
+  "notifications.empty": [
+    "ca02c722b098",
+    "9d443156a365"
+  ],
+  "notifications.enable": [
+    "6df29e4419d0",
+    "2b705105bb75"
+  ],
+  "notifications.markAllRead": [
+    "3bc62a9e6a39",
+    "b4e5727d9e0d"
+  ],
+  "notifications.title": [
+    "788011833a5a",
+    "80dade6fab6f"
+  ],
+  "sessionEnded.message": [
+    "38fded10d759",
+    "7460fc8988a5"
+  ],
+  "sessionEnded.signIn": [
+    "bfd402b2f6f3",
+    "8d518bb65ea3"
+  ],
+  "sidePanel.close": [
+    "5835fa31c9f7",
+    "874565525f6b"
+  ],
+  "sidebar.auto": [
+    "063579fddafa",
+    "8b89deeab876"
+  ],
+  "sidebar.collapsed": [
+    "b322b65227bc",
+    "45f5c2f6d10f"
+  ],
+  "sidebar.label": [
+    "8bc1e39baafd",
+    "8fd95f60a7bd"
+  ],
+  "sidebar.open": [
+    "e72d5d8d0b16",
+    "981cdb1e21a8"
+  ],
+  "skipToContent": [
+    "ac576a66d456",
+    "fdab69210d5c"
+  ],
+  "tab.named": [
+    "604efee58229",
+    "604efee58229"
+  ],
+  "tab.page.account": [
+    "7e1b0d5641f2",
+    "e436ddcd06e8"
+  ],
+  "tab.page.admin": [
+    "c1c224b03cd9",
+    "1a1b3e6ecc51"
+  ],
+  "tab.page.advisors": [
+    "10b24db652db",
+    "10b24db652db"
+  ],
+  "tab.page.apiExplorer": [
+    "ba3adee16621",
+    "2fa3b27bcd5c"
+  ],
+  "tab.page.auth": [
+    "8eb3ea9bbde6",
+    "8eb3ea9bbde6"
+  ],
+  "tab.page.backup": [
+    "838557924a5c",
+    "012ccc7225af"
+  ],
+  "tab.page.billing": [
+    "3ac8bbca9a74",
+    "a838b6c699d2"
+  ],
+  "tab.page.blueprints": [
+    "bdfcb9f749dd",
+    "bdfcb9f749dd"
+  ],
+  "tab.page.branches": [
+    "2eee037c67fb",
+    "d4fe90e545b3"
+  ],
+  "tab.page.collections": [
+    "9f9feade761d",
+    "d55fb32ce8a0"
+  ],
+  "tab.page.connect": [
+    "1a2303ede074",
+    "3b0b0fdfe2e3"
+  ],
+  "tab.page.data": [
+    "cec3a9b89b2e",
+    "84707d1c269a"
+  ],
+  "tab.page.database": [
+    "fa7fe67124e9",
+    "096e3b013afa"
+  ],
+  "tab.page.embeddings": [
+    "f3bcb899f008",
+    "f3bcb899f008"
+  ],
+  "tab.page.export": [
+    "3664895579f0",
+    "6fbcfef156ad"
+  ],
+  "tab.page.feedback": [
+    "aac77df34720",
+    "aac77df34720"
+  ],
+  "tab.page.flows": [
+    "53544e3114f2",
+    "53544e3114f2"
+  ],
+  "tab.page.functions": [
+    "75e942e5b366",
+    "75e942e5b366"
+  ],
+  "tab.page.integrations": [
+    "090512d93fcc",
+    "5beed665025d"
+  ],
+  "tab.page.logs": [
+    "ea2100dc89ae",
+    "ea2100dc89ae"
+  ],
+  "tab.page.members": [
+    "1044a4c056d0",
+    "0d00d93befb1"
+  ],
+  "tab.page.newOrganization": [
+    "62e34b700059",
+    "d64475f678bd"
+  ],
+  "tab.page.organization": [
+    "d764d42592fc",
+    "e3dbe4d872a5"
+  ],
+  "tab.page.overview": [
+    "d4b1ea5708dd",
+    "ed7bdc67c84b"
+  ],
+  "tab.page.profile": [
+    "d696a35bdd18",
+    "00d551e63dd5"
+  ],
+  "tab.page.projectOverview": [
+    "89e313e15d5a",
+    "8b6cda5b3b55"
+  ],
+  "tab.page.projects": [
+    "04e2a9728af7",
+    "3c83b0107d0e"
+  ],
+  "tab.page.realtime": [
+    "c8cdbd2d94cf",
+    "c8cdbd2d94cf"
+  ],
+  "tab.page.settings": [
+    "74a883a037bc",
+    "4f2debbbf4fa"
+  ],
+  "tab.page.sqlEditor": [
+    "3dca50bdc2a7",
+    "c486549f3022"
+  ],
+  "tab.page.storage": [
+    "a69c4dece144",
+    "a69c4dece144"
+  ],
+  "tab.page.tables": [
+    "e3fe2a3fe52c",
+    "9c0dd07e9849"
+  ],
+  "tab.page.team": [
+    "5985039f106d",
+    "c29446754ae1"
+  ],
+  "tab.page.usage": [
+    "8d59829c1e15",
+    "da8920821e23"
+  ],
+  "tab.page.whatsNew": [
+    "135e912e8905",
+    "6269d80114a4"
+  ],
+  "tab.plain": [
+    "161a6bc5084c",
+    "161a6bc5084c"
+  ],
+  "tab.unnamedProject": [
+    "037259c3875e",
+    "60d857032788"
+  ],
+  "unreachable.description": [
+    "6ddb42058d8c",
+    "f25328e7c068"
+  ],
+  "unreachable.retry": [
+    "d8b8392e2c54",
+    "a9254c5f8128"
+  ],
+  "unreachable.title": [
+    "6efa71a33830",
+    "999811258e54"
+  ]
+}

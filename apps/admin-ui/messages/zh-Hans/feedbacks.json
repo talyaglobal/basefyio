@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "反馈",
+    "totalRoot": "{count, plural, other {共 {count} 条反馈}}",
+    "totalOwn": "跟踪你的所有反馈和开发者操作（{count}）",
+    "refresh": "刷新",
+    "search": "搜索反馈描述、用户、邮箱…",
+    "empty": "未找到反馈。",
+    "showMore": "显示更多",
+    "showMoreRemaining": "显示更多（剩余 {count} 条）",
+    "loadFailed": "反馈加载失败",
+    "loadMoreFailed": "无法加载更多反馈"
+  },
+  "filter": {
+    "all": "全部（{count}）",
+    "allTypes": "所有类型",
+    "issues": "问题（{count}）",
+    "ideas": "建议（{count}）",
+    "showDeleted": "显示已删除（{count}）",
+    "hideDeleted": "隐藏已删除（{count}）",
+    "unread": "{count} 条未读"
+  },
+  "status": {
+    "OPEN": "待处理",
+    "IN_PROGRESS": "处理中",
+    "AWAITING_REPLY": "等待回复",
+    "DONE": "已完成",
+    "CLOSED": "已关闭"
+  },
+  "type": {
+    "BUG": "问题",
+    "FEATURE": "建议",
+    "GENERAL": "问题"
+  },
+  "typeCounts": {
+    "every": "“问题”和“建议”统计所有状态的反馈。",
+    "one": "{status, select, OPEN {“问题”和“建议”仅统计状态为“待处理”的反馈。} IN_PROGRESS {“问题”和“建议”仅统计状态为“处理中”的反馈。} AWAITING_REPLY {“问题”和“建议”仅统计状态为“等待回复”的反馈。} DONE {“问题”和“建议”仅统计状态为“已完成”的反馈。} CLOSED {“问题”和“建议”仅统计状态为“已关闭”的反馈。} other {“问题”和“建议”仅统计状态为“{status}”的反馈。}}"
+  },
+  "card": {
+    "deleted": "已删除",
+    "title": "标题",
+    "description": "描述",
+    "save": "保存",
+    "cancel": "取消",
+    "showLess": "收起",
+    "showMore": "展开",
+    "page": "页面",
+    "history": "打开活动历史：{title}",
+    "developerAction": "开发者操作：",
+    "statusLabel": "状态：{title}",
+    "close": "关闭工单",
+    "markDone": "标记为完成",
+    "edit": "编辑",
+    "more": "更多操作",
+    "moreFor": "更多操作：{title}",
+    "delete": "删除",
+    "imagePreview": "打开图片附件预览",
+    "updated": "反馈已更新",
+    "updateFailed": "更新失败",
+    "statusUpdated": "状态已更新",
+    "statusFailed": "状态更新失败",
+    "deleteTitle": "删除反馈",
+    "deleteDescription": "确定要删除这条反馈吗？",
+    "deletedToast": "反馈已删除",
+    "deleteFailed": "删除失败"
+  },
+  "developerState": {
+    "deleted": "已删除",
+    "OPEN": "等待审核",
+    "IN_PROGRESS": "开发者正在处理",
+    "AWAITING_REPLY": "等待你回复",
+    "DONE": "已标记为完成",
+    "CLOSED": "已由开发者关闭"
+  },
+  "comment": {
+    "heading": "评论",
+    "edited": "已编辑",
+    "reply": "回复",
+    "replyLabel": "回复 {author} 的评论",
+    "edit": "编辑",
+    "editLabel": "编辑 {author} 的评论",
+    "delete": "删除",
+    "deleteLabel": "删除 {author} 的评论",
+    "replyTo": "回复 <strong>{author}</strong>",
+    "replyingTo": "正在回复 <strong>{author}</strong>",
+    "cancel": "取消",
+    "save": "保存",
+    "placeholder": "为此任务写评论（可按 Ctrl+V 粘贴截图）",
+    "addMedia": "添加媒体",
+    "submit": "发表评论",
+    "filesSelected": "{count, plural, other {已选择 {count} 个文件}}",
+    "previewFile": "预览文件",
+    "previewNamed": "预览文件 {name}",
+    "removeFile": "移除文件 {name}",
+    "remove": "移除",
+    "added": "评论已添加",
+    "addFailed": "评论失败",
+    "updated": "评论已更新",
+    "updateFailed": "评论更新失败",
+    "deleteTitle": "删除评论",
+    "deleteDescription": "确定要删除这条评论吗？对它的回复会保留。",
+    "deleted": "评论已删除",
+    "deleteFailed": "评论删除失败"
+  },
+  "preview": {
+    "title": "附件预览",
+    "openTab": "在新标签页中打开",
+    "download": "下载"
+  },
+  "history": {
+    "title": "反馈活动历史",
+    "empty": "暂无活动。",
+    "unknown": "未知",
+    "loadFailed": "活动历史加载失败"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "待处理",
+      "IN_PROGRESS": "处理中",
+      "AWAITING_REPLY": "等待回复",
+      "DONE": "已完成",
+      "CLOSED": "已关闭"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "已创建反馈",
+      "STATUS_CHANGED": "状态已更改",
+      "FEEDBACK_EDITED": "已编辑反馈",
+      "FEEDBACK_DELETED": "已删除反馈",
+      "COMMENT_ADDED": "已添加评论",
+      "COMMENT_REPLIED": "已回复评论",
+      "COMMENT_EDITED": "已编辑评论",
+      "COMMENT_DELETED": "已删除评论"
+    }
+  }
+}

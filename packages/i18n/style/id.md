@@ -86,3 +86,13 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - reference (application, request) → nomor referensi
 - incident states → Diselidiki, Teridentifikasi, Dipantau, Teratasi, Pemeliharaan
 - e-mail greeting → "Halo {name}," (no name: "Halo,"); contact support → "hubungi dukungan"; no sign-off line
+- overview (page, tab) → Ringkasan; settings → Pengaturan; workspace → workspace
+- owner, admin, member, user → pemilik, admin, anggota, pengguna; role, permission → peran (database role: "role"), izin; ownership → kepemilikan
+- remove a member → keluarkan (delete is "hapus"); leave a team → keluar dari
+- provider (sign-in, AI) → penyedia; folder, tag → folder, tag; alert → peringatan; notification → notifikasi
+- project states: Active, Deactivated, Deleted, Provisioning, Failed, Paused, Healthy → Aktif, Nonaktif, Dihapus, Disiapkan, Gagal, Dijeda, Sehat
+- feedback issue, idea, comment → Masalah, Ide, Komentar; states Open, In progress, Awaiting reply, Done, Closed → Terbuka, Dikerjakan, Menunggu balasan, Selesai, Ditutup
+- move to trash, delete forever, restore → Pindahkan ke Sampah, Hapus Permanen, Pulihkan
+- page guide, guided tour → panduan halaman, tur terpandu; collection, entity (data) → koleksi, entitas
+- upgrade (a plan) → upgrade; audit log → log audit; live database → database produksi
+- buttons, tabs and menu entries of screens that are still English are quoted in English inside translated help text; those of translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in the catalog

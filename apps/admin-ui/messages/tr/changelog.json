@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Sürüm notları",
+    "description": "basefyio’daki son güncellemeler, yeni özellikler ve iyileştirmeler. Yayınladıklarımızı takip edin."
+  },
+  "list": {
+    "title": "Sürüm notları",
+    "description": "basefyio’daki son güncellemeler, yeni özellikler ve iyileştirmeler.",
+    "empty": "Henüz kayıt yok.",
+    "readMore": "Devamını oku →"
+  },
+  "kind": {
+    "feature": "Yeni özellik",
+    "bugfix": "Hata düzeltmesi",
+    "improvement": "İyileştirme",
+    "breaking": "Geriye uyumsuz değişiklik"
+  },
+  "article": {
+    "allUpdates": "Tüm güncellemeler",
+    "nav": "Sürüm notları",
+    "older": "Daha eski",
+    "newer": "Daha yeni"
+  }
+}
