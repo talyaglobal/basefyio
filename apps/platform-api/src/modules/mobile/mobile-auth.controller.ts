@@ -4,6 +4,7 @@ import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.de
 import { JwtAuthGuard, bearerOf } from '../../common/guards/jwt-auth.guard';
 import { RateLimit, RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { AuthService } from '../auth/auth.service';
+import type { AuditAs } from '../../common/interceptors/audit-log.interceptor';
 import { MobileLoginService } from '../auth/mobile-login.service';
 import {
   ConfirmMobileLoginDto,
@@ -104,10 +105,14 @@ export class MobileAuthController {
     description: 'Any failure is 404 `login_code_invalid`, and the code is spent either way: start again.',
   })
   @ApiOkResponse({ type: MobileSessionDto })
-  async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto): Promise<MobileSessionDto> {
+  async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto, @Req() req: { ip?: string; auditAs?: AuditAs }): Promise<MobileSessionDto> {
     const { tokens, login, discard } = await this.login.exchange(dto.code, dto.nonce);
+    req.auditAs = { actorUserId: login.userId };
     try {
-      const { id } = await this.devices.register(login, dto.device);
+      const { id, isNew } = await this.devices.register(login, dto.device);
+      req.auditAs.resourceId = id;
+      // Not awaited: the sign-in does not depend on it.
+      if (isNew) void this.devices.announce(login, req.ip);
       return { deviceId: id, ...tokens };
     } catch (err) {
       // The code is spent and the app gets no tokens: do not leave a session behind that no device list shows.

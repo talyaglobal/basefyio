@@ -51,6 +51,9 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'auth' && p[3] === 'config', event: 'auth_config.updated', severity: 'HIGH', resourceType: 'auth_config' },
   { method: 'POST', match: (p) => p[0] === 'auth' && (p[1] === 'change-password' || p[1] === 'reset-password'), event: 'user.password.changed', severity: 'HIGH', resourceType: 'user' },
   { method: 'POST', match: (p) => p[0] === 'auth' && p[1] === 'logout-all', event: 'user.sessions.ended', severity: 'HIGH', resourceType: 'user' },
+  // The mobile app: the last step of its sign-in, and signing one of the user's devices out.
+  { method: 'POST', match: (p) => p[0] === 'auth' && p[1] === 'mobile' && p[2] === 'exchange', event: 'user.device.signed_in', severity: 'MEDIUM', resourceType: 'device' },
+  { method: 'DELETE', match: (p) => p[0] === 'mobile' && p[1] === 'v1' && p[2] === 'devices' && p.length === 4, event: 'user.device.signed_out', severity: 'MEDIUM', resourceType: 'device' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   // Teams: invitations, roles, membership and ownership are the events an admin looks for (#428).

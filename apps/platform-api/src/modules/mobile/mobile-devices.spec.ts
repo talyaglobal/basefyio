@@ -4,6 +4,7 @@ import request from 'supertest';
 import { Harness, IOS, accessToken, mobileApp } from '../../../test/mobile-harness';
 import type { MobileLogin } from '../auth/mobile-login.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
+import { EmailService } from '../email/email.service';
 import { MobileDevicesController } from './mobile-devices.controller';
 import { MAX_DEVICES, MobileDevicesService } from './mobile-devices.service';
 
@@ -66,15 +67,20 @@ describe('/api/mobile/v1/devices', () => {
   let rows: Row[];
   let keycloak: { endPlatformOfflineSession: jest.Mock };
   let service: MobileDevicesService;
+  let email: { sendSignInNotification: jest.Mock };
+  /** The account, as the notice reads it. */
+  let account: Row | null;
 
   async function start(initial: Row[], config?: Record<string, unknown>) {
     rows = initial;
     keycloak = { endPlatformOfflineSession: jest.fn(async () => true) };
-    const prisma: Row = { device: deviceTable(rows) };
+    email = { sendSignInNotification: jest.fn(async () => undefined) };
+    account = { email: 'ada@example.test', firstName: 'Ada', lastName: null, notifySignIn: true, notifySignInNewDevice: true, locale: 'tr' };
+    const prisma: Row = { device: deviceTable(rows), user: { findUnique: jest.fn(async () => account) } };
     prisma.$transaction = (fn: (tx: unknown) => unknown) => fn(prisma);
     h = await mobileApp({
       controllers: [MobileDevicesController],
-      providers: [MobileDevicesService, { provide: KeycloakAdminService, useValue: keycloak }],
+      providers: [MobileDevicesService, { provide: KeycloakAdminService, useValue: keycloak }, { provide: EmailService, useValue: email }],
       prisma,
       config,
     });
@@ -282,6 +288,39 @@ describe('/api/mobile/v1/devices', () => {
     await service.register({ ...login, sessionId: 'next' });
     await new Promise((r) => setTimeout(r, 20));
     expect((await call('get').expect(200)).body.devices).toHaveLength(MAX_DEVICES);
+  });
+
+  describe('the notice for a new device', () => {
+    const login: MobileLogin = {
+      userId: 'u1', keycloakUserId: 'kc-u1', platform: 'ios', deviceName: "Ada's iPhone", appVersion: '2.0.0', sessionId: 'fresh',
+    };
+
+    it('is the sign-in mail in the language of the account, and names the device', async () => {
+      await start([]);
+      await service.announce(login, '203.0.113.9');
+      expect(email.sendSignInNotification.mock.calls).toEqual([
+        ['ada@example.test', 'Ada', { ipAddress: '203.0.113.9', userAgent: "Ada's iPhone (iOS, basefyio 2.0.0)" }, { userLocale: 'tr' }],
+      ]);
+    });
+
+    it.each([
+      [true, false, 1],
+      [false, true, 1],
+      [false, false, 0],
+    ])('every sign-in %s, new devices %s: %i mails', async (notifySignIn, notifySignInNewDevice, mails) => {
+      await start([]);
+      account = { ...account, notifySignIn, notifySignInNewDevice };
+      await service.announce(login);
+      expect(email.sendSignInNotification).toHaveBeenCalledTimes(mails);
+    });
+
+    it('never fails the sign-in', async () => {
+      await start([]);
+      email.sendSignInNotification.mockRejectedValue(new Error('no mail server'));
+      await expect(service.announce(login)).resolves.toBeUndefined();
+      account = null;
+      await expect(service.announce(login)).resolves.toBeUndefined();
+    });
   });
 
   it('an app start updates when the device was last seen and never fails on it', async () => {

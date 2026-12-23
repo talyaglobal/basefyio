@@ -1,9 +1,11 @@
 import { createHash } from 'crypto';
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { JwtPayload } from '../../common/decorators/current-user.decorator';
+import { getDisplayName } from '../../common/utils/display-name';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { MobileLogin } from '../auth/mobile-login.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
+import { EmailService } from '../email/email.service';
 import type { MobileDeviceDetailsDto } from './dto/auth.dto';
 import type { MobileDeviceDto, RegisterPushTokenDto } from './dto/device.dto';
 import type { MobilePlatform } from './mobile-client';
@@ -21,7 +23,27 @@ export class MobileDevicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly keycloak: KeycloakAdminService,
+    private readonly email: EmailService,
   ) {}
+
+  /**
+   * The sign-in notice for a device seen for the first time. Same mail and same preferences as a sign-in to the
+   * dashboard; a new device counts for both of them. Never throws.
+   */
+  async announce(login: MobileLogin, ipAddress?: string): Promise<void> {
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: login.userId },
+        select: { email: true, firstName: true, lastName: true, notifySignIn: true, notifySignInNewDevice: true, locale: true },
+      });
+      if (!user?.email || !(user.notifySignIn || user.notifySignInNewDevice)) return;
+      const system = login.platform === 'ios' ? 'iOS' : 'Android';
+      const device = `${login.deviceName} (${system}, basefyio ${login.appVersion})`;
+      await this.email.sendSignInNotification(user.email, getDisplayName(user), { ipAddress, userAgent: device }, { userLocale: user.locale });
+    } catch (err: any) {
+      this.logger.warn(`Could not send the sign-in notice for a new device of user ${login.userId}: ${err?.message ?? err}`);
+    }
+  }
 
   /**
    * Called at the end of a sign-in. `id`: the earlier one when this device was known. An entry never loses the id of a

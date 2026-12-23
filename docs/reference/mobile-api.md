@@ -91,6 +91,10 @@ Keep the one of every answer: when the former session of the device could not be
 and this sign-in gets a new one. A user has up to 50 signed-in devices; one more signs the longest unused one out. One that
 could not be signed out stays listed, and the next sign-in tries again.
 
+The first sign-in of a device (no `device.id`, or one that is not of this user) sends the user the sign-in notice by
+e-mail, with the device, the time and the IP address, when either of the two sign-in notices is on in their settings. The
+audit log records `user.device.signed_in` and `user.device.signed_out`.
+
 ### The session of a device
 
 A device always has an offline session of its own (30 days idle) or the sign-in fails. It never shares the dashboard's:

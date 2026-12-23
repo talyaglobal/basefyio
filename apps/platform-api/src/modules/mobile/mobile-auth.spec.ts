@@ -21,6 +21,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { COUNT_HIT, RedisService } from '../redis/redis.service';
 import { displayText } from './dto/display-text';
 import { MobileAuthController } from './mobile-auth.controller';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { AuditLogInterceptor } from '../../common/interceptors/audit-log.interceptor';
 import { MobileDevicesService } from './mobile-devices.service';
 
 const APP = 'https://app.example';
@@ -106,7 +108,9 @@ describe('mobile sign-in', () => {
   let tokens: Record<string, unknown> | { fails: unknown };
   let http: { post: jest.Mock };
   let logged: string[];
-  let devices: { register: jest.Mock };
+  let devices: { register: jest.Mock; announce: jest.Mock };
+  /** Rows of the audit log. */
+  let audited: Record<string, any>[];
   let ensureUserProfile: jest.Mock;
   let keycloak: Record<string, jest.Mock>;
   let security: ReturnType<typeof securityTable>;
@@ -125,7 +129,8 @@ describe('mobile sign-in', () => {
         return 'fails' in tokens ? throwError(() => ({ response: (tokens as any).fails })) : of({ data: tokens });
       }),
     };
-    devices = { register: jest.fn(async () => ({ id: 'device-1', isNew: true })) };
+    devices = { register: jest.fn(async () => ({ id: 'device-1', isNew: true })), announce: jest.fn(async () => undefined) };
+    audited = [];
     ensureUserProfile = jest.fn(async () => ({}));
     keycloak = {
       getPlatformOAuthClientId: jest.fn(() => 'basefyio-platform'),
@@ -152,6 +157,10 @@ describe('mobile sign-in', () => {
             ),
         },
         { provide: KeycloakAdminService, useValue: keycloak },
+        {
+          provide: APP_INTERCEPTOR,
+          useFactory: () => new AuditLogInterceptor(undefined, undefined, { enabled: true, add: (row: any) => void audited.push(row) } as any),
+        },
       ],
       prisma: {
         user: { findUnique: jest.fn(async ({ where }: any) => ({ id: where.id, email: 'Ada@Example.test' })) },
@@ -298,6 +307,35 @@ describe('mobile sign-in', () => {
     const details = { id: 'd1', model: 'iPhone18,1', osVersion: '26.2', locale: 'tr-TR', timezone: 'Europe/Istanbul' };
     await post('exchange', { code, nonce, device: details }).expect(200);
     expect(devices.register.mock.calls).toEqual([[expect.objectContaining({ userId: 'u1' }), details]]);
+  });
+
+  it('a device seen for the first time is announced; a known one is not', async () => {
+    await start();
+    await post('exchange', { code: codeOf(await signIn()), nonce }).expect(200);
+    expect(devices.announce).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', deviceName: "Ada's iPhone" }), expect.stringMatching(/127\.0\.0\.1|::1/));
+    devices.announce.mockClear();
+    devices.register.mockResolvedValue({ id: 'device-1', isNew: false });
+    await post('exchange', { code: codeOf(await signIn()), nonce }).expect(200);
+    expect(devices.announce).not.toHaveBeenCalled();
+  });
+
+  it('the sign-in is in the audit log, with the device and without the code', async () => {
+    await start();
+    const code = codeOf(await signIn());
+    await post('exchange', { code: 'f'.repeat(64), nonce }).expect(404);
+    await post('exchange', { code, nonce }).expect(200);
+    const refused = codeOf(await signIn());
+    devices.register.mockRejectedValue(new Error('database down'));
+    await post('exchange', { code: refused, nonce }).expect(500);
+
+    const rows = audited.filter((r) => r.action.endsWith('/exchange'));
+    // A wrong code belongs to nobody, so there is nobody to record it for.
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ actorUserId: 'u1', resourceType: 'device', resourceId: 'device-1', severity: 'MEDIUM', success: true });
+    expect(rows[0].metadataJson).toMatchObject({ event: 'user.device.signed_in', statusCode: 200 });
+    expect(rows[1]).toMatchObject({ actorUserId: 'u1', resourceType: 'device', resourceId: null, success: false });
+    expect(rows[1].metadataJson).toMatchObject({ event: 'user.device.signed_in.failed', statusCode: 500 });
+    for (const secret of [code, refused, nonce, DEVICE.refresh_token]) expect(JSON.stringify(rows)).not.toContain(secret);
   });
 
   it('a device that cannot be stored gets no tokens, and its session is ended', async () => {
