@@ -49,6 +49,10 @@ import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
+import tableCreate from '../../messages/en/tableCreate.json';
+import tableDedupe from '../../messages/en/tableDedupe.json';
+import tableEditor from '../../messages/en/tableEditor.json';
+import tableKeys from '../../messages/en/tableKeys.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
@@ -108,6 +112,10 @@ const ENGLISH = {
   shell,
   storage,
   sqlWorkbench,
+  tableCreate,
+  tableDedupe,
+  tableEditor,
+  tableKeys,
   team,
   trash,
   usage,

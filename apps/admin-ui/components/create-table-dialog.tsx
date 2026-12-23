@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,19 +61,21 @@ const RESERVED_WORDS = new Set([
   'variadic', 'when', 'where', 'window', 'with',
 ]);
 
-/** Inline feedback on a table name while it is typed: a blocking error, or a warning. */
-function tableNameIssue(name: string, existing: string[]): { error?: string; warning?: string } {
+type NameIssue = 'characters' | 'tooLong' | 'taken' | 'reserved';
+
+/** Inline feedback on a table name while it is typed: a blocking error, or a warning. Keys of `tableCreate.table.issue`. */
+function tableNameIssue(name: string, existing: string[]): { error?: NameIssue; warning?: NameIssue } {
   const n = name.trim();
   if (!n) return {};
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(n)) {
-    return { error: 'Use letters, digits and underscores only, and do not start with a digit.' };
+    return { error: 'characters' };
   }
-  if (n.length > 63) return { error: 'Postgres names are limited to 63 characters.' };
+  if (n.length > 63) return { error: 'tooLong' };
   if (existing.some((t) => t.toLowerCase() === n.toLowerCase())) {
-    return { error: `A table named "${n}" already exists.` };
+    return { error: 'taken' };
   }
   if (RESERVED_WORDS.has(n.toLowerCase())) {
-    return { warning: `"${n}" is a reserved SQL word; you will have to quote it in raw SQL.` };
+    return { warning: 'reserved' };
   }
   return {};
 }
@@ -86,6 +90,8 @@ function makeIdColumn(): ColumnDef {
 }
 
 export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, onCreateEntity, existingTables = [] }: CreateTableDialogProps) {
+  const t = useTranslations('tableCreate');
+  const tErrors = useTranslations('errors');
   const [kind, setKind] = useState<'sql' | 'nosql' | 'entity'>('sql');
   const [tableName, setTableName] = useState('');
   const [collectionName, setCollectionName] = useState('');
@@ -93,6 +99,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
   const [saving, setSaving] = useState(false);
   const [nameRequired, setNameRequired] = useState(false);
   const nameIssue = tableNameIssue(tableName, existingTables);
+  const issueText = (issue: NameIssue) => t(`table.issue.${issue}`, { name: tableName.trim(), max: '63' });
   const nameMissing = nameRequired && !tableName.trim();
   const [rlsWanted, setRlsWanted] = useState(false);
   // Whether the project already enables RLS on every new table (Settings → Data access).
@@ -148,13 +155,13 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
     if (!tableName.trim()) {
       // Show the problem next to the field and put the cursor there, besides the toast.
       setNameRequired(true);
-      toast.error('Table name is required');
+      toast.error(t('table.nameRequired'));
       document.getElementById('ct-name')?.focus();
       return;
     }
 
     if (nameIssue.error) {
-      toast.error(nameIssue.error);
+      toast.error(issueText(nameIssue.error));
       return;
     }
 
@@ -163,13 +170,13 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
       (c) => !c.name.trim() && (c.type !== 'text' || !c.nullable || c.isPrimary || c.isUnique || c.defaultValue.trim()),
     );
     if (unnamed) {
-      toast.error('A column has settings but no name. Name it or remove it.');
+      toast.error(t('table.unnamedColumn'));
       return;
     }
 
     const validCols = columns.filter((c) => c.name.trim());
     if (validCols.length === 0) {
-      toast.error('At least one column is required');
+      toast.error(t('table.noColumns'));
       return;
     }
 
@@ -177,7 +184,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
     for (const c of validCols) {
       const key = c.name.trim().toLowerCase();
       if (seen.has(key)) {
-        toast.error(`Column "${c.name.trim()}" appears twice`);
+        toast.error(t('table.columnTwice', { name: c.name.trim() }));
         return;
       }
       seen.add(key);
@@ -201,7 +208,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
         try {
           await api.projects.dbSetRls(projectId, { table: tableName.trim(), enabled: true });
         } catch (rlsErr: any) {
-          toast.error(`The table was created, but row-level security could not be enabled: ${rlsErr.message}`);
+          toast.error(t('table.rlsFailed', { reason: errorText(rlsErr, tErrors) }));
         }
       }
       const created: CreatedDataObject = { kind: 'sql', name: tableName.trim() };
@@ -209,7 +216,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
       onOpenChange(false);
       onCreated(created);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -218,26 +225,26 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
   async function handleCreateCollection() {
     const trimmed = collectionName.trim();
     if (!trimmed) {
-      toast.error('Collection name is required');
+      toast.error(t('collection.nameRequired'));
       return;
     }
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(trimmed)) {
-      toast.error('Use letters, digits and _ only, starting with a letter or _ (no spaces or dashes).');
+      toast.error(t('collection.nameInvalid'));
       return;
     }
     if (trimmed.length > 63) {
-      toast.error('Collection names are limited to 63 characters.');
+      toast.error(t('collection.nameTooLong', { max: '63' }));
       return;
     }
     setSaving(true);
     try {
       await api.projects.createCollection(projectId, trimmed);
-      toast.success(`Collection "${trimmed}" created`);
+      toast.success(t('collection.created', { name: trimmed }));
       reset();
       onOpenChange(false);
       onCreated({ kind: 'nosql', name: trimmed });
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -247,20 +254,16 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create New</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            {kind === 'sql'
-              ? 'A SQL table with typed columns, constraints, and defaults.'
-              : kind === 'nosql'
-                ? 'A NoSQL collection of schema-flexible JSON documents.'
-                : 'A Data Engine entity with schema-validated documents.'}
+            {t(`kind.${kind}.description`)}
           </DialogDescription>
         </DialogHeader>
 
         <div
           className={`grid gap-2 ${onCreateEntity ? 'grid-cols-3' : 'grid-cols-2'}`}
           role="radiogroup"
-          aria-label="Data type"
+          aria-label={t('dataType')}
         >
           <button
             type="button"
@@ -277,8 +280,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               <Table2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">SQL Table</p>
-              <p className="text-xs text-muted-foreground truncate">Structured columns & types</p>
+              <p className="text-sm font-semibold">{t('kind.sql.name')}</p>
+              <p className="text-xs text-muted-foreground truncate">{t('kind.sql.short')}</p>
             </div>
           </button>
           <button
@@ -296,8 +299,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               <Braces className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">NoSQL Collection</p>
-              <p className="text-xs text-muted-foreground truncate">Schema-flexible JSON documents</p>
+              <p className="text-sm font-semibold">{t('kind.nosql.name')}</p>
+              <p className="text-xs text-muted-foreground truncate">{t('kind.nosql.short')}</p>
             </div>
           </button>
           {onCreateEntity && (
@@ -316,8 +319,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                 <ScrollText className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold">Entity</p>
-                <p className="text-xs text-muted-foreground truncate">Data Engine documents</p>
+                <p className="text-sm font-semibold">{t('kind.entity.name')}</p>
+                <p className="text-xs text-muted-foreground truncate">{t('kind.entity.short')}</p>
               </div>
             </button>
           )}
@@ -326,7 +329,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
         {kind === 'sql' ? (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="ct-name">Table Name</Label>
+              <Label htmlFor="ct-name">{t('table.name')}</Label>
               <Input
                 id="ct-name"
                 value={tableName}
@@ -334,20 +337,20 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                 placeholder="users"
                 aria-invalid={!!nameIssue.error || nameMissing}
               />
-              {nameMissing && <p className="text-xs text-destructive" role="alert">Table name is required</p>}
-              {nameIssue.error && <p className="text-xs text-destructive">{nameIssue.error}</p>}
+              {nameMissing && <p className="text-xs text-destructive" role="alert">{t('table.nameRequired')}</p>}
+              {nameIssue.error && <p className="text-xs text-destructive">{issueText(nameIssue.error)}</p>}
               {!nameIssue.error && nameIssue.warning && (
-                <p className="text-xs text-warning-text">{nameIssue.warning}</p>
+                <p className="text-xs text-warning-text">{issueText(nameIssue.warning)}</p>
               )}
             </div>
 
             <div className="flex items-start justify-between gap-4 rounded-md border bg-card p-3">
               <div className="space-y-0.5">
-                <Label htmlFor="ct-rls">Enable row level security (RLS)</Label>
+                <Label htmlFor="ct-rls">{t('table.rls')}</Label>
                 <p id="ct-rls-hint" className="text-xs text-muted-foreground">
                   {rls.locked
-                    ? 'This project turns RLS on for every new table (Settings → Data access).'
-                    : 'With RLS on and no policies, requests with the public key or a user token see no rows. Add policies afterwards under Security policies.'}
+                    ? t('table.rlsLocked')
+                    : t('table.rlsHint')}
                 </p>
               </div>
               <Switch
@@ -361,21 +364,21 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Columns</Label>
+                <Label>{t('table.columns')}</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addColumn}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
-                  Add Column
+                  {t('table.addColumn')}
                 </Button>
               </div>
 
               {/* Column header */}
               <div className="grid grid-cols-[1fr_140px_44px_44px_44px_140px_36px] gap-2 px-1 text-xs font-medium text-muted-foreground">
-                <span>Name</span>
-                <span>Type</span>
-                <span className="text-center">PK</span>
-                <span className="text-center">Null</span>
-                <span className="text-center">Uniq</span>
-                <span>Default</span>
+                <span>{t('table.heading.name')}</span>
+                <span>{t('table.heading.type')}</span>
+                <span className="text-center">{t('table.heading.primaryKey')}</span>
+                <span className="text-center">{t('table.heading.nullable')}</span>
+                <span className="text-center">{t('table.heading.unique')}</span>
+                <span>{t('table.heading.default')}</span>
                 <span />
               </div>
 
@@ -406,8 +409,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                           ? 'border-warning-border bg-warning-subtle text-warning-text'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
-                      title="Primary Key"
-                      aria-label="Primary key"
+                      title={t('table.primaryKeyTitle')}
+                      aria-label={t('table.primaryKey')}
                       aria-pressed={col.isPrimary}
                     >
                       <Key className="h-3.5 w-3.5" />
@@ -421,8 +424,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                           ? 'border-link bg-selected text-foreground'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
-                      title="Nullable: ? means the column may be empty, ! means a value is required"
-                      aria-label="Nullable"
+                      title={t('table.nullableTitle')}
+                      aria-label={t('table.nullable')}
                       aria-pressed={col.nullable}
                     >
                       {col.nullable ? '?' : '!'}
@@ -437,18 +440,18 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                           ? 'border-success-border bg-success-subtle text-success-text'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
-                      title={col.isPrimary ? 'A primary key is already unique' : 'Unique'}
-                      aria-label="Unique"
+                      title={col.isPrimary ? t('table.alreadyUnique') : t('table.unique')}
+                      aria-label={t('table.unique')}
                       aria-pressed={col.isUnique}
                     >
-                      U
+                      {t('table.uniqueLetter')}
                     </button>
 
                     <div className="relative">
                       <Input
                         value={col.defaultValue}
                         onChange={(e) => updateColumn(col.id, 'defaultValue', e.target.value)}
-                        placeholder="default"
+                        placeholder={t('table.defaultPlaceholder')}
                         className="h-8 text-xs"
                         list={`defaults-${col.id}`}
                       />
@@ -468,8 +471,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       className="h-8 w-8 text-destructive/70 hover:text-destructive"
                       onClick={() => removeColumn(col.id)}
                       disabled={columns.length <= 1}
-                      aria-label="Remove column"
-                      title="Remove column"
+                      aria-label={t('table.removeColumn')}
+                      title={t('table.removeColumn')}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -480,56 +483,53 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Creating...' : 'Create Table'}
+                {saving ? t('creating') : t('table.submit')}
               </Button>
             </DialogFooter>
           </form>
         ) : kind === 'nosql' ? (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="cc-name">Collection Name</Label>
+              <Label htmlFor="cc-name">{t('collection.name')}</Label>
               <Input
                 id="cc-name"
                 value={collectionName}
                 onChange={(e) => setCollectionName(e.target.value)}
-                placeholder="e.g. posts, products, events"
+                placeholder={t('collection.placeholder')}
                 maxLength={63}
                 aria-describedby="cc-name-rule"
               />
               <p id="cc-name-rule" className={`text-xs ${collectionName.trim() && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(collectionName.trim()) ? 'text-danger-text' : 'text-muted-foreground'}`}>
-                Letters, digits and _ only, starting with a letter or _; up to 63 characters.
+                {t('collection.nameRule', { max: '63' })}
               </p>
               <p className="text-xs text-muted-foreground">
-                No columns to define — documents can have any JSON structure.
-                You can insert documents right after creating the collection.
+                {t('collection.hint')}
               </p>
             </div>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Creating...' : 'Create Collection'}
+                {saving ? t('creating') : t('collection.submit')}
               </Button>
             </DialogFooter>
           </form>
         ) : (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Entities are managed by the Data Engine: documents are validated
-              against a versioned schema and served through the records API.
-              Continue to define the entity.
+              {t('entityIntro')}
             </p>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="button" onClick={() => onCreateEntity?.()}>
-                Continue
+                {t('continue')}
               </Button>
             </DialogFooter>
           </div>

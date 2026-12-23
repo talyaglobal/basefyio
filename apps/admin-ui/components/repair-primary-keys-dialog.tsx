@@ -2,6 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
 import { api } from '@/lib/api';
 import { latestRequest } from '@/lib/latest-request';
 import type { PrimaryKeyRepairResult, PrimaryKeyRepairSummary } from '@/lib/types';
@@ -29,28 +32,30 @@ export interface RepairPrimaryKeysDialogProps {
   onRepaired?: () => void;
 }
 
-function describe(r: PrimaryKeyRepairResult): string {
+function describe(r: PrimaryKeyRepairResult, t: Translator<'tableKeys.result'>): string {
+  const columns = r.columns.join(', ');
   switch (r.status) {
     case 'present':
-      return 'already has a primary key';
+      return t('present');
     case 'would_add':
-      return `will add a key on (${r.columns.join(', ')})`;
+      return t('wouldAdd', { columns });
     case 'added':
-      return `key added on (${r.columns.join(', ')})`;
+      return t('added', { columns });
     case 'no_source_key':
-      return 'the source has no primary key for this table';
+      return t('noSourceKey');
     case 'column_missing':
-      return r.error ?? 'a key column is missing here';
+      return r.error ?? t('columnMissing');
     case 'not_unique': {
-      const parts: string[] = [];
-      if (r.duplicateGroups) parts.push(`${r.duplicateGroups} duplicate value group(s)`);
-      if (r.nullRows) parts.push(`${r.nullRows} row(s) with a null key column`);
-      return `rows are not unique on (${r.columns.join(', ')}): ${parts.join(', ')}`;
+      const { duplicateGroups: groups, nullRows: rows } = r;
+      if (groups && rows) return t('notUniqueBoth', { columns, groups, rows });
+      if (groups) return t('notUniqueGroups', { columns, groups });
+      if (rows) return t('notUniqueNulls', { columns, rows });
+      return t('notUnique', { columns });
     }
     case 'failed':
-      return r.error ?? 'the statement was refused';
+      return r.error ?? t('failed');
     case 'pending':
-      return 'ran out of time; run again to continue';
+      return t('pending');
   }
 }
 
@@ -82,6 +87,9 @@ export function RepairPrimaryKeysDialog({
   projectName,
   onRepaired,
 }: RepairPrimaryKeysDialogProps) {
+  const t = useTranslations('tableKeys');
+  const tResult = useTranslations('tableKeys.result');
+  const tErrors = useTranslations('errors');
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [serviceRoleKey, setServiceRoleKey] = useState('');
   const [databasePassword, setDatabasePassword] = useState('');
@@ -115,30 +123,30 @@ export function RepairPrimaryKeysDialog({
         setPreview(summary);
         setApplied(null);
         if (summary.wouldAdd === 0) {
-          toast.message('Nothing to add', {
+          toast.message(t('nothing'), {
             description:
               summary.examined === 0
-                ? 'Every table already has a primary key.'
-                : 'No table can be keyed as it is; see the list for why.',
+                ? t('allKeyed')
+                : t('noneKeyable'),
           });
         }
       } else {
         setApplied(summary);
         if (summary.added > 0) {
-          toast.success(`Primary key added to ${summary.added} table(s)`);
+          toast.success(t('added', { count: summary.added }));
           onRepaired?.();
         }
         if (summary.pending > 0) {
-          toast.message(`${summary.pending} table(s) still waiting`, {
-            description: 'The run stopped at its time limit. Apply again to continue.',
+          toast.message(t('waiting', { count: summary.pending }), {
+            description: t('waitingHint'),
           });
         }
         if (summary.failed > 0) {
-          toast.warning(`${summary.failed} table(s) could not be keyed`);
+          toast.warning(t('notKeyed', { count: summary.failed }));
         }
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The repair could not run');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setBusy(null);
     }
@@ -158,14 +166,13 @@ export function RepairPrimaryKeysDialog({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-primary" />
-            <DialogTitle>Add missing primary keys</DialogTitle>
+            <DialogTitle>{t('title')}</DialogTitle>
           </div>
           <DialogDescription>
-            Tables imported into{' '}
-            <span className="font-medium text-foreground">{projectName}</span> without a
-            primary key get the source&apos;s key, where the rows here are unique on it. Preview
-            first; nothing changes until you apply. Each repaired table is locked briefly while
-            its index builds.
+            {t.rich('description', {
+              name: projectName,
+              project: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -177,7 +184,7 @@ export function RepairPrimaryKeysDialog({
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="repair-supabase-url">Supabase Project URL</Label>
+            <Label htmlFor="repair-supabase-url">{t('url')}</Label>
             <Input
               id="repair-supabase-url"
               type="url"
@@ -191,7 +198,7 @@ export function RepairPrimaryKeysDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="repair-service-key">Service Role Key</Label>
+            <Label htmlFor="repair-service-key">{t('serviceKey')}</Label>
             <PasswordInput
               id="repair-service-key"
               value={serviceRoleKey}
@@ -208,12 +215,11 @@ export function RepairPrimaryKeysDialog({
               required
             />
             <p className="text-xs text-muted-foreground">
-              The key names the primary key of every published table. Add the database password
-              to read keys straight from the source catalogue instead.
+              {t('serviceKeyHint')}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="repair-db-password">Database password (optional)</Label>
+            <Label htmlFor="repair-db-password">{t('password')}</Label>
             <PasswordInput
               id="repair-db-password"
               value={databasePassword}
@@ -233,17 +239,26 @@ export function RepairPrimaryKeysDialog({
             <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
               <p className="text-xs font-medium">
                 {applied
-                  ? `Applied: ${applied.added} added, ${applied.skipped} skipped, ${applied.failed} failed${applied.pending ? `, ${applied.pending} pending` : ''}`
-                  : `Preview: ${shown.wouldAdd} to add, ${shown.skipped} skipped of ${shown.examined} examined`}
+                  ? t(applied.pending ? 'summary.appliedPending' : 'summary.applied', {
+                      added: String(applied.added),
+                      skipped: String(applied.skipped),
+                      failed: String(applied.failed),
+                      pending: String(applied.pending),
+                    })
+                  : t('summary.preview', {
+                      toAdd: String(shown.wouldAdd),
+                      skipped: String(shown.skipped),
+                      examined: String(shown.examined),
+                    })}
               </p>
               {shown.results.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Every table already has a primary key.</p>
+                <p className="text-xs text-muted-foreground">{t('allKeyed')}</p>
               ) : (
-                <ul className="max-h-56 space-y-1 overflow-y-auto text-xs" aria-label="Primary key repair results">
+                <ul className="max-h-56 space-y-1 overflow-y-auto text-xs" aria-label={t('results')}>
                   {shown.results.map((r) => (
                     <li key={r.table} className="flex flex-wrap items-baseline gap-x-2 border-b border-border/60 py-1 last:border-0">
                       <span className="font-mono text-xs">{r.table}</span>
-                      <span className={cn('min-w-0 break-words', tone(r))}>{describe(r)}</span>
+                      <span className={cn('min-w-0 break-words', tone(r))}>{describe(r, tResult)}</span>
                     </li>
                   ))}
                 </ul>
@@ -253,16 +268,16 @@ export function RepairPrimaryKeysDialog({
 
           <DialogFooter className="gap-2 sm:gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy !== null}>
-              Close
+              {t('close')}
             </Button>
             <Button type="submit" variant={preview && !applied ? 'outline' : 'default'} disabled={!canSubmit}>
               {busy === 'preview' ? (
                 <>
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  Checking…
+                  {t('checking')}
                 </>
               ) : (
-                'Preview'
+                t('preview')
               )}
             </Button>
             <Button
@@ -273,10 +288,10 @@ export function RepairPrimaryKeysDialog({
               {busy === 'apply' ? (
                 <>
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  Adding…
+                  {t('applying')}
                 </>
               ) : (
-                `Apply${preview?.wouldAdd ? ` (${preview.wouldAdd})` : ''}`
+                preview?.wouldAdd ? t('applyCount', { count: String(preview.wouldAdd) }) : t('apply')
               )}
             </Button>
           </DialogFooter>

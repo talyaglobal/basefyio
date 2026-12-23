@@ -6,7 +6,7 @@ import type { ProjectSupabaseImportLog } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ImportReconciliationTable } from '@/components/import-reconciliation-table';
-import { RepairPrimaryKeysDialog } from '@/components/repair-primary-keys-dialog';
+import { onDemand } from '@/components/on-demand';
 import {
   buildSupabaseImportIssuePrompt,
   dispatchbasefyioAiMessage,
@@ -23,6 +23,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+
+// Opened from the row counts: its code and its texts come when it is first opened.
+const RepairPrimaryKeysDialog = onDemand({
+  load: () => import('@/components/repair-primary-keys-dialog').then((m) => m.RepairPrimaryKeysDialog),
+  messages: { tableKeys: (locale) => import(`../messages/${locale}/tableKeys.json`) },
+});
 
 export interface ProjectImportLogCardProps {
   importLog: ProjectSupabaseImportLog;
