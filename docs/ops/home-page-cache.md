@@ -8,8 +8,8 @@ memory of the server process, so most visits do not render. Only `/` of the main
 
 1. `src/middleware.ts` (Node.js runtime) decides host and language as before. For a page load of `/` on the
    main site, `homeVariant()` in `src/lib/home-cache.ts` names the variant.
-2. `src/lib/page-cache.ts` holds the finished pages, already gzipped (70 to 80 kB each, at most 24: about 2 MB; pages just
-   replaced stay a little longer, at most 64 in all).
+2. `src/lib/page-cache.ts` holds the finished pages, already gzipped (74 to 84 kB each), with a place for every variant
+   there can be ("Sizes" below).
    - up to 30 s old: served as it is;
    - 30 to 60 s: served, and one render starts in the background;
    - older: never served, the visitor waits for the new render. Concurrent visitors share one render.
@@ -18,7 +18,11 @@ memory of the server process, so most visits do not render. Only `/` of the main
    a complete 200 page whose `<html lang>` and `data-locale-source` are the variant's.
 4. The middleware rewrites the visit to `src/pages/api/home-page.ts`, which sends the bytes. (Next.js removes
    `Content-Encoding` from middleware and App Router answers; a Pages Router API route may set it.) Asked directly, that
-   address answers 404: a page is named by a random id that never leaves the server.
+   address answers 404: the request must carry a secret of the process that never leaves the server.
+5. Between the two, `handOver()` in `src/lib/home-pages.ts` keeps the page **for each answer that waits for it**, until the route
+   has taken it. It does not matter what the cache has dropped or replaced since. If there is no room for another page, the visit is
+   rendered the usual way; a page that was promised is never dropped to make room. Should a page be missing all the same,
+   the route renders it for that visitor (`x-home-cache: lost`, and a line in the log); `/` never answers 404.
 
 ## The key
 
@@ -34,6 +38,24 @@ region and the consent banner are worked out in the browser. There is no nonce.
 
 The home page may depend on nothing else of a request. For a new dependency (another cookie, a header) add it to
 `HomeVariant`, to the key in `cachedHome()` and to `fillHeaders()`.
+
+## Sizes
+
+One number, `MAX_PAGES` in `src/lib/home-pages.ts`, limits both the pages in the cache and the different pages waiting to be
+sent, so the two cannot drift apart. It is worked out from the language registry: each language can come from the cookie, the country or
+`Accept-Language`, English also by default; signed in or not; https or http.
+
+| | Variants | Memory at about 78 kB |
+|---|---|---|
+| Twelve languages on, https (Hindi has no country) | 72 | 5.6 MB |
+| The same, http too | 144 | 11 MB |
+| `MAX_PAGES` (the 13 languages of the registry) | 160 | 12.5 MB |
+| The most there can be: a full cache, and as many replaced pages waiting to be sent | 320 | 25 MB |
+
+Because every variant has a place, neither traffic nor a caller who changes cookies and headers can push a page out, and
+one variant is rendered at most about twice a minute. A page whose visitor left before the route ran makes room after 60 s, when the
+room is needed. A new part of the key or a new source of the language must go into `MAX_PAGES`; `home-pages.test.ts` counts the languages and sources
+that the routing rules give and fails when they no longer fit.
 
 ## What is still rendered per request
 
@@ -60,15 +82,18 @@ navigation and prefetch (RSC requests do not accept `text/html`), clients that d
 
 - **It helps under load, not after silence.** Each process has its own cache and an entry lives for 60 s. A visitor who comes
   after a quiet minute, or to a pod that has not rendered that variant yet, waits for a render.
-- With many languages on, there are more variants than 24 places (languages x sources x signed-in). The least used go first; the answer
-  stays right, the hit rate falls. Raise `max` in `home-cache.ts` then.
+- Each variant is rendered for its own first visitor. With twelve languages that is up to 72 first renders per process, and a
+  language with few visitors is mostly rendered.
 - A request made by hand that says both `RSC: 1` and `Accept: text/html` gets HTML. Next.js hides `RSC` from the middleware; browsers never send this pair.
 
 ## Check
 
-- `x-home-cache: hit | stale | miss` on the response; no header means the page was rendered per request.
-- `npm run home:check -- http://127.0.0.1:<port>` against a production build with `I18N_SITE_LOCALES=en,tr`: visitors
-  of each language, cookie and country, one by one and all at once.
+- `x-home-cache: hit | stale | miss | lost` on the response (`lost` should never be seen); no header means the page was rendered per request.
+- `I18N_SITE_LOCALES=<list> npm run home:check -- http://127.0.0.1:<port> [host] [list]` against a production build started with the same
+  list (from the variable or the last argument). A visitor for every variant, one by one, all at once, and for 40 s while every variant
+  is asked for as fast as the server answers and one visitor keeps asking for the same page. What each must get comes from
+  the routing rules. It counts the answers on `/` that were not a 200 with the visitor's own page. With `HOME_PAGE_CACHE=off`
+  for both the server and the check, it checks that nothing comes from memory. Run it with `en,tr` and with every language that is on.
 - After a release: `/` with `Accept: text/html` and `bf_locale=tr`, then `en`, several times each: the language is right every
   time and `x-home-cache` turns to `hit`. Watch the website logs for `[page-cache]` (now and then under load is normal, a steady
   stream means that no page is ever kept) and the memory of the pods.
