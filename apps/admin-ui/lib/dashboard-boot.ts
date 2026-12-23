@@ -34,3 +34,27 @@ export async function resolveDashboardTeam(
   const { teamId } = await api.teams.getActive();
   return { teamId, teams: null };
 }
+
+/** Waits between attempts to open the dashboard: about 15 seconds, longer than one pod takes to swap. */
+export const BOOT_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
+
+/**
+ * Runs `attempt` again after a failure, waiting longer each time. During a release a request can be
+ * answered by a pod that is starting or stopping; one failure is no reason to show an error screen.
+ * Rejects with the last error when every attempt failed, or at once when `cancelled` turns true.
+ */
+export async function withRetry<T>(
+  attempt: () => Promise<T>,
+  cancelled: () => boolean,
+  delays: number[] = BOOT_RETRY_DELAYS_MS,
+): Promise<T> {
+  for (let i = 0; ; i += 1) {
+    try {
+      return await attempt();
+    } catch (err) {
+      if (i >= delays.length || cancelled()) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delays[i]));
+      if (cancelled()) throw err;
+    }
+  }
+}
