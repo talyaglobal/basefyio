@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import { GitHubService } from './github.service';
+import { GitHubService, isRepoName } from './github.service';
 import { VercelService } from './vercel.service';
 import { BuildfyioEnvVar, BuildfyioService, BuildfyioUnauthorizedException } from './buildfyio.service';
 import { BuildfyioTeamTokenService } from './buildfyio-team-token.service';
@@ -146,6 +146,9 @@ export class IntegrationsService {
     data: { token?: string; owner: string; repo: string; branch?: string; useTeamToken?: boolean; teamId?: string },
   ) {
     const project = await this.getProjectWithAccess(projectId, userId);
+    if (!isRepoName(data.owner, data.repo)) {
+      throw new BadRequestException('Enter the GitHub owner and repository name as they appear in the repository address.');
+    }
 
     let resolvedToken = data.token || '';
 

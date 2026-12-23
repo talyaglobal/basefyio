@@ -17,6 +17,7 @@ import { ConnectVercelDto } from './dto/connect-vercel.dto';
 import { ConnectBuildfyioDto } from './dto/connect-buildfyio.dto';
 import { RepoMigrationsSelectionDto } from './dto/repo-migrations.dto';
 import { RepoMigrationsService } from './repo-migrations.service';
+import { ProviderToken } from '../../common/decorators/provider-token.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
@@ -83,7 +84,7 @@ export class IntegrationsController {
   @Get('github/repos')
   async listGitHubRepos(
     @Param('projectId') projectId: string,
-    @Query('token') token: string,
+    @ProviderToken() token: string,
     @CurrentUser() user: JwtPayload,
   ) {
     return this.service.listGitHubRepos(projectId, user.sub, token);
@@ -111,7 +112,7 @@ export class IntegrationsController {
   @Get('github/branches/preview')
   async previewGitHubBranches(
     @Param('projectId') projectId: string,
-    @Query('token') token: string,
+    @ProviderToken() token: string,
     @Query('owner') owner: string,
     @Query('repo') repo: string,
     @CurrentUser() user: JwtPayload,
@@ -196,7 +197,7 @@ export class IntegrationsController {
   @Get('vercel/projects')
   async listVercelProjects(
     @Param('projectId') projectId: string,
-    @Query('token') token: string,
+    @ProviderToken() token: string,
     @Query('teamId') teamId: string,
     @CurrentUser() user: JwtPayload,
   ) {

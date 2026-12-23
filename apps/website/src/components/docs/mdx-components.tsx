@@ -46,7 +46,7 @@ const LANGUAGE_LABEL: Partial<Record<CodeLanguage, string>> = {
   dart: "Dart",
   swift: "Swift",
   kotlin: "Kotlin",
-  bash: "bash",
+  bash: "Terminal",
   http: "HTTP",
   sql: "SQL",
   json: "JSON",
@@ -92,7 +92,7 @@ function fenceInfo(children: ReactNode): FenceInfo {
 /** A fenced block: highlighted on the server, with the copy button, an optional title and marked lines. */
 function Pre({ children }: { children?: ReactNode }) {
   const f = fenceInfo(children);
-  return <CodeBlock code={f.code} lang={f.lang} title={f.title} highlightLines={f.lines} />;
+  return <CodeBlock code={f.code} lang={f.lang} title={f.title} highlightLines={f.lines} copyEvent={{ name: "docs_code_copy", params: { language: f.lang } }} />;
 }
 
 /**

@@ -26,7 +26,14 @@ export const LOCALE_SOURCE_HEADER = "x-bf-locale-source";
 export type SiteLocaleSource = LocaleSource | "none";
 
 /** Names people try for docs pages that live under another section. */
-export const DOCS_ALIASES: Record<string, string> = { "/embeddings": "/ai", "/vector": "/ai", "/pitr": "/backups" };
+export const DOCS_ALIASES: Record<string, string> = {
+  "/embeddings": "/ai",
+  "/vector": "/ai",
+  "/pitr": "/backups",
+  "/rest-api": "/api",
+  "/connection": "/connect",
+  "/backup": "/backups",
+};
 
 export interface RouteInput {
   /** x-forwarded-host or host, as sent (first entry, port included). */

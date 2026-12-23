@@ -37,6 +37,13 @@ export interface GitHubDirEntry {
   type: 'file' | 'dir' | 'other';
 }
 
+const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/;
+
+/** Owner and repository name as GitHub allows them; `.` and `..` would name another address on the API host. */
+export function isRepoName(owner: unknown, repo: unknown): boolean {
+  return [owner, repo].every((n) => typeof n === 'string' && NAME_RE.test(n) && n !== '.' && n !== '..');
+}
+
 function encodePath(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }
@@ -113,6 +120,7 @@ export class GitHubService {
     branch = 'main',
     count = 20,
   ): Promise<GitHubCommit[]> {
+    if (!isRepoName(owner, repo)) return [];
     try {
       const { data } = await firstValueFrom(
         this.http.get(`${this.baseUrl}/repos/${owner}/${repo}/commits`, {
@@ -210,6 +218,7 @@ export class GitHubService {
   }
 
   async getBranches(token: string, owner: string, repo: string): Promise<GitHubBranch[]> {
+    if (!isRepoName(owner, repo)) return [];
     try {
       const { data } = await firstValueFrom(
         this.http.get(`${this.baseUrl}/repos/${owner}/${repo}/branches`, {

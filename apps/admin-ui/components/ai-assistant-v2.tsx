@@ -708,7 +708,7 @@ export function AiAssistantV2() {
 
   useEffect(() => {
     if (context.page === 'projects' && activeTeamId) {
-      api.projects.list(activeTeamId)
+      api.projects.list(activeTeamId, { sizes: false })
         .then((ps) => setContext((p) => ({ ...p, allProjects: ps.map((x) => ({ id: x.id, name: x.name })) })))
         .catch(() => {});
     }

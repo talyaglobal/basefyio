@@ -41,7 +41,7 @@ import {
   Copy,
   MoreHorizontal,
 } from 'lucide-react';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectAdvisorSection } from '@/components/project-advisor-section';
 import { ProjectResourcesCard } from '@/components/project-resources-card';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';

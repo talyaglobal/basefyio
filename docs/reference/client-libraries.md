@@ -7,9 +7,9 @@ Every client talks to the same project API: sign users in with `rest/v1/auth/*`,
 | TypeScript / JavaScript | [`basefyio-js`](./js-sdk.md) | Full: auth, tables, storage, functions, realtime, passkeys, bot protection |
 | Python | `packages/sdk-python` | Auth, tables, SQL, storage |
 | Go | `packages/sdk-go` (`go get github.com/talyaglobal/basefyio/packages/sdk-go`) | Auth, tables, SQL, storage |
-| Dart / Flutter | `packages/sdk-dart` | Auth, tables, SQL, storage, functions; works on every Flutter platform, the web included |
+| Dart / Flutter | `packages/sdk-dart` (`dart pub add basefyio`, [pub.dev](https://pub.dev/packages/basefyio)) | Auth, tables, SQL, storage, functions; works on every Flutter platform, the web included |
 | Swift (iOS, macOS, tvOS, watchOS) | `packages/sdk-swift` (Swift Package, product `Basefyio`) | Auth, tables, SQL, storage, functions |
-| Kotlin (JVM, Android) | `packages/sdk-kotlin` (Gradle, `com.basefyio:basefyio-kotlin`; not on Maven Central yet, build it from the repository) | Auth, tables, SQL, storage, functions |
+| Kotlin (JVM, Android) | `packages/sdk-kotlin` (Gradle, `com.basefyio:basefyio-kotlin:0.1.0` on Maven Central) | Auth, tables, SQL, storage, functions |
 
 The Go, Dart, Swift and Kotlin clients are new and do not cover realtime or passkeys yet; use the TypeScript client, or the HTTP routes in the [REST API](./rest-api.md) and [auth API](./auth-api.md) references, for those.
 

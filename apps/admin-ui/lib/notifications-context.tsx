@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type ApiNotification } from '@/lib/api';
 import { useImportProgress } from '@/lib/import-progress-context';
-import { getAccessToken } from '@/lib/auth';
+import { getAccessToken, parseJwt } from '@/lib/auth';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
 
 export const BASEFYIO_NOTIFY_EVENT = 'basefyio-notify-event';
@@ -163,14 +163,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!getAccessToken()) {
-      setCurrentUserId(null);
-      return;
-    }
-    api.auth
-      .getProfile()
-      .then((p) => setCurrentUserId(p.id))
-      .catch(() => setCurrentUserId(null));
+    // The profile id is the token's subject. The profile itself can take seconds (it asks the
+    // identity server), and the bell does not need the rest of it.
+    setCurrentUserId(parseJwt(getAccessToken() ?? '')?.sub ?? null);
   }, []);
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { providerTokenHeader } from './provider-token';
 import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
@@ -1483,12 +1484,16 @@ export const api = {
   },
 
   projects: {
-    list(teamId: string) {
-      return request<ProjectListItem[]>(`/projects?teamId=${teamId}`);
+    /**
+     * Sizes are measured per database on every call (seconds on a large account): pass
+     * `sizes: false` unless the caller shows `projectSizeBytes`.
+     */
+    list(teamId: string, opts: { sizes?: boolean } = {}) {
+      return request<ProjectListItem[]>(`/projects?teamId=${teamId}${opts.sizes === false ? '&sizes=0' : ''}`);
     },
     /** Projects of every team the user belongs to, one request (each row has teamId and teamName). */
-    listAll() {
-      return request<ProjectListItem[]>('/projects/all');
+    listAll(opts: { sizes?: boolean } = {}) {
+      return request<ProjectListItem[]>(`/projects/all${opts.sizes === false ? '?sizes=0' : ''}`);
     },
     get(id: string) {
       return request<Project>(`/projects/${id}`);
@@ -3289,8 +3294,8 @@ export const api = {
         method: 'DELETE',
       });
     },
-    listGitHubRepos(projectId: string, token: string) {
-      return request<GitHubRepo[]>(`/projects/${projectId}/integrations/github/repos?token=${encodeURIComponent(token)}`);
+    async listGitHubRepos(projectId: string, token: string) {
+      return request<GitHubRepo[]>(`/projects/${projectId}/integrations/github/repos`, { headers: providerTokenHeader(token) });
     },
     getGitHubCommits(projectId: string) {
       return request<GitHubCommit[]>(`/projects/${projectId}/integrations/github/commits`);
@@ -3321,9 +3326,10 @@ export const api = {
         dryRun: { ok: boolean; results: RepoMigrationRunResult[] };
       }>(`/projects/${projectId}/integrations/github/migrations/apply`, { method: 'POST', body: JSON.stringify(data) });
     },
-    previewGitHubBranches(projectId: string, token: string, owner: string, repo: string) {
+    async previewGitHubBranches(projectId: string, token: string, owner: string, repo: string) {
       return request<GitHubBranch[]>(
-        `/projects/${projectId}/integrations/github/branches/preview?token=${encodeURIComponent(token)}&owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}`,
+        `/projects/${projectId}/integrations/github/branches/preview?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}`,
+        { headers: providerTokenHeader(token) },
       );
     },
     getVercel(projectId: string) {
@@ -3340,10 +3346,9 @@ export const api = {
         method: 'DELETE',
       });
     },
-    listVercelProjects(projectId: string, token: string, teamId?: string) {
-      const params = new URLSearchParams({ token });
-      if (teamId) params.set('teamId', teamId);
-      return request<VercelProject[]>(`/projects/${projectId}/integrations/vercel/projects?${params}`);
+    async listVercelProjects(projectId: string, token: string, teamId?: string) {
+      const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
+      return request<VercelProject[]>(`/projects/${projectId}/integrations/vercel/projects${qs}`, { headers: providerTokenHeader(token) });
     },
     getVercelDeployments(projectId: string) {
       return request<VercelDeployment[]>(`/projects/${projectId}/integrations/vercel/deployments`);

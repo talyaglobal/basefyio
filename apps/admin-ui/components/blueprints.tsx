@@ -324,7 +324,7 @@ export function BlueprintDetailView({
 
   useEffect(() => {
     load();
-    if (teamId) api.projects.list(teamId).then(setProjects).catch(() => {});
+    if (teamId) api.projects.list(teamId, { sizes: false }).then(setProjects).catch(() => {});
   }, [load, teamId]);
 
   const onResync = async (e: React.ChangeEvent<HTMLInputElement>) => {

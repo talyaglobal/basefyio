@@ -335,7 +335,8 @@ export interface Team {
   /** Organization fields (an organization is a team row); older API builds omit them. */
   publicId?: string | null;
   kind?: OrganizationKind;
-  plan?: { name: string; displayName: string } | null;
+  /** `priceMonthly` is in cents; older API builds omit it. */
+  plan?: { name: string; displayName: string; priceMonthly?: number } | null;
 }
 
 /** A team as the organization routes present it: addressed by `organizationId` (the public id). */

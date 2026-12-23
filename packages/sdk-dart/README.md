@@ -2,6 +2,21 @@
 
 A client for one basefyio project: table queries, end-user sign-in and file storage and Functions. Works in Dart and in Flutter on every platform, the web included (it uses `package:http` and no `dart:io`).
 
+The package is on [pub.dev](https://pub.dev/packages/basefyio):
+
+```sh
+dart pub add basefyio      # or, in a Flutter app: flutter pub add basefyio
+```
+
+or add it to `pubspec.yaml`:
+
+```yaml
+dependencies:
+  basefyio: ^0.2.0
+```
+
+To use the code in this repository instead, point a git dependency at it:
+
 ```yaml
 dependencies:
   basefyio:

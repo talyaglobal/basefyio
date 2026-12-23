@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { LocaleLink } from "@/ui/locale-link";
 import { useSitePathname } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
@@ -12,6 +13,20 @@ export function useDocsLocation(): { href: string; tab: DocsTab } {
   const page = DOCS_PAGES.find((p) => p.href === href);
   const tab = DOCS_TABS.find((t) => t.id === page?.tab) ?? DOCS_TABS[0];
   return { href, tab };
+}
+
+/**
+ * Scrolls the scroller that holds the tree so the current page's link is inside it. Only the
+ * scroller moves (never the page itself), and nothing moves when the link is already visible.
+ */
+export function revealCurrent(root: HTMLElement | null): void {
+  const link = root?.querySelector<HTMLElement>('[aria-current="page"], [aria-current="location"]');
+  const scroller = link?.closest<HTMLElement>("[data-docs-scroll]");
+  if (!link || !scroller) return;
+  const box = scroller.getBoundingClientRect();
+  const row = link.getBoundingClientRect();
+  if (row.top >= box.top && row.bottom <= box.bottom) return;
+  scroller.scrollTop += row.top - box.top - (box.height - row.height) / 2;
 }
 
 function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
@@ -33,7 +48,8 @@ function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
                     aria-current={active ? "page" : undefined}
                     className={cx(
                       "flex min-h-control items-center rounded-[6px] px-2 py-1 text-body transition-colors duration-fast",
-                      active ? "bg-selected font-medium text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
+                      // Hover changes the text colour only: a filled row always means "you are here".
+                      active ? "bg-selected font-medium text-brand-text" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {page.nav}
@@ -54,15 +70,18 @@ function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
  */
 export function DocsSidebar({ mode = "tab" }: { mode?: "tab" | "all" }) {
   const { href, tab } = useDocsLocation();
+  const ref = useRef<HTMLElement>(null);
+  // On mount (the drawer mounts when it opens) and whenever the page changes.
+  useEffect(() => revealCurrent(ref.current), [href]);
   if (mode === "tab") {
     return (
-      <nav aria-label={`${tab.label} pages`}>
+      <nav ref={ref} aria-label={`${tab.label} pages`}>
         <TabTree tab={tab} current={href} />
       </nav>
     );
   }
   return (
-    <nav aria-label="Documentation pages">
+    <nav ref={ref} aria-label="Documentation pages">
       {DOCS_TABS.map((t) => (
         <div key={t.id} className="border-b border-border pb-2 pt-4 first:pt-0 last:border-b-0">
           <p className="px-2 pb-2 text-title-sm text-foreground">{t.label}</p>

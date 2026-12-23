@@ -12,8 +12,10 @@ jest.mock('@prisma/client', () => ({
   },
 }));
 
-import { isEncrypted, decryptField } from '../common/crypto/field-crypto';
-import { PrismaService } from './prisma.service';
+import { isEncrypted, decryptField, encryptField } from '../common/crypto/field-crypto';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { AUTH_CONFIG_SECRET_FIELDS, PrismaService } from './prisma.service';
 
 /** The middleware under test, with a `next` that echoes what it was given. */
 function middleware() {
@@ -82,11 +84,70 @@ describe('PrismaService credential middleware', () => {
     ]);
   });
 
+  it('reads mail and sign-in provider secrets in either form, on their own and through the project', async () => {
+    const mw = middleware();
+    const row = () => ({ smtpPass: encryptField('mail'), googleClientSecret: 'plain', captchaSecretKey: encryptField('c'), smtpHost: 'h' });
+    const own: any = await mw({ model: 'ProjectAuthConfig', action: 'findUnique', args: {} }, async () => row());
+    expect(own).toMatchObject({ smtpPass: 'mail', googleClientSecret: 'plain', smtpHost: 'h' });
+    expect(isEncrypted(own.captchaSecretKey)).toBe(true); // decrypted by its own service
+    const nested: any = await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => ({ id: 'p', authConfig: row() }));
+    expect(nested.authConfig.smtpPass).toBe('mail');
+    expect(await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => null)).toBeNull();
+  });
+
+  it('returns a typed value that only looks encrypted as it is, and still refuses a damaged database password', async () => {
+    const mw = middleware();
+    const bad = 'enc:v1:not-ciphertext';
+    const find = (model: string, row: any) => mw({ model, action: 'findMany', args: {} }, async () => [row]);
+    expect(await find('ProjectAuthConfig', { smtpPass: bad })).toEqual([{ smtpPass: bad }]);
+    expect(await find('Team', { githubOAuthToken: bad })).toEqual([{ githubOAuthToken: bad }]);
+    expect(await find('Project', { vercelToken: bad, authConfig: { smtpPass: bad } })).toEqual([{ vercelToken: bad, authConfig: { smtpPass: bad } }]);
+    await expect(find('Project', { dbPassword: bad })).rejects.toThrow();
+  });
+
+  it('covers every secret column of the project auth settings', () => {
+    const schema = readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+    const model = /model ProjectAuthConfig \{([\s\S]*?)\n\}/.exec(schema)![1];
+    const secrets = [...model.matchAll(/^\s+(\w*(?:Secret|ApiKey|AccessKey|SecretKey|Pass))\s+String/gm)].map((m) => m[1]);
+    expect(secrets.filter((f) => f !== 'captchaSecretKey').sort()).toEqual([...AUTH_CONFIG_SECRET_FIELDS].sort());
+  });
+
   it('ignores other models entirely', async () => {
     const mw = middleware();
     const data = { dbPassword: 'plain' };
     const result = await mw({ model: 'Team', action: 'create', args: { data } }, async () => ({ dbPassword: 'plain' }));
     expect(data.dbPassword).toBe('plain');
     expect(result).toEqual({ dbPassword: 'plain' });
+  });
+
+  it('reads the GitHub and Vercel token of a team, encrypted or not, and leaves the Buildfyio one to its service', async () => {
+    const mw = middleware();
+    const buildfyio = encryptField('bf');
+    const rows = await mw({ model: 'Team', action: 'findMany', args: {} }, async () => [
+      { id: 'a', githubOAuthToken: encryptField('gh'), vercelOAuthToken: encryptField('vc'), buildfyioToken: buildfyio },
+      { id: 'b', githubOAuthToken: 'gho_plain', vercelOAuthToken: null },
+    ]);
+    expect(rows).toEqual([
+      { id: 'a', githubOAuthToken: 'gh', vercelOAuthToken: 'vc', buildfyioToken: buildfyio },
+      { id: 'b', githubOAuthToken: 'gho_plain', vercelOAuthToken: null },
+    ]);
+  });
+
+  it('reads the integration tokens of a project in either form', async () => {
+    const mw = middleware();
+    const row = await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => ({
+      dbPassword: encryptField('pw'), githubToken: encryptField('gh'), vercelToken: 'vc_plain',
+    }));
+    expect(row).toEqual({ dbPassword: 'pw', githubToken: 'gh', vercelToken: 'vc_plain' });
+  });
+
+  it('writes integration tokens in the form a previous version reads', async () => {
+    const mw = middleware();
+    const data = { githubOAuthToken: 'gh', vercelOAuthToken: 'vc' };
+    await mw({ model: 'Team', action: 'update', args: { data } }, async () => null);
+    expect(data).toEqual({ githubOAuthToken: 'gh', vercelOAuthToken: 'vc' });
+    const project = { githubToken: 'gh', vercelToken: 'vc' };
+    await mw({ model: 'Project', action: 'update', args: { data: project } }, async () => null);
+    expect(project).toEqual({ githubToken: 'gh', vercelToken: 'vc' });
   });
 });

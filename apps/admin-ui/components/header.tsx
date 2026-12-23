@@ -6,6 +6,8 @@ import { BetaBadge } from '@/components/beta-badge';
 import { Logo } from '@/components/ui/logo';
 import { TypedLogo } from '@/components/ui/typed-logo';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { ContentLoader } from '@/components/ui/content-loader';
 import { usePathname, useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
@@ -19,7 +21,6 @@ import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ConnectionStringsView } from '@/components/connection-strings';
 import {
   Bell,
   Book,
@@ -90,6 +91,12 @@ function projectToListItem(p: Project): ProjectListItem {
     updatedAt: p.updatedAt,
   };
 }
+
+// Only inside the Connect dialog; it brings the schema validator (90 KB) with it.
+const ConnectionStringsView = dynamic(
+  () => import('@/components/connection-strings').then((m) => m.ConnectionStringsView),
+  { ssr: false, loading: () => <ContentLoader /> },
+);
 
 export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profile }: HeaderProps) {
   const router = useRouter();
@@ -167,7 +174,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       }
       let cancelled = false;
       setProjectsLoading(true);
-      api.projects.listAll()
+      api.projects.listAll({ sizes: false })
         .catch(() => [])
         .then((all) => {
           if (cancelled) return;
@@ -187,7 +194,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     }
     setProjectsLoading(true);
     api.projects
-      .list(activeTeamId)
+      .list(activeTeamId, { sizes: false })
       .then((list) =>
         setTeamProjects(list.filter((p) => p.status === 'ACTIVE')),
       )

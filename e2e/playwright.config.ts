@@ -54,6 +54,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      // The docs site in a real browser (tests/docs.spec.ts): no account; E2E_DOCS_URL names the
+      // site (a local apps/website, a preview or the live docs) and without it the spec skips.
+      name: 'docs',
+      testMatch: /docs\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'authenticated',
       testMatch: /(routes|critical|screenshots|responsive)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], storageState: '.auth/state.json' },

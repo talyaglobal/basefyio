@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadProjectsPageData, type ProjectsPageApi } from '../projects-page-data';
+import { loadProjectsPageData, withProjectSizes, type ProjectsPageApi } from '../projects-page-data';
 
 function fakeApi() {
   const calls: string[] = [];
@@ -14,8 +14,8 @@ function fakeApi() {
   const api: ProjectsPageApi = {
     teams: { list: () => { calls.push('teams'); return teams; } },
     projects: {
-      list: (id) => record(`projects:${id}`, [{ id: 'p1' } as any]),
-      listAll: () => record('projects:all', [{ id: 'p1' } as any, { id: 'p2' } as any]),
+      list: (id, opts) => record(`projects:${id}${opts?.sizes === false ? '' : ':sizes'}`, [{ id: 'p1' } as any]),
+      listAll: (opts) => record(`projects:all${opts?.sizes === false ? '' : ':sizes'}`, [{ id: 'p1' } as any, { id: 'p2' } as any]),
     },
     folders: { list: (id) => record(`folders:${id}`, [{ id: `f-${id}` } as any]) },
     tags: { list: (id) => record(`tags:${id}`, [{ id: `t-${id}` } as any]) },
@@ -50,5 +50,20 @@ describe('loadProjectsPageData', () => {
     const result = loadProjectsPageData(api, 'a', true);
     releaseTeams();
     await expect(result).resolves.toMatchObject({ folders: [] });
+  });
+});
+
+describe('withProjectSizes', () => {
+  const p = (id: string, extra = {}) => ({ id, name: id, ...extra }) as any;
+
+  it('adds the sizes that arrive later without touching other fields or removed rows', () => {
+    const shown = [p('a', { name: 'renamed' }), p('b')];
+    const out = withProjectSizes(shown, [p('a', { projectSizeBytes: 10 }), p('b', { projectSizeBytes: null }), p('gone', { projectSizeBytes: 5 })]);
+    expect(out).toEqual([p('a', { name: 'renamed', projectSizeBytes: 10 }), p('b', { projectSizeBytes: null })]);
+  });
+
+  it('keeps a size on screen when the refreshed list has none yet', () => {
+    expect(withProjectSizes([p('a')], [p('a', { projectSizeBytes: 7 })])[0].projectSizeBytes).toBe(7);
+    expect(withProjectSizes([p('new')], [p('a', { projectSizeBytes: 7 })])[0].projectSizeBytes).toBeUndefined();
   });
 });

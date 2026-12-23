@@ -39,7 +39,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       <DocsBar changelogUrl={nav.changelog} statusUrl={statusUrl()} />
 
       <div className="mx-auto flex w-full max-w-[88rem] flex-1 px-6">
-        <aside className="sticky top-[6.5rem] hidden h-[calc(100vh-6.5rem)] w-[248px] shrink-0 overflow-y-auto border-r border-border py-6 pr-4 lg:block print:hidden">
+        <aside data-docs-scroll className="sticky top-[6.5rem] hidden h-[calc(100vh-6.5rem)] w-[248px] shrink-0 overflow-y-auto border-r border-border py-6 pr-4 lg:block print:hidden">
           <DocsSidebar />
         </aside>
         <main id="main" className="min-w-0 flex-1 lg:pl-10">
