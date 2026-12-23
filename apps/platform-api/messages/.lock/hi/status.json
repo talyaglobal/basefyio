@@ -1,0 +1,94 @@
+{
+  "confirm.ignore": [
+    "62e1fba6e34e",
+    "9540d80083d4"
+  ],
+  "confirm.intro": [
+    "eec107d4b0c2",
+    "be6976e0afc2"
+  ],
+  "confirm.subject": [
+    "18c034dc6a39",
+    "fdb0478be139"
+  ],
+  "confirm.submit": [
+    "6b638989b08a",
+    "244170c2be3e"
+  ],
+  "confirm.title": [
+    "aa5f3d9e5537",
+    "63cf9b4f4581"
+  ],
+  "incident.impact.CRITICAL": [
+    "739651efe37c",
+    "efbbfd26d6ca"
+  ],
+  "incident.impact.MAJOR": [
+    "00b46af2ac95",
+    "473f67dcfcd3"
+  ],
+  "incident.impact.MINOR": [
+    "2eac607d4615",
+    "b3790ca41c54"
+  ],
+  "incident.open": [
+    "2d250d912b53",
+    "231e69d3dc1b"
+  ],
+  "incident.opened.subject": [
+    "a5dc91695d75",
+    "b1fb7bf7d063"
+  ],
+  "incident.opened.title": [
+    "d4e000b8fd68",
+    "4ec3caa523d1"
+  ],
+  "incident.reason": [
+    "cedb01029f28",
+    "474e22c4817c"
+  ],
+  "incident.resolved.subject": [
+    "38876e020dae",
+    "c8dd6131c555"
+  ],
+  "incident.resolved.title": [
+    "8c3258e44320",
+    "fd3cd1eaaf7e"
+  ],
+  "incident.started": [
+    "929b087e6932",
+    "bb7d848215f3"
+  ],
+  "incident.startedResolved": [
+    "4d21f2cdbc33",
+    "0834f1f4179f"
+  ],
+  "incident.state.IDENTIFIED": [
+    "2143ba394772",
+    "6a4d3c1082b7"
+  ],
+  "incident.state.INVESTIGATING": [
+    "13e3869dfd81",
+    "ac400969d1da"
+  ],
+  "incident.state.MAINTENANCE": [
+    "17ccfa5b681e",
+    "2870c38cd06b"
+  ],
+  "incident.state.MONITORING": [
+    "1dc83f605edf",
+    "829e23ae1239"
+  ],
+  "incident.state.RESOLVED": [
+    "5be3c2c8354e",
+    "53cd3c34a4ff"
+  ],
+  "incident.updated.subject": [
+    "21379cd50641",
+    "96f88d1325dc"
+  ],
+  "incident.updated.title": [
+    "1d053c2e3ea3",
+    "e63357bcc8ce"
+  ]
+}
