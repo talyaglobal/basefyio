@@ -157,6 +157,7 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/project-pitr-panel.tsx', 'apps/admin-ui/components/project-backup-health-panel.tsx', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/export/layout.tsx', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/backup/**',
   'apps/admin-ui/components/project-costs-panel.tsx',
   'apps/admin-ui/components/database-advisor.tsx', 'apps/admin-ui/components/project-advisor-section.tsx',
+  'apps/admin-ui/app/dashboard/projects/\\[id\\]/api-explorer/**', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/logs/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

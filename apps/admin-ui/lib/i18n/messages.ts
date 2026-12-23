@@ -3,6 +3,7 @@ import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
 import advisorSection from '../../messages/en/advisorSection.json';
 import advisors from '../../messages/en/advisors.json';
+import apiExplorer from '../../messages/en/apiExplorer.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import backups from '../../messages/en/backups.json';
@@ -31,6 +32,7 @@ import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
 import profile from '../../messages/en/profile.json';
+import projectLogs from '../../messages/en/projectLogs.json';
 import projectShell from '../../messages/en/projectShell.json';
 import projects from '../../messages/en/projects.json';
 import projectsOverview from '../../messages/en/projectsOverview.json';
@@ -50,6 +52,7 @@ const ENGLISH = {
   account,
   advisorSection,
   advisors,
+  apiExplorer,
   assistant,
   auth,
   backups,
@@ -78,6 +81,7 @@ const ENGLISH = {
   organizations,
   pageGuide,
   profile,
+  projectLogs,
   projectShell,
   projects,
   projectsOverview,
