@@ -3,6 +3,7 @@
 import { browserStores, stripStoredQueryResults } from '@/lib/query-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { useTabRuns } from '@/lib/tab-runs';
 import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import * as XLSX from 'xlsx';
@@ -99,7 +100,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
   const storageKey = `basefyio_query_editor_tabs_${projectId}`;
   const [tabs, setTabs] = useState<QueryTab[]>([createTab(1)]);
   const [activeTabId, setActiveTabId] = useState<string>('');
-  const [runningTabId, setRunningTabId] = useState<string | null>(null);
+  const runs = useTabRuns();
   const [copied, setCopied] = useState(false);
   const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -202,7 +203,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
   const query = activeTab?.query ?? '';
   const result = activeTab?.result ?? null;
   const error = activeTab?.error ?? null;
-  const running = runningTabId === activeTabId;
+  const running = runs.isRunning(activeTabId);
   const tabMode: QueryMode = activeTab?.mode ?? 'js';
   const tabEntity = activeTab?.entity ?? '';
   const aggregationAvailable = capabilities?.queryModes.includes('aggregation') ?? false;
@@ -297,6 +298,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
   async function execute(page = 1, queryOverride?: string) {
     const q = queryOverride ?? query;
     if (!activeTab || !q.trim()) return;
+    const tabId = activeTab.id;
 
     if (tabMode === 'aggregation') {
       if (!tabEntity) {
@@ -318,7 +320,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
         toast.error(msg);
         return;
       }
-      setRunningTabId(activeTab.id);
+      if (!runs.start(tabId)) return;
       updateActiveTab((t) => ({ ...t, error: null, result: null }));
       try {
         const data = await api.dataQuery.executeAggregation(projectId, tabEntity, pipeline);
@@ -327,12 +329,12 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
         updateActiveTab((t) => ({ ...t, error: err.message }));
         toast.error(err.message);
       } finally {
-        setRunningTabId(null);
+        runs.end(tabId);
       }
       return;
     }
 
-    setRunningTabId(activeTab.id);
+    if (!runs.start(tabId)) return;
     if (page === 1) {
       updateActiveTab((t) => ({ ...t, error: null, result: null }));
     }
@@ -343,7 +345,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       updateActiveTab((t) => ({ ...t, error: err.message }));
       toast.error(err.message);
     } finally {
-      setRunningTabId(null);
+      runs.end(tabId);
     }
   }
 
@@ -834,8 +836,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               <span>{result.duration}ms</span>
               {result.paginated && (
                 <div className="flex items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" disabled={runningTabId === activeTab?.id || (result.page ?? 1) <= 1} onClick={() => goToPage((result.page ?? 1) - 1)}>Prev</Button>
-                  <Button type="button" variant="outline" size="sm" disabled={runningTabId === activeTab?.id || ((result.rows?.length ?? 0) < (result.limit ?? 100))} onClick={() => goToPage((result.page ?? 1) + 1)}>Next</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || (result.page ?? 1) <= 1} onClick={() => goToPage((result.page ?? 1) - 1)}>Prev</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || ((result.rows?.length ?? 0) < (result.limit ?? 100))} onClick={() => goToPage((result.page ?? 1) + 1)}>Next</Button>
                 </div>
               )}
               <div
