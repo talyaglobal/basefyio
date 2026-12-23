@@ -38,3 +38,7 @@ describe('NotificationsService.markRead', () => {
     await expect(s.markRead('alice', 'n1')).resolves.toEqual({ success: true });
   });
 });
+
+it('list refuses a cursor that is no date', async () => {
+  await expect(new NotificationsService(fakePrisma() as any).list('alice', 50, 'yesterday-ish')).rejects.toThrow('ISO date');
+});
