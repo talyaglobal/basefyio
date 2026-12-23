@@ -8,7 +8,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { existsSync } from 'fs';
+import { createReadStream, existsSync } from 'fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join, relative, resolve, sep } from 'path';
@@ -20,6 +20,7 @@ import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { StorageService } from '../storage/storage.service';
+import { parseAllowedMimeTypes, parseFileSizeLimit } from '../storage/bucket-limits';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   renderDefaultGrantsSql,
@@ -36,6 +37,7 @@ import {
   scanDumpFile,
 } from './backups/archive-restore-sql';
 import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, saveArchive } from './backups/archive-files';
+import { FILE_DETAILS, restoredFiles } from './backups/archive-storage';
 import { BackupDecryptError } from './backups/backup-crypto';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
@@ -513,14 +515,23 @@ export class ProjectArchiveImportService {
     warnings: string[],
   ) {
     const raw = await readFile(bucketsPath, 'utf8');
-    const buckets = JSON.parse(raw) as Array<{ name?: string; public?: boolean }>;
+    const buckets = JSON.parse(raw) as Array<{
+      name?: string;
+      public?: boolean;
+      fileSizeLimit?: unknown;
+      allowedMimeTypes?: unknown;
+    }>;
     if (!Array.isArray(buckets)) return;
+    const details = await readFile(join(storageRoot, FILE_DETAILS), 'utf8').then(JSON.parse).catch(() => null);
+    const restored = restoredFiles(details);
 
     for (const bucket of buckets) {
       const bucketName = bucket.name?.trim();
       if (!bucketName) continue;
+      let created = false;
       try {
         await this.storage.createBucket(projectId, undefined, bucketName, !!bucket.public);
+        created = true;
       } catch {
         // Bucket may already exist.
       }
@@ -537,22 +548,40 @@ export class ProjectArchiveImportService {
         warnings.push(`Storage bucket skipped: "${bucketName}" resolves outside the archive`);
         continue;
       }
-      if (!existsSync(bucketDir)) continue;
-      const files = await this.listFiles(bucketDir);
+      const files = existsSync(bucketDir) ? await this.listFiles(bucketDir) : [];
       for (const filePath of files) {
         const objectPath = relative(bucketDir, filePath).replace(/\\/g, '/');
+        const file = restored(bucketName, objectPath);
         try {
-          const fileBuffer = await readFile(filePath);
-          await this.storage.uploadObject(
+          const { size } = await stat(filePath);
+          await this.storage.uploadObjectStream(
             projectId,
             undefined,
             bucketName,
             objectPath,
-            fileBuffer,
-            'application/octet-stream',
+            createReadStream(filePath),
+            size,
+            file.contentType,
+            file.headers,
+            true,
+            file.userMetadata,
           );
+        } catch (err) {
+          // Only answers written for users are passed on (a limit, the plan), never an internal error.
+          const reason = err instanceof HttpException && err.getStatus() < 500 ? `: ${err.message}` : '';
+          warnings.push(`Storage object skipped: ${bucketName}/${objectPath}${reason}`);
+        }
+      }
+
+      // A new bucket gets its limits back; after its files, which were accepted under them or before them.
+      if (created) {
+        try {
+          await this.storage.setBucketLimits(projectId, bucketName, {
+            fileSizeLimit: parseFileSizeLimit(bucket.fileSizeLimit ?? null),
+            allowedMimeTypes: parseAllowedMimeTypes(bucket.allowedMimeTypes ?? null),
+          });
         } catch {
-          warnings.push(`Storage object skipped: ${bucketName}/${objectPath}`);
+          warnings.push(`The file size and type limits of bucket "${bucketName}" were not restored; set them again under Storage.`);
         }
       }
     }

@@ -22,6 +22,7 @@ import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
 import { USER_METADATA_HEADER, userMetadataHeader } from './storage-catalog.sql';
 import { BucketLimitsService } from './bucket-limits.service';
+import type { BucketLimits } from './bucket-limits';
 import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from './storage-public-safety';
 import { assertObjectPath, assertWritableObjectPath, splitForDelete } from './object-path';
 import { StorageAccessService } from './storage-access.service';
@@ -1070,6 +1071,12 @@ export class StorageService {
   /** Storage the team's plan has left (bytes), or null without a limit: what a copy from a migration source may add. */
   async storageHeadroom(teamId: string): Promise<number | null> {
     return this.quota.storageHeadroomBytes(teamId);
+  }
+
+  /** Puts a bucket's limits back (restore); nothing is stored for a bucket that had none. */
+  async setBucketLimits(projectId: string, bucketName: string, limits: BucketLimits): Promise<void> {
+    if (limits.fileSizeLimit === null && limits.allowedMimeTypes === null) return;
+    await this.limits?.set(projectId, bucketName, limits);
   }
 
   /** The bucket's own file size limit in bytes, or null when it has none. */

@@ -433,6 +433,21 @@ describe('ExportProcessor.exportStorage: one unreadable file does not cost the o
     expect(existsSync(join(dir, 'not-exported.json'))).toBe(false);
   });
 
+  it('records the type, cache time and own metadata of each file', async () => {
+    const metaData = { 'content-type': 'image/png', 'cache-control': 'max-age=60', 'user-metadata': '{"alt":"x"}', other: 'y' };
+    const processor = makeProcessor({
+      storage: {
+        listBuckets: async () => [{ name: 'docs' }],
+        listObjects: async () => objects(['a.bin']),
+        getObject: async () => ({ stream: Readable.from(['abc']), stat: { metaData } }),
+      },
+    });
+    await processor.exportStorage('p1', dir);
+    expect(JSON.parse(await readFile(join(dir, 'files.json'), 'utf8'))).toEqual([
+      { bucket: 'docs', name: 'a.bin', contentType: 'image/png', cacheControl: 'max-age=60', metadata: '{"alt":"x"}' },
+    ]);
+  });
+
   it('lists a file that is gone, cut short, or whose name is taken by another path, and keeps the rest', async () => {
     const result = await run(['a', 'gone', 'cut', 'a/b', 'x//y', 'x/y', 'z'], (name) => {
       if (name === 'gone') throw new Error('Object "gone" not found');
