@@ -12,9 +12,9 @@ export interface FailedActionRecord {
  * Thrown by a provider's apply() when the action dispatch loop encounters at
  * least one error but also completes at least one action (partial success).
  *
- * The executor inspects appliedResources.length to distinguish:
- *   - length > 0  →  PARTIAL_FAILED  (run projection for the applied subset)
- *   - length = 0  →  FAILED          (no mutations occurred; treat as total failure)
+ * The executor looks at appliedResources and deletedExternalIds to distinguish:
+ *   - either has entries  →  PARTIAL_FAILED  (run projection for the applied subset)
+ *   - both empty          →  FAILED          (no mutations occurred; treat as total failure)
  *
  * code/retryable satisfy the normalizeProviderError duck-type contract so this
  * error passes through correctly if it ever escapes the executor's specific catch.
