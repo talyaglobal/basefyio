@@ -65,10 +65,29 @@ one would wait for a build that will never appear.
   reconnects to a dropped stream, which now lands on the new color. Dashboard and website pods wait
   up to 40 s for their open connections to finish.
 - **Database pooler sessions are drained, never cut.** The pooler Services select both colors, so there
-  is always a pooler endpoint. When an API pod stops, its PgBouncer sidecar keeps serving for 15 s,
-  then stops accepting new connections and waits for its clients to leave (PgBouncer 1.23+: SIGTERM is
-  `SHUTDOWN WAIT_FOR_CLIENTS`) for up to 4 minutes, and finally closes the remaining sessions between
-  transactions (SIGINT, `WAIT_FOR_SERVERS`). The pod's termination grace period is 300 s to allow this.
+  is always a pooler endpoint. Customer sessions pass through the `pg-gate` sidecar to PgBouncer. When an
+  API pod stops, the gate stops accepting after 20 s and waits for its open sessions; PgBouncer keeps
+  accepting for 30 s (longer than the gate), then waits for its clients to leave (PgBouncer 1.23+: SIGTERM
+  is `SHUTDOWN WAIT_FOR_CLIENTS`) for up to 4 minutes, and finally closes the remaining sessions between
+  transactions (SIGINT, `WAIT_FOR_SERVERS`). The pod's termination grace period is 330 s to allow this.
+  Direct sessions (port 5432) also end when the grace period does.
+
+## The migration worker
+
+`migration-worker` runs the API image without a color: it has no Service and no customer traffic. The
+release moves it to the new image after the API switch is verified, and a rollback of the API moves it back.
+
+## Configuration changes
+
+A changed ConfigMap or Secret reaches a pod only when the pod starts. Release the commit that is already
+live again with `--force`: the idle color starts with the new configuration, is tested and takes over.
+Never restart the live color's Deployment by hand.
+
+## Capacity
+
+Draining pods count in the namespace quota until they are gone. The release waits for them (up to 400 s)
+before it starts the next color, and stops without a switch when fewer pods than the HPA minimum fit.
+Only one release, rollback or `finish` can run at a time.
 
 ## Migrations: expand, then contract
 
@@ -106,9 +125,10 @@ node --test scripts/ops/test/*.test.mjs
 
 A browser that loaded a page from the old version asks for that version's `_next/static` files. The
 selector switch does not by itself keep those files available after the old color goes to zero; that
-needs the static files of earlier builds to be served by the new version (or from shared storage) for
-at least a week, HTML that is never cached across versions, and a client that reloads once on a
-failed chunk. Ship that before relying on blue/green for the dashboard and the website.
+is what [version skew protection](next-skew-protection.md) does: every image carries the static files of
+the builds of the last week, HTML is never cached across versions, and the client reloads once on a
+failed chunk. The other half of the skew, a new page asking an old pod for a new file during a rolling
+update, cannot happen here: the live Service never lists two versions.
 
 ## Measuring it
 
