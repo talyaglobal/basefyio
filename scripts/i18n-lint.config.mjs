@@ -67,7 +67,6 @@ export const BUCKETS = {
     'apps/admin-ui/app/unsubscribe/**',
     'apps/admin-ui/app/auth/**',
     'apps/admin-ui/components/auth-shell.tsx',
-    'apps/admin-ui/components/login-password-confirm.tsx',
     'apps/admin-ui/components/turnstile-widget.tsx',
   ],
   'app-console': [

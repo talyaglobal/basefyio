@@ -12,8 +12,10 @@ CREATE TABLE IF NOT EXISTS "devices" (
     "locale" VARCHAR(64),
     "timezone" VARCHAR(64),
     "push_token" TEXT,
+    "push_token_hash" CHAR(64),
     "push_environment" VARCHAR(16),
-    "session_id" TEXT,
+    "keycloak_user_id" TEXT NOT NULL,
+    "session_id" TEXT NOT NULL,
     "last_seen_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "revoked_at" TIMESTAMPTZ(6),
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -26,4 +28,7 @@ CREATE TABLE IF NOT EXISTS "devices" (
 CREATE INDEX IF NOT EXISTS "devices_user_id_idx" ON "devices"("user_id");
 
 -- CreateIndex
-CREATE INDEX IF NOT EXISTS "devices_push_token_idx" ON "devices"("push_token");
+CREATE INDEX IF NOT EXISTS "devices_keycloak_user_id_idx" ON "devices"("keycloak_user_id");
+
+-- CreateIndex
+CREATE INDEX IF NOT EXISTS "devices_push_token_hash_idx" ON "devices"("push_token_hash");

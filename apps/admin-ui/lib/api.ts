@@ -1146,16 +1146,24 @@ export const api = {
     },
     /** The device behind a mobile sign-in request (/mobile-authorize). */
     getMobileLoginRequest(state: string) {
-      return request<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string }>(
+      return request<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string; startedAt: string }>(
         `/auth/mobile/request?state=${encodeURIComponent(state)}`,
       );
     },
-    /** The proxy adds the refresh token from its HttpOnly cookie when none is passed. */
-    authorizeMobileLogin(state: string, refreshToken?: string) {
-      return request<{ redirectUrl: string; offlineUrl?: string }>('/auth/mobile/authorize', {
+    authorizeMobileLogin(state: string) {
+      return request<
+        | { next: 'password'; confirmId: string; totp: boolean; provider: 'google' | 'github' | null }
+        | { next: 'redirect'; url: string }
+      >('/auth/mobile/authorize', { method: 'POST', body: JSON.stringify({ state }) });
+    },
+    confirmMobileLogin(id: string, password: string, totp?: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/confirm', {
         method: 'POST',
-        body: JSON.stringify({ state, refreshToken }),
+        body: JSON.stringify({ id, password, ...(totp ? { totp } : {}) }),
       });
+    },
+    useMobileLoginProvider(id: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/use-provider', { method: 'POST', body: JSON.stringify({ id }) });
     },
     denyMobileLogin(state: string) {
       return request<{ redirectUrl: string }>('/auth/mobile/deny', { method: 'POST', body: JSON.stringify({ state }) });

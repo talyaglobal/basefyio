@@ -225,29 +225,55 @@ describe('endPlatformUserSessions records what it ended (SEC-61 access tokens)',
 });
 
 describe('KeycloakAdminService.endPlatformOfflineSession', () => {
-  const offlineByClient = { 'uuid-platform': ['phone', 'shared-with-browser'] };
+  const offlineByClient = { 'uuid-platform': ['phone', 'other-phone'] };
 
-  it('ends that one offline session and refuses its access tokens', async () => {
+  it('ends that one offline session, refuses its access tokens, and says it was there', async () => {
     const { svc, users, realms, written } = build({ online: ['browser'], offlineByClient, withRedis: true });
-    await svc.endPlatformOfflineSession('kc-1', 'phone');
+    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).resolves.toBe(true);
     expect(realms.deleteSession.mock.calls.map(([p]: any[]) => p)).toEqual([{ realm: 'master', session: 'phone', isOffline: true }]);
     expect(users.logout).not.toHaveBeenCalled();
-    expect([...written.keys()].filter((k) => k.includes('phone'))).toHaveLength(1);
-    expect(written.size).toBe(1);
+    expect([...written.keys()]).toEqual(['bf:revoked:platform:sid:phone']);
   });
 
-  it('does not record the id while a browser session with the same id is open', async () => {
-    const { svc, realms, written } = build({ online: ['shared-with-browser'], offlineByClient, withRedis: true });
-    await svc.endPlatformOfflineSession('kc-1', 'shared-with-browser');
-    expect(realms.deleteSession).toHaveBeenCalledTimes(1);
-    expect(written.size).toBe(0);
-  });
-
-  it("leaves a session alone that is not one of the user's offline sessions", async () => {
+  it("deletes nothing that is not one of the user's offline sessions, but refuses tokens with that id", async () => {
     const { svc, realms, written } = build({ online: ['browser'], offlineByClient, withRedis: true });
-    await svc.endPlatformOfflineSession('kc-1', 'browser');
-    await svc.endPlatformOfflineSession('kc-1', 'someone-elses');
+    await expect(svc.endPlatformOfflineSession('kc-1', 'gone')).resolves.toBe(false);
     expect(realms.deleteSession).not.toHaveBeenCalled();
+    expect([...written.keys()]).toEqual(['bf:revoked:platform:sid:gone']);
+  });
+
+  it('an account that Keycloak does not know any more has no session to end', async () => {
+    const { svc, users, realms } = build({ offlineByClient, withRedis: true });
+    users.findOne.mockResolvedValueOnce(undefined as any);
+    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).resolves.toBe(false);
+    expect(realms.deleteSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('KeycloakAdminService.separatePlatformOfflineSession', () => {
+  const online = (id: string, start: number) => {
+    const b = build({ withRedis: true });
+    b.users.listSessions.mockResolvedValue([{ id, start }, { id: 'browser', start: 1 }] as any);
+    return b;
+  };
+
+  it('ends only the online session with the same id, and does not refuse its tokens', async () => {
+    const { svc, realms, written } = online('phone', 1_000);
+    await expect(svc.separatePlatformOfflineSession('kc-1', 'phone')).resolves.toBe(true);
+    expect(realms.deleteSession.mock.calls.map(([p]: any[]) => p)).toEqual([{ realm: 'master', session: 'phone', isOffline: false }]);
     expect(written.size).toBe(0);
+  });
+
+  it('with no online session of that id there is nothing to do', async () => {
+    const { svc, realms } = online('other', 1_000);
+    await expect(svc.separatePlatformOfflineSession('kc-1', 'phone', 5_000)).resolves.toBe(true);
+    expect(realms.deleteSession).not.toHaveBeenCalled();
+  });
+
+  it('a session that is older than the sign-in is a browser: refused, and left alone', async () => {
+    const { svc, realms } = online('phone', 4_000);
+    await expect(svc.separatePlatformOfflineSession('kc-1', 'phone', 5_000)).resolves.toBe(false);
+    expect(realms.deleteSession).not.toHaveBeenCalled();
+    await expect(svc.separatePlatformOfflineSession('kc-1', 'phone', 4_000)).resolves.toBe(true);
   });
 });

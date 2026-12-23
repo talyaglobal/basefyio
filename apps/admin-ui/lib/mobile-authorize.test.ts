@@ -68,9 +68,13 @@ describe('mobileCallback', () => {
   const of = (q: string) => mobileCallback(new URLSearchParams(q));
   it('hands the code to the app and passes nothing else on', () => {
     expect(of(`code=${CODE}&x=1`)).toEqual({ kind: 'code', appUrl: `basefyio://auth/callback?code=${CODE}` });
-    expect(of('error=access_denied')).toEqual({ kind: 'denied', appUrl: 'basefyio://auth/callback?error=access_denied' });
-    for (const q of ['', 'code=<script>', 'error=Call+0800+now']) {
-      expect(of(q)).toEqual({ kind: 'failed', appUrl: 'basefyio://auth/callback?error=failed' });
+  });
+  it('keeps the reasons it knows; anything else is a sign-in that did not finish', () => {
+    for (const kind of ['access_denied', 'account_locked', 'too_many_attempts', 'wrong_account', 'no_sign_in_method']) {
+      expect(of(`error=${kind}`)).toEqual({ kind, appUrl: `basefyio://auth/callback?error=${kind}` });
+    }
+    for (const q of ['', 'code=<script>', 'error=Call+0800+now', 'error=toString']) {
+      expect(of(q)).toEqual({ kind: 'session_not_created', appUrl: 'basefyio://auth/callback?error=session_not_created' });
     }
   });
 });

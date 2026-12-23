@@ -66,7 +66,7 @@ export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
 
 /** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
 /** Equal strings, compared in constant time (hashes first, so lengths do not leak). */
-function sameSecret(a: string, b: string): boolean {
+export function sameSecret(a: string, b: string): boolean {
   const ha = createHash('sha256').update(a, 'utf8').digest();
   const hb = createHash('sha256').update(b, 'utf8').digest();
   return timingSafeEqual(ha, hb);
@@ -97,43 +97,8 @@ type RolePermissionKey =
 
 type RolePermissionMatrix = Record<RolePermissionKey, boolean>;
 
-/** Shape of the CLI and mobile login nonce: 32 random bytes, hex. */
+/** Shape of the CLI login nonce: 32 random bytes, hex. */
 export const CLI_NONCE_RE = /^[a-f0-9]{64}$/;
-
-/**
- * Where a browser-based login hands over its one-time code: the CLI's listener on this machine, or the
- * mobile app. The mobile address is fixed by the server (`<APP_URL>/mobile-callback`), never by the caller.
- */
-export type LoginReturnTarget = { kind: 'loopback'; port: number } | { kind: 'mobile'; platform: 'ios' | 'android' };
-
-/** How a pending login stores its target. The CLI's records keep the shape they always had (`port`). */
-type StoredTarget = { port: number } | { target: LoginReturnTarget };
-const storeTarget = (t: LoginReturnTarget): StoredTarget => (t.kind === 'loopback' ? { port: t.port } : { target: t });
-const targetOf = (rec: { port?: number; target?: LoginReturnTarget }): LoginReturnTarget =>
-  rec.target?.kind === 'mobile' ? rec.target : { kind: 'loopback', port: rec.port as number };
-
-/** The phone that asks to sign in, as it describes itself. Shown to the user, never trusted. */
-export interface MobileLoginDevice {
-  platform: 'ios' | 'android';
-  deviceName: string;
-  appVersion: string;
-}
-
-/** Who a mobile login signs in, kept beside its tokens until the app exchanges the code. */
-export interface MobileLogin extends MobileLoginDevice {
-  /** The basefyio user (JwtPayload.sub), which can differ from the token's own `sub`. */
-  userId: string;
-  /** Keycloak id of the device's own offline session; null when it shares the dashboard's session. */
-  sessionId: string | null;
-}
-
-type KeycloakTokens = {
-  access_token: string;
-  refresh_token: string;
-  id_token?: string;
-  expires_in: number;
-  token_type?: string;
-};
 
 @Injectable()
 export class AuthService {
@@ -144,7 +109,7 @@ export class AuthService {
   private readonly minioPublicSsl: boolean;
   private static readonly AVATAR_BUCKET = 'bf-platform-avatars';
   private static readonly MAX_FAILED_ATTEMPTS = 10;
-  private static readonly CAPTCHA_AFTER_CONSECUTIVE_FAILED = 4;
+  static readonly CAPTCHA_AFTER_CONSECUTIVE_FAILED = 4;
   private static readonly CAPTCHA_TTL_MS = 5 * 60 * 1000;
   private static readonly ACCOUNT_LOCK_MS = 30 * 60 * 1000;
   private static readonly PASSWORD_PUNCTUATION_REGEX = /[!-/:-@[-`{-~]/;
@@ -213,14 +178,6 @@ export class AuthService {
   private static readonly CLI_PASSWORD_USER_WINDOW_S = 300;
   private readonly CLI_LOGIN_STATE_TTL = 300;    // 5 minutes for user to authenticate
   private readonly CLI_LOGIN_EXCHANGE_TTL = 60;  // 60 seconds one-time code window
-
-  // The mobile login: the same flow with its own keys, so a state or code of one is unknown to the other.
-  private static readonly MOBILE_LOGIN_STATE_PREFIX = 'platform_mobile_login_state';
-  private static readonly MOBILE_LOGIN_EXCHANGE_PREFIX = 'platform_mobile_login_exchange';
-  /** Longer than the CLI's: the browser step may be a sign-up with a mail code, or setting up an authenticator. */
-  private static readonly MOBILE_LOGIN_STATE_TTL = 15 * 60;
-  /** Longer than the CLI's: without a claimed link the user has to tap "Open the app". The nonce guards the code. */
-  private static readonly MOBILE_LOGIN_EXCHANGE_TTL = 5 * 60;
 
   /** Password-reset magic link TTL (must match email copy). */
   private static readonly PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
@@ -380,7 +337,7 @@ export class AuthService {
    * other's count, so a burst of wrong passwords counted as one and never
    * reached the challenge or the lock.
    */
-  private async registerFailedLogin(email: string): Promise<{
+  async registerFailedLogin(email: string): Promise<{
     failedAttempts: number;
     consecutiveFailed: number;
     locked: boolean;
@@ -1378,6 +1335,7 @@ return 0
   ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
     try {
       const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+      await this.retireMobileDevices(userId);
       return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
@@ -1401,12 +1359,28 @@ return 0
   }
 
   /**
+   * After every session of an account ended: its phones leave the device list and get no more push notifications.
+   * `userId` is the basefyio or the Keycloak id. Never throws: the sessions are ended either way.
+   */
+  private async retireMobileDevices(userId: string): Promise<void> {
+    try {
+      await this.prisma.device.updateMany({
+        where: { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null },
+        data: { revokedAt: new Date(), pushToken: null, pushTokenHash: null, pushEnvironment: null },
+      });
+    } catch (err: any) {
+      this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+    }
+  }
+
+  /**
    * "Sign out of all devices": ends every session of the account, browser and CLI, this one
    * too. The caller then signs its own tab out.
    */
   async signOutEverywhere(userId: string, email?: string) {
     try {
       await this.endPlatformSessionsWithRetry(userId, email);
+      await this.retireMobileDevices(userId);
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
@@ -1477,8 +1451,7 @@ return 0
       this.CLI_LOGIN_EXCHANGE_TTL,
     );
 
-    const target: LoginReturnTarget = { kind: 'loopback', port: state.port };
-    const offlineUrl = await this.startCliOfflineSession(exchangeCode, target, accessToken).catch((err: any) => {
+    const offlineUrl = await this.startCliOfflineSession(exchangeCode, state.port, accessToken).catch((err: any) => {
       this.logger.warn(`CLI offline session not offered: ${err?.message ?? err}`);
       return null;
     });
@@ -1501,7 +1474,7 @@ return 0
    */
   private async startCliOfflineSession(
     exchangeCode: string,
-    target: LoginReturnTarget,
+    port: number,
     dashboardAccessToken: string,
   ): Promise<string | null> {
     if (this.config.get<boolean>('cliOfflineSessions') === false) return null;
@@ -1513,8 +1486,8 @@ return 0
     const challenge = createHash('sha256').update(pkceVerifier).digest('base64url');
     await this.redis.set(
       `${this.CLI_OFFLINE_ATTEMPT_PREFIX}:${attemptId}`,
-      JSON.stringify({ exchangeCode, ...storeTarget(target), sub, pkceVerifier }),
-      this.loginExchangeTtl(target),
+      JSON.stringify({ exchangeCode, port, sub, pkceVerifier }),
+      this.CLI_LOGIN_EXCHANGE_TTL,
     );
 
     const keycloakPublicUrl =
@@ -1533,26 +1506,9 @@ return 0
     return `${keycloakPublicUrl}/realms/master/protocol/openid-connect/auth?${params.toString()}`;
   }
 
-  /** The URL that hands the CLI or the app its one-time code, or an error. Never carries a token. */
-  private loginReturnUrl(target: LoginReturnTarget, result: { code: string } | { error: string }): string {
-    const query = 'code' in result ? `code=${encodeURIComponent(result.code)}` : `error=${encodeURIComponent(result.error)}`;
-    return target.kind === 'loopback'
-      ? `http://127.0.0.1:${target.port}/callback?${query}`
-      : `${this.appUrl()}/mobile-callback?${query}`;
-  }
-
-  private loginExchangeKey(target: LoginReturnTarget, exchangeCode: string): string {
-    const prefix =
-      target.kind === 'loopback' ? this.CLI_LOGIN_EXCHANGE_PREFIX : AuthService.MOBILE_LOGIN_EXCHANGE_PREFIX;
-    return `${prefix}:${exchangeCode}`;
-  }
-
-  private loginExchangeTtl(target: LoginReturnTarget): number {
-    return target.kind === 'loopback' ? this.CLI_LOGIN_EXCHANGE_TTL : AuthService.MOBILE_LOGIN_EXCHANGE_TTL;
-  }
-
-  private appUrl(): string {
-    return (this.config.get<string>('appUrl') || 'http://localhost:3000').replace(/\/+$/, '');
+  /** The loopback URL that hands the CLI its one-time code. */
+  private cliLoopbackUrl(port: number, exchangeCode: string): string {
+    return `http://127.0.0.1:${port}/callback?code=${encodeURIComponent(exchangeCode)}`;
   }
 
   /**
@@ -1567,31 +1523,29 @@ return 0
     if (!attemptId) return null;
     const raw = await this.redis.getdel(`${this.CLI_OFFLINE_ATTEMPT_PREFIX}:${attemptId}`);
     if (!raw) return null;
-    const attempt = JSON.parse(raw) as { exchangeCode: string; port?: number; target?: LoginReturnTarget; sub: string };
-    const target = targetOf(attempt);
-    const withSharedSession = this.loginReturnUrl(target, { code: attempt.exchangeCode });
+    const attempt = JSON.parse(raw) as { exchangeCode: string; port: number; sub: string };
+    const loopback = this.cliLoopbackUrl(attempt.port, attempt.exchangeCode);
     if (error !== 'login_required' || this.config.get<boolean>('cliOfflinePasswordConfirm') === false) {
-      return withSharedSession;
+      return loopback;
     }
     try {
       // The password step takes longer than the 60-second code window: the
       // dashboard-session code is kept (same nonce) for the length of the step.
-      const exchangeKey = this.loginExchangeKey(target, attempt.exchangeCode);
+      const exchangeKey = `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${attempt.exchangeCode}`;
       const stored = await this.redis.get(exchangeKey);
-      if (!stored) return withSharedSession;
+      if (!stored) return loopback;
       await this.redis.set(exchangeKey, stored, this.CLI_OFFLINE_PASSWORD_TTL);
       const confirmId = randomBytes(16).toString('hex');
       await this.redis.set(
         `${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`,
-        JSON.stringify({ exchangeCode: attempt.exchangeCode, ...storeTarget(target), sub: attempt.sub, tries: 0 }),
+        JSON.stringify({ exchangeCode: attempt.exchangeCode, port: attempt.port, sub: attempt.sub, tries: 0 }),
         this.CLI_OFFLINE_PASSWORD_TTL,
       );
-      return target.kind === 'loopback'
-        ? `${this.appUrl()}/cli-authorize?cli_password=${confirmId}`
-        : `${this.appUrl()}/mobile-authorize?confirm=${confirmId}`;
+      const appUrl = this.config.get<string>('appUrl') || 'http://localhost:3000';
+      return `${appUrl.replace(/\/+$/, '')}/cli-authorize?cli_password=${confirmId}`;
     } catch (err: any) {
       this.logger.warn(`CLI password confirmation not offered (${err?.message ?? err})`);
-      return withSharedSession;
+      return loopback;
     }
   }
 
@@ -1603,15 +1557,14 @@ return 0
    */
   private async completeCliOfflineSession(
     code: string,
-    attempt: { exchangeCode: string; port?: number; target?: LoginReturnTarget; sub: string; pkceVerifier: string },
+    attempt: { exchangeCode: string; port: number; sub: string; pkceVerifier: string },
   ): Promise<string> {
-    const target = targetOf(attempt);
-    const fallback = this.loginReturnUrl(target, { code: attempt.exchangeCode });
+    const fallback = this.cliLoopbackUrl(attempt.port, attempt.exchangeCode);
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const publicApiUrl = this.config.get<string>('publicApiUrl');
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
 
-    let data: KeycloakTokens;
+    let data: { access_token: string; refresh_token: string; id_token?: string; expires_in: number; token_type?: string };
     try {
       const res = await firstValueFrom(
         this.http.post(
@@ -1645,7 +1598,7 @@ return 0
       return fallback;
     }
 
-    return this.storeCliOfflineTokens(attempt.exchangeCode, target, data, this.keycloak.getPlatformOAuthClientId());
+    return this.storeCliOfflineTokens(attempt.exchangeCode, attempt.port, data, this.keycloak.getPlatformOAuthClientId());
   }
 
   /**
@@ -1654,18 +1607,18 @@ return 0
    */
   private async storeCliOfflineTokens(
     exchangeCode: string,
-    target: LoginReturnTarget,
-    data: KeycloakTokens,
+    port: number,
+    data: { access_token: string; refresh_token: string; id_token?: string; expires_in: number; token_type?: string },
     clientId: string,
   ): Promise<string> {
-    const exchangeKey = this.loginExchangeKey(target, exchangeCode);
+    const exchangeKey = `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${exchangeCode}`;
     const storedRaw = await this.redis.getdel(exchangeKey);
     if (!storedRaw) {
       // The one-time code expired meanwhile; the CLI cannot use either session.
       await this.revokeKeycloakRefreshToken(data.refresh_token, clientId);
-      return this.loginReturnUrl(target, { error: 'The login request expired' });
+      return `http://127.0.0.1:${port}/callback?error=${encodeURIComponent('The login request expired')}`;
     }
-    const stored = JSON.parse(storedRaw) as { nonce: string; login?: MobileLogin };
+    const stored = JSON.parse(storedRaw) as { nonce: string };
     await this.redis.set(
       exchangeKey,
       JSON.stringify({
@@ -1675,37 +1628,25 @@ return 0
         expiresIn: data.expires_in,
         tokenType: data.token_type || 'Bearer',
         nonce: stored.nonce,
-        ...(stored.login
-          ? { login: { ...stored.login, sessionId: sessionIdOf(this.decodeJwtPayload(data.access_token) ?? {}) } }
-          : {}),
       }),
-      this.loginExchangeTtl(target),
+      this.CLI_LOGIN_EXCHANGE_TTL,
     );
-    return this.loginReturnUrl(target, { code: exchangeCode });
+    return this.cliLoopbackUrl(port, exchangeCode);
   }
 
   /** A pending password confirmation of this user, or 404 (no difference between missing and foreign). */
   private async readCliPasswordConfirm(confirmId: string, sub: string) {
     const raw = confirmId ? await this.redis.get(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`) : null;
     if (!raw) throw new NotFoundException('CLI session not found or expired');
-    const rec = JSON.parse(raw) as {
-      exchangeCode: string;
-      port?: number;
-      target?: LoginReturnTarget;
-      sub: string;
-      tries: number;
-    };
+    const rec = JSON.parse(raw) as { exchangeCode: string; port: number; sub: string; tries: number };
     if (!sub || rec.sub !== sub) throw new NotFoundException('CLI session not found or expired');
     return rec;
   }
 
   /** Ends a password confirmation: the CLI gets the dashboard session, as before. */
-  private async finishCliPasswordWithShared(
-    confirmId: string,
-    rec: { exchangeCode: string; port?: number; target?: LoginReturnTarget },
-  ) {
+  private async finishCliPasswordWithShared(confirmId: string, rec: { exchangeCode: string; port: number }) {
     await this.redis.del(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`);
-    return { redirectUrl: this.loginReturnUrl(targetOf(rec), { code: rec.exchangeCode }), session: 'shared' as const };
+    return { redirectUrl: this.cliLoopbackUrl(rec.port, rec.exchangeCode), session: 'shared' as const };
   }
 
   /**
@@ -1788,7 +1729,7 @@ return 0
 
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const clientId = this.config.get<string>('keycloak.adminClientId')!;
-    let data: KeycloakTokens;
+    let data: { access_token: string; refresh_token: string; id_token?: string; expires_in: number; token_type?: string };
     try {
       const res = await firstValueFrom(
         this.http.post(
@@ -1848,7 +1789,7 @@ return 0
     await this.prisma.loginSecurityState
       .update({ where: { email }, data: { failedAttempts: 0, consecutiveFailed: 0, lockedUntil: null } })
       .catch(() => undefined);
-    const redirectUrl = await this.storeCliOfflineTokens(rec.exchangeCode, targetOf(rec), data, clientId);
+    const redirectUrl = await this.storeCliOfflineTokens(rec.exchangeCode, rec.port, data, clientId);
     return { redirectUrl, session: redirectUrl.includes('?code=') ? 'offline' : 'shared' };
   }
 
@@ -1921,120 +1862,6 @@ return 0
       expiresIn: stored.expiresIn,
       tokenType: stored.tokenType,
     };
-  }
-
-  // ── Mobile sign-in: the CLI's browser login with the app as its target (modules/mobile) ──
-
-  /** Step 1: the app asks to sign in. Returns the dashboard page it opens in the system browser sheet. */
-  async startMobileLogin(nonce: string, device: MobileLoginDevice): Promise<{ state: string; authorizeUrl: string }> {
-    if (typeof nonce !== 'string' || !CLI_NONCE_RE.test(nonce)) {
-      throw new BadRequestException({ code: 'invalid_nonce', message: 'The nonce must be 32 random bytes in lower-case hex.' });
-    }
-    const state = randomBytes(16).toString('hex');
-    const { platform, deviceName, appVersion } = device;
-    await this.redis.set(
-      `${AuthService.MOBILE_LOGIN_STATE_PREFIX}:${state}`,
-      JSON.stringify({ nonce, platform, deviceName, appVersion }),
-      AuthService.MOBILE_LOGIN_STATE_TTL,
-    );
-    return { state, authorizeUrl: `${this.appUrl()}/mobile-authorize?state=${state}` };
-  }
-
-  private mobileLoginExpired(): NotFoundException {
-    return new NotFoundException({
-      code: 'login_request_expired',
-      message: 'This sign-in request has expired. Start again in the app.',
-    });
-  }
-
-  /** The device behind a pending request, for the page that asks the user. Does not consume it. */
-  async getMobileLoginRequest(state: string): Promise<MobileLoginDevice> {
-    const raw = await this.redis.get(`${AuthService.MOBILE_LOGIN_STATE_PREFIX}:${state}`);
-    if (!raw) throw this.mobileLoginExpired();
-    const { platform, deviceName, appVersion } = JSON.parse(raw) as MobileLoginDevice;
-    return { platform, deviceName, appVersion };
-  }
-
-  /**
-   * Step 2: the user allowed the device. As in authorizeCliAccess, the dashboard's own tokens wait under a
-   * one-time code, and `offlineUrl` (when offered) is the silent round trip that replaces them with a session
-   * of the device's own. The browser goes there, or straight to `redirectUrl`; both end in the app.
-   */
-  async authorizeMobileLogin(
-    state: string,
-    userId: string,
-    accessToken: string,
-    refreshToken: string,
-  ): Promise<{ redirectUrl: string; offlineUrl?: string }> {
-    const raw = await this.redis.getdel(`${AuthService.MOBILE_LOGIN_STATE_PREFIX}:${state}`);
-    if (!raw) throw this.mobileLoginExpired();
-    const { nonce, platform, deviceName, appVersion } = JSON.parse(raw) as MobileLoginDevice & { nonce: string };
-    const target: LoginReturnTarget = { kind: 'mobile', platform };
-    const login: MobileLogin = { userId, platform, deviceName, appVersion, sessionId: null };
-
-    const exchangeCode = randomBytes(32).toString('hex');
-    await this.redis.set(
-      this.loginExchangeKey(target, exchangeCode),
-      JSON.stringify({ accessToken, refreshToken, nonce, expiresIn: 300, tokenType: 'Bearer', login }),
-      this.loginExchangeTtl(target),
-    );
-    const offlineUrl = await this.startCliOfflineSession(exchangeCode, target, accessToken).catch((err: any) => {
-      this.logger.warn(`Mobile offline session not offered: ${err?.message ?? err}`);
-      return null;
-    });
-    const redirectUrl = this.loginReturnUrl(target, { code: exchangeCode });
-    return offlineUrl ? { redirectUrl, offlineUrl } : { redirectUrl };
-  }
-
-  /** The user refused: the request is gone, and the app learns it at once. */
-  async denyMobileLogin(state: string): Promise<{ redirectUrl: string }> {
-    const raw = await this.redis.getdel(`${AuthService.MOBILE_LOGIN_STATE_PREFIX}:${state}`);
-    if (!raw) throw this.mobileLoginExpired();
-    const { platform } = JSON.parse(raw) as MobileLoginDevice;
-    return { redirectUrl: this.loginReturnUrl({ kind: 'mobile', platform }, { error: 'access_denied' }) };
-  }
-
-  /**
-   * Step 3: the app turns the one-time code into its tokens. The code is spent by the first attempt, right or
-   * wrong, and every failure is the same 404. The caller must keep `login` to itself.
-   */
-  async exchangeMobileCode(code: string, nonce: string) {
-    const raw = await this.redis.getdel(this.loginExchangeKey({ kind: 'mobile', platform: 'ios' }, code));
-    const stored = raw
-      ? (JSON.parse(raw) as {
-          accessToken: string;
-          refreshToken: string;
-          expiresIn: number;
-          tokenType: string;
-          nonce: string;
-          login: MobileLogin;
-        })
-      : null;
-    if (!stored || !sameSecret(stored.nonce, nonce)) {
-      // Nobody can use these tokens now: end the device's own session instead of leaving it open for 30 days.
-      if (stored?.login.sessionId) await this.discardMobileSession(stored.refreshToken);
-      throw new NotFoundException({
-        code: 'login_code_invalid',
-        message: 'This sign-in code is not valid any more. Start again in the app.',
-      });
-    }
-    return {
-      tokens: {
-        accessToken: stored.accessToken,
-        refreshToken: stored.refreshToken,
-        expiresIn: stored.expiresIn,
-        tokenType: stored.tokenType,
-      },
-      login: stored.login,
-    };
-  }
-
-  /** Ends a device's own offline session that was never handed to an app. Best effort, never throws. */
-  async discardMobileSession(refreshToken: string): Promise<void> {
-    await this.revokeKeycloakRefreshToken(
-      refreshToken,
-      AuthService.refreshTokenClient(refreshToken) ?? undefined,
-    );
   }
 
   async getOAuthRedirectUrl(provider: string, redirectTo?: string) {
@@ -2113,8 +1940,7 @@ return 0
     if (offlineAttemptRaw) {
       const attempt = JSON.parse(offlineAttemptRaw) as {
         exchangeCode: string;
-        port?: number;
-        target?: LoginReturnTarget;
+        port: number;
         sub: string;
         pkceVerifier: string;
       };
@@ -2122,7 +1948,7 @@ return 0
         return { cliRedirectUrl: await this.completeCliOfflineSession(code, attempt) };
       } catch (err: any) {
         this.logger.warn(`CLI offline session failed (${err?.message ?? err}); using the dashboard session`);
-        return { cliRedirectUrl: this.loginReturnUrl(targetOf(attempt), { code: attempt.exchangeCode }) };
+        return { cliRedirectUrl: this.cliLoopbackUrl(attempt.port, attempt.exchangeCode) };
       }
     }
 
@@ -3277,6 +3103,7 @@ return 0
       // and recorded (SEC-61). Best effort: the account is disabled either way.
       try {
         await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
+        await this.retireMobileDevices(targetUserId);
       } catch (err: any) {
         this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
       }

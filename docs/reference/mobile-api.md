@@ -53,15 +53,16 @@ the app never sees a password. No token appears in a URL.
 1. The app makes a nonce of 32 random bytes (lower-case hex), keeps it, and calls `POST /api/auth/mobile/start` with it,
    `platform`, `deviceName` and `appVersion`. The answer has `state` and `authorizeUrl`; the request lives 15 minutes.
 2. The app opens `authorizeUrl` (`https://<dashboard>/mobile-authorize?state=…`). The user signs in and chooses Allow or Deny.
-3. The browser ends at `https://<dashboard>/mobile-callback?code=…`, or `?error=access_denied`. That address is fixed; a
-   caller cannot choose it. The app receives it as an associated domain (iOS) or App Link (Android). Where the system
-   does not hand it over, the page offers an "Open the app" button to `basefyio://auth/callback?code=…`. Another app could
-   claim that scheme, and would hold a code it cannot use without the nonce.
-4. The app calls `POST /api/auth/mobile/exchange` with `code` and `nonce`. A code works once, for 5 minutes, and a wrong
+3. After Allow the user proves once more who they are. This makes the session of the phone:
+   - an account with a password enters it, and the authenticator code when it has one (three tries), or uses its linked
+     Google or GitHub account instead;
+   - an account without a password goes to Google or GitHub.
+4. The browser ends at `https://<dashboard>/mobile-callback?code=…`, or `?error=…`. That address is fixed; a caller
+   cannot choose it. The app receives it as an associated domain (iOS) or App Link (Android).
+5. The app calls `POST /api/auth/mobile/exchange` with `code` and `nonce`. A code works once, for 2 minutes, and a wrong
    nonce spends it.
 
-The device normally gets an offline session of its own (30 days idle). When Keycloak cannot create one, the app shares the
-dashboard's session, as `basefyio login` does.
+`expiresIn` in the answer is what is left of the access token at that moment.
 
 | Code | Status | Meaning |
 |---|---|---|
@@ -69,13 +70,51 @@ dashboard's session, as `basefyio login` does.
 | `login_request_expired` | 404 | The state is unknown, expired or already answered |
 | `login_code_invalid` | 404 | The code is unknown, expired or used, or the nonce is wrong. Start again |
 
+| `error` in the callback | Meaning |
+|---|---|
+| `access_denied` | The user chose Deny, or cancelled at Google or GitHub |
+| `account_locked` | Too many failed sign-ins; the account is locked for a while |
+| `too_many_attempts` | Three wrong passwords in this sign-in |
+| `wrong_account` | Google or GitHub answered with another account than the one on the dashboard |
+| `no_sign_in_method` | The account has no password and no linked provider that is switched on. Set a password first |
+| `session_not_created` | Keycloak gave no session that is the phone's alone. Start again |
+
 `exchange` also takes an optional `device` (`id`, `model`, `osVersion`, `locale`, `timezone`) and answers with `deviceId`.
 Keep that id, also after signing out, and send it as `device.id` next time: the device then keeps its entry in the list.
+A user has up to 50 signed-in devices; one more signs the longest unused one out.
 
-**Signing out** is `DELETE /api/mobile/v1/devices/<deviceId>`, not `POST /api/auth/logout`: the device's session can carry the
-id of the browser session it was made from, and the logout route would sign that browser out too. A signed-out device
-cannot refresh any more. Its last access token is refused at once, unless a browser session with the same id is still open;
-then it works until it expires. A device on the shared session answers `sessionEnded: false`: that session ends on the dashboard.
+### The session of a device
+
+A device always has an offline session of its own (30 days idle) or the sign-in fails. It never shares the dashboard's:
+
+- Signing out of the dashboard does not sign the phone out, and the other way round.
+- `DELETE /api/mobile/v1/devices/<deviceId>` ends the session and refuses its access token at once. It is also how the app
+  signs itself out; `POST /api/auth/logout` would leave the device in the list. `sessionEnded: false` means the session had
+  ended before.
+- "Sign out of all devices", a password change or reset, and a deactivated account end every device session. Those
+  devices leave the list and lose their push token.
+
+`basefyio login` works differently: it takes a session from the browser without a question, and Keycloak gives that one
+the id of the browser's session. The phone does not use that way for this reason.
+
+When Google or GitHub makes the session, the browser's own Keycloak session is ended first. A dashboard that was signed in
+through it asks for a new sign-in once its access token runs out (30 minutes or more), and until then "Sign out of all
+devices" pressed elsewhere does not reach that token.
+
+### What protects the sign-in, and what does not
+
+- An intercepted code is useless without the nonce. That helps only when the real app started the sign-in: an app that
+  starts one itself has its own nonce, and gets full access when the user allows it. So the page says so, shows the device
+  and the time, and asks the user to allow only what they just started.
+- For the same reason the callback is an https address only the real app can claim. `MOBILE_CUSTOM_SCHEME_FALLBACK=true`
+  ([configuration](configuration.md#admin-ui)) adds an "Open the app" button to `basefyio://auth/callback`, for simulators
+  and local work. Any app can claim that scheme: keep it off in production.
+- `start` does not prove that the real app calls it. App Attest (iOS) and Play Integrity (Android) could, and are not built.
+- Script running on the dashboard (XSS) could start and allow a request itself. An account with a password is protected
+  by the password step, unless the user types it into that page. An account with Google or GitHub only is not: the
+  provider may answer without asking again. Such a device is in the device list and can be signed out there.
+- A code that is never exchanged leaves a session nobody holds. It ends after 30 idle days, or with "Sign out of all
+  devices". It is not in the device list.
 
 These routes need no `X-Basefyio-Client` header. The dashboard serves the two association files
 (`/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`) once

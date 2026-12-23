@@ -54,7 +54,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/tenant-embedding/tenant-embedding.controller.ts': ['token', 'project embeddings setup (embeddings:*)'],
   'modules/tenant-embedding/ai-disclosure.controller.ts': ['token', 'what AI sees of a project (settings:read)'],
   'modules/notifications/notifications.controller.ts': ['token', 'your notifications (account:*)'],
-  'modules/mobile/mobile-auth.controller.ts': ['jwt-only', 'mobile sign-in: allow and deny need a dashboard session; start and exchange carry the nonce and one-time code of the app; 404 while MOBILE_API_ENABLED is off'],
+  'modules/mobile/mobile-auth.controller.ts': ['jwt-only', 'mobile sign-in: allow, confirm and deny need a dashboard session; start and exchange carry the nonce and one-time code of the app; 404 while MOBILE_API_ENABLED is off'],
   'modules/mobile/mobile-bootstrap.controller.ts': ['jwt-only', 'mobile app: account, teams and feature flags of the signed-in session'],
   'modules/mobile/mobile-devices.controller.ts': ['jwt-only', "mobile app: the user's own devices, push tokens and sign-out"],
   'modules/mobile/mobile-home.controller.ts': ['jwt-only', 'mobile app: summary of one team'],

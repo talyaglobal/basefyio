@@ -13,9 +13,9 @@ import {
   mobileAuthorizePath,
   rememberMobileLogin,
 } from '@/lib/mobile-authorize';
-import { getAccessToken, getRefreshToken, clearTokens } from '@/lib/auth';
+import { getAccessToken, clearTokens } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
-import { LoginPasswordConfirm } from '@/components/login-password-confirm';
+import { ConfirmStep, type Confirmation } from './confirm-step';
 
 const PLATFORM_LABEL = { ios: 'iOS', android: 'Android' } as const;
 
@@ -44,12 +44,14 @@ function MobileAuthorizeContent() {
   const searchParams = useSearchParams();
   const state = searchParams.get('state');
 
-  const [device, setDevice] = useState<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string } | null>(null);
+  const [device, setDevice] = useState<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string; startedAt: string } | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'expired' | 'unreachable'>('loading');
   // Bumped by the retry button to read the request again.
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [action, setAction] = useState<'allow' | 'deny' | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isMobileLoginState(state)) {
@@ -85,36 +87,40 @@ function MobileAuthorizeContent() {
       });
   }, [state, loadAttempt]);
 
-  /** The end of the sign-in: the app takes this link, or /mobile-callback offers to open it. */
-  function finish(redirectUrl: string) {
-    if (isMobileCallbackUrl(redirectUrl, window.location.origin)) window.location.href = redirectUrl;
+  /** To the sign-in server (Google or GitHub), or to the end: the app takes that link, or /mobile-callback explains. */
+  function follow(url: string) {
+    if (isKeycloakAuthUrl(url) || isMobileCallbackUrl(url, window.location.origin)) window.location.href = url;
     else setStatus('expired');
+  }
+
+  /** 404: the request is gone. Anything else left it in place, so the user can try again. */
+  function handleFailure(err: unknown) {
+    setAction(null);
+    if ((err as { status?: number })?.status === 404) setStatus('expired');
+    else setMessage('That did not work. Wait a moment and try again.');
   }
 
   async function handleAllow() {
     if (!state) return;
     setAction('allow');
+    setMessage(null);
     try {
-      // The proxy adds the refresh token from its HttpOnly cookie when this tab holds no script-readable copy.
-      const { redirectUrl, offlineUrl } = await api.auth.authorizeMobileLogin(state, getRefreshToken());
-      // One silent trip through the sign-in server gives the device a session of its own; it ends at the app
-      // either way. Only a sign-in server URL is followed.
-      if (offlineUrl && isKeycloakAuthUrl(offlineUrl)) window.location.href = offlineUrl;
-      else finish(redirectUrl);
-    } catch {
-      setAction(null);
-      setStatus('expired');
+      const step = await api.auth.authorizeMobileLogin(state);
+      if (step.next === 'password') setConfirmation(step);
+      else follow(step.url);
+    } catch (err) {
+      handleFailure(err);
     }
   }
 
   async function handleDeny() {
     if (!state) return;
     setAction('deny');
+    setMessage(null);
     try {
-      finish((await api.auth.denyMobileLogin(state)).redirectUrl);
-    } catch {
-      setAction(null);
-      setStatus('expired');
+      follow((await api.auth.denyMobileLogin(state)).redirectUrl);
+    } catch (err) {
+      handleFailure(err);
     }
   }
 
@@ -125,6 +131,7 @@ function MobileAuthorizeContent() {
   }
 
   if (status === 'expired') return <Expired />;
+  if (confirmation) return <ConfirmStep confirmation={confirmation} follow={follow} onExpired={() => setStatus('expired')} />;
 
   if (status === 'unreachable') {
     return (
@@ -168,7 +175,7 @@ function MobileAuthorizeContent() {
           <div className="text-center">
             <h1 className="text-xl font-semibold">Sign in to the mobile app</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              The basefyio app on this device is requesting access to your account.
+              An app wants full access to your basefyio account.
             </p>
           </div>
         </div>
@@ -186,6 +193,12 @@ function MobileAuthorizeContent() {
             <dt className="text-muted-foreground">App version</dt>
             <dd className="font-medium">{device.appVersion}</dd>
           </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Requested at</dt>
+            <dd className="text-right font-medium">
+              {new Date(device.startedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+            </dd>
+          </div>
         </dl>
 
         {email && (
@@ -199,7 +212,7 @@ function MobileAuthorizeContent() {
         )}
 
         <ul className="space-y-2 text-sm">
-          {['See and manage your projects', 'See your teams, usage and invoices'].map((item) => (
+          {['Everything you can do on the dashboard: projects, teams and billing', 'Until you sign this device out'].map((item) => (
             <li key={item} className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 shrink-0 text-primary" />
               <span>{item}</span>
@@ -217,37 +230,24 @@ function MobileAuthorizeContent() {
             Deny
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Allow only if you started this sign-in yourself, on a device you own.
+            Allow only if you started this sign-in just now, in the basefyio app on this phone. If a website, a message
+            or another app brought you here, choose Deny.
           </p>
+          {message && (
+            <p role="alert" className="text-center text-sm text-destructive">
+              {message}
+            </p>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-/** /mobile-authorize?confirm=… is the optional password step; anything else is the question. */
-function MobileAuthorizeRouter() {
-  const confirmId = useSearchParams().get('confirm');
-  return confirmId ? (
-    <LoginPasswordConfirm
-      confirmId={confirmId}
-      icon={Smartphone}
-      title="Keep the app signed in"
-      intro="Optional: confirm your password to create a separate session for this device. It stays signed in when you sign out of the dashboard, as long as you use the app at least once every 30 days."
-      confirmLabel="Create separate app session"
-      sharedNote="With the shared session, signing out of the dashboard also signs the app out."
-      isReturnUrl={(url) => isMobileCallbackUrl(url, window.location.origin)}
-      expired={<Expired />}
-    />
-  ) : (
-    <MobileAuthorizeContent />
-  );
-}
-
 export default function MobileAuthorizePage() {
   return (
     <Suspense>
-      <MobileAuthorizeRouter />
+      <MobileAuthorizeContent />
     </Suspense>
   );
 }

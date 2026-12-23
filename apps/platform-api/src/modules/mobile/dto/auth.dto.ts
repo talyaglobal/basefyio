@@ -35,7 +35,7 @@ export class MobileLoginStartedDto {
   @ApiProperty({ description: 'Id of this sign-in request. Valid for 15 minutes.' })
   state!: string;
 
-  @ApiProperty({ description: 'Open this page in the system browser sheet. It ends at https://<dashboard>/mobile-callback with `code` or `error`.' })
+  @ApiProperty({ description: 'Open this page in the system browser sheet. It ends at https://<dashboard>/mobile-callback with `code` or `error`: access_denied, account_locked, too_many_attempts, wrong_account, no_sign_in_method or session_not_created. Treat an unknown one as session_not_created.' })
   authorizeUrl!: string;
 }
 
@@ -70,7 +70,7 @@ export class MobileDeviceDetailsDto {
 }
 
 export class ExchangeMobileCodeDto {
-  @ApiProperty({ description: '`code` of the callback URL. Works once, for 5 minutes.' })
+  @ApiProperty({ description: '`code` of the callback URL. Works once, for 2 minutes.' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(128)
@@ -96,7 +96,7 @@ export class MobileSessionDto {
   @ApiProperty()
   accessToken!: string;
 
-  @ApiProperty({ description: 'Keep it in the Keychain or behind the Keystore. Every refresh returns a new one.' })
+  @ApiProperty({ description: 'Keep it in the Keychain or behind the Keystore, and replace it with the one every refresh returns.' })
   refreshToken!: string;
 
   @ApiProperty({ type: 'integer', description: 'Seconds the access token lives.' })
@@ -112,9 +112,20 @@ export class MobileLoginStateDto {
   state!: string;
 }
 
-/** Dashboard only: "Allow". */
-export class AuthorizeMobileLoginDto extends MobileLoginStateDto {
+/** Dashboard only: the step after Allow. */
+export class MobileLoginConfirmIdDto {
+  @Matches(STATE_RE, { message: 'id is not valid' })
+  id!: string;
+}
+
+export class ConfirmMobileLoginDto extends MobileLoginConfirmIdDto {
   @IsString()
   @IsNotEmpty()
-  refreshToken!: string;
+  @MaxLength(1024)
+  password!: string;
+
+  /** The authenticator code, for accounts that have one. */
+  @IsOptional()
+  @Matches(/^\d{6,8}$/, { message: 'totp must be the digits of the code' })
+  totp?: string;
 }

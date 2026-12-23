@@ -126,10 +126,14 @@ model Device {
   locale          String?   @db.VarChar(64)
   timezone        String?   @db.VarChar(64)
   pushToken       String?   @map("push_token")
+  /// SHA-256 of push_token, hex. Indexed in its place: a long token does not fit in an index entry.
+  pushTokenHash   String?   @map("push_token_hash") @db.Char(64)
   /// sandbox or production (APNs).
   pushEnvironment String?   @map("push_environment") @db.VarChar(16)
-  /// The device's own Keycloak offline session. NULL when it shares the dashboard's session, which is then not ours to end.
-  sessionId       String?   @map("session_id")
+  /// Owner of the session in Keycloak. Can differ from user_id, which JwtStrategy may have matched by e-mail.
+  keycloakUserId  String    @map("keycloak_user_id")
+  /// The device's own Keycloak offline session. No browser and no other device has it.
+  sessionId       String    @map("session_id")
   lastSeenAt      DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -137,7 +141,8 @@ model Device {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@index([pushToken])
+  @@index([keycloakUserId])
+  @@index([pushTokenHash])
   @@map("devices")
 }
 

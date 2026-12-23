@@ -858,6 +858,7 @@ the dashboard's server routes.
 | `CSP_CONNECT_SRC` | unset | yes / yes | Further origins the dashboard pages may call, separated by spaces or commas, for example `https://s3.example.net`. Allowed without it: `api.`, `storage.` and `docs.` beside `app.<domain>`, every port of the same host on any other address (`localhost:3000`), and `NEXT_PUBLIC_API_URL`. Set it when `MINIO_PUBLIC_ENDPOINT` or `PUBLIC_API_URL` is on another domain: large file imports upload straight to the store, and the function tester calls the public API. |
 | `MOBILE_IOS_APP_ID` | unset | no / no | `<TeamID>.<bundle id>` of the iOS app. With it the dashboard serves `/.well-known/apple-app-site-association`; without it that address answers 404. Read at request time. |
 | `MOBILE_ANDROID_PACKAGE`, `MOBILE_ANDROID_CERT_SHA256` | unset | no / no | Package name of the Android app and the SHA-256 fingerprint of its signing certificate (several separated by commas, for example the Play signing key and an upload key). With both the dashboard serves `/.well-known/assetlinks.json`; otherwise 404. Read at request time. |
+| `MOBILE_CUSTOM_SCHEME_FALLBACK` | `false` | no / no | `true` shows an "Open the app" button on `/mobile-callback` that uses the `basefyio://` scheme. For simulators and local work only: any app can claim that scheme and take part in a sign-in ([why](mobile-api.md#what-protects-the-sign-in-and-what-does-not)). Read at request time. |
 | `SEO_AUDIT_SITE_URL` | `https://basefyio.com` | no / no | Site the operator's SEO audit page checks. |
 
 ## Website

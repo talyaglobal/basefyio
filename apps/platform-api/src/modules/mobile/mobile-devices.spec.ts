@@ -1,10 +1,11 @@
+import { createHash } from 'crypto';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
 import { Harness, IOS, accessToken, mobileApp } from '../../../test/mobile-harness';
-import type { MobileLogin } from '../auth/auth.service';
+import type { MobileLogin } from '../auth/mobile-login.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { MobileDevicesController } from './mobile-devices.controller';
-import { MobileDevicesService } from './mobile-devices.service';
+import { MAX_DEVICES, MobileDevicesService } from './mobile-devices.service';
 
 type Row = Record<string, any>;
 
@@ -13,11 +14,16 @@ function deviceTable(rows: Row[]) {
   const matches = (row: Row, where: Row) =>
     Object.entries(where).every(([k, v]) => (v && typeof v === 'object' && 'not' in v ? row[k] !== v.not : row[k] === v));
   return {
-    findFirst: jest.fn(async ({ where, include }: any) => {
+    findFirst: jest.fn(async ({ where }: any) => {
       const row = rows.find((r) => matches(r, where));
-      return row ? { ...row, ...(include ? { user: { email: `${row.userId}@example.test` } } : {}) } : null;
+      return row ? { ...row } : null;
     }),
-    findMany: jest.fn(async ({ where }: any) => rows.filter((r) => matches(r, where))),
+    findMany: jest.fn(async ({ where, skip = 0, take }: any) =>
+      rows
+        .filter((r) => matches(r, where))
+        .sort((x, y) => y.lastSeenAt - x.lastSeenAt)
+        .slice(skip, take && skip + take),
+    ),
     create: jest.fn(async ({ data }: any) => {
       const row = { id: `new-${rows.length}`, pushToken: null, pushEnvironment: null, createdAt: new Date(0), ...data };
       rows.push(row);
@@ -43,13 +49,17 @@ const row = (id: string, userId: string, over: Row = {}): Row => ({
   locale: null,
   timezone: null,
   pushToken: null,
+  pushTokenHash: null,
   pushEnvironment: null,
+  keycloakUserId: `kc-${userId}`,
   sessionId: `session-${id}`,
   lastSeenAt: new Date('2027-01-01T00:00:00Z'),
   revokedAt: null,
   createdAt: new Date('2027-01-01T00:00:00Z'),
   ...over,
 });
+
+const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 describe('/api/mobile/v1/devices', () => {
   let h: Harness;
@@ -59,7 +69,7 @@ describe('/api/mobile/v1/devices', () => {
 
   async function start(initial: Row[], config?: Record<string, unknown>) {
     rows = initial;
-    keycloak = { endPlatformOfflineSession: jest.fn(async () => undefined) };
+    keycloak = { endPlatformOfflineSession: jest.fn(async () => true) };
     const prisma: Row = { device: deviceTable(rows) };
     prisma.$transaction = (fn: (tx: unknown) => unknown) => fn(prisma);
     h = await mobileApp({
@@ -107,13 +117,13 @@ describe('/api/mobile/v1/devices', () => {
   });
 
   it('sets and removes the push token, and takes it from whoever used the app on that device before', async () => {
-    await start([row('a', 'u1'), row('before', 'u2', { pushToken: 'tok', pushEnvironment: 'production' })]);
+    await start([row('a', 'u1'), row('before', 'u2', { pushToken: 'tok', pushTokenHash: hash('tok'), pushEnvironment: 'production' })]);
     await call('put', '/a/push-token').send({ pushToken: 'tok', pushEnvironment: 'sandbox', locale: 'tr-TR' }).expect(204);
-    expect(get('a')).toMatchObject({ pushToken: 'tok', pushEnvironment: 'sandbox', locale: 'tr-TR', appVersion: '1.2.0' });
-    expect(get('before')).toMatchObject({ pushToken: null, pushEnvironment: null });
+    expect(get('a')).toMatchObject({ pushToken: 'tok', pushTokenHash: hash('tok'), pushEnvironment: 'sandbox', locale: 'tr-TR', appVersion: '1.2.0' });
+    expect(get('before')).toMatchObject({ pushToken: null, pushTokenHash: null, pushEnvironment: null });
 
     await call('put', '/a/push-token').send({ pushToken: null }).expect(204);
-    expect(get('a')).toMatchObject({ pushToken: null, pushEnvironment: null, locale: 'tr-TR' });
+    expect(get('a')).toMatchObject({ pushToken: null, pushTokenHash: null, pushEnvironment: null, locale: 'tr-TR' });
   });
 
   it.each([[{}], [{ pushToken: '' }], [{ pushToken: 'a b' }], [{ pushToken: 'x'.repeat(4097) }], [{ pushToken: 'x', userId: 'u2' }]])(
@@ -142,17 +152,27 @@ describe('/api/mobile/v1/devices', () => {
     await start([row('a', 'u1', { pushToken: 'tok' }), row('c', 'u1')]);
     const res = await call('delete', '/a').expect(200);
     expect(res.body).toEqual({ sessionEnded: true });
-    expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['u1', 'session-a', 'u1@example.test']]);
+    expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['kc-u1', 'session-a']]);
     expect(get('a')).toMatchObject({ pushToken: null, revokedAt: expect.any(Date) });
     expect(get('c').revokedAt).toBeNull();
   });
 
-  it('a device on the shared dashboard session is removed, and the answer says its session goes on', async () => {
-    await start([row('a', 'u1', { sessionId: null })]);
+  it('Keycloak had ended the session already: the device is removed, and the answer says so', async () => {
+    await start([row('a', 'u1')]);
+    keycloak.endPlatformOfflineSession.mockResolvedValue(false);
     const res = await call('delete', '/a').expect(200);
     expect(res.body).toEqual({ sessionEnded: false });
-    expect(keycloak.endPlatformOfflineSession).not.toHaveBeenCalled();
     expect(get('a').revokedAt).toEqual(expect.any(Date));
+  });
+
+  it('a device that signs in again while it is being signed out stays', async () => {
+    await start([row('a', 'u1')]);
+    keycloak.endPlatformOfflineSession.mockImplementation(async () => {
+      get('a').sessionId = 'newer';
+      return true;
+    });
+    await call('delete', '/a').expect(200);
+    expect(get('a')).toMatchObject({ sessionId: 'newer', revokedAt: null });
   });
 
   it('Keycloak does not answer: 503, and the device stays listed', async () => {
@@ -174,20 +194,22 @@ describe('/api/mobile/v1/devices', () => {
   });
 
   describe('at sign-in', () => {
-    const login: MobileLogin = { userId: 'u1', platform: 'ios', deviceName: 'New name', appVersion: '2.0.0', sessionId: 'fresh' };
+    const login: MobileLogin = {
+      userId: 'u1', keycloakUserId: 'kc-new', platform: 'ios', deviceName: 'New name', appVersion: '2.0.0', sessionId: 'fresh',
+    };
 
     it('adds a device', async () => {
       await start([]);
       const id = await service.register(login, { model: 'iPhone18,1' });
-      expect(get(id)).toMatchObject({ userId: 'u1', name: 'New name', model: 'iPhone18,1', sessionId: 'fresh', revokedAt: null });
+      expect(get(id)).toMatchObject({ userId: 'u1', name: 'New name', model: 'iPhone18,1', keycloakUserId: 'kc-new', sessionId: 'fresh', revokedAt: null });
     });
 
     it('a known device keeps its entry, and its former session is ended', async () => {
-      await start([row('a', 'u1', { revokedAt: new Date() })]);
+      await start([row('a', 'u1')]);
       expect(await service.register(login, { id: 'a' })).toBe('a');
       expect(rows).toHaveLength(1);
-      expect(get('a')).toMatchObject({ name: 'New name', sessionId: 'fresh', revokedAt: null });
-      expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['u1', 'session-a', 'u1@example.test']]);
+      expect(get('a')).toMatchObject({ name: 'New name', keycloakUserId: 'kc-new', sessionId: 'fresh', revokedAt: null });
+      expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['kc-u1', 'session-a']]);
     });
 
     it('a failure to end the former session does not fail the sign-in', async () => {
@@ -204,13 +226,27 @@ describe('/api/mobile/v1/devices', () => {
       expect(keycloak.endPlatformOfflineSession).not.toHaveBeenCalled();
     });
 
-    it('a reinstalled app that got the same session replaces its former entry', async () => {
-      await start([row('old', 'u1', { sessionId: 'fresh', pushToken: 'tok' }), row('other', 'u1')]);
-      const id = await service.register(login);
-      expect(get('old')).toMatchObject({ revokedAt: expect.any(Date), pushToken: null });
-      expect(get('other').revokedAt).toBeNull();
-      expect(get(id).revokedAt).toBeNull();
+    it('a device that was signed out comes back under the same id', async () => {
+      await start([row('a', 'u1', { revokedAt: new Date() })]);
+      expect(await service.register(login, { id: 'a' })).toBe('a');
+      expect(get('a').revokedAt).toBeNull();
       expect(keycloak.endPlatformOfflineSession).not.toHaveBeenCalled();
+    });
+
+    it(`past ${MAX_DEVICES} devices the longest unused ones are signed out`, async () => {
+      const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+      await start([
+        row('oldest', 'u1', { lastSeenAt: day(1), pushToken: 'tok' }),
+        ...Array.from({ length: MAX_DEVICES - 1 }, (_, i) => row(`d${i}`, 'u1', { lastSeenAt: day(2 + i) })),
+        row('theirs', 'u2', { lastSeenAt: day(1) }),
+      ]);
+      const id = await service.register(login);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['kc-u1', 'session-oldest']]);
+      expect(get('oldest')).toMatchObject({ revokedAt: expect.any(Date), pushToken: null });
+      expect(get('theirs').revokedAt).toBeNull();
+      expect((await call('get').expect(200)).body.devices).toHaveLength(MAX_DEVICES);
+      expect(get(id).revokedAt).toBeNull();
     });
   });
 

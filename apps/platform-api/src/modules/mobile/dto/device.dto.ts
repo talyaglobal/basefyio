@@ -72,8 +72,7 @@ export class RegisterPushTokenDto {
 
 export class MobileDeviceRevokedDto {
   @ApiProperty({
-    description:
-      'True when the session of the device itself ended. False when it shared the dashboard session, which goes on until the user signs out there.',
+    description: 'True when this ended the session of the device. False when it had ended before. The device is signed out either way.',
   })
   sessionEnded!: boolean;
 }

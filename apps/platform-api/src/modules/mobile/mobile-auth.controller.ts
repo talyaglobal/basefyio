@@ -4,9 +4,11 @@ import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.de
 import { JwtAuthGuard, bearerOf } from '../../common/guards/jwt-auth.guard';
 import { RateLimit, RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { AuthService } from '../auth/auth.service';
+import { MobileLoginService } from '../auth/mobile-login.service';
 import {
-  AuthorizeMobileLoginDto,
+  ConfirmMobileLoginDto,
   ExchangeMobileCodeDto,
+  MobileLoginConfirmIdDto,
   MobileLoginStartedDto,
   MobileLoginStateDto,
   MobileSessionDto,
@@ -18,11 +20,12 @@ import { MobileExceptionFilter } from './mobile-exception.filter';
 import { MobileApiEnabledGuard } from './mobile.guards';
 
 /**
- * Sign-in of the mobile apps: the browser login of the CLI (AuthController `cli-*`) with the app as its target.
- * The app never sees the password and no token travels in a URL.
+ * Sign-in of the mobile apps through the browser (MobileLoginService). The app never sees the password and no token
+ * travels in a URL.
  *
  * 1. `start` (app): stores the app's nonce, answers with the dashboard page to open.
- * 2. `request`, `authorize`, `deny` (dashboard page /mobile-authorize, signed in): the user decides.
+ * 2. `request`, `authorize`, `deny`, `confirm`, `use-provider` (dashboard page /mobile-authorize, signed in): the user
+ *    decides, and proves once more who they are, which makes the device's own session.
  * 3. `exchange` (app): one-time code + nonce for the tokens.
  */
 @ApiTags('Sign-in')
@@ -33,34 +36,36 @@ import { MobileApiEnabledGuard } from './mobile.guards';
 export class MobileAuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly login: MobileLoginService,
     private readonly devices: MobileDevicesService,
   ) {}
 
   @Post('start')
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimitGuard)
-  @RateLimit(20, 60) // per IP, as POST /auth/cli-login-state
+  @RateLimit(120, 60) // per IP; high, because a mobile carrier puts many phones behind one
   @ApiOperation({ summary: 'Start a sign-in' })
   @ApiOkResponse({ type: MobileLoginStartedDto })
   startMobileLogin(@Body() dto: StartMobileLoginDto): Promise<MobileLoginStartedDto> {
     const { nonce, platform, deviceName, appVersion } = dto;
-    return this.auth.startMobileLogin(nonce, { platform, deviceName, appVersion });
+    return this.login.start(nonce, { platform, deviceName, appVersion });
   }
 
   @Get('request')
   @UseGuards(JwtAuthGuard)
   @ApiExcludeEndpoint()
   getMobileLoginRequest(@Query() query: MobileLoginStateDto) {
-    return this.auth.getMobileLoginRequest(query.state);
+    return this.login.request(query.state);
   }
 
   @Post('authorize')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(20, 60, 'user')
   @ApiExcludeEndpoint()
   async authorizeMobileLogin(
-    @Body() dto: AuthorizeMobileLoginDto,
+    @Body() dto: MobileLoginStateDto,
     @CurrentUser() user: JwtPayload,
     @Req() req: { headers?: Record<string, unknown> },
   ) {
@@ -70,7 +75,7 @@ export class MobileAuthController {
       familyName: user.family_name,
       name: user.name,
     });
-    return this.auth.authorizeMobileLogin(dto.state, user.sub, bearerOf(req), dto.refreshToken);
+    return this.login.allow(dto.state, user.sub, bearerOf(req));
   }
 
   @Post('deny')
@@ -78,7 +83,25 @@ export class MobileAuthController {
   @UseGuards(JwtAuthGuard)
   @ApiExcludeEndpoint()
   denyMobileLogin(@Body() dto: MobileLoginStateDto) {
-    return this.auth.denyMobileLogin(dto.state);
+    return this.login.deny(dto.state);
+  }
+
+  @Post('confirm')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(10, 60, 'user')
+  @ApiExcludeEndpoint()
+  confirmMobileLogin(@Body() dto: ConfirmMobileLoginDto, @CurrentUser() user: JwtPayload) {
+    return this.login.confirmPassword(dto.id, user.sub, dto.password, dto.totp);
+  }
+
+  @Post('use-provider')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiExcludeEndpoint()
+  useMobileLoginProvider(@Body() dto: MobileLoginConfirmIdDto, @CurrentUser() user: JwtPayload) {
+    return this.login.useProvider(dto.id, user.sub);
   }
 
   @Post('exchange')
@@ -90,12 +113,12 @@ export class MobileAuthController {
   })
   @ApiOkResponse({ type: MobileSessionDto })
   async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto): Promise<MobileSessionDto> {
-    const { tokens, login } = await this.auth.exchangeMobileCode(dto.code, dto.nonce);
+    const { tokens, login, discard } = await this.login.exchange(dto.code, dto.nonce);
     try {
       return { deviceId: await this.devices.register(login, dto.device), ...tokens };
     } catch (err) {
       // The code is spent and the app gets no tokens: do not leave a session behind that no device list shows.
-      if (login.sessionId) await this.auth.discardMobileSession(tokens.refreshToken);
+      await discard();
       throw err;
     }
   }

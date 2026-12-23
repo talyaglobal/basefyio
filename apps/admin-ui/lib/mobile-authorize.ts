@@ -80,18 +80,27 @@ export function isMobileCallbackUrl(raw: string, origin: string): boolean {
   }
 }
 
-export type MobileCallback =
-  | { kind: 'code'; appUrl: string }
-  | { kind: 'denied'; appUrl: string }
-  | { kind: 'failed'; appUrl: string };
+const CALLBACK_ERRORS = [
+  'access_denied',
+  'account_locked',
+  'too_many_attempts',
+  'wrong_account',
+  'no_sign_in_method',
+  'session_not_created',
+] as const;
+export type MobileCallbackError = (typeof CALLBACK_ERRORS)[number];
+
+export type MobileCallback = { kind: 'code'; appUrl: string } | { kind: MobileCallbackError; appUrl: string };
 
 /**
- * What /mobile-callback offers when the app did not take the link itself. The app's own scheme gets the same
- * parameters; the code is useless to any other app that claims the scheme, because the nonce stays on the device.
+ * What /mobile-callback has when the app did not take the link itself, and the same result for the app's own scheme.
+ * The scheme is for simulators and local work only (MOBILE_CUSTOM_SCHEME_FALLBACK): any app can claim it, and one that
+ * also started the sign-in, with a nonce of its own, could exchange the code.
  */
 export function mobileCallback(params: URLSearchParams): MobileCallback {
   const code = params.get('code');
   if (code && CODE_RE.test(code)) return { kind: 'code', appUrl: `basefyio://auth/callback?code=${code}` };
-  if (params.get('error') === 'access_denied') return { kind: 'denied', appUrl: 'basefyio://auth/callback?error=access_denied' };
-  return { kind: 'failed', appUrl: 'basefyio://auth/callback?error=failed' };
+  const error = params.get('error');
+  const kind = CALLBACK_ERRORS.find((e) => e === error) ?? 'session_not_created';
+  return { kind, appUrl: `basefyio://auth/callback?error=${kind}` };
 }

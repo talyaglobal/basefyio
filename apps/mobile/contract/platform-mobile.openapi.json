@@ -4,7 +4,7 @@
       "ExchangeMobileCodeDto": {
         "properties": {
           "code": {
-            "description": "`code` of the callback URL. Works once, for 5 minutes.",
+            "description": "`code` of the callback URL. Works once, for 2 minutes.",
             "type": "string"
           },
           "device": {
@@ -150,7 +150,7 @@
       "MobileDeviceRevokedDto": {
         "properties": {
           "sessionEnded": {
-            "description": "True when the session of the device itself ended. False when it shared the dashboard session, which goes on until the user signs out there.",
+            "description": "True when this ended the session of the device. False when it had ended before. The device is signed out either way.",
             "type": "boolean"
           }
         },
@@ -220,7 +220,7 @@
       "MobileLoginStartedDto": {
         "properties": {
           "authorizeUrl": {
-            "description": "Open this page in the system browser sheet. It ends at https://<dashboard>/mobile-callback with `code` or `error`.",
+            "description": "Open this page in the system browser sheet. It ends at https://<dashboard>/mobile-callback with `code` or `error`: access_denied, account_locked, too_many_attempts, wrong_account, no_sign_in_method or session_not_created. Treat an unknown one as session_not_created.",
             "type": "string"
           },
           "state": {
@@ -542,7 +542,7 @@
             "type": "integer"
           },
           "refreshToken": {
-            "description": "Keep it in the Keychain or behind the Keystore. Every refresh returns a new one.",
+            "description": "Keep it in the Keychain or behind the Keystore, and replace it with the one every refresh returns.",
             "type": "string"
           },
           "tokenType": {

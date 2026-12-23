@@ -37,7 +37,7 @@ function validateOrigin(request: NextRequest): boolean {
 }
 
 /** Auth calls that take the refresh token in the body; the cookie supplies it when the body has none. */
-const NEEDS_REFRESH_TOKEN = new Set(['auth/refresh', 'auth/logout', 'auth/cli-authorize', 'auth/mobile/authorize']);
+const NEEDS_REFRESH_TOKEN = new Set(['auth/refresh', 'auth/logout', 'auth/cli-authorize']);
 
 /**
  * Responses whose `refreshToken` moves into the HttpOnly cookie (#15): every
@@ -103,7 +103,7 @@ async function proxy(
       }
     }
 
-    // Refresh, logout, CLI and mobile authorize: the browser no longer holds the
+    // Refresh, logout and CLI authorize: the browser no longer holds the
     // refresh token, so take it from the HttpOnly cookie when the body has
     // none. A token in the body (an old localStorage copy, or one that just
     // arrived in an OAuth or console-handoff fragment) wins: it is the newer.

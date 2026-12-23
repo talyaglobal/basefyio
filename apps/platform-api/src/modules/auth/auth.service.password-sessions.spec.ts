@@ -46,6 +46,7 @@ function build() {
       update: jest.fn().mockResolvedValue({}),
     },
     loginSecurityState: { upsert: jest.fn().mockResolvedValue({}), updateMany: jest.fn().mockResolvedValue({}) },
+    device: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   const svc: AuthService = new (AuthService as any)({ get: () => undefined }, {}, keycloak, prisma, {}, {}, {}, {});
   const logError = jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
@@ -187,5 +188,35 @@ describe('sign out of all devices (SEC-61)', () => {
       currentPassword: undefined,
       totp: undefined,
     });
+  });
+});
+
+describe('the phones of the account', () => {
+  const retired = (userId: string) => ({
+    where: { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null },
+    data: { revokedAt: expect.any(Date), pushToken: null, pushTokenHash: null, pushEnvironment: null },
+  });
+
+  it('leave the device list and get no more notifications after a password change, a reset and a sign-out everywhere', async () => {
+    const { svc, prisma } = build();
+    jest.spyOn(svc, 'login').mockResolvedValue({ accessToken: 'x' } as any);
+    await svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current');
+    await svc.resetPassword('t', STRONG);
+    await svc.signOutEverywhere('u-1', 'a@example.test');
+    expect(prisma.device.updateMany.mock.calls.map(([q]) => q)).toEqual([retired('u-1'), retired('kc-1'), retired('u-1')]);
+  });
+
+  it('stay listed when their sessions could not be ended', async () => {
+    const { svc, keycloak, prisma } = build();
+    keycloak.endPlatformUserSessions.mockRejectedValue(new Error('down'));
+    await expect(svc.signOutEverywhere('u-1', 'a@example.test')).rejects.toThrow();
+    await svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current');
+    expect(prisma.device.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a database error does not fail the sign-out: the sessions are ended', async () => {
+    const { svc, prisma } = build();
+    prisma.device.updateMany.mockRejectedValue(new Error('db'));
+    await expect(svc.signOutEverywhere('u-1', 'a@example.test')).resolves.toBeDefined();
   });
 });
