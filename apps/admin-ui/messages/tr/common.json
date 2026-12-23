@@ -1,8 +1,38 @@
 {
+  "meta": {
+    "title": "basefyio — Backend platformu",
+    "description": "Her projeye özel veritabanı, kimlik doğrulama, depolama, gerçek zamanlı API’ler ve ekip çalışması sunan backend platformu; bulutta veya kendi sunucunuzda çalıştırın.",
+    "socialDescription": "Veritabanı yönetimi, kimlik doğrulama, depolama, gerçek zamanlı API’ler ve ekip çalışması sunan backend platformu."
+  },
+  "notifications": "Bildirimler",
+  "newVersion": {
+    "message": "Yeni bir sürüm var.",
+    "reload": "Yenile",
+    "dismiss": "Kapat"
+  },
   "language": {
     "label": "Dil",
     "current": "Dil: {name}",
     "settingDescription": "Arayüzün dili. Hesabınıza kaydedilir; böylece tüm cihazlarınızda geçerli olur.",
     "saveFailed": "Dil bu tarayıcıda değişti ancak hesabınıza kaydedilemedi. Yeniden denemek için dili tekrar seçin."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "beta sürümü"
+  },
+  "passwordInput": {
+    "show": "Değeri göster",
+    "hide": "Değeri gizle"
+  },
+  "planOption": {
+    "launchPrice": "Lansmana özel fiyat",
+    "startingAt": "Başlangıç fiyatı",
+    "regularStartingPrice": "Normal başlangıç fiyatı",
+    "perMonth": "aylık",
+    "regularPrice": "Normal fiyat aylık {price}",
+    "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "Diğer cihazlardan çıkış yapılamadı. “Sign out of all devices” seçeneğini kullanın."
   }
 }

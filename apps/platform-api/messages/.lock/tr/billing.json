@@ -1,0 +1,178 @@
+{
+  "confirmPayment.reason": [
+    "c3544de52dc5",
+    "82acbb8b2cdb"
+  ],
+  "confirmPayment.subject": [
+    "6e831c1a9d89",
+    "cc2b27daedad"
+  ],
+  "confirmPayment.submit": [
+    "a55c4ed2db28",
+    "6e586845e320"
+  ],
+  "confirmPayment.title": [
+    "b970f6c9c1f4",
+    "5446226c637e"
+  ],
+  "frozen.intro": [
+    "d1aa72e6f52c",
+    "2b5cbdd8d0d7"
+  ],
+  "frozen.subject": [
+    "640f7c25596c",
+    "1a14d89c69e3"
+  ],
+  "frozen.submit": [
+    "a63deadb8b91",
+    "8f1b2598bc4d"
+  ],
+  "frozen.title": [
+    "318321f0927e",
+    "ebfef49afb2a"
+  ],
+  "frozen.whatToDo": [
+    "7cafc808c78c",
+    "e4bb736b1504"
+  ],
+  "paymentFailed.freeze": [
+    "e4fe50934524",
+    "c14ffae5a141"
+  ],
+  "paymentFailed.freezeOn": [
+    "625413784694",
+    "84aeaa705d87"
+  ],
+  "paymentFailed.intro": [
+    "8268938ff939",
+    "eb04ce1371ad"
+  ],
+  "paymentFailed.reason": [
+    "65f7b69062cf",
+    "c4637e0b4c52"
+  ],
+  "paymentFailed.subject": [
+    "9c5c17f9d922",
+    "2239326d4ffc"
+  ],
+  "paymentFailed.title": [
+    "9298a6e0b643",
+    "d0cc658f62ce"
+  ],
+  "planUsage.api_requests.figure": [
+    "a9f915ee8e95",
+    "889657af9013"
+  ],
+  "planUsage.api_requests.next100": [
+    "b590c11502a1",
+    "7c334d2ee8aa"
+  ],
+  "planUsage.api_requests.next80": [
+    "bc097f2eed9e",
+    "3d91afdc8b76"
+  ],
+  "planUsage.api_requests.subject100": [
+    "d103c00b29c7",
+    "f2f1a5789af5"
+  ],
+  "planUsage.api_requests.subject80": [
+    "b030b9cc31cf",
+    "a1423f4e4110"
+  ],
+  "planUsage.db_size.figure": [
+    "27d6732783da",
+    "1e04c20527d2"
+  ],
+  "planUsage.db_size.next100": [
+    "a4963a246f73",
+    "0a6b316dd119"
+  ],
+  "planUsage.db_size.next80": [
+    "e6d186bde1c9",
+    "0705a4fb29ab"
+  ],
+  "planUsage.db_size.subject100": [
+    "a21dda9eb0d9",
+    "9cc7860ef4a3"
+  ],
+  "planUsage.db_size.subject80": [
+    "2f52a8283b8b",
+    "fd3e3938711e"
+  ],
+  "planUsage.egress.figure": [
+    "229f02712da8",
+    "e4d4fc30e17f"
+  ],
+  "planUsage.egress.next100": [
+    "a4e409026391",
+    "75fe0baa535f"
+  ],
+  "planUsage.egress.next80": [
+    "9d1aab8f88d7",
+    "d305a55ef231"
+  ],
+  "planUsage.egress.subject100": [
+    "0404b5fdec2b",
+    "f3aee7dec55c"
+  ],
+  "planUsage.egress.subject80": [
+    "057d318b9c55",
+    "076b62291145"
+  ],
+  "planUsage.function_calls.figure": [
+    "5f123be8e352",
+    "fac4f83c2084"
+  ],
+  "planUsage.function_calls.next100": [
+    "23ad20947a9c",
+    "2557809cb6d2"
+  ],
+  "planUsage.function_calls.next80": [
+    "03a296923cf7",
+    "04027f5a8cda"
+  ],
+  "planUsage.function_calls.subject100": [
+    "6938fff93b9d",
+    "1ca4acfaff66"
+  ],
+  "planUsage.function_calls.subject80": [
+    "379b170cf5fd",
+    "f40a33028418"
+  ],
+  "planUsage.mau.figure": [
+    "50cf5875a344",
+    "8cdd935e9292"
+  ],
+  "planUsage.mau.next100": [
+    "e59a0399fdfa",
+    "7021aa45256c"
+  ],
+  "planUsage.mau.next80": [
+    "85c4fffc982a",
+    "ab5095f0d63b"
+  ],
+  "planUsage.mau.subject100": [
+    "4c616eca988b",
+    "14707d4e0fcd"
+  ],
+  "planUsage.mau.subject80": [
+    "4b031900b85b",
+    "19af9dbfb493"
+  ],
+  "planUsage.reason": [
+    "cf8318192b7f",
+    "df519f3645b4"
+  ],
+  "planUsage.title100": [
+    "433d9344645b",
+    "e121121578ae"
+  ],
+  "planUsage.title80": [
+    "e90e1e3c3f57",
+    "36e51d59b5fd"
+  ],
+  "planUsage.upgrade": [
+    "fb0b0ad2c2d6",
+    "17d51256515d"
+  ]
+}

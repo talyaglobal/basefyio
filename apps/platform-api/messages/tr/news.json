@@ -1,0 +1,15 @@
+{
+  "digest": {
+    "subject": "{more, plural, =0 {basefyio’da yeni: {title}} one {basefyio’da yeni: {title} ve # güncelleme daha} other {basefyio’da yeni: {title} ve # güncelleme daha}}",
+    "title": "basefyio’da neler yeni?",
+    "introNamed": "Merhaba {name}, son dönemde yayınladıklarımızın kısa bir özeti aşağıda.",
+    "intro": "Merhaba, son dönemde yayınladıklarımızın kısa bir özeti aşağıda.",
+    "feature": "Yeni",
+    "improvement": "İyileştirme",
+    "more": "{count, plural, one {Sürüm notlarında # güncelleme daha var.} other {Sürüm notlarında # güncelleme daha var.}}",
+    "open": "Sürüm notlarını oku",
+    "reason": "Bu e-postayı, bir basefyio hesabınız olduğu için alıyorsunuz. Ürün haberlerini en fazla haftada bir kez göndeririz.",
+    "unsubscribe": "Ürün haberleri aboneliğinden çık",
+    "preferences": "E-posta tercihleri"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "paymentFailed": {
+    "subject": "{team} için ödeme alınamadı",
+    "title": "Ödemeniz alınamadı",
+    "intro": "<b>{team}</b> organizasyonunun {plan} planı için <b>{amount}</b> tutarını tahsil edemedik.",
+    "reason": "Kartınız reddedildi veya karttan çekim yapılamadı. Kartı kontrol edin ya da başka bir kart ekleyin ve “Billing” (Faturalandırma) sayfasından yeniden ödeme yapın.",
+    "freeze": "Ödeme yapılmazsa organizasyon dondurulur. O zamana kadar karttan otomatik olarak yeniden çekim deneriz. Hiçbir şey silinmez.",
+    "freezeOn": "Ödeme yapılmazsa organizasyon <b>{date}</b> tarihinde dondurulur. O zamana kadar karttan otomatik olarak yeniden çekim deneriz. Hiçbir şey silinmez."
+  },
+  "confirmPayment": {
+    "subject": "İşlem gerekiyor: {team} için ödemeyi onaylayın",
+    "title": "İşlem gerekiyor: ödemenizi onaylayın",
+    "reason": "Bankanız, ödemenin gerçekleşebilmesi için onayınızı istiyor. “Billing” (Faturalandırma) sayfasını açıp yeniden ödeme yaparak onaylayın veya başka bir kart ekleyin.",
+    "submit": "Ödemeyi onayla"
+  },
+  "frozen": {
+    "subject": "{team} donduruldu: ödeme gerekiyor",
+    "title": "{team} donduruldu",
+    "intro": "{plan} planının ödemesi ek süre dolduğu halde yapılmadığı için organizasyon donduruldu. Hiçbir şey silinmez.",
+    "whatToDo": "“Billing” (Faturalandırma) sayfasını açıp ödenmemiş tutarı ödeyin. Ödeme gerçekleşir gerçekleşmez organizasyon yeniden etkinleşir.",
+    "submit": "Şimdi öde"
+  },
+  "planUsage": {
+    "title80": "{team}: bir plan limitinin %80’i kullanıldı",
+    "title100": "{team}: bir plan limitine ulaşıldı",
+    "upgrade": "Hiçbir şey silinmez. Planı dilediğiniz zaman yükseltebilirsiniz; değişiklik hemen geçerli olur.",
+    "reason": "Bu e-postayı, basefyio’da bu organizasyonun sahiplerinden biri olduğunuz için alıyorsunuz. Her limit ve eşik için ayda bir kez göndeririz.",
+    "api_requests": {
+      "subject80": "{team}: aylık API isteği limitinin %80’i kullanıldı",
+      "subject100": "{team}: aylık API isteği limitine ulaşıldı",
+      "figure": "Bu ayki API isteği sayısı: <b>{current}</b>. {plan} planının limiti: <b>{limit}</b>.",
+      "next80": "Şimdilik bir şey değişmiyor. Kullanım limitin %110’una ulaştığında, sayaç ayın 1’inde sıfırlanana veya siz planı yükseltene kadar API istekleri reddedilir (HTTP 429).",
+      "next100": "Şu anda %10’luk ek payın içindesiniz. Kullanım limitin %110’una ulaştığında, sayaç ayın 1’inde sıfırlanana veya siz planı yükseltene kadar API istekleri reddedilir (HTTP 429)."
+    },
+    "egress": {
+      "subject80": "{team}: aylık giden trafik limitinin %80’i kullanıldı",
+      "subject100": "{team}: aylık giden trafik limitine ulaşıldı",
+      "figure": "Bu ayki giden trafik: <b>{current}</b>. {plan} planının limiti: <b>{limit}</b>.",
+      "next80": "Şimdilik bir şey değişmiyor. Kullanım limitin %110’una ulaştığında, sayaç ayın 1’inde sıfırlanana veya siz planı yükseltene kadar istekler reddedilir (HTTP 429).",
+      "next100": "Şu anda %10’luk ek payın içindesiniz. Kullanım limitin %110’una ulaştığında, sayaç ayın 1’inde sıfırlanana veya siz planı yükseltene kadar istekler reddedilir (HTTP 429)."
+    },
+    "mau": {
+      "subject80": "{team}: aylık aktif kullanıcı limitinin %80’i kullanıldı",
+      "subject100": "{team}: aylık aktif kullanıcı limitine ulaşıldı",
+      "figure": "Aylık aktif kullanıcı sayısı: <b>{current}</b>. {plan} planının limiti: <b>{limit}</b>.",
+      "next80": "Şimdilik bir şey değişmiyor. Kullanım limitin %110’una ulaştığında projelerinize yeni kayıtlar kabul edilmez; mevcut kullanıcılar giriş yapmaya devam eder.",
+      "next100": "Şu anda %10’luk ek payın içindesiniz. Kullanım limitin %110’una ulaştığında projelerinize yeni kayıtlar kabul edilmez; mevcut kullanıcılar giriş yapmaya devam eder."
+    },
+    "db_size": {
+      "subject80": "{team}: veritabanı boyutu limitinin %80’i kullanıldı",
+      "subject100": "{team}: veritabanı boyutu limitine ulaşıldı",
+      "figure": "Veritabanı boyutu: <b>{current}</b>. {plan} planının limiti: <b>{limit}</b>.",
+      "next80": "Şimdilik bir şey değişmiyor. Kullanım limitin %110’una ulaştığında veri ekleyen yazma işlemleri reddedilir (HTTP 402); okuma ve silme çalışmaya devam eder.",
+      "next100": "Şu anda %10’luk ek payın içindesiniz. Kullanım limitin %110’una ulaştığında veri ekleyen yazma işlemleri reddedilir (HTTP 402); okuma ve silme çalışmaya devam eder."
+    },
+    "function_calls": {
+      "subject80": "{team}: fonksiyon çağrısı limitinin %80’i kullanıldı",
+      "subject100": "{team}: fonksiyon çağrısı limitine ulaşıldı",
+      "figure": "Bu ayki fonksiyon çağrısı sayısı: <b>{current}</b>. {plan} planının limiti: <b>{limit}</b>.",
+      "next80": "Şimdilik bir şey değişmiyor. Kullanım limitin %100’üne ulaştığında, sayaç bir sonraki ayın 1’inde (UTC) sıfırlanana veya siz planı yükseltene kadar bu projenin fonksiyonlarına yapılan çağrılar reddedilir (HTTP 429, quota_exceeded). Functions için herhangi bir ücret faturalandırılmaz.",
+      "next100": "Bu projenin fonksiyonlarına yapılan çağrılar artık reddediliyor (HTTP 429, quota_exceeded). Sayaç bir sonraki ayın 1’inde (UTC) sıfırlanana veya siz planı yükseltene kadar bu durum sürer. Functions için herhangi bir ücret faturalandırılmaz; limit aşım ücreti yoktur."
+    }
+  }
+}
