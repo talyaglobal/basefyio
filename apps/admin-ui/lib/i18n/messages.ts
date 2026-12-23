@@ -4,6 +4,7 @@ import account from '../../messages/en/account.json';
 import advisors from '../../messages/en/advisors.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import backups from '../../messages/en/backups.json';
 import billing from '../../messages/en/billing.json';
 import branches from '../../messages/en/branches.json';
 import changelog from '../../messages/en/changelog.json';
@@ -47,6 +48,7 @@ const ENGLISH = {
   advisors,
   assistant,
   auth,
+  backups,
   billing,
   branches,
   changelog,
