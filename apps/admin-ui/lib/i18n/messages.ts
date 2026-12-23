@@ -1,9 +1,14 @@
 import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
+import advisorSection from '../../messages/en/advisorSection.json';
+import advisors from '../../messages/en/advisors.json';
+import apiExplorer from '../../messages/en/apiExplorer.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import backups from '../../messages/en/backups.json';
 import billing from '../../messages/en/billing.json';
+import branches from '../../messages/en/branches.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
@@ -12,9 +17,12 @@ import contextHelp from '../../messages/en/contextHelp.json';
 import database from '../../messages/en/database.json';
 import documents from '../../messages/en/documents.json';
 import embeddings from '../../messages/en/embeddings.json';
+import costs from '../../messages/en/costs.json';
+import databaseAdvisor from '../../messages/en/databaseAdvisor.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
+import flows from '../../messages/en/flows.json';
 import functions from '../../messages/en/functions.json';
 import functionsSettings from '../../messages/en/functionsSettings.json';
 import functionsUsage from '../../messages/en/functionsUsage.json';
@@ -30,6 +38,7 @@ import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
 import profile from '../../messages/en/profile.json';
+import projectLogs from '../../messages/en/projectLogs.json';
 import projectShell from '../../messages/en/projectShell.json';
 import projects from '../../messages/en/projects.json';
 import projectsOverview from '../../messages/en/projectsOverview.json';
@@ -39,6 +48,7 @@ import realtime from '../../messages/en/realtime.json';
 import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
+import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
@@ -50,9 +60,14 @@ import usageMeter from '../../messages/en/usageMeter.json';
  */
 const ENGLISH = {
   account,
+  advisorSection,
+  advisors,
+  apiExplorer,
   assistant,
   auth,
+  backups,
   billing,
+  branches,
   changelog,
   common,
   consoleAlerts,
@@ -61,9 +76,12 @@ const ENGLISH = {
   database,
   documents,
   embeddings,
+  costs,
+  databaseAdvisor,
   errors,
   feedbackComposer,
   feedbacks,
+  flows,
   functions,
   functionsSettings,
   functionsUsage,
@@ -79,6 +97,7 @@ const ENGLISH = {
   organizations,
   pageGuide,
   profile,
+  projectLogs,
   projectShell,
   projects,
   projectsOverview,
@@ -88,6 +107,7 @@ const ENGLISH = {
   rlsPolicies,
   shell,
   storage,
+  sqlWorkbench,
   team,
   trash,
   usage,

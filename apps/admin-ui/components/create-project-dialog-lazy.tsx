@@ -16,6 +16,7 @@ const LoadedDialog = onDemand<Mounted>({
   messages: {
     migration: (locale) => import(`../messages/${locale}/migration.json`),
     importReport: (locale) => import(`../messages/${locale}/importReport.json`),
+    databaseAdvisor: (locale) => import(`../messages/${locale}/databaseAdvisor.json`),
   },
   // Nothing stands in while it loads: the dialog appears when it is there.
   loading: () => null,

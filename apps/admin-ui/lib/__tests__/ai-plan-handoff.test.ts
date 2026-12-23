@@ -4,9 +4,14 @@ import {
   canHandOffPlan,
   planRequestFor,
   planSqlStatements,
-  prepareHandoff,
+  prepareHandoff as prepare,
   type HandoffTurn,
 } from '../ai-plan-handoff';
+import { createTranslator } from 'next-intl';
+import assistant from '../../messages/en/assistant.json';
+
+const t = createTranslator({ locale: 'en', messages: { assistant }, namespace: 'assistant.handoff' });
+const prepareHandoff = (turns: HandoffTurn[], planIndex: number) => prepare(turns, planIndex, t);
 
 const plan = [
   '1. Create the table',

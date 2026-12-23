@@ -4,22 +4,19 @@ import { customerPlanLabel } from '@/lib/plan-label';
 import { useMemo, useState } from 'react';
 import { projectStatusLabel } from '@/lib/utils';
 import { formatBytes } from '@/lib/format';
+import { formatUsd } from '@/lib/format-usd';
 import Link from 'next/link';
+import { useFormatter, useTranslations } from 'next-intl';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import type { CustomerProjectCost, TeamCostReport } from '@/lib/types';
 import { reconciliationRows } from '@/lib/usage-reconciliation';
 import { FormSelect } from '@/components/ui/form-select';
 
-/** Dollars with two decimals; tiny non-zero amounts read "< $0.01" instead of "$0.00". */
-export function formatUsd(n: number): string {
-  if (n > 0 && n < 0.005) return '< $0.01';
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-}
-
-function formatRate(n: number, unit: string): string {
-  if (n === 0) return 'Included';
+/** A usage rate in dollars, or null when there is no charge. */
+function formatRate(n: number): string | null {
+  if (n === 0) return null;
   const digits = n >= 1 ? 2 : n >= 0.01 ? 3 : 4;
-  return `$${n.toFixed(digits)}${unit}`;
+  return `$${n.toFixed(digits)}`;
 }
 
 type SortKey = 'cost' | 'projected' | 'name';
@@ -28,10 +25,6 @@ function sortProjects(projects: CustomerProjectCost[], by: SortKey): CustomerPro
   const list = [...projects];
   if (by === 'name') return list.sort((a, b) => a.name.localeCompare(b.name));
   return list.sort((a, b) => (by === 'cost' ? b.amountUsd - a.amountUsd : b.projectedUsd - a.projectedUsd));
-}
-
-function formatPeriodDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
 function StatusPill({ status }: { status: string }) {
@@ -52,6 +45,7 @@ function ProjectRow({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const t = useTranslations('costs.row');
   const Chevron = expanded ? ChevronDown : ChevronRight;
   return (
     <>
@@ -65,7 +59,7 @@ function ProjectRow({
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggle(); }}
               aria-expanded={expanded}
-              aria-label={`${expanded ? "Hide" : "Show"} cost details for ${project.name}`}
+              aria-label={t(expanded ? 'hide' : 'show', { name: project.name })}
               className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Chevron className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -78,7 +72,7 @@ function ProjectRow({
               {project.name}
             </Link>
             <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              {project.computeTier} compute
+              {t('compute', { tier: project.computeTier })}
             </span>
             <StatusPill status={project.status} />
           </div>
@@ -114,6 +108,13 @@ export function ProjectCostsPanel({
   /** The team-wide Usage figures, to explain any difference from the project rows. */
   teamUsage?: { apiRequests: number; bandwidthBytes: number } | null;
 }) {
+  const t = useTranslations('costs');
+  const format = useFormatter();
+  const periodDay = (iso: string) => format.dateTime(new Date(iso), { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const rate = (n: number, unit: 'hour' | 'gbMonth' | 'gb' | 'million') => {
+    const price = formatRate(n);
+    return price === null ? t('rate.included') : t(`rate.${unit}`, { price });
+  };
   const [expanded, setExpanded] = useState<Set<string> | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('cost');
   const [showRates, setShowRates] = useState(false);
@@ -144,19 +145,19 @@ export function ProjectCostsPanel({
         {/* Period + explanation */}
         <div className="lg:col-span-1 space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Project costs</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t('title')}</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              What each project&apos;s compute, storage and traffic add up to this billing period.
+              {t('intro')}
             </p>
           </div>
 
           <div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-foreground">
-                {formatPeriodDay(period.start)} – {formatPeriodDay(period.end)}
+                {periodDay(period.start)} – {periodDay(period.end)}
               </span>
               <span className="text-muted-foreground">
-                {period.daysLeft} {period.daysLeft === 1 ? 'day' : 'days'} left
+                {t('daysLeft', { days: period.daysLeft })}
               </span>
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
@@ -165,22 +166,21 @@ export function ProjectCostsPanel({
           </div>
 
           <p className="text-sm text-muted-foreground">
-            Figures are priced at standard usage rates and keep updating until the period ends on{' '}
-            {formatPeriodDay(period.end)}.{' '}
-            {report.plan ? (
-              <>
-                Your <span className="text-foreground">{customerPlanLabel(report.plan) ?? 'current'}</span> plan is billed at its
-                flat monthly price; this breakdown is an estimate for information only and is not added to your invoice (database and file storage included).
-                {report.plan.name === 'free' ? ' The Free plan costs $0, so these amounts are not charged to you.' : ''}
-              </>
-            ) : null}
+            {t('updating', { date: periodDay(period.end) })}{' '}
+            {report.plan
+              ? t.rich('planNote', {
+                  planName: customerPlanLabel(report.plan) ?? t('currentPlan'),
+                  free: report.plan.name === 'free' ? 'yes' : 'no',
+                  plan: (words) => <span className="text-foreground">{words}</span>,
+                })
+              : null}
           </p>
 
           <p className="text-xs text-muted-foreground flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             <span>
-              File storage is measured every 6 hours; new projects can take up to 6 hours to appear.
-              {report.storagePending ? ' Some projects have not had their file storage measured yet.' : ''}
+              {t('storageNote')}
+              {report.storagePending ? t('storagePending') : ''}
             </span>
           </p>
 
@@ -189,37 +189,37 @@ export function ProjectCostsPanel({
             className="text-sm text-link hover:underline"
             onClick={() => setShowRates((v) => !v)}
           >
-            {showRates ? 'Hide usage rates' : 'Show usage rates'}
+            {showRates ? t('hideRates') : t('showRates')}
           </button>
 
           {showRates && (
             <div className="rounded-lg border bg-background/50 p-3 text-xs space-y-3">
               <div>
-                <div className="font-medium text-foreground mb-1.5">Compute</div>
+                <div className="font-medium text-foreground mb-1.5">{t('compute')}</div>
                 <table className="w-full">
                   <tbody>
-                    {rates.computeTiers.map((t) => (
-                      <tr key={t.name} className="text-muted-foreground">
-                        <td className="py-0.5 pr-2 text-foreground/80">{t.name}</td>
+                    {rates.computeTiers.map((tier) => (
+                      <tr key={tier.name} className="text-muted-foreground">
+                        <td className="py-0.5 pr-2 text-foreground/80">{tier.name}</td>
                         <td className="py-0.5 pr-2">
-                          {t.vcpu} vCPU · {t.memoryGb} GB
+                          {t('tierSize', { vcpu: String(tier.vcpu), memory: String(tier.memoryGb) })}
                         </td>
-                        <td className="py-0.5 text-right tabular-nums">{formatRate(t.hourlyUsd, '/h')}</td>
+                        <td className="py-0.5 text-right tabular-nums">{rate(tier.hourlyUsd, 'hour')}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 <p className="mt-1 text-muted-foreground">
-                  Projects on shared infrastructure are sized by their database footprint.
+                  {t('sharedNote')}
                 </p>
               </div>
               <dl className="grid grid-cols-2 gap-y-1 text-muted-foreground">
-                <dt className="text-foreground/80">Database &amp; file storage</dt>
-                <dd className="whitespace-nowrap text-right tabular-nums">{formatRate(rates.diskUsdPerGbMonth, '/GB-month')}</dd>
-                <dt className="text-foreground/80">Egress</dt>
-                <dd className="whitespace-nowrap text-right tabular-nums">{formatRate(rates.egressUsdPerGb, '/GB')}</dd>
-                <dt className="text-foreground/80">API requests</dt>
-                <dd className="whitespace-nowrap text-right tabular-nums">{formatRate(rates.apiRequestsUsdPerMillion, '/M')}</dd>
+                <dt className="text-foreground/80">{t('storage')}</dt>
+                <dd className="whitespace-nowrap text-right tabular-nums">{rate(rates.diskUsdPerGbMonth, 'gbMonth')}</dd>
+                <dt className="text-foreground/80">{t('egress')}</dt>
+                <dd className="whitespace-nowrap text-right tabular-nums">{rate(rates.egressUsdPerGb, 'gb')}</dd>
+                <dt className="text-foreground/80">{t('apiRequests')}</dt>
+                <dd className="whitespace-nowrap text-right tabular-nums">{rate(rates.apiRequestsUsdPerMillion, 'million')}</dd>
               </dl>
             </div>
           )}
@@ -228,35 +228,35 @@ export function ProjectCostsPanel({
         {/* Breakdown */}
         <div className="min-w-0 lg:col-span-2">
           {!showTable ? (
-            <p className="text-sm text-muted-foreground">No active projects in this billing period.</p>
+            <p className="text-sm text-muted-foreground">{t('noProjects')}</p>
           ) : (
             <div className="overflow-x-auto">
               <div className="mb-3 flex items-center justify-end gap-2 text-xs text-muted-foreground">
-                <label htmlFor="project-costs-sort">Sort by</label>
+                <label htmlFor="project-costs-sort">{t('sortBy')}</label>
                 <FormSelect
                   id="project-costs-sort"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortKey)}
                   className="h-8 text-xs"
 >
-                  <option value="cost">Highest cost so far</option>
-                  <option value="projected">Highest projected</option>
-                  <option value="name">Name</option>
+                  <option value="cost">{t('sort.cost')}</option>
+                  <option value="projected">{t('sort.projected')}</option>
+                  <option value="name">{t('sort.name')}</option>
                 </FormSelect>
               </div>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground border-b">
-                    <th className="pb-2 pr-3 font-medium">Project</th>
-                    <th className="pb-2 pr-3 font-medium text-right">So far</th>
-                    <th className="pb-2 font-medium text-right">Projected</th>
+                    <th className="pb-2 pr-3 font-medium">{t('columns.project')}</th>
+                    <th className="pb-2 pr-3 font-medium text-right">{t('columns.soFar')}</th>
+                    <th className="pb-2 font-medium text-right">{t('columns.projected')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {projects.length === 0 && (
                     <tr className="border-b">
                       <td colSpan={3} className="py-3 pr-3 text-sm text-muted-foreground">
-                        No active projects in this billing period.
+                        {t('noProjects')}
                       </td>
                     </tr>
                   )}
@@ -272,12 +272,12 @@ export function ProjectCostsPanel({
                     <tr className="border-b align-top">
                       <td className="py-3 pr-3">
                         <div className="font-medium text-foreground">
-                          Projects in the trash or deactivated ({inactive.projects})
+                          {t('inactive', { count: String(inactive.projects) })}
                         </div>
                         <div className="mt-0.5 text-xs text-muted-foreground">
                           {[
-                            inactive.apiRequests > 0 ? `${inactive.apiRequests.toLocaleString('en-US')} requests` : null,
-                            inactive.bandwidthBytes > 0 ? `${formatBytes(inactive.bandwidthBytes)} of traffic` : null,
+                            inactive.apiRequests > 0 ? t('requests', { count: inactive.apiRequests }) : null,
+                            inactive.bandwidthBytes > 0 ? t('traffic', { size: formatBytes(inactive.bandwidthBytes) }) : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -290,11 +290,11 @@ export function ProjectCostsPanel({
                   {hasOther && (
                     <tr className="border-b align-top">
                       <td className="py-3 pr-3">
-                        <div className="font-medium text-foreground">Other usage</div>
+                        <div className="font-medium text-foreground">{t('otherUsage')}</div>
                         <div className="mt-0.5 text-xs text-muted-foreground">
                           {[
-                            otherRequests > 0 ? `${otherRequests.toLocaleString('en-US')} requests` : null,
-                            otherBytes > 0 ? `${formatBytes(otherBytes)} of traffic` : null,
+                            otherRequests > 0 ? t('requests', { count: otherRequests }) : null,
+                            otherBytes > 0 ? t('traffic', { size: formatBytes(otherBytes) }) : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -307,14 +307,14 @@ export function ProjectCostsPanel({
                 </tbody>
                 <tfoot>
                   <tr className="border-b">
-                    <td className="py-3 pr-3 font-semibold text-foreground">Usage value so far</td>
+                    <td className="py-3 pr-3 font-semibold text-foreground">{t('totalSoFar')}</td>
                     <td className="py-3 pr-3 text-right font-semibold tabular-nums text-foreground">
                       {formatUsd(totals.amountUsd)}
                     </td>
                     <td />
                   </tr>
                   <tr>
-                    <td className="py-3 pr-3 font-semibold text-foreground">Projected usage value</td>
+                    <td className="py-3 pr-3 font-semibold text-foreground">{t('totalProjected')}</td>
                     <td />
                     <td className="py-3 text-right font-semibold tabular-nums text-foreground">
                       {formatUsd(totals.projectedUsd)}
@@ -324,11 +324,7 @@ export function ProjectCostsPanel({
               </table>
               {(hasInactive || hasOther) && (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  The rows above add up to the organization&apos;s Usage card. Requests and traffic this period of
-                  projects in the trash or deactivated
-                  {hasOther ? ', and of projects since permanently deleted or moved to another organization (Other usage),' : ''}{' '}
-                  count toward your plan limits but are not priced in this table. Their file storage and database
-                  size do not count: only listed projects add to those figures.
+                  {t('footnote', { other: hasOther ? 'yes' : 'no' })}
                 </p>
               )}
             </div>

@@ -1,0 +1,8 @@
+{
+  "panel.columns.copied": "Column heading: what was copied into the branch.",
+  "panel.open": "Verb, button.",
+  "panel.diff": "Button: compare schemas.",
+  "progress.running": "{first} and {second} are step names from the server (database, authentication); {seconds} is elapsed time.",
+  "messages.notListed": "{reason} is the error of the request.",
+  "diff.summary": "{added}, {removed} and {changed} are counts."
+}

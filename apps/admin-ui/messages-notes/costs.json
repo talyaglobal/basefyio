@@ -1,0 +1,5 @@
+{
+  "planNote": "<plan> marks the plan's name. {planName} is the name of the plan.",
+  "tierSize": "Size of a compute tier.",
+  "row.compute": "{tier} is the name of a compute tier."
+}

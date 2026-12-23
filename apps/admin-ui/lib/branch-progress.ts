@@ -1,3 +1,4 @@
+import type { Translator } from '@/lib/i18n/translator';
 import type { PreviewBranchListItem } from './types';
 
 /**
@@ -25,15 +26,22 @@ const SLOW_AFTER_SECONDS = 90;
 export function branchSetupLabel(
   steps: Array<{ label: string; state: string }> | undefined,
   elapsedSeconds: number,
+  t: Translator<'branches.progress'>,
 ): string {
   const running = (steps ?? []).filter((s) => s.state === 'running').map((s) => s.label.toLowerCase());
-  const doing = running.length ? `Setting up ${running.join(' and ')}` : 'Starting setup';
-  const secs = Math.max(0, Math.floor(elapsedSeconds));
-  if (secs < SLOW_AFTER_SECONDS) return `${doing}… ${secs}s`;
-  const left = Math.max(0, BRANCH_SETUP_LIMIT_SECONDS - secs);
+  const [first = '', ...rest] = running;
+  const doing = {
+    phase: running.length === 0 ? 'starting' : running.length === 1 ? 'one' : 'other',
+    first,
+    // The server reports two steps at most (database, authentication).
+    second: rest.join(', '),
+  };
+  const seconds = String(Math.max(0, Math.floor(elapsedSeconds)));
+  if (Number(seconds) < SLOW_AFTER_SECONDS) return t('running', { ...doing, seconds });
+  const left = Math.max(0, BRANCH_SETUP_LIMIT_SECONDS - Number(seconds));
   return left > 0
-    ? `${doing}… ${secs}s, slower than usual; it is marked failed if not done in ${Math.ceil(left / 60)} min`
-    : `${doing}… ${secs}s, past the limit; it is being marked failed`;
+    ? t('slow', { ...doing, seconds, minutes: String(Math.ceil(left / 60)) })
+    : t('overdue', { ...doing, seconds });
 }
 
 /** Whole seconds from an ISO time to `now` (never negative, 0 for a missing time). */

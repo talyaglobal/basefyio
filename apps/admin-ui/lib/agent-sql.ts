@@ -1,11 +1,13 @@
 /**
- * AI Agent mode safety helpers (feedback #157, #158). Pure functions, no imports.
+ * AI Agent mode safety helpers (feedback #157, #158). Pure functions.
  *
  * Agent mode runs a statement on its own only when it is a read, and then over the
  * server's read-only path (a READ ONLY transaction that is rolled back), so a
  * misclassified statement still cannot change anything. Everything else waits for
  * the user's approval.
  */
+
+import type { Translator } from '@/lib/i18n/translator';
 
 export type AgentStepStatus = 'ran' | 'failed' | 'pending' | 'skipped' | 'cancelled';
 
@@ -64,7 +66,7 @@ export function stepCounts(steps: AgentStepLike[]): Record<AgentStepStatus, numb
 
 /**
  * The facts the summarizing model must not contradict, as plain sentences. Placed
- * before the results it reads, and shown to the user beside the model's answer.
+ * before the results it reads; English, like the rest of that prompt.
  */
 export function outcomeSentence(steps: AgentStepLike[]): string {
   const c = stepCounts(steps);
@@ -76,6 +78,14 @@ export function outcomeSentence(steps: AgentStepLike[]): string {
   if (c.pending) parts.push(`${c.pending} waiting for approval`);
   const total = steps.length;
   return `${total} ${total === 1 ? 'statement' : 'statements'}: ${parts.join(', ') || 'none run'}.`;
+}
+
+/** The same facts for the person, in the language of the interface. */
+export function outcomeText(steps: AgentStepLike[], t: Translator<'assistant.outcome'>): string {
+  const counts = stepCounts(steps);
+  const order = ['ran', 'failed', 'skipped', 'cancelled', 'pending'] as const;
+  const parts = order.filter((status) => counts[status]).map((status) => t(status, { count: String(counts[status]) }));
+  return t('sentence', { total: steps.length, parts: parts.join(', ') || t('none') });
 }
 
 const DESTRUCTIVE_WORD = /\b(DROP|TRUNCATE|DELETE)\b/i;
@@ -93,23 +103,15 @@ export interface RunConfirmation {
  * changes, several statements) is confirmed first. DROP DATABASE and DROP ROLE
  * stay refused by the server whatever is confirmed here.
  */
-export function sqlRunConfirmation(sql: string): RunConfirmation | null {
+export function sqlRunConfirmation(sql: string, t: Translator<'assistant.confirmRun'>): RunConfirmation | null {
   if (isReadStatement(sql)) return null;
   const destructive = DESTRUCTIVE_WORD.test(stripCommentsAndLiterals(sql));
   const publicWrite = grantsPublicWrite(sql);
-  const parts = [
-    destructive
-      ? 'This SQL deletes data or schema objects. It cannot be undone unless you have a backup.'
-      : 'This SQL changes your database (data, schema or permissions).',
-  ];
-  if (publicWrite) {
-    parts.push('One of these policies uses USING (true) or WITH CHECK (true) for writes, so anyone with your public key could change these rows.');
-  }
-  parts.push('Review it before running.');
+  const values = { publicWrite: publicWrite ? 'yes' : 'no' };
   return {
-    title: destructive ? 'Run destructive SQL?' : 'Run SQL that changes the database?',
-    description: parts.join(' '),
-    confirmText: 'Run',
+    title: destructive ? t('destructiveTitle') : t('changeTitle'),
+    description: destructive ? t('destructive', values) : t('change', values),
+    confirmText: t('run'),
     destructive: destructive || publicWrite,
   };
 }
@@ -120,19 +122,17 @@ export function isReadOnlyRefusal(message: string): boolean {
 }
 
 /** Asked when a statement that read as a query changed something on the read-only path (a function call, `setval`, ...). */
-export const READ_THAT_WRITES_CONFIRMATION: RunConfirmation = {
-  title: 'Run SQL that changes the database?',
-  description:
-    'This query looks like a read, but it changes the database (for example a function that writes, or a sequence update). Review it before running.',
-  confirmText: 'Run',
-  destructive: true,
-};
+export function readThatWritesConfirmation(t: Translator<'assistant.confirmRun'>): RunConfirmation {
+  return { title: t('changeTitle'), description: t('readThatWrites'), confirmText: t('run'), destructive: true };
+}
 
 export interface PanelSqlRunner<R> {
   /** Runs the SQL; `readOnly` uses the server's READ ONLY transaction that is rolled back. */
   execute: (sql: string, readOnly: boolean) => Promise<R>;
   /** Shows the confirmation; resolves true to run. */
   confirm: (c: RunConfirmation) => Promise<boolean>;
+  /** The words of the confirmation. */
+  t: Translator<'assistant.confirmRun'>;
 }
 
 /**
@@ -143,7 +143,7 @@ export interface PanelSqlRunner<R> {
  * person declined.
  */
 export async function runPanelSql<R>(sql: string, runner: PanelSqlRunner<R>): Promise<R | null> {
-  const confirmation = sqlRunConfirmation(sql);
+  const confirmation = sqlRunConfirmation(sql, runner.t);
   if (confirmation) {
     if (!(await runner.confirm(confirmation))) return null;
     return runner.execute(sql, false);
@@ -152,7 +152,7 @@ export async function runPanelSql<R>(sql: string, runner: PanelSqlRunner<R>): Pr
     return await runner.execute(sql, true);
   } catch (err: any) {
     if (!isReadOnlyRefusal(String(err?.message ?? err))) throw err;
-    if (!(await runner.confirm(READ_THAT_WRITES_CONFIRMATION))) return null;
+    if (!(await runner.confirm(readThatWritesConfirmation(runner.t)))) return null;
     return runner.execute(sql, false);
   }
 }

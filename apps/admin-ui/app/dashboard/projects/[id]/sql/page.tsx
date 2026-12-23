@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { SqlEditor } from '@/components/sql-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { QueryEditor } from '@/components/query-editor';
@@ -10,6 +11,7 @@ import { useProject } from '@/contexts/project-context';
 type QueryPageMode = 'js' | 'sql';
 
 export default function SqlPage() {
+  const t = useTranslations('sqlWorkbench.page');
   const { id } = useParams<{ id: string }>();
   const { project } = useProject();
   const isNoSql = project?.databaseType === 'NOSQL';
@@ -38,7 +40,7 @@ export default function SqlPage() {
   if (!isNoSql) {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3">
-        <PageHeader className="shrink-0" title="SQL Editor" />
+        <PageHeader className="shrink-0" title={t('title')} />
         <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
           <SqlEditor projectId={id} />
         </div>
@@ -65,15 +67,15 @@ export default function SqlPage() {
     <div className="flex h-full min-h-0 flex-col gap-3">
       <PageHeader
         className="shrink-0"
-        title="Query"
+        title={t('queryTitle')}
         actions={
           <div
             className="flex items-center gap-0.5 rounded-md border bg-muted/30 p-0.5"
             role="radiogroup"
-            aria-label="Query mode"
+            aria-label={t('queryMode')}
             data-tour="project-sql-mode"
           >
-            {segment('js', 'JS Query')}
+            {segment('js', t('jsQuery'))}
             {segment('sql', 'SQL')}
           </div>
         }

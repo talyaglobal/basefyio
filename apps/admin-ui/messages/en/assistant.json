@@ -6,5 +6,188 @@
     "proFeature": "AI assistant is a Pro feature",
     "upgrade": "Upgrade plan",
     "orOwnKey": "or add your own AI provider key in the project's AI settings."
+  },
+  "panel": {
+    "newChat": "New chat",
+    "open": "Open AI assistant",
+    "resize": "Drag to resize width",
+    "closeTitle": "Close AI panel (your chats are kept)",
+    "close": "Close AI panel",
+    "conversation": "Conversation",
+    "deleteChatLabel": "Delete chat {title}",
+    "deleteChatTitle": "Delete this chat and its history",
+    "clearChat": "Clear chat",
+    "stopLabel": "Stop generating",
+    "stopTitle": "Stop (Esc)",
+    "send": "Send message",
+    "agentHint": "Agent mode runs read-only queries on its own; changes to data or schema wait for your approval",
+    "jumpToLatest": "Jump to latest",
+    "loadingData": "Loading project data…",
+    "preparing": "Preparing reply…",
+    "mentionHint": "Mention a project by name to load its context — e.g. <example>\"{name}\"</example>",
+    "modeHeading": "{mode, select, ask {Ask mode} plan {Plan mode} other {Agent mode}}",
+    "projectDescription": "\"{project}\" · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "Ask",
+      "description": "Quick Q&A",
+      "placeholder": "Ask anything…"
+    },
+    "plan": {
+      "label": "Plan",
+      "description": "Step-by-step planning",
+      "placeholder": "What do you want to plan?"
+    },
+    "agent": {
+      "label": "Agent",
+      "description": "Runs SQL automatically",
+      "placeholder": "What should I analyze?"
+    }
+  },
+  "badge": {
+    "ask": "ask",
+    "plan": "plan",
+    "agent": "agent"
+  },
+  "suggestion": {
+    "tables": "What tables exist?",
+    "rls": "How do I set up RLS?",
+    "indexes": "When do I need indexes?",
+    "whatCanDo": "What can basefyio do?",
+    "connect": "How do I connect to PostgreSQL?",
+    "migrationPlan": "Draft a migration plan for my schema",
+    "softDelete": "Plan a soft-delete strategy",
+    "newSchema": "Plan a new project schema",
+    "auth": "How should I design auth?",
+    "analyze": "Analyze all tables and summarize",
+    "missingIndexes": "Find missing indexes",
+    "review": "Review my project and list recommendations",
+    "healthCheck": "Run a database health check"
+  },
+  "confirm": {
+    "deleteTitle": "Delete this chat",
+    "deleteDescription": "This deletes the conversation and its history. To keep it, close the AI panel instead.",
+    "deleteConfirm": "Delete chat",
+    "publicWriteTitle": "This lets anyone write",
+    "publicWriteDescription": "One of these policies uses USING (true) or WITH CHECK (true) for writes, so any visitor with your public key could change these rows. Run it anyway?",
+    "publicWriteConfirm": "Run anyway",
+    "runsOn": "{description} It runs on \"{project}\"."
+  },
+  "confirmRun": {
+    "destructiveTitle": "Run destructive SQL?",
+    "changeTitle": "Run SQL that changes the database?",
+    "run": "Run",
+    "destructive": "{publicWrite, select, yes {This SQL deletes data or schema objects. It cannot be undone unless you have a backup. One of these policies uses USING (true) or WITH CHECK (true) for writes, so anyone with your public key could change these rows. Review it before running.} other {This SQL deletes data or schema objects. It cannot be undone unless you have a backup. Review it before running.}}",
+    "change": "{publicWrite, select, yes {This SQL changes your database (data, schema or permissions). One of these policies uses USING (true) or WITH CHECK (true) for writes, so anyone with your public key could change these rows. Review it before running.} other {This SQL changes your database (data, schema or permissions). Review it before running.}}",
+    "readThatWrites": "This query looks like a read, but it changes the database (for example a function that writes, or a sequence update). Review it before running."
+  },
+  "run": {
+    "openProject": "Open a project to run SQL",
+    "finished": "Query finished — {count, plural, one {# row} other {# rows}}",
+    "ok": "Query ran successfully.",
+    "result": "**Result** ({count, plural, one {# row} other {# rows}}):",
+    "sqlError": "SQL error: {message}",
+    "sendToChat": "Send to chat",
+    "aiError": "AI error: {message}"
+  },
+  "notify": {
+    "title": "AI replied",
+    "message": "New AI response is ready in assistant."
+  },
+  "status": {
+    "generating": "Generating queries…",
+    "analyzing": "Analyzing results…",
+    "readOnly": "Running read-only query… ({step}/{total})",
+    "approved": "Running approved SQL… ({step}/{total})"
+  },
+  "reply": {
+    "openProject": "Open a project to run this plan.",
+    "handoffAwaiting": "These are the SQL blocks of the plan above. Reads ran on their own; the changes below wait for your approval.",
+    "stopped": "_Stopped._",
+    "cutOff": "_The reply was cut off. Send the message again to retry._"
+  },
+  "announce": {
+    "generating": "Generating a reply",
+    "waiting": "Agent is waiting for your approval",
+    "ready": "Reply ready",
+    "stopped": "Stopped",
+    "cutOff": "The reply was cut off",
+    "failed": "The assistant could not answer"
+  },
+  "error": {
+    "planRequired": "The AI assistant is available on the Pro plan and above.",
+    "forbidden": "You do not have access to the AI assistant here.",
+    "failedWith": "The assistant could not answer: {message}",
+    "failed": "The assistant could not answer. Try again."
+  },
+  "project": {
+    "writtenFor": "This was written for \"{name}\". Open that project to run it.",
+    "writtenForOther": "This was written for another project. Open that project to run it."
+  },
+  "handoff": {
+    "notAPlan": "Only a finished plan can be handed to Agent mode.",
+    "tooMany": "This plan has {count} SQL blocks; Agent mode takes at most {max} at a time. Ask for a shorter plan, or run the blocks one by one.",
+    "runPlan": "Run the plan above in Agent mode ({count} SQL {count, plural, one {block} other {blocks}}).",
+    "carryOut": "Carry out the plan above in Agent mode.",
+    "titleSql": "Switch to Agent mode and run this plan’s SQL in order. Reads run at once; changes wait for your approval.",
+    "title": "Switch to Agent mode and let it carry out this plan. Changes wait for your approval.",
+    "button": "Run in Agent mode ({count} SQL)",
+    "buttonNoSql": "Hand off to Agent"
+  },
+  "outcome": {
+    "sentence": "{total, plural, one {# statement} other {# statements}}: {parts}.",
+    "ran": "{count} succeeded",
+    "failed": "{count} failed and changed nothing",
+    "skipped": "{count} not run because an earlier statement failed",
+    "cancelled": "{count} cancelled by the user",
+    "pending": "{count} waiting for approval",
+    "none": "none run"
+  },
+  "trace": {
+    "awaitingHeading": "Agent wants to change your database — {outcome}",
+    "heading": "Agent — {outcome}",
+    "failedNote": "{count, plural, one {# statement} other {# statements}} failed. A failed statement changes nothing, whatever the summary below says.",
+    "step": {
+      "ran": "Succeeded",
+      "failed": "Failed, nothing changed",
+      "pending": "Waiting for your approval",
+      "skipped": "Not run (an earlier statement failed)",
+      "cancelled": "Cancelled"
+    },
+    "restored": "Was waiting for approval; whether it ran later was not saved. Check the data before running it again.",
+    "affected": "Succeeded · {count, plural, one {# row} other {# rows}} affected",
+    "returned": "{count, plural, one {# row} other {# rows}} returned",
+    "publicWarning": "Warning: this policy lets anyone with your public key write these rows.",
+    "run": "Run {count, plural, one {# statement} other {# statements}}",
+    "cancel": "Cancel",
+    "nothingChanged": "{named, select, yes {Nothing has changed yet. They run on \"{project}\" in order and stop at the first error.} other {Nothing has changed yet. They run in order and stop at the first error.}}"
+  },
+  "message": {
+    "showLess": "Show less",
+    "showFull": "Show full",
+    "editResend": "Edit & resend",
+    "cancel": "Cancel",
+    "sendAgain": "Send again"
+  },
+  "code": {
+    "code": "code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copySql": "Copy SQL",
+    "copyCode": "Copy code",
+    "run": "Run",
+    "running": "Running…"
+  },
+  "sqlCheck": {
+    "checking": "Checking…",
+    "valid": "Valid",
+    "error": "Error",
+    "notChecked": "Not checked",
+    "retry": "Check failed, retry",
+    "check": "Check",
+    "checkTitle": "Check this SQL against the project database without running it",
+    "invalidTitle": "The check found an error; running it will most likely fail",
+    "askFix": "Ask AI to fix"
   }
 }

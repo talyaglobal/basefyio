@@ -144,7 +144,7 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/billing/**', 'apps/admin-ui/app/dashboard/usage/**', 'apps/admin-ui/components/billing-plan-change-dialog.tsx', 'apps/admin-ui/components/usage-meter.tsx',
   'apps/admin-ui/lib/billing-format.ts', 'apps/admin-ui/lib/billing-page.ts', 'apps/admin-ui/lib/billing-summary.ts', 'apps/admin-ui/lib/payfyio-checkout.ts', 'apps/admin-ui/lib/plan-resources.ts',
   // Import and migration. What the New Project dialog and lib/*-migration write is not extracted yet.
-  'apps/admin-ui/components/import-data-dialog.tsx', 'apps/admin-ui/lib/import-plan.ts', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/tables/layout.tsx', 'apps/admin-ui/components/import-progress-toast.tsx', 'apps/admin-ui/components/import-reconciliation-table.tsx', 'apps/admin-ui/components/project-import-log-card.tsx', 'apps/admin-ui/lib/import-progress-context.tsx', 'apps/admin-ui/components/migration-batch-progress.tsx', 'apps/admin-ui/components/migration-console-log.tsx', 'apps/admin-ui/components/migration-database-list.tsx', 'apps/admin-ui/components/migration-panes.tsx', 'apps/admin-ui/components/migration-proposal.tsx', 'apps/admin-ui/components/migration-schema-options.tsx', 'apps/admin-ui/components/migration-steps.tsx', 'apps/admin-ui/components/migration-table-picker.tsx', 'apps/admin-ui/components/appwrite-connection-form.tsx', 'apps/admin-ui/components/couchbase-connection-form.tsx', 'apps/admin-ui/components/mssql-connection-form.tsx', 'apps/admin-ui/components/mysql-connection-form.tsx', 'apps/admin-ui/components/pocketbase-connection-form.tsx', 'apps/admin-ui/components/create-project-dialog-lazy.tsx', 'apps/admin-ui/components/repo-migrations-panel.tsx', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/integrations/layout.tsx',
+  'apps/admin-ui/components/import-data-dialog.tsx', 'apps/admin-ui/lib/import-plan.ts', 'apps/admin-ui/app/dashboard/projects/[id]/tables/layout.tsx', 'apps/admin-ui/components/import-progress-toast.tsx', 'apps/admin-ui/components/import-reconciliation-table.tsx', 'apps/admin-ui/components/project-import-log-card.tsx', 'apps/admin-ui/lib/import-progress-context.tsx', 'apps/admin-ui/components/migration-batch-progress.tsx', 'apps/admin-ui/components/migration-console-log.tsx', 'apps/admin-ui/components/migration-database-list.tsx', 'apps/admin-ui/components/migration-panes.tsx', 'apps/admin-ui/components/migration-proposal.tsx', 'apps/admin-ui/components/migration-schema-options.tsx', 'apps/admin-ui/components/migration-steps.tsx', 'apps/admin-ui/components/migration-table-picker.tsx', 'apps/admin-ui/components/appwrite-connection-form.tsx', 'apps/admin-ui/components/couchbase-connection-form.tsx', 'apps/admin-ui/components/mssql-connection-form.tsx', 'apps/admin-ui/components/mysql-connection-form.tsx', 'apps/admin-ui/components/pocketbase-connection-form.tsx', 'apps/admin-ui/components/create-project-dialog-lazy.tsx', 'apps/admin-ui/components/repo-migrations-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/integrations/layout.tsx',
   // Functions. Not yet: the code, schedules and triggers tabs and the frame of one function's page.
   'apps/admin-ui/app/dashboard/projects/[id]/functions/**', 'apps/admin-ui/app/dashboard/projects/[id]/settings/layout.tsx',
   'apps/admin-ui/components/functions/alerts-card.tsx', 'apps/admin-ui/components/functions/database-path-card.tsx', 'apps/admin-ui/components/functions/egress-card.tsx', 'apps/admin-ui/components/functions/functions-page.tsx', 'apps/admin-ui/components/functions/functions-unavailable.tsx',
@@ -153,17 +153,26 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/functions/functions-settings-card.tsx', 'apps/admin-ui/components/functions/functions-usage-card.tsx',
   'apps/admin-ui/lib/function-templates.ts',
   // Database, row-level security and documents.
-  'apps/admin-ui/app/dashboard/projects/\\[id\\]/database/**', 'apps/admin-ui/components/database-roles-panel.tsx', 'apps/admin-ui/components/database-read-only-listing.tsx', 'apps/admin-ui/components/rls-policy-editor.tsx', 'apps/admin-ui/lib/rls-policies.ts', 'apps/admin-ui/components/entity-documents-panel.tsx', 'apps/admin-ui/components/collection-documents-panel.tsx', 'apps/admin-ui/components/documents-transfer.tsx', 'apps/admin-ui/components/entity-vectors-dialog.tsx', 'apps/admin-ui/lib/data-transfer.ts', 'apps/admin-ui/lib/entity-delete.ts',
+  'apps/admin-ui/app/dashboard/projects/[id]/database/**', 'apps/admin-ui/components/database-roles-panel.tsx', 'apps/admin-ui/components/database-read-only-listing.tsx', 'apps/admin-ui/components/rls-policy-editor.tsx', 'apps/admin-ui/lib/rls-policies.ts', 'apps/admin-ui/components/entity-documents-panel.tsx', 'apps/admin-ui/components/collection-documents-panel.tsx', 'apps/admin-ui/components/documents-transfer.tsx', 'apps/admin-ui/components/entity-vectors-dialog.tsx', 'apps/admin-ui/lib/data-transfer.ts', 'apps/admin-ui/lib/entity-delete.ts',
   // Storage.
-  'apps/admin-ui/app/dashboard/projects/\\[id\\]/storage/**', 'apps/admin-ui/components/storage-browser.tsx', 'apps/admin-ui/lib/storage-limits.ts', 'apps/admin-ui/lib/storage-rename.ts',
+  'apps/admin-ui/app/dashboard/projects/[id]/storage/**', 'apps/admin-ui/components/storage-browser.tsx', 'apps/admin-ui/lib/storage-limits.ts', 'apps/admin-ui/lib/storage-rename.ts',
   // Realtime.
-  'apps/admin-ui/app/dashboard/projects/\\[id\\]/realtime/**', 'apps/admin-ui/components/realtime-*.tsx', 'apps/admin-ui/lib/realtime-inspector.ts', 'apps/admin-ui/lib/realtime-channel-access.ts',
+  'apps/admin-ui/app/dashboard/projects/[id]/realtime/**', 'apps/admin-ui/components/realtime-*.tsx', 'apps/admin-ui/lib/realtime-inspector.ts', 'apps/admin-ui/lib/realtime-channel-access.ts',
   // Embeddings.
-  'apps/admin-ui/app/dashboard/projects/\\[id\\]/embeddings/**', 'apps/admin-ui/lib/embedding-key-card.ts',
+  'apps/admin-ui/app/dashboard/projects/[id]/embeddings/**', 'apps/admin-ui/lib/embedding-key-card.ts',
   // Integrations.
-  'apps/admin-ui/app/dashboard/projects/\\[id\\]/integrations/**', 'apps/admin-ui/lib/integration-access.ts',
+  'apps/admin-ui/app/dashboard/projects/[id]/integrations/**', 'apps/admin-ui/lib/integration-access.ts',
   // MCP.
   'apps/admin-ui/components/mcp-connect.tsx', 'apps/admin-ui/components/mcp-setup.tsx',
+  'apps/admin-ui/components/project-advisors-panel.tsx', 'apps/admin-ui/components/project-slow-queries-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/advisors/**',
+  'apps/admin-ui/components/project-branches-panel.tsx', 'apps/admin-ui/components/branch-schema-diff-dialog.tsx', 'apps/admin-ui/lib/branch-progress.ts', 'apps/admin-ui/app/dashboard/projects/[id]/branches/**',
+  'apps/admin-ui/components/project-pitr-panel.tsx', 'apps/admin-ui/components/project-backup-health-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/export/layout.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/backup/**',
+  'apps/admin-ui/components/project-costs-panel.tsx',
+  'apps/admin-ui/components/database-advisor.tsx', 'apps/admin-ui/components/project-advisor-section.tsx',
+  'apps/admin-ui/app/dashboard/projects/[id]/api-explorer/**', 'apps/admin-ui/app/dashboard/projects/[id]/logs/**',
+  'apps/admin-ui/components/sql-editor.tsx', 'apps/admin-ui/components/query-editor.tsx', 'apps/admin-ui/lib/sql-file.ts', 'apps/admin-ui/lib/sql-separate-run.ts', 'apps/admin-ui/app/dashboard/projects/[id]/sql/**',
+  'apps/admin-ui/components/project-flows.tsx', 'apps/admin-ui/lib/flow-headers.ts', 'apps/admin-ui/lib/flow-body.ts', 'apps/admin-ui/lib/flow-input.ts', 'apps/admin-ui/app/dashboard/projects/[id]/flows/layout.tsx',
+  'apps/admin-ui/components/ai-assistant.tsx', 'apps/admin-ui/components/ai-assistant-v2.tsx', 'apps/admin-ui/lib/agent-sql.ts', 'apps/admin-ui/lib/ai-project.ts', 'apps/admin-ui/lib/ai-plan-handoff.ts', 'apps/admin-ui/lib/ai-availability.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

@@ -1,0 +1,8 @@
+{
+  "pitr.typeRestore": "RESTORE is the word the person types; it stays in capitals and is not translated.",
+  "pitr.typeToConfirm": "RESTORE is the word the person types; do not translate it.",
+  "pitr.jobMessage": "{message} is written by the server.",
+  "health.chip.skipped": "Lower case: state of a verification run.",
+  "health.chip.running": "Lower case: state of a verification run.",
+  "health.offsiteEnabled": "<note> is smaller grey text after the heading."
+}
