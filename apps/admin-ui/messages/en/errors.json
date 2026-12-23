@@ -1,0 +1,18 @@
+{
+  "NETWORK_ERROR": "Can't reach the server. Check your connection and try again.",
+  "REQUEST_TIMED_OUT": "Request timed out — the server may be restarting. Try again shortly.",
+  "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again in a moment.",
+  "REQUEST_FAILED": "Request failed: {status}",
+  "SESSION_ENDED": "Your session has ended. Sign in again to continue; what you typed here is kept until you do.",
+  "SESSION_EXPIRED": "Session expired",
+  "SESSION_REFRESH_FAILED": "Connection issue while refreshing session. Please retry.",
+  "auth_service_unavailable": "The authentication service is temporarily unavailable; retry in {retryAfterSeconds, number} s",
+  "SIGN_IN_IN_PROGRESS": "Another sign-in for this account is in progress. Please wait a moment and try again.",
+  "SIGNUP_OTP_INVALID": "Invalid verification code",
+  "SIGNUP_OTP_LOCKED": "Too many wrong codes. Wait 10 minutes, then sign up again.",
+  "SIGNUP_REQUEST_REPLACED": "This code belongs to a different sign-up request for this address. Please sign up again.",
+  "captcha_required": "Please complete the human check and try again.",
+  "captcha_failed": "{form, select, signup {The human check failed. Please complete it again and press Sign up.} other {The human check failed. Please complete it again and press Sign in.}}",
+  "captcha_expired": "{form, select, signup {The human check expired. It has been refreshed; please press Sign up again.} other {The human check expired. It has been refreshed; please press Sign in again.}}",
+  "captcha_unavailable": "{form, select, signup {Email sign-up is briefly unavailable on our side. Please try again in a few minutes, or sign up with Google or GitHub.} other {The human check is briefly unavailable on our side. Please try again in a few minutes, reset your password, or sign in with Google or GitHub.}}"
+}

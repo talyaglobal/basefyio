@@ -1,8 +1,33 @@
 {
+  "meta": {
+    "title": "basefyio — Backend Platform",
+    "description": "Backend platform with a dedicated database per project, authentication, storage, real-time APIs, and team collaboration — run it in the cloud or on your own server.",
+    "socialDescription": "Backend platform with database management, authentication, storage, real-time APIs, and team collaboration."
+  },
+  "notifications": "Notifications",
   "language": {
     "label": "Language",
     "current": "Language: {name}",
     "settingDescription": "The language of the interface. It is saved to your account, so it follows you to every device.",
     "saveFailed": "The language changed in this browser, but it could not be saved to your account. Choose it again to retry."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "beta release"
+  },
+  "passwordInput": {
+    "show": "Show value",
+    "hide": "Hide value"
+  },
+  "planOption": {
+    "launchPrice": "Launch special price",
+    "startingAt": "Starting at",
+    "regularStartingPrice": "Regular starting price",
+    "perMonth": "per month",
+    "regularPrice": "Regular price {price} per month",
+    "needMore": "Need more than these limits? The price grows with what you need. <link>Request an assessment</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "We could not sign out your other devices. Use Sign out of all devices."
   }
 }

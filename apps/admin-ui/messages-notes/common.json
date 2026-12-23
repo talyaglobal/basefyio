@@ -1,0 +1,17 @@
+{
+  "meta.title": "Browser tab title of pages that have none of their own. Keep “basefyio —” in front.",
+  "meta.socialDescription": "Shown under the title when a link to the dashboard is shared.",
+  "notifications": "Screen reader name of the corner where short messages appear.",
+  "language.label": "Name of the menu that changes the interface language.",
+  "language.current": "Screen reader name of the language menu button. {name} is the current language in its own name.",
+  "beta.badge": "Small label beside the logo: the product is in its beta stage.",
+  "beta.label": "Screen reader text of the “beta” label.",
+  "passwordInput": "Screen reader names of the eye button inside a password or secret field. Verbs.",
+  "planOption": "A card for choosing a subscription plan. The price is laid out as: Starting at / $500 / per month.",
+  "planOption.launchPrice": "Short label above a price that is reduced for the product launch.",
+  "planOption.startingAt": "Small text directly before a price.",
+  "planOption.regularStartingPrice": "Screen reader text before a crossed-out price.",
+  "planOption.perMonth": "Small text directly after a price.",
+  "planOption.regularPrice": "{price} is the price after the launch, e.g. $40.",
+  "sessions.othersNotEnded": "Warning after a password change. “Sign out of all devices” is a button in the account settings."
+}

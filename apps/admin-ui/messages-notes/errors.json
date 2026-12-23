@@ -1,0 +1,8 @@
+{
+  "REQUEST_FAILED": "{status} is an HTTP status number, e.g. 500.",
+  "auth_service_unavailable": "{retryAfterSeconds} is a number of seconds; “s” is the unit.",
+  "SIGNUP_OTP_INVALID": "The 6-digit code from the sign-up e-mail was wrong.",
+  "captcha_required": "“Human check” is the test that tells people from robots.",
+  "captcha_failed": "“Sign up” and “Sign in” are the names of the buttons: auth.signup.submit and auth.login.submit.",
+  "captcha_expired": "“Sign up” and “Sign in” are the names of the buttons: auth.signup.submit and auth.login.submit."
+}
