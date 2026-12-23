@@ -4630,7 +4630,8 @@ export class ProjectsService implements OnApplicationBootstrap {
         `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
         [sanitized],
       );
-      await client.query(`DROP DATABASE IF EXISTS "${sanitized}"`);
+      // FORCE: a pooler that reconnected since the line above must not make the drop fail.
+      await client.query(`DROP DATABASE IF EXISTS "${sanitized}" WITH (FORCE)`);
       this.logger.log(`Database "${sanitized}" dropped`);
     } finally {
       client.release();
