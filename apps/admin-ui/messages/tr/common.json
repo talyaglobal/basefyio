@@ -1,0 +1,8 @@
+{
+  "language": {
+    "label": "Dil",
+    "current": "Dil: {name}",
+    "settingDescription": "Arayüzün dili. Hesabınıza kaydedilir; böylece tüm cihazlarınızda geçerli olur.",
+    "saveFailed": "Dil bu tarayıcıda değişti ancak hesabınıza kaydedilemedi. Yeniden denemek için dili tekrar seçin."
+  }
+}

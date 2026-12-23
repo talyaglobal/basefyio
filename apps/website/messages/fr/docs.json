@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | Docs basefyio",
+    "documentation": "Documentation",
+    "description": "Documentation basefyio : base SQL par projet, Data Engine NoSQL, authentification, stockage, API REST, SDK, CLI et guides d’auto-hébergement."
+  },
+  "bar": {
+    "sections": "Sections de la documentation"
+  },
+  "tree": {
+    "tabPages": "Pages {tab}",
+    "allPages": "Pages de la documentation"
+  },
+  "drawer": {
+    "open": "Pages",
+    "label": "Menu de la documentation",
+    "closeMenu": "Fermer le menu de la documentation",
+    "title": "Documentation",
+    "close": "Fermer"
+  },
+  "search": {
+    "open": "Rechercher",
+    "closeSearch": "Fermer la recherche",
+    "title": "Rechercher dans la documentation",
+    "placeholder": "Rechercher dans toutes les pages",
+    "close": "Fermer",
+    "failed": "L’index de recherche ne s’est pas chargé. Vérifiez la connexion et réessayez.",
+    "loading": "Chargement de l’index…",
+    "hint": "Saisissez un mot : une méthode, une route, un message d’erreur.",
+    "noMatch": "Aucune page ne mentionne « {query} ».",
+    "corrected": "Aucun résultat pour « {query} ». Résultats pour « {corrected} ».",
+    "results": "Résultats",
+    "toMove": "{keys} pour naviguer",
+    "toOpen": "{keys} pour ouvrir",
+    "toClose": "{keys} pour fermer"
+  },
+  "copyMarkdown": {
+    "copy": "Copier en Markdown",
+    "copied": "Copié",
+    "failed": "Échec de la copie",
+    "copiedStatus": "La page est dans le presse-papiers au format Markdown.",
+    "failedStatus": "Copie impossible : ouvrez la version Markdown et copiez-la depuis celle-ci."
+  },
+  "toc": {
+    "title": "Sur cette page"
+  },
+  "page": {
+    "helpful": "Cette page vous a-t-elle été utile ? Dites-nous ce qui manquait ou était faux : <feedback></feedback>.",
+    "pager": "Page précédente et page suivante",
+    "previous": "Précédent · {group}",
+    "next": "Suivant · {group}"
+  },
+  "heading": {
+    "link": "Lien vers cette section : {title}"
+  },
+  "codeTabs": {
+    "label": "Langage"
+  },
+  "template": {
+    "secret": "Secret",
+    "required": "Obligatoire",
+    "purpose": "Description",
+    "yes": "Oui",
+    "no": "Non",
+    "noSecrets": "Ce modèle ne nécessite aucun secret.",
+    "authMode": "Mode d’authentification : <code>{mode}</code>. Créez la fonction à partir du modèle, définissez les secrets requis et déployez :"
+  }
+}

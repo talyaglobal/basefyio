@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "À propos de basefyio",
+    "description": "basefyio, backend open source de Talya Smart : base SQL dédiée, auth, stockage et API REST pour chaque projet. Pour qui, et comment nous joindre."
+  },
+  "page": {
+    "breadcrumbHome": "Accueil",
+    "breadcrumbAbout": "À propos",
+    "lead": "basefyio est une plateforme backend-as-a-service pour les développeurs. Chaque projet dispose de sa propre base de données SQL, d’un domaine d’authentification isolé, d’un stockage d’objets compatible S3 et d’une API REST générée automatiquement, et toute la plateforme peut fonctionner sur votre propre infrastructure.",
+    "domain": "Le site web du produit est basefyio.com. Il n’a aucun lien avec les sites au nom proche, comme {other}."
+  },
+  "facts": {
+    "title": "L’essentiel",
+    "caption": "basefyio en bref",
+    "source": "Tarifs",
+    "labels": {
+      "name": "Nom",
+      "madeBy": "Éditeur",
+      "licenses": "Licences",
+      "hosting": "Hébergement",
+      "freePlan": "Offre Free",
+      "paidPlans": "Offres payantes",
+      "status": "Statut"
+    },
+    "values": {
+      "name": "basefyio (site web : basefyio.com)",
+      "licenses": "Serveur et tableau de bord sous AGPL-3.0-or-later, SDK et CLI sous MIT",
+      "hosting": "Hébergé par basefyio, ou sur vos propres serveurs",
+      "freePlan": "{price}, {projects, plural, one {# projet} many {# projets} other {# projets}}, base de données de {databaseGb, number} GB, {storageGb, number} GB de stockage de fichiers (limites par équipe)",
+      "paidPlans": "Pro à {proPrice} par mois (prix de lancement ; le prix normal de {proRegular} par mois s’applique à la fin du lancement) ; Enterprise à partir de {enterprisePrice} par mois (prix de lancement ; prix de départ normal : {enterpriseRegular} par mois)",
+      "status": "Disponible pour tous"
+    }
+  },
+  "what": {
+    "title": "Ce que c’est",
+    "body": "basefyio est une plateforme multi-tenant : une seule installation gère de nombreux projets, chacun isolé des autres. Outre la base de données, l’auth, le stockage et l’API REST, elle comprend des événements de modification en temps réel, des flux d’automatisation, la recherche par IA (embeddings et requêtes RAG), un App Builder qui transforme une feuille de calcul en tables, un tableau de bord avec éditeur SQL, un SDK JavaScript/TypeScript et un outil en ligne de commande. Le produit est disponible pour tous."
+  },
+  "audience": {
+    "title": "À qui il s’adresse",
+    "body": "Aux développeurs et aux petites équipes qui veulent un backend sans développer eux-mêmes l’authentification, le stockage et l’API, et qui tiennent à maîtriser l’endroit où tournent leurs données. Consultez les <useCases>cas d’usage</useCases> et le <guide>guide pour choisir un backend pour une startup</guide>, ou comparez basefyio avec <compare>d’autres plateformes</compare>."
+  },
+  "builder": {
+    "title": "Qui le développe",
+    "body": "basefyio est développé et exploité par Talya Smart. Le serveur et le tableau de bord sont open source sous AGPL-3.0-or-later ; le SDK client et la CLI sont sous licence MIT. Le code source est sur <github>GitHub</github>."
+  },
+  "contact": {
+    "title": "Contact",
+    "body": "Écrivez à <mail>{email}</mail>. La documentation se trouve dans <docs>les docs</docs> et l’état du service sur la <status>page d’état</status>. Juridique : <privacy>confidentialité</privacy> et <terms>conditions</terms>."
+  }
+}

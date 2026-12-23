@@ -1,0 +1,16 @@
+{
+  "defaultTitle": "basefyio — 開発者向けBaaSとREST API",
+  "defaultDescription": "basefyio：開発者向けのホスティング型SQLデータベース、認証、ストレージ、自動生成のREST API。JavaScript SDKとCLIも提供。",
+  "schema": {
+    "organization": "開発者向けのBaaSプラットフォーム：データベース、認証、ストレージ、自動生成のREST API。",
+    "webSite": "本番向けバックエンドを構築するためのホスティング型データベース、認証、REST API、SDK、CLI。",
+    "product": "プロジェクトごとの専用SQLデータベース、認証、S3互換ストレージ、REST API、JavaScript SDK、CLIを備えたバックエンドプラットフォーム。",
+    "offers": "無料枠と有料プランがあります",
+    "features": {
+      "database": "プロジェクトごとの専用SQLデータベース",
+      "restApi": "強力なクエリ構文を備えたREST API",
+      "auth": "OAuthとメールによる認証",
+      "storage": "オブジェクトストレージ"
+    }
+  }
+}

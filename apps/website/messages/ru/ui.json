@@ -1,0 +1,103 @@
+{
+  "skipLink": "Перейти к содержимому",
+  "breadcrumb": {
+    "label": "Навигационная цепочка"
+  },
+  "copy": {
+    "copy": "Копировать<hidden>: {subject}</hidden>",
+    "copied": "Скопировано<hidden>: {subject}</hidden>",
+    "failed": "Не скопировано<hidden>: {subject}</hidden>",
+    "copiedStatus": "Скопировано в буфер обмена.",
+    "failedStatus": "Не удалось скопировать: буфер обмена здесь недоступен. Выделите текст и скопируйте его вручную."
+  },
+  "commandPill": {
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "failed": "Не скопировано",
+    "copyCommand": "Копировать команду {command}",
+    "copiedCommand": "Команда {command} скопирована",
+    "failedCommand": "Не удалось скопировать команду {command}"
+  },
+  "code": {
+    "terminal": "Терминал",
+    "text": "Текст",
+    "files": "Файлы",
+    "request": "Запрос",
+    "response": "Ответ",
+    "responseStatus": "Ответ <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "Назад",
+    "next": "Вперёд"
+  },
+  "callout": {
+    "note": "Примечание",
+    "warning": "Внимание",
+    "danger": "Опасно"
+  },
+  "statusLabel": {
+    "preview": "Превью",
+    "optIn": "Нужно включить",
+    "planBound": "По тарифу",
+    "planBoundTo": "По тарифу<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "Источник: <link>{source}</link>",
+    "asOf": "По состоянию на <time>{date}</time>",
+    "read": "Прочитано <time>{date}</time>",
+    "recorded": "Зафиксировано <time>{date}</time>",
+    "written": "Написано <time>{date}</time>",
+    "lastReviewed": "Последняя проверка: <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "Версия <link>{version}</link>",
+    "updated": "Обновлено <time>{date}</time>",
+    "released": "Выпущено <time>{date}</time>",
+    "licence": "Лицензия <link>{licence}</link>",
+    "region": "Регион {region}",
+    "appliesToBoth": "Для облака и своего сервера",
+    "hostedOnly": "Только в облаке",
+    "selfHostedOnly": "Только на своём сервере",
+    "since": "С версии {version}",
+    "markdown": "Открыть как Markdown",
+    "edit": "Изменить страницу на GitHub"
+  },
+  "fact": {
+    "source": "(источник)",
+    "sourceNamed": "Источник: {source}"
+  },
+  "limitsTable": {
+    "capability": "Возможность",
+    "limit": "Лимит",
+    "plan": "Тариф",
+    "docs": "Доки",
+    "docsLink": "Доки",
+    "docsLinkFor": "{capability}: документация",
+    "notIncluded": "Не входит"
+  },
+  "dataGrid": {
+    "row": "Строка"
+  },
+  "proseTable": "Таблица",
+  "field": {
+    "required": "(обязательно)"
+  },
+  "input": {
+    "prefix": "<hidden>Начинается с </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>Символов: </hidden>{count, number} (минимум {min, number})",
+    "count": "<hidden>Символов: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, one {Исправьте # поле, чтобы продолжить} few {Исправьте # поля, чтобы продолжить} many {Исправьте # полей, чтобы продолжить} other {Исправьте # поля, чтобы продолжить}}"
+  },
+  "fileDrop": {
+    "prompt": "Перетащите файл сюда или <choose>выберите файл</choose>",
+    "release": "Отпустите, чтобы добавить файл",
+    "replace": "Заменить<hidden> {name}</hidden>",
+    "remove": "Удалить<hidden> {name}</hidden>",
+    "unknownType": "ФАЙЛ",
+    "bytes": "{count, plural, one {{size} байт} few {{size} байта} many {{size} байт} other {{size} байта}}"
+  }
+}

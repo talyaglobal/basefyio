@@ -13,8 +13,8 @@ export function plansSourceHref(): string {
 /**
  * The plans as the live endpoint serves them: a row per limit, a column per plan. The source
  * line names the endpoint and the time it was read. The Pro column is picked out with the brand
- * tint (no claim attached). From sm the first column stays in view while the table scrolls
- * sideways; on a phone it scrolls with the rest, or it would cover the values. Callers render their own one-sentence fallback when there is no reading.
+ * tint (no claim attached). The first column stays in view while the table scrolls
+ * sideways; on a phone it is narrow, so that it does not cover the values. Callers render their own one-sentence fallback when there is no reading.
  */
 export function PlanTable({
   reading,
@@ -31,13 +31,13 @@ export function PlanTable({
   return (
     <TableFrame
       caption={caption ?? t("title")}
-      minWidth="min-w-[34rem]"
+      minWidth="sm:min-w-[34rem]"
       source={{ label: "GET /api/billing/plans", href: plansSourceHref() }}
       sourceDate={readAt}
     >
       <THead>
         <Tr>
-          <Th className="sticky left-0 z-10 !bg-subtle max-sm:-left-full">
+          <Th className="sticky left-0 z-10 !bg-subtle">
             <span className="sr-only">{t("limitColumn")}</span>
           </Th>
           {plans.map((p) => (
@@ -61,10 +61,10 @@ export function PlanTable({
           <Tr key={row.label}>
             <Th
               scope="row"
-              className="sticky left-0 z-10 whitespace-nowrap bg-background max-sm:-left-full"
+              className="sticky left-0 z-10 whitespace-nowrap bg-background"
             >
-              {/* On a phone a label longer than 15rem wraps, so this column cannot fill the frame. */}
-              <span className="max-sm:block max-sm:w-max max-sm:max-w-[15rem] max-sm:whitespace-normal">{row.label}</span>
+              {/* On a phone the column is 10rem with its padding and labels wrap, so values show beside it. */}
+              <span className="max-sm:block max-sm:w-32 max-sm:whitespace-normal max-sm:break-words">{row.label}</span>
             </Th>
             {row.cells.map((cell, i) => (
               <Td

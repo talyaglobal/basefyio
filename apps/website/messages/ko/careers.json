@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "채용",
+    "description": "Talya Smart의 작은 팀이 공개적으로 만드는 오픈 소스 백엔드 플랫폼 basefyio의 채용 중인 포지션과 채용 방식을 안내합니다.",
+    "notFoundTitle": "포지션을 찾을 수 없음",
+    "postingDescription": "basefyio의 {title} 포지션입니다.",
+    "applyTitle": "지원: {title}",
+    "applyDescription": "basefyio의 {title} 포지션에 지원하세요."
+  },
+  "common": {
+    "breadcrumbHome": "홈",
+    "changelog": "변경 이력",
+    "howWeHire": "채용 방식",
+    "notTaking": "지금은 지원을 받지 않습니다.",
+    "sendOpen": "자유 지원하기"
+  },
+  "labels": {
+    "locationMode": "{location} ({mode})",
+    "workMode": {
+      "REMOTE": "원격",
+      "HYBRID": "하이브리드",
+      "ONSITE": "사무실 근무"
+    },
+    "employment": {
+      "FULL_TIME": "풀타임",
+      "PART_TIME": "파트타임",
+      "CONTRACT": "계약직",
+      "INTERNSHIP": "인턴"
+    }
+  },
+  "hero": {
+    "badge": "채용 중",
+    "title": "다른 개발자들이 믿고 쓰는 플랫폼을 만드세요",
+    "lead": "basefyio는 오픈 소스 백엔드 플랫폼입니다. 모든 프로젝트에 SQL 데이터베이스를 제공하고, 그 위에 로그인, 스토리지, 실시간 기능을 더합니다. Talya Smart의 작은 팀이 공개적으로 만듭니다. 변경 이력, 상태 페이지, 소스가 모두 공개되어 있습니다.",
+    "factsLabel": "숫자로 보는 basefyio"
+  },
+  "window": {
+    "label": "basefyio 변경 이력의 최신 항목",
+    "open": "열기"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, other {릴리스}}",
+      "label": "최근 30일 동안"
+    },
+    "version": "현재 버전",
+    "licence": {
+      "label": "서버 라이선스이며, 클라이언트 라이브러리는 MIT",
+      "source": "GitHub의 LICENSE"
+    }
+  },
+  "principles": {
+    "title": "일하는 방식",
+    "lead": "다섯 가지 습관이며, 모두 외부에서 직접 확인할 수 있습니다.",
+    "items": {
+      "ship": {
+        "title": "작게, 자주 릴리스합니다",
+        "text": "변경은 작은 단위로 배포하며, 각 변경 사항은 누구나 읽을 수 있게 기록합니다."
+      },
+      "numbers": {
+        "title": "수치를 공개합니다",
+        "text": "가용성은 자동 검사로 측정하며, 그달의 결과가 좋든 나쁘든 공개합니다.",
+        "proof": "상태 페이지"
+      },
+      "source": {
+        "title": "소스를 공개합니다",
+        "text": "서버와 대시보드는 AGPL-3.0, 클라이언트 라이브러리는 MIT이며, 모두 GitHub에 있습니다.",
+        "proof": "GitHub의 소스"
+      },
+      "write": {
+        "title": "기록으로 남깁니다",
+        "text": "플랫폼의 작동 방식과 한도는 누군가의 머릿속이 아니라 문서에 있습니다.",
+        "proof": "문서"
+      },
+      "limits": {
+        "title": "제품이 하지 않는 일도 말합니다",
+        "text": "홈페이지에는 프로젝트가 제공하는 것과 함께 포함되지 않는 것도 명시합니다.",
+        "proof": "포함되지 않는 항목"
+      }
+    }
+  },
+  "roles": {
+    "title": "채용 중인 포지션",
+    "lead": "{count, plural, other {채용 중인 포지션 #개}}를 팀별로 정리했습니다.",
+    "see": "채용 중인 포지션 보기",
+    "seeCount": "채용 중인 포지션 보기({count})",
+    "teamLabel": "{team} 포지션",
+    "unavailable": "지금은 채용 중인 포지션을 불러올 수 없습니다. 잠시 후 다시 확인해 주세요.",
+    "none": "현재 게시된 채용 포지션이 없습니다."
+  },
+  "openApplication": {
+    "title": "원하는 포지션이 없나요? 무엇을 만들고 싶은지 알려 주세요.",
+    "body": "자유 지원서를 보내 주세요. 모든 지원서는 사람이 직접 읽으며, 하고 싶은 일은 직접 고를 수 있습니다."
+  },
+  "hiring": {
+    "lead": "총 네 단계입니다. 각 단계에서 무엇을 요청하는지 미리 알려 드립니다.",
+    "steps": {
+      "application": {
+        "title": "지원",
+        "text": "모든 지원서는 사람이 직접 읽습니다."
+      },
+      "conversation": {
+        "title": "대화",
+        "text": "함께 일하게 될 사람과 이야기를 나눕니다."
+      },
+      "sample": {
+        "title": "과제",
+        "text": "작지만 실제적인 과제입니다. 예상 소요 시간은 미리 알려 드립니다."
+      },
+      "decision": {
+        "title": "결정",
+        "text": "결과와 관계없이 답변을 드립니다."
+      }
+    },
+    "privacy": "저희가 지원자의 어떤 정보를 얼마 동안 보관하는지는 <link>지원자 개인정보 고지</link>에 나와 있습니다."
+  },
+  "posting": {
+    "sections": {
+      "about": "포지션 소개",
+      "do": "담당 업무",
+      "lookFor": "이런 분을 찾습니다",
+      "nice": "우대 사항",
+      "offer": "제공 혜택"
+    },
+    "steps": {
+      "read": "사람이 지원서를 직접 읽습니다.",
+      "talk": "함께 일하게 될 사람과 이야기를 나눕니다.",
+      "sample": "작지만 실제적인 과제를 진행합니다. 예상 소요 시간은 미리 알려 드립니다.",
+      "answer": "결과와 관계없이 답변을 드립니다."
+    },
+    "more": "자세한 내용은 <hire>채용 방식</hire>과 <privacy>지원자 개인정보 고지</privacy>를 참고하세요.",
+    "aside": "이 포지션 정보"
+  },
+  "sidebar": {
+    "title": "포지션",
+    "team": "팀",
+    "location": "근무지",
+    "workMode": "근무 방식",
+    "employmentType": "고용 형태",
+    "compensation": "보상",
+    "posted": "게시일",
+    "closes": "지원 마감",
+    "apply": "이 포지션에 지원",
+    "barApply": "지원"
+  },
+  "closed": {
+    "title": "지금은 지원을 받지 않습니다",
+    "body": "{title} 포지션의 지원은 현재 마감되었습니다. 잠시 후 채용 페이지를 다시 확인해 주세요.",
+    "back": "채용 페이지로 돌아가기"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "채용",
+      "apply": "지원"
+    },
+    "title": "지원: {title}",
+    "formLabel": "{title} 지원서",
+    "progress": "{step}/{total}단계 · <muted>{section}</muted>",
+    "draftSaved": "임시 저장됨",
+    "rail": "내 지원서",
+    "sectionsNav": "양식 섹션",
+    "optional": "선택",
+    "complete": ", 작성 완료",
+    "sections": {
+      "about": "지원자 정보",
+      "work": "작업물",
+      "practical": "추가 정보"
+    },
+    "allOptional": "모두 선택 항목",
+    "next": {
+      "title": "다음 절차",
+      "read": "basefyio의 담당자가 지원서를 직접 읽습니다.",
+      "talk": "잘 맞는다고 판단되면 함께 일하게 될 사람과의 대화에 초대합니다.",
+      "answer": "어떤 결정을 내리든 답변을 드립니다."
+    },
+    "draft": {
+      "savedAt": "이 기기에 임시 저장됨 · {time}",
+      "hint": "입력하는 내용은 이 기기에 자동 저장됩니다.",
+      "confirm": "임시 저장본을 삭제하고 양식을 비울까요?",
+      "yes": "예, 삭제합니다",
+      "keep": "유지",
+      "discard": "임시 저장본 삭제",
+      "cvNote": "이력서는 임시 저장본에 포함되지 않습니다. 다시 방문하면 파일을 새로 선택하세요.",
+      "restored": "이 기기에서 작성하던 임시 저장본을 복원했습니다."
+    },
+    "fields": {
+      "fullName": "성명",
+      "email": "이메일",
+      "location": "거주 지역",
+      "locationPlaceholder": "도시, 국가",
+      "phone": "전화번호(선택)",
+      "cv": "이력서",
+      "cvRules": "PDF 또는 DOCX, 최대 10 MB",
+      "cvPrompt": "여기에 이력서를 끌어다 놓거나 <choose>파일을 선택하세요</choose>",
+      "cvRelease": "놓으면 이력서가 추가됩니다",
+      "github": "GitHub(선택)",
+      "githubPlaceholder": "username",
+      "linkedin": "LinkedIn(선택)",
+      "linkedinPlaceholder": "your-name",
+      "website": "웹사이트 또는 포트폴리오(선택)",
+      "proudOf": "직접 만든 것 중 자랑스러운 것",
+      "proudOfPlaceholder": "무엇이었는지, 어떤 역할을 했는지, 무엇이 망가졌고 어떻게 고쳤는지 적어 주세요. 공개 코드가 있으면 좋지만 필수는 아닙니다.",
+      "interest": "어떤 일을 하고 싶으신가요?",
+      "interestHint": "플랫폼의 어느 부분에서 무엇을 하고 싶은지 적어 주세요.",
+      "availability": "언제부터 시작할 수 있나요?",
+      "availabilityPlaceholder": "예: 두 달 후",
+      "note": "그 밖에 알려 주실 내용이 있나요?",
+      "heardFrom": "basefyio를 어떻게 알게 되었나요?",
+      "chooseOne": "선택하세요"
+    },
+    "heardFrom": {
+      "searchEngine": "검색 엔진",
+      "github": "GitHub",
+      "changelog": "변경 이력 또는 블로그",
+      "friend": "친구 또는 동료",
+      "social": "소셜 미디어",
+      "other": "기타"
+    },
+    "consent": "<link>지원자 개인정보 고지</link>(Aday Aydınlatma Metni)를 읽었습니다. <muted>(필수)</muted>",
+    "talent": "향후 채용 건으로 연락할 수 있도록 지원서를 최대 24개월 동안 보관해 주세요. 이 동의는 언제든지 철회할 수 있습니다.",
+    "humanCheck": "사람 확인",
+    "captchaBroken": "사람 확인을 불러오지 못했습니다. 이 페이지에서 콘텐츠 차단 프로그램을 끄고 새로고침하거나 다음 주소로 메일을 보내세요: {email}",
+    "uploadProgress": "업로드 진행률",
+    "processing": "처리 중…",
+    "sending": "보내는 중… {percent}%",
+    "submit": "지원서 보내기",
+    "requiredNote": "필수로 표시된 항목은 반드시 입력해야 합니다.",
+    "errors": {
+      "fullName": "성명을 입력하세요.",
+      "tooLong": "{count, plural, other {{max}자}} 이내로 입력하세요.",
+      "tooShort": "{count, plural, other {{min}자}} 이상 입력하세요.",
+      "email": "올바른 이메일 주소를 입력하세요.",
+      "location": "거주 지역(도시, 국가)을 알려 주세요.",
+      "phone": "숫자와 공백으로 전화번호를 입력하세요. 맨 앞에 +를 붙일 수 있습니다.",
+      "github": "GitHub 사용자 이름 또는 github.com 주소를 입력하세요.",
+      "linkedin": "LinkedIn 프로필 이름 또는 linkedin.com 주소를 입력하세요.",
+      "website": "example.com/portfolio 형식의 웹 주소를 입력하세요.",
+      "interest": "어떤 일을 하고 싶은지 알려 주세요.",
+      "cvMissing": "이력서를 PDF 또는 DOCX 파일로 첨부하세요.",
+      "cvType": "이력서는 PDF 또는 Word(.docx) 파일이어야 합니다.",
+      "cvSize": "이력서가 10 MB보다 큽니다. 더 작은 파일을 선택하세요.",
+      "cvEmpty": "빈 파일입니다. 이력서를 다시 선택하세요.",
+      "cvAgain": "이력서를 다시 선택하세요.",
+      "consent": "지원자 개인정보 고지를 읽었음을 확인하세요."
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "사람 확인을 완료하세요",
+        "body": "보내기 버튼 위의 확인란에 체크한 다음 다시 보내세요."
+      },
+      "timeout": {
+        "title": "업로드 시간이 너무 오래 걸렸습니다"
+      },
+      "network": {
+        "title": "서버에 연결할 수 없습니다",
+        "body": "연결을 확인하고 다시 보내세요. 입력한 내용은 이 페이지와 이 기기에 유지됩니다."
+      },
+      "validation": {
+        "title": "확인이 필요한 항목이 있습니다",
+        "body": "아래에 표시된 항목을 수정하고 다시 보내세요."
+      },
+      "captcha": {
+        "title": "사람인지 확인할 수 없었습니다",
+        "body": "보내기 버튼 위의 확인을 완료하고 다시 보내세요."
+      },
+      "upload": {
+        "title": "업로드한 내용을 읽을 수 없었습니다",
+        "body": "이력서(PDF 또는 DOCX 파일 하나)를 다시 선택하고 다시 보내세요."
+      },
+      "tooLarge": {
+        "title": "이력서 파일이 너무 큽니다",
+        "body": "한도는 10 MB입니다. 이력서를 더 작은 크기로 저장해 다시 선택한 다음 다시 보내세요. 다른 입력 내용은 유지됩니다."
+      },
+      "fileType": {
+        "title": "파일을 접수할 수 없었습니다",
+        "body": "이력서는 PDF 또는 Word(.docx) 파일이어야 합니다. 둘 중 한 형식으로 내보낸 후 다시 선택해 보내세요."
+      },
+      "applied": {
+        "title": "이미 이 포지션에 지원하셨습니다",
+        "body": "최근 60일 안에 이 포지션에 지원하셨습니다. 저희가 연락드리겠습니다."
+      },
+      "rate": {
+        "title": "이곳에서 보낸 지원이 너무 많습니다",
+        "later": "나중에 다시 시도해 주세요. 입력한 내용은 이 페이지와 이 기기에 유지됩니다.",
+        "seconds": "약 {seconds, plural, other {#초}} 후에 다시 시도해 주세요. 입력한 내용은 이 페이지와 이 기기에 유지됩니다.",
+        "minutes": "약 {minutes, plural, other {#분}} 후에 다시 시도해 주세요. 입력한 내용은 이 페이지와 이 기기에 유지됩니다.",
+        "hours": "약 {hours, plural, other {#시간}} 후에 다시 시도해 주세요. 입력한 내용은 이 페이지와 이 기기에 유지됩니다.",
+        "hoursMinutes": "약 {hours, plural, other {#시간}} {minutes, plural, other {#분}} 후에 다시 시도해 주세요. 입력한 내용은 이 페이지와 이 기기에 유지됩니다."
+      },
+      "careersClosed": {
+        "title": "지금은 지원을 받지 않습니다",
+        "body": "현재 지원이 마감되었습니다. 다시 열릴 경우를 위해 입력한 내용은 이 기기에 남아 있습니다."
+      },
+      "roleClosed": {
+        "title": "이 포지션은 더 이상 모집하지 않습니다",
+        "body": "작성하시는 동안 이 포지션이 마감되었거나 삭제되었습니다. 입력한 내용은 이 기기에 남아 있습니다."
+      },
+      "storage": {
+        "title": "지금은 이력서를 저장할 수 없었습니다",
+        "body": "저희 쪽 문제입니다. 입력한 내용과 파일은 그대로 있으니 몇 분 후 다시 보내세요."
+      },
+      "server": {
+        "title": "저희 쪽에서 문제가 발생했습니다",
+        "body": "입력한 내용은 유지됩니다. 몇 분 후 다시 보내고, 문제가 계속되면 다음 주소로 메일을 보내세요: {email}"
+      }
+    },
+    "done": {
+      "title": "지원서가 접수되었습니다",
+      "thanks": "<role>{title}</role> 포지션에 지원해 주셔서 감사합니다.",
+      "reference": "접수 번호",
+      "referenceLabel": "접수 번호 {reference}",
+      "copySubject": "접수 번호",
+      "sent": "다음 주소로 사본을 보냈습니다: <address>{email}</address>. 저희에게 연락하실 때는 접수 번호를 알려 주세요.",
+      "back": "채용 페이지로 돌아가기"
+    }
+  }
+}

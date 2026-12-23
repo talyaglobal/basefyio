@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio 文档",
+    "documentation": "文档",
+    "description": "basefyio 文档：每个项目独立的 SQL 数据库、NoSQL 数据引擎、身份认证、存储、REST API、SDK、CLI 和自托管指南。"
+  },
+  "bar": {
+    "sections": "文档分区"
+  },
+  "tree": {
+    "tabPages": "{tab} 页面",
+    "allPages": "文档页面"
+  },
+  "drawer": {
+    "open": "页面",
+    "label": "文档菜单",
+    "closeMenu": "关闭文档菜单",
+    "title": "文档",
+    "close": "关闭"
+  },
+  "search": {
+    "open": "搜索文档",
+    "closeSearch": "关闭搜索",
+    "title": "搜索文档内容",
+    "placeholder": "搜索所有文档页面",
+    "close": "关闭",
+    "failed": "搜索索引加载失败。请检查网络连接后重试。",
+    "loading": "正在加载索引…",
+    "hint": "输入关键词：方法、路由或错误信息。",
+    "noMatch": "没有页面提到“{query}”。",
+    "corrected": "未找到“{query}”的结果，现显示“{corrected}”的结果。",
+    "results": "搜索结果",
+    "toMove": "{keys} 移动",
+    "toOpen": "{keys} 打开",
+    "toClose": "{keys} 关闭"
+  },
+  "copyMarkdown": {
+    "copy": "复制为 Markdown",
+    "copied": "已复制",
+    "failed": "复制失败",
+    "copiedStatus": "页面已以 Markdown 格式复制到剪贴板。",
+    "failedStatus": "无法复制：请打开 Markdown 版本，从中复制。"
+  },
+  "toc": {
+    "title": "本页内容"
+  },
+  "page": {
+    "helpful": "这个页面有帮助吗？告诉我们缺了什么或哪里有误：<feedback></feedback>。",
+    "pager": "上一页和下一页",
+    "previous": "上一页 · {group}",
+    "next": "下一页 · {group}"
+  },
+  "heading": {
+    "link": "本节链接：{title}"
+  },
+  "codeTabs": {
+    "label": "语言"
+  },
+  "template": {
+    "secret": "密钥",
+    "required": "必需",
+    "purpose": "说明",
+    "yes": "是",
+    "no": "否",
+    "noSecrets": "此模板不需要任何密钥。",
+    "authMode": "认证模式：<code>{mode}</code>。从模板创建函数，设置所需密钥，然后部署："
+  }
+}

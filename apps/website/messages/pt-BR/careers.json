@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "Carreiras",
+    "description": "Vagas abertas no basefyio, uma plataforma de backend open source desenvolvida de forma aberta por uma pequena equipe na Talya Smart, e como contratamos.",
+    "notFoundTitle": "Vaga não encontrada",
+    "postingDescription": "{title} no basefyio.",
+    "applyTitle": "Candidatura: {title}",
+    "applyDescription": "Candidate-se à vaga de {title} no basefyio."
+  },
+  "common": {
+    "breadcrumbHome": "Início",
+    "changelog": "Changelog",
+    "howWeHire": "Como contratamos",
+    "notTaking": "Não estamos recebendo candidaturas no momento.",
+    "sendOpen": "Enviar candidatura espontânea"
+  },
+  "labels": {
+    "locationMode": "{location} ({mode})",
+    "workMode": {
+      "REMOTE": "Remoto",
+      "HYBRID": "Híbrido",
+      "ONSITE": "Presencial"
+    },
+    "employment": {
+      "FULL_TIME": "Tempo integral",
+      "PART_TIME": "Meio período",
+      "CONTRACT": "Contrato",
+      "INTERNSHIP": "Estágio"
+    }
+  },
+  "hero": {
+    "badge": "Contratando",
+    "title": "Crie a plataforma em que outros desenvolvedores confiam",
+    "lead": "O basefyio é uma plataforma de backend open source: um banco de dados SQL para cada projeto, com login, armazenamento e tempo real. É desenvolvido por uma pequena equipe na Talya Smart, de forma aberta: o changelog, a página de status e o código-fonte são públicos.",
+    "factsLabel": "O basefyio em números"
+  },
+  "window": {
+    "label": "As entradas mais recentes do changelog do basefyio",
+    "open": "Abrir"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, one {versão} many {de versões} other {versões}}",
+      "label": "nos últimos 30 dias"
+    },
+    "version": "versão atual",
+    "licence": {
+      "label": "para o servidor; as bibliotecas cliente são MIT",
+      "source": "LICENSE no GitHub"
+    }
+  },
+  "principles": {
+    "title": "Como trabalhamos",
+    "lead": "Cinco hábitos, cada um deles algo que você pode conferir de fora.",
+    "items": {
+      "ship": {
+        "title": "Fazer entregas pequenas e frequentes",
+        "text": "As mudanças saem em pequenos passos, e cada uma é descrita para qualquer pessoa ler."
+      },
+      "numbers": {
+        "title": "Mostrar os números",
+        "text": "A disponibilidade é medida por verificações automáticas e publicada, seja o mês bom ou não.",
+        "proof": "Página de status"
+      },
+      "source": {
+        "title": "Manter o código aberto",
+        "text": "O servidor e o painel são AGPL-3.0 e as bibliotecas cliente são MIT, tudo no GitHub.",
+        "proof": "Código no GitHub"
+      },
+      "write": {
+        "title": "Deixar tudo por escrito",
+        "text": "Como a plataforma funciona e quais são seus limites está na documentação, não na cabeça de alguém.",
+        "proof": "Documentação"
+      },
+      "limits": {
+        "title": "Dizer o que o produto não faz",
+        "text": "A página inicial informa o que um projeto não inclui, ao lado do que ele faz.",
+        "proof": "O que não está incluído"
+      }
+    }
+  },
+  "roles": {
+    "title": "Vagas abertas",
+    "lead": "{count, plural, one {# vaga aberta} many {# de vagas abertas} other {# vagas abertas}}, agrupadas por equipe.",
+    "see": "Ver vagas abertas",
+    "seeCount": "Ver vagas abertas ({count})",
+    "teamLabel": "Vagas de {team}",
+    "unavailable": "Não foi possível carregar as vagas abertas agora. Volte daqui a pouco.",
+    "none": "Não há vagas abertas listadas no momento."
+  },
+  "openApplication": {
+    "title": "Não achou sua vaga? Conte o que você criaria.",
+    "body": "Envie uma candidatura espontânea. Uma pessoa lê cada uma delas, e você escolhe em que gostaria de trabalhar."
+  },
+  "hiring": {
+    "lead": "Quatro etapas. Dizemos de antemão o que cada uma pede de você.",
+    "steps": {
+      "application": {
+        "title": "Candidatura",
+        "text": "Uma pessoa lê cada candidatura."
+      },
+      "conversation": {
+        "title": "Conversa",
+        "text": "Você conversa com alguém com quem trabalharia."
+      },
+      "sample": {
+        "title": "Amostra de trabalho",
+        "text": "Uma tarefa pequena e real. Informamos de antemão o tempo esperado."
+      },
+      "decision": {
+        "title": "Decisão",
+        "text": "Respondemos, seja qual for a decisão."
+      }
+    },
+    "privacy": "O que guardamos sobre você, e por quanto tempo, está no <link>aviso de privacidade para candidatos</link>."
+  },
+  "posting": {
+    "sections": {
+      "about": "Sobre a vaga",
+      "do": "O que você vai fazer",
+      "lookFor": "O que procuramos",
+      "nice": "Diferenciais",
+      "offer": "O que oferecemos"
+    },
+    "steps": {
+      "read": "Uma pessoa lê sua candidatura.",
+      "talk": "Você conversa com alguém com quem trabalharia.",
+      "sample": "Uma amostra de trabalho pequena e real. Informamos de antemão o tempo esperado.",
+      "answer": "Respondemos, seja qual for a decisão."
+    },
+    "more": "Saiba mais sobre <hire>como contratamos</hire> e o <privacy>aviso de privacidade para candidatos</privacy>.",
+    "aside": "Sobre esta vaga"
+  },
+  "sidebar": {
+    "title": "A vaga",
+    "team": "Equipe",
+    "location": "Localização",
+    "workMode": "Modelo de trabalho",
+    "employmentType": "Tipo de contratação",
+    "compensation": "Remuneração",
+    "posted": "Publicada em",
+    "closes": "Candidaturas até",
+    "apply": "Candidatar-se a esta vaga",
+    "barApply": "Candidatar-se"
+  },
+  "closed": {
+    "title": "Não estamos recebendo candidaturas no momento",
+    "body": "As candidaturas para {title} estão encerradas no momento. Volte à página de carreiras daqui a algum tempo.",
+    "back": "Voltar para carreiras"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "Carreiras",
+      "apply": "Candidatura"
+    },
+    "title": "Candidatura: {title}",
+    "formLabel": "Candidatura para {title}",
+    "progress": "Etapa {step} de {total} · <muted>{section}</muted>",
+    "draftSaved": "Rascunho salvo",
+    "rail": "Sua candidatura",
+    "sectionsNav": "Seções do formulário",
+    "optional": "Opcional",
+    "complete": ", preenchida",
+    "sections": {
+      "about": "Sobre você",
+      "work": "Seu trabalho",
+      "practical": "Informações práticas"
+    },
+    "allOptional": "Tudo opcional",
+    "next": {
+      "title": "O que acontece depois",
+      "read": "Uma pessoa do basefyio lê sua candidatura.",
+      "talk": "Se fizer sentido, convidamos você para conversar com alguém com quem trabalharia.",
+      "answer": "Qualquer que seja nossa decisão, respondemos a você."
+    },
+    "draft": {
+      "savedAt": "Rascunho salvo neste dispositivo · {time}",
+      "hint": "Suas respostas são salvas neste dispositivo enquanto você digita.",
+      "confirm": "Remover o rascunho e limpar o formulário?",
+      "yes": "Sim, descartar",
+      "keep": "Manter",
+      "discard": "Descartar rascunho",
+      "cvNote": "Seu currículo não faz parte do rascunho: escolha-o novamente se você voltar.",
+      "restored": "Restauramos o rascunho que você começou neste dispositivo."
+    },
+    "fields": {
+      "fullName": "Nome completo",
+      "email": "E-mail",
+      "location": "Onde você mora",
+      "locationPlaceholder": "Cidade, país",
+      "phone": "Telefone (opcional)",
+      "cv": "Currículo",
+      "cvRules": "PDF ou DOCX, até 10 MB",
+      "cvPrompt": "Solte seu currículo aqui ou <choose>escolha um arquivo</choose>",
+      "cvRelease": "Solte para adicionar o currículo",
+      "github": "GitHub (opcional)",
+      "githubPlaceholder": "usuario",
+      "linkedin": "LinkedIn (opcional)",
+      "linkedinPlaceholder": "seu-nome",
+      "website": "Site ou portfólio (opcional)",
+      "proudOf": "Algo que você criou e de que se orgulha",
+      "proudOfPlaceholder": "O que era, o que você fez, o que quebrou e como você consertou. Código público é bem-vindo, mas não obrigatório.",
+      "interest": "Em que você gostaria de trabalhar?",
+      "interestHint": "A parte da plataforma e o que você faria nela.",
+      "availability": "Quando você poderia começar?",
+      "availabilityPlaceholder": "Por exemplo: em dois meses",
+      "note": "Mais alguma coisa que devamos saber?",
+      "heardFrom": "Como você conheceu o basefyio?",
+      "chooseOne": "Escolha uma opção"
+    },
+    "heardFrom": {
+      "searchEngine": "Um buscador",
+      "github": "GitHub",
+      "changelog": "O changelog ou o blog",
+      "friend": "Um amigo ou colega",
+      "social": "Redes sociais",
+      "other": "Outro lugar"
+    },
+    "consent": "Li o <link>aviso de privacidade para candidatos</link> (Aday Aydınlatma Metni). <muted>(obrigatório)</muted>",
+    "talent": "Guardem minha candidatura por até 24 meses para que possam entrar em contato comigo sobre futuras vagas. Posso retirar esse consentimento a qualquer momento.",
+    "humanCheck": "Verificação humana",
+    "captchaBroken": "Não foi possível carregar a verificação humana. Desative os bloqueadores de conteúdo nesta página e recarregue, ou escreva para {email}.",
+    "uploadProgress": "Progresso do envio",
+    "processing": "Processando…",
+    "sending": "Enviando… {percent}%",
+    "submit": "Enviar candidatura",
+    "requiredNote": "Os campos marcados como obrigatório precisam ser preenchidos.",
+    "errors": {
+      "fullName": "Digite seu nome completo.",
+      "tooLong": "Use no máximo {count, plural, one {{max} caractere} many {{max} de caracteres} other {{max} caracteres}}.",
+      "tooShort": "Escreva pelo menos {count, plural, one {{min} caractere} many {{min} de caracteres} other {{min} caracteres}}.",
+      "email": "Digite um endereço de e-mail válido.",
+      "location": "Informe onde você mora (cidade, país).",
+      "phone": "Digite um número de telefone com dígitos, espaços e, opcionalmente, um + no início.",
+      "github": "Digite um nome de usuário do GitHub ou um endereço github.com.",
+      "linkedin": "Digite o nome de um perfil do LinkedIn ou um endereço linkedin.com.",
+      "website": "Digite um endereço web, como example.com/portfolio.",
+      "interest": "Conte em que você gostaria de trabalhar.",
+      "cvMissing": "Anexe seu currículo em PDF ou DOCX.",
+      "cvType": "O currículo precisa ser um arquivo PDF ou Word (.docx).",
+      "cvSize": "O currículo tem mais de 10 MB. Escolha um arquivo menor.",
+      "cvEmpty": "Esse arquivo está vazio. Escolha seu currículo novamente.",
+      "cvAgain": "Escolha seu currículo novamente.",
+      "consent": "Confirme que você leu o aviso de privacidade para candidatos."
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "Conclua a verificação humana",
+        "body": "Marque a verificação acima do botão Enviar e envie novamente."
+      },
+      "timeout": {
+        "title": "O envio demorou demais"
+      },
+      "network": {
+        "title": "Não conseguimos acessar o servidor",
+        "body": "Verifique sua conexão e envie novamente. Suas respostas são mantidas nesta página e neste dispositivo."
+      },
+      "validation": {
+        "title": "Algumas respostas precisam de atenção",
+        "body": "Corrija os campos marcados abaixo e envie novamente."
+      },
+      "captcha": {
+        "title": "Não conseguimos confirmar que você é humano",
+        "body": "Conclua a verificação acima do botão Enviar e envie novamente."
+      },
+      "upload": {
+        "title": "Não conseguimos ler o arquivo enviado",
+        "body": "Escolha seu currículo novamente (um arquivo PDF ou DOCX) e envie de novo."
+      },
+      "tooLarge": {
+        "title": "Esse currículo é grande demais",
+        "body": "O limite é de 10 MB. Salve o currículo em um tamanho menor, escolha-o novamente e envie de novo. Suas outras respostas são mantidas."
+      },
+      "fileType": {
+        "title": "Não pudemos aceitar esse arquivo",
+        "body": "O currículo precisa ser um arquivo PDF ou Word (.docx). Exporte-o em um desses formatos, escolha-o novamente e envie de novo."
+      },
+      "applied": {
+        "title": "Você já se candidatou a esta vaga",
+        "body": "Você se candidatou a esta vaga nos últimos 60 dias. Entraremos em contato."
+      },
+      "rate": {
+        "title": "Muitas candidaturas vindas daqui",
+        "later": "Tente novamente mais tarde. Suas respostas são mantidas nesta página e neste dispositivo.",
+        "seconds": "Tente novamente em cerca de {seconds, plural, one {# segundo} many {# de segundos} other {# segundos}}. Suas respostas são mantidas nesta página e neste dispositivo.",
+        "minutes": "Tente novamente em cerca de {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}. Suas respostas são mantidas nesta página e neste dispositivo.",
+        "hours": "Tente novamente em cerca de {hours, plural, one {# hora} many {# de horas} other {# horas}}. Suas respostas são mantidas nesta página e neste dispositivo.",
+        "hoursMinutes": "Tente novamente em cerca de {hours, plural, one {# hora} many {# de horas} other {# horas}} e {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}. Suas respostas são mantidas nesta página e neste dispositivo."
+      },
+      "careersClosed": {
+        "title": "Não estamos recebendo candidaturas no momento",
+        "body": "As candidaturas estão encerradas no momento. Suas respostas ficam neste dispositivo caso elas reabram."
+      },
+      "roleClosed": {
+        "title": "Esta vaga não está mais aberta",
+        "body": "A vaga foi encerrada ou removida enquanto você escrevia. Suas respostas ficam neste dispositivo."
+      },
+      "storage": {
+        "title": "Não conseguimos armazenar seu currículo agora",
+        "body": "O problema é do nosso lado. Suas respostas e seu arquivo continuam aqui: envie novamente em alguns minutos."
+      },
+      "server": {
+        "title": "Algo deu errado do nosso lado",
+        "body": "Suas respostas foram mantidas. Envie novamente em alguns minutos e, se continuar acontecendo, escreva para {email}."
+      }
+    },
+    "done": {
+      "title": "Candidatura recebida",
+      "thanks": "Agradecemos sua candidatura para <role>{title}</role>.",
+      "reference": "Seu código de referência",
+      "referenceLabel": "Referência {reference}",
+      "copySubject": "referência",
+      "sent": "Enviamos uma cópia para <address>{email}</address>. Informe a referência se escrever para nós.",
+      "back": "Voltar para carreiras"
+    }
+  }
+}

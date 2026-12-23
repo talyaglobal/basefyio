@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "CLI bağlantısı",
+    "description": "basefyio CLI'nın hesabınıza terminalden erişmesine izin verin (tarayıcı akışı)."
+  },
+  "invalid": {
+    "title": "Geçersiz istek",
+    "body": "Bu bağlantıda gerekli parametreler eksik. Lütfen <command></command> komutunu yeniden çalıştırın."
+  },
+  "consent": {
+    "title": "CLI'yı hesabınıza bağlayın",
+    "intro": "basefyio CLI hesabınıza erişmek istiyor. Projelerinizi terminalden yönetebilmesi için izin verin.",
+    "listTitle": "CLI şunları yapabilecek",
+    "projects": "Projelerinizi okuma ve yönetme",
+    "migrations": "Veritabanı migration'larını çalıştırma",
+    "secrets": "Secret'lara ve ortam değişkenlerine erişme",
+    "allow": "Erişime izin ver",
+    "cancel": "İptal"
+  }
+}

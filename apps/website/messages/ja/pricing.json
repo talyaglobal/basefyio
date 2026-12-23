@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "料金",
+    "description": "basefyioのプランと上限をplansエンドポイントからリアルタイムに取得して表示。各上限の計測対象、上限到達時の動作、使用量の料金レート、請求について。",
+    "productDescription": "バックエンドプラットフォーム：プロジェクトごとの専用SQLデータベース、認証、ストレージ、リアルタイム、REST API。",
+    "enterpriseOffer": "開始価格。プロジェクト{maxProjects, plural, other {#件}}、データベース{databaseGb, number} GB、ファイルストレージ{fileStorageGb, number} GB、月間帯域幅{egressGbPerMonth, number} GB、月間APIリクエスト{apiRequestsPerMonth, plural, other {#件}}を含みます。より高い上限は個別に見積もります。",
+    "enterprisePriceName": "月額の開始価格"
+  },
+  "hero": {
+    "lead": "組織全体に適用される、わかりやすい月額料金と明確な上限。無料で始めて、成長に合わせて上のプランへ。上限を超えた使用量が請求に加算されることはありません。"
+  },
+  "unavailable": {
+    "body": "現在、プラン情報を表示できません。1分後にもう一度お試しいただくか、<link>ドキュメント</link>で上限をご確認ください。"
+  },
+  "cards": {
+    "price": "<unit>月額</unit><amount>{price}</amount><regular></regular>",
+    "enterprisePrice": "<unit>月額</unit><amount>{price}</amount><from>から</from><regular></regular>",
+    "regularPrice": "通常価格",
+    "regularPriceTitle": "ローンチ後の通常価格",
+    "regularStartingPrice": "通常の開始価格",
+    "regularStartingPriceTitle": "ローンチ後の通常の開始価格",
+    "launchBadge": "ローンチ特別価格",
+    "noCard": "クレジットカード不要",
+    "startingLimits": "以下の開始時点の上限が含まれます",
+    "flatPrice": "月額固定",
+    "start": "プロジェクトを始める",
+    "choose": "{plan}を選択",
+    "audience": {
+      "free": "お試しや小規模プロジェクトに。",
+      "pro": "本番運用のアプリに。",
+      "enterprise": "より高い上限が必要なワークロードに。"
+    },
+    "includes": {
+      "free": "バックエンド一式：SQLデータベース、REST API、認証、ファイルストレージ、リアルタイム。",
+      "pro": "Freeプランのすべてに加え、プラットフォームのキーで利用できるAIアシスタントと埋め込み。",
+      "enterprise": "Proプランのすべてに加え、優先サポート。"
+    },
+    "needMore": {
+      "free": "この上限では足りない場合は、いつでもProに移行できます。上限を超えた使用量が請求に加算されることはありません。",
+      "pro": "この上限では足りない場合は、Enterpriseを選ぶか、アセスメントをご依頼ください。必要な分をお見積もりします。上限を超えた使用量が請求に加算されることはありません。",
+      "enterprise": "この上限では足りない場合は、アセスメントをご依頼ください。差額をお見積もりします。使用量が増えると価格が上がることはありますが、自動で上がることはありません。"
+    }
+  },
+  "limitNames": {
+    "projects": "プロジェクト数",
+    "databaseSize": "データベースサイズ",
+    "fileStorage": "ファイルストレージ",
+    "bandwidth": "月間帯域幅",
+    "apiRequests": "月間APIリクエスト",
+    "activeUsers": "月間アクティブユーザー"
+  },
+  "basics": {
+    "title": "全プランに含まれるもの",
+    "backend": {
+      "title": "バックエンド一式",
+      "text": "すべてのプロジェクトに、SQLデータベース、REST API、認証、ファイルストレージ、リアルタイム。"
+    },
+    "functions": {
+      "title": "Functions",
+      "text": "独自のサーバーコードを、プランの上限まで実行できます。プロジェクトごとに順次開放中です。"
+    },
+    "backups": {
+      "title": "毎日のバックアップ",
+      "text": "稼働中のすべてのプロジェクトを毎晩バックアップします。バックアップの保管期間は{days, plural, other {#日間}}です。"
+    },
+    "overage": {
+      "title": "超過料金なし",
+      "text": "上限を超えた使用量が請求に加算されることはありません。Freeはクレジットカード不要です。"
+    }
+  },
+  "education": {
+    "line": "教育割引：学術機関の<nowrap>メール</nowrap>アドレスを認証すると、Proプランの月額料金が{discount}割引になります。"
+  },
+  "table": {
+    "title": "プランと上限",
+    "limitColumn": "上限項目",
+    "notIncluded": "含まれません"
+  },
+  "counts": {
+    "title": "計測の対象",
+    "caption": "各上限の計測方法",
+    "source": "料金と上限（ドキュメント）",
+    "limitColumn": "上限項目",
+    "countsColumn": "計測対象",
+    "projects": {
+      "limit": "プロジェクト数",
+      "counts": "組織のプロジェクト。ごみ箱内のプロジェクト、無効化したプロジェクト、プレビューブランチは数えません。"
+    },
+    "databaseSize": {
+      "limit": "データベースサイズ",
+      "counts": "組織の全プロジェクトのデータベースの合計。1時間ごとに計測します。"
+    },
+    "fileStorage": {
+      "limit": "ファイルストレージ",
+      "counts": "組織の全バケットのファイルの合計。完了したアップロードはすぐに反映され、合計は{hours, plural, other {#時間}}ごとに再計測します。"
+    },
+    "apiRequests": {
+      "limit": "APIリクエスト",
+      "counts": "組織のプロジェクトへのリクエストを、暦月単位で数えます。"
+    },
+    "bandwidth": {
+      "limit": "帯域幅",
+      "counts": "送信トラフィック：APIが送信するレスポンスのバイト数を暦月単位で集計し、API経由のファイルダウンロードも含みます。アップロードは含みません。"
+    },
+    "activeUsers": {
+      "limit": "月間アクティブユーザー",
+      "counts": "組織のプロジェクトのエンドユーザーのうち、暦月内にログインした、セッションを更新した、またはトークンでAPIを呼び出したユーザーの実人数。推定値（誤差約{error}）で、1時間ごとに再計算します。"
+    },
+    "members": {
+      "limit": "チームメンバー",
+      "counts": "組織のメンバー。"
+    },
+    "reset": "月間カウンター（APIリクエスト、帯域幅、月間アクティブユーザー）は、毎月1日の00:00 UTCにリセットされます。"
+  },
+  "reach": {
+    "title": "上限に達したとき",
+    "add": "プロジェクト、チームメンバー、ファイルストレージは、追加時にチェックします。上限を超える新規プロジェクト、招待、アップロードは、HTTP <code>{status}</code>と、上限とプランを示すメッセージで拒否されます。",
+    "addExample": "プロジェクト、チームメンバー、ファイルストレージは、追加時にチェックします。上限を超える新規プロジェクト、招待、アップロードは、HTTP <code>{status}</code>と、上限とプランを示すメッセージで拒否されます。例：“{example}”",
+    "measured": "APIリクエスト、帯域幅、月間アクティブユーザー、データベースサイズは継続的に計測します。この4つにはそれぞれ、上限を適用するかどうかの設定があります。設定が「警告のみ」の間は何も拒否されず、上限を超えた使用量はBilling（請求）に表示されます。「上限を適用」の場合は、上限の{first}と{second}に達した時点で組織のオーナーにメールが届き、{third}を超えて初めて拒否が始まります。APIリクエストと帯域幅では翌月1日までリクエストがHTTP <code>{rateStatus}</code>で拒否されます。月間アクティブユーザーでは新規アカウント登録が<code>{paymentStatus}</code>で拒否されますが、既存ユーザーは引き続きログインできます。データベースサイズではデータを追加する書き込みが<code>{paymentStatus}</code>で拒否されますが、読み取りと削除は引き続き可能です。",
+    "keep": "上限を超えても、何も削除されません。より小さいプランに移行するには、先に組織のプロジェクト、メンバー、ファイルストレージ、データベースサイズをそのプランの範囲内に収める必要があります。"
+  },
+  "rates": {
+    "title": "使用量の料金レート",
+    "intro": "これらのレートは、Billing（請求）に表示するプロジェクトごとのコスト見積もりに使います。あくまで目安であり、プラン料金に加えて請求されることはありません。",
+    "usageCaption": "ストレージ、送信トラフィック、リクエスト",
+    "itemColumn": "項目",
+    "rateColumn": "レート",
+    "storage": "データベースとファイルストレージ",
+    "egress": "送信トラフィック",
+    "apiRequests": "APIリクエスト",
+    "perGbMonth": "{rate}／GB・月",
+    "perGb": "{rate}／GB",
+    "perMillion": "{rate}／100万件",
+    "included": "料金に含む",
+    "computeCaption": "提供予定の専有コンピュートサイズ",
+    "sizeColumn": "サイズ",
+    "memoryColumn": "メモリ",
+    "perHourColumn": "時間あたり",
+    "perMonthColumn": "月あたり",
+    "shared": "現在、すべてのプロジェクトは共有データベースサーバー上で動作し、単一のプロジェクト専用に確保されるCPUやメモリはありません。上記の専有サイズは計画中で、まだ選択できません。",
+    "unavailable": "現在、使用量の料金レートを表示できません。"
+  },
+  "billing": {
+    "title": "請求",
+    "advance": "プランは月額料金を米ドルで前払いします。価格には適用される税金は含まれません。開始時点の上限を超えるEnterpriseの上限は、見積もりで合意した内容に従って請求します。",
+    "upgrade": "上位プランへの移行はすぐに課金され、現在の期間の未使用分が日割りで充当されます。",
+    "cancel": "解約はDashboard > Billing（請求）でいつでもできます。解約、またはより安いプランやFreeへの移行は、支払い済み期間の終了時に反映されます。Freeへの移行には、未払い残高の支払いも必要です。",
+    "card": "有料プランではカードを登録しておく必要があります。Freeプランはカード不要です。",
+    "trial": "無料トライアルはありません。費用のかからないプランがFreeプランです。",
+    "failed": "更新時の支払いに失敗し、{days, plural, other {#日}}たっても未払いの場合、支払いが完了するまで組織のアカウントは凍結されます。"
+  },
+  "faq": {
+    "title": "よくある質問",
+    "cost": {
+      "question": "basefyioの料金はいくらですか？",
+      "answer": "basefyioには3つのプランがあります。{free, select, listed {Freeは{freePrice}（プロジェクト{count, plural, other {{projects}件}}、データベース{database}、ファイルストレージ{storage}）} other {Freeは{freePrice}}}{pro, select, launch {、Proはローンチ特別価格の月額{proPrice}（ローンチ終了後は通常価格の月額{proRegular}が適用されます）} regular {、Proは月額{proPrice}} other {}}、{launch, select, active {Enterpriseはローンチ特別価格の月額{enterprisePrice}から（通常の開始価格は月額{enterpriseRegular}）} other {Enterpriseは月額{enterprisePrice}から}}です。価格は米ドル建てで、適用される税金は含まれず、毎月課金されます。上限は組織全体に適用されます。"
+    },
+    "enterprise": {
+      "question": "Enterpriseの価格はどう決まりますか？",
+      "answer": "Enterpriseは月額{price}からです{launch, select, active {（ローンチ特別価格。通常の開始価格は月額{regular}）} other {}}。プロジェクト{maxProjects, plural, other {#件}}、データベース{databaseGb, number} GB、ファイルストレージ{fileStorageGb, number} GB、月間帯域幅{egressGbPerMonth, number} GB、月間APIリクエスト{apiRequestsPerMonth, plural, other {#件}}が含まれ、すぐに選択できます。使用量がこれらの上限を超える場合は、より高い価格になることがあります。アセスメントをご依頼のうえ、運用中のシステムをお知らせいただければ、差額をお見積もりします。請求額に自動で加算されることはありません。"
+    },
+    "perProject": {
+      "question": "上限はプロジェクトごとに適用されますか？",
+      "answer": "いいえ。すべての上限は組織全体に適用されます。データベースサイズとファイルストレージは、全プロジェクトの合計です。"
+    },
+    "overage": {
+      "question": "プランを超えた使用量は請求に加算されますか？",
+      "answer": "いいえ。どのプランも月額料金で課金され、Enterpriseは、より高い上限の見積もりに合意していない限り開始価格で課金されます。データベースサイズ、ファイルストレージ、帯域幅、APIリクエストが料金に加算されることはありません。"
+    },
+    "trial": {
+      "question": "無料トライアルはありますか？",
+      "answer": "いいえ。費用のかからないプランがFreeプランで、カードは不要です。有料プランは、選択した日から課金されます。"
+    },
+    "education": {
+      "question": "教育割引はありますか？",
+      "answer": "はい。組織のオーナーが学術機関のメールアドレスに送られるコードでアドレスを認証すると、その組織はProプランの月額料金が{discount}割引になります。"
+    }
+  },
+  "planRows": {
+    "price": "月額料金",
+    "members": "チームメンバー",
+    "functionsPerProject": "プロジェクトあたりの関数数",
+    "functionCalls": "月間の関数呼び出し数",
+    "functionDuration": "関数の最長実行時間",
+    "functionMemory": "関数のメモリ",
+    "functionConcurrency": "関数の同時実行数",
+    "cronInterval": "cronの最短間隔",
+    "embeddings": "プラットフォームのキーで埋め込み",
+    "support": "サポート"
+  },
+  "planValues": {
+    "noLimit": "無制限",
+    "included": "あり",
+    "priority": "優先"
+  }
+}

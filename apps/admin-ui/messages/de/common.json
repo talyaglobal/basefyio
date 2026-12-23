@@ -1,0 +1,8 @@
+{
+  "language": {
+    "label": "Sprache",
+    "current": "Sprache: {name}",
+    "settingDescription": "Die Sprache der Oberfläche. Sie wird in Ihrem Konto gespeichert und gilt so auf jedem Gerät.",
+    "saveFailed": "Die Sprache wurde in diesem Browser geändert, konnte aber nicht in Ihrem Konto gespeichert werden. Wählen Sie sie erneut aus, um es noch einmal zu versuchen."
+  }
+}

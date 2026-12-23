@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "basefyio 状态",
+    "description": "basefyio 平台的实时可用性：API、控制台、认证、数据库端点、存储和实时功能，每 30 秒测量一次，附每月历史记录和事件。"
+  },
+  "header": {
+    "eyebrow": "basefyio 状态",
+    "lastKnown": "最后已知状态",
+    "updated": "更新于 {time}",
+    "measured": "{count, plural, other {每 30 秒从 # 个监测点测量一次}}",
+    "report": "报告问题"
+  },
+  "notice": {
+    "done": "已完成",
+    "invalid": "无效",
+    "confirmed": "订阅已确认。事件发生、变化和解决时，你都会收到通知。",
+    "confirmInvalid": "该确认链接已失效。请重新订阅以获取新链接。",
+    "unsubscribed": "已退订。该邮箱不会再收到事件邮件。",
+    "unsubscribeInvalid": "该退订链接已失效。"
+  },
+  "state": {
+    "operational": "正常",
+    "degraded": "性能下降",
+    "down": "中断",
+    "unknown": "无数据"
+  },
+  "overall": {
+    "operational": {
+      "title": "所有系统运行正常",
+      "text": "所有监测项均通过了最近一次检查。"
+    },
+    "degraded": {
+      "title": "部分系统性能下降",
+      "text": "最近几分钟内有检查未通过，或有尚未结束的事件。详情见下。"
+    },
+    "down": {
+      "title": "服务中断",
+      "text": "目前至少有一个监测项处于中断状态。请关注下方未结束的事件。"
+    },
+    "unknown": {
+      "title": "暂无测量数据",
+      "text": "最近五分钟内没有探测器上报；下方数字是最后一次记录的数据。"
+    }
+  },
+  "unavailable": "暂时无法加载状态数据。请稍后再试。",
+  "sections": {
+    "open": "进行中的事件",
+    "maintenance": "计划维护",
+    "system": "系统状态",
+    "history": "事件历史"
+  },
+  "system": {
+    "last90": "最近 90 天",
+    "tracked": "通过事件跟踪：这些部分没有探测器检查，其状态以团队上报为准。"
+  },
+  "component": {
+    "checks": "{count, plural, other {# 项检查}}",
+    "areas": "{count, plural, other {# 个范围}}",
+    "target": "目标 {target}%",
+    "met": "已达标 {target}%",
+    "missed": "未达标 {target}%",
+    "last90": "90 天 {availability}"
+  },
+  "days": {
+    "chart": "{component}：每个方块代表一天",
+    "future": "{day}：尚未到来",
+    "none": "{day}：无测量数据",
+    "measured": "{day}：{availability}% · 共观测 {total} 分钟，中断 {down} 分钟"
+  },
+  "legend": {
+    "good": "99.9% 及以上",
+    "bad": "低于 99%",
+    "none": "无测量数据"
+  },
+  "month": {
+    "previous": "上一个",
+    "previousLabel": "上个月",
+    "next": "下一个",
+    "nextLabel": "下个月",
+    "current": "本月"
+  },
+  "numbers": {
+    "title": "{month}数据",
+    "final": "最终数据",
+    "inProgress": "本月尚未结束",
+    "caption": "各组件可用性，{month}",
+    "component": "组件",
+    "availability": "可用性",
+    "target": "目标",
+    "down": "中断时长",
+    "incidents": "事件",
+    "p95": "最差单日 p95",
+    "downMinutes": "{minutes} 分钟",
+    "observedHours": "/ 共观测 {hours} 小时"
+  },
+  "history": {
+    "noneIn": "{month}没有报告任何事件。",
+    "noneThisMonth": "本月没有报告任何事件。"
+  },
+  "incident": {
+    "maintenance": "维护",
+    "status": {
+      "INVESTIGATING": "调查中",
+      "IDENTIFIED": "已定位",
+      "MONITORING": "观察中",
+      "RESOLVED": "已解决"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "调查中",
+      "IDENTIFIED": "已定位",
+      "MONITORING": "观察中",
+      "RESOLVED": "已解决"
+    },
+    "impact": {
+      "MINOR": "轻微影响",
+      "MAJOR": "重大影响",
+      "CRITICAL": "严重影响"
+    },
+    "impactOther": "{impact} 影响",
+    "ongoing": "已持续 {duration}",
+    "auto": "由探测器自动创建",
+    "postmortem": "事后分析"
+  },
+  "duration": {
+    "minutes": "{minutes} 分钟",
+    "hours": "{hours} 小时",
+    "hoursMinutes": "{hours} 小时 {minutes} 分钟"
+  },
+  "footer": {
+    "method": "每 30 秒从平台网络内部测量一次，而非从公共互联网测量；当多数监测点检查失败时，该分钟计为中断。每个自然月的目标：API、认证和数据库端点为 99.97%；控制台、存储和实时功能为 99.9%。事先公告的维护不计入；部署不在排除之列。每个月的数据在月末记录，并一直保留在此。",
+    "wrong": "遇到了本页面未显示的问题？<link>报告问题</link>。"
+  },
+  "subscribe": {
+    "button": "订阅状态更新",
+    "formLabel": "订阅状态更新",
+    "title": "事件邮件通知",
+    "intro": "事件发生、变化或解决时发送一封邮件。任何一封邮件中都可以退订。",
+    "email": "邮箱地址",
+    "sending": "发送中…",
+    "send": "发送确认邮件",
+    "close": "关闭",
+    "failed": "暂时无法订阅。请稍后再试。",
+    "already": "该邮箱已在接收更新。",
+    "check": "请查看收件箱：确认邮箱地址后即完成订阅。",
+    "unreachable": "无法连接到 API。请稍后再试。"
+  }
+}

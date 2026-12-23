@@ -1,0 +1,218 @@
+{
+  "homeLink": "Accueil basefyio",
+  "beta": "bêta",
+  "nav": {
+    "main": "Principal",
+    "groups": {
+      "product": "Produit",
+      "developers": "Développeurs",
+      "resources": "Ressources",
+      "company": "Entreprise",
+      "legal": "Juridique"
+    },
+    "items": {
+      "database": {
+        "label": "Base de données",
+        "description": "Sa propre base de données SQL par projet"
+      },
+      "auth": {
+        "label": "Auth",
+        "description": "La connexion des utilisateurs de votre appli"
+      },
+      "storage": {
+        "label": "Storage",
+        "description": "Buckets, dossiers et URL signées"
+      },
+      "realtime": {
+        "label": "Realtime",
+        "description": "Changements de lignes, diffusion, présence"
+      },
+      "functions": {
+        "label": "Functions",
+        "description": "Votre propre TypeScript sur le serveur"
+      },
+      "documents": {
+        "label": "Bases de documents",
+        "description": "Collections de documents JSON"
+      },
+      "vectors": {
+        "label": "IA et vecteurs",
+        "description": "Embeddings et recherche vectorielle"
+      },
+      "flows": {
+        "label": "Flows",
+        "description": "Exécutions planifiées et par webhook"
+      },
+      "backups": {
+        "label": "Sauvegardes",
+        "description": "Sauvegardes nocturnes, conservées 14 jours"
+      },
+      "limits": {
+        "label": "Toutes les fonctionnalités et leurs limites"
+      },
+      "compare": {
+        "label": "Comparer",
+        "description": "basefyio face à d’autres plateformes backend"
+      },
+      "useCases": {
+        "label": "Cas d’usage",
+        "description": "Ce que créent les équipes, par type d’appli"
+      },
+      "integrations": {
+        "label": "Intégrations",
+        "description": "Guides de configuration par framework"
+      },
+      "guides": {
+        "label": "Guides",
+        "description": "Tutoriels détaillés et aide au choix"
+      },
+      "glossary": {
+        "label": "Glossaire",
+        "description": "Termes du backend et des bases de données"
+      },
+      "docs": {
+        "label": "Docs",
+        "description": "Guides et référence pour chaque partie"
+      },
+      "restApi": {
+        "label": "API REST",
+        "description": "Interrogez vos tables en HTTP"
+      },
+      "sdk": {
+        "label": "SDK JavaScript",
+        "description": "basefyio-js, et les autres clients"
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "Projets, migrations et types"
+      },
+      "mcp": {
+        "label": "Serveur MCP",
+        "description": "Connectez un agent IA avec un token"
+      },
+      "selfHosting": {
+        "label": "Auto-hébergement",
+        "description": "Faites-le tourner sur vos serveurs"
+      },
+      "status": {
+        "label": "État",
+        "description": "Contrôles en direct et disponibilité"
+      },
+      "changelog": {
+        "label": "Changelog",
+        "description": "Chaque version et ses notes"
+      },
+      "github": {
+        "label": "GitHub",
+        "description": "Le code, les issues et les versions"
+      },
+      "about": {
+        "label": "À propos",
+        "description": "Qui développe basefyio, et comment"
+      },
+      "blog": {
+        "label": "Blog",
+        "description": "Versions, décisions et notes"
+      },
+      "careers": {
+        "label": "Carrières",
+        "description": "Postes ouverts et recrutement"
+      },
+      "contact": {
+        "label": "Contact"
+      },
+      "pricing": {
+        "label": "Tarifs",
+        "description": "Offres, limites et tarifs à l’usage"
+      },
+      "signIn": {
+        "label": "Connexion"
+      },
+      "start": {
+        "label": "Créer un projet"
+      },
+      "dashboard": {
+        "label": "Tableau de bord"
+      },
+      "privacy": {
+        "label": "Confidentialité"
+      },
+      "terms": {
+        "label": "Conditions"
+      },
+      "kvkk": {
+        "label": "Notice KVKK"
+      },
+      "subprocessors": {
+        "label": "Sous-traitants ultérieurs"
+      }
+    }
+  },
+  "header": {
+    "github": "basefyio sur GitHub"
+  },
+  "desktopNav": {
+    "platform": "Plateforme",
+    "buildMore": "Aller plus loin",
+    "explore": "Explorer",
+    "build": "Développer",
+    "run": "Exploiter",
+    "learn": "Apprendre",
+    "latestRelease": "Dernière version",
+    "readChangelog": "Lire le changelog",
+    "selfHostTitle": "Auto-hébergement en une commande",
+    "selfHostWhere": "Dans un clone du dépôt.",
+    "selfHostGuide": "Guide d’auto-hébergement"
+  },
+  "mobileMenu": {
+    "open": "Ouvrir le menu",
+    "title": "Menu",
+    "close": "Fermer le menu"
+  },
+  "hiring": "On recrute",
+  "status": {
+    "operational": "Tous les systèmes sont opérationnels",
+    "degraded": "Certains systèmes sont dégradés",
+    "outage": "Interruption de service"
+  },
+  "closing": {
+    "title": "Commencez par un projet",
+    "freePlan": "Offre Free : {price}, {projects, plural, one {# projet} many {# projets} other {# projets}}, base de données de {database}. Sans carte bancaire.",
+    "freePlanUnknown": "L’offre Free ne demande aucune carte bancaire.",
+    "docs": "Lire les docs"
+  },
+  "footer": {
+    "tagline": "Chaque projet dispose de sa propre base de données SQL, avec auth, stockage, temps réel et recherche vectorielle.",
+    "source": "Code source sur GitHub",
+    "status": "État",
+    "licences": "Serveur AGPL-3.0, clients MIT",
+    "sendFeedback": "Donner votre avis",
+    "cookieSettings": "Gérer les cookies",
+    "regionalPrivacy": {
+      "eu": "RGPD",
+      "us": "Vie privée (É.-U.)",
+      "other": "Vie privée locale"
+    }
+  },
+  "theme": {
+    "label": "Thème",
+    "system": "Système",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
+  "cookies": {
+    "label": "Paramètres des cookies",
+    "body": "Nous utilisons des cookies de mesure d’audience (Google Analytics et DataFast) pour compter les visites.",
+    "gpc": "Votre navigateur envoie un signal Global Privacy Control : la mesure d’audience reste désactivée.",
+    "policy": "Politique de confidentialité",
+    "kvkkNotice": "Notice de confidentialité (KVKK)",
+    "accept": "Accepter",
+    "reject": "Refuser",
+    "close": "Fermer"
+  },
+  "newVersion": {
+    "message": "Une nouvelle version est disponible.",
+    "reload": "Recharger",
+    "dismiss": "Ignorer"
+  }
+}

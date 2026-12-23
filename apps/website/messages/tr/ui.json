@@ -1,0 +1,103 @@
+{
+  "skipLink": "İçeriğe geç",
+  "breadcrumb": {
+    "label": "Sayfa yolu"
+  },
+  "copy": {
+    "copy": "Kopyala<hidden>: {subject}</hidden>",
+    "copied": "Kopyalandı<hidden>: {subject}</hidden>",
+    "failed": "Kopyalanamadı<hidden>: {subject}</hidden>",
+    "copiedStatus": "Panoya kopyalandı.",
+    "failedStatus": "Kopyalanamadı: pano burada kullanılamıyor. Metni seçip elle kopyalayın."
+  },
+  "commandPill": {
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "failed": "Kopyalanamadı",
+    "copyCommand": "Komutu kopyala: {command}",
+    "copiedCommand": "Komut kopyalandı: {command}",
+    "failedCommand": "Komut kopyalanamadı: {command}"
+  },
+  "code": {
+    "terminal": "Terminal",
+    "text": "Metin",
+    "files": "Dosyalar",
+    "request": "İstek",
+    "response": "Yanıt",
+    "responseStatus": "Yanıt <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "Önceki",
+    "next": "Sonraki"
+  },
+  "callout": {
+    "note": "Not",
+    "warning": "Uyarı",
+    "danger": "Tehlike"
+  },
+  "statusLabel": {
+    "preview": "Önizleme",
+    "optIn": "İsteğe bağlı",
+    "planBound": "Plana bağlı",
+    "planBoundTo": "Plana bağlı<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "Kaynak: <link>{source}</link>",
+    "asOf": "<time>{date}</time> itibarıyla",
+    "read": "Okunma: <time>{date}</time>",
+    "recorded": "Kayıt: <time>{date}</time>",
+    "written": "Yazılma: <time>{date}</time>",
+    "lastReviewed": "Son gözden geçirme: <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "Sürüm <link>{version}</link>",
+    "updated": "Güncellenme: <time>{date}</time>",
+    "released": "Yayınlanma: <time>{date}</time>",
+    "licence": "Lisans <link>{licence}</link>",
+    "region": "Bölge: {region}",
+    "appliesToBoth": "Barındırılan ve kendi sunucunuzdaki kurulum için geçerli",
+    "hostedOnly": "Yalnızca barındırılan hizmette",
+    "selfHostedOnly": "Yalnızca kendi sunucunuzda",
+    "since": "{version} sürümünden beri",
+    "markdown": "Markdown olarak görüntüle",
+    "edit": "Bu sayfayı GitHub'da düzenle"
+  },
+  "fact": {
+    "source": "(kaynak)",
+    "sourceNamed": "Kaynak: {source}"
+  },
+  "limitsTable": {
+    "capability": "Özellik",
+    "limit": "Limit",
+    "plan": "Plan",
+    "docs": "Doküman",
+    "docsLink": "Doküman",
+    "docsLinkFor": "{capability}: dokümanlar",
+    "notIncluded": "Dahil değil"
+  },
+  "dataGrid": {
+    "row": "Satır"
+  },
+  "proseTable": "Tablo",
+  "field": {
+    "required": "(zorunlu)"
+  },
+  "input": {
+    "prefix": "<hidden>Başlangıcı: </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>Karakter: </hidden>{count, number} / en az {min, number}",
+    "count": "<hidden>Karakter: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, one {Devam etmek için # alanı düzeltin} other {Devam etmek için # alanı düzeltin}}"
+  },
+  "fileDrop": {
+    "prompt": "Dosyayı buraya bırakın veya <choose>dosya seçin</choose>",
+    "release": "Eklemek için bırakın",
+    "replace": "Değiştir<hidden>: {name}</hidden>",
+    "remove": "Kaldır<hidden>: {name}</hidden>",
+    "unknownType": "DOSYA",
+    "bytes": "{count, plural, one {{size} bayt} other {{size} bayt}}"
+  }
+}

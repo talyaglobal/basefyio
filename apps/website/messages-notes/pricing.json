@@ -26,8 +26,8 @@
   "counts.countsColumn": "Column heading: what is counted toward the limit.",
   "counts.activeUsers.counts": "{error} is a percentage such as 0.8%.",
   "reach.add": "{status} is an HTTP status code.",
-  "reach.addExample": "{status} is an HTTP status code. The quoted part is the error message the service returns, which is in English. {projects} is a formatted number.",
-  "reach.measured": "'warn' and 'enforce' are the two settings. {first}, {second}, {third} are percentages; {rateStatus} and {paymentStatus} are HTTP status codes. Billing is the dashboard page.",
+  "reach.addExample": "{status} is an HTTP status code. {example} is the error message the service returns, inserted in English: keep your own quotation marks around it.",
+  "reach.measured": "'warn' and 'enforce' are the two positions of one setting: only warn, or apply the limit (nothing punitive; avoid words that mean sanction or penalty). {first}, {second}, {third} are percentages; {rateStatus} and {paymentStatus} are HTTP status codes. Billing is a screen of the dashboard, which is still English: keep its English name, a gloss in brackets may follow.",
   "rates.itemColumn": "Column heading: the thing that has a rate.",
   "rates.rateColumn": "Column heading: price per unit.",
   "rates.egress": "Billing term: outbound network traffic.",
@@ -36,7 +36,7 @@
   "rates.included": "Table cell: costs nothing extra, it is part of the plan.",
   "rates.sizeColumn": "Column heading: the name of a server size.",
   "billing.title": "Heading; also the subject: how plans are paid.",
-  "billing.cancel": "Dashboard > Billing is a menu path in the dashboard.",
+  "billing.cancel": "Dashboard > Billing is a menu path in the dashboard, which is still English: write the path as it is on screen, a gloss in brackets may follow.",
   "billing.upgrade": "Pro rata: in proportion to the unused time. 'pro' here is not the plan name.",
   "faq.cost.answer": "Free, Pro and Enterprise are plan names. {freePrice}, {proPrice}, {proRegular}, {enterprisePrice}, {enterpriseRegular} are prices; {database}, {storage} sizes such as 1 GB; {projects} the formatted project count.",
   "faq.enterprise.answer": "{price} and {regular} are prices.",
@@ -47,5 +47,6 @@
   "planRows.embeddings": "Row: whether AI embeddings can be computed with the platform's own key.",
   "planValues.noLimit": "Table cell or card value: this limit is not enforced on the plan.",
   "planValues.included": "Table cell: the plan has this.",
-  "planValues.priority": "Table cell in the Support row: priority support."
+  "planValues.priority": "Table cell in the Support row: priority support.",
+  "rates.intro": "Billing is a screen of the dashboard, which is still English: keep its English name, a gloss in brackets may follow."
 }

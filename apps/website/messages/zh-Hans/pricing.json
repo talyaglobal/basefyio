@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "定价",
+    "description": "basefyio 的套餐与限额，实时读取自套餐接口：各项限额如何计量、达到限额后会怎样、用量费率和计费方式。",
+    "productDescription": "后端平台：每个项目独立的 SQL 数据库、认证、存储、实时功能和 REST API。",
+    "enterpriseOffer": "起始价格。包含 {maxProjects, plural, other {# 个项目}}、{databaseGb, number} GB 数据库、{fileStorageGb, number} GB 文件存储、每月 {egressGbPerMonth, number} GB 带宽、每月 {apiRequestsPerMonth, plural, other {# 次 API 请求}}；更高限额另行报价。",
+    "enterprisePriceName": "每月起始价格"
+  },
+  "hero": {
+    "lead": "清晰的月费，清晰的限额，覆盖你的整个组织。免费起步，随增长升级。超出限额的用量绝不会计入账单。"
+  },
+  "unavailable": {
+    "body": "暂时无法显示套餐。请稍后再试，或在<link>文档</link>中查看限额。"
+  },
+  "cards": {
+    "price": "<amount>{price}</amount><regular></regular><unit>/ 月</unit>",
+    "enterprisePrice": "<from>起价</from><amount>{price}</amount><regular></regular><unit>/ 月</unit>",
+    "regularPrice": "标准价",
+    "regularPriceTitle": "首发期结束后的标准价",
+    "regularStartingPrice": "标准起价",
+    "regularStartingPriceTitle": "首发期结束后的标准起价",
+    "launchBadge": "首发特惠价",
+    "noCard": "无需信用卡",
+    "startingLimits": "含下列起始限额",
+    "flatPrice": "固定月费",
+    "start": "创建项目",
+    "choose": "选择 {plan}",
+    "audience": {
+      "free": "适合试用和小型项目。",
+      "pro": "适合生产环境中的应用。",
+      "enterprise": "适合需要更高限额的工作负载。"
+    },
+    "includes": {
+      "free": "完整后端：SQL 数据库、REST API、认证、文件存储和实时功能。",
+      "pro": "包含 Free 套餐的全部内容，另加 AI 助手和使用平台密钥的向量嵌入。",
+      "enterprise": "包含 Pro 套餐的全部内容，另加优先支持。"
+    },
+    "needMore": {
+      "free": "需要更高的限额？随时可以升级到 Pro。超出限额的用量绝不会计入账单。",
+      "pro": "需要更高的限额？选择 Enterprise，或申请评估，我们按你的需求报价。超出限额的用量绝不会计入账单。",
+      "enterprise": "需要更高的限额？申请评估，我们对超出部分报价。更高的用量可能意味着更高的价格，但绝不会自动加价。"
+    }
+  },
+  "limitNames": {
+    "projects": "项目数",
+    "databaseSize": "数据库大小",
+    "fileStorage": "文件存储",
+    "bandwidth": "每月带宽",
+    "apiRequests": "每月 API 请求数",
+    "activeUsers": "月活跃用户"
+  },
+  "basics": {
+    "title": "所有套餐均包含",
+    "backend": {
+      "title": "完整后端",
+      "text": "每个项目都有 SQL 数据库、REST API、认证、文件存储和实时功能。"
+    },
+    "functions": {
+      "title": "Functions",
+      "text": "运行你自己的服务端代码，以套餐限额为上限。正按项目逐步开放。"
+    },
+    "backups": {
+      "title": "每日备份",
+      "text": "每个活跃项目每晚备份一次。备份保留 {days, plural, other {# 天}}。"
+    },
+    "overage": {
+      "title": "无超额费用",
+      "text": "超出限额的用量绝不会计入账单。Free 无需信用卡。"
+    }
+  },
+  "education": {
+    "line": "教育优惠：验证学术<nowrap>邮箱</nowrap>地址后，Pro 套餐月费可减免 {discount}。"
+  },
+  "table": {
+    "title": "套餐及其限额",
+    "limitColumn": "限额项",
+    "notIncluded": "不包含"
+  },
+  "counts": {
+    "title": "计量范围",
+    "caption": "各项限额的计量方式",
+    "source": "文档中的定价与限额",
+    "limitColumn": "限额项",
+    "countsColumn": "计量内容",
+    "projects": {
+      "limit": "项目数",
+      "counts": "组织拥有的项目。回收站中的项目、已停用的项目和预览分支不计入。"
+    },
+    "databaseSize": {
+      "limit": "数据库大小",
+      "counts": "组织内所有项目的数据库大小之和，每小时测量一次。"
+    },
+    "fileStorage": {
+      "limit": "文件存储",
+      "counts": "组织内所有存储桶中文件大小之和。上传完成后立即计入；总量每 {hours, plural, other {# 小时}}重新测量一次。"
+    },
+    "apiRequests": {
+      "limit": "API 请求数",
+      "counts": "发往组织内项目的请求，按自然月计算。"
+    },
+    "bandwidth": {
+      "limit": "带宽",
+      "counts": "出站流量：API 发送的响应字节数，按自然月计算，包括通过 API 下载的文件。上传不计入。"
+    },
+    "activeUsers": {
+      "limit": "月活跃用户",
+      "counts": "组织各项目中，在一个自然月内登录过、刷新过会话或用自己的令牌调用过 API 的终端用户（去重）。采用估算方式计数（误差约 {error}），每小时重新计算一次。"
+    },
+    "members": {
+      "limit": "团队成员",
+      "counts": "组织的成员。"
+    },
+    "reset": "按月统计的指标（API 请求数、带宽、月活跃用户）在每月 1 日 00:00 UTC 重新计数。"
+  },
+  "reach": {
+    "title": "达到限额时",
+    "add": "项目数、团队成员和文件存储在新增时检查。会超出限额的新项目、邀请或上传将被拒绝，返回 HTTP <code>{status}</code> 以及指明限额和套餐的消息。",
+    "addExample": "项目数、团队成员和文件存储在新增时检查。会超出限额的新项目、邀请或上传将被拒绝，返回 HTTP <code>{status}</code> 以及指明限额和套餐的消息，例如：“{example}”",
+    "measured": "API 请求数、带宽、月活跃用户和数据库大小持续测量。平台为这四项各设有一个限额执行设置。设为 warn（仅提醒）时，不会拒绝任何操作，超出限额的用量会显示在 Billing（计费）中。设为 enforce（执行限额）时，组织所有者会在用量达到限额的 {first} 和 {second} 时收到邮件，只有超过 {third} 后才会拒绝：请求返回 HTTP <code>{rateStatus}</code>，直到下月 1 日（API 请求数、带宽）；新用户注册返回 <code>{paymentStatus}</code>，现有用户仍可登录（月活跃用户）；新增数据的写入返回 <code>{paymentStatus}</code>，读取和删除照常（数据库大小）。",
+    "keep": "超过限额不会删除任何数据。要降到更低的套餐，组织须先让项目数、成员数、文件存储和数据库大小符合该套餐的限额。"
+  },
+  "rates": {
+    "title": "用量费率",
+    "intro": "这些费率用于 Billing（计费）中按项目显示的费用估算。它们仅为估算，不会在套餐价格之外另行收费。",
+    "usageCaption": "存储、出站流量和请求",
+    "itemColumn": "计费项",
+    "rateColumn": "费率",
+    "storage": "数据库和文件存储",
+    "egress": "出站流量",
+    "apiRequests": "API 请求",
+    "perGbMonth": "每 GB·月 {rate}",
+    "perGb": "每 GB {rate}",
+    "perMillion": "每百万次 {rate}",
+    "included": "已包含",
+    "computeCaption": "规划中的专用计算规格",
+    "sizeColumn": "规格",
+    "memoryColumn": "内存",
+    "perHourColumn": "每小时",
+    "perMonthColumn": "每月",
+    "shared": "目前所有项目都运行在共享数据库服务器上，不为单个项目预留 CPU 或内存。上述专用规格尚在规划中，暂时无法选择。",
+    "unavailable": "暂时无法显示用量费率。"
+  },
+  "billing": {
+    "title": "计费",
+    "advance": "套餐按月价以美元预付收取。价格不含适用税费。Enterprise 超出起始限额的部分按报价约定计费。",
+    "upgrade": "升级到更高套餐时立即扣费，当前周期未使用部分按比例抵扣。",
+    "cancel": "可随时在 Dashboard > Billing（控制台 > 计费）中取消。取消订阅，或改为更便宜的套餐或 Free，在已付费周期结束时生效。改为 Free 还需先结清未付余额。",
+    "card": "付费套餐需保留一张绑定的银行卡。Free 套餐无需绑卡。",
+    "trial": "不提供免费试用：Free 套餐就是不收费的套餐。",
+    "failed": "如果续费扣款失败，且 {days, plural, other {# 天}}后仍未支付，组织账户将被冻结，直到付款成功。"
+  },
+  "faq": {
+    "title": "常见问题",
+    "cost": {
+      "question": "basefyio 多少钱？",
+      "answer": "basefyio 有三个套餐：{free, select, listed {Free {freePrice}（{count, plural, other {{projects} 个项目}}、{database} 数据库、{storage} 文件存储）} other {Free {freePrice}}}{pro, select, launch {；Pro 每月 {proPrice}，为首发特惠价；首发优惠结束后执行每月 {proRegular} 的标准价} regular {；Pro 每月 {proPrice}} other {}}；{launch, select, active {Enterprise 每月 {enterprisePrice} 起，为首发特惠价（标准起价为每月 {enterpriseRegular}）} other {Enterprise 每月 {enterprisePrice} 起}}。价格以美元计，不含适用税费，按月收取；限额适用于整个组织。"
+    },
+    "enterprise": {
+      "question": "Enterprise 的价格如何确定？",
+      "answer": "Enterprise 每月 {price} 起{launch, select, active {（首发特惠价；标准起价为每月 {regular}）} other {}}。其中包含 {maxProjects, plural, other {# 个项目}}、{databaseGb, number} GB 数据库、{fileStorageGb, number} GB 文件存储、每月 {egressGbPerMonth, number} GB 带宽、每月 {apiRequestsPerMonth, plural, other {# 次 API 请求}}，可以直接选购。如果用量超出这些限额，套餐价格可能更高：你申请评估，告诉我们你在运行什么，我们对超出部分报价。不会自动向账单追加任何费用。"
+    },
+    "perProject": {
+      "question": "限额是按项目计算的吗？",
+      "answer": "不是。所有限额都适用于整个组织：数据库大小和文件存储是其全部项目的总和。"
+    },
+    "overage": {
+      "question": "超出套餐的用量会计入账单吗？",
+      "answer": "不会。每个套餐按其月价收费，Enterprise 按起价收费，除非我们就更高限额与你约定了报价。数据库大小、文件存储、带宽和 API 请求数绝不会追加收费。"
+    },
+    "trial": {
+      "question": "有免费试用吗？",
+      "answer": "没有。Free 套餐就是不收费的套餐，无需绑卡。付费套餐从你选择之日起收费。"
+    },
+    "education": {
+      "question": "有教育优惠吗？",
+      "answer": "有。组织所有者通过发送到学术邮箱的验证码完成验证后，该组织的 Pro 套餐月费可减免 {discount}。"
+    }
+  },
+  "planRows": {
+    "price": "每月价格",
+    "members": "团队成员",
+    "functionsPerProject": "每个项目的函数数",
+    "functionCalls": "每月函数调用次数",
+    "functionDuration": "单次函数调用最长时间",
+    "functionMemory": "函数内存",
+    "functionConcurrency": "函数并发调用数",
+    "cronInterval": "最短 cron 间隔",
+    "embeddings": "使用平台密钥的向量嵌入",
+    "support": "支持"
+  },
+  "planValues": {
+    "noLimit": "不限",
+    "included": "包含",
+    "priority": "优先"
+  }
+}

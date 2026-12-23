@@ -70,3 +70,21 @@
 .bf-scope :is(h1, h2, h3) {
   font-family: var(--font-bf-display, 'Manrope'), var(--font-bf-sans, 'Inter'), ui-sans-serif, system-ui, sans-serif;
 }
+
+/*
+ * Line breaking where a language needs more than the browser's default. Korean puts spaces between
+ * words, so a line breaks there and not inside one. Japanese keeps small kana and the like off the
+ * start of a line, and breaks a headline between phrases where the browser can.
+ */
+html:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+html:lang(ja) body {
+  line-break: strict;
+}
+
+html:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}

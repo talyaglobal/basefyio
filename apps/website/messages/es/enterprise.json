@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise: límites más altos, soporte prioritario y precio inicial que puedes contratar ya. ¿Más? Pide una evaluación y te damos presupuesto.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "Inicio",
+    "lead": "Para organizaciones que necesitan límites superiores a los del plan Pro. Desde {price} al mes."
+  },
+  "includes": {
+    "title": "Qué incluye Enterprise",
+    "limit": "{name}: {value}",
+    "everythingPro": "Todo lo del plan Pro, incluidos el asistente de IA y los embeddings con la clave de la plataforma",
+    "support": "Soporte prioritario",
+    "note": "Estos son los límites iniciales, para toda la organización. Cada proyecto se ejecuta en el servidor de base de datos compartido de la plataforma, igual que en los demás planes."
+  },
+  "price": {
+    "title": "Cómo se fija el precio",
+    "starts": "Enterprise empieza en {price} al mes.",
+    "startsLaunch": "Enterprise empieza en {price} al mes. Es un precio especial de lanzamiento; cuando termine el lanzamiento, se aplicará el precio inicial normal de {regular} al mes.",
+    "higher": "Si tu uso supera los límites iniciales, el plan puede tener un precio más alto. Tú nos cuentas qué ejecutas y qué esperas; nosotros lo evaluamos y te damos un presupuesto por la diferencia. No se añade nada a la factura automáticamente.",
+    "currency": "Los precios están en dólares estadounidenses y no incluyen los impuestos aplicables. Para comparar con los demás planes, consulta <link>los precios</link>."
+  },
+  "assessment": {
+    "title": "Solicita una evaluación"
+  },
+  "modal": {
+    "button": "Solicitar evaluación",
+    "title": "Solicita una evaluación para Enterprise",
+    "intro": "Enterprise incluye todo lo de Pro, límites más altos y soporte prioritario. Cuéntanos qué ejecutas y te daremos un presupuesto por lo que necesites más allá de los límites iniciales.",
+    "close": "Cerrar",
+    "loading": "Cargando el formulario…"
+  },
+  "form": {
+    "intro": "Los campos marcados como obligatorios son necesarios; el resto nos ayuda a ajustar el presupuesto.",
+    "humanCheck": "Verificación humana",
+    "about": "Sobre ti",
+    "name": "Nombre completo",
+    "email": "Correo de trabajo",
+    "company": "Empresa u organización",
+    "system": "Tu sistema",
+    "building": "¿Qué estás creando?",
+    "buildingHint": "El producto, quién lo usa y qué necesitas del backend.",
+    "stack": "Stack actual",
+    "stackHint": "Base de datos, alojamiento y frameworks que usas hoy.",
+    "scale": "Escala prevista",
+    "projects": "Proyectos",
+    "databaseSize": "Tamaño de la base de datos",
+    "apiRequests": "Solicitudes de API al mes",
+    "monthlyActiveUsers": "Usuarios activos al mes",
+    "startWhen": "¿Cuándo quieres empezar?",
+    "compliance": "Requisitos de cumplimiento o región",
+    "complianceHint": "Por ejemplo, residencia de datos o una certificación que piden tus clientes.",
+    "chooseOne": "Elige una opción",
+    "choices": {
+      "projects": {
+        "1-5": "De 1 a 5",
+        "6-20": "De 6 a 20",
+        "21-100": "De 21 a 100",
+        "100+": "Más de 100",
+        "unsure": "Aún no lo sé"
+      },
+      "databaseSize": {
+        "under-10gb": "Menos de 10 GB",
+        "10-100gb": "De 10 a 100 GB",
+        "100gb-1tb": "De 100 GB a 1 TB",
+        "over-1tb": "Más de 1 TB",
+        "unsure": "Aún no lo sé"
+      },
+      "apiRequests": {
+        "under-1m": "Menos de 1 millón",
+        "1m-10m": "De 1 a 10 millones",
+        "10m-100m": "De 10 a 100 millones",
+        "over-100m": "Más de 100 millones",
+        "unsure": "Aún no lo sé"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "Menos de 10.000",
+        "10k-100k": "De 10.000 a 100.000",
+        "100k-1m": "De 100.000 a 1 millón",
+        "over-1m": "Más de 1 millón",
+        "unsure": "Aún no lo sé"
+      },
+      "startWhen": {
+        "now": "Lo antes posible",
+        "1-3-months": "Dentro de 1 a 3 meses",
+        "3-6-months": "Dentro de 3 a 6 meses",
+        "later": "Más adelante",
+        "exploring": "De momento solo estoy explorando"
+      }
+    },
+    "errors": {
+      "name": "Introduce tu nombre.",
+      "tooLong": "Usa como máximo {max, plural, one {# carácter} many {# de caracteres} other {# caracteres}}.",
+      "email": "Introduce tu correo de trabajo.",
+      "emailFormat": "Introduce una dirección como name@company.com.",
+      "company": "Introduce tu empresa u organización.",
+      "tooShort": "Cuéntanos un poco más: al menos {min, plural, one {# carácter} many {# de caracteres} other {# caracteres}}."
+    },
+    "banner": {
+      "captchaNeededTitle": "Completa la verificación humana",
+      "captchaNeeded": "Marca la casilla que está encima del botón y vuelve a enviar.",
+      "unreachableTitle": "No pudimos contactar con el servidor",
+      "unreachable": "Comprueba tu conexión y vuelve a enviar. Tus respuestas se conservan en esta página.",
+      "rateTitle": "Demasiadas solicitudes",
+      "rate": "Inténtalo de nuevo más tarde.",
+      "captchaFailedTitle": "No se superó la verificación humana",
+      "captchaFailed": "Completa de nuevo la verificación y envía.",
+      "failedTitle": "Tu solicitud no se ha enviado",
+      "failed": "Algo ha fallado por nuestra parte. Tus respuestas se conservan en esta página; inténtalo de nuevo en unos minutos o escribe a {email}."
+    },
+    "captchaBroken": "No se pudo cargar la verificación humana. Recarga la página o escribe a {email}.",
+    "privacy": "Usamos tus respuestas solo para evaluar tu solicitud y responderte.",
+    "sending": "Enviando…",
+    "submit": "Solicitar evaluación",
+    "done": {
+      "title": "Gracias, hemos recibido tu solicitud",
+      "body": "Tu referencia es <strong>{reference}</strong>. Una persona de nuestro equipo la leerá y responderá por correo, con preguntas sobre tu sistema o con un presupuesto. También hemos enviado una breve confirmación a la dirección que nos diste.",
+      "close": "Cerrar"
+    }
+  }
+}

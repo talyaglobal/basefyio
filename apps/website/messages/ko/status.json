@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "basefyio 상태",
+    "description": "basefyio 플랫폼의 실시간 가용성: API, 대시보드, 인증, 데이터베이스 엔드포인트, 스토리지, 실시간을 30초마다 측정하며 월별 이력과 장애 내역을 제공합니다."
+  },
+  "header": {
+    "eyebrow": "basefyio 상태",
+    "lastKnown": "마지막으로 확인된 상태",
+    "updated": "{time} 업데이트",
+    "measured": "측정 지점 {count, plural, other {#곳}}에서 30초마다 측정",
+    "report": "문제 신고"
+  },
+  "notice": {
+    "done": "완료",
+    "invalid": "유효하지 않음",
+    "confirmed": "구독이 확인되었습니다. 장애가 발생, 변경, 해결될 때 알려 드립니다.",
+    "confirmInvalid": "이 확인 링크는 더 이상 유효하지 않습니다. 다시 구독해 새 링크를 받으세요.",
+    "unsubscribed": "구독이 해지되었습니다. 해당 주소로 더 이상 장애 메일을 보내지 않습니다.",
+    "unsubscribeInvalid": "이 구독 해지 링크는 더 이상 유효하지 않습니다."
+  },
+  "state": {
+    "operational": "정상",
+    "degraded": "저하",
+    "down": "중단",
+    "unknown": "데이터 없음"
+  },
+  "overall": {
+    "operational": {
+      "title": "모든 시스템 정상 작동",
+      "text": "모든 지표가 최근 검사를 통과했습니다."
+    },
+    "degraded": {
+      "title": "일부 시스템 상태 저하",
+      "text": "최근 몇 분 사이에 검사가 실패했거나 해결되지 않은 장애가 있습니다. 자세한 내용은 아래를 확인하세요."
+    },
+    "down": {
+      "title": "서비스 중단",
+      "text": "현재 하나 이상의 지표가 중단 상태입니다. 아래의 진행 중인 장애를 확인하세요."
+    },
+    "unknown": {
+      "title": "아직 측정값이 없습니다",
+      "text": "최근 5분 동안 보고한 자동 검사가 없습니다. 아래 수치는 마지막으로 기록된 값입니다."
+    }
+  },
+  "unavailable": "지금은 상태 데이터를 불러올 수 없습니다. 잠시 후 다시 시도하세요.",
+  "sections": {
+    "open": "진행 중인 장애",
+    "maintenance": "예정된 점검",
+    "system": "시스템 상태",
+    "history": "장애 이력"
+  },
+  "system": {
+    "last90": "최근 90일",
+    "tracked": "장애로 추적: 다음 항목에는 자동 검사를 실행하지 않으므로 팀이 보고한 상태가 표시됩니다."
+  },
+  "component": {
+    "checks": "{count, plural, other {검사 #개}}",
+    "areas": "{count, plural, other {영역 #개}}",
+    "target": "목표 {target}%",
+    "met": "{target}% 달성",
+    "missed": "{target}% 미달",
+    "last90": "90일 {availability}"
+  },
+  "days": {
+    "chart": "{component}: 하루당 사각형 하나",
+    "future": "{day}: 아직 오지 않음",
+    "none": "{day}: 측정값 없음",
+    "measured": "{day}: {availability}% · 관측 {total}분 중 {down}분 중단"
+  },
+  "legend": {
+    "good": "99.9% 이상",
+    "bad": "99% 미만",
+    "none": "측정값 없음"
+  },
+  "month": {
+    "previous": "이전",
+    "previousLabel": "이전 달",
+    "next": "다음",
+    "nextLabel": "다음 달",
+    "current": "이번 달"
+  },
+  "numbers": {
+    "title": "수치로 보는 {month}",
+    "final": "확정",
+    "inProgress": "이번 달 집계 중",
+    "caption": "구성 요소별 가용성, {month}",
+    "component": "구성 요소",
+    "availability": "가용성",
+    "target": "목표",
+    "down": "중단 시간",
+    "incidents": "장애",
+    "p95": "일별 p95 최악값",
+    "downMinutes": "{minutes}분",
+    "observedHours": "/ 관측 {hours}시간"
+  },
+  "history": {
+    "noneIn": "{month}에 보고된 장애가 없습니다.",
+    "noneThisMonth": "이번 달에 보고된 장애가 없습니다."
+  },
+  "incident": {
+    "maintenance": "점검",
+    "status": {
+      "INVESTIGATING": "조사 중",
+      "IDENTIFIED": "원인 확인",
+      "MONITORING": "모니터링 중",
+      "RESOLVED": "해결됨"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "조사 중",
+      "IDENTIFIED": "원인 확인",
+      "MONITORING": "모니터링 중",
+      "RESOLVED": "해결됨"
+    },
+    "impact": {
+      "MINOR": "경미한 영향",
+      "MAJOR": "중대한 영향",
+      "CRITICAL": "심각한 영향"
+    },
+    "impactOther": "영향 수준: {impact}",
+    "ongoing": "{duration}째 진행 중",
+    "auto": "자동 검사가 등록함",
+    "postmortem": "사후 분석"
+  },
+  "duration": {
+    "minutes": "{minutes}분",
+    "hours": "{hours}시간",
+    "hoursMinutes": "{hours}시간 {minutes}분"
+  },
+  "footer": {
+    "method": "공용 인터넷이 아니라 플랫폼 네트워크 내부에서 30초마다 측정하며, 과반수의 측정 지점에서 실패하면 해당 1분을 중단으로 집계합니다. 월(달력 기준)별 목표: API, 인증, 데이터베이스 엔드포인트는 99.97%, 대시보드, 스토리지, 실시간은 99.9%. 사전 공지된 점검은 제외되지만 배포는 제외되지 않습니다. 각 달의 기록은 해당 월이 끝나면 확정되어 여기에 남습니다.",
+    "wrong": "이 페이지에 표시되지 않은 문제가 있나요? <link>문제를 신고하세요</link>."
+  },
+  "subscribe": {
+    "button": "업데이트 구독",
+    "formLabel": "상태 업데이트 구독",
+    "title": "장애 알림 메일",
+    "intro": "장애가 발생, 변경, 해결될 때마다 메일을 한 통 보냅니다. 어느 메일에서든 구독을 해지할 수 있습니다.",
+    "email": "이메일 주소",
+    "sending": "보내는 중…",
+    "send": "확인 메일 보내기",
+    "close": "닫기",
+    "failed": "지금은 구독할 수 없습니다. 잠시 후 다시 시도하세요.",
+    "already": "이 주소는 이미 업데이트를 받고 있습니다.",
+    "check": "받은편지함을 확인하세요. 주소를 확인하면 구독이 완료됩니다.",
+    "unreachable": "API에 연결할 수 없습니다. 잠시 후 다시 시도하세요."
+  }
+}

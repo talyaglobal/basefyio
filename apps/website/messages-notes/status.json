@@ -2,7 +2,7 @@
   "meta": "Title and description of the public status page (basefyio's uptime page).",
   "header.eyebrow": "Small line above the headline of the status page.",
   "header.lastKnown": "Shown before the update time when the status API cannot be reached and the page repeats the last answer it got.",
-  "header.updated": "{time} is when the status data was generated, already formatted in English with UTC.",
+  "header.updated": "{time} is when the status data was generated: a date and time in UTC, formatted by the code for the reader's language.",
   "header.measured": "Follows the update time after a middle dot. A vantage point is a place the automated checks run from.",
   "header.report": "Button and link that open an e-mail to support.",
   "notice.done": "Label of a confirmation box after following an e-mail link.",

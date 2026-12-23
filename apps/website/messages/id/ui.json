@@ -1,0 +1,103 @@
+{
+  "skipLink": "Lewati ke konten",
+  "breadcrumb": {
+    "label": "Breadcrumb"
+  },
+  "copy": {
+    "copy": "Salin<hidden> {subject}</hidden>",
+    "copied": "Tersalin<hidden>: {subject}</hidden>",
+    "failed": "Gagal menyalin<hidden>: {subject}</hidden>",
+    "copiedStatus": "Tersalin ke clipboard.",
+    "failedStatus": "Tidak dapat menyalin: clipboard tidak tersedia di sini. Pilih teksnya lalu salin."
+  },
+  "commandPill": {
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "failed": "Gagal menyalin",
+    "copyCommand": "Salin perintah {command}",
+    "copiedCommand": "Perintah {command} tersalin",
+    "failedCommand": "Gagal menyalin: perintah {command}"
+  },
+  "code": {
+    "terminal": "Terminal",
+    "text": "Teks",
+    "files": "File",
+    "request": "Request",
+    "response": "Response",
+    "responseStatus": "Response <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+  "callout": {
+    "note": "Catatan",
+    "warning": "Peringatan",
+    "danger": "Bahaya"
+  },
+  "statusLabel": {
+    "preview": "Pratinjau",
+    "optIn": "Opt-in",
+    "planBound": "Tergantung paket",
+    "planBoundTo": "Tergantung paket<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "Sumber: <link>{source}</link>",
+    "asOf": "Per <time>{date}</time>",
+    "read": "Dibaca <time>{date}</time>",
+    "recorded": "Dicatat <time>{date}</time>",
+    "written": "Ditulis <time>{date}</time>",
+    "lastReviewed": "Terakhir ditinjau <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "Versi <link>{version}</link>",
+    "updated": "Diperbarui <time>{date}</time>",
+    "released": "Dirilis <time>{date}</time>",
+    "licence": "Lisensi <link>{licence}</link>",
+    "region": "Region {region}",
+    "appliesToBoth": "Berlaku untuk hosted dan self-hosted",
+    "hostedOnly": "Hanya hosted",
+    "selfHostedOnly": "Hanya self-hosted",
+    "since": "Sejak {version}",
+    "markdown": "Lihat sebagai Markdown",
+    "edit": "Edit halaman ini di GitHub"
+  },
+  "fact": {
+    "source": "(sumber)",
+    "sourceNamed": "Sumber: {source}"
+  },
+  "limitsTable": {
+    "capability": "Kemampuan",
+    "limit": "Batas",
+    "plan": "Paket",
+    "docs": "Docs",
+    "docsLink": "Docs",
+    "docsLinkFor": "{capability}: docs",
+    "notIncluded": "Tidak termasuk"
+  },
+  "dataGrid": {
+    "row": "Baris"
+  },
+  "proseTable": "Tabel",
+  "field": {
+    "required": "(wajib)"
+  },
+  "input": {
+    "prefix": "<hidden>Diawali dengan </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>Karakter: </hidden>{count, number} dari minimal {min, number}",
+    "count": "<hidden>Karakter: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, other {Perbaiki # isian untuk melanjutkan}}"
+  },
+  "fileDrop": {
+    "prompt": "Letakkan file di sini, atau <choose>pilih file</choose>",
+    "release": "Lepaskan untuk menambahkan file",
+    "replace": "Ganti<hidden> {name}</hidden>",
+    "remove": "Hapus<hidden> {name}</hidden>",
+    "unknownType": "FILE",
+    "bytes": "{count, plural, other {{size} byte}}"
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "basefyio durumu",
+    "description": "basefyio'nun canlı erişilebilirliği: API, panel, kimlik doğrulama, veritabanı endpoint'i, depolama ve Realtime; 30 sn'de bir ölçüm, aylık geçmiş, olaylar."
+  },
+  "header": {
+    "eyebrow": "basefyio durumu",
+    "lastKnown": "Bilinen son durum",
+    "updated": "güncellenme: {time}",
+    "measured": "{count, plural, one {# gözlem noktasından} other {# gözlem noktasından}} 30 saniyede bir ölçülür",
+    "report": "Sorun bildir"
+  },
+  "notice": {
+    "done": "Tamam",
+    "invalid": "Geçersiz",
+    "confirmed": "Aboneliğiniz onaylandı. Olaylar açıldığında, değiştiğinde ve çözüldüğünde haberiniz olacak.",
+    "confirmInvalid": "Bu onay bağlantısı artık geçerli değil. Yeni bir bağlantı için yeniden abone olun.",
+    "unsubscribed": "Abonelikten çıktınız. Bu adrese artık olay e-postası gönderilmeyecek.",
+    "unsubscribeInvalid": "Bu abonelikten çıkma bağlantısı artık geçerli değil."
+  },
+  "state": {
+    "operational": "Çalışıyor",
+    "degraded": "Aksıyor",
+    "down": "Kesinti",
+    "unknown": "Veri yok"
+  },
+  "overall": {
+    "operational": {
+      "title": "Tüm sistemler çalışıyor",
+      "text": "Her gösterge son kontrolünden geçti."
+    },
+    "degraded": {
+      "title": "Bazı sistemler aksıyor",
+      "text": "Son birkaç dakikada bir kontrol başarısız oldu veya açık bir olay var. Ayrıntılar aşağıda."
+    },
+    "down": {
+      "title": "Hizmet kesintisi",
+      "text": "Şu anda en az bir gösterge kesintide. Aşağıdaki açık olayı takip edin."
+    },
+    "unknown": {
+      "title": "Henüz ölçüm yok",
+      "text": "Son beş dakikada hiçbir otomatik kontrol bildirim yapmadı; aşağıdaki rakamlar kaydedilen son değerlerdir."
+    }
+  },
+  "unavailable": "Durum verileri şu anda yüklenemedi. Bir dakika sonra tekrar deneyin.",
+  "sections": {
+    "open": "Açık olaylar",
+    "maintenance": "Planlı bakım",
+    "system": "Sistem durumu",
+    "history": "Olay geçmişi"
+  },
+  "system": {
+    "last90": "son 90 gün",
+    "tracked": "Olaylar üzerinden izlenir: bunlara otomatik kontrol yapılmadığı için durumları ekibin bildirdiği gibidir."
+  },
+  "component": {
+    "checks": "{count, plural, one {# kontrol} other {# kontrol}}",
+    "areas": "{count, plural, one {# alan} other {# alan}}",
+    "target": "hedef %{target}",
+    "met": "%{target} sağlandı",
+    "missed": "%{target} sağlanmadı",
+    "last90": "90 gün {availability}"
+  },
+  "days": {
+    "chart": "{component}: her gün için bir kare",
+    "future": "{day}: henüz gelmedi",
+    "none": "{day}: ölçüm yok",
+    "measured": "{day}: %{availability} · ölçülen {total} dk içinde {down} dk kesinti"
+  },
+  "legend": {
+    "good": "%99,9 ve üzeri",
+    "bad": "%99'un altı",
+    "none": "ölçüm yok"
+  },
+  "month": {
+    "previous": "Önceki",
+    "previousLabel": "Önceki ay",
+    "next": "Sonraki",
+    "nextLabel": "Sonraki ay",
+    "current": "Bu ay"
+  },
+  "numbers": {
+    "title": "Rakamlarla {month}",
+    "final": "kesinleşti",
+    "inProgress": "ay devam ediyor",
+    "caption": "Bileşene göre erişilebilirlik, {month}",
+    "component": "Bileşen",
+    "availability": "Erişilebilirlik",
+    "target": "Hedef",
+    "down": "Kesinti",
+    "incidents": "Olaylar",
+    "p95": "En kötü günlük p95",
+    "downMinutes": "{minutes} dk",
+    "observedHours": "/ ölçülen {hours} sa"
+  },
+  "history": {
+    "noneIn": "{month} döneminde bildirilen olay yok.",
+    "noneThisMonth": "Bu ay bildirilen olay yok."
+  },
+  "incident": {
+    "maintenance": "Bakım",
+    "status": {
+      "INVESTIGATING": "İnceleniyor",
+      "IDENTIFIED": "Tespit edildi",
+      "MONITORING": "İzleniyor",
+      "RESOLVED": "Çözüldü"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "inceleniyor",
+      "IDENTIFIED": "tespit edildi",
+      "MONITORING": "izleniyor",
+      "RESOLVED": "çözüldü"
+    },
+    "impact": {
+      "MINOR": "düşük etki",
+      "MAJOR": "yüksek etki",
+      "CRITICAL": "kritik etki"
+    },
+    "impactOther": "etki düzeyi: {impact}",
+    "ongoing": "{duration} süredir devam ediyor",
+    "auto": "otomatik kontroller açtı",
+    "postmortem": "Olay analizi"
+  },
+  "duration": {
+    "minutes": "{minutes} dk",
+    "hours": "{hours} sa",
+    "hoursMinutes": "{hours} sa {minutes} dk"
+  },
+  "footer": {
+    "method": "Genel internetten değil, platformun ağı içinden 30 saniyede bir ölçülür; gözlem noktalarının çoğunluğu başarısız olduğunda o dakika kesinti sayılır. Takvim ayı başına hedefler: API, kimlik doğrulama ve veritabanı endpoint'i için %99,97; panel, depolama ve gerçek zamanlı güncellemeler için %99,9. Duyurulan bakımlar hariç tutulur; deploy'lar ise hariç tutulmaz. Her ay bittiğinde kaydedilir ve burada kalır.",
+    "wrong": "Bu sayfada görünmeyen bir sorun mu var? <link>Sorun bildirin</link>."
+  },
+  "subscribe": {
+    "button": "Güncellemelere abone ol",
+    "formLabel": "Durum güncellemelerine abone olun",
+    "title": "Olay e-postaları",
+    "intro": "Bir olay açıldığında, değiştiğinde veya çözüldüğünde tek bir e-posta. Her e-postadan abonelikten çıkabilirsiniz.",
+    "email": "E-posta adresi",
+    "sending": "Gönderiliyor…",
+    "send": "Onay gönder",
+    "close": "Kapat",
+    "failed": "Şu anda abone olunamadı. Bir dakika sonra tekrar deneyin.",
+    "already": "Bu adres zaten güncellemeleri alıyor.",
+    "check": "Gelen kutunuza bakın: adresi onayladığınızda aboneliğiniz başlar.",
+    "unreachable": "API'ye ulaşılamadı. Bir dakika sonra tekrar deneyin."
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "招聘",
+    "description": "basefyio 的开放职位。basefyio 是由 Talya Smart 的小团队公开构建的开源后端平台。了解这里的招聘流程。",
+    "notFoundTitle": "未找到该职位",
+    "postingDescription": "basefyio 招聘 {title}。",
+    "applyTitle": "申请：{title}",
+    "applyDescription": "申请 basefyio 的 {title} 职位。"
+  },
+  "common": {
+    "breadcrumbHome": "首页",
+    "changelog": "更新日志",
+    "howWeHire": "招聘流程",
+    "notTaking": "目前暂不接受申请。",
+    "sendOpen": "投递自荐申请"
+  },
+  "labels": {
+    "locationMode": "{location}（{mode}）",
+    "workMode": {
+      "REMOTE": "远程",
+      "HYBRID": "混合办公",
+      "ONSITE": "现场办公"
+    },
+    "employment": {
+      "FULL_TIME": "全职",
+      "PART_TIME": "兼职",
+      "CONTRACT": "合同制",
+      "INTERNSHIP": "实习"
+    }
+  },
+  "hero": {
+    "badge": "招聘中",
+    "title": "打造其他开发者赖以构建产品的平台",
+    "lead": "basefyio 是一个开源后端平台：每个项目一个 SQL 数据库，并配有登录、存储和实时功能。它由 Talya Smart 的小团队公开构建：更新日志、状态页和源代码都是公开的。",
+    "factsLabel": "basefyio 数据一览"
+  },
+  "window": {
+    "label": "basefyio 更新日志的最新条目",
+    "open": "打开"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, other {个版本}}",
+      "label": "最近 30 天内发布"
+    },
+    "version": "当前版本",
+    "licence": {
+      "label": "用于服务端；客户端库采用 MIT",
+      "source": "GitHub 上的 LICENSE"
+    }
+  },
+  "principles": {
+    "title": "我们的工作方式",
+    "lead": "五个习惯，每一个都可以从外部验证。",
+    "items": {
+      "ship": {
+        "title": "小步快发",
+        "text": "变更以小步发布，每一项都附有人人可读的说明。"
+      },
+      "numbers": {
+        "title": "公开数据",
+        "text": "可用性由探测器测量并公布，无论当月表现好坏。",
+        "proof": "状态页"
+      },
+      "source": {
+        "title": "保持源代码开放",
+        "text": "服务端和控制台采用 AGPL-3.0，客户端库采用 MIT，全部在 GitHub 上。",
+        "proof": "GitHub 源代码"
+      },
+      "write": {
+        "title": "凡事落到文字",
+        "text": "平台如何运作、有哪些限制，都写在文档里，而不是只记在某个人脑中。",
+        "proof": "文档"
+      },
+      "limits": {
+        "title": "说清产品不做什么",
+        "text": "首页既列出项目包含什么，也列出不包含什么。",
+        "proof": "不包含的内容"
+      }
+    }
+  },
+  "roles": {
+    "title": "开放职位",
+    "lead": "{count, plural, other {# 个开放职位}}，按团队分组。",
+    "see": "查看开放职位",
+    "seeCount": "查看开放职位（{count}）",
+    "teamLabel": "{team} 团队职位",
+    "unavailable": "暂时无法加载开放职位。请稍后再来看看。",
+    "none": "目前没有列出的开放职位。"
+  },
+  "openApplication": {
+    "title": "没有适合你的职位？说说你想构建什么。",
+    "body": "投递一份自荐申请。每一份都有真人阅读，想做什么由你选择。"
+  },
+  "hiring": {
+    "lead": "共四步。每一步需要你做什么，我们事先说清楚。",
+    "steps": {
+      "application": {
+        "title": "申请",
+        "text": "每份申请都有真人阅读。"
+      },
+      "conversation": {
+        "title": "面谈",
+        "text": "与将来会和你共事的人交流。"
+      },
+      "sample": {
+        "title": "实操任务",
+        "text": "一个小而真实的任务。预计耗时会事先告知。"
+      },
+      "decision": {
+        "title": "结果",
+        "text": "无论结果如何，我们都会回复。"
+      }
+    },
+    "privacy": "我们保留你的哪些信息、保留多久，见<link>求职者隐私声明</link>。"
+  },
+  "posting": {
+    "sections": {
+      "about": "职位介绍",
+      "do": "工作内容",
+      "lookFor": "任职要求",
+      "nice": "加分项",
+      "offer": "我们提供"
+    },
+    "steps": {
+      "read": "真人阅读你的申请。",
+      "talk": "与将来会和你共事的人交流。",
+      "sample": "一个小而真实的实操任务。预计耗时会事先告知。",
+      "answer": "无论结果如何，我们都会回复。"
+    },
+    "more": "详见<hire>招聘流程</hire>和<privacy>求职者隐私声明</privacy>。",
+    "aside": "职位信息"
+  },
+  "sidebar": {
+    "title": "职位",
+    "team": "团队",
+    "location": "地点",
+    "workMode": "办公方式",
+    "employmentType": "雇佣类型",
+    "compensation": "薪酬",
+    "posted": "发布日期",
+    "closes": "申请截止",
+    "apply": "申请该职位",
+    "barApply": "申请"
+  },
+  "closed": {
+    "title": "目前暂不接受申请",
+    "body": "{title} 的申请通道目前已关闭。请过段时间再查看招聘页面。",
+    "back": "返回招聘页"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "招聘",
+      "apply": "申请"
+    },
+    "title": "申请：{title}",
+    "formLabel": "{title} 职位申请表",
+    "progress": "第 {step} 步，共 {total} 步 · <muted>{section}</muted>",
+    "draftSaved": "草稿已保存",
+    "rail": "你的申请",
+    "sectionsNav": "表单分区",
+    "optional": "选填",
+    "complete": "，已完成",
+    "sections": {
+      "about": "关于你",
+      "work": "你的作品",
+      "practical": "实际安排"
+    },
+    "allOptional": "全部选填",
+    "next": {
+      "title": "接下来会怎样",
+      "read": "basefyio 的工作人员会亲自阅读你的申请。",
+      "talk": "如果合适，我们会邀请你与一位未来的同事交流。",
+      "answer": "无论决定如何，我们都会回复你。"
+    },
+    "draft": {
+      "savedAt": "草稿已保存在本设备 · {time}",
+      "hint": "你填写的内容会在输入时保存在本设备上。",
+      "confirm": "要删除草稿并清空表单吗？",
+      "yes": "是，丢弃",
+      "keep": "保留",
+      "discard": "丢弃草稿",
+      "cvNote": "简历不会保存在草稿中：如果你之后回来，请重新选择。",
+      "restored": "已恢复你在本设备上开始填写的草稿。"
+    },
+    "fields": {
+      "fullName": "姓名",
+      "email": "邮箱",
+      "location": "你的所在地",
+      "locationPlaceholder": "城市，国家",
+      "phone": "电话（选填）",
+      "cv": "简历",
+      "cvRules": "PDF 或 DOCX，最大 10 MB",
+      "cvPrompt": "将简历拖到此处，或<choose>选择文件</choose>",
+      "cvRelease": "松开即可添加简历",
+      "github": "GitHub（选填）",
+      "githubPlaceholder": "用户名",
+      "linkedin": "LinkedIn（选填）",
+      "linkedinPlaceholder": "your-name",
+      "website": "个人网站或作品集（选填）",
+      "proudOf": "你亲手构建并引以为豪的东西",
+      "proudOfPlaceholder": "它是什么、你做了什么、哪里出过问题、你是怎么修好的。欢迎附上公开代码，但不是必须的。",
+      "interest": "你想做哪方面的工作？",
+      "interestHint": "想参与平台的哪一部分，以及打算在那里做什么。",
+      "availability": "你最早何时可以入职？",
+      "availabilityPlaceholder": "例如：两个月后",
+      "note": "还有什么想让我们知道的吗？",
+      "heardFrom": "你是从哪里了解到 basefyio 的？",
+      "chooseOne": "请选择"
+    },
+    "heardFrom": {
+      "searchEngine": "搜索引擎",
+      "github": "GitHub",
+      "changelog": "更新日志或博客",
+      "friend": "朋友或同事",
+      "social": "社交媒体",
+      "other": "其他渠道"
+    },
+    "consent": "我已阅读<link>求职者隐私声明</link>（Aday Aydınlatma Metni）。<muted>（必填）</muted>",
+    "talent": "将我的申请保留最长 24 个月，以便就未来的职位与我联系。我可以随时撤回此同意。",
+    "humanCheck": "人机验证",
+    "captchaBroken": "人机验证无法加载。请对本页面关闭内容拦截器后重新加载，或发送邮件至 {email}。",
+    "uploadProgress": "上传进度",
+    "processing": "处理中…",
+    "sending": "发送中… {percent}%",
+    "submit": "提交申请",
+    "requiredNote": "标有“必填”的字段必须填写。",
+    "errors": {
+      "fullName": "请输入你的姓名。",
+      "tooLong": "{count, plural, other {最多 {max} 个字符}}。",
+      "tooShort": "{count, plural, other {请至少填写 {min} 个字符}}。",
+      "email": "请输入有效的邮箱地址。",
+      "location": "请告诉我们你的所在地（城市、国家）。",
+      "phone": "请输入电话号码：可包含数字和空格，开头可加 +。",
+      "github": "请输入 GitHub 用户名或 github.com 地址。",
+      "linkedin": "请输入 LinkedIn 个人资料名称或 linkedin.com 地址。",
+      "website": "请输入网址，例如 example.com/portfolio。",
+      "interest": "请告诉我们你想做哪方面的工作。",
+      "cvMissing": "请附上 PDF 或 DOCX 格式的简历。",
+      "cvType": "简历必须是 PDF 或 Word（.docx）文件。",
+      "cvSize": "简历超过 10 MB。请选择较小的文件。",
+      "cvEmpty": "该文件为空。请重新选择简历。",
+      "cvAgain": "请重新选择简历。",
+      "consent": "请确认你已阅读求职者隐私声明。"
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "请完成人机验证",
+        "body": "请勾选发送按钮上方的验证框，然后重新发送。"
+      },
+      "timeout": {
+        "title": "上传耗时过长"
+      },
+      "network": {
+        "title": "无法连接到服务器",
+        "body": "请检查网络连接后重新发送。你填写的内容保留在本页面和本设备上。"
+      },
+      "validation": {
+        "title": "部分内容需要修改",
+        "body": "请修正下方标出的字段后重新发送。"
+      },
+      "captcha": {
+        "title": "无法确认你是真人",
+        "body": "请完成发送按钮上方的验证后重新发送。"
+      },
+      "upload": {
+        "title": "无法读取上传内容",
+        "body": "请重新选择简历（一个 PDF 或 DOCX 文件）后重新发送。"
+      },
+      "tooLarge": {
+        "title": "简历文件过大",
+        "body": "上限为 10 MB。请将简历另存为较小的文件，重新选择后再发送。你填写的其他内容已保留。"
+      },
+      "fileType": {
+        "title": "无法接收该文件",
+        "body": "简历必须是 PDF 或 Word（.docx）文件。请导出为其中一种格式，重新选择后再发送。"
+      },
+      "applied": {
+        "title": "你已申请过该职位",
+        "body": "你在过去 60 天内申请过该职位。我们会与你联系。"
+      },
+      "rate": {
+        "title": "来自此处的申请过多",
+        "later": "请稍后再试。你填写的内容保留在本页面和本设备上。",
+        "seconds": "请在约 {seconds, plural, other {# 秒}}后重试。你填写的内容保留在本页面和本设备上。",
+        "minutes": "请在约 {minutes, plural, other {# 分钟}}后重试。你填写的内容保留在本页面和本设备上。",
+        "hours": "请在约 {hours, plural, other {# 小时}}后重试。你填写的内容保留在本页面和本设备上。",
+        "hoursMinutes": "请在约 {hours, plural, other {# 小时}} {minutes, plural, other {# 分钟}}后重试。你填写的内容保留在本页面和本设备上。"
+      },
+      "careersClosed": {
+        "title": "目前暂不接受申请",
+        "body": "申请通道目前已关闭。你填写的内容会保留在本设备上，以备通道重新开放。"
+      },
+      "roleClosed": {
+        "title": "该职位已不再开放",
+        "body": "在你填写期间，该职位已关闭或撤下。你填写的内容会保留在本设备上。"
+      },
+      "storage": {
+        "title": "暂时无法保存你的简历",
+        "body": "问题出在我们这边。你填写的内容和文件仍在：请几分钟后重新发送。"
+      },
+      "server": {
+        "title": "我们这边出了问题",
+        "body": "你填写的内容已保留。请几分钟后重新发送；如果问题持续出现，请发送邮件至 {email}。"
+      }
+    },
+    "done": {
+      "title": "申请已收到",
+      "thanks": "感谢你申请 <role>{title}</role>。",
+      "reference": "你的参考编号",
+      "referenceLabel": "参考编号 {reference}",
+      "copySubject": "参考编号",
+      "sent": "我们已向 <address>{email}</address> 发送了一份副本。如需来信，请附上参考编号。",
+      "back": "返回招聘页"
+    }
+  }
+}

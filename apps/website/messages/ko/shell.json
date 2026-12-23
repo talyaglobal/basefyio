@@ -1,0 +1,119 @@
+{
+  "homeLink": "basefyio 홈",
+  "beta": "베타",
+  "nav": {
+    "main": "주 메뉴",
+    "groups": {
+      "product": "제품",
+      "developers": "개발자",
+      "resources": "리소스",
+      "company": "회사",
+      "legal": "법적 고지"
+    },
+    "items": {
+      "database": { "label": "데이터베이스", "description": "프로젝트별 전용 SQL 데이터베이스" },
+      "auth": { "label": "Auth", "description": "앱 사용자를 위한 로그인" },
+      "storage": { "label": "Storage", "description": "버킷, 폴더, 서명된 URL" },
+      "realtime": { "label": "Realtime", "description": "행 변경, 브로드캐스트, 프레즌스" },
+      "functions": { "label": "Functions", "description": "서버에서 실행되는 TypeScript 코드" },
+      "documents": { "label": "문서 저장소", "description": "JSON 문서 컬렉션" },
+      "vectors": { "label": "AI와 벡터", "description": "임베딩과 벡터 검색" },
+      "flows": { "label": "Flows", "description": "예약 실행과 웹훅 실행" },
+      "backups": { "label": "백업", "description": "야간 백업, 14일 보관" },
+      "limits": { "label": "전체 기능과 한도" },
+      "compare": { "label": "비교", "description": "다른 백엔드 플랫폼과 basefyio 비교" },
+      "useCases": { "label": "활용 사례", "description": "애플리케이션 유형별로 팀이 만드는 것" },
+      "integrations": { "label": "연동", "description": "프레임워크별 설정 가이드" },
+      "guides": { "label": "가이드", "description": "자세한 실습 안내와 선택 가이드" },
+      "glossary": { "label": "용어집", "description": "백엔드와 데이터베이스 용어" },
+      "docs": { "label": "문서", "description": "모든 기능의 가이드와 레퍼런스" },
+      "restApi": { "label": "REST API", "description": "HTTP로 테이블 쿼리" },
+      "sdk": { "label": "JavaScript SDK", "description": "basefyio-js와 기타 클라이언트" },
+      "cli": { "label": "CLI", "description": "프로젝트, 마이그레이션, 타입" },
+      "mcp": { "label": "MCP 서버", "description": "토큰으로 AI 에이전트 연결" },
+      "selfHosting": { "label": "셀프 호스팅", "description": "자체 서버에서 실행" },
+      "status": { "label": "상태", "description": "실시간 검사와 가용성" },
+      "changelog": { "label": "변경 이력", "description": "모든 릴리스와 릴리스 노트" },
+      "github": { "label": "GitHub", "description": "소스, 이슈, 릴리스" },
+      "about": { "label": "소개", "description": "basefyio를 만드는 사람과 방식" },
+      "blog": { "label": "블로그", "description": "릴리스, 결정, 노트" },
+      "careers": { "label": "채용", "description": "채용 중인 포지션과 채용 방식" },
+      "contact": { "label": "문의" },
+      "pricing": { "label": "요금", "description": "플랜, 한도, 사용 요율" },
+      "signIn": { "label": "로그인" },
+      "start": { "label": "프로젝트 시작" },
+      "dashboard": { "label": "대시보드" },
+      "privacy": { "label": "개인정보" },
+      "terms": { "label": "약관" },
+      "kvkk": { "label": "KVKK 고지" },
+      "subprocessors": { "label": "하위 처리업체" }
+    }
+  },
+  "header": {
+    "github": "GitHub의 basefyio"
+  },
+  "desktopNav": {
+    "platform": "플랫폼",
+    "buildMore": "추가 기능",
+    "explore": "둘러보기",
+    "build": "개발",
+    "run": "운영",
+    "learn": "배우기",
+    "latestRelease": "최신 릴리스",
+    "readChangelog": "변경 이력 보기",
+    "selfHostTitle": "명령 하나로 셀프 호스팅",
+    "selfHostWhere": "저장소를 클론한 폴더에서.",
+    "selfHostGuide": "셀프 호스팅 가이드"
+  },
+  "mobileMenu": {
+    "open": "메뉴 열기",
+    "title": "메뉴",
+    "close": "메뉴 닫기"
+  },
+  "hiring": "채용 중",
+  "status": {
+    "operational": "모든 시스템 정상 작동",
+    "degraded": "일부 시스템 상태 저하",
+    "outage": "서비스 중단"
+  },
+  "closing": {
+    "title": "프로젝트 하나로 시작하세요",
+    "freePlan": "Free 플랜: {price}, 프로젝트 {projects, plural, other {#개}}, 데이터베이스 {database}. 카드가 필요 없습니다.",
+    "freePlanUnknown": "Free 플랜은 카드가 필요 없습니다.",
+    "docs": "문서 읽기"
+  },
+  "footer": {
+    "tagline": "모든 프로젝트에 전용 SQL 데이터베이스를 제공하고, 그 위에 인증, 스토리지, 실시간, 벡터 검색을 더합니다.",
+    "source": "GitHub에서 소스 보기",
+    "status": "상태",
+    "licences": "서버 AGPL-3.0, 클라이언트 MIT",
+    "sendFeedback": "피드백 보내기",
+    "cookieSettings": "쿠키 설정",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "미국 개인정보 권리",
+      "other": "지역별 개인정보"
+    }
+  },
+  "theme": {
+    "label": "테마",
+    "system": "시스템",
+    "light": "라이트",
+    "dark": "다크"
+  },
+  "cookies": {
+    "label": "쿠키 설정",
+    "body": "방문을 측정하기 위해 분석 쿠키(Google Analytics와 DataFast)를 사용합니다.",
+    "gpc": "브라우저가 Global Privacy Control 신호를 보내고 있어 분석 추적은 꺼진 상태로 유지됩니다.",
+    "policy": "개인정보처리방침",
+    "kvkkNotice": "개인정보 고지(KVKK)",
+    "accept": "동의",
+    "reject": "거부",
+    "close": "닫기"
+  },
+  "newVersion": {
+    "message": "새 버전이 나왔습니다.",
+    "reload": "새로고침",
+    "dismiss": "닫기"
+  }
+}

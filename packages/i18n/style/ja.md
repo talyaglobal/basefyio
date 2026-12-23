@@ -2,8 +2,71 @@
 
 - Register: です/ます in sentences and messages. No あなた; leave the subject out.
 - Buttons: noun or する-verb stem: "保存", "削除", "プロジェクトを作成". Requests in text: "名前を入力してください".
-- Full-width punctuation (、。「」), half-width digits and Latin letters, no space between Japanese and Latin text. No 。 on buttons, labels and headings.
+- Full-width punctuation (、。「」), half-width digits and Latin letters, no space between Japanese and Latin text or digits in running text. A half-width space only separates a label from the value that follows it ("バージョン {version}", "ステップ 1/3") or sets off a command inside a line. No 。 on buttons, labels and headings.
 - Quotation marks: 「…」.
 - Katakana for loanwords with the long mark: "ユーザー", "サーバー", "フォルダー".
-- Counters after numbers: "3 件", "2 個". Only the ICU `other` branch exists.
-- Numbers `1,234.5`. Dates `2027年1月5日`, 24-hour time.
+- Counters follow the number without a space: "3件", "2個". Units written in Latin letters keep a space after the number ("1 GB", "10 MB"). Only the ICU `other` branch exists.
+- Numbers `1,234.5`. Where a typed figure sits near code-printed ones (price, limit, form choice), type digits with grouping ("1,000,000"); 万 / 億 only in free-standing prose. Dates `2027年1月5日`, 24-hour time.
+- Labels with a colon use the full-width "：", bracketed glosses full-width （）.
+- Long mark throughout: "エディター", "ブラウザー", "プロバイダー".
+
+## Terms
+
+Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+
+- project → プロジェクト
+- table, row, column → テーブル, 行, カラム ("列" reads as spreadsheet language)
+- database → データベース
+- schema → スキーマ
+- query → クエリ
+- backup, restore → バックアップ, 復元
+- branch → ブランチ
+- deploy → デプロイ
+- release → リリース; release notes → リリースノート; changelog → 変更履歴
+- dashboard → ダッシュボード
+- team, team member → チーム, チームメンバー
+- organization → 組織 (limits are per organization, never "チーム")
+- plan → プラン
+- limit → 上限 ("制限" is kept for restrictions in general)
+- usage → 使用量
+- billing, invoice, quote → 請求, 請求書, 見積もり (verb: 見積もりを提示する)
+- price, pricing → 価格, 料金 ("料金" as page and menu name)
+- launch price, regular price → ローンチ特別価格, 通常価格
+- sign in, sign up → ログイン, アカウント登録 (verb: 登録する); Japanese sites say ログイン, not サインイン
+- authentication, auth (ordinary word) → 認証
+- session → セッション
+- OAuth provider → OAuthプロバイダー
+- magic link, passkey → マジックリンク, パスキー
+- API key, anon key, token → APIキー, anonキー, トークン
+- function, edge function → 関数, エッジ関数
+- open application → オープンポジション
+- vector search, embeddings → ベクトル検索, 埋め込み
+- realtime (ordinary word) → リアルタイム
+- broadcast, presence → ブロードキャスト, プレゼンス
+- storage, file storage → ストレージ, ファイルストレージ
+- bucket → バケット
+- signed URL → 署名付きURL
+- row level security → 行レベルセキュリティ（RLS stays）
+- document store, JSON document → ドキュメントストア, JSONドキュメント
+- docs, documentation → ドキュメント
+- self-host, self-hosting → セルフホスト; self-hosted → セルフホスト版
+- hosted → ホスティング版 (the service we run)
+- open source → オープンソース
+- backend → バックエンド; REST API, SDK, CLI unchanged; webhook → Webhook; endpoint → エンドポイント
+- migration (schema), moving data → マイグレーション, 移行
+- uptime, availability → 稼働率 (the measured percentage), 可用性 (the property)
+- incident → インシデント
+- outage, disruption → 障害
+- operational, degraded, down → 正常, 機能低下, 停止
+- maintenance → メンテナンス
+- status, status page → ステータス, ステータスページ
+- probe, vantage point → 自動チェック, 監視拠点
+- bandwidth, egress → 帯域幅, 送信トラフィック
+- careers, role, apply, application (job) → 採用情報, ポジション, 応募する, 応募
+- application (software), app → アプリケーション, アプリ
+- use case → ユースケース
+- integration, guide, glossary → 連携, ガイド, 用語集
+- AI, coding agent → AI, コーディングエージェント
+- e-mail, link → メール, リンク
+- min, h, s (time) → 分, 時間, 秒
+- Free plan → Freeプラン; free tier → 無料枠

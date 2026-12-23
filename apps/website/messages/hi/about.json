@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "basefyio के बारे में",
+    "description": "basefyio, Talya Smart का ओपन सोर्स बैकएंड प्लेटफ़ॉर्म: हर प्रोजेक्ट के लिए अपना SQL डेटाबेस, ऑथेंटिकेशन, स्टोरेज और REST API। यह किसके लिए है और हमसे कैसे संपर्क करें।"
+  },
+  "page": {
+    "breadcrumbHome": "होम",
+    "breadcrumbAbout": "हमारे बारे में",
+    "lead": "basefyio डेवलपर्स के लिए एक backend-as-a-service प्लेटफ़ॉर्म है। हर प्रोजेक्ट को अपना SQL डेटाबेस, एक अलग-थलग (isolated) ऑथेंटिकेशन realm, S3-कम्पैटिबल ऑब्जेक्ट स्टोरेज और अपने-आप बनने वाली REST API मिलती है, और पूरा प्लेटफ़ॉर्म आपके अपने इन्फ़्रास्ट्रक्चर पर चल सकता है।",
+    "domain": "प्रोडक्ट की वेबसाइट basefyio.com है। {other} जैसे मिलते-जुलते नाम वाली साइटों से इसका कोई संबंध नहीं है।"
+  },
+  "facts": {
+    "title": "एक नज़र में तथ्य",
+    "caption": "एक नज़र में basefyio",
+    "source": "प्राइसिंग",
+    "labels": {
+      "name": "नाम",
+      "madeBy": "निर्माता",
+      "licenses": "लाइसेंस",
+      "hosting": "होस्टिंग",
+      "freePlan": "Free प्लान",
+      "paidPlans": "पेड प्लान",
+      "status": "स्टेटस"
+    },
+    "values": {
+      "name": "basefyio (वेबसाइट: basefyio.com)",
+      "licenses": "सर्वर और डैशबोर्ड AGPL-3.0-or-later, SDK और CLI MIT",
+      "hosting": "basefyio की होस्टिंग, या आपके अपने सर्वर",
+      "freePlan": "{price}, {projects, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}}, {databaseGb, number} GB डेटाबेस, {storageGb, number} GB फ़ाइल स्टोरेज (लिमिट हर टीम पर लागू होती हैं)",
+      "paidPlans": "Pro {proPrice} प्रति माह (लॉन्च कीमत; लॉन्च कीमत खत्म होने पर सामान्य कीमत {proRegular} प्रति माह लागू होगी); Enterprise {enterprisePrice} प्रति माह से शुरू (लॉन्च कीमत; सामान्य शुरुआती कीमत {enterpriseRegular} प्रति माह)",
+      "status": "सबके लिए उपलब्ध (generally available)"
+    }
+  },
+  "what": {
+    "title": "यह क्या है",
+    "body": "basefyio एक मल्टी-टेनेंट प्लेटफ़ॉर्म है: एक इंस्टॉलेशन कई प्रोजेक्ट मैनेज करता है, और हर प्रोजेक्ट बाकियों से अलग-थलग रहता है। डेटाबेस, ऑथेंटिकेशन, स्टोरेज और REST API के अलावा इसमें रीयलटाइम बदलाव इवेंट, ऑटोमेशन फ़्लो, AI सर्च (एम्बेडिंग और RAG क्वेरी), स्प्रेडशीट को टेबल में बदलने वाला App Builder, SQL एडिटर वाला डैशबोर्ड, JavaScript/TypeScript SDK और एक कमांड-लाइन टूल शामिल हैं। प्रोडक्ट सबके लिए उपलब्ध (generally available) है।"
+  },
+  "audience": {
+    "title": "यह किसके लिए है",
+    "body": "ऐसे डेवलपर्स और छोटी टीमों के लिए, जो खुद ऑथेंटिकेशन, स्टोरेज और API बनाए बिना बैकएंड चाहते हैं, और जो चाहते हैं कि उनका डेटा कहाँ चले, यह उनके अपने हाथ में रहे। <useCases>यूज़ केस</useCases> और <guide>स्टार्टअप के लिए बैकएंड चुनने की गाइड</guide> देखें, या <compare>दूसरे प्लेटफ़ॉर्म</compare> से basefyio की तुलना करें।"
+  },
+  "builder": {
+    "title": "इसे कौन बनाता है",
+    "body": "basefyio को Talya Smart डेवलप और ऑपरेट करता है। सर्वर और डैशबोर्ड AGPL-3.0-or-later के तहत ओपन सोर्स हैं; क्लाइंट SDK और CLI MIT लाइसेंस के तहत हैं। सोर्स कोड <github>GitHub</github> पर है।"
+  },
+  "contact": {
+    "title": "संपर्क",
+    "body": "<mail>{email}</mail> पर ईमेल करें। डॉक्यूमेंटेशन <docs>डॉक्स</docs> में है, और सर्विस की सेहत <status>स्टेटस पेज</status> पर। कानूनी: <privacy>प्राइवेसी</privacy> और <terms>शर्तें</terms>।"
+  }
+}

@@ -1,0 +1,474 @@
+{
+  "beta": [
+    "f44e64e75f39",
+    "f44e64e75f39"
+  ],
+  "closing.docs": [
+    "559b1cc46027",
+    "e9abd947ce91"
+  ],
+  "closing.freePlan": [
+    "3af2fe3da683",
+    "42e929f3bac8"
+  ],
+  "closing.freePlanUnknown": [
+    "1bca53fab21c",
+    "a211a799e1b4"
+  ],
+  "closing.title": [
+    "3a7d37b6d54d",
+    "ef5aa0043eb8"
+  ],
+  "cookies.accept": [
+    "89713b9c9c1b",
+    "69efa2652d2f"
+  ],
+  "cookies.body": [
+    "cbd01956012a",
+    "02ee1b873f01"
+  ],
+  "cookies.close": [
+    "7d9eb7acb13e",
+    "c2321fe2ff9c"
+  ],
+  "cookies.gpc": [
+    "869a210788b3",
+    "93454b28b0d8"
+  ],
+  "cookies.kvkkNotice": [
+    "15fa5728bbba",
+    "65f526a2e442"
+  ],
+  "cookies.label": [
+    "df9b9219f0e5",
+    "8b93c07bd0c1"
+  ],
+  "cookies.policy": [
+    "ba445cff3898",
+    "d4ab931f3656"
+  ],
+  "cookies.reject": [
+    "ab604a360777",
+    "acb7979829cc"
+  ],
+  "desktopNav.build": [
+    "bdd254b65baa",
+    "5ee436530b39"
+  ],
+  "desktopNav.buildMore": [
+    "33a71744f9ba",
+    "32f5a9b7d414"
+  ],
+  "desktopNav.explore": [
+    "3b73900b8d29",
+    "5974880a9024"
+  ],
+  "desktopNav.latestRelease": [
+    "4abf09ee18fc",
+    "3d460e9e10ca"
+  ],
+  "desktopNav.learn": [
+    "ce78afd0e6a2",
+    "b802aeef3781"
+  ],
+  "desktopNav.platform": [
+    "c78ffe195710",
+    "c78ffe195710"
+  ],
+  "desktopNav.readChangelog": [
+    "d50394078662",
+    "ce97cb67ddc5"
+  ],
+  "desktopNav.run": [
+    "00d60e31a4e6",
+    "4f5c77131cea"
+  ],
+  "desktopNav.selfHostGuide": [
+    "65858866917e",
+    "51a154a0ef1e"
+  ],
+  "desktopNav.selfHostTitle": [
+    "a13fd69781a3",
+    "d60c66f7eef0"
+  ],
+  "desktopNav.selfHostWhere": [
+    "d6c51c2b6e41",
+    "9edfc197db71"
+  ],
+  "footer.cookieSettings": [
+    "df9b9219f0e5",
+    "8b93c07bd0c1"
+  ],
+  "footer.licences": [
+    "3e36979f63c3",
+    "bc94f7a0a184"
+  ],
+  "footer.regionalPrivacy.eu": [
+    "803ac20b0345",
+    "803ac20b0345"
+  ],
+  "footer.regionalPrivacy.other": [
+    "0e53b2f9e435",
+    "95241c7490e6"
+  ],
+  "footer.regionalPrivacy.us": [
+    "e54e0a5a1f51",
+    "14d05b906e2f"
+  ],
+  "footer.sendFeedback": [
+    "8235980b80ad",
+    "b9a21337b0ae"
+  ],
+  "footer.source": [
+    "11506c59ef23",
+    "9e384041d6d4"
+  ],
+  "footer.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "footer.tagline": [
+    "a41780649672",
+    "0d026fc1de7a"
+  ],
+  "header.github": [
+    "1a44abce7d30",
+    "8439dd487770"
+  ],
+  "hiring": [
+    "4e414af41b7d",
+    "c0efc4210d38"
+  ],
+  "homeLink": [
+    "f7ff9aacc330",
+    "91346ce71d4b"
+  ],
+  "mobileMenu.close": [
+    "6ccd5c785604",
+    "76e7c5cafe60"
+  ],
+  "mobileMenu.open": [
+    "b40b3713b43d",
+    "aa92aeaf4c0b"
+  ],
+  "mobileMenu.title": [
+    "99af6606ff9d",
+    "99af6606ff9d"
+  ],
+  "nav.groups.company": [
+    "de4743c87973",
+    "3fc9fe87d550"
+  ],
+  "nav.groups.developers": [
+    "fc799da2088d",
+    "3fb7b39416f1"
+  ],
+  "nav.groups.legal": [
+    "4787eaf7c938",
+    "4787eaf7c938"
+  ],
+  "nav.groups.product": [
+    "fb9ef894175c",
+    "93822a46a1cc"
+  ],
+  "nav.groups.resources": [
+    "e89b30aa1dc3",
+    "eae3d3d8c0eb"
+  ],
+  "nav.items.about.description": [
+    "d6adace408b7",
+    "51916d1f0baf"
+  ],
+  "nav.items.about.label": [
+    "4efca0d10c5f",
+    "6fc30298c3a1"
+  ],
+  "nav.items.auth.description": [
+    "e6f330678eaa",
+    "68dda3412c3d"
+  ],
+  "nav.items.auth.label": [
+    "8eb3ea9bbde6",
+    "8eb3ea9bbde6"
+  ],
+  "nav.items.backups.description": [
+    "8a88e6641246",
+    "7e372a628f35"
+  ],
+  "nav.items.backups.label": [
+    "3334fee2c77f",
+    "838557924a5c"
+  ],
+  "nav.items.blog.description": [
+    "edd245de7ddc",
+    "4f0d91c623cb"
+  ],
+  "nav.items.blog.label": [
+    "8c6bc099534a",
+    "8c6bc099534a"
+  ],
+  "nav.items.careers.description": [
+    "975c776470c0",
+    "548d61b0d0d0"
+  ],
+  "nav.items.careers.label": [
+    "7e658675b5ca",
+    "4e506178c64f"
+  ],
+  "nav.items.changelog.description": [
+    "17174dff5448",
+    "117c905ad467"
+  ],
+  "nav.items.changelog.label": [
+    "ead07c84baac",
+    "ead07c84baac"
+  ],
+  "nav.items.cli.description": [
+    "f86af3a1e3ae",
+    "515d712919ce"
+  ],
+  "nav.items.cli.label": [
+    "e759793341ff",
+    "e759793341ff"
+  ],
+  "nav.items.compare.description": [
+    "64ac1754c825",
+    "3f61239371a8"
+  ],
+  "nav.items.compare.label": [
+    "e888155d8c7d",
+    "4aa988325417"
+  ],
+  "nav.items.contact.label": [
+    "2b5c3d26721a",
+    "7de5e47b262c"
+  ],
+  "nav.items.dashboard.label": [
+    "67b696468610",
+    "67b696468610"
+  ],
+  "nav.items.database.description": [
+    "eddd56921554",
+    "1bf6db1eac2e"
+  ],
+  "nav.items.database.label": [
+    "fa7fe67124e9",
+    "fa7fe67124e9"
+  ],
+  "nav.items.docs.description": [
+    "43ea13c68492",
+    "3e5b282f8818"
+  ],
+  "nav.items.docs.label": [
+    "7af023c43013",
+    "7af023c43013"
+  ],
+  "nav.items.documents.description": [
+    "dd472a5e062a",
+    "ba7f0f8f2ebe"
+  ],
+  "nav.items.documents.label": [
+    "2d3e2b79bbad",
+    "2dbb2b4ee326"
+  ],
+  "nav.items.flows.description": [
+    "551c4a5777ea",
+    "962509237ff7"
+  ],
+  "nav.items.flows.label": [
+    "53544e3114f2",
+    "53544e3114f2"
+  ],
+  "nav.items.functions.description": [
+    "182b1a125037",
+    "ded02657cbed"
+  ],
+  "nav.items.functions.label": [
+    "75e942e5b366",
+    "75e942e5b366"
+  ],
+  "nav.items.github.description": [
+    "474b0d864d53",
+    "e29e61982007"
+  ],
+  "nav.items.github.label": [
+    "f911e414cf6b",
+    "f911e414cf6b"
+  ],
+  "nav.items.glossary.description": [
+    "0086cff3b6a5",
+    "ddd16b4b2688"
+  ],
+  "nav.items.glossary.label": [
+    "4c4e436f9a45",
+    "74a947de1014"
+  ],
+  "nav.items.guides.description": [
+    "7eb72a67746e",
+    "c6b3711a72d5"
+  ],
+  "nav.items.guides.label": [
+    "572cd72feb9a",
+    "7365edd42842"
+  ],
+  "nav.items.integrations.description": [
+    "8f0c540973b5",
+    "47b18f55824f"
+  ],
+  "nav.items.integrations.label": [
+    "090512d93fcc",
+    "d14157a61885"
+  ],
+  "nav.items.kvkk.label": [
+    "c8a954c92326",
+    "82861a6bb667"
+  ],
+  "nav.items.limits.label": [
+    "8c29cd91ab07",
+    "ecf9a7d4750e"
+  ],
+  "nav.items.mcp.description": [
+    "0cf3849a1186",
+    "75ba89ff829b"
+  ],
+  "nav.items.mcp.label": [
+    "d938c8168e3a",
+    "e080256e26e4"
+  ],
+  "nav.items.pricing.description": [
+    "01e45ef506f4",
+    "8e3f96dd6713"
+  ],
+  "nav.items.pricing.label": [
+    "dfe95783edfe",
+    "64857d78a0b3"
+  ],
+  "nav.items.privacy.label": [
+    "54a57c3147c4",
+    "82a690f800a3"
+  ],
+  "nav.items.realtime.description": [
+    "b873e8ecc4c4",
+    "f8a75a479d52"
+  ],
+  "nav.items.realtime.label": [
+    "c8cdbd2d94cf",
+    "c8cdbd2d94cf"
+  ],
+  "nav.items.restApi.description": [
+    "e1f435cd203d",
+    "da345adafa9d"
+  ],
+  "nav.items.restApi.label": [
+    "41a52587276c",
+    "41a52587276c"
+  ],
+  "nav.items.sdk.description": [
+    "4f6396433997",
+    "d3a0c4128a05"
+  ],
+  "nav.items.sdk.label": [
+    "e99df88b6717",
+    "a095cba16680"
+  ],
+  "nav.items.selfHosting.description": [
+    "d6f9b3d7a62e",
+    "a07ebfb4d9f4"
+  ],
+  "nav.items.selfHosting.label": [
+    "b817cbd4d6df",
+    "b817cbd4d6df"
+  ],
+  "nav.items.signIn.label": [
+    "bfd402b2f6f3",
+    "21c1d78f850f"
+  ],
+  "nav.items.start.label": [
+    "58265cc01151",
+    "85cef9bf67c6"
+  ],
+  "nav.items.status.description": [
+    "c338807bc448",
+    "458b01b94ff4"
+  ],
+  "nav.items.status.label": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "nav.items.storage.description": [
+    "82b45bd2b0b4",
+    "c6d89ad3dc2b"
+  ],
+  "nav.items.storage.label": [
+    "a69c4dece144",
+    "a69c4dece144"
+  ],
+  "nav.items.subprocessors.label": [
+    "0729bf8090a0",
+    "00f5378c8262"
+  ],
+  "nav.items.terms.label": [
+    "ede548996483",
+    "55fc1aa90929"
+  ],
+  "nav.items.useCases.description": [
+    "7e42fda7b104",
+    "fff5a1e0b7ca"
+  ],
+  "nav.items.useCases.label": [
+    "ff27a991e855",
+    "471efbcbe46d"
+  ],
+  "nav.items.vectors.description": [
+    "019d61bda9f4",
+    "a5f76284804f"
+  ],
+  "nav.items.vectors.label": [
+    "76d521de8e34",
+    "7e0c8ebaec80"
+  ],
+  "nav.main": [
+    "eb814be3ca3b",
+    "dfbda8287963"
+  ],
+  "newVersion.dismiss": [
+    "48845bff334a",
+    "249cd5316026"
+  ],
+  "newVersion.message": [
+    "cba368583096",
+    "20e7340c0a7e"
+  ],
+  "newVersion.reload": [
+    "bdc090ec61e3",
+    "3be66b34d643"
+  ],
+  "status.degraded": [
+    "e83d9d4d0663",
+    "cce7cac2fa12"
+  ],
+  "status.operational": [
+    "39bd8d494d8d",
+    "cf6583627ce3"
+  ],
+  "status.outage": [
+    "653599e07324",
+    "5c5fd19fba20"
+  ],
+  "theme.dark": [
+    "60acc53f13a5",
+    "c14cf60b3cf3"
+  ],
+  "theme.label": [
+    "efb52e7172b7",
+    "d5df3708bc68"
+  ],
+  "theme.light": [
+    "dbcd5e7bb7a0",
+    "da35850283f5"
+  ],
+  "theme.system": [
+    "6725e7bbcd28",
+    "1c466db79243"
+  ]
+}

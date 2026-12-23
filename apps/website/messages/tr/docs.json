@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio Dokümanları",
+    "documentation": "Dokümantasyon",
+    "description": "basefyio dokümantasyonu: projeye özel SQL veritabanı, NoSQL Data Engine, kimlik doğrulama, depolama, REST API, SDK, CLI ve self-hosting rehberleri."
+  },
+  "bar": {
+    "sections": "Dokümantasyon bölümleri"
+  },
+  "tree": {
+    "tabPages": "{tab} sayfaları",
+    "allPages": "Dokümantasyon sayfaları"
+  },
+  "drawer": {
+    "open": "Sayfalar",
+    "label": "Dokümantasyon menüsü",
+    "closeMenu": "Dokümantasyon menüsünü kapat",
+    "title": "Dokümantasyon",
+    "close": "Kapat"
+  },
+  "search": {
+    "open": "Dokümanlarda ara",
+    "closeSearch": "Aramayı kapat",
+    "title": "Dokümantasyonda arayın",
+    "placeholder": "Tüm doküman sayfalarında arayın",
+    "close": "Kapat",
+    "failed": "Arama dizini yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+    "loading": "Dizin yükleniyor…",
+    "hint": "Bir kelime yazın: bir metot, bir rota, bir hata mesajı.",
+    "noMatch": "“{query}” hiçbir sayfada geçmiyor.",
+    "corrected": "“{query}” için sonuç yok. “{corrected}” için sonuçlar gösteriliyor.",
+    "results": "Sonuçlar",
+    "toMove": "Gezinmek için {keys}",
+    "toOpen": "Açmak için {keys}",
+    "toClose": "Kapatmak için {keys}"
+  },
+  "copyMarkdown": {
+    "copy": "Markdown olarak kopyala",
+    "copied": "Kopyalandı",
+    "failed": "Kopyalanamadı",
+    "copiedStatus": "Sayfa Markdown olarak panoda.",
+    "failedStatus": "Kopyalanamadı: Markdown sürümünü açıp oradan kopyalayın."
+  },
+  "toc": {
+    "title": "Bu sayfada"
+  },
+  "page": {
+    "helpful": "Bu sayfa işinize yaradı mı? Eksik veya yanlış olanı bize bildirin: <feedback></feedback>.",
+    "pager": "Önceki ve sonraki sayfa",
+    "previous": "Önceki · {group}",
+    "next": "Sonraki · {group}"
+  },
+  "heading": {
+    "link": "Bu bölümün bağlantısı: {title}"
+  },
+  "codeTabs": {
+    "label": "Dil"
+  },
+  "template": {
+    "secret": "Secret",
+    "required": "Zorunlu",
+    "purpose": "Ne işe yarar",
+    "yes": "Evet",
+    "no": "Hayır",
+    "noSecrets": "Bu şablon secret gerektirmez.",
+    "authMode": "Kimlik doğrulama modu: <code>{mode}</code>. Fonksiyonu şablondan oluşturun, gerekli secret'ları tanımlayın ve deploy edin:"
+  }
+}
