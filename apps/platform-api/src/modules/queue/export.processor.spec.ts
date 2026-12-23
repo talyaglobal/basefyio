@@ -26,6 +26,7 @@ import { existsSync } from 'fs';
 import { mkdtemp, readFile, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { Readable } from 'stream';
 import { ExportProcessor } from './export.processor';
 import { resetBackupKeyCache } from '../projects/backups/backup-crypto';
 
@@ -409,5 +410,49 @@ describe('ExportProcessor.createZipArchive — the database dump is never left o
     const { mkdir } = await import('fs/promises');
     await mkdir(join(dir, 'root'), { recursive: true });
     await expect(make().createZipArchive(join(dir, 'root'), join(dir, 'out.zip'), true)).rejects.toThrow(/dump is missing/);
+  });
+});
+
+describe('ExportProcessor.exportStorage: one unreadable file does not cost the others', () => {
+  const objects = (names: string[]) => names.map((name) => ({ name, size: 3 }));
+  const run = (names: string[], read: (name: string) => Readable = () => Readable.from(['abc'])) => {
+    const processor = makeProcessor({
+      storage: {
+        listBuckets: async () => [{ name: 'docs' }],
+        listObjects: async () => objects(names),
+        getObject: async (_p: string, _u: undefined, _b: string, name: string) => ({ stream: read(name) }),
+      },
+    });
+    return processor.exportStorage('p1', dir);
+  };
+  const listed = async () => JSON.parse(await readFile(join(dir, 'not-exported.json'), 'utf8')).map((m: any) => m.name);
+
+  it('writes every file and no list when all are readable', async () => {
+    expect(await run(['a.txt', 'deep/er/b.txt'])).toEqual({ buckets: 1, objects: 2, bytes: 6 });
+    expect(await readFile(join(dir, 'docs', 'deep', 'er', 'b.txt'), 'utf8')).toBe('abc');
+    expect(existsSync(join(dir, 'not-exported.json'))).toBe(false);
+  });
+
+  it('lists a file that is gone, cut short, or whose name is taken by another path, and keeps the rest', async () => {
+    const result = await run(['a', 'gone', 'cut', 'a/b', 'x//y', 'x/y', 'z'], (name) => {
+      if (name === 'gone') throw new Error('Object "gone" not found');
+      if (name === 'cut') return Readable.from((async function* () { yield 'ab'; throw new Error('aborted'); })());
+      return Readable.from([name === 'x/y' ? 'second' : 'abc']);
+    });
+    expect(result).toEqual({ buckets: 1, objects: 3, bytes: 9, missing: 4 });
+    expect(await listed()).toEqual(['gone', 'cut', 'a/b', 'x/y']);
+    expect(existsSync(join(dir, 'docs', 'cut'))).toBe(false);
+    expect(await readFile(join(dir, 'docs', 'x', 'y'), 'utf8')).toBe('abc');
+    expect(await readFile(join(dir, 'not-exported.json'), 'utf8')).not.toContain(dir);
+  });
+
+  it('never writes outside the bucket folder', async () => {
+    expect(await run(['../../escape.txt'])).toMatchObject({ objects: 0, missing: 1 });
+    expect(existsSync(join(dir, '..', 'escape.txt'))).toBe(false);
+  });
+
+  it('gives up when the store itself does not answer', async () => {
+    const names = Array.from({ length: 50 }, (_, i) => `f${i}`);
+    await expect(run(names, () => { throw new Error('connect ECONNREFUSED'); })).rejects.toThrow('ECONNREFUSED');
   });
 });

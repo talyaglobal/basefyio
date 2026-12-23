@@ -1,5 +1,79 @@
 [
  {
+  "id": "1d460b7b-f3a3-412e-8dcf-2cd256434d2f",
+  "label": "Live read check on v5.18.12",
+  "environment": "production",
+  "status": "passed",
+  "version": "5.18.12",
+  "passed": 659,
+  "failed": 0,
+  "skipped": 40,
+  "startedAt": "2026-12-23T05:15:59.396Z",
+  "finishedAt": "2026-12-23T05:20:37.396Z",
+  "suites": [
+   {
+    "id": "live-account-reads",
+    "title": "Live API: account reads",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 10080,
+    "passed": 77,
+    "failed": 0,
+    "skipped": 28,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-closed-without-a-sign-in",
+    "title": "Live API: closed without a sign-in",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 21404,
+    "passed": 222,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-closed-to-the-public-key",
+    "title": "Live API: closed to the public key",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 22454,
+    "passed": 222,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-staff-routes-refuse",
+    "title": "Live API: staff routes refuse",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 5936,
+    "passed": 55,
+    "failed": 0,
+    "skipped": 2,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "live-project-reads",
+    "title": "Live API: project reads",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 15205,
+    "passed": 83,
+    "failed": 0,
+    "skipped": 10,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
   "id": "953cbf02-d380-45df-b2da-bbbe23636013",
   "label": "v5.18.13 candidate",
   "environment": "local",

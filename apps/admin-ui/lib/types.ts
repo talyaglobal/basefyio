@@ -1769,7 +1769,7 @@ export interface ExportJobResult {
   filename: string;
   size: number;
   /** What the Storage part of the archive holds; absent when Storage was not exported. */
-  storage?: { buckets: number; objects: number; bytes: number; skipped?: string };
+  storage?: { buckets: number; objects: number; bytes: number; skipped?: string; missing?: number };
 }
 
 export interface ExportJobProgressEvent {
