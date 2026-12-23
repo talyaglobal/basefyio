@@ -9,8 +9,9 @@
  * Three connection string forms are read here only to show the address and to keep the password out of the console;
  * the server parses and checks the string itself.
  */
-import type { ConsoleEntry } from './migration-console';
-import { schemaPlanLines } from './migration-console';
+import type { Translator } from '@/lib/i18n/translator';
+import type { ConsoleEntry, ConsoleTranslator } from './migration-console';
+import { certificateLine, cutReferenceLines, knownFigures, pickedTablesLine, schemaPlanLines } from './migration-console';
 import type { CutReference, SelectionSummary, SchemaObjectChoice } from './migration-tables';
 import type { MssqlConnectionInput, MssqlImportRequest, MssqlValidateResult } from './types';
 import { formatBytes, notMigratedLines } from './firestore-migration';
@@ -46,20 +47,20 @@ export function parseMssqlPort(raw: string): number | null {
 }
 
 /** Why the form cannot be tested yet; empty when it can. */
-export function mssqlConnectionProblem(form: MssqlForm): string {
-  if (new TextEncoder().encode(form.caCertificate).length > MAX_CA_BYTES) return 'The CA certificate is larger than 16 KB.';
+export function mssqlConnectionProblem(form: MssqlForm, t: Translator<'migrationScreen.problems'>): string {
+  if (new TextEncoder().encode(form.caCertificate).length > MAX_CA_BYTES) return t('caTooLarge');
   if (form.mode === 'string') {
     const raw = form.connectionString.trim();
-    if (!raw) return 'Enter the source connection.';
+    if (!raw) return t('connection');
     if (!URL_SCHEME.test(raw) && (OTHER_SCHEME.test(raw) || !raw.includes('='))) {
-      return 'The connection string must start with mssql:// or sqlserver://, or be Server=...;Database=...';
+      return t('mssqlScheme');
     }
     // A string without a database is allowed: the test then lists the databases on the server to pick one.
     return '';
   }
-  if (!form.host.trim() || !form.user.trim()) return 'Enter the source connection.';
-  if (form.host.includes('\\')) return 'Give the port of the SQL Server instance instead of its instance name.';
-  if (parseMssqlPort(form.port) == null) return 'The port must be a number from 1 to 65535.';
+  if (!form.host.trim() || !form.user.trim()) return t('connection');
+  if (form.host.includes('\\')) return t('mssqlInstance');
+  if (parseMssqlPort(form.port) == null) return t('port');
   return '';
 }
 
@@ -263,58 +264,61 @@ export function mssqlConnectionSecrets(form: MssqlForm): string[] {
   return [...new Set(out.filter((s) => s.trim() !== ''))];
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** Console lines for a tested connection. */
-export function mssqlValidationLines(result: MssqlValidateResult): ConsoleEntry[] {
+export function mssqlValidationLines(result: MssqlValidateResult, t: ConsoleTranslator): ConsoleEntry[] {
   const out: ConsoleEntry[] = [
-    { level: 'success', text: `Connected to ${result.user}@${result.host}/${result.database}: ${result.version}` },
-    result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the server certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
+    { level: 'success', text: t('connected.server', { address: `${result.user}@${result.host}/${result.database}`, version: result.version }) },
+    certificateLine(result.tls.verified, t),
+    {
+      level: 'info',
+      text: t('contents.database', {
+        known: knownFigures(result.estimatedRows, result.sizeBytes),
+        count: result.tableCount,
+        database: result.database,
+        rows: result.estimatedRows ?? 0,
+        size: result.sizeBytes != null ? formatBytes(result.sizeBytes) : '',
+      }),
+    },
   ];
-  const rows = result.estimatedRows != null ? `, about ${n(result.estimatedRows)} rows` : '';
-  const size = result.sizeBytes != null ? `; database size ${formatBytes(result.sizeBytes)}` : '';
-  out.push({ level: 'info', text: `${n(result.tableCount)} ${plural(result.tableCount, 'table', 'tables')} in ${result.database}${rows}${size}` });
   if (result.tooLarge && result.sizeBytes != null && result.maxSourceBytes != null) {
     out.push({
       level: 'warn',
-      text: `The database is ${formatBytes(result.sizeBytes)}, above the limit of ${formatBytes(result.maxSourceBytes)}. Pick fewer tables: Start checks the picked tables against the limit.`,
+      text: t('tooLarge.tables', { size: formatBytes(result.sizeBytes), limit: formatBytes(result.maxSourceBytes) }),
     });
   }
   if (result.writeWarning) out.push({ level: 'warn', text: result.writeWarning });
   for (const w of result.warnings) out.push({ level: 'warn', text: w });
-  out.push(...notMigratedLines(result.notMigrated));
+  out.push(...notMigratedLines(result.notMigrated, t));
   return out;
 }
 
 /** The plan written when a SQL Server run starts. */
-export function mssqlPlanLines(opts: {
-  display: string;
-  version?: string;
-  targetName: string;
-  selection: SelectionSummary;
-  tableTotal: number;
-  cuts: readonly CutReference[];
-  trusted: boolean;
-}): ConsoleEntry[] {
+export function mssqlPlanLines(
+  opts: {
+    display: string;
+    version?: string;
+    targetName: string;
+    selection: SelectionSummary;
+    tableTotal: number;
+    cuts: readonly CutReference[];
+    trusted: boolean;
+  },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
+  const product = opts.version || 'SQL Server';
   const out: ConsoleEntry[] = [
-    { level: 'step', text: 'Plan' },
-    { level: 'info', text: `Source: ${opts.version || 'SQL Server'}${opts.display ? ` at ${opts.display}` : ''} (read only)` },
-    { level: 'info', text: `Target: new project "${opts.targetName}" with a relational database (PostgreSQL)` },
+    { level: 'step', text: t('plan.title') },
+    { level: 'info', text: opts.display ? t('plan.sourceAt', { product, address: opts.display }) : t('plan.source', { product }) },
+    { level: 'info', text: t('plan.targetRelational', { name: opts.targetName }) },
+    pickedTablesLine(opts.selection, opts.tableTotal, 'plan.tables', t),
+    { level: 'info', text: t('plan.layoutMssql') },
+    { level: 'info', text: t('plan.typesMssql') },
+    ...schemaPlanLines(opts.selection, t),
+    ...cutReferenceLines(opts.cuts, t),
   ];
-  const sum = opts.selection;
-  const rows = sum.rowsUnknown === sum.tables ? '' : `, about ${n(sum.rows)} rows${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
-  out.push({ level: 'info', text: `Tables: ${sum.tables} of ${opts.tableTotal} selected${rows}` });
-  out.push({ level: 'info', text: 'Every table lands in the public schema; a name two schemas share becomes schema_table.' });
-  out.push({ level: 'info', text: 'Column types are converted by the published SQL Server to PostgreSQL mapping; a type it does not know becomes text, with a warning.' });
-  out.push(...schemaPlanLines(sum));
-  for (const cut of opts.cuts.slice(0, 20)) {
-    out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
-  }
-  if (opts.trusted) out.push({ level: 'warn', text: 'The server certificate is not verified for this connection.' });
-  out.push({ level: 'info', text: 'Users, logins and files are not part of a SQL Server migration.' });
+  if (opts.trusted) out.push({ level: 'warn', text: t('plan.certificateNotVerified') });
+  out.push({ level: 'info', text: t('plan.notPartMssql') });
   return out;
 }
 

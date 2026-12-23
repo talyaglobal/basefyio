@@ -16,5 +16,6 @@
   "proposal.parent": "Follows a name; keep the space at the start.",
   "proposal.presence": "Follows a list of field types; keep the comma at the start.",
   "steps": "Four short step names in a row.",
-  "tablePicker.unique": "Number of unique constraints of a table."
+  "tablePicker.unique": "Number of unique constraints of a table.",
+  "duration": "A copy time in short units, used inside other phrases as {time}."
 }

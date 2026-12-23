@@ -6,8 +6,17 @@
  * A PostgreSQL source is relational: it has no proposal step. Tables, indexes and foreign keys use the same pick
  * and schema options as the other relational source.
  */
-import type { ConsoleEntry } from './migration-console';
-import { schemaPlanLines, tableReportLines, verificationLines } from './migration-console';
+import type { Translator } from '@/lib/i18n/translator';
+import type { ConsoleEntry, ConsoleTranslator } from './migration-console';
+import {
+  certificateLine,
+  cutReferenceLines,
+  knownFigures,
+  pickedTablesLine,
+  schemaPlanLines,
+  tableReportLines,
+  verificationLines,
+} from './migration-console';
 import type { CutReference, SelectionSummary, SchemaObjectChoice } from './migration-tables';
 import type {
   ImportProgressData,
@@ -67,17 +76,17 @@ function utf8Length(text: string): number {
 }
 
 /** Why the form cannot be tested yet; empty when it can. */
-export function connectionProblem(form: PostgresForm): string {
-  if (utf8Length(form.caCertificate) > MAX_CA_BYTES) return 'The CA certificate is larger than 16 KB.';
+export function connectionProblem(form: PostgresForm, t: Translator<'migrationScreen.problems'>): string {
+  if (utf8Length(form.caCertificate) > MAX_CA_BYTES) return t('caTooLarge');
   if (form.mode === 'string') {
     const raw = form.connectionString.trim();
-    if (!raw) return 'Enter the source connection.';
-    if (!SCHEME.test(raw)) return 'The connection string must start with postgresql:// or postgres://.';
+    if (!raw) return t('connection');
+    if (!SCHEME.test(raw)) return t('postgresScheme');
     return '';
   }
   // An empty database is allowed: the test then lists the databases on the server to pick one.
-  if (!form.host.trim() || !form.user.trim()) return 'Enter the source connection.';
-  if (parsePort(form.port) == null) return 'The port must be a number from 1 to 65535.';
+  if (!form.host.trim() || !form.user.trim()) return t('connection');
+  if (parsePort(form.port) == null) return t('port');
   return '';
 }
 
@@ -211,8 +220,6 @@ export function connectionSecrets(form: PostgresForm): string[] {
   return [...new Set(out.filter((s) => s.trim() !== ''))];
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** How much the report says did not come across (an entry with no count counts once). */
 export function notMigratedTotal(entries: readonly NotMigratedEntry[] | undefined): number {
@@ -220,80 +227,70 @@ export function notMigratedTotal(entries: readonly NotMigratedEntry[] | undefine
 }
 
 /** Console lines for a tested connection. */
-export function postgresValidationLines(result: PostgresValidateResult): ConsoleEntry[] {
+export function postgresValidationLines(result: PostgresValidateResult, t: ConsoleTranslator): ConsoleEntry[] {
   const out: ConsoleEntry[] = [
+    { level: 'success', text: t('connected.server', { address: `${result.user}@${result.host}/${result.database}`, version: result.version }) },
+    certificateLine(result.tls.verified, t),
     {
-      level: 'success',
-      text: `Connected to ${result.user}@${result.host}/${result.database}: ${result.version}`,
+      level: 'info',
+      text: t('contents.postgres', {
+        known: knownFigures(result.estimatedRows, result.sizeBytes),
+        count: result.tableCount,
+        rows: result.estimatedRows ?? 0,
+        size: result.sizeBytes != null ? formatBytes(result.sizeBytes) : '',
+      }),
     },
-    result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the server certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
   ];
-  const rows = result.estimatedRows != null ? `, about ${n(result.estimatedRows)} rows` : '';
-  const size = result.sizeBytes != null ? `; database size ${formatBytes(result.sizeBytes)}` : '';
-  out.push({
-    level: 'info',
-    text: `${n(result.tableCount)} ${plural(result.tableCount, 'table', 'tables')} in the public schema${rows}${size}`,
-  });
   if (result.tooLarge && result.sizeBytes != null && result.maxSourceBytes != null) {
     out.push({
       level: 'warn',
-      text: `The database is ${formatBytes(result.sizeBytes)}, above the limit of ${formatBytes(result.maxSourceBytes)}. Pick fewer tables: Start checks the picked tables against the limit.`,
+      text: t('tooLarge.tables', { size: formatBytes(result.sizeBytes), limit: formatBytes(result.maxSourceBytes) }),
     });
   }
   if (result.writeWarning) out.push({ level: 'warn', text: result.writeWarning });
   for (const w of result.warnings) out.push({ level: 'warn', text: w });
-  out.push(...notMigratedLines(result.notMigrated));
+  out.push(...notMigratedLines(result.notMigrated, t));
   return out;
 }
 
 /** The plan written when a PostgreSQL run starts. */
-export function postgresPlanLines(opts: {
-  display: string;
-  version?: string;
-  targetName: string;
-  selection: SelectionSummary;
-  tableTotal: number;
-  cuts: readonly CutReference[];
-  trusted: boolean;
-}): ConsoleEntry[] {
+export function postgresPlanLines(
+  opts: {
+    display: string;
+    version?: string;
+    targetName: string;
+    selection: SelectionSummary;
+    tableTotal: number;
+    cuts: readonly CutReference[];
+    trusted: boolean;
+  },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
+  const product = opts.version || 'PostgreSQL';
   const out: ConsoleEntry[] = [
-    { level: 'step', text: 'Plan' },
-    {
-      level: 'info',
-      text: `Source: ${opts.version || 'PostgreSQL'}${opts.display ? ` at ${opts.display}` : ''} (read only)`,
-    },
-    { level: 'info', text: `Target: new project "${opts.targetName}" with a relational database (PostgreSQL)` },
+    { level: 'step', text: t('plan.title') },
+    { level: 'info', text: opts.display ? t('plan.sourceAt', { product, address: opts.display }) : t('plan.source', { product }) },
+    { level: 'info', text: t('plan.targetRelational', { name: opts.targetName }) },
+    pickedTablesLine(opts.selection, opts.tableTotal, 'plan.tables', t),
+    ...schemaPlanLines(opts.selection, t),
+    ...cutReferenceLines(opts.cuts, t),
   ];
-  const sum = opts.selection;
-  const rows =
-    sum.rowsUnknown === sum.tables
-      ? ''
-      : `, about ${n(sum.rows)} rows${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
-  out.push({ level: 'info', text: `Tables: ${sum.tables} of ${opts.tableTotal} selected${rows}` });
-  out.push(...schemaPlanLines(sum));
-  for (const cut of opts.cuts.slice(0, 20)) {
-    out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
-  }
-  if (opts.trusted) {
-    out.push({ level: 'warn', text: 'The server certificate is not verified for this connection.' });
-  }
-  out.push({ level: 'info', text: 'Users and files are not part of a PostgreSQL migration.' });
+  if (opts.trusted) out.push({ level: 'warn', text: t('plan.certificateNotVerified') });
+  out.push({ level: 'info', text: t('plan.notPartPostgres') });
   return out;
 }
 
 /** The report of a PostgreSQL run as console lines: tables, reconciliation, what did not come across. */
-export function postgresResultLines(progress: ImportProgressData): ConsoleEntry[] {
-  const out: ConsoleEntry[] = [...tableReportLines(progress), ...verificationLines(progress.verification)];
-  out.push(...notMigratedLines(progress.notMigrated));
+export function postgresResultLines(progress: ImportProgressData, t: ConsoleTranslator): ConsoleEntry[] {
+  const out: ConsoleEntry[] = [...tableReportLines(progress, t), ...verificationLines(progress.verification, t)];
+  out.push(...notMigratedLines(progress.notMigrated, t));
   for (const w of progress.warnings) out.push({ level: 'warn', text: w });
-  const summary = `${n(progress.database.tables)} ${plural(progress.database.tables, 'table', 'tables')}, ${n(progress.database.rows)} ${plural(progress.database.rows, 'row', 'rows')}`;
+  const totals = { tables: progress.database.tables, rows: progress.database.rows };
   const issues = progress.warnings.length + progress.database.failedTables.length;
   out.push(
     issues > 0
-      ? { level: 'warn', text: `Migration finished with ${issues} issue${issues === 1 ? '' : 's'}: ${summary}` }
-      : { level: 'success', text: `Migration finished: ${summary}` },
+      ? { level: 'warn', text: t('finished.tablesIssues', { ...totals, issues }) }
+      : { level: 'success', text: t('finished.tables', totals) },
   );
   return out;
 }

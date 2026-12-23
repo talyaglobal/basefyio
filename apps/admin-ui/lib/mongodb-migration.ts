@@ -4,9 +4,10 @@
  * console lines for the validation, the plan and the report. Like the other document source it has a proposal
  * step: the collections and their mapping are approved before Start.
  */
-import type { ConsoleEntry } from './migration-console';
+import type { Translator } from '@/lib/i18n/translator';
+import { certificateLine, knownFigures, type ConsoleEntry, type ConsoleTranslator } from './migration-console';
 import type { ImportProgressData, MigrationProposal, MongoConnectionInput, MongoImportRequest, MongoValidateResult } from './types';
-import { firestoreResultLines, formatBytes, notMigratedLines, type ProposalSummary } from './firestore-migration';
+import { documentPlanLines, firestoreResultLines, formatBytes, notMigratedLines, type ProposalSummary } from './firestore-migration';
 
 /** Largest CA certificate and connection string the server takes. */
 export const MAX_MONGO_CA_BYTES = 16 * 1024;
@@ -45,12 +46,12 @@ function safeDecode(part: string): string {
 }
 
 /** Why the form cannot be tested yet; empty when it can. */
-export function mongoConnectionProblem(form: MongoForm): string {
-  if (new TextEncoder().encode(form.caCertificate).length > MAX_MONGO_CA_BYTES) return 'The CA certificate is larger than 16 KB.';
+export function mongoConnectionProblem(form: MongoForm, t: Translator<'migrationScreen.problems'>): string {
+  if (new TextEncoder().encode(form.caCertificate).length > MAX_MONGO_CA_BYTES) return t('caTooLarge');
   const raw = form.connectionString.trim();
-  if (!raw) return 'Enter the connection string.';
-  if (raw.length > MAX_MONGO_CONNECTION_STRING) return 'The connection string is longer than 4096 characters.';
-  if (!SCHEME.test(raw)) return 'The connection string must start with mongodb:// or mongodb+srv://.';
+  if (!raw) return t('connectionString');
+  if (raw.length > MAX_MONGO_CONNECTION_STRING) return t('mongodbTooLong');
+  if (!SCHEME.test(raw)) return t('mongodbScheme');
   // No database (field or path): the test lists the databases on the server to pick one.
   return '';
 }
@@ -129,63 +130,68 @@ export function mongoConnectionSecrets(form: MongoForm): string[] {
   return [...new Set(out.filter((s) => s.trim() !== ''))];
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
-
 /** Console lines for a tested connection. */
-export function mongoValidationLines(result: MongoValidateResult): ConsoleEntry[] {
+export function mongoValidationLines(result: MongoValidateResult, t: ConsoleTranslator): ConsoleEntry[] {
   const out: ConsoleEntry[] = [
     {
       level: 'success',
-      text: `Connected to ${result.user ? `${result.user}@` : ''}${result.member}/${result.database}: ${result.version} (${result.kind})`,
+      text: t('connected.serverKind', {
+        address: `${result.user ? `${result.user}@` : ''}${result.member}/${result.database}`,
+        version: result.version,
+        kind: result.kind,
+      }),
     },
-    result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the server certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
+    certificateLine(result.tls.verified, t),
+    {
+      level: 'info',
+      text: t('contents.mongodb', {
+        known: knownFigures(result.estimatedDocuments, result.sizeBytes),
+        count: result.collectionCount,
+        rows: result.estimatedDocuments ?? 0,
+        size: result.sizeBytes != null ? formatBytes(result.sizeBytes) : '',
+      }),
+    },
   ];
-  const docs = result.estimatedDocuments != null ? `, about ${n(result.estimatedDocuments)} documents` : '';
-  const size = result.sizeBytes != null ? `; database size ${formatBytes(result.sizeBytes)}` : '';
-  out.push({ level: 'info', text: `${n(result.collectionCount)} collection${result.collectionCount === 1 ? '' : 's'}${docs}${size}` });
   if (result.tooLarge && result.sizeBytes != null && result.maxSourceBytes != null) {
     out.push({
       level: 'warn',
-      text: `The database is ${formatBytes(result.sizeBytes)}, above the limit of ${formatBytes(result.maxSourceBytes)}. Pick fewer collections: Start checks the picked ones against the limit.`,
+      text: t('tooLarge.mongodb', { size: formatBytes(result.sizeBytes), limit: formatBytes(result.maxSourceBytes) }),
     });
   }
   if (result.writeWarning) out.push({ level: 'warn', text: result.writeWarning });
   for (const w of result.warnings) out.push({ level: 'warn', text: w });
-  out.push(...notMigratedLines(result.proposal.notMigrated));
-  out.push({ level: 'info', text: 'Review the proposal in the Target pane and approve it to enable Start.' });
+  out.push(...notMigratedLines(result.proposal.notMigrated, t));
+  out.push({ level: 'info', text: t('reviewProposal') });
   return out;
 }
 
 /** The plan written when a MongoDB run starts. */
-export function mongoPlanLines(opts: {
-  display: string;
-  version?: string;
-  targetName: string;
-  proposal: MigrationProposal;
-  summary: ProposalSummary;
-  trusted: boolean;
-}): ConsoleEntry[] {
+export function mongoPlanLines(
+  opts: {
+    display: string;
+    version?: string;
+    targetName: string;
+    proposal: MigrationProposal;
+    summary: ProposalSummary;
+    trusted: boolean;
+  },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
+  const product = opts.version || 'MongoDB';
   const out: ConsoleEntry[] = [
-    { level: 'step', text: 'Plan' },
-    { level: 'info', text: `Source: ${opts.version || 'MongoDB'}${opts.display ? ` at ${opts.display}` : ''} (read only)` },
-    { level: 'info', text: `Target: new project "${opts.targetName}" with document collections` },
+    { level: 'step', text: t('plan.title') },
+    { level: 'info', text: opts.display ? t('plan.sourceAt', { product, address: opts.display }) : t('plan.source', { product }) },
+    ...documentPlanLines(opts, t),
+    { level: 'info', text: t('plan.realtime') },
   ];
-  const docs = opts.summary.documents != null ? `, about ${n(opts.summary.documents)} documents` : '';
-  out.push({ level: 'info', text: `Collections: ${opts.summary.collections} selected${docs}` });
-  for (const u of opts.proposal.units.filter((x) => !x.skip).slice(0, 30)) {
-    out.push({ level: 'info', text: `${u.source} → ${u.target}` });
-  }
-  out.push({ level: 'info', text: 'Realtime is switched on for every migrated collection.' });
-  if (opts.trusted) out.push({ level: 'warn', text: 'The server certificate is not verified for this connection.' });
-  out.push({ level: 'warn', text: 'Database users and roles are not migrated: add access policies to the new collections.' });
+  if (opts.trusted) out.push({ level: 'warn', text: t('plan.certificateNotVerified') });
+  out.push({ level: 'warn', text: t('plan.mongodbUsers') });
   return out;
 }
 
 /** The report of a MongoDB run as console lines (the document-source report). */
-export function mongoResultLines(progress: ImportProgressData): ConsoleEntry[] {
-  return firestoreResultLines(progress);
+export function mongoResultLines(progress: ImportProgressData, t: ConsoleTranslator): ConsoleEntry[] {
+  return firestoreResultLines(progress, t);
 }
 
 /** The read-only login the form suggests. */

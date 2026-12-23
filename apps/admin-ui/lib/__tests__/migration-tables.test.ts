@@ -6,7 +6,6 @@ import {
   groupTablesBySchema,
   selectionForApi,
   setMany,
-  countOrSkipped,
   summarizeSelection,
   tableKey,
   withReferencedTables,
@@ -102,14 +101,6 @@ describe('summarizeSelection', () => {
     const neither = summarizeSelection(TABLES, picked, { indexes: false, foreignKeys: false });
     expect([neither.indexes, neither.foreignKeys]).toEqual(['skipped', 'skipped']);
     expect(neither).toMatchObject({ tables: 3, rows: 110, primaryKeys: 3 });
-  });
-});
-
-describe('countOrSkipped', () => {
-  it('words a count or a skip', () => {
-    expect(countOrSkipped(1, 'index', 'indexes')).toBe('1 index');
-    expect(countOrSkipped(4, 'foreign key', 'foreign keys')).toBe('4 foreign keys');
-    expect(countOrSkipped('skipped', 'index', 'indexes')).toBe('indexes skipped');
   });
 });
 

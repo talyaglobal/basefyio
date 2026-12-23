@@ -28,13 +28,14 @@ export function MigrationProposalPanel({
   disabled?: boolean;
 }) {
   const t = useTranslations('migration.proposal');
+  const tMigration = useTranslations('migration');
   const summary = summarizeProposal(proposal, collections, selected);
   const units = proposal.units.filter((u) => selected.has(unitKey(u.source)));
   const estimate = [
     t('collections', { count: summary.collections }),
     summary.documents != null ? t('documents', { count: summary.documents }) : null,
     summary.bytes != null ? t('size', { size: formatBytes(summary.bytes) }) : null,
-    summary.seconds != null ? t('time', { time: formatDuration(summary.seconds) }) : null,
+    summary.seconds != null ? t('time', { time: formatDuration(summary.seconds, tMigration) }) : null,
   ].filter(Boolean);
 
   return (

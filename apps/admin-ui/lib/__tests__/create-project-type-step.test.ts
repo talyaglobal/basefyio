@@ -1,8 +1,10 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { NextIntlClientProvider } from 'next-intl';
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { DatabaseTypeStep } from '../../components/create-project-type-step';
+import createProject from '../../messages/en/createProject.json';
 
 const noop = () => {};
 const render = (importsDisabled?: boolean) =>
@@ -11,15 +13,19 @@ const render = (importsDisabled?: boolean) =>
       // The step renders Dialog parts, so it needs a Dialog root as in the app.
       RadixDialog.Root,
       { open: true },
-      React.createElement(DatabaseTypeStep, {
-        databaseType: null,
-        onSelect: noop,
-        onAdvisor: noop,
-        onMigrate: noop,
-        onImportZip: noop,
-        onCancel: noop,
-        onContinue: noop,
-        importsDisabled,
+      React.createElement(NextIntlClientProvider, {
+        locale: 'en',
+        messages: { createProject },
+        children: React.createElement(DatabaseTypeStep, {
+          databaseType: null,
+          onSelect: noop,
+          onAdvisor: noop,
+          onMigrate: noop,
+          onImportZip: noop,
+          onCancel: noop,
+          onContinue: noop,
+          importsDisabled,
+        }),
       }),
     ),
   );

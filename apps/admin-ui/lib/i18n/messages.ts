@@ -9,6 +9,7 @@ import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
+import createProject from '../../messages/en/createProject.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -20,7 +21,9 @@ import home from '../../messages/en/home.json';
 import importData from '../../messages/en/importData.json';
 import importReport from '../../messages/en/importReport.json';
 import migration from '../../messages/en/migration.json';
+import migrationConsole from '../../messages/en/migrationConsole.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -50,6 +53,7 @@ const ENGLISH = {
   consoleAlerts,
   consoleGuide,
   contextHelp,
+  createProject,
   errors,
   feedbackComposer,
   feedbacks,
@@ -61,7 +65,9 @@ const ENGLISH = {
   importData,
   importReport,
   migration,
+  migrationConsole,
   migrationRepo,
+  migrationScreen,
   org,
   organizations,
   pageGuide,

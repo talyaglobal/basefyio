@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MYSQL_PORT,
@@ -15,6 +16,12 @@ import {
 import { redactSecrets } from '../migration-console';
 import { summarizeSelection } from '../migration-tables';
 import type { MysqlValidateResult } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tProblems = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.problems' });
 
 const form = (over: Partial<MysqlForm> = {}): MysqlForm => ({ ...EMPTY_MYSQL_FORM, ...over });
 const fields = (over: Partial<MysqlForm> = {}) =>
@@ -29,16 +36,16 @@ describe('the MySQL form', () => {
   });
 
   it('accepts mysql:// and mariadb:// strings, with or without a database, and nothing else', () => {
-    expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/shop' }))).toBe('');
-    expect(mysqlConnectionProblem(form({ connectionString: 'mariadb://u:p@db.example.com/shop' }))).toBe('');
-    expect(mysqlConnectionProblem(form({ connectionString: 'postgresql://u:p@db.example.com/shop' }))).toMatch(/mysql:\/\//);
+    expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/shop' }), tProblems)).toBe('');
+    expect(mysqlConnectionProblem(form({ connectionString: 'mariadb://u:p@db.example.com/shop' }), tProblems)).toBe('');
+    expect(mysqlConnectionProblem(form({ connectionString: 'postgresql://u:p@db.example.com/shop' }), tProblems)).toMatch(/mysql:\/\//);
     // No database: the test lists the databases on the server.
-    expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/' }))).toBe('');
-    expect(mysqlConnectionProblem(form({ connectionString: '' }))).toBe('Enter the source connection.');
-    expect(mysqlConnectionProblem(fields({ database: '' }))).toBe('');
-    expect(mysqlConnectionProblem(fields({ user: '' }))).toBe('Enter the source connection.');
-    expect(mysqlConnectionProblem(fields({ port: 'x' }))).toMatch(/port/);
-    expect(mysqlConnectionProblem(fields({ caCertificate: 'x'.repeat(17 * 1024) }))).toMatch(/16 KB/);
+    expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/' }), tProblems)).toBe('');
+    expect(mysqlConnectionProblem(form({ connectionString: '' }), tProblems)).toBe('Enter the source connection.');
+    expect(mysqlConnectionProblem(fields({ database: '' }), tProblems)).toBe('');
+    expect(mysqlConnectionProblem(fields({ user: '' }), tProblems)).toBe('Enter the source connection.');
+    expect(mysqlConnectionProblem(fields({ port: 'x' }), tProblems)).toMatch(/port/);
+    expect(mysqlConnectionProblem(fields({ caCertificate: 'x'.repeat(17 * 1024) }), tProblems)).toMatch(/16 KB/);
   });
 
   it('sends the string or the fields, never both, and the certificate options only when set', () => {
@@ -70,7 +77,7 @@ const RESULT: MysqlValidateResult = {
 
 describe('console lines', () => {
   it('a tested connection: version, TLS, tables in the database, limit, warnings, not migrated', () => {
-    const text = mysqlValidationLines(RESULT).map((l) => l.text).join('\n');
+    const text = mysqlValidationLines(RESULT, t).map((l) => l.text).join('\n');
     expect(text).toContain('Connected to reader@db.example.com/shop: MySQL 8.0.36');
     expect(text).toContain('not verified');
     expect(text).toContain('1 table in shop, about 3 rows');
@@ -81,7 +88,7 @@ describe('console lines', () => {
 
   it('the plan names MySQL and the type mapping', () => {
     const selection = summarizeSelection(RESULT.tables, new Set(['public.orders']), { indexes: true, foreignKeys: true });
-    const text = mysqlPlanLines({ display: 'reader@db.example.com:3306/shop', version: 'MySQL 8.0.36', targetName: 'app', selection, tableTotal: 1, cuts: [], trusted: true })
+    const text = mysqlPlanLines({ display: 'reader@db.example.com:3306/shop', version: 'MySQL 8.0.36', targetName: 'app', selection, tableTotal: 1, cuts: [], trusted: true }, t)
       .map((l) => l.text)
       .join('\n');
     expect(text).toContain('Source: MySQL 8.0.36 at reader@db.example.com:3306/shop (read only)');

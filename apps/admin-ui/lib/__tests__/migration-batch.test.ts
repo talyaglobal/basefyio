@@ -31,8 +31,13 @@ import type { DatabaseListResult, MigrationProposal } from '../types';
 import { MigrationBatchPlan, MigrationBatchProgress } from '../../components/migration-batch-progress';
 import { MigrationDatabaseList } from '../../components/migration-database-list';
 import migration from '../../messages/en/migration.json';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
 
-const tSize = createTranslator({ locale: 'en', messages: { migration }, namespace: 'migration.batchSize' });
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tSize = createTranslator({ locale: 'en', messages: { migration }, namespace: 'migration' });
+const tProgress = createTranslator({ locale: 'en', messages: { migration }, namespace: 'migration.batchProgress' });
+const tBlockers = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.blockers' });
 /** The components read the English catalog, as they do on a page. */
 const english = (element: ReactElement) =>
   renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: { migration }, children: element }));
@@ -68,8 +73,8 @@ describe('the pick of several databases', () => {
 
   it('says bucket for Couchbase', () => {
     const c = setPickedMany(choice('couchbase'), ['crm'], true);
-    expect(batchPickBlocker(c, '')).toBe('Continue with crm, or pick more buckets.');
-    expect(batchPickBlocker({ ...c, pickedMany: [] }, '')).toBe('Choose a bucket to migrate.');
+    expect(batchPickBlocker(c, '', tBlockers)).toBe('Continue with crm, or pick more buckets.');
+    expect(batchPickBlocker({ ...c, pickedMany: [] }, '', tBlockers)).toBe('Choose a bucket to migrate.');
     expect(batchSizeText([{ name: 'a', sizeBytes: MB }, { name: 'b', sizeBytes: MB }], tSize, 'bucket')).toMatch(/^2 buckets, 2.0 MB/);
   });
 
@@ -106,12 +111,12 @@ describe('the pick of several databases', () => {
 
   it('blocks Start until two are ticked and a typed prefix has two characters', () => {
     const c = choice('mysql');
-    expect(batchPickBlocker(c, '')).toBe('Choose a database to migrate.');
-    expect(batchPickBlocker(togglePicked(c, 'crm', true), '')).toBe('Continue with crm, or pick more databases.');
+    expect(batchPickBlocker(c, '', tBlockers)).toBe('Choose a database to migrate.');
+    expect(batchPickBlocker(togglePicked(c, 'crm', true), '', tBlockers)).toBe('Continue with crm, or pick more databases.');
     const two = setPickedMany(c, ['crm', 'shop'], true);
-    expect(batchPickBlocker(two, '')).toBe('');
-    expect(batchPickBlocker(two, 'a')).toBe('Name the target project.');
-    expect(batchPickBlocker(two, 'acme')).toBe('');
+    expect(batchPickBlocker(two, '', tBlockers)).toBe('');
+    expect(batchPickBlocker(two, 'a', tBlockers)).toBe('Name the target project.');
+    expect(batchPickBlocker(two, 'acme', tBlockers)).toBe('');
   });
 
   it('sums the listed sizes and estimates the copy time', () => {
@@ -151,7 +156,7 @@ describe('the run state', () => {
     s = updateItem(s, 1, { status: 'failed', error: 'x' });
     s = updateItem(s, 3, { status: 'cancelled' });
     expect(batchCounts(s)).toEqual({ total: 4, done: 1, failed: 1, cancelled: 1, waiting: 1 });
-    expect(batchProgressText(s)).toBe('1 of 4 done · 1 failed · 1 not run');
+    expect(batchProgressText(s, tProgress)).toBe('1 of 4 done · 1 failed · 1 not run');
   });
 });
 
@@ -191,6 +196,7 @@ function fakeDeps(opts: {
   const slept: number[] = [];
   let stopped = false;
   const deps: BatchDeps = {
+    t,
     async validate(db) {
       calls.push(`validate ${db}`);
       const e = opts.validateErrors?.[db]?.shift();
@@ -216,7 +222,7 @@ function fakeDeps(opts: {
     sleep: async (ms) => {
       slept.push(ms);
     },
-    redact: (t) => t.replace(/hunter2/g, '[redacted]'),
+    redact: (text) => text.replace(/hunter2/g, '[redacted]'),
   };
   return { deps, calls, states, slept };
 }
@@ -253,7 +259,7 @@ describe('runMigrationBatch', () => {
     expect(end.items[0].error).toBe('A project with this name already exists in this team');
     expect(end.items[1].error).toBe('password [redacted] rejected');
     expect(end.items[2].error).toBe('This database has no tables to copy.');
-    expect(batchProgressText(end)).toBe('0 of 3 done · 3 failed');
+    expect(batchProgressText(end, tProgress)).toBe('0 of 3 done · 3 failed');
   });
 
   it('records a database that needs a review without starting it, and goes on', async () => {
@@ -375,7 +381,7 @@ describe('documentBatchProposal: the proposal of a MongoDB database or Couchbase
   });
 
   it('approves every collection, exactly as a single pick with all ticked and Approve pressed', () => {
-    const got = documentBatchProposal(check());
+    const got = documentBatchProposal(check(), t);
     expect(got.ok).toBe(true);
     if (!got.ok) return;
     expect(got.proposal.units.map((u) => [u.source, u.target, u.skip])).toEqual([
@@ -393,7 +399,7 @@ describe('documentBatchProposal: the proposal of a MongoDB database or Couchbase
       { kind: 'feature', count: 1, reason: 'Eventing functions are not migrated.' },
       { kind: 'document', name: 'users', count: 1, reason: '1 of 10 sampled documents in users would be skipped.' },
     ];
-    expect(documentBatchProposal(check({ proposal: proposal({ notMigrated }) })).ok).toBe(true);
+    expect(documentBatchProposal(check({ proposal: proposal({ notMigrated }) }), t).ok).toBe(true);
   });
 
   it('needs a manual review when whole collections or files would be left out', () => {
@@ -403,6 +409,7 @@ describe('documentBatchProposal: the proposal of a MongoDB database or Couchbase
           notMigrated: [{ kind: 'collection', name: 'inventory.events', count: 1, reason: 'It cannot be read without an index: create one.' }],
         }),
       }),
+      t,
       'bucket',
     );
     expect(unreadable).toEqual({
@@ -412,21 +419,23 @@ describe('documentBatchProposal: the proposal of a MongoDB database or Couchbase
     });
     const timeseries = documentBatchProposal(
       check({ proposal: proposal({ notMigrated: [{ kind: 'collection', count: 1, reason: 'Time-series collections are not migrated.', ids: ['metrics'] }] }) }),
+      t,
     );
     expect(timeseries.ok ? '' : timeseries.reason).toMatch(/^Needs a manual review: .*\(metrics: Time-series collections are not migrated\)\. Pick this database on its own/);
     const files = documentBatchProposal(
       check({ proposal: proposal({ notMigrated: [{ kind: 'file bucket', name: 'fs', count: 4, reason: 'GridFS files are not migrated.' }] }) }),
+      t,
     );
     expect(files.ok).toBe(false);
   });
 
   it('needs a manual review over the size limit, whether the server says so or the collections add up past it', () => {
-    const big = documentBatchProposal(check({ tooLarge: true, sizeBytes: 20 * MB }));
+    const big = documentBatchProposal(check({ tooLarge: true, sizeBytes: 20 * MB }), t);
     expect(big.ok ? '' : big.reason).toBe(
       "Needs a manual review: it holds 20.0 MB, above this team's limit of 10.0 MB, so collections have to be unticked. Pick this database on its own to review it.",
     );
-    expect(documentBatchProposal(check({ maxSourceBytes: MB + 1 })).ok).toBe(false);
-    expect(documentBatchProposal(check({ maxSourceBytes: null })).ok).toBe(true);
+    expect(documentBatchProposal(check({ maxSourceBytes: MB + 1 }), t).ok).toBe(false);
+    expect(documentBatchProposal(check({ maxSourceBytes: null }), t).ok).toBe(true);
   });
 
   it('needs a manual review when the proposal does not match its collections; nothing is guessed', () => {
@@ -439,13 +448,13 @@ describe('documentBatchProposal: the proposal of a MongoDB database or Couchbase
       proposal({ target: 'RELATIONAL' }),
     ];
     for (const p of bad) {
-      const got = documentBatchProposal(check({ proposal: p }));
+      const got = documentBatchProposal(check({ proposal: p }), t);
       expect(got.ok ? '' : got.reason).toMatch(/cannot be approved as it is/);
     }
   });
 
   it('lets an empty database through to the run, which records it as having no collections', () => {
-    const got = documentBatchProposal(check({ collections: [], proposal: proposal({ units: [] }) }));
+    const got = documentBatchProposal(check({ collections: [], proposal: proposal({ units: [] }) }), t);
     expect(got.ok).toBe(true);
   });
 });

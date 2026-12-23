@@ -11,6 +11,7 @@
  * bookkeeping are tested without a network.
  */
 import type { Translator } from '@/lib/i18n/translator';
+import type { ConsoleTranslator } from './migration-console';
 import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal } from './types';
 import {
   chooseDatabaseBlocker,
@@ -62,12 +63,12 @@ export function batchDatabases(choice: DatabaseChoice | null, source: DatabaseLi
 }
 
 /** The start blocker while the list waits: nothing ticked, one ticked (it is tested first), or a bad name prefix. */
-export function batchPickBlocker(choice: DatabaseChoice, prefix: string): string {
+export function batchPickBlocker(choice: DatabaseChoice, prefix: string, t: Translator<'migrationScreen.blockers'>): string {
   const n = choice.pickedMany.length;
-  if (n === 0) return chooseDatabaseBlocker(choice.source);
-  if (n === 1) return `Continue with ${choice.pickedMany[0]}, or pick more ${databaseNoun(choice.source)}s.`;
+  if (n === 0) return chooseDatabaseBlocker(choice.source, t);
+  if (n === 1) return t('continueWith', { name: choice.pickedMany[0], noun: databaseNoun(choice.source) });
   const p = prefix.trim();
-  if (p.length === 1) return 'Name the target project.';
+  if (p.length === 1) return t('nameTarget');
   return '';
 }
 
@@ -96,15 +97,15 @@ export function batchEstimate(databases: readonly ListedDatabase[]): BatchEstima
 /** "3 databases, 4.2 GB, about 18 min": the size and copy time the list knows of. */
 export function batchSizeText(
   databases: readonly ListedDatabase[],
-  t: Translator<'migration.batchSize'>,
+  t: Translator<'migration'>,
   noun: BatchNoun = 'database',
 ): string {
   const count = databases.length;
   const { bytes, unknown, seconds } = batchEstimate(databases);
-  if (unknown >= count) return t('unknown', { noun, count });
+  if (unknown >= count) return t('batchSize.unknown', { noun, count });
   const size = formatBytes(bytes);
-  if (unknown > 0) return t('partlyKnown', { noun, count, size, unknown });
-  return seconds > 0 ? t('copying', { noun, count, size, time: formatDuration(seconds) }) : t('known', { noun, count, size });
+  if (unknown > 0) return t('batchSize.partlyKnown', { noun, count, size, unknown });
+  return seconds > 0 ? t('batchSize.copying', { noun, count, size, time: formatDuration(seconds, t) }) : t('batchSize.known', { noun, count, size });
 }
 
 // ── Project names ────────────────────────────────────────────────────────
@@ -159,10 +160,6 @@ export type DocumentBatchProposal =
 /** "Not migrated" kinds that leave whole collections (or GridFS files) behind: the person would have to see them. */
 const LEFT_OUT_DATA_KINDS = new Set(['collection', 'file bucket']);
 
-function manualReview(noun: BatchNoun, why: string): DocumentBatchProposal {
-  return { ok: false, reason: `Needs a manual review: ${why} Pick this ${noun} on its own to review it.` };
-}
-
 /**
  * The proposal a MongoDB database or Couchbase bucket of a run over several starts with: exactly what the single
  * pick sends when every collection stays ticked and Approve is pressed (approvedProposal over all collections). It is
@@ -176,13 +173,19 @@ function manualReview(noun: BatchNoun, why: string): DocumentBatchProposal {
  * What every database has (views, indexes, users, documents a sample found unfit) is not a reason: the console lists
  * it before the start, and the report after, as it does for a single pick.
  */
-export function documentBatchProposal(check: DocumentSourceCheck, noun: BatchNoun = 'database'): DocumentBatchProposal {
+export function documentBatchProposal(
+  check: DocumentSourceCheck,
+  t: ConsoleTranslator,
+  noun: BatchNoun = 'database',
+): DocumentBatchProposal {
   const { collections, proposal } = check;
+  const layout = (): DocumentBatchProposal => ({ ok: false, reason: t('batch.reviewLayout', { noun }) });
   const leftOut = proposal.notMigrated.filter((e) => LEFT_OUT_DATA_KINDS.has(e.kind) && (e.count > 0 || !!e.name || !!e.ids?.length));
   if (leftOut.length > 0) {
     const first = leftOut[0];
     const where = first.name || first.ids?.slice(0, 3).join(', ') || '';
-    return manualReview(noun, `some of its data would not be migrated (${where ? `${where}: ` : ''}${first.reason.replace(/\.$/, '')}).`);
+    const what = `${where ? `${where}: ` : ''}${first.reason.replace(/\.$/, '')}`;
+    return { ok: false, reason: t('batch.reviewLeftOut', { noun, what }) };
   }
   const listed = new Set(collections.map((c) => c.unit));
   const sources = new Set<string>();
@@ -190,23 +193,26 @@ export function documentBatchProposal(check: DocumentSourceCheck, noun: BatchNou
   for (const u of proposal.units) {
     const target = u.target.toLowerCase();
     if ((u.as !== undefined && u.as !== 'collection') || !listed.has(u.source) || sources.has(u.source) || targets.has(target)) {
-      return manualReview(noun, 'the proposed layout cannot be approved as it is.');
+      return layout();
     }
     sources.add(u.source);
     targets.add(target);
   }
   if (proposal.target !== 'NOSQL' || sources.size !== listed.size) {
-    return manualReview(noun, 'the proposed layout cannot be approved as it is.');
+    return layout();
   }
   const known = collections.filter((c) => c.estimatedBytes != null);
   const bytes = known.reduce((n, c) => n + (c.estimatedBytes ?? 0), 0);
   const max = check.maxSourceBytes;
   if (check.tooLarge || (max != null && bytes > max)) {
-    const size = check.sizeBytes ?? bytes;
-    return manualReview(
-      noun,
-      `it holds ${formatBytes(size)}${max != null ? `, above this team's limit of ${formatBytes(max)}` : ", above this team's limit"}, so collections have to be unticked.`,
-    );
+    const size = formatBytes(check.sizeBytes ?? bytes);
+    return {
+      ok: false,
+      reason:
+        max != null
+          ? t('batch.reviewTooLarge', { noun, size, limit: formatBytes(max) })
+          : t('batch.reviewTooLargeNoLimit', { noun, size }),
+    };
   }
   const all = new Set(collections.map((c) => unitKey(c.unit)));
   return { ok: true, proposal: approvedProposal(proposal, all), summary: summarizeProposal(proposal, collections, all) };
@@ -270,11 +276,11 @@ export function batchCounts(state: BatchState): BatchCounts {
 }
 
 /** "2 of 5 done", with the failures and cancels when there are any. */
-export function batchProgressText(state: BatchState): string {
+export function batchProgressText(state: BatchState, t: Translator<'migration.batchProgress'>): string {
   const c = batchCounts(state);
-  const parts = [`${c.done} of ${c.total} done`];
-  if (c.failed) parts.push(`${c.failed} failed`);
-  if (c.cancelled) parts.push(`${c.cancelled} not run`);
+  const parts = [t('done', { done: c.done, total: c.total })];
+  if (c.failed) parts.push(t('failed', { count: c.failed }));
+  if (c.cancelled) parts.push(t('notRun', { count: c.cancelled }));
   return parts.join(' · ');
 }
 
@@ -296,6 +302,8 @@ export interface BatchDeps {
   stopped(): boolean;
   sleep(ms: number): Promise<void>;
   redact(text: string): string;
+  /** The words of the notes and errors an entry keeps. */
+  t: ConsoleTranslator;
   /** What an entry is called in the notes (default "database"; Couchbase: "bucket"). */
   noun?: BatchNoun;
   /** What a database holds (default "tables"; MongoDB and Couchbase: "collections"). */
@@ -310,9 +318,10 @@ interface HttpLikeError {
   message?: unknown;
 }
 
+/** The server's own words, or '' when it gave none. */
 function messageOf(err: unknown): string {
   const m = (err as HttpLikeError | null)?.message;
-  return typeof m === 'string' && m ? m : 'The request was refused';
+  return typeof m === 'string' ? m : '';
 }
 
 /**
@@ -342,7 +351,12 @@ async function withRetry<T>(fn: () => Promise<T>, deps: BatchDeps, onWait: (note
     } catch (err) {
       const delay = deps.stopped() ? null : retryDelayMs(err, waited);
       if (delay == null) throw err;
-      onWait(`Waiting for the server: ${deps.redact(messageOf(err))} Trying again in ${Math.round(delay / 1000)} s.`);
+      onWait(
+        deps.t('batch.waiting', {
+          message: deps.redact(messageOf(err) || deps.t('batch.refused')),
+          seconds: Math.round(delay / 1000),
+        }),
+      );
       await deps.sleep(delay);
       waited += delay;
       if (deps.stopped()) throw err;
@@ -353,42 +367,45 @@ async function withRetry<T>(fn: () => Promise<T>, deps: BatchDeps, onWait: (note
 /** Run the queue: every item in order, one at a time; a failure is recorded and the next item starts. */
 export async function runMigrationBatch(initial: BatchState, deps: BatchDeps): Promise<BatchState> {
   let state = initial;
+  const { t } = deps;
+  const noun = deps.noun ?? 'database';
   const set = (index: number, patch: Partial<BatchItem>) => {
     state = updateItem(state, index, patch);
     deps.onChange(state);
   };
   for (let i = 0; i < state.items.length; i++) {
     if (deps.stopped()) {
-      set(i, { status: 'cancelled', note: 'Not started: the run was stopped.' });
+      set(i, { status: 'cancelled', note: t('batch.notStarted') });
       continue;
     }
     const { database, projectName } = state.items[i];
     const wait = (note: string) => set(i, { note });
     try {
-      set(i, { status: 'validating', note: `Testing the connection to this ${deps.noun ?? 'database'}` });
+      set(i, { status: 'validating', note: t('batch.testing', { noun }) });
       const tested = await withRetry(() => deps.validate(database), deps, wait);
       if (tested.problem) {
         set(i, { status: 'failed', note: undefined, error: deps.redact(tested.problem) });
         continue;
       }
       if (tested.tables === 0) {
-        set(i, { status: 'failed', note: undefined, error: `This ${deps.noun ?? 'database'} has no ${deps.unitsNoun ?? 'tables'} to copy.` });
+        const error = deps.unitsNoun === 'collections' ? t('batch.emptyCollections', { noun }) : t('batch.emptyTables', { noun });
+        set(i, { status: 'failed', note: undefined, error });
         continue;
       }
       if (deps.stopped()) {
-        set(i, { status: 'cancelled', note: 'Not started: the run was stopped.' });
+        set(i, { status: 'cancelled', note: t('batch.notStarted') });
         continue;
       }
-      set(i, { status: 'running', note: 'Starting' });
+      set(i, { status: 'running', note: t('batch.starting') });
       const started = await withRetry(() => deps.start(database, projectName), deps, wait);
       set(i, { jobId: started.jobId, projectId: started.projectId, projectName: started.projectName, note: undefined });
       const end = await deps.follow(started.jobId, i, (percent) => set(i, { percent }));
       if (end.kind === 'completed') set(i, { status: 'done', percent: 100, issues: end.issues, note: undefined });
       else if (end.kind === 'failed') set(i, { status: 'failed', error: deps.redact(end.error), note: undefined });
-      else set(i, { status: 'cancelled', note: 'Cancelled: its new project is deleted.' });
+      else set(i, { status: 'cancelled', note: t('batch.cancelled') });
     } catch (err) {
-      if (deps.stopped()) set(i, { status: 'cancelled', note: 'Not started: the run was stopped.' });
-      else set(i, { status: 'failed', note: undefined, error: deps.redact(messageOf(err)) });
+      if (deps.stopped()) set(i, { status: 'cancelled', note: t('batch.notStarted') });
+      else set(i, { status: 'failed', note: undefined, error: deps.redact(messageOf(err) || t('batch.refused')) });
     }
   }
   state = { ...state, finished: true };

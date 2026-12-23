@@ -53,7 +53,7 @@ export function MigrationDatabaseList({
   multi?: MultiPick;
 }) {
   const t = useTranslations('migration.databaseList');
-  const tSize = useTranslations('migration.batchSize');
+  const tSize = useTranslations('migration');
   const noun = databaseNoun(choice.source);
   const sizeText = (bytes: number | null) => (bytes != null ? formatBytes(bytes) : t('sizeUnknown'));
   const groupName = `migration-${choice.source}-database-${useId()}`;
