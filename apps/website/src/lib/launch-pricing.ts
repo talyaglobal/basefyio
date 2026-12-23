@@ -25,6 +25,7 @@ export async function getLaunchView(now: Date = new Date()): Promise<LaunchView>
     { next: { revalidate: 60 } },
     1500,
     (v) => !!v && typeof v === "object" && "endsAt" in v,
+    { warmMs: 6 * 60 * 60_000 },
   );
   return launchView(mergeLaunchPricing(LAUNCH_FALLBACK, live), now);
 }

@@ -87,7 +87,7 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
     seen.push(init);
     return realFetch(input, init);
   };
-  await fetchFirstJson("t-init", [goodUrl], { next: { revalidate: 60 } }, 2000, accept);
+  await fetchFirstJson("t-init", [`${goodUrl}?t-init`], { next: { revalidate: 60 } }, 2000, accept);
   globalThis.fetch = realFetch;
   check(seen.length === 1 && seen[0].cache === "no-store" && !("next" in seen[0]), "requests use cache: no-store and no `next` option (Next.js fetch cache stays out)");
 }
@@ -95,12 +95,12 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
 // 4: one read in flight per loader, then the answer is kept for `revalidate` seconds.
 {
   hits.good = 0;
-  const calls = await Promise.all(Array.from({ length: 10 }, () => fetchFirstJson("t-shared", [goodUrl], { next: { revalidate: 60 } }, 2000, accept)));
-  const again = await fetchFirstJson("t-shared", [goodUrl], { next: { revalidate: 60 } }, 2000, accept);
+  const calls = await Promise.all(Array.from({ length: 10 }, () => fetchFirstJson("t-shared", [`${goodUrl}?t-shared`], { next: { revalidate: 60 } }, 2000, accept)));
+  const again = await fetchFirstJson("t-shared", [`${goodUrl}?t-shared`], { next: { revalidate: 60 } }, 2000, accept);
   check(calls.every((v) => v?.[0]?.slug === "x") && again?.[0]?.slug === "x" && hits.good === 1, `10 concurrent calls and a later one make one request (${hits.good})`);
   hits.good = 0;
-  await fetchFirstJson("t-nocache", [goodUrl], { cache: "no-store" }, 2000, accept);
-  await fetchFirstJson("t-nocache", [goodUrl], { cache: "no-store" }, 2000, accept);
+  await fetchFirstJson("t-nocache", [`${goodUrl}?t-nocache`], { cache: "no-store" }, 2000, accept);
+  await fetchFirstJson("t-nocache", [`${goodUrl}?t-nocache`], { cache: "no-store" }, 2000, accept);
   check(hits.good === 2, `a loader without \`revalidate\` is read every time (${hits.good} requests for 2 calls)`);
 }
 
@@ -111,7 +111,7 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
     res.writeHead(up ? 200 : 503, { "content-type": "application/json" });
     res.end(JSON.stringify([{ slug: "x" }]));
   });
-  const read = (name, ...stale) => fetchFirstJson(name, [flaky], { next: { revalidate: 0.05 } }, 2000, accept, ...stale);
+  const read = (name, staleOnErrorMs) => fetchFirstJson(name, [`${flaky}?${name}`], { next: { revalidate: 0.05 } }, 2000, accept, { staleOnErrorMs });
   await read("t-stale");
   await read("t-status", 0);
   up = false;
@@ -131,7 +131,7 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
     }, n === 1 ? 0 : 300);
   });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const read = (name, ...stale) => timed(() => fetchFirstJson(name, [slow], { next: { revalidate: 0.5 } }, 2000, accept, ...stale));
+  const read = (name, staleOnErrorMs) => timed(() => fetchFirstJson(name, [`${slow}?${name}`], { next: { revalidate: 0.5 } }, 2000, accept, { staleOnErrorMs }));
   await read("t-swr");
   await wait(600);
   const kept = await read("t-swr");
@@ -153,7 +153,7 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
 {
   process.env.NEXT_PHASE = "phase-production-build";
   hits.good = 0;
-  const value = await fetchFirstJson("t-build", [goodUrl], { next: { revalidate: 60 } }, 2000, accept);
+  const value = await fetchFirstJson("t-build", [`${goodUrl}?t-build`], { next: { revalidate: 60 } }, 2000, accept);
   delete process.env.NEXT_PHASE;
   check(value === null && hits.good === 0, "during `next build` no request is made and the answer is null");
 }
