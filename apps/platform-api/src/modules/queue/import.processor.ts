@@ -213,15 +213,19 @@ export class ImportProcessor extends WorkerHost {
     const JOB_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
 
+    // The run itself stops too, at its next step: it must not go on writing into a project the
+    // customer was told has failed and may be importing again.
+    const deadline = new AbortController();
     const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutHandle = setTimeout(
-        () => reject(new Error('Import job timed out after 8 hours')),
-        JOB_TIMEOUT_MS,
-      );
+      timeoutHandle = setTimeout(() => {
+        const err = new Error('Import job timed out after 8 hours');
+        deadline.abort(err);
+        reject(err);
+      }, JOB_TIMEOUT_MS);
     });
 
     try {
-      return await Promise.race([this.runImport(job), timeoutPromise]);
+      return await Promise.race([this.runImport(job, deadline.signal), timeoutPromise]);
     } catch (err: any) {
       const uid = job.data.userId;
       const pid = job.data.projectId;
@@ -291,7 +295,7 @@ export class ImportProcessor extends WorkerHost {
     }
   }
 
-  private async runImport(job: Job<ImportJobData>): Promise<ImportProgress> {
+  private async runImport(job: Job<ImportJobData>, deadline?: AbortSignal): Promise<ImportProgress> {
     const jobId = String(job.id);
     const { baseUrl, projectId, projectName } = job.data;
     // The source's credentials sit encrypted in the job while it waits; they are opened here, in memory only.
@@ -334,6 +338,7 @@ export class ImportProcessor extends WorkerHost {
     };
 
     const checkCancelled = () => {
+      if (deadline?.aborted) throw deadline.reason;
       if (this.importService.isJobCancelled(jobId)) {
         throw new CancelledError();
       }
