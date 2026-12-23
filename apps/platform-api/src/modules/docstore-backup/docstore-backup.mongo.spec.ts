@@ -58,6 +58,24 @@ describeReal('Document-store backup on a real MongoDB', () => {
     await client?.close();
   });
 
+  it('a collection deleted during the run is left out, the others are backed up', async () => {
+    const db = client.db(DB);
+    await db.collection('a_deleted').insertOne({ x: 1 });
+    const { service, storage, alerts } = buildService({
+      config: { 'dataEngine.provider': 'mongodb', 'dataEngine.connectionString': URL, 'dataEngine.container': DB },
+    });
+    const put = storage.putPlatformObjectStream.bind(storage);
+    storage.putPlatformObjectStream = async (bucket, name, stream) => {
+      await put(bucket, name, stream);
+      if (name.includes('a_deleted.bson')) await db.collection('a_deleted').drop();
+    };
+    const names = (await service.run()).collections.map((c) => c.name);
+    expect(names).toContain('projects');
+    expect(names).not.toContain('a_deleted');
+    expect([...storage.objects.keys()].filter((k) => k.includes('a_deleted'))).toEqual([]);
+    expect(alerts.raise).not.toHaveBeenCalled();
+  });
+
   it('writes a backup mongorestore can read, identical to the source', async () => {
     const { service, storage, alerts } = buildService({
       config: {
