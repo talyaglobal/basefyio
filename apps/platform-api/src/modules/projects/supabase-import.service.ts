@@ -1459,9 +1459,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         if (onProgress) await onProgress('Adding missing primary keys...', 4, 'Direct SQL');
         try {
           const sourceKeys = await this.keys.keysFromSourceCatalog(sourcePool);
-          const summary = await this.keys.repairPrimaryKeys(pool, sourceKeys, {
-            budgetMs: 10 * 60_000,
-          });
+          // One connection for the whole repair: each key is added in a transaction with its own time limits.
+          const client = await pool.connect();
+          const summary = await this.keys
+            .repairPrimaryKeys(client, sourceKeys, { budgetMs: 10 * 60_000 })
+            .finally(() => client.release());
           for (const r of summary.results) {
             if (r.status === 'added') {
               repaired.add(r.table);
