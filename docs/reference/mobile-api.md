@@ -126,9 +126,16 @@ those 30 seconds.
 - An intercepted code is useless without the nonce. That helps only when the real app started the sign-in: an app that
   starts one itself has its own nonce, and gets full access when the user allows it. So the page says so, shows the device
   and the time, and asks the user to allow only what they just started.
-- For the same reason the callback is an https address only the real app can claim. `MOBILE_CUSTOM_SCHEME_FALLBACK=true`
-  ([configuration](configuration.md#admin-ui)) adds an "Open the app" button to `basefyio://auth/callback`, for simulators
-  and local work. Any app can claim that scheme: keep it off in production.
+- For the same reason the callback is an https address. iOS, and Android 12 and later, open it only in an app that the
+  association files of the dashboard name, else in the browser (Android: unless the user allowed another app in the
+  system settings). On Android 11 and older an app they do not name can still offer itself for the
+  address, and the user may pick it in the chooser. It then has the code but not the nonce, so the code is useless to it,
+  unless that app started the sign-in itself: the first point applies.
+- Both pages send `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, and the callback page takes the code out
+  of the address and the history entry at once.
+- `MOBILE_CUSTOM_SCHEME_FALLBACK=true`
+  ([configuration](configuration.md#admin-ui)) adds an "Open the app" button to
+  `basefyio://auth/callback`, for simulators and local work. Any app can claim that scheme: keep it off in production.
 - `start` does not prove that the real app calls it. App Attest (iOS) and Play Integrity (Android) could, and are not built.
 - Script running on the dashboard (XSS) could start and allow a request itself. An account that signs in by password is
   protected by the password step, unless the user types it into that page. An account with a linked Google or GitHub

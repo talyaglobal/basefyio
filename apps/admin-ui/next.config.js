@@ -95,6 +95,15 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      // The sign-in of the mobile app has its request or a one-time code in the address: these pages are never
+      // stored and name themselves to no other address. Last, so it wins over the rules above.
+      ...['/mobile-authorize', '/mobile-callback'].map((source) => ({
+        source,
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      })),
     ];
   },
   // The root-only area was renamed from "Management" to "Admin". Old links
