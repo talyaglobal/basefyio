@@ -5,6 +5,7 @@ import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
+import { useTranslations } from 'next-intl';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { orgSyncStep } from '@/lib/organization-route-sync';
@@ -18,12 +19,12 @@ import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } fr
 import { cn } from '@/lib/utils';
 
 const TABS = [
-  { sub: '', label: 'Overview' },
-  { sub: '/projects', label: 'Projects' },
-  { sub: '/members', label: 'Members' },
-  { sub: '/billing', label: 'Billing' },
-  { sub: '/settings', label: 'Settings' },
-];
+  { sub: '', label: 'overview' },
+  { sub: '/projects', label: 'projects' },
+  { sub: '/members', label: 'members' },
+  { sub: '/billing', label: 'billing' },
+  { sub: '/settings', label: 'settings' },
+] as const;
 
 /**
  * /dashboard/org/[publicId]: the organization's shareable address. Opening it
@@ -39,6 +40,7 @@ export default function OrganizationLayout({ children }: { children: React.React
   const { activeTeamId, setActiveTeamId, features, featuresLoaded, refreshKey, teams, profile } = useDashboard();
 
   const choice = useOrganizationChoice();
+  const t = useTranslations('org.layout');
   const [organization, setOrganization] = useState<OrganizationOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -90,7 +92,7 @@ export default function OrganizationLayout({ children }: { children: React.React
       void api.teams.setActive(organization.id).catch(() => {});
       return;
     }
-    const picked = teams.find((t) => t.id === activeTeamId);
+    const picked = teams.find((item) => item.id === activeTeamId);
     if (!picked) return;
     const current = orgPath({ id: organization.id, publicId: organization.publicId });
     const sub = pathname.startsWith(current) ? pathname.slice(current.length) : '';
@@ -117,13 +119,12 @@ export default function OrganizationLayout({ children }: { children: React.React
   if (missing) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center space-y-4">
-        <h1 className="font-display text-title-lg tracking-normal text-foreground">Organization not found</h1>
+        <h1 className="font-display text-title-lg tracking-normal text-foreground">{t('notFound')}</h1>
         <p className="text-sm text-muted-foreground">
-          This link does not point to an organization you belong to. Ask the owner for an invite, or pick one of yours
-          from the switcher.
+          {t('notFoundHint')}
         </p>
         <Button variant="outline" onClick={() => router.push('/dashboard/projects')}>
-          Back to projects
+          {t('back')}
         </Button>
       </div>
     );
@@ -142,12 +143,12 @@ export default function OrganizationLayout({ children }: { children: React.React
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="break-words font-display text-title-lg tracking-normal text-foreground">
-              {organization?.name ?? (loading ? 'Loading…' : 'Organization')}
+              {organization?.name ?? (loading ? t('loading') : t('fallbackName'))}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {organization && <OrganizationKindBadge kind={organization.kind} />}
               {organization?.isPersonal && (
-                <span className="rounded-xs border px-2 py-0.5 text-xs font-medium">Personal</span>
+                <span className="rounded-xs border px-2 py-0.5 text-xs font-medium">{t('personal')}</span>
               )}
               {customerPlanLabel(organization?.plan, profile?.role === 'ROOT') && (
                 <span className="rounded-xs border border-brand-border bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-text">
@@ -155,7 +156,7 @@ export default function OrganizationLayout({ children }: { children: React.React
                 </span>
               )}
               {organization?.organizationId && (
-                <span className="font-mono text-xs" title="The organization's address; share it with members">
+                <span className="font-mono text-xs" title={t('addressTitle')}>
                   {organization.organizationId}
                 </span>
               )}
@@ -163,7 +164,7 @@ export default function OrganizationLayout({ children }: { children: React.React
           </div>
         </header>
 
-        <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Organization sections" data-tour="org-overview-tabs">
+        <nav className="flex gap-1 overflow-x-auto border-b" aria-label={t('sections')} data-tour="org-overview-tabs">
           {TABS.map((tab) => {
             const href = `${base}${tab.sub}`;
             const active = tab.sub === '' ? pathname === base : pathname.startsWith(href);
@@ -178,7 +179,7 @@ export default function OrganizationLayout({ children }: { children: React.React
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
-                {tab.label}
+                {t(`tabs.${tab.label}`)}
               </Link>
             );
           })}
@@ -188,13 +189,13 @@ export default function OrganizationLayout({ children }: { children: React.React
           children
         ) : !organization && !loading ? (
           <div className="space-y-3 py-10 text-center text-sm text-muted-foreground">
-            <p>This organization could not be loaded.</p>
+            <p>{t('loadFailed')}</p>
             <Button variant="outline" onClick={() => { setLoading(true); void load(); }}>
-              Retry
+              {t('retry')}
             </Button>
           </div>
         ) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">{t('loading')}</p>
         )}
       </div>
     </OrganizationContext.Provider>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { ChangelogEntry } from '@/lib/changelog';
 
 const PAGE_SIZE = 5;
@@ -36,6 +37,12 @@ export default function PublicChangelogPage() {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const loaderRef = useRef<HTMLDivElement>(null);
+  const t = useTranslations('changelog.list');
+  const tKind = useTranslations('changelog.kind');
+  const format = useFormatter();
+  // An entry carries a calendar date: read and written as UTC, so no time zone moves it.
+  const written = (date: string, month: 'short' | 'long', day?: 'numeric') =>
+    format.dateTime(new Date(`${date}T00:00:00Z`), { year: 'numeric', month, day, timeZone: 'UTC' });
 
   useEffect(() => {
     fetch('/api/changelog')
@@ -67,36 +74,31 @@ export default function PublicChangelogPage() {
   const shown = entries.slice(0, visible);
   const hasMore = visible < entries.length;
 
-  const groups: { label: string; items: ChangelogEntry[] }[] = [];
+  const groups: { key: string; label: string; items: ChangelogEntry[] }[] = [];
   for (const entry of shown) {
-    const d = new Date(entry.date + 'T00:00:00');
-    const label = d.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+    const label = written(entry.date, 'long');
     const last = groups[groups.length - 1];
     if (last && last.label === label) {
       last.items.push(entry);
     } else {
-      groups.push({ label, items: [entry] });
+      groups.push({ key: entry.date.slice(0, 7), label, items: [entry] });
     }
   }
 
-  const kindBadge: Record<string, { label: string; cls: string; dot: string }> = {
+  const kindBadge: Record<ChangelogEntry['kind'], { cls: string; dot: string }> = {
     feature: {
-      label: 'New feature',
       cls: 'border border-info-border bg-info-subtle text-info-text',
       dot: 'bg-primary',
     },
     bugfix: {
-      label: 'Bug fix',
       cls: 'border border-warning-border bg-warning-subtle text-warning-text',
       dot: 'bg-warning',
     },
     improvement: {
-      label: 'Improvement',
       cls: 'border border-neutral-border bg-neutral-subtle text-neutral-text',
       dot: 'bg-primary',
     },
     breaking: {
-      label: 'Breaking change',
       cls: 'border border-danger-border bg-danger-subtle text-danger-text',
       dot: 'bg-danger',
     },
@@ -107,9 +109,9 @@ export default function PublicChangelogPage() {
       <TimelineBackground />
 
       <div className="relative">
-        <h1 className="mb-2 text-3xl font-semibold">Changelog</h1>
+        <h1 className="mb-2 text-3xl font-semibold">{t('title')}</h1>
         <p className="mb-10 text-sm text-muted-foreground">
-          Latest updates, new features, and improvements to basefyio.
+          {t('description')}
         </p>
 
         {loading ? (
@@ -117,11 +119,11 @@ export default function PublicChangelogPage() {
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : entries.length === 0 ? (
-          <p className="text-muted-foreground">No entries yet.</p>
+          <p className="text-muted-foreground">{t('empty')}</p>
         ) : (
           <div className="space-y-12">
             {groups.map((group) => (
-              <div key={group.label}>
+              <div key={group.key}>
                 <div className="mb-6 flex items-center gap-4">
                   <span className="rounded-xs border bg-muted px-3 py-1 text-sm font-medium text-foreground">
                     {group.label}
@@ -135,8 +137,7 @@ export default function PublicChangelogPage() {
                   <div className="space-y-8 md:space-y-10">
                     {group.items.map((e, idx) => {
                       const badge = kindBadge[e.kind] || kindBadge.improvement;
-                      const d = new Date(e.date + 'T00:00:00');
-                      const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                      const dateStr = written(e.date, 'short', 'numeric');
                       const isLeft = idx % 2 === 0;
 
                       return (
@@ -177,7 +178,7 @@ export default function PublicChangelogPage() {
                               <div className="p-5">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className={'inline-block rounded-xs px-2.5 py-0.5 text-xs font-semibold ' + badge.cls}>
-                                    {badge.label}
+                                    {tKind(kindBadge[e.kind] ? e.kind : 'improvement')}
                                   </span>
                                   {e.version && (
                                     <span className="inline-block rounded-xs border px-2 py-0.5 text-xs font-mono text-muted-foreground">
@@ -193,7 +194,7 @@ export default function PublicChangelogPage() {
                                   {e.summary}
                                 </p>
                                 <span className="mt-3 inline-flex items-center text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                                  Read more &rarr;
+                                  {t('readMore')}
                                 </span>
                               </div>
                             </Link>

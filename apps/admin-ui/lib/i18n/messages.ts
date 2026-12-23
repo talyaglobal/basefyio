@@ -1,35 +1,47 @@
 import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
+import account from '../../messages/en/account.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
+import feedbacks from '../../messages/en/feedbacks.json';
 import globalError from '../../messages/en/globalError.json';
+import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
+import profile from '../../messages/en/profile.json';
 import projectShell from '../../messages/en/projectShell.json';
 import shell from '../../messages/en/shell.json';
+import team from '../../messages/en/team.json';
 
 /**
  * The source catalogs. A new namespace is a file in messages/en plus an entry here. Server only: a
  * client component that imports a value from this file ships every catalog to the browser.
  */
 const ENGLISH = {
+  account,
   assistant,
   auth,
+  changelog,
   common,
   consoleGuide,
   contextHelp,
   errors,
   feedbackComposer,
+  feedbacks,
   globalError,
+  org,
   organizations,
   pageGuide,
+  profile,
   projectShell,
   shell,
+  team,
 };
 
 export type AppMessages = typeof ENGLISH;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 
 type Provider = 'github' | 'vercel' | 'buildfyio';
@@ -16,6 +17,7 @@ const PROVIDERS: Provider[] = ['github', 'vercel', 'buildfyio'];
  */
 export function TeamOAuthCompletion() {
   const router = useRouter();
+  const t = useTranslations('team.oauth');
   const started = useRef(false);
   const [busy, setBusy] = useState(false);
 
@@ -55,7 +57,7 @@ export function TeamOAuthCompletion() {
   if (!busy) return null;
   return (
     <div className="mb-4 rounded-md border px-3 py-2 text-sm text-muted-foreground" role="status">
-      Finishing the connection…
+      {t('finishing')}
     </div>
   );
 }

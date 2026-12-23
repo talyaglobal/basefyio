@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { SegmentMessages } from '@/components/segment-messages';
 
-export const metadata: Metadata = {
-  title: 'Changelog',
-  description: 'Latest updates, new features, and improvements to basefyio. Stay up to date with what we ship.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('changelog.meta');
+  return { title: t('title'), description: t('description') };
+}
 
 export default function ChangelogLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <SegmentMessages namespaces={['changelog']}>{children}</SegmentMessages>;
 }

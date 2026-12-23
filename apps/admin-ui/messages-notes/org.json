@@ -1,0 +1,14 @@
+{
+  "new.step": "Names of the three steps of the wizard.",
+  "new.next": "Button. Goes to the next step.",
+  "new.back": "Button. Goes to the previous step.",
+  "new.noPlans": "“Free” is the name of a plan.",
+  "new.planHint": "“Free” is the name of a plan.",
+  "layout.tabs": "Tabs of an organization. Short.",
+  "layout.fallbackName": "Heading when the organization has no name to show.",
+  "layout.personal": "Small badge: the person's own organization.",
+  "overview.projectsMixed": "Numbers of projects that run and that are switched off.",
+  "projects.created": "Column head: the date of creation.",
+  "projects.document": "Kind of database (document database).",
+  "projects.relational": "Kind of database."
+}
