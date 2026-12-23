@@ -32,7 +32,7 @@ function setup(opts: { plan?: 'free' | 'pro'; closed?: 'server' } = {}) {
       seen.set(r.projectId, n);
       return n <= perProject;
     });
-    return fair.slice(0, limit).map((r: any) => ({ id: r.id, projectId: r.projectId, functionId: r.functionId, cron: r.cron, payload: r.payload, nextRunAt: r.nextRunAt }));
+    return fair.slice(0, limit).map((r: any) => ({ id: r.id, projectId: r.projectId, functionId: r.functionId, cron: r.cron, timezone: r.timezone, payload: r.payload, nextRunAt: r.nextRunAt }));
   });
   const svc = new FunctionSchedulesService(prisma, gates, limits as any, gateway as any);
   return { prisma, svc, gateway, finish: () => release(), gates, limits };
@@ -119,6 +119,16 @@ describe('FunctionSchedulesService.tick', () => {
     await flush();
     expect(row).toMatchObject({ lastStatus: 'ok' });
     expect(await svc.tick(now)).toBe(0);
+  });
+
+  it('a schedule whose timetable cannot be read stops alone; the schedules after it still run', async () => {
+    const { svc, prisma, gateway } = setup();
+    const broken = due(prisma, new Date('2026-12-15T09:00:00Z'), { cron: '0 0 31 2 *' });
+    const zone = due(prisma, new Date('2026-12-15T09:01:00Z'), { timezone: 'Nowhere/Gone' });
+    due(prisma, new Date('2026-12-15T10:00:00Z'), { projectId: 'proj-b', functionId: 'fn-b' });
+    expect(await svc.tick(new Date('2026-12-15T10:00:30Z'))).toBeGreaterThanOrEqual(1);
+    expect((gateway.invokeScheduled.mock.calls as any[]).map((c) => c[0])).toContain('proj-b');
+    for (const row of [broken, zone]) expect(row).toMatchObject({ nextRunAt: null, lastStatus: 'error', lastError: expect.stringContaining('Save the schedule again') });
   });
 
   it('two replicas ticking at once fire a slot exactly once', async () => {
