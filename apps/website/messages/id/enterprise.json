@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise: batas lebih tinggi dan dukungan prioritas dengan harga awal yang bisa langsung dipilih. Butuh lebih? Minta asesmen, kami beri penawaran harga.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "Beranda",
+    "lead": "Untuk organisasi yang butuh batas di atas paket Pro. Mulai dari {price} per bulan."
+  },
+  "includes": {
+    "title": "Yang tercakup dalam Enterprise",
+    "limit": "{name}: {value}",
+    "everythingPro": "Semua yang ada di paket Pro, termasuk asisten AI dan embedding dengan key milik platform",
+    "support": "Dukungan prioritas",
+    "note": "Ini adalah batas awal, untuk seluruh organisasi. Setiap proyek berjalan di server database bersama milik platform, sama seperti paket lainnya."
+  },
+  "price": {
+    "title": "Cara harga ditetapkan",
+    "starts": "Enterprise mulai dari {price} per bulan.",
+    "startsLaunch": "Enterprise mulai dari {price} per bulan. Itu harga spesial peluncuran; saat masa peluncuran berakhir, berlaku harga awal normal {regular} per bulan.",
+    "higher": "Jika pemakaian Anda melampaui batas awal, harga paketnya bisa lebih tinggi. Anda memberi tahu kami apa yang Anda jalankan dan apa yang Anda perkirakan; kami menilainya dan memberikan penawaran harga untuk selisihnya. Tidak ada yang ditambahkan ke tagihan secara otomatis.",
+    "currency": "Harga dalam dolar AS dan belum termasuk pajak yang berlaku. Untuk membandingkan dengan paket lain, lihat <link>harga</link>."
+  },
+  "assessment": {
+    "title": "Minta asesmen"
+  },
+  "modal": {
+    "button": "Minta asesmen",
+    "title": "Minta asesmen Enterprise",
+    "intro": "Enterprise mencakup semua yang ada di Pro, batas lebih tinggi, dan dukungan prioritas. Beri tahu kami apa yang Anda jalankan dan kami berikan penawaran harga untuk kebutuhan Anda di atas batas awal.",
+    "close": "Tutup",
+    "loading": "Memuat formulir…"
+  },
+  "form": {
+    "intro": "Isian bertanda wajib harus diisi; sisanya membantu kami memperkirakan penawaran harga.",
+    "humanCheck": "Verifikasi manusia",
+    "about": "Tentang Anda",
+    "name": "Nama lengkap",
+    "email": "Email kantor",
+    "company": "Perusahaan atau organisasi",
+    "system": "Sistem Anda",
+    "building": "Apa yang sedang Anda bangun?",
+    "buildingHint": "Produknya, siapa penggunanya, dan apa yang Anda butuhkan dari backend.",
+    "stack": "Stack saat ini",
+    "stackHint": "Database, hosting, dan framework yang Anda pakai sekarang.",
+    "scale": "Perkiraan skala",
+    "projects": "Proyek",
+    "databaseSize": "Ukuran database",
+    "apiRequests": "Request API per bulan",
+    "monthlyActiveUsers": "Pengguna aktif bulanan",
+    "startWhen": "Kapan Anda ingin mulai?",
+    "compliance": "Kebutuhan kepatuhan atau region",
+    "complianceHint": "Misalnya residensi data atau sertifikasi yang diminta pelanggan Anda.",
+    "chooseOne": "Pilih salah satu",
+    "choices": {
+      "projects": {
+        "1-5": "1 sampai 5",
+        "6-20": "6 sampai 20",
+        "21-100": "21 sampai 100",
+        "100+": "Lebih dari 100",
+        "unsure": "Belum yakin"
+      },
+      "databaseSize": {
+        "under-10gb": "Di bawah 10 GB",
+        "10-100gb": "10 sampai 100 GB",
+        "100gb-1tb": "100 GB sampai 1 TB",
+        "over-1tb": "Lebih dari 1 TB",
+        "unsure": "Belum yakin"
+      },
+      "apiRequests": {
+        "under-1m": "Di bawah 1 juta",
+        "1m-10m": "1 sampai 10 juta",
+        "10m-100m": "10 sampai 100 juta",
+        "over-100m": "Lebih dari 100 juta",
+        "unsure": "Belum yakin"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "Di bawah 10.000",
+        "10k-100k": "10.000 sampai 100.000",
+        "100k-1m": "100.000 sampai 1 juta",
+        "over-1m": "Lebih dari 1 juta",
+        "unsure": "Belum yakin"
+      },
+      "startWhen": {
+        "now": "Secepatnya",
+        "1-3-months": "Dalam 1 sampai 3 bulan",
+        "3-6-months": "Dalam 3 sampai 6 bulan",
+        "later": "Setelah itu",
+        "exploring": "Masih melihat-lihat"
+      }
+    },
+    "errors": {
+      "name": "Masukkan nama Anda.",
+      "tooLong": "Gunakan maksimal {max, plural, other {# karakter}}.",
+      "email": "Masukkan alamat email kantor Anda.",
+      "emailFormat": "Masukkan alamat email seperti nama@perusahaan.com.",
+      "company": "Masukkan perusahaan atau organisasi Anda.",
+      "tooShort": "Ceritakan sedikit lagi: minimal {min, plural, other {# karakter}}."
+    },
+    "banner": {
+      "captchaNeededTitle": "Selesaikan verifikasi manusia",
+      "captchaNeeded": "Centang verifikasi di atas tombol, lalu kirim lagi.",
+      "unreachableTitle": "Kami tidak dapat menjangkau server",
+      "unreachable": "Periksa koneksi Anda lalu kirim lagi. Jawaban Anda tetap tersimpan di halaman ini.",
+      "rateTitle": "Terlalu banyak request",
+      "rate": "Silakan coba lagi nanti.",
+      "captchaFailedTitle": "Verifikasi manusia tidak lolos",
+      "captchaFailed": "Selesaikan verifikasinya lagi lalu kirim.",
+      "failedTitle": "Permintaan Anda tidak terkirim",
+      "failed": "Terjadi kesalahan di sisi kami. Jawaban Anda tetap tersimpan di halaman ini; coba lagi dalam beberapa menit atau kirim email ke {email}."
+    },
+    "captchaBroken": "Verifikasi manusia gagal dimuat. Muat ulang halaman, atau kirim email ke {email}.",
+    "privacy": "Kami menggunakan jawaban Anda hanya untuk menilai permintaan Anda dan membalas Anda.",
+    "sending": "Mengirim…",
+    "submit": "Minta asesmen",
+    "done": {
+      "title": "Terima kasih, permintaan Anda sudah kami terima",
+      "body": "Referensi Anda adalah <strong>{reference}</strong>. Seseorang di tim kami akan membacanya dan menjawab lewat email, berisi pertanyaan tentang sistem Anda atau penawaran harga. Kami juga mengirim konfirmasi singkat ke alamat yang Anda berikan.",
+      "close": "Tutup"
+    }
+  }
+}

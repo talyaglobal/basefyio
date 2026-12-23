@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "Karier",
+    "description": "Posisi terbuka di basefyio, platform backend open source yang dibangun secara terbuka oleh tim kecil di Talya Smart, dan cara kami merekrut.",
+    "notFoundTitle": "Posisi tidak ditemukan",
+    "postingDescription": "{title} di basefyio.",
+    "applyTitle": "Lamar: {title}",
+    "applyDescription": "Lamar posisi {title} di basefyio."
+  },
+  "common": {
+    "breadcrumbHome": "Beranda",
+    "changelog": "Changelog",
+    "howWeHire": "Cara kami merekrut",
+    "notTaking": "Saat ini kami tidak menerima lamaran.",
+    "sendOpen": "Kirim lamaran terbuka"
+  },
+  "labels": {
+    "locationMode": "{location} ({mode})",
+    "workMode": {
+      "REMOTE": "Remote",
+      "HYBRID": "Hybrid",
+      "ONSITE": "Di kantor"
+    },
+    "employment": {
+      "FULL_TIME": "Penuh waktu",
+      "PART_TIME": "Paruh waktu",
+      "CONTRACT": "Kontrak",
+      "INTERNSHIP": "Magang"
+    }
+  },
+  "hero": {
+    "badge": "Lowongan",
+    "title": "Bangun platform yang diandalkan para builder lain",
+    "lead": "basefyio adalah platform backend open source: database SQL untuk setiap proyek, lengkap dengan login, penyimpanan, dan realtime. Platform ini dibangun oleh tim kecil di Talya Smart, secara terbuka: changelog, halaman status, dan kode sumbernya publik.",
+    "factsLabel": "basefyio dalam angka"
+  },
+  "window": {
+    "label": "Entri terbaru changelog basefyio",
+    "open": "Buka"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, other {rilis}}",
+      "label": "dalam 30 hari terakhir"
+    },
+    "version": "versi saat ini",
+    "licence": {
+      "label": "untuk server; library klien berlisensi MIT",
+      "source": "LICENSE di GitHub"
+    }
+  },
+  "principles": {
+    "title": "Cara kami bekerja",
+    "lead": "Lima kebiasaan, masing-masing bisa Anda periksa dari luar.",
+    "items": {
+      "ship": {
+        "title": "Rilis kecil dan sering",
+        "text": "Perubahan dirilis dalam langkah-langkah kecil, dan masing-masing ditulis agar bisa dibaca siapa saja."
+      },
+      "numbers": {
+        "title": "Tunjukkan angkanya",
+        "text": "Ketersediaan diukur oleh pemeriksaan otomatis dan dipublikasikan, entah bulan itu bagus atau tidak.",
+        "proof": "Halaman status"
+      },
+      "source": {
+        "title": "Jaga kode tetap terbuka",
+        "text": "Server dan dashboard berlisensi AGPL-3.0 dan library klien berlisensi MIT, semuanya di GitHub.",
+        "proof": "Kode sumber di GitHub"
+      },
+      "write": {
+        "title": "Dokumentasikan",
+        "text": "Cara kerja platform dan apa saja batasnya ada di dokumentasi, bukan di kepala seseorang.",
+        "proof": "Dokumentasi"
+      },
+      "limits": {
+        "title": "Katakan apa yang tidak dilakukan produk",
+        "text": "Beranda menyatakan apa yang tidak termasuk dalam sebuah proyek, di samping apa yang dilakukannya.",
+        "proof": "Yang tidak termasuk"
+      }
+    }
+  },
+  "roles": {
+    "title": "Posisi terbuka",
+    "lead": "{count, plural, other {# posisi terbuka}}, dikelompokkan per tim.",
+    "see": "Lihat posisi terbuka",
+    "seeCount": "Lihat posisi terbuka ({count})",
+    "teamLabel": "Posisi di tim {team}",
+    "unavailable": "Posisi terbuka sedang tidak dapat dimuat. Silakan cek kembali beberapa saat lagi.",
+    "none": "Saat ini tidak ada posisi terbuka."
+  },
+  "openApplication": {
+    "title": "Tidak menemukan posisi Anda? Ceritakan apa yang ingin Anda bangun.",
+    "body": "Kirim lamaran terbuka. Ada orang yang membaca setiap lamaran, dan Anda memilih apa yang ingin Anda kerjakan."
+  },
+  "hiring": {
+    "lead": "Empat langkah. Kami sampaikan sejak awal apa yang diminta di tiap langkah.",
+    "steps": {
+      "application": {
+        "title": "Lamaran",
+        "text": "Ada orang yang membaca setiap lamaran."
+      },
+      "conversation": {
+        "title": "Obrolan",
+        "text": "Anda berbicara dengan orang yang akan bekerja bersama Anda."
+      },
+      "sample": {
+        "title": "Tes kerja",
+        "text": "Tugas kecil yang nyata. Perkiraan waktunya kami sampaikan sejak awal."
+      },
+      "decision": {
+        "title": "Keputusan",
+        "text": "Apa pun hasilnya, kami memberi jawaban."
+      }
+    },
+    "privacy": "Data apa yang kami simpan tentang Anda, dan berapa lama, dijelaskan di <link>pemberitahuan privasi pelamar</link>."
+  },
+  "posting": {
+    "sections": {
+      "about": "Tentang posisi ini",
+      "do": "Yang akan Anda kerjakan",
+      "lookFor": "Yang kami cari",
+      "nice": "Nilai tambah",
+      "offer": "Yang kami tawarkan"
+    },
+    "steps": {
+      "read": "Ada orang yang membaca lamaran Anda.",
+      "talk": "Anda berbicara dengan orang yang akan bekerja bersama Anda.",
+      "sample": "Tes kerja kecil yang nyata. Perkiraan waktunya kami sampaikan sejak awal.",
+      "answer": "Apa pun hasilnya, kami memberi jawaban."
+    },
+    "more": "Selengkapnya tentang <hire>cara kami merekrut</hire> dan <privacy>pemberitahuan privasi pelamar</privacy>.",
+    "aside": "Tentang posisi ini"
+  },
+  "sidebar": {
+    "title": "Posisi",
+    "team": "Tim",
+    "location": "Lokasi",
+    "workMode": "Mode kerja",
+    "employmentType": "Jenis pekerjaan",
+    "compensation": "Kompensasi",
+    "posted": "Diposting",
+    "closes": "Lamaran ditutup",
+    "apply": "Lamar posisi ini",
+    "barApply": "Lamar"
+  },
+  "closed": {
+    "title": "Saat ini kami tidak menerima lamaran",
+    "body": "Lamaran untuk {title} sedang ditutup. Cek kembali halaman karier beberapa saat lagi.",
+    "back": "Kembali ke karier"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "Karier",
+      "apply": "Lamar"
+    },
+    "title": "Lamar: {title}",
+    "formLabel": "Lamaran untuk {title}",
+    "progress": "Langkah {step} dari {total} · <muted>{section}</muted>",
+    "draftSaved": "Draf tersimpan",
+    "rail": "Lamaran Anda",
+    "sectionsNav": "Bagian formulir",
+    "optional": "Opsional",
+    "complete": ", lengkap",
+    "sections": {
+      "about": "Tentang Anda",
+      "work": "Karya Anda",
+      "practical": "Hal praktis"
+    },
+    "allOptional": "Semua opsional",
+    "next": {
+      "title": "Yang terjadi selanjutnya",
+      "read": "Seseorang di basefyio membaca lamaran Anda.",
+      "talk": "Jika cocok, kami mengundang Anda untuk berbicara dengan orang yang akan bekerja bersama Anda.",
+      "answer": "Apa pun keputusan kami, kami menjawab Anda."
+    },
+    "draft": {
+      "savedAt": "Draf tersimpan di perangkat ini · {time}",
+      "hint": "Jawaban Anda disimpan di perangkat ini selagi Anda mengetik.",
+      "confirm": "Hapus draf dan kosongkan formulir?",
+      "yes": "Ya, buang",
+      "keep": "Simpan saja",
+      "discard": "Buang draf",
+      "cvNote": "CV Anda tidak termasuk dalam draf: pilih lagi jika Anda kembali.",
+      "restored": "Kami memulihkan draf yang Anda mulai di perangkat ini."
+    },
+    "fields": {
+      "fullName": "Nama lengkap",
+      "email": "Email",
+      "location": "Domisili Anda",
+      "locationPlaceholder": "Kota, negara",
+      "phone": "Telepon (opsional)",
+      "cv": "CV",
+      "cvRules": "PDF atau DOCX, hingga 10 MB",
+      "cvPrompt": "Letakkan CV Anda di sini, atau <choose>pilih file</choose>",
+      "cvRelease": "Lepaskan untuk menambahkan CV",
+      "github": "GitHub (opsional)",
+      "githubPlaceholder": "username",
+      "linkedin": "LinkedIn (opsional)",
+      "linkedinPlaceholder": "nama-anda",
+      "website": "Situs web atau portofolio (opsional)",
+      "proudOf": "Sesuatu yang Anda bangun dan Anda banggakan",
+      "proudOfPlaceholder": "Apa itu, apa yang Anda kerjakan, apa yang rusak, dan bagaimana Anda memperbaikinya. Kode publik disambut, tetapi tidak wajib.",
+      "interest": "Apa yang ingin Anda kerjakan?",
+      "interestHint": "Bagian platformnya, dan apa yang akan Anda lakukan di sana.",
+      "availability": "Kapan Anda bisa mulai?",
+      "availabilityPlaceholder": "Misalnya: dua bulan lagi",
+      "note": "Ada hal lain yang perlu kami ketahui?",
+      "heardFrom": "Dari mana Anda tahu tentang basefyio?",
+      "chooseOne": "Pilih salah satu"
+    },
+    "heardFrom": {
+      "searchEngine": "Mesin pencari",
+      "github": "GitHub",
+      "changelog": "Changelog atau blog",
+      "friend": "Teman atau rekan kerja",
+      "social": "Media sosial",
+      "other": "Sumber lain"
+    },
+    "consent": "Saya sudah membaca <link>pemberitahuan privasi pelamar</link> (Aday Aydınlatma Metni). <muted>(wajib)</muted>",
+    "talent": "Simpan lamaran saya hingga 24 bulan agar Anda dapat menghubungi saya tentang posisi di masa depan. Saya dapat mencabut persetujuan ini kapan saja.",
+    "humanCheck": "Verifikasi manusia",
+    "captchaBroken": "Verifikasi manusia gagal dimuat. Matikan pemblokir konten untuk halaman ini lalu muat ulang, atau kirim email ke {email}.",
+    "uploadProgress": "Progres unggahan",
+    "processing": "Memproses…",
+    "sending": "Mengirim… {percent}%",
+    "submit": "Kirim lamaran",
+    "requiredNote": "Isian bertanda wajib harus diisi.",
+    "errors": {
+      "fullName": "Masukkan nama lengkap Anda.",
+      "tooLong": "Gunakan maksimal {count, plural, other {{max} karakter}}.",
+      "tooShort": "Tulis minimal {count, plural, other {{min} karakter}}.",
+      "email": "Masukkan alamat email yang valid.",
+      "location": "Beri tahu kami domisili Anda (kota, negara).",
+      "phone": "Masukkan nomor telepon berisi angka, spasi, dan boleh diawali tanda +.",
+      "github": "Masukkan username GitHub atau alamat github.com.",
+      "linkedin": "Masukkan nama profil LinkedIn atau alamat linkedin.com.",
+      "website": "Masukkan alamat web, seperti example.com/portfolio.",
+      "interest": "Ceritakan apa yang ingin Anda kerjakan.",
+      "cvMissing": "Lampirkan CV Anda dalam bentuk file PDF atau DOCX.",
+      "cvType": "CV harus berupa file PDF atau Word (.docx).",
+      "cvSize": "Ukuran CV lebih dari 10 MB. Pilih file yang lebih kecil.",
+      "cvEmpty": "File tersebut kosong. Pilih CV Anda lagi.",
+      "cvAgain": "Pilih CV Anda lagi.",
+      "consent": "Konfirmasikan bahwa Anda sudah membaca pemberitahuan privasi pelamar."
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "Selesaikan verifikasi manusia",
+        "body": "Centang verifikasi di atas tombol Kirim, lalu kirim lagi."
+      },
+      "timeout": {
+        "title": "Unggahan memakan waktu terlalu lama"
+      },
+      "network": {
+        "title": "Kami tidak dapat menjangkau server",
+        "body": "Periksa koneksi Anda lalu kirim lagi. Jawaban Anda tetap tersimpan di halaman ini dan di perangkat ini."
+      },
+      "validation": {
+        "title": "Beberapa jawaban perlu diperiksa",
+        "body": "Perbaiki isian yang ditandai di bawah lalu kirim lagi."
+      },
+      "captcha": {
+        "title": "Kami tidak dapat memastikan Anda manusia",
+        "body": "Selesaikan verifikasi di atas tombol Kirim lalu kirim lagi."
+      },
+      "upload": {
+        "title": "Kami tidak dapat membaca unggahan",
+        "body": "Pilih CV Anda lagi (satu file PDF atau DOCX) lalu kirim lagi."
+      },
+      "tooLarge": {
+        "title": "CV tersebut terlalu besar",
+        "body": "Batasnya 10 MB. Simpan CV dengan ukuran lebih kecil, pilih lagi, lalu kirim lagi. Jawaban Anda yang lain tetap tersimpan."
+      },
+      "fileType": {
+        "title": "Kami tidak dapat menerima file tersebut",
+        "body": "CV harus berupa file PDF atau Word (.docx). Ekspor ke salah satu format itu, pilih lagi, lalu kirim lagi."
+      },
+      "applied": {
+        "title": "Anda sudah melamar posisi ini",
+        "body": "Anda sudah melamar posisi ini dalam 60 hari terakhir. Kami akan menghubungi Anda."
+      },
+      "rate": {
+        "title": "Terlalu banyak lamaran dari sini",
+        "later": "Silakan coba lagi nanti. Jawaban Anda tetap tersimpan di halaman ini dan di perangkat ini.",
+        "seconds": "Silakan coba lagi dalam sekitar {seconds, plural, other {# detik}}. Jawaban Anda tetap tersimpan di halaman ini dan di perangkat ini.",
+        "minutes": "Silakan coba lagi dalam sekitar {minutes, plural, other {# menit}}. Jawaban Anda tetap tersimpan di halaman ini dan di perangkat ini.",
+        "hours": "Silakan coba lagi dalam sekitar {hours, plural, other {# jam}}. Jawaban Anda tetap tersimpan di halaman ini dan di perangkat ini.",
+        "hoursMinutes": "Silakan coba lagi dalam sekitar {hours, plural, other {# jam}} {minutes, plural, other {# menit}}. Jawaban Anda tetap tersimpan di halaman ini dan di perangkat ini."
+      },
+      "careersClosed": {
+        "title": "Saat ini kami tidak menerima lamaran",
+        "body": "Lamaran sedang ditutup. Jawaban Anda tetap tersimpan di perangkat ini jika lamaran dibuka kembali."
+      },
+      "roleClosed": {
+        "title": "Posisi ini sudah tidak dibuka",
+        "body": "Posisi ini ditutup atau dihapus saat Anda sedang menulis. Jawaban Anda tetap tersimpan di perangkat ini."
+      },
+      "storage": {
+        "title": "Kami belum dapat menyimpan CV Anda",
+        "body": "Masalahnya ada di sisi kami. Jawaban dan file Anda masih ada di sini: kirim ulang dalam beberapa menit."
+      },
+      "server": {
+        "title": "Terjadi kesalahan di sisi kami",
+        "body": "Jawaban Anda tetap tersimpan. Kirim ulang dalam beberapa menit, dan jika terus terjadi, kirim email ke {email}."
+      }
+    },
+    "done": {
+      "title": "Lamaran diterima",
+      "thanks": "Terima kasih telah melamar posisi <role>{title}</role>.",
+      "reference": "Referensi Anda",
+      "referenceLabel": "Referensi {reference}",
+      "copySubject": "referensi",
+      "sent": "Kami mengirim salinannya ke <address>{email}</address>. Sebutkan referensi ini jika Anda menghubungi kami.",
+      "back": "Kembali ke karier"
+    }
+  }
+}

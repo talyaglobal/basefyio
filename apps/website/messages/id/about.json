@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "Tentang basefyio",
+    "description": "basefyio adalah platform backend open source dari Talya Smart: database SQL sendiri, auth, penyimpanan, dan REST API untuk setiap proyek. Untuk siapa dan cara menghubungi kami."
+  },
+  "page": {
+    "breadcrumbHome": "Beranda",
+    "breadcrumbAbout": "Tentang",
+    "lead": "basefyio adalah platform backend-as-a-service untuk developer. Setiap proyek mendapat database SQL tersendiri, realm autentikasi yang terisolasi, penyimpanan objek yang kompatibel dengan S3, dan REST API yang dibuat otomatis, dan seluruh platform dapat berjalan di infrastruktur Anda sendiri.",
+    "domain": "Situs web produk ini adalah basefyio.com. Produk ini tidak terkait dengan situs bernama mirip seperti {other}."
+  },
+  "facts": {
+    "title": "Fakta sekilas",
+    "caption": "basefyio sekilas",
+    "source": "Harga",
+    "labels": {
+      "name": "Nama",
+      "madeBy": "Dibuat oleh",
+      "licenses": "Lisensi",
+      "hosting": "Hosting",
+      "freePlan": "Paket Free",
+      "paidPlans": "Paket berbayar",
+      "status": "Status"
+    },
+    "values": {
+      "name": "basefyio (situs web: basefyio.com)",
+      "licenses": "Server dan dashboard AGPL-3.0-or-later, SDK dan CLI MIT",
+      "hosting": "Di-host oleh basefyio, atau di server Anda sendiri",
+      "freePlan": "{price}, {projects, plural, other {# proyek}}, database {databaseGb, number} GB, penyimpanan file {storageGb, number} GB (batas berlaku per tim)",
+      "paidPlans": "Pro {proPrice} per bulan (harga peluncuran; harga normal {proRegular} per bulan berlaku saat harga peluncuran berakhir); Enterprise mulai dari {enterprisePrice} per bulan (harga peluncuran; harga awal normal {enterpriseRegular} per bulan)",
+      "status": "Tersedia untuk umum"
+    }
+  },
+  "what": {
+    "title": "Apa itu basefyio",
+    "body": "basefyio adalah platform multi-tenant: satu instalasi mengelola banyak proyek, masing-masing terisolasi dari yang lain. Selain database, auth, penyimpanan, dan REST API, platform ini mencakup event perubahan realtime, flow otomatisasi, pencarian AI (embedding dan query RAG), App Builder yang mengubah spreadsheet menjadi tabel, dashboard dengan editor SQL, SDK JavaScript/TypeScript, dan alat command line. Produk ini tersedia untuk umum."
+  },
+  "audience": {
+    "title": "Untuk siapa",
+    "body": "Developer dan tim kecil yang menginginkan backend tanpa harus membangun sendiri autentikasi, penyimpanan, dan API, serta peduli untuk memegang kendali atas tempat data mereka berjalan. Lihat <useCases>use case</useCases> dan <guide>panduan memilih backend untuk startup</guide>, atau bandingkan basefyio dengan <compare>platform lain</compare>."
+  },
+  "builder": {
+    "title": "Siapa yang membangunnya",
+    "body": "basefyio dikembangkan dan dioperasikan oleh Talya Smart. Server dan dashboard bersifat open source di bawah AGPL-3.0-or-later; SDK klien dan CLI berlisensi MIT. Kode sumbernya ada di <github>GitHub</github>."
+  },
+  "contact": {
+    "title": "Kontak",
+    "body": "Kirim email ke <mail>{email}</mail>. Dokumentasi ada di <docs>Docs</docs>, dan kondisi layanan ada di <status>halaman status</status>. Legal: <privacy>privasi</privacy> dan <terms>ketentuan</terms>."
+  }
+}

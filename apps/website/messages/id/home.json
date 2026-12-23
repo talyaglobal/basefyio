@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "ogTitle": "basefyio — Platform Database Open Source",
+    "description": "Backend-as-a-service untuk developer: database SQL tersendiri, auth, penyimpanan, REST API otomatis, SDK JS, dan CLI untuk setiap proyek."
+  },
+  "common": {
+    "start": "Mulai proyek"
+  },
+  "status": {
+    "operational": "Semua sistem beroperasi",
+    "degraded": "Sebagian sistem tidak optimal",
+    "down": "Sebagian sistem down",
+    "unknown": "Status tidak tersedia"
+  },
+  "hero": {
+    "title": "Setiap proyek mendapat <accent>database SQL sendiri</accent>",
+    "lead": "Lengkap dengan REST API, login, penyimpanan file, realtime, penyimpanan dokumen, dan pencarian vektor. Pakai layanan hosted, atau jalankan kode yang sama di server Anda sendiri.",
+    "freePlan": "Paket Free: {price}, {projects, plural, other {# proyek}}, database {database}. Tanpa kartu.",
+    "freePlanUncapped": "Paket Free: {price}, {projects} proyek, database {database}. Tanpa kartu.",
+    "freePlanNoCard": "Paket Free tidak memerlukan kartu.",
+    "tabsLabel": "Fitur sebuah proyek contoh",
+    "version": "Versi <link>{version}</link>",
+    "licence": "Lisensi <link>server AGPL-3.0, klien MIT</link>",
+    "views": {
+      "table": "Editor tabel",
+      "sql": "Editor SQL"
+    },
+    "slides": {
+      "table": {
+        "label": "Tabel",
+        "alt": "Editor tabel proyek contoh todo-app, berisi baris-baris tabel todos.",
+        "title": "Data Anda sebagai tabel",
+        "text": "Telusuri, edit, dan tambahkan baris seperti di spreadsheet. Di baliknya ada database SQL sungguhan."
+      },
+      "sql": {
+        "alt": "Editor SQL proyek contoh todo-app dengan sebuah query dan hasilnya.",
+        "title": "SQL lengkap, langsung di browser",
+        "text": "Tulis query, jalankan, dan baca hasilnya. Tidak perlu memasang klien atau menyiapkan koneksi."
+      },
+      "rest": {
+        "alt": "Halaman REST API proyek contoh todo-app dengan sebuah request dan response-nya.",
+        "title": "API untuk setiap tabel",
+        "text": "Setiap tabel bisa dibaca dan ditulis lewat REST begitu Anda membuatnya. Tidak ada yang perlu dibangun atau di-deploy."
+      },
+      "auth": {
+        "label": "Auth",
+        "alt": "Halaman penyedia login proyek contoh todo-app, dengan Google, Microsoft, Apple, GitHub, dan GitLab.",
+        "title": "Login sudah tersedia",
+        "text": "Pengguna, sesi, dan penyedia login sosial tersedia di setiap proyek. Aktifkan sebuah penyedia dan aplikasi Anda bisa memakainya."
+      },
+      "storage": {
+        "label": "Storage",
+        "alt": "Sebuah bucket penyimpanan proyek contoh todo-app dengan tiga file yang sudah diunggah.",
+        "title": "File di samping data Anda",
+        "text": "Simpan unggahan di bucket, privat atau publik, dan bagikan file lewat tautan saat diperlukan."
+      },
+      "realtime": {
+        "label": "Realtime",
+        "alt": "Halaman realtime proyek contoh todo-app, dengan tabel todos diaktifkan dan tampilan event langsung.",
+        "title": "Perubahan saat itu juga",
+        "text": "Aktifkan Realtime pada sebuah tabel dan aplikasi Anda menerima setiap insert, update, dan delete, dengan row level security tetap diterapkan."
+      },
+      "backup": {
+        "label": "Backup",
+        "alt": "Halaman backup dan ekspor proyek contoh todo-app, dengan kondisi backup dan opsi ekspor.",
+        "title": "Backup yang bisa dipulihkan",
+        "text": "Backup tiap malam disalin ke luar server, dan Anda bisa mengekspor database, pengguna, serta file kapan saja."
+      },
+      "advisors": {
+        "label": "Advisors",
+        "alt": "Halaman advisors proyek contoh todo-app, dengan sebuah temuan keamanan dan saran perbaikannya.",
+        "title": "Pemeriksaan sebelum masalah muncul",
+        "text": "Advisors membaca skema Anda untuk mencari masalah keamanan dan kecepatan, lalu memberi Anda SQL untuk memperbaiki tiap masalah."
+      }
+    }
+  },
+  "editor": {
+    "menu": {
+      "data": "Data",
+      "sqlEditor": "Editor SQL",
+      "auth": "Auth",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "flows": "Flows",
+      "backupExport": "Backup & Ekspor"
+    },
+    "sampleProject": "Proyek contoh",
+    "sampleData": "Data contoh",
+    "rows": "{count, plural, other {# baris}}",
+    "rls": "Row level security aktif",
+    "addColumn": "Kolom",
+    "addRow": "Baris",
+    "tableLabel": "{table}, baris contoh",
+    "run": "Jalankan",
+    "queryLabel": "Query SQL",
+    "results": "Hasil",
+    "resultLabel": "Hasil query, baris contoh",
+    "sameRequest": "{tool}, request yang sama"
+  },
+  "partners": {
+    "title": "Mitra kami",
+    "blurbs": {
+      "buildfyio": "Rilis repo apa pun ke produksi",
+      "nfyio": "Cloud developer untuk SaaS",
+      "payfyio": "API pembayaran terpadu",
+      "authfyio": "Auth dengan passkey dan MFA",
+      "envfyio": "Pengelola secret self-hosted",
+      "gitfyio": "Hosting Git untuk tim",
+      "codefyio": "Editor kode AI-native",
+      "sharefyio": "Database sebagai API dan MCP",
+      "excelfyio": "Excel jadi dashboard dan aplikasi",
+      "mcpfyio": "Server MCP dari repo apa pun"
+    }
+  },
+  "capabilities": {
+    "title": "Satu proyek, semua bagian backend",
+    "lead": "Pakai bagian yang Anda butuhkan, dari satu dashboard, satu SDK, dan satu set key.",
+    "docsLink": "Docs",
+    "docsLinkLabel": "Docs {name}",
+    "notIncludedTitle": "Tidak termasuk",
+    "notIncluded": "GraphQL, cron database, single sign-on SAML, kode masuk lewat SMS.",
+    "limitsTitle": "Batas yang perlu diketahui, per kemampuan",
+    "tableCaption": "Kemampuan sebuah proyek",
+    "tableSource": "Harga dan batas, di dokumentasi",
+    "columns": {
+      "capability": "Kemampuan",
+      "does": "Fungsinya",
+      "worthKnowing": "Perlu diketahui"
+    },
+    "databaseCell": "Database dan role login tersendiri untuk tiap proyek, di server bersama. Editor SQL, branch, row level security, dan REST API untuk tabel dan fungsi.",
+    "functionsCell": "TypeScript buatan Anda di server: webhook, tugas terjadwal, trigger, dan panggilan yang memerlukan secret key. Sedang dibuka proyek demi proyek.",
+    "items": {
+      "database": {
+        "name": "Database",
+        "does": "Database dan role login tersendiri untuk tiap proyek, di server bersama. Editor SQL, branch, row level security.",
+        "worthKnowing": "Statement timeout 60 dtk pada proyek yang dibuat sejak v5.4.6."
+      },
+      "restApi": {
+        "name": "REST API",
+        "does": "Tabel dan fungsi lewat HTTP: filter, pengurutan, paginasi, upsert, rpc.",
+        "worthKnowing": "Maksimal 1.000 baris per request. Hanya JSON. Belum ada deskripsi OpenAPI."
+      },
+      "auth": {
+        "name": "Auth",
+        "does": "Email dan kata sandi, magic link, login anonim, 8 penyedia OAuth, passkey, TOTP sebagai faktor kedua.",
+        "worthKnowing": "Setiap penyedia OAuth dan passkey diaktifkan per proyek."
+      },
+      "functions": {
+        "name": "Functions",
+        "does": "TypeScript buatan Anda di server: webhook, tugas terjadwal, trigger, dan panggilan yang memerlukan secret key.",
+        "worthKnowing": "Sedang dibuka proyek demi proyek. Termasuk di setiap paket, sampai batas paketnya."
+      },
+      "storage": {
+        "name": "Storage",
+        "does": "Bucket publik dan privat, signed URL, transformasi gambar, unggahan yang bisa dilanjutkan.",
+        "worthKnowing": "Signed URL untuk unduhan berlaku 60 dtk sampai 7 hari."
+      },
+      "realtime": {
+        "name": "Realtime",
+        "does": "Perubahan database, broadcast, dan presence lewat server-sent events.",
+        "worthKnowing": "Presence menampilkan hingga 1.000 anggota; 4 filter per subscription."
+      },
+      "documents": {
+        "name": "Penyimpanan dokumen",
+        "does": "Koleksi dokumen JSON di samping tabel Anda.",
+        "worthKnowing": "Default 50 dokumen per query, maksimal 1.000; 10 MB per dokumen."
+      },
+      "vectors": {
+        "name": "AI dan vektor",
+        "does": "Kolom vektor dan pencarian di database Anda, embedding dan retrieval dengan key penyedia milik Anda.",
+        "worthKnowing": "Anda membawa key penyedia sendiri."
+      },
+      "flows": {
+        "name": "Flows",
+        "does": "Eksekusi terjadwal dan dipicu webhook.",
+        "worthKnowing": "Aksi saat ini: log, request HTTP, SQL read-only."
+      },
+      "backups": {
+        "name": "Backup",
+        "does": "Arsip tiap malam dari setiap proyek aktif di semua paket, disimpan 14 hari, dipulihkan dari dashboard.",
+        "worthKnowing": "Proyek yang dihapus tetap ada di trash selama 24 jam."
+      }
+    }
+  },
+  "snippets": {
+    "rls": "Row level security aktif",
+    "tableLabel": "{table}, baris contoh",
+    "sqlEditor": "Editor SQL",
+    "policyLabel": "Policy row level security",
+    "signInCardLabel": "Contoh kartu login: lanjutkan dengan Google atau GitHub, atau kode enam digit yang dikirim ke alamat email",
+    "signInTitle": "Masuk ke {project}",
+    "sampleApp": "Aplikasi contoh",
+    "continueWith": "Lanjutkan dengan {provider}",
+    "orCode": "atau kode lewat email",
+    "functionLabel": "Sebuah fungsi",
+    "deployLabel": "Deploy dan panggil fungsi",
+    "bucketPrivate": "Privat",
+    "signedUrl": "Signed URL",
+    "signedUrlRange": "60 dtk sampai 7 hari",
+    "signedUrlLabel": "Buat signed URL",
+    "serverSentEvents": "Server-sent events",
+    "presenceLabel": "Tiga orang hadir, contoh",
+    "eventsLabel": "Event, contoh",
+    "documentLabel": "Contoh dokumen",
+    "searchQuery": "\"reset kata sandi saya\"",
+    "vectorsLabel": "Vektor tersimpan sebagai titik; titik query dihubungkan ke tiga tetangga terdekatnya",
+    "resultsLabel": "Hasil terdekat, contoh",
+    "resultReset": "Untuk mereset kata sandi Anda, buka Pengaturan…",
+    "resultEmail": "Ubah email akun Anda…",
+    "resultTwoFactor": "Aktifkan login dua faktor…",
+    "distance": "jarak {value}",
+    "flowLabel": "Contoh flow dan eksekusi terakhirnya",
+    "trigger": "Trigger",
+    "action": "Aksi {number, number}",
+    "backupsLabel": "Empat belas backup malam; salah satunya dipilih sebagai titik pemulihan",
+    "nightlyBackup": "Backup malam",
+    "restorePoint": "Titik pemulihan",
+    "nightlyKept": "Backup malam, disimpan",
+    "keptDays": "{days, plural, other {# hari}}",
+    "restoreTo": "Pulihkan ke",
+    "newProject": "proyek baru"
+  },
+  "agents": {
+    "title": "Biarkan agen koding Anda mengerjakan backend",
+    "lead": "Hubungkan Claude Code, Cursor, atau klien MCP lain. Agen dapat membaca skema Anda, menjalankan SQL, menerapkan migrasi, dan men-deploy fungsi, sejauh yang Anda izinkan.",
+    "rules": {
+      "token": {
+        "title": "Token menentukan batasnya",
+        "text": "Setiap tool memerlukan izin. Tool yang tidak dicakup token tidak ada di daftar agen, dan izinnya diperiksa lagi pada setiap panggilan."
+      },
+      "readOnly": {
+        "title": "Read-only berarti read-only",
+        "text": "Query baca berjalan dalam transaksi read-only yang selalu di-rollback, sehingga penulisan yang tersembunyi di dalam fungsi pun gagal."
+      },
+      "migrations": {
+        "title": "Migrasi berisiko berhenti dan bertanya",
+        "text": "Migrasi yang dapat menghapus data ditolak sampai agen mengonfirmasinya, dan pesan penolakan meminta agen untuk bertanya kepada Anda dulu."
+      },
+      "audit": {
+        "title": "Setiap panggilan tercatat",
+        "text": "Log audit menyimpan token, tool, proyek, dan hasilnya."
+      }
+    },
+    "connect": "Hubungkan agen",
+    "clientLabel": "Klien MCP",
+    "toolsTitle": "Yang ditampilkan token read-only kepada agen",
+    "toolsSome": "Sebagian tool",
+    "tools": {
+      "describe_table": "Kolom, tipe, dan key",
+      "query_sql": "Satu statement read-only",
+      "search_docs": "Cari di dokumentasi",
+      "apply_migration": "Jalankan dan catat migrasi",
+      "update_rows": "Ubah baris yang cocok"
+    },
+    "available": "Tersedia",
+    "hidden": "Tersembunyi<detail>, perlu {permission}</detail>"
+  },
+  "worksWith": {
+    "title": "Lakukan query dari stack yang sudah Anda pakai",
+    "lead": "Buat tabel dan baca dari aplikasi Anda dengan <package>{name}</package>. Tidak ada lapisan API yang perlu ditulis, dan row level security menentukan apa yang bisa dilihat tiap pengguna.",
+    "guidesLabel": "Panduan integrasi",
+    "allGuides": "Semua panduan integrasi",
+    "codeLabel": "Framework"
+  },
+  "moveIn": {
+    "title": "Bawa data yang sudah Anda punya",
+    "supabase": {
+      "title": "Dari Supabase",
+      "text": "Impor skema, data, dan pengguna, yang tetap memakai ID mereka. Jika Anda menyertakan kata sandi database, kata sandi mereka juga tetap berlaku.",
+      "link": "Panduan migrasi"
+    },
+    "database": {
+      "title": "Dari database lain",
+      "text": "PostgreSQL, MySQL, MariaDB, SQL Server, MongoDB, Couchbase, Appwrite, dan PocketBase, jika sumbernya diaktifkan untuk tim Anda. Sumber hanya dibaca.",
+      "link": "Mulai dengan proyek baru"
+    },
+    "file": {
+      "title": "Dari file",
+      "text": "Muat file CSV, Excel, atau JSON ke dalam tabel, atau ubah seluruh spreadsheet menjadi tabel dengan Sheet to App.",
+      "link": "Impor file"
+    }
+  },
+  "testimonials": {
+    "title": "Kata mereka yang membangun di basefyio"
+  },
+  "showcase": {
+    "title": "Dashboard, seperti versi yang dirilis saat ini",
+    "lead": "Tabel, query, dan ringkasan proyek di satu tempat. Masuk di <link>dashboard</link> untuk melihat milik Anda.",
+    "tabsLabel": "Tampilan dashboard",
+    "captured": "Diambil dari dashboard, v{version}, {date}.",
+    "caption": "Proyek uji, tanpa data pelanggan.",
+    "views": {
+      "tables": {
+        "label": "Editor tabel",
+        "alt": "Editor tabel sebuah proyek uji: daftar tabel di kiri, baris tabel terpilih di kanan."
+      },
+      "sql": {
+        "label": "Editor SQL",
+        "alt": "Editor SQL sebuah proyek uji: query pada information_schema dan grid hasilnya."
+      },
+      "overview": {
+        "label": "Ringkasan proyek",
+        "alt": "Halaman ringkasan proyek uji: status, impor terakhir, integrasi, cuplikan data, dan resource."
+      }
+    }
+  },
+  "hosting": {
+    "title": "Di-host oleh kami, atau di server Anda sendiri",
+    "hosted": {
+      "title": "Hosted",
+      "text": "Kami yang menjalankan server, pembaruan, dan backup.",
+      "start": "Mulai",
+      "startValue": "Buat proyek di dashboard. Paket Free tidak memerlukan kartu.",
+      "backups": "Backup",
+      "backupsValue": "Setiap proyek aktif, tiap malam, disimpan 14 hari",
+      "bill": "Tagihan",
+      "billValue": "Harga bulanan tetap. Pemakaian di atas batas tidak pernah ditambahkan.",
+      "statusLink": "Status langsung dan riwayat"
+    },
+    "selfHosted": {
+      "title": "Self-hosted",
+      "text": "Jalankan kode yang sama di server Anda sendiri.",
+      "install": "Pasang di server Anda",
+      "copySubject": "perintah instalasi",
+      "needs": "Kebutuhan",
+      "needsValue": "Docker Engine dengan Compose 2.24 atau lebih baru, git, dan bash 4 atau lebih baru",
+      "server": "Server dan dashboard",
+      "clients": "SDK, CLI, dan klien lainnya",
+      "docs": "Docs self-hosting"
+    },
+    "clients": {
+      "title": "Klien",
+      "sdkDocs": "Docs SDK",
+      "mcp": "Server MCP",
+      "platformApi": "Bagian dari API platform. <link>Docs</link>",
+      "unpublished": "Ada di repositori, belum dipublikasikan ke registry."
+    }
+  },
+  "pricing": {
+    "title": "Harga",
+    "lead": "Batas berlaku untuk seluruh organisasi, bukan per proyek.",
+    "compare": "Bandingkan semua batas",
+    "unavailable": "Paket sedang tidak tersedia. Lihat <link>{path}</link>."
+  },
+  "shipped": {
+    "title": "Baru dirilis",
+    "lead": "Lima rilis terakhir, terbaru lebih dulu.",
+    "read": "Baca changelog",
+    "source": "Changelog",
+    "unavailable": "Daftar rilis sedang tidak tersedia. Lihat <link>changelog</link>."
+  },
+  "faq": {
+    "title": "Pertanyaan",
+    "items": {
+      "whatIs": {
+        "question": "Apa itu basefyio?",
+        "answer": "basefyio adalah platform backend untuk developer. Setiap proyek mendapat database SQL dan role login tersendiri di server database bersama, realm login sendiri, penyimpanan file, realtime, dan REST API yang dibuat otomatis, ditambah SDK JavaScript dan CLI. Pakai layanan hosted, atau jalankan di server Anda sendiri."
+      },
+      "getStarted": {
+        "question": "Bagaimana cara mulai memakai basefyio?",
+        "answer": "Daftar di dashboard hosted dan buat proyek untuk mendapatkan anon key dan service key-nya, lalu hubungkan dengan SDK basefyio-js (''{sdkInstall}''). Untuk mengelola proyek dari terminal, pasang CLI dengan ''{cliInstall}''. Untuk menjalankan basefyio sendiri, gunakan installer di repositori."
+      },
+      "isFree": {
+        "question": "Apakah basefyio gratis?",
+        "answer": "Ya. Paket Free seharga {price}, mencakup {projects, plural, other {# proyek}} dan database {databaseGb, number} GB, serta tidak memerlukan kartu. Paket berbayar menaikkan batas proyek, penyimpanan, ukuran database, anggota tim, dan request API. Self-hosting gratis."
+      },
+      "cost": {
+        "question": "Berapa biaya basefyio?",
+        "answer": "basefyio memiliki paket gratis seharga {freePrice} dengan {freeProjects, plural, other {# proyek}}, database {freeDatabaseGb, number} GB, dan penyimpanan file {freeStorageGb, number} GB, dihitung per organisasi. Pro seharga {proPrice} per bulan (harga peluncuran; harga normal {proRegularPrice} per bulan berlaku saat harga peluncuran berakhir) ({proProjects, plural, other {# proyek}}, database {proDatabaseGb, number} GB, penyimpanan file {proStorageGb, number} GB). Harga Enterprise ditetapkan per organisasi, mulai dari {enterprisePrice} per bulan (harga peluncuran; harga awal normal {enterpriseRegularPrice} per bulan); batas di atas batas awalnya diberikan lewat penawaran harga. Pemakaian di luar paket tidak pernah ditambahkan ke tagihan. Self-hosting gratis di bawah AGPL."
+      },
+      "migrate": {
+        "question": "Bisakah saya memigrasikan database yang sudah ada ke basefyio?",
+        "answer": "Bisa. Buat proyek baru dan pilih Migration from other databases (migrasi dari database lain): Anda terhubung langsung ke server tempat data Anda berada, dan basefyio menyalin skema serta datanya ke proyek baru, sementara sumbernya tidak diubah sama sekali. Proyek Supabase dapat diimpor langsung. Migrasi langsung dari PostgreSQL, MySQL dan MariaDB, SQL Server, MongoDB, Couchbase, Appwrite, dan PocketBase tersedia jika sumbernya diaktifkan untuk instalasi atau tim tersebut. Kredensial sumber yang Anda masukkan dikirim lewat TLS, disimpan terenkripsi hanya selama migrasi berjalan, dan dihapus setelah selesai; kredensial itu tidak pernah disimpan bersama proyek Anda."
+      },
+      "database": {
+        "question": "Bagaimana cara kerja databasenya?",
+        "answer": "Setiap proyek mendapat database SQL dan role login tersendiri di server database bersama milik platform; tidak ada CPU atau memori yang dicadangkan untuk satu proyek. Anda melakukan query lewat REST API, SDK basefyio-js, editor SQL di dashboard, atau koneksi langsung melalui connection pooler."
+      },
+      "auth": {
+        "question": "Bagaimana cara mengautentikasi pengguna dengan basefyio?",
+        "answer": "Setiap proyek punya realm login sendiri dengan email dan kata sandi, magic link, login anonim, passkey, dan delapan penyedia OAuth (Google, Microsoft, Apple, GitHub, GitLab, LinkedIn, Facebook, dan Twitter), masing-masing diaktifkan per proyek. Aplikasi autentikator (TOTP) berfungsi sebagai faktor kedua. SDK mencakup pendaftaran, login, dan sesi."
+      },
+      "selfHost": {
+        "question": "Bisakah basefyio di-self-host?",
+        "answer": "Bisa. Clone repositorinya lalu jalankan {installScript}: skrip itu menyiapkan seluruh stack dengan Docker Compose, termasuk API platform dan dashboard. Anda memerlukan Docker Engine dengan Compose 2.24 atau lebih baru, git, dan bash 4 atau lebih baru."
+      },
+      "run": {
+        "question": "Bagaimana cara menjalankan basefyio?",
+        "answer": "Pakai layanan hosted, yang kami jalankan untuk Anda. Anda juga bisa menjalankan basefyio di server Anda sendiri dengan Docker Compose, memakai installer di repositori publik."
+      },
+      "quality": {
+        "question": "Seberapa bagus basefyio, dan apa kata penggunanya?",
+        "answer": "basefyio adalah platform backend yang tersedia untuk umum. Setiap proyek mendapat database SQL dan role login tersendiri, login, penyimpanan file, realtime, dan REST API, dengan SDK JavaScript dan CLI. Server-nya open source (AGPL-3.0-or-later) dan library klien berlisensi MIT, jadi Anda bisa membaca kodenya."
+      },
+      "startups": {
+        "question": "Apa saja pilihan software database terbaik untuk startup?",
+        "answer": "Untuk startup yang membutuhkan database SQL plus autentikasi, penyimpanan, dan API, platform backend seperti basefyio atau Supabase paling menghemat waktu; Firebase cocok untuk data dokumen dan PocketBase cocok untuk aplikasi yang sangat kecil. basefyio cocok jika Anda ingin setiap proyek punya database sendiri dan punya opsi menjalankan kode yang sama di server Anda sendiri."
+      },
+      "smallBusiness": {
+        "question": "Apa software database yang terjangkau untuk usaha kecil?",
+        "answer": "Usaha kecil yang punya bantuan teknis bisa mulai gratis: paket Free basefyio seharga {freePrice} dan Pro {proPrice} per bulan dengan {proProjects, plural, other {# proyek}} dan database {proDatabaseGb, number} GB. Jika staf memerlukan alat bergaya spreadsheet tanpa menulis kode, database Airtable atau Notion lebih mudah untuk memulai, tetapi harganya dihitung per pengguna."
+      },
+      "tracking": {
+        "question": "Apa aplikasi database terbaik untuk memantau proyek?",
+        "answer": "Untuk pelacakan tugas sehari-hari oleh tim nonteknis, alat siap pakai seperti ClickUp, Notion, atau Airtable paling cocok. basefyio cocok jika Anda ingin membangun pelacak sendiri di atas database SQL: Anda bisa mengimpor file CSV, Excel, atau JSON ke dalam tabel, dan REST API memungkinkan alat Anda membaca serta menulisnya."
+      }
+    }
+  }
+}
