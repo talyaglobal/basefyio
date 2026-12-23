@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
+import { delivered } from "@/components/careers/api-text";
 import { SiteShell } from "@/components/site-shell";
 import { Badge, type BadgeTone } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -148,7 +149,7 @@ function DayBars({ days, label }: { days: DayFigure[]; label: string }) {
   );
 }
 
-function CoversList({ items, noun }: { items: string[]; noun: "checks" | "areas" }) {
+function CoversList({ items, noun, apiText }: { items: string[]; noun: "checks" | "areas"; apiText: ApiText }) {
   const t = useTranslations("status.component");
   if (items.length === 0) return null;
   return (
@@ -160,7 +161,7 @@ function CoversList({ items, noun }: { items: string[]; noun: "checks" | "areas"
         {items.map((c) => (
           <li key={c} className="flex gap-2">
             <span aria-hidden="true">·</span>
-            <span>{c}</span>
+            <span {...apiText}>{c}</span>
           </li>
         ))}
       </ul>
@@ -175,7 +176,7 @@ function MetBadge({ met, targetPct }: { met: boolean | null; targetPct: number }
   return met ? <Badge tone="success">{t("met", { target })}</Badge> : <Badge tone="danger">{t("missed", { target })}</Badge>;
 }
 
-function ProbeRow({ live, month }: { live: ComponentStatus; month: MonthComponent | undefined }) {
+function ProbeRow({ live, month, apiText }: { live: ComponentStatus; month: MonthComponent | undefined; apiText: ApiText }) {
   const t = useTranslations("status.component");
   const days = month?.days ?? live.days;
   const availability = month ? month.availabilityPct : live.month.availabilityPct;
@@ -183,9 +184,9 @@ function ProbeRow({ live, month }: { live: ComponentStatus; month: MonthComponen
     <li className="border-b border-border py-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-prose font-medium">{live.label}</span>
+          <span className="text-prose font-medium" {...apiText}>{live.label}</span>
           <StateBadge state={live.state} />
-          <CoversList items={live.covers} noun="checks" />
+          <CoversList items={live.covers} noun="checks" apiText={apiText} />
         </div>
         <span className="text-prose font-medium tabular-nums">{pct(availability)}</span>
       </div>
@@ -203,12 +204,12 @@ function ProbeRow({ live, month }: { live: ComponentStatus; month: MonthComponen
   );
 }
 
-function TrackedRow({ t }: { t: TrackedComponent }) {
+function TrackedRow({ t, apiText }: { t: TrackedComponent; apiText: ApiText }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-prose font-medium">{t.label}</span>
-        <CoversList items={t.covers} noun="areas" />
+        <span className="text-prose font-medium" {...apiText}>{t.label}</span>
+        <CoversList items={t.covers} noun="areas" apiText={apiText} />
       </div>
       <StateBadge state={t.state} />
     </li>
@@ -238,7 +239,7 @@ function IncidentItem({ i, labels, apiText }: { i: IncidentView; labels: Record<
       <p className="mt-1 text-body-sm text-muted-foreground">
         {fmtDateTime(i.startedAt)}
         {i.resolvedAt ? <> → {fmtDateTime(i.resolvedAt)} · {durationLabel(i.startedAt, i.resolvedAt, t)}</> : <> · {t("incident.ongoing", { duration: durationLabel(i.startedAt, null, t) })}</>}
-        {i.components.length > 0 && <> · {i.components.map((c) => labels[c] ?? c).join(", ")}</>}
+        {i.components.length > 0 && <> · {delivered(i.components.map((c) => labels[c] ?? c).join(", "), apiText)}</>}
         {i.auto && <> · {t("incident.auto")}</>}
       </p>
       {i.updates.length > 0 && (
@@ -441,7 +442,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
             >
               <ul className="border-t-[1.5px] border-foreground">
                 {data.components.map((c) => (
-                  <ProbeRow key={c.probe} live={c} month={history?.components.find((m) => m.probe === c.probe)} />
+                  <ProbeRow key={c.probe} live={c} month={history?.components.find((m) => m.probe === c.probe)} apiText={apiText} />
                 ))}
               </ul>
               {data.tracked.length > 0 && (
@@ -451,7 +452,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
                   </p>
                   <ul className="border-t border-border">
                     {data.tracked.map((t) => (
-                      <TrackedRow key={t.id} t={t} />
+                      <TrackedRow key={t.id} t={t} apiText={apiText} />
                     ))}
                   </ul>
                 </>
@@ -498,7 +499,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
                   <TBody>
                     {history.components.map((m) => (
                       <Tr key={m.probe}>
-                        <Th scope="row">{m.label}</Th>
+                        <Th scope="row" {...apiText}>{m.label}</Th>
                         <Td numeric>{pct(m.availabilityPct)}</Td>
                         <Td>
                           <MetBadge met={m.met} targetPct={m.targetPct} />
