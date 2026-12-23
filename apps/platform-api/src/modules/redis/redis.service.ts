@@ -17,6 +17,17 @@ export interface DurableCommands {
   getdel(key: string): Promise<string | null>;
 }
 
+/**
+ * Count a hit and give the window its end in one step. As two commands, a stop between INCR and
+ * EXPIRE left a counter that never ends: a client locked out until someone noticed. A counter
+ * found without an end gets one, so one left behind by that repairs itself on the next hit.
+ */
+export const COUNT_HIT = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return n
+`;
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(RedisService.name);
@@ -134,6 +145,11 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
 
   async incr(key: string): Promise<number> {
     return this.client.incr(key);
+  }
+
+  /** Counts one hit in a window that starts with the first one; the count so far. */
+  async hit(key: string, windowSeconds: number): Promise<number> {
+    return Number(await this.client.eval(COUNT_HIT, 1, key, String(windowSeconds)));
   }
 
   async incrby(key: string, value: number): Promise<number> {

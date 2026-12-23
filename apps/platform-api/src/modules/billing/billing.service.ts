@@ -641,8 +641,7 @@ export class BillingService implements OnModuleInit {
     if (stored !== (code || '').trim()) {
       // A code allows a few wrong guesses only; after that it is void and a new one must be requested.
       const failsKey = `${key}:fails`;
-      const fails = await this.redis.incr(failsKey);
-      if (fails === 1) await this.redis.expire(failsKey, 600);
+      const fails = await this.redis.hit(failsKey, 600);
       if (fails >= STUDENT_OTP_MAX_ATTEMPTS) {
         await this.redis.del(key);
         await this.redis.del(failsKey);

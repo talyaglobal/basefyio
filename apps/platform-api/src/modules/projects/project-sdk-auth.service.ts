@@ -654,8 +654,7 @@ export class ProjectSdkAuthService {
   }
 
   private async countFailure(key: string, windowSeconds: number): Promise<void> {
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, windowSeconds + 1);
+    await this.redis.hit(key, windowSeconds + 1);
   }
 
   /**
@@ -689,8 +688,7 @@ export class ProjectSdkAuthService {
     if (email && email.trim()) {
       const hash = this.emailHash(email);
       const attemptsKey = `${kind}_attempts:${projectId}:${hash}`;
-      const attempts = await this.redis.incr(attemptsKey);
-      if (attempts === 1) await this.redis.expire(attemptsKey, 3600);
+      const attempts = await this.redis.hit(attemptsKey, 3600);
       if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
         // The counter lives an hour from the first wrong code: at most that long.
         throw this.tooManyCodes('Too many wrong codes for this address. Request a new code.', 3600);
@@ -789,8 +787,7 @@ export class ProjectSdkAuthService {
     clientIp?: string,
   ): Promise<'address' | 'ip' | null> {
     const hit = async (key: string, limit: number) => {
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 3600);
+      const n = await this.redis.hit(key, 3600);
       return n > limit;
     };
     if (await hit(`${kind}:${projectId}:${this.emailHash(address)}`, ProjectSdkAuthService.RESEND_PER_ADDRESS_PER_HOUR)) {
@@ -1245,8 +1242,7 @@ export class ProjectSdkAuthService {
   }
 
   private async countAttempt(key: string): Promise<number> {
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, ProjectSdkAuthService.CHANGE_EMAIL_TTL_SECONDS);
+    const n = await this.redis.hit(key, ProjectSdkAuthService.CHANGE_EMAIL_TTL_SECONDS);
     return n;
   }
 
@@ -1347,8 +1343,7 @@ export class ProjectSdkAuthService {
     const project = await this.getProject(projectId);
     const currentUser = await this.getUserFromToken(project, accessToken);
     const attemptsKey = `reauth_attempts:${projectId}:${currentUser.id}`;
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, 600);
+    const attempts = await this.redis.hit(attemptsKey, 600);
     if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
       throw this.tooManyCodes('Too many wrong codes. Request a new reauthentication code.', 600);
     }

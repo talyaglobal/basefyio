@@ -7,7 +7,7 @@ function makeService() {
     get: jest.fn(async (k: string) => store.get(k) ?? null),
     set: jest.fn(async (k: string, v: string) => void store.set(k, v)),
     del: jest.fn(async (k: string) => void store.delete(k)),
-    incr: jest.fn(async (k: string) => {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       const n = Number(store.get(k) ?? 0) + 1;
       store.set(k, String(n));
       return n;
