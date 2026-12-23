@@ -138,10 +138,26 @@ capture and the run exits 1. Output: `<name>-<theme>.webp` at 2208px wide (about
 and `manifest.json` with size, capture time and platform version, which the site prints under
 each shot. Read-only: nothing is created, changed or deleted.
 
+### Screenshots in other languages
+
+```bash
+node scripts/evidence/shots.mjs --locales tr,de --out <folder>
+node scripts/evidence/shots-sync.mjs <folder> apps/website/public/shots
+```
+
+The dashboard is opened with the `bf_locale` cookie (and the account's saved language is neither
+read into the page nor changed). English files stay at the top of `public/shots`, listed in the
+manifest's `shots`; another language goes to `public/shots/<locale>/`, listed in
+`localized.<locale>`. A page whose `<html lang>` is not the asked language is refused. That check
+cannot tell a half translated page, so capture a language only after the dashboard is translated
+into it and switched on (`I18N_APP_LOCALES`), and look at the pictures. The site shows a visitor the
+capture in their language when both themes of it exist, and the English one otherwise; the
+"Captured from the dashboard, v..." line is translated either way and names the picture shown.
+
 ## Tests and known limits
 
 Unit tests (use the file form; the directory form fails on Node 26):
-`node --test scripts/evidence/test/redact.test.mjs`.
+`node --test scripts/evidence/test/redact.test.mjs scripts/evidence/test/shots-locales.test.mjs`.
 
 - A recorded file is kept as is when a re-record returns an identical document (only `recordedAt`
   differs). Response headers such as `content-range` and body key order follow the server, so a
@@ -168,7 +184,9 @@ says `"source": "fixture"` and never reaches the home page.
 `.github/workflows/marketing-shots.yml` runs every four hours (and on demand) with the repository
 secrets `E2E_EMAIL` and `E2E_PASSWORD` (the account is named like a person, `John Mercer`, and owns `todo-app`). It captures the live dashboard,
 `shots-sync.mjs` replaces only the pictures that changed by pixels, and the job commits them to
-`development`; they reach the live site with the next release.
+`development`; they reach the live site with the next release. The four-hourly run captures English
+only. Other languages are captured weekly (Monday 03:47 UTC) for the repository variable
+`SHOTS_LOCALES`, or on demand (the workflow's `locales` input), to keep the history small.
 
 ### The hero slider
 

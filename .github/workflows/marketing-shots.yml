@@ -5,10 +5,19 @@ name: Marketing screenshots
 # pictures changed it commits them to `development`, so the next release carries them.
 # Uses the E2E account's repository secrets (E2E_EMAIL, E2E_PASSWORD), which already exist for the
 # Playwright job; the account is named like a person and owns the sample project `todo-app`.
+# English is captured every four hours. The other languages (public/shots/<locale>/) are captured once a week,
+# for the languages in the repository variable SHOTS_LOCALES (for example "tr,de"; empty means none), or on
+# demand, so that twelve languages do not fill the history. List a language only once the dashboard is in it.
 on:
   schedule:
     - cron: "23 */4 * * *"
+    - cron: "47 3 * * 1"
   workflow_dispatch:
+    inputs:
+      locales:
+        description: "Other languages to capture too, for example tr,de"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -43,17 +52,30 @@ jobs:
         run: |
           (cd e2e && npm ci && npx playwright install --with-deps chromium)
           (cd apps/website && npm ci --ignore-scripts && npm rebuild sharp)
-      - name: Capture the dashboard
-        if: steps.cfg.outputs.configured == 'true'
-        run: node scripts/evidence/shots.mjs --out "$RUNNER_TEMP/shots"
-      - name: Commit when the pictures changed
-        if: steps.cfg.outputs.configured == 'true'
+      - name: Capture the dashboard in English and commit what changed
+        if: steps.cfg.outputs.configured == 'true' && github.event.schedule != '47 3 * * 1'
         run: |
+          node scripts/evidence/shots.mjs --out "$RUNNER_TEMP/shots"
           node scripts/evidence/shots-sync.mjs "$RUNNER_TEMP/shots" apps/website/public/shots
-          if git diff --quiet -- apps/website/public/shots; then echo "No visible change."; exit 0; fi
-          git config user.name talyaglobal
-          git config user.email talyaglobal@talyasmart.com
-          git add apps/website/public/shots
-          git commit -m "chore(website): refresh dashboard screenshots"
-          git pull --rebase origin development
-          git push origin HEAD:development
+          scripts/evidence/shots-commit.sh "chore(website): refresh dashboard screenshots"
+      - name: Capture the other languages (weekly or on demand)
+        if: steps.cfg.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 3 * * 1')
+        env:
+          LOCALES: ${{ github.event_name == 'workflow_dispatch' && inputs.locales || github.event.schedule == '47 3 * * 1' && vars.SHOTS_LOCALES || '' }}
+        run: |
+          if [ -z "$LOCALES" ]; then echo "No other language asked for."; exit 0; fi
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk fonts-noto-core
+          # One language at a time: a refused one does not hold the others back.
+          failed=""
+          IFS=',' read -ra list <<< "${LOCALES// /}"
+          for locale in "${list[@]}"; do
+            if node scripts/evidence/shots.mjs --locales "$locale" --out "$RUNNER_TEMP/shots-locale"; then
+              node scripts/evidence/shots-sync.mjs "$RUNNER_TEMP/shots-locale" apps/website/public/shots
+            else
+              failed="$failed $locale"
+            fi
+            rm -rf "$RUNNER_TEMP/shots-locale"
+          done
+          scripts/evidence/shots-commit.sh "chore(website): refresh localized dashboard screenshots"
+          if [ -n "$failed" ]; then echo "::error::Not captured:$failed"; exit 1; fi
