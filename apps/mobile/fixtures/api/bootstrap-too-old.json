@@ -1,0 +1,15 @@
+{
+  "minimumVersions": {
+    "ios": "9.0.0",
+    "android": "9.0.0"
+  },
+  "features": {},
+  "user": {
+    "id": "user-1",
+    "email": "ada@example.com",
+    "name": null,
+    "locale": null,
+    "isRoot": false
+  },
+  "teams": []
+}

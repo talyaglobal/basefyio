@@ -1,0 +1,29 @@
+{
+  "minimumVersions": {
+    "ios": "0.0.0",
+    "android": "0.0.0"
+  },
+  "features": {
+    "mobilePush": false,
+    "mobileIncidents": true
+  },
+  "user": {
+    "id": "user-1",
+    "email": "ada@example.com",
+    "name": "Ada Example",
+    "locale": null,
+    "isRoot": false
+  },
+  "teams": [
+    {
+      "id": "team-1",
+      "name": "Acme",
+      "role": "OWNER"
+    },
+    {
+      "id": "team-2",
+      "name": "Side project",
+      "role": "MEMBER"
+    }
+  ]
+}

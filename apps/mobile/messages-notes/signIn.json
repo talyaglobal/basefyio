@@ -1,0 +1,9 @@
+{
+  "message": "Below the title, above the two buttons. The sign-in itself happens on the website.",
+  "signIn": "Button.",
+  "createAccount": "Button. Opens the same page as Sign in.",
+  "waiting": "While the browser is open in front of the app.",
+  "exchanging": "For a moment, after the browser has closed.",
+  "denied": "After the user chose Deny in the browser.",
+  "failed": "Error message above a Retry button."
+}

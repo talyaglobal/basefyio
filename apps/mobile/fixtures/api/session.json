@@ -1,0 +1,7 @@
+{
+  "deviceId": "device-1",
+  "accessToken": "access-1",
+  "refreshToken": "refresh-1",
+  "expiresIn": 300,
+  "tokenType": "Bearer"
+}

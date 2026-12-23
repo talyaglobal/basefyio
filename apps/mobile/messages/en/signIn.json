@@ -1,0 +1,19 @@
+{
+  "title": "Sign in to basefyio",
+  "message": "Your browser opens for this and brings you back here.",
+  "signIn": "Sign in",
+  "createAccount": "Create account",
+  "waiting": "Continue in the browser…",
+  "exchanging": "Signing in…",
+  "denied": "Sign-in was cancelled. This device has no access to your account.",
+  "failed": {
+    "other": "Sign-in could not be completed. Try again.",
+    "offline": "Could not reach basefyio. Check your connection and try again.",
+    "busy": "Too many attempts. Wait a minute and try again.",
+    "unavailable": "basefyio is not available right now. Try again in a few minutes.",
+    "accountLocked": "Your account is locked for a while after too many failed sign-ins. Try again later.",
+    "tooManyAttempts": "The password was wrong too many times. Try again.",
+    "wrongAccount": "Google or GitHub used a different account than the one on the dashboard. Try again with the same account.",
+    "noSignInMethod": "Your account has no password yet. Set one on the dashboard, then sign in here."
+  }
+}

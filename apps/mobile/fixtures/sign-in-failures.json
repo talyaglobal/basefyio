@@ -1,0 +1,10 @@
+[
+  {"failure": "other", "key": "signIn.failed.other", "text": "Sign-in could not be completed. Try again."},
+  {"failure": "offline", "key": "signIn.failed.offline", "text": "Could not reach basefyio. Check your connection and try again."},
+  {"failure": "busy", "key": "signIn.failed.busy", "text": "Too many attempts. Wait a minute and try again."},
+  {"failure": "unavailable", "key": "signIn.failed.unavailable", "text": "basefyio is not available right now. Try again in a few minutes."},
+  {"failure": "accountLocked", "key": "signIn.failed.accountLocked", "text": "Your account is locked for a while after too many failed sign-ins. Try again later."},
+  {"failure": "tooManyAttempts", "key": "signIn.failed.tooManyAttempts", "text": "The password was wrong too many times. Try again."},
+  {"failure": "wrongAccount", "key": "signIn.failed.wrongAccount", "text": "Google or GitHub used a different account than the one on the dashboard. Try again with the same account."},
+  {"failure": "noSignInMethod", "key": "signIn.failed.noSignInMethod", "text": "Your account has no password yet. Set one on the dashboard, then sign in here."}
+]

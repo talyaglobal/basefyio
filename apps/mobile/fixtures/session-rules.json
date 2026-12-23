@@ -1,0 +1,485 @@
+[
+  {
+    "name": "nothing stored", "run": "load",
+    "requests": [],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "launch: no access token is kept, so the app refreshes first", "run": "load", "signedIn": true,
+    "requests": [
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 201, "body": "refreshed"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-2", "stored": "refresh-2", "answer": {"status": 200, "body": "bootstrap"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-2", "account": "loaded"}
+  },
+  {
+    "name": "a valid access token needs no refresh", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "bootstrap"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "loaded"}
+  },
+  {
+    "name": "401: refresh, keep the new refresh token, repeat", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 201, "body": "refreshed"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-2", "stored": "refresh-2", "answer": {"status": 200, "body": "bootstrap"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-2", "account": "loaded"}
+  },
+  {
+    "name": "a refresh without a new refresh token keeps the old one", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 201, "body": "refreshed-access-only"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-2", "stored": "refresh-1", "answer": {"status": 200, "body": "bootstrap"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "loaded"}
+  },
+  {
+    "name": "401 again after the refresh: an error, not the end, and no second refresh", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 201, "body": "refreshed"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-2", "stored": "refresh-2", "answer": {"status": 401, "code": "unauthorized"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-2", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 400: the session is over", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 400, "code": "invalid_request"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "refresh answered 401: the session is over", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "launch: refresh answered 401", "run": "load", "signedIn": true,
+    "requests": [
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "refresh answered 403: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 403, "code": "forbidden"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 404: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 404, "code": "not_found"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 429: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 429, "code": "rate_limited"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 500: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 500, "code": "internal_error"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 502 without the error shape: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 502}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 503: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh without a network: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"network": "down"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "refresh answered 200 that is no session: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 200, "body": "device-revoked"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered 403: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 403, "code": "ACCOUNT_FROZEN"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered 404: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 404, "code": "not_found"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered 429: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 429, "code": "rate_limited"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered 503: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered an unknown code: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 418, "code": "something_new"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered nothing: no network: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"network": "down"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "bootstrap answered 200 that is no account: still signed in", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "device-revoked"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "429 with Retry-After: trying again earlier sends nothing", "run": "loadTwice", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 429, "code": "rate_limited", "retryAfter": 30}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "429 without Retry-After: trying again is allowed", "run": "loadTwice", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 429, "code": "rate_limited"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "bootstrap"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "loaded"}
+  },
+  {
+    "name": "the refresh answered 429 with Retry-After: no second refresh before that", "run": "loadTwice", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 429, "code": "rate_limited", "retryAfter": 30}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed"}
+  },
+  {
+    "name": "426: update required, and the session is kept", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 426, "code": "upgrade_required"}}
+    ],
+    "then": {"shows": "updateRequired", "stored": "refresh-1"}
+  },
+  {
+    "name": "426 on the refresh", "run": "load", "signedIn": true,
+    "requests": [
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 426, "code": "upgrade_required"}}
+    ],
+    "then": {"shows": "updateRequired", "stored": "refresh-1"}
+  },
+  {
+    "name": "bootstrap names a higher minimum version", "run": "load", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "bootstrap-too-old"}}
+    ],
+    "then": {"shows": "updateRequired", "stored": "refresh-1"}
+  },
+  {
+    "name": "sign out", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "device-revoked"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "sign out: the session had ended before", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "device-ended-before"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "sign out with an old access token: refresh, then sign out", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 201, "body": "refreshed"}},
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-2", "stored": "refresh-2", "answer": {"status": 200, "body": "device-revoked"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "sign out: the refresh says the session is over", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "sign out: 401 even after the refresh", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 201, "body": "refreshed"}},
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-2", "stored": "refresh-2", "answer": {"status": 401, "code": "unauthorized"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "sign out: the device is already gone", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 404, "code": "device_not_found"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null}
+  },
+  {
+    "name": "sign out answered 503: still signed in", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "signOut": "failed"}
+  },
+  {
+    "name": "sign out answered 404 with another code: still signed in", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 404, "code": "not_found"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "signOut": "failed"}
+  },
+  {
+    "name": "sign out answered 429: still signed in", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 429, "code": "rate_limited"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "signOut": "failed"}
+  },
+  {
+    "name": "sign out answered nothing: no network: still signed in", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"network": "down"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "signOut": "failed"}
+  },
+  {
+    "name": "sign out: the refresh fails for now", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 401, "code": "unauthorized"}},
+      {"expect": "POST /auth/refresh", "sends": "refresh-1", "stored": "refresh-1", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "signOut": "failed"}
+  },
+  {
+    "name": "sign out: 426", "run": "signOut", "signedIn": true, "accessToken": "access-1",
+    "requests": [
+      {"expect": "DELETE /mobile/v1/devices/device-1", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 426, "code": "upgrade_required"}}
+    ],
+    "then": {"shows": "updateRequired", "stored": "refresh-1"}
+  },
+  {
+    "name": "sign in", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 200, "body": "session"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 200, "body": "bootstrap"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "loaded", "signIn": "idle"}
+  },
+  {
+    "name": "sign in: the account does not load, the session stands", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 200, "body": "session"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedIn", "stored": "refresh-1", "account": "failed", "signIn": "idle"}
+  },
+  {
+    "name": "sign in: this version is too old", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 200, "body": "session"}},
+      {"expect": "GET /mobile/v1/bootstrap", "bearer": "access-1", "stored": "refresh-1", "answer": {"status": 426, "code": "upgrade_required"}}
+    ],
+    "then": {"shows": "updateRequired", "stored": "refresh-1"}
+  },
+  {
+    "name": "the user chose Deny", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=access_denied",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "denied"}
+  },
+  {
+    "name": "the page reports account_locked", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=account_locked",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.accountLocked"}
+  },
+  {
+    "name": "the page reports too_many_attempts", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=too_many_attempts",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.tooManyAttempts"}
+  },
+  {
+    "name": "the page reports wrong_account", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=wrong_account",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.wrongAccount"}
+  },
+  {
+    "name": "the page reports no_sign_in_method", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=no_sign_in_method",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.noSignInMethod"}
+  },
+  {
+    "name": "the page reports session_not_created", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=session_not_created",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "the page reports something_new", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?error=something_new",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "the user closed the browser", "run": "signIn", "browser": "closed",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "idle"}
+  },
+  {
+    "name": "start without a network", "run": "signIn",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"network": "down"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.offline"}
+  },
+  {
+    "name": "start answered 429", "run": "signIn",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 429, "code": "rate_limited"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.busy"}
+  },
+  {
+    "name": "start answered 503", "run": "signIn",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.unavailable"}
+  },
+  {
+    "name": "start answered 404", "run": "signIn",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 404, "code": "not_found"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "start answered an unknown code", "run": "signIn",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 400, "code": "something_new"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "start answered 502 without the error shape", "run": "signIn",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 502}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "exchange answered login_code_invalid", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 404, "code": "login_code_invalid"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "exchange answered 503", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 503, "code": "unavailable"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "exchange answered an unknown code", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 409, "code": "something_new"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "exchange answered nothing: no network", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"network": "down"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  },
+  {
+    "name": "exchange answered 200 that is no session", "run": "signIn", "browser": "https://app.basefyio.com/mobile-callback?code=code-1",
+    "requests": [
+      {"expect": "POST /auth/mobile/start", "answer": {"status": 200, "body": "login-started"}},
+      {"expect": "POST /auth/mobile/exchange", "answer": {"status": 200, "body": "device-revoked"}}
+    ],
+    "then": {"shows": "signedOut", "stored": null, "signIn": "failed.other"}
+  }
+]

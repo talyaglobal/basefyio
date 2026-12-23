@@ -1,0 +1,6 @@
+[
+  {"name": "no choice yet: the first team", "teams": ["a", "b"], "stored": null, "selected": "a"},
+  {"name": "the stored choice", "teams": ["a", "b"], "stored": "b", "selected": "b"},
+  {"name": "no longer in the stored team", "teams": ["a", "b"], "stored": "c", "selected": "a"},
+  {"name": "no teams", "teams": [], "stored": "a", "selected": null}
+]

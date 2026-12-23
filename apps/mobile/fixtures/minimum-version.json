@@ -1,0 +1,13 @@
+[
+  {"minimum": "0.0.0", "current": "0.1.0", "updateRequired": false},
+  {"minimum": "1.2.0", "current": "1.2.0", "updateRequired": false},
+  {"minimum": "1.2.0", "current": "1.1.9", "updateRequired": true},
+  {"minimum": "1.10.0", "current": "1.9.0", "updateRequired": true},
+  {"minimum": "1.9.0", "current": "1.10.0", "updateRequired": false},
+  {"minimum": "2.0.0", "current": "1.99.99", "updateRequired": true},
+  {"minimum": "1.2", "current": "1.1.0", "updateRequired": true},
+  {"minimum": "1.2", "current": "1.2.0", "updateRequired": false},
+  {"minimum": "", "current": "1.0.0", "updateRequired": false},
+  {"minimum": "soon", "current": "1.0.0", "updateRequired": false},
+  {"minimum": null, "current": "1.0.0", "updateRequired": false}
+]

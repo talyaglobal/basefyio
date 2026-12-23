@@ -1,0 +1,12 @@
+[
+  {"name": "only what the app needs", "payload": {"user": {"id": "u", "email": "a@example.com"}}, "expected": {"name": null, "email": "a@example.com", "teams": [], "features": []}},
+  {"name": "unknown fields", "payload": {"user": {"id": "u", "email": "a@example.com", "name": "Ada", "later": [1]}, "teams": [], "later": {"a": 1}}, "expected": {"name": "Ada", "email": "a@example.com", "teams": [], "features": []}},
+  {"name": "a blank name counts as none", "payload": {"user": {"id": "u", "email": "a@example.com", "name": " "}}, "expected": {"name": null, "email": "a@example.com", "teams": [], "features": []}},
+  {"name": "wrong types count as not there", "payload": {"user": {"id": "u", "email": "a@example.com", "name": 7}, "teams": "x", "features": [], "minimumVersions": "1"}, "expected": {"name": null, "email": "a@example.com", "teams": [], "features": []}},
+  {"name": "features: only true is on", "payload": {"user": {"id": "u", "email": "a@example.com"}, "features": {"on": true, "off": false, "text": "true", "number": 1, "null": null}}, "expected": {"name": null, "email": "a@example.com", "teams": [], "features": ["on"]}},
+  {"name": "roles, and an unknown one is a member", "payload": {"user": {"id": "u", "email": "a@example.com"}, "teams": [{"id": "1", "name": "A", "role": "OWNER"}, {"id": "2", "name": "B", "role": "ADMIN"}, {"id": "3", "name": "C", "role": "MEMBER"}, {"id": "4", "name": "D", "role": "BILLING"}, {"id": "5", "name": "E"}]}, "expected": {"name": null, "email": "a@example.com", "teams": [["1", "A", "OWNER"], ["2", "B", "ADMIN"], ["3", "C", "MEMBER"], ["4", "D", "MEMBER"], ["5", "E", "MEMBER"]], "features": []}},
+  {"name": "a team without id or name is skipped", "payload": {"user": {"id": "u", "email": "a@example.com"}, "teams": [{"name": "A"}, {"id": "2"}, null, 3, {"id": "5", "name": "E"}]}, "expected": {"name": null, "email": "a@example.com", "teams": [["5", "E", "MEMBER"]], "features": []}},
+  {"name": "no user", "payload": {"teams": []}, "expected": null},
+  {"name": "a user without an address", "payload": {"user": {"id": "u"}}, "expected": null},
+  {"name": "not an object", "payload": [], "expected": null}
+]

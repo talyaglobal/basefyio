@@ -1,4 +1,16 @@
 {
-  "signedOut": "Sign in to see your account and team",
+  "loading": "Loading your account…",
+  "loadFailed": "Could not load your account",
+  "teams": "Teams",
+  "noTeams": "You are not in a team yet.",
+  "role": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member"
+  },
+  "signOut": "Sign out",
+  "signOutConfirm": "Sign out of this device?",
+  "signingOut": "Signing out…",
+  "signOutFailed": "Could not sign out",
   "version": "Version {version} ({build})"
 }

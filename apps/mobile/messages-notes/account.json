@@ -1,3 +1,7 @@
 {
+  "role": "What the user is in a team. Shown below the name of the team.",
+  "signOut": "Button, also in the question signOutConfirm.",
+  "signOutConfirm": "Question with the buttons signOut and cancel.",
+  "signOutFailed": "Error message above a Retry button. The user is still signed in.",
   "version": "App version, then the build number: Version 0.1.0 (1)."
 }
