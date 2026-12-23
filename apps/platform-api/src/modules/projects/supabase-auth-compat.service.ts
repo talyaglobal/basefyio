@@ -877,8 +877,7 @@ export class SupabaseAuthCompatService {
       linkTypeMatches(requestedType, t),
     );
     const attemptsKey = this.eotpAttemptsKey(project.id, requestedType, email);
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, OTP_ATTEMPT_WINDOW_SECONDS);
+    const attempts = await this.redis.hit(attemptsKey, OTP_ATTEMPT_WINDOW_SECONDS);
     if (attempts > OTP_ATTEMPT_LIMIT) {
       throw new GoTrueError(429, 'over_request_rate_limit', 'Too many attempts, request a new code');
     }

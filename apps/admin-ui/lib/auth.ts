@@ -125,6 +125,8 @@ export type RefreshResult =
   | { ok: false; rejected: false; status: number };
 
 let refreshInFlight: Promise<RefreshResult> | null = null;
+/** Counts sign-outs, so a refresh that was under way cannot bring an ended session back. */
+let sessionsEnded = 0;
 
 /**
  * Trade the refresh token for a new access token through the same-origin
@@ -136,6 +138,7 @@ export function refreshSession(): Promise<RefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async (): Promise<RefreshResult> => {
     const pending = getPendingRefreshToken();
+    const endedBefore = sessionsEnded;
     let res: Response;
     try {
       res = await fetch('/api/proxy/auth/refresh', {
@@ -156,6 +159,7 @@ export function refreshSession(): Promise<RefreshResult> {
         tokens = null;
       }
       if (!tokens?.accessToken) return { ok: false, rejected: false, status: res.status };
+      if (sessionsEnded !== endedBefore) return { ok: false, rejected: false, status: 0 };
       setTokens(tokens);
       return { ok: true, tokens };
     }
@@ -190,6 +194,7 @@ export function setRootMarker(isRoot: boolean) {
 }
 
 export function clearTokens() {
+  sessionsEnded++;
   const storage = getStorage();
   storage?.removeItem(TOKEN_KEY);
   storage?.removeItem(REFRESH_KEY);

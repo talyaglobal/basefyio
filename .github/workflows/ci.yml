@@ -39,7 +39,8 @@ jobs:
       - run: node tools/scoreboard/full.mjs --check
 
   # Non-blocking for now: the job is allowed to fail so a new advisory never
-  # blocks a merge. To make it a gate, delete `continue-on-error: true` below.
+  # blocks a merge. Red means something new: checked exceptions are listed in
+  # scripts/audit-check.mjs with a reason and a date. To make it a gate, delete `continue-on-error: true` below.
   dependency-audit:
     name: Dependency audit (npm audit, high+, non-blocking)
     runs-on: ubuntu-latest
@@ -56,7 +57,7 @@ jobs:
           node-version: 22
       - name: npm audit ${{ matrix.dir }} (production dependencies, high and critical)
         working-directory: ${{ matrix.dir }}
-        run: npm audit --omit=dev --audit-level=high
+        run: node "$GITHUB_WORKSPACE/scripts/audit-check.mjs" .
 
   test-api:
     name: Platform API — lint + test
@@ -158,7 +159,7 @@ jobs:
         run: |
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/src/modules/source-migration/|apps/platform-api/prisma/migrations/2026122)'; then
+          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/src/modules/source-migration/|apps/platform-api/src/modules/projects/|apps/platform-api/prisma/migrations/2026122)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -199,7 +200,7 @@ jobs:
           npm ci
           npx prisma generate
           npx prisma migrate deploy
-          npx jest src/prisma/secret-storage.pg.spec.ts src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts --no-coverage --forceExit
+          npx jest src/prisma/secret-storage.pg.spec.ts src/modules/agent/agent-creation.pg.spec.ts src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts src/modules/projects/project-extra-role.pg.spec.ts src/modules/projects/collection-create.pg.spec.ts --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck
@@ -250,7 +251,7 @@ jobs:
       - name: Design lint (strict paths and the ratchet)
         run: node scripts/design-lint.mjs
       - name: Design lint tests
-        run: node --test scripts/design-lint.test.mjs
+        run: node --test scripts/design-lint.test.mjs scripts/audit-check.test.mjs tests/live-read-check/routes.test.mjs
       # Translations (docs/ops/i18n-guards.md). Missing and stale translations are reported but do not
       # fail here: English text may change between releases. The release check runs without the flag.
       - name: Translation catalogs (structure, glossary)
@@ -313,6 +314,19 @@ jobs:
   test-cli:
     name: CLI — build + test
     runs-on: ubuntu-latest
+    # `db dump`, `db pull` and `gen types` are tested against a real catalog (schema.pg.test.ts).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: packages/cli
@@ -328,6 +342,8 @@ jobs:
       - name: Build
         run: npm run build
       - name: Unit tests
+        env:
+          CLI_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
         run: npm test
 
   test-mcp-bridge:
@@ -428,6 +444,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Without it every run downloads all plugins again, and Maven Central answers 429 on a busy day.
+          cache: gradle
+          cache-dependency-path: packages/sdk-kotlin/**/*.gradle*
       # The wrapper jar is the one Gradle publishes for 9.4.1; the distribution it downloads is pinned by
       # distributionSha256Sum in gradle-wrapper.properties.
       - name: Gradle wrapper checksum

@@ -515,14 +515,14 @@ return 0
     }
   }
 
-  async getLoginCaptcha(email: string): Promise<{
+  async getLoginCaptcha(email: string | undefined): Promise<{
     required: boolean;
     provider?: 'turnstile' | 'question';
     siteKey?: string;
     question?: string;
     expiresInSeconds?: number;
   }> {
-    const normalizedEmail = this.normalizeEmail(email);
+    const normalizedEmail = this.normalizeEmail(email ?? '');
     if (!normalizedEmail) {
       throw new BadRequestException('Email is required');
     }
@@ -627,8 +627,7 @@ return 0
 
     // Every check counts, so parallel guesses cannot slip past the cap. Past it the pending
     // sign-up is gone and the address waits for the window to end.
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, this.SIGNUP_OTP_TTL);
+    const attempts = await this.redis.hit(attemptsKey, this.SIGNUP_OTP_TTL);
     const lockedOut = () =>
       new BadRequestException({
         code: 'SIGNUP_OTP_LOCKED',
@@ -1204,8 +1203,7 @@ return 0
     proof: { currentPassword?: string; totp?: string },
   ): Promise<void> {
     const attemptsKey = `${AuthService.PASSWORD_CHANGE_ATTEMPTS_PREFIX}:${userId}`;
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, AuthService.PASSWORD_CHANGE_WINDOW_S);
+    const attempts = await this.redis.hit(attemptsKey, AuthService.PASSWORD_CHANGE_WINDOW_S);
     if (attempts > AuthService.PASSWORD_CHANGE_MAX_ATTEMPTS) {
       throw new HttpException(
         {

@@ -109,6 +109,8 @@ describe('SearchService scope', () => {
       expect.objectContaining({ teamId: 't1' }),
     );
     const [sql, ...params] = prisma.$queryRawUnsafe.mock.calls[0];
+    // A text match counts on its own; the id is a UUID and is never like the words someone types.
+    expect(sql).not.toMatch(/WHERE\s+similarity\(er\.entity_id/);
     expect(sql).toContain('er.team_id =');
     expect(params).toContain('t1');
   });

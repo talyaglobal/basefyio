@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -42,6 +43,10 @@ const ASPECT_BY_CHANNEL: Record<string, FalAspectRatio> = {
   x: '16:9',
   linkedin: '1:1',
 };
+
+const PUBLISH_MODES: PubblerPublishMode[] = ['draft', 'now', 'schedule'];
+/** A publish that never came back (the server stopped meanwhile) no longer blocks the next one. */
+const PUBLISH_CLAIM_MS = 15 * 60 * 1000;
 
 const CAMPAIGN_INCLUDE = {
   assets: { orderBy: { createdAt: 'asc' } },
@@ -118,7 +123,7 @@ export class MarketingAgencyService {
    * rather than losing the brief.
    */
   async createCampaign(userId: string, input: CreateCampaignInput) {
-    const brief = input.brief?.trim();
+    const brief = typeof input?.brief === 'string' ? input.brief.trim() : '';
     if (!brief) throw new BadRequestException('A brief is required');
 
     const campaign = await this.prisma.marketingCampaign.create({
@@ -270,6 +275,9 @@ export class MarketingAgencyService {
    * fal.ai URLs expire and Pubbler will not attach media it does not own.
    */
   async publish(campaignId: string, input: PublishCampaignInput) {
+    if (!PUBLISH_MODES.includes(input?.mode)) {
+      throw new BadRequestException(`Publish mode must be one of ${PUBLISH_MODES.join(', ')}`);
+    }
     const campaign = await this.getCampaign(campaignId);
 
     if (!campaign.caption) {
@@ -284,6 +292,8 @@ export class MarketingAgencyService {
     if (input.mode === 'schedule' && !input.date) {
       throw new BadRequestException('A scheduled post needs a date');
     }
+    const date = input.date ? new Date(input.date) : new Date();
+    if (Number.isNaN(date.getTime())) throw new BadRequestException('The date is not valid');
 
     // Only visual media goes on the post — the voiceover is a production asset,
     // not something a caption-plus-image post can carry.
@@ -295,10 +305,18 @@ export class MarketingAgencyService {
         (a.kind === MarketingAssetKind.IMAGE || a.kind === MarketingAssetKind.VIDEO),
     );
 
-    await this.prisma.marketingCampaign.update({
-      where: { id: campaignId },
+    // One request takes the campaign; a second click meanwhile would post it twice.
+    const claimed = await this.prisma.marketingCampaign.updateMany({
+      where: {
+        id: campaignId,
+        OR: [
+          { status: { not: MarketingCampaignStatus.PUBLISHING } },
+          { updatedAt: { lt: new Date(Date.now() - PUBLISH_CLAIM_MS) } },
+        ],
+      },
       data: { status: MarketingCampaignStatus.PUBLISHING, error: null },
     });
+    if (claimed.count === 0) throw new ConflictException('This campaign is being published already');
 
     try {
       const media = [];
@@ -314,7 +332,7 @@ export class MarketingAgencyService {
         content,
         media,
         mode: input.mode,
-        date: input.date ? new Date(input.date) : new Date(),
+        date,
         settings:
           campaign.channel === 'instagram'
             ? { post_type: input.postType || 'post', collaborators: [] }

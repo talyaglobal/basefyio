@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildApplySql,
   buildRollbackSql,
+  parseStep,
   computePending,
   fetchAppliedSet,
   serverErrorMessage,
@@ -125,7 +126,7 @@ describe('buildApplySql / buildRollbackSql (Bug 3: apply + record in one transac
 
   it('strips a trailing semicolon from the up SQL before joining', () => {
     const sql = buildApplySql('_bf_migrations', 'f.sql', 'CREATE TABLE x ();\n');
-    expect(sql).toBe(`CREATE TABLE x ();\nINSERT INTO "_bf_migrations" (name) VALUES ('f.sql')`);
+    expect(sql).toBe(`CREATE TABLE x ()\n;\nINSERT INTO "_bf_migrations" (name) VALUES ('f.sql')`);
   });
 
   it('escapes single quotes in the migration name', () => {
@@ -153,5 +154,23 @@ describe('serverErrorMessage (Bug 3: show the server body, not the axios string)
 
   it('uses the plain message when there is no response (network error)', () => {
     expect(serverErrorMessage({ message: 'Network Error' })).toBe('Network Error');
+  });
+});
+
+describe('parseStep', () => {
+  it('takes whole numbers from 1 and the default when not given', () => {
+    expect(parseStep('3', 1)).toBe(3);
+    expect(parseStep(undefined, 1)).toBe(1);
+  });
+
+  it.each(['-1', '0', 'abc', '1.5', '2x', ''])('refuses %j: slicing with it would pick the wrong migrations', (raw) => {
+    expect(() => parseStep(raw, 1)).toThrow(/whole number/);
+  });
+});
+
+describe('a migration that ends in a comment', () => {
+  it('keeps the separator out of the comment', () => {
+    expect(buildApplySql('t', 'f.sql', 'SELECT 1 -- done')).toContain('SELECT 1 -- done\n;\nINSERT');
+    expect(buildRollbackSql('t', 'f.sql', 'SELECT 1 -- done')).toContain('SELECT 1 -- done\n;\nDELETE');
   });
 });

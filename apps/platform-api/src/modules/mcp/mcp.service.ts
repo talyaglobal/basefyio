@@ -31,8 +31,7 @@ import { FunctionsGatewayService } from '../edge-functions/functions-gateway.ser
 import { McpDeps, McpToolDefinition, MCP_TOOL_SCOPES, requiredScopes, toolsForScopes } from './mcp-tools';
 import { DocsSearch } from './mcp-docs-search';
 import { invokeThroughGateway } from './mcp-functions-invoke';
-
-const PLATFORM_VERSION: string = require('../../../package.json').version;
+import { PLATFORM_VERSION } from '../../common/utils/running-release';
 
 /** Requests per token per minute, on top of the global per-IP limit. */
 export const MCP_RATE_LIMIT = 120;

@@ -74,6 +74,20 @@ describe('PayPalService', () => {
     expect(fetchMock.mock.calls[1][0]).toBe('https://api-m.paypal.com/v2/checkout/orders/O1/capture');
     expect(fetchMock.mock.calls[1][1].headers['PayPal-Request-Id']).toBe('capture-O1');
   });
+
+  it('gives up on a PayPal that never answers, and a new try sends the same capture', async () => {
+    const limit = jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort(new Error('too slow')));
+    fetchMock.mockImplementation(async (url: string, init: any) => {
+      if (url.endsWith('/v1/oauth2/token')) return ok({ access_token: 'tok', expires_in: 3600 });
+      init.signal.throwIfAborted();
+    });
+    const svc = new PayPalService();
+    await expect(svc.captureOrder('O1')).rejects.toThrow('too slow');
+    await expect(svc.captureOrder('O1')).rejects.toThrow('too slow');
+    expect(limit.mock.calls.map(([ms]) => ms)).toEqual([15_000, 45_000, 45_000]);
+    const ids = fetchMock.mock.calls.filter(([u]) => u.endsWith('/capture')).map(([, i]) => i.headers['PayPal-Request-Id']);
+    expect(ids).toEqual(['capture-O1', 'capture-O1']);
+  });
 });
 
 describe('BillingService.capturePayPalOrder verification', () => {

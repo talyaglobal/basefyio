@@ -47,7 +47,7 @@ function build(storageAuthz: 'rls' | 'presets', opts: { publicBucket?: boolean }
     storagePolicy: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const access = new StorageAccessService(prisma as any);
-  const stream = { destroy: jest.fn(), pipe: jest.fn() };
+  const stream = { destroy: jest.fn(), on: jest.fn(), pipe: jest.fn() };
   const stat = { size: 3, etag: 'e1', metaData: { 'content-type': 'text/plain', owner: 'end-user-1' } };
   const storage = {
     listBuckets: jest.fn().mockResolvedValue([]),
@@ -73,7 +73,7 @@ function build(storageAuthz: 'rls' | 'presets', opts: { publicBucket?: boolean }
     etagFor: () => 'W/"x"',
     isTransformableSource: () => ({ ok: true }),
     tryAcquire: () => () => undefined,
-    transform: () => ({ stream: { pipe: jest.fn(), once: jest.fn() }, contentType: 'image/png', format: 'png' }),
+    transform: () => ({ stream: { pipe: jest.fn(), once: jest.fn(), destroy: jest.fn() }, contentType: 'image/png', format: 'png' }),
   };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
   const limits = { set: jest.fn(), assertUpload: jest.fn().mockResolvedValue(null) };

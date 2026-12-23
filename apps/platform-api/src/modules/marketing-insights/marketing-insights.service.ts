@@ -9,6 +9,9 @@ const SCOPES = [
   'https://www.googleapis.com/auth/analytics.readonly',
 ];
 
+/** How long GitHub and npm may take to answer before the page is shown without them. */
+const OUTSIDE_MS = 10_000;
+
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -228,6 +231,13 @@ export class MarketingInsightsService {
       sitemapsPromise,
       inspectionPromise,
     ]);
+
+    // Without the daily figures every total would read 0 as if nobody had searched.
+    if (byDateRes.status === 'rejected') {
+      const message = (byDateRes.reason as Error)?.message ?? 'unknown error';
+      this.logger.warn(`searchanalytics.query failed: ${message}`);
+      return { configured: true, siteUrl, error: `Search Console did not answer: ${message}` };
+    }
 
     const sitemapRows = (sitemapsRes.data.sitemap || []).map((s) => ({
       path: s.path || '',
@@ -538,7 +548,7 @@ export class MarketingInsightsService {
   private async getGithubStats(repo: string, token: string): Promise<Record<string, unknown>> {
     const out: Record<string, unknown> = { repo, cloneStatsAvailable: !!token };
     try {
-      const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: this.ghHeaders(token) });
+      const r = await fetch(`https://api.github.com/repos/${repo}`, { headers: this.ghHeaders(token), signal: AbortSignal.timeout(OUTSIDE_MS) });
       if (r.ok) {
         const j: any = await r.json();
         out.stars = j.stargazers_count;
@@ -553,10 +563,12 @@ export class MarketingInsightsService {
       out.error = (e as Error).message;
     }
     if (token) {
-      out.clones = await this.ghTraffic(repo, token, 'clones');
-      out.views = await this.ghTraffic(repo, token, 'views');
-      out.referrers = await this.ghPopular(repo, token, 'referrers');
-      out.paths = await this.ghPopular(repo, token, 'paths');
+      [out.clones, out.views, out.referrers, out.paths] = await Promise.all([
+        this.ghTraffic(repo, token, 'clones'),
+        this.ghTraffic(repo, token, 'views'),
+        this.ghPopular(repo, token, 'referrers'),
+        this.ghPopular(repo, token, 'paths'),
+      ]);
     } else {
       out.clonesHint =
         'Set GITHUB_INSIGHTS_TOKEN (a PAT with repo scope) to enable clones, views and referrers.';
@@ -572,6 +584,7 @@ export class MarketingInsightsService {
     try {
       const r = await fetch(`https://api.github.com/repos/${repo}/traffic/${kind}`, {
         headers: this.ghHeaders(token),
+        signal: AbortSignal.timeout(OUTSIDE_MS),
       });
       if (!r.ok) return { error: `HTTP ${r.status}` };
       const j: any = await r.json();
@@ -597,6 +610,7 @@ export class MarketingInsightsService {
     try {
       const r = await fetch(`https://api.github.com/repos/${repo}/traffic/popular/${kind}`, {
         headers: this.ghHeaders(token),
+        signal: AbortSignal.timeout(OUTSIDE_MS),
       });
       if (!r.ok) return [];
       const j: any = await r.json();
@@ -611,8 +625,7 @@ export class MarketingInsightsService {
   }
 
   private async getNpmStats(packages: string[]): Promise<unknown[]> {
-    const results: unknown[] = [];
-    for (const pkg of packages) {
+    return Promise.all(packages.map(async (pkg) => {
       const item: Record<string, unknown> = { package: pkg };
       try {
         const [day, week, month] = await Promise.all([
@@ -625,6 +638,7 @@ export class MarketingInsightsService {
         item.lastMonth = month;
         const r = await fetch(
           `https://api.npmjs.org/downloads/range/last-month/${encodeURIComponent(pkg)}`,
+          { signal: AbortSignal.timeout(OUTSIDE_MS) },
         );
         if (r.ok) {
           const j: any = await r.json();
@@ -636,15 +650,15 @@ export class MarketingInsightsService {
       } catch (e) {
         item.error = (e as Error).message;
       }
-      results.push(item);
-    }
-    return results;
+      return item;
+    }));
   }
 
   private async npmPoint(period: string, pkg: string): Promise<number | null> {
     try {
       const r = await fetch(
         `https://api.npmjs.org/downloads/point/${period}/${encodeURIComponent(pkg)}`,
+        { signal: AbortSignal.timeout(OUTSIDE_MS) },
       );
       if (!r.ok) return null;
       const j: any = await r.json();

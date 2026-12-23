@@ -6,6 +6,10 @@ Indexing and searching call the embedding provider, so both are metered against 
 embedding budget; the vector store has no row-level policy, so a search reads the whole
 corpus — that is why every route needs the service key or a dashboard session.
 
+> **Availability.** The tables behind these routes come from the Drizzle migrations, which are applied by
+> hand (`npm run drizzle:migrate` in `apps/platform-api`). Where that has not been done, as on basefyio
+> Cloud today, every route answers `503` with `code: "FEATURE_NOT_AVAILABLE"`.
+
 ## Routes
 
 | Method | Path | Tier | Purpose |

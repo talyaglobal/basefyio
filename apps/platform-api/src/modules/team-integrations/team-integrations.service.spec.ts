@@ -33,6 +33,19 @@ describe('TeamIntegrationsService.getGitHubStatus', () => {
     expect(await svc.getGitHubStatus('t1')).toMatchObject({ connected: true, expired: false });
   });
 
+  it('does not call a used-up request limit an expired token', async () => {
+    const limited = { response: { status: 403, headers: { 'x-ratelimit-remaining': '0' } } };
+    const svc = make(jest.fn().mockReturnValue(throwError(() => limited)));
+    expect(await svc.getGitHubStatus('t1')).toMatchObject({ connected: true, expired: false });
+    await expect(svc.listGitHubBranches('t1', 'acme', 'app')).rejects.toThrow('limiting requests');
+  });
+
+  it('refuses a repository name that is not one, without calling GitHub', async () => {
+    const get = jest.fn();
+    await expect(make(get).listGitHubBranches('t1', '..', 'user')).rejects.toThrow('Not a GitHub repository name');
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('does not call GitHub when no token is stored', async () => {
     const get = jest.fn();
     const svc = make(get, null);

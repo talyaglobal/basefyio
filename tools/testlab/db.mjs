@@ -59,6 +59,14 @@ export async function startDatabases(root) {
       await waitPort(port);
       env.MONGO_TEST_URL = `mongodb://127.0.0.1:${port}`;
     }
+    let hasRedis = true;
+    try { execFileSync('redis-server', ['--version'], { stdio: 'ignore' }); } catch { hasRedis = false; }
+    if (hasRedis) {
+      const port = await freePort();
+      children.push(spawn('redis-server', ['--port', String(port), '--bind', '127.0.0.1', '--save', '', '--dir', dir], serverOpts));
+      await waitPort(port);
+      env.REDIS_TEST_URL = `redis://127.0.0.1:${port}`;
+    }
     return { env, stop };
   } catch (e) {
     const tail = readFileSync(log, 'utf8').slice(-600);

@@ -17,14 +17,13 @@ import type { ApiKeyPayload } from '../../common/guards/api-key.guard';
 function build(env: Record<string, string> = {}, redisReady = true) {
   const counters = new Map<string, number>();
   const client = {
-    incr: jest.fn(async (k: string) => {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       const n = (counters.get(k) ?? 0) + 1;
       counters.set(k, n);
       return n;
     }),
-    expire: jest.fn().mockResolvedValue(1),
   };
-  const redis = { isReady: () => redisReady, getClient: () => client } as any;
+  const redis = { isReady: () => redisReady, hit: client.hit } as any;
   const fanout = { publish: jest.fn() } as any;
   const config = { get: (k: string) => env[k] } as any;
   const svc = new RealtimeBroadcastService(redis, fanout, config);
@@ -88,9 +87,9 @@ describe('RealtimeBroadcastService', () => {
   it('keys the sender bucket by the signed-in user, not the address, when a token is present', async () => {
     const { svc, client } = build();
     await svc.broadcastFromClient(anon({ sub: 'u1' }), body, '1.1.1.1');
-    expect(client.incr).toHaveBeenCalledWith('rt:bc:p1:u1');
+    expect(client.hit).toHaveBeenCalledWith('rt:bc:p1:u1', 60);
     await svc.broadcastFromClient(anon(), body, '1.1.1.1');
-    expect(client.incr).toHaveBeenCalledWith('rt:bc:p1:ip:1.1.1.1');
+    expect(client.hit).toHaveBeenCalledWith('rt:bc:p1:ip:1.1.1.1', 60);
   });
 
   it('limits the whole project regardless of sender; 0 switches broadcast off', async () => {
@@ -108,8 +107,8 @@ describe('RealtimeBroadcastService', () => {
     const { svc, client } = build({ REALTIME_BROADCAST_RATE_PER_MIN: '1' });
     await svc.broadcastFromClient(service, body, 'ip');
     await expect(svc.broadcastFromClient(service, body, 'ip')).resolves.toMatchObject({ ok: true });
-    const keys = client.incr.mock.calls.map((c) => c[0]);
-    expect(keys.every((k) => k === 'rt:bc:p1')).toBe(true);
+    const keys = client.hit.mock.calls.map((c) => c[0]);
+    expect(keys).toEqual(['rt:bc:p1', 'rt:bc:p1']);
   });
 
   it('with REALTIME_BROADCAST_REQUIRE_JWT=1 a bare anon key is refused and a signed-in user accepted', async () => {
@@ -124,7 +123,7 @@ describe('RealtimeBroadcastService', () => {
     await svc.broadcastFromClient(anon(), body, '5.5.5.5');
     const err = await svc.broadcastFromClient(anon(), body, '5.5.5.5').catch((e) => e);
     expect((err as HttpException).getStatus()).toBe(429);
-    expect(client.incr).not.toHaveBeenCalled();
+    expect(client.hit).not.toHaveBeenCalled();
   });
 
   it('accepts a missing payload as null and never stores anything', async () => {

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { SetMetadata } from '@nestjs/common';
-import { RedisService } from '../../modules/redis/redis.service';
+import { COUNT_HIT, RedisService } from '../../modules/redis/redis.service';
 
 export const RATE_LIMIT_KEY = 'rateLimit';
 
@@ -18,16 +18,7 @@ export const RATE_LIMIT_KEY = 'rateLimit';
 export const RateLimit = (maxRequests: number, windowSeconds: number) =>
   SetMetadata(RATE_LIMIT_KEY, { maxRequests, windowSeconds });
 
-/**
- * Count the hit and start the window on the first hit, in one step. Done as
- * two commands, a crash between INCR and EXPIRE left a counter with no expiry
- * — a client locked out of sign-in until someone noticed.
- */
-export const COUNT_HIT = `
-local n = redis.call('INCR', KEYS[1])
-if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-return n
-`;
+export { COUNT_HIT };
 
 @Injectable()
 export class RateLimitGuard implements CanActivate {

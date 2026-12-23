@@ -6,9 +6,11 @@ import {
   Query,
   Body,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { AgentService } from './agent.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
+import { MissingTablesInterceptor } from '../../common/interceptors/missing-tables.interceptor';
 import { ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import {
   CurrentUser,
@@ -29,6 +31,7 @@ import { ListMessagesQuery } from './dto/list-messages.query';
  */
 @Controller('projects/:projectId/agent')
 @UseGuards(JwtOrApiKeyGuard)
+@UseInterceptors(MissingTablesInterceptor)
 @ServiceKeyOnly()
 export class AgentController {
   constructor(private readonly agent: AgentService) {}

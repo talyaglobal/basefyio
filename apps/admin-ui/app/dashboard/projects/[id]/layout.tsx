@@ -55,6 +55,7 @@ import {
   Table2,
   Terminal,
 } from 'lucide-react';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 const SIDEBAR_MODE_KEY = 'basefyio_project_sidebar_mode';
 const SIDEBAR_WIDTH_KEY = 'basefyio_project_sidebar_width';
@@ -66,13 +67,13 @@ type SidebarMode = 'auto' | 'open' | 'collapsed';
 
 function readStoredMode(): SidebarMode {
   if (typeof window === 'undefined') return 'open';
-  const m = localStorage.getItem(SIDEBAR_MODE_KEY);
+  const m = readPreference(SIDEBAR_MODE_KEY);
   return m === 'auto' || m === 'open' || m === 'collapsed' ? m : 'open';
 }
 
 function readStoredWidth(): number {
   if (typeof window === 'undefined') return 224;
-  const w = localStorage.getItem(SIDEBAR_WIDTH_KEY);
+  const w = readPreference(SIDEBAR_WIDTH_KEY);
   const n = w ? parseInt(w, 10) : 224;
   if (!Number.isFinite(n)) return 224;
   return Math.min(SIDEBAR_MAX_PX, Math.max(SIDEBAR_MIN_PX, n));
@@ -187,7 +188,7 @@ export default function ProjectLayout({
   }, [sidebarMode]);
 
   useEffect(() => {
-    localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+    savePreference(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
   }, [sidebarWidth]);
 
   const clearAutoLeaveTimer = useCallback(() => {

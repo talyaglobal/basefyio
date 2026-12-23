@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -7,6 +7,7 @@ export class NotificationsService {
 
   async list(userId: string, limit = 50, before?: string) {
     const take = Math.min(Math.max(limit, 1), 100);
+    if (before && Number.isNaN(Date.parse(before))) throw new BadRequestException('"before" must be an ISO date');
     const where = { userId, ...(before ? { createdAt: { lt: new Date(before) } } : {}) };
     const [items, unreadCount] = await Promise.all([
       this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' }, take }),

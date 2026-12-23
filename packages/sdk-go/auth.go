@@ -96,9 +96,9 @@ func (a *Auth) GetUser() (map[string]any, error) {
 	return user, nil
 }
 
-// Refresh exchanges the refresh token for new tokens. A refusal from the
-// server (4xx) ends the session; a transport failure keeps it so the caller
-// can retry.
+// Refresh exchanges the refresh token for new tokens. A refusal of the
+// token (400 or 401) ends the session; any other failure (no connection, 429,
+// 5xx) keeps it so the caller can retry.
 func (a *Auth) Refresh() (*Tokens, error) {
 	a.mu.Lock()
 	s := a.session
@@ -120,13 +120,29 @@ func (a *Auth) Refresh() (*Tokens, error) {
 		json: map[string]any{"refreshToken": refresh}, noAuth: true,
 	}, &tokens)
 	if err != nil {
-		if e, ok := err.(*Error); ok && e.Status >= 400 && e.Status < 500 {
-			a.SignOut()
+		if e, ok := err.(*Error); ok && (e.Status == 400 || e.Status == 401) {
+			a.mu.Lock()
+			if a.holds(refresh) {
+				a.session = nil
+			}
+			a.mu.Unlock()
 		}
 		return nil, err
 	}
-	a.setSession(&tokens)
+	// Signed out, or somebody else signed in, while the request was under way.
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !a.holds(refresh) {
+		return nil, newError("The session has ended")
+	}
+	a.storeSession(&tokens)
 	return &tokens, nil
+}
+
+// holds reports whether the current session is still the one with this refresh
+// token. The caller holds a.mu.
+func (a *Auth) holds(refresh string) bool {
+	return a.session != nil && a.session.RefreshToken == refresh
 }
 
 // GetSession returns a copy of the current session, or nil when signed out.
@@ -182,6 +198,13 @@ func (a *Auth) tokenCall(path string, body map[string]any) (*Tokens, error) {
 }
 
 func (a *Auth) setSession(t *Tokens) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.storeSession(t)
+}
+
+// storeSession is setSession for a caller that holds a.mu.
+func (a *Auth) storeSession(t *Tokens) {
 	if t == nil || t.AccessToken == "" {
 		return
 	}
@@ -193,7 +216,6 @@ func (a *Auth) setSession(t *Tokens) {
 	if typ == "" {
 		typ = "Bearer"
 	}
-	a.mu.Lock()
 	a.session = &Session{
 		AccessToken:  t.AccessToken,
 		RefreshToken: t.RefreshToken,
@@ -201,5 +223,4 @@ func (a *Auth) setSession(t *Tokens) {
 		TokenType:    typ,
 		UserID:       t.UserID,
 	}
-	a.mu.Unlock()
 }

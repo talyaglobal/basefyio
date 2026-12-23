@@ -69,6 +69,16 @@ name (`select count(*), count(*) filter (where done) from todos`), the repeats a
 `count`, `count_1`, `count_2`, ... in both `rows` and `fields`, so no value is lost. Alias the
 columns to choose your own names.
 
+### Exact values
+
+By default a value is converted on its way to JSON: a timestamp keeps milliseconds, a `date` becomes a
+timestamp, `NaN` and `infinity` become `null`, and a number inside `json` with more than about 15 digits is rounded. A
+dashboard session can send the header `x-basefyio-values: exact` to get every digit: microseconds stay,
+`date`, `interval`, `bytea`, `NaN` and `infinity` arrive as Postgres writes them, and a `json` value holding a number that
+would be rounded arrives as text. The dashboard's table and SQL editors use it, here and on
+`GET /api/projects/:projectId/tables/:tableName/rows`. Project keys ignore the header, so applications
+keep the formats they know; cast a column to `text` in the query to read it exactly with a key.
+
 ### Realtime events
 
 A single `INSERT`, `UPDATE` or `DELETE` that ends in `RETURNING` publishes one realtime event per

@@ -414,12 +414,15 @@ export class AgentRunnerService {
       }
 
       const latencyMs = Date.now() - startMs;
-      await this.creationRepo.patchRun(run.id, {
+      const finished = await this.creationRepo.finishRun(run.id, {
         status: 'completed',
         stepCount,
         latencyMs,
-        finishedAt: new Date(),
       });
+      if (!finished) {
+        writeSse(res, { event: 'cancelled', data: { runId: run.id, stepCount } });
+        return;
+      }
 
       await this.activity.append(projectId, {
         userId: userId ?? null,
@@ -437,12 +440,11 @@ export class AgentRunnerService {
       const errorMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`Run ${run.id} failed: ${errorMsg}`);
 
-      await this.creationRepo.patchRun(run.id, {
+      await this.creationRepo.finishRun(run.id, {
         status: 'failed',
         stepCount,
         latencyMs,
         error: errorMsg.slice(0, 512),
-        finishedAt: new Date(),
       });
 
       writeSse(res, {

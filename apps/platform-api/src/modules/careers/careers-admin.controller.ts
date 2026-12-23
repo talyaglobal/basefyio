@@ -35,6 +35,7 @@ import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { CareersAdminService } from './careers-admin.service';
 import { cvContentDisposition } from './careers-cv';
+import { sendStream } from '../../common/utils/send-stream';
 
 const MD_MAX = 20_000;
 
@@ -181,8 +182,7 @@ export class CareersAdminController {
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cache-Control', 'private, no-store');
     if (cv.size != null) res.setHeader('Content-Length', String(cv.size));
-    cv.stream.on('error', () => res.destroy());
-    cv.stream.pipe(res);
+    sendStream(res, cv.stream);
   }
 
   @Delete('applications/:id')

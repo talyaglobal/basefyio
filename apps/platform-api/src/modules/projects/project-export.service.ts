@@ -296,6 +296,7 @@ export class ProjectExportService {
       if (!secret) throw new BadRequestException('This backup is encrypted and cannot be decrypted right now. Please contact support.');
       const decrypt = createDecryptStream(secret);
       file.stream.on('error', (err) => decrypt.destroy(err));
+      decrypt.once('close', () => file.stream.destroy());
       stream = file.stream.pipe(decrypt);
       size = undefined; // the plaintext length is not known up front
     }
@@ -409,6 +410,7 @@ export class ProjectExportService {
       }
       const decrypt = createDecryptStream(key);
       stream.on('error', (err) => decrypt.destroy(err));
+      decrypt.once('close', () => stream.destroy());
       source = stream.pipe(decrypt);
     }
     const chunks: Buffer[] = [];
@@ -485,7 +487,10 @@ export class ProjectExportService {
         await this.exportQueue.add('project-export', data, {
           removeOnComplete: { age: 24 * 60 * 60, count: 500 },
           removeOnFail: { age: 48 * 60 * 60, count: 500 },
-          attempts: 1,
+          // A database that does not answer for a moment must not cost the project a night's backup:
+          // again after 10 and after another 20 minutes, well before the 05:00 verification.
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 10 * 60_000 },
         });
         enqueued++;
       } catch (err: any) {

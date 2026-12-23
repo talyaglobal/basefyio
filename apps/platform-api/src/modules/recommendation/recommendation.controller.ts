@@ -4,11 +4,10 @@ import {
   Get,
   Query,
   UseGuards,
-  ParseIntPipe,
-  Optional,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { parseIntQuery } from '../../common/utils/query-int';
 import { RecommendationService } from './recommendation.service';
 
 @Controller('recommendations')
@@ -31,7 +30,7 @@ export class RecommendationController {
       user.sub,
       projectId,
       query,
-      limit ? parseInt(limit, 10) : 5,
+      parseIntQuery('limit', limit),
     );
   }
 
@@ -50,7 +49,7 @@ export class RecommendationController {
       user.sub,
       teamId,
       query,
-      limit ? parseInt(limit, 10) : 3,
+      parseIntQuery('limit', limit),
     );
   }
 

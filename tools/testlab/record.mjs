@@ -3,7 +3,7 @@
  * Add finished runs to the root console's Tests page; they reach it with the next release.
  *
  *   node tools/testlab/record.mjs <run.json> [...]                      a run written by run.mjs
- *   node tools/testlab/record.mjs --acceptance <results.json> "<label>" a Functions acceptance run (run.mjs --json)
+ *   node tools/testlab/record.mjs --acceptance <results.json> "<label>" a Functions acceptance run or a live read check (run.mjs --json)
  *
  * The repository is public: read the failure texts before committing.
  */
@@ -35,7 +35,7 @@ function fromAcceptance({ summary, rows }, label) {
   const suites = [...by].map(([suite, list]) => {
     const n = (s) => list.filter((r) => r.status === s).length;
     return {
-      id: `live-${suite}`, title: `Live Functions: ${suite}`, kind: 'functions', status: n('FAIL') ? 'failed' : 'passed',
+      id: `live-${suite.replaceAll(' ', '-')}`, title: `${summary.title ?? 'Live Functions'}: ${suite}`, kind: summary.kind ?? 'functions', status: n('FAIL') ? 'failed' : 'passed',
       durationMs: list.reduce((t, r) => t + r.ms, 0), passed: n('PASS'), failed: n('FAIL'), skipped: n('SKIP'),
       failures: tidy(list.filter((r) => r.status === 'FAIL').map((r) => ({ name: `${r.id}: ${r.name}`, message: r.note }))), flaky: [],
     };
@@ -44,7 +44,7 @@ function fromAcceptance({ summary, rows }, label) {
   const h = createHash('sha256').update(summary.at + summary.project).digest('hex');
   return {
     id: `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`,
-    label, environment: 'production', status: summary.fail ? 'failed' : 'passed', version,
+    label, environment: 'production', status: summary.fail ? 'failed' : 'passed', version: summary.version ?? version,
     passed: summary.pass, failed: summary.fail, skipped: summary.skip,
     startedAt: new Date(Date.parse(summary.at) - summary.seconds * 1000).toISOString(), finishedAt: summary.at, suites,
   };

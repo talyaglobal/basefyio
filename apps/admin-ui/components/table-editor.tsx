@@ -78,6 +78,8 @@ import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
 import { FormSelect } from '@/components/ui/form-select';
 import { useProject } from '@/contexts/project-context';
 import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
+import { deleteEach } from '@/lib/bulk-delete';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 interface TableEditorProps {
   projectId: string;
@@ -119,6 +121,8 @@ function cellTypeError(type: string, raw: string): string | null {
     return /^[+-]?\d+$/.test(v) ? null : 'must be a whole number';
   }
   if (/^(numeric|decimal|real|float4|float8|double precision)/.test(t)) {
+    // Postgres stores these too, and shows them as text.
+    if (/^(nan|[+-]?inf(inity)?)$/i.test(v)) return null;
     return Number.isFinite(Number(v)) ? null : 'must be a number';
   }
   return null;
@@ -771,7 +775,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const pageSizeCap = projectForPageSize?.maxRowsPerTable ?? 1000;
   const [pageSizeChoice, setPageSizeChoice] = useState<number>(() => {
     if (typeof window === 'undefined') return DEFAULT_PAGE_SIZE;
-    return Number(localStorage.getItem('basefyio_table_editor_page_size')) || DEFAULT_PAGE_SIZE;
+    return Number(readPreference('basefyio_table_editor_page_size')) || DEFAULT_PAGE_SIZE;
   });
   const pageSize = clampPageSize(pageSizeChoice, pageSizeCap);
   const [createOpen, setCreateOpen] = useState(false);
@@ -803,7 +807,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   // ── Sidebar resize ────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('basefyio_table_editor_sidebar_width');
+      const saved = readPreference('basefyio_table_editor_sidebar_width');
       if (saved) return Math.max(160, Math.min(480, Number(saved)));
     }
     return 224;
@@ -830,7 +834,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
       setSidebarWidth((w) => {
-        localStorage.setItem('basefyio_table_editor_sidebar_width', String(w));
+        savePreference('basefyio_table_editor_sidebar_width', String(w));
         return w;
       });
     }
@@ -845,7 +849,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     // Phones: the panel starts closed so the grid keeps the screen; on wider
     // screens the saved preference applies.
     if (window.matchMedia('(max-width: 767px)').matches) return false;
-    return localStorage.getItem('basefyio_table_editor_column_panel_open') === 'true';
+    return readPreference('basefyio_table_editor_column_panel_open') === 'true';
   });
 
   const [filterText, setFilterText] = useState('');
@@ -933,7 +937,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (typeof window === 'undefined') return;
     // A phone opening the drawer must not become the desktop preference.
     if (window.matchMedia('(max-width: 767px)').matches) return;
-    localStorage.setItem('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
+    savePreference('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
   }, [columnPanelOpen]);
 
   // Persist active item + tab strip whenever they change. Skip the initial
@@ -943,7 +947,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (typeof window === 'undefined') return;
     if (!selectedKey && openTabs.length === 0) return;
     try {
-      localStorage.setItem(
+      savePreference(
         stateStorageKey,
         JSON.stringify({ selected: selectedKey, openTabs }),
       );
@@ -1000,7 +1004,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       let restoredTabs: string[] = [];
       if (typeof window !== 'undefined') {
         try {
-          const raw = localStorage.getItem(stateStorageKey);
+          const raw = readPreference(stateStorageKey);
           if (raw) {
             const parsed = JSON.parse(raw) as {
               selected?: string | null;
@@ -1567,17 +1571,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!selected || !filteredRows || selectedRows.size === 0) return;
     if (!(await confirmDialog({ title: 'Delete rows', description: `Delete ${countOf(selectedRows.size, 'row')}?`, destructive: true }))) return;
 
-    let deleted = 0;
-    for (const idx of Array.from(selectedRows)) {
-      const row = filteredRows[idx];
-      if (!row) continue;
-      try {
-        await api.projects.deleteRow(projectId, nameOf(selected), getRowMatch(row), schemaFor(selected));
-        deleted++;
-      } catch {}
-    }
+    const rows = Array.from(selectedRows, (idx) => filteredRows[idx]).filter(Boolean);
+    const { deleted, failed, reason } = await deleteEach(rows, (row) =>
+      api.projects.deleteRow(projectId, nameOf(selected), getRowMatch(row), schemaFor(selected)),
+    );
 
-    toast.success(`Deleted ${countOf(deleted, 'row')}`);
+    if (failed > 0) {
+      toast.error(`${countOf(failed, 'row')} could not be deleted${deleted > 0 ? `, ${deleted} deleted` : ''}. ${friendlyDbError(reason ?? '')}`);
+    } else {
+      toast.success(`Deleted ${countOf(deleted, 'row')}`);
+    }
     setSelectedRows(new Set());
     reloadRows();
     loadTables();
@@ -2561,7 +2564,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               onChange={(e) => {
                                 const next = Number(e.target.value);
                                 setPageSizeChoice(next);
-                                localStorage.setItem('basefyio_table_editor_page_size', String(next));
+                                savePreference('basefyio_table_editor_page_size', String(next));
                               }}
                             >
                               {pageSizeOptions(pageSizeCap).map((n) => (

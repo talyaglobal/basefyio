@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../redis/redis.service';
 import type { FanoutMessage } from './realtime-data.types';
@@ -49,7 +49,7 @@ function intOr(raw: string | undefined, fallback: number): number {
  * project costs nothing.
  */
 @Injectable()
-export class RealtimeReplayService {
+export class RealtimeReplayService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RealtimeReplayService.name);
   readonly windowMs: number;
   readonly maxEvents: number;
@@ -66,6 +66,29 @@ export class RealtimeReplayService {
   ) {
     this.windowMs = intOr(config.get<string>('REALTIME_REPLAY_WINDOW_SEC'), DEFAULT_WINDOW_SEC) * 1000;
     this.maxEvents = Math.max(1, intOr(config.get<string>('REALTIME_REPLAY_MAX_EVENTS'), DEFAULT_MAX_EVENTS));
+  }
+
+  private sweeper?: ReturnType<typeof setInterval>;
+
+  onModuleInit(): void {
+    if (!this.enabled()) return;
+    this.sweeper = setInterval(() => this.sweep(), Math.max(1_000, this.windowMs));
+    this.sweeper.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.sweeper) clearInterval(this.sweeper);
+  }
+
+  /** Drop what is past the window: a project that went quiet would otherwise keep its last events in memory for good. */
+  sweep(now = Date.now()): void {
+    for (const [projectId, list] of this.local) {
+      const fresh = list.filter((e) => e.at >= now - this.windowMs);
+      if (fresh.length) this.local.set(projectId, fresh);
+      else this.local.delete(projectId);
+    }
+    for (const [projectId, until] of this.warmUntil) if (until <= now) this.warmUntil.delete(projectId);
+    for (const [projectId, { at }] of this.remoteWarm) if (now - at >= WARM_CACHE_MS) this.remoteWarm.delete(projectId);
   }
 
   enabled(): boolean {

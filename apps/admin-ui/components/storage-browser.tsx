@@ -4,9 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { api } from '@/lib/api';
+import { api, authorizedFetch } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
-import { getAccessToken } from '@/lib/auth';
 import type { StorageBucket, StorageObject, StoragePolicyMode, UploadProgress } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -1257,9 +1256,8 @@ function ObjectBrowser({
 
   async function handleDownload(objectName: string) {
     try {
-      const res = await fetch(
+      const res = await authorizedFetch(
         `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download?path=${encodeURIComponent(objectName)}`,
-        { headers: { Authorization: `Bearer ${getAccessToken()}` } },
       );
       if (!res.ok) throw new Error(`Download failed: ${res.status}`);
       const blob = await res.blob();
@@ -1897,9 +1895,8 @@ function FilePreviewDialog({
     let objectUrl: string | null = null;
     (async () => {
       try {
-        const res = await fetch(
+        const res = await authorizedFetch(
           `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download?path=${encodeURIComponent(file.name)}`,
-          { headers: { Authorization: `Bearer ${getAccessToken()}` } },
         );
         if (!res.ok) throw new Error(`Preview failed: ${res.status}`);
         if (kind === 'text') {

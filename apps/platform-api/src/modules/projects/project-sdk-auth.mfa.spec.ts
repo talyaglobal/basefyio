@@ -113,7 +113,7 @@ function build(o: {
   };
   const revoked = { set: jest.fn().mockResolvedValue(undefined) };
   const redis = {
-    set: jest.fn().mockResolvedValue(undefined), get: jest.fn(), del: jest.fn(), incr: jest.fn(), expire: jest.fn(),
+    set: jest.fn().mockResolvedValue(undefined), get: jest.fn(), del: jest.fn(), incr: jest.fn(), hit: jest.fn(), expire: jest.fn(),
     durable: () => revoked,
   };
   const importedPasswords = {
@@ -380,7 +380,7 @@ describe('ProjectSdkAuthService — anonymous identities and mail', () => {
 describe('ProjectAnonymousAuthService', () => {
   class FakeRedis {
     store = new Map<string, number>();
-    async incr(key: string) {
+    async hit(key: string, _windowSeconds: number) {
       const n = (this.store.get(key) ?? 0) + 1;
       this.store.set(key, n);
       return n;

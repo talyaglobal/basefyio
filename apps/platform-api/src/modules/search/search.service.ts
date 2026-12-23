@@ -87,7 +87,7 @@ export class SearchService {
 
     try {
       // Scope filter: join with embedding_records to get entity metadata
-      const conditions: string[] = ['similarity(er.entity_id, $1) > 0.05'];
+      const conditions: string[] = [];
       const params: unknown[] = [query];
 
       if (opts.entityTypes && opts.entityTypes.length > 0) {

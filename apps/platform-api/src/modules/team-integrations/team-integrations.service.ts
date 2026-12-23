@@ -12,6 +12,8 @@ import { firstValueFrom } from 'rxjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BuildfyioService } from '../integrations/buildfyio.service';
+import { isRepoName } from '../integrations/github.service';
+import { allGitHubBranches, allVercelProjects, isProviderRateLimit } from '../integrations/provider-lists';
 import { openBuildfyioToken, sealBuildfyioToken } from '../integrations/buildfyio-token';
 import { BuildfyioTeamTokenService } from '../integrations/buildfyio-team-token.service';
 import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
@@ -212,6 +214,11 @@ export class TeamIntegrationsService {
    */
   private providerError(provider: 'GitHub' | 'Vercel', err: any): never {
     const status = err?.response?.status;
+    if (isProviderRateLimit(err)) {
+      throw new BadGatewayException(
+        `${provider} is limiting requests for this connection. Please try again in a few minutes.`,
+      );
+    }
     if (status === 401 || status === 403) {
       throw new BadRequestException(
         `${provider} connection for this team is expired or invalid. ` +
@@ -351,7 +358,7 @@ export class TeamIntegrationsService {
         );
       } catch (err: any) {
         const s = err?.response?.status;
-        expired = s === 401 || s === 403;
+        expired = (s === 401 || s === 403) && !isProviderRateLimit(err);
       }
     }
     return {
@@ -470,18 +477,21 @@ export class TeamIntegrationsService {
     if (!team.githubOAuthToken) {
       throw new BadRequestException('GitHub not connected for this team');
     }
+    if (!isRepoName(owner, repo)) throw new BadRequestException('Not a GitHub repository name');
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`https://api.github.com/repos/${owner}/${repo}/branches`, {
-          headers: {
-            Authorization: `Bearer ${team.githubOAuthToken}`,
-            Accept: 'application/vnd.github+json',
-          },
-          params: { per_page: 100 },
-          timeout: 15000,
-        }),
-      );
-      return (data || []).map((b: any) => ({ name: b.name, protected: b.protected }));
+      return await allGitHubBranches(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`https://api.github.com/repos/${owner}/${repo}/branches`, {
+            headers: {
+              Authorization: `Bearer ${team.githubOAuthToken}`,
+              Accept: 'application/vnd.github+json',
+            },
+            params: { per_page: 100, page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
     } catch (err: any) {
       this.providerError('GitHub', err);
     }
@@ -742,15 +752,18 @@ export class TeamIntegrationsService {
     if (team.vercelOAuthTeamId) params.teamId = team.vercelOAuthTeamId;
 
     try {
-      const { data } = await firstValueFrom(
-        this.http.get('https://api.vercel.com/v9/projects', {
-          headers: { Authorization: `Bearer ${team.vercelOAuthToken}` },
-          params,
-          timeout: 15000,
-        }),
-      );
+      const projects = await allVercelProjects(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get('https://api.vercel.com/v9/projects', {
+            headers: { Authorization: `Bearer ${team.vercelOAuthToken}` },
+            params: { ...params, ...page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
 
-      return (data?.projects || []).map((p: any) => ({
+      return projects.map((p: any) => ({
         id: p.id,
         name: p.name,
         framework: p.framework || null,

@@ -171,7 +171,8 @@ export class ProjectExtraRoleService {
 
   /**
    * Create or repair the role. Idempotent: a re-run re-asserts attributes,
-   * password and membership and strips any extra memberships.
+   * password and membership and strips any extra memberships. All in one transaction, so a failure
+   * leaves the role as it was.
    */
   async provision(p: AdminTarget & {
     dbName: string;
@@ -181,8 +182,7 @@ export class ProjectExtraRoleService {
     memberOf: ExtraRoleMemberOf | string[];
     settings?: ExtraRoleSettings;
     /**
-     * A new role with a chosen name: refuse (409) when any role of that name exists in the
-     * cluster, and run everything in one transaction so a failure leaves nothing behind.
+     * A new role with a chosen name: refuse (409) when any role of that name exists in the cluster.
      */
     mustNotExist?: boolean;
   }): Promise<void> {
@@ -192,7 +192,7 @@ export class ProjectExtraRoleService {
     const settings = parseRoleSettings(p.settings ?? {});
     if (!p.rolePassword) throw new BadRequestException('A password is required');
 
-    await this.withClient(p, (c) => this.inTransaction(c, Boolean(p.mustNotExist), async () => {
+    await this.withClient(p, (c) => this.inTransaction(c, async () => {
       const { rows } = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
       if (rows.length && p.mustNotExist) throw roleTaken(p.roleName);
       if (rows.length) {
@@ -208,19 +208,7 @@ export class ProjectExtraRoleService {
       }
       await c.query(`GRANT CONNECT ON DATABASE "${p.dbName}" TO "${p.roleName}"`);
 
-      // Strip any existing memberships (idempotency / drift repair).
-      const { rows: memberships } = await c.query<{ rolename: string }>(
-        `SELECT r.rolname FROM pg_auth_members m
-           JOIN pg_roles r ON r.oid = m.roleid
-           JOIN pg_roles mr ON mr.oid = m.member
-          WHERE mr.rolname = $1`,
-        [p.roleName],
-      );
-      for (const { rolename } of memberships) {
-        await c.query(`REVOKE "${rolename}" FROM "${p.roleName}" CASCADE`).catch((err) =>
-          this.logger.warn(`REVOKE ${rolename} FROM ${p.roleName}: ${err?.message}`),
-        );
-      }
+      await this.stripMemberships(c, p.roleName);
 
       // A built-in role is entered on purpose (INHERIT FALSE, SET TRUE: SET ROLE first). The project's
       // own group roles work as ordinary Postgres groups: their grants apply without SET ROLE.
@@ -243,24 +231,13 @@ export class ProjectExtraRoleService {
     assertIdent(p.roleName, 'group role');
     assertIdent(p.ownerRole, 'owner role');
     if (!isPlatformGroupName(p.roleName)) throw new BadRequestException('Invalid group role name');
-    await this.withClient(p, (c) => this.inTransaction(c, Boolean(p.mustNotExist), async () => {
+    await this.withClient(p, (c) => this.inTransaction(c, async () => {
       const attrs = 'NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION';
       const { rows } = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
       if (rows.length && p.mustNotExist) throw roleTaken(p.roleName);
       await c.query(`${rows.length ? 'ALTER' : 'CREATE'} ROLE "${p.roleName}" WITH ${attrs}`);
       await c.query(`ALTER ROLE "${p.roleName}" RESET ALL`);
-      const { rows: memberships } = await c.query<{ rolename: string }>(
-        `SELECT r.rolname FROM pg_auth_members m
-           JOIN pg_roles r ON r.oid = m.roleid
-           JOIN pg_roles mr ON mr.oid = m.member
-          WHERE mr.rolname = $1`,
-        [p.roleName],
-      );
-      for (const { rolename } of memberships) {
-        await c.query(`REVOKE "${rolename}" FROM "${p.roleName}" CASCADE`).catch((err) =>
-          this.logger.warn(`REVOKE ${rolename} FROM ${p.roleName}: ${err?.message}`),
-        );
-      }
+      await this.stripMemberships(c, p.roleName);
       await c.query(`GRANT "${p.roleName}" TO "${p.ownerRole}" WITH INHERIT FALSE, SET TRUE, ADMIN FALSE`);
     }));
     this.logger.log(`Group role "${p.roleName}" ready, owner "${p.ownerRole}" may SET ROLE to it`);
@@ -300,9 +277,48 @@ export class ProjectExtraRoleService {
     });
   }
 
-  /** `BEGIN … COMMIT` around `fn` when `tx`; role DDL is transactional, so a failure undoes it all. */
-  private async inTransaction<T>(c: PoolClient, tx: boolean, fn: () => Promise<T>): Promise<T> {
-    if (!tx) return fn();
+  /**
+   * Takes away every membership of the role; the caller grants the wanted ones in the same transaction.
+   * GRANTED BY, because a plain REVOKE only removes what the current user granted and merely warns about
+   * the rest. A membership that cannot be removed fails the change: reporting a right as gone while the
+   * role still holds it is worse than an error.
+   */
+  private async stripMemberships(c: PoolClient, roleName: string): Promise<void> {
+    for (const m of await this.membershipsOf(c, [roleName])) {
+      await c.query(`REVOKE "${m.member_of}" FROM "${roleName}" GRANTED BY "${m.grantor}" CASCADE`);
+    }
+  }
+
+  private async membershipsOf(
+    c: PoolClient,
+    roleNames: string[],
+  ): Promise<Array<{ role_name: string; member_of: string; grantor: string }>> {
+    const { rows } = await c.query<{ role_name: string; member_of: string; grantor: string }>(
+      `SELECT mr.rolname AS role_name, r.rolname AS member_of, g.rolname AS grantor
+         FROM pg_auth_members m
+         JOIN pg_roles r ON r.oid = m.roleid
+         JOIN pg_roles mr ON mr.oid = m.member
+         JOIN pg_roles g ON g.oid = m.grantor
+        WHERE mr.rolname = ANY($1::text[])`,
+      [roleNames],
+    );
+    return rows;
+  }
+
+  /** The roles each of `roleNames` is a member of, as Postgres has them. Reads only. */
+  async memberships(target: AdminTarget, roleNames: string[]): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    if (roleNames.length === 0) return out;
+    await this.withClient(target, async (c) => {
+      for (const m of await this.membershipsOf(c, roleNames)) {
+        out.set(m.role_name, [...new Set([...(out.get(m.role_name) ?? []), m.member_of])].sort());
+      }
+    });
+    return out;
+  }
+
+  /** `BEGIN … COMMIT` around `fn`; role DDL is transactional, so a failure undoes it all. */
+  private async inTransaction<T>(c: PoolClient, fn: () => Promise<T>): Promise<T> {
     await c.query('BEGIN');
     try {
       const out = await fn();
