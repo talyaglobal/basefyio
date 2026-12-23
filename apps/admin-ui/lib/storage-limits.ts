@@ -9,6 +9,17 @@ export type SizeUnit = (typeof SIZE_UNITS)[number];
 
 const FACTOR: Record<SizeUnit, number> = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 };
 
+/** A refusal the form says in the reader's language: `key` is a message of `storage.refusal` (`storage.limits.notType`). */
+export class StorageRefusal extends Error {
+  constructor(
+    message: string,
+    readonly key: 'notNumber' | 'tooSmall' | 'tooLarge' | 'typeNotAllowed',
+    readonly values: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
 /**
  * Bytes for a form value; '' means "no limit". Decimals are accepted with a point or a comma
  * (`0.01` or `0,01` MB). Throws with a message for the form on nonsense or a value under 1 byte.
@@ -16,19 +27,19 @@ const FACTOR: Record<SizeUnit, number> = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 
 export function sizeToBytes(value: string, unit: SizeUnit): number | null {
   const v = value.trim().replace(',', '.');
   if (!v) return null;
-  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(v)) throw new Error('Enter the size as a positive number, e.g. 5 or 0.5');
+  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(v)) throw new StorageRefusal('Enter the size as a positive number, e.g. 5 or 0.5', 'notNumber');
   const bytes = Math.round(Number(v) * FACTOR[unit]);
-  if (bytes < 1) throw new Error(`The size must be at least 1 byte; ${value.trim()} ${unit} rounds to 0`);
+  if (bytes < 1) throw new StorageRefusal(`The size must be at least 1 byte; ${value.trim()} ${unit} rounds to 0`, 'tooSmall', { value: value.trim(), unit });
   return bytes;
 }
 
 /** The inline error for a size field, or null when the value is empty or valid. */
-export function sizeLimitError(value: string, unit: SizeUnit): string | null {
+export function sizeLimitError(value: string, unit: SizeUnit): StorageRefusal | null {
   try {
     sizeToBytes(value, unit);
     return null;
   } catch (err: any) {
-    return err.message;
+    return err as StorageRefusal;
   }
 }
 
@@ -78,15 +89,22 @@ export function limitViolation(
   bucket: string,
   limits: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null },
   file: { size: number; type?: string },
-): string | null {
+): StorageRefusal | null {
   if (limits.fileSizeLimit && file.size > limits.fileSizeLimit) {
-    return `The file is ${formatLimit(file.size)}; bucket "${bucket}" accepts files up to ${formatLimit(limits.fileSizeLimit)}`;
+    const values = { size: formatLimit(file.size), bucket, limit: formatLimit(limits.fileSizeLimit) };
+    return new StorageRefusal(`The file is ${values.size}; bucket "${bucket}" accepts files up to ${values.limit}`, 'tooLarge', values);
   }
   const allowed = limits.allowedMimeTypes ?? [];
   if (allowed.length) {
     const type = (file.type || 'application/octet-stream').split(';')[0].trim().toLowerCase();
     const ok = allowed.some((p) => p === '*/*' || p === type || (p.endsWith('/*') && type.startsWith(p.slice(0, -1))));
-    if (!ok) return `Files of type ${type} are not allowed in bucket "${bucket}"; it accepts: ${allowed.join(', ')}`;
+    if (!ok) {
+      return new StorageRefusal(`Files of type ${type} are not allowed in bucket "${bucket}"; it accepts: ${allowed.join(', ')}`, 'typeNotAllowed', {
+        type,
+        bucket,
+        allowed: allowed.join(', '),
+      });
+    }
   }
   return null;
 }

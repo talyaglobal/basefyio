@@ -96,7 +96,6 @@
     "apps/admin-ui/components/realtime-source-card.tsx": 22,
     "apps/admin-ui/components/repair-primary-keys-dialog.tsx": 24,
     "apps/admin-ui/components/sql-editor.tsx": 89,
-    "apps/admin-ui/components/storage-browser.tsx": 189,
     "apps/admin-ui/components/table-editor.tsx": 204,
     "apps/admin-ui/components/tour/tour-provider.tsx": 3,
     "apps/admin-ui/lib/agent-sql.ts": 6,

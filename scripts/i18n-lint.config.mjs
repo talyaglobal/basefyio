@@ -154,6 +154,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/lib/function-templates.ts',
   // Database, row-level security and documents.
   'apps/admin-ui/app/dashboard/projects/\\[id\\]/database/**', 'apps/admin-ui/components/database-roles-panel.tsx', 'apps/admin-ui/components/database-read-only-listing.tsx', 'apps/admin-ui/components/rls-policy-editor.tsx', 'apps/admin-ui/lib/rls-policies.ts', 'apps/admin-ui/components/entity-documents-panel.tsx', 'apps/admin-ui/components/collection-documents-panel.tsx', 'apps/admin-ui/components/documents-transfer.tsx', 'apps/admin-ui/components/entity-vectors-dialog.tsx', 'apps/admin-ui/lib/data-transfer.ts', 'apps/admin-ui/lib/entity-delete.ts',
+  // Storage.
+  'apps/admin-ui/app/dashboard/projects/\\[id\\]/storage/**', 'apps/admin-ui/components/storage-browser.tsx', 'apps/admin-ui/lib/storage-limits.ts', 'apps/admin-ui/lib/storage-rename.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

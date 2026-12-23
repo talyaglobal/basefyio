@@ -34,6 +34,7 @@ import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
 import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import shell from '../../messages/en/shell.json';
+import storage from '../../messages/en/storage.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
@@ -78,6 +79,7 @@ const ENGLISH = {
   projectsSetup,
   rlsPolicies,
   shell,
+  storage,
   team,
   trash,
   usage,

@@ -1,0 +1,15 @@
+{
+  "public": "Badge and checkbox: the bucket is readable by anyone.",
+  "private": "Badge: the bucket needs a key.",
+  "buckets": "Button back to the list of storage buckets.",
+  "rules.label": "Names of access rules, shown in a narrow menu.",
+  "files.move": "Button; {count} selected items.",
+  "files.skip": "Button: do not upload the file whose name is taken.",
+  "files.replace": "Button: overwrite the existing file.",
+  "files.az": "Sort direction button.",
+  "files.za": "Sort direction button.",
+  "files.uploadFailed": "Used inside brackets after a list of file names when no reason is known.",
+  "files.partly": "{names} is a list of file names, {reason} why the first one failed.",
+  "refusal.tooLarge": "{size} and {limit} are sizes such as 5 MB.",
+  "refusal.tooSmall": "{unit} is KB, MB or GB."
+}
