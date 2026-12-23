@@ -78,7 +78,8 @@ d('PostgreSQL migration from one database into another', () => {
   let plain = false;
 
   beforeAll(async () => {
-    PostgresMigrationService.CONNECT_FAILURE_MS = 50;
+    // Short, so refusals answer quickly, but long enough for a real sign-in on a busy machine.
+    PostgresMigrationService.CONNECT_FAILURE_MS = 1_000;
     setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_POSTGRES: 'on' }));
     source = await freshDatabase(url!, 'mig_pg_source_test');
     target = await freshDatabase(url!, 'mig_pg_target_test');

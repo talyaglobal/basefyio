@@ -429,7 +429,8 @@ d('direct listener against PostgreSQL 16', () => {
     it('invalid sign-ins hold no PostgreSQL backend and no sign-in slot; a valid one gets in meanwhile', async () => {
       const g = await extraGate();
       const backends = async () =>
-        Number((await admin.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()")).rows[0].n);
+        // This spec's own databases only: other specs may use the same server at the same time.
+        Number((await admin.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid() AND (datname = $1 OR usename = $2 OR usename LIKE 'nobody%')", [DB1, U1])).rows[0].n);
       const before = await backends();
       const held: Promise<ScramRun>[] = [];
       try {
