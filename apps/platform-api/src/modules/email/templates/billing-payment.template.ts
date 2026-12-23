@@ -14,12 +14,16 @@ export function paymentFailedTemplate(data: {
   actionRequired: boolean;
   /** YYYY-MM-DD the account freezes if still unpaid; omitted when unknown or past. */
   freezeOn?: string;
+  /** The first upgrade of an organization on Free: it stays on Free when this is not paid. */
+  firstUpgrade?: boolean;
   billingUrl: string;
 }): string {
   const reason = data.actionRequired
     ? 'Your bank asked you to confirm this payment before it can go through. Open Billing and pay again to confirm it, or add a different card.'
     : 'Your card was declined or could not be charged. Check the card, or add a different one, and pay again from Billing.';
-  const freeze = data.freezeOn
+  const freeze = data.firstUpgrade
+    ? 'We retry the card for up to three days. If the payment does not go through, the upgrade is cancelled and the organization stays on the Free plan.'
+    : data.freezeOn
     ? `If it stays unpaid, the organization is frozen on <strong>${escapeHtml(data.freezeOn)}</strong>. We retry the card automatically until then.`
     : 'If it stays unpaid, the organization is frozen. We retry the card automatically until then.';
   const content = `
@@ -29,7 +33,7 @@ export function paymentFailedTemplate(data: {
         </div>
         <h1 class="greeting">${data.actionRequired ? 'Action needed: confirm your payment' : 'Your payment failed'}</h1>
         <p class="text">
-          We could not collect <strong>${escapeHtml(data.amount)}</strong> for the ${escapeHtml(data.planName)} plan of
+          We could not collect <strong>${escapeHtml(data.amount)}</strong> ${data.firstUpgrade ? 'for the upgrade' : `for the ${escapeHtml(data.planName)} plan`} of
           <strong>${escapeHtml(data.teamName)}</strong>.
         </p>
 

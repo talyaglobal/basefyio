@@ -94,7 +94,10 @@ renewals.
 
 ## Suspended accounts
 
-An account whose payment failed past its grace period is suspended (`accountStatus:
+A failed first upgrade of an organization on the Free plan never suspends it: the card is retried for three
+days, then the upgrade is dropped and the organization stays on Free.
+
+An account whose renewal payment failed past its grace period is suspended (`accountStatus:
 "FROZEN"` on `GET /billing/subscription`). The dashboard then opens only the organization's
 Billing page (to add a card or pay the open invoice), Account (profile, sign out) and
 Feedback (support); any other page goes to Billing. Paying lifts the suspension.
