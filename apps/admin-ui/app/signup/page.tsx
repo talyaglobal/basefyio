@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { errorText } from '@/lib/i18n/error-text';
 import { validatePlatformPassword } from '@/lib/password-policy';
 import { PlanOption } from '@/components/plan-option';
@@ -213,9 +214,10 @@ function SignupForm() {
       toast.success(t('toast.codeSent'));
     } catch (err: any) {
       // The same failure shows the same message, in the form, every time.
+      const refusal = authRefusal(err);
       setFormError({
-        text: errorText(err, tErrors, { fallback: t('error.failed'), values: { form: 'signup' } }),
-        accountExists: /already (registered|exists)/i.test(String(err?.message ?? '')),
+        text: errorText(refusal, tErrors, { fallback: t('error.failed'), values: { form: 'signup' } }),
+        accountExists: refusal.code === 'ACCOUNT_EXISTS',
       });
       if (turnstileSiteKey) {
         setTurnstileToken(null);
@@ -251,7 +253,7 @@ function SignupForm() {
         router.push('/dashboard');
       }
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('error.verificationFailed') }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.verificationFailed') }));
     } finally {
       setLoading(false);
       verifyOtpInFlight.current = false;
@@ -264,7 +266,7 @@ function SignupForm() {
       setResendCooldown(60);
       toast.success(t('toast.newCodeSent'));
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('error.resendFailed') }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.resendFailed') }));
     }
   }
 
@@ -280,7 +282,7 @@ function SignupForm() {
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/signup');
       window.location.href = url;
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('error.providerFailed', { provider }) }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider }) }));
       setOauthLoading(null);
     }
   }

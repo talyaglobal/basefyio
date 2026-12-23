@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { oauthLoginError } from '@/lib/oauth-errors';
 import { loginNoticeKey } from '@/lib/session-end';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { errorText } from '@/lib/i18n/error-text';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -191,34 +192,33 @@ function LoginForm() {
       const retried = searchParams.get('retried');
       window.location.assign(cliState ? `/cli-authorize?cli_state=${cliState}${retried ? '&retried=1' : ''}` : safeNext());
     } catch (err: any) {
-      const rawMessage = String(err?.message || '');
-      const normalizedMessage = rawMessage.toUpperCase();
+      const refusal = authRefusal(err);
       // The token is single use, so a new check is rendered after a refusal. Not after the
       // two-factor prompt: the server has not spent the token yet, it goes with the code.
-      if (turnstileSiteKey && err?.code !== 'MFA_REQUIRED') {
+      if (turnstileSiteKey && refusal.code !== 'MFA_REQUIRED') {
         setTurnstileToken(null);
         setTurnstileFailed(false);
         setTurnstileNonce((n) => n + 1);
       }
 
-      if (err?.code === 'MFA_REQUIRED') {
+      if (refusal.code === 'MFA_REQUIRED') {
         if (totpRequired) toast.error(t('twoFactor.codeMissing'));
         setTotpRequired(true);
         return;
       }
 
-      if (err?.code === 'MFA_ENROLLMENT_REQUIRED') {
-        const details = err?.details as { enrollUrl?: string; requiredBy?: unknown } | undefined;
+      if (refusal.code === 'MFA_ENROLLMENT_REQUIRED') {
+        const details = refusal.details as { enrollUrl?: string; requiredBy?: unknown } | undefined;
         const url = details?.enrollUrl;
         if (url) {
           // Without a team name the server's own sentence is shown.
           const teams = Array.isArray(details?.requiredBy) ? details.requiredBy.join(', ') : '';
-          setEnrollment({ url, message: teams ? t('twoFactor.requiredByTeams', { teams }) : rawMessage });
+          setEnrollment({ url, message: teams ? t('twoFactor.requiredByTeams', { teams }) : refusal.message });
           return;
         }
       }
 
-      if (normalizedMessage.includes('ACCOUNT IS LOCKED')) {
+      if (refusal.code === 'ACCOUNT_LOCKED') {
         setCaptchaRequired(false);
         setCaptchaQuestion('');
         setCaptchaAnswer('');
@@ -229,7 +229,7 @@ function LoginForm() {
         return;
       }
 
-      if (err?.code === 'CAPTCHA_REQUIRED' || normalizedMessage.includes('CAPTCHA_REQUIRED')) {
+      if (refusal.code === 'CAPTCHA_REQUIRED') {
         try {
           const captcha = await api.auth.getCaptcha(email);
           if (captcha.required && captcha.provider === 'turnstile' && captcha.siteKey) {
@@ -249,12 +249,12 @@ function LoginForm() {
         }
       }
 
-      if (normalizedMessage.includes('INVALID CAPTCHA ANSWER')) {
+      if (refusal.code === 'CAPTCHA_INVALID') {
         toast.error(t('captcha.incorrect'));
         return;
       }
 
-      if (normalizedMessage.includes('INVALID CREDENTIALS')) {
+      if (refusal.code === 'INVALID_CREDENTIALS') {
         if (totpRequired) {
           setTotp('');
           toast.error(t('twoFactor.incorrect'));
@@ -264,22 +264,12 @@ function LoginForm() {
         return;
       }
 
-      if (normalizedMessage.includes('ACCOUNT_INACTIVE')) {
+      if (refusal.code === 'ACCOUNT_INACTIVE') {
         toast.error(t('error.inactive'));
         return;
       }
 
-      if (normalizedMessage.includes('SOCIAL_LOGIN_ONLY:GOOGLE')) {
-        toast.error(t('error.useGoogle'));
-        return;
-      }
-
-      if (normalizedMessage.includes('SOCIAL_LOGIN_ONLY:GITHUB')) {
-        toast.error(t('error.useGithub'));
-        return;
-      }
-
-      toast.error(errorText(err, tErrors, { fallback: t('error.failed'), values: { form: 'login' } }));
+      toast.error(errorText(refusal, tErrors, { fallback: t('error.failed'), values: { form: 'login' } }));
     } finally {
       submittingRef.current = false;
       setLoading(false);
@@ -312,7 +302,7 @@ function LoginForm() {
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/login');
       window.location.href = url;
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('error.providerFailed', { provider }) }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider }) }));
       setOauthLoading(null);
     }
   }

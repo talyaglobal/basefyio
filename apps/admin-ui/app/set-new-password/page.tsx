@@ -7,6 +7,7 @@ import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { errorText } from '@/lib/i18n/error-text';
 import { isAuthenticated } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,7 @@ export default function SetNewPasswordPage() {
       if (next.warning) toast.warning(tSessions('othersNotEnded'));
       router.replace('/dashboard');
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('failed') }));
     } finally {
       setSaving(false);
     }

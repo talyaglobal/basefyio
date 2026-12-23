@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { errorText } from '@/lib/i18n/error-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +30,7 @@ export default function ForgotPasswordPage() {
       setSent(true);
       toast.success(t('sentToast'));
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: tShared('genericError') }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: tShared('genericError') }));
     } finally {
       setLoading(false);
     }

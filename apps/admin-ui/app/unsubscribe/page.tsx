@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Loader2, MailX } from 'lucide-react';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { Button } from '@/components/ui/button';
 
 type State = 'confirm' | 'working' | 'done' | 'resubscribed' | 'invalid' | 'error';
@@ -25,8 +26,9 @@ function UnsubscribeContent() {
     try {
       await api.auth.unsubscribeProductNews(token);
       setState('done');
-    } catch (err: any) {
-      setState(err?.status === 400 || /invalid/i.test(String(err?.message)) ? 'invalid' : 'error');
+    } catch (err) {
+      const { code, status } = authRefusal(err);
+      setState(code === 'UNSUBSCRIBE_LINK_INVALID' || status === 400 ? 'invalid' : 'error');
     }
   };
 

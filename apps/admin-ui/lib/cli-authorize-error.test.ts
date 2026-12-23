@@ -18,6 +18,7 @@ describe('CLI grant page: which failures sign the user in again', () => {
   it('an unknown or expired CLI link keeps the session', () => {
     expect(classifyCliStateError(httpError(404, 'CLI session not found or expired'))).toBe('expired');
     expect(classifyCliStateError(httpError(400, 'state is required'))).toBe('expired');
+    expect(classifyCliStateError({ code: 'CLI_SESSION_EXPIRED', message: 'CLI session not found or expired' })).toBe('expired');
   });
 
   it('5xx, timeouts, network errors and an unreachable refresh keep the session and offer a retry', () => {

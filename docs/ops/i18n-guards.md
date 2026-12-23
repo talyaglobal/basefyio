@@ -236,6 +236,7 @@ toast.error(errorText(err, tErrors, { fallback: t('error.failed') }));
 - To translate a server error, add its `code` to `errors.json` with exactly the text the API sends. Check in `apps/platform-api` that the code always comes with that one text. Where the page decides the wording, use a `select` and pass `values: { form: 'signup' }`.
 - The numbers and strings in the error's `details` are arguments of the message (`{retryAfterSeconds, number}`). If one is missing, the server's text is shown.
 - Conditions test `err.code` or `err.status`, never the text on screen.
+- **Sign-in pages** call `errorText(authRefusal(err), …)` and compare `authRefusal(err).code` (`lib/i18n/auth-refusal.ts`). It also understands an API from before the error codes, by its sentences: the table marked `LEGACY_SERVER_TEXT`, to be deleted once every running API sends codes. A new code needs no entry there. Of a validation answer with several messages the first is shown.
 - The sentences `lib/api.ts` writes itself (no connection, timeout) are listed in `error-text.ts`; a test compares the two.
 
 ### Never in a catalog

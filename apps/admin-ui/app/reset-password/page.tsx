@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { errorText } from '@/lib/i18n/error-text';
 import { setTokens, startProactiveRefresh } from '@/lib/auth';
 import { passwordChangeFollowUp } from '@/lib/session-end';
@@ -127,7 +128,7 @@ function ResetPasswordForm() {
       setSuccess(true);
       toast.success(t('toast.done'));
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('error.failed') }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.failed') }));
     } finally {
       setLoading(false);
     }
