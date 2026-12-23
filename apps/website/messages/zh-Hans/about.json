@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "关于 basefyio",
+    "description": "basefyio 是 Talya Smart 推出的开源后端平台：为每个项目提供独立的 SQL 数据库、认证、存储和 REST API。了解它适合谁，以及如何联系我们。"
+  },
+  "page": {
+    "breadcrumbHome": "首页",
+    "breadcrumbAbout": "关于",
+    "lead": "basefyio 是面向开发者的后端即服务（BaaS）平台。每个项目都有独立的 SQL 数据库、隔离的认证域、兼容 S3 的对象存储和自动生成的 REST API，整个平台还可以运行在你自己的基础设施上。",
+    "domain": "本产品的网站是 basefyio.com，与 {other} 等名称相近的网站没有任何关系。"
+  },
+  "facts": {
+    "title": "关键信息一览",
+    "caption": "basefyio 概览",
+    "source": "定价",
+    "labels": {
+      "name": "名称",
+      "madeBy": "开发方",
+      "licenses": "许可证",
+      "hosting": "托管方式",
+      "freePlan": "Free 套餐",
+      "paidPlans": "付费套餐",
+      "status": "状态"
+    },
+    "values": {
+      "name": "basefyio（网站：basefyio.com）",
+      "licenses": "服务端和控制台采用 AGPL-3.0-or-later，SDK 和 CLI 采用 MIT",
+      "hosting": "由 basefyio 托管，或部署在你自己的服务器上",
+      "freePlan": "{price}，{projects, plural, other {# 个项目}}，{databaseGb, number} GB 数据库，{storageGb, number} GB 文件存储（限额按团队计算）",
+      "paidPlans": "Pro 每月 {proPrice}（首发优惠价；首发优惠结束后执行每月 {proRegular} 的标准价）；Enterprise 每月 {enterprisePrice} 起（首发优惠价；标准起价为每月 {enterpriseRegular}）",
+      "status": "已正式发布"
+    }
+  },
+  "what": {
+    "title": "它是什么",
+    "body": "basefyio 是一个多租户平台：一套部署管理多个项目，项目之间相互隔离。除数据库、认证、存储和 REST API 外，它还包括实时变更事件、自动化流程、AI 搜索（向量嵌入和 RAG 查询）、将电子表格转换为数据表的 App Builder、带 SQL 编辑器的控制台、JavaScript/TypeScript SDK 以及命令行工具。产品已正式发布。"
+  },
+  "audience": {
+    "title": "适合谁",
+    "body": "适合想要一个后端、又不想自己搭建认证、存储和 API，并且在意能自主掌控数据运行位置的开发者和小团队。请查看<useCases>应用场景</useCases>和<guide>初创公司后端选型指南</guide>，或将 basefyio 与<compare>其他平台</compare>进行对比。"
+  },
+  "builder": {
+    "title": "谁在开发",
+    "body": "basefyio 由 Talya Smart 开发和运营。服务端和控制台以 AGPL-3.0-or-later 开源；客户端 SDK 和 CLI 采用 MIT 许可证。源代码托管在 <github>GitHub</github> 上。"
+  },
+  "contact": {
+    "title": "联系我们",
+    "body": "请发送邮件至 <mail>{email}</mail>。文档见<docs>文档站</docs>，服务健康状况见<status>状态页</status>。法律信息：<privacy>隐私</privacy>和<terms>条款</terms>。"
+  }
+}

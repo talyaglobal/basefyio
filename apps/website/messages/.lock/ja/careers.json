@@ -1,0 +1,830 @@
+{
+  "apply.allOptional": [
+    "ebbfd5477f09",
+    "9bb59aeca700"
+  ],
+  "apply.captchaBroken": [
+    "b7752ef4b027",
+    "13facbaf0b2f"
+  ],
+  "apply.complete": [
+    "e859549c3d53",
+    "4ef999185270"
+  ],
+  "apply.consent": [
+    "cfe96485dec7",
+    "33f4708e0356"
+  ],
+  "apply.crumbs.apply": [
+    "31e392d1c037",
+    "dab2fb440d86"
+  ],
+  "apply.crumbs.careers": [
+    "7e658675b5ca",
+    "6cc62d3ccd82"
+  ],
+  "apply.done.back": [
+    "4a6ce6f635e7",
+    "30c225356c26"
+  ],
+  "apply.done.copySubject": [
+    "52367a6622b1",
+    "7a92472e7d29"
+  ],
+  "apply.done.reference": [
+    "d37f59746fc9",
+    "7a92472e7d29"
+  ],
+  "apply.done.referenceLabel": [
+    "737333f13c3e",
+    "7010c7a82267"
+  ],
+  "apply.done.sent": [
+    "1434a009e34b",
+    "103f4e0ae972"
+  ],
+  "apply.done.thanks": [
+    "cd21ac640e18",
+    "9aa8cd45de6f"
+  ],
+  "apply.done.title": [
+    "c24896c755bd",
+    "6dc57c0f4cc1"
+  ],
+  "apply.draft.confirm": [
+    "1a2f80bb7d2d",
+    "bcab64e9a733"
+  ],
+  "apply.draft.cvNote": [
+    "35300e5d0178",
+    "d0797bd68f59"
+  ],
+  "apply.draft.discard": [
+    "cb30147eec19",
+    "5143a300ae15"
+  ],
+  "apply.draft.hint": [
+    "39ef382a7185",
+    "1238b5100a5a"
+  ],
+  "apply.draft.keep": [
+    "fdce5da2cec2",
+    "6e3db7a08422"
+  ],
+  "apply.draft.restored": [
+    "190796f4bfcb",
+    "3dcb84c6aa30"
+  ],
+  "apply.draft.savedAt": [
+    "425fbec14eb2",
+    "134b74320a9b"
+  ],
+  "apply.draft.yes": [
+    "92e47557f41d",
+    "0b45d84165db"
+  ],
+  "apply.draftSaved": [
+    "5ccb8caacdc5",
+    "e60c37bfab7d"
+  ],
+  "apply.errors.consent": [
+    "c6d62d610060",
+    "760d646b905b"
+  ],
+  "apply.errors.cvAgain": [
+    "0c0ecde15e05",
+    "20e5dfdb5efa"
+  ],
+  "apply.errors.cvEmpty": [
+    "9a16dd6f9117",
+    "20df29771bfe"
+  ],
+  "apply.errors.cvMissing": [
+    "2e04f52ce7ed",
+    "66a811bfb08a"
+  ],
+  "apply.errors.cvSize": [
+    "5be8c9ed1e96",
+    "b62e2efdc6ab"
+  ],
+  "apply.errors.cvType": [
+    "576be8510fd8",
+    "4a95e036b42c"
+  ],
+  "apply.errors.email": [
+    "58964d2c2a77",
+    "30387fbf31e6"
+  ],
+  "apply.errors.fullName": [
+    "b5cd3b070f53",
+    "950d5e6920d8"
+  ],
+  "apply.errors.github": [
+    "1b9514613866",
+    "a7ed0a841ff2"
+  ],
+  "apply.errors.interest": [
+    "ee64ed9fbb07",
+    "5c7482e68cb0"
+  ],
+  "apply.errors.linkedin": [
+    "a1da690393c3",
+    "fa3b63a3f2d3"
+  ],
+  "apply.errors.location": [
+    "2d057a289e3d",
+    "1ff530a261bf"
+  ],
+  "apply.errors.phone": [
+    "527cc0be4c2c",
+    "36e82ce0ea9d"
+  ],
+  "apply.errors.tooLong": [
+    "1b80b95d7269",
+    "99345f7d2ad4"
+  ],
+  "apply.errors.tooShort": [
+    "4d5f8c8edcb5",
+    "eef7ddd81069"
+  ],
+  "apply.errors.website": [
+    "54eae2783c35",
+    "c3ebd54681f1"
+  ],
+  "apply.failures.applied.body": [
+    "8813c89a9441",
+    "b61ba7404280"
+  ],
+  "apply.failures.applied.title": [
+    "e55ec344d7d1",
+    "3de85c7ec523"
+  ],
+  "apply.failures.captcha.body": [
+    "ea30112f80a0",
+    "728b70974020"
+  ],
+  "apply.failures.captcha.title": [
+    "3687644b8607",
+    "b857eb88e1da"
+  ],
+  "apply.failures.captchaNeeded.body": [
+    "d2d85e4e25c6",
+    "0c2d45e1ef65"
+  ],
+  "apply.failures.captchaNeeded.title": [
+    "08ff7d2662db",
+    "bb8e3f29066b"
+  ],
+  "apply.failures.careersClosed.body": [
+    "5e83ff2aa34d",
+    "b9096574b394"
+  ],
+  "apply.failures.careersClosed.title": [
+    "bfafc6707fb8",
+    "d71a6af52e8a"
+  ],
+  "apply.failures.fileType.body": [
+    "6e58f2a3a932",
+    "8f42b65a912c"
+  ],
+  "apply.failures.fileType.title": [
+    "0f730e0f0992",
+    "670dde3d3fa0"
+  ],
+  "apply.failures.network.body": [
+    "2ef6e8bc23b3",
+    "038ca1a29131"
+  ],
+  "apply.failures.network.title": [
+    "6b0d0f0b2859",
+    "c0b9782e4398"
+  ],
+  "apply.failures.rate.hours": [
+    "673e5241d4ef",
+    "ff62ba40732d"
+  ],
+  "apply.failures.rate.hoursMinutes": [
+    "1ccf2eee76d8",
+    "6ec96916080d"
+  ],
+  "apply.failures.rate.later": [
+    "d315616aff5c",
+    "d6fd99e5b82f"
+  ],
+  "apply.failures.rate.minutes": [
+    "eede2eac7b4e",
+    "286c40108a67"
+  ],
+  "apply.failures.rate.seconds": [
+    "16abf01b269c",
+    "070d430a5f96"
+  ],
+  "apply.failures.rate.title": [
+    "6f338f028934",
+    "070ac48bc11a"
+  ],
+  "apply.failures.roleClosed.body": [
+    "6f99979b960f",
+    "dab35fd56a72"
+  ],
+  "apply.failures.roleClosed.title": [
+    "f8ac73c3b6ef",
+    "2b1b12df523e"
+  ],
+  "apply.failures.server.body": [
+    "25fd19c76370",
+    "ce57c91e41cb"
+  ],
+  "apply.failures.server.title": [
+    "dda10dd71353",
+    "c3d94dfb129a"
+  ],
+  "apply.failures.storage.body": [
+    "f3f480400af2",
+    "4356f45c3d4b"
+  ],
+  "apply.failures.storage.title": [
+    "ed5d7d1eecec",
+    "0f167c8ae053"
+  ],
+  "apply.failures.timeout.title": [
+    "c8516b6be7eb",
+    "51b23d5475fd"
+  ],
+  "apply.failures.tooLarge.body": [
+    "1dd578046580",
+    "e5b0ea782cb3"
+  ],
+  "apply.failures.tooLarge.title": [
+    "0c2a6e9004c9",
+    "e4dc980f2997"
+  ],
+  "apply.failures.upload.body": [
+    "e98d00c2b48a",
+    "a019c631b7a8"
+  ],
+  "apply.failures.upload.title": [
+    "27f51286ace5",
+    "66271bf97058"
+  ],
+  "apply.failures.validation.body": [
+    "ae3588c6bfe0",
+    "87847e8fdc66"
+  ],
+  "apply.failures.validation.title": [
+    "78c7f4eca91e",
+    "a7757c6dbe63"
+  ],
+  "apply.fields.availability": [
+    "d18763757365",
+    "bd326f592cab"
+  ],
+  "apply.fields.availabilityPlaceholder": [
+    "2874cd592352",
+    "170c86d839c6"
+  ],
+  "apply.fields.chooseOne": [
+    "0b24aed53ab6",
+    "0de0988dea1a"
+  ],
+  "apply.fields.cv": [
+    "0f5fed1791e0",
+    "d2b3cdae5d7e"
+  ],
+  "apply.fields.cvPrompt": [
+    "56c534985b9b",
+    "6ed898a68f1c"
+  ],
+  "apply.fields.cvRelease": [
+    "f2cdb82214e7",
+    "006032daf75d"
+  ],
+  "apply.fields.cvRules": [
+    "af059ebaf537",
+    "df12b3f7a54f"
+  ],
+  "apply.fields.email": [
+    "2550d962e536",
+    "dd4433300c45"
+  ],
+  "apply.fields.fullName": [
+    "f13a64ba2fea",
+    "dfcec724940a"
+  ],
+  "apply.fields.github": [
+    "d02de70d7691",
+    "a1eb3cd82074"
+  ],
+  "apply.fields.githubPlaceholder": [
+    "16f78a7d6317",
+    "a7ba12bc5307"
+  ],
+  "apply.fields.heardFrom": [
+    "634848f57201",
+    "b36929e72ca0"
+  ],
+  "apply.fields.interest": [
+    "3c930904dce1",
+    "5af57687c4de"
+  ],
+  "apply.fields.interestHint": [
+    "79778db43a42",
+    "d7223a53d2f8"
+  ],
+  "apply.fields.linkedin": [
+    "ca873fc934d4",
+    "fcedeb5792c6"
+  ],
+  "apply.fields.linkedinPlaceholder": [
+    "9db27dc99dfb",
+    "9db27dc99dfb"
+  ],
+  "apply.fields.location": [
+    "d6ef3ccd057d",
+    "029f8d6a3090"
+  ],
+  "apply.fields.locationPlaceholder": [
+    "990b528c1810",
+    "8e4331cb6be3"
+  ],
+  "apply.fields.note": [
+    "d1bb371ff482",
+    "430aa997fcc1"
+  ],
+  "apply.fields.phone": [
+    "35878f0bd6c1",
+    "b10198013923"
+  ],
+  "apply.fields.proudOf": [
+    "9d03da9e7140",
+    "fb8093af1232"
+  ],
+  "apply.fields.proudOfPlaceholder": [
+    "170c8d9914e2",
+    "6347411db0d8"
+  ],
+  "apply.fields.website": [
+    "b19832280f3d",
+    "69726877c27a"
+  ],
+  "apply.formLabel": [
+    "525dec3aa666",
+    "5b043d0f614b"
+  ],
+  "apply.heardFrom.changelog": [
+    "00299b5a80f7",
+    "953c7627cbe5"
+  ],
+  "apply.heardFrom.friend": [
+    "f7e92aacf351",
+    "f61a86475a37"
+  ],
+  "apply.heardFrom.github": [
+    "f911e414cf6b",
+    "f911e414cf6b"
+  ],
+  "apply.heardFrom.other": [
+    "6fc42e1efc9f",
+    "f13156650ea4"
+  ],
+  "apply.heardFrom.searchEngine": [
+    "fbc631bca823",
+    "3f1865e02e6a"
+  ],
+  "apply.heardFrom.social": [
+    "b904a7715560",
+    "7196a650841b"
+  ],
+  "apply.humanCheck": [
+    "6714fd926d74",
+    "c4b5d17a2e94"
+  ],
+  "apply.next.answer": [
+    "08467b0197df",
+    "5f57f3e5e72b"
+  ],
+  "apply.next.read": [
+    "11a2829d2b7b",
+    "b8f8dbe1c5a5"
+  ],
+  "apply.next.talk": [
+    "14a802a50413",
+    "48518b5f3afe"
+  ],
+  "apply.next.title": [
+    "8f9b77e6e0b4",
+    "ff79219b09b6"
+  ],
+  "apply.optional": [
+    "59be71333c96",
+    "5d7906f5af42"
+  ],
+  "apply.processing": [
+    "42074396a441",
+    "ff6758c17d27"
+  ],
+  "apply.progress": [
+    "b20e7667d57d",
+    "39150c790faa"
+  ],
+  "apply.rail": [
+    "4a198896ec9c",
+    "e7a81cef2529"
+  ],
+  "apply.requiredNote": [
+    "73c635d88662",
+    "da3f24f0a111"
+  ],
+  "apply.sections.about": [
+    "428f4d00b7ff",
+    "d9251b856c47"
+  ],
+  "apply.sections.practical": [
+    "b26274898d96",
+    "06e0e92c1587"
+  ],
+  "apply.sections.work": [
+    "ef14cf0d34ed",
+    "6fceab578b65"
+  ],
+  "apply.sectionsNav": [
+    "8ffd14c5bcdc",
+    "ec58b9fb2426"
+  ],
+  "apply.sending": [
+    "9b46e7acb814",
+    "761912461838"
+  ],
+  "apply.submit": [
+    "174b538fa4ee",
+    "597b6db19f18"
+  ],
+  "apply.talent": [
+    "6a2e2ca240ca",
+    "d776b411cd61"
+  ],
+  "apply.title": [
+    "8b33edc79753",
+    "61cbe1c2b7cf"
+  ],
+  "apply.uploadProgress": [
+    "11a8bfc000fc",
+    "8e808a251880"
+  ],
+  "closed.back": [
+    "4a6ce6f635e7",
+    "30c225356c26"
+  ],
+  "closed.body": [
+    "e1622bfb8b68",
+    "d5bd814c587b"
+  ],
+  "closed.title": [
+    "bfafc6707fb8",
+    "d71a6af52e8a"
+  ],
+  "common.breadcrumbHome": [
+    "3a78695388b3",
+    "49339890223b"
+  ],
+  "common.changelog": [
+    "ead07c84baac",
+    "a7268afd6a6c"
+  ],
+  "common.howWeHire": [
+    "1321d4736055",
+    "b94385c81b80"
+  ],
+  "common.notTaking": [
+    "f182886a16db",
+    "40e28663e491"
+  ],
+  "common.sendOpen": [
+    "646a3b833190",
+    "40b3106ed72e"
+  ],
+  "facts.licence.label": [
+    "a1bb3860501e",
+    "3e5e0cd2f4ef"
+  ],
+  "facts.licence.source": [
+    "776ff15ca112",
+    "5f76ca21168d"
+  ],
+  "facts.releases.label": [
+    "356b50d24882",
+    "a38ce81744c8"
+  ],
+  "facts.releases.unit": [
+    "8dc657a8aa0a",
+    "b1de8200ece4"
+  ],
+  "facts.version": [
+    "e95a02637dba",
+    "cf0f48dcf3df"
+  ],
+  "hero.badge": [
+    "4e414af41b7d",
+    "a66feab1a0be"
+  ],
+  "hero.factsLabel": [
+    "1f2571cff7ad",
+    "dc40cbf4fece"
+  ],
+  "hero.lead": [
+    "1673f8aa8c9e",
+    "d6def71e665e"
+  ],
+  "hero.title": [
+    "710e4792b3ea",
+    "d1856ccc388e"
+  ],
+  "hiring.lead": [
+    "20b464cf7077",
+    "262a675a6731"
+  ],
+  "hiring.privacy": [
+    "fc31da5037f0",
+    "96306465b2c6"
+  ],
+  "hiring.steps.application.text": [
+    "3b1401c8105b",
+    "9bb8c29e7be7"
+  ],
+  "hiring.steps.application.title": [
+    "e7ad522ea327",
+    "dab2fb440d86"
+  ],
+  "hiring.steps.conversation.text": [
+    "016a5dcf2b53",
+    "3de48e6ff63f"
+  ],
+  "hiring.steps.conversation.title": [
+    "ccca18175753",
+    "f8ce0ccae048"
+  ],
+  "hiring.steps.decision.text": [
+    "00c42c88ae7c",
+    "ad614051122b"
+  ],
+  "hiring.steps.decision.title": [
+    "640ae4baf960",
+    "e3bf3a629b89"
+  ],
+  "hiring.steps.sample.text": [
+    "75109fef3b24",
+    "8d398d7addba"
+  ],
+  "hiring.steps.sample.title": [
+    "12ad466971ce",
+    "33b6b4eba50c"
+  ],
+  "labels.employment.CONTRACT": [
+    "a6f5b0e592fa",
+    "da6f57b90741"
+  ],
+  "labels.employment.FULL_TIME": [
+    "fb2ed58e2ce8",
+    "0040e85b432b"
+  ],
+  "labels.employment.INTERNSHIP": [
+    "98ffa2feca3e",
+    "faee2845321d"
+  ],
+  "labels.employment.PART_TIME": [
+    "d3db42c62378",
+    "68f04b56f943"
+  ],
+  "labels.locationMode": [
+    "0377986361ad",
+    "3e872fbfd8dd"
+  ],
+  "labels.workMode.HYBRID": [
+    "6c67dc13f839",
+    "20a0d929807f"
+  ],
+  "labels.workMode.ONSITE": [
+    "4e66c3af6ea5",
+    "42a53ed4bc4a"
+  ],
+  "labels.workMode.REMOTE": [
+    "ffa98e02f7ce",
+    "7f45af435160"
+  ],
+  "meta.applyDescription": [
+    "0136ec5b360e",
+    "953e041613ab"
+  ],
+  "meta.applyTitle": [
+    "8b33edc79753",
+    "61cbe1c2b7cf"
+  ],
+  "meta.description": [
+    "b4e2579c1e4d",
+    "a54386109a75"
+  ],
+  "meta.notFoundTitle": [
+    "8ea4417f4880",
+    "041284419ff3"
+  ],
+  "meta.postingDescription": [
+    "4c90981731d2",
+    "e50d374875e9"
+  ],
+  "meta.title": [
+    "7e658675b5ca",
+    "6cc62d3ccd82"
+  ],
+  "openApplication.body": [
+    "11c4b262d754",
+    "eb6bbed08bf4"
+  ],
+  "openApplication.title": [
+    "044ef74ca10a",
+    "5f8d15bc5b18"
+  ],
+  "posting.aside": [
+    "9bab7fe24d51",
+    "c6c86c4523b5"
+  ],
+  "posting.more": [
+    "6f1754cd7b97",
+    "ac57d46a46c8"
+  ],
+  "posting.sections.about": [
+    "6d87d6249548",
+    "1d2a1b3c53a6"
+  ],
+  "posting.sections.do": [
+    "1d4426f9f011",
+    "21badfe999f7"
+  ],
+  "posting.sections.lookFor": [
+    "019f8cfa537b",
+    "2996ea32739c"
+  ],
+  "posting.sections.nice": [
+    "e7419e16af09",
+    "0afce65d5c80"
+  ],
+  "posting.sections.offer": [
+    "12e9aa6e0da8",
+    "a10ae306c798"
+  ],
+  "posting.steps.answer": [
+    "00c42c88ae7c",
+    "ad614051122b"
+  ],
+  "posting.steps.read": [
+    "1686e0199071",
+    "1a08b093ac02"
+  ],
+  "posting.steps.sample": [
+    "456bb8090bb3",
+    "8d398d7addba"
+  ],
+  "posting.steps.talk": [
+    "016a5dcf2b53",
+    "3de48e6ff63f"
+  ],
+  "principles.items.limits.proof": [
+    "880fb6651112",
+    "a11dd782d72f"
+  ],
+  "principles.items.limits.text": [
+    "f225e9b7e304",
+    "dd999a77e60b"
+  ],
+  "principles.items.limits.title": [
+    "98bb641746be",
+    "88e527e3f41e"
+  ],
+  "principles.items.numbers.proof": [
+    "f533da019b38",
+    "28c8b0179b6c"
+  ],
+  "principles.items.numbers.text": [
+    "7c7c606dd894",
+    "f9c7b2057d61"
+  ],
+  "principles.items.numbers.title": [
+    "7f2c3c01510b",
+    "5cf17a606eb1"
+  ],
+  "principles.items.ship.text": [
+    "8c6a98585ad0",
+    "1f3be244d483"
+  ],
+  "principles.items.ship.title": [
+    "f577a67cba01",
+    "6c471be9b2a4"
+  ],
+  "principles.items.source.proof": [
+    "11506c59ef23",
+    "b980c63b862a"
+  ],
+  "principles.items.source.text": [
+    "48e92785d599",
+    "bf7bb5ce5557"
+  ],
+  "principles.items.source.title": [
+    "e0e46b1b3b2c",
+    "2a389c8f4dad"
+  ],
+  "principles.items.write.proof": [
+    "c205924de0fe",
+    "a59285c4f03a"
+  ],
+  "principles.items.write.text": [
+    "8e2c28dd2079",
+    "93efeec881dc"
+  ],
+  "principles.items.write.title": [
+    "f6fe4ed22819",
+    "2b42065b2e62"
+  ],
+  "principles.lead": [
+    "272be4c33f78",
+    "4bda4c062860"
+  ],
+  "principles.title": [
+    "44d3c48911c8",
+    "e219ac3ebabe"
+  ],
+  "roles.lead": [
+    "176e597a0060",
+    "5dd080bdaed1"
+  ],
+  "roles.none": [
+    "d9f13bd31301",
+    "879e9e97a527"
+  ],
+  "roles.see": [
+    "7b66c6d00304",
+    "cc523351b5d2"
+  ],
+  "roles.seeCount": [
+    "dc1ebf74f0b3",
+    "09f9cc9fe7f9"
+  ],
+  "roles.teamLabel": [
+    "bff70c44d13f",
+    "9549cc96e565"
+  ],
+  "roles.title": [
+    "c180145e87d5",
+    "7ed5883b2536"
+  ],
+  "roles.unavailable": [
+    "244ee3e01361",
+    "262ec2673ee3"
+  ],
+  "sidebar.apply": [
+    "830f63e2a95b",
+    "a0ebee5be973"
+  ],
+  "sidebar.barApply": [
+    "31e392d1c037",
+    "a3581b13edbf"
+  ],
+  "sidebar.closes": [
+    "26aeadeea5ee",
+    "ff092f7b4316"
+  ],
+  "sidebar.compensation": [
+    "e1f27044cd25",
+    "b4f65423517b"
+  ],
+  "sidebar.employmentType": [
+    "ea8972863d1c",
+    "776edd1ed69f"
+  ],
+  "sidebar.location": [
+    "15b61974b270",
+    "d48cb5e9fb80"
+  ],
+  "sidebar.posted": [
+    "afd80c5a1b84",
+    "94a388c2ad53"
+  ],
+  "sidebar.team": [
+    "5985039f106d",
+    "ed4584cbfce6"
+  ],
+  "sidebar.title": [
+    "a4bda64abef4",
+    "6daa87ccc324"
+  ],
+  "sidebar.workMode": [
+    "b4c4aec3bb3a",
+    "de3e7c02960f"
+  ],
+  "window.label": [
+    "e2cfe9dcef81",
+    "56dbfef60956"
+  ],
+  "window.open": [
+    "ed077f3d8125",
+    "3aa692fcaae4"
+  ]
+}

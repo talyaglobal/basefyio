@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Conectar a CLI",
+    "description": "Autorize a CLI do basefyio a acessar sua conta pelo terminal (fluxo no navegador)."
+  },
+  "invalid": {
+    "title": "Solicitação inválida",
+    "body": "Faltam parâmetros obrigatórios neste link. Execute <command></command> novamente."
+  },
+  "consent": {
+    "title": "Conecte a CLI à sua conta",
+    "intro": "A CLI do basefyio está solicitando acesso à sua conta. Autorize que ela gerencie seus projetos pelo terminal.",
+    "listTitle": "A CLI poderá",
+    "projects": "Ler e gerenciar seus projetos",
+    "migrations": "Executar migrations no banco de dados",
+    "secrets": "Acessar secrets e variáveis de ambiente",
+    "allow": "Permitir acesso",
+    "cancel": "Cancelar"
+  }
+}

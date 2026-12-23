@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyioドキュメント",
+    "documentation": "ドキュメント",
+    "description": "basefyioのドキュメント：プロジェクトごとの専用SQLデータベース、NoSQLデータエンジン、認証、ストレージ、REST API、SDK、CLI、セルフホストのガイド。"
+  },
+  "bar": {
+    "sections": "ドキュメントのセクション"
+  },
+  "tree": {
+    "tabPages": "{tab}のページ",
+    "allPages": "ドキュメントのページ"
+  },
+  "drawer": {
+    "open": "ページ一覧",
+    "label": "ドキュメントメニュー",
+    "closeMenu": "ドキュメントメニューを閉じる",
+    "title": "ドキュメント",
+    "close": "閉じる"
+  },
+  "search": {
+    "open": "ドキュメントを検索",
+    "closeSearch": "検索を閉じる",
+    "title": "ドキュメントを検索",
+    "placeholder": "全ドキュメントページを検索",
+    "close": "閉じる",
+    "failed": "検索インデックスを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "loading": "インデックスを読み込み中…",
+    "hint": "メソッド、ルート、エラーメッセージなどを入力してください。",
+    "noMatch": "「{query}」を含むページはありません。",
+    "corrected": "「{query}」に一致する結果はありません。「{corrected}」の結果を表示しています。",
+    "results": "検索結果",
+    "toMove": "{keys}で移動",
+    "toOpen": "{keys}で開く",
+    "toClose": "{keys}で閉じる"
+  },
+  "copyMarkdown": {
+    "copy": "Markdownとしてコピー",
+    "copied": "コピーしました",
+    "failed": "コピー失敗",
+    "copiedStatus": "ページをMarkdownとしてクリップボードにコピーしました。",
+    "failedStatus": "コピーできませんでした。Markdown版を開いてコピーしてください。"
+  },
+  "toc": {
+    "title": "このページの内容"
+  },
+  "page": {
+    "helpful": "このページは役に立ちましたか？不足や誤りがあれば教えてください：<feedback></feedback>。",
+    "pager": "前後のページ",
+    "previous": "前へ · {group}",
+    "next": "次へ · {group}"
+  },
+  "heading": {
+    "link": "このセクションへのリンク：{title}"
+  },
+  "codeTabs": {
+    "label": "言語"
+  },
+  "template": {
+    "secret": "シークレット",
+    "required": "必須",
+    "purpose": "内容",
+    "yes": "はい",
+    "no": "いいえ",
+    "noSecrets": "このテンプレートにシークレットは必要ありません。",
+    "authMode": "認証モード：<code>{mode}</code>。テンプレートから作成し、必須のシークレットを設定してデプロイします："
+  }
+}

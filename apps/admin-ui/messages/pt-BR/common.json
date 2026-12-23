@@ -1,0 +1,8 @@
+{
+  "language": {
+    "label": "Idioma",
+    "current": "Idioma: {name}",
+    "settingDescription": "O idioma da interface. Ele é salvo na sua conta, por isso acompanha você em todos os dispositivos.",
+    "saveFailed": "O idioma mudou neste navegador, mas não foi possível salvá-lo na sua conta. Escolha-o novamente para tentar de novo."
+  }
+}

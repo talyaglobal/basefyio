@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "État de basefyio",
+    "description": "Disponibilité de basefyio en direct (toutes les 30 s) : API, tableau de bord, auth, base de données, stockage, temps réel. Historique mensuel, incidents."
+  },
+  "header": {
+    "eyebrow": "État de basefyio",
+    "lastKnown": "Dernier état connu",
+    "updated": "mis à jour : {time}",
+    "measured": "mesuré toutes les 30 secondes depuis {count, plural, one {# point d’observation} many {# points d’observation} other {# points d’observation}}",
+    "report": "Signaler un problème"
+  },
+  "notice": {
+    "done": "Terminé",
+    "invalid": "Non valide",
+    "confirmed": "Abonnement confirmé. Vous serez informé des incidents à leur ouverture, à chaque évolution et à leur résolution.",
+    "confirmInvalid": "Ce lien de confirmation n’est plus valide. Abonnez-vous de nouveau pour en recevoir un autre.",
+    "unsubscribed": "Désabonnement effectué. Aucun e-mail d’incident ne sera plus envoyé à cette adresse.",
+    "unsubscribeInvalid": "Ce lien de désabonnement n’est plus valide."
+  },
+  "state": {
+    "operational": "Opérationnel",
+    "degraded": "Dégradé",
+    "down": "En panne",
+    "unknown": "Aucune donnée"
+  },
+  "overall": {
+    "operational": {
+      "title": "Tous les systèmes sont opérationnels",
+      "text": "Chaque indicateur a réussi son dernier contrôle."
+    },
+    "degraded": {
+      "title": "Certains systèmes sont dégradés",
+      "text": "Un contrôle a échoué au cours des dernières minutes, ou un incident est ouvert. Détails ci-dessous."
+    },
+    "down": {
+      "title": "Interruption de service",
+      "text": "Au moins un indicateur est en panne en ce moment. Suivez l’incident ouvert ci-dessous."
+    },
+    "unknown": {
+      "title": "Aucune mesure pour le moment",
+      "text": "Aucune sonde n’a rendu compte au cours des cinq dernières minutes ; les chiffres ci-dessous sont les derniers enregistrés."
+    }
+  },
+  "unavailable": "Les données d’état n’ont pas pu être chargées à l’instant. Réessayez dans une minute.",
+  "sections": {
+    "open": "Incidents en cours",
+    "maintenance": "Maintenance programmée",
+    "system": "État des systèmes",
+    "history": "Historique des incidents"
+  },
+  "system": {
+    "last90": "90 derniers jours",
+    "tracked": "Suivis par les incidents : aucune sonde ne les contrôle, leur état est donc celui que l’équipe signale."
+  },
+  "component": {
+    "checks": "{count, plural, one {# contrôle} many {# contrôles} other {# contrôles}}",
+    "areas": "{count, plural, one {# domaine} many {# domaines} other {# domaines}}",
+    "target": "objectif {target} %",
+    "met": "Atteint : {target} %",
+    "missed": "Manqué : {target} %",
+    "last90": "90 jours : {availability}"
+  },
+  "days": {
+    "chart": "{component} : un carré par jour",
+    "future": "{day} : pas encore",
+    "none": "{day} : aucune mesure",
+    "measured": "{day} : {availability} % · {down} min d’indisponibilité sur {total} observées"
+  },
+  "legend": {
+    "good": "99,9 % ou mieux",
+    "bad": "moins de 99 %",
+    "none": "aucune mesure"
+  },
+  "month": {
+    "previous": "Précédent",
+    "previousLabel": "Mois précédent",
+    "next": "Suivant",
+    "nextLabel": "Mois suivant",
+    "current": "Ce mois-ci"
+  },
+  "numbers": {
+    "title": "{month} en chiffres",
+    "final": "définitif",
+    "inProgress": "mois en cours",
+    "caption": "Disponibilité par composant, {month}",
+    "component": "Composant",
+    "availability": "Disponibilité",
+    "target": "Objectif",
+    "down": "Panne",
+    "incidents": "Incidents",
+    "p95": "Pire p95 quotidien",
+    "downMinutes": "{minutes} min",
+    "observedHours": "/ {hours} h observées"
+  },
+  "history": {
+    "noneIn": "Aucun incident signalé ({month}).",
+    "noneThisMonth": "Aucun incident signalé ce mois-ci."
+  },
+  "incident": {
+    "maintenance": "Maintenance",
+    "status": {
+      "INVESTIGATING": "Analyse en cours",
+      "IDENTIFIED": "Cause identifiée",
+      "MONITORING": "Sous surveillance",
+      "RESOLVED": "Résolu"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "analyse en cours",
+      "IDENTIFIED": "cause identifiée",
+      "MONITORING": "sous surveillance",
+      "RESOLVED": "résolu"
+    },
+    "impact": {
+      "MINOR": "impact mineur",
+      "MAJOR": "impact majeur",
+      "CRITICAL": "impact critique"
+    },
+    "impactOther": "impact {impact}",
+    "ongoing": "en cours depuis {duration}",
+    "auto": "ouvert par les sondes",
+    "postmortem": "Post-mortem"
+  },
+  "duration": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} h",
+    "hoursMinutes": "{hours} h {minutes} min"
+  },
+  "footer": {
+    "method": "Mesure effectuée toutes les 30 secondes depuis l’intérieur du réseau de la plateforme, et non depuis l’internet public ; une minute est comptée comme indisponible lorsque la majorité des points d’observation échouent. Objectifs par mois calendaire : 99,97 % pour l’API, l’auth et le point d’accès à la base de données ; 99,9 % pour le tableau de bord, le stockage et le temps réel. La maintenance annoncée est exclue ; les déploiements ne le sont pas. Chaque mois est enregistré à sa clôture et reste affiché ici.",
+    "wrong": "Un problème que cette page ne montre pas ? <link>Signalez-le</link>."
+  },
+  "subscribe": {
+    "button": "Suivre les mises à jour",
+    "formLabel": "S’abonner aux mises à jour d’état",
+    "title": "E-mails d’incident",
+    "intro": "Un e-mail quand un incident est ouvert, évolue ou est résolu. Chacun permet de se désabonner.",
+    "email": "Adresse e-mail",
+    "sending": "Envoi…",
+    "send": "Envoyer la confirmation",
+    "close": "Fermer",
+    "failed": "Abonnement impossible pour le moment. Réessayez dans une minute.",
+    "already": "Cette adresse reçoit déjà les mises à jour.",
+    "check": "Consultez votre boîte de réception : confirmez l’adresse et c’est fait.",
+    "unreachable": "API injoignable. Réessayez dans une minute."
+  }
+}

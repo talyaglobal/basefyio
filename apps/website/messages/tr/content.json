@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "notFound": "Bulunamadı"
+  },
+  "breadcrumbs": {
+    "home": "Ana sayfa",
+    "learn": "Öğrenin"
+  },
+  "hubIntro": {
+    "title": "Burada neler bulacaksınız"
+  },
+  "faq": "Sık sorulan sorular",
+  "sources": "Kaynaklar",
+  "englishOnly": "Bu sayfa yalnızca İngilizce olarak mevcut.",
+  "stack": "Veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+  "blog": {
+    "meta": {
+      "title": "Backend Rehberleri, Eğitimler ve Mühendislik Notları",
+      "description": "basefyio ile backend geliştirme üzerine rehberler, eğitimler ve mühendislik notları: veritabanı, kimlik doğrulama, depolama, REST API, SDK ve CLI.",
+      "name": "basefyio Blog"
+    },
+    "title": "Blog",
+    "intro": {
+      "topics": "Blogda basefyio ekibinin eğitimleri ve mühendislik notları yer alır: REST API'ler, satır düzeyinde güvenlik, çok kiracılılık, self-hosting ve sürüm notları.",
+      "posts": "Her yazının yazarı ve tarihi görünür; yazı, söyleyeceğini en başta söyler.",
+      "order": "En yeni yazılar en üstte."
+    },
+    "empty": "Henüz yazı yok.",
+    "latest": "En yeni · ",
+    "readingTime": "{minutes} dk okuma",
+    "tags": "Etiketler: <list></list>",
+    "keepReading": "Okumaya devam edin",
+    "back": "Bloga dön"
+  },
+  "changelog": {
+    "meta": {
+      "title": "Sürüm notları",
+      "description": "Tüm basefyio sürümleri ve notları: neler yeni, neler düzeltildi ve güncellemeden önce bilmeniz gerekenler.",
+      "releaseNotFound": "Sürüm bulunamadı",
+      "releaseDescription": "{title}, bir basefyio sürümü."
+    },
+    "lead": "Tüm sürümler, en yeniden eskiye. Her biri neyin değiştiğini ve bir şey yapmanız gerekip gerekmediğini söyler.",
+    "unavailable": "Sürüm listesi şu anda okunamadı. Bir dakika sonra tekrar deneyin.",
+    "kind": {
+      "feature": "Yeni özellik",
+      "bugfix": "Hata düzeltme",
+      "improvement": "İyileştirme",
+      "breaking": "Uyumsuz değişiklik"
+    },
+    "otherReleases": "Diğer sürümler",
+    "older": "Önceki: {title}",
+    "newer": "Sonraki: {title}",
+    "all": "Tüm sürümler"
+  },
+  "compare": {
+    "breadcrumb": "{competitor} karşılaştırması",
+    "written": "basefyio ekibi tarafından yazıldı. Son güncelleme: <time>{date}</time>",
+    "verdict": "Kısa değerlendirme",
+    "different": "basefyio'nun farkı",
+    "comparison": "Özellik karşılaştırması",
+    "caption": "basefyio ve {competitor}: özellik özellik karşılaştırma",
+    "sourcePages": "Kaynaklar bölümünde listelenen rakip sayfaları",
+    "sourceDocs": "Rakibin tabloda bağlantısı verilen herkese açık dokümantasyonu",
+    "feature": "Özellik",
+    "chooseCompetitor": "{competitor} ne zaman tercih edilmeli",
+    "chooseBasefyio": "basefyio ne zaman tercih edilmeli",
+    "sourcesNote": "Rakiplere ilişkin bilgiler onların herkese açık dokümantasyonundan alınmıştır ve değişebilir. Güncel durum için kendi sayfalarına bakın. Ayrıca <guide>girişimler için en iyi backend rehberine</guide> ve <home>basefyio'nun ne olduğuna</home> göz atın.",
+    "more": "Diğer karşılaştırmalar",
+    "versus": "basefyio ve {competitor}",
+    "trademark": "{competitor} ve logosu ilgili sahiplerinin ticari markalarıdır. basefyio'nun {competitor} ile bir bağlantısı yoktur ve onun tarafından onaylanmamıştır.",
+    "nextTitle": "Sıradaki projenizde basefyio'yu deneyin"
+  },
+  "guide": {
+    "written": "Son güncelleme: <time>{date}</time>. basefyio ekibi tarafından yazıldı.",
+    "sourcePages": "Kaynaklar bölümünde listelenen sayfalar",
+    "sourceDocs": "basefyio dokümanları",
+    "sourcesNote": "Diğer ürünlere ilişkin bilgiler onların herkese açık dokümantasyonundan alınmıştır ve değişebilir.",
+    "related": "İlgili sayfalar",
+    "all": "Tüm rehberler",
+    "nextTitle": "basefyio'yu Free planda deneyin",
+    "nextText": "Bir proje oluşturun; veritabanı, kimlik doğrulama, depolama ve REST API hazır gelsin."
+  },
+  "integration": {
+    "install": "Kurulum",
+    "others": "Diğer entegrasyonlar",
+    "nextTitle": "{name} backend'inizi basefyio üzerinde kurun"
+  },
+  "term": {
+    "meta": {
+      "title": "{term} nedir?"
+    },
+    "written": "basefyio ekibi tarafından yazıldı. Son güncelleme: <time>{date}</time>.",
+    "summary": "Kısaca",
+    "related": "İlgili terimler",
+    "numbers": "Rakamlarla basefyio",
+    "pricing": "<link>Fiyatlar ve limitler</link> sayfasına bakın.",
+    "inBasefyio": "basefyio'da {term}",
+    "nextTitle": "Uygulamada görün",
+    "nextText": "basefyio; veritabanı, kimlik doğrulama, depolama ve REST API'yi tek projede sunar."
+  },
+  "useCase": {
+    "more": "Diğer kullanım alanları",
+    "nextTitle": "Geliştirmeye başlayın",
+    "nextText": "Uygulamanız ({kind}) için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede."
+  },
+  "useCases": {
+    "meta": {
+      "title": "Kullanım Alanları",
+      "description": "Ekiplerin basefyio ile geliştirdikleri: SaaS, mobil uygulama backend'i, iç araçlar ve dahası. Her ürün için veritabanı, kimlik doğrulama, depolama, REST API.",
+      "name": "basefyio Kullanım Alanları"
+    },
+    "windowTitle": "Tablo editörü · örnek proje",
+    "shotAlt": "Paneldeki örnek bir projenin tablo editörü",
+    "intro": {
+      "scope": "Bu sayfalar, ekiplerin basefyio ile neler geliştirdiğini uygulama türüne göre gruplayarak anlatır ve her birinin hangi özelliklere dayandığını gösterir.",
+      "blocks": "Her projeye kendi SQL veritabanı, kimlik doğrulama alanı, dosya depolaması ve REST API'si verilir; böylece aynı yapı taşları çoğu kullanım alanını karşılar.",
+      "start": "Ürününüze en yakın kullanım alanından başlayın, ardından dokümanlara giden bağlantılarını izleyin."
+    },
+    "usesLabel": "Kullandığı özellikler",
+    "uses": "Kullanılanlar:"
+  },
+  "comparisons": {
+    "meta": {
+      "title": "basefyio karşılaştırmaları",
+      "description": "basefyio'nun Supabase, Firebase ve diğer backend platformlarıyla dürüst karşılaştırmaları: yalıtım, sorgular ve tedarikçi bağımlılığı açısından farkları görün.",
+      "name": "basefyio Karşılaştırmaları"
+    },
+    "windowTitle": "Projeye genel bakış · örnek proje",
+    "shotAlt": "Paneldeki örnek bir projenin genel bakış sayfası",
+    "intro": {
+      "scope": "Bu sayfalar basefyio'yu diğer backend platformlarıyla, her sayfada bir platform olacak şekilde karşılaştırır. Her sayfada bir özellik tablosu, kısa bir değerlendirme ve diğer platformun ne zaman daha iyi seçim olduğunu gösteren bir liste bulunur.",
+      "sources": "Rakiplere ilişkin bilgiler onların herkese açık sayfalarından alınır; kaynaklar her karşılaştırmanın altında listelenir. basefyio'nun daha zayıf seçenek olduğu yerlerde sayfa bunu açıkça söyler.",
+      "plans": "basefyio'nun Free planı ekip başına {projects, plural, one {# proje} other {# proje}} ve {databaseGb, number} GB veritabanı içerir; Pro aylık {price}."
+    }
+  },
+  "guides": {
+    "meta": {
+      "title": "basefyio rehberleri",
+      "description": "Backend seçme ve işletme rehberleri: self-hosting, projeye özel veritabanı, kurtarma, Realtime, yapay zekâ araması, güvenlik, Supabase'den taşıma.",
+      "name": "basefyio rehberleri"
+    },
+    "windowTitle": "SQL editörü · örnek proje",
+    "shotAlt": "Paneldeki örnek bir projenin SQL editörü",
+    "intro": {
+      "scope": "Bu rehberler backend seçme ve işletmeyle ilgili pratik soruları yanıtlar: küçük bir ekibe hangi veritabanı yazılımı uyar, self-hosting'de nelere bakılmalı, kurtarma ve güvenlik nasıl işler.",
+      "structure": "Her rehber doğrudan bir yanıtla başlar; ardından gerekçeyi, işe yaradığı yerde bir karşılaştırmayı ve diğer ürünlerle ilgili iddiaların kaynaklarını verir.",
+      "updates": "Rehberler tarihlidir ve bilgiler değiştiğinde güncellenir."
+    }
+  },
+  "integrations": {
+    "meta": {
+      "title": "Entegrasyonlar",
+      "description": "basefyio'yu Next.js, React, Vue, SvelteKit, React Native, Node.js ve daha fazlasıyla kullanın. basefyio-js SDK ile veritabanı, kimlik doğrulama, depolama.",
+      "name": "basefyio Entegrasyonları"
+    },
+    "windowTitle": "REST API · örnek proje",
+    "shotAlt": "Örnek bir projenin REST API gezgini",
+    "intro": {
+      "scope": "Her rehber, basefyio-js SDK'nın bir framework veya çalışma ortamıyla kurulumdan ilk sorguya kadar nasıl kullanılacağını gösterir.",
+      "steps": "Her rehber aynı üç adımı izler: bir proje oluşturun, URL'sini ve anon anahtarını kopyalayın, ardından SDK üzerinden REST API'yi çağırın.",
+      "choose": "Aşağıdan framework'ünüzü seçin. Sizinki listede yoksa SDK her JavaScript veya TypeScript çalışma ortamında çalışır."
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "Öğrenin — Backend ve veritabanı sözlüğü",
+      "description": "REST, satır düzeyinde güvenlik, çok kiracılılık, OAuth, ACID ve daha fazlası: backend, veritabanı ve API kavramlarının net tanımları. basefyio sözlüğü.",
+      "name": "basefyio Sözlüğü"
+    },
+    "windowTitle": "Projeye genel bakış · örnek proje",
+    "shotAlt": "Paneldeki örnek bir projenin genel bakış sayfası",
+    "intro": {
+      "scope": "Bu sözlük backend, veritabanı ve API terimlerini yalın bir dille tanımlar. Her madde, tek başına alıntılayabileceğiniz kısa bir özetle başlar.",
+      "product": "Maddeler, kavramın basefyio'da nasıl karşınıza çıktığını ve geçerli olduğu yerlerde varsayılan plan limitlerini de gösterir.",
+      "browse": "Aşağıdan alfabetik olarak göz atın ya da herhangi bir maddenin altındaki ilgili terimleri izleyin."
+    }
+  }
+}

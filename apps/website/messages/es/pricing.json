@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "Precios",
+    "description": "Planes y límites de basefyio, leídos en vivo del endpoint de planes: qué cuenta cada límite, qué pasa al alcanzarlo, tarifas de uso y facturación.",
+    "productDescription": "Plataforma backend: base de datos SQL propia por proyecto, auth, almacenamiento, tiempo real y API REST.",
+    "enterpriseOffer": "Precio inicial. Incluye {maxProjects, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}, {databaseGb, number} GB de base de datos, {fileStorageGb, number} GB de almacenamiento de archivos, {egressGbPerMonth, number} GB de ancho de banda al mes, {apiRequestsPerMonth, plural, one {# solicitud de API} many {# de solicitudes de API} other {# solicitudes de API}} al mes; los límites superiores se presupuestan.",
+    "enterprisePriceName": "Precio inicial al mes"
+  },
+  "hero": {
+    "lead": "Un precio mensual claro y límites claros para toda tu organización. Empieza gratis y sube de plan cuando crezcas. El uso por encima de un límite nunca se añade a la factura."
+  },
+  "unavailable": {
+    "body": "Los planes no están disponibles ahora mismo. Inténtalo de nuevo en un minuto o consulta los límites en la <link>documentación</link>."
+  },
+  "cards": {
+    "price": "<amount>{price}</amount><regular></regular><unit>al mes</unit>",
+    "enterprisePrice": "<from>Desde</from><amount>{price}</amount><regular></regular><unit>/ mes</unit>",
+    "regularPrice": "Precio normal",
+    "regularPriceTitle": "Precio normal tras el lanzamiento",
+    "regularStartingPrice": "Precio inicial normal",
+    "regularStartingPriceTitle": "Precio inicial normal tras el lanzamiento",
+    "launchBadge": "Precio de lanzamiento",
+    "noCard": "Sin tarjeta de crédito",
+    "startingLimits": "Con los límites iniciales de abajo",
+    "flatPrice": "Precio mensual fijo",
+    "start": "Crear un proyecto",
+    "choose": "Elegir {plan}",
+    "audience": {
+      "free": "Para probar y para proyectos pequeños.",
+      "pro": "Para aplicaciones en producción.",
+      "enterprise": "Para cargas de trabajo que necesitan límites más altos."
+    },
+    "includes": {
+      "free": "Todo el backend: base de datos SQL, API REST, auth, almacenamiento de archivos y tiempo real.",
+      "pro": "Todo lo del plan Free, más el asistente de IA y los embeddings con la clave de la plataforma.",
+      "enterprise": "Todo lo del plan Pro, más soporte prioritario."
+    },
+    "needMore": {
+      "free": "¿Necesitas más que estos límites? Pasa a Pro cuando quieras. El uso por encima de un límite nunca se añade a la factura.",
+      "pro": "¿Necesitas más que estos límites? Elige Enterprise, o pide una evaluación y te damos un presupuesto para lo que necesites. El uso por encima de un límite nunca se añade a la factura.",
+      "enterprise": "¿Necesitas más que estos límites? Pide una evaluación y te damos un presupuesto por la diferencia. Un mayor uso puede suponer un precio más alto, pero nunca automáticamente."
+    }
+  },
+  "limitNames": {
+    "projects": "Proyectos",
+    "databaseSize": "Base de datos",
+    "fileStorage": "Archivos",
+    "bandwidth": "Ancho de banda al mes",
+    "apiRequests": "Solicitudes de API al mes",
+    "activeUsers": "Usuarios activos al mes"
+  },
+  "basics": {
+    "title": "Lo que incluyen todos los planes",
+    "backend": {
+      "title": "Todo el backend",
+      "text": "Base de datos SQL, API REST, auth, almacenamiento de archivos y tiempo real en cada proyecto."
+    },
+    "functions": {
+      "title": "Functions",
+      "text": "Tu propio código de servidor, hasta los límites del plan. Se está activando proyecto a proyecto."
+    },
+    "backups": {
+      "title": "Copias diarias",
+      "text": "Cada proyecto activo se copia cada noche. Las copias se conservan {days, plural, one {# día} many {# de días} other {# días}}."
+    },
+    "overage": {
+      "title": "Sin cargos por exceso",
+      "text": "El uso por encima de un límite nunca se añade a la factura. Free no requiere tarjeta de crédito."
+    }
+  },
+  "education": {
+    "line": "Descuento educativo: {discount} de descuento sobre el precio mensual del plan Pro al verificar una dirección de <nowrap>correo</nowrap> académica."
+  },
+  "table": {
+    "title": "Planes y sus límites",
+    "limitColumn": "Límite",
+    "notIncluded": "No incluido"
+  },
+  "counts": {
+    "title": "Qué se cuenta",
+    "caption": "Cómo se mide cada límite",
+    "source": "Precios y límites, en la documentación",
+    "limitColumn": "Límite",
+    "countsColumn": "Qué se cuenta",
+    "projects": {
+      "limit": "Proyectos",
+      "counts": "Los proyectos de la organización. Los proyectos en la papelera, los desactivados y las ramas de vista previa no cuentan."
+    },
+    "databaseSize": {
+      "limit": "Base de datos",
+      "counts": "La suma de las bases de datos de todos los proyectos de la organización, medida cada hora."
+    },
+    "fileStorage": {
+      "limit": "Archivos",
+      "counts": "La suma de los archivos de todos los buckets de la organización. Una subida terminada cuenta al instante; el total se vuelve a medir cada {hours, plural, one {# hora} many {# de horas} other {# horas}}."
+    },
+    "apiRequests": {
+      "limit": "Solicitudes de API",
+      "counts": "Las solicitudes a los proyectos de la organización, por mes natural."
+    },
+    "bandwidth": {
+      "limit": "Ancho de banda",
+      "counts": "Tráfico saliente: los bytes de las respuestas que envía la API, por mes natural, incluidas las descargas de archivos a través de la API. Las subidas no cuentan."
+    },
+    "activeUsers": {
+      "limit": "Usuarios activos al mes",
+      "counts": "Usuarios finales distintos de los proyectos de la organización que iniciaron sesión, renovaron una sesión o llamaron a la API con su token en un mes natural. Se cuentan con una estimación (con un error de alrededor del {error}) que se recalcula cada hora."
+    },
+    "members": {
+      "limit": "Miembros del equipo",
+      "counts": "Los miembros de la organización."
+    },
+    "reset": "Los contadores mensuales (solicitudes de API, ancho de banda, usuarios activos al mes) vuelven a empezar a las 00:00 UTC del día 1 de cada mes."
+  },
+  "reach": {
+    "title": "Cuando alcanzas un límite",
+    "add": "Los proyectos, los miembros del equipo y el almacenamiento de archivos se comprueban cuando añades uno. Un proyecto nuevo, una invitación o una subida que superaría el límite se rechaza con HTTP <code>{status}</code> y un mensaje que indica el límite y el plan.",
+    "addExample": "Los proyectos, los miembros del equipo y el almacenamiento de archivos se comprueban cuando añades uno. Un proyecto nuevo, una invitación o una subida que superaría el límite se rechaza con HTTP <code>{status}</code> y un mensaje que indica el límite y el plan, por ejemplo: «You have reached the maximum of {count, plural, one {{projects} project} many {{projects} projects} other {{projects} projects}} on the Free plan. Please upgrade to create more projects.»",
+    "measured": "Las solicitudes de API, el ancho de banda, los usuarios activos al mes y el tamaño de la base de datos se miden de forma continua. Para cada uno de los cuatro, la plataforma tiene un ajuste que determina si el límite se aplica. Mientras está en modo de aviso, no se rechaza nada y el uso por encima del límite aparece en Billing (Facturación). Cuando está en modo de aplicar el límite, los propietarios de la organización reciben un correo al llegar al {first} y al {second} del límite, y solo por encima del {third} se rechaza algo: las solicitudes con HTTP <code>{rateStatus}</code> hasta el día 1 del mes siguiente (solicitudes de API, ancho de banda), los nuevos registros con <code>{paymentStatus}</code> mientras los usuarios existentes pueden seguir iniciando sesión (usuarios activos al mes) y las escrituras que añaden datos con <code>{paymentStatus}</code> mientras las lecturas y eliminaciones siguen funcionando (tamaño de la base de datos).",
+    "keep": "No se elimina nada cuando superas un límite. Para pasar a un plan más pequeño, antes la organización tiene que ajustar sus proyectos, miembros, almacenamiento de archivos y tamaño de base de datos a los límites de ese plan."
+  },
+  "rates": {
+    "title": "Tarifas de uso",
+    "intro": "Estas tarifas alimentan la estimación de coste por proyecto en Billing (Facturación). Son solo una estimación y no se cobran además del plan.",
+    "usageCaption": "Almacenamiento, tráfico saliente y solicitudes",
+    "itemColumn": "Concepto",
+    "rateColumn": "Tarifa",
+    "storage": "Base de datos y archivos",
+    "egress": "Tráfico saliente",
+    "apiRequests": "Solicitudes de API",
+    "perGbMonth": "{rate} por GB-mes",
+    "perGb": "{rate} por GB",
+    "perMillion": "{rate} por millón",
+    "included": "Incluido",
+    "computeCaption": "Tamaños de cómputo dedicado previstos",
+    "sizeColumn": "Tamaño",
+    "memoryColumn": "Memoria",
+    "perHourColumn": "Por hora",
+    "perMonthColumn": "Por mes",
+    "shared": "Hoy todos los proyectos se ejecutan en el servidor de base de datos compartido y no se reserva CPU ni memoria para un proyecto concreto. Los tamaños dedicados de arriba están previstos y aún no se pueden seleccionar.",
+    "unavailable": "Las tarifas de uso no están disponibles ahora mismo."
+  },
+  "billing": {
+    "title": "Facturación",
+    "advance": "Los planes se cobran a su precio mensual, en dólares estadounidenses y por adelantado. Los precios no incluyen los impuestos aplicables. Los límites de Enterprise por encima de los iniciales se facturan según lo acordado en un presupuesto.",
+    "upgrade": "Al pasar a un plan superior se cobra al instante, con un abono por la parte no usada del periodo actual (prorrateo).",
+    "cancel": "Cancela cuando quieras en Dashboard > Billing (Facturación). Una cancelación, o el paso a un plan más barato o a Free, surte efecto al final del periodo pagado. Para pasar a Free también hay que pagar antes cualquier saldo pendiente.",
+    "card": "Un plan de pago mantiene una tarjeta registrada. El plan Free no requiere tarjeta.",
+    "trial": "No hay prueba gratuita: el plan Free es el plan sin coste.",
+    "failed": "Si un pago de renovación falla y sigue sin pagarse pasados {days, plural, one {# día} many {# de días} other {# días}}, la cuenta de la organización se congela hasta que el pago se complete."
+  },
+  "faq": {
+    "title": "Preguntas",
+    "cost": {
+      "question": "¿Cuánto cuesta basefyio?",
+      "answer": "basefyio tiene tres planes: {free, select, listed {Free {freePrice} ({count, plural, one {{projects} proyecto} many {{projects} de proyectos} other {{projects} proyectos}}, {database} de base de datos, {storage} de almacenamiento de archivos)} other {Free {freePrice}}}{pro, select, launch {; Pro {proPrice} al mes, un precio especial de lanzamiento; el precio normal de {proRegular} al mes se aplicará cuando termine el lanzamiento} regular {; Pro {proPrice} al mes} other {}}; {launch, select, active {Enterprise desde {enterprisePrice} al mes, un precio especial de lanzamiento (precio inicial normal: {enterpriseRegular} al mes)} other {Enterprise desde {enterprisePrice} al mes}}. Los precios están en dólares estadounidenses, no incluyen los impuestos aplicables y se cobran mensualmente; los límites se aplican a toda la organización."
+    },
+    "enterprise": {
+      "question": "¿Cómo se fija el precio de Enterprise?",
+      "answer": "Enterprise empieza en {price} al mes{launch, select, active { (precio especial de lanzamiento; el precio inicial normal es de {regular} al mes)} other {}}. Eso incluye {maxProjects, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}, {databaseGb, number} GB de base de datos, {fileStorageGb, number} GB de almacenamiento de archivos, {egressGbPerMonth, number} GB de ancho de banda al mes y {apiRequestsPerMonth, plural, one {# solicitud de API} many {# de solicitudes de API} other {# solicitudes de API}} al mes, y puedes contratarlo de inmediato. Si tu uso supera estos límites, el plan puede tener un precio más alto: pides una evaluación, nos cuentas qué ejecutas y te damos un presupuesto por la diferencia. No se añade nada a la factura automáticamente."
+    },
+    "perProject": {
+      "question": "¿Los límites se aplican por proyecto?",
+      "answer": "No. Todos los límites se aplican a toda la organización: el tamaño de la base de datos y el almacenamiento de archivos son los totales de todos sus proyectos."
+    },
+    "overage": {
+      "question": "¿El uso por encima del plan se añade a la factura?",
+      "answer": "No. Cada plan se cobra a su precio mensual, y Enterprise a su precio inicial salvo que hayamos acordado un presupuesto para límites superiores. El tamaño de la base de datos, el almacenamiento de archivos, el ancho de banda y las solicitudes de API nunca se añaden al cobro."
+    },
+    "trial": {
+      "question": "¿Hay prueba gratuita?",
+      "answer": "No. El plan Free es el plan sin coste y no requiere tarjeta. Un plan de pago se cobra desde el día en que lo eliges."
+    },
+    "education": {
+      "question": "¿Hay descuento para el ámbito educativo?",
+      "answer": "Sí. Una organización obtiene un {discount} de descuento sobre el precio mensual del plan Pro cuando su propietario verifica una dirección de correo académica con un código enviado a ella."
+    }
+  },
+  "planRows": {
+    "price": "Precio al mes",
+    "members": "Miembros del equipo",
+    "functionsPerProject": "Funciones por proyecto",
+    "functionCalls": "Llamadas a funciones al mes",
+    "functionDuration": "Duración máxima por llamada",
+    "functionMemory": "Memoria de las funciones",
+    "functionConcurrency": "Llamadas en paralelo",
+    "cronInterval": "Intervalo mínimo de cron",
+    "embeddings": "Embeddings con la clave de la plataforma",
+    "support": "Soporte"
+  },
+  "planValues": {
+    "noLimit": "Sin límite",
+    "included": "Incluido",
+    "priority": "Prioritario"
+  }
+}

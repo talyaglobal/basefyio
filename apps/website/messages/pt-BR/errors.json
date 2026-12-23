@@ -1,0 +1,17 @@
+{
+  "screen": {
+    "title": "Algo deu errado",
+    "body": "Não foi possível exibir a página. Tente novamente.",
+    "retry": "Tentar novamente",
+    "updating": "Atualizando para a versão mais recente…"
+  },
+  "notFound": {
+    "metaTitle": "Página não encontrada",
+    "eyebrow": "Erro 404",
+    "title": "Esta página não existe",
+    "body": "O endereço pode ter mudado ou nunca existiu. Tente um destes.",
+    "home": "Início",
+    "docs": "Docs",
+    "pricing": "Preços"
+  }
+}

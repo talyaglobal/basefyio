@@ -1,0 +1,270 @@
+{
+  "breadcrumb.label": [
+    "2bd873d6c734",
+    "21bee151fbaa"
+  ],
+  "callout.danger": [
+    "8412c0700243",
+    "b9c7a6dbb500"
+  ],
+  "callout.note": [
+    "d8da2c49df39",
+    "ecef8a87fff0"
+  ],
+  "callout.warning": [
+    "e981ddae45d8",
+    "4b98ab3bc892"
+  ],
+  "code.files": [
+    "abc7e9892806",
+    "f7b3eac1cf97"
+  ],
+  "code.request": [
+    "59f03d642b41",
+    "213b026e9aa4"
+  ],
+  "code.response": [
+    "9061383b8e22",
+    "eda96518d54f"
+  ],
+  "code.responseStatus": [
+    "b5b9ac2a1a8e",
+    "f4abda74f925"
+  ],
+  "code.terminal": [
+    "e0926fdac700",
+    "e0926fdac700"
+  ],
+  "code.text": [
+    "71988c4d8e08",
+    "6df3d6661c09"
+  ],
+  "commandPill.copied": [
+    "8d525e5f158b",
+    "d8dd878fb143"
+  ],
+  "commandPill.copiedCommand": [
+    "098d03983076",
+    "4edf25d1673a"
+  ],
+  "commandPill.copy": [
+    "e21f935f11d7",
+    "39dcf1cbeb5a"
+  ],
+  "commandPill.copyCommand": [
+    "3a1ae293fda8",
+    "2f97efbbeaa8"
+  ],
+  "commandPill.failed": [
+    "5b50e7a693fe",
+    "055837f527da"
+  ],
+  "commandPill.failedCommand": [
+    "fe31cf522bd0",
+    "4e9b70202495"
+  ],
+  "copy.copied": [
+    "1328c026d37c",
+    "c0afd1079a6c"
+  ],
+  "copy.copiedStatus": [
+    "abdc45eab72d",
+    "b7c8871e85dd"
+  ],
+  "copy.copy": [
+    "a6e6718e7a57",
+    "c19e997bc625"
+  ],
+  "copy.failed": [
+    "fae0579dccd0",
+    "61c9ddcfe78c"
+  ],
+  "copy.failedStatus": [
+    "4d8e8c281e14",
+    "1f5bbae2886d"
+  ],
+  "countedTextarea.count": [
+    "37e87c5e7925",
+    "85ebd3e5de13"
+  ],
+  "countedTextarea.short": [
+    "9911d8f879af",
+    "54eb347438cb"
+  ],
+  "dataGrid.row": [
+    "95110d74c4c0",
+    "56cb74625225"
+  ],
+  "docLine.appliesToBoth": [
+    "16fae8d4a68c",
+    "6eeb6564473c"
+  ],
+  "docLine.edit": [
+    "073fd1036ab1",
+    "13fd37f750ee"
+  ],
+  "docLine.hostedOnly": [
+    "5f577e1db972",
+    "64c16ba910fd"
+  ],
+  "docLine.licence": [
+    "daa5314b8d4b",
+    "00567e705923"
+  ],
+  "docLine.markdown": [
+    "17d36a505f97",
+    "6178730e6ed0"
+  ],
+  "docLine.region": [
+    "adedd5c512d8",
+    "ee6100650a17"
+  ],
+  "docLine.released": [
+    "acb533e59387",
+    "deef88881122"
+  ],
+  "docLine.selfHostedOnly": [
+    "f81f6a4bccde",
+    "4be50d440723"
+  ],
+  "docLine.since": [
+    "84df2014ca38",
+    "127dd1e568e4"
+  ],
+  "docLine.updated": [
+    "830ccfd4b2be",
+    "be1d29c92793"
+  ],
+  "docLine.version": [
+    "07ca4ac06c0f",
+    "132da5ab3455"
+  ],
+  "errorSummary.title": [
+    "017192debe44",
+    "629146365047"
+  ],
+  "fact.source": [
+    "4264c649bb52",
+    "66d394bdac35"
+  ],
+  "fact.sourceNamed": [
+    "9f9d70c6e9c0",
+    "252683d0b60d"
+  ],
+  "field.required": [
+    "89db19f651b1",
+    "bd1d334153ee"
+  ],
+  "fileDrop.bytes": [
+    "98d413f7e060",
+    "403e2901d3f6"
+  ],
+  "fileDrop.prompt": [
+    "9048943644d5",
+    "e5e50fa2d470"
+  ],
+  "fileDrop.release": [
+    "62877f1392eb",
+    "386e0dae4697"
+  ],
+  "fileDrop.remove": [
+    "383ed60587e7",
+    "3e973fc99b54"
+  ],
+  "fileDrop.replace": [
+    "f0bf11d2d478",
+    "cd79150366e1"
+  ],
+  "fileDrop.unknownType": [
+    "9ef2faffd23e",
+    "a3e7eddf736c"
+  ],
+  "input.prefix": [
+    "df8ce05a0d45",
+    "de355d78f5e5"
+  ],
+  "limitsTable.capability": [
+    "5faf58a69db5",
+    "b0a057f9015e"
+  ],
+  "limitsTable.docs": [
+    "7af023c43013",
+    "7af023c43013"
+  ],
+  "limitsTable.docsLink": [
+    "7af023c43013",
+    "7af023c43013"
+  ],
+  "limitsTable.docsLinkFor": [
+    "8687ab958aea",
+    "8687ab958aea"
+  ],
+  "limitsTable.limit": [
+    "674b0ed54bf7",
+    "078079096ed8"
+  ],
+  "limitsTable.notIncluded": [
+    "b665bfc292d9",
+    "53a426d29ee7"
+  ],
+  "limitsTable.plan": [
+    "fa8ed0bdabdd",
+    "fa8ed0bdabdd"
+  ],
+  "proseTable": [
+    "16d1c9050a0b",
+    "d5d08f4ef6ac"
+  ],
+  "skipLink": [
+    "ac576a66d456",
+    "fdab69210d5c"
+  ],
+  "sourceLine.asOf": [
+    "0ccfe56f1c30",
+    "83a4bae2044e"
+  ],
+  "sourceLine.lastReviewed": [
+    "b732429625f6",
+    "95d1cf917a14"
+  ],
+  "sourceLine.read": [
+    "b45b4924619c",
+    "80f77fa8910e"
+  ],
+  "sourceLine.recorded": [
+    "f7017da21fbc",
+    "cc42afe9a56c"
+  ],
+  "sourceLine.source": [
+    "74754cc7c073",
+    "640ade5cda92"
+  ],
+  "sourceLine.written": [
+    "bd4d17fef2dd",
+    "2bd6d8236f66"
+  ],
+  "statusLabel.optIn": [
+    "b74b99727ed3",
+    "0a388fec9117"
+  ],
+  "statusLabel.planBound": [
+    "b3128aaed533",
+    "eb922c1c40c6"
+  ],
+  "statusLabel.planBoundTo": [
+    "2bad6cb4c54f",
+    "020187cd94bd"
+  ],
+  "statusLabel.preview": [
+    "324b134f57c7",
+    "c5341f198fc2"
+  ],
+  "tabs.next": [
+    "1ff57a29d7c9",
+    "49683b71c6ac"
+  ],
+  "tabs.previous": [
+    "a57b08a480b8",
+    "e4ce7c09d51e"
+  ]
+}

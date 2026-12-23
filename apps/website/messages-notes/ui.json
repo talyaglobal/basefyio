@@ -1,0 +1,12 @@
+{
+  "copy": "A button that copies something. {subject} is a noun phrase naming it, read by screen readers only: 'install command', 'reference', a file name or a code language. It arrives without any case ending.",
+  "statusLabel.planBound": "Badge: the feature is only on some plans.",
+  "statusLabel.planBoundTo": "{plans} holds plan names.",
+  "sourceLine.read": "Followed by a date: when the source was read. Past participle, not an imperative.",
+  "sourceLine.recorded": "Followed by a date: when the figure was recorded.",
+  "sourceLine.written": "Followed by a date: when the text was written.",
+  "docLine.since": "Says a feature exists from release {version} on.",
+  "countedTextarea.short": "Counter under a text box while the text is still too short; <hidden> is read by screen readers only.",
+  "limitsTable.docsLink": "Small link to the documentation in a narrow table cell.",
+  "input.prefix": "Read aloud before the value typed into a field that already shows {prefix}."
+}

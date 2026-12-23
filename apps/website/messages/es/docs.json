@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | Docs de basefyio",
+    "documentation": "Documentación",
+    "description": "Documentación de basefyio: base de datos SQL propia por proyecto, motor de datos NoSQL, autenticación, almacenamiento, API REST, SDK, CLI y autoalojamiento."
+  },
+  "bar": {
+    "sections": "Secciones de la documentación"
+  },
+  "tree": {
+    "tabPages": "Páginas de {tab}",
+    "allPages": "Páginas de la documentación"
+  },
+  "drawer": {
+    "open": "Páginas",
+    "label": "Menú de la documentación",
+    "closeMenu": "Cerrar el menú de la documentación",
+    "title": "Documentación",
+    "close": "Cerrar"
+  },
+  "search": {
+    "open": "Buscar en Docs",
+    "closeSearch": "Cerrar la búsqueda",
+    "title": "Buscar en la documentación",
+    "placeholder": "Busca en toda la documentación",
+    "close": "Cerrar",
+    "failed": "No se pudo cargar el índice de búsqueda. Comprueba la conexión e inténtalo de nuevo.",
+    "loading": "Cargando el índice…",
+    "hint": "Escribe una palabra: un método, una ruta, un mensaje de error.",
+    "noMatch": "Ninguna página menciona «{query}».",
+    "corrected": "No hay nada para «{query}». Se muestran resultados de «{corrected}».",
+    "results": "Resultados",
+    "toMove": "{keys} para moverte",
+    "toOpen": "{keys} para abrir",
+    "toClose": "{keys} para cerrar"
+  },
+  "copyMarkdown": {
+    "copy": "Copiar como Markdown",
+    "copied": "Copiado",
+    "failed": "Error al copiar",
+    "copiedStatus": "La página está en el portapapeles en formato Markdown.",
+    "failedStatus": "No se pudo copiar: abre la versión Markdown y cópiala desde ahí."
+  },
+  "toc": {
+    "title": "En esta página"
+  },
+  "page": {
+    "helpful": "¿Te ha resultado útil esta página? Dinos qué faltaba o qué estaba mal: <feedback></feedback>.",
+    "pager": "Página anterior y siguiente",
+    "previous": "Anterior · {group}",
+    "next": "Siguiente · {group}"
+  },
+  "heading": {
+    "link": "Enlace a esta sección: {title}"
+  },
+  "codeTabs": {
+    "label": "Lenguaje"
+  },
+  "template": {
+    "secret": "Secreto",
+    "required": "Obligatorio",
+    "purpose": "Qué es",
+    "yes": "Sí",
+    "no": "No",
+    "noSecrets": "Esta plantilla no necesita secretos.",
+    "authMode": "Modo de Auth: <code>{mode}</code>. Créala desde la plantilla, define los secretos obligatorios y despliega:"
+  }
+}

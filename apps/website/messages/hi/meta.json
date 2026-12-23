@@ -1,0 +1,16 @@
+{
+  "defaultTitle": "basefyio — डेवलपर्स के लिए Backend-as-a-Service और REST API",
+  "defaultDescription": "basefyio: डेवलपर्स के लिए होस्टेड SQL डेटाबेस, ऑथेंटिकेशन, स्टोरेज और अपने-आप बनने वाली REST API, JavaScript SDK और CLI के साथ।",
+  "schema": {
+    "organization": "डेवलपर्स के लिए Backend-as-a-service प्लेटफ़ॉर्म: डेटाबेस, ऑथेंटिकेशन, स्टोरेज और अपने-आप बनने वाली REST API।",
+    "webSite": "प्रोडक्शन बैकएंड बनाने के लिए होस्टेड डेटाबेस, ऑथेंटिकेशन, REST API, SDK और CLI।",
+    "product": "बैकएंड प्लेटफ़ॉर्म, जिसमें हर प्रोजेक्ट का अपना SQL डेटाबेस, ऑथेंटिकेशन, S3-कम्पैटिबल स्टोरेज, REST API, JavaScript SDK और CLI शामिल हैं।",
+    "offers": "Free टियर और पेड प्लान उपलब्ध",
+    "features": {
+      "database": "हर प्रोजेक्ट का अपना SQL डेटाबेस",
+      "restApi": "दमदार क्वेरी सिंटैक्स वाली REST API",
+      "auth": "OAuth और ईमेल ऑथेंटिकेशन",
+      "storage": "ऑब्जेक्ट स्टोरेज"
+    }
+  }
+}

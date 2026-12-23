@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "Kariyer",
+    "description": "Talya Smart'ta küçük bir ekibin açıkta geliştirdiği açık kaynak backend platformu basefyio'daki açık pozisyonlar ve işe alım süreci.",
+    "notFoundTitle": "Pozisyon bulunamadı",
+    "postingDescription": "basefyio'da {title}.",
+    "applyTitle": "Başvuru: {title}",
+    "applyDescription": "basefyio'da {title} pozisyonuna başvurun."
+  },
+  "common": {
+    "breadcrumbHome": "Ana sayfa",
+    "changelog": "Sürüm notları",
+    "howWeHire": "İşe alım sürecimiz",
+    "notTaking": "Şu anda başvuru almıyoruz.",
+    "sendOpen": "Açık başvuru gönder"
+  },
+  "labels": {
+    "locationMode": "{location} ({mode})",
+    "workMode": {
+      "REMOTE": "Uzaktan",
+      "HYBRID": "Hibrit",
+      "ONSITE": "Ofisten"
+    },
+    "employment": {
+      "FULL_TIME": "Tam zamanlı",
+      "PART_TIME": "Yarı zamanlı",
+      "CONTRACT": "Sözleşmeli",
+      "INTERNSHIP": "Staj"
+    }
+  },
+  "hero": {
+    "badge": "İşe alım var",
+    "title": "Başka geliştiricilerin güvendiği platformu geliştirin",
+    "lead": "basefyio açık kaynak bir backend platformudur: her projeye bir SQL veritabanı, üstüne giriş, depolama ve gerçek zamanlı güncellemeler. Talya Smart'ta küçük bir ekip onu açıkta geliştiriyor: sürüm notları, durum sayfası ve kaynak kod herkese açık.",
+    "factsLabel": "Rakamlarla basefyio"
+  },
+  "window": {
+    "label": "basefyio sürüm notlarındaki son kayıtlar",
+    "open": "Aç"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, one {sürüm} other {sürüm}}",
+      "label": "son 30 günde"
+    },
+    "version": "güncel sürüm",
+    "licence": {
+      "label": "sunucu için; istemci kütüphaneleri MIT",
+      "source": "GitHub'da LICENSE"
+    }
+  },
+  "principles": {
+    "title": "Nasıl çalışıyoruz",
+    "lead": "Beş alışkanlık; her birini dışarıdan kontrol edebilirsiniz.",
+    "items": {
+      "ship": {
+        "title": "Küçük ve sık yayınlamak",
+        "text": "Değişiklikler küçük adımlarla yayına girer ve her biri herkesin okuyabileceği şekilde yazılır."
+      },
+      "numbers": {
+        "title": "Rakamları göstermek",
+        "text": "Erişilebilirlik otomatik kontrollerle ölçülür ve ay iyi geçsin geçmesin yayınlanır.",
+        "proof": "Durum sayfası"
+      },
+      "source": {
+        "title": "Kaynak kodu açık tutmak",
+        "text": "Sunucu ve panel AGPL-3.0, istemci kütüphaneleri MIT lisanslıdır; hepsi GitHub'da.",
+        "proof": "GitHub'da kaynak kod"
+      },
+      "write": {
+        "title": "Yazıya dökmek",
+        "text": "Platformun nasıl çalıştığı ve limitleri birinin kafasında değil, dokümanlarda durur.",
+        "proof": "Dokümantasyon"
+      },
+      "limits": {
+        "title": "Ürünün yapmadıklarını söylemek",
+        "text": "Ana sayfa, bir projenin yaptıklarının yanında neleri içermediğini de yazar.",
+        "proof": "Dahil olmayanlar"
+      }
+    }
+  },
+  "roles": {
+    "title": "Açık pozisyonlar",
+    "lead": "Ekibe göre gruplanmış {count, plural, one {# açık pozisyon} other {# açık pozisyon}}.",
+    "see": "Açık pozisyonları gör",
+    "seeCount": "Açık pozisyonları gör ({count})",
+    "teamLabel": "{team} ekibinin pozisyonları",
+    "unavailable": "Açık pozisyonlar şu anda yüklenemedi. Lütfen biraz sonra tekrar bakın.",
+    "none": "Şu anda listelenen açık pozisyon yok."
+  },
+  "openApplication": {
+    "title": "Size uygun pozisyon yok mu? Ne geliştireceğinizi anlatın.",
+    "body": "Açık başvuru gönderin. Her birini bir insan okur; ne üzerinde çalışmak istediğinizi siz seçersiniz."
+  },
+  "hiring": {
+    "lead": "Dört adım. Her birinde sizden ne istendiğini baştan söylüyoruz.",
+    "steps": {
+      "application": {
+        "title": "Başvuru",
+        "text": "Her başvuruyu bir insan okur."
+      },
+      "conversation": {
+        "title": "Görüşme",
+        "text": "Birlikte çalışacağınız biriyle konuşursunuz."
+      },
+      "sample": {
+        "title": "Örnek çalışma",
+        "text": "Küçük ve gerçek bir görev. Beklenen süreyi baştan söyleriz."
+      },
+      "decision": {
+        "title": "Karar",
+        "text": "Sonuç ne olursa olsun yanıt veririz."
+      }
+    },
+    "privacy": "Hakkınızda neleri, ne kadar süre sakladığımız <link>aday aydınlatma metninde</link>."
+  },
+  "posting": {
+    "sections": {
+      "about": "Pozisyon hakkında",
+      "do": "Neler yapacaksınız",
+      "lookFor": "Aradıklarımız",
+      "nice": "Artı sayılacaklar",
+      "offer": "Sunduklarımız"
+    },
+    "steps": {
+      "read": "Başvurunuzu bir insan okur.",
+      "talk": "Birlikte çalışacağınız biriyle konuşursunuz.",
+      "sample": "Küçük ve gerçek bir örnek çalışma. Beklenen süreyi baştan söyleriz.",
+      "answer": "Sonuç ne olursa olsun yanıt veririz."
+    },
+    "more": "Ayrıntılar için <hire>işe alım sürecimize</hire> ve <privacy>aday aydınlatma metnine</privacy> bakın.",
+    "aside": "Bu pozisyon hakkında"
+  },
+  "sidebar": {
+    "title": "Pozisyon",
+    "team": "Ekip",
+    "location": "Konum",
+    "workMode": "Çalışma şekli",
+    "employmentType": "İstihdam türü",
+    "compensation": "Ücret",
+    "posted": "Yayın tarihi",
+    "closes": "Son başvuru",
+    "apply": "Bu pozisyona başvur",
+    "barApply": "Başvur"
+  },
+  "closed": {
+    "title": "Şu anda başvuru almıyoruz",
+    "body": "{title} pozisyonu için başvurular şu anda kapalı. Biraz sonra kariyer sayfasına tekrar bakın.",
+    "back": "Kariyer sayfasına dön"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "Kariyer",
+      "apply": "Başvuru"
+    },
+    "title": "Başvuru: {title}",
+    "formLabel": "{title} için başvuru",
+    "progress": "Adım {step} / {total} · <muted>{section}</muted>",
+    "draftSaved": "Taslak kaydedildi",
+    "rail": "Başvurunuz",
+    "sectionsNav": "Form bölümleri",
+    "optional": "İsteğe bağlı",
+    "complete": ", tamamlandı",
+    "sections": {
+      "about": "Hakkınızda",
+      "work": "Çalışmalarınız",
+      "practical": "Pratik bilgiler"
+    },
+    "allOptional": "Tümü isteğe bağlı",
+    "next": {
+      "title": "Sırada ne var",
+      "read": "basefyio'dan bir insan başvurunuzu okur.",
+      "talk": "Uygunsa sizi birlikte çalışacağınız biriyle görüşmeye davet ederiz.",
+      "answer": "Kararımız ne olursa olsun size yanıt veririz."
+    },
+    "draft": {
+      "savedAt": "Taslak bu cihaza kaydedildi · {time}",
+      "hint": "Yanıtlarınız siz yazdıkça bu cihaza kaydedilir.",
+      "confirm": "Taslak silinip form temizlensin mi?",
+      "yes": "Evet, sil",
+      "keep": "Kalsın",
+      "discard": "Taslağı sil",
+      "cvNote": "CV'niz taslağa dahil değil: geri döndüğünüzde yeniden seçin.",
+      "restored": "Bu cihazda başladığınız taslağı geri yükledik."
+    },
+    "fields": {
+      "fullName": "Ad soyad",
+      "email": "E-posta",
+      "location": "Yaşadığınız yer",
+      "locationPlaceholder": "Şehir, ülke",
+      "phone": "Telefon (isteğe bağlı)",
+      "cv": "CV",
+      "cvRules": "PDF veya DOCX, en fazla 10 MB",
+      "cvPrompt": "CV'nizi buraya bırakın veya <choose>dosya seçin</choose>",
+      "cvRelease": "CV'nizi eklemek için bırakın",
+      "github": "GitHub (isteğe bağlı)",
+      "githubPlaceholder": "kullanici-adi",
+      "linkedin": "LinkedIn (isteğe bağlı)",
+      "linkedinPlaceholder": "adiniz-soyadiniz",
+      "website": "Web sitesi veya portfolyo (isteğe bağlı)",
+      "proudOf": "Geliştirip gurur duyduğunuz bir şey",
+      "proudOfPlaceholder": "Neydi, siz ne yaptınız, ne bozuldu ve nasıl düzelttiniz. Herkese açık kod paylaşırsanız seviniriz ama şart değil.",
+      "interest": "Ne üzerinde çalışmak istersiniz?",
+      "interestHint": "Platformun hangi bölümü ve orada ne yapacağınız.",
+      "availability": "Ne zaman başlayabilirsiniz?",
+      "availabilityPlaceholder": "Örneğin: iki ay içinde",
+      "note": "Bilmemizi istediğiniz başka bir şey var mı?",
+      "heardFrom": "basefyio'yu nereden duydunuz?",
+      "chooseOne": "Birini seçin"
+    },
+    "heardFrom": {
+      "searchEngine": "Arama motoru",
+      "github": "GitHub",
+      "changelog": "Sürüm notları veya blog",
+      "friend": "Arkadaş veya iş arkadaşı",
+      "social": "Sosyal medya",
+      "other": "Başka bir yer"
+    },
+    "consent": "<link>Aday Aydınlatma Metni</link>'ni okudum. <muted>(zorunlu)</muted>",
+    "talent": "Gelecekteki pozisyonlar için benimle iletişime geçebilmeniz amacıyla başvurumu en fazla 24 ay saklayın. Bu onayı istediğim zaman geri çekebilirim.",
+    "humanCheck": "İnsan doğrulaması",
+    "captchaBroken": "İnsan doğrulaması yüklenemedi. Bu sayfa için içerik engelleyicileri kapatıp yenileyin ya da {email} adresine yazın.",
+    "uploadProgress": "Yükleme ilerlemesi",
+    "processing": "İşleniyor…",
+    "sending": "Gönderiliyor… %{percent}",
+    "submit": "Başvuruyu gönder",
+    "requiredNote": "Zorunlu olarak işaretli alanlar doldurulmalıdır.",
+    "errors": {
+      "fullName": "Adınızı ve soyadınızı girin.",
+      "tooLong": "En fazla {count, plural, one {{max} karakter} other {{max} karakter}} kullanın.",
+      "tooShort": "En az {count, plural, one {{min} karakter} other {{min} karakter}} yazın.",
+      "email": "Geçerli bir e-posta adresi girin.",
+      "location": "Yaşadığınız yeri yazın (şehir, ülke).",
+      "phone": "Rakam ve boşluklardan oluşan, isteğe bağlı olarak + ile başlayan bir telefon numarası girin.",
+      "github": "Bir GitHub kullanıcı adı veya github.com adresi girin.",
+      "linkedin": "Bir LinkedIn profil adı veya linkedin.com adresi girin.",
+      "website": "example.com/portfolio gibi bir web adresi girin.",
+      "interest": "Ne üzerinde çalışmak istediğinizi yazın.",
+      "cvMissing": "CV'nizi PDF veya DOCX dosyası olarak ekleyin.",
+      "cvType": "CV, PDF veya Word (.docx) dosyası olmalıdır.",
+      "cvSize": "CV 10 MB'tan büyük. Daha küçük bir dosya seçin.",
+      "cvEmpty": "Bu dosya boş. CV'nizi yeniden seçin.",
+      "cvAgain": "CV'nizi yeniden seçin.",
+      "consent": "Aday aydınlatma metnini okuduğunuzu onaylayın."
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "İnsan doğrulamasını tamamlayın",
+        "body": "Gönder düğmesinin üstündeki doğrulamayı işaretleyin, sonra yeniden gönderin."
+      },
+      "timeout": {
+        "title": "Yükleme çok uzun sürdü"
+      },
+      "network": {
+        "title": "Sunucuya ulaşamadık",
+        "body": "Bağlantınızı kontrol edip yeniden gönderin. Yanıtlarınız bu sayfada ve bu cihazda duruyor."
+      },
+      "validation": {
+        "title": "Bazı yanıtları düzeltmeniz gerekiyor",
+        "body": "Aşağıda işaretlenen alanları düzeltip yeniden gönderin."
+      },
+      "captcha": {
+        "title": "İnsan olduğunuzu doğrulayamadık",
+        "body": "Gönder düğmesinin üstündeki doğrulamayı tamamlayıp yeniden gönderin."
+      },
+      "upload": {
+        "title": "Yüklenen dosyayı okuyamadık",
+        "body": "CV'nizi (tek bir PDF veya DOCX dosyası) yeniden seçip gönderin."
+      },
+      "tooLarge": {
+        "title": "Bu CV çok büyük",
+        "body": "Sınır 10 MB. CV'yi daha küçük boyutta kaydedin, yeniden seçip gönderin. Diğer yanıtlarınız duruyor."
+      },
+      "fileType": {
+        "title": "Bu dosyayı kabul edemedik",
+        "body": "CV, PDF veya Word (.docx) dosyası olmalıdır. Bu biçimlerden birinde dışa aktarın, yeniden seçip gönderin."
+      },
+      "applied": {
+        "title": "Bu pozisyona zaten başvurdunuz",
+        "body": "Son 60 gün içinde bu pozisyona başvurdunuz. Sizinle iletişime geçeceğiz."
+      },
+      "rate": {
+        "title": "Buradan çok fazla başvuru geldi",
+        "later": "Lütfen daha sonra tekrar deneyin. Yanıtlarınız bu sayfada ve bu cihazda duruyor.",
+        "seconds": "Lütfen yaklaşık {seconds, plural, one {# saniye} other {# saniye}} sonra tekrar deneyin. Yanıtlarınız bu sayfada ve bu cihazda duruyor.",
+        "minutes": "Lütfen yaklaşık {minutes, plural, one {# dakika} other {# dakika}} sonra tekrar deneyin. Yanıtlarınız bu sayfada ve bu cihazda duruyor.",
+        "hours": "Lütfen yaklaşık {hours, plural, one {# saat} other {# saat}} sonra tekrar deneyin. Yanıtlarınız bu sayfada ve bu cihazda duruyor.",
+        "hoursMinutes": "Lütfen yaklaşık {hours, plural, one {# saat} other {# saat}} {minutes, plural, one {# dakika} other {# dakika}} sonra tekrar deneyin. Yanıtlarınız bu sayfada ve bu cihazda duruyor."
+      },
+      "careersClosed": {
+        "title": "Şu anda başvuru almıyoruz",
+        "body": "Başvurular şu anda kapalı. Yeniden açılırsa diye yanıtlarınız bu cihazda kalır."
+      },
+      "roleClosed": {
+        "title": "Bu pozisyon artık açık değil",
+        "body": "Siz yazarken pozisyon kapatıldı veya kaldırıldı. Yanıtlarınız bu cihazda kalır."
+      },
+      "storage": {
+        "title": "CV'nizi şu anda kaydedemedik",
+        "body": "Sorun bizim tarafımızda. Yanıtlarınız ve dosyanız hâlâ burada: birkaç dakika sonra yeniden gönderin."
+      },
+      "server": {
+        "title": "Bizim tarafımızda bir sorun oluştu",
+        "body": "Yanıtlarınız duruyor. Birkaç dakika sonra yeniden gönderin; sorun sürerse {email} adresine yazın."
+      }
+    },
+    "done": {
+      "title": "Başvurunuz alındı",
+      "thanks": "<role>{title}</role> pozisyonuna başvurduğunuz için teşekkürler.",
+      "reference": "Referans numaranız",
+      "referenceLabel": "Referans {reference}",
+      "copySubject": "referans numarası",
+      "sent": "<address>{email}</address> adresine bir kopya gönderdik. Bize yazarsanız referans numarasını belirtin.",
+      "back": "Kariyer sayfasına dön"
+    }
+  }
+}

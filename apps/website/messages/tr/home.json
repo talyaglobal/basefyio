@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "ogTitle": "basefyio — Açık Kaynak Veritabanı Platformu",
+    "description": "Geliştiricilere backend-as-a-service: her projeye SQL veritabanı, kimlik doğrulama, depolama, otomatik REST API, JS SDK ve CLI."
+  },
+  "common": {
+    "start": "Proje başlat"
+  },
+  "status": {
+    "operational": "Tüm sistemler çalışıyor",
+    "degraded": "Bazı sistemler aksıyor",
+    "down": "Bazı sistemler kesintide",
+    "unknown": "Durum bilinmiyor"
+  },
+  "hero": {
+    "title": "Her projeye <accent>kendi SQL veritabanı</accent>",
+    "lead": "Üstüne REST API, giriş, dosya depolama, gerçek zamanlı güncellemeler, belge depoları ve vektör araması. Barındırılan hizmeti kullanın ya da aynı kodu kendi sunucularınızda çalıştırın.",
+    "freePlan": "Free plan: {price}, {projects, plural, one {# proje} other {# proje}}, {database} veritabanı. Kart gerekmez.",
+    "freePlanUncapped": "Free plan: {price}, {projects} proje, {database} veritabanı. Kart gerekmez.",
+    "freePlanNoCard": "Free plan için kart gerekmez.",
+    "tabsLabel": "Örnek bir projenin özellikleri",
+    "version": "Sürüm <link>{version}</link>",
+    "licence": "Lisans <link>sunucu AGPL-3.0, istemciler MIT</link>",
+    "views": {
+      "table": "Tablo editörü",
+      "sql": "SQL editörü"
+    },
+    "slides": {
+      "table": {
+        "label": "Tablolar",
+        "alt": "todo-app örnek projesinin tablo editörü, todos tablosunun satırlarıyla.",
+        "title": "Veriniz tablo halinde",
+        "text": "Satırlara bir hesap tablosundaki gibi göz atın, düzenleyin, yenilerini ekleyin. Altında gerçek bir SQL veritabanı var."
+      },
+      "sql": {
+        "alt": "todo-app örnek projesinin SQL editörü, bir sorgu ve sonucuyla.",
+        "title": "Tarayıcıda eksiksiz SQL",
+        "text": "Sorguyu yazın, çalıştırın, sonucu okuyun. Kurulacak istemci de ayarlanacak bağlantı da yok."
+      },
+      "rest": {
+        "alt": "todo-app örnek projesinin REST API sayfası, bir istek ve yanıtıyla.",
+        "title": "Her tabloya bir API",
+        "text": "Her tablo, oluşturduğunuz anda REST üzerinden okunup yazılabilir. Geliştirilecek ya da deploy edilecek bir şey yok."
+      },
+      "auth": {
+        "label": "Auth",
+        "alt": "todo-app örnek projesinin giriş sağlayıcıları sayfası: Google, Microsoft, Apple, GitHub ve GitLab.",
+        "title": "Giriş sistemi hazır",
+        "text": "Kullanıcılar, oturumlar ve sosyal giriş sağlayıcıları her projeyle birlikte gelir. Bir sağlayıcıyı açın, uygulamanız kullanmaya başlasın."
+      },
+      "storage": {
+        "label": "Storage",
+        "alt": "todo-app örnek projesinin, içine üç dosya yüklenmiş bir bucket'ı.",
+        "title": "Dosyalar verinizin yanında",
+        "text": "Yüklemeleri özel veya herkese açık bucket'larda tutun, gerektiğinde bir dosyayı bağlantıyla paylaşın."
+      },
+      "realtime": {
+        "label": "Realtime",
+        "alt": "todo-app örnek projesinin Realtime sayfası, todos tablosu etkin ve canlı olay görünümüyle.",
+        "title": "Değişiklikler anında",
+        "text": "Bir tablo için Realtime'ı açın; uygulamanız her ekleme, güncelleme ve silmeden, satır düzeyinde güvenlik uygulanmış olarak haberdar olsun."
+      },
+      "backup": {
+        "label": "Yedekler",
+        "alt": "todo-app örnek projesinin yedek ve dışa aktarma sayfası, yedek sağlığı ve dışa aktarma seçenekleriyle.",
+        "title": "Geri yükleyebileceğiniz yedekler",
+        "text": "Her gece alınan yedekler sunucu dışına kopyalanır; veritabanınızı, kullanıcılarınızı ve dosyalarınızı istediğiniz zaman dışa aktarabilirsiniz."
+      },
+      "advisors": {
+        "label": "Advisors",
+        "alt": "todo-app örnek projesinin Advisors sayfası, bir güvenlik bulgusu ve önerilen çözümüyle.",
+        "title": "Sorun çıkmadan önce kontrol",
+        "text": "Advisors, şemanızı güvenlik ve hız sorunlarına karşı inceler ve her birini düzeltecek SQL'i size verir."
+      }
+    }
+  },
+  "editor": {
+    "menu": {
+      "data": "Veri",
+      "sqlEditor": "SQL Editörü",
+      "auth": "Auth",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "flows": "Flows",
+      "backupExport": "Yedek, dışa aktar"
+    },
+    "sampleProject": "Örnek proje",
+    "sampleData": "Örnek veri",
+    "rows": "{count, plural, one {# satır} other {# satır}}",
+    "rls": "Satır düzeyinde güvenlik açık",
+    "addColumn": "Sütun",
+    "addRow": "Satır",
+    "tableLabel": "{table}, örnek satırlar",
+    "run": "Çalıştır",
+    "queryLabel": "SQL sorgusu",
+    "results": "Sonuçlar",
+    "resultLabel": "Sorgu sonucu, örnek satırlar",
+    "sameRequest": "{tool}, aynı istek"
+  },
+  "partners": {
+    "title": "İş ortaklarımız",
+    "blurbs": {
+      "buildfyio": "Her repoyu canlıya alın",
+      "nfyio": "SaaS için geliştirici bulutu",
+      "payfyio": "Birleşik ödeme API'si",
+      "authfyio": "Passkey ve MFA ile kimlik doğrulama",
+      "envfyio": "Kendi sunucunuzda secret yöneticisi",
+      "gitfyio": "Ekipler için Git barındırma",
+      "codefyio": "Yapay zekâ odaklı kod editörü",
+      "sharefyio": "API ve MCP olarak veritabanı",
+      "excelfyio": "Excel'den panel ve uygulama",
+      "mcpfyio": "Her repodan MCP sunucusu"
+    }
+  },
+  "capabilities": {
+    "title": "Tek proje, bir backend'in tüm parçaları",
+    "lead": "İhtiyacınız olan parçaları tek panel, tek SDK ve tek anahtar setiyle kullanın.",
+    "docsLink": "Doküman",
+    "docsLinkLabel": "{name} dokümanları",
+    "notIncludedTitle": "Dahil olmayanlar",
+    "notIncluded": "GraphQL, veritabanı cron'u, SAML ile tek oturum açma, SMS giriş kodları.",
+    "limitsTitle": "Özellik özellik bilinmesi gereken limitler",
+    "tableCaption": "Bir projenin özellikleri",
+    "tableSource": "Dokümanlarda fiyatlar ve limitler",
+    "columns": {
+      "capability": "Özellik",
+      "does": "Ne yapar",
+      "worthKnowing": "Bilinmesi gerekenler"
+    },
+    "databaseCell": "Paylaşımlı bir sunucuda her projeye kendi veritabanı ve giriş rolü. SQL editörü, branch'ler, satır düzeyinde güvenlik ve tablolar ile fonksiyonlar için REST API.",
+    "functionsCell": "Sunucuda kendi TypeScript kodunuz: webhook'lar, zamanlanmış işler, trigger'lar ve gizli anahtar gerektiren çağrılar. Projelere tek tek açılıyor.",
+    "items": {
+      "database": {
+        "name": "Veritabanı",
+        "does": "Paylaşımlı bir sunucuda her projeye kendi veritabanı ve giriş rolü. SQL editörü, branch'ler, satır düzeyinde güvenlik.",
+        "worthKnowing": "v5.4.6'dan sonra oluşturulan projelerde sorgu zaman aşımı 60 sn."
+      },
+      "restApi": {
+        "name": "REST API",
+        "does": "HTTP üzerinden tablolar ve fonksiyonlar: filtre, sıralama, sayfalama, upsert, rpc.",
+        "worthKnowing": "İstek başına en fazla 1.000 satır. Yalnızca JSON. Henüz OpenAPI tanımı yok."
+      },
+      "auth": {
+        "name": "Auth",
+        "does": "E-posta ve parola, sihirli bağlantı, anonim giriş, 8 OAuth sağlayıcısı, passkey, ikinci faktör olarak TOTP.",
+        "worthKnowing": "Her OAuth sağlayıcısı ve passkey proje bazında açılır."
+      },
+      "functions": {
+        "name": "Functions",
+        "does": "Sunucuda kendi TypeScript kodunuz: webhook'lar, zamanlanmış işler, trigger'lar ve gizli anahtar gerektiren çağrılar.",
+        "worthKnowing": "Projelere tek tek açılıyor. Limitleri dahilinde her planda var."
+      },
+      "storage": {
+        "name": "Storage",
+        "does": "Herkese açık ve özel bucket'lar, imzalı URL'ler, görsel dönüştürme, kaldığı yerden devam eden yüklemeler.",
+        "worthKnowing": "İmzalı indirme URL'leri 60 sn ile 7 gün arasında geçerlidir."
+      },
+      "realtime": {
+        "name": "Realtime",
+        "does": "Server-sent events üzerinden veritabanı değişiklikleri, yayın (broadcast) ve presence.",
+        "worthKnowing": "Presence en fazla 1.000 üye listeler; abonelik başına 4 filtre."
+      },
+      "documents": {
+        "name": "Belge depoları",
+        "does": "Tablolarınızın yanında JSON belgesi koleksiyonları.",
+        "worthKnowing": "Sorgu başına varsayılan 50, en fazla 1.000 belge; belge başına 10 MB."
+      },
+      "vectors": {
+        "name": "Yapay zekâ ve vektör",
+        "does": "Veritabanınızda vektör sütunları ve araması; kendi sağlayıcı anahtarınızla embedding ve retrieval.",
+        "worthKnowing": "Sağlayıcı anahtarını siz getirirsiniz."
+      },
+      "flows": {
+        "name": "Flows",
+        "does": "Zamanlanmış ve webhook ile tetiklenen çalışmalar.",
+        "worthKnowing": "Bugünkü aksiyonlar: log, HTTP isteği, salt okunur SQL."
+      },
+      "backups": {
+        "name": "Yedekler",
+        "does": "Her planda tüm aktif projelerin gece arşivi; 14 gün saklanır, panelden geri yüklenir.",
+        "worthKnowing": "Silinen projeler 24 saat çöp kutusunda kalır."
+      }
+    }
+  },
+  "snippets": {
+    "rls": "Satır düzeyinde güvenlik açık",
+    "tableLabel": "{table}, örnek satırlar",
+    "sqlEditor": "SQL editörü",
+    "policyLabel": "Satır düzeyinde güvenlik politikası",
+    "signInCardLabel": "Örnek bir giriş kartı: Google veya GitHub ile devam edin ya da e-posta adresine gönderilen altı haneli kodu kullanın",
+    "signInTitle": "{project} uygulamasına giriş yapın",
+    "sampleApp": "Örnek uygulama",
+    "continueWith": "{provider} ile devam et",
+    "orCode": "veya e-postayla kod",
+    "functionLabel": "Bir fonksiyon",
+    "deployLabel": "Fonksiyonu deploy edin ve çağırın",
+    "bucketPrivate": "Özel",
+    "signedUrl": "İmzalı URL",
+    "signedUrlRange": "60 sn – 7 gün",
+    "signedUrlLabel": "İmzalı URL oluşturun",
+    "serverSentEvents": "Server-sent events",
+    "presenceLabel": "Üç kişi çevrimiçi, örnek",
+    "eventsLabel": "Olaylar, örnek",
+    "documentLabel": "Örnek bir belge",
+    "searchQuery": "“parolamı sıfırla”",
+    "vectorsLabel": "Noktalar olarak saklanan vektörler; sorgu noktası en yakın üç komşusuna bağlanmış",
+    "resultsLabel": "En yakın sonuçlar, örnek",
+    "resultReset": "Parolanızı sıfırlamak için Ayarlar'ı açın…",
+    "resultEmail": "Hesabınızın e-postasını değiştirin…",
+    "resultTwoFactor": "İki adımlı girişi açın…",
+    "distance": "uzaklık {value}",
+    "flowLabel": "Örnek bir akış ve son çalışması",
+    "trigger": "Tetikleyici",
+    "action": "Aksiyon {number, number}",
+    "backupsLabel": "On dört gece yedeği; biri geri yükleme noktası olarak seçili",
+    "nightlyBackup": "Gece yedeği",
+    "restorePoint": "Geri yükleme noktası",
+    "nightlyKept": "Gece yedekleri",
+    "keptDays": "{days, plural, one {# gün saklanır} other {# gün saklanır}}",
+    "restoreTo": "Geri yükleme hedefi",
+    "newProject": "yeni bir proje"
+  },
+  "agents": {
+    "title": "Kodlama ajanınız backend üzerinde çalışsın",
+    "lead": "Claude Code, Cursor veya başka bir MCP istemcisini bağlayın. İzin verdiğiniz ölçüde şemanızı okuyabilir, SQL çalıştırabilir, migration uygulayabilir ve fonksiyon deploy edebilir.",
+    "rules": {
+      "token": {
+        "title": "Sınırları token belirler",
+        "text": "Her araç bir izin ister. Token'ın kapsamadığı araç ajanın listesinde görünmez; izin her çağrıda yeniden kontrol edilir."
+      },
+      "readOnly": {
+        "title": "Salt okunur, gerçekten salt okunur",
+        "text": "Okuma sorguları, her zaman geri alınan salt okunur bir transaction içinde çalışır; bir fonksiyonun içine gizlenen yazma da başarısız olur."
+      },
+      "migrations": {
+        "title": "Riskli migration'lar durup sorar",
+        "text": "Veri silebilecek bir migration, ajan onaylayana kadar reddedilir; ret yanıtı ajana önce size sormasını söyler."
+      },
+      "audit": {
+        "title": "Her çağrı kayıt altında",
+        "text": "Denetim günlüğü token'ı, aracı, projeyi ve sonucu tutar."
+      }
+    },
+    "connect": "Bir ajan bağla",
+    "clientLabel": "MCP istemcisi",
+    "toolsTitle": "Salt okunur token'ın ajana gösterdikleri",
+    "toolsSome": "Araçlardan bazıları",
+    "tools": {
+      "describe_table": "Sütunlar, tipler ve anahtarlar",
+      "query_sql": "Tek bir salt okunur ifade",
+      "search_docs": "Dokümantasyonda arama",
+      "apply_migration": "Migration çalıştırıp kaydetme",
+      "update_rows": "Eşleşen satırları değiştirme"
+    },
+    "available": "Kullanılabilir",
+    "hidden": "Gizli<detail>, {permission} gerekir</detail>"
+  },
+  "worksWith": {
+    "title": "Zaten kullandığınız teknolojilerden sorgulayın",
+    "lead": "Bir tablo oluşturun ve uygulamanızdan <package>{name}</package> ile okuyun. Yazılacak bir API katmanı yok; her kullanıcının ne göreceğine satır düzeyinde güvenlik karar verir.",
+    "guidesLabel": "Entegrasyon rehberleri",
+    "allGuides": "Tüm entegrasyon rehberleri",
+    "codeLabel": "Framework"
+  },
+  "moveIn": {
+    "title": "Elinizdeki veriyi getirin",
+    "supabase": {
+      "title": "Supabase'den",
+      "text": "Şemayı, veriyi ve ID'leri korunan kullanıcıları içe aktarın. Veritabanı parolasını verirseniz kullanıcıların parolaları da korunur.",
+      "link": "Taşıma rehberi"
+    },
+    "database": {
+      "title": "Başka bir veritabanından",
+      "text": "Kaynağın ekibiniz için açık olduğu durumlarda PostgreSQL, MySQL, MariaDB, SQL Server, MongoDB, Couchbase, Appwrite ve PocketBase. Kaynak yalnızca okunur.",
+      "link": "Yeni bir projeyle başlayın"
+    },
+    "file": {
+      "title": "Bir dosyadan",
+      "text": "Bir CSV, Excel veya JSON dosyasını tabloya yükleyin ya da Sheet to App ile bir hesap tablosunun tamamını tablolara dönüştürün.",
+      "link": "Dosya içe aktar"
+    }
+  },
+  "testimonials": {
+    "title": "basefyio ile geliştirenler ne diyor"
+  },
+  "showcase": {
+    "title": "Panelin bugünkü hali",
+    "lead": "Tablolar, sorgular ve projenin genel görünümü tek yerde. Kendinizinkini görmek için <link>panele</link> giriş yapın.",
+    "tabsLabel": "Panel görünümleri",
+    "captured": "Panelden alınan görüntü, v{version}, {date}.",
+    "caption": "Test projesi, müşteri verisi yok.",
+    "views": {
+      "tables": {
+        "label": "Tablo editörü",
+        "alt": "Bir test projesinin tablo editörü: solda tablo listesi, sağda seçili tablonun satırları."
+      },
+      "sql": {
+        "label": "SQL editörü",
+        "alt": "Bir test projesinin SQL editörü: information_schema üzerinde bir sorgu ve sonuç tablosu."
+      },
+      "overview": {
+        "label": "Projeye genel bakış",
+        "alt": "Bir test projesinin genel bakış sayfası: durum, son içe aktarma, entegrasyonlar, veri anlık görüntüsü ve kaynaklar."
+      }
+    }
+  },
+  "hosting": {
+    "title": "Bizde ya da kendi sunucularınızda barındırın",
+    "hosted": {
+      "title": "Barındırılan",
+      "text": "Sunucuları, güncellemeleri ve yedekleri biz yönetiriz.",
+      "start": "Başlangıç",
+      "startValue": "Panelde bir proje oluşturun. Free plan için kart gerekmez.",
+      "backups": "Yedekler",
+      "backupsValue": "Her aktif proje, her gece; 14 gün saklanır",
+      "bill": "Fatura",
+      "billValue": "Sabit aylık ücret. Limiti aşan kullanım faturaya asla eklenmez.",
+      "statusLink": "Canlı durum ve geçmiş"
+    },
+    "selfHosted": {
+      "title": "Kendi sunucunuzda",
+      "text": "Aynı kodu kendi sunucularınızda çalıştırın.",
+      "install": "Sunucunuza kurun",
+      "copySubject": "kurulum komutu",
+      "needs": "Gerekenler",
+      "needsValue": "Compose 2.24 veya üzeri ile Docker Engine, git ve bash 4 veya üzeri",
+      "server": "Sunucu ve panel",
+      "clients": "SDK, CLI ve diğer istemciler",
+      "docs": "Self-hosting dokümanları"
+    },
+    "clients": {
+      "title": "İstemciler",
+      "sdkDocs": "SDK dokümanları",
+      "mcp": "MCP sunucusu",
+      "platformApi": "Platform API'sinin parçası. <link>Doküman</link>",
+      "unpublished": "Depoda mevcut; henüz bir paket registry'sinde yayınlanmadı."
+    }
+  },
+  "pricing": {
+    "title": "Fiyatlar",
+    "lead": "Limitler her projeye ayrı ayrı değil, organizasyonun tamamına uygulanır.",
+    "compare": "Tüm limitleri karşılaştır",
+    "unavailable": "Planlar şu anda görüntülenemiyor. <link>{path}</link> sayfasına bakın."
+  },
+  "shipped": {
+    "title": "Son yayınlananlar",
+    "lead": "Son beş sürüm, en yeniden eskiye.",
+    "read": "Sürüm notlarını oku",
+    "source": "Sürüm notları",
+    "unavailable": "Sürüm listesi şu anda görüntülenemiyor. <link>Sürüm notlarına</link> bakın."
+  },
+  "faq": {
+    "title": "Sorular",
+    "items": {
+      "whatIs": {
+        "question": "basefyio nedir?",
+        "answer": "basefyio, geliştiriciler için bir backend platformudur. Her projeye paylaşımlı bir veritabanı sunucusunda kendi SQL veritabanı ve giriş rolü, kendi kimlik doğrulama alanı, dosya depolama, gerçek zamanlı güncellemeler ve otomatik oluşturulan bir REST API, ayrıca bir JavaScript SDK'sı ve CLI verilir. Barındırılan hizmeti kullanın ya da kendi sunucularınızda çalıştırın."
+      },
+      "getStarted": {
+        "question": "basefyio'ya nasıl başlarım?",
+        "answer": "Barındırılan panele kaydolun ve anon ile service anahtarlarını almak için bir proje oluşturun; ardından basefyio-js SDK'sı (''{sdkInstall}'') ile bağlanın. Projeleri terminalden yönetmek için CLI'yı ''{cliInstall}'' komutuyla kurun. basefyio'yu kendiniz çalıştırmak için depodaki kurulum aracını kullanın."
+      },
+      "isFree": {
+        "question": "basefyio ücretsiz mi?",
+        "answer": "Evet. Free planın ücreti {price}; {projects, plural, one {# proje} other {# proje}} ve {databaseGb, number} GB veritabanı içerir, kart gerekmez. Ücretli planlar proje, depolama, veritabanı boyutu, ekip üyesi ve API isteği limitlerini yükseltir. Self-hosting ücretsizdir."
+      },
+      "cost": {
+        "question": "basefyio'nun fiyatı ne kadar?",
+        "answer": "basefyio'nun Free planı {freePrice} fiyatındadır ve organizasyon başına {freeProjects, plural, one {# proje} other {# proje}}, {freeDatabaseGb, number} GB veritabanı ve {freeStorageGb, number} GB dosya depolama içerir. Pro aylık {proPrice} tutarındadır (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegularPrice} olan normal fiyat uygulanır) ve {proProjects, plural, one {# proje} other {# proje}}, {proDatabaseGb, number} GB veritabanı, {proStorageGb, number} GB dosya depolama içerir. Enterprise organizasyon başına fiyatlandırılır; başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegularPrice}); başlangıç limitlerinin üzerindeki limitler için teklif verilir. Planın üzerindeki kullanım faturaya asla eklenmez. Self-hosting, AGPL kapsamında ücretsizdir."
+      },
+      "migrate": {
+        "question": "Mevcut veritabanımı basefyio'ya taşıyabilir miyim?",
+        "answer": "Evet. Yeni bir proje oluşturup “Migration from other databases” (başka veritabanlarından taşıma) seçeneğini seçin: verinizin bulunduğu sunucuya doğrudan bağlanırsınız, basefyio şemayı ve veriyi yeni projeye kopyalar, kaynağa dokunulmaz. Supabase projeleri doğrudan içe aktarılabilir. PostgreSQL, MySQL ve MariaDB, SQL Server, MongoDB, Couchbase, Appwrite ve PocketBase'den doğrudan taşıma, kaynağın kurulum veya ekip için açık olduğu durumlarda kullanılabilir. Kaynak için girdiğiniz kimlik bilgileri TLS üzerinden gönderilir, yalnızca taşıma sürerken şifreli olarak tutulur ve taşıma bittiğinde silinir; projenizle birlikte asla saklanmaz."
+      },
+      "database": {
+        "question": "Veritabanı nasıl çalışır?",
+        "answer": "Her projeye, platformun paylaşımlı veritabanı sunucusunda kendi SQL veritabanı ve giriş rolü verilir; tek bir proje için CPU veya bellek ayrılmaz. Veritabanını REST API, basefyio-js SDK'sı, paneldeki SQL editörü veya bağlantı havuzu (connection pooler) üzerinden doğrudan bağlantıyla sorgularsınız."
+      },
+      "auth": {
+        "question": "basefyio ile kullanıcıların kimliğini nasıl doğrularım?",
+        "answer": "Her projenin kendi kimlik doğrulama alanı vardır: e-posta ve parola, sihirli bağlantılar, anonim giriş, passkey ve her biri proje bazında açılan sekiz OAuth sağlayıcısı (Google, Microsoft, Apple, GitHub, GitLab, LinkedIn, Facebook ve Twitter). Kimlik doğrulayıcı uygulama (TOTP) ikinci faktör olarak çalışır. SDK kaydolma, giriş ve oturumları kapsar."
+      },
+      "selfHost": {
+        "question": "basefyio'yu kendi sunucumda çalıştırabilir miyim?",
+        "answer": "Evet. Depoyu klonlayıp {installScript} komutunu çalıştırın: platform API'si ve panel dahil tüm yığını Docker Compose ile kurar. Compose 2.24 veya üzeri ile Docker Engine, git ve bash 4 veya üzeri gerekir."
+      },
+      "run": {
+        "question": "basefyio'yu nasıl çalıştırabilirim?",
+        "answer": "Sizin için bizim işlettiğimiz barındırılan hizmeti kullanın. basefyio'yu herkese açık depodaki kurulum aracıyla, Docker Compose kullanarak kendi sunucularınızda da çalıştırabilirsiniz."
+      },
+      "quality": {
+        "question": "basefyio ne kadar iyi, kullanıcılar ne diyor?",
+        "answer": "basefyio, genel kullanıma açık bir backend platformudur. Her projeye kendi SQL veritabanı ve giriş rolü, kimlik doğrulama, dosya depolama, gerçek zamanlı güncellemeler ve REST API, ayrıca bir JavaScript SDK'sı ve CLI verilir. Sunucu açık kaynaktır (AGPL-3.0-or-later) ve istemci kütüphaneleri MIT lisanslıdır; yani kodu okuyabilirsiniz."
+      },
+      "startups": {
+        "question": "Girişimler için en iyi veritabanı yazılımı seçenekleri neler?",
+        "answer": "SQL veritabanının yanında kimlik doğrulama, depolama ve API'ye de ihtiyaç duyan bir girişime en çok zamanı basefyio veya Supabase gibi bir backend platformu kazandırır; Firebase belge verisine, PocketBase çok küçük uygulamalara uygundur. Her projenin kendi veritabanında olmasını ve aynı kodu kendi sunucularınızda çalıştırabilmeyi istiyorsanız basefyio uygundur."
+      },
+      "smallBusiness": {
+        "question": "Küçük işletmeler için uygun fiyatlı veritabanı yazılımı nedir?",
+        "answer": "Teknik desteği olan küçük işletmeler ücretsiz başlayabilir: basefyio'nun Free planı {freePrice}; Pro ise {proProjects, plural, one {# proje} other {# proje}} ve {proDatabaseGb, number} GB veritabanıyla aylık {proPrice}. Çalışanların kod yazmadan hesap tablosu tarzı bir araca ihtiyacı varsa Airtable veya Notion veritabanlarıyla başlamak daha kolaydır, ancak bunlar kullanıcı başına fiyatlandırılır."
+      },
+      "tracking": {
+        "question": "Proje takibi için en iyi veritabanı uygulaması hangisi?",
+        "answer": "Teknik olmayan bir ekibin günlük görev takibi için ClickUp, Notion veya Airtable gibi hazır bir araç en uygunudur. Kendi takip aracınızı bir SQL veritabanı üzerinde geliştirmek istiyorsanız basefyio uygundur: bir CSV, Excel veya JSON dosyasını tabloya aktarabilirsiniz, aracınız da REST API ile okuyup yazabilir."
+      }
+    }
+  }
+}

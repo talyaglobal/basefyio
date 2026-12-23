@@ -1,0 +1,16 @@
+{
+  "defaultTitle": "basefyio — BaaS y API REST para desarrolladores",
+  "defaultDescription": "basefyio: base de datos SQL alojada, auth, almacenamiento y API REST generada automáticamente para desarrolladores, con SDK de JavaScript y CLI.",
+  "schema": {
+    "organization": "Plataforma backend como servicio para desarrolladores: base de datos, autenticación, almacenamiento y API REST generada automáticamente.",
+    "webSite": "Base de datos alojada, auth, API REST, SDK y CLI para crear backends de producción.",
+    "product": "Plataforma backend con base de datos SQL propia por proyecto, auth, almacenamiento compatible con S3, API REST, SDK de JavaScript y CLI.",
+    "offers": "Disponible con nivel gratuito y planes de pago",
+    "features": {
+      "database": "Base de datos SQL propia por proyecto",
+      "restApi": "API REST con una potente sintaxis de consultas",
+      "auth": "Autenticación con OAuth y correo electrónico",
+      "storage": "Almacenamiento de objetos"
+    }
+  }
+}

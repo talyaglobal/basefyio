@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise : limites plus élevées, support prioritaire, prix de départ à souscrire aussitôt. Besoin de plus ? Demandez une étude, nous chiffrons.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "Accueil",
+    "lead": "Pour les organisations qui ont besoin de limites supérieures à celles de l’offre Pro. À partir de {price} par mois."
+  },
+  "includes": {
+    "title": "Ce que comprend Enterprise",
+    "limit": "{name} : {value}",
+    "everythingPro": "Tout ce que contient l’offre Pro, y compris l’assistant IA et les embeddings avec la clé de la plateforme",
+    "support": "Support prioritaire",
+    "note": "Ce sont les limites de départ, pour toute l’organisation. Chaque projet tourne sur le serveur de base de données partagé de la plateforme, comme avec les autres offres."
+  },
+  "price": {
+    "title": "Comment le prix est fixé",
+    "starts": "Enterprise commence à {price} par mois.",
+    "startsLaunch": "Enterprise commence à {price} par mois. Il s’agit d’un prix spécial de lancement ; à la fin du lancement, le prix de départ normal de {regular} par mois s’applique.",
+    "higher": "Si votre consommation dépasse les limites de départ, l’offre peut être facturée plus cher. Vous nous dites ce que vous exploitez et ce que vous prévoyez ; nous l’étudions et établissons un devis pour la différence. Rien n’est ajouté automatiquement à la facture.",
+    "currency": "Les prix sont en dollars américains, hors taxes applicables. Pour comparer avec les autres offres, voyez les <link>tarifs</link>."
+  },
+  "assessment": {
+    "title": "Demander une étude"
+  },
+  "modal": {
+    "button": "Demander une étude",
+    "title": "Demander une étude Enterprise",
+    "intro": "Enterprise comprend tout ce que contient Pro, des limites plus élevées et un support prioritaire. Dites-nous ce que vous exploitez et nous établissons un devis pour ce qui dépasse les limites de départ.",
+    "close": "Fermer",
+    "loading": "Chargement du formulaire…"
+  },
+  "form": {
+    "intro": "Les champs marqués comme obligatoires sont nécessaires ; les autres nous aident à dimensionner le devis.",
+    "humanCheck": "Vérification humaine",
+    "about": "Vous",
+    "name": "Nom complet",
+    "email": "E-mail professionnel",
+    "company": "Entreprise ou organisation",
+    "system": "Votre système",
+    "building": "Que développez-vous ?",
+    "buildingHint": "Le produit, qui l’utilise et ce que vous attendez du backend.",
+    "stack": "Stack actuelle",
+    "stackHint": "Base de données, hébergement et frameworks utilisés aujourd’hui.",
+    "scale": "Volume prévu",
+    "projects": "Projets",
+    "databaseSize": "Taille de la base",
+    "apiRequests": "Requêtes API par mois",
+    "monthlyActiveUsers": "Utilisateurs actifs par mois",
+    "startWhen": "Quand souhaitez-vous commencer ?",
+    "compliance": "Besoins de conformité ou de région",
+    "complianceHint": "Par exemple la résidence des données ou une certification exigée par vos clients.",
+    "chooseOne": "Choisissez",
+    "choices": {
+      "projects": {
+        "1-5": "1 à 5",
+        "6-20": "6 à 20",
+        "21-100": "21 à 100",
+        "100+": "Plus de 100",
+        "unsure": "Je ne sais pas encore"
+      },
+      "databaseSize": {
+        "under-10gb": "Moins de 10 GB",
+        "10-100gb": "10 à 100 GB",
+        "100gb-1tb": "100 GB à 1 TB",
+        "over-1tb": "Plus de 1 TB",
+        "unsure": "Je ne sais pas encore"
+      },
+      "apiRequests": {
+        "under-1m": "Moins de 1 million",
+        "1m-10m": "1 à 10 millions",
+        "10m-100m": "10 à 100 millions",
+        "over-100m": "Plus de 100 millions",
+        "unsure": "Je ne sais pas encore"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "Moins de 10 000",
+        "10k-100k": "10 000 à 100 000",
+        "100k-1m": "100 000 à 1 million",
+        "over-1m": "Plus de 1 million",
+        "unsure": "Je ne sais pas encore"
+      },
+      "startWhen": {
+        "now": "Dès que possible",
+        "1-3-months": "Dans 1 à 3 mois",
+        "3-6-months": "Dans 3 à 6 mois",
+        "later": "Plus tard",
+        "exploring": "Simple exploration pour l’instant"
+      }
+    },
+    "errors": {
+      "name": "Saisissez votre nom.",
+      "tooLong": "Saisissez au maximum {max, plural, one {# caractère} many {# caractères} other {# caractères}}.",
+      "email": "Saisissez votre adresse e-mail professionnelle.",
+      "emailFormat": "Saisissez une adresse e-mail du type nom@entreprise.com.",
+      "company": "Saisissez votre entreprise ou organisation.",
+      "tooShort": "Dites-nous-en un peu plus : au moins {min, plural, one {# caractère} many {# caractères} other {# caractères}}."
+    },
+    "banner": {
+      "captchaNeededTitle": "Effectuez la vérification humaine",
+      "captchaNeeded": "Cochez la case au-dessus du bouton, puis renvoyez.",
+      "unreachableTitle": "Serveur injoignable",
+      "unreachable": "Vérifiez votre connexion et renvoyez. Vos réponses sont conservées sur cette page.",
+      "rateTitle": "Trop de requêtes",
+      "rate": "Veuillez réessayer plus tard.",
+      "captchaFailedTitle": "La vérification humaine a échoué",
+      "captchaFailed": "Refaites la vérification et envoyez.",
+      "failedTitle": "Votre demande n’a pas été envoyée",
+      "failed": "Une erreur s’est produite de notre côté. Vos réponses sont conservées sur cette page ; réessayez dans quelques minutes ou écrivez à {email}."
+    },
+    "captchaBroken": "La vérification humaine n’a pas pu se charger. Rechargez la page ou écrivez à {email}.",
+    "privacy": "Nous utilisons vos réponses uniquement pour étudier votre demande et vous répondre.",
+    "sending": "Envoi…",
+    "submit": "Demander une étude",
+    "done": {
+      "title": "Merci, nous avons reçu votre demande",
+      "body": "Votre référence est <strong>{reference}</strong>. Une personne de notre équipe la lit et répond par e-mail, avec des questions sur votre système ou avec un devis. Nous avons aussi envoyé une courte confirmation à l’adresse indiquée.",
+      "close": "Fermer"
+    }
+  }
+}
