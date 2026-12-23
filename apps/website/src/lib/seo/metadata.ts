@@ -3,7 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { pageAddresses } from "@/lib/i18n/alternates";
 import { getSiteLocale } from "@/lib/i18n/server";
+import { clampDescription } from "./clamp-description";
 import { ogLocale, SITE } from "./site";
+
+export { clampDescription };
 
 export type BuildMetadataInput = {
   /** English path on this site, e.g. "/blog/my-post", without a language prefix. Used for canonical, hreflang and OG url. */
@@ -27,19 +30,12 @@ export type BuildMetadataInput = {
 
 /** Search results show about 60 title and 160 description characters; the rest is cut off. */
 const TITLE_MAX = 49; // the layout template adds " | basefyio"
-const DESCRIPTION_MAX = 160;
 
 /** Cut a long title at its first separator ("X vs. Y: subtitle" → "X vs. Y"). */
 export function clampTitle(title: string): string {
   if (title.length <= TITLE_MAX) return title;
   const head = title.split(/:| — | – /)[0].trim();
   return head.length >= 15 && head.length <= TITLE_MAX ? head : title;
-}
-
-export function clampDescription(text: string): string {
-  if (text.length <= DESCRIPTION_MAX) return text;
-  const cut = text.slice(0, DESCRIPTION_MAX - 1);
-  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[s,;:.-]+$/, "")}…`;
 }
 
 /** The blog feed, advertised on every page (a page-level `alternates` replaces the layout one). */
