@@ -33,7 +33,7 @@ export declare function isLocale(value: unknown): value is LocaleCode;
 export declare function getLocale(code: string | null | undefined): LocaleInfo<AnyLocaleCode> | undefined;
 export declare function localeForPrefix(prefix: string | null | undefined): LocaleCode | undefined;
 
-export type I18nSurface = 'site' | 'app' | 'console' | 'email';
+export type I18nSurface = 'site' | 'auth' | 'app' | 'console' | 'email';
 export declare const ENABLED_ENV: Readonly<Record<I18nSurface, string>>;
 export interface LocaleListOptions {
   /** Keep en-XA when the list names it. Development and CI only. */
@@ -46,7 +46,7 @@ export declare function enabledLocales(
   options?: LocaleListOptions,
 ): AnyLocaleCode[];
 
-export type LocaleSource = 'prefix' | 'cookie' | 'user' | 'country' | 'accept-language' | 'time-zone' | 'default';
+export type LocaleSource = 'prefix' | 'cookie' | 'user' | 'site' | 'country' | 'accept-language' | 'time-zone' | 'default';
 export interface NegotiateInput {
   /** First path segment of the URL, without slashes. */
   prefix?: string | null;
@@ -54,6 +54,8 @@ export interface NegotiateInput {
   cookie?: string | null;
   /** User.locale of the signed-in user. */
   userLocale?: string | null;
+  /** What parseSiteLocaleCookie() returned: the language the website showed when the reader left it for the dashboard. */
+  siteLocale?: string | null;
   /** The raw Accept-Language header. */
   acceptLanguage?: string | null;
   /**
@@ -87,6 +89,11 @@ export declare function localeCookieOptions(target: CookieTarget): {
 };
 export declare function serializeLocaleCookie(code: AnyLocaleCode, target: CookieTarget): string;
 export declare function parseLocaleCookie(header: string | null | undefined): AnyLocaleCode | undefined;
+
+/** Session cookie the website writes at a click on a link to the dashboard: the language it was showing. */
+export declare const SITE_LOCALE_COOKIE: 'bf_site_locale';
+export declare function serializeSiteLocaleCookie(code: AnyLocaleCode, target: CookieTarget): string;
+export declare function parseSiteLocaleCookie(header: string | null | undefined): AnyLocaleCode | undefined;
 
 /** Session cookie of the time zone fallback: a locale code, or "-" for "looked, nothing found". Never delete it from a server. */
 export declare const ZONE_HINT_COOKIE: 'bf_tz_locale';

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { AUTH_PATHS } from '@/lib/i18n/surface';
 import { ROOT_NAMESPACES, loadMessages, mergeWithEnglish, pickMessages } from '@/lib/i18n/messages';
 
 /**
@@ -80,6 +81,13 @@ describe('segments', () => {
       return providedBy(l).filter((n) => !read.has(n)).map((n) => `${relative(APP, l)} provides "${n}"`);
     });
     expect(unused).toEqual([]);
+  });
+
+  it('gives the sign-in pages the root texts and their own, nothing of the dashboard', () => {
+    for (const path of AUTH_PATHS) {
+      const page = join(appDir, path, 'page.tsx');
+      expect(above(page).flatMap(providedBy).filter((n) => n !== 'auth'), path).toEqual([]);
+    }
   });
 
   it('follows imports: the check would notice a missing namespace', () => {

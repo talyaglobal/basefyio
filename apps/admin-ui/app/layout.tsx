@@ -97,8 +97,13 @@ export default async function RootLayout({
   // Content-Security-Policy nonce on its scripts (lib/csp.ts). Do not remove it, and do not add a
   // `force-static` page: its scripts would be blocked.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
-  const { locale, source, enabled } = await getRequestLocale();
+  const { locale, source, surface, surfaces } = await getRequestLocale();
   const t = await getTranslations('common');
+  const languages = {
+    auth: { locale: surfaces.auth.locale, enabled: surfaces.auth.enabled },
+    app: { locale: surfaces.app.locale, enabled: surfaces.app.enabled },
+    console: { locale: surfaces.console.locale, enabled: surfaces.console.enabled },
+  };
   // Only when nothing told us the language: the script looks at the browser's time zone, stores the
   // answer in a session cookie and reloads once (packages/i18n/README.md). '' while only English is on.
   const zoneScript = source === 'default' ? zoneHintScript({ enabled: zoneHintLocales(process.env) }) : '';
@@ -119,7 +124,7 @@ export default async function RootLayout({
         </head>
       )}
       <body>
-        <I18nProvider locale={locale} enabled={enabled} messages={await pickMessages(locale, ROOT_NAMESPACES)}>
+        <I18nProvider locale={locale} surface={surface} languages={languages} messages={await pickMessages(locale, ROOT_NAMESPACES)}>
           <GlobalErrorCatcher />
           <VersionSkewGuard text={{ message: t('newVersion.message'), reload: t('newVersion.reload'), dismiss: t('newVersion.dismiss') }} />
           <ThemeProvider nonce={nonce}>

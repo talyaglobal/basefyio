@@ -106,7 +106,17 @@ It compares structure and wording rules, not meaning. The ICU parser is our own 
 
 ## Dashboard
 
-`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (cookie, `Accept-Language`, time zone hint; its hosts are not behind Cloudflare, so there is no country) from the list of its surface: `I18N_CONSOLE_LOCALES` for the operator console (`admin.<domain>`, or `/console` on a single host), `I18N_APP_LOCALES` for the rest. The lists are read at run time. With neither set there is only English and no language menu.
+`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (`bf_locale` cookie, the language handed over by the website, `Accept-Language`, time zone hint; its hosts are not behind Cloudflare, so there is no country) from the list of its surface. The lists are read at run time. With none set there is only English and no language menu.
+
+| Surface | List | Pages |
+| --- | --- | --- |
+| `auth` | `I18N_AUTH_LOCALES` | the sign-in pages in `AUTH_PATHS` (`lib/i18n/surface.ts`), on every host |
+| `console` | `I18N_CONSOLE_LOCALES` | the operator console: every other page of `admin.<domain>`, or `/console` on a single host |
+| `app` | `I18N_APP_LOCALES` | the rest |
+
+`auth` is separate because its text is complete in the catalogs and the dashboard's is not: the sign-in pages can speak a language while everything behind them stays English. `AUTH_PATHS` must be exactly the pages of the `app-auth` bucket; `lib/__tests__/i18n-surface.test.ts` fails otherwise.
+
+A client-side navigation keeps the root layout, and with it the language of the page before. When the next page's surface has another language for this visitor, `components/i18n-provider.tsx` shows nothing and loads the document again, once (`lib/i18n/surface-crossing.ts`). So a message in a toast does not survive the step from a Turkish sign-up page to an English dashboard.
 
 How to write text: "Dashboard: writing text" below.
 
@@ -121,7 +131,7 @@ How to write text: "Dashboard: writing text" below.
 ```
 cd apps/admin-ui
 npm run i18n:pseudo
-I18N_APP_LOCALES=en,tr,ar,en-XA npm run dev
+I18N_AUTH_LOCALES=en,tr,ar,en-XA I18N_APP_LOCALES=en,tr,ar,en-XA npm run dev
 ```
 
 Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-locale works under `next dev` only; a production server drops it from the lists. Choose it in the language menu.
@@ -130,6 +140,8 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 
 - **Nonce**: an inline script needs the request's CSP nonce (`NONCE_HEADER`), or the browser blocks it.
 - **Hint cookie**: the server never deletes or expires `bf_tz_locale`; it is the loop guard of the time zone script. `bf_locale` holds explicit choices only, so a detected language is never written to it or to the profile.
+- **Handed over from the website**: `bf_site_locale` is the language the website showed when the reader followed a link here. `bf_locale` beats it, and it is never copied into `bf_locale`.
+- **Sign-up language**: the sign-up page sends its language with the form when it has more than one, so the first mails match the page. After a Google or GitHub sign-up the dashboard saves it with the first profile load, only on an account without a language (`lib/i18n/profile-sync.ts`). An API without the field refuses the form: switch `I18N_AUTH_LOCALES` on only after that API is live, and off before the API is rolled back.
 - **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
 - **Saved language**: after sign-in the account's saved language wins over the cookie, except when the language was chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`): that choice wins and is saved. The rules and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
 - **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
@@ -258,7 +270,7 @@ Delete `messages/en-XA` before `next build`, or it ends up in the server's bundl
 
 ## Website
 
-`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Set all four `I18N_*_LOCALES` lists to the same values on every deployment: the language cookie is shared by all hosts, and so is the time zone hint of the dashboard and the console.
+`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Give every deployment the same five `I18N_*_LOCALES` variables: the language cookie is shared by all hosts, and so is the time zone hint of the dashboard and the console. The lists may differ from each other.
 
 **Addresses.** Every language is served at the same address; the reader's preference decides, never the address. `ADDRESS_MODE` in `src/lib/i18n/href.ts` says so: it is `"plain"`. `src/lib/i18n/routing.ts` makes the decision and applies the host rules; `src/middleware.ts` turns it into a response and passes the language on in `x-bf-locale` and `x-bf-locale-source`.
 
@@ -272,6 +284,8 @@ Delete `messages/en-XA` before `next build`, or it ends up in the server's bundl
 A `fetch` from an open page gets the same language as the page, so a client-side navigation stays in it. The language menu writes `bf_locale` and loads the current address again: the root layout holds `<html lang>`, so a new language needs a new document. From a page in one language it goes to the home page.
 
 **Country.** The three hosts are behind Cloudflare, which sends the visitor's country in `CF-IPCountry`. `localeForCountry()` of `@basefyio/i18n/countries` knows the language of a country, from the same table as the time zones, plus a short list of countries that lead to English. The country wins over the browser's language: a reader in Turkey with an English browser gets Turkish, one in the United States with a Turkish browser gets English, and the language menu overrides both for good. `XX` (unknown), `T1` (Tor), a country whose language is off and a country without one dominant language of ours (Canada, India, Switzerland) give none; then `Accept-Language` decides. The header is trusted for the language of the page and for nothing else: whoever reaches the server without Cloudflare can send any value, so never base access, prices, tax or consent on it. The dashboard and the console are not behind Cloudflare and use the browser's time zone instead (see "Dashboard"); the site neither reads nor writes `bf_tz_locale`.
+
+**Links to the dashboard.** The dashboard does not see the country, so at a click on a link to its origin the site writes the language on screen into the session cookie `bf_site_locale` (`components/i18n/app-handover.tsx`, `src/lib/i18n/app-handover.ts`). The listener covers a click, Ctrl or Cmd click, the middle button and the keyboard. It does not see the browser's own menu ("Open in new tab"), a dragged or copied link, or a page without JavaScript; the dashboard then uses the browser's language. Code that goes to the dashboard without a link calls `handOverLanguage()` itself. Never put a language into the address.
 
 **Crawlers.** The country counts only when the request names at least one language in `Accept-Language`, as every browser does. A crawler or a monitor sends no `Accept-Language` (or `*`) and no cookie, so it gets English from any country: all languages share one address, and the English page is the one to index. The canonical is the one address, and there is no hreflang and no second sitemap entry. Analytics events and the Google page view carry `page_language`, since the address does not tell.
 
