@@ -1,0 +1,185 @@
+{
+  "connection": {
+    "connectWith": "Connect with",
+    "connectionString": "Connection string",
+    "hostAndPort": "Host and port",
+    "separateFields": "Separate fields",
+    "host": "Host",
+    "port": "Port",
+    "portInvalid": "The port must be a number from 1 to 65535.",
+    "database": "Database <optional>(optional)</optional>",
+    "databaseHint": "Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.",
+    "user": "User",
+    "password": "Password",
+    "trust": "Trust this certificate",
+    "trustSelfSigned": "The connection stays encrypted but the server's certificate is not checked. Use this only for a self-signed server you control.",
+    "serverCa": "Server CA certificate (optional)",
+    "caPem": "CA certificate (PEM)",
+    "caHint": "The certificate authority that signed the server's certificate. Up to 16 KB.",
+    "caHintCloud": "The certificate authority that signed the server's certificate, for example a cloud provider's root. Up to 16 KB.",
+    "readOnlyUser": "Use a read-only user",
+    "readOnlyIntro": "basefyio only reads the source. Create a user that can do nothing else:"
+  },
+  "appwrite": {
+    "endpoint": "API endpoint",
+    "endpointHint": "Shown in the Appwrite console under the project's Settings, for example {url}. It must use https://.",
+    "projectId": "Project ID",
+    "databaseId": "Database ID (optional)",
+    "everyDatabase": "Every database",
+    "databaseHint": "Leave empty to copy every database of the project; after Test connection you can pick one of them instead.",
+    "apiKey": "API key",
+    "apiKeyHint": "Create a key with the read scopes only: databases.read, collections.read, attributes.read and documents.read. It is sent once over TLS, used only to read and not saved.",
+    "trustHint": "The connection stays encrypted but the server's certificate is not checked. Use this only for a self-hosted server with a self-signed certificate you control."
+  },
+  "couchbase": {
+    "stringHint": "A couchbases:// string with one or more hosts, as Capella or your cluster shows it. basefyio reads through the cluster's Query service over TLS (port 18093), so that port must accept basefyio's addresses.",
+    "queryPort": "Query TLS port",
+    "bucket": "Bucket <optional>(optional)</optional>",
+    "bucketHint": "Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project. Every scope and collection of the bucket is listed; the system scope is left out.",
+    "userName": "User name",
+    "passwordHint": "Sent once over TLS and not saved.",
+    "trustHint": "The connection stays encrypted but the cluster's certificate is not checked. Use this only for a self-signed cluster you control; for Capella, paste its CA certificate below instead.",
+    "clusterCa": "Cluster CA certificate (optional)",
+    "caHint": "The certificate authority that signed the cluster's certificate (Capella: the cluster's Security Certificate). Up to 16 KB.",
+    "readOnlyIntro": "basefyio only reads the source: every statement is sent with the Query service's read-only flag. A user with only these roles is enough:",
+    "readOnlyRoles": "{dataReader} and {querySelect} on the bucket",
+    "readOnlyIndex": "A collection is read in key order: on Couchbase Server before 7.6 it needs a primary index (CREATE PRIMARY INDEX ON the collection). One without is listed under Not migrated."
+  },
+  "mssql": {
+    "stringHint": "An ADO.NET string (Server=...;Database=...), a JDBC sqlserver:// string or an mssql:// URL. Without a database name in it, Test connection lists the databases on the server to pick one or several (one new project each). It carries the password, so it is masked, sent once over TLS and not saved. Encryption is always on; SQL Server logins only, and give the port rather than an instance name.",
+    "readOnlyAfter": "The server must accept encrypted connections from basefyio's addresses. With SNAPSHOT isolation allowed on the database, every table is read from one point in time."
+  },
+  "mysql": {
+    "stringHint": "A mysql:// or mariadb:// string. Without a database name in it, Test connection lists the databases on the server to pick one or several (one new project each). It carries the password, so it is masked, sent once over TLS and not saved. Percent-encode special characters in the password.",
+    "readOnlyAfter": "The server must accept TLS connections from basefyio's addresses."
+  },
+  "pocketbase": {
+    "url": "PocketBase URL",
+    "urlHint": "The address the PocketBase dashboard runs on, without /_/. It must use https://; basefyio only reads.",
+    "signInWith": "Sign in with",
+    "modePassword": "Superuser email and password",
+    "modeToken": "API token",
+    "email": "Superuser email",
+    "token": "API token",
+    "loginHint": "Reading every collection needs a superuser. The login is sent once over TLS, used only to read and not saved.",
+    "loginHintToken": "Reading every collection needs a superuser. The login is sent once over TLS, used only to read and not saved. The token must be a superuser auth token that is still valid."
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} buckets}}, {size}, about {time} of copying} other {{count, plural, one {{count} database} other {{count} databases}}, {size}, about {time} of copying}}",
+    "known": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} buckets}}, {size}} other {{count, plural, one {{count} database} other {{count} databases}}, {size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} buckets}}, {size} known ({unknown, plural, one {{unknown} size} other {{unknown} sizes}} unknown)} other {{count, plural, one {{count} database} other {{count} databases}}, {size} known ({unknown, plural, one {{unknown} size} other {{unknown} sizes}} unknown)}}",
+    "unknown": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} buckets}}, size unknown} other {{count, plural, one {{count} database} other {{count} databases}}, size unknown}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {All tables of every picked bucket are copied} other {All tables of every picked database are copied}}",
+    "collections": "{noun, select, bucket {All collections of every picked bucket are copied} other {All collections of every picked database are copied}}",
+    "summary": "{noun, select, bucket {{size}. Each bucket becomes its own project, so {count, plural, one {{count} new projects are} other {{count} new projects are}} created and migrated one after the other. Start tests each bucket again just before it starts.} other {{size}. Each database becomes its own project, so {count, plural, one {{count} new projects are} other {{count} new projects are}} created and migrated one after the other. Start tests each database again just before it starts.}}",
+    "noReview": "{noun, select, bucket {The proposed layout is used for every collection of every bucket, without a review; pick a bucket on its own to review it. A bucket that needs a review (over the size limit, or with collections that cannot be copied as they are) is not started, and the list says why.} other {The proposed layout is used for every collection of every database, without a review; pick a database on its own to review it. A database that needs a review (over the size limit, or with collections that cannot be copied as they are) is not started, and the list says why.}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "Waiting",
+      "validating": "Testing",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Not run"
+    },
+    "done": "{done} of {total} done",
+    "failed": "{count} failed",
+    "notRun": "{count} not run",
+    "keepOpen": "{noun, select, bucket {Keep this window open until the last bucket ends: the next bucket starts from here, after the one before it.} other {Keep this window open until the last database ends: the next database starts from here, after the one before it.}}",
+    "messages": "{count, plural, one {{count} message in the console} other {{count} messages in the console}}"
+  },
+  "consoleLog": {
+    "title": "Console",
+    "lines": "{count, plural, one {{count} line} other {{count} lines}}",
+    "linesLive": "{count, plural, one {{count} line · live} other {{count} lines · live}}",
+    "paused": "Auto-scroll paused",
+    "jumpToLatest": "Jump to latest",
+    "copy": "Copy log",
+    "clear": "Clear",
+    "empty": "Validate the source to begin. Every step of the migration is written here as it happens.",
+    "copied": "Log copied",
+    "copyFailed": "Could not copy the log"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {Bucket <name>{database}</name><rest> · one of {total} on {host}</rest>} other {Database <name>{database}</name><rest> · one of {total} on {host}</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {Bucket <name>{database}</name> ({label})<rest> · one of {total} on {host}</rest>} other {Database <name>{database}</name> ({label})<rest> · one of {total} on {host}</rest>}}",
+    "change": "{noun, select, bucket {Change bucket} other {Change database}}",
+    "none": "{noun, select, bucket {This login can see no buckets on the server. Type the bucket name in the form and test again.} other {This login can see no databases on the server. Type the database name in the form and test again.}}",
+    "legendAll": "Databases to copy",
+    "legendMany": "{noun, select, bucket {Choose the buckets to migrate} other {Choose the databases to migrate}}",
+    "legendOne": "{noun, select, bucket {Choose the bucket to migrate} other {Choose the database to migrate}}",
+    "introAll": "Copy every database of the project, or pick one. Picking one tests the connection again for it.",
+    "introManyTables": "{noun, select, bucket {{count, plural, one {{shown} bucket} other {{shown} buckets}} on {host}. Tick one to choose its tables, or several: each becomes its own new project, migrated one after the other with all its tables.} other {{count, plural, one {{shown} database} other {{shown} databases}} on {host}. Tick one to choose its tables, or several: each becomes its own new project, migrated one after the other with all its tables.}}",
+    "introManyDocuments": "{noun, select, bucket {{count, plural, one {{shown} bucket} other {{shown} buckets}} on {host}. Tick one to review its collections and proposal, or several: each becomes its own new project, migrated one after the other with every collection in the proposed layout.} other {{count, plural, one {{shown} database} other {{shown} databases}} on {host}. Tick one to review its collections and proposal, or several: each becomes its own new project, migrated one after the other with every collection in the proposed layout.}}",
+    "introOne": "{noun, select, bucket {{count, plural, one {{shown} bucket} other {{shown} buckets}} on {host}. Pick one bucket per migration; picking one tests the connection again for it.} other {{count, plural, one {{shown} database} other {{shown} databases}} on {host}. Pick one database per migration; picking one tests the connection again for it.}}",
+    "filter": "{noun, select, bucket {Filter buckets} other {Filter databases}}",
+    "selectAll": "Select all",
+    "selectAllShown": "Select all shown",
+    "clear": "Clear",
+    "noneSelected": "None selected",
+    "selected": "{count} selected: {size}",
+    "allDatabases": "All databases",
+    "sizeUnknown": "size unknown",
+    "noMatch": "{noun, select, bucket {No bucket matches the filter.} other {No database matches the filter.}}",
+    "continueWith": "Continue with {name}",
+    "more": "{noun, select, bucket {The server has more buckets than the first {limit} listed here. Type the name of another one in the form to use it.} other {The server has more databases than the first {limit} listed here. Type the name of another one in the form to use it.}}"
+  },
+  "panes": {
+    "resizeColumns": "Resize the source and target panes",
+    "resizeConsole": "Resize the console"
+  },
+  "proposal": {
+    "title": "Proposal",
+    "collections": "{count, plural, one {{count} collection} other {{count} collections}}",
+    "documents": "about {count, plural, one {# documents} other {# documents}}",
+    "size": "about {size}",
+    "time": "roughly {time}",
+    "estimated": "{estimate} (estimated from a sample)",
+    "selectOne": "Select at least one collection on the left.",
+    "becomes": " becomes ",
+    "parent": " (parent path in {path})",
+    "noSample": "No documents were sampled.",
+    "presence": ", in {percent}% of the sample",
+    "moreFields": "{count, plural, one {{count} more field(s)} other {{count} more field(s)}}",
+    "notMigrated": "Will not be migrated",
+    "approved": "Approved. Start copies exactly these collections.",
+    "approve": "Approve proposal"
+  },
+  "schemaOptions": {
+    "legend": "Schema objects to copy",
+    "indexes": "Copy indexes",
+    "foreignKeys": "Copy foreign keys (referential integrity)",
+    "alwaysCopied": "Primary keys and unique constraints are always copied.",
+    "needsPassword": "Needs the database password: without it, tables are rebuilt with their primary keys only."
+  },
+  "steps": {
+    "label": "Migration steps",
+    "sourceType": "Source type",
+    "test": "Test connection",
+    "choose": "Choose data",
+    "review": "Review and start"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {Collections} other {Tables}}",
+    "empty": "The source lists no tables. Users and storage can still be migrated.",
+    "selected": "{selected} of {total} selected",
+    "selectShown": "Select shown",
+    "selectAll": "Select all",
+    "clearShown": "Clear shown",
+    "clear": "Clear",
+    "filter": "{kind, select, collection {Filter collections} other {Filter tables}}",
+    "noMatch": "{kind, select, collection {No collection matches the filter.} other {No table matches the filter.}}",
+    "selectSchema": "{kind, select, collection {Select every collection in {schema}} other {Select every table in {schema}}}",
+    "selectSchemaFiltered": "{kind, select, collection {Select every collection in {schema} that matches the filter} other {Select every table in {schema} that matches the filter}}",
+    "aboutRows": "{unit, select, documents {about {count, plural, one {# documents} other {# documents}}} other {about {count, plural, one {# rows} other {# rows}}}}",
+    "indexes": "{count, plural, one {{count} index} other {{count} indexes}}",
+    "unique": "{count} unique",
+    "hasPrimaryKey": "Has a primary key",
+    "primaryKey": "primary key",
+    "foreignKeysTo": "Foreign keys to {tables}",
+    "foreignKeys": "{count, plural, one {{count} foreign key to {tables}} other {{count} foreign keys to {tables}}}"
+  }
+}

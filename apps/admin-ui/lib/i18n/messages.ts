@@ -14,6 +14,10 @@ import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
 import globalError from '../../messages/en/globalError.json';
 import home from '../../messages/en/home.json';
+import importData from '../../messages/en/importData.json';
+import importReport from '../../messages/en/importReport.json';
+import migration from '../../messages/en/migration.json';
+import migrationRepo from '../../messages/en/migrationRepo.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -48,6 +52,10 @@ const ENGLISH = {
   feedbacks,
   globalError,
   home,
+  importData,
+  importReport,
+  migration,
+  migrationRepo,
   org,
   organizations,
   pageGuide,

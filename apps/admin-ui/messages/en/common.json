@@ -124,5 +124,26 @@
     "PAUSED": "Paused",
     "PROVISIONING": "Provisioning",
     "ERROR": "Error"
+  },
+  "importToast": {
+    "running": "Importing...",
+    "finishedWithIssues": "Finished with issues",
+    "complete": "Import Complete",
+    "failed": "Import Failed",
+    "open": "Open import details",
+    "minimize": "Minimize",
+    "dismiss": "Dismiss",
+    "clickToOpen": "Click to open details",
+    "tables": "{count, plural, one {{count} tables} other {{count} tables}}",
+    "usersAdded": "{count, plural, one {{count} users added} other {{count} users added}}",
+    "passwordsKept": " · {count, plural, one {{count} passwords kept} other {{count} passwords kept}}",
+    "files": "{count, plural, one {{count} files} other {{count} files}}",
+    "differ": "{count, plural, one {{count} table(s) differ from the source} other {{count} table(s) differ from the source}}",
+    "warnings": "Errors & warnings ({count})",
+    "warningsLabel": "Import warnings",
+    "tablesNotImported": "Tables not fully imported: {tables}",
+    "usersSkipped": "{count, plural, one {Auth: {count} user(s) skipped.} other {Auth: {count} user(s) skipped.}}",
+    "autoCancelled": "Previous stuck import was auto-cancelled",
+    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import."
   }
 }

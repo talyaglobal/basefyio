@@ -12,7 +12,6 @@
  */
 import type { ConsoleEntry } from './migration-console';
 import type { DatabaseListResult, ListedDatabase } from './types';
-import { formatBytes } from './firestore-migration';
 
 /** The sources whose server can list its databases. PocketBase has one database; Firestore and Supabase have none to pick. */
 export type DatabaseListSource = 'postgres' | 'mysql' | 'mssql' | 'mongodb' | 'couchbase' | 'appwrite';
@@ -36,13 +35,9 @@ export interface DatabaseChoice {
 /** The database field of PostgreSQL, MySQL/MariaDB and SQL Server: several databases can be ticked, one new project each. */
 export const DATABASE_FIELD_HINT =
   'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.';
-export const BUCKET_FIELD_HINT =
-  'Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project.';
 /** The database field of MongoDB (the connection string may name the database instead). */
 export const MONGO_DATABASE_FIELD_HINT =
   'The database to copy; empty uses the one in the connection string. With neither, Test connection lists the databases on the server: pick one, or several (each becomes its own new project).';
-export const APPWRITE_DATABASE_HINT =
-  'Leave empty to copy every database of the project; after Test connection you can pick one of them instead.';
 
 /**
  * The sources whose list can tick several databases. PostgreSQL, MySQL and SQL Server copy every table, with nothing to
@@ -155,11 +150,6 @@ export function changeDatabase(choice: DatabaseChoice): DatabaseChoice {
 export function awaitingDatabase(choice: DatabaseChoice | null, source: DatabaseListSource): boolean {
   const c = choiceFor(choice, source);
   return !!c && !c.allowAll && c.picked === null;
-}
-
-/** "1.2 GB", or "size unknown" when the server did not say. */
-export function databaseSizeText(sizeBytes: number | null): string {
-  return sizeBytes != null ? formatBytes(sizeBytes) : 'size unknown';
 }
 
 /** Console lines for a list answer. */

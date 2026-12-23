@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { clampPaneSize, consoleMaxSize, nudgePaneSize } from '@/lib/migration-panes';
 
@@ -36,6 +37,7 @@ export function MigrationPanes({
   target: React.ReactNode;
   console: React.ReactNode;
 }) {
+  const t = useTranslations('migration.panes');
   const rootRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const sourceRef = useRef<HTMLDivElement>(null);
@@ -141,7 +143,7 @@ export function MigrationPanes({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize the source and target panes"
+            aria-label={t('resizeColumns')}
             aria-valuemin={LEFT_MIN}
             aria-valuemax={LEFT_MAX}
             aria-valuenow={Math.round(leftPct)}
@@ -169,7 +171,7 @@ export function MigrationPanes({
       <div
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize the console"
+        aria-label={t('resizeConsole')}
         aria-valuemin={CONSOLE_MIN}
         aria-valuemax={consoleMax()}
         aria-valuenow={consolePx}

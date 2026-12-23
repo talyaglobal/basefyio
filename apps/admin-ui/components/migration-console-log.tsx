@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ArrowDownToLine, Copy, Eraser, Pause } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,7 @@ export function MigrationConsoleLog({
   /** Shown between the toolbar and the log (progress bar, result panel). */
   children?: React.ReactNode;
 }) {
+  const t = useTranslations('migration.consoleLog');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
@@ -70,24 +72,23 @@ export function MigrationConsoleLog({
   async function copyLog() {
     try {
       await navigator.clipboard.writeText(consoleToText(lines));
-      toast.success('Log copied');
+      toast.success(t('copied'));
     } catch {
-      toast.error('Could not copy the log');
+      toast.error(t('copyFailed'));
     }
   }
 
   return (
     <div className={cn('flex min-h-0 flex-col gap-2', className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id={headingId} className="text-sm font-semibold">Console</h3>
+        <h3 id={headingId} className="text-sm font-semibold">{t('title')}</h3>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {lines.length} line{lines.length === 1 ? '' : 's'}
-          {busy ? ' · live' : ''}
+          {busy ? t('linesLive', { count: lines.length }) : t('lines', { count: lines.length })}
         </span>
         {paused && (
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <Pause className="h-3 w-3" aria-hidden />
-            Auto-scroll paused
+            {t('paused')}
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
@@ -102,16 +103,16 @@ export function MigrationConsoleLog({
               }}
             >
               <ArrowDownToLine aria-hidden />
-              Jump to latest
+              {t('jumpToLatest')}
             </Button>
           )}
           <Button type="button" variant="ghost" size="xs" onClick={copyLog} disabled={lines.length === 0}>
             <Copy aria-hidden />
-            Copy log
+            {t('copy')}
           </Button>
           <Button type="button" variant="ghost" size="xs" onClick={onClear} disabled={lines.length === 0}>
             <Eraser aria-hidden />
-            Clear
+            {t('clear')}
           </Button>
         </div>
       </div>
@@ -129,7 +130,7 @@ export function MigrationConsoleLog({
       >
         {lines.length === 0 ? (
           <p className="text-muted-foreground">
-            Validate the source to begin. Every step of the migration is written here as it happens.
+            {t('empty')}
           </p>
         ) : (
           <ol className="space-y-0.5">

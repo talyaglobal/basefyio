@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -10,17 +11,18 @@ export interface MigrationStepState {
   ready: boolean;
 }
 
-const STEPS = ['Source type', 'Test connection', 'Choose data', 'Review and start'] as const;
+const STEPS = ['sourceType', 'test', 'choose', 'review'] as const;
 
 /**
  * The four steps of the source side, in order. Each one is done, current or still ahead; Start opens only at the
  * last one. Presentation only: what blocks Start is decided by the dialog.
  */
 export function MigrationSteps({ state }: { state: MigrationStepState }) {
+  const t = useTranslations('migration.steps');
   const done = [true, state.connected, state.connected && state.picked, state.ready];
   const current = done.findIndex((d) => !d);
   return (
-    <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Migration steps">
+    <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label={t('label')}>
       {STEPS.map((label, i) => {
         const isDone = done[i];
         const isCurrent = i === current;
@@ -39,7 +41,7 @@ export function MigrationSteps({ state }: { state: MigrationStepState }) {
             >
               {isDone ? <Check className="h-3 w-3" /> : i + 1}
             </span>
-            {label}
+            {t(label)}
           </li>
         );
       })}

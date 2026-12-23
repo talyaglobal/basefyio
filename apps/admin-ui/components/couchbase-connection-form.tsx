@@ -1,17 +1,16 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  COUCHBASE_READ_ONLY_ROLES,
   MAX_COUCHBASE_CA_BYTES,
   MAX_COUCHBASE_CONNECTION_STRING,
   parseCouchbasePort,
   type CouchbaseForm,
 } from '@/lib/couchbase-migration';
-import { BUCKET_FIELD_HINT } from '@/lib/migration-databases';
 
 /**
  * The connection fields of the Couchbase source (a couchbases:// string or a host and port, the bucket, the login,
@@ -27,18 +26,20 @@ export function CouchbaseConnectionForm({
   /** The trust box was ticked (the dialog writes its console line once). */
   onTrustChecked: () => void;
 }) {
+  const t = useTranslations('migration.couchbase');
+  const tShared = useTranslations('migration.connection');
   const portInvalid = parseCouchbasePort(form.port) == null;
   const noManagers = { 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
   const plain = { autoComplete: 'off', spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' } as const;
   return (
     <>
       <fieldset className="min-w-0 space-y-1.5">
-        <legend className="mb-1.5 text-sm font-medium">Connect with</legend>
+        <legend className="mb-1.5 text-sm font-medium">{tShared('connectWith')}</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['string', 'Connection string'],
-              ['host', 'Host and port'],
+              ['string', 'connectionString'],
+              ['host', 'hostAndPort'],
             ] as const
           ).map(([mode, label]) => (
             <label key={mode} className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm">
@@ -50,7 +51,7 @@ export function CouchbaseConnectionForm({
                 checked={form.mode === mode}
                 onChange={() => onChange({ mode })}
               />
-              {label}
+              {tShared(label)}
             </label>
           ))}
         </div>
@@ -58,7 +59,7 @@ export function CouchbaseConnectionForm({
 
       {form.mode === 'string' ? (
         <div className="space-y-2">
-          <Label htmlFor="couchbase-connection-string">Connection string</Label>
+          <Label htmlFor="couchbase-connection-string">{tShared('connectionString')}</Label>
           <Input
             id="couchbase-connection-string"
             value={form.connectionString}
@@ -71,15 +72,14 @@ export function CouchbaseConnectionForm({
             aria-describedby="couchbase-connection-hint"
           />
           <p id="couchbase-connection-hint" className="text-xs text-muted-foreground">
-            A couchbases:// string with one or more hosts, as Capella or your cluster shows it. basefyio reads through the
-            cluster&apos;s Query service over TLS (port 18093), so that port must accept basefyio&apos;s addresses.
+            {t('stringHint')}
           </p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
             <div className="min-w-0 space-y-2">
-              <Label htmlFor="couchbase-host">Host</Label>
+              <Label htmlFor="couchbase-host">{tShared('host')}</Label>
               <Input
                 id="couchbase-host"
                 value={form.host}
@@ -91,7 +91,7 @@ export function CouchbaseConnectionForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="couchbase-port">Query TLS port</Label>
+              <Label htmlFor="couchbase-port">{t('queryPort')}</Label>
               <Input
                 id="couchbase-port"
                 value={form.port}
@@ -106,7 +106,7 @@ export function CouchbaseConnectionForm({
           </div>
           {portInvalid && (
             <p id="couchbase-port-error" className="text-xs text-danger-text">
-              The port must be a number from 1 to 65535.
+              {tShared('portInvalid')}
             </p>
           )}
         </>
@@ -114,7 +114,7 @@ export function CouchbaseConnectionForm({
 
       <div className="space-y-2">
         <Label htmlFor="couchbase-bucket">
-          Bucket <span className="font-normal text-muted-foreground">(optional)</span>
+          {t.rich('bucket', { optional: (chunks) => <span className="font-normal text-muted-foreground">{chunks}</span> })}
         </Label>
         <Input
           id="couchbase-bucket"
@@ -127,11 +127,11 @@ export function CouchbaseConnectionForm({
           aria-describedby="couchbase-bucket-hint"
         />
         <p id="couchbase-bucket-hint" className="text-xs text-muted-foreground">
-          {BUCKET_FIELD_HINT} Every scope and collection of the bucket is listed; the system scope is left out.
+          {t('bucketHint')}
         </p>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="couchbase-user">User name</Label>
+        <Label htmlFor="couchbase-user">{t('userName')}</Label>
         <Input
           id="couchbase-user"
           value={form.username}
@@ -145,7 +145,7 @@ export function CouchbaseConnectionForm({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="couchbase-password">Password</Label>
+        <Label htmlFor="couchbase-password">{tShared('password')}</Label>
         <PasswordInput
           id="couchbase-password"
           value={form.password}
@@ -159,7 +159,7 @@ export function CouchbaseConnectionForm({
           aria-describedby="couchbase-password-hint"
         />
         <p id="couchbase-password-hint" className="text-xs text-muted-foreground">
-          Sent once over TLS and not saved.
+          {t('passwordHint')}
         </p>
       </div>
 
@@ -174,19 +174,18 @@ export function CouchbaseConnectionForm({
           }}
         />
         <span className="min-w-0">
-          <span className="font-medium text-foreground">Trust this certificate</span>
+          <span className="font-medium text-foreground">{tShared('trust')}</span>
           <span className="mt-0.5 block text-muted-foreground">
-            The connection stays encrypted but the cluster&apos;s certificate is not checked. Use this only for a
-            self-signed cluster you control; for Capella, paste its CA certificate below instead.
+            {t('trustHint')}
           </span>
         </span>
       </label>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Cluster CA certificate (optional)</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{t('clusterCa')}</summary>
         <div className="mt-2 space-y-1.5">
           <Label htmlFor="couchbase-ca" className="text-xs">
-            CA certificate (PEM)
+            {tShared('caPem')}
           </Label>
           <Textarea
             id="couchbase-ca"
@@ -194,6 +193,7 @@ export function CouchbaseConnectionForm({
             onChange={(e) => onChange({ caCertificate: e.target.value })}
             rows={5}
             maxLength={MAX_COUCHBASE_CA_BYTES}
+            // i18n-lint-disable-next-line -- the first line of a certificate file
             placeholder="-----BEGIN CERTIFICATE-----"
             name="couchbase-ca-certificate"
             spellCheck={false}
@@ -202,23 +202,22 @@ export function CouchbaseConnectionForm({
             aria-describedby="couchbase-ca-hint"
           />
           <p id="couchbase-ca-hint">
-            The certificate authority that signed the cluster&apos;s certificate (Capella: the cluster&apos;s Security
-            Certificate). Up to 16 KB.
+            {t('caHint')}
           </p>
         </div>
       </details>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Use a read-only user</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{tShared('readOnlyUser')}</summary>
         <div className="mt-1 space-y-1.5">
           <p>
-            basefyio only reads the source: every statement is sent with the Query service&apos;s read-only flag. A user
-            with only these roles is enough:
+            {t('readOnlyIntro')}
           </p>
-          <p className="font-medium text-foreground">{COUCHBASE_READ_ONLY_ROLES}</p>
+          <p className="font-medium text-foreground">
+            {t('readOnlyRoles', { dataReader: 'Data Reader (data_reader)', querySelect: 'Query Select (query_select)' })}
+          </p>
           <p>
-            A collection is read in key order: on Couchbase Server before 7.6 it needs a primary index (CREATE PRIMARY
-            INDEX ON the collection). One without is listed under Not migrated.
+            {t('readOnlyIndex')}
           </p>
         </div>
       </details>

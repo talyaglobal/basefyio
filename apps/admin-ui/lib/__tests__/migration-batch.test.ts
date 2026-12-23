@@ -1,4 +1,5 @@
-import { createElement } from 'react';
+import { createElement, type ReactElement } from 'react';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
@@ -29,6 +30,12 @@ import { changeDatabase, listChoice, pickDatabase, type DatabaseChoice } from '.
 import type { DatabaseListResult, MigrationProposal } from '../types';
 import { MigrationBatchPlan, MigrationBatchProgress } from '../../components/migration-batch-progress';
 import { MigrationDatabaseList } from '../../components/migration-database-list';
+import migration from '../../messages/en/migration.json';
+
+const tSize = createTranslator({ locale: 'en', messages: { migration }, namespace: 'migration.batchSize' });
+/** The components read the English catalog, as they do on a page. */
+const english = (element: ReactElement) =>
+  renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: 'en', messages: { migration }, children: element }));
 
 const MB = 1024 * 1024;
 const list = (databases: DatabaseListResult['databases']): DatabaseListResult => ({
@@ -63,7 +70,7 @@ describe('the pick of several databases', () => {
     const c = setPickedMany(choice('couchbase'), ['crm'], true);
     expect(batchPickBlocker(c, '')).toBe('Continue with crm, or pick more buckets.');
     expect(batchPickBlocker({ ...c, pickedMany: [] }, '')).toBe('Choose a bucket to migrate.');
-    expect(batchSizeText([{ name: 'a', sizeBytes: MB }, { name: 'b', sizeBytes: MB }], 'bucket')).toMatch(/^2 buckets, 2.0 MB/);
+    expect(batchSizeText([{ name: 'a', sizeBytes: MB }, { name: 'b', sizeBytes: MB }], tSize, 'bucket')).toMatch(/^2 buckets, 2.0 MB/);
   });
 
   it('ticks, unticks, selects all and clears, in the list order', () => {
@@ -109,9 +116,9 @@ describe('the pick of several databases', () => {
 
   it('sums the listed sizes and estimates the copy time', () => {
     const c = choice();
-    expect(batchSizeText(pickedDatabases(setPickedMany(c, ['crm', 'shop'], true)))).toBe('2 databases, 48.0 MB, about 15 s of copying');
-    expect(batchSizeText(pickedDatabases(setPickedMany(c, ['crm', 'logs'], true)))).toBe('2 databases, 40.0 MB known (1 size unknown)');
-    expect(batchSizeText([{ name: 'a', sizeBytes: null }, { name: 'b', sizeBytes: null }])).toBe('2 databases, size unknown');
+    expect(batchSizeText(pickedDatabases(setPickedMany(c, ['crm', 'shop'], true)), tSize)).toBe('2 databases, 48.0 MB, about 15 s of copying');
+    expect(batchSizeText(pickedDatabases(setPickedMany(c, ['crm', 'logs'], true)), tSize)).toBe('2 databases, 40.0 MB known (1 size unknown)');
+    expect(batchSizeText([{ name: 'a', sizeBytes: null }, { name: 'b', sizeBytes: null }], tSize)).toBe('2 databases, size unknown');
   });
 });
 
@@ -296,7 +303,7 @@ describe('MigrationBatchProgress and MigrationBatchPlan', () => {
     let s = newBatch(['crm', 'shop', 'logs'], ['acme-crm', 'acme-shop', 'acme-logs']);
     s = updateItem(s, 0, { status: 'done', projectId: 'p1', percent: 100 });
     s = updateItem(s, 1, { status: 'running', percent: 42, projectId: 'p2', jobId: 'j2' });
-    let html = renderToStaticMarkup(createElement(MigrationBatchProgress, { state: s, running: true }));
+    let html = english(createElement(MigrationBatchProgress, { state: s, running: true }));
     expect(html).toContain('1 of 3 done');
     expect(html).toContain('href="/dashboard/projects/p1"');
     expect(html).not.toContain('href="/dashboard/projects/p2"');
@@ -304,14 +311,14 @@ describe('MigrationBatchProgress and MigrationBatchPlan', () => {
     expect(html).toMatch(/Keep this window open/);
     s = updateItem(s, 1, { status: 'failed', error: 'Connection refused' });
     s = { ...updateItem(s, 2, { status: 'done', projectId: 'p3' }), finished: true };
-    html = renderToStaticMarkup(createElement(MigrationBatchProgress, { state: s, running: false }));
+    html = english(createElement(MigrationBatchProgress, { state: s, running: false }));
     expect(html).toContain('2 of 3 done · 1 failed');
     expect(html).toContain('Connection refused');
     expect(html).not.toMatch(/Keep this window open/);
   });
 
   it('says what a run over several creates before Start', () => {
-    const html = renderToStaticMarkup(
+    const html = english(
       createElement(MigrationBatchPlan, {
         databases: [{ name: 'crm', sizeBytes: MB }, { name: 'shop', sizeBytes: null }],
         projectNames: ['acme-crm', 'acme-shop'],
@@ -325,7 +332,7 @@ describe('MigrationBatchProgress and MigrationBatchPlan', () => {
   });
 
   it('says before Start that MongoDB and Couchbase use the proposed layout, unreviewed', () => {
-    const html = renderToStaticMarkup(
+    const html = english(
       createElement(MigrationBatchPlan, {
         databases: [{ name: 'travel', sizeBytes: MB }, { name: 'beer', sizeBytes: MB }],
         projectNames: ['travel', 'beer'],
@@ -447,7 +454,7 @@ describe('MigrationDatabaseList with several picks', () => {
   const noop = () => undefined;
   const multi = { onToggle: noop, onSetMany: noop, onContinue: noop };
   const render = (c: DatabaseChoice, withMulti = true) =>
-    renderToStaticMarkup(createElement(MigrationDatabaseList, { choice: c, onPick: noop, onChange: noop, ...(withMulti ? { multi } : {}) }));
+    english(createElement(MigrationDatabaseList, { choice: c, onPick: noop, onChange: noop, ...(withMulti ? { multi } : {}) }));
 
   it('ticks with checkboxes, offers Select all and Clear, and sums the pick', () => {
     const html = render(setPickedMany(choice(), ['crm', 'shop'], true));

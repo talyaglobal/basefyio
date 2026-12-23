@@ -1,11 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Textarea } from '@/components/ui/textarea';
 import { MAX_CA_BYTES } from '@/lib/postgres-migration';
-import { DATABASE_FIELD_HINT } from '@/lib/migration-databases';
 import { MYSQL_READ_ONLY_USER, parseMysqlPort, type MysqlForm } from '@/lib/mysql-migration';
 
 /**
@@ -22,18 +22,20 @@ export function MysqlConnectionForm({
   /** The trust box was ticked (the dialog writes its console line once). */
   onTrustChecked: () => void;
 }) {
+  const t = useTranslations('migration.mysql');
+  const tShared = useTranslations('migration.connection');
   const portInvalid = parseMysqlPort(form.port) == null;
   const noManagers = { 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
   const plain = { autoComplete: 'off', spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' } as const;
   return (
     <>
       <fieldset className="min-w-0 space-y-1.5">
-        <legend className="mb-1.5 text-sm font-medium">Connect with</legend>
+        <legend className="mb-1.5 text-sm font-medium">{tShared('connectWith')}</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['string', 'Connection string'],
-              ['fields', 'Separate fields'],
+              ['string', 'connectionString'],
+              ['fields', 'separateFields'],
             ] as const
           ).map(([mode, label]) => (
             <label key={mode} className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm">
@@ -46,7 +48,7 @@ export function MysqlConnectionForm({
                 // A database picked for the other form of the connection does not carry over.
                 onChange={() => onChange({ mode, database: '' })}
               />
-              {label}
+              {tShared(label)}
             </label>
           ))}
         </div>
@@ -54,7 +56,7 @@ export function MysqlConnectionForm({
 
       {form.mode === 'string' ? (
         <div className="space-y-2">
-          <Label htmlFor="mysql-connection-string">Connection string</Label>
+          <Label htmlFor="mysql-connection-string">{tShared('connectionString')}</Label>
           <PasswordInput
             id="mysql-connection-string"
             value={form.connectionString}
@@ -71,16 +73,14 @@ export function MysqlConnectionForm({
             aria-describedby="mysql-connection-hint"
           />
           <p id="mysql-connection-hint" className="text-xs text-muted-foreground">
-            A mysql:// or mariadb:// string. Without a database name in it, Test connection lists the databases on the
-            server to pick one or several (one new project each). It carries the password, so it is masked, sent once over TLS
-            and not saved. Percent-encode special characters in the password.
+            {t('stringHint')}
           </p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
             <div className="min-w-0 space-y-2">
-              <Label htmlFor="mysql-host">Host</Label>
+              <Label htmlFor="mysql-host">{tShared('host')}</Label>
               <Input
                 id="mysql-host"
                 value={form.host}
@@ -92,7 +92,7 @@ export function MysqlConnectionForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="mysql-port">Port</Label>
+              <Label htmlFor="mysql-port">{tShared('port')}</Label>
               <Input
                 id="mysql-port"
                 value={form.port}
@@ -107,12 +107,12 @@ export function MysqlConnectionForm({
           </div>
           {portInvalid && (
             <p id="mysql-port-error" className="text-xs text-danger-text">
-              The port must be a number from 1 to 65535.
+              {tShared('portInvalid')}
             </p>
           )}
           <div className="space-y-2">
             <Label htmlFor="mysql-database">
-              Database <span className="font-normal text-muted-foreground">(optional)</span>
+              {tShared.rich('database', { optional: (chunks) => <span className="font-normal text-muted-foreground">{chunks}</span> })}
             </Label>
             <Input
               id="mysql-database"
@@ -124,11 +124,11 @@ export function MysqlConnectionForm({
               aria-describedby="mysql-database-hint"
             />
             <p id="mysql-database-hint" className="text-xs text-muted-foreground">
-              {DATABASE_FIELD_HINT}
+              {tShared('databaseHint')}
             </p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="mysql-user">User</Label>
+            <Label htmlFor="mysql-user">{tShared('user')}</Label>
             <Input
               id="mysql-user"
               value={form.user}
@@ -141,7 +141,7 @@ export function MysqlConnectionForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="mysql-password">Password</Label>
+            <Label htmlFor="mysql-password">{tShared('password')}</Label>
             <PasswordInput
               id="mysql-password"
               value={form.password}
@@ -166,19 +166,18 @@ export function MysqlConnectionForm({
           }}
         />
         <span className="min-w-0">
-          <span className="font-medium text-foreground">Trust this certificate</span>
+          <span className="font-medium text-foreground">{tShared('trust')}</span>
           <span className="mt-0.5 block text-muted-foreground">
-            The connection stays encrypted but the server&apos;s certificate is not checked. Use this only for a
-            self-signed server you control.
+            {tShared('trustSelfSigned')}
           </span>
         </span>
       </label>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Server CA certificate (optional)</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{tShared('serverCa')}</summary>
         <div className="mt-2 space-y-1.5">
           <Label htmlFor="mysql-ca" className="text-xs">
-            CA certificate (PEM)
+            {tShared('caPem')}
           </Label>
           <Textarea
             id="mysql-ca"
@@ -186,6 +185,7 @@ export function MysqlConnectionForm({
             onChange={(e) => onChange({ caCertificate: e.target.value })}
             rows={5}
             maxLength={MAX_CA_BYTES}
+            // i18n-lint-disable-next-line -- the first line of a certificate file
             placeholder="-----BEGIN CERTIFICATE-----"
             name="mysql-ca-certificate"
             spellCheck={false}
@@ -194,20 +194,19 @@ export function MysqlConnectionForm({
             aria-describedby="mysql-ca-hint"
           />
           <p id="mysql-ca-hint">
-            The certificate authority that signed the server&apos;s certificate, for example a cloud provider&apos;s root.
-            Up to 16 KB.
+            {tShared('caHintCloud')}
           </p>
         </div>
       </details>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Use a read-only user</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{tShared('readOnlyUser')}</summary>
         <div className="mt-1 space-y-1.5">
-          <p>basefyio only reads the source. Create a user that can do nothing else:</p>
+          <p>{tShared('readOnlyIntro')}</p>
           <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 text-foreground">
             <code>{MYSQL_READ_ONLY_USER}</code>
           </pre>
-          <p>The server must accept TLS connections from basefyio&apos;s addresses.</p>
+          <p>{t('readOnlyAfter')}</p>
         </div>
       </details>
     </>
