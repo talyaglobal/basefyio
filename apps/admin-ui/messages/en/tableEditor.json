@@ -254,6 +254,7 @@
     "select": "Select type...",
     "search": "Search types...",
     "none": "No type found.",
+    "list": "Suggestions",
     "category": {
       "id": "ID & Keys",
       "numbers": "Numbers",

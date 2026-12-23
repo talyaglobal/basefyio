@@ -85,7 +85,7 @@ export function FieldTypeSelector({ value, onValueChange, className, compact }: 
                 className="flex h-9 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>
-            <Command.List className="max-h-72 overflow-y-auto bg-popover p-1">
+            <Command.List label={t('list')} className="max-h-72 overflow-y-auto bg-popover p-1">
               <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
                 {t('none')}
               </Command.Empty>

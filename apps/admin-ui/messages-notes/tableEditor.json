@@ -44,6 +44,7 @@
   "dbError": "Replaces an error message of the database. {type} is a SQL type, {constraint} the name of a rule in the database.",
   "dbError.syntax": "{json} is a piece of JSON. Two sentences: what is wrong, then what to enter.",
   "dbError.syntaxNoValue": "Like dbError.syntax, for an error that does not repeat the value.",
+  "fieldTypes.list": "Read by screen readers only: names the list of field types under the search box.",
   "fieldTypes.type": "Types of a database column: a name and a short explanation. Names that are SQL words (Serial, Varchar) stay.",
   "fieldTypes.type.timestamptz": "TZ is short for time zone."
 }
