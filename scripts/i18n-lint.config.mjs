@@ -35,7 +35,15 @@ export const EXCLUDE = [
  */
 export const BUCKETS = {
   // The English source of the marketing content; it is exported to the catalogs later.
-  'site-content': ['apps/website/src/lib/content/**'],
+  'site-content': [
+    'apps/website/src/lib/content/**',
+    // Long content, not interface chrome: translated in a later stage, with the documentation.
+    // A long article written in JSX.
+    'apps/website/src/app/guides/best-backend-database-for-startups/**',
+    // Titles, descriptions and help texts of the function templates, generated from the template
+    // files by tests/functions-acceptance/templates.mjs.
+    'apps/website/src/lib/function-templates.generated.ts',
+  ],
   // Legal pages and notices. The cookie consent banner is interface chrome and stays in `site`.
   'site-legal': [
     'apps/website/src/app/privacy/**',
@@ -91,6 +99,10 @@ export const STRICT_PATHS = [
   'apps/website/src/lib/geo/**',
   // /pricing and /enterprise.
   'apps/website/src/app/pricing/**', 'apps/website/src/components/pricing/**', 'apps/website/src/app/enterprise/**', 'apps/website/src/components/enterprise/**',
+  // The docs frame and the content page templates.
+  'apps/website/src/app/docs/**', 'apps/website/src/components/docs/**', 'apps/website/src/components/seo/**', 'apps/website/src/components/changelog/**',
+  'apps/website/src/app/blog/**', 'apps/website/src/app/changelog/**', 'apps/website/src/app/use-cases/**',
+  'apps/website/src/app/compare/[slug]/**', 'apps/website/src/app/guides/[slug]/**', 'apps/website/src/app/integrations/[slug]/**', 'apps/website/src/app/learn/[slug]/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

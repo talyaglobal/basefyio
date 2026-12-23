@@ -34,7 +34,7 @@ A language is switched on for a surface only when its buckets are at zero.
 
 | Bucket | Files |
 | --- | --- |
-| `site-content` | `apps/website/src/lib/content`: the English source of the marketing content, exported to the catalogs later |
+| `site-content` | `apps/website/src/lib/content`: the English source of the marketing content, exported to the catalogs later; also the long content outside that folder, translated with the documentation (the startup database guide written in JSX, the generated function templates) |
 | `site-legal` | the pages `privacy`, `terms`, `subprocessors` and `careers/privacy`, the regional privacy components (`components/regional-privacy*.tsx`) and `lib/subprocessors.ts` |
 | `site` | the rest of `apps/website/src` (the cookie consent banner included), without `/design` (internal) and `/kvkk` (a Turkish document) |
 | `app-auth` | login, signup, password flows, `cli-authorize`, `unsubscribe`, the auth shell |
@@ -237,6 +237,8 @@ The message formatter weighs about 13 kB gzipped. It is on no page that does not
 `next build` prints the first-load size of every page: a jump of 13 kB means a client component reached `useTranslations`. A group that was not handed over throws in development and shows nothing in production. A component that calls `useTranslations` with no `ClientMessages` above it throws everywhere.
 
 `optimizePackageImports: ['next-intl']` in `next.config.mjs` is part of this: without it, reading a message on the server puts the provider on the page.
+
+A client component on many pages whose message holds a value known only in the browser (the docs search and tree) gets it with the place still in it: the server passes `t("noMatch", { query: "{query}" })`, the browser uses `fillText` or `fillParts` from `lib/fill-text.ts`. This does not do plurals.
 
 ### Primitives (`src/ui`)
 
