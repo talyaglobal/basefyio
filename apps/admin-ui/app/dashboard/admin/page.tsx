@@ -52,6 +52,7 @@ import type {
   ProjectDeletionReasonEntry,
   RolePermissionMatrix,
 } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { signInStateNotice } from '@/lib/management-users';
@@ -2876,13 +2877,14 @@ export default function ManagementPage() {
                     <div className="font-medium">
                       {t.name}
                       {t.isInternal && (
-                        <span
-                          className="ml-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400"
-                          title="Internal organization: left out of the customer KPIs (MRR, paying teams, customer counts, capacity profile)"
+                        <Badge
+                          variant="warning"
+                          className="ml-2"
+                          title="Internal organization: left out of the customer KPIs (MRR, paying organizations, customer counts, capacity profile)"
                           data-testid={`internal-badge-${t.id}`}
                         >
                           Internal
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground">{t.slug}</div>

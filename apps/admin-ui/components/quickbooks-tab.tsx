@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { CopyableId } from '@/components/ui/copyable-id';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
 import type { QuickbooksSuspectSyncs } from '@/lib/types';
@@ -238,11 +239,11 @@ export function QuickbooksTab() {
                 {suspect.rows.map((r) => (
                   <tr key={r.id} className="border-b border-warning/20 last:border-0">
                     <td className="px-4 py-2">{fmtDate(r.createdAt)}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{r.invoiceId}</td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={r.invoiceId} label="Invoice id" /></td>
                     <td className="px-4 py-2">{r.customerName || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{money(r.amountCents, r.currency)}</td>
                     <td className="px-4 py-2 text-xs text-muted-foreground">{r.hasReceiptElsewhere ? 'Another log row has a receipt for this invoice' : 'No receipt on record'}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{r.intuitTid || '—'}</td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={r.intuitTid} label="Intuit id" /></td>
                   </tr>
                 ))}
               </tbody>
@@ -289,7 +290,7 @@ export function QuickbooksTab() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 font-mono text-xs">{l.intuitTid || '—'}</td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={l.intuitTid} label="Intuit id" /></td>
                   </tr>
                 ))}
               </tbody>

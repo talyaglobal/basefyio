@@ -39,6 +39,7 @@ import type { UserProfile } from '@/lib/types';
 import { DashboardContext, DEFAULT_FEATURES } from '@/app/dashboard/layout';
 import { ConsoleAlertBar } from '@/components/console/alert-bar';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CONSOLE_TITLES } from '@/lib/console-titles';
 import { isRejectedSession, retryWithBackoff } from '@/lib/retry-with-backoff';
@@ -202,13 +203,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
             <p className="mt-1 text-sm text-muted-foreground">Your session is still signed in.</p>
             <div className="mt-4 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => void loadProfile()}
-                className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background hover:opacity-90"
-              >
+              <Button type="button" size="sm" onClick={() => void loadProfile()}>
                 Retry
-              </button>
+              </Button>
               <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">
                 Sign in again
               </Link>
