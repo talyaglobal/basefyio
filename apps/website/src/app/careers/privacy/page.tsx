@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { NOTICE_VERSION } from "@/components/careers/form-model";
@@ -40,7 +39,6 @@ export default async function CareersPrivacyPage() {
             { name: TITLE, url: `${base}/careers/privacy`, language: body },
           ]}
         />
-        <EnglishOnlyNotice className="mb-6" />
         <header className="mb-10 flex flex-col gap-3">
           <Heading level={1} size="site-h1">
             {TITLE}

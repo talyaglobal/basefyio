@@ -139,6 +139,12 @@ export function judge(texts, records = new Set()) {
   return found;
 }
 
+/**
+ * Pages with an English head that carry no notice: the apply form is translated (only the posting's title and meta line
+ * come from the API), and the applicant privacy notice says itself which languages it is in.
+ */
+const NO_NOTICE = /^\/careers\/(?:privacy|[^/]+\/apply)$/;
+
 export function judgeHead(appPath, head) {
   const found = [];
   const push = (at, text, problem) => found.push({ kind: "head", at, text, problem });
@@ -147,7 +153,9 @@ export function judgeHead(appPath, head) {
   for (const [at, text] of [...head.meta.map((m) => [m.name, m.text]), ...schema.map((s) => ["JSON-LD", s])]) {
     if (english ? hasPseudo(text) : !hasPseudo(text) && !allowed(text) && plainWords(text).length) push(at, text.slice(0, 160), english ? "translated head on a page with an English body" : "plain English in the head");
   }
-  if (english && head.notices !== 1) push("body", `${head.notices} notices`, "no English-only notice");
+  const bare = NO_NOTICE.test(appPath);
+  if (english && !bare && head.notices !== 1) push("body", `${head.notices} notices`, "no English-only notice");
+  if (english && bare && head.notices) push("body", `${head.notices} notices`, "English-only notice on a page that needs none");
   if (!english && head.notices) push("body", `${head.notices} notices`, "English-only notice on a translated page");
   return found;
 }
