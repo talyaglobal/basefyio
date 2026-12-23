@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Database, KeyRound, Link2, ListTree, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatNumber } from '@/lib/format';
 import type { SourceTableInfo } from '@/lib/types';
 import { checkState, groupTablesBySchema, setMany, tableKey, type CheckState } from '@/lib/migration-tables';
 
@@ -36,8 +38,6 @@ function TriCheckbox({
   );
 }
 
-const fmt = (v: number) => v.toLocaleString('en-US');
-
 /**
  * The source's tables as database › schema › table, each with a checkbox. Row
  * estimates, indexes and keys appear when the validate answer has them (a direct
@@ -49,9 +49,9 @@ export function MigrationTablePicker({
   onChange,
   databaseName,
   disabled,
-  noun = { one: 'table', many: 'tables', title: 'Tables' },
-  emptyText = 'The source lists no tables. Users and storage can still be migrated.',
-  rowsNoun = 'rows',
+  noun,
+  emptyText,
+  rowsNoun,
 }: {
   tables: readonly SourceTableInfo[];
   selected: ReadonlySet<string>;
@@ -63,6 +63,10 @@ export function MigrationTablePicker({
   emptyText?: string;
   rowsNoun?: string;
 }) {
+  const t = useTranslations('migration.tablePicker');
+  // The dialog names what it lists; here that picks a whole message, the words themselves are not used.
+  const kind = noun?.one === 'collection' ? 'collection' : 'table';
+  const unit = rowsNoun === 'documents' ? 'documents' : 'rows';
   const [filter, setFilter] = useState('');
   const groups = useMemo(() => groupTablesBySchema(tables, filter), [tables, filter]);
   const visibleKeys = useMemo(() => groups.flatMap((g) => g.tables.map(tableKey)), [groups]);
@@ -71,7 +75,7 @@ export function MigrationTablePicker({
   if (tables.length === 0) {
     return (
       <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-        {emptyText}
+        {emptyText ?? t('empty')}
       </p>
     );
   }
@@ -79,9 +83,9 @@ export function MigrationTablePicker({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-medium">{noun.title}</p>
+        <p className="text-sm font-medium">{t('title', { kind })}</p>
         <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-          {selected.size} of {tables.length} selected
+          {t('selected', { selected: selected.size, total: tables.length })}
         </span>
         <div className="ml-auto flex gap-1">
           <Button
@@ -91,7 +95,7 @@ export function MigrationTablePicker({
             disabled={disabled || visibleKeys.length === 0}
             onClick={() => onChange(setMany(selected, visibleKeys, true))}
           >
-            {filtering ? 'Select shown' : 'Select all'}
+            {filtering ? t('selectShown') : t('selectAll')}
           </Button>
           <Button
             type="button"
@@ -100,7 +104,7 @@ export function MigrationTablePicker({
             disabled={disabled || visibleKeys.length === 0}
             onClick={() => onChange(setMany(selected, visibleKeys, false))}
           >
-            {filtering ? 'Clear shown' : 'Clear'}
+            {filtering ? t('clearShown') : t('clear')}
           </Button>
         </div>
       </div>
@@ -109,8 +113,8 @@ export function MigrationTablePicker({
         <Input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder={`Filter ${noun.many}`}
-          aria-label={`Filter ${noun.many}`}
+          placeholder={t('filter', { kind })}
+          aria-label={t('filter', { kind })}
           className="h-8 pl-8 text-sm"
           autoComplete="off"
           spellCheck={false}
@@ -121,7 +125,7 @@ export function MigrationTablePicker({
           <Database className="h-3.5 w-3.5" aria-hidden />
           {databaseName}
         </p>
-        {groups.length === 0 && <p className="px-1 py-2 text-xs text-muted-foreground">No {noun.one} matches the filter.</p>}
+        {groups.length === 0 && <p className="px-1 py-2 text-xs text-muted-foreground">{t('noMatch', { kind })}</p>}
         {groups.map((group) => {
           const keys = group.tables.map(tableKey);
           const state = checkState(keys, selected);
@@ -131,7 +135,7 @@ export function MigrationTablePicker({
                 <TriCheckbox
                   state={state}
                   disabled={disabled}
-                  label={`Select every ${noun.one} in ${group.schema}${filtering ? ' that matches the filter' : ''}`}
+                  label={t(filtering ? 'selectSchemaFiltered' : 'selectSchema', { kind, schema: group.schema })}
                   onChange={(on) => onChange(setMany(selected, keys, on))}
                 />
                 <ListTree className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -139,13 +143,13 @@ export function MigrationTablePicker({
                 <span className="text-xs text-muted-foreground tabular-nums">({group.tables.length})</span>
               </legend>
               <ul className="ml-3 space-y-0.5">
-                {group.tables.map((t) => {
-                  const key = tableKey(t);
+                {group.tables.map((table) => {
+                  const key = tableKey(table);
                   const id = `mig-table-${key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
                   const facts: string[] = [];
-                  if (t.rows != null) facts.push(`about ${fmt(t.rows)} ${rowsNoun}`);
-                  if (t.indexes != null) facts.push(`${t.indexes} index${t.indexes === 1 ? '' : 'es'}`);
-                  if (t.uniques) facts.push(`${t.uniques} unique`);
+                  if (table.rows != null) facts.push(t('aboutRows', { unit, count: table.rows }));
+                  if (table.indexes != null) facts.push(t('indexes', { count: table.indexes }));
+                  if (table.uniques) facts.push(t('unique', { count: table.uniques }));
                   return (
                     <li key={key} className="flex min-w-0 items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-hover">
                       <input
@@ -157,26 +161,26 @@ export function MigrationTablePicker({
                         onChange={(e) => onChange(setMany(selected, [key], e.target.checked))}
                       />
                       <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate text-sm" title={key}>
-                        {t.name}
+                        {table.name}
                       </label>
                       <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
                         {facts.length > 0 && <span>{facts.join(' · ')}</span>}
-                        {t.primaryKey && (
-                          <span className="inline-flex items-center gap-0.5" title="Has a primary key">
+                        {table.primaryKey && (
+                          <span className="inline-flex items-center gap-0.5" title={t('hasPrimaryKey')}>
                             <KeyRound className="h-3 w-3" aria-hidden />
-                            <span className="sr-only">primary key</span>
+                            <span className="sr-only">{t('primaryKey')}</span>
                             <span aria-hidden>PK</span>
                           </span>
                         )}
-                        {t.references.length > 0 && (
+                        {table.references.length > 0 && (
                           <span
                             className="inline-flex items-center gap-0.5"
-                            title={`Foreign keys to ${t.references.join(', ')}`}
+                            title={t('foreignKeysTo', { tables: table.references.join(', ') })}
                           >
                             <Link2 className="h-3 w-3" aria-hidden />
-                            <span aria-hidden>{t.references.length} FK</span>
+                            <span aria-hidden>{table.references.length} FK</span>
                             <span className="sr-only">
-                              {t.references.length} foreign key{t.references.length === 1 ? '' : 's'} to {t.references.join(', ')}
+                              {t('foreignKeys', { count: table.references.length, tables: table.references.join(', ') })}
                             </span>
                           </span>
                         )}

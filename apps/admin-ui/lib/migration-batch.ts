@@ -10,6 +10,7 @@
  * Nothing here talks to the server: the dialog passes the calls in (BatchDeps), so the order, the waits and the
  * bookkeeping are tested without a network.
  */
+import type { Translator } from '@/lib/i18n/translator';
 import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal } from './types';
 import {
   chooseDatabaseBlocker,
@@ -93,14 +94,17 @@ export function batchEstimate(databases: readonly ListedDatabase[]): BatchEstima
 }
 
 /** "3 databases, 4.2 GB, about 18 min": the size and copy time the list knows of. */
-export function batchSizeText(databases: readonly ListedDatabase[], noun: BatchNoun = 'database'): string {
-  const n = databases.length;
+export function batchSizeText(
+  databases: readonly ListedDatabase[],
+  t: Translator<'migration.batchSize'>,
+  noun: BatchNoun = 'database',
+): string {
+  const count = databases.length;
   const { bytes, unknown, seconds } = batchEstimate(databases);
-  const parts = [`${n} ${noun}${n === 1 ? '' : 's'}`];
-  if (unknown < n) parts.push(`${formatBytes(bytes)}${unknown > 0 ? ` known (${unknown} size${unknown === 1 ? '' : 's'} unknown)` : ''}`);
-  else parts.push('size unknown');
-  if (unknown === 0 && seconds > 0) parts.push(`about ${formatDuration(seconds)} of copying`);
-  return parts.join(', ');
+  if (unknown >= count) return t('unknown', { noun, count });
+  const size = formatBytes(bytes);
+  if (unknown > 0) return t('partlyKnown', { noun, count, size, unknown });
+  return seconds > 0 ? t('copying', { noun, count, size, time: formatDuration(seconds) }) : t('known', { noun, count, size });
 }
 
 // ── Project names ────────────────────────────────────────────────────────

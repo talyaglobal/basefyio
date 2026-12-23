@@ -1,10 +1,18 @@
 import { createElement } from 'react';
+import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MigrationSteps } from '../../components/migration-steps';
+import migration from '../../messages/en/migration.json';
 
 const html = (connected: boolean, picked: boolean, ready: boolean) =>
-  renderToStaticMarkup(createElement(MigrationSteps, { state: { connected, picked, ready } }));
+  renderToStaticMarkup(
+    createElement(NextIntlClientProvider, {
+      locale: 'en',
+      messages: { migration },
+      children: createElement(MigrationSteps, { state: { connected, picked, ready } }),
+    }),
+  );
 
 describe('MigrationSteps', () => {
   it('names the four steps in order and marks the first undone one as current', () => {

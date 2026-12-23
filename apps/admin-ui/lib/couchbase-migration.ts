@@ -173,4 +173,3 @@ export function couchbaseResultLines(progress: ImportProgressData): ConsoleEntry
 }
 
 /** The roles the read-only hint names. */
-export const COUCHBASE_READ_ONLY_ROLES = 'Data Reader (data_reader) and Query Select (query_select) on the bucket';

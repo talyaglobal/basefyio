@@ -2,18 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   appwriteChoice,
   awaitingDatabase,
-  BUCKET_FIELD_HINT,
   changeDatabase,
   chooseDatabaseBlocker,
   choiceFor,
   DATABASE_FIELD_HINT,
   databaseListLines,
   MONGO_DATABASE_FIELD_HINT,
-  databaseSizeText,
   isDatabaseList,
   listChoice,
   pickDatabase,
 } from '../migration-databases';
+import english from '../../messages/en/migration.json';
 import { connectionDisplay, connectionInput, connectionProblem, EMPTY_POSTGRES_FORM, postgresDatabaseOf, type PostgresForm } from '../postgres-migration';
 import { EMPTY_MYSQL_FORM, mysqlConnectionDisplay, mysqlConnectionInput, mysqlDatabaseOf } from '../mysql-migration';
 import { EMPTY_MSSQL_FORM, mssqlConnectionInput, mssqlDatabaseOf } from '../mssql-migration';
@@ -92,11 +91,6 @@ describe('a list answer', () => {
     expect(empty.join('\n')).toMatch(/not verified/);
     expect(empty.join('\n')).toContain('This login can see no buckets on the server.');
   });
-
-  it('shows sizes, or says when the server did not', () => {
-    expect(databaseSizeText(2 * 1024 * 1024)).toMatch(/MB/);
-    expect(databaseSizeText(null)).toBe('size unknown');
-  });
 });
 
 describe('the choice', () => {
@@ -146,9 +140,8 @@ describe('the choice', () => {
     expect(DATABASE_FIELD_HINT).toBe(
       'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.',
     );
-    expect(BUCKET_FIELD_HINT).toBe(
-      'Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project.',
-    );
+    // The connection forms read the same sentence from the catalog.
+    expect(english.connection.databaseHint).toBe(DATABASE_FIELD_HINT);
     expect(MONGO_DATABASE_FIELD_HINT).toMatch(/pick one, or several \(each becomes its own new project\)/);
   });
 });

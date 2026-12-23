@@ -13,6 +13,7 @@ import feedbacks from '../../messages/en/feedbacks.json';
 import globalError from '../../messages/en/globalError.json';
 import importData from '../../messages/en/importData.json';
 import importReport from '../../messages/en/importReport.json';
+import migration from '../../messages/en/migration.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -39,6 +40,7 @@ const ENGLISH = {
   globalError,
   importData,
   importReport,
+  migration,
   org,
   organizations,
   pageGuide,

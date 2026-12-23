@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -21,12 +22,14 @@ export function PocketbaseConnectionForm({
   /** The trust box was ticked (the dialog writes its console line once). */
   onTrustChecked: () => void;
 }) {
+  const t = useTranslations('migration.pocketbase');
+  const tShared = useTranslations('migration.connection');
   const noManagers = { 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
   const plain = { autoComplete: 'off', spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' } as const;
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor="pocketbase-url">PocketBase URL</Label>
+        <Label htmlFor="pocketbase-url">{t('url')}</Label>
         <Input
           id="pocketbase-url"
           type="url"
@@ -40,17 +43,17 @@ export function PocketbaseConnectionForm({
           aria-describedby="pocketbase-url-hint"
         />
         <p id="pocketbase-url-hint" className="text-xs text-muted-foreground">
-          The address the PocketBase dashboard runs on, without /_/. It must use https://; basefyio only reads.
+          {t('urlHint')}
         </p>
       </div>
 
       <fieldset className="min-w-0 space-y-1.5">
-        <legend className="mb-1.5 text-sm font-medium">Sign in with</legend>
+        <legend className="mb-1.5 text-sm font-medium">{t('signInWith')}</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['password', 'Superuser email and password'],
-              ['token', 'API token'],
+              ['password', 'modePassword'],
+              ['token', 'modeToken'],
             ] as const
           ).map(([mode, label]) => (
             <label key={mode} className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm">
@@ -62,7 +65,7 @@ export function PocketbaseConnectionForm({
                 checked={form.mode === mode}
                 onChange={() => onChange({ mode })}
               />
-              {label}
+              {t(label)}
             </label>
           ))}
         </div>
@@ -71,7 +74,7 @@ export function PocketbaseConnectionForm({
       {form.mode === 'password' ? (
         <>
           <div className="space-y-2">
-            <Label htmlFor="pocketbase-email">Superuser email</Label>
+            <Label htmlFor="pocketbase-email">{t('email')}</Label>
             <Input
               id="pocketbase-email"
               type="email"
@@ -85,7 +88,7 @@ export function PocketbaseConnectionForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="pocketbase-password">Password</Label>
+            <Label htmlFor="pocketbase-password">{tShared('password')}</Label>
             <PasswordInput
               id="pocketbase-password"
               value={form.password}
@@ -102,7 +105,7 @@ export function PocketbaseConnectionForm({
         </>
       ) : (
         <div className="space-y-2">
-          <Label htmlFor="pocketbase-token">API token</Label>
+          <Label htmlFor="pocketbase-token">{t('token')}</Label>
           <PasswordInput
             id="pocketbase-token"
             value={form.token}
@@ -119,8 +122,7 @@ export function PocketbaseConnectionForm({
         </div>
       )}
       <p id="pocketbase-login-hint" className="text-xs text-muted-foreground">
-        Reading every collection needs a superuser. The login is sent once over TLS, used only to read and not saved.
-        {form.mode === 'token' ? ' The token must be a superuser auth token that is still valid.' : ''}
+        {form.mode === 'token' ? t('loginHintToken') : t('loginHint')}
       </p>
 
       <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
@@ -134,19 +136,18 @@ export function PocketbaseConnectionForm({
           }}
         />
         <span className="min-w-0">
-          <span className="font-medium text-foreground">Trust this certificate</span>
+          <span className="font-medium text-foreground">{tShared('trust')}</span>
           <span className="mt-0.5 block text-muted-foreground">
-            The connection stays encrypted but the server&apos;s certificate is not checked. Use this only for a
-            self-signed server you control.
+            {tShared('trustSelfSigned')}
           </span>
         </span>
       </label>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Server CA certificate (optional)</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{tShared('serverCa')}</summary>
         <div className="mt-2 space-y-1.5">
           <Label htmlFor="pocketbase-ca" className="text-xs">
-            CA certificate (PEM)
+            {tShared('caPem')}
           </Label>
           <Textarea
             id="pocketbase-ca"
@@ -154,6 +155,7 @@ export function PocketbaseConnectionForm({
             onChange={(e) => onChange({ caCertificate: e.target.value })}
             rows={5}
             maxLength={MAX_CA_BYTES}
+            // i18n-lint-disable-next-line -- the first line of a certificate file
             placeholder="-----BEGIN CERTIFICATE-----"
             name="pocketbase-ca-certificate"
             spellCheck={false}
@@ -161,7 +163,7 @@ export function PocketbaseConnectionForm({
             className="text-xs"
             aria-describedby="pocketbase-ca-hint"
           />
-          <p id="pocketbase-ca-hint">The certificate authority that signed the server&apos;s certificate. Up to 16 KB.</p>
+          <p id="pocketbase-ca-hint">{tShared('caHint')}</p>
         </div>
       </details>
     </>
