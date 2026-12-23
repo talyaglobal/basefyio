@@ -260,6 +260,8 @@ const { data: list } = await bf.db.users.findMany({ company: 'technoplatz' }, { 
 await bf.collections.create('posts');  await bf.collections.list();  await bf.collections.drop('posts'); // service key
 ```
 
+A filter field whose value is `undefined` is not sent, so `findOne({ email: undefined })` matches any document: check the value before you ask. From 2.14.1 an empty id is refused (`findById('')` used to answer with the whole list), and ids are encoded.
+
 ```ts
 // realtime (2.13.0): documents and tables, same call
 bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document)); // runs on EVERY matching change
