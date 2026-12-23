@@ -68,7 +68,7 @@ const DOC_MAP: DocMapEntry[] = [
     doc: 'docs/reference/mobile-api.md',
     controllers: ['auth', 'bootstrap', 'devices', 'home', 'projects'].map((c) => `${M}/mobile/mobile-${c}.controller.ts`),
     // The dashboard page's own calls, not a contract.
-    excluded: [/^\w+ \/api\/auth\/mobile\/(request|authorize|deny|confirm|use-provider)$/],
+    excluded: [/^\w+ \/api\/auth\/mobile\/(request|authorize|deny|confirm)$/],
   },
   { doc: 'docs/reference/account-data-export.md', controllers: [`${M}/account-export/account-export.controller.ts`] },
   { doc: 'docs/ops/document-store-backup.md', controllers: [`${M}/docstore-backup/docstore-backup.controller.ts`] },
