@@ -7,6 +7,7 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
+import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { USE_CASES, USE_CAPABILITY_LABEL } from "@/lib/content/use-cases";
 import { Glyph } from "@/ui/glyph";
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function UseCasesIndex() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
-  const t = await getTranslations("content.useCases");
+  const [t, language] = await Promise.all([getTranslations("content.useCases"), recordLanguage()]);
 
   return (
     <SiteShell>
@@ -55,11 +56,12 @@ export default async function UseCasesIndex() {
             href: `/use-cases/${u.slug}`,
             title: u.label,
             description: u.intro,
+            language: language(`/use-cases/${u.slug}`),
             extra: (
               <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-muted-foreground" aria-label={t("usesLabel")}>
                 <li aria-hidden="true">{t("uses")}</li>
                 {u.uses.map((c) => (
-                  <li key={c} className="inline-flex items-center gap-1.5 text-foreground">
+                  <li key={c} className="inline-flex items-center gap-1.5 text-foreground" {...language(`/use-cases/${u.slug}`)}>
                     <Glyph name={c} size={16} className="text-brand-text" />
                     {USE_CAPABILITY_LABEL[c]}
                   </li>

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { formatDate } from "@/lib/i18n/dates";
 import { bodyLanguage } from "@/lib/i18n/server";
-import { Block, LinkRow, Measure, NextStep, PageHeader, formatLongDate } from "@/components/page/parts";
+import { Block, LinkRow, Measure, NextStep, PageHeader } from "@/components/page/parts";
 import { definedTermSchema, techArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
 import { PLAN_FACT_LINE } from "@/lib/content/plan-facts";
@@ -16,6 +19,7 @@ import { Callout } from "@/ui/callout";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
 import { Prose } from "@/ui/prose";
+import { RecordText } from "@/ui/record-text";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -44,7 +48,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
     return { title: meta("notFound"), robots: { index: false } };
   }
 
-  const text = await getTranslations("content.term.meta");
+  const text = await getHeadTranslations("content.term.meta");
 
   return buildMetadata({
     path: `/learn/${t.slug}`,
@@ -67,10 +71,12 @@ export default async function TermPage(props: Params) {
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   const body = await bodyLanguage(`/learn/${t.slug}`);
-  const [text, crumbs, pages] = await Promise.all([
+  const [text, head, pages, locale, trail] = await Promise.all([
     getTranslations("content.term"),
-    getTranslations("content.breadcrumbs"),
+    getHeadTranslations("content"),
     getTranslations("shell.nav.items"),
+    getLocale(),
+    sectionTrail(base, "learn"),
   ]);
 
   return (
@@ -78,7 +84,7 @@ export default async function TermPage(props: Params) {
       <JsonLd
         data={techArticleSchema({
           url,
-          headline: text("meta.title", { term: t.term }),
+          headline: head("term.meta.title", { term: t.term }),
           description: t.definition,
           datePublished: GEO_PASS_UPDATED,
           dateModified: GEO_PASS_UPDATED,
@@ -91,23 +97,25 @@ export default async function TermPage(props: Params) {
           name: t.term,
           description: t.definition,
           url,
+          setName: head("terms.meta.name"),
           siteUrl: base,
         })}
       />
 
-      <Container as="article" {...body} className="py-10 md:py-14">
+      <Container as="article" className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: crumbs("home"), url: `${base}/` },
-            { name: crumbs("learn"), url: `${base}/learn` },
-            { name: t.term, url },
+            ...trail,
+            { name: t.term, url, language: body },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
         <PageHeader
           title={t.aka ? `${t.term} (${t.aka})` : t.term}
+          language={body}
           meta={text.rich("written", {
-            date: formatLongDate(GEO_PASS_UPDATED),
+            date: formatDate(GEO_PASS_UPDATED, locale),
             time: (words) => <time dateTime={GEO_PASS_UPDATED}>{words}</time>,
           })}
         >
@@ -117,7 +125,7 @@ export default async function TermPage(props: Params) {
         </PageHeader>
 
         <Measure>
-          <Prose size="lg">
+          <Prose size="lg" {...body}>
             {t.body.map((para, i) => (
               <p key={i}>{para}</p>
             ))}
@@ -126,19 +134,19 @@ export default async function TermPage(props: Params) {
 
         {related.length > 0 && (
           <Block title={text("related")}>
-            <LinkRow items={related.map((r) => ({ href: `/learn/${r.slug}`, label: r.term }))} />
+            <LinkRow items={related.map((r) => ({ href: `/learn/${r.slug}`, label: r.term }))} language={body} />
           </Block>
         )}
 
         <Block title={text("numbers")}>
           <p className="max-w-[45rem] text-prose text-muted-foreground">
-            {PLAN_FACT_LINE} {text.rich("pricing", { link: (words) => <Link href="/docs/pricing-and-limits">{words}</Link> })}
+            <RecordText language={body}>{PLAN_FACT_LINE}</RecordText> {text.rich("pricing", { link: (words) => <Link href="/docs/pricing-and-limits">{words}</Link> })}
           </p>
         </Block>
 
         {t.seeAlso && t.seeAlso.length > 0 && (
           <Block title={text("inBasefyio", { term: t.term })}>
-            <LinkRow items={t.seeAlso.map((link) => ({ href: link.href, label: link.label }))} />
+            <LinkRow items={t.seeAlso.map((link) => ({ href: link.href, label: link.label }))} language={body} />
           </Block>
         )}
 

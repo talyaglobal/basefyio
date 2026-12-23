@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { padVersion } from "@/lib/version-format";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/page/parts";
 import { KIND_TONE, kindLabels } from "@/components/changelog/kind";
 import { getChangelog } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { formatDate } from "@/lib/i18n/dates";
+import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { Badge } from "@/ui/badge";
 import { Container } from "@/ui/container";
@@ -17,19 +19,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/changelog", title: t("title"), description: t("description") });
 }
 
-function formatDate(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-}
-
 export default async function ChangelogPage() {
   const [reading, siteUrl] = await Promise.all([getChangelog(), getSiteUrlFromRequest()]);
   const base = siteUrl.replace(/\/$/, "");
   const entries = reading?.entries ?? [];
-  const [t, crumbs, pages] = await Promise.all([
+  const [t, crumbs, pages, locale, language] = await Promise.all([
     getTranslations("content.changelog"),
     getTranslations("content.breadcrumbs"),
     getTranslations("shell.nav.items"),
+    getLocale(),
+    recordLanguage(),
   ]);
   const kinds = kindLabels(await getTranslations("content.changelog.kind"));
 
@@ -50,13 +49,13 @@ export default async function ChangelogPage() {
             {entries.map((e) => (
               <li key={e.slug} className="grid gap-x-8 gap-y-2 border-t border-border py-6 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
                 <div className="flex flex-col gap-2 text-body-sm text-muted-foreground">
-                  <time dateTime={e.date}>{formatDate(e.date)}</time>
+                  <time dateTime={e.date}>{formatDate(e.date, locale)}</time>
                   <div className="flex flex-wrap items-center gap-2">
                     {e.version ? <Badge tone="brand">v{padVersion(e.version)}</Badge> : null}
                     {e.kind ? <Badge tone={KIND_TONE[e.kind]}>{kinds[e.kind]}</Badge> : null}
                   </div>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0" {...language(`/changelog/${e.slug}`)}>
                   <h2 className="text-doc-h3 font-semibold text-foreground">
                     <Link href={`/changelog/${e.slug}`} variant="quiet" className="text-foreground">{e.title}</Link>
                   </h2>

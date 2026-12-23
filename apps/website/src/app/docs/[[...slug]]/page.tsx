@@ -3,10 +3,12 @@ import { padVersion } from "@/lib/version-format";
 import { LocaleLink } from "@/ui/locale-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { DocLine } from "@/ui/doc-line";
 import { Prose } from "@/ui/prose";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { docsPath, docsUrl } from "@/lib/public-hosts";
@@ -36,7 +38,7 @@ function pageFor(slug: string[] | undefined) {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const page = pageFor((await params).slug);
   if (!page) return {};
-  const t = await getTranslations("docs.meta");
+  const t = await getHeadTranslations("docs.meta");
   return withAbsoluteSiteUrls(page.href, {
     title: page.title,
     description: page.description,
@@ -71,18 +73,19 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
 
   return (
     <div className="flex gap-10 py-8">
-      <article {...body} className="min-w-0 max-w-[45rem] flex-1">
+      <article className="min-w-0 max-w-[45rem] flex-1">
         <Breadcrumb
           className="print:hidden"
           items={[
             { label: pages("docs.label"), href: docsPath("/docs") },
-            { label: page.group },
-            { label: page.nav },
+            { label: page.group, language: body },
+            { label: page.nav, language: body },
           ]}
         />
-        <h1 className="mt-4 text-doc-h1 text-foreground">{page.heading}</h1>
+        <EnglishOnlyNotice className="mt-4" />
+        <h1 className="mt-4 text-doc-h1 text-foreground" {...body}>{page.heading}</h1>
         {/* The page's own opening paragraph is its one-line definition; the meta description stays for search and llms.txt. */}
-        <div className="mt-3 text-prose-lg text-muted-foreground [&_a]:text-link [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px] [&_code]:rounded-[4px] [&_code]:bg-muted [&_code]:px-[0.3em] [&_strong]:font-medium [&_strong]:text-foreground">
+        <div className="mt-3 text-prose-lg text-muted-foreground [&_a]:text-link [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px] [&_code]:rounded-[4px] [&_code]:bg-muted [&_code]:px-[0.3em] [&_strong]:font-medium [&_strong]:text-foreground" {...body}>
           {lead ?? <p>{page.description}</p>}
         </div>
         {/* Only what changes a reader's decision stays under the title; version, date and the edit link are in the footer. */}
@@ -106,9 +109,9 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
           />
         </div>
 
-        {toc.length > 1 ? <DocsTocDisclosure entries={toc} title={t("toc.title")} /> : null}
+        {toc.length > 1 ? <DocsTocDisclosure entries={toc} title={t("toc.title")} language={body} /> : null}
 
-        <Prose className="mt-10 !max-w-none border-t border-border pt-8">{content}</Prose>
+        <Prose className="mt-10 !max-w-none border-t border-border pt-8" {...body}>{content}</Prose>
 
         <footer className="mt-16 border-t border-border pt-6 print:hidden">
           <p className="text-body text-muted-foreground">
@@ -123,7 +126,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
             {previous ? (
               <LocaleLink href={docsPath(previous.href)} className="group flex flex-col rounded-[8px] border border-border px-4 py-3 transition-colors duration-fast hover:border-border-strong">
                 <span className="text-body-sm text-muted-foreground">{t("page.previous", { group: previous.group })}</span>
-                <span className="text-body font-medium text-foreground group-hover:text-link">{previous.nav}</span>
+                <span className="text-body font-medium text-foreground group-hover:text-link" {...body}>{previous.nav}</span>
               </LocaleLink>
             ) : (
               <span />
@@ -131,14 +134,14 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
             {next ? (
               <LocaleLink href={docsPath(next.href)} className="group flex flex-col items-end rounded-[8px] border border-border px-4 py-3 text-right transition-colors duration-fast hover:border-border-strong">
                 <span className="text-body-sm text-muted-foreground">{t("page.next", { group: next.group })}</span>
-                <span className="text-body font-medium text-foreground group-hover:text-link">{next.nav}</span>
+                <span className="text-body font-medium text-foreground group-hover:text-link" {...body}>{next.nav}</span>
               </LocaleLink>
             ) : null}
           </nav>
         </footer>
       </article>
 
-      {toc.length > 1 ? <DocsTocRail entries={toc} title={t("toc.title")} /> : null}
+      {toc.length > 1 ? <DocsTocRail entries={toc} title={t("toc.title")} language={body} /> : null}
     </div>
   );
 }

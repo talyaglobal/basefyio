@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { getTranslations } from "next-intl/server";
 import { getLocale } from "@basefyio/i18n";
 import { zoneHintScript } from "@basefyio/i18n/zone-hint";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
@@ -71,8 +72,8 @@ function verificationMetadata(): Pick<Metadata, "verification"> {
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = await getSiteUrlFromRequest();
   const metadataBase = new URL(siteUrl);
-  const { locale } = await getSiteLocale();
-  const t = await getTranslations("meta");
+  const { contentLocale } = await getSiteLocale();
+  const t = await getHeadTranslations("meta");
   // Also the defaults of buildMetadata.
   const defaultTitle = t("defaultTitle");
   const defaultDescription = t("defaultDescription");
@@ -106,9 +107,9 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: "basefyio",
     openGraph: {
       type: "website",
-      locale: ogLocale(locale),
+      locale: ogLocale(contentLocale),
       siteName: "basefyio",
-      url: localizeAbsoluteUrl(siteUrl, locale),
+      url: localizeAbsoluteUrl(siteUrl, contentLocale),
       title: defaultTitle,
       description: defaultDescription,
     },

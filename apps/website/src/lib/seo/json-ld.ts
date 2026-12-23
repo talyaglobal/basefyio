@@ -115,7 +115,12 @@ export function articleSchema(input: ArticleSchemaInput): Thing {
   };
 }
 
-export type BreadcrumbItem = { name: string; url: string };
+export type BreadcrumbItem = {
+  name: string;
+  /** The name in the structured data, where it differs from the visible one (an English head in a translated frame). */
+  schemaName?: string;
+  url: string;
+};
 
 export function breadcrumbSchema(items: BreadcrumbItem[]): Thing {
   return {
@@ -124,7 +129,7 @@ export function breadcrumbSchema(items: BreadcrumbItem[]): Thing {
     itemListElement: items.map((item, i) => ({
       "@type": "ListItem",
       position: i + 1,
-      name: item.name,
+      name: item.schemaName ?? item.name,
       item: item.url,
     })),
   };
@@ -148,6 +153,8 @@ export type DefinedTermInput = {
   name: string;
   description: string;
   url: string;
+  /** The name of the glossary. */
+  setName: string;
   /** Origin, for the DefinedTermSet @id. */
   siteUrl: string;
 };
@@ -163,7 +170,7 @@ export function definedTermSchema(input: DefinedTermInput): Thing {
     inDefinedTermSet: {
       "@type": "DefinedTermSet",
       "@id": `${input.siteUrl}/learn#glossary`,
-      name: `${SITE.name} Glossary`,
+      name: input.setName,
       url: `${input.siteUrl}/learn`,
     },
   };
@@ -219,13 +226,13 @@ export function pageArticleSchema(input: PageArticleInput): Thing {
 }
 
 /** AboutPage schema pointing at the site's Organization. */
-export function aboutPageSchema(url: string, siteUrl: string): Thing {
+export function aboutPageSchema(url: string, siteUrl: string, name: string): Thing {
   return {
     "@context": "https://schema.org",
     "@type": "AboutPage",
     "@id": `${url}#webpage`,
     url,
-    name: `About ${SITE.name}`,
+    name,
     isPartOf: { "@id": `${siteUrl}/#website` },
     about: { "@id": `${siteUrl}/#organization` },
     inLanguage: SITE.lang,

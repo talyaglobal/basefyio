@@ -8,12 +8,16 @@ import { Heading } from "@/ui/heading";
 import { Lead } from "@/ui/lead";
 import { Link } from "@/ui/link";
 import { cx } from "@/ui/cx";
+import type { TextLanguage } from "@/lib/i18n/text-language";
 
 /**
  * Building blocks of the content templates (compare, use cases, integrations, guides, learn,
  * blog, about, legal). They hold the shared layout so each template only states its content:
  * a plain header (breadcrumb, h1, lead, meta) on the page ground, hairline-separated blocks,
  * rows with a glyph for lists of pages, the accordion for questions.
+ *
+ * `language` props mark record text (a title, a row of a comparison) that has no translation on a page
+ * in another language; the words of the template around it stay in the page's language.
  */
 
 /** A column of text, about 68 characters a line, inside the wider page container. */
@@ -24,12 +28,15 @@ export function Measure({ className, children }: { className?: string; children:
 export function PageHeader({
   title,
   lead,
+  language,
   meta,
   breadcrumb,
   children,
 }: {
   title: ReactNode;
   lead?: ReactNode;
+  /** The language of the title and the lead. */
+  language?: TextLanguage;
   /** One plain line under the lead: author, date, reading time. */
   meta?: ReactNode;
   /** The breadcrumb, when the page renders it inside the header rather than above it. */
@@ -42,10 +49,10 @@ export function PageHeader({
     <header className="mb-12 md:mb-16">
       {breadcrumb}
       <div className="min-w-0">
-        <Heading level={1} size="site-h1" className="max-w-[48rem] text-balance">
+        <Heading level={1} size="site-h1" className="max-w-[48rem] text-balance" {...language}>
           {title}
         </Heading>
-        {lead ? <Lead className="mt-5 max-w-[44rem]">{lead}</Lead> : null}
+        {lead ? <Lead className="mt-5 max-w-[44rem]" {...language}>{lead}</Lead> : null}
         {children}
         {meta ? <p className="mt-4 text-body-sm text-muted-foreground">{meta}</p> : null}
       </div>
@@ -74,12 +81,14 @@ export function TableSurface({ children, className }: { children: ReactNode; cla
 /** A block of a page: a hairline across the column, a heading, then its content. */
 export function Block({
   title,
+  titleLanguage,
   id,
   children,
   className,
   first = false,
 }: {
   title?: ReactNode;
+  titleLanguage?: TextLanguage;
   id?: string;
   children: ReactNode;
   className?: string;
@@ -89,7 +98,7 @@ export function Block({
   return (
     <section id={id} className={cx("scroll-mt-24", first ? null : "mt-12 border-t border-border pt-10 md:mt-16 md:pt-12", className)}>
       {title ? (
-        <Heading level={2} size="doc-h2" className="mb-5 text-balance">
+        <Heading level={2} size="doc-h2" className="mb-5 text-balance" {...titleLanguage}>
           {title}
         </Heading>
       ) : null}
@@ -105,6 +114,8 @@ export interface IndexItem {
   title: ReactNode;
   description: ReactNode;
   meta?: ReactNode;
+  /** The language of the title, the description and the meta. */
+  language?: TextLanguage;
   /** A line under the description, e.g. the "Uses" chips of a use case. */
   extra?: ReactNode;
 }
@@ -132,7 +143,7 @@ export function IndexList({
             <Glyph name={item.glyph ?? glyph} size={24} className="mt-0.5 text-brand-text" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-3">
-                <H className="text-prose font-medium text-foreground transition-colors duration-fast ease-site group-hover:text-brand-text">
+                <H className="text-prose font-medium text-foreground transition-colors duration-fast ease-site group-hover:text-brand-text" {...item.language}>
                   <LocaleLink
                     href={item.href}
                     className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
@@ -140,9 +151,9 @@ export function IndexList({
                     {item.title}
                   </LocaleLink>
                 </H>
-                {item.meta ? <span className="text-body-sm text-muted-foreground">{item.meta}</span> : null}
+                {item.meta ? <span className="text-body-sm text-muted-foreground" {...item.language}>{item.meta}</span> : null}
               </div>
-              <p className="mt-1 max-w-[42rem] text-body text-muted-foreground">{item.description}</p>
+              <p className="mt-1 max-w-[42rem] text-body text-muted-foreground" {...item.language}>{item.description}</p>
               {item.extra ? <div className="mt-3">{item.extra}</div> : null}
             </div>
             <ArrowRight
@@ -159,20 +170,21 @@ export function IndexList({
 }
 
 /** Questions and answers in the accordion. Every answer is in the DOM, so it matches the FAQPage structured data. */
-export function FaqList({ faqs }: { faqs: Array<{ question: string; answer: string }> }) {
+export function FaqList({ faqs, language }: { faqs: Array<{ question: string; answer: string }>; language?: TextLanguage }) {
   return (
     <Accordion
       className="max-w-[45rem]"
       headingLevel={3}
+      language={language}
       items={faqs.map((faq, i) => ({ id: `faq-${i + 1}`, title: faq.question, content: <p>{faq.answer}</p> }))}
     />
   );
 }
 
 /** Plain links in a row, for "more comparisons" and "related terms". */
-export function LinkRow({ items }: { items: Array<{ href: string; label: string }> }) {
+export function LinkRow({ items, language }: { items: Array<{ href: string; label: string }>; language?: TextLanguage }) {
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="flex flex-wrap gap-2" {...language}>
       {items.map((item) => (
         <li key={item.href}>
           <LocaleLink
@@ -220,9 +232,9 @@ export function NextStep({
 }
 
 /** A bulleted list of sources that open in a new tab. */
-export function SourceList({ sources }: { sources: Array<{ url: string; label: string }> }) {
+export function SourceList({ sources, language }: { sources: Array<{ url: string; label: string }>; language?: TextLanguage }) {
   return (
-    <ul className="space-y-2 border-t border-border pt-4 text-body text-muted-foreground">
+    <ul className="space-y-2 border-t border-border pt-4 text-body text-muted-foreground" {...language}>
       {sources.map((src) => (
         <li key={src.url}>
           <Link href={src.url} newTab>
@@ -234,20 +246,10 @@ export function SourceList({ sources }: { sources: Array<{ url: string; label: s
   );
 }
 
-/** "Last updated: 14 December 2026" with the machine-readable date. */
-export function formatLongDate(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 /** A list of titled points in two columns from md: title, then the sentence, under a hairline. */
-export function PointList({ items }: { items: Array<{ title: string; body: string }> }) {
+export function PointList({ items, language }: { items: Array<{ title: string; body: string }>; language?: TextLanguage }) {
   return (
-    <ul className="grid gap-x-12 md:grid-cols-2">
+    <ul className="grid gap-x-12 md:grid-cols-2" {...language}>
       {items.map((item) => (
         <li key={item.title} className="border-t border-border py-5">
           <h3 className="text-prose font-medium text-foreground">{item.title}</h3>

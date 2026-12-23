@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Block, FaqList, LinkRow, Measure, NextStep, PageHeader, PointList } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
@@ -50,49 +51,49 @@ export default async function IntegrationPage(props: Params) {
   const signupUrl = getAppSignupUrl();
 
   const body = await bodyLanguage(`/integrations/${i.slug}`);
-  const [t, shared, crumbs, pages] = await Promise.all([
+  const [t, shared, pages, trail] = await Promise.all([
     getTranslations("content.integration"),
     getTranslations("content"),
-    getTranslations("content.breadcrumbs"),
     getTranslations("shell.nav.items"),
+    sectionTrail(base, "integrations"),
   ]);
 
   return (
     <SiteShell>
       <JsonLd data={faqSchema(i.faqs)} />
 
-      <Container {...body} className="py-10 md:py-14">
+      <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: crumbs("home"), url: `${base}/` },
-            { name: pages("integrations.label"), url: `${base}/integrations` },
+            ...trail,
             { name: i.name, url },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
-        <PageHeader title={i.title} lead={i.intro} />
+        <PageHeader title={i.title} lead={i.intro} language={body} />
 
         <Measure className="max-w-[48rem]">
           <Block title={t("install")} first>
             <CodeBlock code={i.install} lang={guessLang(i.install)} />
           </Block>
 
-          <Block title={i.setupTitle}>
+          <Block title={i.setupTitle} titleLanguage={body}>
             <CodeBlock code={i.setup} lang={guessLang(i.setup)} />
-            <p className="mt-3 text-body-sm text-muted-foreground">{i.setupNote}</p>
+            <p className="mt-3 text-body-sm text-muted-foreground" {...body}>{i.setupNote}</p>
           </Block>
 
-          <Block title={i.usageTitle}>
+          <Block title={i.usageTitle} titleLanguage={body}>
             <CodeBlock code={i.usage} lang={guessLang(i.usage)} />
           </Block>
         </Measure>
 
         <div className="mt-10 md:mt-12">
-          <PointList items={i.benefits} />
+          <PointList items={i.benefits} language={body} />
         </div>
 
         <Block title={shared("faq")}>
-          <FaqList faqs={i.faqs} />
+          <FaqList faqs={i.faqs} language={body} />
         </Block>
 
         <Block title={t("others")}>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { pageAddresses } from "@/lib/i18n/alternates";
 import { getSiteLocale } from "@/lib/i18n/server";
@@ -14,7 +14,7 @@ export type BuildMetadataInput = {
   /** Page title without the brand suffix; the layout template adds " | basefyio". */
   title?: string;
   description?: string;
-  /** Extra keywords merged on top of the site defaults. */
+  /** Extra keywords merged on top of the site defaults. English in every language by decision: search engines ignore them. */
   keywords?: string[];
   /** Path or absolute URL of the share image. Defaults to the site OG image. */
   image?: string;
@@ -61,7 +61,7 @@ export async function buildMetadata(
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const path = input.path.startsWith("/") ? input.path : `/${input.path}`;
   const { locale, enabled } = await getSiteLocale();
-  const t = await getTranslations("meta");
+  const t = await getHeadTranslations("meta");
   const { canonical: url, languages, contentLocale } = pageAddresses({ url: `${base}${path}`, path, locale, enabled });
   const image = toAbsolute(base, input.image ?? SITE.defaultOgImage);
 

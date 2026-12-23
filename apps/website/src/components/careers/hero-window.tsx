@@ -1,11 +1,10 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/dates";
 import type { ChangelogReading } from "@/lib/platform-data";
 import { padVersion } from "@/lib/version-format";
 import { Stage } from "@/ui/stage";
 import { Window } from "@/ui/window";
 import { Link } from "@/ui/link";
-
-const FORMAT = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" } as const;
 
 /**
  * The hero's visual: the stage with a window on the real changelog, cropped by the stage's edge.
@@ -13,6 +12,7 @@ const FORMAT = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC
  */
 export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogReading; changelogUrl: string }) {
   const t = useTranslations("careers.window");
+  const locale = useLocale();
   const common = useTranslations("careers.common");
   const rows = changelog.entries.slice(0, 7);
   return (
@@ -38,7 +38,7 @@ export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogRe
                 {entry.title}
               </span>
               <time dateTime={entry.date} className="hidden shrink-0 text-body-sm tabular-nums text-muted-foreground sm:block">
-                {new Date(entry.date).toLocaleDateString("en-US", FORMAT)}
+                {formatDate(entry.date, locale, "medium")}
               </time>
             </li>
           ))}

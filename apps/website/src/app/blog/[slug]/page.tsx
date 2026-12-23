@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Mdx } from "@/components/mdx";
 import { Block, IndexList, PageHeader } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema } from "@/lib/seo/json-ld";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { formatDate } from "@/lib/i18n/dates";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts, getAllSlugs, getPostBySlug } from "@/lib/content/blog";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
 import { Prose } from "@/ui/prose";
+import { RecordText } from "@/ui/record-text";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -42,27 +45,19 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
   });
 }
 
-function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
 export default async function BlogPostPage(props: Params) {
   const params = await props.params;
   const post = getPostBySlug(params.slug);
   if (!post) notFound();
   const body = await bodyLanguage(`/blog/${post.slug}`);
-  const [t, crumbs, pages] = await Promise.all([
+  const [t, locale] = await Promise.all([
     getTranslations("content.blog"),
-    getTranslations("content.breadcrumbs"),
-    getTranslations("shell.nav.items"),
+    getLocale(),
   ]);
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/blog/${post.slug}`;
+  const trail = await sectionTrail(base, "blog");
   const related = getAllPosts()
     .filter((p) => p.slug !== post.slug)
     .slice(0, 3);
@@ -82,36 +77,37 @@ export default async function BlogPostPage(props: Params) {
         })}
       />
 
-      <Container as="article" {...body} className="py-10 md:py-14">
+      <Container as="article" className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: crumbs("home"), url: `${base}/` },
-            { name: pages("blog.label"), url: `${base}/blog` },
-            { name: post.title, url },
+            ...trail,
+            { name: post.title, url, language: body },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
         <PageHeader
           title={post.title}
           lead={post.description}
+          language={body}
           meta={
             <>
-              <time dateTime={post.date}>{formatDate(post.date)}</time>
+              <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
               <span aria-hidden="true"> · </span>
               {t("readingTime", { minutes: post.readingTime })}
               <span aria-hidden="true"> · </span>
-              {post.author}
+              <RecordText language={body}>{post.author}</RecordText>
               {post.tags.length > 0 ? (
                 <>
                   <span aria-hidden="true"> · </span>
-                  {t("tags", { tags: post.tags.join(", ") })}
+                  {t.rich("tags", { list: () => <RecordText language={body}>{post.tags.join(", ")}</RecordText> })}
                 </>
               ) : null}
             </>
           }
         />
 
-        <Prose size="lg" className="[&_:is(h2,h3)]:scroll-mt-24">
+        <Prose size="lg" className="[&_:is(h2,h3)]:scroll-mt-24" {...body}>
           <Mdx source={post.content} />
         </Prose>
 
@@ -119,7 +115,7 @@ export default async function BlogPostPage(props: Params) {
           <Block title={t("keepReading")}>
             <IndexList
               headingLevel={3}
-              items={related.map((r) => ({ href: `/blog/${r.slug}`, title: r.title, description: r.description }))}
+              items={related.map((r) => ({ href: `/blog/${r.slug}`, title: r.title, description: r.description, language: body }))}
             />
           </Block>
         )}

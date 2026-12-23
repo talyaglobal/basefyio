@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
-import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Block, FaqList, LinkRow, Measure, NextStep, PageHeader, PointList } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
@@ -46,42 +47,43 @@ export default async function UseCasePage(props: Params) {
   const signupUrl = getAppSignupUrl();
 
   const body = await bodyLanguage(`/use-cases/${u.slug}`);
-  const [t, shared, crumbs, pages] = await Promise.all([
+  const [t, shared, pages, trail] = await Promise.all([
     getTranslations("content.useCase"),
     getTranslations("content"),
-    getTranslations("content.breadcrumbs"),
     getTranslations("shell.nav.items"),
+    sectionTrail(base, "useCases"),
   ]);
 
   return (
     <SiteShell>
       <JsonLd data={faqSchema(u.faqs)} />
 
-      <Container {...body} className="py-10 md:py-14">
+      <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: crumbs("home"), url: `${base}/` },
-            { name: pages("useCases.label"), url: `${base}/use-cases` },
-            { name: u.label, url },
+            ...trail,
+            { name: u.label, url, language: body },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
-        <PageHeader title={u.title} lead={u.intro} />
+        <PageHeader title={u.title} lead={u.intro} language={body} />
 
-        <PointList items={u.benefits} />
+        <PointList items={u.benefits} language={body} />
 
-        <Block title={u.codeTitle}>
+        <Block title={u.codeTitle} titleLanguage={body}>
           <Measure className="max-w-[48rem]">
             <CodeBlock code={u.code} lang={guessLang(u.code)} />
           </Measure>
         </Block>
 
         <Block title={shared("faq")}>
-          <FaqList faqs={u.faqs} />
+          <FaqList faqs={u.faqs} language={body} />
         </Block>
 
         <Block title={t("more")}>
           <LinkRow
+            language={body}
             items={USE_CASES.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/use-cases/${o.slug}`, label: o.label }))}
           />
         </Block>

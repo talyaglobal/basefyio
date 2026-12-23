@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { SkipLink } from "@/ui/skip-link";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -9,7 +10,7 @@ import { DocsSidebar } from "@/components/docs/docs-sidebar";
 import { getDocsOrigin, statusUrl } from "@/lib/public-hosts";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("docs.meta");
+  const t = await getHeadTranslations("docs.meta");
   const title = t("title", { page: t("documentation") });
   const description = t("description");
   return {

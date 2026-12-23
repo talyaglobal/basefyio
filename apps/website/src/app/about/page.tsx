@@ -45,7 +45,7 @@ export default async function AboutPage() {
 
   return (
     <SiteShell>
-      <JsonLd data={{ ...aboutPageSchema(url, base), name: t("meta.title") }} />
+      <JsonLd data={aboutPageSchema(url, base, t("meta.title"))} />
       <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[

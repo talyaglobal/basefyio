@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
@@ -6,32 +7,39 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
+import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { COMPARISONS } from "@/lib/content/comparisons";
-import { PLAN } from "@/lib/content/plan-facts";
+import { aboutPlanArgs } from "@/lib/about-plan-args";
+import { PLAN_DATA } from "@/lib/content/plan-facts";
 import { Container } from "@/ui/container";
-
-const TITLE = "Compare basefyio";
-const DESCRIPTION =
-  "Honest comparisons of basefyio with other backend platforms — Supabase, Firebase, and more. See how the database backend stacks up on isolation, queries, and lock-in.";
+import { RecordText } from "@/ui/record-text";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("content.comparisons.meta");
   return buildMetadata({
     path: "/compare",
-    title: TITLE,
-    description: DESCRIPTION,
+    title: t("title"),
+    description: t("description"),
     keywords: COMPARISONS.map((c) => `basefyio vs ${c.competitor}`),
   });
 }
 
 export default async function CompareIndex() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
+  const [t, compare, language] = await Promise.all([
+    getTranslations("content.comparisons"),
+    getTranslations("content.compare"),
+    recordLanguage(),
+  ]);
+  const { free, paid } = aboutPlanArgs(PLAN_DATA);
+  const plans = { projects: free.projects, databaseGb: free.databaseGb, price: paid.proPrice };
 
   return (
     <SiteShell>
       <JsonLd
         data={itemListSchema(
-          "basefyio Comparisons",
+          t("meta.name"),
           COMPARISONS.map((c) => ({
             name: c.title,
             url: `${base}/compare/${c.slug}`,
@@ -40,22 +48,22 @@ export default async function CompareIndex() {
         )}
       />
       <Container className="py-10 md:py-14">
-        <HubHeader title={TITLE} lead={DESCRIPTION} shot="overview" windowTitle="Project overview · sample project" shotAlt="The project overview of a sample project in the dashboard" />
+        <HubHeader title={t("meta.title")} lead={t("meta.description")} shot="overview" windowTitle={t("windowTitle")} shotAlt={t("shotAlt")} />
 
         <HubIntro
           base={base}
           path="/compare"
-          name="Compare basefyio"
-          description={DESCRIPTION}
-          paragraphs={["These pages compare basefyio with other backend platforms, one platform per page. Each page has a feature table, a short verdict, and a list of when the other platform is the better pick.", "Competitor details come from their public pages, with sources listed at the bottom of each comparison. Where basefyio is the weaker choice, the page says so.", `The Free plan of basefyio includes ${PLAN.free.projects} and a ${PLAN.free.database} per team; Pro costs ${PLAN.pro.perMonth}.`]}
+          name={t("meta.title")}
+          description={t("meta.description")}
+          paragraphs={[t("intro.scope"), t("intro.sources"), t("intro.plans", plans)]}
           items={COMPARISONS.map((c) => ({ name: c.title, url: `${base}/compare/${c.slug}` }))}
         />
 
         <IndexList glyph="compare"
           items={COMPARISONS.map((c) => ({
             href: `/compare/${c.slug}`,
-            title: `basefyio vs. ${c.competitor}`,
-            description: c.intro,
+            title: compare("versus", { competitor: c.competitor }),
+            description: <RecordText language={language(`/compare/${c.slug}`)}>{c.intro}</RecordText>,
           }))}
         />
       </Container>
