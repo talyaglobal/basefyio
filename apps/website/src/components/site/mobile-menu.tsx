@@ -17,7 +17,11 @@ export type MobileSection =
   | { kind: "group"; id: string; title: string; items: NavItem[] }
   | { kind: "link"; item: NavItem };
 
+/** The words of the sheet besides the links, in the reader's language (shell.mobileMenu, shell.nav). */
+export type MobileMenuText = Record<"open" | "title" | "close" | "main" | "homeLink" | "hiring", string>;
+
 export interface MobileMenuProps {
+  text: MobileMenuText;
   home: string;
   /** In order: Product, Developers (rows that open), Pricing, Docs (plain rows), Company. */
   sections: MobileSection[];
@@ -41,7 +45,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), summary, input, select, text
  * scroll and Tab stays inside the sheet; Escape, the close button, a link and any navigation
  * close it, and focus goes back to the menu button.
  */
-export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0, status, signIn, primary }: MobileMenuProps) {
+export function MobileMenu({ text, home, sections, extras, careersHref, openRoles = 0, status, signIn, primary }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const sheetId = useId();
   const buttonId = useId();
@@ -115,7 +119,7 @@ export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0,
         aria-expanded={open}
         aria-controls={sheetId}
         aria-haspopup="dialog"
-        aria-label="Open menu"
+        aria-label={text.open}
         onClick={() => setOpen(true)}
         size="lg"
         className="w-10 px-0"
@@ -133,17 +137,17 @@ export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0,
           className={cx(styles.sheet, "fixed inset-0 z-50 flex flex-col bg-background")}
         >
           <h2 id={titleId} className="sr-only">
-            Menu
+            {text.title}
           </h2>
           <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-6">
             <NavLink href={home} onClick={onPick} className="inline-flex min-h-10 items-center rounded-[6px] text-foreground">
-              <Logo height={20} title="basefyio home" />
+              <Logo height={20} title={text.homeLink} />
             </NavLink>
             <Button
               data-sheet-close=""
               variant="ghost"
               icon={X}
-              aria-label="Close menu"
+              aria-label={text.close}
               onClick={() => close()}
               size="lg"
               className="-mr-2 w-10 px-0"
@@ -152,11 +156,11 @@ export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0,
             </Button>
           </div>
 
-          <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">
+          <nav aria-label={text.main} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">
             <ul className="flex flex-col">
               {sections.map((section) =>
                 section.kind === "link" ? (
-                  <li key={section.item.label} className="border-b border-border">
+                  <li key={section.item.href} className="border-b border-border">
                     <NavLink
                       href={section.item.href}
                       onClick={onPick}
@@ -175,12 +179,12 @@ export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0,
                       </summary>
                       <ul className="-mx-2 flex flex-col pb-3 sm:grid sm:grid-cols-2 sm:gap-x-4">
                         {section.items.map((entry) => (
-                          <li key={entry.label}>
+                          <li key={entry.href}>
                             <SheetLink
                               entry={entry}
                               onPick={onPick}
                               current={entry.href === pathname}
-                              badge={entry.href === careersHref && openRoles > 0 ? <HiringBadge /> : null}
+                              badge={entry.href === careersHref && openRoles > 0 ? <HiringBadge>{text.hiring}</HiringBadge> : null}
                               trailing={entry.glyph === "status" && status ? <StatusDot status={status} /> : null}
                             />
                           </li>
@@ -195,7 +199,7 @@ export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0,
             {extras.length > 0 ? (
               <ul className="mt-4 flex flex-wrap gap-x-6">
                 {extras.map((entry) => (
-                  <li key={entry.label}>
+                  <li key={entry.href}>
                     <NavLink
                       href={entry.href}
                       onClick={onPick}

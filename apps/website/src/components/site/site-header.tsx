@@ -1,3 +1,4 @@
+import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/ui/badge";
 import { externalLinkProps } from "@/lib/external-link";
 import { Button } from "@/ui/button";
@@ -9,7 +10,7 @@ import { DesktopNav } from "./desktop-nav";
 import { HeaderFrame } from "./header-frame";
 import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
-import { SELF_HOST_COMMAND, siteNav } from "./nav";
+import { SELF_HOST_COMMAND, siteNav, translateNav } from "./nav";
 import { formatShortDate, getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
 
 export interface SiteHeaderProps {
@@ -35,8 +36,21 @@ export interface SiteHeaderProps {
  * status summary does not answer, the card turns into the self-hosting command and the dot is left out.
  */
 export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }: SiteHeaderProps) {
-  const nav = siteNav(onApex);
+  const [t, navT, desktopT, mobileT, locale] = await Promise.all([
+    getTranslations("shell"),
+    getTranslations("shell.nav"),
+    getTranslations("shell.desktopNav"),
+    getTranslations("shell.mobileMenu"),
+    getLocale(),
+  ]);
+  const nav = translateNav(siteNav(onApex), navT);
   const [signedIn, release, status] = await Promise.all([isSignedIn(), getShellRelease(nav.changelog), getShellStatus()]);
+  const homeLink = t("homeLink");
+  const main = navT("main");
+  const hiring = t("hiring");
+  const product = navT("groups.product");
+  const developers = navT("groups.developers");
+  const company = navT("groups.company");
   const selfHostHref = nav.developers.run.find((e) => e.glyph === "self-hosting")?.href ?? nav.docs.href;
   const primary = signedIn ? nav.dashboard : nav.start;
 
@@ -49,7 +63,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
         <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2.5 rounded-[6px] text-foreground">
           <TypedLogo
             height={20}
-            title="basefyio home"
+            title={homeLink}
             className="text-logo"
             trailing={
               isBeta() ? (
@@ -62,6 +76,24 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
         </NavLink>
 
         <DesktopNav
+          text={{
+            main,
+            product,
+            developers,
+            company,
+            hiring,
+            platform: desktopT("platform"),
+            buildMore: desktopT("buildMore"),
+            explore: desktopT("explore"),
+            build: desktopT("build"),
+            run: desktopT("run"),
+            learn: desktopT("learn"),
+            latestRelease: desktopT("latestRelease"),
+            readChangelog: desktopT("readChangelog"),
+            selfHostTitle: desktopT("selfHostTitle"),
+            selfHostWhere: desktopT("selfHostWhere"),
+            selfHostGuide: desktopT("selfHostGuide"),
+          }}
           nav={{
             product: nav.product,
             developers: nav.developers,
@@ -70,7 +102,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             careers: nav.careers,
           }}
           release={release}
-          releaseDate={release ? formatShortDate(release.date) : null}
+          releaseDate={release ? formatShortDate(release.date, locale) : null}
           status={status}
           openRoles={openRoles}
           selfHostCommand={SELF_HOST_COMMAND}
@@ -83,7 +115,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             {...externalLinkProps(nav.github.href)}
             className="hidden size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
           >
-            <GithubMark size={20} title="basefyio on GitHub" />
+            <GithubMark size={20} title={t("header.github")} />
           </a>
           <NavLink
             href={nav.docs.href}
@@ -105,18 +137,19 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
           </Button>
           <div className="ml-2 lg:hidden">
             <MobileMenu
+              text={{ open: mobileT("open"), title: mobileT("title"), close: mobileT("close"), main, homeLink, hiring }}
               home={nav.home}
               sections={[
-                { kind: "group", id: "product", title: "Product", items: [...nav.product.platform, ...nav.product.more] },
+                { kind: "group", id: "product", title: product, items: [...nav.product.platform, ...nav.product.more] },
                 {
                   kind: "group",
                   id: "developers",
-                  title: "Developers",
+                  title: developers,
                   items: [...nav.developers.build, ...nav.developers.run, ...nav.developers.learn],
                 },
                 { kind: "link", item: nav.pricing },
                 { kind: "link", item: nav.docs },
-                { kind: "group", id: "company", title: "Company", items: nav.company },
+                { kind: "group", id: "company", title: company, items: nav.company },
               ]}
               extras={nav.product.explore}
               careersHref={nav.careers.href}

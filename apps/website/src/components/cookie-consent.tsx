@@ -14,19 +14,8 @@ import { Button } from "@/ui/button";
 import { Link } from "@/ui/link";
 import { regionForTimeZone, type PrivacyRegion } from "@/lib/privacy-region";
 
-/** English for everyone (product text is English). Visitors in Türkiye get the link to the KVKK notice, which is the one Turkish page the law asks for. */
-const TEXT = {
-  label: "Cookie settings",
-  body: "We use analytics cookies (Google Analytics and DataFast) to measure visits.",
-  accept: "Accept",
-  reject: "Reject",
-  more: "Privacy policy",
-  moreTr: "Privacy notice (KVKK)",
-  gpc: "Your browser sends a Global Privacy Control signal, so analytics stay off.",
-  close: "Close",
-  href: "/privacy",
-  hrefTr: "/kvkk",
-} as const;
+/** In the reader's language (shell.cookies). */
+export type CookieConsentText = Record<"label" | "body" | "gpc" | "policy" | "kvkkNotice" | "accept" | "reject" | "close", string>;
 
 type State = { region: PrivacyRegion | null; choice: ConsentChoice | null; gpc: boolean };
 
@@ -53,7 +42,7 @@ function clearAnalyticsCookies() {
 }
 
 /** Loads analytics only when allowed, and asks where a yes is required. */
-export function CookieConsent() {
+export function CookieConsent({ text }: { text: CookieConsentText }) {
   const [state, setState] = useState<State | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -80,8 +69,8 @@ export function CookieConsent() {
   if (!state || allowed === null) return null;
 
   const asking = !state.gpc && !state.choice && needsOptIn(state.region);
-  const tr = state.region === "tr";
-  const text = { ...TEXT, more: tr ? TEXT.moreTr : TEXT.more, href: tr ? TEXT.hrefTr : TEXT.href };
+  // Visitors in Türkiye get the KVKK notice, the one Turkish page the law asks for, whatever the interface language.
+  const notice = state.region === "tr" ? { href: "/kvkk", label: text.kvkkNotice } : { href: "/privacy", label: text.policy };
 
   const choose = (choice: ConsentChoice) => {
     try {
@@ -115,7 +104,7 @@ export function CookieConsent() {
         >
           <p className="flex-1 text-body text-muted-foreground">
             {state.gpc ? text.gpc : text.body}{" "}
-            <Link href={text.href}>{text.more}</Link>
+            <Link href={notice.href}>{notice.label}</Link>
           </p>
           <div className="flex gap-2">
             {state.gpc ? (

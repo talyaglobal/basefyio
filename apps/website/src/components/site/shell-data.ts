@@ -1,4 +1,6 @@
+import { getLocale } from "@basefyio/i18n";
 import { cookies } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { padVersion } from "@/lib/version-format";
 import { getChangelog, getStatusSummary, latestRelease } from "@/lib/platform-data";
 import type { ComponentState, PublicStatus } from "@/lib/status-types";
@@ -43,29 +45,32 @@ export interface ShellStatus {
 
 /**
  * The same rule as the status page (app/status/page.tsx): the overall state counts only while the
- * summary is live; otherwise nothing is claimed. The words are the status page's headlines.
+ * summary is live; otherwise nothing is claimed. The words are the status page's headlines
+ * (shell.status.<state>).
  */
-export function overallStatus(data: PublicStatus | null): ShellStatus | null {
+function overallState(data: PublicStatus | null): "operational" | "degraded" | "outage" | null {
   const overall: ComponentState = data ? (data.live ? data.overall : "unknown") : "unknown";
   switch (overall) {
     case "operational":
-      return { state: "operational", label: "All systems operational" };
+      return "operational";
     case "degraded":
-      return { state: "degraded", label: "Some systems are degraded" };
+      return "degraded";
     case "down":
-      return { state: "outage", label: "Service disruption" };
+      return "outage";
     default:
       return null;
   }
 }
 
 export async function getShellStatus(): Promise<ShellStatus | null> {
-  return overallStatus(await getStatusSummary());
+  const [t, summary] = await Promise.all([getTranslations("shell.status"), getStatusSummary()]);
+  const state = overallState(summary);
+  return state && { state, label: t(state) };
 }
 
-/** "14 Dec 2026", in UTC so the server and the reader agree. */
-export function formatShortDate(iso: string): string {
+/** "14 Dec 2026", in UTC so the server and the reader agree. English dates are day first. */
+export function formatShortDate(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : (getLocale(locale)?.intl ?? locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
 }

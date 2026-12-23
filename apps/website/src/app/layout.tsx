@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { NextIntlClientProvider } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { getLocale } from "@basefyio/i18n";
 import { zoneHintScript } from "@basefyio/i18n/zone-hint";
 import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
@@ -11,7 +11,8 @@ import { VersionSkewGuard } from "@/components/version-skew-guard";
 import { allSurfaceLocales } from "@/lib/i18n/enabled";
 import { localizeAbsoluteUrl } from "@/lib/i18n/href";
 import { getSiteLocale } from "@/lib/i18n/server";
-import { ogLocale, SITE } from "@/lib/seo/site";
+import { RSS_ALTERNATE } from "@/lib/seo/metadata";
+import { ogLocale } from "@/lib/seo/site";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
@@ -47,10 +48,6 @@ const SourceCodePro = localFont({
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
-// One source for the default title and description: lib/seo/site.ts (also read by buildMetadata and the feed).
-const defaultTitle = SITE.defaultTitle;
-const defaultDescription = SITE.defaultDescription;
-
 /**
  * Search Console / Bing Webmaster verification tags, read from the server
  * environment at request time (the values are not secrets). A tag is rendered
@@ -75,6 +72,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = await getSiteUrlFromRequest();
   const metadataBase = new URL(siteUrl);
   const { locale } = await getSiteLocale();
+  const t = await getTranslations("meta");
+  // Also the defaults of buildMetadata.
+  const defaultTitle = t("defaultTitle");
+  const defaultDescription = t("defaultDescription");
 
   return {
     metadataBase,
@@ -84,11 +85,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: defaultDescription,
     applicationName: "basefyio",
-    alternates: {
-      types: {
-        "application/rss+xml": [{ url: "/feed.xml", title: "basefyio Blog" }],
-      },
-    },
+    alternates: { types: RSS_ALTERNATE },
     keywords: [
       "basefyio",
       "backend as a service",
@@ -137,7 +134,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { locale, source, enabled } = await getSiteLocale();
+  const [{ locale, source, enabled }, cookiesT, newVersionT] = await Promise.all([
+    getSiteLocale(),
+    getTranslations("shell.cookies"),
+    getTranslations("shell.newVersion"),
+  ]);
   // Looks the language up from the browser's time zone, only when nothing in the request named one.
   // The hint cookie is shared by every basefyio host, so the languages of all of them are looked up.
   const zoneScript = source === "default" ? zoneHintScript({ enabled: allSurfaceLocales() }) : "";
@@ -158,17 +159,27 @@ export default async function RootLayout({
         </head>
       ) : null}
       <body className="min-h-screen bg-background text-foreground antialiased">
-        {/* No client component reads a catalog yet: pass the namespaces it needs here when one does. */}
-        <NextIntlClientProvider messages={null}>
-          <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
-            <ThemeProvider>
-              <SiteJsonLd />
-              {children}
-              <VersionSkewGuard />
-              <CookieConsent />
-            </ThemeProvider>
-          </SiteLocaleProvider>
-        </NextIntlClientProvider>
+        {/* No message provider here: it would load the message formatter on every page. See
+            docs/ops/i18n-guards.md, "Client components". */}
+        <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
+          <ThemeProvider>
+            <SiteJsonLd />
+            {children}
+            <VersionSkewGuard text={{ message: newVersionT("message"), reload: newVersionT("reload"), dismiss: newVersionT("dismiss") }} />
+            <CookieConsent
+              text={{
+                label: cookiesT("label"),
+                body: cookiesT("body"),
+                gpc: cookiesT("gpc"),
+                policy: cookiesT("policy"),
+                kvkkNotice: cookiesT("kvkkNotice"),
+                accept: cookiesT("accept"),
+                reject: cookiesT("reject"),
+                close: cookiesT("close"),
+              }}
+            />
+          </ThemeProvider>
+        </SiteLocaleProvider>
       </body>
     </html>
   );

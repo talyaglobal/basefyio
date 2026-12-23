@@ -1,5 +1,6 @@
+import { getTranslations } from "next-intl/server";
 import { docsUrl } from "@/lib/public-hosts";
-import { formatPlanBytes, formatPlanCount, formatPlanPrice, getPublicPlans } from "@/lib/platform-data";
+import { formatPlanBytes, formatPlanPrice, getPublicPlans } from "@/lib/platform-data";
 import { Button } from "@/ui/button";
 import { CommandPill } from "@/ui/command-pill";
 import { cx } from "@/ui/cx";
@@ -24,7 +25,12 @@ const INSTALL_COMMAND = "npm install basefyio-js";
  */
 export async function ClosingBand({ onApex = true, className }: ClosingBandProps) {
   const nav = siteNav(onApex);
-  const [plans, signedIn] = await Promise.all([getPublicPlans(), isSignedIn()]);
+  const [t, navT, plans, signedIn] = await Promise.all([
+    getTranslations("shell.closing"),
+    getTranslations("shell.nav"),
+    getPublicPlans(),
+    isSignedIn(),
+  ]);
   const freePlan = plans?.plans.find((p) => p.name === "free" && p.priceMonthly === 0) ?? null;
   const primary = signedIn ? nav.dashboard : nav.start;
 
@@ -37,21 +43,25 @@ export async function ClosingBand({ onApex = true, className }: ClosingBandProps
               id="closing-band-title"
               className="text-balance font-display text-display-sm font-semibold text-stage-foreground md:text-site-h1"
             >
-              Start with one project
+              {t("title")}
             </h2>
             <p className="max-w-[34rem] text-lead text-stage-muted">
-              {freePlan
-                ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
-                : "The Free plan needs no card."}
+              {freePlan?.maxProjects
+                ? t("freePlan", {
+                    price: formatPlanPrice(freePlan.priceMonthly),
+                    projects: freePlan.maxProjects,
+                    database: formatPlanBytes(freePlan.maxDbSizeBytes),
+                  })
+                : t("freePlanUnknown")}
             </p>
           </div>
           <div className="flex flex-col gap-5 lg:col-span-5 lg:items-end">
             <div className="flex flex-wrap gap-3">
               <Button href={primary.href} variant="inverse" size="xl">
-                {primary.label}
+                {navT(`items.${primary.key}.label`)}
               </Button>
               <Button href={docsUrl()} variant="inverse-ghost" size="xl">
-                Read the docs
+                {t("docs")}
               </Button>
             </div>
             <CommandPill command={INSTALL_COMMAND} tone="stage" />
