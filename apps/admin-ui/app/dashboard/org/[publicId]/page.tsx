@@ -5,6 +5,7 @@ import { FolderOpen, Mail, Users, CreditCard, ExternalLink } from 'lucide-react'
 import { useOrganization } from '@/contexts/organization-context';
 import { orgPath } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
+import { safeHref } from '@/lib/ai-markdown';
 
 function Stat({
   label,
@@ -44,6 +45,8 @@ export default function OrganizationOverviewPage() {
 
   const base = orgPath({ id: organization.id, publicId: organization.publicId });
   const { counts } = organization;
+  // Addresses saved before they were checked: only web links are shown.
+  const website = organization.websiteUrl ? safeHref(organization.websiteUrl) : null;
   const projectsHint =
     counts.projectsDeactivated > 0
       ? `${counts.projectsAwake} active · ${counts.projectsDeactivated} deactivated`
@@ -89,9 +92,9 @@ export default function OrganizationOverviewPage() {
         <Button asChild size="sm" variant="outline">
           <Link href={`${base}/members`} data-tour="org-overview-invite">Invite a member</Link>
         </Button>
-        {organization.websiteUrl && (
+        {website && (
           <Button asChild size="sm" variant="ghost">
-            <a href={organization.websiteUrl} target="_blank" rel="noreferrer noopener">
+            <a href={website} target="_blank" rel="noreferrer noopener">
               Website <ExternalLink className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </Button>

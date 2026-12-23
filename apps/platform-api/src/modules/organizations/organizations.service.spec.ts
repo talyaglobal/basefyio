@@ -170,6 +170,24 @@ describe('OrganizationsService', () => {
       await expect(service.update(PUBLIC_ID, 'u1', { kind: 'AGENCY' })).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it.each(['javascript:alert(1)', 'data:text/html,x', 'https://user:pw@example.com', 'not an address'])('refuses %s as a website and changes nothing', async (websiteUrl) => {
+      const prisma = makePrisma();
+      const teams = makeTeams();
+      prisma.team.findUnique.mockResolvedValue({ id: UUID, publicId: PUBLIC_ID, personalForUserId: null });
+      const svc = new OrganizationsService(prisma as any, teams as any, {} as any, {} as any);
+      await expect(svc.update(PUBLIC_ID, 'u1', { name: 'New', websiteUrl })).rejects.toBeInstanceOf(BadRequestException);
+      expect(teams.updateTeamName).not.toHaveBeenCalled();
+      expect(prisma.team.update).not.toHaveBeenCalled();
+    });
+
+    it('completes a website without a scheme and clears an empty one', async () => {
+      const prisma = makePrisma();
+      prisma.team.findUnique.mockResolvedValue({ id: UUID, publicId: PUBLIC_ID, personalForUserId: null });
+      const svc = new OrganizationsService(prisma as any, makeTeams() as any, {} as any, {} as any);
+      await svc.update(PUBLIC_ID, 'u1', { websiteUrl: 'acme.example.com', logoUrl: '' });
+      expect(prisma.team.update).toHaveBeenCalledWith({ where: { id: UUID }, data: { websiteUrl: 'https://acme.example.com', logoUrl: null } });
+    });
+
     it('renames through the teams service and writes the profile fields itself', async () => {
       const prisma = makePrisma();
       prisma.team.findUnique

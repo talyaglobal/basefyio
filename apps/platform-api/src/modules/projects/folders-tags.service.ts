@@ -80,6 +80,7 @@ export class FoldersTagsService {
     if (typeof color !== 'string' || color.length > 32) throw new BadRequestException('color must be a text of at most 32 characters');
     const clean = typeof name === 'string' ? name.trim() : '';
     if (!clean) throw new BadRequestException('Folder name is required');
+    if (clean.length > 100) throw new BadRequestException('name must be a non-empty text of at most 100 characters');
     // A second request with the same name (a double click) is refused rather than
     // creating a twin. Older twins stay, so this is a check and not a unique index.
     const twin = await this.prisma.projectFolder.findFirst({
@@ -165,10 +166,12 @@ export class FoldersTagsService {
       throw new BadRequestException('name must be a non-empty text of at most 100 characters');
     }
     if (typeof color !== 'string' || color.length > 32) throw new BadRequestException('color must be a text of at most 32 characters');
+    // Trimmed as a rename does it: "web " would otherwise be a second tag beside "web".
+    const clean = name.trim();
     const tag = await this.prisma.projectTag.upsert({
-      where: { teamId_name: { teamId, name } },
+      where: { teamId_name: { teamId, name: clean } },
       update: {},
-      create: { name, color, teamId },
+      create: { name: clean, color, teamId },
     });
     const memberIds = await this.teamMemberUserIds(teamId);
     await this.realtime.publish({

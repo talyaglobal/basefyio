@@ -1,9 +1,9 @@
+import { normaliseUrl } from '../../common/utils/http-url';
 import { cvContentDisposition, detectCvType, DOCX_MIME, PDF_MIME, sanitiseCvFileName } from './careers-cv';
 import {
   newReference,
   normaliseGithub,
   normaliseLinkedin,
-  normaliseUrl,
   normaliseWebsite,
   slugify,
   validateApplication,

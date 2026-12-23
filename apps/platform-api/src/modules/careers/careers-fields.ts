@@ -1,3 +1,4 @@
+import { normaliseUrl } from '../../common/utils/http-url';
 import { randomInt } from 'crypto';
 
 /**
@@ -73,30 +74,6 @@ export function normaliseEmail(v: unknown): string | null {
   if (email.length < 6 || email.length > 320) return null;
   if (!/^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[^\s@"<>(),;:\\[\]]{2,}$/.test(email)) return null;
   return email;
-}
-
-/**
- * An http(s) URL, normalised: scheme added when missing, no credentials, a dotted host,
- * no fragment, at most 300 characters. `host` restricts the domain (github.com, linkedin.com).
- */
-export function normaliseUrl(raw: string, host?: string): string | null {
-  let s = raw.trim();
-  if (!s) return null;
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s.replace(/^\/+/, '')}`;
-  let u: URL;
-  try {
-    u = new URL(s);
-  } catch {
-    return null;
-  }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-  if (u.username || u.password) return null;
-  const h = u.hostname.toLowerCase();
-  if (!h.includes('.') || h.endsWith('.')) return null;
-  if (host && h !== host && !h.endsWith(`.${host}`)) return null;
-  u.hash = '';
-  const out = u.toString();
-  return out.length <= 300 ? out : null;
 }
 
 const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,98})(?:\/[A-Za-z0-9._-]{1,100})?\/?$/;

@@ -34,3 +34,12 @@ describe('FoldersTagsService.createFolder (#147)', () => {
     await expect(svc.createFolder('t1', 'u1', '   ')).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe('FoldersTagsService.createTag', () => {
+  it('stores the name trimmed, so "web " and "web" are one tag', async () => {
+    const { svc, prisma } = build(null);
+    prisma.projectTag = { upsert: jest.fn(async ({ create }: any) => ({ id: 'g1', ...create })) };
+    await expect(svc.createTag('t1', 'u1', ' web ')).resolves.toMatchObject({ name: 'web' });
+    expect(prisma.projectTag.upsert.mock.calls[0][0].where).toEqual({ teamId_name: { teamId: 't1', name: 'web' } });
+  });
+});
