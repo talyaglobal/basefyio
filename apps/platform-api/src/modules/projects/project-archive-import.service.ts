@@ -7,7 +7,6 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { randomBytes } from 'crypto';
 import { createReadStream, existsSync } from 'fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
@@ -39,6 +38,8 @@ import {
 import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, saveArchive } from './backups/archive-files';
 import { FILE_DETAILS, restoredFiles } from './backups/archive-storage';
 import { BackupDecryptError } from './backups/backup-crypto';
+import { authUserRestoreWarnings, restoreArchivedUsers } from './backups/restore-auth-users';
+import { ProjectAuthUsersService } from './project-auth-users.service';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
@@ -84,18 +85,6 @@ export function skippedTableWarnings(failed: Array<{ table: string; reason: stri
   ];
 }
 
-/** One summary line per cause for auth users a restore left alone. */
-export function skippedAuthUserWarnings(alreadyExisted: number, failed: number): string[] {
-  const out: string[] = [];
-  if (alreadyExisted > 0) {
-    out.push(`${alreadyExisted} auth user(s) skipped because they already exist in the project.`);
-  }
-  if (failed > 0) {
-    out.push(`${failed} auth user(s) could not be restored; see the project activity log or create them again.`);
-  }
-  return out;
-}
-
 const NOT_AN_EXPORT =
   'This ZIP is not a basefyio project export: it has no manifest.json, project.json or database/dump.sql.';
 
@@ -110,6 +99,7 @@ export class ProjectArchiveImportService {
     private readonly activity: ProjectActivityService,
     private readonly prisma?: PrismaService,
     @Optional() private readonly walLifecycle?: WalLifecycleService,
+    @Optional() private readonly authUsers?: ProjectAuthUsersService,
   ) {}
 
   async importArchive(
@@ -468,44 +458,29 @@ export class ProjectArchiveImportService {
     authUsersPath: string,
     warnings: string[],
   ): Promise<number> {
-    const raw = await readFile(authUsersPath, 'utf8');
-    const users = JSON.parse(raw) as Array<{
-      email?: string;
-      username?: string;
-      firstName?: string;
-      lastName?: string;
-      enabled?: boolean;
-    }>;
+    const users = JSON.parse(await readFile(authUsersPath, 'utf8'));
     if (!Array.isArray(users)) return 0;
 
-    let restored = 0;
-    const existing: string[] = [];
-    const failed: string[] = [];
-    for (const u of users) {
-      if (!u.email?.trim()) continue;
-      const tempPassword = `Bf-${randomBytes(8).toString('hex')}`;
-      try {
-        await this.keycloak.createUser(realmName, {
-          email: u.email.trim(),
-          username: u.username?.trim(),
-          firstName: u.firstName?.trim(),
-          lastName: u.lastName?.trim(),
-          password: tempPassword,
-        });
-        restored++;
-      } catch (err: any) {
-        const status = err?.response?.status ?? err?.responseData?.status ?? err?.status;
-        (status === 409 ? existing : failed).push(u.email);
-      }
-    }
-    // One line per cause, not one notice per user (#617); the emails go to the log.
-    warnings.push(...skippedAuthUserWarnings(existing.length, failed.length));
-    if (existing.length || failed.length) {
+    const result = await restoreArchivedUsers(users, {
+      importUsers: (batch) => this.keycloak.importRealmUsers(realmName, batch),
+    });
+    warnings.push(...authUserRestoreWarnings(result));
+    // The addresses go to the log, not into the answer.
+    if (result.existing.length || result.failed.length) {
       this.logger.log(
-        `Auth users skipped on restore: ${existing.length} already existed (${existing.join(', ')}); ${failed.length} failed (${failed.join(', ')})`,
+        `Auth users skipped on restore: ${result.existing.length} already existed (${result.existing.join(', ')}); ${result.failed.length} failed (${result.failed.join(', ')})`,
       );
     }
-    return restored;
+    if (result.restored > 0 && this.authUsers) {
+      // A project that keeps auth.users in its database gets the new accounts there now, not with the hourly pass.
+      try {
+        const projectId = await this.authUsers.projectForRealm(realmName);
+        if (projectId) await this.authUsers.backfill(projectId);
+      } catch (err: any) {
+        this.logger.warn(`auth.users not refreshed after a restore (realm ${realmName}): ${err?.message ?? err}`);
+      }
+    }
+    return result.restored;
   }
 
   private async restoreStorage(

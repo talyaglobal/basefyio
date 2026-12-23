@@ -490,7 +490,7 @@ export class ExportProcessor extends WorkerHost {
     // client's opaque "Network response was not OK".
     const realmInfo = await this.keycloak.getRealmInfo(realmName);
     // Every user, not the first page: a realm with more than 100 users used to export 100.
-    const users = await this.keycloak.listAllUsers(realmName);
+    const users = await this.keycloak.listAllUsers(realmName, { withMetadata: true });
     const authConfig = await this.prisma.projectAuthConfig.findUnique({
       where: { projectId },
     });

@@ -26,7 +26,8 @@ Open the project and choose **Backup**, pick a backup and restore it. Restoring 
 - **Privileges come back as they were.** Table and column grants, row-level security and policies are restored exactly; a table you kept closed to the API stays closed. Grants are mapped onto the restoring project's roles, and a grant to any role outside the project is skipped. Backups taken before 7 December 2026 have no grants in them: their tables get the project's default API grants, and the restore says so.
 - **Overwrite returns the project to the backup.** A copy of the current database is saved to Cloud Backups first (kept 24 hours). Then tables, views and sequences that are not in the backup are removed, and the backup is replayed.
 - **Restore as a new project** also brings the Data access settings and the realtime switches of the original project.
-- **Not included:** user passwords (users are recreated and sign in after a password reset), flows, webhooks and secrets.
+- **Users come back as they were**, when the backup contains them: the same id, so `user_id` columns and policies still match, blocked accounts still blocked, unconfirmed addresses still unconfirmed, phone number and metadata kept. A user id is unique across the platform: when you restore as a new project while the original still exists, the users get new ids, and the restore says how many. Backups taken before 23 December 2026 have no user metadata in them.
+- **Not included:** user passwords (users sign in after a password reset), flows, webhooks and secrets.
 
 ## Recover to a point in time
 
