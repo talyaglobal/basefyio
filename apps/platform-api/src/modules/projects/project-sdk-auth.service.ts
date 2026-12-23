@@ -1,4 +1,6 @@
 import { sendViaTsmartsend } from '../email/tsmartsend.client';
+import { projectMailHtml } from '../email/project-mail-html';
+import { sesSmtpPassword } from '../email/ses-smtp-password';
 import { decryptField } from '../../common/crypto/field-crypto';
 import {
   Optional,
@@ -2304,15 +2306,18 @@ export class ProjectSdkAuthService {
         ? this.applyVars(extraVars.default_html, vars, true)
         : null;
 
+    // Without a template of its own the project's provider sends the mail basefyio would send.
+    const ownBody = () => projectMailHtml(type, to, projectName, extraVars);
+
     if ((rawCfg as any).emailProvider === 'tsmartsend' && (rawCfg as any).tsmartsendApiKey) {
-      await this.sendViaTsmartsendApi(rawCfg, to, projectName, resolvedSubject, resolvedBody, extraVars);
+      await this.sendViaTsmartsendApi(rawCfg, to, projectName, resolvedSubject, resolvedBody ?? ownBody());
       return;
     }
 
     const smtpOpts = this.resolveSmtpConfig(rawCfg);
 
     if (smtpOpts) {
-      await this.sendViaSmtp(rawCfg, smtpOpts, to, projectName, resolvedSubject, resolvedBody, type, extraVars);
+      await this.sendViaSmtp(rawCfg, smtpOpts, to, projectName, resolvedSubject, resolvedBody ?? ownBody());
       return;
     }
 
@@ -2327,15 +2332,14 @@ export class ProjectSdkAuthService {
   /** The project's own tsmartsend account: HTTP API, the key is stored encrypted. */
   private async sendViaTsmartsendApi(
     rawCfg: any, to: string, projectName: string,
-    subject: string, htmlBody: string | null, vars: Record<string, string>,
+    subject: string, html: string,
   ) {
     const from = rawCfg.senderEmail
       ? `${rawCfg.senderName || projectName} <${rawCfg.senderEmail}>`
       : `${projectName} <noreply@basefyio.com>`;
     await sendViaTsmartsend({
       apiKey: decryptField(rawCfg.tsmartsendApiKey) as string,
-      from, to, subject,
-      ...(htmlBody ? { html: htmlBody } : { text: `Code: ${vars.otp || 'N/A'}` }),
+      from, to, subject, html,
     });
   }
 
@@ -2350,7 +2354,7 @@ export class ProjectSdkAuthService {
     }
     if (provider === 'ses' && rawCfg.sesAccessKey && rawCfg.sesSecretKey) {
       const region = rawCfg.sesRegion || 'us-east-1';
-      return { host: `email-smtp.${region}.amazonaws.com`, port: 465, user: rawCfg.sesAccessKey, pass: rawCfg.sesSecretKey };
+      return { host: `email-smtp.${region}.amazonaws.com`, port: 465, user: rawCfg.sesAccessKey, pass: sesSmtpPassword(rawCfg.sesSecretKey, region) };
     }
     if ((provider === 'smtp' || !provider) && rawCfg.smtpHost) {
       return { host: rawCfg.smtpHost, port: rawCfg.smtpPort || 587, user: rawCfg.smtpUser, pass: rawCfg.smtpPass };
@@ -2361,7 +2365,7 @@ export class ProjectSdkAuthService {
   private async sendViaSmtp(
     rawCfg: any, smtp: { host: string; port: number; user: string; pass: string },
     to: string, projectName: string,
-    subject: string, htmlBody: string | null, type: EmailType, vars: Record<string, string>,
+    subject: string, html: string,
   ) {
     // The host and port come from the project's own settings (SEC-1218-13): a mail server on a public
     // address and a mail port, resolved once and connected to by address, with the name kept for TLS.
@@ -2383,8 +2387,7 @@ export class ProjectSdkAuthService {
       : `${projectName} <noreply@basefyio.com>`;
 
     await transporter.sendMail({
-      from, to, subject,
-      ...(htmlBody ? { html: htmlBody } : { text: `Code: ${vars.otp || 'N/A'}` }),
+      from, to, subject, html,
     });
   }
 

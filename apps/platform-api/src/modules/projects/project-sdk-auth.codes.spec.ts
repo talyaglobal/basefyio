@@ -142,6 +142,21 @@ describe('a project on tsmartsend', () => {
   });
 });
 
+describe('a project on its own SMTP provider without a template', () => {
+  it('sends the whole default mail, not only the code', async () => {
+    const svc: any = Object.create(ProjectSdkAuthService.prototype);
+    svc.logger = { debug: jest.fn(), warn: jest.fn() };
+    svc.authConfig = { getRaw: jest.fn(async () => ({ emailProvider: 'ses', sesAccessKey: 'AK', sesSecretKey: 'secret', sesRegion: 'eu-west-1' })) };
+    svc.sendViaSmtp = jest.fn();
+    await svc.sendProjectEmail('p1', 'ada@example.com', 'Acme', 'invite', { invite_url: 'https://api.example.test/invite?otp=1' });
+    const [, smtp, to, , , html] = svc.sendViaSmtp.mock.calls[0];
+    expect(to).toBe('ada@example.com');
+    expect(html).toContain('https://api.example.test/invite?otp=1');
+    expect(smtp).toMatchObject({ host: 'email-smtp.eu-west-1.amazonaws.com', user: 'AK' });
+    expect(smtp.pass).toHaveLength(44);
+  });
+});
+
 describe('reauthentication codes are bound to the calling user (audit 2026-12-21, N7)', () => {
   const REAUTH = { userId: 'u1', realmName: 'r', projectId: 'p1' };
   function asUser(id: string, codes: Record<string, unknown> = { 'reauth:p1:123456': REAUTH }) {
