@@ -88,7 +88,12 @@
     "status": "Status",
     "licences": "Server AGPL-3.0, clients MIT",
     "sendFeedback": "Send feedback",
-    "cookieSettings": "Cookie settings"
+    "cookieSettings": "Cookie settings",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "US privacy rights",
+      "other": "Regional privacy"
+    }
   },
   "theme": {
     "label": "Theme",

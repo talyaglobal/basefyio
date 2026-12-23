@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { NOTICE_VERSION } from "@/components/careers/form-model";
 import { CONTACT_EMAIL } from "@/components/site/nav";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { getOpenPostings } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { bodyLanguage } from "@/lib/i18n/server";
@@ -25,18 +28,19 @@ export default async function CareersPrivacyPage() {
   const base = siteUrl.replace(/\/$/, "");
   const mail = `mailto:${CONTACT_EMAIL}`;
 
-  const body = await bodyLanguage("/careers/privacy");
+  const [body, t, head] = await Promise.all([bodyLanguage("/careers/privacy"), getTranslations("careers"), getHeadTranslations("careers")]);
 
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
       <Container size="prose" {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Careers", url: `${base}/careers` },
-            { name: TITLE, url: `${base}/careers/privacy` },
+            { name: t("common.breadcrumbHome"), schemaName: head("common.breadcrumbHome"), url: `${base}/` },
+            { name: t("meta.title"), schemaName: head("meta.title"), url: `${base}/careers` },
+            { name: TITLE, url: `${base}/careers/privacy`, language: body },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
         <header className="mb-10 flex flex-col gap-3">
           <Heading level={1} size="site-h1">
             {TITLE}

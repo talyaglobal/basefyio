@@ -270,7 +270,7 @@
     "apps/website/src/app/privacy/page.tsx": 101,
     "apps/website/src/app/subprocessors/page.tsx": 12,
     "apps/website/src/app/terms/page.tsx": 33,
-    "apps/website/src/components/regional-privacy-link.tsx": 4,
+    "apps/website/src/components/regional-privacy-link-client.tsx": 1,
     "apps/website/src/components/regional-privacy.tsx": 15,
     "apps/website/src/lib/content/comparisons-featured.ts": 42,
     "apps/website/src/lib/content/comparisons.ts": 87,

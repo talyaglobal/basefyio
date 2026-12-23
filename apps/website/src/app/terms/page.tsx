@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { bodyLanguage } from "@/lib/i18n/server";
@@ -21,6 +22,7 @@ export default async function TermsPage() {
   return (
     <SiteShell>
       <Container {...body} className="py-10 md:py-14">
+        <EnglishOnlyNotice className="mb-6" />
         <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
         <Measure>

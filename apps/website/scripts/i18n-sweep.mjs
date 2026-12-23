@@ -51,7 +51,7 @@ const PHRASE = new RegExp(NAMES.filter((n) => n.includes(" ")).sort((a, b) => b.
  * Upstream data, addresses, paths, file names, identifiers, options, versions: never words of a sentence.
  * Dates too: Intl has no pseudo-locale and writes en-XA dates in English (src/lib/i18n/dates.test.ts looks for dates fixed to English).
  */
-const NOT_WORDS = [/\b(?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}, \d{4}\b|\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)[a-z]* \d{4}\b/g, /⟦[^⟧]*⟧/g, /https?:\/\/\S+/g, /\S+@\S+/g, /(?<!\S)[/~$#.-]\S+/g, /\S*[\p{L}\d][/_=:][\p{L}\d]\S*/gu, /[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?:\/\S*)?/gu];
+const NOT_WORDS = [/\b(?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}, \d{4}\b|\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)[a-z]* \d{4}\b/g, /\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b/g, /⟦[^⟧]*⟧/g, /https?:\/\/\S+/g, /\S+@\S+/g, /(?<!\S)[/~$#.-]\S+/g, /\S*[\p{L}\d][/_=:][\p{L}\d]\S*/gu, /[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?:\/\S*)?/gu];
 const PLAIN_WORD = /(?<![\p{L}\p{M}\p{N}_])[A-Za-z]{2,}(?![\p{L}\p{M}\p{N}_])/gu;
 const PSEUDO_WORD = new RegExp(`(?<![\\p{L}\\p{N}])[${ACCENTED}]{2,}(?![\\p{L}\\p{N}])`, "u");
 
@@ -147,7 +147,7 @@ export function judgeHead(appPath, head) {
   for (const [at, text] of [...head.meta.map((m) => [m.name, m.text]), ...schema.map((s) => ["JSON-LD", s])]) {
     if (english ? hasPseudo(text) : !hasPseudo(text) && !allowed(text) && plainWords(text).length) push(at, text.slice(0, 160), english ? "translated head on a page with an English body" : "plain English in the head");
   }
-  if (english && contentOf(appPath).kind !== "legal" && head.notices !== 1) push("body", `${head.notices} notices`, "no English-only notice");
+  if (english && head.notices !== 1) push("body", `${head.notices} notices`, "no English-only notice");
   if (!english && head.notices) push("body", `${head.notices} notices`, "English-only notice on a translated page");
   return found;
 }

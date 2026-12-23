@@ -36,7 +36,7 @@ test("the head follows the body", () => {
   assert.deepEqual(found("/docs/auth", head("Auth", 1)), []);
   assert.deepEqual(found("/docs/auth", head("[Åûţĥ þåĝé]", 1)), ["translated head on a page with an English body"]);
   assert.deepEqual(found("/docs/auth", head("Auth", 0)), ["no English-only notice"]);
-  assert.deepEqual(found("/terms", head("Terms", 0)), [], "legal pages have a notice of their own");
+  assert.deepEqual(found("/terms", head("Terms", 0)), ["no English-only notice"], "legal pages carry it too");
   assert.deepEqual(found("/pricing", head("[Þŕîçîñĝ þåĝé]", 0)), []);
   assert.deepEqual(found("/pricing", head("Pricing", 1, { name: "Pricing page" })), ["plain English in the head", "plain English in the head", "English-only notice on a translated page"]);
 });

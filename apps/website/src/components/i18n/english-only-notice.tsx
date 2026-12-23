@@ -5,8 +5,7 @@ import { cx } from "@/ui/cx";
 
 /**
  * One line above a body that is shown in English because it has no translation, in the reader's
- * language. Nothing on an English page and nothing once the body is translated. The legal pages do
- * not use it: they get a notice of their own.
+ * language. Nothing on an English page and nothing once the body is translated.
  */
 export async function EnglishOnlyNotice({ className }: { className?: string }) {
   const { locale, contentLocale } = await getSiteLocale();

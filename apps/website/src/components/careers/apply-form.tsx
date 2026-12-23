@@ -59,6 +59,8 @@ export interface ApplyFormProps {
   roleHref: string;
   /** Marks the delivered title on a page in another language (components/careers/api-text.ts). */
   apiText: ApiText;
+  /** The line that says the role is in English only, under the trail; rendered by the server. */
+  notice?: ReactNode;
 }
 
 const SECTIONS: Array<{ id: SectionId; optional?: boolean }> = [{ id: "about" }, { id: "work" }, { id: "practical", optional: true }];
@@ -73,7 +75,7 @@ function timeLabel(d: Date): string {
   return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, apiText }: ApplyFormProps) {
+export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, apiText, notice }: ApplyFormProps) {
   const t = useTranslations("careers.apply");
   const say = (words: Words): string => ("text" in words ? words.text : t(words.key, words.values));
   const [values, setValues] = useState<Values>(EMPTY_VALUES);
@@ -369,6 +371,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
     return (
       <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-14">
         <Breadcrumb items={crumbs} className="mb-8" />
+        {notice}
         <div className="mx-auto flex max-w-[40rem] flex-col gap-8 rounded-lg border border-border bg-background p-6 shadow-raised sm:p-10">
           <div className="flex flex-col gap-3">
             <Check aria-hidden="true" size={32} strokeWidth={1.75} className="text-success-text" />
@@ -428,6 +431,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
   return (
     <div className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
       <Breadcrumb items={crumbs} className="mb-5" />
+      {notice}
       <header className="mb-8 flex flex-col gap-2 lg:mb-10">
         <Heading level={1} size="site-h2">
           {inSentence((role) => t("title", { title: role }), title, apiText)}

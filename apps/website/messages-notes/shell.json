@@ -1,3 +1,5 @@
 {
-  "beta": "Label beside the logo while the product is in its beta stage. Little room; shown with a capital first letter."
+  "beta": "Label beside the logo while the product is in its beta stage. Little room; shown with a capital first letter.",
+  "footer.regionalPrivacy": "One footer link to the privacy page, chosen by the visitor's region. Little room.",
+  "footer.regionalPrivacy.eu": "The European data protection regulation, by the short name readers of the language know (DSGVO, RGPD)."
 }

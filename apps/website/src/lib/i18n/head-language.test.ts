@@ -15,6 +15,8 @@ const FAMILIES: { page: string; file: string }[] = [
   { page: "/changelog/a-release", file: "changelog/[slug]/page.tsx" },
   { page: "/docs", file: "docs/[[...slug]]/page.tsx" },
   { page: "/docs/auth", file: "docs/[[...slug]]/page.tsx" },
+  { page: "/careers/a-role", file: "careers/[slug]/page.tsx" },
+  { page: "/careers/a-role/apply", file: "careers/[slug]/apply/page.tsx" },
   { page: "/compare/a-product", file: "compare/[slug]/page.tsx" },
   { page: "/guides/a-guide", file: "guides/[slug]/page.tsx" },
   { page: "/guides/best-backend-database-for-startups", file: "guides/best-backend-database-for-startups/page.tsx" },
