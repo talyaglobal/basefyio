@@ -21,8 +21,8 @@ export interface DbTlsClient {
   label: string;
   language: string;
   code: string;
-  /** One sentence on what this client needs that the others do not. */
-  note?: string;
+  /** Set when this client needs something the others do not: connectPage.verified.note.<note>, argument {file}. */
+  note?: 'psql' | 'postgres-js' | 'prisma' | 'jdbc';
 }
 
 interface Parts {
@@ -57,7 +57,7 @@ export function dbTlsClients(args: { uri: string; mode: DbTlsMode; rootCertFile:
       label: 'psql',
       language: 'shell',
       code: `psql "${uri}"`,
-      note: `Run it from the folder that holds ${rootCertFile}.`,
+      note: 'psql',
     },
     {
       id: 'node-postgres',
@@ -79,7 +79,7 @@ import postgres from 'postgres';
 const sql = postgres(process.env.DATABASE_URL, {
   ssl: { ca: readFileSync('${rootCertFile}', 'utf8') },${pooled ? '\n  prepare: false, // the pooler runs in transaction mode' : ''}
 });`,
-      note: 'postgres.js ignores sslrootcert in the URL, so the CA is passed as ssl.ca.',
+      note: 'postgres-js',
     },
     {
       id: 'prisma',
@@ -93,7 +93,7 @@ datasource db {
   provider  = "postgresql"
 ${pooled ? '  url       = env("DATABASE_URL")' : '  url       = env("DIRECT_URL")'}
 }`,
-      note: 'Prisma does not verify the server with sslmode=verify-full, so this form is different on purpose: sslmode=require with sslcert and sslaccept=strict makes it check the certificate against the CA. A relative sslcert path is read from the folder that holds schema.prisma, not from the working directory; in a deployed app use an absolute path.',
+      note: 'prisma',
     },
     {
       id: 'psycopg',
@@ -127,7 +127,7 @@ Properties props = new Properties();
 props.setProperty("user", "${p?.user ?? 'USER'}");
 props.setProperty("password", System.getenv("DB_PASSWORD"));
 Connection conn = DriverManager.getConnection(url, props);`,
-      note: 'Do not set channelBinding=require (channel_binding=require in libpq); the default works and that setting does not. sslrootcert is read from the working directory unless you give a full path.',
+      note: 'jdbc',
     },
   ];
   return clients;

@@ -13,6 +13,7 @@ import branches from '../../messages/en/branches.json';
 import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
+import connectPage from '../../messages/en/connectPage.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
@@ -78,6 +79,7 @@ const ENGLISH = {
   blueprints,
   changelog,
   common,
+  connectPage,
   consoleAlerts,
   consoleGuide,
   contextHelp,

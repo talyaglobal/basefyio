@@ -183,6 +183,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/projects/[id]/auth/**', 'apps/admin-ui/components/project-auth.tsx', 'apps/admin-ui/lib/smtp-form.ts', 'apps/admin-ui/lib/hosted-login.ts', 'apps/admin-ui/lib/oauth-errors.ts',
   // The API token form (the list, components/api-tokens.tsx, is not extracted yet) and the copy helper.
   'apps/admin-ui/app/dashboard/account/api-tokens/**', 'apps/admin-ui/components/api-token-create.tsx', 'apps/admin-ui/lib/copy-text.ts',
+  // The Connect page and dialog.
+  'apps/admin-ui/components/connection-strings.tsx', 'apps/admin-ui/components/connection-strings-lazy.tsx', 'apps/admin-ui/components/api-keys-panel.tsx', 'apps/admin-ui/lib/db-tls-examples.ts', 'apps/admin-ui/app/dashboard/projects/[id]/connect/page.tsx',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

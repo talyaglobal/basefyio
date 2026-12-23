@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dbTlsClients, parsePostgresUri, prismaUri } from '@/lib/db-tls-examples';
+import connectPage from '@/messages/en/connectPage.json';
 
 const URI = 'postgresql://app:[YOUR-PASSWORD]@p1.db.basefyio.com:5432/appdb?sslmode=verify-full&sslrootcert=basefyio-ca.crt';
 
@@ -35,7 +36,8 @@ describe('database TLS client examples', () => {
 
   it('says where Prisma reads a relative sslcert from', () => {
     const prisma = dbTlsClients({ uri: URI, mode: 'direct', rootCertFile: 'basefyio-ca.crt' }).find((c) => c.id === 'prisma')!;
-    expect(prisma.note).toContain('folder that holds schema.prisma');
+    expect(prisma.note).toBe('prisma');
+    expect(connectPage.verified.note.prisma).toContain('folder that holds schema.prisma');
   });
 
   it('never carries a credential', () => {
