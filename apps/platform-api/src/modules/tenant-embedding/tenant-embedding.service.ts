@@ -38,6 +38,7 @@ import {
   type ProviderDisclosure,
 } from '../embedding/providers/disclosure';
 import type { SetEmbeddingProviderDto } from './dto/set-embedding-provider.dto';
+import { VECTOR_SCAN_SQL, vectorScanCandidates } from '../embedding/vector-scan';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Inputs per provider request (the APIs allow more; keep bodies small). */
@@ -94,6 +95,32 @@ export function parseEmbeddingIds(raw: unknown): string[] {
   });
   return raw as string[];
 }
+
+/** Width of `kb_embeddings.namespace`. */
+const MAX_NAMESPACE_LENGTH = 128;
+
+/**
+ * What the tables cannot hold is refused before the text goes to the provider: a namespace that is not a string of at
+ * most 128 characters, metadata that is not an object, and the NUL character PostgreSQL does not store.
+ */
+export function checkNamespace(raw: unknown, what = 'namespace'): void {
+  if (raw === undefined || raw === null) return;
+  if (typeof raw !== 'string' || raw.length > MAX_NAMESPACE_LENGTH || raw.includes('\0')) {
+    throw new BadRequestException(`${what} must be a string of at most ${MAX_NAMESPACE_LENGTH} characters`);
+  }
+}
+
+function checkItem(item: StoreEmbeddingDto, at: string): void {
+  if (item.content.includes('\0')) throw new BadRequestException(`${at}.content must not contain the NUL character`);
+  checkNamespace(item.namespace, `${at}.namespace`);
+  const meta: unknown = item.metadata;
+  if (meta === undefined || meta === null) return;
+  if (typeof meta !== 'object' || Array.isArray(meta)) throw new BadRequestException(`${at}.metadata must be an object`);
+  if (/(^|[^\\])(\\\\)*\\u0000/.test(JSON.stringify(meta))) {
+    throw new BadRequestException(`${at}.metadata must not contain the NUL character`);
+  }
+}
+
 /** Width of `kb_embeddings_store.embedding` as the bootstrap SQL creates it. */
 const DEFAULT_STORE_DIMENSIONS = 1536;
 const STORE_DIMENSIONS_TTL_MS = 10 * 60 * 1000;
@@ -387,6 +414,7 @@ export class TenantEmbeddingService {
       if (typeof item?.content !== 'string' || item.content.trim() === '') {
         throw new BadRequestException(`items[${i}].content must be a non-empty string`);
       }
+      checkItem(item, `items[${i}]`);
     });
     if (items.length === 0) return [];
 
@@ -490,6 +518,7 @@ export class TenantEmbeddingService {
     if (typeof query !== 'string' || query.trim() === '') {
       throw new BadRequestException('query must be a non-empty string');
     }
+    checkNamespace(namespace);
     const threshold = parseThreshold(dto.threshold);
     const filterJson = metadataFilterJson(dto.filter);
     const limit = Math.min(Math.max(Math.trunc(Number(dto.limit ?? 10)) || 10, 1), MAX_SEARCH_LIMIT);
@@ -501,9 +530,7 @@ export class TenantEmbeddingService {
       const targetDimensions = await this.storeDimensions(project, pool);
       const [embedding] = await this.generateEmbeddings(project, resolved, [query], 'query', targetDimensions);
 
-      const conditions: string[] = [
-        `(es.embedding <=> $1::vector) < $2`,
-      ];
+      const conditions: string[] = [];
       const params: unknown[] = [toVectorLiteral(embedding.vector), threshold];
 
       if (namespace) {
@@ -520,29 +547,28 @@ export class TenantEmbeddingService {
       params.push(limit);
       const limitPlaceholder = `$${params.length}`;
 
+      // The nearest rows first, the threshold on those: the same answer as a threshold in the inner WHERE, which
+      // would keep the index scan going through rows that are only farther away (vector-scan.ts).
       const sql = `
-        SELECT
-          e.id,
-          e.namespace,
-          e.content,
-          e.metadata,
-          (es.embedding <=> $1::vector) AS distance
-        FROM kb_embeddings_store es
-        JOIN kb_embeddings e ON e.id = es.id
-        WHERE ${conditions.join(' AND ')}
-        ORDER BY es.embedding <=> $1::vector
-        LIMIT ${limitPlaceholder}
+        SELECT * FROM (
+          SELECT
+            e.id,
+            e.namespace,
+            e.content,
+            e.metadata,
+            (es.embedding <=> $1::vector) AS distance
+          FROM kb_embeddings_store es
+          JOIN kb_embeddings e ON e.id = es.id
+          ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+          ORDER BY es.embedding <=> $1::vector
+          LIMIT ${limitPlaceholder}
+        ) nearest
+        WHERE distance < $2
+        ORDER BY distance
       `;
 
-      const result = await pool.query<{
-        id: string;
-        namespace: string;
-        content: string;
-        metadata: Record<string, unknown> | null;
-        distance: number;
-      }>(sql, params);
-
-      return result.rows.map((r) => ({
+      const rows = await this.nearest(pool, sql, params, limit);
+      return rows.map((r) => ({
         id: r.id,
         namespace: r.namespace,
         content: r.content,
@@ -552,6 +578,28 @@ export class TenantEmbeddingService {
       }));
     } finally {
       await pool.end();
+    }
+  }
+
+  /** One similarity query with the wider index scan of vector-scan.ts. */
+  private async nearest(
+    pool: Pool,
+    sql: string,
+    params: unknown[],
+    limit: number,
+  ): Promise<Array<Omit<TenantSimilarityResult, 'score'>>> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN READ ONLY');
+      await client.query(VECTOR_SCAN_SQL, [vectorScanCandidates(limit)]);
+      const result = await client.query<Omit<TenantSimilarityResult, 'score'>>(sql, params);
+      await client.query('COMMIT');
+      return result.rows;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
     }
   }
 
@@ -576,6 +624,8 @@ export class TenantEmbeddingService {
     projectId: string,
     namespace: string,
   ): Promise<number> {
+    if (typeof namespace !== 'string' || !namespace) throw new BadRequestException('namespace is required');
+    checkNamespace(namespace);
     const { project } = await this.getProjectWithEmbedding(projectId);
     const pool = this.projectPool(project);
     try {
