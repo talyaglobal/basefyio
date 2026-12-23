@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pastedDocument } from '../json-paste';
-import { keepListed, lastFilledPage, latestRequest } from '../latest-request';
+import { keepListed, lastFilledPage, latestRequest, uniqueById } from '../latest-request';
 
 describe('pasting into a document editor', () => {
   const at = (value: string, start = value.length, end = start) => ({ value, selectionStart: start, selectionEnd: end });
@@ -40,4 +40,9 @@ it('steps back to the last page that still has rows', () => {
 
 it('keeps the ticks of items that are still listed', () => {
   expect([...keepListed(new Set(['a.txt', 'gone.txt', 'docs/']), ['docs/', 'a.txt', 'new.txt'])]).toEqual(['a.txt', 'docs/']);
+});
+
+it('lists an item once when two pages overlap', () => {
+  const page = [{ id: 'a', n: 1 }, { id: 'b', n: 1 }];
+  expect(uniqueById([...page, { id: 'b', n: 2 }, { id: 'c', n: 2 }])).toEqual([...page, { id: 'c', n: 2 }]);
 });

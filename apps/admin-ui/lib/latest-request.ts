@@ -25,3 +25,9 @@ export function keepListed(ticked: ReadonlySet<string>, listed: readonly string[
   const here = new Set(listed);
   return new Set([...ticked].filter((key) => here.has(key)));
 }
+
+/** Pages loaded at different moments can overlap; every item is listed once, at its first place. */
+export function uniqueById<T extends { id: string }>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => !seen.has(item.id) && seen.add(item.id));
+}

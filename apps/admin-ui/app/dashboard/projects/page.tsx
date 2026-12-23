@@ -43,6 +43,7 @@ import {
 } from '@dnd-kit/sortable';
 import { KeyboardSensor } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
+import { keepListed } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import { loadProjectsPageData, withProjectSizes } from '@/lib/projects-page-data';
 import type { ProjectListItem, ProjectFolder, ProjectTag } from '@/lib/types';
@@ -216,7 +217,7 @@ export default function ProjectsPage() {
   });
 
   // Multi-select
-  const [selectedProjects, setSelectedProjects] = useState<Set<string>>(new Set());
+  const [tickedProjects, setSelectedProjects] = useState<Set<string>>(new Set());
 
   // Folder modal
   // Render in pages so a team with hundreds of projects does not mount them all at once.
@@ -484,6 +485,9 @@ export default function ProjectsPage() {
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
+
+  // Bulk actions work on the ticked projects that the filters still show, never on hidden ones.
+  const selectedProjects = keepListed(tickedProjects, filtered.map((p) => p.id));
 
   useEffect(() => { setShownCount(60); }, [selectedFolder, selectedTags, searchQuery, statusFilter, thisMonthOnly, sortBy, createdByMe]);
 
