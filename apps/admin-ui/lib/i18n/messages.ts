@@ -1,6 +1,7 @@
 import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
+import advisorSection from '../../messages/en/advisorSection.json';
 import advisors from '../../messages/en/advisors.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
@@ -13,6 +14,7 @@ import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import costs from '../../messages/en/costs.json';
+import databaseAdvisor from '../../messages/en/databaseAdvisor.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -46,6 +48,7 @@ import usageMeter from '../../messages/en/usageMeter.json';
  */
 const ENGLISH = {
   account,
+  advisorSection,
   advisors,
   assistant,
   auth,
@@ -58,6 +61,7 @@ const ENGLISH = {
   consoleGuide,
   contextHelp,
   costs,
+  databaseAdvisor,
   errors,
   feedbackComposer,
   feedbacks,
