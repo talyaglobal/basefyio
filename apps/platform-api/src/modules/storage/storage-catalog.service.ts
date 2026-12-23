@@ -203,6 +203,16 @@ export class StorageCatalogService {
     return rows[0] ?? null;
   }
 
+  /** The metadata an app gave the object, or null; never fails the operation that asks. */
+  async userMetadataOf(projectId: string, bucket: string, name: string): Promise<Record<string, unknown> | null> {
+    try {
+      return (await this.getObject(projectId, bucket, name))?.user_metadata ?? null;
+    } catch (err) {
+      if (!isCatalogMissingError(err)) this.logger.debug(`Storage catalog read failed for project ${projectId}: ${(err as Error)?.message}`);
+      return null;
+    }
+  }
+
   async listObjectNames(projectId: string, bucket: string): Promise<string[]> {
     const { rows } = await this.runner.runAsOwner(projectId, (c) =>
       c.query<{ name: string }>(SELECT_OBJECT_NAMES_SQL, [bucket]),

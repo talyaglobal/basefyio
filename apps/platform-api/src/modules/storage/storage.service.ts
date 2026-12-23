@@ -967,13 +967,15 @@ export class StorageService {
     await this.copyObjectIn(srcPhysical, src, destPhysical, dest);
     const stat = (await this.statObjectIn(destPhysical, dest)) ?? source;
     await this.recordGrowth(project, stat.size, replaced?.size);
+    // The store copies its headers by itself; the catalog row of the copy needs the metadata as well.
+    const userMetadata = await this.catalog?.userMetadataOf(projectId, bucketName, src);
     const id = await this.catalog?.recordUpload(
       projectId,
       destinationBucket,
       dest,
       stat,
       (stat.metaData?.['content-type'] as string | undefined) || 'application/octet-stream',
-      meta,
+      { ...(userMetadata ? { [USER_METADATA_HEADER]: JSON.stringify(userMetadata) } : {}), ...meta },
     );
     return { name: dest, size: stat.size, etag: stat.etag, id };
   }

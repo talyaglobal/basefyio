@@ -914,6 +914,20 @@ describe('uploads count toward the quota at once (#322)', () => {
   });
 });
 
+describe('copyObject', () => {
+  it("gives the copy's catalog row the metadata of the original, and the new owner", async () => {
+    const { svc } = build();
+    const recordUpload = jest.fn().mockResolvedValue('id');
+    const userMetadataOf = jest.fn().mockResolvedValueOnce({ firma: 'Şirket' }).mockResolvedValueOnce(null);
+    (svc as any).catalog = { recordUpload, userMetadataOf };
+    await svc.copyObject('p1', undefined, 'docs', 'a.txt', 'b.txt', 'docs', { 'x-amz-meta-owner': 'u2' });
+    expect(userMetadataOf).toHaveBeenCalledWith('p1', 'docs', 'a.txt');
+    expect(recordUpload.mock.calls[0][5]).toEqual({ 'x-amz-meta-owner': 'u2', 'x-amz-meta-user-metadata': '{"firma":"Şirket"}' });
+    await svc.copyObject('p1', undefined, 'docs', 'a.txt', 'c.txt');
+    expect(recordUpload.mock.calls[1][5]).toEqual({});
+  });
+});
+
 describe('uploadObjectStream', () => {
   it('stores user metadata as an ASCII header, and hands the catalog all of it when the header cannot hold it', async () => {
     const { svc, client } = build();
