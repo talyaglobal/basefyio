@@ -102,7 +102,6 @@
     "apps/admin-ui/components/functions/test-request-editor.tsx": 38,
     "apps/admin-ui/components/functions/triggers-tab.tsx": 59,
     "apps/admin-ui/components/functions/versions-tab.tsx": 23,
-    "apps/admin-ui/components/import-data-dialog.tsx": 145,
     "apps/admin-ui/components/import-progress-toast.tsx": 18,
     "apps/admin-ui/components/import-reconciliation-table.tsx": 27,
     "apps/admin-ui/components/infra-costs-tab.tsx": 91,

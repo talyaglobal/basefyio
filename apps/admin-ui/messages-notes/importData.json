@@ -1,0 +1,17 @@
+{
+  "footer.batch": "Status line under the dialog: number of files, file format, approximate rows, size.",
+  "footer.back": "Button, previous step.",
+  "footer.startSome": "Button: {staged} is how many files were uploaded, {count} how many were chosen.",
+  "upload.staged": "Short status of a file: uploaded and waiting. Keep the check mark.",
+  "upload.size": "Size of a file after its name.",
+  "read": "Settings for how the file is read.",
+  "read.detected": "{detected} chooses the sentence by the number and date format that was found; {example} is a sample date.",
+  "conflict.skip": "Skip, verb: the duplicate row is not written.",
+  "mapping.use": "Narrow column heading, verb: include this column.",
+  "mapping.skip": "Shown in an empty picker: the column is left out.",
+  "stats": "Labels under large numbers; very narrow on a phone.",
+  "stats.read": "Past tense: rows read.",
+  "done.created": "Follows the table name, in brackets.",
+  "done.rowsPerSecond": "Rows written per second.",
+  "toast.columnsFailed": "{reason} is a whole sentence from the server."
+}
