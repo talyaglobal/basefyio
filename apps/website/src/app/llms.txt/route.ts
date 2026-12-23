@@ -1,6 +1,7 @@
 import { generateLlmsTxt } from "@basefyio/geo";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { createGeoProfile } from "@/lib/geo/profile";
+import { englishTranslator } from "@/i18n/english-translator";
 
 /**
  * /llms.txt — the curated, LLM-facing map of the site (see llmstxt.org).
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
   const siteUrl = await getSiteUrlFromRequest();
-  const body = generateLlmsTxt(createGeoProfile(siteUrl));
+  const body = generateLlmsTxt(createGeoProfile(siteUrl, englishTranslator("home")));
 
   return new Response(body, {
     headers: {
