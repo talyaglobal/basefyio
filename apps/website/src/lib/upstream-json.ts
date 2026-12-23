@@ -14,6 +14,9 @@
  *   `/design`); on a running server it would be a hung page. The short-lived
  *   cache is kept here instead (`init.next.revalidate` is its lifetime in
  *   seconds), with one read in flight per loader.
+ * - Past its lifetime an answer is shown once more, up to twice the lifetime, while the next one is read in
+ *   the background: a visitor does not wait for the refresh. A loader that never shows an old answer
+ *   (`staleOnErrorMs` 0) waits instead.
  * - `next build` makes no request at all: every page that reads this data is
  *   rendered per request, and nothing a build run learns from the live API ends
  *   up in a file it writes. A build must not depend on the network.
@@ -139,6 +142,10 @@ export async function fetchFirstJson<T>(
       })
       .finally(() => inflight.delete(key));
     inflight.set(key, flight);
+  }
+  if (ttlMs > 0 && staleOnErrorMs > 0 && last && Date.now() - last.at < 2 * ttlMs) {
+    flight.catch(() => {}); // readFirst answers null rather than throwing; nobody else may be waiting here.
+    return last.data as T;
   }
   const data = await flight;
   if (data) return data;
