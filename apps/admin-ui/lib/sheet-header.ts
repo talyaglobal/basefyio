@@ -1,3 +1,5 @@
+import type { Translator } from '@/lib/i18n/translator';
+
 /**
  * Which row of a sheet holds the column headers (#323).
  *
@@ -38,8 +40,6 @@ export function isSheetFileName(name: string): boolean {
   return /\.(xlsx|xls|csv)$/i.test(name.trim());
 }
 
-export const SHEET_FILE_ERROR = 'Only .xlsx, .xls and .csv files can be imported.';
-
 /** What a parse saw in one sheet: every data row it holds, and how many were kept. */
 export interface SheetCount {
   name: string;
@@ -48,10 +48,10 @@ export interface SheetCount {
 }
 
 /** One sentence about rows a row limit leaves out; empty when nothing is cut. */
-export function describeRowLimit(counts: SheetCount[], limit: number): string {
+export function describeRowLimit(counts: SheetCount[], limit: number, t: Translator<'blueprints'>): string {
   const cut = counts.filter((c) => c.total > c.kept);
   if (cut.length === 0) return '';
   const left = cut.reduce((n, c) => n + (c.total - c.kept), 0);
-  const names = cut.map((c) => `${c.name} (${c.total.toLocaleString('en-US')} rows)`).join(', ');
-  return `Only the first ${limit.toLocaleString('en-US')} rows of a sheet can be imported, so ${left.toLocaleString('en-US')} row(s) will be left out. Sheets over the limit: ${names}.`;
+  const sheets = cut.map((c) => t('file.overLimitSheet', { name: c.name, count: c.total })).join(', ');
+  return t('file.overLimit', { limit, left, sheets });
 }

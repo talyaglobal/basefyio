@@ -1,0 +1,117 @@
+{
+  "title": "Sheet to App",
+  "loading": "Loading…",
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "genericDomain": "generic",
+  "list": {
+    "description": "Upload an Excel/CSV file and turn it into real database tables for a project.",
+    "template": "Starter template",
+    "new": "New from Excel",
+    "name": "Blueprint name",
+    "analyze": "Analyze",
+    "loadFailed": "The blueprints could not be loaded.",
+    "empty": "No blueprints yet. Upload an Excel file to get started."
+  },
+  "file": {
+    "wrongType": "Only .xlsx, .xls and .csv files can be imported.",
+    "noSheetsHint": "No usable sheets found (need a header row + data)",
+    "noSheets": "No usable sheets found",
+    "overLimit": "Only the first {limit, number} rows of a sheet can be imported, so {left, plural, one {{left, number} row(s)} other {{left, number} row(s)}} will be left out. Sheets over the limit: {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} rows} other {{count, number} rows}})"
+  },
+  "toast": {
+    "listFailed": "Failed to load blueprints",
+    "loadFailed": "Failed to load blueprint",
+    "analyzed": "Analyzed {sheets, plural, one {{sheets} sheet(s)} other {{sheets} sheet(s)}}, {rows, plural, one {{rows, number} data row(s)} other {{rows, number} data row(s)}} found",
+    "analyzeFailed": "Failed to analyze file",
+    "synced": "Data model updated — you can now plan a migration",
+    "syncFailed": "Failed to sync",
+    "readFailed": "Failed to read the file",
+    "noChanges": "No schema changes detected",
+    "planFailed": "Failed to plan migration",
+    "applied": "Migration applied ({count, plural, one {{count} change(s)} other {{count} change(s)}})",
+    "applyFailed": "Failed to apply migration",
+    "saved": "Data model saved",
+    "saveFailed": "Failed to save",
+    "approved": "Approved",
+    "approveFailed": "Failed to approve",
+    "chooseProject": "Select a target project first",
+    "generated": "Generated: {created} created, {skipped} skipped",
+    "generatedWithRows": "Generated: {created} created, {skipped} skipped, {rows, plural, one {{rows} row(s) imported} other {{rows} row(s) imported}}",
+    "noRows": "No rows were imported. The notes below say why for each table.",
+    "pendingChanges": "The model differs from the existing tables. Use \"Plan changes\" under Schema migrations to apply it.",
+    "generateFailed": "Failed to generate",
+    "deleted": "Blueprint deleted",
+    "deleteFailed": "Failed to delete"
+  },
+  "applyDialog": {
+    "title": "Apply destructive migration",
+    "text": "This plan contains destructive changes (dropped tables/columns or type changes) that may lose data. Apply anyway?",
+    "confirm": "Apply (force)"
+  },
+  "generateDialog": {
+    "title": "Generate tables",
+    "text": "Create {count, plural, one {{count} table(s)} other {{count} table(s)}} in the database of \"{project}\"? Existing tables with the same name are left as they are; use \"Plan changes\" to change those.",
+    "textWithRows": "Create {count, plural, one {{count} table(s)} other {{count} table(s)}} in the database of \"{project}\" and import the rows of the chosen file? Existing tables with the same name are left as they are; use \"Plan changes\" to change those.",
+    "selectedProject": "the selected project",
+    "confirm": "Generate"
+  },
+  "deleteDialog": {
+    "title": "Delete blueprint",
+    "text": "Delete this blueprint? Generated tables are not removed.",
+    "confirm": "Delete"
+  },
+  "detail": {
+    "loadFailed": "This blueprint could not be loaded.",
+    "back": "Back to the list",
+    "editsFirst": "Save or cancel your edits first",
+    "sync": "Sync from Excel",
+    "delete": "Delete blueprint",
+    "dataModel": "Data model ({count, plural, one {{count} table} other {{count} tables}})",
+    "save": "Save changes",
+    "edit": "Edit",
+    "links": "Links: {links}"
+  },
+  "editor": {
+    "tableName": "Table name",
+    "primaryKey": "Primary key",
+    "primaryKeyOf": "Primary key of {table}",
+    "generatedKey": "id (generated)",
+    "columnName": "Column name",
+    "columnType": "Column type",
+    "nullable": "nullable",
+    "linkOf": "Link of {column}",
+    "noLink": "No link",
+    "linkGenerated": "{column} (generated)",
+    "linkOtherType": "{column} (type is {type})",
+    "removeColumnNamed": "Remove column {column}",
+    "removeColumn": "Remove column",
+    "lastColumn": "A table needs at least one column",
+    "example": "e.g. {values}",
+    "addColumn": "Add column"
+  },
+  "column": {
+    "generatedId": "id: uuid (primary key, generated)",
+    "primaryKey": "{name}: {type} (primary key)",
+    "required": "{name}: {type} (required)"
+  },
+  "generate": {
+    "approve": "Approve",
+    "selectProject": "Select target project",
+    "searchProjects": "Search projects…",
+    "again": "Re-generate",
+    "first": "Generate tables",
+    "withRows": "Import the rows too",
+    "chooseAgain": "The analysis kept only a sample of rows, so choose the same file again to import all of them.",
+    "sheetsReady": "{count, plural, one {{count} sheet(s) ready} other {{count} sheet(s) ready}}",
+    "chooseFile": "Choose the file"
+  },
+  "migrations": {
+    "title": "Schema migrations",
+    "plan": "Plan changes",
+    "intro": "Edit the model or use “Sync from Excel”, then plan a migration to apply the difference to the generated tables. A renamed column counts as a removed and a new one, so its values are not kept.",
+    "none": "No changes — generated tables match the current model.",
+    "apply": "Apply migration"
+  }
+}

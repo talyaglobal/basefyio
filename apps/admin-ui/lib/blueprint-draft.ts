@@ -3,6 +3,7 @@
  * so a link or a primary key follows its column while the names change, even when two names are
  * the same for a moment as someone types.
  */
+import type { Translator } from '@/lib/i18n/translator';
 import type { DataModel, DataModelTable, InferredColumn } from './types';
 
 /** The key every table gets on its own while none of its columns is chosen. */
@@ -154,12 +155,12 @@ const isWhole = (type: string) => type === 'integer' || type === 'bigint';
 const typesFit = (a: string, b: string) => a !== 'jsonb' && (a === b || (isWhole(a) && isWhole(b)));
 
 /** What a column can point at: every column of a matching type, keys first. */
-export function linkOptions(draft: BlueprintDraft, column: DraftColumn): LinkOption[] {
+export function linkOptions(draft: BlueprintDraft, column: DraftColumn, tr: Translator<'blueprints'>): LinkOption[] {
   const keys: LinkOption[] = [];
   const others: LinkOption[] = [];
   for (const t of draft.tables) {
     if (!t.primaryKey && typesFit(column.type, 'uuid')) {
-      keys.push({ value: generatedId(t.key), label: `${t.name}.${GENERATED_KEY} (generated)` });
+      keys.push({ value: generatedId(t.key), label: tr('editor.linkGenerated', { column: `${t.name}.${GENERATED_KEY}` }) });
     }
     for (const c of t.columns) {
       if (c.key === column.key || !typesFit(column.type, c.type)) continue;
@@ -170,7 +171,7 @@ export function linkOptions(draft: BlueprintDraft, column: DraftColumn): LinkOpt
   // A type changed after the link was set: keep showing the link, so it is clear what to fix.
   const current = target(draft, column.link);
   if (column.link && current && !options.some((o) => o.value === column.link)) {
-    options.unshift({ value: column.link, label: `${current.table}.${current.column} (type is ${current.type})` });
+    options.unshift({ value: column.link, label: tr('editor.linkOtherType', { column: `${current.table}.${current.column}`, type: current.type }) });
   }
   return options;
 }

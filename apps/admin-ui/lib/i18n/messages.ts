@@ -4,6 +4,7 @@ import account from '../../messages/en/account.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import billing from '../../messages/en/billing.json';
+import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
@@ -48,6 +49,7 @@ const ENGLISH = {
   assistant,
   auth,
   billing,
+  blueprints,
   changelog,
   common,
   consoleAlerts,
