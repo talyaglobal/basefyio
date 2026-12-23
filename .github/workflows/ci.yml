@@ -248,7 +248,7 @@ jobs:
       # The guided tours check needs the dashboard's typescript package, so it runs with its tests
       # in the "Admin UI — typecheck" job, which installs the dashboard's dependencies.
       - name: Evidence redaction tests
-        run: node --test scripts/evidence/test/redact.test.mjs
+        run: node --test scripts/evidence/test/redact.test.mjs scripts/evidence/test/sensitive.test.mjs
       - name: Design token contrast (every text pair)
         run: node packages/ui/scripts/check-contrast.mjs
       - name: Design token files are generated from tokens.json
