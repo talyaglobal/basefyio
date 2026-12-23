@@ -40,7 +40,7 @@ export interface DesktopNavProps {
 const PANEL_WIDTH: Record<string, number> = { product: 880, developers: 600, company: 300 };
 
 const triggerClass = cx(
-  "inline-flex h-9 items-center gap-1 rounded-[10px] px-3 text-body font-medium text-foreground",
+  "inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-[10px] px-3 text-body font-medium text-foreground group-data-[fit=tight]/header:px-2",
   "transition-colors duration-fast ease-site hover:bg-hover data-[state=open]:bg-hover",
   "aria-[current=page]:text-brand-text",
 );
@@ -107,7 +107,7 @@ export function DesktopNav({ text, nav, release, releaseDate, status, openRoles 
       delayDuration={80}
       skipDelayDuration={300}
       aria-label={text.main}
-      className="hidden lg:block"
+      className="hidden lg:block group-data-[fit=compact]/header:hidden"
     >
       <NavigationMenu.List className="flex items-center gap-0.5">
         <NavigationMenu.Item value="product">

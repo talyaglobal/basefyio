@@ -58,7 +58,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
     <HeaderFrame className={wide ? "print:hidden" : undefined}>
       <div
         data-header-row
-        className={cx("relative mx-auto flex h-14 w-full items-center gap-6 px-6", wide ? "max-w-[88rem]" : "max-w-6xl lg:h-16")}
+        className={cx("relative mx-auto flex h-14 w-full items-center gap-6 px-6 group-data-[fit]/header:gap-3", wide ? "max-w-[88rem]" : "max-w-6xl lg:h-16")}
       >
         <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2.5 rounded-[6px] text-foreground">
           <TypedLogo
@@ -113,21 +113,21 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
           <a
             href={nav.github.href}
             {...externalLinkProps(nav.github.href)}
-            className="hidden size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
+            className="hidden size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex group-data-[fit=compact]/header:hidden"
           >
             <GithubMark size={20} title={t("header.github")} />
           </a>
           <NavLink
             href={nav.docs.href}
-            className="ml-1 hidden h-9 items-center rounded-[10px] px-3 text-body font-medium text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
+            className="ml-1 hidden h-9 items-center whitespace-nowrap rounded-[10px] px-3 group-data-[fit=tight]/header:px-2 group-data-[fit=compact]/header:hidden text-body font-medium text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
           >
             {nav.docs.label}
           </NavLink>
-          <span aria-hidden="true" className="mx-3 hidden h-5 w-px bg-border lg:block" />
+          <span aria-hidden="true" className="mx-3 hidden h-5 w-px bg-border lg:block group-data-[fit=tight]/header:mx-1.5 group-data-[fit=compact]/header:hidden" />
           {signedIn ? null : (
             <NavLink
               href={nav.signIn.href}
-              className="mr-2 hidden h-9 items-center rounded-[10px] px-3 text-body font-medium text-foreground transition-colors duration-fast ease-site hover:bg-hover lg:inline-flex"
+              className="mr-2 hidden h-9 items-center whitespace-nowrap rounded-[10px] px-3 group-data-[fit=tight]/header:px-2 group-data-[fit=compact]/header:hidden text-body font-medium text-foreground transition-colors duration-fast ease-site hover:bg-hover lg:inline-flex"
             >
               {nav.signIn.label}
             </NavLink>
@@ -135,7 +135,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
           <Button href={primary.href} variant="primary" className="hidden sm:inline-flex">
             {primary.label}
           </Button>
-          <div className="ml-2 lg:hidden">
+          <div className="ml-2 lg:hidden group-data-[fit=compact]/header:block">
             <MobileMenu
               text={{ open: mobileT("open"), title: mobileT("title"), close: mobileT("close"), main, homeLink, hiring }}
               home={nav.home}

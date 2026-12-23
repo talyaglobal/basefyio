@@ -214,13 +214,14 @@ export function MobileMenu({ text, home, sections, extras, careersHref, openRole
           </nav>
 
           <div className="shrink-0 border-t border-border bg-background px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-            <div className={cx("grid gap-3", signIn ? "grid-cols-2" : "grid-cols-1")}>
+            {/* Equal halves; a label too long for its half takes what it needs, or a line of its own. */}
+            <div className="flex flex-wrap gap-3">
               {signIn ? (
-                <Button href={signIn.href} variant="secondary" size="xl" onClick={onPick}>
+                <Button href={signIn.href} variant="secondary" size="xl" onClick={onPick} className="min-w-max flex-1 basis-[calc(50%-0.375rem)]">
                   {signIn.label}
                 </Button>
               ) : null}
-              <Button href={primary.href} variant="primary" size="xl" onClick={onPick}>
+              <Button href={primary.href} variant="primary" size="xl" onClick={onPick} className="min-w-max flex-1 basis-[calc(50%-0.375rem)]">
                 {primary.label}
               </Button>
             </div>
