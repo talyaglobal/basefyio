@@ -34,6 +34,8 @@ import { StatCard } from '@/components/console/ui';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { useDashboard } from '@/app/dashboard/layout';
 import { api } from '@/lib/api';
+import { isPlanDraftDirty, planChanges, planToDraft, priceInCents, type ByteUnit, type PlanChanges, type PlanDraft } from '@/lib/plan-draft';
+import { strongPassword } from '@/lib/strong-password';
 import { auditFilterKey } from '@/lib/audit-log-filters';
 import { getDisplayName } from '@/lib/display-name';
 import { OrganizationKindBadge, SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
@@ -69,7 +71,6 @@ import { FormSelect } from '@/components/ui/form-select';
 
 const ROLE_OPTIONS = ['USER', 'ADMIN', 'ROOT'] as const;
 const BYTE_UNITS = ['MB', 'GB'] as const;
-type ByteUnit = (typeof BYTE_UNITS)[number];
 
 // "INDEXING_ALLOWED" -> "Indexing allowed"
 function humanizeIssue(v: string): string {
@@ -87,69 +88,6 @@ function GoogleIcon({ className }: { className?: string }) {
       <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
     </svg>
   );
-}
-
-type PlanDraft = {
-  id: string;
-  name: string;
-  displayName: string;
-  priceMonthlyDollars: string;
-  maxProjects: string;
-  maxStorageValue: string;
-  maxStorageUnit: ByteUnit;
-  maxDbValue: string;
-  maxDbUnit: ByteUnit;
-  maxTeamMembers: string;
-  maxApiRequests: string;
-  maxBandwidthValue: string;
-  maxBandwidthUnit: ByteUnit;
-  isPublic: boolean;
-};
-
-function toBigIntString(value: string, unit: ByteUnit): string | null {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
-  const multiplier = unit === 'GB' ? 1024 ** 3 : 1024 ** 2;
-  return String(Math.round(n * multiplier));
-}
-
-function fromBytes(value: string | number | null): { amount: string; unit: ByteUnit } {
-  if (value === null || value === undefined || value === '') return { amount: '', unit: 'GB' };
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return { amount: '', unit: 'GB' };
-  const gb = 1024 ** 3;
-  const mb = 1024 ** 2;
-  if (n >= gb) return { amount: String(Math.round((n / gb) * 100) / 100), unit: 'GB' };
-  return { amount: String(Math.round((n / mb) * 100) / 100), unit: 'MB' };
-}
-
-function planToDraft(p: ManagementPlan): PlanDraft {
-  const storage = fromBytes(p.maxStorageBytes);
-  const db = fromBytes(p.maxDbSizeBytes);
-  const bandwidth = fromBytes(p.maxBandwidthBytes);
-  return {
-    id: p.id,
-    name: p.name,
-    displayName: p.displayName,
-    priceMonthlyDollars: String((p.priceMonthly || 0) / 100),
-    maxProjects: p.maxProjects === null ? '' : String(p.maxProjects),
-    maxStorageValue: storage.amount,
-    maxStorageUnit: storage.unit,
-    maxDbValue: db.amount,
-    maxDbUnit: db.unit,
-    maxTeamMembers: p.maxTeamMembers === null ? '' : String(p.maxTeamMembers),
-    maxApiRequests: p.maxApiRequests === null ? '' : String(p.maxApiRequests),
-    maxBandwidthValue: bandwidth.amount,
-    maxBandwidthUnit: bandwidth.unit,
-    isPublic: p.isPublic,
-  };
-}
-
-/** True when the draft differs from the plan as loaded; unedited rows are neither highlighted nor sent. */
-function isPlanDraftDirty(p: ManagementPlan, draft: PlanDraft | undefined): boolean {
-  if (!draft) return false;
-  const base = planToDraft(p);
-  return (Object.keys(base) as (keyof PlanDraft)[]).some((k) => base[k] !== draft[k]);
 }
 
 // The old ?tab=infraCosts link now lives at /console/costs; the page redirects there.
@@ -571,13 +509,7 @@ export default function ManagementPage() {
   }, [usersSearchQ]);
 
   function generatePassword() {
-    const chars =
-      'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+';
-    let out = '';
-    for (let i = 0; i < 16; i += 1) {
-      out += chars[Math.floor(Math.random() * chars.length)];
-    }
-    setNewPassword(out);
+    setNewPassword(strongPassword(16, '!@#$%^&*()-_=+'));
   }
 
   async function handleResetPassword() {
@@ -644,39 +576,21 @@ export default function ManagementPage() {
   const plansDirty = plans.some((p) => isPlanDraftDirty(p, planDrafts[p.id]));
 
   async function handleSavePlanChanges() {
+    // Every row is read before the first one is sent: a typing mistake must not save half of the edits.
+    const updates: { name: string; changes: PlanChanges }[] = [];
+    for (const plan of plans) {
+      const draft = planDrafts[plan.id];
+      if (!draft || !isPlanDraftDirty(plan, draft)) continue;
+      const read = planChanges(plan, draft);
+      if ('error' in read) {
+        toast.error(read.error);
+        return;
+      }
+      if (Object.keys(read.changes).length > 0) updates.push({ name: plan.name, changes: read.changes });
+    }
     setSavingAllPlans(true);
     try {
-      const originalById = plans.reduce<Record<string, ManagementPlan>>((acc, p) => {
-        acc[p.id] = p;
-        return acc;
-      }, {});
-      for (const draft of Object.values(planDrafts)) {
-        const original = originalById[draft.id];
-        if (!original || !isPlanDraftDirty(original, draft)) continue;
-        const payload = {
-          displayName: draft.displayName.trim(),
-          priceMonthly: Math.round((Number(draft.priceMonthlyDollars || '0') || 0) * 100),
-          maxProjects: draft.maxProjects.trim() === '' ? null : Number(draft.maxProjects),
-          maxStorageBytes:
-            draft.maxStorageValue.trim() === ''
-              ? null
-              : toBigIntString(draft.maxStorageValue, draft.maxStorageUnit),
-          maxDbSizeBytes:
-            draft.maxDbValue.trim() === ''
-              ? null
-              : toBigIntString(draft.maxDbValue, draft.maxDbUnit),
-          maxTeamMembers:
-            draft.maxTeamMembers.trim() === '' ? null : Number(draft.maxTeamMembers),
-          maxApiRequests:
-            draft.maxApiRequests.trim() === '' ? null : Number(draft.maxApiRequests),
-          maxBandwidthBytes:
-            draft.maxBandwidthValue.trim() === ''
-              ? null
-              : toBigIntString(draft.maxBandwidthValue, draft.maxBandwidthUnit),
-          isPublic: draft.isPublic,
-        };
-        await api.billing.updateManagementPlan(original.name, payload);
-      }
+      for (const u of updates) await api.billing.updateManagementPlan(u.name, u.changes);
       toast.success('Plan changes saved');
       await loadTabData('plans', true);
     } catch (err: any) {
@@ -691,12 +605,17 @@ export default function ManagementPage() {
       toast.error('Plan name and display name are required');
       return;
     }
+    const priceMonthly = priceInCents(newPlan.priceMonthlyDollars);
+    if (priceMonthly === null) {
+      toast.error('Enter the monthly price, or 0 for a free plan');
+      return;
+    }
     setCreatingPlan(true);
     try {
       await api.billing.createManagementPlan({
         name: newPlan.name.trim().toLowerCase(),
         displayName: newPlan.displayName.trim(),
-        priceMonthly: Math.round((Number(newPlan.priceMonthlyDollars || '0') || 0) * 100),
+        priceMonthly,
         isPublic: true,
       });
       toast.success('New plan created');
