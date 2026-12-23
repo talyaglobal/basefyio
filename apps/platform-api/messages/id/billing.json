@@ -1,0 +1,64 @@
+{
+  "paymentFailed": {
+    "subject": "Pembayaran untuk {team} gagal",
+    "title": "Pembayaran Anda gagal",
+    "intro": "Kami tidak dapat menagih <b>{amount}</b> untuk paket {plan} milik <b>{team}</b>.",
+    "reason": "Kartu Anda ditolak atau tidak dapat ditagih. Periksa kartu tersebut, atau tambahkan kartu lain, lalu bayar lagi dari Billing (Penagihan).",
+    "freeze": "Jika tetap belum dibayar, organisasi dibekukan. Sampai saat itu, kami mencoba menagih kartu lagi secara otomatis. Tidak ada yang dihapus.",
+    "freezeOn": "Jika tetap belum dibayar, organisasi dibekukan pada <b>{date}</b>. Sampai saat itu, kami mencoba menagih kartu lagi secara otomatis. Tidak ada yang dihapus."
+  },
+  "confirmPayment": {
+    "subject": "Perlu tindakan: konfirmasikan pembayaran untuk {team}",
+    "title": "Perlu tindakan: konfirmasikan pembayaran Anda",
+    "reason": "Bank Anda meminta Anda mengonfirmasi pembayaran ini sebelum dapat diproses. Buka Billing (Penagihan) dan bayar lagi untuk mengonfirmasinya, atau tambahkan kartu lain.",
+    "submit": "Konfirmasi pembayaran"
+  },
+  "frozen": {
+    "subject": "{team} dibekukan: perlu pembayaran",
+    "title": "{team} dibekukan",
+    "intro": "Pembayaran untuk paket {plan} tetap belum dilakukan setelah masa tenggang, sehingga organisasi dibekukan. Tidak ada yang dihapus.",
+    "whatToDo": "Buka Billing (Penagihan) dan bayar jumlah yang masih terutang. Organisasi aktif kembali segera setelah pembayaran berhasil.",
+    "submit": "Bayar sekarang"
+  },
+  "planUsage": {
+    "title80": "{team} telah memakai 80% dari salah satu batas paket",
+    "title100": "{team} telah mencapai salah satu batas paket",
+    "upgrade": "Tidak ada yang dihapus. Anda bisa meng-upgrade paket kapan saja, dan perubahannya langsung berlaku.",
+    "reason": "Anda menerima email ini karena Anda pemilik organisasi ini di basefyio. Kami mengirimnya sekali per bulan untuk setiap batas dan ambang.",
+    "api_requests": {
+      "subject80": "{team} telah memakai 80% dari batas request API bulanan",
+      "subject100": "{team} telah mencapai batas request API bulanan",
+      "figure": "Request API bulan ini: <b>{current}</b> dari <b>{limit}</b> pada paket {plan}.",
+      "next80": "Belum ada yang berubah. Pada 110% dari batas, request API ditolak (HTTP 429) sampai penghitung direset pada tanggal 1 atau Anda meng-upgrade paket.",
+      "next100": "Anda berada dalam toleransi 10%. Pada 110% dari batas, request API ditolak (HTTP 429) sampai penghitung direset pada tanggal 1 atau Anda meng-upgrade paket."
+    },
+    "egress": {
+      "subject80": "{team} telah memakai 80% dari batas egress bulanan",
+      "subject100": "{team} telah mencapai batas egress bulanan",
+      "figure": "Egress bulan ini: <b>{current}</b> dari <b>{limit}</b> pada paket {plan}.",
+      "next80": "Belum ada yang berubah. Pada 110% dari batas, request ditolak (HTTP 429) sampai penghitung direset pada tanggal 1 atau Anda meng-upgrade paket.",
+      "next100": "Anda berada dalam toleransi 10%. Pada 110% dari batas, request ditolak (HTTP 429) sampai penghitung direset pada tanggal 1 atau Anda meng-upgrade paket."
+    },
+    "mau": {
+      "subject80": "{team} telah memakai 80% dari batas pengguna aktif bulanan",
+      "subject100": "{team} telah mencapai batas pengguna aktif bulanan",
+      "figure": "Pengguna aktif bulanan: <b>{current}</b> dari <b>{limit}</b> pada paket {plan}.",
+      "next80": "Belum ada yang berubah. Pada 110% dari batas, pendaftaran baru ke proyek Anda ditolak; pengguna yang sudah ada tetap bisa login.",
+      "next100": "Anda berada dalam toleransi 10%. Pada 110% dari batas, pendaftaran baru ke proyek Anda ditolak; pengguna yang sudah ada tetap bisa login."
+    },
+    "db_size": {
+      "subject80": "{team} telah memakai 80% dari batas ukuran database",
+      "subject100": "{team} telah mencapai batas ukuran database",
+      "figure": "Ukuran database: <b>{current}</b> dari <b>{limit}</b> pada paket {plan}.",
+      "next80": "Belum ada yang berubah. Pada 110% dari batas, penulisan yang menambah data ditolak (HTTP 402); pembacaan dan penghapusan tetap berfungsi.",
+      "next100": "Anda berada dalam toleransi 10%. Pada 110% dari batas, penulisan yang menambah data ditolak (HTTP 402); pembacaan dan penghapusan tetap berfungsi."
+    },
+    "function_calls": {
+      "subject80": "{team} telah memakai 80% dari batas panggilan fungsi",
+      "subject100": "{team} telah mencapai batas panggilan fungsi",
+      "figure": "Panggilan fungsi bulan ini: <b>{current}</b> dari <b>{limit}</b> pada paket {plan}.",
+      "next80": "Belum ada yang berubah. Pada 100% dari batas, panggilan fungsi proyek ini ditolak (HTTP 429, quota_exceeded) sampai penghitung direset pada tanggal 1 bulan berikutnya (UTC) atau Anda meng-upgrade paket. Tidak ada tagihan untuk Functions.",
+      "next100": "Panggilan fungsi proyek ini sekarang ditolak (HTTP 429, quota_exceeded) sampai penghitung direset pada tanggal 1 bulan berikutnya (UTC) atau Anda meng-upgrade paket. Tidak ada tagihan untuk Functions; tidak ada biaya kelebihan pemakaian."
+    }
+  }
+}

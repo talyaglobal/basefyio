@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "Konfirmasikan pembaruan status basefyio Anda",
+    "title": "Konfirmasikan pembaruan status Anda",
+    "intro": "Anda meminta kabar tentang insiden di halaman status basefyio. Konfirmasikan alamat ini untuk mulai menerimanya.",
+    "submit": "Konfirmasi langganan",
+    "ignore": "Jika Anda tidak meminta ini, abaikan email ini: tidak ada yang dikirim tanpa konfirmasi."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[status basefyio] Insiden baru: {title}",
+      "title": "Insiden baru: {title}"
+    },
+    "updated": {
+      "subject": "[status basefyio] Pembaruan: {title}",
+      "title": "Pembaruan: {title}"
+    },
+    "resolved": {
+      "subject": "[status basefyio] Teratasi: {title}",
+      "title": "Teratasi: {title}"
+    },
+    "state": {
+      "INVESTIGATING": "Diselidiki",
+      "IDENTIFIED": "Teridentifikasi",
+      "MONITORING": "Dipantau",
+      "RESOLVED": "Teratasi",
+      "MAINTENANCE": "Pemeliharaan"
+    },
+    "impact": {
+      "MINOR": "dampak rendah",
+      "MAJOR": "dampak tinggi",
+      "CRITICAL": "dampak kritis"
+    },
+    "started": "Dimulai {start}",
+    "startedResolved": "Dimulai {start} · teratasi {end}",
+    "open": "Buka halaman status",
+    "reason": "Anda menerima email ini karena berlangganan di halaman status. <link>Berhenti berlangganan</link>"
+  }
+}

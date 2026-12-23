@@ -1,0 +1,62 @@
+{
+  "ownerReason": "Anda menerima email ini karena Anda pemilik organisasi tempat proyek ini berada di basefyio.",
+  "sleepWarning": {
+    "subject": "{days, plural, other {{project} akan dinonaktifkan dalam # hari}}",
+    "title": "{project} akan segera dinonaktifkan",
+    "intro": "{days, plural, other {Proyek ini tidak menerima request API selama # hari.}} Proyek yang tetap sepi akan dinonaktifkan agar kami tidak menjalankan database yang tidak dipanggil siapa pun — ini menjaga platform tetap cepat bagi semua orang dan menekan tagihan Anda.",
+    "deadline": "Jika tidak ada perubahan, proyek ini dinonaktifkan dalam",
+    "daysLeft": "{days, plural, other {# hari}}",
+    "safe": "<b>Tidak ada yang dihapus.</b> Tabel, baris, file, dan pengguna Anda tetap seperti apa adanya. Proyek yang dinonaktifkan hanya berhenti menjawab request sampai Anda mengaktifkannya lagi, cukup dengan satu klik di dashboard.",
+    "keep": "Agar tetap aktif, cukup gunakan proyeknya — satu panggilan API sudah cukup.",
+    "open": "Buka proyek"
+  },
+  "asleep": {
+    "subject": "{project} telah dinonaktifkan — aktifkan kapan saja",
+    "title": "{project} telah dinonaktifkan",
+    "intro": "{days, plural, other {Proyek ini tidak menerima request API selama # hari, sehingga kami menonaktifkannya.}} API-nya saat ini tidak menjawab — apa pun yang mengarah ke sana akan mendapat error sampai Anda mengaktifkannya lagi.",
+    "safe": "<b>Tidak ada yang dihapus, dan tidak akan ada yang dihapus.</b> Database, file, dan pengguna Anda semuanya utuh dan menunggu. Mengaktifkan proyek memulihkannya persis seperti saat Anda meninggalkannya.",
+    "activate": "Aktifkan proyek"
+  },
+  "purge": {
+    "subject": "{hours, plural, other {{project} akan dihapus permanen dalam sekitar # jam}}",
+    "title": "{project} akan dihapus permanen",
+    "intro": "Proyek ini ada di sampah. Saat masa penyimpanan di sampah berakhir, database, file, pengguna, dan key-nya dihapus dan tidak dapat dipulihkan.",
+    "deadline": "Penghapusan permanen dalam sekitar",
+    "hoursLeft": "{hours, plural, other {# jam}}",
+    "keep": "Untuk mempertahankannya, buka sampah dan pulihkan proyek sebelum waktu tersebut. Jika Anda memang sengaja menghapusnya, Anda tidak perlu melakukan apa pun.",
+    "open": "Buka sampah",
+    "reason": "Anda menerima email ini karena Anda membuat proyek ini atau memiliki organisasi tempat proyek ini berada di basefyio."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Proyek: {project}",
+    "open": "Buka fungsi di dashboard",
+    "reason": "Anda menerima email ini karena pengaturan peringatan di halaman Functions proyek tersebut.",
+    "errorRate": {
+      "title": "Fungsi {function} bermasalah: {rate} error",
+      "figure": "{minutes, plural, other {{failed, number, ::group-off} dari {calls, number, ::group-off} panggilan fungsi {function} gagal dalam # menit terakhir ({rate}; ambang peringatannya {threshold}).}}",
+      "meaning": "Yang dihitung gagal adalah response 5xx, timeout, dan crash. Halaman fungsi menampilkan log, panggilan, dan metriknya.",
+      "next": "Anda akan menerima satu pesan lagi saat tingkat error turun kembali."
+    },
+    "recovered": {
+      "title": "Fungsi {function} sudah pulih",
+      "figure": "{minutes, plural, other {Tingkat error fungsi {function} sudah kembali di bawah {threshold} dalam # menit terakhir ({failed, number, ::group-off} dari {calls, number, ::group-off} panggilan gagal).}}"
+    },
+    "scheduleFailed": {
+      "title": "Eksekusi terjadwal {function} gagal",
+      "figure": "{attempts, plural, other {Jadwal {schedule} untuk fungsi {function} gagal setelah # percobaan: {error}.}}",
+      "next": "Kegagalan berikutnya dari jadwal ini dalam satu jam tidak dikirim lewat email lagi. Jadwal tetap berjalan pada slot berikutnya."
+    },
+    "quota": {
+      "title80": "Panggilan fungsi mencapai 80% dari batas bulanan",
+      "title100": "Panggilan fungsi dihentikan: batas bulanan tercapai",
+      "figure": "Proyek ini telah memakai {used, number} dari {limit, number} panggilan fungsi bulan ini ({rate}).",
+      "next80": "Belum ada yang berubah. Pada 100%, panggilan ditolak sampai penghitung direset pada tanggal 1 bulan berikutnya (UTC).",
+      "next100": "Panggilan ditolak (HTTP 429, quota_exceeded) sampai penghitung direset pada tanggal 1 bulan berikutnya (UTC) atau paket di-upgrade. Tidak ada tagihan untuk Functions."
+    },
+    "test": {
+      "title": "Peringatan uji coba dari basefyio Functions",
+      "text": "Ini uji coba pengaturan peringatan proyek ini. Tidak ada masalah."
+    }
+  }
+}

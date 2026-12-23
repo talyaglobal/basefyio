@@ -70,3 +70,19 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - integration, guide, glossary → integrasi, panduan, glosarium
 - AI, coding agent → AI, agen koding
 - min, h, s → mnt, jam, dtk
+- sign out, sign-in (noun) → logout ("login lagi" for "sign in again"); headings and buttons use "Masuk" / "Daftar", sign-up (noun) → pendaftaran
+- password reset, reset link → reset kata sandi (verb "mereset"), tautan reset
+- verification code, authenticator code / app → kode verifikasi, kode / aplikasi autentikator
+- two-factor authentication → autentikasi dua faktor
+- human check → verifikasi manusia; captcha → captcha
+- account, invitation → akun, undangan
+- Terms of Use, Privacy Policy, Data Notice → Ketentuan Penggunaan, Kebijakan Privasi, Pemberitahuan Data (KVKK)
+- feedback → masukan
+- subscribe, unsubscribe → berlangganan, berhenti berlangganan
+- deactivate, activate (project) → menonaktifkan, mengaktifkan
+- trash → sampah; delete permanently → menghapus permanen
+- frozen, grace period, outstanding amount → dibekukan, masa tenggang, jumlah yang masih terutang
+- function calls, alert, schedule → panggilan fungsi, peringatan, jadwal
+- reference (application, request) → nomor referensi
+- incident states → Diselidiki, Teridentifikasi, Dipantau, Teratasi, Pemeliharaan
+- e-mail greeting → "Halo {name}," (no name: "Halo,"); contact support → "hubungi dukungan"; no sign-off line

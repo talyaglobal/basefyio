@@ -1,0 +1,20 @@
+{
+  "invite": {
+    "subject": "{inviter} mengundang Anda bergabung dengan {team} di basefyio",
+    "title": "Anda diundang!",
+    "intro": "Halo <b>{name}</b>, <b>{inviter}</b> mengundang Anda untuk bergabung dengan organisasi <b>{team}</b> di basefyio.",
+    "organization": "Organisasi",
+    "invitedBy": "Diundang oleh {inviter}",
+    "next": "Apa yang terjadi selanjutnya?",
+    "member": {
+      "accept": "Terima undangan →",
+      "link": "Atau buka <link>dashboard</link> Anda untuk melihat semua undangan yang menunggu.",
+      "next": "Setelah menerima, Anda mendapat akses ke semua proyek dan sumber daya yang dibagikan dalam organisasi <b>{team}</b>. Anda juga bisa menolak undangan dari dashboard."
+    },
+    "newcomer": {
+      "accept": "Buat akun & gabung →",
+      "link": "Belum punya akun? Tenang — mendaftar hanya butuh kurang dari satu menit.",
+      "next": "Buat akun basefyio gratis Anda, dan undangan untuk bergabung dengan <b>{team}</b> akan otomatis muncul. Terima dari dashboard Anda, dan Anda pun bergabung!"
+    }
+  }
+}

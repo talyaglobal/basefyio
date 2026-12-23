@@ -1,8 +1,38 @@
 {
+  "meta": {
+    "title": "basefyio — Platform Backend",
+    "description": "Platform backend dengan database tersendiri per proyek, autentikasi, penyimpanan, API realtime, dan kolaborasi tim — jalankan di cloud atau di server Anda sendiri.",
+    "socialDescription": "Platform backend dengan pengelolaan database, autentikasi, penyimpanan, API realtime, dan kolaborasi tim."
+  },
+  "notifications": "Notifikasi",
+  "newVersion": {
+    "message": "Versi baru tersedia.",
+    "reload": "Muat ulang",
+    "dismiss": "Abaikan"
+  },
   "language": {
     "label": "Bahasa",
     "current": "Bahasa: {name}",
     "settingDescription": "Bahasa antarmuka. Pilihan ini disimpan di akun Anda, sehingga berlaku di setiap perangkat Anda.",
     "saveFailed": "Bahasa sudah berubah di browser ini, tetapi tidak dapat disimpan ke akun Anda. Pilih lagi untuk mencoba ulang."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "rilis beta"
+  },
+  "passwordInput": {
+    "show": "Tampilkan nilai",
+    "hide": "Sembunyikan nilai"
+  },
+  "planOption": {
+    "launchPrice": "Harga spesial peluncuran",
+    "startingAt": "Mulai dari",
+    "regularStartingPrice": "Harga awal normal",
+    "perMonth": "per bulan",
+    "regularPrice": "Harga normal {price} per bulan",
+    "needMore": "Butuh lebih dari batas ini? Harga naik sesuai kebutuhan Anda. <link>Minta asesmen</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "Perangkat lain gagal di-logout. Gunakan Sign out of all devices."
   }
 }
