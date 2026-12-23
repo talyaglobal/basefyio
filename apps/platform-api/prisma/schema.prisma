@@ -107,8 +107,38 @@ model User {
   feedbackComments FeedbackComment[]
   feedbackEvents   FeedbackEvent[]
   notifications    Notification[]
+  devices          Device[]
 
   @@map("users")
+}
+
+/// A phone or tablet signed in to the basefyio mobile app. Written at mobile sign-in; signing out sets revoked_at.
+model Device {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  /// ios or android.
+  platform        String    @db.VarChar(16)
+  /// Chosen by the app; shown to the user, never trusted.
+  name            String    @db.VarChar(64)
+  model           String?   @db.VarChar(64)
+  osVersion       String?   @map("os_version") @db.VarChar(64)
+  appVersion      String    @map("app_version") @db.VarChar(32)
+  locale          String?   @db.VarChar(64)
+  timezone        String?   @db.VarChar(64)
+  pushToken       String?   @map("push_token")
+  /// sandbox or production (APNs).
+  pushEnvironment String?   @map("push_environment") @db.VarChar(16)
+  /// The device's own Keycloak offline session. NULL when it shares the dashboard's session, which is then not ours to end.
+  sessionId       String?   @map("session_id")
+  lastSeenAt      DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([pushToken])
+  @@map("devices")
 }
 
 /// One row per user and changelog entry announced to them by mail, so a re-run never sends the same entry twice.

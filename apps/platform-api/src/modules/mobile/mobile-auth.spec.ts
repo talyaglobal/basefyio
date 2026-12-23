@@ -14,8 +14,9 @@ import request from 'supertest';
 import { Harness, accessToken, mobileApp } from '../../../test/mobile-harness';
 import { AuthService } from '../auth/auth.service';
 import { RedisService } from '../redis/redis.service';
-import { displayText } from './dto/auth.dto';
+import { displayText } from './dto/display-text';
 import { MobileAuthController } from './mobile-auth.controller';
+import { MobileDevicesService } from './mobile-devices.service';
 
 const APP = 'https://app.example';
 const unsigned = (claims: Record<string, unknown>) => jwt.sign(claims, 'realm-secret');
@@ -60,6 +61,8 @@ describe('mobile sign-in', () => {
   let keycloakTokens: Record<string, unknown> | 'error';
   let http: { post: jest.Mock };
   let logged: string[];
+  let devices: { register: jest.Mock };
+  let profile: jest.SpyInstance;
   const nonce = randomBytes(32).toString('hex');
   const device = { nonce, platform: 'ios', deviceName: "Ada's iPhone", appVersion: '1.0.0' };
 
@@ -74,12 +77,14 @@ describe('mobile sign-in', () => {
           : of({ data: keycloakTokens });
       }),
     };
+    devices = { register: jest.fn(async () => 'device-1') };
     const keycloak = { getPlatformOAuthClientId: () => 'basefyio-platform' };
     h = await mobileApp({
       controllers: [MobileAuthController],
       providers: [
         { provide: RedisService, useValue: redis },
         { provide: HttpService, useValue: http },
+        { provide: MobileDevicesService, useValue: devices },
         {
           provide: AuthService,
           inject: [ConfigService],
@@ -95,6 +100,7 @@ describe('mobile sign-in', () => {
       },
     });
     auth = h.app.get(AuthService);
+    profile = jest.spyOn(auth, 'ensureUserProfile').mockResolvedValue({} as any);
   }
 
   beforeEach(() => {
@@ -146,7 +152,13 @@ describe('mobile sign-in', () => {
     expect(back.cliRedirectUrl).toBe(redirectUrl);
 
     const res = await post('exchange', { code: codeOf(redirectUrl), nonce }).expect(200);
-    expect(res.body).toMatchObject({
+    expect(profile).toHaveBeenCalledWith('u1', 'u1@example.test', expect.anything());
+    expect(devices.register).toHaveBeenCalledWith(
+      { userId: 'u1', platform: 'ios', deviceName: "Ada's iPhone", appVersion: '1.0.0', sessionId: 'device-session' },
+      undefined,
+    );
+    expect(res.body).toEqual({
+      deviceId: 'device-1',
       accessToken: OFFLINE.access_token,
       refreshToken: OFFLINE.refresh_token,
       expiresIn: 1800,
@@ -183,6 +195,29 @@ describe('mobile sign-in', () => {
     const { redirectUrl, offlineUrl } = await allow((await begin()).state);
     await auth.handleOAuthCallback('kc-code', attemptOf(offlineUrl!));
     await post('exchange', { code: codeOf(redirectUrl), nonce: 'f'.repeat(64) }).expect(404);
+    expect(revoked()).toEqual([OFFLINE.refresh_token]);
+  });
+
+  it('passes on what the app says about the device, and refuses unknown fields without spending the code', async () => {
+    await start();
+    const { redirectUrl } = await allow((await begin()).state);
+    const code = codeOf(redirectUrl);
+    const bad = await post('exchange', { code, nonce, device: { userId: 'someone-else' } }).expect(400);
+    expect(bad.body.code).toBe('validation_failed');
+    const details = { id: 'd1', model: 'iPhone18,1', osVersion: '26.2', locale: 'tr-TR', timezone: 'Europe/Istanbul' };
+    await post('exchange', { code, nonce, device: details }).expect(200);
+    expect(devices.register).toHaveBeenCalledTimes(1);
+    expect(devices.register.mock.calls[0]).toEqual([expect.objectContaining({ userId: 'u1', sessionId: null }), details]);
+  });
+
+  it('a device that cannot be stored gets no tokens, and its own session is ended', async () => {
+    await start();
+    const { redirectUrl, offlineUrl } = await allow((await begin()).state);
+    await auth.handleOAuthCallback('kc-code', attemptOf(offlineUrl!));
+    devices.register.mockRejectedValue(new Error('database down'));
+    const res = await post('exchange', { code: codeOf(redirectUrl), nonce }).expect(500);
+    expect(res.body.code).toBe('internal_error');
+    expect(JSON.stringify(res.body)).not.toContain(OFFLINE.refresh_token);
     expect(revoked()).toEqual([OFFLINE.refresh_token]);
   });
 

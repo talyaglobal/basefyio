@@ -4,6 +4,8 @@ import { AuthService } from '../auth/auth.service';
 import { FeatureFlagsService } from '../features/feature-flags.service';
 import { TeamsService } from '../teams/teams.service';
 import type { MobileBootstrapDto } from './dto/bootstrap.dto';
+import type { MobileClient } from './mobile-client';
+import { MobileDevicesService } from './mobile-devices.service';
 import { MobileSettings } from './mobile-settings.service';
 
 /** What the app needs before its first screen, in one request. */
@@ -14,9 +16,10 @@ export class MobileBootstrapService {
     private readonly auth: AuthService,
     private readonly teams: TeamsService,
     private readonly flags: FeatureFlagsService,
+    private readonly devices: MobileDevicesService,
   ) {}
 
-  async bootstrap(user: JwtPayload): Promise<MobileBootstrapDto> {
+  async bootstrap(user: JwtPayload, client?: MobileClient): Promise<MobileBootstrapDto> {
     // Same call as GET /auth/me: returns the account, and creates it on a first sign-in.
     const account = await this.auth.ensureUserProfile(user.sub, user.email, {
       givenName: user.given_name,
@@ -26,6 +29,7 @@ export class MobileBootstrapService {
     const [teams, features] = await Promise.all([
       this.teams.findAllForUser(account.id),
       this.flags.forUser(account.id),
+      this.devices.seen(account.id, user.sid, client?.version),
     ]);
     return {
       minimumVersions: {

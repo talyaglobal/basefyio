@@ -5,12 +5,14 @@ import { TeamsService } from '../teams/teams.service';
 import { IOS, Harness, accessToken, mobileApp } from '../../../test/mobile-harness';
 import { MobileBootstrapController } from './mobile-bootstrap.controller';
 import { MobileBootstrapService } from './mobile-bootstrap.service';
+import { MobileDevicesService } from './mobile-devices.service';
 
 const account = { id: 'u1', email: 'ada@example.test', firstName: 'Ada', lastName: null, locale: 'tr', role: 'USER' };
 const auth = { ensureUserProfile: jest.fn(async () => account) };
 const teams = {
   findAllForUser: jest.fn(async () => [{ id: 't1', name: 'Team', role: 'OWNER', slug: 'team', plan: { priceMonthly: 100 } }]),
 };
+const devices = { seen: jest.fn(async () => undefined) };
 const flags = { forUser: jest.fn(async () => ({ edge_functions: true, nav_v2: false })) };
 
 const start = (config?: Record<string, unknown>, limit?: number) =>
@@ -20,6 +22,7 @@ const start = (config?: Record<string, unknown>, limit?: number) =>
       MobileBootstrapService,
       { provide: AuthService, useValue: auth },
       { provide: TeamsService, useValue: teams },
+      { provide: MobileDevicesService, useValue: devices },
       { provide: FeatureFlagsService, useValue: flags },
     ],
     config,
@@ -47,6 +50,7 @@ describe('GET /api/mobile/v1/bootstrap', () => {
       teams: [{ id: 't1', name: 'Team', role: 'OWNER' }],
     });
     expect(teams.findAllForUser).toHaveBeenCalledWith('u1');
+    expect(devices.seen).toHaveBeenCalledWith('u1', 'sid-u1', '1.2.0');
   });
 
   it('switched off: 404 as for an unknown route, whatever the request carries', async () => {

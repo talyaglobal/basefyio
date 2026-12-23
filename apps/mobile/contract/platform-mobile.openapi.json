@@ -7,6 +7,9 @@
             "description": "`code` of the callback URL. Works once, for 5 minutes.",
             "type": "string"
           },
+          "device": {
+            "$ref": "#/components/schemas/MobileDeviceDetailsDto"
+          },
           "nonce": {
             "description": "The nonce this sign-in was started with.",
             "type": "string"
@@ -45,6 +48,114 @@
           "features",
           "user",
           "teams"
+        ],
+        "type": "object"
+      },
+      "MobileDeviceDetailsDto": {
+        "properties": {
+          "id": {
+            "description": "`deviceId` of an earlier sign-in on this device, so it is not listed twice. An unknown one is ignored.",
+            "type": "string"
+          },
+          "locale": {
+            "description": "Language tag of the device.",
+            "example": "tr-TR",
+            "type": "string"
+          },
+          "model": {
+            "example": "iPhone18,1",
+            "type": "string"
+          },
+          "osVersion": {
+            "example": "26.2",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone of the device.",
+            "example": "Europe/Istanbul",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MobileDeviceDto": {
+        "properties": {
+          "appVersion": {
+            "example": "1.0.0",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Equals the `deviceId` of the sign-in on that device.",
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "model": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Pixel 10",
+            "type": "string"
+          },
+          "osVersion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "type": "string"
+          },
+          "pushEnabled": {
+            "description": "Whether a push token is registered.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "model",
+          "osVersion",
+          "appVersion",
+          "pushEnabled",
+          "lastSeenAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "MobileDeviceListDto": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/MobileDeviceDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
+        ],
+        "type": "object"
+      },
+      "MobileDeviceRevokedDto": {
+        "properties": {
+          "sessionEnded": {
+            "description": "True when the session of the device itself ended. False when it shared the dashboard session, which goes on until the user signs out there.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sessionEnded"
         ],
         "type": "object"
       },
@@ -122,6 +233,10 @@
           "accessToken": {
             "type": "string"
           },
+          "deviceId": {
+            "description": "This device under /api/mobile/v1/devices. Keep it, also after signing out.",
+            "type": "string"
+          },
           "expiresIn": {
             "description": "Seconds the access token lives.",
             "type": "integer"
@@ -136,6 +251,7 @@
           }
         },
         "required": [
+          "deviceId",
           "accessToken",
           "refreshToken",
           "expiresIn",
@@ -194,6 +310,37 @@
           "name",
           "locale",
           "isRoot"
+        ],
+        "type": "object"
+      },
+      "RegisterPushTokenDto": {
+        "properties": {
+          "locale": {
+            "description": "Language tag of the device, when it may have changed.",
+            "example": "tr-TR",
+            "type": "string"
+          },
+          "pushEnvironment": {
+            "description": "APNs environment of the token. iOS only.",
+            "enum": [
+              "sandbox",
+              "production"
+            ],
+            "type": "string"
+          },
+          "pushToken": {
+            "description": "APNs token (hex) or FCM registration token. null removes it, for example when the user turned notifications off.",
+            "nullable": true,
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone of the device, when it may have changed.",
+            "example": "Europe/Istanbul",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pushToken"
         ],
         "type": "object"
       },
@@ -374,6 +521,143 @@
         "summary": "Supported versions, feature flags, the signed-in user and their teams",
         "tags": [
           "Session"
+        ]
+      }
+    },
+    "/api/mobile/v1/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceListDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "The devices signed in to the app, most recently used first",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/api/mobile/v1/devices/{id}": {
+      "delete": {
+        "description": "Also how the app signs itself out. 503: nothing changed, try again.",
+        "operationId": "revokeDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceRevokedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Sign a device out",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/api/mobile/v1/devices/{id}/push-token": {
+      "put": {
+        "description": "Call it at every start of the app and whenever the system hands out a new token. 404 `device_not_found`: this device was signed out.",
+        "operationId": "registerPushToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushTokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Set or remove the push token of this device",
+        "tags": [
+          "Devices"
         ]
       }
     }

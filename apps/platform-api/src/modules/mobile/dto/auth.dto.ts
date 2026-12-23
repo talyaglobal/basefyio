@@ -1,21 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsIn, IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
 import { APP_VERSION_RE, MOBILE_PLATFORMS, MobilePlatform } from '../mobile-client';
+import { DEVICE_TAG_RE } from './device.dto';
+import { displayText } from './display-text';
 
 const STATE_RE = /^[a-f0-9]{32}$/;
-
-/**
- * A device name as it can be shown: the asking app chooses it, so control, invisible and text-direction characters
- * go (they could make the consent page read differently), and it is cut to a length that fits the page.
- */
-export function displayText(value: unknown, max = 64): unknown {
-  if (typeof value !== 'string') return value;
-  return Array.from(value.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim())
-    .slice(0, max)
-    .join('')
-    .trim();
-}
 
 export class StartMobileLoginDto {
   @ApiProperty({
@@ -49,6 +39,36 @@ export class MobileLoginStartedDto {
   authorizeUrl!: string;
 }
 
+export class MobileDeviceDetailsDto {
+  @ApiPropertyOptional({ description: '`deviceId` of an earlier sign-in on this device, so it is not listed twice. An unknown one is ignored.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  id?: string;
+
+  @ApiPropertyOptional({ example: 'iPhone18,1' })
+  @IsOptional()
+  @Transform(({ value }) => displayText(value))
+  @IsString()
+  model?: string;
+
+  @ApiPropertyOptional({ example: '26.2' })
+  @IsOptional()
+  @Transform(({ value }) => displayText(value))
+  @IsString()
+  osVersion?: string;
+
+  @ApiPropertyOptional({ description: 'Language tag of the device.', example: 'tr-TR' })
+  @IsOptional()
+  @Matches(DEVICE_TAG_RE)
+  locale?: string;
+
+  @ApiPropertyOptional({ description: 'IANA time zone of the device.', example: 'Europe/Istanbul' })
+  @IsOptional()
+  @Matches(DEVICE_TAG_RE)
+  timezone?: string;
+}
+
 export class ExchangeMobileCodeDto {
   @ApiProperty({ description: '`code` of the callback URL. Works once, for 5 minutes.' })
   @IsString()
@@ -61,9 +81,18 @@ export class ExchangeMobileCodeDto {
   @IsNotEmpty()
   @MaxLength(64)
   nonce!: string;
+
+  @ApiPropertyOptional({ type: MobileDeviceDetailsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MobileDeviceDetailsDto)
+  device?: MobileDeviceDetailsDto;
 }
 
 export class MobileSessionDto {
+  @ApiProperty({ description: 'This device under /api/mobile/v1/devices. Keep it, also after signing out.' })
+  deviceId!: string;
+
   @ApiProperty()
   accessToken!: string;
 

@@ -13,6 +13,7 @@ import {
   StartMobileLoginDto,
 } from './dto/auth.dto';
 import { MobileErrorDto } from './dto/error.dto';
+import { MobileDevicesService } from './mobile-devices.service';
 import { MobileExceptionFilter } from './mobile-exception.filter';
 import { MobileApiEnabledGuard } from './mobile.guards';
 
@@ -30,7 +31,10 @@ import { MobileApiEnabledGuard } from './mobile.guards';
 @UseGuards(MobileApiEnabledGuard)
 @ApiDefaultResponse({ type: MobileErrorDto, description: 'Any failure. `code` is stable; `message` is English.' })
 export class MobileAuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly devices: MobileDevicesService,
+  ) {}
 
   @Post('start')
   @HttpCode(HttpStatus.OK)
@@ -55,11 +59,17 @@ export class MobileAuthController {
   @Header('Cache-Control', 'no-store')
   @UseGuards(JwtAuthGuard)
   @ApiExcludeEndpoint()
-  authorizeMobileLogin(
+  async authorizeMobileLogin(
     @Body() dto: AuthorizeMobileLoginDto,
     @CurrentUser() user: JwtPayload,
     @Req() req: { headers?: Record<string, unknown> },
   ) {
+    // As GET /auth/me: someone signing in for the first time has no account row yet, and the device needs one.
+    await this.auth.ensureUserProfile(user.sub, user.email, {
+      givenName: user.given_name,
+      familyName: user.family_name,
+      name: user.name,
+    });
     return this.auth.authorizeMobileLogin(dto.state, user.sub, bearerOf(req), dto.refreshToken);
   }
 
@@ -80,7 +90,13 @@ export class MobileAuthController {
   })
   @ApiOkResponse({ type: MobileSessionDto })
   async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto): Promise<MobileSessionDto> {
-    const { tokens } = await this.auth.exchangeMobileCode(dto.code, dto.nonce);
-    return tokens;
+    const { tokens, login } = await this.auth.exchangeMobileCode(dto.code, dto.nonce);
+    try {
+      return { deviceId: await this.devices.register(login, dto.device), ...tokens };
+    } catch (err) {
+      // The code is spent and the app gets no tokens: do not leave a session behind that no device list shows.
+      if (login.sessionId) await this.auth.discardMobileSession(tokens.refreshToken);
+      throw err;
+    }
   }
 }

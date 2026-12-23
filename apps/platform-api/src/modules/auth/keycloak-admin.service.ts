@@ -1670,6 +1670,25 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     return { keptCurrent: !!keep };
   }
 
+  /**
+   * End one offline session of a dashboard account (master realm), such as a signed-out phone's. A session that is
+   * not one of the user's offline sessions is left alone, so an id that is already gone is no error.
+   *
+   * An offline session made from a browser sign-in can carry the browser session's id. The id is recorded as ended
+   * (JwtStrategy then refuses its access tokens at once) unless a browser session with it is still open afterwards:
+   * recording it would sign that browser out. The device's last access token then works until it expires.
+   */
+  async endPlatformOfflineSession(userId: string, sessionId: string, email?: string): Promise<void> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const id = await this.resolvePlatformUserId(userId, email);
+    const { ids, lifespans } = await this.listPlatformOfflineSessions(id);
+    if (!ids.includes(sessionId)) return;
+    await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+    const online = (await this.client.users.listSessions({ realm, id })) ?? [];
+    if (!online.some((s) => s?.id === sessionId)) await this.recordEndedPlatformSessions(id, [sessionId], false, lifespans);
+  }
+
   /** Never throws: the sessions are ended whether or not this record is written. */
   private async recordEndedPlatformSessions(
     keycloakUserId: string,

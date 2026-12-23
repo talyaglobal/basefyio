@@ -66,6 +66,14 @@ dashboard's session, as `basefyio login` does.
 | `login_request_expired` | 404 | The state is unknown, expired or already answered |
 | `login_code_invalid` | 404 | The code is unknown, expired or used, or the nonce is wrong. Start again |
 
+`exchange` also takes an optional `device` (`id`, `model`, `osVersion`, `locale`, `timezone`) and answers with `deviceId`.
+Keep that id, also after signing out, and send it as `device.id` next time: the device then keeps its entry in the list.
+
+**Signing out** is `DELETE /api/mobile/v1/devices/<deviceId>`, not `POST /api/auth/logout`: the device's session can carry the
+id of the browser session it was made from, and the logout route would sign that browser out too. A signed-out device
+cannot refresh any more. Its last access token is refused at once, unless a browser session with the same id is still open;
+then it works until it expires. A device on the shared session answers `sessionEnded: false`: that session ends on the dashboard.
+
 These routes need no `X-Basefyio-Client` header. The dashboard serves the two association files
 (`/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`) once
 [their variables](configuration.md#admin-ui) are set; they claim `/mobile-callback` only.
@@ -77,3 +85,9 @@ These routes need no `X-Basefyio-Client` header. The dashboard serves the two as
 | `POST /api/auth/mobile/start` | The page to open for a sign-in |
 | `POST /api/auth/mobile/exchange` | The session of this device |
 | `GET /api/mobile/v1/bootstrap` | Supported versions, feature flags, the user and their teams |
+| `GET /api/mobile/v1/devices` | The user's signed-in devices |
+| `PUT /api/mobile/v1/devices/:id/push-token` | Sets (or with null removes) the push token. Call it at every app start |
+| `DELETE /api/mobile/v1/devices/:id` | Signs the device out. 503: nothing changed, try again |
+
+An unknown, signed-out or foreign device is 404 `device_not_found`. Devices are the table `devices`; a push token belongs to
+one entry at a time, the last that registered it. Nothing sends push notifications yet.

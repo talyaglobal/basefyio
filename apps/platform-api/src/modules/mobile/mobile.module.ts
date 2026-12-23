@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { FeaturesModule } from '../features/features.module';
 import { TeamsModule } from '../teams/teams.module';
 import { MobileBootstrapService } from './mobile-bootstrap.service';
+import { MobileDevicesService } from './mobile-devices.service';
 import { MOBILE_CONTROLLERS } from './mobile.controllers';
 import { MobileSettings } from './mobile-settings.service';
 
@@ -15,6 +16,6 @@ import { MobileSettings } from './mobile-settings.service';
 @Module({
   imports: [AuthModule, FeaturesModule, TeamsModule],
   controllers: MOBILE_CONTROLLERS,
-  providers: [MobileSettings, MobileBootstrapService],
+  providers: [MobileSettings, MobileBootstrapService, MobileDevicesService],
 })
 export class MobileModule {}
