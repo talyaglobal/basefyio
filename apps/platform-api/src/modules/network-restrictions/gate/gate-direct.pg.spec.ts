@@ -336,10 +336,11 @@ d('direct listener against PostgreSQL 16', () => {
       const g = await extraGate();
       try {
         const wrong = await run(g.port, U1, DB1, 'wrong');
-        expect(shape(wrong, U1)).toEqual([
+        // The line number moves between PostgreSQL releases; that both paths send the same one is checked below.
+        expect(shape(wrong, U1).map((m) => m.replace(/\|L=\d+\|/, '|L=<line>|'))).toEqual([
           `R ${Buffer.from('\0\0\0\x0aSCRAM-SHA-256\0\0', 'latin1').toString('hex')}`,
           'R11 r:48 s:16 i:4096',
-          'E S=FATAL|V=FATAL|C=28P01|M=password authentication failed for user "<user>"|F=auth.c|L=331|R=auth_failed',
+          'E S=FATAL|V=FATAL|C=28P01|M=password authentication failed for user "<user>"|F=auth.c|L=<line>|R=auth_failed',
         ]);
         for (const [user, db] of [['nobody', DB1], [U1, DB2], [U2, DB2], ['postgres', 'postgres'], [U1, 'postgres']]) {
           const r = await run(g.port, user, db, 'anything');
