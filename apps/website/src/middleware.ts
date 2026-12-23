@@ -1,7 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { DOCS_NAV_ITEMS } from "@/app/docs/docs-nav-items";
-import { cachedHome, fillDecision, FILL_HEADER, homeVariant } from "@/lib/home-cache";
-import { PAGE_HEADER } from "@/lib/home-pages";
+import { cachedHome, fillDecision, homeVariant } from "@/lib/home-cache";
+import { FILL_HEADER, handOver, PAGE_HEADER } from "@/lib/home-pages";
 import { siteLocales } from "@/lib/i18n/enabled";
 import { CONTENT_LOCALE_HEADER, decideRoute, LOCALE_HEADER, LOCALE_SOURCE_HEADER } from "@/lib/i18n/routing";
 import { contentLocaleOf } from "@/lib/i18n/translations";
@@ -45,11 +45,13 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
     decision,
   );
   const home = variant && (await cachedHome(variant));
-  if (home) {
-    if (home.refresh) event.waitUntil(home.refresh);
+  if (home?.refresh) event.waitUntil(home.refresh);
+  // From here to the route the page is this answer's own; null: too many are on their way, so render as usual.
+  const handed = home && handOver(home.page);
+  if (handed) {
     // Next.js applies the headers of next.config.mjs for "/", the address asked for: private, never kept elsewhere.
     const headers = new Headers(req.headers);
-    headers.set(PAGE_HEADER, home.page.id);
+    headers.set(PAGE_HEADER, handed);
     const kept = NextResponse.rewrite(new URL("/api/home-page", req.nextUrl), { request: { headers } });
     kept.headers.set("X-Home-Cache", home.state);
     return kept;

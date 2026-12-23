@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptPage, FILL_HEADER, fillDecision, fillHeaders, homeVariant, PARTIAL_MARK, type HomeVariant } from "./home-cache.ts";
-import { acceptsGzip } from "./home-pages.ts";
+import { acceptPage, fillDecision, fillHeaders, homeVariant, PARTIAL_MARK, type HomeVariant } from "./home-cache.ts";
+import { acceptsGzip, FILL_HEADER } from "./home-pages.ts";
 import { decideRoute } from "./i18n/routing.ts";
 
 const SITE = "https://basefyio.com";

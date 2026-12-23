@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import { LOCALE_HEADER, LOCALE_SOURCE_HEADER, type RouteDecision, type SiteLocaleSource } from "./i18n/routing.ts";
-import { putPage } from "./home-pages.ts";
+import { FILL_HEADER, KEPT_HEADERS, MAX_PAGES } from "./home-pages.ts";
 import { pageCache, type CachedPage } from "./page-cache.ts";
 import { getSiteUrl, isLocalHostname } from "./public-hosts.ts";
 import { hasSignedInMarker, SIGNED_IN_MARKERS } from "./signed-in.ts";
@@ -28,8 +28,7 @@ export interface HomeVariant {
   signedIn: boolean;
 }
 
-/** Marks our own request; its value proves that this process sent it. */
-export const FILL_HEADER = "x-bf-home-fill";
+/** The value of FILL_HEADER that proves that the cache of this process sent the request. */
 const FILL_TOKEN = randomUUID();
 
 /** Rendered by app/page.tsx when an upstream did not answer. */
@@ -39,7 +38,7 @@ const FILL_TIMEOUT_MS = 8_000;
 
 const zip = promisify(gzip);
 
-const cached = pageCache({ freshMs: 30_000, maxAgeMs: 60_000, partialMs: 5_000, retryMs: 10_000, max: 24 });
+const cached = pageCache({ freshMs: 30_000, maxAgeMs: 60_000, partialMs: 5_000, retryMs: 10_000, max: MAX_PAGES });
 
 export interface HomeRequest {
   method: string;
@@ -109,7 +108,7 @@ export function acceptPage(res: { status: number; headers: Headers }, html: stri
   if (!tag.includes(` lang="${v.locale}"`) || !tag.includes(` data-locale-source="${v.source}"`)) throw new Error(`wrong language: ${tag.slice(0, 80)}`);
   if (!html.trimEnd().endsWith("</html>")) throw new Error("cut off");
   const headers: Record<string, string> = {};
-  for (const name of ["content-type", "link", "vary"]) {
+  for (const name of KEPT_HEADERS) {
     const value = res.headers.get(name);
     if (value) headers[name] = value;
   }
@@ -124,9 +123,7 @@ async function renderHome(v: HomeVariant, port: string): Promise<CachedPage> {
     signal: AbortSignal.timeout(FILL_TIMEOUT_MS),
   });
   const html = await res.text();
-  const page = { ...acceptPage(res, html, v), gzip: new Uint8Array(await zip(html)), id: "" };
-  page.id = putPage(page);
-  return page;
+  return { ...acceptPage(res, html, v), gzip: new Uint8Array(await zip(html)), id: randomUUID() };
 }
 
 /** The page for this variant, or null: then render it the usual way. HOME_PAGE_CACHE=off switches the cache off. */

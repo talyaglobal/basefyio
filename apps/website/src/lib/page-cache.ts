@@ -12,7 +12,7 @@
 export interface CachedPage {
   /** The whole document, compressed once. */
   gzip: Uint8Array<ArrayBuffer>;
-  /** Its name for the route that sends it (home-pages.ts). */
+  /** A name of its own for this render (home-pages.ts). */
   id: string;
   headers: Record<string, string>;
   /** An upstream did not answer while the page was rendered. */
