@@ -132,9 +132,13 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/org/**',
   // The changelog pages, in the dashboard and public.
   'apps/admin-ui/app/dashboard/changelog/**', 'apps/admin-ui/app/changelog/**',
-  // Functions.
-  'apps/admin-ui/components/functions/functions-usage-card.tsx',
-  'apps/admin-ui/components/functions/functions-settings-card.tsx',
+  // Functions. Not yet: the code, schedules and triggers tabs and the frame of one function's page.
+  'apps/admin-ui/app/dashboard/projects/[id]/functions/**', 'apps/admin-ui/app/dashboard/projects/[id]/settings/layout.tsx',
+  'apps/admin-ui/components/functions/alerts-card.tsx', 'apps/admin-ui/components/functions/database-path-card.tsx', 'apps/admin-ui/components/functions/egress-card.tsx', 'apps/admin-ui/components/functions/functions-page.tsx', 'apps/admin-ui/components/functions/functions-unavailable.tsx',
+  'apps/admin-ui/components/functions/invocations-tab.tsx', 'apps/admin-ui/components/functions/log-lines.tsx', 'apps/admin-ui/components/functions/logs-tab.tsx', 'apps/admin-ui/components/functions/metrics-tab.tsx', 'apps/admin-ui/components/functions/overview-tab.tsx', 'apps/admin-ui/components/functions/secrets-panel.tsx',
+  'apps/admin-ui/components/functions/template-picker.tsx', 'apps/admin-ui/components/functions/test-request-editor.tsx', 'apps/admin-ui/components/functions/versions-tab.tsx', 'apps/admin-ui/components/functions/use-functions-capability.ts',
+  'apps/admin-ui/components/functions/functions-settings-card.tsx', 'apps/admin-ui/components/functions/functions-usage-card.tsx',
+  'apps/admin-ui/lib/function-templates.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
