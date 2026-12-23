@@ -39,6 +39,8 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
   const [tab, setTab] = useState('overview');
   const [deleting, setDeleting] = useState(false);
+  // Once opened, the editor stays mounted: looking at Logs or Secrets must not throw unsaved code away.
+  const [codeOpened, setCodeOpened] = useState(false);
 
   const reload = useCallback(async () => {
     try {
@@ -103,7 +105,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           </Button>
         }
       />
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={(next) => { setTab(next); if (next === 'code') setCodeOpened(true); }}>
         <TabsList aria-label="Function sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="metrics">Metrics</TabsTrigger>
@@ -123,7 +125,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           <TabsContent value="metrics">
             <MetricsTab projectId={projectId} slug={fn.slug} />
           </TabsContent>
-          <TabsContent value="code">
+          <TabsContent value="code" forceMount={codeOpened || undefined} className="data-[state=inactive]:hidden">
             <CodeTab projectId={projectId} fn={fn} onDeployed={() => void reload()} />
           </TabsContent>
           <TabsContent value="test">

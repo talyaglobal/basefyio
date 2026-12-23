@@ -83,3 +83,21 @@ export function buildFileTree(paths: readonly string[]): TreeNode[] {
   order(root);
   return root;
 }
+
+/** Text per path; null for a binary file, which the editor never changes. */
+export type FilesSnapshot = ReadonlyMap<string, string | null>;
+
+/** Whether the open files differ from a snapshot: another text, or a file added, renamed or removed. */
+export function filesDiffer(files: ReadonlyArray<{ path: string; binary: boolean; text: string }>, snapshot: FilesSnapshot): boolean {
+  if (files.length !== snapshot.size) return true;
+  return files.some((f) => !snapshot.has(f.path) || (!f.binary && snapshot.get(f.path) !== f.text));
+}
+
+/**
+ * What the editor does when another version became the active one: nothing when it already holds that version, load
+ * it when nothing was typed, and otherwise only say so, because loading would replace unsaved work.
+ */
+export function onActiveVersionChange(active: number | null, open: number | null, edited: boolean): 'keep' | 'load' | 'tell' {
+  if (active == null || active === open) return 'keep';
+  return edited ? 'tell' : 'load';
+}

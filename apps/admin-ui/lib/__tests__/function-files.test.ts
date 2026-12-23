@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFileTree, filePathProblem, hasEntrypoint, isBinaryFile } from '../function-files';
+import { buildFileTree, filePathProblem, filesDiffer, hasEntrypoint, isBinaryFile, onActiveVersionChange } from '../function-files';
 import { bytesToText, packTarGz, textToBytes, unpackTarGz } from '../functions-archive';
 
 describe('filePathProblem', () => {
@@ -53,5 +53,28 @@ describe('pack and unpack of an edited file list', () => {
     expect(files.map((f) => f.path)).toEqual(['index.ts', 'lib/greet.ts', 'm.wasm']);
     expect(bytesToText(files[0].data)).toBe('export {}');
     expect([...files[2].data]).toEqual([...wasm]);
+  });
+});
+
+describe('filesDiffer', () => {
+  const file = (path: string, text: string, binary = false) => ({ path, text, binary });
+  const opened = new Map<string, string | null>([['index.ts', 'a'], ['logo.png', null]]);
+  it('is false for the files as opened, binary ones included', () => {
+    expect(filesDiffer([file('index.ts', 'a'), file('logo.png', '', true)], opened)).toBe(false);
+  });
+  it('is true after an edit, an added, a removed and a renamed file', () => {
+    expect(filesDiffer([file('index.ts', 'b'), file('logo.png', '', true)], opened)).toBe(true);
+    expect(filesDiffer([file('index.ts', 'a'), file('logo.png', '', true), file('x.ts', '')], opened)).toBe(true);
+    expect(filesDiffer([file('index.ts', 'a')], opened)).toBe(true);
+    expect(filesDiffer([file('index.ts', 'a'), file('icon.png', '', true)], opened)).toBe(true);
+  });
+});
+
+describe('onActiveVersionChange', () => {
+  it('keeps the version just deployed, loads another one, and never replaces typed code', () => {
+    expect(onActiveVersionChange(4, 4, true)).toBe('keep');
+    expect(onActiveVersionChange(null, 4, false)).toBe('keep');
+    expect(onActiveVersionChange(5, 4, false)).toBe('load');
+    expect(onActiveVersionChange(5, 4, true)).toBe('tell');
   });
 });

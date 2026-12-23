@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight, FilePlus, FileText, Loader2, Pencil, Rocket, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -9,9 +9,22 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { bytesToText, findEntrypoint, packTarGz, textToBytes, unpackTarGz } from '@/lib/functions-archive';
-import { buildFileTree, filePathProblem, hasEntrypoint, isBinaryFile, isEntrypointPath, type TreeNode } from '@/lib/function-files';
+import {
+  buildFileTree,
+  filePathProblem,
+  filesDiffer,
+  hasEntrypoint,
+  isBinaryFile,
+  isEntrypointPath,
+  onActiveVersionChange,
+  type FilesSnapshot,
+  type TreeNode,
+} from '@/lib/function-files';
+import { latestRequest } from '@/lib/latest-request';
+import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { getTemplate } from '@/lib/function-templates';
 import type { DeployResult, EdgeFunction } from '@/lib/functions';
 import { TemplatePicker } from './template-picker';
@@ -25,7 +38,7 @@ interface EditorFile {
 }
 
 /** Last deployed (or opened) state per path: the text, or null for a binary file. */
-type Baseline = Map<string, string | null>;
+type Baseline = FilesSnapshot;
 
 function toEditorFiles(files: Array<{ path: string; data: Uint8Array }>): EditorFile[] {
   return files.map((f) => {
@@ -53,45 +66,61 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
   const [activate, setActivate] = useState(true);
   const [result, setResult] = useState<DeployResult | null>(null);
   const [deployError, setDeployError] = useState<string | null>(null);
+  /** The files as they were opened (a version or a template): anything else on screen was typed here. */
+  const [opened, setOpened] = useState<Baseline>(new Map());
+  const [openVersion, setOpenVersion] = useState<number | null>(null);
+  /** Another version became active while there are unsaved changes. */
+  const [newerActive, setNewerActive] = useState<number | null>(null);
+  const requests = useRef(latestRequest()).current;
 
   const applyTemplate = useCallback((id: string) => {
     setTemplateId(id);
     const next = toEditorFiles(getTemplate(id).files.map((f) => ({ path: f.path, data: textToBytes(f.content) })));
     setFiles(next);
+    setOpened(baselineOf(next));
     setSelected('index.ts');
     setPathForm(null);
   }, []);
 
+  const activeRef = useRef(fn.activeVersion);
+  activeRef.current = fn.activeVersion;
+
   const load = useCallback(async () => {
+    const newest = requests.next();
     setLoading(true);
     setLoadError(null);
+    setNewerActive(null);
     try {
-      let number = fn.activeVersion;
+      let number = activeRef.current;
       if (number == null) {
         const versions = await api.functions.versions(projectId, fn.slug);
         number = versions.reduce<number | null>((max, v) => (max == null || v.number > max ? v.number : max), null);
       }
+      if (!newest()) return;
+      setOpenVersion(number);
       if (number == null) {
         setFresh(true);
         applyTemplate('hello');
         setBaseline(new Map());
       } else {
         const unpacked = await unpackTarGz(await api.functions.source(projectId, fn.slug, number));
+        if (!newest()) return;
         const main = findEntrypoint(unpacked);
         if (!main) throw new Error('This version has no entrypoint file.');
         const next = toEditorFiles(unpacked);
         setFresh(false);
         setFiles(next);
         setBaseline(baselineOf(next));
+        setOpened(baselineOf(next));
         setSelected(main.path);
         setPathForm(null);
       }
     } catch (e: any) {
-      setLoadError(e?.message || 'Could not load the source.');
+      if (newest()) setLoadError(e?.message || 'Could not load the source.');
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
-  }, [projectId, fn.slug, fn.activeVersion, applyTemplate]);
+  }, [projectId, fn.slug, applyTemplate, requests]);
 
   useEffect(() => {
     void load();
@@ -102,6 +131,42 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
   const current = files.find((f) => f.path === selected) ?? null;
   const fileDirty = (f: EditorFile) => !baseline.has(f.path) || (!f.binary && baseline.get(f.path) !== f.text);
   const dirty = files.some(fileDirty) || [...baseline.keys()].some((p) => !paths.includes(p));
+  const edited = !loading && !loadError && filesDiffer(files, opened);
+  useLeaveGuard(edited);
+
+  // Activated elsewhere (Versions tab, CLI, a teammate): never replace what was typed here.
+  const lastActive = useRef(fn.activeVersion);
+  useEffect(() => {
+    if (lastActive.current === fn.activeVersion) return;
+    lastActive.current = fn.activeVersion;
+    const next = onActiveVersionChange(fn.activeVersion, openVersion, edited);
+    if (next === 'load') void load();
+    else setNewerActive(next === 'tell' ? fn.activeVersion : null);
+  }, [fn.activeVersion, openVersion, edited, load]);
+
+  async function loadNewer() {
+    const ok = await confirmDialog({
+      title: `Load version ${newerActive}?`,
+      description: 'Your unsaved changes in this editor are replaced and cannot be brought back.',
+      confirmText: 'Discard my changes and load',
+      destructive: true,
+    });
+    if (ok) await load();
+  }
+
+  async function pickTemplate(id: string) {
+    if (edited) {
+      const ok = await confirmDialog({
+        title: 'Replace your code with this template?',
+        description: 'What you typed in this editor is replaced and cannot be brought back.',
+        confirmText: 'Use the template',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    applyTemplate(id);
+  }
+
   const entryOk = hasEntrypoint(paths);
   const pathProblem = pathForm
     ? filePathProblem(pathForm.value.trim(), pathForm.mode === 'rename' ? paths.filter((p) => p !== selected) : paths)
@@ -151,7 +216,11 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
       const res = await api.functions.deploy(projectId, fn.slug, archive, { activate });
       setResult(res);
       if (res.version.status === 'READY') {
+        // `files` is what was sent; anything typed while it was building stays on screen as unsaved.
         setBaseline(baselineOf(files));
+        setOpened(baselineOf(files));
+        setOpenVersion(res.version.number);
+        setNewerActive(null);
         setFresh(false);
         toast.success(`Version ${res.version.number} is ready`);
       } else {
@@ -221,7 +290,16 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
 
   return (
     <div className="flex flex-col gap-4">
-      {fresh && <TemplatePicker id="fn-code-template" value={templateId} onChange={applyTemplate} />}
+      {fresh && <TemplatePicker id="fn-code-template" value={templateId} onChange={(id) => void pickTemplate(id)} />}
+      {newerActive != null && (
+        <Alert
+          variant="warning"
+          title={`Version ${newerActive} is active now.`}
+          action={<Button size="sm" variant="outline" onClick={() => void loadNewer()}>Load version {newerActive}</Button>}
+        >
+          Your unsaved changes started from {openVersion != null ? `version ${openVersion}` : 'a template'}. Deploying them replaces what version {newerActive} changed.
+        </Alert>
+      )}
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
