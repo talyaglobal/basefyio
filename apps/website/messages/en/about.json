@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "About basefyio",
+    "description": "basefyio is an open-source backend platform from Talya Smart: its own SQL database, auth, storage and a REST API for every project. Who it is for and how to reach us."
+  },
+  "page": {
+    "breadcrumbHome": "Home",
+    "breadcrumbAbout": "About",
+    "lead": "basefyio is a backend-as-a-service platform for developers. Every project gets its own SQL database, an isolated authentication realm, S3-compatible object storage and an auto-generated REST API, and the whole platform can run on your own infrastructure.",
+    "domain": "The product's website is basefyio.com. It is not related to sites with similar names such as basefy.io."
+  },
+  "facts": {
+    "title": "Facts at a glance",
+    "caption": "basefyio at a glance",
+    "source": "Pricing",
+    "labels": {
+      "name": "Name",
+      "madeBy": "Made by",
+      "licenses": "Licenses",
+      "hosting": "Hosting",
+      "freePlan": "Free plan",
+      "paidPlans": "Paid plans",
+      "status": "Status"
+    },
+    "values": {
+      "name": "basefyio (website: basefyio.com)",
+      "licenses": "Server and dashboard AGPL-3.0-or-later, SDK and CLI MIT",
+      "hosting": "Hosted by basefyio, or your own servers",
+      "freePlan": "{price}, {projects, plural, one {# project} other {# projects}}, {databaseGb, number} GB database, {storageGb, number} GB file storage (limits apply per team)",
+      "paidPlans": "Pro {proPrice} per month (launch price; the regular price of {proRegular} per month applies when launch pricing ends); Enterprise starting at {enterprisePrice} per month (launch price; regular starting price {enterpriseRegular} per month)",
+      "status": "Generally available"
+    }
+  },
+  "what": {
+    "title": "What it is",
+    "body": "basefyio is a multi-tenant platform: one installation manages many projects, each isolated from the others. Besides the database, auth, storage and REST API, it includes realtime change events, automation flows, AI search (embeddings and RAG queries), an App Builder that turns a spreadsheet into tables, a dashboard with a SQL editor, a JavaScript/TypeScript SDK and a command-line tool. The product is generally available."
+  },
+  "audience": {
+    "title": "Who it is for",
+    "body": "Developers and small teams who want a backend without building authentication, storage and an API themselves, and who care about owning where their data runs. See <useCases>use cases</useCases> and the <guide>guide to choosing a backend for a startup</guide>, or compare basefyio with <compare>other platforms</compare>."
+  },
+  "builder": {
+    "title": "Who builds it",
+    "body": "basefyio is developed and operated by Talya Smart. The server and dashboard are open source under AGPL-3.0-or-later; the client SDK and CLI are MIT-licensed. The source is on <github>GitHub</github>."
+  },
+  "contact": {
+    "title": "Contact",
+    "body": "Email <mail>{email}</mail>. Documentation is at <docs>the docs</docs>, and service health is on the <status>status page</status>. Legal: <privacy>privacy</privacy> and <terms>terms</terms>."
+  }
+}
