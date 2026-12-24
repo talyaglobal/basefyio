@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { SegmentMessages } from '@/components/segment-messages';
 import { consoleMetadata } from '@/lib/console-metadata';
 
 // Server-side tab title, so it is right on a hard load (the pages themselves are client components).
 export const metadata = consoleMetadata('/console/product-presentation');
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return children;
+  return <SegmentMessages namespaces={['consoleDecks']}>{children}</SegmentMessages>;
 }

@@ -196,6 +196,9 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/functions/function-detail.tsx', 'apps/admin-ui/components/functions/code-tab.tsx', 'apps/admin-ui/components/functions/schedules-tab.tsx', 'apps/admin-ui/components/functions/triggers-tab.tsx', 'apps/admin-ui/lib/function-files.ts', 'apps/admin-ui/lib/use-leave-guard.ts',
   // Guided tours and the small shared pieces.
   'apps/admin-ui/components/tour/tour-provider.tsx', 'apps/admin-ui/components/tour/tour-button.tsx', 'apps/admin-ui/lib/tours/runner.ts', 'apps/admin-ui/lib/tours/text.ts', 'apps/admin-ui/components/export-progress-toast.tsx', 'apps/admin-ui/lib/progress-toast.ts', 'apps/admin-ui/components/project-activity-timeline.tsx', 'apps/admin-ui/components/db-tls-notice.tsx',
+  // Console: infrastructure costs, QuickBooks, launch pricing, management documents, presentation viewer.
+  'apps/admin-ui/components/infra-costs-tab.tsx', 'apps/admin-ui/components/quickbooks-tab.tsx', 'apps/admin-ui/components/launch-pricing-card.tsx', 'apps/admin-ui/components/management-doc-page.tsx',
+  'apps/admin-ui/components/console/deck/**', 'apps/admin-ui/app/console/investor-presentation/**', 'apps/admin-ui/app/console/product-presentation/**',
   // The dashboard's proxy routes: their sentences are shown by code.
   'apps/admin-ui/app/api/proxy/**',
 ];

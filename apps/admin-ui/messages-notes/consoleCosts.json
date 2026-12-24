@@ -1,0 +1,21 @@
+{
+  "badge.perMonth": "Short for \"per month\" after a plan price in a small badge.",
+  "team.projects": "How many projects one organization has.",
+  "rates": "Editor of our internal infrastructure cost rates, shown to operators only.",
+  "rates.host": "Noun: the server we rent.",
+  "rates.label": "Noun: the name of the server.",
+  "rates.tier": "A compute size (Micro, Small and so on).",
+  "rates.markup": "Factor our cost is multiplied by to get the customer price.",
+  "rates.item": "Noun: one line of other monthly costs.",
+  "rates.databaseUnder": "Label above a number: the largest database size (GB) that still gets this tier.",
+  "tab.remeasure": "Button (verb): measure database sizes again.",
+  "tab.period": "{start} and {end} are short dates such as \"Dec 1\". {days} days remain.",
+  "summary.priced": "{markup} is a factor such as 3.",
+  "summary.mrrHint": "ACTIVE, TRIALING and PAST_DUE are subscription states, keep them as written. \"Overview\" is a console page.",
+  "summary.costedHint": "ACTIVE and PAUSED are project states. \"/\" separates the two numbers shown above.",
+  "summary.internal": "Organizations the owner marked as internal. KPIs: key figures.",
+  "columns.compute": "Column: hours the compute ran.",
+  "columns.egress": "Column: outgoing network traffic.",
+  "columns.apiRequests": "Column, little room: API requests.",
+  "columns.margin": "Noun: plan revenue minus cost."
+}

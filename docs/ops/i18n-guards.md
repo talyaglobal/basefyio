@@ -45,7 +45,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | `app-lib` | the rest of `lib`, and `contexts` |
 | `app-dashboard` | everything else in the dashboard |
 
-`lib/tours/definitions` (the deliberate source of the tours) and the `%5Fmd` preview are not scanned. Globs live in `scripts/i18n-lint.config.mjs`; the first bucket that matches a file owns it.
+`lib/tours/definitions` (the deliberate source of the tours) and the `%5Fmd` preview are not scanned. Presentations stay English (slides and exported files): their files carry `i18n-lint-disable-file`. Globs live in `scripts/i18n-lint.config.mjs`; the first bucket that matches a file owns it.
 
 ### The ratchet
 

@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- presentations stay English: slide content, exported files and the deck model's messages
 import PptxGenJS from 'pptxgenjs';
 import { isPlaceholder, ownerText, textOf, type Deck, type Slide, type Text } from '../schema';
 import { deckTheme as T, listFontSize } from '../theme';
