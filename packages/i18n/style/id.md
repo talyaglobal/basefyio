@@ -12,7 +12,7 @@
 Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autentikasi, Penyimpanan, Waktu nyata, Saran, Alur, Fungsi.
 
 - project → proyek
-- table, row, column → tabel, baris, kolom; a form field → isian ("kolom" would read as a database column)
+- table, row, column → tabel, baris, kolom; a form field → isian ("kolom" would read as a database column); a field of data (document, source, entity) → field
 - database → database (what developers write; "basis data" reads as textbook)
 - schema → skema (the verify warning on "schema" is expected)
 - query → query (verb: "melakukan query")
@@ -95,4 +95,4 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - move to trash, delete forever, restore → Pindahkan ke Sampah, Hapus Permanen, Pulihkan
 - page guide, guided tour → panduan halaman, tur terpandu; collection, entity (data) → koleksi, entitas
 - upgrade (a plan) → upgrade; audit log → log audit; live database → database produksi
-- buttons, tabs and menu entries of screens that are still English are quoted in English inside translated help text; those of translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in the catalog
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/id/`

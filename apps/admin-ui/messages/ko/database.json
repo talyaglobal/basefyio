@@ -147,7 +147,7 @@
     "owner": "소유자",
     "extra": "추가",
     "apiTitle": "API 역할",
-    "apiIntro": "<code>anon</code>, <code>authenticated</code>, <code>service_role</code>은 API 키가 실행되는 역할입니다. 이 역할이 읽고 쓸 수 있는 범위는 <link>설정 → 데이터 액세스</link>와 행 수준 보안 정책(정책 탭)으로 제어합니다.",
+    "apiIntro": "<code>anon</code>, <code>authenticated</code>, <code>service_role</code>은 API 키가 실행되는 역할입니다. 이 역할이 읽고 쓸 수 있는 범위는 <link>설정 → 데이터 접근</link>와 행 수준 보안 정책(정책 탭)으로 제어합니다.",
     "requestFailed": "문제가 발생했습니다"
   },
   "listing": {

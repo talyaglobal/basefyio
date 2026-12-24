@@ -93,4 +93,4 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - page guide, tour → guia da página, tour
 - database role (PostgreSQL) → role; role of a person → função
 - live (database, project) → em produção
-- dashboard labels: translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in `apps/admin-ui/messages/pt-BR/`; screens not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label of their buttons and tabs in “…”
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/pt-BR/`

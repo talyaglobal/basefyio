@@ -99,4 +99,4 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - guided tour, page guide → 둘러보기, 페이지 가이드; blueprint → 블루프린트; advisor (card) → 어드바이저
 - transfer ownership, leave (a team) → 소유권 이전, 나가기; compute, region → 컴퓨트, 리전
 - token secret, roll, scope → 시크릿, 교체, 범위; agent → 에이전트
-- dashboard labels: on screens that are not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) buttons, tabs and fields keep the English label (Run, Create Token, Save Settings); on translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) they are named by their translated label, exactly as in the catalog; menu entries and page names are translated
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/ko/`

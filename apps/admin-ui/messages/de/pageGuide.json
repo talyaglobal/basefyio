@@ -241,7 +241,7 @@
         "4": "Bucket-Einstellungen: Zugriffskontrolle, Upload-Limits und Löschen"
       },
       "tips": {
-        "1": "Private Buckets mit „Nur Besitzer“ sind der sicherste Standard für Dateien von Nutzern.",
+        "1": "Private Buckets mit „Nur Eigentümer“ sind der sicherste Standard für Dateien von Nutzern.",
         "2": "Legen Sie eine maximale Dateigröße und erlaubte Dateitypen fest, um unerwünschte Uploads abzuweisen.",
         "3": "Bei einem öffentlichen Bucket kann jeder mit der URL einer Datei alle Dateien darin lesen."
       },

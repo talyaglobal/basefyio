@@ -84,7 +84,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail greeting → "Hola, {name}." (without a name "¡Hola!"); "You are getting this because …" → "Recibes este correo porque …"
 - "Welcome" → "Te damos la bienvenida" (not "Bienvenido": no gendered forms for the reader)
 - owner (of an organization) → propietario, phrased "figuras como propietario de"
-- dashboard labels: translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in `apps/admin-ui/messages/es/`; screens not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label of their buttons and tabs in «…»
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/es/`
 - ICU plurals carry one, many ("# de …") and other
 - punctuation character (password rules) → signo de puntuación (never "carácter especial")
 - charge (a card) → hacer el cargo / cobrar (not "cargar", which reads as "load")

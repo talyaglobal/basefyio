@@ -66,7 +66,7 @@
     "passwordStrong": "강력한 비밀번호입니다. 안전한 곳에 보관하세요.",
     "passwordNeeds": "필요 조건: {rules}.",
     "region": "리전",
-    "dataAccess": "데이터 액세스",
+    "dataAccess": "데이터 접근",
     "dataAccessHint": "나중에 프로젝트 설정에서 변경할 수 있습니다.",
     "advanced": "고급 설정",
     "show": "보기",

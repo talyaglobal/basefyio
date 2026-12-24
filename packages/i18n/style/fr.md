@@ -81,5 +81,5 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - feedback (an item) → retour; issue (feedback type) → problème; idea → idée
 - tag, folder, trash → tag, dossier, corbeille; deactivate / activate → désactiver / activer
 - compute (plan) → calcul; setup (of a project) → mise en place
-- Buttons, tabs and menu entries named in help texts: on screens that are translated (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) use the translated label exactly as in the catalog; on screens not yet translated (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label, in quotation marks. The menu entries that lead to those screens are translated and are named by their translated label.
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/fr/`
 - Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

@@ -143,7 +143,7 @@
     "parent": " (path induk di {path})",
     "noSample": "Tidak ada dokumen yang dijadikan sampel.",
     "presence": ", pada {percent}% sampel",
-    "moreFields": "{count, plural, other {{count} isian lagi}}",
+    "moreFields": "{count, plural, other {{count} field lagi}}",
     "notMigrated": "Tidak akan dimigrasikan",
     "approved": "Disetujui. Mulai menyalin persis koleksi ini.",
     "approve": "Setujui usulan"

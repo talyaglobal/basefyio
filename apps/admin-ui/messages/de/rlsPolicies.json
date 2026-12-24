@@ -25,11 +25,11 @@
     },
     "own_select": {
       "label": "Nutzer lesen ihre eigenen Zeilen",
-      "description": "Ein angemeldeter Nutzer sieht nur Zeilen, deren Besitzerspalte seiner Nutzer-ID entspricht."
+      "description": "Ein angemeldeter Nutzer sieht nur Zeilen, deren Eigentümerspalte seiner Nutzer-ID entspricht."
     },
     "own_insert": {
       "label": "Nutzer fügen eigene Zeilen ein",
-      "description": "Ein angemeldeter Nutzer darf eine Zeile nur mit seiner eigenen Nutzer-ID in der Besitzerspalte einfügen."
+      "description": "Ein angemeldeter Nutzer darf eine Zeile nur mit seiner eigenen Nutzer-ID in der Eigentümerspalte einfügen."
     },
     "own_update": {
       "label": "Nutzer ändern ihre eigenen Zeilen",
@@ -73,7 +73,7 @@
   },
   "force": {
     "title": "Row-Level Security für \"{table}\" erzwingen",
-    "description": "Richtlinien gelten dann auch für den Tabellenbesitzer. Das Datenraster im Dashboard liest weiterhin jede Zeile, aber Schreibvorgänge aus dem SQL-Editor und über direkte Verbindungen werden ebenfalls gefiltert.",
+    "description": "Richtlinien gelten dann auch für den Tabelleneigentümer. Das Datenraster im Dashboard liest weiterhin jede Zeile, aber Schreibvorgänge aus dem SQL-Editor und über direkte Verbindungen werden ebenfalls gefiltert.",
     "confirm": "Erzwingen"
   },
   "drop": {
@@ -99,7 +99,7 @@
   "security": "Row-Level Security",
   "securityOn": "Row-Level Security für {table}",
   "stopForcing": "Nicht mehr erzwingen",
-  "forceForOwner": "Für Besitzer erzwingen",
+  "forceForOwner": "Für Eigentümer erzwingen",
   "newPolicy": "Neue Richtlinie",
   "noPoliciesOn": "Keine Richtlinien: Anfragen mit dem öffentlichen Schlüssel oder einem Nutzer-Token sehen keine Zeilen.",
   "noPoliciesOff": "Keine Richtlinien. Sie greifen, sobald Row-Level Security eingeschaltet ist.",
@@ -124,7 +124,7 @@
     "template": "Mit einer Vorlage beginnen (optional)",
     "templateAria": "Richtlinienvorlage",
     "byHand": "Ausdrücke von Hand schreiben",
-    "ownerColumn": "Besitzerspalte (enthält die Nutzer-ID)",
+    "ownerColumn": "Eigentümerspalte (enthält die Nutzer-ID)",
     "emailColumn": "E-Mail-Spalte",
     "columnAria": "Spalte der Richtlinie",
     "noColumns": "Keine Spalten gefunden",
