@@ -1081,7 +1081,7 @@ export const api = {
     },
     /** End every session of the account: other browsers, the CLI, and this one. */
     logoutAll() {
-      return request<{ message: string }>('/auth/logout-all', { method: 'POST' });
+      return request<{ message: string } & PasswordChangeSessions>('/auth/logout-all', { method: 'POST' });
     },
     /** "Download my data": how to confirm, when the next export is allowed, the latest export. */
     accountExportOverview() {

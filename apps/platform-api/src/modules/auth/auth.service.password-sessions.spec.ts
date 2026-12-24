@@ -236,14 +236,31 @@ describe('the phones of the account', () => {
   it('one whose session cannot be ended stays listed without its push token, and the caller is told', async () => {
     const { svc, keycloak, prisma } = build();
     prisma.device.findMany.mockResolvedValue([phone('b', 'kc-google'), phone('c', 'kc-google')]);
+    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false, ended: [] });
     keycloak.endPlatformOfflineSession.mockRejectedValueOnce(new Error('down'));
-    await expect(svc.signOutEverywhere('u-1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    // Not an error: the browser that asks is signed out already.
+    await expect(svc.signOutEverywhere('u-1')).resolves.toMatchObject({ sessionsRevoked: false, currentSessionEnded: true });
     expect(updates(prisma)).toEqual([
       { where: where({ id: 'b', sessionId: 'sid-b' }), data: noPush },
       { where: where({ id: 'c', sessionId: 'sid-c' }), data: retired },
     ]);
     keycloak.endPlatformOfflineSession.mockRejectedValueOnce(new Error('down'));
-    await expect(svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current')).resolves.toMatchObject({ sessionsRevoked: false });
+    await expect(svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current')).resolves.toEqual({
+      message: 'Password changed successfully',
+      sessionsRevoked: false,
+      currentSessionEnded: false,
+    });
+  });
+
+  it('one whose session cannot be ended does not hide that the asking browser is signed out', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockResolvedValue([phone('b', 'kc-google')]);
+    keycloak.endPlatformUserSessions.mockResolvedValue({ keptCurrent: false, ended: [] });
+    keycloak.endPlatformOfflineSession.mockRejectedValue(new Error('down'));
+    const told = { sessionsRevoked: false, currentSessionEnded: true };
+    await expect(svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current')).resolves.toMatchObject(told);
+    await expect(svc.completeForcedPasswordChange('u-1', STRONG)).resolves.toMatchObject(told);
+    expect(keycloak.endPlatformUserSessions).toHaveBeenCalledTimes(2); // they did not fail, so nothing is repeated
   });
 
   it('stay listed when the sessions of the account could not be ended', async () => {

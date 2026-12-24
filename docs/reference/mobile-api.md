@@ -112,8 +112,10 @@ A device always has an offline session of its own (30 days idle) or the sign-in 
   does not answer.)
 - "Sign out of all devices", a password change or reset, and a deactivated account end every device session, also one
   under another Keycloak account of the same user. Those devices leave the list and lose their push token. A device whose
-  session could not be ended loses its push token and stays listed, and the first two say that it did not work. A device
-  that signs in at that moment, after the sessions were read, stays signed in.
+  session could not be ended loses its push token and stays listed, and the first two say so (`sessionsRevoked: false`).
+  `currentSessionEnded: true` beside it means that the browser's own session is over: it goes to the sign-in page, which
+  says that a device is left. "Sign out of all devices" answers 503 only when the account's own sessions could not be
+  ended. A device that signs in at that moment, after the sessions were read, stays signed in.
 
 `basefyio login` works differently: it takes a session from the browser without a question, and Keycloak gives that one
 the id of the browser's session. The phone does not use that way for this reason.

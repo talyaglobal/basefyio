@@ -1380,8 +1380,8 @@ return 0
    * After a dashboard password change or reset, end the account's sessions: all of them, or all
    * but `keepSessionId`. Offline sessions (the CLI's own) always end. Never fails the password
    * change: one retry, then an error log without tokens or session ids, and
-   * `sessionsRevoked: false` so the page can point to "Sign out of all devices".
-   * `currentSessionEnded` tells the page to sign its tab out.
+   * `sessionsRevoked: false` so the page can point to "Sign out of all devices"; so does a phone
+   * that could not be signed out. `currentSessionEnded` tells the page to sign its tab out.
    */
   private async endSessionsAfterPasswordChange(
     userId: string,
@@ -1389,8 +1389,8 @@ return 0
     keepSessionId?: string,
   ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
     try {
-      const { keptCurrent } = await this.endSessionsAndDevices(userId, email, keepSessionId);
-      return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
+      const { keptCurrent, devicesEnded } = await this.endSessionsAndDevices(userId, email, keepSessionId);
+      return { sessionsRevoked: devicesEnded, currentSessionEnded: !keptCurrent };
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(
@@ -1400,12 +1400,18 @@ return 0
     }
   }
 
-  /** Throws when a session could not be ended, a phone's included. */
-  private async endSessionsAndDevices(userId: string, email?: string, keepSessionId?: string): Promise<{ keptCurrent: boolean }> {
+  /**
+   * Throws when the sessions of the account could not be ended. They are over when only a phone could not be signed
+   * out: that is `devicesEnded: false`, logged for each phone.
+   */
+  private async endSessionsAndDevices(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ keptCurrent: boolean; devicesEnded: boolean }> {
     const devices = await this.signedInDevices(userId);
     const { keptCurrent, ended } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
-    if (!(await this.retireMobileDevices(userId, devices, ended))) throw new Error('A session of a mobile device was not ended');
-    return { keptCurrent };
+    return { keptCurrent, devicesEnded: await this.retireMobileDevices(userId, devices, ended) };
   }
 
   private async endPlatformSessionsWithRetry(
@@ -1470,15 +1476,23 @@ return 0
 
   /**
    * "Sign out of all devices": ends every session of the account, browser and CLI, this one
-   * too. The caller then signs its own tab out.
+   * too. The caller then signs its own tab out, also when a phone could not be signed out
+   * (`sessionsRevoked: false`): its session is over, and an error would leave the tab on it.
    */
-  async signOutEverywhere(userId: string, email?: string) {
+  async signOutEverywhere(
+    userId: string,
+    email?: string,
+  ): Promise<{ message: string; sessionsRevoked?: false; currentSessionEnded?: true }> {
+    let devicesEnded: boolean;
     try {
-      await this.endSessionsAndDevices(userId, email);
+      ({ devicesEnded } = await this.endSessionsAndDevices(userId, email));
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
       throw new ServiceUnavailableException(coded('SIGN_OUT_ALL_FAILED', 'We could not sign you out of all devices. Please try again.'));
+    }
+    if (!devicesEnded) {
+      return { message: 'Signed out, but not on every mobile device', sessionsRevoked: false, currentSessionEnded: true };
     }
     return { message: 'Signed out of all devices' };
   }

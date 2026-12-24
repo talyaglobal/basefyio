@@ -13,7 +13,7 @@ import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { DownloadMyData } from '@/components/download-my-data';
-import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
+import { passwordChangeFollowUp, passwordChangedNotice, signedOutEverywhereNotice } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -345,7 +345,7 @@ export default function AccountPage() {
       Cookies.remove('basefyio_force_password_change', { path: '/' });
       const next = passwordChangeFollowUp(result);
       if (next.signOut) {
-        signOutThisTab(LOGIN_NOTICE.passwordChanged);
+        signOutThisTab(passwordChangedNotice(next));
         return;
       }
       if (next.warning) {
@@ -380,8 +380,7 @@ export default function AccountPage() {
     if (!ok) return;
     setSigningOutEverywhere(true);
     try {
-      await api.auth.logoutAll();
-      signOutThisTab(LOGIN_NOTICE.signedOutEverywhere);
+      signOutThisTab(signedOutEverywhereNotice(await api.auth.logoutAll()));
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: tSessions('failed') }));
       setSigningOutEverywhere(false);
