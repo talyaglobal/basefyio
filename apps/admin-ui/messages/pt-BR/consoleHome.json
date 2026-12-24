@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "MRR contratado",
-      "hint": "Somente organizações clientes · preço de tabela do plano, não recebido · {teams, plural, one {{paying} pagante de {teams} organização (ACTIVE, TRIALING ou PAST_DUE em plano pago)} many {{paying} pagantes de {teams} de organizações (ACTIVE, TRIALING ou PAST_DUE em plano pago)} other {{paying} pagantes de {teams} organizações (ACTIVE, TRIALING ou PAST_DUE em plano pago)}}",
+      "hint": "Somente organizações clientes · preço de tabela do plano, não recebido · {teams, plural, one {{paying} pagante de {teams} organização (assinatura ativa, em avaliação ou em atraso em plano pago)} many {{paying} pagantes de {teams} de organizações (assinatura ativa, em avaliação ou em atraso em plano pago)} other {{paying} pagantes de {teams} organizações (assinatura ativa, em avaliação ou em atraso em plano pago)}}",
       "pastDue": "{count, plural, one {{count} em atraso} many {{count} de assinaturas em atraso} other {{count} em atraso}}",
       "pastDueWithAmount": "{count, plural, one {{count} em atraso, {amount} desse total} many {{count} de assinaturas em atraso, {amount} desse total} other {{count} em atraso, {amount} desse total}}",
       "billedNote": "o provedor de pagamento mostra o que foi cobrado"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Bancos de dados",
-      "hint": "Projetos ACTIVE + PAUSED · {requests} requisições de API neste mês civil (mesmos projetos)"
+      "hint": "Projetos ativos e desativados · {requests} requisições de API neste mês civil (mesmos projetos)"
     },
     "storage": {
       "label": "Armazenamento de arquivos",

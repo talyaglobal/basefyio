@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
-import { uiLocale } from '@/lib/format';
+import { formatPercent, uiLocale } from '@/lib/format';
 import type { CapacityOverview, SimulationInput, SimulationResult } from '@/lib/capacity-types';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/console/ui';
@@ -25,7 +25,7 @@ interface Field {
 
 const FIELDS: Field[] = [
   { key: 'projects', min: 1, max: 20000, step: 1 },
-  { key: 'awakeShare', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)} %` },
+  { key: 'awakeShare', min: 0, max: 1, step: 0.01, format: (v) => formatPercent(v * 100, 0) },
   { key: 'rpsPerProject', min: 0, max: 50, step: 0.01 },
   { key: 'dbConnectionsPerProject', min: 0, max: 50, step: 0.1 },
   { key: 'dbGbPerProject', min: 0, max: 100, step: 0.05 },
@@ -188,11 +188,11 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                           {first && <span className="ml-1.5 rounded bg-foreground/10 px-1 text-[10px] uppercase">{t('first')}</span>}
                         </span>
                         <span className="tabular-nums text-muted-foreground">
-                          {fmtUnit(r.usage, r.unit)} / {fmtUnit(r.ceiling, r.unit)} · {Math.round(r.utilization * 100)} %
+                          {fmtUnit(r.usage, r.unit)} / {fmtUnit(r.ceiling, r.unit)} · {formatPercent(r.utilization * 100, 0)}
                           {r.saturatesAt !== null && <> · {t('fullAt', { projects: r.saturatesAt, count: r.saturatesAt.toLocaleString(uiLocale()) })}</>}
                         </span>
                       </div>
-                      <CapacityMeter utilization={r.utilization} target={r.target} className="mt-1" label={`${r.label} ${Math.round(r.utilization * 100)} %`} />
+                      <CapacityMeter utilization={r.utilization} target={r.target} className="mt-1" label={`${r.label} ${formatPercent(r.utilization * 100, 0)}`} />
                       <span className="sr-only">{tone}</span>
                     </li>
                   );

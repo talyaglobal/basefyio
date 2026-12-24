@@ -4,7 +4,7 @@
   "chargedPrices": "Tahsil edilen Enterprise ve Pro plan fiyatları “Fiyat planları” sekmesinde ayarlanır; lansman bitince orada normal fiyatlara güncelleyin.",
   "loadFailedTitle": "Yüklenemedi.",
   "loadFailed": "Lansman fiyatlandırması yüklenemedi.",
-  "nowWithEnd": "Şu an: {state, select, launch {lansman fiyatları gösteriliyor} other {normal fiyatlar gösteriliyor}} (bitiş {end} UTC).",
+  "nowWithEnd": "Şu an: {state, select, launch {lansman fiyatları gösteriliyor} other {normal fiyatlar gösteriliyor}} (bitiş {end}).",
   "nowWithoutEnd": "Şu an: {state, select, launch {lansman fiyatları gösteriliyor} other {normal fiyatlar gösteriliyor}} (bitiş tarihi yok).",
   "endDate": "Bitiş tarihi (UTC)",
   "noEndDate": "Bitiş tarihi yok",

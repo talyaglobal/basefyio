@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { useTimeAgo } from '@/components/console/console-time';
 import type { ConsoleDisk, ConsoleDiskItem, ConsoleFilesystem } from '@/lib/console-types';
-import { formatBytes } from '@/components/console/format';
+import { formatBytes, formatPercent } from '@/components/console/format';
 import { Panel } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
 
@@ -54,7 +54,7 @@ function FilesystemMeter({ fs }: { fs: ConsoleFilesystem }) {
               level === 'warn' && 'text-amber-600 dark:text-amber-400',
             )}
           >
-            {fs.usedPercent.toFixed(0)}%
+            {formatPercent(fs.usedPercent, 0)}
           </div>
         )}
       </div>
@@ -140,7 +140,7 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
             </span>
             <span className="shrink-0 tabular-nums text-muted-foreground">
               {formatBytes(i.bytes)}
-              {total > 0 && <span className="ml-1 text-xs">({(((i.bytes ?? 0) / total) * 100).toFixed(0)}%)</span>}
+              {total > 0 && <span className="ml-1 text-xs">({formatPercent(((i.bytes ?? 0) / total) * 100, 0)})</span>}
             </span>
           </li>
         ))}

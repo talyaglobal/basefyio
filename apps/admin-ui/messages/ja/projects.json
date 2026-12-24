@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "ステータス：稼働中",
-      "PAUSED": "ステータス：一時停止",
+      "PAUSED": "ステータス：無効",
       "DEACTIVATED": "ステータス：無効",
       "DELETED": "ステータス：削除済み",
       "PROVISIONING": "ステータス：準備中",

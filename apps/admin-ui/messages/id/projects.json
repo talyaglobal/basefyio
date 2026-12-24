@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "Status: Aktif",
-      "PAUSED": "Status: Dijeda",
+      "PAUSED": "Status: Nonaktif",
       "DEACTIVATED": "Status: Nonaktif",
       "DELETED": "Status: Dihapus",
       "PROVISIONING": "Status: Disiapkan",

@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "契約MRR",
-      "hint": "顧客の組織のみ・プランの定価であり回収額ではありません・{teams, plural, other {全{teams}組織中{paying}組織が有料（有料プランでACTIVE、TRIALING、PAST_DUE）}}",
+      "hint": "顧客の組織のみ・プランの定価であり回収額ではありません・{teams, plural, other {全{teams}組織中{paying}組織が有料（有料プランで稼働中、トライアル中、支払い遅延）}}",
       "pastDue": "{count, plural, other {支払い遅延{count}件}}",
       "pastDueWithAmount": "{count, plural, other {支払い遅延{count}件（うち{amount}）}}",
       "billedNote": "実際の請求額は決済事業者で確認できます"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "データベース",
-      "hint": "ACTIVEとPAUSEDのプロジェクト・今月のAPIリクエスト{requests}件（同じプロジェクト対象）"
+      "hint": "稼働中と無効のプロジェクト・今月のAPIリクエスト{requests}件（同じプロジェクト対象）"
     },
     "storage": {
       "label": "ファイルストレージ",

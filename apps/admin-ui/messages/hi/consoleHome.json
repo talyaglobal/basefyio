@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "अनुबंधित MRR",
-      "hint": "सिर्फ़ ग्राहक ऑर्गनाइज़ेशन · प्लान सूची कीमत, वसूली नहीं · {teams, plural, one {{teams} ऑर्गनाइज़ेशन में से {paying} भुगतान करता है (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)} other {{teams} ऑर्गनाइज़ेशन में से {paying} भुगतान करते हैं (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)}}",
+      "hint": "सिर्फ़ ग्राहक ऑर्गनाइज़ेशन · प्लान सूची कीमत, वसूली नहीं · {teams, plural, one {{teams} ऑर्गनाइज़ेशन में से {paying} भुगतान करता है (कीमत वाले प्लान पर ऐक्टिव, ट्रायल पर या बकाया)} other {{teams} ऑर्गनाइज़ेशन में से {paying} भुगतान करते हैं (कीमत वाले प्लान पर ऐक्टिव, ट्रायल पर या बकाया)}}",
       "pastDue": "{count, plural, one {{count} बकाया} other {{count} बकाया}}",
       "pastDueWithAmount": "{count, plural, one {{count} बकाया, इसमें से {amount}} other {{count} बकाया, इसमें से {amount}}}",
       "billedNote": "बिल की गई रकम पेमेंट प्रोवाइडर दिखाता है"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "डेटाबेस",
-      "hint": "ACTIVE + PAUSED प्रोजेक्ट · इस कैलेंडर महीने में {requests} API रिक्वेस्ट (वही प्रोजेक्ट)"
+      "hint": "ऐक्टिव और डीऐक्टिवेटेड प्रोजेक्ट · इस कैलेंडर महीने में {requests} API रिक्वेस्ट (वही प्रोजेक्ट)"
     },
     "storage": {
       "label": "फ़ाइल स्टोरेज",

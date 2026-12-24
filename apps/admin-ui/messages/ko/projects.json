@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "상태: 활성",
-      "PAUSED": "상태: 일시 중지",
+      "PAUSED": "상태: 비활성",
       "DEACTIVATED": "상태: 비활성",
       "DELETED": "상태: 삭제됨",
       "PROVISIONING": "상태: 생성 중",

@@ -21,12 +21,14 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  Menu,
   Rocket,
   Search,
   ShieldCheck,
   Trophy,
   TrendingUp,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -42,6 +44,7 @@ import { ConsoleAlertBar } from '@/components/console/alert-bar';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
+import { useEscape } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
 import { isRejectedSession, retryWithBackoff } from '@/lib/retry-with-backoff';
 import { useLocaleProfileSync } from '@/lib/i18n/use-language';
@@ -119,6 +122,20 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/console';
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [newApplications, setNewApplications] = useState(0);
+
+  // Below lg the sidebar is a drawer, closed until the menu button opens it (as the project menu of the dashboard is).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (menuOpen) closeButtonRef.current?.focus();
+  }, [menuOpen]);
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+  useEscape(closeMenu, menuOpen);
 
   const [loadError, setLoadError] = useState<string | null>(null);
   // A newer load (Retry, remount) makes an older one stop touching state.
@@ -251,12 +268,21 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   const isActive = (item: NavItem) =>
     item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+  const openItem = NAV.flatMap((section) => section.items).find(isActive);
 
   return (
     <DashboardContext.Provider value={contextValue}>
       <div className="min-h-screen bg-muted/30">
         {/* Fixed, not sticky: html/body set overflow-x hidden, which breaks sticky. */}
-        <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-zinc-950 text-zinc-300">
+        {menuOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={closeMenu} aria-hidden />}
+        <aside
+          id="console-menu"
+          className={cn(
+            'fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-zinc-950 text-zinc-300',
+            'max-lg:z-40 max-lg:w-72 max-lg:max-w-[85vw] max-lg:shadow-float',
+            !menuOpen && 'max-lg:hidden',
+          )}
+        >
           <div className="flex items-center gap-2.5 px-4 py-5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">
               <BarChart3 className="h-4 w-4 text-white" />
@@ -268,9 +294,20 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               </div>
               <div className="text-[11px] uppercase tracking-wider text-zinc-400">{t('brandSubtitle')}</div>
             </div>
+            <Button
+              ref={closeButtonRef}
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('menu.close')}
+              onClick={closeMenu}
+              className="ml-auto h-11 w-11 text-inherit lg:hidden"
+            >
+              <X className="h-4 w-4" />
+            </Button>
           </div>
 
-          <nav className="flex-1 space-y-5 overflow-y-auto px-2 pb-4">
+          <nav className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-2 pb-4">
             {NAV.map((section) => (
               <div key={section.group}>
                 <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -283,8 +320,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       <Link
                         key={item.href}
                         href={item.href}
+                        // The open page closes the drawer too; its address does not change.
+                        onClick={() => setMenuOpen(false)}
                         className={cn(
-                          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
+                          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors max-lg:py-2.5',
                           active ? 'bg-white/10 font-medium text-white' : 'hover:bg-white/5 hover:text-white',
                         )}
                       >
@@ -335,9 +374,25 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <ConsoleTitleSync />
         </Suspense>
-        <main className="min-w-0 pl-60">
+        <div className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-3 border-b bg-card px-4 lg:hidden">
+          <Button
+            ref={menuButtonRef}
+            type="button"
+            variant="outline"
+            className="h-10"
+            aria-label={t('menu.open')}
+            aria-expanded={menuOpen}
+            aria-controls="console-menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu className="h-4 w-4" />
+            {t('menu.button')}
+          </Button>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{openItem ? t(`nav.${openItem.key}`) : null}</span>
+        </div>
+        <main className="min-w-0 pt-14 lg:pl-60 lg:pt-0">
           <ConsoleAlertBar />
-          <div className="mx-auto max-w-[1600px] px-6 py-8">{children}</div>
+          <div className="mx-auto max-w-[1600px] px-4 py-6 lg:px-6 lg:py-8">{children}</div>
         </main>
       </div>
     </DashboardContext.Provider>

@@ -25,6 +25,11 @@
     "gamification": "게이미피케이션",
     "careers": "채용"
   },
+  "menu": {
+    "open": "콘솔 메뉴 열기",
+    "button": "메뉴",
+    "close": "메뉴 닫기"
+  },
   "newApplications": "{count, plural, other {새 지원서 {count}건}}",
   "openApp": "앱 열기",
   "signOut": "로그아웃",

@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "MRR contracté",
-      "hint": "Organisations clientes uniquement · tarif catalogue des offres, non encaissé · {teams, plural, one {{paying} payante sur {teams} organisation (ACTIVE, TRIALING ou PAST_DUE sur une offre tarifée)} many {{paying} payantes sur {teams} organisations (ACTIVE, TRIALING ou PAST_DUE sur une offre tarifée)} other {{paying} payantes sur {teams} organisations (ACTIVE, TRIALING ou PAST_DUE sur une offre tarifée)}}",
+      "hint": "Organisations clientes uniquement · tarif catalogue des offres, non encaissé · {teams, plural, one {{paying} payante sur {teams} organisation (abonnement actif, à l’essai ou en retard sur une offre tarifée)} many {{paying} payantes sur {teams} organisations (abonnement actif, à l’essai ou en retard sur une offre tarifée)} other {{paying} payantes sur {teams} organisations (abonnement actif, à l’essai ou en retard sur une offre tarifée)}}",
       "pastDue": "{count, plural, one {{count} en retard} many {{count} en retard} other {{count} en retard}}",
       "pastDueWithAmount": "{count, plural, one {{count} en retard, dont {amount}} many {{count} en retard, dont {amount}} other {{count} en retard, dont {amount}}}",
       "billedNote": "le prestataire de paiement indique ce qui a été facturé"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Bases de données",
-      "hint": "Projets ACTIVE + PAUSED · {requests} requêtes API ce mois calendaire (mêmes projets)"
+      "hint": "Projets actifs et désactivés · {requests} requêtes API ce mois calendaire (mêmes projets)"
     },
     "storage": {
       "label": "Stockage de fichiers",

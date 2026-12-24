@@ -12,11 +12,11 @@
   },
   "stats": {
     "projectsServed": "Обслуживаемые проекты",
-    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (без удалённых, включая preview)",
+    "awake": "Активных: {active} · деактивированных: {asleep} (без удалённых, включая preview)",
     "documentProjects": "{count, plural, one {# проект с документной базой} few {# проекта с документной базой} many {# проектов с документной базой} other {# проекта с документной базой}}",
     "sampled": "замер {when}",
     "organizations": "Организации",
-    "organizationsHint": "Все организации · платящих: {paying} (платный тариф, ACTIVE, TRIALING или PAST_DUE) · замер {when}",
+    "organizationsHint": "Все организации · платящих: {paying} (платный тариф, подписка активна, пробная или просрочена) · замер {when}",
     "maxProjects": "Макс. проектов при сегодняшнем профиле",
     "allAwake": "{count}, если проснутся все",
     "headroom": "Запас",

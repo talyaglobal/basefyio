@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "Durum: Etkin",
-      "PAUSED": "Durum: Duraklatılmış",
+      "PAUSED": "Durum: Devre dışı",
       "DEACTIVATED": "Durum: Devre dışı",
       "DELETED": "Durum: Silinmiş",
       "PROVISIONING": "Durum: Hazırlanıyor",

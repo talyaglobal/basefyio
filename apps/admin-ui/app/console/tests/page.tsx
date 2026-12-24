@@ -81,7 +81,7 @@ export default function ConsoleTestsPage() {
         {data.runs.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('runs.empty')}</p>
         ) : (
-          <DataTable caption={t('runs.caption')} className="rounded-none border-0">
+          <DataTable caption={t('runs.caption')} className="rounded-none border-0 max-lg:[&>table]:min-w-[44rem]">
             <thead className="border-b">
               <tr>
                 <th className={th}>{t('columns.run')}</th>
@@ -137,7 +137,7 @@ export default function ConsoleTestsPage() {
           actions={<Meter value={s.done / s.cases.length} className="mt-2 w-40" />}
           flush
         >
-          <DataTable caption={s.name} className="rounded-none border-0">
+          <DataTable caption={s.name} className="rounded-none border-0 max-lg:[&>table]:min-w-[44rem]">
             <thead className="border-b">
               <tr>
                 <th className={th}>{t('columns.check')}</th>

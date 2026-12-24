@@ -8,7 +8,8 @@ import { formatFixed } from '@/lib/billing-format';
 import { api } from '@/lib/api';
 import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
-import { formatDateTime, utcIso } from '@/components/console/format';
+import { formatDateTime, formatNumber, formatPercent, utcIso } from '@/components/console/format';
+import { formatDateInputValue } from '@/lib/format';
 import { useTimeAgo } from '@/components/console/console-time';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ const NEXT_STATUS: Record<IncidentStatus, IncidentStatus | null> = {
 };
 
 function pct(v: number | null): string {
-  return v === null ? '—' : `${formatFixed(v, v >= 99.99 ? 3 : 2)} %`;
+  return formatPercent(v, v !== null && v >= 99.99 ? 3 : 2);
 }
 
 function dayColour(availabilityPct: number | null): string {
@@ -241,7 +242,7 @@ export default function ReliabilityPage() {
         />
         <StatCard
           label={t('stats.errorRate')}
-          value={data.errorRatePct === null ? '—' : `${data.errorRatePct} %`}
+          value={formatPercent(data.errorRatePct)}
           hint={t('stats.errorRateHint')}
           tone={data.errorRatePct !== null && data.errorRatePct > 0.1 ? 'bad' : 'default'}
         />
@@ -276,7 +277,7 @@ export default function ReliabilityPage() {
                   <tr key={c.probe} className="border-b last:border-0 hover:bg-muted/40">
                     <td className={td}>
                       <div className="font-medium">{c.label}</div>
-                      <div className="text-xs text-muted-foreground">{t('indicators.target', { pct: c.targetPct })}</div>
+                      <div className="text-xs text-muted-foreground">{t('indicators.target', { pct: formatNumber(c.targetPct) })}</div>
                     </td>
                     <td className={td}>
                       <span className="inline-flex items-center gap-1.5">
@@ -287,7 +288,7 @@ export default function ReliabilityPage() {
                     </td>
                     <td className={cn(td, c.month.availabilityPct !== null && c.month.availabilityPct < c.targetPct && 'text-red-600 font-medium')}>
                       {pct(c.month.availabilityPct)}
-                      <div className="text-xs text-muted-foreground">{t('indicators.downObserved', { down: c.month.downMinutes, observed: c.month.observedMinutes })}</div>
+                      <div className="text-xs text-muted-foreground">{t('indicators.downObserved', { down: formatNumber(c.month.downMinutes), observed: formatNumber(c.month.observedMinutes) })}</div>
                     </td>
                     <td className={cn(td, c.month.remainingMinutes <= 0 && 'text-red-600 font-medium')}>
                       {t('indicators.budget', { remaining: formatFixed(c.month.remainingMinutes, 1), budget: formatFixed(c.month.budgetMinutes, 1) })}
@@ -295,15 +296,15 @@ export default function ReliabilityPage() {
                     <td className={td}>
                       {b ? (
                         <span>
-                          <span className={burnTone(b.h1)}>{b.h1}</span> / <span className={burnTone(b.h6)}>{b.h6}</span> /{' '}
-                          <span className={burnTone(b.h24)}>{b.h24}</span>
+                          <span className={burnTone(b.h1)}>{formatNumber(b.h1)}</span> / <span className={burnTone(b.h6)}>{formatNumber(b.h6)}</span> /{' '}
+                          <span className={burnTone(b.h24)}>{formatNumber(b.h24)}</span>
                         </span>
                       ) : '—'}
                     </td>
                     <td className={td}>
                       <div className="flex h-4 w-44 gap-[1px]">
                         {c.days.map((d) => (
-                          <span key={d.day} className={cn('flex-1 rounded-[1px]', dayColour(d.availabilityPct))} title={`${d.day}: ${d.availabilityPct ?? t('indicators.noData')}`} />
+                          <span key={d.day} className={cn('flex-1 rounded-[1px]', dayColour(d.availabilityPct))} title={`${formatDateInputValue(d.day)}: ${d.availabilityPct === null ? t('indicators.noData') : pct(d.availabilityPct)}`} />
                         ))}
                       </div>
                     </td>

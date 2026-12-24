@@ -291,7 +291,7 @@ export default function MarketingAgencyPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 p-6">
+    <div className="mx-auto max-w-6xl space-y-5 lg:p-6">
       <div className="flex items-center justify-between">
         <button
           onClick={() => router.push('/console')}
@@ -310,7 +310,7 @@ export default function MarketingAgencyPage() {
       </div>
 
       <div className="flex items-start gap-2">
-        <Megaphone className="mt-0.5 h-5 w-5 text-muted-foreground" />
+        <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
         <div>
           <h1 className="font-display text-title-lg tracking-normal">{t('title')}</h1>
           <p className="text-sm text-muted-foreground">

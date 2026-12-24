@@ -200,7 +200,7 @@ function RatesEditor({
       </div>
 
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-medium">{text('computeTiers')}</h3>
           <Button
             type="button"
@@ -234,7 +234,7 @@ function RatesEditor({
       </div>
 
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-medium">{text('sharedSizing')}</h3>
             <p className="text-xs text-muted-foreground">{text('sharedSizingHint')}</p>
@@ -287,7 +287,7 @@ function RatesEditor({
       </div>
 
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-medium">{text('otherCosts')}</h3>
             <p className="text-xs text-muted-foreground">
@@ -518,7 +518,7 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
             {summaryCards.map((c) => (
               <div
                 key={c.id}
-                className={`rounded-md border bg-background px-3 py-2 ${c.tone === 'bad' ? 'border-red-500/50' : c.tone === 'good' ? 'border-emerald-500/50' : ''}`}
+                className={`rounded-md border bg-background px-3 py-2 max-sm:w-full ${c.tone === 'bad' ? 'border-red-500/50' : c.tone === 'good' ? 'border-emerald-500/50' : ''}`}
               >
                 <div className="text-xs font-medium text-muted-foreground">{c.label}</div>
                 <div

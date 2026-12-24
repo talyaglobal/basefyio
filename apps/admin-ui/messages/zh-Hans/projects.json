@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "状态：运行中",
-      "PAUSED": "状态：已暂停",
+      "PAUSED": "状态：已停用",
       "DEACTIVATED": "状态：已停用",
       "DELETED": "状态：已删除",
       "PROVISIONING": "状态：开通中",

@@ -49,7 +49,7 @@ function formatDollars(n: number, digits: number): string {
   }).format(n);
 }
 
-/** A cost in dollars with two decimals; a tiny amount reads "< $0.01", not "$0.00". The console has its own, in English (format-usd.ts). */
+/** A cost in dollars with two decimals; a tiny amount reads "< $0.01", not "$0.00". The console has its own (format-usd.ts). */
 export function formatCost(n: number): string {
   return n > 0 && n < 0.005 ? `<\u00a0${formatDollars(0.01, 2)}` : formatDollars(n, 2);
 }

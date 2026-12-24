@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "Status: Aktiv",
-      "PAUSED": "Status: Pausiert",
+      "PAUSED": "Status: Deaktiviert",
       "DEACTIVATED": "Status: Deaktiviert",
       "DELETED": "Status: Gelöscht",
       "PROVISIONING": "Status: Wird eingerichtet",

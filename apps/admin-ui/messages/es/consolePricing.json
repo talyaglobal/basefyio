@@ -4,7 +4,7 @@
   "chargedPrices": "Los precios que se cobran de los planes Enterprise y Pro se definen en la pestaña «Planes de precios»; cuando termine el lanzamiento, actualízalos allí a los precios normales.",
   "loadFailedTitle": "No se pudo cargar.",
   "loadFailed": "No se pudieron cargar los precios de lanzamiento.",
-  "nowWithEnd": "Ahora: {state, select, launch {se muestran los precios de lanzamiento} other {se muestran los precios normales}} (fin {end} UTC).",
+  "nowWithEnd": "Ahora: {state, select, launch {se muestran los precios de lanzamiento} other {se muestran los precios normales}} (fin {end}).",
   "nowWithoutEnd": "Ahora: {state, select, launch {se muestran los precios de lanzamiento} other {se muestran los precios normales}} (sin fecha final).",
   "endDate": "Fecha final (UTC)",
   "noEndDate": "Sin fecha final",

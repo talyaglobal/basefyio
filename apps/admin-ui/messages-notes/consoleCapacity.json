@@ -4,7 +4,7 @@
   "warning.samplerOff": "\"Sampler\" is the job that measures; CAPACITY_SAMPLER_ENABLED is a setting name. \"Seeds\" are hand-entered starting figures.",
   "warning.stale": "\"Leader\" is the server instance that does the measuring.",
   "warning.noBenchmark": "\"req/s\" is requests per second: keep it.",
-  "stats.awake": "ACTIVE, PAUSED, DEACTIVATED are status codes: keep them.",
+  "stats.awake": "Project states: the words of consoleShell.status. A project the API calls PAUSED reads \"Deactivated\" everywhere.",
   "stats.documentProjects": "Counts projects (not documents) that use a document (NoSQL) database. Follows other parts after a \" · \".",
   "stats.sampled": "Measured {when}; {when} is a translated time from consoleShell.time, such as “5 min ago”, “just now” or “never”.",
   "stats.allAwake": "Maximum number of projects if all sleeping projects woke up.",

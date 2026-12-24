@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "계약 MRR",
-      "hint": "고객 조직만 · 플랜 정가, 수금액 아님 · {teams, plural, other {조직 {teams}개 중 {paying}개 유료(가격이 있는 플랜에서 ACTIVE, TRIALING 또는 PAST_DUE)}}",
+      "hint": "고객 조직만 · 플랜 정가, 수금액 아님 · {teams, plural, other {조직 {teams}개 중 {paying}개 유료(가격이 있는 플랜에서 활성, 체험 중 또는 연체)}}",
       "pastDue": "{count, plural, other {연체 {count}건}}",
       "pastDueWithAmount": "{count, plural, other {연체 {count}건, 그중 {amount}}}",
       "billedNote": "실제 청구액은 결제 서비스에 표시됩니다"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "데이터베이스",
-      "hint": "ACTIVE + PAUSED 프로젝트 · 이번 달 API 요청 {requests}(동일 프로젝트)"
+      "hint": "활성 및 비활성화된 프로젝트 · 이번 달 API 요청 {requests}(동일 프로젝트)"
     },
     "storage": {
       "label": "파일 스토리지",

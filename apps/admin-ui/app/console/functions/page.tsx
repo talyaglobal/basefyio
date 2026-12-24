@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import type { FunctionsConsoleOverview, FunctionsEgressEntry } from '@/lib/functions';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td, thRight, tdRight } from '@/components/console/ui';
 import { formatDateTime } from '@/components/console/format';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, formatPercent } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/ui/table';
@@ -151,7 +151,7 @@ export default function ConsoleFunctionsPage() {
         {data.signals.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('signals.empty')}</p>
         ) : (
-          <DataTable caption={t('signals.title')} className="rounded-none border-0">
+          <DataTable caption={t('signals.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('signals.severity')}</th>
@@ -182,7 +182,7 @@ export default function ConsoleFunctionsPage() {
         {data.topConsumers.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('consumers.empty')}</p>
         ) : (
-          <DataTable caption={t('consumers.title')} className="rounded-none border-0">
+          <DataTable caption={t('consumers.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('columns.project')}</th>
@@ -204,7 +204,7 @@ export default function ConsoleFunctionsPage() {
                   </td>
                   <td className={td}>{row.planName ?? '—'}{row.freeTier ? ` ${t('consumers.freeShare')}` : ''}</td>
                   <td className={tdRight}>{formatNumber(row.invocationsMonth)}</td>
-                  <td className={tdRight}>{row.percentOfLimit === null ? '—' : `${row.percentOfLimit} %`}</td>
+                  <td className={tdRight}>{formatPercent(row.percentOfLimit)}</td>
                   <td className={tdRight}>{formatNumber(Math.round(row.computeMsMonth / 1000))} s</td>
                   <td className={tdRight}>
                     {suspendedIds.has(row.projectId) ? (
@@ -224,7 +224,7 @@ export default function ConsoleFunctionsPage() {
         {data.suspended.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('suspended.empty')}</p>
         ) : (
-          <DataTable caption={t('suspended.title')} className="rounded-none border-0">
+          <DataTable caption={t('suspended.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('columns.project')}</th>
@@ -272,7 +272,7 @@ export default function ConsoleFunctionsPage() {
         ) : egress.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('egress.empty')}</p>
         ) : (
-          <DataTable caption={t('egress.title')} className="rounded-none border-0">
+          <DataTable caption={t('egress.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('columns.project')}</th>

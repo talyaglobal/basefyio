@@ -6,7 +6,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { Box, Database, DollarSign, HardDrive, RefreshCw, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatNumber } from '@/lib/format';
 import { monthName, useTimeAgo } from '@/components/console/console-time';
 import type { ConsoleOverview, ConsolePlanMix, ConsoleTopProject, StorageCategory } from '@/lib/console-types';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -173,8 +173,8 @@ export default function ConsoleOverviewPage() {
               <BarChart data={data.months.map((m) => ({ ...m, label: monthName(m.month) }))} barGap={2}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border" />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} width={32} />
-                <Tooltip cursor={{ fillOpacity: 0.06 }} />
+                <YAxis tickFormatter={formatNumber} allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} width={32} />
+                <Tooltip cursor={{ fillOpacity: 0.06 }} formatter={(v) => formatNumber(Number(v))} />
                 <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="signups" name={t('growth.newUsers')} fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="projects" name={t('growth.newProjects')} fill="hsl(var(--muted-foreground))" radius={[3, 3, 0, 0]} />
@@ -251,7 +251,7 @@ export default function ConsoleOverviewPage() {
       </div>
 
       <Panel className="mt-4" title={t('plans.title')} description={t('plans.description')} flush>
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-lg:min-w-[28rem]">
           <thead className="border-b bg-muted/40">
             <tr>
               <th className={th}>{t('plans.plan')}</th>
@@ -379,7 +379,7 @@ function TopProjects({
       {rows.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">{t('empty')}</p>
       ) : (
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-lg:min-w-[28rem]">
           <thead className="border-b bg-muted/40">
             <tr>
               <th className={th}>{t('project')}</th>

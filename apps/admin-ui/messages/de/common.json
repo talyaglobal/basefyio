@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "Intakt",
-    "PAUSED": "Pausiert",
+    "PAUSED": "Deaktiviert",
     "PROVISIONING": "Wird eingerichtet",
     "ERROR": "Fehler"
   },

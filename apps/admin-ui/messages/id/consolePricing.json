@@ -4,7 +4,7 @@
   "chargedPrices": "Harga paket Enterprise dan Pro yang ditagih diatur di tab “Paket Harga”; saat peluncuran berakhir, perbarui di sana ke harga normal.",
   "loadFailedTitle": "Tidak dapat memuat.",
   "loadFailed": "Tidak dapat memuat harga peluncuran.",
-  "nowWithEnd": "Saat ini: {state, select, launch {harga peluncuran ditampilkan} other {harga normal ditampilkan}} (berakhir {end} UTC).",
+  "nowWithEnd": "Saat ini: {state, select, launch {harga peluncuran ditampilkan} other {harga normal ditampilkan}} (berakhir {end}).",
   "nowWithoutEnd": "Saat ini: {state, select, launch {harga peluncuran ditampilkan} other {harga normal ditampilkan}} (tanpa tanggal akhir).",
   "endDate": "Tanggal akhir (UTC)",
   "noEndDate": "Tanpa tanggal akhir",

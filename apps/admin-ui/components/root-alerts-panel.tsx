@@ -116,9 +116,9 @@ export function RootAlertsPanel({
     // min-h holds the panel's place while it loads (a skeleton, not a spinner), so the page
     // below does not jump when the alerts arrive; the list scrolls instead of growing without end.
     <section className="min-h-[120px] space-y-3 rounded-md border bg-card p-4" aria-busy={loading || undefined}>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 max-md:flex-wrap">
         <h2 className="flex items-center gap-2 text-title-sm">
-          <AlertTriangle className="h-4 w-4 text-warning-text" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warning-text" />
           {title ?? (showRead ? t('title') : t('titleUnread'))}
         </h2>
         <div className="flex items-center gap-2">
@@ -173,7 +173,7 @@ export function RootAlertsPanel({
               key={a.id}
               className={`rounded-lg border p-3 ${a.isResolved ? 'bg-muted/30 opacity-70' : a.isRead ? 'opacity-70' : ''}`}
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-3 max-md:flex-col">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{a.title}</p>
                   <p className="text-xs text-muted-foreground">{alertMessage(a.message)}</p>
@@ -203,7 +203,7 @@ export function RootAlertsPanel({
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2 max-md:flex-wrap">
                   <span className={`rounded-xs px-2 py-0.5 text-xs ${severityClass(a.severity)}`}>
                     {a.severity}
                   </span>

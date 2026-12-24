@@ -9,7 +9,7 @@ import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import type { ConsoleProjectDetail } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
-import { formatBytes, formatCount, formatDate, formatUsd } from '@/components/console/format';
+import { formatBytes, formatCount, formatDate, formatNumber, formatUsd } from '@/components/console/format';
 import { monthName, useTimeAgo } from '@/components/console/console-time';
 import {
   ErrorState,
@@ -158,7 +158,7 @@ export default function ConsoleProjectPage() {
 
       {cost && (
         <Panel className="mt-4" title={t('breakdown.title')} description={t('breakdown.description')} flush>
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-lg:min-w-[34rem]">
             <thead className="border-b bg-muted/40">
               <tr>
                 <th className={th}>{t('breakdown.line')}</th>
@@ -208,7 +208,7 @@ export default function ConsoleProjectPage() {
           {storage.buckets.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">{t('buckets.none')}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[34rem]">
               <thead className="border-b bg-muted/40">
                 <tr>
                   <th className={th}>{t('buckets.bucket')}</th>
@@ -253,7 +253,7 @@ export default function ConsoleProjectPage() {
           ) : database.tables.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">{t('tables.none')}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[34rem]">
               <thead className="border-b bg-muted/40">
                 <tr>
                   <th className={th}>{t('tables.table')}</th>
@@ -286,7 +286,7 @@ export default function ConsoleProjectPage() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Panel title={t('team.title')} description={t('team.description', { team: team.name, count: team.projectCount })} flush>
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-lg:min-w-[34rem]">
             <tbody>
               {team.members.map((m) => (
                 <tr key={m.id} className="border-b last:border-0">
@@ -316,7 +316,7 @@ export default function ConsoleProjectPage() {
             <dd>
               {data.infrastructure
                 ? // i18n-lint-disable-next-line -- unit symbols and the status value of the API
-                  `${data.infrastructure.pgMemoryMb} MB · ${data.infrastructure.pgCpuMillis / 1000} vCPU · ${data.infrastructure.status.toLowerCase()}`
+                  `${formatNumber(data.infrastructure.pgMemoryMb)} MB · ${formatNumber(data.infrastructure.pgCpuMillis / 1000)} vCPU · ${data.infrastructure.status.toLowerCase()}`
                 : cost ? t('setup.sharedTier', { tier: cost.computeTier }) : t('setup.shared')}
             </dd>
             <dt className="text-muted-foreground">{t('setup.apiRequests')}</dt>
@@ -342,7 +342,7 @@ export default function ConsoleProjectPage() {
           {data.history.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">{t('history.none')}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[34rem]">
               <thead className="border-b bg-muted/40">
                 <tr>
                   <th className={th}>{t('history.month')}</th>
@@ -369,7 +369,7 @@ export default function ConsoleProjectPage() {
           {!data.activity || data.activity.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">{t('activity.none')}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[34rem]">
               <thead className="border-b bg-muted/40">
                 <tr>
                   <th className={th}>{t('activity.when')}</th>
