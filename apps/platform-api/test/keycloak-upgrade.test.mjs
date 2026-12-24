@@ -12,7 +12,7 @@
  * KEYCLOAK_SERVERS starts and stops the servers (scripts/ci/keycloak-upgrade-servers.sh, containers). The database
  * must be empty. Needs Node 22 or newer (see keycloak-compat.test.mjs).
  *
- * Not covered: the size of a real installation (time of the migration, size of the admin token), the pages in a
+ * Not covered: the size of a real installation (time of the migration, first admin call), the pages in a
  * browser, a node that dies without shutting down, identity providers.
  */
 import test, { after } from 'node:test';
@@ -381,6 +381,26 @@ step('26: the migration switches admin-cli to lightweight tokens; the running AP
   assert.equal(c.iss, `${PUBLIC}/realms/master`);
   assert.equal(await lightweight(), 'false', 'switched back');
   seeded.dashboard26 = login.refreshToken;
+});
+
+step('26: after the repair no token of the sign-in client lists the roles of the realms', async (t) => {
+  // The migration also gave the client its full scope. With the "roles" scope still attached, the admin token then
+  // grows with every realm; with some hundred of them it no longer fits into a request header (431).
+  const c = await clientOf('master', 'admin-cli');
+  assert.equal(c.fullScopeAllowed, true, 'the migration switched the full scope on');
+  assert.equal(c.defaultClientScopes.includes('roles'), false, 'the "roles" scope is detached');
+  const token = await adminToken();
+  t.diagnostic(`admin token: ${token.length} bytes`);
+  assert.ok(claims(token).sub, 'a full token');
+  assert.equal(claims(token).realm_access, undefined, 'no roles of the master realm');
+  assert.equal(claims(token).resource_access, undefined, 'no roles in the other realms');
+
+  // The other replica signed in before the repair; it keeps its token, and the token keeps its rights.
+  const before = { ...adminSignIns };
+  const { realm, userId } = REALMS[0];
+  const minted = await replica.mintSessionForUser(realm, userId, `${realm}-anon-aal2`, `${CALLBACK}/_mint`);
+  assert.equal(claims(minted.accessToken).sub, userId);
+  assert.deepEqual(adminSignIns, before, 'no new admin sign-in');
 });
 
 step('26: a refresh is repaired the same way, with the CLI session made on 24', async () => {
