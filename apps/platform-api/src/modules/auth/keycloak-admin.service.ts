@@ -18,12 +18,13 @@ import axios from 'axios';
 import { realmSmtpServer } from '../email/smtp-options';
 import { RedisService } from '../redis/redis.service';
 import {
-  forgetEndedPlatformSession,
   platformRevocationTtlSeconds,
   recordEndedPlatformSessions,
+  refusePlatformSession,
 } from '../../common/auth/platform-session-revocation';
 import { emitAuthUserEvent } from '../../common/events/function-event-hooks';
 import {
+  classifyKeycloakError,
   guardKeycloakAdminClient,
   installKeycloakGuard,
   isKeycloakCircuitClosed,
@@ -1679,8 +1680,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   /**
    * Ends one phone's session: an offline session of a dashboard account (master realm) whose id no browser shares
    * (separatePlatformOfflineSession). Its access tokens are refused at once (JwtStrategy), also when Keycloak had
-   * ended the session before: that is recorded first, and an error means nothing changed. False: Keycloak had no such
-   * session of this user any more.
+   * ended the session before: that is recorded first. False: Keycloak had no such session of this user any more.
+   *
+   * When the ending fails, Keycloak is asked again: a session that is gone after all counts as ended. Otherwise it is
+   * an error, and the access tokens are accepted again only when Keycloak answered the request and still lists the
+   * session. After a timeout, or when it cannot be asked, it may end the session yet: they stay refused.
    *
    * Never call it with an id a browser uses: Keycloak ends the online session with the same id as well.
    */
@@ -1690,15 +1694,23 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const account = await this.client.users.findOne({ realm, id: keycloakUserId });
     const { ids, lifespans } = account ? await this.listPlatformOfflineSessions(keycloakUserId) : { ids: [], lifespans: [] };
     const found = ids.includes(sessionId);
-    await this.writeEndedPlatformSessions(keycloakUserId, [sessionId], false, lifespans);
+    const acceptAgain = this.redis
+      ? await refusePlatformSession(this.redis.durable(), sessionId, await this.platformRevocationTtl(lifespans))
+      : async () => undefined;
     if (!found) return false;
     try {
       await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
     } catch (err) {
-      // The session lives on: without this its phone would be refused although it is still signed in.
-      await this.forgetEndedPlatformSession(sessionId).catch((e: any) =>
-        this.logger.error(`A session of platform user ${keycloakUserId} could not be ended, but its access tokens stay refused (${e?.name ?? 'error'})`),
+      const lives = await this.listPlatformOfflineSessions(keycloakUserId).then(
+        (now) => now.ids.includes(sessionId),
+        () => undefined,
       );
+      if (lives === false) return true;
+      const answered = classifyKeycloakError(err) === 'success';
+      const accepted = lives && answered && (await acceptAgain().then(() => true, () => false));
+      if (!accepted) {
+        this.logger.error(`A session of platform user ${keycloakUserId} may not have ended; its access tokens stay refused`);
+      }
       throw err;
     }
     return true;
@@ -1720,10 +1732,6 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     if (notBefore !== undefined && Number(twin.start ?? 0) < notBefore) return false;
     await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: false }, { catchNotFound: true });
     return true;
-  }
-
-  private async forgetEndedPlatformSession(sessionId: string): Promise<void> {
-    if (this.redis) await forgetEndedPlatformSession(this.redis.durable(), sessionId);
   }
 
   /** Never throws: the sessions are ended whether or not this record is written. */
@@ -1749,19 +1757,23 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     clientLifespans: number[],
   ): Promise<void> {
     if (!this.redis || (!sids.length && !allOfUser)) return;
-    let realmLifespan: number | undefined;
-    try {
-      realmLifespan = (await this.client.realms.findOne({ realm: 'master' }))?.accessTokenLifespan;
-    } catch {
-      realmLifespan = undefined; // the fallback TTL applies
-    }
-    const ttl = realmLifespan ? platformRevocationTtlSeconds([realmLifespan, ...clientLifespans]) : platformRevocationTtlSeconds([]);
+    const ttl = await this.platformRevocationTtl(clientLifespans);
     await recordEndedPlatformSessions(
       this.redis.durable(),
       sids,
       ttl,
       allOfUser ? { sub: keycloakUserId, nowSeconds: Math.floor(Date.now() / 1000) } : undefined,
     );
+  }
+
+  private async platformRevocationTtl(clientLifespans: number[]): Promise<number> {
+    let realmLifespan: number | undefined;
+    try {
+      realmLifespan = (await this.client.realms.findOne({ realm: 'master' }))?.accessTokenLifespan;
+    } catch {
+      realmLifespan = undefined; // the fallback TTL applies
+    }
+    return realmLifespan ? platformRevocationTtlSeconds([realmLifespan, ...clientLifespans]) : platformRevocationTtlSeconds([]);
   }
 
   /**

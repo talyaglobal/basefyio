@@ -41,7 +41,7 @@ export class MobileDevicesController {
   @Delete(':id')
   @ApiOperation({
     summary: 'Sign a device out',
-    description: 'Also how the app signs itself out. 503: nothing changed, try again.',
+    description: 'Also how the app signs itself out. 503: it may still be signed in and stays listed, try again.',
   })
   @ApiOkResponse({ type: MobileDeviceRevokedDto })
   revokeDevice(@CurrentUser() user: JwtPayload, @Param('id') id: string): Promise<MobileDeviceRevokedDto> {

@@ -939,7 +939,7 @@
     },
     "/api/mobile/v1/devices/{id}": {
       "delete": {
-        "description": "Also how the app signs itself out. 503: nothing changed, try again.",
+        "description": "Also how the app signs itself out. 503: it may still be signed in and stays listed, try again.",
         "operationId": "revokeDevice",
         "parameters": [
           {

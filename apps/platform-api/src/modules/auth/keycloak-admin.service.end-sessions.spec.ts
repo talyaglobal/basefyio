@@ -1,3 +1,4 @@
+import { KeycloakUnavailableError } from '../../common/auth/keycloak-resilience';
 import { KeycloakAdminService } from './keycloak-admin.service';
 
 /**
@@ -48,7 +49,14 @@ function build(opts: {
     set: jest.fn(async (key: string, value: string, ttl: number) => {
       written.set(key, { value, ttl });
     }),
-    del: jest.fn(async (key: string) => void written.delete(key)),
+    claim: jest.fn(async (key: string, value: string, ttl: number) => {
+      const isNew = !written.has(key);
+      written.set(key, { value, ttl });
+      return isNew;
+    }),
+    release: jest.fn(async (key: string, value: string) => {
+      if (written.get(key)?.value === value) written.delete(key);
+    }),
   };
   const redis = opts.withRedis ? ({ durable: () => durable } as any) : undefined;
   const values: Record<string, string> = {
@@ -253,20 +261,72 @@ describe('KeycloakAdminService.endPlatformOfflineSession', () => {
 
   it('the refusal of its access tokens cannot be recorded: an error, and the session is not ended', async () => {
     const { svc, realms, durable } = build({ offlineByClient, withRedis: true });
-    durable.set.mockRejectedValue(new Error('redis down'));
+    durable.claim.mockRejectedValue(new Error('redis down'));
     await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toThrow('redis down');
     expect(realms.deleteSession).not.toHaveBeenCalled();
   });
 
-  it('Keycloak cannot end it: an error, and its access tokens are accepted again', async () => {
+  const key = 'bf:revoked:platform:sid:phone';
+  /** Keycloak answered: it did not end the session. */
+  const refused = () => Object.assign(new Error('Network response was not OK.'), { response: { status: 500 } });
+  /** Keycloak did not answer in time and may still be at it. */
+  const timedOut = () => new KeycloakUnavailableError('keycloak-admin', 'timeout', 5, 'master');
+
+  it('Keycloak refuses to end it: an error, and its access tokens are accepted again', async () => {
     const { svc, realms, written } = build({ offlineByClient, withRedis: true });
     realms.deleteSession.mockImplementation(async () => {
       // Recorded before the session is ended, so no access token outlives it.
-      expect([...written.keys()]).toEqual(['bf:revoked:platform:sid:phone']);
-      throw new Error('ECONNRESET');
+      expect([...written.keys()]).toEqual([key]);
+      throw refused();
     });
-    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toThrow('ECONNRESET');
+    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toThrow('not OK');
     expect(written.size).toBe(0);
+  });
+
+  it.each([['times out', timedOut], ['fails', refused]])('the call %s but the session is gone: it is ended, and its access tokens stay refused', async (_, error) => {
+    const sessions = { 'uuid-platform': ['phone', 'other-phone'] };
+    const { svc, realms, written } = build({ offlineByClient: sessions, withRedis: true });
+    realms.deleteSession.mockImplementation(async () => {
+      sessions['uuid-platform'] = ['other-phone'];
+      throw error();
+    });
+    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).resolves.toBe(true);
+    expect([...written.keys()]).toEqual([key]);
+  });
+
+  it('no answer, and the session is still listed: Keycloak may end it yet, so its access tokens stay refused', async () => {
+    const { svc, realms, written, logError } = build({ offlineByClient, withRedis: true });
+    realms.deleteSession.mockRejectedValue(timedOut());
+    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toBeInstanceOf(KeycloakUnavailableError);
+    expect([...written.keys()]).toEqual([key]);
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(String(logError.mock.calls[0][0])).not.toContain('phone');
+  });
+
+  it('the second look fails too: the first error, and its access tokens stay refused', async () => {
+    const { svc, users, realms, written } = build({ offlineByClient, withRedis: true });
+    realms.deleteSession.mockImplementation(async () => {
+      users.listConsents.mockRejectedValue(new Error('second look'));
+      throw refused();
+    });
+    await expect(svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toThrow('not OK');
+    expect([...written.keys()]).toEqual([key]);
+  });
+
+  it('a record that was there before, or that a parallel "Sign out of all devices" wrote meanwhile, stays', async () => {
+    const before = build({ offlineByClient, withRedis: true });
+    before.written.set(key, { value: '1', ttl: 60 });
+    before.realms.deleteSession.mockRejectedValue(refused());
+    await expect(before.svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toThrow('not OK');
+    expect([...before.written.keys()]).toEqual([key]);
+
+    const meanwhile = build({ offlineByClient, withRedis: true });
+    meanwhile.realms.deleteSession.mockImplementation(async () => {
+      await meanwhile.durable.set(key, '1', 60);
+      throw refused();
+    });
+    await expect(meanwhile.svc.endPlatformOfflineSession('kc-1', 'phone')).rejects.toThrow('not OK');
+    expect([...meanwhile.written.keys()]).toEqual([key]);
   });
 
   it('an account that Keycloak does not know any more has no session to end', async () => {

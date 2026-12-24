@@ -105,8 +105,11 @@ A device always has an offline session of its own (30 days idle) or the sign-in 
 - Signing out of the dashboard does not sign the phone out, and the other way round.
 - `DELETE /api/mobile/v1/devices/<deviceId>` ends the session and refuses its access token at once. It is also how the app
   signs itself out; `POST /api/auth/logout` would leave the device in the list. `sessionEnded: false` means the session had
-  ended before. The refusal of the access token is written first: when that or the ending fails, the answer is 503 and
-  nothing changed. (Like every session check, it lets a token pass while Redis does not answer.)
+  ended before. The refusal of the access token is written first. A 503 means the device may still be signed in: it stays
+  in the list, and the user tries again. Its access token works on when Keycloak refused to end the session. When it is
+  not known whether Keycloak ended it (no answer in time), the token stays refused until it would have expired; the app
+  gets 401, also with a refreshed token of that session. (Like every session check, this lets a token pass while Redis
+  does not answer.)
 - "Sign out of all devices", a password change or reset, and a deactivated account end every device session, also one
   under another Keycloak account of the same user. Those devices leave the list and lose their push token. A device whose
   session could not be ended loses its push token and stays listed, and the first two say that it did not work. A device
@@ -164,7 +167,7 @@ These routes need no `X-Basefyio-Client` header. The dashboard serves the two as
 | `GET /api/mobile/v1/projects/:id` | One project |
 | `GET /api/mobile/v1/devices` | The user's signed-in devices |
 | `PUT /api/mobile/v1/devices/:id/push-token` | Sets (or with null removes) the push token. Call it at every app start |
-| `DELETE /api/mobile/v1/devices/:id` | Signs the device out. 503: nothing changed, try again |
+| `DELETE /api/mobile/v1/devices/:id` | Signs the device out. 503: it stays listed, try again |
 
 An unknown, signed-out or foreign device is 404 `device_not_found`. Devices are the table `devices`; a push token belongs to
 one signed-in entry at a time, the last that registered it; the database enforces it. Nothing sends push notifications yet.
