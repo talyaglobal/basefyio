@@ -83,7 +83,11 @@
     "lastGap": "Último hueco anunciado: {time} ({reason})",
     "rate": "Hasta {events} eventos por segundo por proyecto (ráfaga {burst}) y {changes} cambios por tabla en una transacción.",
     "previous": "Valores anteriores",
-    "keepOld": "Conservar la fila antigua"
+    "keepOld": "Conservar la fila antigua",
+    "gapReason": {
+      "stream_started": "el flujo de cambios se volvió a iniciar",
+      "slot_created": "se creó el slot de replicación"
+    }
   },
   "inspector": {
     "title": "Eventos en directo",

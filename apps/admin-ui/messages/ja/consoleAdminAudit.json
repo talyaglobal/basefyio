@@ -74,7 +74,12 @@
       "restored": "復元済み",
       "permanent": "完全に削除済み"
     },
-    "noReason": "理由の記入なし"
+    "noReason": "理由の記入なし",
+    "reason": {
+      "parent_deleted": "親プロジェクトの削除",
+      "preview_branch_deleted": "プレビューブランチの削除",
+      "preview_branch_retry": "プレビューブランチのセットアップを再試行"
+    }
   },
   "entry": {
     "title": "監査対象の操作",

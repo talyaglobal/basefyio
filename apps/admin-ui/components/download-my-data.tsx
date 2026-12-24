@@ -10,6 +10,7 @@ import { api, type AccountExportOverview, type AccountExportStatus } from '@/lib
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const POLL_MS = 4000;
 
@@ -36,6 +37,7 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState<null | 'request' | 'code' | 'download'>(null);
   const t = useTranslations('account.download');
+  const serverTexts = useServerTexts(status?.state === 'failed');
   const tErrors = useTranslations('errors');
 
   const load = useCallback(async () => {
@@ -153,7 +155,7 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
               : t('ready', { date: when(status.readyAt), until: when(status.expiresAt) })}
           </p>
         )}
-        {status?.state === 'failed' && <p className="text-destructive">{status.error ? t('failedWithReason', { reason: status.error }) : t('failed')}</p>}
+        {status?.state === 'failed' && <p className="text-destructive">{status.error ? t('failedWithReason', { reason: serverTexts.text(status.error, status.errorCode) }) : t('failed')}</p>}
         {status?.state === 'expired' && <p className="text-muted-foreground">{t('expired')}</p>}
         {limited && !pending && (
           <p className="text-muted-foreground">{t('nextAllowed', { date: when(overview?.nextAllowedAt) })}</p>

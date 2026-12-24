@@ -1,0 +1,64 @@
+---
+title: "Das richtige Backend für Ihre KI-App wählen"
+description: "Auch KI-Apps brauchen ein normales Backend: Nutzer, Gesprächsverlauf, Dokumentenspeicher und Nutzungslimits. So wählen Sie eines, das Sie nicht ausbremst."
+date: "2026-05-20"
+author: "basefyio Team"
+tags: ["KI", "Backend", "LLM", "Architektur"]
+---
+
+Man kann leicht die ganze Zeit mit Prompts und Modellen verbringen und
+vergessen, dass ein KI-Produkt darunter immer noch eine normale Anwendung ist.
+Nutzer melden sich an. Gespräche werden gespeichert. Dokumente werden
+hochgeladen. Die Nutzung braucht Limits. Das Backend, das Sie für dieses
+Fundament wählen, entscheidet, wie schnell Sie alles rund um das Modell
+ausliefern können.
+
+## Was eine KI-App wirklich von einem Backend braucht
+
+Lässt man das Modell weg, brauchen die meisten KI-Apps:
+
+1. **Konten** – Authentifizierung und Nutzerprofile.
+2. **Verlauf** – Gespräche, Nachrichten, Prompts und Ausgaben.
+3. **Dokumente** – Datei-Uploads für Retrieval (RAG) und die Metadaten, um sie wiederzufinden.
+4. **Limits und Abrechnungsdaten** – Nutzungszähler, Tarife, Kontingente.
+5. **Eine API** – damit Ihre App und Hintergrundprozesse all das lesen und schreiben können.
+
+Nichts davon ist KI-spezifisch. Es ist dasselbe Backend, das jede App braucht –
+und deshalb sollten Sie es nicht von Grund auf selbst bauen.
+
+## Relationale Daten passen besser zu KI-Apps, als Sie denken
+
+Gespräche gehören zu Nutzern. Nachrichten gehören zu Gesprächen. Dokumente
+gehören zu Arbeitsbereichen. Das sind relationale Daten, und eine relationale
+Datenbank bildet sie mit Fremdschlüsseln und schnellen Abfragen sauber ab – viel
+besser, als alles in Dokumente zu stopfen und die Beziehungen im Code
+nachzubauen.
+
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references conversations(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+## Checkliste für die Wahl
+
+- **Sind Authentifizierung, Speicher und eine API enthalten?** Wenn nicht, bauen Sie sie selbst.
+- **Ist es Standard-SQL?** Mit Standard-SQL bleiben Sie portabel und können bei
+  wachsendem Bedarf Erweiterungen aus dem Ökosystem nutzen.
+- **Können Sie selbst hosten?** Nützlich bei Workloads mit sensiblen Daten.
+- **Liegt die Zugriffskontrolle in der Datenbank?** Row Level Security hält
+  Nutzerdaten getrennt – siehe die [RLS-Anleitung](/blog/row-level-security-guide).
+
+## Wo basefyio ins Spiel kommt
+
+basefyio liefert Ihnen das gesamte Fundament außerhalb des Modells –
+SQL-Datenbank, Authentifizierung, S3-kompatiblen Speicher und eine REST-API –,
+sodass nur noch der Teil zu bauen bleibt, der wirklich Ihrer ist. Sehen Sie sich
+den Anwendungsfall
+[Backend für KI-Anwendungen](/use-cases/ai-applications) an oder wägen Sie vor
+der Entscheidung
+[selbst bauen oder kaufen](/blog/build-vs-buy-backend) ab.

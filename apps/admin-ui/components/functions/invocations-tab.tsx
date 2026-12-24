@@ -29,6 +29,7 @@ import {
 import { errorText } from '@/lib/i18n/error-text';
 import { known } from '@/lib/i18n/known-text';
 import { LogLines } from './log-lines';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 type Filter = 'all' | 'ok' | 'error';
 
@@ -165,6 +166,7 @@ function InvocationDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('functions.invocations');
+  const serverTexts = useServerTexts();
   const tf = useTranslations('functions');
   const tErrors = useTranslations('errors');
   const [detail, setDetail] = useState<FunctionInvocationDetail | null>(null);
@@ -211,7 +213,7 @@ function InvocationDialog({
               {detail.error && (
                 <>
                   <dt className="text-muted-foreground">{t('error')}</dt>
-                  <dd className="break-words text-danger-text">{detail.error}</dd>
+                  <dd className="break-words text-danger-text">{serverTexts.text(detail.error, detail.errorCode)}</dd>
                 </>
               )}
             </dl>

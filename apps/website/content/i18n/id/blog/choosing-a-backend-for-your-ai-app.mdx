@@ -1,0 +1,60 @@
+---
+title: "Cara memilih backend untuk aplikasi AI Anda"
+description: "Aplikasi AI tetap butuh backend biasa: pengguna, riwayat percakapan, penyimpanan dokumen, dan batas pemakaian. Begini cara memilih backend yang tidak memperlambat Anda."
+date: "2026-05-20"
+author: "basefyio Team"
+tags: ["AI", "backend", "LLM", "arsitektur"]
+---
+
+Mudah sekali menghabiskan seluruh waktu untuk prompt dan model, lalu lupa bahwa di
+baliknya produk AI tetaplah aplikasi biasa. Pengguna login. Percakapan disimpan.
+Dokumen diunggah. Pemakaian perlu dibatasi. Backend yang Anda pilih sebagai fondasi
+menentukan seberapa cepat Anda bisa merilis semua hal di sekitar model.
+
+## Apa yang sebenarnya dibutuhkan aplikasi AI dari backend
+
+Di luar modelnya, sebagian besar aplikasi AI membutuhkan:
+
+1. **Akun**: autentikasi dan profil pengguna.
+2. **Riwayat**: percakapan, pesan, prompt, dan output.
+3. **Dokumen**: upload file untuk retrieval (RAG) beserta metadata untuk menemukannya.
+4. **Data batas & penagihan**: penghitung pemakaian, paket, kuota.
+5. **Sebuah API**: agar aplikasi Anda dan worker di latar belakang bisa membaca dan menulis semua di atas.
+
+Tidak ada yang khas AI di situ. Itu backend yang sama yang dibutuhkan setiap
+aplikasi, artinya Anda tidak semestinya membangunnya dari nol.
+
+## Data relasional lebih cocok untuk aplikasi AI daripada yang Anda kira
+
+Percakapan milik pengguna. Pesan milik percakapan. Dokumen milik workspace. Itu
+data relasional, dan database relasional memodelkannya dengan rapi lewat foreign
+key dan query yang cepat: jauh lebih baik daripada menjejalkan semuanya ke dalam
+dokumen lalu menyusun ulang relasinya di kode.
+
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references conversations(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+## Daftar periksa untuk memilih
+
+- **Apakah sudah termasuk autentikasi, penyimpanan, dan API?** Jika tidak, Anda harus membangunnya.
+- **Apakah SQL standar?** SQL standar menjaga Anda tetap portabel dan memungkinkan
+  Anda memakai extension dari ekosistemnya seiring kebutuhan bertambah.
+- **Bisakah di-self-host?** Berguna untuk beban kerja dengan data sensitif.
+- **Apakah kontrol akses ada di database?** Row level security menjaga data tiap
+  pengguna tetap terisolasi; lihat [panduan RLS](/blog/row-level-security-guide).
+
+## Di mana basefyio berperan
+
+basefyio memberi Anda seluruh fondasi di luar model (database SQL, autentikasi,
+penyimpanan yang kompatibel dengan S3, dan REST API), sehingga yang tersisa untuk
+dibangun hanyalah bagian yang benar-benar milik Anda. Lihat use case
+[backend untuk aplikasi AI](/use-cases/ai-applications), atau bandingkan
+[untung-rugi membangun atau membeli](/blog/build-vs-buy-backend) sebelum
+memutuskan.

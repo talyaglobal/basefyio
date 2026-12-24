@@ -74,7 +74,12 @@
       "restored": "Restauré",
       "permanent": "Supprimé définitivement"
     },
-    "noReason": "Aucun motif indiqué"
+    "noReason": "Aucun motif indiqué",
+    "reason": {
+      "parent_deleted": "Projet parent supprimé",
+      "preview_branch_deleted": "Branche de prévisualisation supprimée",
+      "preview_branch_retry": "Nouvelle mise en place de la branche de prévisualisation"
+    }
   },
   "entry": {
     "title": "Action auditée",

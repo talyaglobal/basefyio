@@ -29,5 +29,71 @@
     "on-page": "온페이지",
     "geo": "AI 검색(GEO)",
     "performance": "성능"
+  },
+  "note": {
+    "unreachable": "다음 파일을 가져올 수 없어 발견 사항으로 보고하지 않습니다: {file}",
+    "incomplete": "표본 {total, number}페이지 중 {captured, number}페이지에만 접속했습니다. 이 실행은 문제없음이 아니라 미완료로 보세요."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt가 200을 반환하지 않음",
+      "fix": "크롤러가 명확한 정책을 받을 수 있도록 app/robots.ts를 복원하세요(KolaySEO 1계층)."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt가 사이트맵을 참조하지 않음",
+      "fix": "app/robots.ts에 사이트맵 URL을 추가하세요. 페이지가 발견되게 하는 가장 저렴한 방법입니다."
+    },
+    "robots_ai_crawlers": {
+      "issue": "robots.txt에 명시되지 않은 AI 크롤러가 있음",
+      "fix": "AI 허용 목록을 확장하세요(KolaySEO 3계층). 와일드카드 규칙이 이미 허용하더라도 각 크롤러를 명시하면 의도가 분명해집니다."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml이 200을 반환하지 않음",
+      "fix": "app/sitemap.ts를 복원하세요(KolaySEO 1계층)."
+    },
+    "sitemap_duplicates": {
+      "issue": "사이트맵에 같은 URL이 두 번 이상 있음",
+      "fix": "콘텐츠 레지스트리의 두 항목이 같은 slug를 사용합니다. apps/website에서 `npm run seo:check`를 실행하면 충돌하는 항목이 표시됩니다."
+    },
+    "llms_missing": {
+      "issue": "llms.txt가 제공되지 않음",
+      "fix": "llms.txt 경로를 추가하세요(KolaySEO 3계층). AI용 배포 채널이며 Google 순위에는 영향이 없으므로 심각한 문제가 아닌 권장 사항으로 보세요."
+    },
+    "page_status": {
+      "issue": "사이트맵의 URL이 {status} 상태를 반환함",
+      "fix": "페이지를 복원하거나 사이트맵에서 제외하세요. 작동하지 않는 URL을 알리면 크롤링 예산이 낭비되고 방치된 인상을 줍니다."
+    },
+    "noindex": {
+      "issue": "사이트맵의 페이지가 noindex로 표시됨",
+      "fix": "사이트맵은 “색인하라”고 하고 페이지는 “하지 말라”고 합니다. 어느 쪽이 맞는지 정하고 서로 일치시키세요."
+    },
+    "canonical": {
+      "issue": "canonical 링크가 없음",
+      "fix": "중복 페이지가 순위 신호를 나누지 않도록 경로 메타데이터에 alternates.canonical을 설정하세요."
+    },
+    "h1_missing": {
+      "issue": "페이지에 H1이 없음",
+      "fix": "페이지의 핵심 용어를 담은 H1을 정확히 하나만 두세요."
+    },
+    "h1_many": {
+      "issue": "{count, plural, other {페이지에 H1 제목이 #개 있음}}",
+      "fix": "H1 하나만 남기고 나머지는 H2로 낮춰 제목 구조를 명확하게 하세요."
+    },
+    "title_long": {
+      "issue": "{count, plural, other {제목이 #자이며 검색 결과에서 잘림}}",
+      "fix": "브랜드 접미사를 포함해 약 60자로 줄이세요. 순위가 아니라 클릭률에 영향을 줍니다."
+    },
+    "thin": {
+      "issue": "{count, plural, other {빈약한 콘텐츠: 약 #단어}}",
+      "fix": "프로그램으로 만든 이렇게 짧은 페이지는 도어웨이 페이지로 취급될 수 있으며, 이 페이지뿐 아니라 사이트 전체에 영향을 줄 수 있습니다. 페이지마다 실제로 다른 내용을 제공하세요."
+    },
+    "jsonld": {
+      "issue": "HTML에 JSON-LD 구조화된 데이터가 없음",
+      "fix": "dangerouslySetInnerHTML로 스키마를 렌더링하세요(KolaySEO 2계층). 이 검사는 서버가 제공한 HTML을 읽으므로 클라이언트에서 삽입한 스키마는 여기에 보이지 않습니다."
+    },
+    "dup_title": {
+      "issue": "여러 페이지가 같은 제목을 사용함",
+      "fix": "제목이 중복되면 페이지끼리 같은 검색어를 두고 경쟁합니다. 콘텐츠 레지스트리에서 제목을 서로 다르게 하세요."
+    }
   }
 }

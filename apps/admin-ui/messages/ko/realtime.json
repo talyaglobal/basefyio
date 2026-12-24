@@ -83,7 +83,11 @@
     "lastGap": "마지막으로 알린 누락: {time}({reason})",
     "rate": "프로젝트당 초당 최대 {events}개 이벤트(버스트 {burst}), 트랜잭션 하나에서 테이블당 {changes}건의 변경.",
     "previous": "이전 값",
-    "keepOld": "이전 행 보관"
+    "keepOld": "이전 행 보관",
+    "gapReason": {
+      "stream_started": "변경 스트림이 다시 시작됨",
+      "slot_created": "복제 슬롯이 생성됨"
+    }
   },
   "inspector": {
     "title": "실시간 이벤트",

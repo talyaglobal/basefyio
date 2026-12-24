@@ -1,0 +1,69 @@
+---
+title: "REST oder GraphQL für Ihr Backend im Jahr 2026"
+description: "Ein pragmatischer Vergleich von REST und GraphQL für Anwendungs-Backends: Caching, Werkzeuge, Lernkurve und wann eine automatisch erzeugte REST-API die einfachere Wahl ist."
+date: "2026-05-17"
+author: "basefyio Team"
+tags: ["REST API", "GraphQL", "Architektur", "Backend"]
+---
+
+Die Debatte REST gegen GraphQL wird oft als Alt gegen Neu dargestellt. In der
+Praxis sind beide ausgereift, und die richtige Wahl hängt von der Form Ihrer
+Daten, Ihrem Team und davon ab, wie viel Infrastruktur Sie betreiben wollen. Hier
+eine pragmatische Aufschlüsselung.
+
+## Wo GraphQL glänzt
+
+- **Der Client bestimmt die Datenform.** Er fragt genau die Felder an, die er
+  braucht, was bei komplexen, tief verschachtelten Oberflächen hilft.
+- **Ein Endpunkt, viele Formen.** Nützlich, wenn viele verschiedene Clients
+  denselben Graphen nutzen.
+- **Starke Typisierung und Introspektion.** Das Schema dient zugleich als
+  Dokumentation und Werkzeuggrundlage.
+
+Der Preis: Caching ist schwieriger (es gibt nur einen POST-Endpunkt), Sie
+betreiben einen GraphQL-Server, und Resolver, N+1-Batching und Berechtigungen
+haben eine echte Lernkurve.
+
+## Wo REST glänzt
+
+- **HTTP-Caching funktioniert einfach.** GET-Anfragen werden ohne Zusatzaufwand
+  auf CDN-, Browser- und Proxy-Ebene zwischengespeichert.
+- **Einfachheit.** Jedes Werkzeug, jede Sprache und jeder Entwickler versteht
+  HTTP und JSON bereits.
+- **Keine zusätzliche Laufzeit.** Besonders, wenn die API aus Ihrem
+  Datenbankschema erzeugt wird.
+
+Die klassische Kritik an REST – es werden zu viele oder zu wenige Daten
+geladen – erledigt sich weitgehend, wenn die API Feldauswahl, Filtern und das
+Einbetten verknüpfter Ressourcen unterstützt.
+
+## Automatisch erzeugtes REST beseitigt die Boilerplate
+
+Der historische Nachteil von REST war das Schreiben von Controllern von Hand.
+Eine automatisch erzeugte API beseitigt das: Ihr Datenbankschema wird zur API,
+mit eingebautem Filtern und Einbetten verknüpfter Tabellen.
+
+```ts
+const { data } = await bf
+  .from("posts")
+  .select("id, title, author:authors(name)")
+  .eq("published", true)
+  .order("created_at", { ascending: false });
+```
+
+Das sind Feldauswahl und ein Join in einer einzigen Anfrage – viel vom Komfort
+von GraphQL, über schlichtes, cachefähiges HTTP. Siehe
+[eine REST-API ohne Boilerplate bauen](/blog/rest-api-without-boilerplate).
+
+## Eine einfache Entscheidungshilfe
+
+> Wählen Sie GraphQL, wenn viele unterschiedliche Clients flexible, tief
+> verschachtelte Abfragen brauchen und Sie gut damit leben können, eine
+> GraphQL-Schicht zu betreiben und abzusichern. Wählen Sie REST – vor allem
+> automatisch erzeugtes REST –, wenn Ihnen Caching, Einfachheit und weniger
+> bewegliche Teile wichtig sind.
+
+basefyio geht den REST-Weg mit einer automatisch erzeugten API; wenn Sie GraphQL
+bevorzugen, sehen Sie sich den
+[Vergleich mit Nhost](/compare/basefyio-vs-nhost) an, das über Hasura
+GraphQL an die erste Stelle setzt.

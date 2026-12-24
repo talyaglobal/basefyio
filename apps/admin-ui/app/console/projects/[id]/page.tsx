@@ -27,6 +27,8 @@ import {
 } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
 import { setTabProjectName } from '@/lib/tab-title';
+import { costLineText } from '@/lib/i18n/billing-text';
+import { useActivityText } from '@/lib/i18n/use-activity-text';
 
 // Values of the API that the page writes as words. A value that is not listed is shown as it is.
 const ROLES = ['owner', 'admin', 'member'] as const;
@@ -38,6 +40,8 @@ const ORIGINS = ['manual', 'branch'] as const;
 export default function ConsoleProjectPage() {
   const timeAgo = useTimeAgo();
   const t = useTranslations('consoleProjects.detail');
+  const tCosts = useTranslations('costs');
+  const activityText = useActivityText();
   const tErrors = useTranslations('errors');
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<ConsoleProjectDetail | null>(null);
@@ -169,7 +173,7 @@ export default function ConsoleProjectPage() {
               </tr>
             </thead>
             <tbody>
-              {cost.lines.map((l) => (
+              {cost.lines.map((l) => ({ ...l, ...costLineText(l, cost, tCosts) })).map((l) => (
                 <tr key={l.key} className="border-b last:border-0">
                   <td className={`${td} font-medium`}>{l.label}</td>
                   <td className={`${td} text-muted-foreground`}>{l.detail}</td>
@@ -378,7 +382,7 @@ export default function ConsoleProjectPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.activity.map((a) => (
+                {data.activity.map((a) => ({ ...a, ...activityText(a) })).map((a) => (
                   <tr key={a.id} className="border-b last:border-0">
                     <td className={`${td} whitespace-nowrap`} title={a.createdAt}>{timeAgo(a.createdAt)}</td>
                     <td className={td} title={a.actorUserId ?? undefined}>{a.actorName ?? '—'}</td>

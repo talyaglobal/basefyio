@@ -32,10 +32,12 @@ import {
 } from '@/lib/functions';
 import { errorText } from '@/lib/i18n/error-text';
 import { known } from '@/lib/i18n/known-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Cron schedules of one function, read in the schedule's time zone; a run is skipped while the previous one is still running. */
 export function SchedulesTab({ projectId, slug }: { projectId: string; slug: string }) {
   const t = useTranslations('functions.schedules');
+  const serverTexts = useServerTexts();
   const tf = useTranslations('functions');
   const tErrors = useTranslations('errors');
   const [items, setItems] = useState<FunctionSchedule[] | null>(null);
@@ -246,6 +248,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
             {items.map((s) => {
               const h = cronHint(s.cron, s.timezone || 'UTC');
               const retry = retryNote(s, formatDateTime, t);
+              const lastError = s.lastError && serverTexts.text(s.lastError, s.lastErrorCode);
               return (
                 <tr key={s.id} className="border-b last:border-0">
                   <td className="min-w-44 px-3 py-2">
@@ -266,9 +269,9 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
                         <Badge variant={SCHEDULE_STATUS_TONE[s.lastStatus] ?? 'neutral'} className="ml-2">{known(tf, 'status', s.lastStatus, s.lastStatus)}</Badge>
                       )}
                     </div>
-                    {s.lastError && (
-                      <div className="max-w-xs text-caption text-danger-text" title={s.lastError}>
-                        {shortenText(s.lastError, 80)}
+                    {lastError && (
+                      <div className="max-w-xs text-caption text-danger-text" title={lastError}>
+                        {shortenText(lastError, 80)}
                       </div>
                     )}
                     {retry && <div className="text-caption text-muted-foreground">{retry}</div>}

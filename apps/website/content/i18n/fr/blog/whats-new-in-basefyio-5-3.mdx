@@ -1,0 +1,161 @@
+---
+title: "Ce que vous pouvez faire avec basefyio aujourd’hui : de la v1.2.1 à la v5.3.0"
+description: "Tour d’horizon de ce qui est sorti depuis la v1.2.1 : temps réel, Flux, un serveur MCP pour les agents d’IA, données documentaires et recherche vectorielle, outils de base de données et d’authentification plus poussés, et bien plus."
+date: "2026-12-10"
+author: "basefyio Team"
+tags: ["notes de version", "actualité produit", "SQL", "temps réel", "IA"]
+---
+
+Notre dernier article de version portait sur la
+[v1.2.1](/blog/basefyio-v1-2-1-release-notes). basefyio en est maintenant à la
+v5.3.0. Plutôt que de passer chaque version en revue, cet article regroupe les
+changements selon ce que vous pouvez faire aujourd’hui. L’historique complet se
+trouve dans le changelog du tableau de bord.
+
+## Travailler directement avec votre base de données
+
+Vous pouvez connecter pgAdmin, DBeaver, DataGrip, TablePlus ou `psql` à votre
+projet via le pooler de connexions ; les informations figurent sur la page
+« Connexion au projet ».
+
+Dans le tableau de bord, la section « Base de données » gère les index, les
+déclencheurs, les fonctions et les extensions, dont `vector` et PostGIS. Une
+fonction que vous écrivez peut être appelée en HTTP et via `rpc()` dans le SDK.
+L’éditeur SQL permet d’annuler et de formater les requêtes, et conserve un
+historique ainsi que des requêtes enregistrées.
+
+Quand une application a besoin de plusieurs identifiants de connexion, vous pouvez
+créer des rôles de base de données supplémentaires avec leurs propres mots de
+passe et délais d’expiration. **Conseils** analyse une base à la recherche de
+tables sans sécurité au niveau des lignes, de clés étrangères sans index, d’index
+inutilisés et d’autres problèmes similaires, et affiche un correctif à copier.
+Il liste aussi les instructions lentes une fois `pg_stat_statements` activé.
+
+Les branches de prévisualisation offrent désormais une comparaison de schéma en
+lecture seule avec le parent et une réinitialisation à partir du parent. Si vos
+migrations sont dans un dépôt GitHub connecté, vous pouvez les lister, lancer un
+essai à blanc qui est annulé, puis appliquer les fichiers sélectionnés. Rien ne
+s’exécute tout seul.
+
+## Construire sur une API de données plus complète
+
+L’API REST prend en charge les upserts, les réponses `return=minimal`, les
+insertions massives et une option permettant de sauter le décompte exact des
+lignes. Les propriétaires et les administrateurs peuvent exposer via l’API des
+schémas autres que `public`.
+
+Pour les données de type document, il existe les collections et le Data Engine,
+tous deux avec filtres, opérations en masse et export et import JSON. Le Data
+Engine permet aussi de restaurer les documents supprimés de manière logique (soft
+delete) et d’utiliser la concurrence optimiste avec `If-Match`.
+
+Les enregistrements du Data Engine peuvent désormais porter des vecteurs. Envoyez
+les vôtres, ou demandez à basefyio de les calculer à partir des champs texte de
+votre choix, puis effectuez des recherches en langage courant. Leur calcul avec la
+clé de la plateforme est inclus à partir de l’offre Pro ; vous pouvez aussi
+utiliser la clé de votre propre fournisseur d’embeddings. La recherche est exacte,
+et une requête qui devrait parcourir plus de 10 000 vecteurs est refusée :
+restreignez-la avec un filtre.
+
+## Réagir aux changements et automatiser le travail
+
+Le temps réel envoie les événements d’insertion, de mise à jour et de suppression
+pour les tables et les collections que vous activez :
+
+```ts
+const sub = bf.realtime.subscribe(
+  { table: "orders", event: "INSERT" },
+  (change) => console.log("new order:", change.new),
+);
+```
+
+Les abonnés sont contrôlés selon la sécurité au niveau des lignes, un flux
+interrompu peut reprendre et rejouer les événements récents, et la page « Temps
+réel » dispose d’un inspecteur d’événements en direct. Les écritures effectuées
+dans l’éditeur SQL ne sont pas diffusées.
+
+Les **Flux** exécutent des actions en arrière-plan, comme des requêtes HTTP
+sortantes. Lancez-en un à la main, selon une planification cron ou depuis un
+webhook signé. Les actions peuvent utiliser des valeurs comme `{{input.x}}` et les
+statuts des étapes précédentes, chaque action HTTP peut définir son propre délai
+d’expiration, et chaque exécution montre ce qu’a fait chaque étape.
+
+## Gérer vos utilisateurs
+
+La section « Authentification » est désormais une console complète : détails des
+utilisateurs, sessions actives que vous pouvez révoquer, inscription à
+l’authentification multifacteur, règles de verrouillage et politique de mot de
+passe. La connexion avec Google et GitHub peut ramener les personnes directement
+dans votre application. Si vous préférez envoyer vous-même les e-mails
+d’authentification, vous pouvez désactiver ceux de la plateforme pour un projet.
+
+Certaines fonctionnalités sont facultatives et restent désactivées tant que vous
+ne les activez pas : passkeys, protection contre les robots avec Cloudflare
+Turnstile ou hCaptcha, refresh tokens à usage unique et une table `auth.users`
+synchronisée avec vos utilisateurs, pour les clés étrangères et les déclencheurs
+à l’inscription.
+
+## Manipuler des fichiers
+
+La section « Stockage » propose des aperçus de fichiers, une vue en grille, la progression des
+téléversements avec annulation et, par bucket, des limites de taille et de type de
+fichier. L’API ajoute la copie et le renommage, et `basefyio-js` peut créer des
+URL de téléversement signées pour qu’une personne sans clé puisse téléverser un
+objet précis. Les téléchargements depuis les buckets publics envoient des
+en-têtes de cache qu’un CDN ou un navigateur peut exploiter.
+
+## Connecter des agents d’IA et des scripts
+
+basefyio exploite un [serveur MCP](/docs/mcp) à l’adresse
+`https://api.basefyio.com/api/mcp`. Claude Code, Cursor et d’autres clients MCP
+s’y connectent avec un token d’API à portée limitée, et les permissions du token
+déterminent les outils dont dispose l’agent. Une permission SQL en lecture seule
+est imposée par la base de données elle-même.
+
+Les mêmes tokens à portée limitée fonctionnent pour les scripts, et vous pouvez
+créer des clés secrètes nommées par serveur ou par tâche de CI et les révoquer une
+à une. La clé anon et la clé de service peuvent être renouvelées.
+
+L’assistant du tableau de bord lit votre véritable schéma, vérifie le SQL qu’il
+propose avant que vous ne l’exécutiez et demande confirmation avant de modifier
+quoi que ce soit en mode « Agent ». Il est inclus à partir de l’offre Pro, ou vous
+pouvez ajouter à un projet, quelle que soit l’offre, votre propre clé OpenAI,
+Google Gemini ou Anthropic Claude.
+
+## Utiliser votre langage
+
+Aux côtés des clients TypeScript et Python, le dépôt contient désormais des
+bibliothèques Go, Dart (Flutter compris) et Swift. Les trois nouvelles couvrent
+l’authentification, les requêtes et le stockage ; le temps réel et les passkeys
+n’y sont pas encore. `bf login` peut donner à la CLI sa propre session de longue
+durée : vous déconnecter du tableau de bord la laisse connectée (les comptes avec
+une application d’authentification conservent une session partagée). Une
+application de démarrage Next.js, dans `examples/nextjs-starter`, montre
+ensemble la connexion, la sécurité au niveau des lignes, le téléversement de
+fichiers et l’actualisation en direct.
+
+## Piloter votre équipe et vos projets
+
+Les équipes sont devenues des organisations avec des permissions par rôle. Les
+journaux des projets peuvent être parcourus, filtrés et exportés en CSV, les
+journaux d’audit consignent ce qui a changé et « Facturation » ventile la
+consommation par projet. Les bases de données sont sauvegardées chaque jour, les
+sauvegardes sont conservées 14 jours et vous pouvez les télécharger. Il existe une
+[page d’état](https://status.basefyio.com) et un site de documentation sur
+[docs.basefyio.com](https://docs.basefyio.com).
+
+Vous venez de Supabase ? L’import reprend votre schéma et vos utilisateurs, qui
+conservent leurs ID. Fournissez le mot de passe de la base source et ils
+conservent aussi leurs mots de passe.
+
+Vous faites tourner basefyio vous-même ? Un seul installateur vous permet de
+choisir la version et les composants, de mettre à niveau après une sauvegarde, de
+revenir en arrière et de désactiver complètement l’IA hébergée. Consultez la
+[documentation sur l’auto-hébergement](/docs/self-hosting).
+
+## Commencer ici
+
+Vous découvrez basefyio ? Suivez le
+[guide de démarrage](/blog/getting-started-with-basefyio). Vous développez déjà
+avec ? Ouvrez « Conseils » sur votre projet le plus actif, puis essayez le serveur
+MCP avec un token en lecture seule.

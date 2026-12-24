@@ -183,6 +183,38 @@
     "3a9f6d5e9572",
     "f993da69e1f8"
   ],
+  "signals.kind.deploy_churn": [
+    "0f1d34cb6998",
+    "1892c4fdf352"
+  ],
+  "signals.kind.egress_denied": [
+    "ec1c0085a453",
+    "41d008a13f58"
+  ],
+  "signals.kind.failing_calls": [
+    "aeb4d131a1dc",
+    "7ba068f26ede"
+  ],
+  "signals.kind.free_account_over_cap": [
+    "f9a04ca41ae4",
+    "8cfd93ecb2bb"
+  ],
+  "signals.kind.quota_near": [
+    "c51ebf6cf662",
+    "97bc6f0d25f4"
+  ],
+  "signals.kind.quota_reached": [
+    "daa1024a2720",
+    "2548999f8f72"
+  ],
+  "signals.kind.rejected_calls": [
+    "3136d29ff796",
+    "ab930d2f2813"
+  ],
+  "signals.kind.switch_on_burst": [
+    "ac715106e02d",
+    "f20ac6924d81"
+  ],
   "signals.platform": [
     "d294fcce0cc8",
     "d294fcce0cc8"

@@ -18,6 +18,7 @@ import { DataTable } from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { known } from '@/lib/i18n/known-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 type Source = FunctionTrigger['source'];
 const EVENT_TONE: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
@@ -40,6 +41,7 @@ function targetOf(trigger: FunctionTrigger): { kind: 'table' | 'bucket' | 'bucke
  */
 export function TriggersTab({ projectId, slug }: { projectId: string; slug: string }) {
   const t = useTranslations('functions.triggers');
+  const serverTexts = useServerTexts();
   const tErrors = useTranslations('errors');
   const [triggers, setTriggers] = useState<FunctionTrigger[] | null>(null);
   const [events, setEvents] = useState<FunctionEventItem[] | null>(null);
@@ -271,7 +273,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
                 <td className="px-3 py-2"><code className="text-mono-sm">{e.type}</code></td>
                 <td className="px-3 py-2"><Badge variant={EVENT_TONE[e.status] ?? 'neutral'}>{known(t, 'eventStatus', e.status, e.status)}</Badge></td>
                 <td className="px-3 py-2">{e.attempts}/{e.maxAttempts}</td>
-                <td className="px-3 py-2" title={e.lastError ?? undefined}>{e.lastHttpStatus ?? (e.lastError ? t('answerError') : '—')}</td>
+                <td className="px-3 py-2" title={e.lastError ? serverTexts.text(e.lastError, e.lastErrorCode) : undefined}>{e.lastHttpStatus ?? (e.lastError ? t('answerError') : '—')}</td>
                 <td className="px-3 py-2 text-right">
                   {(e.status === 'dead' || e.status === 'delivered') && (
                     <Button size="icon-sm" variant="ghost" onClick={() => void retry(e.id)} aria-label={t('runEvent', { id: String(e.id) })}>

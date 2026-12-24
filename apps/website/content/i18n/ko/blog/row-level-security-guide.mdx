@@ -1,0 +1,59 @@
+---
+title: "행 수준 보안: 실전 가이드"
+description: "행 수준 보안(RLS)이 어떻게 동작하는지, 언제 써야 하는지, 데이터베이스 계층에서 멀티테넌트 및 사용자별 접근을 적용하는 정책을 어떻게 작성하는지 알아봅니다."
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "보안", "RLS", "멀티테넌시"]
+---
+
+접근 제어 버그 대부분은 같은 곳에서 생깁니다. 권한 검사가 애플리케이션 코드 곳곳에 흩어져 있어, `if` 하나만 빠져도 다른 사용자의 데이터가 새어 나갑니다. 행 수준 보안(RLS)은 이러한 검사를 데이터베이스로 옮겨, 어떤 클라이언트가 실행하든 모든 쿼리에 적용되게 합니다.
+
+## 행 수준 보안이 하는 일
+
+RLS를 사용하면 테이블에 **정책**을 붙일 수 있습니다. 정책은 특정 사용자가 어떤 행을 보거나 수정할 수 있는지 결정하는 SQL 표현식입니다. 일단 켜면 데이터베이스가 모든 `select`, `insert`, `update`, `delete`에 자동으로 적용합니다.
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+이제 `select * from documents` 같은 쿼리는 애플리케이션이 필터링을 빠뜨려도 현재 사용자의 행만 반환합니다.
+
+## 읽기 정책과 쓰기 정책
+
+`using`은 기존 행 중 어떤 행이 **보이는지**를 제어합니다(select/update/delete). `with check`는 어떤 행을 **쓸 수 있는지**를 제어합니다(insert/update).
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+둘을 분리하면 사용자가 다른 사람 "소유"의 행을 삽입하지 못하게 막을 수 있습니다.
+
+## 멀티테넌트 격리
+
+SaaS에서 가장 흔한 패턴은 `org_id` 열을 기준으로 한 테넌트 격리입니다.
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+이 정책 하나는 테넌트가 조직 경계를 넘어 읽지 못하도록 설계되었으며, 희망 사항이 아니라 데이터베이스가 강제합니다. 전체 패턴은 [SaaS 애플리케이션을 위한 백엔드](/use-cases/saas-applications) 활용 사례를 참고하세요.
+
+## 흔한 함정
+
+- **`enable row level security` 누락.** 테이블에서 RLS를 켜기 전에는 정책이 적용되지 않습니다.
+- **테이블 소유자는 RLS를 우회합니다.** 앱을 소유자가 아닌 역할로 실행하거나 `force row level security`를 사용하세요.
+- **성능.** 정책 표현식은 행마다 실행됩니다. 참조하는 열(예: `owner_id`, `org_id`)에 인덱스를 만드세요.
+
+## 이것이 중요한 이유
+
+접근 제어가 데이터베이스에 있으면 REST API, SQL 콘솔, 백그라운드 작업 등 모든 진입점이 이를 그대로 물려받습니다. basefyio의 [자동 생성 REST API](/blog/rest-api-without-boilerplate)가 안전하게 유지되는 방식이 바로 이것입니다. API는 정책을 자동으로 따릅니다.
+
+규칙은 올바른 곳에서 한 번만 정의하고, 곳곳에서 다시 검사하는 일을 멈추세요.

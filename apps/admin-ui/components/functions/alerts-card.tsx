@@ -24,6 +24,7 @@ import {
   type AlertTestResult,
 } from '@/lib/functions';
 import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 interface Draft {
   notifyOwners: boolean;
@@ -363,10 +364,11 @@ function SecretNotice({ secret, onDismiss }: { secret: string; onDismiss: () => 
 function TestResult({ result }: { result: AlertTestResult }) {
   const t = useTranslations('functions.alerts');
   const w = result.webhook;
+  const serverTexts = useServerTexts(Boolean(w?.error));
   const webhookText = !w
     ? t('noWebhook')
     : w.error
-      ? t('webhookFailed', { error: w.error })
+      ? t('webhookFailed', { error: serverTexts.text(w.error, w.errorCode) })
       : t('webhookAnswered', { status: String(w.status) });
   const bad = !!w && (!!w.error || w.status == null || w.status >= 400);
   return (

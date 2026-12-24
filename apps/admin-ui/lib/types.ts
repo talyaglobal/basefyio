@@ -188,6 +188,7 @@ export interface ProjectProvisioning {
   startedAt: string | null;
   finishedAt: string | null;
   error: string | null;
+  errorCode?: TextCode;
   steps: Array<{ key: 'database' | 'authentication' | 'api'; label: string; state: ProvisioningStepState }>;
 }
 
@@ -717,9 +718,11 @@ export interface GscSearchPerformance {
 }
 
 export type ManagementSearchConsoleSummary =
-  | { configured: false; message?: string }
+  | { configured: false; message?: string; textCodes?: TextCodes }
   | {
       configured: true;
+      /** Codes of `error`, by the English line. */
+      textCodes?: TextCodes;
       siteUrl: string;
       sites: { siteUrl: string; permissionLevel: string }[];
       sitemaps: ManagementGscSitemapRow[];
@@ -729,9 +732,11 @@ export type ManagementSearchConsoleSummary =
     };
 
 export type ManagementAnalyticsTrafficSummary =
-  | { configured: false; message?: string }
+  | { configured: false; message?: string; textCodes?: TextCodes }
   | {
       configured: true;
+      /** Codes of `error`, by the English line. */
+      textCodes?: TextCodes;
       propertyId: string;
       byDate: Record<string, number | string>[];
       dimensionHeaders: string[];
@@ -749,7 +754,9 @@ export interface RootAlert {
   kind: string;
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | string;
   title: string;
+  titleCode?: TextCode;
   message: string;
+  messageCode?: TextCode;
   relatedAuditLogId: string | null;
   isRead: boolean;
   createdAt: string;
@@ -966,6 +973,7 @@ export interface EntityVectorReembed {
   model: string;
   dimensions: number | null;
   lastError: string | null;
+  lastErrorCode?: TextCode;
   startedAt?: string;
   updatedAt: string;
   finishedAt?: string;
@@ -1422,6 +1430,7 @@ export interface PrimaryKeyRepairResult {
   nullRows?: number;
   sql?: string;
   error?: string;
+  errorCode?: TextCode;
 }
 
 export interface PrimaryKeyRepairSummary {
@@ -1545,6 +1554,7 @@ export interface PreviewBranch {
   dataMode: 'schema' | 'full' | null;
   syncStatus: 'pending' | 'ready' | 'partial' | 'failed' | null;
   syncError: string | null;
+  syncErrorCode?: TextCode;
 }
 
 export interface PreviewBranchListItem {
@@ -1556,6 +1566,7 @@ export interface PreviewBranchListItem {
   dataMode: 'schema' | 'full' | null;
   syncStatus: 'pending' | 'ready' | 'partial' | 'failed' | null;
   syncError: string | null;
+  syncErrorCode?: TextCode;
   createdAt: string;
   createdBy: string | null;
   /** Setup of the branch's database and realm (#297): steps while PROVISIONING, the reason when FAILED. Absent on older API. */
@@ -1602,6 +1613,7 @@ export interface PitrRestoreJob {
   phase: string;
   /** Progress while running; the outcome (or the reason it failed) afterwards. */
   message: string | null;
+  messageCode?: TextCode;
   targetTime: string;
   /** 'wal-replay' (exact) or 'snapshot' (nearest nightly dump), once known. */
   method: string | null;
@@ -2383,6 +2395,7 @@ export interface FlowRun {
   input?: unknown;
   result?: unknown;
   error?: string | null;
+  errorCode?: TextCode;
   startedAt?: string | null;
   finishedAt?: string | null;
   createdAt: string;
@@ -2459,6 +2472,8 @@ export interface ApplicationVersion {
 }
 
 export interface BlueprintDetail extends BlueprintSummary {
+  /** Codes of the warnings of the data model, by the English line. */
+  textCodes?: TextCodes;
   teamId: string;
   dataModel: DataModel;
   businessModel: { domain: string; actors: string[]; objects: string[]; kpis: string[] } | null;
@@ -2479,6 +2494,8 @@ export interface BlueprintGenerateResult {
   /** The model has changes the existing tables do not have yet: plan a migration. */
   pendingChanges: boolean;
   notes: string[];
+  /** Codes of the notes, by the English line. */
+  textCodes?: TextCodes;
 }
 
 // ── Schema migrations ────────────────────────────────────────────────────────
@@ -2499,6 +2516,7 @@ export interface MigrationChange {
   table: string;
   column?: string;
   detail: string;
+  detailCode?: TextCode;
   safety: MigrationSafety;
 }
 
@@ -2559,6 +2577,7 @@ export interface ManagementDistributionStats {
   npm?: NpmPackageStats[];
   note?: string;
   error?: string;
+  textCodes?: TextCodes;
 }
 
 // ── Platform API Tokens ──────────────────────────────────────────────────────
@@ -2939,6 +2958,7 @@ export interface QuickbooksSyncRow {
   customerName: string | null;
   status: 'success' | 'failed' | 'deleted' | string;
   error: string | null;
+  errorCode?: TextCode;
   intuitTid: string | null;
   createdAt: string;
   url: string | null;

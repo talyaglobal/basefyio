@@ -60,7 +60,17 @@
     "signal": "Sinyal",
     "subject": "Proje veya hesap",
     "detail": "Ayrıntı",
-    "platform": "platform"
+    "platform": "platform",
+    "kind": {
+      "quota_near": "kota dolmak üzere",
+      "quota_reached": "kota doldu",
+      "rejected_calls": "reddedilen çağrılar",
+      "failing_calls": "başarısız çağrılar",
+      "deploy_churn": "çok sayıda deploy",
+      "egress_denied": "reddedilen giden istekler",
+      "free_account_over_cap": "üst sınırı aşan Free hesap",
+      "switch_on_burst": "yeni açmalarda ani artış"
+    }
   },
   "consumers": {
     "title": "Bu ayın en çok tüketenleri",

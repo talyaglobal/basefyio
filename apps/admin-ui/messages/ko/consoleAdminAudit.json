@@ -74,7 +74,12 @@
       "restored": "복원됨",
       "permanent": "영구 삭제됨"
     },
-    "noReason": "입력한 사유 없음"
+    "noReason": "입력한 사유 없음",
+    "reason": {
+      "parent_deleted": "상위 프로젝트 삭제됨",
+      "preview_branch_deleted": "프리뷰 브랜치 삭제됨",
+      "preview_branch_retry": "프리뷰 브랜치 설정을 다시 시도함"
+    }
   },
   "entry": {
     "title": "감사 작업",

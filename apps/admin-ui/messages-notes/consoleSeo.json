@@ -6,5 +6,7 @@
   "serving": "State of a file: the site delivers it.",
   "checked": "{date} is the time of the last audit.",
   "severityCount": "Number of findings of one severity, in a small badge. The noun left out is “finding”: use the form that agrees with it.",
-  "category.on-page": "SEO term: things within one page."
+  "category.on-page": "SEO term: things within one page.",
+  "note": "Lines about the audit itself, under the heading “Incomplete run”.",
+  "finding": "What the audit found and how to repair it. “Layer” is a level of the checklist KolaySEO; file names and code stay as they are."
 }

@@ -1,0 +1,90 @@
+---
+title: "Como criar uma API REST sem escrever código repetitivo"
+description: "Pare de escrever controllers CRUD à mão. Veja como uma API REST gerada automaticamente transforma o schema do seu banco de dados em um endpoint de produção na hora."
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["API REST", "SQL", "backend"]
+---
+
+A maioria das APIs REST é 80% código repetitivo: um controller por tabela, os
+mesmos handlers de listar, criar, atualizar e excluir, e paginação, filtros e
+validação copiados sem parar. O seu banco de dados já conhece o seu schema, então
+por que descrevê-lo duas vezes?
+
+## O problema do código repetitivo
+
+Um endpoint típico escrito à mão é assim:
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+Multiplique isso por cada tabela e cada combinação de filtros. É repetitivo,
+sujeito a erros e acaba saindo de sincronia com o banco de dados.
+
+## Gere a API a partir do schema
+
+Com o basefyio, o schema *é* a API. Defina uma tabela e ela fica disponível
+imediatamente via REST, com filtros, ordenação e paginação integrados:
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+A mesma consulta pelo SDK:
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+Repare em `author:authors(name)`: as tabelas relacionadas vêm incorporadas em uma
+única requisição, sem consultas N+1 e sem um endpoint de join sob medida.
+
+## Operadores de filtro que você ganha de graça
+
+| Operador | Significado           | Exemplo                  |
+| -------- | --------------------- | ------------------------ |
+| `eq`     | igual a               | `status=eq.published`    |
+| `gt`     | maior que             | `views=gt.1000`          |
+| `like`   | correspondência de padrão | `title=like.*basefyio*`  |
+| `in`     | está na lista         | `id=in.(1,2,3)`          |
+| `is`     | verificação de nulo   | `deleted_at=is.null`     |
+
+## A segurança continua no banco de dados
+
+Gerada automaticamente não significa escancarada. As políticas de segurança em
+nível de linha decidem quem vê o quê, e quem as aplica é o próprio banco de dados:
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+A API respeita a política automaticamente, sem verificações de permissão
+espalhadas pelos controllers.
+
+## Em resumo
+
+CRUD escrito à mão é um imposto de manutenção. Deixe o schema e as políticas do
+seu banco de dados serem a única fonte da verdade e deixe a camada REST ser gerada
+a partir deles. Você escreve as funcionalidades do produto; o encanamento se
+escreve sozinho.
+
+Leia a [referência completa da API REST](/docs/api) ou veja como o basefyio
+[se compara ao Supabase](/compare/basefyio-vs-supabase).

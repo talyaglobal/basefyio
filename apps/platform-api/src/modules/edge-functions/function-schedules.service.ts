@@ -11,6 +11,8 @@ import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionAlertsService } from './function-alerts.service';
 import { auditFunctions } from './functions-audit';
 import { coded } from '../../common/errors/coded';
+import { codeBeside, functionErrorCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 // cron-parser is a CommonJS module; require() avoids esModuleInterop issues (as in flows.service.ts).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -45,6 +47,7 @@ export interface ScheduleView {
   lastRunAt: string | null;
   lastStatus: string | null;
   lastError: string | null;
+  lastErrorCode?: TextCode;
   createdAt: string;
 }
 
@@ -179,6 +182,7 @@ function view(r: any): ScheduleView {
     lastRunAt: r.lastRunAt ? new Date(r.lastRunAt).toISOString() : null,
     lastStatus: r.lastStatus ?? null,
     lastError: r.lastError ?? null,
+    ...codeBeside('lastErrorCode', functionErrorCode, r.lastError),
     createdAt: new Date(r.createdAt).toISOString(),
   };
 }

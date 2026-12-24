@@ -19,6 +19,7 @@ import {
 import { CheckCircle2, Circle, History, Loader2, RotateCcw, TriangleAlert, XCircle } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 function fmt(ts: string | null) {
   return ts ? formatDateTime(ts) : '—';
@@ -46,6 +47,8 @@ function isActive(job: PitrRestoreJob | null) {
 /** Progress, outcome or failure of one restore job. */
 function RestoreProgress({ job }: { job: PitrRestoreJob }) {
   const t = useTranslations('backups.pitr');
+  const serverTexts = useServerTexts();
+  const message = job.message && serverTexts.text(job.message, job.messageCode);
   const current = PHASES.findIndex((p) => p === job.phase);
   const failed = job.status === 'failed';
   const done = job.status === 'succeeded';
@@ -83,7 +86,7 @@ function RestoreProgress({ job }: { job: PitrRestoreJob }) {
       )}
       {failed && (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {job.message || t('failed')}
+          {message || t('failed')}
         </p>
       )}
       {done && (
@@ -95,7 +98,7 @@ function RestoreProgress({ job }: { job: PitrRestoreJob }) {
           }
         >
           {job.exact === false
-            ? job.message
+            ? message
             : job.restoredTo
               ? t('recoveredTo', { time: formatDateTime(job.restoredTo) })
               : t('recoveredToRequested')}
@@ -112,6 +115,7 @@ function RestoreProgress({ job }: { job: PitrRestoreJob }) {
  */
 export function ProjectPitrPanel({ projectId }: { projectId: string }) {
   const t = useTranslations('backups.pitr');
+  const serverTexts = useServerTexts();
   const tErrors = useTranslations('errors');
   const [window, setWindow] = useState<PitrRecoveryWindow | null>(null);
   const [loading, setLoading] = useState(true);
@@ -184,19 +188,21 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (!job || isActive(job) || announced.current === job.jobId) return;
     announced.current = job.jobId;
+    const message = job.message && serverTexts.text(job.message, job.messageCode);
     if (job.status === 'succeeded') {
       const t = text.current;
-      if (job.exact === false) toast.warning(job.message || t('nearestSnapshot'));
+      if (job.exact === false) toast.warning(message || t('nearestSnapshot'));
       else
         toast.success(
           job.restoredTo ? t('recoveredToast', { time: formatDateTime(job.restoredTo) }) : t('recoveredRequestedToast'),
         );
       load();
     } else if (job.status === 'failed') {
-      toast.error(job.message || text.current('recoveryFailed'));
+      toast.error(message || text.current('recoveryFailed'));
     }
-  }, [job, load]);
+  }, [job, load, serverTexts]);
 
+  const jobMessage = job?.message && serverTexts.text(job.message, job.messageCode);
   const ready = !!window?.earliest;
   const mode = window?.mode ?? 'docker';
   const clusterMode = mode === 'cluster';
@@ -275,7 +281,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
           <span className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
             {t(job.status === 'queued' ? 'queued' : 'inProgress', { time: formatDateTime(job.targetTime) })}
-            {job.message ? <span className="text-muted-foreground">{t('jobMessage', { message: job.message })}</span> : null}
+            {jobMessage ? <span className="text-muted-foreground">{t('jobMessage', { message: jobMessage })}</span> : null}
           </span>
           <Button size="sm" variant="outline" onClick={() => setConfirmOpen(true)}>
             {t('showProgress')}
@@ -284,7 +290,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
       )}
       {job && job.status === 'failed' && !confirmOpen && (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {t('lastFailed', { reason: job.message || t('noReason') })}
+          {t('lastFailed', { reason: jobMessage || t('noReason') })}
         </p>
       )}
 

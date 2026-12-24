@@ -5,6 +5,7 @@ import { examples, texts } from '../../../test/source-texts';
 import { ACTIVITY_TEXTS } from './activity-texts';
 import { CONSOLE_TEXTS } from './console-texts';
 import { JOB_FAILURES } from './job-failures';
+import * as SCREENS from './screen-texts';
 import { textCode } from './text-codes';
 import { SERVER_TEXTS } from './texts';
 
@@ -144,7 +145,7 @@ describe('SERVER_TEXTS', () => {
     expect(wrong).toEqual([]);
     const activity = ACTIVITY_TEXTS.flatMap(([code, , details]) => [code, ...(Array.isArray(details) ? details.map(([c]) => c) : [])]);
     // DRILL_RESULT comes from the counts of a restore check, not from a line of a table.
-    const codes = new Set([...SERVER_TEXTS, ...JOB_FAILURES, ...CONSOLE_TEXTS].map(([code]) => code).concat(activity, 'DRILL_RESULT'));
+    const codes = new Set([...SERVER_TEXTS, ...JOB_FAILURES, ...CONSOLE_TEXTS, ...Object.values(SCREENS).flat()].map(([code]) => code).concat(activity, 'DRILL_RESULT'));
     expect(Object.keys(catalog).filter((code) => !codes.has(code))).toEqual([]);
   });
 });

@@ -4,6 +4,9 @@
  * service imports so neither side has to import the other.
  */
 
+import { branchSyncCode, codeBeside } from '../../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../../common/text-codes/text-codes';
+
 export type BranchDataMode = 'schema' | 'full';
 /** `partial`: the branch exists but some objects of the parent were not copied (named in syncError). */
 export type BranchSyncStatus = 'pending' | 'ready' | 'partial' | 'failed';
@@ -17,6 +20,8 @@ export interface PreviewBranch {
   dataMode: BranchDataMode | null;
   syncStatus: BranchSyncStatus | null;
   syncError: string | null;
+  /** The machine-readable form of `syncError`, for a line the platform wrote. */
+  syncErrorCode?: TextCode;
 }
 
 /** The branch facet of a project row, or null for an ordinary project. */
@@ -37,5 +42,6 @@ export function previewBranchOf(project: {
     dataMode: (project.branchDataMode as BranchDataMode | null) ?? null,
     syncStatus: (project.branchSyncStatus as BranchSyncStatus | null) ?? null,
     syncError: project.branchSyncError ?? null,
+    ...codeBeside('syncErrorCode', branchSyncCode, project.branchSyncError),
   };
 }

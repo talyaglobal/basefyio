@@ -16,6 +16,9 @@ import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionsPlansService } from './functions-plans.service';
 import { auditFunctions } from './functions-audit';
 import { coded } from '../../common/errors/coded';
+import { functionSignalCode } from '../../common/text-codes/console-texts';
+import { codeBeside } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 /** Egress host log: one Redis hash per UTC day, `project \t host \t port \t decision` -> count. */
 export const EGRESS_LOG_DAYS = 7;
@@ -35,6 +38,7 @@ export interface AbuseSignal {
   accountId?: string;
   value: number;
   detail: string;
+  detailCode?: TextCode;
 }
 
 /** Thresholds of the abuse signals (Stage 19). Signals inform the operator; none of them acts on its own. */
@@ -89,7 +93,7 @@ export class FunctionsRootService {
       inflight: this.gateway?.inflightSnapshot() ?? null,
       suspended,
       topConsumers: top,
-      signals,
+      signals: signals.map((s) => ({ ...s, ...codeBeside('detailCode', functionSignalCode, s.detail) })),
     };
   }
 

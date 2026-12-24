@@ -1,0 +1,70 @@
+---
+title: "Pola multi-tenancy database: skema bersama atau database per tenant"
+description: "Bandingkan pola multi-tenancy utama (skema bersama dengan row level security dan database per tenant) serta cara memilih untuk SaaS Anda."
+date: "2026-05-16"
+author: "basefyio Team"
+tags: ["multi-tenancy", "SQL", "SaaS", "arsitektur"]
+---
+
+Setiap SaaS harus menjawab satu pertanyaan arsitektur sejak dini: bagaimana menjaga
+data antar-tenant tetap terpisah? Kalau salah, Anda akan menghadapi kebocoran data,
+masalah tetangga yang berisik, atau migrasi yang menyakitkan di kemudian hari. Ada
+tiga pola yang umum; berikut perbandingannya.
+
+## 1. Skema bersama dengan row level security
+
+Semua tenant memakai tabel yang sama; kolom `org_id` ditambah row level security
+mengisolasi mereka.
+
+```sql
+create policy "tenant isolation"
+  on invoices for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+- **Kelebihan:** Paling sederhana dioperasikan, paling murah, analitik lintas tenant mudah.
+- **Kekurangan:** Isolasi bergantung pada policy yang benar; satu jalur query yang
+  keliru sudah menjadi risiko; tetangga yang berisik berbagi resource.
+- **Cocok untuk:** Sebagian besar SaaS tahap awal dengan banyak tenant kecil.
+
+Lihat [panduan RLS](/blog/row-level-security-guide) untuk cara menerapkannya dengan
+aman.
+
+## 2. Skema per tenant
+
+Setiap tenant mendapat skema sendiri di dalam database bersama.
+
+- **Kelebihan:** Pemisahan logis lebih kuat; kustomisasi per tenant dimungkinkan.
+- **Kekurangan:** Skema menjamur; migrasi harus dijalankan di banyak skema;
+  kerumitan koneksi dan tooling.
+- **Cocok untuk:** Jumlah tenant sedang yang butuh isolasi lebih dari skema
+  bersama.
+
+## 3. Database per tenant
+
+Setiap tenant mendapat database sendiri.
+
+- **Kelebihan:** Isolasi paling kuat; backup, scaling, bahkan residensi data per
+  tenant; tidak ada risiko kebocoran lintas tenant lewat query.
+- **Kekurangan:** Beban operasional paling besar pada jumlah tenant yang sangat
+  tinggi; pelaporan lintas tenant lebih sulit.
+- **Cocok untuk:** Tenant yang lebih sedikit, lebih besar, atau sensitif terhadap
+  kepatuhan, serta platform yang sejak awal dibangun berdasarkan isolasi.
+
+## Cara memilih
+
+| Prioritas | Condong ke |
+| --- | --- |
+| Biaya terendah, banyak tenant kecil | Skema bersama + RLS |
+| Isolasi lebih kuat, skala sedang | Skema per tenant |
+| Isolasi / kepatuhan maksimum | Database per tenant |
+
+Banyak platform memadukan pola-pola ini, misalnya satu database tersendiri per
+proyek ditambah row level security di dalamnya untuk aturan per pengguna. Itulah
+model yang dipakai basefyio: setiap proyek mendapat database sendiri, dan Anda tetap
+menerapkan RLS di dalamnya. Karena itu
+[backend untuk aplikasi SaaS](/use-cases/saas-applications) sudah terisolasi sejak
+awal secara default.
+
+Pilih pola yang sesuai dengan jumlah tenant dan kebutuhan isolasi Anda saat ini,
+dan utamakan yang bisa dikembangkan tanpa menulis ulang.

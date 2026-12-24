@@ -1,0 +1,66 @@
+---
+title: "REST atau GraphQL untuk backend Anda di 2026"
+description: "Perbandingan pragmatis antara REST dan GraphQL untuk backend aplikasi: caching, tooling, kurva belajar, dan kapan REST API yang dibuat otomatis menjadi pilihan yang lebih sederhana."
+date: "2026-05-17"
+author: "basefyio Team"
+tags: ["REST API", "GraphQL", "arsitektur", "backend"]
+---
+
+Perdebatan REST vs. GraphQL sering dibingkai sebagai lama lawan baru. Pada
+praktiknya keduanya sudah matang, dan pilihan yang tepat bergantung pada bentuk data
+Anda, tim Anda, dan seberapa banyak infrastruktur yang ingin Anda jalankan. Berikut
+uraian pragmatisnya.
+
+## Di mana GraphQL unggul
+
+- **Bentuk data ditentukan klien.** Klien meminta persis field yang dibutuhkan,
+  yang membantu untuk UI yang kompleks dan bertingkat dalam.
+- **Satu endpoint, banyak bentuk.** Berguna ketika banyak klien berbeda memakai
+  graph yang sama.
+- **Tipe yang kuat & introspeksi.** Skema sekaligus berfungsi sebagai dokumentasi
+  dan dasar tooling.
+
+Biayanya: caching lebih sulit (hanya satu endpoint POST), Anda harus menjalankan
+server GraphQL, dan ada kurva belajar yang nyata untuk resolver, batching N+1, dan
+izin.
+
+## Di mana REST unggul
+
+- **Caching HTTP langsung bekerja.** Request GET di-cache di lapisan CDN, browser,
+  dan proxy tanpa usaha tambahan.
+- **Kesederhanaan.** Setiap alat, bahasa, dan developer sudah memahami HTTP dan
+  JSON.
+- **Tanpa runtime tambahan.** Terutama ketika API dihasilkan dari skema database
+  Anda.
+
+Keluhan klasik soal REST (over-fetching dan under-fetching) sebagian besar hilang
+ketika API mendukung pemilihan field, penyaringan, dan penyertaan resource terkait.
+
+## REST yang dibuat otomatis menghilangkan boilerplate
+
+Kelemahan REST sejak dulu adalah harus menulis controller secara manual. API yang
+dibuat otomatis menghapusnya: skema database Anda menjadi API, dengan penyaringan
+dan penyertaan tabel terkait sudah bawaan.
+
+```ts
+const { data } = await bf
+  .from("posts")
+  .select("id, title, author:authors(name)")
+  .eq("published", true)
+  .order("created_at", { ascending: false });
+```
+
+Itu pemilihan field dan sebuah join dalam satu request: sebagian besar kenyamanan
+GraphQL, lewat HTTP biasa yang bisa di-cache. Lihat
+[cara membangun REST API tanpa boilerplate](/blog/rest-api-without-boilerplate).
+
+## Cara sederhana untuk memutuskan
+
+> Pilih GraphQL jika banyak klien yang beragam butuh query yang fleksibel dan
+> bertingkat dalam, dan Anda nyaman menjalankan serta mengamankan lapisan GraphQL.
+> Pilih REST, terutama REST yang dibuat otomatis, jika Anda mementingkan caching,
+> kesederhanaan, dan lebih sedikit komponen yang harus diurus.
+
+basefyio mengambil jalur REST dengan API yang dibuat otomatis; jika Anda lebih suka
+GraphQL, lihat perbandingannya [dengan Nhost](/compare/basefyio-vs-nhost), yang
+mengutamakan GraphQL lewat Hasura.

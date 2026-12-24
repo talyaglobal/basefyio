@@ -21,6 +21,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         'consoleAdminStripe',
         'consoleAdminTraffic',
         'consoleAdminUsers',
+        'trash',
       ]}
     >
       {children}

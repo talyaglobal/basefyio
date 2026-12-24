@@ -1,6 +1,7 @@
 import { EmbeddingProviderConfig, EmbeddingProviderId } from './embedding-provider';
 import { PROVIDER_CATALOGUE, endpointFor, modelTag } from './provider-registry';
 import { hostOf } from './provider-http';
+import type { TextCode } from '../../../common/text-codes/text-codes';
 
 export interface DataRegion {
   /** ISO 3166-1 alpha-2 code where known; null when the operator has not set one. */
@@ -23,6 +24,8 @@ export interface ProviderDisclosure {
   configSource: ConfigSource;
   status: DisclosureStatus;
   statusMessage: string | null;
+  /** The machine-readable form of `statusMessage`. */
+  statusMessageCode?: TextCode;
   provider: {
     id: EmbeddingProviderId;
     name: string;

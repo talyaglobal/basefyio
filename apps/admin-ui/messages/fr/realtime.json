@@ -83,7 +83,11 @@
     "lastGap": "Dernière interruption annoncée : {time} ({reason})",
     "rate": "Jusqu’à {events} événements par seconde et par projet (rafale {burst}), et {changes} changements par table en une transaction.",
     "previous": "Valeurs précédentes",
-    "keepOld": "Conserver l’ancienne ligne"
+    "keepOld": "Conserver l’ancienne ligne",
+    "gapReason": {
+      "stream_started": "le flux des changements a redémarré",
+      "slot_created": "le slot de réplication a été créé"
+    }
   },
   "inspector": {
     "title": "Événements en direct",

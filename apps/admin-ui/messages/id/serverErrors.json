@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Tidak ada saluran Pubbler yang dipilih. Pilih satu, atau atur PUBBLER_DEFAULT_INTEGRATION_ID.",
   "CAMPAIGN_DATE_REQUIRED": "Postingan terjadwal butuh tanggal",
   "CAMPAIGN_DATE_INVALID": "Tanggal tidak valid",
-  "CAMPAIGN_PUBLISHING": "Kampanye ini sudah sedang diterbitkan"
+  "CAMPAIGN_PUBLISHING": "Kampanye ini sudah sedang diterbitkan",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks belum dikonfigurasi: QB_ENCRYPTION_KEY harus berisi nilai minimal 16 karakter. Hanya nilai ini yang melindungi token OAuth yang tersimpan dan tidak boleh diturunkan dari kredensial lain.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks belum dikonfigurasi. Atur QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET, dan QUICKBOOKS_REDIRECT_URI.",
+  "QUICKBOOKS_STATE_EXPIRED": "State OAuth tidak valid atau kedaluwarsa",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Log sinkronisasi tidak ditemukan",
+  "QUICKBOOKS_NOT_FAILED": "Hanya sinkronisasi yang gagal yang dapat dicoba lagi (status yang ini “{status}”)",
+  "QUICKBOOKS_TEST_RECEIPT": "Tanda terima uji tidak dapat dicoba lagi",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "Kunci percobaan ulang tidak tersedia; tidak ada yang dikirim ke QuickBooks. Coba lagi sebentar lagi.",
+  "QUICKBOOKS_RETRY_RUNNING": "Percobaan ulang untuk tagihan ini sudah berjalan",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks tidak terhubung",
+  "QUICKBOOKS_TOKEN_REFUSED": "Token QuickBooks gagal diperbarui: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Tagihan tidak ditemukan",
+  "QUICKBOOKS_INVOICE_UNPAID": "Tagihan tidak memiliki jumlah yang dibayar",
+  "QUICKBOOKS_NO_RECEIPT": "Respons QuickBooks tidak berisi id SalesReceipt",
+  "QUICKBOOKS_LOOKUP_FAILED": "Tidak dapat memeriksa apakah sudah ada tanda terima di QuickBooks, jadi tidak ada yang dibuat: {reason}"
 }

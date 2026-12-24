@@ -48,7 +48,7 @@ For SaaS, the most common pattern is tenant isolation on an `org_id` column:
 ```sql
 create policy "members read their org's rows"
   on projects for select
-  using (org_id = auth.org_id());
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
 ```
 
 This single policy is designed to prevent tenants from reading across

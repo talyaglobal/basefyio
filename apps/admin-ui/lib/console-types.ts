@@ -1,6 +1,6 @@
 /** Shapes returned by the root console API (`/admin/console/*`). */
 
-import type { TextCodes } from './types';
+import type { CostLineKey, CostLineUnit, TextCode, TextCodes } from './types';
 
 export interface ConsolePlanRef {
   name: string;
@@ -175,8 +175,11 @@ export interface ConsoleProjectList {
 }
 
 export interface ConsoleCostLine {
-  key: string;
+  key: CostLineKey;
   label: string;
+  /** Absent on older servers. */
+  quantity?: number;
+  unit?: CostLineUnit;
   detail: string;
   rawUsd: number;
   pricedUsd: number;
@@ -267,7 +270,9 @@ export interface ConsoleProjectDetail {
     id: string;
     kind: string;
     title: string;
+    titleCode?: TextCode;
     detail: string | null;
+    detailCode?: TextCode;
     actorUserId: string | null;
     actorName: string | null;
     createdAt: string;

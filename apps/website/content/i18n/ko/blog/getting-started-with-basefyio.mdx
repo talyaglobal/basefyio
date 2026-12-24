@@ -1,0 +1,79 @@
+---
+title: "basefyio 시작하기: 첫 번째 SQL 백엔드"
+description: "basefyio로 호스팅 SQL 데이터베이스, 인증, 스토리지, 자동 생성 REST API를 구성해 보세요. 처음부터 첫 쿼리까지 단계별로 안내합니다."
+date: "2026-05-12"
+author: "basefyio Team"
+tags: ["시작하기", "SQL", "REST API", "튜토리얼"]
+---
+
+백엔드를 만들려면 보통 제품 코드를 한 줄 쓰기도 전에 데이터베이스, 인증 계층, 파일 스토리지, API를 서로 연결해야 합니다. basefyio는 이 설정을 몇 분으로 줄여 줍니다. 이 가이드는 빈 프로젝트에서 시작해 인증된 첫 쿼리까지 안내합니다.
+
+## 기본으로 제공되는 것
+
+모든 basefyio 프로젝트에는 다음이 포함됩니다.
+
+- 전용 **SQL 데이터베이스** — 공유 스키마가 아니라 실제 데이터베이스입니다.
+- 내장 인증 기반의 **인증**(이메일 + OAuth).
+- 파일을 위한 **S3 호환 객체 스토리지**.
+- 필터링, 정렬, 페이지네이션을 지원하는 **자동 생성 REST API**.
+
+## 1. CLI 설치
+
+```bash
+npm install -g basefyio-cli
+basefyio login
+```
+
+CLI는 여러분의 계정으로 인증하며, 이후 프로젝트를 만들고, 마이그레이션을 실행하고, SQL 콘솔을 여는 가장 빠른 방법이 됩니다.
+
+## 2. 프로젝트 만들기
+
+```bash
+basefyio projects create my-app
+```
+
+내부적으로는 `my-app` 전용의 데이터베이스와 인증 realm이 생성됩니다. 다른 프로젝트와 공유되는 것은 없습니다.
+
+## 3. 테이블 정의하기
+
+SQL 편집기(`basefyio sql my-app`)를 열고 테이블을 만듭니다.
+
+```sql
+create table todos (
+  id bigint generated always as identity primary key,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+```
+
+테이블이 생기는 즉시 REST로 쿼리할 수 있습니다. 추가 배포 단계가 없습니다.
+
+## 4. 앱에서 쿼리하기
+
+SDK를 설치하고 데이터를 읽습니다.
+
+```ts
+import { createClient } from "basefyio-js";
+
+const bf = createClient({
+  projectId: process.env.BASEFYIO_PROJECT_ID!,
+  apiKey: process.env.BASEFYIO_ANON_KEY!,
+});
+
+const { data, error } = await bf
+  .from("todos")
+  .select("*")
+  .eq("done", false)
+  .order("created_at", { ascending: false });
+```
+
+이것으로 완전히 동작하는 백엔드가 완성됩니다. 실제 데이터베이스, 타입이 지정된 클라이언트, 그리고 직접 만들 필요가 없었던 API입니다.
+
+## 다음 단계
+
+- 각 사용자가 자신의 행만 볼 수 있도록 [인증](/docs/sdk)을 추가하세요.
+- 필터링, 페이지네이션, 관련 테이블 임베딩은 [REST API 레퍼런스](/docs/api)를 읽어 보세요.
+- basefyio를 [백엔드 직접 구축](/blog/build-vs-buy-backend)과 비교해 보세요.
+
+배관 작업이 아니라 제품을 출시하세요.

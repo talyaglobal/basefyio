@@ -12,6 +12,8 @@ import { pinnedLookup, resolveSafeUrl } from '../flows/flow-url-guard';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { functionsAccess } from './edge-functions-access';
 import { FunctionInvocationsService } from './function-invocations.service';
+import { codeBeside, functionErrorCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 /** Error-rate window and cadence (Stage 18): every 5 minutes, over the last 15. */
 export const ERROR_WINDOW_MINUTES = 15;
@@ -252,7 +254,7 @@ export class FunctionAlertsService {
   }
 
   /** Sends a test alert to every configured channel; at most TESTS_PER_HOUR per project. */
-  async test(projectId: string, userId: string | undefined): Promise<{ emails: number; webhook: { status: number | null; error: string | null } | null }> {
+  async test(projectId: string, userId: string | undefined): Promise<{ emails: number; webhook: { status: number | null; error: string | null; errorCode?: TextCode } | null }> {
     await this.open(projectId, userId, true);
     if (this.redis) {
       const hour = new Date().toISOString().slice(0, 13);
@@ -270,7 +272,7 @@ export class FunctionAlertsService {
       }
     }
     const settings = await this.row(projectId);
-    return this.deliver(
+    const { emails, webhook } = await this.deliver(
       {
         type: 'test',
         projectId,
@@ -280,6 +282,7 @@ export class FunctionAlertsService {
       },
       settings,
     );
+    return { emails, webhook: webhook && { ...webhook, ...codeBeside('errorCode', functionErrorCode, webhook.error) } };
   }
 
   private newSecret(): string {

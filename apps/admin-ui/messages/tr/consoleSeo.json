@@ -29,5 +29,71 @@
     "on-page": "Sayfa içi",
     "geo": "Yapay zekâ araması (GEO)",
     "performance": "Performans"
+  },
+  "note": {
+    "unreachable": "{file} alınamadı; bulgu olarak raporlanmadı.",
+    "incomplete": "Örneklenen {total, number} sayfanın yalnızca {captured, number} tanesine ulaşıldı. Bu çalıştırmayı temiz değil, eksik sayın."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt 200 döndürmüyor",
+      "fix": "Tarayıcı botların açık bir politika alması için app/robots.ts dosyasını (KolaySEO Katman 1) geri getirin."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt site haritasına başvurmuyor",
+      "fix": "Site haritası URL’sini app/robots.ts dosyasına ekleyin; sayfaların keşfedilmesinin en ucuz yolu budur."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Bazı yapay zekâ tarayıcıları robots.txt içinde adlandırılmamış",
+      "fix": "Yapay zekâ izin listesini genişletin (KolaySEO Katman 3). Genel kural zaten izin veriyor olsa bile, her tarayıcıyı adıyla yazmak niyeti belirtir."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml 200 döndürmüyor",
+      "fix": "app/sitemap.ts dosyasını geri getirin (KolaySEO Katman 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "Site haritası aynı URL’yi birden fazla kez listeliyor",
+      "fix": "İki içerik kaydı aynı slug’ı paylaşıyor. apps/website içinde `npm run seo:check` komutunu çalıştırın; çakışan kayıtları adıyla gösterir."
+    },
+    "llms_missing": {
+      "issue": "llms.txt sunulmuyor",
+      "fix": "llms.txt rotasını ekleyin (KolaySEO Katman 3). Bu, yapay zekâya yönelik bir dağıtım kanalıdır; Google sıralamasına etkisi yoktur, bu yüzden kritik değil, önerilen bir adım olarak görün."
+    },
+    "page_status": {
+      "issue": "Site haritasındaki bir URL {status} döndürüyor",
+      "fix": "Sayfayı geri getirin veya site haritasından çıkarın; ölü bir URL’yi duyurmak tarama bütçesini boşa harcar ve ihmal izlenimi verir."
+    },
+    "noindex": {
+      "issue": "Site haritasındaki bir sayfa noindex olarak işaretli",
+      "fix": "Site haritası “bunu dizine ekle” derken sayfa “ekleme” diyor; hangisinin doğru olduğuna karar verin ve ikisini uyumlu hale getirin."
+    },
+    "canonical": {
+      "issue": "Canonical bağlantısı yok",
+      "fix": "Yinelenen sayfaların sıralama sinyallerini bölmemesi için rota meta verilerinde alternates.canonical değerini ayarlayın."
+    },
+    "h1_missing": {
+      "issue": "Sayfada H1 yok",
+      "fix": "Sayfaya ana terimini taşıyan tek bir H1 verin."
+    },
+    "h1_many": {
+      "issue": "{count, plural, one {Sayfada # H1 başlığı var} other {Sayfada # H1 başlığı var}}",
+      "fix": "Tek bir H1 bırakın, diğerlerini H2 yapın; böylece başlık yapısı net kalır."
+    },
+    "title_long": {
+      "issue": "{count, plural, one {Başlık # karakter ve sonuçlarda kesilecek} other {Başlık # karakter ve sonuçlarda kesilecek}}",
+      "fix": "Marka eki dahil yaklaşık 60 karaktere kısaltın. Bu, sıralamayı değil tıklama oranını etkiler."
+    },
+    "thin": {
+      "issue": "{count, plural, one {Yetersiz içerik: yaklaşık # kelime} other {Yetersiz içerik: yaklaşık # kelime}}",
+      "fix": "Programatik üretilen bu kadar kısa sayfalar “doorway” sayfası sayılabilir; bu, yalnızca bu sayfayı değil tüm siteyi etkileyebilir. Her birine gerçekten farklı bir içerik verin."
+    },
+    "jsonld": {
+      "issue": "HTML içinde JSON-LD yapılandırılmış verisi yok",
+      "fix": "Şemayı dangerouslySetInnerHTML ile işleyin (KolaySEO Katman 2). Bu kontrol sunulan HTML’i okur; istemcide eklenen şema burada görünmez."
+    },
+    "dup_title": {
+      "issue": "Birkaç sayfa aynı başlığı paylaşıyor",
+      "fix": "Yinelenen başlıklar, sayfaların aynı sorgu için birbiriyle yarışmasına yol açar. Başlıkları içerik kayıtlarında farklılaştırın."
+    }
   }
 }

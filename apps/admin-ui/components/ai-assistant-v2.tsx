@@ -69,6 +69,7 @@ import {
 } from 'lucide-react';
 import { readPreference, savePreference } from '@/lib/preferences';
 import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -1934,6 +1935,9 @@ function SqlBlock({
 
   const result = check.state === 'done' ? check.result : null;
   const invalid = result?.status === 'invalid';
+  const serverTexts = useServerTexts(Boolean(result));
+  // What is sent to the model stays the English of the API.
+  const message = result ? serverTexts.text(result.message, result.messageCode) : undefined;
 
   return (
     <div
@@ -1951,17 +1955,17 @@ function SqlBlock({
             </span>
           )}
           {result?.status === 'valid' && (
-            <span className="flex items-center gap-1 text-xs text-success-text" title={result.message}>
+            <span className="flex items-center gap-1 text-xs text-success-text" title={message}>
               <CheckCircle2 className="h-3 w-3" /> {t('valid')}
             </span>
           )}
           {invalid && (
-            <span className="flex items-center gap-1 text-xs text-danger-text" title={result.message}>
+            <span className="flex items-center gap-1 text-xs text-danger-text" title={message}>
               <XCircle className="h-3 w-3" /> {t('error')}
             </span>
           )}
           {result?.status === 'unchecked' && (
-            <span className="text-xs text-muted-foreground" title={result.message}>{t('notChecked')}</span>
+            <span className="text-xs text-muted-foreground" title={message}>{t('notChecked')}</span>
           )}
           {(check.state === 'idle' || check.state === 'failed') && (
             <button
@@ -2008,7 +2012,7 @@ function SqlBlock({
             invalid ? 'border-danger/30 bg-danger-subtle text-danger-text' : 'border-white/10 text-muted-foreground',
           )}
         >
-          <span className="min-w-0 break-words">{result.message}</span>
+          <span className="min-w-0 break-words">{message}</span>
           {invalid && onAskFix && (
             <button
               type="button"

@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 import { useDashboard } from '@/lib/dashboard-context';
 import { authorizedFetch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -178,9 +179,10 @@ export default function SeoManagerPage() {
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
               <p className="font-medium text-amber-600 dark:text-amber-400">{t('incomplete')}</p>
               <ul className="mt-1 list-disc pl-5 text-muted-foreground">
-                {result.runNotes.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
+                {result.runNotes.map((n) => {
+                  const text = typeof n === 'string' ? n : known(t, 'note', n.code, n.english, n.params);
+                  return <li key={text}>{text}</li>;
+                })}
               </ul>
             </div>
           )}
@@ -256,7 +258,7 @@ export default function SeoManagerPage() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-medium">{f.issue}</span>
+                            <span className="text-sm font-medium">{known(t, `finding.${f.code}`, 'issue', f.issue, f.params)}</span>
                             <span className="rounded border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
                               {category ? t(`category.${category}`) : f.category}
                             </span>
@@ -264,7 +266,7 @@ export default function SeoManagerPage() {
                           <p className="mt-1 break-words font-mono text-xs text-muted-foreground">
                             {f.evidence}
                           </p>
-                          <p className="mt-1.5 text-xs text-muted-foreground">{f.fix}</p>
+                          <p className="mt-1.5 text-xs text-muted-foreground">{known(t, `finding.${f.code}`, 'fix', f.fix, f.params)}</p>
                           {f.url && (
                             <a
                               href={f.url}

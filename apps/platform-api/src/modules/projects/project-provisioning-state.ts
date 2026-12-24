@@ -11,6 +11,9 @@
  * Everything here is pure: the service reads and writes the JSON, these functions decide.
  */
 
+import { codeBeside, setupErrorCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
+
 export const PROVISIONING_STEPS = ['database', 'authentication', 'api'] as const;
 export type ProvisioningStepKey = (typeof PROVISIONING_STEPS)[number];
 export type ProvisioningStepState = 'pending' | 'running' | 'done' | 'failed';
@@ -181,6 +184,8 @@ export interface PublicProvisioning {
   startedAt: string | null;
   finishedAt: string | null;
   error: string | null;
+  /** The machine-readable form of `error`, for a line the platform wrote. */
+  errorCode?: TextCode;
   steps: Array<{ key: ProvisioningStepKey; label: string; state: ProvisioningStepState }>;
 }
 
@@ -191,12 +196,14 @@ export function publicProvisioning(row: {
   provisioningError?: string | null;
 }): PublicProvisioning {
   const doc = parseProvisioningState(row.provisioningState);
+  const error = row.status === 'FAILED' ? (row.provisioningError ?? doc?.error ?? 'Project setup failed') : null;
   const active = row.status !== 'PROVISIONING' && row.status !== 'FAILED';
   return {
     status: row.status,
     startedAt: doc?.startedAt ?? null,
     finishedAt: doc?.finishedAt ?? null,
-    error: row.status === 'FAILED' ? (row.provisioningError ?? doc?.error ?? 'Project setup failed') : null,
+    error,
+    ...codeBeside('errorCode', setupErrorCode, error),
     steps: PROVISIONING_STEPS.map((key) => ({
       key,
       label: PROVISIONING_STEP_LABELS[key],

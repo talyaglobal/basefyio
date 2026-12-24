@@ -1,0 +1,71 @@
+---
+title: "Muster für Mandantenfähigkeit: gemeinsames Schema oder Datenbank pro Mandant"
+description: "Vergleichen Sie die wichtigsten Muster für Mandantenfähigkeit – gemeinsames Schema mit Row Level Security oder eine Datenbank pro Mandant – und wählen Sie das passende für Ihr SaaS."
+date: "2026-05-16"
+author: "basefyio Team"
+tags: ["Mandantenfähigkeit", "SQL", "SaaS", "Architektur"]
+---
+
+Jedes SaaS muss früh eine Architekturfrage beantworten: Wie halten Sie die Daten
+der Mandanten getrennt? Wer hier falsch entscheidet, riskiert später Datenlecks,
+Noisy-Neighbor-Probleme oder mühsame Migrationen. Es gibt drei gängige Muster –
+so schneiden sie im Vergleich ab.
+
+## 1. Gemeinsames Schema, Row Level Security
+
+Alle Mandanten teilen sich dieselben Tabellen; eine Spalte `org_id` plus Row
+Level Security trennt sie voneinander.
+
+```sql
+create policy "tenant isolation"
+  on invoices for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+- **Vorteile:** Am einfachsten zu betreiben, am günstigsten, mandantenübergreifende Auswertungen sind leicht.
+- **Nachteile:** Die Isolation hängt von korrekten Richtlinien ab; ein einziger
+  fehlerhafter Abfragepfad ist ein Risiko; Noisy Neighbors teilen sich Ressourcen.
+- **Am besten für:** Die meisten jungen SaaS-Produkte mit vielen kleinen Mandanten.
+
+Wie Sie das sicher durchsetzen, zeigt die
+[RLS-Anleitung](/blog/row-level-security-guide).
+
+## 2. Schema pro Mandant
+
+Jeder Mandant bekommt ein eigenes Schema in einer gemeinsamen Datenbank.
+
+- **Vorteile:** Stärkere logische Trennung; Anpassungen pro Mandant sind möglich.
+- **Nachteile:** Wildwuchs an Schemas; Migrationen müssen über viele Schemas
+  laufen; komplexere Verbindungen und Werkzeuge.
+- **Am besten für:** Eine überschaubare Zahl von Mandanten, die mehr Isolation
+  brauchen als ein gemeinsames Schema bietet.
+
+## 3. Datenbank pro Mandant
+
+Jeder Mandant bekommt eine eigene Datenbank.
+
+- **Vorteile:** Stärkste Isolation; Backups, Skalierung und sogar Datenstandort
+  pro Mandant; kein Risiko mandantenübergreifender Lecks durch Abfragen.
+- **Nachteile:** Bei sehr vielen Mandanten der höchste Betriebsaufwand;
+  mandantenübergreifendes Reporting ist schwieriger.
+- **Am besten für:** Wenigere, größere oder compliance-sensible Mandanten – und
+  Plattformen, die von Anfang an auf Isolation ausgelegt sind.
+
+## So wählen Sie
+
+| Priorität | Tendenz zu |
+| --- | --- |
+| Niedrigste Kosten, viele kleine Mandanten | Gemeinsames Schema + RLS |
+| Stärkere Isolation, mittlerer Umfang | Schema pro Mandant |
+| Maximale Isolation / Compliance | Datenbank pro Mandant |
+
+Viele Plattformen mischen diese Muster – zum Beispiel eine eigene Datenbank pro
+Projekt und darin Row Level Security für Regeln pro Nutzer. Dieses Modell nutzt
+basefyio: Jedes Projekt bekommt eine eigene Datenbank, und darin wenden Sie
+weiterhin RLS an. Deshalb startet das
+[Backend für SaaS-Anwendungen](/use-cases/saas-applications) von Haus aus
+isoliert.
+
+Wählen Sie das Muster, das heute zu Ihrer Mandantenzahl und Ihrem
+Isolationsbedarf passt – und bevorzugen Sie eines, das sich ohne Neuschreiben
+weiterentwickeln lässt.

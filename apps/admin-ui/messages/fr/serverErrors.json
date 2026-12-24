@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Aucun canal Pubbler sélectionné. Choisissez-en un ou définissez PUBBLER_DEFAULT_INTEGRATION_ID.",
   "CAMPAIGN_DATE_REQUIRED": "Une publication programmée a besoin d’une date",
   "CAMPAIGN_DATE_INVALID": "La date n’est pas valide",
-  "CAMPAIGN_PUBLISHING": "Cette campagne est déjà en cours de publication"
+  "CAMPAIGN_PUBLISHING": "Cette campagne est déjà en cours de publication",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks n’est pas configuré : QB_ENCRYPTION_KEY doit avoir une valeur d’au moins 16 caractères. C’est la seule protection des tokens OAuth stockés ; elle ne doit pas être dérivée d’un autre identifiant.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks n’est pas configuré. Définissez QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET et QUICKBOOKS_REDIRECT_URI.",
+  "QUICKBOOKS_STATE_EXPIRED": "State OAuth non valide ou expiré",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Entrée de synchronisation introuvable",
+  "QUICKBOOKS_NOT_FAILED": "Seules les synchronisations en échec peuvent être relancées (l’état de celle-ci est « {status} »)",
+  "QUICKBOOKS_TEST_RECEIPT": "Les reçus de test ne peuvent pas être relancés",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "Le verrou de relance est indisponible ; rien n’a été envoyé à QuickBooks. Réessayez dans un instant.",
+  "QUICKBOOKS_RETRY_RUNNING": "Une relance est déjà en cours pour cette facture",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks n’est pas connecté",
+  "QUICKBOOKS_TOKEN_REFUSED": "Le renouvellement du token QuickBooks a échoué : {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Facture introuvable",
+  "QUICKBOOKS_INVOICE_UNPAID": "La facture n’a aucun montant payé",
+  "QUICKBOOKS_NO_RECEIPT": "La réponse de QuickBooks ne contenait aucun ID de SalesReceipt",
+  "QUICKBOOKS_LOOKUP_FAILED": "La présence d’un reçu existant dans QuickBooks n’a pas pu être vérifiée, rien n’a donc été créé : {reason}"
 }

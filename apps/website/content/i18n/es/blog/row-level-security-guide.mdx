@@ -1,0 +1,82 @@
+---
+title: "Seguridad a nivel de fila: una guía práctica"
+description: "Aprende cómo funciona la seguridad a nivel de fila (RLS), cuándo usarla y cómo escribir políticas que apliquen el acceso multitenant y por usuario en la capa de base de datos."
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "seguridad", "RLS", "multitenencia"]
+---
+
+La mayoría de los fallos de control de acceso tienen el mismo origen:
+comprobaciones de permisos repartidas por el código de la aplicación, donde un
+solo `if` olvidado filtra los datos de otro usuario. La seguridad a nivel de fila
+(RLS) traslada esas comprobaciones a la base de datos, donde se aplican en cada
+consulta, sea cual sea el cliente que la ejecute.
+
+## Qué hace la seguridad a nivel de fila
+
+RLS te permite asociar **políticas** a una tabla. Una política es una expresión
+SQL que decide qué filas puede ver o modificar un usuario determinado. Una vez
+activada, la base de datos la aplica automáticamente a cada `select`, `insert`,
+`update` y `delete`.
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+Ahora una consulta como `select * from documents` solo devuelve las filas del
+usuario actual, incluso si la aplicación olvida filtrar.
+
+## Políticas de lectura y de escritura
+
+`using` controla qué filas existentes son **visibles** (para
+select/update/delete). `with check` controla qué filas se pueden **escribir**
+(para insert/update):
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+Separarlas impide que un usuario inserte una fila cuyo «propietario» sea otra
+persona.
+
+## Aislamiento multitenant
+
+En un SaaS, el patrón más habitual es aislar los tenants mediante una columna
+`org_id`:
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+Esta única política está pensada para impedir que los tenants lean datos de otras
+organizaciones: lo garantiza la base de datos, no la esperanza. Consulta el caso
+de uso de [backend para aplicaciones SaaS](/use-cases/saas-applications) para ver
+el patrón completo.
+
+## Errores habituales
+
+- **Olvidar `enable row level security`.** Las políticas no se aplican hasta que
+  RLS está activada en la tabla.
+- **Los propietarios de una tabla se saltan RLS.** Ejecuta tu aplicación con un
+  rol que no sea el propietario o usa `force row level security`.
+- **Rendimiento.** Las expresiones de las políticas se evalúan por fila: indexa
+  las columnas a las que hacen referencia (p. ej., `owner_id`, `org_id`).
+
+## Por qué importa
+
+Cuando el control de acceso está en la base de datos, todos los puntos de entrada
+lo heredan: tu API REST, la consola SQL, una tarea en segundo plano. Justo así se
+mantiene segura la
+[API REST generada automáticamente](/blog/rest-api-without-boilerplate) de
+basefyio: la API respeta tus políticas automáticamente.
+
+Define la regla una vez, en el lugar correcto, y deja de volver a comprobarla en
+todas partes.

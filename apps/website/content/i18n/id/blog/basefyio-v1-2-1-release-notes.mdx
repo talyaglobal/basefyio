@@ -1,0 +1,83 @@
+---
+title: "basefyio v1.2.1: CLI lebih cepat dan provisioning proyek yang lebih tangguh"
+description: "v1.2.1 menghadirkan startup CLI yang jauh lebih cepat, percobaan ulang saat menyiapkan realm autentikasi, dan pesan error yang lebih baik ketika ada yang salah."
+date: "2026-06-02"
+author: "basefyio Team"
+tags: ["catatan rilis", "CLI", "keandalan", "performa"]
+---
+
+Setiap rilis seharusnya membuat pengalaman developer sedikit lebih lancar. v1.2.1
+berfokus pada dua hal: **kecepatan** dan **ketangguhan**. CLI mulai lebih cepat,
+dan pembuatan proyek tidak lagi gagal tanpa pemberitahuan saat layanan autentikasi
+mengalami kendala sesaat.
+
+## Apa yang berubah
+
+### Startup CLI kini hampir seketika
+
+Sebelumnya, menjalankan perintah `bf` apa pun memuat seluruh pohon dependensi di
+awal (Inquirer, pg, Ora, Boxen, Axios, dan lainnya), sekalipun perintah itu hanya
+butuh sebagian kecil modul tersebut. Akibatnya ada jeda yang terasa sebelum apa pun
+muncul di layar.
+
+**Yang kami lakukan:**
+
+- Mengubah setiap handler perintah di `index.ts` menjadi `await import()` yang
+  dimuat saat dibutuhkan. Saat startup, hanya `commander` dan modul bawaan Node
+  yang dimuat.
+- Mengaktifkan **code splitting** di bundler (tsup). Setiap perintah kini menjadi
+  chunk tersendiri (~2–11 KB), bukan satu file monolitik.
+- Memparalelkan impor berat di dalam `basefyio login`: membuka browser, memuat
+  library UI (Ora/Boxen), dan membuat klien API berjalan bersamaan lewat
+  `Promise.all`.
+
+Hasilnya: `basefyio --help` berjalan dalam waktu kurang dari 80 ms. Setiap perintah
+terasa lebih gesit karena pekerjaan hanya dilakukan saat diperlukan.
+
+### Pembuatan proyek lebih tangguh
+
+Error `"Failed to provision authentication realm"` adalah salah satu yang paling
+menjengkelkan di platform. Pesannya tidak memberi konteks apa pun tentang apa yang
+salah, dan sering kali meninggalkan resource database yang yatim.
+
+**Yang kami lakukan:**
+
+- **Percobaan ulang dengan exponential backoff.** Panggilan ke layanan autentikasi
+  (`ensureAuth`, `createRealm`, `createClients`) kini dicoba ulang hingga 3 kali
+  dengan jeda 1 dtk → 2 dtk → 4 dtk. Hanya kegagalan sementara (error jaringan,
+  5xx) yang dicoba ulang; error 4xx langsung gagal karena mencoba lagi tidak akan
+  membantu.
+- **Pemeriksaan kesehatan di awal.** Sebelum menyiapkan database atau realm apa
+  pun, API memastikan layanan autentikasi dapat dijangkau. Jika layanan itu down,
+  request gagal dengan cepat disertai pesan yang jelas: tidak ada database yang
+  dibuat, sehingga tidak ada resource yatim yang harus dibersihkan.
+- **Pesan error yang bisa ditindaklanjuti.** Pesan generik `"Failed to provision
+  authentication realm"` kini menyertakan akar penyebabnya:
+
+  ```
+  Failed to provision authentication realm: connect ECONNREFUSED 127.0.0.1:8080
+  ```
+
+  Operator bisa langsung melihat apakah masalahnya gangguan jaringan, kredensial
+  yang salah, atau gangguan pada layanan autentikasi.
+
+## Upgrade
+
+Jika Anda melakukan self-hosting, tarik image terbaru lalu deploy ulang:
+
+```bash
+docker compose -f docker-compose.prod.yml pull platform-api admin-ui website
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
+```
+
+Untuk CLI:
+
+```bash
+npm install -g basefyio-cli@latest
+```
+
+---
+
+Ada pertanyaan atau masukan? Buka issue di
+[GitHub](https://github.com/talyaglobal/basefyio/issues) atau hubungi kami di
+support@basefyio.com.

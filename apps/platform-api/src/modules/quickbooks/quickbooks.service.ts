@@ -12,6 +12,9 @@ import * as crypto from 'crypto';
 import axios from 'axios';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { coded, type CodedError } from '../../common/errors/coded';
+import { quickbooksErrorCode } from '../../common/text-codes/console-texts';
+import { codeBeside } from '../../common/text-codes/screen-text-codes';
 
 const SCOPE = 'com.intuit.quickbooks.accounting';
 const AUTH_URL = 'https://appcenter.intuit.com/connect/oauth2';
@@ -42,6 +45,12 @@ export class QbSyncError extends Error {
   ) {
     super(message);
   }
+}
+
+/** The refusal of a retry that failed: the message the sync log keeps, with its code. */
+function quickbooksRefusal(error: string): CodedError | string {
+  const known = quickbooksErrorCode(error);
+  return known ? coded(known.code, error, known.params) : error;
 }
 
 type QbToken = { accessToken: string; realmId: string };
@@ -99,9 +108,10 @@ export class QuickbooksService {
   private key(): Buffer {
     const secret = process.env.QB_ENCRYPTION_KEY;
     if (!secret || secret.length < 16) {
-      throw new ServiceUnavailableException(
+      throw new ServiceUnavailableException(coded(
+        'QUICKBOOKS_ENCRYPTION_KEY',
         'QuickBooks is not configured: QB_ENCRYPTION_KEY must be set to a value of at least 16 characters. It is the only thing protecting the stored OAuth tokens and must not be derived from another credential.',
-      );
+      ));
     }
     return crypto.scryptSync(secret, 'basefyio.quickbooks.v1', 32);
   }
@@ -122,9 +132,10 @@ export class QuickbooksService {
   // ── OAuth ─────────────────────────────────────────────────
   async getAuthorizeUrl(userId?: string): Promise<string> {
     if (!this.isConfigured()) {
-      throw new BadRequestException(
+      throw new BadRequestException(coded(
+        'QUICKBOOKS_NOT_CONFIGURED',
         'QuickBooks is not configured. Set QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET and QUICKBOOKS_REDIRECT_URI.',
-      );
+      ));
     }
     const state = crypto.randomBytes(24).toString('hex');
     await this.redis.set(`${STATE_PREFIX}:${state}`, userId || '1', 600);
@@ -140,7 +151,7 @@ export class QuickbooksService {
 
   async handleCallback(code: string, realmId: string, state: string): Promise<void> {
     const stored = await this.redis.get(`${STATE_PREFIX}:${state}`);
-    if (!stored) throw new BadRequestException('Invalid or expired OAuth state');
+    if (!stored) throw new BadRequestException(coded('QUICKBOOKS_STATE_EXPIRED', 'Invalid or expired OAuth state'));
     await this.redis.del(`${STATE_PREFIX}:${state}`);
     const connectedByUserId = stored !== '1' ? stored : null;
 
@@ -487,14 +498,14 @@ export class QuickbooksService {
     url: string;
   }> {
     const row = await this.prisma.quickbooksSyncLog.findUnique({ where: { id: logId } });
-    if (!row) throw new NotFoundException('Sync log not found');
+    if (!row) throw new NotFoundException(coded('QUICKBOOKS_LOG_NOT_FOUND', 'Sync log not found'));
     if (row.status === 'success' && row.salesReceiptId) {
       return { outcome: 'already_synced', salesReceiptId: row.salesReceiptId, url: this.salesReceiptUrl(row.salesReceiptId) };
     }
     if (row.status !== 'failed') {
-      throw new BadRequestException(`Only failed syncs can be retried (this one is "${row.status}")`);
+      throw new BadRequestException(coded('QUICKBOOKS_NOT_FAILED', `Only failed syncs can be retried (this one is "${row.status}")`, { status: row.status }));
     }
-    if (row.invoiceId === 'TEST') throw new BadRequestException('Test receipts cannot be retried');
+    if (row.invoiceId === 'TEST') throw new BadRequestException(coded('QUICKBOOKS_TEST_RECEIPT', 'Test receipts cannot be retried'));
 
     const lockKey = `${RETRY_LOCK_PREFIX}:${row.invoiceId}`;
     const token = crypto.randomBytes(12).toString('hex');
@@ -502,9 +513,9 @@ export class QuickbooksService {
     try {
       locked = await this.redis.tryLock(lockKey, token, RETRY_LOCK_TTL_SECONDS);
     } catch {
-      throw new ServiceUnavailableException('Retry lock unavailable; nothing was sent to QuickBooks. Try again shortly.');
+      throw new ServiceUnavailableException(coded('QUICKBOOKS_LOCK_UNAVAILABLE', 'Retry lock unavailable; nothing was sent to QuickBooks. Try again shortly.'));
     }
-    if (!locked) throw new ConflictException('A retry for this invoice is already running');
+    if (!locked) throw new ConflictException(coded('QUICKBOOKS_RETRY_RUNNING', 'A retry for this invoice is already running'));
 
     try {
       // Re-check under the lock: a concurrent attempt may have finished first.
@@ -525,9 +536,10 @@ export class QuickbooksService {
         await this.prisma.quickbooksSyncLog
           .updateMany({ where: { id: logId, status: 'failed' }, data: { error, intuitTid: tid } })
           .catch(() => {});
-        if (err instanceof QbSyncError && err.reason === 'not_connected') throw new BadRequestException(error);
-        if (err instanceof QbSyncError && err.reason === 'invoice_not_found') throw new NotFoundException(error);
-        throw new BadGatewayException(error);
+        const refusal = quickbooksRefusal(error);
+        if (err instanceof QbSyncError && err.reason === 'not_connected') throw new BadRequestException(refusal);
+        if (err instanceof QbSyncError && err.reason === 'invoice_not_found') throw new NotFoundException(refusal);
+        throw new BadGatewayException(refusal);
       }
 
       await this.prisma.quickbooksSyncLog.updateMany({
@@ -710,6 +722,7 @@ export class QuickbooksService {
         customerName: l.customerName,
         status: l.status,
         error: l.error,
+        ...codeBeside('errorCode', quickbooksErrorCode, l.error),
         intuitTid: l.intuitTid,
         createdAt: l.createdAt,
         url: l.salesReceiptId ? this.salesReceiptUrl(l.salesReceiptId) : null,
@@ -721,7 +734,7 @@ export class QuickbooksService {
   /** Create a clearly-marked $1 TEST Sales Receipt to verify the connection on screen. */
   async createTestSalesReceipt() {
     const tok = await this.getValidToken();
-    if (!tok) throw new BadRequestException('QuickBooks is not connected');
+    if (!tok) throw new BadRequestException(coded('QUICKBOOKS_NOT_CONNECTED', 'QuickBooks is not connected'));
     const customerId = await this.ensureCustomer(tok, 'basefyio Test Customer', 'test@basefyio.com');
     const itemId = await this.ensureServiceItem(tok);
     const resp = await axios.post(

@@ -83,7 +83,11 @@
     "lastGap": "上次通告的间断：{time}（{reason}）",
     "rate": "每个项目每秒最多 {events} 个事件（突发 {burst}），单个事务中每张表最多 {changes} 项更改。",
     "previous": "旧值",
-    "keepOld": "保留旧行"
+    "keepOld": "保留旧行",
+    "gapReason": {
+      "stream_started": "变更流重新启动",
+      "slot_created": "已创建复制槽"
+    }
   },
   "inspector": {
     "title": "实时事件",

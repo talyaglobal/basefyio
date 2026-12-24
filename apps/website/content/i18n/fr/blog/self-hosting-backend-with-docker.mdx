@@ -1,0 +1,69 @@
+---
+title: "Auto-héberger son backend avec Docker : ce qu’il faut savoir"
+description: "Pourquoi et comment les équipes auto-hébergent leur backend avec Docker Compose (localisation des données, maîtrise des coûts, pas de dépendance à un fournisseur) et les compromis à prévoir."
+date: "2026-05-21"
+author: "basefyio Team"
+tags: ["auto-hébergement", "Docker", "SQL", "DevOps"]
+---
+
+Les backends managés sont pratiques, jusqu’à ce qu’une exigence de conformité, une
+facture inattendue ou une limite imposée par le fournisseur vous force la main.
+L’auto-hébergement place la pile sur votre propre infrastructure, et avec Docker
+Compose cela demande bien moins de travail qu’auparavant.
+
+## Pourquoi les équipes auto-hébergent
+
+- **Localisation des données et conformité.** Certaines données ne peuvent
+  légalement pas quitter votre infrastructure ou votre région.
+- **Maîtrise des coûts.** La tarification à l’usage peut s’envoler ; des coûts
+  matériels prévisibles, non.
+- **Aucun verrouillage.** Avec une base SQL standard, vos données vous
+  appartiennent et vous pouvez les déplacer à tout moment avec `pg_dump`.
+- **Isolation réseau.** Gardez le backend dans un réseau privé, sans endpoint de
+  base de données public.
+
+## À quoi ressemble une pile backend auto-hébergée
+
+Un backend complet, ce n’est pas seulement une base de données. L’auto-héberger
+implique généralement de faire tourner au minimum :
+
+- **La base de données** : vos données.
+- **Un service d’authentification** : sessions, OAuth, parcours de mot de passe.
+- **Un stockage d’objets** : compatible S3 (par exemple MinIO) pour les fichiers.
+- **La couche API** : ce qui transforme la base en endpoints.
+
+Le plus difficile est de raccorder tout cela à la main. Une plateforme qui les
+livre sous la forme d’une seule pile Docker Compose supprime l’essentiel du
+travail :
+
+```bash
+docker compose up -d
+```
+
+Avec cette seule commande, basefyio démarre ensemble la base de données,
+l’authentification, le stockage et l’API, c’est-à-dire les composants que vous
+devriez sinon assembler vous-même.
+
+## Les compromis à prévoir
+
+L’auto-hébergement ne vous décharge pas de toute responsabilité :
+
+- **Sauvegardes.** Planifiez et testez les restaurations avec `pg_dump`/`pg_basebackup`.
+- **Mises à niveau.** Les montées de version et les migrations vous incombent.
+- **Supervision.** Journaux, métriques, disque et disponibilité sont désormais votre affaire.
+- **Sécurité.** Appliquez les correctifs à l’hôte, restreignez l’accès réseau, renouvelez les secrets.
+
+La règle empirique : auto-hébergez quand le contrôle et la portabilité l’emportent
+sur la charge d’exploitation, et choisissez une pile qui réduit cette charge au
+minimum.
+
+## Un compromis portable
+
+Comme basefyio utilise une base de données SQL standard, la décision n’est pas
+définitive. Vous pouvez commencer en auto-hébergement et rester portable, ou
+passer d’un environnement à l’autre sans réécrire votre application. Cette même
+portabilité explique qu’il évite
+[la dépendance à un fournisseur, par comparaison avec AWS Amplify](/compare/basefyio-vs-aws-amplify).
+
+Soyez propriétaire de votre backend sans vous ajouter un second emploi à plein
+temps.

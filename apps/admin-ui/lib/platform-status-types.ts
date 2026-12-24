@@ -1,6 +1,6 @@
 /** Mirrors apps/platform-api/src/modules/platform-status/platform-status.types.ts. */
 
-import type { TextCodes } from './types';
+import type { TextCode, TextCodes } from './types';
 
 export type ProbeName = 'api' | 'dashboard' | 'auth' | 'database' | 'storage' | 'realtime';
 export type ComponentState = 'operational' | 'degraded' | 'down' | 'unknown';
@@ -79,6 +79,7 @@ export interface ProbeDetailRow {
   latencyMs: number | null;
   statusCode: number | null;
   detail: string | null;
+  detailCode?: TextCode;
 }
 
 export interface ConsoleStatus extends PublicStatus {

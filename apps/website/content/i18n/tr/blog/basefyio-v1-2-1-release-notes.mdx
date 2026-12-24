@@ -1,0 +1,83 @@
+---
+title: "basefyio v1.2.1: Daha hızlı CLI, daha dayanıklı proje hazırlama"
+description: "v1.2.1 ile CLI çok daha hızlı açılıyor, kimlik doğrulama realm’i hazırlanırken yeniden deneme yapılıyor ve işler ters gittiğinde hata mesajları daha açıklayıcı."
+date: "2026-06-02"
+author: "basefyio Team"
+tags: ["sürüm notları", "CLI", "güvenilirlik", "performans"]
+---
+
+Her sürüm geliştirici deneyimini biraz daha akıcı hale getirmeli. v1.2.1 iki
+şeye odaklanıyor: **hız** ve **dayanıklılık**. CLI daha hızlı açılıyor ve kimlik
+doğrulama servisinde geçici bir aksaklık olduğunda proje oluşturma artık sessizce
+başarısız olmuyor.
+
+## Neler değişti
+
+### CLI artık neredeyse anında açılıyor
+
+Daha önce herhangi bir `bf` komutunu çalıştırdığınızda, komut bu modüllerin
+yalnızca küçük bir kısmına ihtiyaç duysa bile tüm bağımlılık ağacı baştan
+yükleniyordu: Inquirer, pg, Ora, Boxen, Axios ve daha fazlası. Bu da ekranda bir
+şey görünmeden önce fark edilir bir gecikme yaratıyordu.
+
+**Ne yaptık:**
+
+- `index.ts` içindeki her komut işleyicisini tembel yüklenen `await import()`
+  çağrısına çevirdik. Açılışta yalnızca `commander` ve Node’un yerleşik
+  modülleri yükleniyor.
+- Paketleyicide (tsup) **kod bölmeyi** (code splitting) açtık. Artık tek parça
+  bir dosya yerine her komutun kendi parçası var (~2–11 KB).
+- `basefyio login` içindeki ağır import’ları paralel hale getirdik: tarayıcının
+  açılması, arayüz kütüphanesinin (Ora/Boxen) yüklenmesi ve API istemcisinin
+  oluşturulması `Promise.all` ile eşzamanlı yapılıyor.
+
+Sonuç: `basefyio --help` 80 ms’nin altında çalışıyor. İş yalnızca gerektiğinde
+yapıldığı için her komut daha çevik hissettiriyor.
+
+### Proje oluşturma daha dayanıklı
+
+`"Failed to provision authentication realm"` hatası platformun en can sıkıcı
+hatalarından biriydi. Neyin ters gittiğine dair hiçbir bilgi vermiyor, çoğu zaman
+da geride sahipsiz veritabanı kaynakları bırakıyordu.
+
+**Ne yaptık:**
+
+- **Üstel geri çekilmeyle yeniden deneme.** Kimlik doğrulama servisine yapılan
+  çağrılar (`ensureAuth`, `createRealm`, `createClients`) artık 1 sn → 2 sn →
+  4 sn beklemelerle en fazla 3 kez yeniden deneniyor. Yalnızca geçici hatalar
+  (ağ hataları, 5xx) yeniden deneniyor; 4xx hataları hemen başarısız oluyor,
+  çünkü yeniden denemek işe yaramaz.
+- **Ön sağlık kontrolü.** API, herhangi bir veritabanı veya realm hazırlamadan
+  önce kimlik doğrulama servisine erişilebildiğini doğruluyor. Servis kapalıysa
+  istek açık bir mesajla hemen başarısız oluyor; hiçbir veritabanı
+  oluşturulmadığı için temizlenecek sahipsiz kaynak da kalmıyor.
+- **Yol gösteren hata mesajları.** Genel `"Failed to provision
+  authentication realm"` mesajı artık asıl nedeni de içeriyor:
+
+  ```
+  Failed to provision authentication realm: connect ECONNREFUSED 127.0.0.1:8080
+  ```
+
+  Operatörler sorunun ağdan mı, yanlış kimlik bilgilerinden mi, yoksa kimlik
+  doğrulama servisindeki bir kesintiden mi kaynaklandığını hemen görebiliyor.
+
+## Yükseltme
+
+Kendi sunucunuzda çalıştırıyorsanız en güncel imajları çekip yeniden deploy edin:
+
+```bash
+docker compose -f docker-compose.prod.yml pull platform-api admin-ui website
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
+```
+
+CLI için:
+
+```bash
+npm install -g basefyio-cli@latest
+```
+
+---
+
+Sorunuz veya geri bildiriminiz mi var?
+[GitHub](https://github.com/talyaglobal/basefyio/issues) üzerinde bir issue açın
+ya da support@basefyio.com adresinden bize ulaşın.

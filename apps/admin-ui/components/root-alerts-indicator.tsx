@@ -16,13 +16,14 @@ import { errorText } from '@/lib/i18n/error-text';
 import { RootAlertDetailsDialog } from '@/components/root-alert-details-dialog';
 import {
   ROOT_ALERTS_CHANGED_EVENT,
-  alertMessage,
+  alertText,
   badgeCount,
   highestSeverity,
   notifyRootAlertsChanged,
   severityBadgeClass,
   shouldPoll,
 } from '@/lib/root-alerts';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** How many open alerts the popover lists; the full list is on the admin page. */
 const PREVIEW = 5;
@@ -42,6 +43,7 @@ export function RootAlertsIndicator() {
   const pathname = usePathname();
   const [data, setData] = useState<RootAlertList | null>(null);
   const [open, setOpen] = useState(false);
+  const serverTexts = useServerTexts(open);
   const [busyId, setBusyId] = useState<string | null>(null);
   // The alert whose details are open; the popover stays open under the dialog so focus can return to its row.
   const [detail, setDetail] = useState<RootAlert | null>(null);
@@ -170,13 +172,13 @@ export function RootAlertsIndicator() {
                     <span className="flex items-start justify-between gap-2">
                       <span className={cn('min-w-0 text-sm', a.isRead ? 'text-muted-foreground' : 'font-medium')}>
                         {!a.isRead && <span className="sr-only">{t('unread')} </span>}
-                        {a.title}
+                        {alertText(a, serverTexts).title}
                       </span>
                       <span className={cn('shrink-0 rounded-xs px-1.5 py-0.5 text-xs', severityBadgeClass(a.severity))}>
                         {a.severity}
                       </span>
                     </span>
-                    <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{alertMessage(a.message)}</span>
+                    <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{alertText(a, serverTexts).message}</span>
                   </Button>
                   <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1">
                     <span className="text-xs text-muted-foreground">{formatDateTime(a.createdAt)}</span>

@@ -8,11 +8,12 @@ import type { RootAlert, RootAlertCounts, RootAlertList, RootAlertStatus } from 
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
-import { ROOT_ALERTS_CHANGED_EVENT, alertMessage, notifyRootAlertsChanged } from '@/lib/root-alerts';
+import { ROOT_ALERTS_CHANGED_EVENT, alertText, notifyRootAlertsChanged } from '@/lib/root-alerts';
 import { toast } from 'sonner';
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { RootAlertDetailsDialog, alertSeverityClass as severityClass } from './root-alert-details-dialog';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 export function RootAlertsPanel({
   showRead = true,
@@ -23,6 +24,7 @@ export function RootAlertsPanel({
   title?: string;
 }) {
   const t = useTranslations('consoleAlerts.panel');
+  const serverTexts = useServerTexts();
   const tAlerts = useTranslations('consoleAlerts');
   const tErrors = useTranslations('errors');
   // Read by `load`: as dependencies they would load the alerts again after a change of language.
@@ -175,8 +177,8 @@ export function RootAlertsPanel({
             >
               <div className="flex items-start justify-between gap-3 max-md:flex-col">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">{a.title}</p>
-                  <p className="text-xs text-muted-foreground">{alertMessage(a.message)}</p>
+                  <p className="text-sm font-medium">{alertText(a, serverTexts).title}</p>
+                  <p className="text-xs text-muted-foreground">{alertText(a, serverTexts).message}</p>
                   {(a.relatedActorDisplay || a.relatedTargetDisplay) && (
                     <div className="mt-2 space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-xs text-foreground/90">
                       {a.relatedActorDisplay && (

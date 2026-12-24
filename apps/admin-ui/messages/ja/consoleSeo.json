@@ -29,5 +29,71 @@
     "on-page": "ページ内",
     "geo": "AI検索（GEO）",
     "performance": "パフォーマンス"
+  },
+  "note": {
+    "unreachable": "{file}を取得できませんでした。問題としては報告しません。",
+    "incomplete": "サンプルの{total, number}ページ中{captured, number}ページにしか到達できませんでした。この実行は「問題なし」ではなく、未完了として扱ってください。"
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txtが200を返しません",
+      "fix": "app/robots.tsを復元し（KolaySEOレイヤー1）、クローラーに明確なポリシーを示してください。"
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txtがサイトマップを参照していません",
+      "fix": "サイトマップのURLをapp/robots.tsに追加してください。ページを見つけてもらう最も低コストな方法です。"
+    },
+    "robots_ai_crawlers": {
+      "issue": "robots.txtに記載されていないAIクローラーがあります",
+      "fix": "AIの許可リストを拡張してください（KolaySEOレイヤー3）。ワイルドカードのルールですでに許可されていても、各クローラーを明記すると意図が伝わります。"
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xmlが200を返しません",
+      "fix": "app/sitemap.tsを復元してください（KolaySEOレイヤー1）。"
+    },
+    "sitemap_duplicates": {
+      "issue": "サイトマップに同じURLが複数回記載されています",
+      "fix": "コンテンツレジストリの2つの項目が同じslugを使用しています。apps/websiteで`npm run seo:check`を実行すると、競合する項目が表示されます。"
+    },
+    "llms_missing": {
+      "issue": "llms.txtが配信されていません",
+      "fix": "llms.txtのルートを追加してください（KolaySEOレイヤー3）。これはAI向けの配信チャネルで、Googleの順位には影響しないため、重大ではなく推奨として扱ってください。"
+    },
+    "page_status": {
+      "issue": "サイトマップのURLが{status}を返します",
+      "fix": "ページを復元するか、サイトマップから外してください。無効なURLを載せるとクロールバジェットを浪費し、放置されている印象を与えます。"
+    },
+    "noindex": {
+      "issue": "サイトマップのページがnoindexに設定されています",
+      "fix": "サイトマップは「インデックスする」、ページは「しない」と示しています。どちらが正しいかを決めて一致させてください。"
+    },
+    "canonical": {
+      "issue": "canonicalリンクがありません",
+      "fix": "重複ページによって順位のシグナルが分散しないよう、ルートのメタデータにalternates.canonicalを設定してください。"
+    },
+    "h1_missing": {
+      "issue": "ページにH1がありません",
+      "fix": "主要な語句を含むH1を、ページに1つだけ設定してください。"
+    },
+    "h1_many": {
+      "issue": "{count, plural, other {ページにH1見出しが#個あります}}",
+      "fix": "H1を1つだけ残し、ほかはH2に下げて、見出しの構造を明確にしてください。"
+    },
+    "title_long": {
+      "issue": "{count, plural, other {タイトルが#文字あり、検索結果で途中までしか表示されません}}",
+      "fix": "ブランド名の部分を含めて約60文字に短縮してください。影響するのは順位ではなくクリック率です。"
+    },
+    "thin": {
+      "issue": "{count, plural, other {内容が薄い：約#語}}",
+      "fix": "これほど短いプログラム生成ページは誘導ページとみなされるおそれがあり、このページだけでなくサイト全体に影響する可能性があります。それぞれに本当に異なる内容を用意してください。"
+    },
+    "jsonld": {
+      "issue": "HTMLにJSON-LDの構造化データがありません",
+      "fix": "dangerouslySetInnerHTMLでスキーマを出力してください（KolaySEOレイヤー2）。この確認は配信されたHTMLを読むため、クライアント側で挿入されたスキーマはここでは検出されません。"
+    },
+    "dup_title": {
+      "issue": "複数のページが同じタイトルを使用しています",
+      "fix": "タイトルが重複すると、ページ同士が同じクエリで競合します。コンテンツレジストリでタイトルを変えてください。"
+    }
   }
 }

@@ -41,6 +41,8 @@ import type { SetEmbeddingProviderDto } from './dto/set-embedding-provider.dto';
 import { VECTOR_SCAN_SQL, vectorScanCandidates } from '../embedding/vector-scan';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { coded } from '../../common/errors/coded';
+import { codeBeside, embeddingStatusCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 /** Inputs per provider request (the APIs allow more; keep bodies small). */
 const EMBED_BATCH = 100;
@@ -181,7 +183,10 @@ export interface ReembedState {
   updatedAt: string;
   finishedAt?: string;
   error?: string;
+  errorCode?: TextCode;
 }
+
+const withErrorCode = (state: ReembedState | null) => state && { ...state, ...codeBeside('errorCode', embeddingStatusCode, state.error) };
 
 export interface TenantEmbeddingStatus {
   pgvectorEnabled: boolean;
@@ -684,7 +689,7 @@ export class TenantEmbeddingService {
       storedDimensions,
       padded: disclosure.provider.padded,
       dataRegion: disclosure.dataRegion,
-      reembed: this.reembedState(project),
+      reembed: withErrorCode(this.reembedState(project)),
       platformKeyAllowed: usage.platformKeyAllowed,
       dailyTokens: usage.platformKey ? { limit: usage.limit, used: usage.used, resetsAt: usage.resetsAt } : null,
     };
@@ -1185,7 +1190,10 @@ export class TenantEmbeddingService {
   ): ProviderDisclosure {
     const settings = this.providers.settings();
     const noKey = m.entry.requiresApiKey && m.desc.keySource === 'none';
-    return buildDisclosure({
+    const statusMessage = noKey
+      ? `No ${m.entry.name} API key configured. Set a per-project key or the platform ${m.entry.keyEnvVar}.`
+      : null;
+    const disclosure = buildDisclosure({
       scope: 'project',
       configSource: m.desc.source,
       config: m.desc.config,
@@ -1196,10 +1204,9 @@ export class TenantEmbeddingService {
       hostRegion: settings.hostRegion,
       endpointIsPlatformHost: m.desc.endpointIsPlatformHost,
       status: noKey ? 'no_api_key' : 'ok',
-      statusMessage: noKey
-        ? `No ${m.entry.name} API key configured. Set a per-project key or the platform ${m.entry.keyEnvVar}.`
-        : null,
+      statusMessage,
     });
+    return { ...disclosure, ...codeBeside('statusMessageCode', embeddingStatusCode, statusMessage) };
   }
 
   /** Width of this project's vector column (from the catalog), cached for a few minutes. */

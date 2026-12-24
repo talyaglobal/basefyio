@@ -83,7 +83,11 @@
     "lastGap": "Letzte gemeldete Lücke: {time} ({reason})",
     "rate": "Bis zu {events} Ereignisse pro Sekunde je Projekt (Spitze {burst}) und {changes} Änderungen je Tabelle in einer Transaktion.",
     "previous": "Vorherige Werte",
-    "keepOld": "Alte Zeile behalten"
+    "keepOld": "Alte Zeile behalten",
+    "gapReason": {
+      "stream_started": "der Änderungsstrom wurde neu gestartet",
+      "slot_created": "der Replikations-Slot wurde erstellt"
+    }
   },
   "inspector": {
     "title": "Live-Ereignisse",

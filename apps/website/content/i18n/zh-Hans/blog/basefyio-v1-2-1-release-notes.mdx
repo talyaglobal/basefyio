@@ -1,0 +1,58 @@
+---
+title: "basefyio v1.2.1：更快的 CLI，更可靠的项目开通"
+description: "v1.2.1 大幅加快了 CLI 的启动速度，为认证 realm 开通加入了重试逻辑，并在出错时给出更清楚的错误信息。"
+date: "2026-06-02"
+author: "basefyio Team"
+tags: ["版本说明", "CLI", "可靠性", "性能"]
+---
+
+每次发布都应该让开发体验更顺畅一点。v1.2.1 聚焦两件事：**速度**和**韧性**。CLI 启动更快了；认证服务出现短暂故障时，项目创建也不会再悄无声息地失败。
+
+## 有哪些变化
+
+### CLI 几乎瞬间启动
+
+以前，运行任何 `bf` 命令都会先加载整棵依赖树（Inquirer、pg、Ora、Boxen、Axios 等），即使该命令只用得到其中一小部分。这会让屏幕出现内容之前有明显的延迟。
+
+**我们的改动：**
+
+- 把 `index.ts` 中的每个命令处理函数都改为按需执行的 `await import()`。启动时只加载 `commander` 和 Node 内置模块。
+- 在打包工具（tsup）中启用了**代码分割**。现在每个命令都是独立的代码块（约 2–11 KB），而不是一个庞大的单体文件。
+- 将 `basefyio login` 中耗时的导入并行化：打开浏览器、加载 UI 库（Ora/Boxen）和创建 API 客户端都通过 `Promise.all` 同时进行。
+
+结果是：`basefyio --help` 的运行时间不到 80 ms。工作只在需要时才执行，所以每个命令用起来都更利落。
+
+### 项目创建更有韧性
+
+`"Failed to provision authentication realm"` 曾是平台上最令人沮丧的错误之一。它不提供任何关于出错原因的信息，还常常留下无人认领的数据库资源。
+
+**我们的改动：**
+
+- **指数退避重试**：对认证服务的调用（`ensureAuth`、`createRealm`、`createClients`）现在最多重试 3 次，间隔为 1 s → 2 s → 4 s。只重试暂时性故障（网络错误、5xx）；4xx 错误会立即失败，因为重试无济于事。
+- **事先健康检查**：在开通任何数据库或 realm 之前，API 会先确认认证服务可以访问。如果服务不可用，请求会立即失败并给出明确的信息。由于不会创建数据库，也就没有需要清理的无主资源。
+- **可据以处理的错误信息**：原本笼统的 `"Failed to provision authentication realm"` 现在包含根本原因：
+
+  ```
+  Failed to provision authentication realm: connect ECONNREFUSED 127.0.0.1:8080
+  ```
+
+  运维人员可以立刻判断问题出在网络、凭据错误，还是认证服务中断。
+
+## 升级
+
+如果你是自托管，请拉取最新镜像并重新部署：
+
+```bash
+docker compose -f docker-compose.prod.yml pull platform-api admin-ui website
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
+```
+
+CLI 的升级方式：
+
+```bash
+npm install -g basefyio-cli@latest
+```
+
+---
+
+有问题或反馈？请在 [GitHub](https://github.com/talyaglobal/basefyio/issues) 上提交 issue，或发邮件至 support@basefyio.com。

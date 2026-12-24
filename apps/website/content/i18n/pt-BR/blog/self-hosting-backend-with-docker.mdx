@@ -1,0 +1,66 @@
+---
+title: "Self-hosting do seu backend com Docker: o que você precisa saber"
+description: "Por que e como equipes hospedam o próprio backend com Docker Compose (residência de dados, controle de custos e sem dependência de fornecedor) e as contrapartidas que vale planejar."
+date: "2026-05-21"
+author: "basefyio Team"
+tags: ["self-hosting", "Docker", "SQL", "DevOps"]
+---
+
+Backends gerenciados são práticos até que uma exigência de conformidade, uma conta
+inesperada ou uma limitação do fornecedor forcem você a agir. Com o self-hosting, a
+stack roda na sua própria infraestrutura, e com o Docker Compose isso dá muito
+menos trabalho do que antes.
+
+## Por que as equipes hospedam o próprio backend
+
+- **Residência de dados e conformidade.** Alguns dados, por lei, não podem sair da
+  sua infraestrutura ou região.
+- **Controle de custos.** A cobrança por uso pode disparar; o custo previsível de
+  hardware, não.
+- **Sem dependência de fornecedor.** Com um banco de dados SQL padrão, os dados são
+  seus e podem ser movidos com `pg_dump` a qualquer momento.
+- **Isolamento de rede.** Mantenha o backend dentro de uma rede privada, sem nenhum
+  endpoint público de banco de dados.
+
+## Como é uma stack de backend self-hosted
+
+Um backend completo é mais do que um banco de dados. Hospedar um por conta própria
+normalmente significa rodar, no mínimo:
+
+- **O banco de dados**: os seus dados.
+- **Um serviço de autenticação**: sessões, OAuth, fluxos de senha.
+- **Armazenamento de objetos**: compatível com S3 (por exemplo, MinIO), para arquivos.
+- **A camada de API**: o que transforma o banco de dados em endpoints.
+
+Ligar tudo isso à mão é a parte difícil. Uma plataforma que entrega essas peças
+como uma única stack do Docker Compose elimina a maior parte do trabalho:
+
+```bash
+docker compose up -d
+```
+
+Com esse único comando, o basefyio sobe juntos o banco de dados, a autenticação, o
+armazenamento e a API: os mesmos componentes que, de outra forma, você teria de
+montar por conta própria.
+
+## Contrapartidas para planejar
+
+Self-hosting não vem sem responsabilidades:
+
+- **Backups.** Agende e teste restaurações com `pg_dump`/`pg_basebackup`.
+- **Atualizações.** As mudanças de versão e as migrações ficam por sua conta.
+- **Monitoramento.** Logs, métricas, disco e uptime agora são seus.
+- **Segurança.** Aplique patches no host, restrinja o acesso à rede e rotacione os segredos.
+
+A regra prática: hospede por conta própria quando o controle e a portabilidade
+pesarem mais que a carga operacional, e escolha uma stack que reduza essa carga ao
+mínimo.
+
+## Um meio-termo portátil
+
+Como o basefyio usa um banco de dados SQL padrão, a decisão não é permanente. Você
+pode começar com self-hosting e continuar portátil, ou migrar entre ambientes sem
+reescrever o seu app. Essa portabilidade é o mesmo motivo pelo qual ele evita a
+[dependência de fornecedor em comparação com o AWS Amplify](/compare/basefyio-vs-aws-amplify).
+
+Seja dono do seu backend sem assumir um segundo emprego em tempo integral.

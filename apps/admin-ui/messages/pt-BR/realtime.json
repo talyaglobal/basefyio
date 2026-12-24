@@ -83,7 +83,11 @@
     "lastGap": "Última lacuna anunciada: {time} ({reason})",
     "rate": "Até {events} eventos por segundo por projeto (rajada {burst}) e {changes} mudanças por tabela em uma transação.",
     "previous": "Valores anteriores",
-    "keepOld": "Manter a linha antiga"
+    "keepOld": "Manter a linha antiga",
+    "gapReason": {
+      "stream_started": "o fluxo de mudanças foi iniciado de novo",
+      "slot_created": "o slot de replicação foi criado"
+    }
   },
   "inspector": {
     "title": "Eventos ao vivo",

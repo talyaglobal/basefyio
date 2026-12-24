@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Pubblerのチャンネルが選択されていません。選択するか、PUBBLER_DEFAULT_INTEGRATION_IDを設定してください。",
   "CAMPAIGN_DATE_REQUIRED": "予約投稿には日付が必要です",
   "CAMPAIGN_DATE_INVALID": "日付が正しくありません",
-  "CAMPAIGN_PUBLISHING": "このキャンペーンはすでに公開処理中です"
+  "CAMPAIGN_PUBLISHING": "このキャンペーンはすでに公開処理中です",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooksが設定されていません。QB_ENCRYPTION_KEYには16文字以上の値を設定する必要があります。保存されたOAuthトークンを保護するのはこの値だけであり、ほかの認証情報から派生させてはなりません。",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooksが設定されていません。QUICKBOOKS_CLIENT_ID、QUICKBOOKS_CLIENT_SECRET、QUICKBOOKS_REDIRECT_URIを設定してください。",
+  "QUICKBOOKS_STATE_EXPIRED": "OAuthのstateが無効か、有効期限が切れています",
+  "QUICKBOOKS_LOG_NOT_FOUND": "同期ログが見つかりません",
+  "QUICKBOOKS_NOT_FAILED": "再試行できるのは失敗した同期だけです（この同期のステータス：「{status}」）",
+  "QUICKBOOKS_TEST_RECEIPT": "テスト用の領収書は再試行できません",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "再試行のロックを取得できません。QuickBooksには何も送信されていません。しばらくしてからもう一度お試しください。",
+  "QUICKBOOKS_RETRY_RUNNING": "この請求書の再試行はすでに実行中です",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooksに接続されていません",
+  "QUICKBOOKS_TOKEN_REFUSED": "QuickBooksのトークンを更新できませんでした：{reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "請求書が見つかりません",
+  "QUICKBOOKS_INVOICE_UNPAID": "請求書に支払い済みの金額がありません",
+  "QUICKBOOKS_NO_RECEIPT": "QuickBooksの応答にSalesReceiptのidが含まれていませんでした",
+  "QUICKBOOKS_LOOKUP_FAILED": "QuickBooksに既存の領収書があるか確認できなかったため、何も作成されませんでした：{reason}"
 }

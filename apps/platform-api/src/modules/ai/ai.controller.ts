@@ -18,6 +18,7 @@ import { FeatureFlagsService } from '../features/feature-flags.service';
 import { AiContext, AiService, ChatMessage } from './ai.service';
 import { AiSqlValidatorService } from './ai-sql-validator.service';
 import { redactSecrets } from './ai-provider';
+import { codeBeside, sqlCheckCode } from '../../common/text-codes/screen-text-codes';
 
 interface ChatBody {
   message: string;
@@ -124,7 +125,7 @@ export class AiController {
    * one the caller's team owns (withProjectDb checks it); nothing persists.
    */
   @Post('validate-sql')
-  validateSql(
+  async validateSql(
     @CurrentUser() user: JwtPayload,
     @Body() body: { projectId?: string; sql?: string; precedingSql?: string },
   ) {
@@ -133,6 +134,7 @@ export class AiController {
     }
     if (typeof body.sql !== 'string') throw new BadRequestException('sql must be a string');
     const preceding = typeof body.precedingSql === 'string' ? body.precedingSql.slice(0, 20_000) : undefined;
-    return this.validator.validate(body.projectId, user.sub, body.sql, preceding);
+    const result = await this.validator.validate(body.projectId, user.sub, body.sql, preceding);
+    return { ...result, ...codeBeside('messageCode', sqlCheckCode, result.message) };
   }
 }

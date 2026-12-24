@@ -74,7 +74,12 @@
       "restored": "Восстановлен",
       "permanent": "Удалён безвозвратно"
     },
-    "noReason": "Причина не указана"
+    "noReason": "Причина не указана",
+    "reason": {
+      "parent_deleted": "Родительский проект удалён",
+      "preview_branch_deleted": "Preview-ветка удалена",
+      "preview_branch_retry": "Повторная настройка preview-ветки"
+    }
   },
   "entry": {
     "title": "Действие аудита",

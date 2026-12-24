@@ -29,5 +29,71 @@
     "on-page": "On-page",
     "geo": "Busca por IA (GEO)",
     "performance": "Desempenho"
+  },
+  "note": {
+    "unreachable": "Não foi possível obter {file}; isso não é registrado como problema encontrado.",
+    "incomplete": "Apenas {captured, number} de {total, number} páginas da amostra foram acessadas. Considere esta execução incompleta, não limpa."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt não retorna 200",
+      "fix": "Restaure app/robots.ts (KolaySEO, camada 1) para que os rastreadores recebam uma política explícita."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt não faz referência ao sitemap",
+      "fix": "Adicione a URL do sitemap a app/robots.ts: é o caminho de descoberta mais barato que existe."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Alguns rastreadores de IA não são citados em robots.txt",
+      "fix": "Amplie a lista de permissões de IA (KolaySEO, camada 3). Citar cada rastreador deixa clara a intenção, mesmo que a regra curinga já o permita."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml não retorna 200",
+      "fix": "Restaure app/sitemap.ts (KolaySEO, camada 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "O sitemap lista a mesma URL mais de uma vez",
+      "fix": "Duas entradas do registro de conteúdo usam o mesmo slug. Execute `npm run seo:check` em apps/website: ele indica as entradas em conflito."
+    },
+    "llms_missing": {
+      "issue": "llms.txt não é servido",
+      "fix": "Adicione a rota llms.txt (KolaySEO, camada 3). É um canal de distribuição para IA e não afeta o posicionamento no Google, então trate como recomendado, não crítico."
+    },
+    "page_status": {
+      "issue": "Uma URL do sitemap retorna {status}",
+      "fix": "Restaure a página ou pare de listá-la no sitemap: anunciar uma URL morta desperdiça orçamento de rastreamento e passa imagem de descuido."
+    },
+    "noindex": {
+      "issue": "Uma página do sitemap está marcada como noindex",
+      "fix": "O sitemap diz “indexe isto” e a página diz “não indexe”: decida o que está certo e faça os dois concordarem."
+    },
+    "canonical": {
+      "issue": "Sem link canonical",
+      "fix": "Defina alternates.canonical nos metadados da rota para que duplicatas não dividam os sinais de posicionamento."
+    },
+    "h1_missing": {
+      "issue": "A página não tem H1",
+      "fix": "Dê à página exatamente um H1 com o termo principal dela."
+    },
+    "h1_many": {
+      "issue": "{count, plural, one {A página tem # título H1} many {A página tem # de títulos H1} other {A página tem # títulos H1}}",
+      "fix": "Mantenha um H1 e rebaixe os demais para H2, para que a estrutura de títulos não fique ambígua."
+    },
+    "title_long": {
+      "issue": "{count, plural, one {O título tem # caractere e será cortado nos resultados} many {O título tem # de caracteres e será cortado nos resultados} other {O título tem # caracteres e será cortado nos resultados}}",
+      "fix": "Reduza para cerca de 60 caracteres, incluindo o sufixo da marca. Isso custa cliques, não posicionamento."
+    },
+    "thin": {
+      "issue": "{count, plural, one {Conteúdo escasso: cerca de # palavra} many {Conteúdo escasso: cerca de # de palavras} other {Conteúdo escasso: cerca de # palavras}}",
+      "fix": "Páginas programáticas tão curtas correm o risco de ser tratadas como doorway pages, o que pode afetar o site inteiro, não só esta página. Dê a cada uma um conteúdo realmente distinto."
+    },
+    "jsonld": {
+      "issue": "Sem dados estruturados JSON-LD no HTML",
+      "fix": "Renderize o schema com dangerouslySetInnerHTML (KolaySEO, camada 2). Esta verificação lê o HTML servido, então um schema injetado no cliente não apareceria aqui."
+    },
+    "dup_title": {
+      "issue": "Várias páginas têm o mesmo título",
+      "fix": "Títulos duplicados fazem as páginas competirem pela mesma consulta. Varie-os no registro de conteúdo."
+    }
   }
 }

@@ -31,6 +31,126 @@
     "043b13ea9b1c",
     "5d20b14f8f0a"
   ],
+  "finding.canonical.fix": [
+    "6ceedc3e9525",
+    "64c554489360"
+  ],
+  "finding.canonical.issue": [
+    "0904eadfd480",
+    "5db59e5278da"
+  ],
+  "finding.dup_title.fix": [
+    "94be668538da",
+    "3e4a24a8fb3b"
+  ],
+  "finding.dup_title.issue": [
+    "2230db71099a",
+    "14883c76b055"
+  ],
+  "finding.h1_many.fix": [
+    "48493b315c05",
+    "585c1746fa63"
+  ],
+  "finding.h1_many.issue": [
+    "5f2fabf5a974",
+    "54b08de1fb3a"
+  ],
+  "finding.h1_missing.fix": [
+    "6ac1a882a029",
+    "bfacc7d40d42"
+  ],
+  "finding.h1_missing.issue": [
+    "6b607695cfdf",
+    "26cb8be99425"
+  ],
+  "finding.jsonld.fix": [
+    "f38cac0440ee",
+    "f7bb6948a4e4"
+  ],
+  "finding.jsonld.issue": [
+    "a75a389525a0",
+    "d8f0ebf7c8c3"
+  ],
+  "finding.llms_missing.fix": [
+    "4291ecad5b83",
+    "6a52c1ea2415"
+  ],
+  "finding.llms_missing.issue": [
+    "d4166a1b74d1",
+    "ed4e70b535ef"
+  ],
+  "finding.noindex.fix": [
+    "ec210f3fee54",
+    "bddc3770bf31"
+  ],
+  "finding.noindex.issue": [
+    "ea2a94b7f483",
+    "97c760486fff"
+  ],
+  "finding.page_status.fix": [
+    "87e9689b7ab3",
+    "fc7cfdde215d"
+  ],
+  "finding.page_status.issue": [
+    "a9b90840ab8b",
+    "eb07d3ce5b16"
+  ],
+  "finding.robots_ai_crawlers.fix": [
+    "b8b379164589",
+    "010840438217"
+  ],
+  "finding.robots_ai_crawlers.issue": [
+    "7ec63e6ac943",
+    "abf2ebcc6fb0"
+  ],
+  "finding.robots_missing.fix": [
+    "f769dd601871",
+    "ecee482699ae"
+  ],
+  "finding.robots_missing.issue": [
+    "087be491cdf9",
+    "3b729f21c96a"
+  ],
+  "finding.robots_no_sitemap.fix": [
+    "41c4aed273a9",
+    "35fe8335fa63"
+  ],
+  "finding.robots_no_sitemap.issue": [
+    "fddfb5244f4b",
+    "3d808e99e42d"
+  ],
+  "finding.sitemap_duplicates.fix": [
+    "4dec9271341f",
+    "73927ce1f4f7"
+  ],
+  "finding.sitemap_duplicates.issue": [
+    "29a0ce201a8a",
+    "c8049f8f52ac"
+  ],
+  "finding.sitemap_missing.fix": [
+    "6ecae01ee6ce",
+    "534d82dbcb66"
+  ],
+  "finding.sitemap_missing.issue": [
+    "6f6b523d82e9",
+    "3c87d418c01f"
+  ],
+  "finding.thin.fix": [
+    "ef9b48439754",
+    "df23896d0f87"
+  ],
+  "finding.thin.issue": [
+    "ee8a93992b92",
+    "738f87a4fbf8"
+  ],
+  "finding.title_long.fix": [
+    "c29ce7f11850",
+    "c103a9950e5b"
+  ],
+  "finding.title_long.issue": [
+    "1c604f08cad9",
+    "0f732f555c88"
+  ],
   "incomplete": [
     "c37b1ed8d320",
     "0aac13c6e56f"
@@ -46,6 +166,14 @@
   "none": [
     "a3d887bbfc2c",
     "00b9d0bf9429"
+  ],
+  "note.incomplete": [
+    "4255797853b6",
+    "df3e984206ae"
+  ],
+  "note.unreachable": [
+    "b3f8c9517731",
+    "e54d6c0b0c6f"
   ],
   "openPage": [
     "af0303342a01",

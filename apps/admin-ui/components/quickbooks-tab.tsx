@@ -9,6 +9,8 @@ import { CopyableId } from '@/components/ui/copyable-id';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateInputValue, formatDateTime, formatNumber, uiLocale } from '@/lib/format';
 import type { QuickbooksSuspectSyncs } from '@/lib/types';
+import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 function money(cents: number, currency = 'usd') {
   return new Intl.NumberFormat(uiLocale(), { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format((cents || 0) / 100);
@@ -25,12 +27,16 @@ export function QuickbooksTab() {
   // For load(), which must not run again when the translator changes.
   const textRef = useRef(text);
   textRef.current = text;
+  const tErrors = useTranslations('errors');
+  const errorsRef = useRef(tErrors);
+  errorsRef.current = tErrors;
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [suspect, setSuspect] = useState<QuickbooksSuspectSyncs | null>(null);
+  const serverTexts = useServerTexts(Boolean(data?.recentSyncs?.length));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -42,7 +48,7 @@ export function QuickbooksTab() {
         api.billing.quickbooksSuspectSyncs().then(setSuspect).catch(() => setSuspect(null));
       }
     } catch (err: any) {
-      toast.error(err.message || textRef.current('loadFailed'));
+      toast.error(errorText(err, errorsRef.current, { fallback: textRef.current('loadFailed') }));
     } finally {
       setLoading(false);
     }
@@ -63,7 +69,7 @@ export function QuickbooksTab() {
       const { url } = await api.billing.quickbooksAuthorizeUrl();
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || text('startFailed'));
+      toast.error(errorText(err, tErrors, { fallback: text('startFailed') }));
       setBusy(false);
     }
   }
@@ -76,12 +82,12 @@ export function QuickbooksTab() {
     }))) return;
     setBusy(true);
     try { await api.billing.quickbooksDisconnect(); toast.success(text('disconnected')); await load(); }
-    catch (err: any) { toast.error(err.message); } finally { setBusy(false); }
+    catch (err: any) { toast.error(errorText(err, tErrors)); } finally { setBusy(false); }
   }
   async function toggleAuto() {
     setBusy(true);
     try { const r = await api.billing.quickbooksSetAutoCreate(!data.autoCreate); setData({ ...data, autoCreate: r.autoCreate }); }
-    catch (err: any) { toast.error(err.message); } finally { setBusy(false); }
+    catch (err: any) { toast.error(errorText(err, tErrors)); } finally { setBusy(false); }
   }
   async function retrySync(l: any) {
     if (!(await confirmDialog({
@@ -94,7 +100,7 @@ export function QuickbooksTab() {
       const r = await api.billing.quickbooksRetrySync(l.id);
       toast.success(r.outcome === 'created' ? text('receiptCreated') : text('alreadyInQuickbooks'));
     } catch (err: any) {
-      toast.error(err.message || text('retryFailed'));
+      toast.error(errorText(err, tErrors, { fallback: text('retryFailed') }));
     } finally {
       setRetryingId(null);
       await load();
@@ -113,7 +119,7 @@ export function QuickbooksTab() {
       await load();
       if (r.url) window.open(r.url, '_blank');
     } catch (err: any) {
-      toast.error(err.message || text('testFailed'));
+      toast.error(errorText(err, tErrors, { fallback: text('testFailed') }));
     } finally {
       setTesting(false);
     }
@@ -281,9 +287,9 @@ export function QuickbooksTab() {
                         ? <span className="rounded-xs bg-success/15 px-2 py-0.5 text-xs text-success-text">{text('status.success')}</span>
                         : l.status === 'deleted'
                         ? <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">{text('status.deleted')}</span>
-                        : <span className="rounded-xs bg-danger/15 px-2 py-0.5 text-xs text-danger-text" title={l.error || ''}>{text('status.failed')}</span>}
+                        : <span className="rounded-xs bg-danger/15 px-2 py-0.5 text-xs text-danger-text" title={l.error ? serverTexts.text(l.error, l.errorCode) : ''}>{text('status.failed')}</span>}
                       {l.status === 'failed' && (
-                        <p className="mt-1 max-w-[320px] break-words text-xs text-danger-text">{l.error || text('noReason')}</p>
+                        <p className="mt-1 max-w-[320px] break-words text-xs text-danger-text">{l.error ? serverTexts.text(l.error, l.errorCode) : text('noReason')}</p>
                       )}
                     </td>
                     <td className="px-4 py-2">

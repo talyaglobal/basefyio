@@ -1,0 +1,66 @@
+---
+title: "Self-hosting backend dengan Docker: yang perlu Anda ketahui"
+description: "Mengapa dan bagaimana tim melakukan self-hosting backend dengan Docker Compose (residensi data, kendali biaya, tanpa vendor lock-in), beserta untung-rugi yang perlu direncanakan."
+date: "2026-05-21"
+author: "basefyio Team"
+tags: ["self-hosting", "Docker", "SQL", "DevOps"]
+---
+
+Backend terkelola itu praktis, sampai kebutuhan kepatuhan, tagihan mengejutkan,
+atau keterbatasan vendor memaksa Anda bertindak. Self-hosting menempatkan stack di
+infrastruktur Anda sendiri, dan dengan Docker Compose pekerjaannya jauh lebih ringan
+daripada dulu.
+
+## Mengapa tim melakukan self-hosting
+
+- **Residensi data & kepatuhan.** Sebagian data secara hukum tidak boleh keluar
+  dari infrastruktur atau wilayah Anda.
+- **Kendali biaya.** Harga berbasis pemakaian bisa melonjak; biaya hardware yang
+  dapat diprediksi tidak.
+- **Tanpa lock-in.** Dengan database SQL standar, data itu milik Anda dan bisa
+  dipindahkan dengan `pg_dump` kapan saja.
+- **Isolasi jaringan.** Simpan backend di dalam jaringan privat tanpa endpoint
+  database publik.
+
+## Seperti apa stack backend yang di-self-host
+
+Backend yang lengkap lebih dari sekadar database. Melakukan self-hosting biasanya
+berarti menjalankan, minimal:
+
+- **Database**: data Anda.
+- **Layanan autentikasi**: sesi, OAuth, alur kata sandi.
+- **Penyimpanan objek**: kompatibel dengan S3 (misalnya MinIO) untuk file.
+- **Lapisan API**: yang mengubah database menjadi endpoint.
+
+Merangkai semuanya secara manual adalah bagian tersulit. Platform yang
+menyediakannya sebagai satu stack Docker Compose menghilangkan sebagian besar
+pekerjaan itu:
+
+```bash
+docker compose up -d
+```
+
+Dengan satu perintah itu, basefyio menjalankan database, autentikasi, penyimpanan,
+dan API sekaligus: komponen yang sama yang kalau tidak harus Anda rakit sendiri.
+
+## Untung-rugi yang perlu direncanakan
+
+Self-hosting tidak bebas dari tanggung jawab:
+
+- **Backup.** Jadwalkan dan uji pemulihan `pg_dump`/`pg_basebackup`.
+- **Upgrade.** Kenaikan versi dan migrasi menjadi tanggungan Anda.
+- **Pemantauan.** Log, metrik, disk, dan uptime kini urusan Anda.
+- **Keamanan.** Tambal host, batasi akses jaringan, rotasi secret.
+
+Patokannya: lakukan self-hosting ketika kendali dan portabilitas lebih berarti
+daripada beban operasionalnya, dan pilih stack yang menekan beban itu serendah
+mungkin.
+
+## Jalan tengah yang portabel
+
+Karena basefyio memakai database SQL standar, keputusannya tidak permanen. Anda
+bisa mulai dengan self-hosting dan tetap portabel, atau berpindah antar-lingkungan
+tanpa menulis ulang aplikasi. Portabilitas itu pula alasan basefyio menghindari
+[vendor lock-in dibandingkan dengan AWS Amplify](/compare/basefyio-vs-aws-amplify).
+
+Miliki backend Anda tanpa harus menanggung pekerjaan penuh waktu kedua.

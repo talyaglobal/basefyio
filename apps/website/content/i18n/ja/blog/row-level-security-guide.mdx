@@ -1,0 +1,59 @@
+---
+title: "行レベルセキュリティ実践ガイド"
+description: "行レベルセキュリティ（RLS）の仕組み、使いどころ、そしてマルチテナントやユーザー単位のアクセス制御をデータベース層で強制するポリシーの書き方を解説します。"
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "セキュリティ", "RLS", "マルチテナント"]
+---
+
+アクセス制御のバグの多くは、同じ原因から生まれます。権限チェックがアプリケーションコードのあちこちに散らばり、`if`を1つ書き忘れただけで他人のデータが漏れるのです。行レベルセキュリティ（RLS）はこのチェックをデータベースに移します。どのクライアントが実行しても、すべてのクエリで強制されます。
+
+## 行レベルセキュリティの働き
+
+RLSでは、テーブルに**ポリシー**を設定できます。ポリシーは、あるユーザーがどの行を参照または変更できるかを決めるSQL式です。有効にすると、データベースはすべての`select`、`insert`、`update`、`delete`にポリシーを自動的に適用します。
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+これで、`select * from documents`のようなクエリは、アプリケーションが絞り込みを忘れても、現在のユーザーの行しか返しません。
+
+## 読み取りポリシーと書き込みポリシー
+
+`using`は、既存のどの行が**見える**かを制御します（select/update/delete）。`with check`は、どの行を**書き込める**かを制御します（insert/update）。
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+この2つを分けることで、ユーザーが他人の「所有」する行を挿入できないようになります。
+
+## マルチテナントの分離
+
+SaaSで最も一般的なパターンは、`org_id`カラムによるテナント分離です。
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+この1つのポリシーは、テナントが組織をまたいで読み取れないようにするためのものです。期待に頼るのではなく、データベースが強制します。パターン全体については、[SaaSアプリケーション向けバックエンド](/use-cases/saas-applications)のユースケースをご覧ください。
+
+## よくある落とし穴
+
+- **`enable row level security`の付け忘れ**：テーブルでRLSをオンにするまで、ポリシーは適用されません。
+- **テーブル所有者はRLSを迂回する**：アプリは所有者ではないロールで実行するか、`force row level security`を使ってください。
+- **パフォーマンス**：ポリシーの式は行ごとに実行されます。式が参照するカラム（`owner_id`、`org_id`など）にインデックスを付けてください。
+
+## なぜ重要なのか
+
+アクセス制御がデータベースにあれば、REST API、SQLコンソール、バックグラウンドジョブなど、すべての入口がそれを引き継ぎます。basefyioの[自動生成のREST API](/blog/rest-api-without-boilerplate)が安全なのも、まさにこの仕組みによります。APIはポリシーに自動的に従います。
+
+ルールは適切な場所で一度だけ定義し、あちこちで確認し直すのはやめましょう。

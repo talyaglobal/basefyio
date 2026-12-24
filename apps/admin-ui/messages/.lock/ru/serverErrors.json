@@ -2763,6 +2763,62 @@
     "152e57b3d346",
     "626ccff42de6"
   ],
+  "QUICKBOOKS_ENCRYPTION_KEY": [
+    "9ec18140d4f7",
+    "b43cea729998"
+  ],
+  "QUICKBOOKS_INVOICE_NOT_FOUND": [
+    "11410319f0b3",
+    "6282b565c3b2"
+  ],
+  "QUICKBOOKS_INVOICE_UNPAID": [
+    "f1017891cc39",
+    "bce13ea59d00"
+  ],
+  "QUICKBOOKS_LOCK_UNAVAILABLE": [
+    "4521a0f9f162",
+    "7c1a8fa0f785"
+  ],
+  "QUICKBOOKS_LOG_NOT_FOUND": [
+    "cfe7424ea91c",
+    "90b55adaabed"
+  ],
+  "QUICKBOOKS_LOOKUP_FAILED": [
+    "ac9c9e30400f",
+    "25d80ea6cf3a"
+  ],
+  "QUICKBOOKS_NOT_CONFIGURED": [
+    "6e0ebd34bdba",
+    "4889d3309788"
+  ],
+  "QUICKBOOKS_NOT_CONNECTED": [
+    "de93f7551117",
+    "6484aa60316e"
+  ],
+  "QUICKBOOKS_NOT_FAILED": [
+    "a1fa88c7422b",
+    "9d5976d59f2a"
+  ],
+  "QUICKBOOKS_NO_RECEIPT": [
+    "f04e9b3567a9",
+    "c4df85e6781c"
+  ],
+  "QUICKBOOKS_RETRY_RUNNING": [
+    "bda58f6ee3d7",
+    "6f1ca0063f86"
+  ],
+  "QUICKBOOKS_STATE_EXPIRED": [
+    "b89c35470c9e",
+    "2e4dbc4a44f5"
+  ],
+  "QUICKBOOKS_TEST_RECEIPT": [
+    "3a09a95b9a71",
+    "b4a0dbf7c474"
+  ],
+  "QUICKBOOKS_TOKEN_REFUSED": [
+    "928cc4ee8343",
+    "cfbd887e8c9d"
+  ],
   "READ_ONLY_PASSWORD_ROTATE_FAILED": [
     "00365067ca8f",
     "517a5cc066a2"

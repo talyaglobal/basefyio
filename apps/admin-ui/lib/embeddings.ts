@@ -1,4 +1,5 @@
 /** Response shapes of the embeddings routes (see TenantEmbeddingService). */
+import type { TextCode } from './types';
 
 export interface DataRegion {
   /** ISO 3166-1 alpha-2 code where known; null when not specified. */
@@ -17,6 +18,7 @@ export interface ReembedState {
   updatedAt: string;
   finishedAt?: string;
   error?: string;
+  errorCode?: TextCode;
 }
 
 export interface EmbeddingStatus {
@@ -70,6 +72,7 @@ export interface EmbeddingDisclosure {
   configSource: 'project' | 'platform';
   status: 'ok' | 'no_api_key' | 'misconfigured';
   statusMessage: string | null;
+  statusMessageCode?: TextCode;
   provider: {
     id: string;
     name: string;

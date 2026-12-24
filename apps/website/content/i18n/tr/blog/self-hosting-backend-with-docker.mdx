@@ -1,0 +1,67 @@
+---
+title: "Backend’inizi Docker ile kendi sunucunuzda çalıştırmak: Bilmeniz gerekenler"
+description: "Ekipler backend’lerini Docker Compose ile neden ve nasıl kendi sunucularında çalıştırıyor: veri konumu, maliyet kontrolü, sağlayıcıya bağımlı kalmamak ve hesaba katılması gereken ödünleşimler."
+date: "2026-05-21"
+author: "basefyio Team"
+tags: ["self-hosting", "Docker", "SQL", "DevOps"]
+---
+
+Yönetilen backend’ler rahattır; ta ki bir uyumluluk zorunluluğu, sürpriz bir
+fatura veya sağlayıcının bir kısıtlaması sizi harekete geçmeye zorlayana kadar.
+Self-hosting yığını kendi altyapınıza taşır; Docker Compose ile de eskisine göre
+çok daha az iş ister.
+
+## Ekipler neden kendi sunucusunda çalıştırıyor
+
+- **Veri konumu ve uyumluluk.** Bazı veriler yasal olarak altyapınızın veya
+  bölgenizin dışına çıkamaz.
+- **Maliyet kontrolü.** Kullanıma dayalı fiyatlandırma bir anda fırlayabilir;
+  öngörülebilir donanım maliyetleri fırlamaz.
+- **Bağımlılık yok.** Standart bir SQL veritabanı, verinin size ait olması ve onu
+  istediğiniz zaman `pg_dump` ile taşıyabilmeniz demektir.
+- **Ağ yalıtımı.** Backend’i, herkese açık bir veritabanı endpoint’i olmadan özel
+  bir ağın içinde tutun.
+
+## Kendi sunucunuzdaki bir backend yığını neye benzer
+
+Eksiksiz bir backend veritabanından fazlasıdır. Onu kendiniz barındırmak
+genellikle en azından şunları çalıştırmak demektir:
+
+- **Veritabanı**: veriniz.
+- **Kimlik doğrulama servisi**: oturumlar, OAuth, parola akışları.
+- **Nesne depolama**: dosyalar için S3 uyumlu depolama (ör. MinIO).
+- **API katmanı**: veritabanını endpoint’lere dönüştüren katman.
+
+İşin zor kısmı bunları elle birbirine bağlamaktır. Hepsini tek bir Docker Compose
+yığını olarak sunan bir platform işin çoğunu ortadan kaldırır:
+
+```bash
+docker compose up -d
+```
+
+basefyio veritabanını, kimlik doğrulamayı, depolamayı ve API’yi birlikte bu tek
+komutla ayağa kaldırır; aksi halde kendiniz bir araya getireceğiniz bileşenlerin
+aynısı.
+
+## Hesaba katılması gereken ödünleşimler
+
+Self-hosting sorumluluktan muaf değildir:
+
+- **Yedekler.** `pg_dump`/`pg_basebackup` ile geri yüklemeleri zamanlayın ve test edin.
+- **Yükseltmeler.** Sürüm yükseltmeleri ve migration’lar sizin işiniz.
+- **İzleme.** Loglar, metrikler, disk ve çalışma süresi artık sizin sorumluluğunuzda.
+- **Güvenlik.** Sunucuyu yamalayın, ağ erişimini kısıtlayın, secret’ları yenileyin.
+
+Genel kural şu: kontrol ve taşınabilirlik operasyon yükünden daha ağır
+basıyorsa kendi sunucunuzda çalıştırın ve bu yükü en aza indiren bir yığın
+seçin.
+
+## Taşınabilir bir orta yol
+
+basefyio standart bir SQL veritabanı kullandığı için karar kalıcı değildir.
+Kendi sunucunuzda başlayıp taşınabilir kalabilir veya uygulamanızı yeniden
+yazmadan ortamlar arasında geçiş yapabilirsiniz. Aynı taşınabilirlik,
+[AWS Amplify ile karşılaştırıldığında sağlayıcı bağımlılığından](/compare/basefyio-vs-aws-amplify)
+kaçınmasının da nedenidir.
+
+İkinci bir tam zamanlı iş edinmeden backend’inize sahip olun.

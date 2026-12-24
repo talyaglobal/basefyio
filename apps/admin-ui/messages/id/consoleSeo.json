@@ -29,5 +29,71 @@
     "on-page": "On-page",
     "geo": "Pencarian AI (GEO)",
     "performance": "Performa"
+  },
+  "note": {
+    "unreachable": "{file} tidak dapat diambil; tidak dilaporkan sebagai temuan.",
+    "incomplete": "Hanya {captured, number} dari {total, number} halaman sampel yang terjangkau. Anggap proses ini belum lengkap, bukan bersih."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt tidak mengembalikan 200",
+      "fix": "Pulihkan app/robots.ts (KolaySEO Lapisan 1) agar crawler mendapat kebijakan yang jelas."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt tidak merujuk ke sitemap",
+      "fix": "Tambahkan URL sitemap ke app/robots.ts: ini cara termurah agar halaman ditemukan."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Beberapa crawler AI tidak disebut di robots.txt",
+      "fix": "Perluas daftar izin AI (KolaySEO Lapisan 3). Menyebut setiap crawler menyatakan maksud, meskipun aturan wildcard sudah mengizinkannya."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml tidak mengembalikan 200",
+      "fix": "Pulihkan app/sitemap.ts (KolaySEO Lapisan 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "Sitemap mencantumkan URL yang sama lebih dari sekali",
+      "fix": "Dua entri registri konten memakai slug yang sama. Jalankan `npm run seo:check` di apps/website; perintah itu menyebutkan entri yang bertabrakan."
+    },
+    "llms_missing": {
+      "issue": "llms.txt tidak disajikan",
+      "fix": "Tambahkan rute llms.txt (KolaySEO Lapisan 3). Ini saluran distribusi untuk AI dan tidak memengaruhi peringkat Google, jadi anggap sebagai saran, bukan masalah kritis."
+    },
+    "page_status": {
+      "issue": "Sebuah URL di sitemap mengembalikan {status}",
+      "fix": "Pulihkan halaman atau keluarkan dari sitemap: mengiklankan URL mati membuang anggaran crawl dan terkesan tidak terawat."
+    },
+    "noindex": {
+      "issue": "Sebuah halaman di sitemap ditandai noindex",
+      "fix": "Sitemap menyatakan “indeks ini” sedangkan halaman menyatakan “jangan”: tentukan mana yang benar dan samakan keduanya."
+    },
+    "canonical": {
+      "issue": "Tidak ada tautan canonical",
+      "fix": "Atur alternates.canonical di metadata rute agar duplikat tidak memecah sinyal peringkat."
+    },
+    "h1_missing": {
+      "issue": "Halaman tidak memiliki H1",
+      "fix": "Beri halaman tepat satu H1 yang memuat istilah utamanya."
+    },
+    "h1_many": {
+      "issue": "{count, plural, other {Halaman memiliki # judul H1}}",
+      "fix": "Pertahankan satu H1 dan turunkan sisanya menjadi H2 agar struktur judul tetap jelas."
+    },
+    "title_long": {
+      "issue": "{count, plural, other {Judul terdiri dari # karakter dan akan terpotong di hasil pencarian}}",
+      "fix": "Pangkas menjadi sekitar 60 karakter termasuk akhiran merek. Ini mengurangi klik, bukan peringkat."
+    },
+    "thin": {
+      "issue": "{count, plural, other {Konten tipis: sekitar # kata}}",
+      "fix": "Halaman terprogram sependek ini berisiko dianggap sebagai doorway page, yang dapat memengaruhi seluruh situs, bukan hanya halaman ini. Beri setiap halaman isi yang benar-benar berbeda."
+    },
+    "jsonld": {
+      "issue": "Tidak ada data terstruktur JSON-LD di HTML",
+      "fix": "Render skema dengan dangerouslySetInnerHTML (KolaySEO Lapisan 2). Pemeriksaan ini membaca HTML yang disajikan, jadi skema yang disisipkan di klien tidak terlihat di sini."
+    },
+    "dup_title": {
+      "issue": "Beberapa halaman memakai judul yang sama",
+      "fix": "Judul duplikat membuat halaman bersaing untuk pencarian yang sama. Bedakan judulnya di registri konten."
+    }
   }
 }

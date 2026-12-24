@@ -36,6 +36,8 @@ import {
   publicProvisioning,
 } from '../project-provisioning-state';
 import { coded } from '../../../common/errors/coded';
+import { branchSyncCode, codeBeside } from '../../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../../common/text-codes/text-codes';
 
 const execFileAsync = promisify(execFile);
 
@@ -56,6 +58,7 @@ export interface PreviewBranchListItem {
   dataMode: BranchDataMode | null;
   syncStatus: BranchSyncStatus | null;
   syncError: string | null;
+  syncErrorCode?: TextCode;
   createdAt: string;
   createdBy: string | null;
   /** The setup of the branch's database and realm (#297): steps while PROVISIONING, the reason when FAILED. */
@@ -480,6 +483,7 @@ export class ProjectBranchService implements OnModuleDestroy {
       dataMode: (r.branchDataMode as BranchDataMode | null) ?? null,
       syncStatus: (r.branchSyncStatus as BranchSyncStatus | null) ?? null,
       syncError: r.branchSyncError,
+      ...codeBeside('syncErrorCode', branchSyncCode, r.branchSyncError),
       createdAt: r.createdAt.toISOString(),
       createdBy: r.createdBy,
       setup: publicProvisioning(r),

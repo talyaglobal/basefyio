@@ -1,0 +1,79 @@
+---
+title: "basefyio 入门：你的第一个 SQL 后端"
+description: "使用 basefyio 快速启用托管 SQL 数据库、身份认证、存储和自动生成的 REST API。从零到第一次查询的分步指南。"
+date: "2026-05-12"
+author: "basefyio Team"
+tags: ["入门", "SQL", "REST API", "教程"]
+---
+
+搭建后端通常意味着：还没写一行产品代码，就要先把数据库、认证层、文件存储和 API 拼接起来。basefyio 把这套准备工作压缩到几分钟。本指南带你从一个空项目走到第一次经过认证的查询。
+
+## 开箱即得
+
+每个 basefyio 项目都自带：
+
+- 独立的 **SQL 数据库**：不是共享 schema，而是真正的数据库。
+- 由内置认证系统支持的**身份认证**（邮箱 + OAuth）。
+- 用于文件的**兼容 S3 的对象存储**。
+- 支持过滤、排序和分页的**自动生成 REST API**。
+
+## 1. 安装 CLI
+
+```bash
+npm install -g basefyio-cli
+basefyio login
+```
+
+CLI 会用你的账户完成认证，之后它就是创建项目、运行迁移和打开 SQL 控制台的最快方式。
+
+## 2. 创建项目
+
+```bash
+basefyio projects create my-app
+```
+
+系统会在后台开通一个专属于 `my-app` 的数据库和认证 realm。它们不与你的其他项目共享任何内容。
+
+## 3. 定义一张表
+
+打开 SQL 编辑器（`basefyio sql my-app`）并建表：
+
+```sql
+create table todos (
+  id bigint generated always as identity primary key,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+```
+
+表一旦创建，就能通过 REST 查询，无需额外的部署步骤。
+
+## 4. 在应用中查询
+
+安装 SDK 并读取数据：
+
+```ts
+import { createClient } from "basefyio-js";
+
+const bf = createClient({
+  projectId: process.env.BASEFYIO_PROJECT_ID!,
+  apiKey: process.env.BASEFYIO_ANON_KEY!,
+});
+
+const { data, error } = await bf
+  .from("todos")
+  .select("*")
+  .eq("done", false)
+  .order("created_at", { ascending: false });
+```
+
+这就是一个完整可用的后端：真正的数据库、带类型的客户端，以及一个你完全不用自己开发的 API。
+
+## 接下来
+
+- 添加[身份认证](/docs/sdk)，让每个用户只能看到自己的行。
+- 阅读 [REST API 参考文档](/docs/api)，了解过滤、分页和嵌入关联表。
+- 将 basefyio 与[自建后端](/blog/build-vs-buy-backend)作比较。
+
+交付产品，而不是铺设管道。

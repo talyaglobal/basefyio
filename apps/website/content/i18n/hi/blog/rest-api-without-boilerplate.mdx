@@ -1,0 +1,88 @@
+---
+title: "बॉयलरप्लेट लिखे बिना REST API कैसे बनाएँ"
+description: "CRUD कंट्रोलर हाथ से लिखना बंद करें। जानें कि अपने-आप बनने वाला REST API आपके डेटाबेस स्कीमा को तुरंत प्रोडक्शन एंडपॉइंट में कैसे बदल देता है।"
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "बैकएंड"]
+---
+
+ज़्यादातर REST API 80% बॉयलरप्लेट होते हैं: हर टेबल के लिए एक कंट्रोलर, वही
+list/create/update/delete हैंडलर, और पेजिनेशन, फ़िल्टरिंग व वैलिडेशन बार-बार
+कॉपी किए हुए। आपका डेटाबेस पहले से आपका स्कीमा जानता है — तो उसे दो बार क्यों बताना?
+
+## बॉयलरप्लेट की समस्या
+
+हाथ से लिखा एक आम एंडपॉइंट ऐसा दिखता है:
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+इसे हर टेबल और फ़िल्टर के हर कॉम्बिनेशन से गुणा करें। यह दोहराव भरा है,
+इसमें गलती की गुंजाइश रहती है, और यह धीरे-धीरे डेटाबेस से बेमेल होता जाता है।
+
+## स्कीमा से API बनाएँ
+
+basefyio में स्कीमा *ही* API है। टेबल परिभाषित करें और वह फ़ौरन REST पर
+उपलब्ध हो जाती है, जिसमें फ़िल्टरिंग, क्रम और पेजिनेशन पहले से मौजूद हैं:
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+वही क्वेरी SDK से:
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+`author:authors(name)` पर ध्यान दें — संबंधित टेबल एक ही रिक्वेस्ट में एम्बेड हो जाती हैं,
+न N+1 क्वेरी, न कोई कस्टम join एंडपॉइंट।
+
+## फ़िल्टर ऑपरेटर जो आपको मुफ़्त मिलते हैं
+
+| ऑपरेटर | अर्थ               | उदाहरण                   |
+| -------- | ------------------ | ------------------------ |
+| `eq`     | बराबर              | `status=eq.published`    |
+| `gt`     | से बड़ा             | `views=gt.1000`          |
+| `like`   | पैटर्न मिलान        | `title=like.*basefyio*`  |
+| `in`     | सूची में             | `id=in.(1,2,3)`          |
+| `is`     | null की जाँच        | `deleted_at=is.null`     |
+
+## सुरक्षा अब भी डेटाबेस में ही रहती है
+
+अपने-आप बनने का मतलब सबके लिए खुला होना नहीं है। कौन क्या देखेगा, यह रो-लेवल सिक्योरिटी
+पॉलिसी तय करती हैं, जिन्हें डेटाबेस खुद लागू करता है:
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+API अपने-आप पॉलिसी का पालन करता है — कंट्रोलरों में इधर-उधर बिखरी
+अनुमति की जाँच नहीं।
+
+## निष्कर्ष
+
+हाथ से लिखा CRUD रखरखाव का टैक्स है। अपने डेटाबेस के स्कीमा और पॉलिसी को
+सच का इकलौता स्रोत बनने दें, और REST लेयर उसी से बनने दें। आप
+प्रोडक्ट फ़ीचर लिखें; बीच का तंत्र खुद लिख जाता है।
+
+पूरा [REST API रेफ़रेंस](/docs/api) पढ़ें या देखें कि basefyio की
+[Supabase से तुलना](/compare/basefyio-vs-supabase) कैसी है।

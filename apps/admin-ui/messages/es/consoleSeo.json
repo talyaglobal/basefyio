@@ -29,5 +29,71 @@
     "on-page": "On-page",
     "geo": "Búsqueda con IA (GEO)",
     "performance": "Rendimiento"
+  },
+  "note": {
+    "unreachable": "No se pudo obtener {file}; no se notifica como hallazgo.",
+    "incomplete": "Solo se accedió a {captured, number} de {total, number} páginas de la muestra. Considera esta ejecución incompleta, no limpia."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt no devuelve 200",
+      "fix": "Restaura app/robots.ts (KolaySEO, capa 1) para que los rastreadores reciban una política explícita."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt no hace referencia al sitemap",
+      "fix": "Añade la URL del sitemap a app/robots.ts: es la vía de descubrimiento más barata que hay."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Algunos rastreadores de IA no se nombran en robots.txt",
+      "fix": "Amplía la lista de permitidos de IA (KolaySEO, capa 3). Nombrar cada rastreador deja clara la intención, aunque la regla comodín ya lo permita."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml no devuelve 200",
+      "fix": "Restaura app/sitemap.ts (KolaySEO, capa 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "El sitemap incluye la misma URL más de una vez",
+      "fix": "Dos entradas del registro de contenidos comparten un slug. Ejecuta `npm run seo:check` en apps/website: indica las entradas en conflicto."
+    },
+    "llms_missing": {
+      "issue": "llms.txt no se sirve",
+      "fix": "Añade la ruta de llms.txt (KolaySEO, capa 3). Es un canal de distribución para IA y no influye en el posicionamiento en Google, así que considéralo recomendado, no crítico."
+    },
+    "page_status": {
+      "issue": "Una URL del sitemap devuelve {status}",
+      "fix": "Restaura la página o deja de incluirla en el sitemap: anunciar una URL que no funciona malgasta el presupuesto de rastreo y da imagen de descuido."
+    },
+    "noindex": {
+      "issue": "Una página del sitemap está marcada como noindex",
+      "fix": "El sitemap dice «indexa esto» y la página dice «no»: decide cuál es correcto y haz que coincidan."
+    },
+    "canonical": {
+      "issue": "Falta el enlace canonical",
+      "fix": "Define alternates.canonical en los metadatos de la ruta para que los duplicados no repartan las señales de posicionamiento."
+    },
+    "h1_missing": {
+      "issue": "La página no tiene H1",
+      "fix": "Pon en la página exactamente un H1 con su término principal."
+    },
+    "h1_many": {
+      "issue": "{count, plural, one {La página tiene # encabezado H1} many {La página tiene # de encabezados H1} other {La página tiene # encabezados H1}}",
+      "fix": "Deja un solo H1 y convierte los demás en H2 para que la estructura de encabezados no sea ambigua."
+    },
+    "title_long": {
+      "issue": "{count, plural, one {El título tiene # carácter y se cortará en los resultados} many {El título tiene # de caracteres y se cortará en los resultados} other {El título tiene # caracteres y se cortará en los resultados}}",
+      "fix": "Redúcelo a unos 60 caracteres, incluido el sufijo de marca. Esto afecta a los clics, no al posicionamiento."
+    },
+    "thin": {
+      "issue": "{count, plural, one {Contenido escaso: alrededor de # palabra} many {Contenido escaso: alrededor de # de palabras} other {Contenido escaso: alrededor de # palabras}}",
+      "fix": "Las páginas programáticas tan cortas corren el riesgo de tratarse como páginas puerta, lo que puede afectar a todo el sitio y no solo a esta página. Da a cada una un contenido realmente distinto."
+    },
+    "jsonld": {
+      "issue": "No hay datos estructurados JSON-LD en el HTML",
+      "fix": "Genera el esquema con dangerouslySetInnerHTML (KolaySEO, capa 2). Esta comprobación lee el HTML servido, así que aquí no se vería un esquema insertado en el cliente."
+    },
+    "dup_title": {
+      "issue": "Varias páginas comparten un mismo título",
+      "fix": "Los títulos duplicados hacen que las páginas compitan por la misma consulta. Varíalos en el registro de contenidos."
+    }
   }
 }

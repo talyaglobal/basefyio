@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "कोई Pubbler चैनल नहीं चुना गया। एक चुनें, या PUBBLER_DEFAULT_INTEGRATION_ID सेट करें।",
   "CAMPAIGN_DATE_REQUIRED": "शेड्यूल की गई पोस्ट के लिए तारीख ज़रूरी है",
   "CAMPAIGN_DATE_INVALID": "तारीख मान्य नहीं है",
-  "CAMPAIGN_PUBLISHING": "यह कैंपेन पहले से प्रकाशित किया जा रहा है"
+  "CAMPAIGN_PUBLISHING": "यह कैंपेन पहले से प्रकाशित किया जा रहा है",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks कॉन्फ़िगर नहीं है: QB_ENCRYPTION_KEY में कम से कम 16 कैरेक्टर की वैल्यू होनी चाहिए। स्टोर किए गए OAuth टोकन की सुरक्षा सिर्फ़ इसी से होती है और इसे किसी दूसरे क्रेडेंशियल से नहीं बनाया जाना चाहिए।",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks कॉन्फ़िगर नहीं है। QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET और QUICKBOOKS_REDIRECT_URI सेट करें।",
+  "QUICKBOOKS_STATE_EXPIRED": "OAuth state अमान्य है या एक्सपायर हो चुका है",
+  "QUICKBOOKS_LOG_NOT_FOUND": "सिंक लॉग नहीं मिला",
+  "QUICKBOOKS_NOT_FAILED": "सिर्फ़ विफल सिंक दोबारा किए जा सकते हैं (इसका स्टेटस “{status}” है)",
+  "QUICKBOOKS_TEST_RECEIPT": "टेस्ट रसीदें दोबारा नहीं भेजी जा सकतीं",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "दोबारा कोशिश का लॉक उपलब्ध नहीं है; QuickBooks को कुछ नहीं भेजा गया। थोड़ी देर में फिर कोशिश करें।",
+  "QUICKBOOKS_RETRY_RUNNING": "इस इनवॉइस के लिए दोबारा कोशिश पहले से चल रही है",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks कनेक्ट नहीं है",
+  "QUICKBOOKS_TOKEN_REFUSED": "QuickBooks टोकन रीफ़्रेश नहीं हो सका: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "इनवॉइस नहीं मिला",
+  "QUICKBOOKS_INVOICE_UNPAID": "इनवॉइस में कोई भुगतान की गई राशि नहीं है",
+  "QUICKBOOKS_NO_RECEIPT": "QuickBooks के जवाब में SalesReceipt id नहीं थी",
+  "QUICKBOOKS_LOOKUP_FAILED": "यह जाँचा नहीं जा सका कि QuickBooks में पहले से रसीद है या नहीं, इसलिए कुछ नहीं बनाया गया: {reason}"
 }

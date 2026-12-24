@@ -60,7 +60,17 @@
     "signal": "Signal",
     "subject": "Project or account",
     "detail": "Detail",
-    "platform": "platform"
+    "platform": "platform",
+    "kind": {
+      "quota_near": "quota nearly used",
+      "quota_reached": "quota reached",
+      "rejected_calls": "refused calls",
+      "failing_calls": "failing calls",
+      "deploy_churn": "many deploys",
+      "egress_denied": "outbound requests refused",
+      "free_account_over_cap": "Free account over the cap",
+      "switch_on_burst": "burst of new switch-ons"
+    }
   },
   "consumers": {
     "title": "Top consumers this month",

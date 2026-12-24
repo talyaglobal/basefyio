@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import type { RealtimeDatabaseStatus } from '@/lib/realtime-types';
 import { Button } from '@/components/ui/button';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { known } from '@/lib/i18n/known-text';
 
 /**
  * Where this project's change events come from. Hidden unless the server reports the capability as
@@ -115,7 +116,7 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
       </div>
       {db.lastGap && (
         <p className="text-xs text-muted-foreground">
-          {t('lastGap', { time: formatDateTime(db.lastGap.at), reason: db.lastGap.reason })}
+          {t('lastGap', { time: formatDateTime(db.lastGap.at), reason: known(t, 'gapReason', db.lastGap.reason, db.lastGap.reason) })}
         </p>
       )}
       {db.limits && (

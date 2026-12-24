@@ -58,6 +58,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { hostedLoginInfo, type HostedLoginInfo } from '@/lib/hosted-login';
 import { FormSelect } from '@/components/ui/form-select';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 function fmtTs(ts?: number | null) {
   return ts ? formatDateTime(ts) : '—';
@@ -74,6 +75,7 @@ type TabId = 'users' | 'sessions' | 'mfa' | 'policies' | 'settings' | 'providers
 
 export function ProjectAuth({ projectId }: ProjectAuthProps) {
   const t = useTranslations('projectAuth.page');
+  const serverTexts = useServerTexts();
   const tShared = useTranslations('projectAuth.shared');
   const tErrors = useTranslations('errors');
   const [activeTab, setActiveTab] = useState<TabId>('users');
@@ -118,7 +120,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
         return ok ? api.projects.repairRealm(projectId, { resetUsers: true }) : null;
       });
       if (!res) return;
-      if (res.problems?.length) toast.warning(t('repair.withProblems', { problems: res.problems.join('; ') }));
+      if (res.problems?.length) toast.warning(t('repair.withProblems', { problems: res.problems.map((p) => serverTexts.line(p, res.textCodes)).join('; ') }));
       else toast.success(t(res.previousRealm ? 'repair.replaced' : 'repair.done'));
       await loadAll();
     } catch (err: any) {

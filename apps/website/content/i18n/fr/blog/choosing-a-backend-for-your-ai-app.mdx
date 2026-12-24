@@ -1,0 +1,62 @@
+---
+title: "Comment choisir un backend pour votre application d’IA"
+description: "Les applications d’IA ont toujours besoin d’un backend classique : utilisateurs, historique des conversations, stockage de documents et limites de consommation. Voici comment en choisir un qui ne vous freinera pas."
+date: "2026-05-20"
+author: "basefyio Team"
+tags: ["IA", "backend", "LLM", "architecture"]
+---
+
+Il est facile de consacrer tout son temps aux prompts et aux modèles et d’oublier
+qu’un produit d’IA reste, en dessous, une application ordinaire. Les utilisateurs
+se connectent. Les conversations sont enregistrées. Des documents sont
+téléversés. La consommation doit être limitée. Le backend que vous choisissez
+pour ces fondations détermine la vitesse à laquelle vous pourrez livrer tout ce
+qui entoure le modèle.
+
+## Ce qu’une application d’IA attend vraiment d’un backend
+
+Mettez le modèle de côté, et la plupart des applications d’IA ont besoin de :
+
+1. **Comptes** : authentification et profils utilisateur.
+2. **Historique** : conversations, messages, prompts et réponses.
+3. **Documents** : téléversement de fichiers pour la recherche augmentée (RAG) et métadonnées pour les retrouver.
+4. **Limites et données de facturation** : compteurs de consommation, offres, quotas.
+5. **Une API** : pour que votre application et vos processus d’arrière-plan puissent lire et écrire tout ce qui précède.
+
+Rien de tout cela n’est propre à l’IA. C’est le même backend dont toute
+application a besoin : vous ne devriez donc pas le développer à partir de zéro.
+
+## Les données relationnelles conviennent mieux aux applications d’IA qu’on ne le croit
+
+Les conversations appartiennent à des utilisateurs. Les messages appartiennent à
+des conversations. Les documents appartiennent à des espaces de travail. Ce sont
+des données relationnelles, et une base relationnelle les modélise proprement
+avec des clés étrangères et des requêtes rapides : c’est bien mieux que de tout
+entasser dans des documents et de reconstituer les relations dans le code.
+
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references conversations(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+## Liste de contrôle pour choisir
+
+- **L’authentification, le stockage et une API sont-ils inclus ?** Sinon, c’est vous qui les développerez.
+- **Est-ce du SQL standard ?** Le SQL standard préserve la portabilité et permet
+  d’adopter les extensions de l’écosystème à mesure que vos besoins grandissent.
+- **Pouvez-vous l’héberger vous-même ?** Utile pour les charges de travail sur des données sensibles.
+- **Le contrôle d’accès est-il dans la base ?** La sécurité au niveau des lignes
+  isole les données des utilisateurs : voir le [guide RLS](/blog/row-level-security-guide).
+
+## La place de basefyio
+
+basefyio vous fournit toutes les fondations hors modèle (base de données SQL,
+authentification, stockage compatible S3 et API REST), de sorte qu’il ne reste à
+développer que la partie qui vous est vraiment propre. Consultez le cas d’usage
+[backend pour les applications d’IA](/use-cases/ai-applications) ou comparez
+[construire ou acheter](/blog/build-vs-buy-backend) avant de vous décider.

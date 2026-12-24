@@ -4,6 +4,7 @@ import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { installTinyDom, mount, textOf } from './support/tiny-dom';
 import projectLogs from '../../messages/en/projectLogs.json';
+import serverErrorsEn from '../../messages/en/serverErrors.json';
 import serverTextsEn from '../../messages/en/serverTexts.json';
 import germanTexts from '../../messages/de/serverTexts.json';
 import type { ProjectActivityItem } from '@/lib/types';
@@ -19,7 +20,7 @@ const REWORDED = [
   'ACTIVITY_RULE_MODE', 'ACTIVITY_RULE_MODE_PREFIX', 'ACTIVITY_DOMAIN_STATUS', 'ACTIVITY_DATA_IMPORT_PLAN', 'ACTIVITY_ROWS_IMPORTED_UPDATED',
   'ACTIVITY_MIGRATED_DOCUMENTS', 'ACTIVITY_IMPORT_STALLED', 'ACTIVITY_IMPORT_OVERRAN', 'ACTIVITY_FUNCTION_DEPLOY_FAILED', 'JOB_DUMP_FAILED', 'JOB_PROJECT_NOT_FOUND',
   'ACTIVITY_SECRET_DATABASE_PASSWORD', 'ACTIVITY_SECRET_READONLY_PASSWORD', 'ACTIVITY_SECRET_ROLE_PASSWORDS', 'ACTIVITY_SECRET_SERVICE_KEY',
-  'ACTIVITY_IDLE_WARNING_DETAIL', 'RECOVERY_UNAVAILABLE', 'RECOVERY_NO_BACKUP', 'ACTIVITY_RECOVERED_TO',
+  'BRANCH_COPY_NOTES', 'EXTENSIONS_NEED_ADMIN', 'ACTIVITY_IDLE_WARNING_DETAIL', 'RECOVERY_UNAVAILABLE', 'RECOVERY_NO_BACKUP', 'ACTIVITY_RECOVERED_TO',
 ];
 
 describe('the texts of the activity log', () => {
@@ -28,7 +29,8 @@ describe('the texts of the activity log', () => {
     const path = join(__dirname, '../../../platform-api/src/common/text-codes/activity-texts.ts');
     const { ACTIVITY_TEXTS } = (await import(path)) as { ACTIVITY_TEXTS: Line[] };
     const lines = ACTIVITY_TEXTS.flatMap(([code, text, details]) => [[code, text], ...(Array.isArray(details) ? details : [])] as Line[]);
-    const t = createTranslator({ locale: 'en', messages: { serverTexts: serverTextsEn }, namespace: 'serverTexts' } as never) as unknown as (key: string, values: object) => string;
+    // A flow that failed on its address says what a refused request says (server-texts.ts reads both catalogs).
+    const t = createTranslator({ locale: 'en', messages: { serverTexts: { ...serverErrorsEn, ...serverTextsEn } }, namespace: 'serverTexts' } as never) as unknown as (key: string, values: object) => string;
 
     const plain = (text: string) => text.replace(/\(s\)/g, 's').replace(/(\d)ms\b/g, '$1 ms').toLowerCase();
     const wrong = new Map<string, string>();

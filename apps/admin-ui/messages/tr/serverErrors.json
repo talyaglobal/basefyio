@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Pubbler kanalı seçilmedi. Birini seçin veya PUBBLER_DEFAULT_INTEGRATION_ID değerini ayarlayın.",
   "CAMPAIGN_DATE_REQUIRED": "Zamanlanmış gönderinin bir tarihi olmalı",
   "CAMPAIGN_DATE_INVALID": "Tarih geçerli değil",
-  "CAMPAIGN_PUBLISHING": "Bu kampanya zaten yayınlanıyor"
+  "CAMPAIGN_PUBLISHING": "Bu kampanya zaten yayınlanıyor",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks yapılandırılmamış: QB_ENCRYPTION_KEY en az 16 karakterlik bir değere ayarlanmalıdır. Saklanan OAuth token’larını koruyan tek şey budur ve başka bir kimlik bilgisinden türetilmemelidir.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks yapılandırılmamış. QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET ve QUICKBOOKS_REDIRECT_URI değerlerini ayarlayın.",
+  "QUICKBOOKS_STATE_EXPIRED": "Geçersiz veya süresi dolmuş OAuth state değeri",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Eşitleme kaydı bulunamadı",
+  "QUICKBOOKS_NOT_FAILED": "Yalnızca başarısız eşitlemeler yeniden denenebilir (bunun durumu: “{status}”)",
+  "QUICKBOOKS_TEST_RECEIPT": "Test makbuzları yeniden denenemez",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "Yeniden deneme kilidi alınamadı; QuickBooks’a hiçbir şey gönderilmedi. Kısa süre sonra tekrar deneyin.",
+  "QUICKBOOKS_RETRY_RUNNING": "Bu fatura için bir yeniden deneme zaten sürüyor",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks bağlı değil",
+  "QUICKBOOKS_TOKEN_REFUSED": "QuickBooks token’ı yenilenemedi: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Fatura bulunamadı",
+  "QUICKBOOKS_INVOICE_UNPAID": "Faturada ödenmiş tutar yok",
+  "QUICKBOOKS_NO_RECEIPT": "QuickBooks yanıtında SalesReceipt kimliği yoktu",
+  "QUICKBOOKS_LOOKUP_FAILED": "QuickBooks’ta mevcut bir makbuz olup olmadığı kontrol edilemedi, bu yüzden hiçbir şey oluşturulmadı: {reason}"
 }

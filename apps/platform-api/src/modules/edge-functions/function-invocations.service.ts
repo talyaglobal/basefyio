@@ -6,6 +6,8 @@ import { RedisService } from '../redis/redis.service';
 import { FunctionUsageService } from './function-usage.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { coded } from '../../common/errors/coded';
+import { codeBeside, functionErrorCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 export type InvocationStatus = 'ok' | 'error' | 'timeout' | 'crashed' | 'rejected';
 
@@ -34,6 +36,7 @@ export interface InvocationView {
   trigger: string;
   startedAt: string;
   error: string | null;
+  errorCode?: TextCode;
 }
 
 export interface LogView {
@@ -528,5 +531,6 @@ function toInvocation(r: any): InvocationView {
     trigger: r.trigger,
     startedAt: new Date(r.started_at).toISOString(),
     error: r.error ?? null,
+    ...codeBeside('errorCode', functionErrorCode, r.error),
   };
 }

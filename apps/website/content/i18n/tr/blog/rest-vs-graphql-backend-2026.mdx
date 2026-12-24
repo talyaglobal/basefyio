@@ -1,0 +1,65 @@
+---
+title: "2026’da backend’iniz için REST mi, GraphQL mi?"
+description: "Uygulama backend’leri için REST ve GraphQL’in pragmatik bir karşılaştırması: önbellekleme, araçlar, öğrenme eğrisi ve otomatik oluşturulan REST API’nin ne zaman daha kolay kazandığı."
+date: "2026-05-17"
+author: "basefyio Team"
+tags: ["REST API", "GraphQL", "mimari", "backend"]
+---
+
+REST ile GraphQL tartışması çoğu zaman eskiye karşı yeni gibi sunulur. Pratikte
+ikisi de olgundur; doğru seçim verinizin biçimine, ekibinize ve ne kadar altyapı
+işletmek istediğinize bağlıdır. İşte pragmatik bir döküm.
+
+## GraphQL’in parladığı yerler
+
+- **İstemcinin belirlediği veri biçimi.** İstemci tam olarak ihtiyaç duyduğu
+  alanları ister; bu, karmaşık ve derin iç içe arayüzlerde işe yarar.
+- **Tek endpoint, çok biçim.** Aynı grafı birçok farklı istemci kullandığında faydalıdır.
+- **Güçlü tipleme ve introspection.** Şema aynı zamanda dokümantasyon ve araç
+  desteği işlevi görür.
+
+Bedeli: önbellekleme daha zordur (tek bir POST endpoint’i vardır), bir GraphQL
+sunucusu işletirsiniz ve resolver’lar, N+1 için toplu sorgulama (batching) ve
+izinler konusunda ciddi bir öğrenme eğrisi vardır.
+
+## REST’in parladığı yerler
+
+- **HTTP önbellekleme kendiliğinden çalışır.** GET istekleri CDN, tarayıcı ve
+  proxy katmanlarında ek çaba gerektirmeden önbelleğe alınır.
+- **Sadelik.** Her araç, dil ve geliştirici HTTP ile JSON’u zaten anlar.
+- **Ek çalışma ortamı yok.** Özellikle API veritabanı şemanızdan üretildiğinde.
+
+REST’e yöneltilen klasik şikâyet, yani gereğinden fazla veya az veri çekmek,
+API alan seçimini, filtrelemeyi ve ilişkili kaynakları gömmeyi desteklediğinde
+büyük ölçüde ortadan kalkar.
+
+## Otomatik oluşturulan REST, basmakalıp kodu ortadan kaldırır
+
+REST’in tarihsel dezavantajı controller’ları elle yazmaktı. Otomatik oluşturulan
+bir API bunu ortadan kaldırır: veritabanı şemanız API’ye dönüşür; filtreleme ve
+ilişkili tabloları gömme yerleşiktir.
+
+```ts
+const { data } = await bf
+  .from("posts")
+  .select("id, title, author:authors(name)")
+  .eq("published", true)
+  .order("created_at", { ascending: false });
+```
+
+Bu, tek istekte alan seçimi ve join demektir: GraphQL’in rahatlığının büyük
+kısmı, düz ve önbelleğe alınabilir HTTP üzerinden.
+[Basmakalıp kod yazmadan REST API nasıl kurulur](/blog/rest-api-without-boilerplate)
+yazısına bakın.
+
+## Karar vermenin basit yolu
+
+> Birbirinden çok farklı birçok istemcinin esnek ve derin iç içe sorgulara
+> ihtiyacı varsa ve bir GraphQL katmanını işletip güvene almak sizi
+> zorlamayacaksa GraphQL’i seçin. Önbelleklemeye, sadeliğe ve daha az hareketli
+> parçaya değer veriyorsanız REST’i, özellikle de otomatik oluşturulan REST’i
+> seçin.
+
+basefyio, otomatik oluşturulan bir API ile REST yolunu izler; GraphQL’i tercih
+ediyorsanız, Hasura üzerinden GraphQL öncelikli olan
+[Nhost ile karşılaştırmasına](/compare/basefyio-vs-nhost) bakın.

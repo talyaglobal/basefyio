@@ -1,0 +1,83 @@
+---
+title: "basefyio v1.2.1: Schnellere CLI, robustere Projektbereitstellung"
+description: "v1.2.1 bringt einen drastisch schnelleren Start der CLI, Wiederholungsversuche beim Bereitstellen des Auth-Realms und bessere Fehlermeldungen, wenn etwas schiefgeht."
+date: "2026-06-02"
+author: "basefyio Team"
+tags: ["Release Notes", "CLI", "Zuverlässigkeit", "Performance"]
+---
+
+Jedes Release sollte die Arbeit für Entwickler ein wenig angenehmer machen.
+v1.2.1 konzentriert sich auf zwei Dinge: **Geschwindigkeit** und
+**Widerstandsfähigkeit**. Die CLI startet schneller, und das Anlegen eines
+Projekts scheitert nicht mehr stillschweigend, wenn der Auth-Dienst kurz hakt.
+
+## Was sich geändert hat
+
+### Die CLI startet jetzt fast sofort
+
+Bisher lud jeder `bf`-Befehl vorab den gesamten Abhängigkeitsbaum – Inquirer,
+pg, Ora, Boxen, Axios und mehr –, auch wenn der Befehl nur einen Bruchteil davon
+brauchte. Das sorgte für eine spürbare Verzögerung, bevor überhaupt etwas auf
+dem Bildschirm erschien.
+
+**Was wir getan haben:**
+
+- Jeden Befehls-Handler in `index.ts` auf ein verzögertes `await import()`
+  umgestellt. Beim Start werden nur `commander` und die eingebauten Node-Module
+  geladen.
+- **Code Splitting** im Bundler (tsup) aktiviert. Jeder Befehl ist jetzt ein
+  eigener Chunk (~2–11 KB) statt Teil einer monolithischen Datei.
+- Schwere Imports innerhalb von `basefyio login` parallelisiert: Browser öffnen,
+  UI-Bibliothek (Ora/Boxen) laden und API-Client erzeugen laufen über
+  `Promise.all` gleichzeitig.
+
+Das Ergebnis: `basefyio --help` läuft in unter 80 ms. Jeder Befehl fühlt sich
+flotter an, weil die Arbeit erst dann passiert, wenn sie gebraucht wird.
+
+### Das Anlegen von Projekten ist robuster
+
+Der Fehler `"Failed to provision authentication realm"` war einer der
+frustrierendsten auf der Plattform. Er gab keinen Hinweis darauf, was schiefging,
+und hinterließ oft verwaiste Datenbankressourcen.
+
+**Was wir getan haben:**
+
+- **Wiederholung mit exponentiellem Backoff.** Die Aufrufe an den Auth-Dienst
+  (`ensureAuth`, `createRealm`, `createClients`) werden jetzt bis zu 3-mal mit
+  Pausen von 1 s → 2 s → 4 s wiederholt. Nur vorübergehende Fehler
+  (Netzwerkfehler, 5xx) werden wiederholt – 4xx-Fehler schlagen sofort fehl,
+  weil ein neuer Versuch nichts bringt.
+- **Vorab-Health-Check.** Bevor eine Datenbank oder ein Realm bereitgestellt
+  wird, prüft die API, ob der Auth-Dienst erreichbar ist. Ist er nicht
+  verfügbar, schlägt die Anfrage schnell mit einer klaren Meldung fehl – es wird
+  keine Datenbank angelegt, also muss nichts Verwaistes aufgeräumt werden.
+- **Hilfreiche Fehlermeldungen.** Die allgemeine Meldung `"Failed to provision
+  authentication realm"` nennt jetzt auch die eigentliche Ursache:
+
+  ```
+  Failed to provision authentication realm: connect ECONNREFUSED 127.0.0.1:8080
+  ```
+
+  Betreiber sehen sofort, ob es sich um ein Netzwerkproblem, falsche Zugangsdaten
+  oder einen Ausfall des Auth-Dienstes handelt.
+
+## Aktualisieren
+
+Wenn Sie selbst hosten, holen Sie die neuesten Images und deployen Sie neu:
+
+```bash
+docker compose -f docker-compose.prod.yml pull platform-api admin-ui website
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
+```
+
+Für die CLI:
+
+```bash
+npm install -g basefyio-cli@latest
+```
+
+---
+
+Fragen oder Feedback? Eröffnen Sie ein Issue auf
+[GitHub](https://github.com/talyaglobal/basefyio/issues) oder schreiben Sie uns
+an support@basefyio.com.

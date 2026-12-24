@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Nenhum canal do Pubbler selecionado. Escolha um ou defina PUBBLER_DEFAULT_INTEGRATION_ID.",
   "CAMPAIGN_DATE_REQUIRED": "Uma publicação agendada precisa de uma data",
   "CAMPAIGN_DATE_INVALID": "A data não é válida",
-  "CAMPAIGN_PUBLISHING": "Esta campanha já está sendo publicada"
+  "CAMPAIGN_PUBLISHING": "Esta campanha já está sendo publicada",
+  "QUICKBOOKS_ENCRYPTION_KEY": "O QuickBooks não está configurado: QB_ENCRYPTION_KEY precisa ter um valor de pelo menos 16 caracteres. É a única coisa que protege os tokens OAuth armazenados e não pode ser derivada de outra credencial.",
+  "QUICKBOOKS_NOT_CONFIGURED": "O QuickBooks não está configurado. Defina QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET e QUICKBOOKS_REDIRECT_URI.",
+  "QUICKBOOKS_STATE_EXPIRED": "O state do OAuth é inválido ou expirou",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Log de sincronização não encontrado",
+  "QUICKBOOKS_NOT_FAILED": "Só é possível repetir sincronizações com falha (o status desta é “{status}”)",
+  "QUICKBOOKS_TEST_RECEIPT": "Recibos de teste não podem ser repetidos",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "O bloqueio de repetição está indisponível; nada foi enviado ao QuickBooks. Tente de novo em instantes.",
+  "QUICKBOOKS_RETRY_RUNNING": "Já há uma nova tentativa em andamento para esta fatura",
+  "QUICKBOOKS_NOT_CONNECTED": "O QuickBooks não está conectado",
+  "QUICKBOOKS_TOKEN_REFUSED": "Não foi possível renovar o token do QuickBooks: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Fatura não encontrada",
+  "QUICKBOOKS_INVOICE_UNPAID": "A fatura não tem valor pago",
+  "QUICKBOOKS_NO_RECEIPT": "A resposta do QuickBooks não trouxe um ID de SalesReceipt",
+  "QUICKBOOKS_LOOKUP_FAILED": "Não foi possível verificar se já havia um recibo no QuickBooks, então nada foi criado: {reason}"
 }

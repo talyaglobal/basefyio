@@ -13,6 +13,8 @@ import { AuditLog, Prisma, User, UserRole } from '@prisma/client';
 import { AuditSinkService } from '../../common/audit/audit-sink.service';
 import { toAuditEvent } from '../../common/audit/audit-event';
 import { escapeHtml } from '../email/html-to-text';
+import { rootAlertCode } from '../../common/text-codes/console-texts';
+import { codeBeside } from '../../common/text-codes/screen-text-codes';
 
 type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -403,6 +405,8 @@ export class ObservabilityService {
       const audit = alert.relatedAuditLogId ? auditById.get(alert.relatedAuditLogId) : undefined;
       return {
         ...alert,
+        ...codeBeside('titleCode', rootAlertCode, alert.title),
+        ...codeBeside('messageCode', rootAlertCode, alert.message),
         relatedActorDisplay: audit && labels ? labels.actor(audit.actorUserId) : null,
         relatedTargetDisplay: audit && labels ? labels.resource(audit.resourceType, audit.resourceId) : null,
         resolvedByDisplay: alert.resolvedById ? (resolverName.get(alert.resolvedById) ?? 'Deleted user') : null,

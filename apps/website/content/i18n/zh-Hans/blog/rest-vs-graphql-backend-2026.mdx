@@ -1,0 +1,45 @@
+---
+title: "2026 年的后端：REST 与 GraphQL 怎么选"
+description: "对应用后端中的 REST 与 GraphQL 做一次务实比较：缓存、工具链、学习曲线，以及什么时候自动生成的 REST API 是更简单的胜出者。"
+date: "2026-05-17"
+author: "basefyio Team"
+tags: ["REST API", "GraphQL", "架构", "后端"]
+---
+
+REST 与 GraphQL 之争常被描述成新旧之争。实际上两者都很成熟，该选哪个取决于你的数据形态、团队，以及你愿意运维多少基础设施。下面做一个务实的拆解。
+
+## GraphQL 的强项
+
+- **由客户端决定返回结构**：客户端只请求自己需要的字段，对复杂、深层嵌套的界面很有帮助。
+- **一个端点，多种结构**：当许多不同的客户端使用同一张数据图时很有用。
+- **强类型与内省**：schema 同时充当文档和工具基础。
+
+代价是：缓存更难（它只有一个 POST 端点），你需要运行一个 GraphQL 服务器，而解析器、N+1 批处理和权限控制都有实实在在的学习曲线。
+
+## REST 的强项
+
+- **HTTP 缓存天然可用**：GET 请求无需额外工作，就能在 CDN、浏览器和代理层缓存。
+- **简单**：每种工具、语言和开发者都已经懂 HTTP 和 JSON。
+- **无需额外的运行时**：当 API 从数据库 schema 生成时尤其如此。
+
+当 API 支持字段选择、过滤和嵌入关联资源时，人们对 REST 的经典抱怨（取得过多或过少）基本就消失了。
+
+## 自动生成的 REST 消除样板代码
+
+REST 历来的缺点是要手写控制器。自动生成的 API 解决了这一点：你的数据库 schema 就是 API，内置过滤和关联表嵌入。
+
+```ts
+const { data } = await bf
+  .from("posts")
+  .select("id, title, author:authors(name)")
+  .eq("published", true)
+  .order("created_at", { ascending: false });
+```
+
+一次请求就完成了字段选择和关联查询：在可缓存的普通 HTTP 上获得了 GraphQL 的大部分易用性。参见[如何不写样板代码就构建 REST API](/blog/rest-api-without-boilerplate)。
+
+## 一个简单的决定方法
+
+> 如果众多异构客户端需要灵活、深层嵌套的查询，而且你能从容地运行并保护一个 GraphQL 层，就选 GraphQL。如果你看重缓存、简单和更少的组件，就选 REST，尤其是自动生成的 REST。
+
+basefyio 走的是 REST 路线，提供自动生成的 API；如果你偏好 GraphQL，请查看它[与 Nhost 的比较](/compare/basefyio-vs-nhost)，Nhost 基于 Hasura，以 GraphQL 优先。

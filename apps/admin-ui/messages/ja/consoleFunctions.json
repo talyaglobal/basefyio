@@ -60,7 +60,17 @@
     "signal": "シグナル",
     "subject": "プロジェクトまたはアカウント",
     "detail": "詳細",
-    "platform": "プラットフォーム"
+    "platform": "プラットフォーム",
+    "kind": {
+      "quota_near": "呼び出し枠の残りわずか",
+      "quota_reached": "呼び出し枠に到達",
+      "rejected_calls": "拒否された呼び出し",
+      "failing_calls": "失敗した呼び出し",
+      "deploy_churn": "デプロイの多発",
+      "egress_denied": "送信リクエストの拒否",
+      "free_account_over_cap": "上限を超えたFreeアカウント",
+      "switch_on_burst": "新規の有効化が急増"
+    }
   },
   "consumers": {
     "title": "今月の利用上位",

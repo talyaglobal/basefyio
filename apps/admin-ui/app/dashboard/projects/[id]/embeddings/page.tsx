@@ -55,6 +55,7 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { PageHeader } from '@/components/ui/page-header';
 import { copyText } from '@/lib/copy-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Select value meaning "no project override — follow the platform setting". */
 const PLATFORM_DEFAULT = '__platform__';
@@ -64,6 +65,7 @@ export default function EmbeddingsPage() {
   const { project } = useProject();
   const t = useTranslations('embeddings');
   const tKey = useTranslations('embeddings.key');
+  const serverTexts = useServerTexts();
   const tErrors = useTranslations('errors');
   const [status, setStatus] = useState<EmbeddingStatus | null>(null);
   const [disclosure, setDisclosure] = useState<EmbeddingDisclosure | null>(null);
@@ -446,7 +448,7 @@ export default function EmbeddingsPage() {
             )}
           </div>
           {reembed.status === 'FAILED' && reembed.error && (
-            <p className="mt-2 text-xs text-muted-foreground">{reembed.error}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{serverTexts.text(reembed.error, reembed.errorCode)}</p>
           )}
           {reembed.status !== 'FAILED' && reembed.total > 0 && (
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded bg-muted">
@@ -749,7 +751,7 @@ export default function EmbeddingsPage() {
               </div>
             )}
             {disclosure.status !== 'ok' && disclosure.statusMessage && (
-              <div className="sm:col-span-2 text-destructive">{disclosure.statusMessage}</div>
+              <div className="sm:col-span-2 text-destructive">{serverTexts.text(disclosure.statusMessage, disclosure.statusMessageCode)}</div>
             )}
           </dl>
         ) : (

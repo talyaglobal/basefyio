@@ -65,6 +65,7 @@ import type {
   VercelDeployment,
   VercelProject as VercelProjectType,
 } from '@/lib/types';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 function VercelLogo({ className }: { className?: string }) {
   return (
@@ -614,6 +615,7 @@ function VercelCard({
   teamVercel: TeamVercelStatus | null;
 }) {
   const t = useTranslations('integrations.vercel');
+  const serverTexts = useServerTexts();
   const tCard = useTranslations('integrations.card');
   const tEnv = useTranslations('integrations.env');
   const tErrors = useTranslations('errors');
@@ -714,7 +716,7 @@ function VercelCard({
       toast.success(
         tEnv('synced', { created: String(result.created), updated: String(result.updated) }),
       );
-      if (result.notice) toast.info(result.notice);
+      if (result.notice) toast.info(serverTexts.text(result.notice, result.noticeCode));
       setShowEnvModal(false);
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: tEnv('syncFailed') }));
@@ -1024,6 +1026,7 @@ function BuildfyioCard({
   teamBuildfyio: TeamBuildfyioStatus | null;
 }) {
   const t = useTranslations('integrations.buildfyio');
+  const serverTexts = useServerTexts();
   const tCard = useTranslations('integrations.card');
   const tEnv = useTranslations('integrations.env');
   const tErrors = useTranslations('errors');
@@ -1136,7 +1139,7 @@ function BuildfyioCard({
       toast.success(
         tEnv('synced', { created: String(result.created), updated: String(result.updated) }),
       );
-      if (result.notice) toast.info(result.notice);
+      if (result.notice) toast.info(serverTexts.text(result.notice, result.noticeCode));
       setShowEnvModal(false);
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: tEnv('syncFailed') }));

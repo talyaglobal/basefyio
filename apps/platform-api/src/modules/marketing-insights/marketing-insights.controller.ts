@@ -2,6 +2,7 @@ import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ManagementPermissionGuard } from '../../common/guards/management-permission.guard';
 import { RequireManagementPermission } from '../../common/decorators/management-permission.decorator';
+import { withInsightCodes } from '../../common/text-codes/console-texts';
 import { MarketingInsightsService } from './marketing-insights.service';
 
 @Controller('auth/management/marketing')
@@ -15,7 +16,7 @@ export class MarketingInsightsController {
   @Get('search-console')
   async searchConsole() {
     try {
-      return await this.marketing.getSearchConsoleSummary();
+      return withInsightCodes(await this.marketing.getSearchConsoleSummary());
     } catch (err: any) {
       this.logger.error(`Search Console fetch failed: ${err.message}`, err.stack);
       return { configured: true, error: err.message };
@@ -27,7 +28,7 @@ export class MarketingInsightsController {
   @Get('analytics/traffic')
   async analyticsTraffic() {
     try {
-      return await this.marketing.getAnalyticsTraffic();
+      return withInsightCodes(await this.marketing.getAnalyticsTraffic());
     } catch (err: any) {
       this.logger.error(`Analytics fetch failed: ${err.message}`, err.stack);
       return { configured: true, error: err.message };
@@ -39,7 +40,7 @@ export class MarketingInsightsController {
   @Get('distribution')
   async distribution() {
     try {
-      return await this.marketing.getDistributionStats();
+      return withInsightCodes(await this.marketing.getDistributionStats());
     } catch (err: any) {
       this.logger.error(`Distribution stats fetch failed: ${err.message}`, err.stack);
       return { configured: true, error: err.message };
