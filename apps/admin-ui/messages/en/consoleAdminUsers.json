@@ -1,0 +1,87 @@
+{
+  "export": {
+    "button": "Export project auth users (CSV)",
+    "busy": "Exporting...",
+    "partial": "{count, plural, one {{count} project(s) could not be read and are missing from the file} other {{count} project(s) could not be read and are missing from the file}}",
+    "failed": "Export failed"
+  },
+  "password": {
+    "required": "Please enter a password",
+    "done": "Password reset for {email}",
+    "sessionsKept": "Their sessions could not be ended. Ask them to use Sign out of all devices on their account page.",
+    "failed": "Failed to reset password",
+    "external": "Password reset is disabled because this user signed up with {provider}.",
+    "reset": "Reset Password",
+    "title": "Reset User Password",
+    "placeholder": "Enter new password",
+    "copy": "Copy password",
+    "nothingToCopy": "No password to copy",
+    "copied": "Password copied",
+    "copyFailed": "Could not copy password",
+    "generate": "Generate Password"
+  },
+  "title": "Users",
+  "search": "Search by email or name…",
+  "searchLabel": "Search users",
+  "pager": "Page {page, number} / {pages, number}",
+  "pagerTotal": "Page {page, number} / {pages, number} · {total, number} total",
+  "signInUnavailable": "{count, plural, one {The sign-in state of {count} user could not be read right now; it shows as Unknown. Reload the page to try again.} other {The sign-in state of {count} users could not be read right now; they show as Unknown. Reload the page to try again.}}",
+  "column": {
+    "name": "Name",
+    "email": "Email",
+    "signIn": "Sign In",
+    "organizations": "Organizations",
+    "package": "Package",
+    "created": "Created",
+    "role": "Role",
+    "status": "Status",
+    "password": "Password"
+  },
+  "loadFailed": "Users could not be loaded. Reload the page to try again.",
+  "empty": "No users.",
+  "noMatch": "No users match “{search}”.",
+  "signIn": {
+    "unknownHint": "Keycloak did not answer in time for this user.",
+    "unknown": "Unknown",
+    "password": "Password"
+  },
+  "package": {
+    "label": "Package for {email}",
+    "confirmTitle": "Change package",
+    "confirm": "Change package",
+    "confirmDescription": "Move {email} to the {plan} package? Limits and billing change immediately.",
+    "updated": "{email} package updated",
+    "failed": "Failed to update package",
+    "select": "Select package"
+  },
+  "role": {
+    "label": "Role for {email}",
+    "confirmTitle": "Change role",
+    "confirm": "Change role",
+    "confirmDescription": "Change {email} from {from} to {to}?",
+    "updated": "Role updated to {role}",
+    "failed": "Failed to update role"
+  },
+  "status": {
+    "unknown": "Unknown",
+    "inactive": "Inactive",
+    "active": "Active",
+    "activateTitle": "Activate user",
+    "deactivateTitle": "Deactivate user",
+    "activateDescription": "Let {email} sign in again?",
+    "deactivateDescription": "Deactivate {email}? They can no longer sign in.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activated": "{email} activated",
+    "deactivated": "{email} deactivated",
+    "failed": "Failed to update user status"
+  },
+  "lock": {
+    "hint": "Locked after too many failed logins until {time}",
+    "locked": "Locked",
+    "unlocked": "{email} unlocked",
+    "failed": "Failed to unlock user",
+    "unlocking": "Unlocking…",
+    "unlock": "Unlock"
+  }
+}

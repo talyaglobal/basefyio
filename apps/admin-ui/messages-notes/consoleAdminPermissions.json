@@ -1,0 +1,7 @@
+{
+  "intro": "USER, ADMIN and ROOT are names of roles: not translated.",
+  "column": "Names of permissions, as headings of narrow columns; also used in quotes in grant.title.",
+  "grant": "Asks before a permission is given to a role. {role} is USER or ADMIN.",
+  "checkbox": "Read by screen readers.",
+  "saved": "Shown for a few seconds beside the role."
+}

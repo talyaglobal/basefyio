@@ -1,0 +1,7 @@
+{
+  "schedule.hint": "{variable} is a setting on the server.",
+  "schedule.daily.description": "{time} holds the time and its zone: 08:00 UTC (11:00 Europe/Istanbul).",
+  "schedule.title": "Heading: when the reports are sent. Noun.",
+  "content.title": "Heading: what the reports hold.",
+  "content.searchConsole.label": "Name of the Google product."
+}
