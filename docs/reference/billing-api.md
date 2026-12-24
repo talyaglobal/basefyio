@@ -191,9 +191,9 @@ month and a failed write is repeated, never lost or doubled. Sizes are copied ev
 When a project moves, its earlier days stay with the organization it was in, and the day of the
 move counts for the new one. Purging a project deletes its rows.
 
-The Overview's other lists are `GET /api/overview/attention?teamId=` (scope `projects:read`: last backups, imports and
+The Overview's other lists are `GET /api/overview/attention?teamId=` (token scopes `projects:read`, `backups:read` and `schema:read`: last backups, imports and
 set-ups that failed, errors of the last advisor scan, projects in the trash with the time they are deleted) and
-`GET /api/overview/activity?teamId=&limit=` (scope `logs:read`: the newest changes across the projects). Both take an
+`GET /api/overview/activity?teamId=&limit=` (token scope `logs:read`: the newest changes across the projects). Both take an
 organization or `all`.
 
 ## Launch pricing

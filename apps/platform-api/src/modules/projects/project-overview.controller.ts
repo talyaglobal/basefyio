@@ -12,7 +12,8 @@ import { ProjectOverviewService } from './project-overview.service';
 export class ProjectOverviewController {
   constructor(private readonly overview: ProjectOverviewService) {}
 
-  @Scopes('projects:read')
+  // Also tells how backups and advisor scans went, so a token needs the scopes of those routes too.
+  @Scopes('projects:read', 'backups:read', 'schema:read')
   @Get('attention')
   attention(@CurrentUser() user: JwtPayload, @Query('teamId') teamId?: string) {
     return this.overview.attention(user.sub, teamId);
