@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 // only where there is a language to choose.
 const LanguageDropdown = dynamic(() => import('@/components/language-dropdown').then((m) => m.LanguageDropdown));
 
-/** A button that opens the list: the sign-in pages, the console and the profile page. */
+/** A button that opens the list: the sign-in pages, the console and the account page. */
 export function LanguageSwitcher(props: LanguageDropdownProps) {
   return useLanguage().enabled.length < 2 ? null : <LanguageDropdown {...props} />;
 }
@@ -87,7 +87,7 @@ export function LanguageMenuItem({ onChosen }: { onChosen: () => void }) {
   );
 }
 
-/** The card on the profile page. */
+/** The card on the account page. */
 export function LanguageSetting() {
   const t = useTranslations('common.language');
   const { enabled } = useLanguage();

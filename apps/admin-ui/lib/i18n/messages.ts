@@ -73,7 +73,6 @@ import notifications from '../../messages/en/notifications.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
-import profile from '../../messages/en/profile.json';
 import projectAuth from '../../messages/en/projectAuth.json';
 import projectLogs from '../../messages/en/projectLogs.json';
 import projectShell from '../../messages/en/projectShell.json';
@@ -177,7 +176,6 @@ const ENGLISH = {
   org,
   organizations,
   pageGuide,
-  profile,
   projectAuth,
   projectLogs,
   projectShell,

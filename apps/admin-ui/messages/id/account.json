@@ -76,7 +76,10 @@
     "notGranted": "Izin notifikasi browser tidak diberikan.",
     "enabled": "Notifikasi browser diaktifkan",
     "testBody": "Notifikasi browser aktif untuk akun ini.",
-    "testSent": "Notifikasi browser uji coba terkirim"
+    "testSent": "Notifikasi browser uji coba terkirim",
+    "popups": "Izinkan notifikasi pop-up browser",
+    "feedback": "Pembaruan masukan dari pengguna lain",
+    "feedbackHint": "Beri tahu saya saat pengguna lain mengomentari atau mengubah masukan saya."
   },
   "tours": {
     "title": "Tur terpandu",
@@ -160,5 +163,12 @@
     "codeSent": "Kami mengirim kode ke alamat email Anda.",
     "codeFailed": "Tidak dapat mengirim kode",
     "downloadFailed": "Unduhan gagal"
+  },
+  "github": {
+    "title": "Akun GitHub",
+    "connected": "Terhubung",
+    "unlink": "Putuskan",
+    "unlinked": "Tautan akun GitHub diputus",
+    "unlinkFailed": "Gagal memutuskan tautan GitHub"
   }
 }

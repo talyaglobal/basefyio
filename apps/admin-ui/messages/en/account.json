@@ -76,7 +76,10 @@
     "notGranted": "Browser notification permission was not granted.",
     "enabled": "Browser notifications enabled",
     "testBody": "Browser notifications are active for this account.",
-    "testSent": "Test browser notification sent"
+    "testSent": "Test browser notification sent",
+    "popups": "Allow browser pop-up notifications",
+    "feedback": "Feedback updates from other users",
+    "feedbackHint": "Notify me when another user comments or changes my feedback."
   },
   "tours": {
     "title": "Guided tours",
@@ -160,5 +163,12 @@
     "codeSent": "We sent a code to your e-mail address.",
     "codeFailed": "Could not send the code",
     "downloadFailed": "Download failed"
+  },
+  "github": {
+    "title": "GitHub account",
+    "connected": "Connected",
+    "unlink": "Unlink",
+    "unlinked": "GitHub account unlinked",
+    "unlinkFailed": "Failed to unlink GitHub"
   }
 }

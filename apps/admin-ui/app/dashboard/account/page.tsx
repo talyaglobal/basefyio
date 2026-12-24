@@ -12,6 +12,9 @@ import { useDashboard } from '@/lib/dashboard-context';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { LanguageSetting } from '@/components/language-switcher';
+import { Switch } from '@/components/ui/switch';
+import { useNotifications } from '@/lib/notifications-context';
 import { DownloadMyData } from '@/components/download-my-data';
 import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
@@ -21,18 +24,15 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import {
-  ArrowLeft,
   Bell,
   BellRing,
   Camera,
-  Check,
   Compass,
   Eye,
   EyeOff,
   Github,
   KeyRound,
   Laptop,
-  Link2,
   Loader2,
   LogOut,
   RotateCcw,
@@ -52,6 +52,7 @@ export default function AccountPage() {
   const t = useTranslations('account.page');
   const tInfo = useTranslations('account.info');
   const tPlatformRole = useTranslations('account.platformRole');
+  const tGitHub = useTranslations('account.github');
   const tEmails = useTranslations('account.emails');
   const tBrowser = useTranslations('account.browser');
   const tTours = useTranslations('account.tours');
@@ -60,6 +61,7 @@ export default function AccountPage() {
   const tSessions = useTranslations('account.sessions');
   const tSharedSessions = useTranslations('common.sessions');
   const tErrors = useTranslations('errors');
+  const alerts = useNotifications();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,9 +73,6 @@ export default function AccountPage() {
   const [pendingAvatarDataUrl, setPendingAvatarDataUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [githubLinking, setGithubLinking] = useState(false);
-  const [githubInput, setGithubInput] = useState('');
-  const [githubChecking, setGithubChecking] = useState(false);
   const [githubUnlinking, setGithubUnlinking] = useState(false);
 
   const [notifySignIn, setNotifySignIn] = useState(true);
@@ -224,6 +223,18 @@ export default function AccountPage() {
       toast.error(errorText(err, tErrors, { fallback: tInfo('updateFailed') }));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUnlinkGitHub = async () => {
+    setGithubUnlinking(true);
+    try {
+      setProfile(await api.auth.updateProfile({ githubUsername: '' }));
+      toast.success(tGitHub('unlinked'));
+    } catch (err: any) {
+      toast.error(errorText(err, tErrors, { fallback: tGitHub('unlinkFailed') }));
+    } finally {
+      setGithubUnlinking(false);
     }
   };
 
@@ -512,103 +523,46 @@ export default function AccountPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Labelled, so the role and sign-in method under the name fields are not read as their values (#341). */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
               {tInfo('platformRole')}
               <Badge variant="secondary" className="text-xs">{tPlatformRole.has(profile.role as 'USER') ? tPlatformRole(profile.role as 'USER') : profile.role.charAt(0) + profile.role.slice(1).toLowerCase()}</Badge>
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
               {tInfo('signsInWith')}
               <Badge variant="outline" className="text-xs">{providerLabel === 'local' ? tInfo('emailAndPassword') : providerLabel}</Badge>
             </span>
           </div>
-          <Button onClick={handleSaveProfile} disabled={!hasProfileChanges || saving} size="sm" data-tour="account-save">
+          <Button onClick={handleSaveProfile} disabled={!hasProfileChanges || saving} size="sm" className="ml-auto" data-tour="account-save">
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
             {tInfo('save')}
           </Button>
         </div>
       </div>
 
-       {/* <div className="rounded-lg border bg-card p-6 space-y-4">
-        <h2 className="flex items-center gap-2 text-sm font-medium">
-          <Github className="h-4 w-4" />
-          GitHub account
-        </h2>
+      <LanguageSetting />
 
-        {profile.githubUsername ? (
-          <div className="flex items-center justify-between rounded-md border bg-muted/30 p-4">
-            <div className="flex items-center gap-3">
-              <img
-                src={`https://github.com/${profile.githubUsername}.png?size=80`}
-                alt={profile.githubUsername}
-                className="h-10 w-10 rounded-full ring-2 ring-border"
-              />
-              <div>
-                <a
-                  href={`https://github.com/${profile.githubUsername}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-medium hover:underline flex items-center gap-1"
-                >
-                  {profile.githubUsername}
-                  <Github className="h-3 w-3" />
-                </a>
-                <p className="text-xs text-muted-foreground">Connected</p>
-              </div>
+      {/* Linking a GitHub name is no longer offered; a name linked earlier is shown so it can be taken back. */}
+      {profile.githubUsername && (
+        <div className="space-y-4 rounded-lg border bg-card p-6">
+          <h2 className="flex items-center gap-2 text-sm font-medium">
+            <Github className="h-4 w-4" />
+            {tGitHub('title')}
+          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="break-words text-sm font-medium">{profile.githubUsername}</p>
+              <p className="text-xs text-muted-foreground">{tGitHub('connected')}</p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              onClick={handleUnlinkGitHub}
-              disabled={githubUnlinking}
-            >
+            <Button variant="outline" size="sm" onClick={handleUnlinkGitHub} disabled={githubUnlinking}>
               {githubUnlinking ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Unlink className="mr-1.5 h-3.5 w-3.5" />}
-              Unlink
+              {tGitHub('unlink')}
             </Button>
           </div>
-        ) : githubLinking ? (
-          <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              Enter your GitHub username to link your account.
-            </p>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  github.com/
-                </span>
-                <Input
-                  value={githubInput}
-                  onChange={(e) => setGithubInput(e.target.value)}
-                  placeholder="username"
-                  className="pl-[96px]"
-                  onKeyDown={(e) => e.key === 'Enter' && handleLinkGitHub()}
-                />
-              </div>
-              <Button onClick={handleLinkGitHub} disabled={githubChecking || !githubInput.trim()} size="sm">
-                {githubChecking ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1.5 h-3.5 w-3.5" />}
-                Link
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => { setGithubLinking(false); setGithubInput(''); }}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between rounded-md border border-dashed p-4">
-            <div>
-              <p className="text-sm font-medium">No GitHub account linked</p>
-              <p className="text-xs text-muted-foreground">Link your GitHub to show on your profile</p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => setGithubLinking(true)}>
-              <Link2 className="mr-1.5 h-3.5 w-3.5" />
-              Link GitHub
-            </Button>
-          </div>
-        )}
-      </div> */}
+        </div>
+      )}
 
       <div className="rounded-lg border bg-card p-6 space-y-4">
         <h2 className="flex items-center gap-2 text-sm font-medium">
@@ -706,23 +660,19 @@ export default function AccountPage() {
                 {tBrowser('alertsHint')}
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={notifyBrowserPush}
-              aria-label={tBrowser('title')}
-              onClick={() => void handleToggleBrowserPush()}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
-                notifyBrowserPush ? 'bg-primary' : 'bg-muted'
-              }`}
-              disabled={browserPermission === 'unsupported'}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
-                  notifyBrowserPush ? 'translate-x-[22px]' : 'translate-x-[2px]'
-                } mt-[2px]`}
-              />
-            </button>
+            <Switch checked={notifyBrowserPush} onCheckedChange={() => void handleToggleBrowserPush()} disabled={browserPermission === 'unsupported'} aria-label={tBrowser('alerts')} />
+          </div>
+          {/* These two are kept in this browser and count from the moment they are switched. */}
+          <div className="flex items-center justify-between gap-3">
+            <p id="account-popups" className="text-sm font-medium">{tBrowser('popups')}</p>
+            <Switch checked={alerts.browserNotificationsEnabled} onCheckedChange={alerts.setBrowserNotificationsEnabled} aria-labelledby="account-popups" />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p id="account-feedback-updates" className="text-sm font-medium">{tBrowser('feedback')}</p>
+              <p className="text-xs text-muted-foreground">{tBrowser('feedbackHint')}</p>
+            </div>
+            <Switch checked={alerts.feedbackNotificationsEnabled} onCheckedChange={alerts.setFeedbackNotificationsEnabled} aria-labelledby="account-feedback-updates" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -800,8 +750,8 @@ export default function AccountPage() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-md border px-4 py-3">
-              <div className="pr-4">
+            <div className="flex flex-col items-start gap-3 rounded-md border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="sm:pr-4">
                 <p className="text-sm font-medium">{tTours('again')}</p>
                 <p className="text-xs text-muted-foreground">
                   {tTours('againHint')}

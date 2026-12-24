@@ -103,7 +103,7 @@ export const PAGE_GUIDES: PageGuide[] = [
   { id: 'orgSettings', patterns: ['/dashboard/org/[publicId]/settings'], section: 'organization', icon: 'settings' },
 
   // ── Account ────────────────────────────────────────────────────────────────
-  { id: 'account', patterns: ['/dashboard/account', '/dashboard/profile'], section: 'account', icon: 'account' },
+  { id: 'account', patterns: ['/dashboard/account'], section: 'account', icon: 'account' },
   { id: 'apiTokens', patterns: ['/dashboard/account/api-tokens'], section: 'account', icon: 'tokens' },
   { id: 'apiTokenEdit', patterns: ['/dashboard/account/api-tokens/new', '/dashboard/account/api-tokens/[id]/edit'], section: 'apiTokens', icon: 'tokens' },
   { id: 'mcp', patterns: ['/dashboard/account/mcp'], section: 'account', icon: 'mcp' },

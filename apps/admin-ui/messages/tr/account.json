@@ -76,7 +76,10 @@
     "notGranted": "Tarayıcı bildirimi izni verilmedi.",
     "enabled": "Tarayıcı bildirimleri etkinleştirildi",
     "testBody": "Bu hesap için tarayıcı bildirimleri etkin.",
-    "testSent": "Test tarayıcı bildirimi gönderildi"
+    "testSent": "Test tarayıcı bildirimi gönderildi",
+    "popups": "Tarayıcı açılır bildirimlerine izin ver",
+    "feedback": "Diğer kullanıcılardan geri bildirim güncellemeleri",
+    "feedbackHint": "Başka bir kullanıcı geri bildirimime yorum yaptığında veya onu değiştirdiğinde bana bildirilsin."
   },
   "tours": {
     "title": "Rehberli turlar",
@@ -160,5 +163,12 @@
     "codeSent": "E-posta adresinize bir kod gönderdik.",
     "codeFailed": "Kod gönderilemedi",
     "downloadFailed": "İndirilemedi"
+  },
+  "github": {
+    "title": "GitHub hesabı",
+    "connected": "Bağlı",
+    "unlink": "Bağlantıyı kaldır",
+    "unlinked": "GitHub hesabının bağlantısı kaldırıldı",
+    "unlinkFailed": "GitHub bağlantısı kaldırılamadı"
   }
 }

@@ -52,7 +52,6 @@ describe('resolvePageGuide', () => {
     expect(resolvePageGuide('/dashboard/org/acme/members').id).toBe('team');
     expect(resolvePageGuide('/dashboard/team').id).toBe('team');
     expect(resolvePageGuide('/dashboard/org/acme/billing').id).toBe('billing');
-    expect(resolvePageGuide('/dashboard/profile').id).toBe('account');
   });
 
   it('ignores a trailing slash, a query and a hash', () => {

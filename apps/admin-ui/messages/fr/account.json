@@ -76,7 +76,10 @@
     "notGranted": "L’autorisation d’afficher des notifications n’a pas été accordée.",
     "enabled": "Notifications du navigateur activées",
     "testBody": "Les notifications du navigateur sont actives pour ce compte.",
-    "testSent": "Notification de test envoyée"
+    "testSent": "Notification de test envoyée",
+    "popups": "Autoriser les notifications pop-up du navigateur",
+    "feedback": "Actualités des retours par d’autres utilisateurs",
+    "feedbackHint": "M’avertir quand un autre utilisateur commente ou modifie mon retour."
   },
   "tours": {
     "title": "Visites guidées",
@@ -160,5 +163,12 @@
     "codeSent": "Nous avons envoyé un code à votre adresse e-mail.",
     "codeFailed": "Impossible d’envoyer le code",
     "downloadFailed": "Échec du téléchargement"
+  },
+  "github": {
+    "title": "Compte GitHub",
+    "connected": "Connecté",
+    "unlink": "Dissocier",
+    "unlinked": "Compte GitHub dissocié",
+    "unlinkFailed": "Impossible de dissocier GitHub"
   }
 }
