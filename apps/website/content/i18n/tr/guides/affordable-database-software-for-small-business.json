@@ -36,7 +36,7 @@
   "faqs.0.question": "Küçük bir işletmenin veritabanı edinmesinin en ucuz yolu nedir?",
   "faqs.0.answer": "Ücretsiz bir planla başlayın. basefyio’nun Free planı organizasyon başına 2 proje ve 1 GB veritabanıyla $0’dır; Supabase’in de 500 MB veritabanlı ücretsiz bir planı vardır. Bir limite takıldığınızda ücretli plana geçin.",
   "faqs.1.question": "basefyio kullanmak için geliştiriciye ihtiyacım var mı?",
-  "faqs.1.answer": "Biraz teknik beceri işe yarar. Panelde bir SQL editörü ve elektronik tabloyu tablolara dönüştüren bir App Builder vardır, ancak veriyi bir uygulamaya bağlamak geliştirici işidir. Teknik olmayan ekipler için genellikle Airtable veya Notion daha uygundur.",
+  "faqs.1.answer": "Biraz teknik beceri işe yarar. Panelde bir SQL editörü ve elektronik tabloyu tablolara dönüştüren Sheet to App vardır, ancak veriyi bir uygulamaya bağlamak geliştirici işidir. Teknik olmayan ekipler için genellikle Airtable veya Notion daha uygundur.",
   "faqs.2.question": "basefyio kullanıcı başına mı ücretlendiriliyor?",
   "faqs.2.answer": "Hayır. Pro, lansman fiyatıyla ayda sabit $20’dır (lansman fiyatı bittiğinde ayda $45’lık normal fiyat uygulanır) ve plan başına ekip üyesi limiti vardır (Free’de 2, Pro’da 10). Enterprise organizasyon başına fiyatlandırılır ve ayda $450’den başlar.",
   "faqs.3.question": "Aylık ücretlerden kaçınmak için kendi sunucumda çalıştırabilir miyim?",

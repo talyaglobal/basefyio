@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "basefyio 适合什么，不适合什么",
-    "text": "basefyio 为每个项目提供独立的 SQL 数据库、隔离的认证域、兼容 S3 的对象存储和自动生成的 REST API，并附带 JavaScript/TypeScript SDK 和 CLI。服务端以 AGPL-3.0-or-later 开源，可用 Docker Compose 运行在你自己的基础设施上，你也可以使用托管服务。它还提供自动化流程、AI 搜索和 App Builder，并能导入现有的 Supabase 项目。",
+    "text": "basefyio 为每个项目提供独立的 SQL 数据库、隔离的认证域、兼容 S3 的对象存储和自动生成的 REST API，并附带 JavaScript/TypeScript SDK 和 CLI。服务端以 AGPL-3.0-or-later 开源，可用 Docker Compose 运行在你自己的基础设施上，你也可以使用托管服务。它还提供自动化流程、AI 搜索和 Sheet to App，并能导入现有的 Supabase 项目。",
     "text2": "如果你现在就需要最大的社区和生态，或需要原生移动端 SDK，它并不是合适的选择。可查看逐一对比页面：<supabase>basefyio 与 Supabase</supabase>、<firebase>basefyio 与 Firebase</firebase> 和 <appwrite>basefyio 与 Appwrite</appwrite>，或浏览<compare>全部对比</compare>。"
   },
   "faqTitle": "常见问题",

@@ -370,7 +370,7 @@
       },
       "migrate": {
         "question": "Mevcut veritabanımı basefyio'ya taşıyabilir miyim?",
-        "answer": "Evet. Yeni bir proje oluşturup “Migration from other databases” (başka veritabanlarından taşıma) seçeneğini seçin: verinizin bulunduğu sunucuya doğrudan bağlanırsınız, basefyio şemayı ve veriyi yeni projeye kopyalar, kaynağa dokunulmaz. Supabase projeleri doğrudan içe aktarılabilir. PostgreSQL, MySQL ve MariaDB, SQL Server, MongoDB, Couchbase, Appwrite ve PocketBase'den doğrudan taşıma, kaynağın kurulum veya ekip için açık olduğu durumlarda kullanılabilir. Kaynak için girdiğiniz kimlik bilgileri TLS üzerinden gönderilir, yalnızca taşıma sürerken şifreli olarak tutulur ve taşıma bittiğinde silinir; projenizle birlikte asla saklanmaz."
+        "answer": "Evet. Yeni bir proje oluşturup “Başka veritabanlarından taşıma” seçeneğini seçin: verinizin bulunduğu sunucuya doğrudan bağlanırsınız, basefyio şemayı ve veriyi yeni projeye kopyalar, kaynağa dokunulmaz. Supabase projeleri doğrudan içe aktarılabilir. PostgreSQL, MySQL ve MariaDB, SQL Server, MongoDB, Couchbase, Appwrite ve PocketBase'den doğrudan taşıma, kaynağın kurulum veya ekip için açık olduğu durumlarda kullanılabilir. Kaynak için girdiğiniz kimlik bilgileri TLS üzerinden gönderilir, yalnızca taşıma sürerken şifreli olarak tutulur ve taşıma bittiğinde silinir; projenizle birlikte asla saklanmaz."
       },
       "database": {
         "question": "Veritabanı nasıl çalışır?",

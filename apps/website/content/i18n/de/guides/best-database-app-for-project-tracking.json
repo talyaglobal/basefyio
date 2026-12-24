@@ -1,7 +1,7 @@
 {
   "title": "Beste Datenbank-App für Projektverfolgung",
   "description": "Welche Datenbank-App zur Projektverfolgung: ClickUp, Notion und Airtable für fertiges Tracking, basefyio, wenn Sie Ihr eigenes auf SQL bauen.",
-  "answer": "Für die Projektverfolgung durch ein nichttechnisches Team ist ein fertiges Werkzeug wie ClickUp, Notion oder Airtable die beste Wahl. basefyio ist richtig, wenn Sie Ihren eigenen Tracker auf einer SQL-Datenbank bauen wollen: Der App Builder verwandelt eine Tabellenkalkulation in Tabellen, und die REST-API verbindet sie mit Ihrer eigenen Oberfläche.",
+  "answer": "Für die Projektverfolgung durch ein nichttechnisches Team ist ein fertiges Werkzeug wie ClickUp, Notion oder Airtable die beste Wahl. basefyio ist richtig, wenn Sie Ihren eigenen Tracker auf einer SQL-Datenbank bauen wollen: Sheet to App verwandelt eine Tabellenkalkulation in Tabellen, und die REST-API verbindet sie mit Ihrer eigenen Oberfläche.",
   "sections.0.heading": "Fertig kaufen oder selbst bauen",
   "sections.0.bullets.0": "Fertige Werkzeuge liefern Boards, Ansichten und Benachrichtigungen ab dem ersten Tag, zu einem Preis pro Platz.",
   "sections.0.bullets.1": "Selbst auf einer Datenbank zu bauen kostet Entwicklerzeit, aber das Datenmodell gehört Ihnen und Sie zahlen pauschal.",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "Entwickler, die ein gehostetes SQL-Datenbank-Backend wollen",
   "sections.1.paragraphs.0": "Die Preise anderer Anbieter stammen von deren öffentlichen Preisseiten und können sich ändern; den aktuellen Stand finden Sie auf den verlinkten Seiten. Die basefyio-Zahlen sind die Standardlimits der Tarife und können bei einer bestimmten Installation abweichen.",
   "sections.2.heading": "Einen Tracker auf basefyio bauen",
-  "sections.2.paragraphs.0": "Legen Sie ein Projekt an, importieren Sie mit dem App Builder eine Tabellenkalkulation, um Tabellen zu erhalten, und lesen und schreiben Sie dann Zeilen über die REST-API oder das SDK basefyio-js. Row Level Security hält die Zeilen jedes Teams privat. basefyio liefert keine Boards oder Benachrichtigungen mit; die bauen Sie selbst.",
+  "sections.2.paragraphs.0": "Legen Sie ein Projekt an, importieren Sie mit Sheet to App eine Tabellenkalkulation, um Tabellen zu erhalten, und lesen und schreiben Sie dann Zeilen über die REST-API oder das SDK basefyio-js. Row Level Security hält die Zeilen jedes Teams privat. basefyio liefert keine Boards oder Benachrichtigungen mit; die bauen Sie selbst.",
   "faqs.0.question": "Was ist die beste App zur Projektverfolgung?",
   "faqs.0.answer": "Für die meisten Teams ein fertiges Werkzeug: ClickUp hat einen kostenlosen Tarif mit unbegrenzten Aufgaben und Mitgliedern, Notion und Airtable sind stark bei flexiblen Ansichten.",
   "faqs.1.question": "Wann sollte ich eine Datenbank statt eines Tracking-Werkzeugs nutzen?",
@@ -46,7 +46,7 @@
   "sources.1.label": "Notion-Preise",
   "sources.2.label": "ClickUp-Preise",
   "sources.3.label": "Supabase-Preise",
-  "related.0.0": "Doku zu App Builder und Data Engine",
+  "related.0.0": "Doku zu Sheet to App und Data Engine",
   "related.1.0": "Row Level Security und API-Schlüssel",
   "related.2.0": "Anwendungsfälle",
   "related.3.0": "Preise und Limits"

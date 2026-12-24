@@ -537,7 +537,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Do I need a developer to use basefyio?",
         answer:
-          "Some technical skill helps. The dashboard has a SQL editor and an App Builder that turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
+          "Some technical skill helps. The dashboard has a SQL editor and Sheet to App, which turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
       },
       {
         question: "Is basefyio priced per user?",
@@ -655,7 +655,7 @@ export const GUIDES: Guide[] = [
       "Which database app to use for project tracking: ClickUp, Notion and Airtable for ready-made tracking, basefyio when you build your own on SQL.",
     updated: "2026-12-14",
     answer:
-      "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: the App Builder turns a spreadsheet into tables and the REST API connects them to your own interface.",
+      "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: Sheet to App turns a spreadsheet into tables and the REST API connects them to your own interface.",
     sections: [
       {
         heading: "Ready-made or build your own",
@@ -684,7 +684,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Building a tracker on basefyio",
         paragraphs: [
-          "Create a project, import a spreadsheet with the App Builder to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
+          "Create a project, import a spreadsheet with Sheet to App to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
         ],
       },
     ],
@@ -718,7 +718,7 @@ export const GUIDES: Guide[] = [
       { label: "Supabase pricing", url: "https://supabase.com/pricing" },
     ],
     related: [
-      ["App Builder and data engine docs", "/docs/data-engine"],
+      ["Sheet to App and data engine docs", "/docs/data-engine"],
       ["Row-level security and API keys", "/guides/row-level-security-and-api-keys"],
       ["Use cases", "/use-cases"],
       ["Pricing and limits", "/docs/pricing-and-limits"],

@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "What it is",
-    "body": "basefyio is a multi-tenant platform: one installation manages many projects, each isolated from the others. Besides the database, auth, storage and REST API, it includes realtime change events, automation flows, AI search (embeddings and RAG queries), an App Builder that turns a spreadsheet into tables, a dashboard with a SQL editor, a JavaScript/TypeScript SDK and a command-line tool. The product is generally available."
+    "body": "basefyio is a multi-tenant platform: one installation manages many projects, each isolated from the others. Besides the database, auth, storage and REST API, it includes realtime change events, automation flows, AI search (embeddings and RAG queries), Sheet to App (turns a spreadsheet into tables), a dashboard with a SQL editor, a JavaScript/TypeScript SDK and a command-line tool. The product is generally available."
   },
   "audience": {
     "title": "Who it is for",

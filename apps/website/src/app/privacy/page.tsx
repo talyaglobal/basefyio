@@ -15,7 +15,7 @@ import { Prose } from "@/ui/prose";
 import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
 import { CompanyBlock } from "@/components/page/company-block";
 
-const UPDATED = "2026-12-23";
+const UPDATED = "2026-12-24";
 
 const rich = {
   ...legalTags,
@@ -115,6 +115,18 @@ export default async function PrivacyPage() {
                 <Th scope="row"><code>bf_site_locale</code></Th>
                 <Td>{t("storage.rows.siteLocale.kind")}</Td>
                 <Td>{t("storage.rows.siteLocale.purpose")}</Td>
+                <Td>{t("storage.no")}</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_locale_base</code></Th>
+                <Td>{t("storage.rows.localeBase.kind")}</Td>
+                <Td>{t("storage.rows.localeBase.purpose")}</Td>
+                <Td>{t("storage.no")}</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_locale_pending</code></Th>
+                <Td>{t("storage.rows.localePending.kind")}</Td>
+                <Td>{t("storage.rows.localePending.purpose")}</Td>
                 <Td>{t("storage.no")}</Td>
               </Tr>
               <Tr>

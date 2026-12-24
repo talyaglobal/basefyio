@@ -139,6 +139,26 @@ test('--source gives every h2 and h3 its anchor, and only those that have none',
   assert.equal(outline('```\n## not a heading\n```\n').headings.length, 0);
 });
 
+test('--source prints the front matter as the English file has it', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'long-source-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const text = '---\ndate: 2026-12-24\nslug: release-9-9-9\ntitle: "A"\nkind: bugfix\nversion: v09.09.09\nsummary: B\n---\n\nText.\n';
+  fs.mkdirSync(path.join(root, KINDS.changelog.source), { recursive: true });
+  fs.writeFileSync(path.join(root, KINDS.changelog.source, '2026-12-24-release-9-9-9.md'), text);
+  const lines = [];
+  assert.equal(main(['--source', 'changelog/release-9-9-9'], { root, log: (m) => lines.push(m) }), 0);
+  assert.equal(lines.join('\n'), text.trimEnd());
+});
+
+test('every changelog entry has a kind the dashboard knows', () => {
+  // An unknown kind ("fix") is shown as "improvement", and every translation copies it.
+  const repo = path.resolve(import.meta.dirname, '../..');
+  const known = [.../export type ChangelogKind = ([^;]+);/.exec(fs.readFileSync(path.join(repo, 'apps/admin-ui/lib/changelog.ts'), 'utf8'))[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  const dir = path.join(repo, KINDS.changelog.source);
+  const wrong = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).filter((f) => !known.includes(/^kind:\s*(\S+)\s*$/m.exec(fs.readFileSync(path.join(dir, f), 'utf8'))?.[1]));
+  assert.deepEqual(wrong, []);
+});
+
 test('batches fill up to the size and never split a page', () => {
   const pages = [3000, 2500, 1000, 9000, 10].map((words, i) => ({ kind: 'docs', slug: `p${i}`, words }));
   assert.deepEqual(batches(pages, 6000).map((b) => b.pages.map((p) => p.slug)), [['p0', 'p1'], ['p2'], ['p3'], ['p4']]);

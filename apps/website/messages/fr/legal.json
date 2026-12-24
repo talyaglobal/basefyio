@@ -76,6 +76,14 @@
           "kind": "Cookie de session, site web et tableau de bord",
           "purpose": "La langue dans laquelle le site web s’affichait lorsque vous avez suivi un lien vers le tableau de bord, pour que la page de connexion s’ouvre dans la même langue. Il contient uniquement le code de la langue et prend fin à la fermeture du navigateur."
         },
+        "localeBase": {
+          "kind": "Stockage local, tableau de bord",
+          "purpose": "La langue sur laquelle ce navigateur et votre compte concordaient en dernier, pour que la dernière langue choisie l’emporte. Il contient uniquement le code de la langue et est conservé jusqu’à ce que vous l’effaciez."
+        },
+        "localePending": {
+          "kind": "Stockage de session, tableau de bord",
+          "purpose": "Une langue que vous avez choisie dans cet onglet avant de vous connecter, jusqu’à son enregistrement dans votre compte après la connexion. Il contient uniquement le code de la langue et prend fin avec l’onglet."
+        },
         "tzLocale": {
           "kind": "Cookie de session, tableau de bord",
           "purpose": "La langue qui correspond au fuseau horaire de votre navigateur, utilisée uniquement lorsque ni un choix de votre part ni la langue de votre navigateur ne permettent de trancher. Il prend fin à la fermeture du navigateur."

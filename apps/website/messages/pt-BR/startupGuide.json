@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "Onde o basefyio se encaixa, e onde não",
-    "text": "O basefyio dá a cada projeto um banco SQL próprio, um realm de autenticação isolado, armazenamento de objetos compatível com S3 e uma API REST gerada automaticamente, com um SDK JavaScript/TypeScript e uma CLI. O servidor é open source sob AGPL-3.0-or-later e roda na sua própria infraestrutura com Docker Compose, ou você pode usar o serviço hospedado. Ele também oferece fluxos de automação, busca com IA e um App Builder, e pode importar um projeto Supabase existente.",
+    "text": "O basefyio dá a cada projeto um banco SQL próprio, um realm de autenticação isolado, armazenamento de objetos compatível com S3 e uma API REST gerada automaticamente, com um SDK JavaScript/TypeScript e uma CLI. O servidor é open source sob AGPL-3.0-or-later e roda na sua própria infraestrutura com Docker Compose, ou você pode usar o serviço hospedado. Ele também oferece fluxos de automação, busca com IA e o Sheet to App, e pode importar um projeto Supabase existente.",
     "text2": "Não é a escolha certa se você precisa hoje da maior comunidade e do maior ecossistema, ou de SDKs mobile nativos. Veja as páginas de comparação direta: <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase> e <appwrite>basefyio vs. Appwrite</appwrite>, ou navegue por <compare>todas as comparações</compare>."
   },
   "faqTitle": "Perguntas frequentes",

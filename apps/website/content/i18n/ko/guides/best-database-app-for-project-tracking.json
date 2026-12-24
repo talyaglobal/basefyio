@@ -1,7 +1,7 @@
 {
   "title": "프로젝트 추적에 가장 적합한 데이터베이스 앱",
   "description": "프로젝트 추적에 어떤 데이터베이스 앱을 쓸지 알아봅니다. 완성된 추적 도구로는 ClickUp, Notion, Airtable, SQL 위에 직접 만들 때는 basefyio입니다.",
-  "answer": "비기술 팀의 프로젝트 추적에는 ClickUp, Notion, Airtable 같은 완성된 도구가 가장 좋은 선택입니다. SQL 데이터베이스 위에 자체 추적 도구를 만들고 싶다면 basefyio가 맞습니다. App Builder가 스프레드시트를 테이블로 바꾸고 REST API가 이를 자체 인터페이스에 연결합니다.",
+  "answer": "비기술 팀의 프로젝트 추적에는 ClickUp, Notion, Airtable 같은 완성된 도구가 가장 좋은 선택입니다. SQL 데이터베이스 위에 자체 추적 도구를 만들고 싶다면 basefyio가 맞습니다. Sheet to App이 스프레드시트를 테이블로 바꾸고 REST API가 이를 자체 인터페이스에 연결합니다.",
   "sections.0.heading": "완성된 도구인가, 직접 제작인가",
   "sections.0.bullets.0": "완성된 도구는 첫날부터 보드, 뷰, 알림을 제공하며 좌석당 가격이 붙습니다.",
   "sections.0.bullets.1": "데이터베이스 위에 직접 만들면 개발 시간이 들지만, 데이터 모델을 소유하고 정액 요금을 냅니다.",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "호스팅 SQL 데이터베이스 백엔드를 원하는 개발자",
   "sections.1.paragraphs.0": "경쟁 제품의 가격은 각 업체의 공개 요금 페이지에서 가져온 것이며 변경될 수 있습니다. 현재 상태는 링크된 페이지에서 확인하세요. basefyio의 수치는 기본 플랜 한도이며 설치 환경에 따라 다를 수 있습니다.",
   "sections.2.heading": "basefyio로 추적 도구 만들기",
-  "sections.2.paragraphs.0": "프로젝트를 만들고 App Builder로 스프레드시트를 가져와 테이블을 만든 다음, REST API나 basefyio-js SDK로 행을 읽고 씁니다. 행 수준 보안이 각 팀의 행을 비공개로 유지합니다. basefyio는 보드나 알림을 제공하지 않으므로 직접 만들어야 합니다.",
+  "sections.2.paragraphs.0": "프로젝트를 만들고 Sheet to App으로 스프레드시트를 가져와 테이블을 만든 다음, REST API나 basefyio-js SDK로 행을 읽고 씁니다. 행 수준 보안이 각 팀의 행을 비공개로 유지합니다. basefyio는 보드나 알림을 제공하지 않으므로 직접 만들어야 합니다.",
   "faqs.0.question": "프로젝트 추적에 가장 좋은 앱은 무엇인가요?",
   "faqs.0.answer": "대부분의 팀에는 완성된 도구입니다. ClickUp은 작업과 멤버가 무제한인 무료 플랜이 있고, Notion과 Airtable은 유연한 뷰에 강합니다.",
   "faqs.1.question": "추적 도구 대신 데이터베이스를 써야 하는 경우는 언제인가요?",
@@ -46,7 +46,7 @@
   "sources.1.label": "Notion 요금",
   "sources.2.label": "ClickUp 요금",
   "sources.3.label": "Supabase 요금",
-  "related.0.0": "App Builder 및 data engine 문서",
+  "related.0.0": "Sheet to App 및 data engine 문서",
   "related.1.0": "행 수준 보안과 API 키",
   "related.2.0": "활용 사례",
   "related.3.0": "요금과 한도"

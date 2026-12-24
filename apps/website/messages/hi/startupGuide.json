@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "basefyio कहाँ सही है, और कहाँ नहीं",
-    "text": "basefyio हर प्रोजेक्ट को उसका अपना SQL डेटाबेस, अलग प्रमाणीकरण realm, S3-कंपैटिबल ऑब्जेक्ट स्टोरेज और अपने-आप बनने वाला REST API देता है, साथ में JavaScript/TypeScript SDK और CLI। सर्वर AGPL-3.0-or-later के तहत ओपन सोर्स है और Docker Compose से आपके अपने इंफ़्रास्ट्रक्चर पर चलता है, या आप होस्टेड सेवा इस्तेमाल कर सकते हैं। यह ऑटोमेशन फ़्लो, AI सर्च और App Builder भी जोड़ता है, और मौजूदा Supabase प्रोजेक्ट इंपोर्ट कर सकता है।",
+    "text": "basefyio हर प्रोजेक्ट को उसका अपना SQL डेटाबेस, अलग प्रमाणीकरण realm, S3-कंपैटिबल ऑब्जेक्ट स्टोरेज और अपने-आप बनने वाला REST API देता है, साथ में JavaScript/TypeScript SDK और CLI। सर्वर AGPL-3.0-or-later के तहत ओपन सोर्स है और Docker Compose से आपके अपने इंफ़्रास्ट्रक्चर पर चलता है, या आप होस्टेड सेवा इस्तेमाल कर सकते हैं। यह ऑटोमेशन फ़्लो, AI सर्च और Sheet to App भी जोड़ता है, और मौजूदा Supabase प्रोजेक्ट इंपोर्ट कर सकता है।",
     "text2": "अगर आपको आज ही सबसे बड़ी कम्युनिटी और इकोसिस्टम, या नेटिव मोबाइल SDK चाहिए, तो यह सही चुनाव नहीं है। आमने-सामने तुलना वाले पेज देखें: <supabase>basefyio बनाम Supabase</supabase>, <firebase>basefyio बनाम Firebase</firebase> और <appwrite>basefyio बनाम Appwrite</appwrite>, या <compare>सभी तुलनाएँ</compare> देखें।"
   },
   "faqTitle": "अक्सर पूछे जाने वाले सवाल",

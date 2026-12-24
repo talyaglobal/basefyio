@@ -76,6 +76,14 @@
           "kind": "Oturum çerezi, web sitesi ve panel",
           "purpose": "Panele giden bir bağlantıyı izlediğinizde web sitesinin gösterdiği dil; böylece giriş sayfası aynı dilde açılır. Yalnızca dil kodunu içerir ve tarayıcıyı kapattığınızda sona erer."
         },
+        "localeBase": {
+          "kind": "Yerel depolama, panel",
+          "purpose": "Bu tarayıcı ile hesabınızın en son aynı olduğu dil; böylece en son seçtiğiniz dil geçerli olur. Yalnızca dil kodunu içerir ve siz silene kadar tutulur."
+        },
+        "localePending": {
+          "kind": "Oturum depolaması, panel",
+          "purpose": "Giriş yapmadan önce bu sekmede seçtiğiniz dil; giriş yaptıktan sonra hesabınıza kaydedilene kadar tutulur. Yalnızca dil kodunu içerir ve sekmeyle birlikte sona erer."
+        },
         "tzLocale": {
           "kind": "Oturum çerezi, panel",
           "purpose": "Tarayıcınızın saat dilimine uyan dil; yalnızca ne bir seçiminiz ne de tarayıcınızın dili bunu belirlediğinde kullanılır. Tarayıcıyı kapattığınızda sona erer."

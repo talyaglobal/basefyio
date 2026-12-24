@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "basefyio nereye uyar, nereye uymaz",
-    "text": "basefyio her projeye kendi SQL veritabanını, yalıtılmış bir kimlik doğrulama alanını, S3 uyumlu nesne depolamayı ve otomatik üretilen bir REST API'yi, JavaScript/TypeScript SDK'sı ve CLI ile birlikte verir. Sunucu AGPL-3.0-or-later altında açık kaynaktır ve Docker Compose ile kendi altyapınızda çalışır; ya da barındırılan hizmeti kullanabilirsiniz. Ayrıca otomasyon akışları, yapay zekâ araması ve bir App Builder ekler ve mevcut bir Supabase projesini içe aktarabilir.",
+    "text": "basefyio her projeye kendi SQL veritabanını, yalıtılmış bir kimlik doğrulama alanını, S3 uyumlu nesne depolamayı ve otomatik üretilen bir REST API'yi, JavaScript/TypeScript SDK'sı ve CLI ile birlikte verir. Sunucu AGPL-3.0-or-later altında açık kaynaktır ve Docker Compose ile kendi altyapınızda çalışır; ya da barındırılan hizmeti kullanabilirsiniz. Ayrıca otomasyon akışları, yapay zekâ araması ve Sheet to App ekler ve mevcut bir Supabase projesini içe aktarabilir.",
     "text2": "Bugün en büyük topluluğa ve ekosisteme ya da native mobil SDK'lara ihtiyacınız varsa doğru seçim değildir. Birebir karşılaştırma sayfalarına bakın: <supabase>basefyio ve Supabase</supabase>, <firebase>basefyio ve Firebase</firebase>, <appwrite>basefyio ve Appwrite</appwrite>, ya da <compare>tüm karşılaştırmalara</compare> göz atın."
   },
   "faqTitle": "Sık sorulan sorular",

@@ -76,6 +76,14 @@
           "kind": "Session cookie, website and dashboard",
           "purpose": "The language the website was showing when you followed a link to the dashboard, so the sign-in page opens in the same language. It holds the language code only and ends when you close the browser."
         },
+        "localeBase": {
+          "kind": "Local storage, dashboard",
+          "purpose": "The language at which this browser and your account last agreed, so the language you chose last wins. It holds the language code only and is kept until you clear it."
+        },
+        "localePending": {
+          "kind": "Session storage, dashboard",
+          "purpose": "A language you chose in this tab before signing in, until it is saved on your account after you sign in. It holds the language code only and ends with the tab."
+        },
         "tzLocale": {
           "kind": "Session cookie, dashboard",
           "purpose": "The language that matches your browser's time zone, used only when neither a choice nor your browser's language settles it. It ends when you close the browser."

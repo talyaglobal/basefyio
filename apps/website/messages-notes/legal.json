@@ -9,5 +9,6 @@
   "privacy.regional.turkiye.text": "<kvkk> holds the name of a Turkish document; keep the name as it is.",
   "careersPrivacy.meta.description": "The last sentence names the languages of the page. In a translation say that it is a translation of the English notice, with a Turkish notice.",
   "careersPrivacy.intro.text": "\"It is in English\" is only true of the English page. In a translation write that this is a translation of the English notice instead. The name inside <turkish> stays Turkish. {version} is a version date.",
-  "careersPrivacy.rights.text": "BF-7K3M9Q is a sample reference code; keep it."
+  "careersPrivacy.rights.text": "BF-7K3M9Q is a sample reference code; keep it.",
+  "privacy.storage.rows.localeBase.purpose": "bf_locale_base: the language that the language cookie of this browser and the language saved on the account last had in common. The dashboard compares with it after sign-in to see which side changed."
 }

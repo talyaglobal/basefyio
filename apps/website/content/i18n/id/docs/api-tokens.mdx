@@ -62,7 +62,7 @@ Yang berikut menjawab `403` untuk token apa pun, apa pun izinnya:
 
 Route untuk data proyek itu sendiri (tabel, baris, penyimpanan, SQL, alur) memakai key proyek, bukan token API. Agen yang memerlukan akses SQL atau data dengan token bisa memakai [server MCP](/docs/mcp).
 
-Formulir token masih mencantumkan `sql:read` dan `storage:read`, bertanda **MCP only**: keduanya membuka alat MCP `query_sql`, `list_migrations`, `list_buckets`, dan `list_objects`, dan tidak ada yang lain. Memanggil route SQL atau penyimpanan REST dengan token menjawab `403 API tokens are not accepted on this route`.
+Formulir token masih mencantumkan `sql:read` dan `storage:read`, bertanda **Hanya MCP**: keduanya membuka alat MCP `query_sql`, `list_migrations`, `list_buckets`, dan `list_objects`, dan tidak ada yang lain. Memanggil route SQL atau penyimpanan REST dengan token menjawab `403 API tokens are not accepted on this route`.
 
 ## Cara akses diberlakukan \{#how-access-is-enforced\}
 

@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "Qué es",
-    "body": "basefyio es una plataforma multitenant: una sola instalación gestiona muchos proyectos, cada uno aislado de los demás. Además de la base de datos, autenticación, almacenamiento y API REST, incluye eventos de cambios en tiempo real, flujos de automatización, búsqueda con IA (embeddings y consultas RAG), un App Builder que convierte una hoja de cálculo en tablas, un panel con editor SQL, un SDK de JavaScript/TypeScript y una herramienta de línea de comandos. El producto está disponible para todos."
+    "body": "basefyio es una plataforma multitenant: una sola instalación gestiona muchos proyectos, cada uno aislado de los demás. Además de la base de datos, autenticación, almacenamiento y API REST, incluye eventos de cambios en tiempo real, flujos de automatización, búsqueda con IA (embeddings y consultas RAG), Sheet to App (convierte una hoja de cálculo en tablas), un panel con editor SQL, un SDK de JavaScript/TypeScript y una herramienta de línea de comandos. El producto está disponible para todos."
   },
   "audience": {
     "title": "Para quién es",

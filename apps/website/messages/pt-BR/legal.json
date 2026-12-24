@@ -76,6 +76,14 @@
           "kind": "Cookie de sessão, site e painel",
           "purpose": "O idioma que o site estava exibindo quando você seguiu um link para o painel, para que a página de login abra no mesmo idioma. Guarda apenas o código do idioma e termina quando você fecha o navegador."
         },
+        "localeBase": {
+          "kind": "Armazenamento local, painel",
+          "purpose": "O idioma em que este navegador e sua conta coincidiram pela última vez, para que valha o último idioma que você escolheu. Guarda apenas o código do idioma e é mantido até você apagá-lo."
+        },
+        "localePending": {
+          "kind": "Armazenamento de sessão, painel",
+          "purpose": "Um idioma que você escolheu nesta aba antes de entrar, até ser salvo na sua conta depois do login. Guarda apenas o código do idioma e termina junto com a aba."
+        },
         "tzLocale": {
           "kind": "Cookie de sessão, painel",
           "purpose": "O idioma correspondente ao fuso horário do seu navegador, usado somente quando nem uma escolha nem o idioma do navegador o definem. Termina quando você fecha o navegador."

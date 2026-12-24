@@ -36,7 +36,7 @@
   "faqs.0.question": "Quel est le moyen le moins cher pour une petite entreprise d’obtenir une base de données ?",
   "faqs.0.answer": "Commencez avec une offre gratuite. L’offre Free de basefyio coûte 0 $ avec 2 projets et une base de données de 1 GB par organisation, et Supabase propose une offre gratuite avec une base de 500 MB. Passez à une offre payante quand vous atteignez une limite.",
   "faqs.1.question": "Ai-je besoin d’un développeur pour utiliser basefyio ?",
-  "faqs.1.answer": "Quelques compétences techniques aident. Le tableau de bord dispose d’un éditeur SQL et d’un App Builder qui transforme une feuille de calcul en tables, mais connecter les données à une application reste un travail de développeur. Les équipes non techniques sont généralement mieux servies par Airtable ou Notion.",
+  "faqs.1.answer": "Quelques compétences techniques aident. Le tableau de bord dispose d’un éditeur SQL et de Sheet to App, qui transforme une feuille de calcul en tables, mais connecter les données à une application reste un travail de développeur. Les équipes non techniques sont généralement mieux servies par Airtable ou Notion.",
   "faqs.2.question": "basefyio est-il facturé par utilisateur ?",
   "faqs.2.answer": "Non. Pro est au prix fixe de 20 $ par mois au prix de lancement (le prix normal de 45 $ par mois s’applique à la fin du prix de lancement), avec des limites de membres d’équipe par offre (2 avec Free, 10 avec Pro). Enterprise est facturé par organisation, à partir de 450 $ par mois.",
   "faqs.3.question": "Puis-je auto-héberger pour éviter les frais mensuels ?",

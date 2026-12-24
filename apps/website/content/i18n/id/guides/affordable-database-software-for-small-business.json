@@ -36,7 +36,7 @@
   "faqs.0.question": "Apa cara termurah bagi bisnis kecil untuk mendapatkan database?",
   "faqs.0.answer": "Mulai dengan paket gratis. Paket Free basefyio berbiaya $0 dengan 2 proyek dan database 1 GB per organisasi, dan Supabase punya paket gratis dengan database 500 MB. Pindah ke paket berbayar saat Anda mencapai batas.",
   "faqs.1.question": "Apakah saya perlu developer untuk memakai basefyio?",
-  "faqs.1.answer": "Sedikit kemampuan teknis membantu. Dashboard punya editor SQL dan App Builder yang mengubah spreadsheet menjadi tabel, tetapi menghubungkan data ke aplikasi adalah pekerjaan developer. Tim non-teknis biasanya lebih terbantu dengan Airtable atau Notion.",
+  "faqs.1.answer": "Sedikit kemampuan teknis membantu. Dashboard punya editor SQL dan Sheet to App yang mengubah spreadsheet menjadi tabel, tetapi menghubungkan data ke aplikasi adalah pekerjaan developer. Tim non-teknis biasanya lebih terbantu dengan Airtable atau Notion.",
   "faqs.2.question": "Apakah harga basefyio dihitung per pengguna?",
   "faqs.2.answer": "Tidak. Pro berharga tetap $20 per bulan dengan harga peluncuran (harga normal $45 per bulan berlaku saat harga peluncuran berakhir), dengan batas anggota tim per paket (2 pada Free, 10 pada Pro). Enterprise dihargai per organisasi, mulai $450 per bulan.",
   "faqs.3.question": "Bisakah saya self-host untuk menghindari biaya bulanan?",

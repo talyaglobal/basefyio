@@ -1,7 +1,7 @@
 {
   "title": "项目跟踪的最佳数据库应用",
   "description": "项目跟踪该用哪种数据库应用：现成跟踪功能选 ClickUp、Notion 和 Airtable，在 SQL 上自建则选 basefyio。",
-  "answer": "对于非技术团队的项目跟踪，ClickUp、Notion 或 Airtable 这类现成工具是最佳选择。如果你想在 SQL 数据库上构建自己的跟踪系统，basefyio 是合适之选：App Builder 把电子表格转为表，REST API 将它们连接到你自己的界面。",
+  "answer": "对于非技术团队的项目跟踪，ClickUp、Notion 或 Airtable 这类现成工具是最佳选择。如果你想在 SQL 数据库上构建自己的跟踪系统，basefyio 是合适之选：Sheet to App 把电子表格转为表，REST API 将它们连接到你自己的界面。",
   "sections.0.heading": "现成工具还是自建",
   "sections.0.bullets.0": "现成工具第一天就给你看板、视图和通知，按席位收费。",
   "sections.0.bullets.1": "在数据库上自建需要开发时间，但数据模型归你所有，并支付固定价格。",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "想要托管 SQL 数据库后端的开发者",
   "sections.1.paragraphs.0": "竞品价格取自各厂商的公开定价页面，可能发生变化；请查看链接页面了解当前情况。basefyio 的数字是默认套餐限额，在特定安装上可能不同。",
   "sections.2.heading": "在 basefyio 上构建跟踪系统",
-  "sections.2.paragraphs.0": "创建项目，用 App Builder 导入电子表格生成表，然后通过 REST API 或 basefyio-js SDK 读写行。行级安全让每个团队的行保持私有。basefyio 不提供看板或通知；这些需要你自己构建。",
+  "sections.2.paragraphs.0": "创建项目，用 Sheet to App 导入电子表格生成表，然后通过 REST API 或 basefyio-js SDK 读写行。行级安全让每个团队的行保持私有。basefyio 不提供看板或通知；这些需要你自己构建。",
   "faqs.0.question": "跟踪项目的最佳应用是什么？",
   "faqs.0.answer": "对大多数团队来说是现成工具：ClickUp 有任务和成员不限的免费套餐，Notion 和 Airtable 在灵活视图方面很强。",
   "faqs.1.question": "什么时候应该用数据库而不是跟踪工具？",
@@ -46,7 +46,7 @@
   "sources.1.label": "Notion 定价",
   "sources.2.label": "ClickUp 定价",
   "sources.3.label": "Supabase 定价",
-  "related.0.0": "App Builder 和 Data Engine 文档",
+  "related.0.0": "Sheet to App 和 Data Engine 文档",
   "related.1.0": "行级安全与 API 密钥",
   "related.2.0": "应用场景",
   "related.3.0": "定价与限额"

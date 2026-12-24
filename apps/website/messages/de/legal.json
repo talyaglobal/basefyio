@@ -76,6 +76,14 @@
           "kind": "Sitzungscookie, Website und Dashboard",
           "purpose": "Die Sprache, in der die Website angezeigt wurde, als Sie einem Link zum Dashboard gefolgt sind, damit die Anmeldeseite in derselben Sprache geöffnet wird. Es enthält nur den Sprachcode und endet, wenn Sie den Browser schließen."
         },
+        "localeBase": {
+          "kind": "Lokaler Speicher, Dashboard",
+          "purpose": "Die Sprache, in der dieser Browser und Ihr Konto zuletzt übereinstimmten, damit die zuletzt gewählte Sprache gilt. Er enthält nur den Sprachcode und bleibt erhalten, bis Sie ihn löschen."
+        },
+        "localePending": {
+          "kind": "Sitzungsspeicher, Dashboard",
+          "purpose": "Eine Sprache, die Sie in diesem Tab vor der Anmeldung gewählt haben, bis sie nach der Anmeldung in Ihrem Konto gespeichert ist. Er enthält nur den Sprachcode und endet mit dem Tab."
+        },
         "tzLocale": {
           "kind": "Sitzungscookie, Dashboard",
           "purpose": "Die Sprache, die zur Zeitzone Ihres Browsers passt; sie wird nur verwendet, wenn weder eine Auswahl noch die Sprache Ihres Browsers die Frage entscheidet. Es endet, wenn Sie den Browser schließen."

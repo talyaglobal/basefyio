@@ -76,6 +76,14 @@
           "kind": "Cookie sesi, situs web dan dashboard",
           "purpose": "Bahasa yang sedang ditampilkan situs web saat Anda mengikuti tautan ke dashboard, agar halaman masuk terbuka dalam bahasa yang sama. Isinya hanya kode bahasa dan berakhir saat Anda menutup browser."
         },
+        "localeBase": {
+          "kind": "Penyimpanan lokal, dashboard",
+          "purpose": "Bahasa yang terakhir kali sama antara browser ini dan akun Anda, agar bahasa yang terakhir Anda pilih yang berlaku. Isinya hanya kode bahasa dan disimpan sampai Anda menghapusnya."
+        },
+        "localePending": {
+          "kind": "Penyimpanan sesi, dashboard",
+          "purpose": "Bahasa yang Anda pilih di tab ini sebelum masuk, sampai disimpan di akun Anda setelah Anda masuk. Isinya hanya kode bahasa dan berakhir bersama tab."
+        },
         "tzLocale": {
           "kind": "Cookie sesi, dashboard",
           "purpose": "Bahasa yang sesuai dengan zona waktu browser Anda, digunakan hanya jika pilihan Anda maupun bahasa browser Anda tidak menentukannya. Berakhir saat Anda menutup browser."

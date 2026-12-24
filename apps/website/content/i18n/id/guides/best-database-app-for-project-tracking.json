@@ -1,7 +1,7 @@
 {
   "title": "Aplikasi database terbaik untuk pelacakan proyek",
   "description": "Aplikasi database mana untuk pelacakan proyek: ClickUp, Notion, dan Airtable untuk pelacakan siap pakai, basefyio jika Anda membangun sendiri di atas SQL.",
-  "answer": "Untuk pelacakan proyek oleh tim non-teknis, alat siap pakai seperti ClickUp, Notion, atau Airtable adalah pilihan terbaik. basefyio adalah pilihan yang tepat jika Anda ingin membangun pelacak sendiri di atas database SQL: App Builder mengubah spreadsheet menjadi tabel dan REST API menghubungkannya ke antarmuka Anda sendiri.",
+  "answer": "Untuk pelacakan proyek oleh tim non-teknis, alat siap pakai seperti ClickUp, Notion, atau Airtable adalah pilihan terbaik. basefyio adalah pilihan yang tepat jika Anda ingin membangun pelacak sendiri di atas database SQL: Sheet to App mengubah spreadsheet menjadi tabel dan REST API menghubungkannya ke antarmuka Anda sendiri.",
   "sections.0.heading": "Siap pakai atau bangun sendiri",
   "sections.0.bullets.0": "Alat siap pakai memberi Anda papan, tampilan, dan notifikasi sejak hari pertama, dengan harga per pengguna.",
   "sections.0.bullets.1": "Membangun sendiri di atas database memakan waktu developer, tetapi model datanya milik Anda dan Anda membayar harga tetap.",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "Developer yang menginginkan backend database SQL hosted",
   "sections.1.paragraphs.0": "Harga produk lain diambil dari halaman harga publik masing-masing vendor dan bisa berubah; periksa halaman yang ditautkan untuk kondisi terkini. Angka basefyio adalah batas paket default dan bisa berbeda pada instalasi tertentu.",
   "sections.2.heading": "Membangun pelacak di atas basefyio",
-  "sections.2.paragraphs.0": "Buat proyek, impor spreadsheet dengan App Builder untuk mendapatkan tabel, lalu baca dan tulis baris lewat REST API atau SDK basefyio-js. Row-level security menjaga baris milik setiap tim tetap privat. basefyio tidak menyediakan papan atau notifikasi; itu Anda bangun sendiri.",
+  "sections.2.paragraphs.0": "Buat proyek, impor spreadsheet dengan Sheet to App untuk mendapatkan tabel, lalu baca dan tulis baris lewat REST API atau SDK basefyio-js. Row-level security menjaga baris milik setiap tim tetap privat. basefyio tidak menyediakan papan atau notifikasi; itu Anda bangun sendiri.",
   "faqs.0.question": "Apa aplikasi terbaik untuk melacak proyek?",
   "faqs.0.answer": "Bagi sebagian besar tim, alat siap pakai: ClickUp punya paket gratis dengan tugas dan anggota tanpa batas, Notion dan Airtable kuat untuk tampilan yang fleksibel.",
   "faqs.1.question": "Kapan saya sebaiknya memakai database alih-alih alat pelacakan?",
@@ -46,7 +46,7 @@
   "sources.1.label": "Harga Notion",
   "sources.2.label": "Harga ClickUp",
   "sources.3.label": "Harga Supabase",
-  "related.0.0": "Dokumentasi App Builder dan data engine",
+  "related.0.0": "Dokumentasi Sheet to App dan data engine",
   "related.1.0": "Row-level security dan API key",
   "related.2.0": "Use case",
   "related.3.0": "Harga dan batas"

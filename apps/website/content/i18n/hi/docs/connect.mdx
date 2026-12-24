@@ -87,7 +87,7 @@ URI को अपने कनेक्शन पेज की असली **Po
    curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
    ```
 
-2. वैकल्पिक: पेज के **SHA-256 fingerprint** को अपनी कॉपी से मिलाएँ:
+2. वैकल्पिक: पेज के **SHA-256 फ़िंगरप्रिंट** को अपनी कॉपी से मिलाएँ:
 
    ```bash
    openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256

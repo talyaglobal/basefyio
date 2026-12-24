@@ -1,7 +1,7 @@
 {
   "title": "Meilleure application de base de données pour le suivi de projet",
   "description": "Quelle application de base de données utiliser pour le suivi de projet : ClickUp, Notion et Airtable pour un suivi prêt à l’emploi, basefyio pour le construire en SQL.",
-  "answer": "Pour le suivi de projet par une équipe non technique, un outil prêt à l’emploi comme ClickUp, Notion ou Airtable est le meilleur choix. basefyio est le bon choix quand vous voulez construire votre propre outil de suivi sur une base de données SQL : l’App Builder transforme une feuille de calcul en tables et l’API REST les relie à votre propre interface.",
+  "answer": "Pour le suivi de projet par une équipe non technique, un outil prêt à l’emploi comme ClickUp, Notion ou Airtable est le meilleur choix. basefyio est le bon choix quand vous voulez construire votre propre outil de suivi sur une base de données SQL : Sheet to App transforme une feuille de calcul en tables et l’API REST les relie à votre propre interface.",
   "sections.0.heading": "Prêt à l’emploi ou construit par vous",
   "sections.0.bullets.0": "Les outils prêts à l’emploi vous offrent tableaux, vues et notifications dès le premier jour, à un prix par siège.",
   "sections.0.bullets.1": "Construire le vôtre sur une base de données coûte du temps de développement, mais le modèle de données vous appartient et vous payez un prix fixe.",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "Des développeurs qui veulent un backend avec base SQL hébergée",
   "sections.1.paragraphs.0": "Les prix des concurrents proviennent de la page de tarifs publique de chaque fournisseur et peuvent changer ; consultez les pages liées pour l’état actuel. Les chiffres de basefyio sont les limites par défaut des offres et peuvent différer sur une installation donnée.",
   "sections.2.heading": "Construire un outil de suivi sur basefyio",
-  "sections.2.paragraphs.0": "Créez un projet, importez une feuille de calcul avec l’App Builder pour obtenir des tables, puis lisez et écrivez des lignes via l’API REST ou le SDK basefyio-js. La sécurité au niveau des lignes garde les lignes de chaque équipe privées. basefyio ne fournit ni tableaux ni notifications ; c’est à vous de les construire.",
+  "sections.2.paragraphs.0": "Créez un projet, importez une feuille de calcul avec Sheet to App pour obtenir des tables, puis lisez et écrivez des lignes via l’API REST ou le SDK basefyio-js. La sécurité au niveau des lignes garde les lignes de chaque équipe privées. basefyio ne fournit ni tableaux ni notifications ; c’est à vous de les construire.",
   "faqs.0.question": "Quelle est la meilleure application pour suivre des projets ?",
   "faqs.0.answer": "Pour la plupart des équipes, un outil prêt à l’emploi : ClickUp propose une offre gratuite avec tâches et membres illimités, Notion et Airtable sont solides pour les vues flexibles.",
   "faqs.1.question": "Quand utiliser une base de données plutôt qu’un outil de suivi ?",
@@ -46,7 +46,7 @@
   "sources.1.label": "Tarifs Notion",
   "sources.2.label": "Tarifs ClickUp",
   "sources.3.label": "Tarifs Supabase",
-  "related.0.0": "Documentation App Builder et moteur de données",
+  "related.0.0": "Documentation Sheet to App et moteur de données",
   "related.1.0": "Sécurité au niveau des lignes et clés d’API",
   "related.2.0": "Cas d’usage",
   "related.3.0": "Tarifs et limites"

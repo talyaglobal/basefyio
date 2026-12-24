@@ -1,7 +1,7 @@
 {
   "title": "Proje takibi için en iyi veritabanı uygulaması",
   "description": "Proje takibinde hangi veritabanı uygulaması kullanılmalı: hazır takip için ClickUp, Notion ve Airtable; kendiniz SQL üzerine kurduğunuzda basefyio.",
-  "answer": "Teknik olmayan bir ekibin proje takibi için ClickUp, Notion veya Airtable gibi hazır bir araç en iyi seçimdir. basefyio, takip aracınızı bir SQL veritabanı üzerine kendiniz kurmak istediğinizde doğru tercihtir: App Builder bir elektronik tabloyu tablolara dönüştürür, REST API de bunları kendi arayüzünüze bağlar.",
+  "answer": "Teknik olmayan bir ekibin proje takibi için ClickUp, Notion veya Airtable gibi hazır bir araç en iyi seçimdir. basefyio, takip aracınızı bir SQL veritabanı üzerine kendiniz kurmak istediğinizde doğru tercihtir: Sheet to App bir elektronik tabloyu tablolara dönüştürür, REST API de bunları kendi arayüzünüze bağlar.",
   "sections.0.heading": "Hazır araç mı, kendiniz mi kuracaksınız",
   "sections.0.bullets.0": "Hazır araçlar, koltuk başına bir fiyatla ilk günden panolar, görünümler ve bildirimler verir.",
   "sections.0.bullets.1": "Kendi aracınızı bir veritabanı üzerine kurmak geliştirici zamanı alır, ama veri modeli sizindir ve sabit bir fiyat ödersiniz.",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "Barındırılan bir SQL veritabanı backend’i isteyen geliştiriciler",
   "sections.1.paragraphs.0": "Rakip fiyatları her sağlayıcının herkese açık fiyat sayfasından alınmıştır ve değişebilir; güncel durum için bağlantı verilen sayfaları kontrol edin. basefyio rakamları varsayılan plan limitleridir ve belirli bir kurulumda farklı olabilir.",
   "sections.2.heading": "basefyio üzerinde takip aracı kurmak",
-  "sections.2.paragraphs.0": "Bir proje oluşturun, tablolar elde etmek için App Builder ile bir elektronik tablo içe aktarın, sonra satırları REST API veya basefyio-js SDK’sı ile okuyup yazın. Satır düzeyinde güvenlik her ekibin satırlarını gizli tutar. basefyio pano veya bildirim sunmaz; bunları siz yaparsınız.",
+  "sections.2.paragraphs.0": "Bir proje oluşturun, tablolar elde etmek için Sheet to App ile bir elektronik tablo içe aktarın, sonra satırları REST API veya basefyio-js SDK’sı ile okuyup yazın. Satır düzeyinde güvenlik her ekibin satırlarını gizli tutar. basefyio pano veya bildirim sunmaz; bunları siz yaparsınız.",
   "faqs.0.question": "Proje takibi için en iyi uygulama hangisi?",
   "faqs.0.answer": "Çoğu ekip için hazır bir araç: ClickUp’ın sınırsız görev ve üyeli ücretsiz bir planı vardır; Notion ve Airtable esnek görünümlerde güçlüdür.",
   "faqs.1.question": "Takip aracı yerine ne zaman veritabanı kullanmalıyım?",
@@ -46,7 +46,7 @@
   "sources.1.label": "Notion fiyatlandırması",
   "sources.2.label": "ClickUp fiyatlandırması",
   "sources.3.label": "Supabase fiyatlandırması",
-  "related.0.0": "App Builder ve Data Engine dokümanları",
+  "related.0.0": "Sheet to App ve Data Engine dokümanları",
   "related.1.0": "Satır düzeyinde güvenlik ve API anahtarları",
   "related.2.0": "Kullanım alanları",
   "related.3.0": "Fiyatlandırma ve limitler"

@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "basefyioが向く場合と向かない場合",
-    "text": "basefyioは、すべてのプロジェクトに専用のSQLデータベース、分離された認証レルム、S3互換のオブジェクトストレージ、自動生成されるREST APIを提供し、JavaScript/TypeScript SDKとCLIも備えています。サーバーはAGPL-3.0-or-laterのオープンソースで、Docker Composeを使って自社のインフラで動かすことも、ホスティング版のサービスを利用することもできます。さらに自動化フロー、AI検索、App Builderを備え、既存のSupabaseプロジェクトをインポートできます。",
+    "text": "basefyioは、すべてのプロジェクトに専用のSQLデータベース、分離された認証レルム、S3互換のオブジェクトストレージ、自動生成されるREST APIを提供し、JavaScript/TypeScript SDKとCLIも備えています。サーバーはAGPL-3.0-or-laterのオープンソースで、Docker Composeを使って自社のインフラで動かすことも、ホスティング版のサービスを利用することもできます。さらに自動化フロー、AI検索、Sheet to Appを備え、既存のSupabaseプロジェクトをインポートできます。",
     "text2": "現時点で最大のコミュニティとエコシステム、またはネイティブモバイルSDKが必要な場合は、適した選択ではありません。個別の比較ページ<supabase>basefyioとSupabaseの比較</supabase>、<firebase>basefyioとFirebaseの比較</firebase>、<appwrite>basefyioとAppwriteの比較</appwrite>を参照するか、<compare>すべての比較</compare>をご覧ください。"
   },
   "faqTitle": "よくある質問",

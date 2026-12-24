@@ -76,6 +76,14 @@
           "kind": "Cookie de sesión, sitio web y panel",
           "purpose": "El idioma en el que se mostraba el sitio web cuando seguiste un enlace al panel, para que la página de inicio de sesión se abra en el mismo idioma. Solo contiene el código del idioma y desaparece al cerrar el navegador."
         },
+        "localeBase": {
+          "kind": "Almacenamiento local, panel",
+          "purpose": "El idioma en el que este navegador y tu cuenta coincidieron por última vez, para que prevalezca el último idioma que elegiste. Solo contiene el código del idioma y se conserva hasta que lo borres."
+        },
+        "localePending": {
+          "kind": "Almacenamiento de sesión, panel",
+          "purpose": "Un idioma que elegiste en esta pestaña antes de iniciar sesión, hasta que se guarda en tu cuenta al iniciarla. Solo contiene el código del idioma y desaparece al cerrar la pestaña."
+        },
         "tzLocale": {
           "kind": "Cookie de sesión, panel",
           "purpose": "El idioma que corresponde a la zona horaria de tu navegador, usado solo cuando ni una elección ni el idioma de tu navegador lo deciden. Desaparece al cerrar el navegador."

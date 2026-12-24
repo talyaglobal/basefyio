@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "basefyio가 맞는 곳과 맞지 않는 곳",
-    "text": "basefyio는 모든 프로젝트에 전용 SQL 데이터베이스, 격리된 인증 영역, S3 호환 객체 스토리지, 자동 생성 REST API를 제공하며, JavaScript/TypeScript SDK와 CLI를 함께 제공합니다. 서버는 AGPL-3.0-or-later 오픈 소스이며 Docker Compose로 자체 인프라에서 실행하거나 호스팅 서비스를 이용할 수 있습니다. 자동화 플로우, AI 검색, App Builder도 추가되며 기존 Supabase 프로젝트를 가져올 수 있습니다.",
+    "text": "basefyio는 모든 프로젝트에 전용 SQL 데이터베이스, 격리된 인증 영역, S3 호환 객체 스토리지, 자동 생성 REST API를 제공하며, JavaScript/TypeScript SDK와 CLI를 함께 제공합니다. 서버는 AGPL-3.0-or-later 오픈 소스이며 Docker Compose로 자체 인프라에서 실행하거나 호스팅 서비스를 이용할 수 있습니다. 자동화 플로우, AI 검색, Sheet to App도 추가되며 기존 Supabase 프로젝트를 가져올 수 있습니다.",
     "text2": "지금 가장 큰 커뮤니티와 생태계, 또는 네이티브 모바일 SDK가 필요하다면 적합하지 않습니다. 1대1 비교 페이지 <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase>, <appwrite>basefyio vs. Appwrite</appwrite>를 보거나 <compare>모든 비교</compare>를 둘러보세요."
   },
   "faqTitle": "자주 묻는 질문",

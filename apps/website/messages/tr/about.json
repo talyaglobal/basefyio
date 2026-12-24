@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "Nedir",
-    "body": "basefyio çok kiracılı (multi-tenant) bir platformdur: tek bir kurulum, birbirinden yalıtılmış birçok projeyi yönetir. Veritabanı, kimlik doğrulama, depolama ve REST API'nin yanında gerçek zamanlı değişiklik olayları, otomasyon akışları, yapay zekâ araması (embedding ve RAG sorguları), bir hesap tablosunu tablolara dönüştüren App Builder, SQL editörlü bir panel, JavaScript/TypeScript SDK'sı ve bir komut satırı aracı içerir. Ürün genel kullanıma açıktır."
+    "body": "basefyio çok kiracılı (multi-tenant) bir platformdur: tek bir kurulum, birbirinden yalıtılmış birçok projeyi yönetir. Veritabanı, kimlik doğrulama, depolama ve REST API'nin yanında gerçek zamanlı değişiklik olayları, otomasyon akışları, yapay zekâ araması (embedding ve RAG sorguları), bir hesap tablosunu tablolara dönüştüren Sheet to App, SQL editörlü bir panel, JavaScript/TypeScript SDK'sı ve bir komut satırı aracı içerir. Ürün genel kullanıma açıktır."
   },
   "audience": {
     "title": "Kimler için",

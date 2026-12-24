@@ -36,7 +36,7 @@
   "faqs.0.question": "小型企业获得数据库最省钱的方式是什么？",
   "faqs.0.answer": "从免费套餐开始。basefyio 的 Free 套餐费用为 $0，每个组织 2 个项目和 1 GB 数据库；Supabase 也有带 500 MB 数据库的免费套餐。触及限额时再升级到付费套餐。",
   "faqs.1.question": "使用 basefyio 需要开发者吗？",
-  "faqs.1.answer": "具备一些技术能力会有帮助。控制台有 SQL 编辑器和可将电子表格转为表的 App Builder，但把数据接入应用是开发工作。非技术团队通常更适合用 Airtable 或 Notion。",
+  "faqs.1.answer": "具备一些技术能力会有帮助。控制台有 SQL 编辑器和可将电子表格转为表的 Sheet to App，但把数据接入应用是开发工作。非技术团队通常更适合用 Airtable 或 Notion。",
   "faqs.2.question": "basefyio 按用户收费吗？",
   "faqs.2.answer": "不。Pro 按首发优惠价固定为每月 $20（首发优惠结束后执行每月 $45 的标准价），各套餐对团队成员有限额（Free 2 人，Pro 10 人）。Enterprise 按组织定价，每月 $450 起。",
   "faqs.3.question": "可以自托管来避免月费吗？",

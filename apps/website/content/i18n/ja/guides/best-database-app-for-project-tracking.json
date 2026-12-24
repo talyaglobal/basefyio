@@ -1,7 +1,7 @@
 {
   "title": "プロジェクト管理に最適なデータベースアプリ",
   "description": "プロジェクトの進捗管理にどのデータベースアプリを使うべきか。すぐに使える管理にはClickUp、Notion、Airtable、SQL上に自作するならbasefyioです。",
-  "answer": "非技術系のチームがプロジェクトを管理するなら、ClickUp、Notion、Airtableといった出来合いのツールが最善の選択です。SQLデータベース上に独自の管理ツールを作りたい場合はbasefyioが適しています。App Builderがスプレッドシートをテーブルに変換し、REST APIが独自の画面につなぎます。",
+  "answer": "非技術系のチームがプロジェクトを管理するなら、ClickUp、Notion、Airtableといった出来合いのツールが最善の選択です。SQLデータベース上に独自の管理ツールを作りたい場合はbasefyioが適しています。Sheet to Appがスプレッドシートをテーブルに変換し、REST APIが独自の画面につなぎます。",
   "sections.0.heading": "出来合いを使うか、自作するか",
   "sections.0.bullets.0": "出来合いのツールは、ボード、ビュー、通知が初日から使えますが、ユーザー単位の料金がかかります。",
   "sections.0.bullets.1": "データベース上に自作すると開発者の時間がかかりますが、データモデルは自分のもので、料金は定額です。",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "ホスティング版のSQLデータベースバックエンドがほしい開発者",
   "sections.1.paragraphs.0": "競合の料金は各社の公開料金ページから取得したもので、変更される場合があります。現在の状況はリンク先で確認してください。basefyioの数値はプランの既定の上限で、インストール環境によって異なる場合があります。",
   "sections.2.heading": "basefyioで管理ツールを作る",
-  "sections.2.paragraphs.0": "プロジェクトを作成し、App Builderでスプレッドシートをインポートしてテーブルを作り、REST APIかbasefyio-js SDKで行を読み書きします。行レベルセキュリティにより、各チームの行は非公開に保たれます。basefyioはボードや通知を提供しません。それは自分で作ります。",
+  "sections.2.paragraphs.0": "プロジェクトを作成し、Sheet to Appでスプレッドシートをインポートしてテーブルを作り、REST APIかbasefyio-js SDKで行を読み書きします。行レベルセキュリティにより、各チームの行は非公開に保たれます。basefyioはボードや通知を提供しません。それは自分で作ります。",
   "faqs.0.question": "プロジェクト管理に最適なアプリは？",
   "faqs.0.answer": "ほとんどのチームには出来合いのツールです。ClickUpにはタスクとメンバーが無制限の無料プランがあり、NotionとAirtableは柔軟なビューに強みがあります。",
   "faqs.1.question": "管理ツールではなくデータベースを使うべきなのはいつですか？",
@@ -46,7 +46,7 @@
   "sources.1.label": "Notionの料金",
   "sources.2.label": "ClickUpの料金",
   "sources.3.label": "Supabaseの料金",
-  "related.0.0": "App BuilderとData Engineのドキュメント",
+  "related.0.0": "Sheet to AppとData Engineのドキュメント",
   "related.1.0": "行レベルセキュリティとAPIキー",
   "related.2.0": "ユースケース",
   "related.3.0": "料金と上限"

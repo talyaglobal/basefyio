@@ -68,7 +68,7 @@
   },
   "fit": {
     "title": "Di mana basefyio cocok, dan di mana tidak",
-    "text": "basefyio memberi setiap proyek database SQL sendiri, realm autentikasi yang terisolasi, penyimpanan objek yang kompatibel dengan S3, dan REST API yang dibuat otomatis, dengan SDK JavaScript/TypeScript dan CLI. Server-nya open source di bawah AGPL-3.0-or-later dan berjalan di infrastruktur Anda sendiri dengan Docker Compose, atau Anda bisa memakai layanan hosted. basefyio juga menambahkan alur otomasi, pencarian AI, dan App Builder, serta dapat mengimpor proyek Supabase yang sudah ada.",
+    "text": "basefyio memberi setiap proyek database SQL sendiri, realm autentikasi yang terisolasi, penyimpanan objek yang kompatibel dengan S3, dan REST API yang dibuat otomatis, dengan SDK JavaScript/TypeScript dan CLI. Server-nya open source di bawah AGPL-3.0-or-later dan berjalan di infrastruktur Anda sendiri dengan Docker Compose, atau Anda bisa memakai layanan hosted. basefyio juga menambahkan alur otomasi, pencarian AI, dan Sheet to App, serta dapat mengimpor proyek Supabase yang sudah ada.",
     "text2": "basefyio bukan pilihan yang tepat jika saat ini Anda membutuhkan komunitas dan ekosistem terbesar, atau SDK mobile native. Lihat halaman perbandingan langsung: <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase>, dan <appwrite>basefyio vs. Appwrite</appwrite>, atau telusuri <compare>semua perbandingan</compare>."
   },
   "faqTitle": "Pertanyaan yang sering diajukan",
