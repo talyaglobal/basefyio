@@ -52,6 +52,19 @@ function fieldsText(details: unknown, t: Translator<'errors'>): string | undefin
   return texts.every(Boolean) ? [...new Set(texts)].join('; ') : undefined;
 }
 
+/** A list of ids in the details (`changed: ['name', 'tags']`) in words: the message `<CODE>_ITEM` names one `{item}`. */
+function listValues(key: string, details: unknown, t: Translator<'errors'>): Values {
+  const lists = Object.entries(details && typeof details === 'object' ? details : {}).filter(
+    (e): e is [string, string[]] => Array.isArray(e[1]) && e[1].length > 0 && e[1].every((id) => typeof id === 'string'),
+  );
+  return Object.fromEntries(
+    lists.flatMap(([name, ids]) => {
+      const words = ids.map((item) => say(`${key}_ITEM`, t, { item }));
+      return words.every(Boolean) ? [[name, words.join(', ')]] : [];
+    }),
+  );
+}
+
 /**
  * The text to show for a failed request. An error whose `code` has a message in the `errors` or the
  * `serverErrors` catalog shows that message, a refused form the sentences of its broken rules; every other
@@ -70,6 +83,12 @@ export function errorText(
   const key = keyOf(serverText, code, status);
   // A message that quotes the broken rules ("Validation failed: {reason}") quotes them in its own language.
   const rules = fieldsText(details, t);
-  const args = { ...(typeof status === 'number' ? { status } : {}), ...plainValues(details), ...(rules ? { reason: rules } : {}), ...values };
+  const args = {
+    ...(typeof status === 'number' ? { status } : {}),
+    ...plainValues(details),
+    ...(key ? listValues(key, details, t) : {}),
+    ...(rules ? { reason: rules } : {}),
+    ...values,
+  };
   return (key && say(key, t, args)) || rules || serverText || fallback;
 }

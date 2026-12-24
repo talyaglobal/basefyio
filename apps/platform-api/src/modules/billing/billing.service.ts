@@ -1949,7 +1949,8 @@ export class BillingService implements OnModuleInit {
         code: 'over_plan_limits',
         message: `Reduce your usage to the ${newPlan.displayName} limits first. ${blockers.map((b) => this.describeLimit(b)).join('; ')}.`,
         blockers,
-        details: { plan: newPlan.displayName },
+        // `blockers` does not pass the exception filter: the dashboard names the limits from here.
+        details: { plan: newPlan.displayName, limits: blockers },
       });
     }
     // One scheduled change at a time: choosing a paid plan replaces a scheduled move to Free.
@@ -2038,6 +2039,7 @@ export class BillingService implements OnModuleInit {
         code: 'over_free_limits',
         message: `Reduce your usage to the Free plan limits first. ${blockers.map((b) => this.describeLimit(b)).join('; ')}.`,
         blockers,
+        details: { limits: blockers },
       });
     }
 

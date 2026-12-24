@@ -269,6 +269,7 @@
     "title": "Passer à l’offre {plan}",
     "description": "Trois étapes, dans cet ordre. Rien n’est supprimé à votre place.",
     "overLimit": "{resource} : {current} sur {limit}. {hint}",
+    "limitUsed": "{resource} : {current} sur {limit}",
     "aboveLimits": "Ce mois-ci dépasse déjà les limites de l’offre {plan} (cela ne bloque pas le changement) :",
     "droppedUpgrade": "Le changement d’offre dont le paiement a échoué est annulé et n’est pas débité.",
     "scheduled": "Votre passage à {plan} est déjà planifié.",

@@ -1,10 +1,14 @@
 import { createTranslator } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import billing from '../../messages/en/billing.json';
 import costs from '../../messages/en/costs.json';
+import errors from '../../messages/en/errors.json';
 import type { DowngradePreview, PlanLimitFinding } from '@/lib/api';
 import { messageFallback } from '@/lib/i18n/config';
-import { costLineText, downgradeStepText, planLimitText } from '@/lib/i18n/billing-text';
+import { setUiLocale, uiLocale } from '@/lib/format';
+import { costLineText, downgradeStepText, overLimitValues, planLimitText } from '@/lib/i18n/billing-text';
+import { errorText } from '@/lib/i18n/error-text';
+import { serverErrorLoader } from '@/lib/i18n/server-errors';
 import type { Translator } from '@/lib/i18n/translator';
 import type { CustomerCostLine } from '@/lib/types';
 
@@ -50,6 +54,51 @@ describe('the move to Free', () => {
     const limit = (resource: string) => planLimitText({ resource, label: 'SERVER', hint: 'HINT' } as PlanLimitFinding, t);
     expect(limit('mau')).toEqual({ label: 'Monthly active users', hint: 'Resets monthly. Sign-ins above the limit may be refused after the move.' });
     expect(limit('brand_new')).toEqual({ label: 'SERVER', hint: 'HINT' });
+  });
+});
+
+describe('a refused move to a smaller plan', () => {
+  const GB = 1024 ** 3;
+  const limits = [
+    { resource: 'projects', label: 'Projects', unit: 'count', current: '1234', limit: '5', hint: 'H' },
+    { resource: 'storage', label: 'File storage', unit: 'bytes', current: String(3.5 * GB), limit: String(GB), hint: 'H' },
+  ];
+  const tErrors = make({ errors }, 'errors') as Translator<'errors'>;
+  const refused = (code: string, details?: object) => Object.assign(new Error('SERVER SENTENCE'), { code, details });
+  const say = async (locale: string, err: Error) => {
+    const file = async (name: string) => (await import(`../../messages/${locale}/${name}.json`)).default;
+    vi.stubGlobal('document', {}); // on a server every number is English
+    setUiLocale(locale);
+    await serverErrorLoader(locale as never, async () => ({ default: await file('serverErrors') }) as never)();
+    const tDowngrade = createTranslator({ locale, messages: { billing: await file('billing') }, namespace: 'billing.downgrade' } as never) as unknown as Translator<'billing.downgrade'>;
+    return errorText(err, tErrors, { values: overLimitValues(err, tDowngrade) });
+  };
+  afterEach(() => {
+    setUiLocale('en');
+    vi.unstubAllGlobals();
+  });
+
+  it('names every limit in the way, as the dialog does', async () => {
+    expect(await say('en', refused('over_plan_limits', { plan: 'Pro', limits }))).toBe('Reduce your usage to the Pro limits first. Projects: 1,234 of 5; File storage: 3.5 GB of 1.0 GB.');
+    expect(await say('en', refused('over_free_limits', { limits: [limits[0]] }))).toBe('Reduce your usage to the Free plan limits first. Projects: 1,234 of 5.');
+  });
+
+  it.each(['tr', 'es', 'pt-BR', 'fr', 'de', 'ru', 'zh-Hans', 'ja', 'ko', 'hi', 'id'])('%s: in the language and with the numbers of the page', async (locale) => {
+    const { downgrade } = (await import(`../../messages/${locale}/billing.json`)).default;
+    for (const code of ['over_plan_limits', 'over_free_limits']) {
+      const text = await say(locale, refused(code, { plan: 'Pro', limits }));
+      expect(text).toContain(downgrade.limit.projects);
+      expect(text).toContain(downgrade.limit.storage);
+      expect(text).toContain(new Intl.NumberFormat(uiLocale()).format(1234));
+      expect(text).toContain(new Intl.NumberFormat(uiLocale(), { minimumFractionDigits: 1 }).format(3.5));
+      expect(text).not.toMatch(/SERVER|File storage/);
+    }
+  });
+
+  it('shows the sentence of an API that does not send the limits, and leaves other errors alone', async () => {
+    expect(await say('de', refused('over_plan_limits', { plan: 'Pro' }))).toBe('SERVER SENTENCE');
+    expect(await say('de', refused('over_free_limits'))).toBe('SERVER SENTENCE');
+    for (const err of [undefined, null, new Error('x'), refused('x', { limits: [] }), refused('x', { limits: 5 })]) expect(overLimitValues(err, t)).toBeUndefined();
   });
 });
 

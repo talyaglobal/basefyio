@@ -269,6 +269,7 @@
     "title": "{plan}プランに移行",
     "description": "次の順の3ステップです。自動で削除されるものはありません。",
     "overLimit": "{resource}：{current}（上限{limit}）。{hint}",
+    "limitUsed": "{resource}：{current}（上限{limit}）",
     "aboveLimits": "今月はすでに{plan}の上限を超えています（移行は妨げられません）：",
     "droppedUpgrade": "支払いに失敗したアップグレードは取り消され、請求されません。",
     "scheduled": "{plan}への移行はすでに予定されています。",

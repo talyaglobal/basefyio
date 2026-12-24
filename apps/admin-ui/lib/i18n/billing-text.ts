@@ -1,6 +1,7 @@
 import type { DowngradePreview, PlanLimitFinding } from '@/lib/api';
+import { formatUsageSize } from '@/lib/billing-format';
 import { formatMoney } from '@/lib/billing-summary';
-import { formatDateInputValue } from '@/lib/format';
+import { formatDateInputValue, formatNumber } from '@/lib/format';
 import { PLAN_NAME } from '@/lib/plan-display';
 import type { Translator } from '@/lib/i18n/translator';
 import type { CustomerCostLine, CustomerProjectCost } from '@/lib/types';
@@ -41,6 +42,23 @@ export function planLimitText(limit: PlanLimitFinding, t: Translator<'billing.do
     label: known(t, 'limit', limit.resource, limit.label),
     hint: known(t, 'limitHint', limit.resource, limit.hint),
   };
+}
+
+/** What is used and what the plan allows, as sizes or as numbers. */
+export function planLimitAmounts({ unit, current, limit }: PlanLimitFinding): { current: string; limit: string } {
+  const amount = (n: string) => (unit === 'bytes' ? formatUsageSize(n) : formatNumber(Number(n)));
+  return { current: amount(current), limit: amount(limit) };
+}
+
+/**
+ * The `{limits}` of a refused move to a smaller plan (`over_plan_limits`, `over_free_limits`): every limit in the way,
+ * for the `values` of `errorText`. Nothing for any other error, and for a server that does not send the limits:
+ * its own sentence, which names them, is shown then.
+ */
+export function overLimitValues(err: unknown, t: Translator<'billing.downgrade'>): { limits: string } | undefined {
+  const limits = (err as { details?: { limits?: PlanLimitFinding[] } } | null | undefined)?.details?.limits;
+  if (!Array.isArray(limits) || !limits.length) return undefined;
+  return { limits: limits.map((l) => t('limitUsed', { resource: planLimitText(l, t).label, ...planLimitAmounts(l) })).join('; ') };
 }
 
 /** A line of a project's costs, by its `key`. A size stays as the server wrote it: a number and its unit. */

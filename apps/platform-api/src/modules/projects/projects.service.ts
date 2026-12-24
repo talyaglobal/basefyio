@@ -1763,7 +1763,7 @@ export class ProjectsService implements OnApplicationBootstrap {
           code: 'PROJECT_EDIT_CONFLICT',
           fields: clashing,
           message: conflictMessage(clashing),
-          details: { count: clashing.length, field: clashing.length === 1 ? clashing[0] : 'many' },
+          details: { count: clashing.length, field: clashing.length === 1 ? clashing[0] : 'many', changed: clashing },
         });
       }
     }
@@ -3201,6 +3201,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ConflictException({
         code: 'PROJECT_PROVISIONING',
         message: 'The project is still being set up. Delete it once setup has finished or failed.',
+        details: { action: 'delete' },
       });
     }
 

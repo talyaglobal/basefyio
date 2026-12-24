@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "{limit, number}階層より深いサブコレクションは移行されません。",
   "FIRESTORE_UNSAMPLED_PARENTS": "サブコレクションは、各コレクションの少数のサンプルドキュメントの下を調べて検出します。他のドキュメントの下にのみ存在するサブコレクションは検出されないため移行されず、その件数は分かりません。",
   "SAMPLE_OVER_LIMITS": "{collection}のサンプルドキュメント{sampled, number}件のうち{count, number}件は、ドキュメントサイズ、ネスト（{depth, number}）、配列（{items, number}）の上限を超えるため、スキップされます。",
+  "SAMPLE_OVER_LIMITS_SIZE": "{collection}のサンプルドキュメント{sampled, number}件のうち{count, number}件は、ドキュメントサイズ（{size, number} KB）、ネスト（{depth, number}）、配列（{items, number}）の上限を超えるため、スキップされます。",
   "SAMPLE_FIELD_NAMES": "{collection}のサンプルドキュメント{sampled, number}件のうち{count, number}件は、フィールド名に「.」が含まれるか「$」で始まるため、スキップされます。",
   "SAMPLE_NOT_JSON": "{collection}のサンプルドキュメント{sampled, number}件のうち{count, number}件はJSONオブジェクトではない（バイナリまたは単独の値）ため、スキップされます。",
   "SAMPLE_TYPES_LEFT_OUT": "{collection}の型{types}の値は対応していないため、除外されます。",

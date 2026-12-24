@@ -311,7 +311,9 @@ describe('retry and delete of a failed setup (#331)', () => {
     await expect(svc.remove('p1', 'u1')).resolves.toEqual({ message: 'Project deleted' });
     expect(log).toEqual(expect.arrayContaining(['deleteRealm:bf-shop_x1', 'dropDatabase:kb_db1', 'deleteRow']));
     svc.findOne = jest.fn(async () => ({ ...failedRow, status: 'PROVISIONING', createdBy: 'u1' }));
-    await expect(svc.remove('p1', 'u1')).rejects.toBeInstanceOf(ConflictException);
+    const err: any = await svc.remove('p1', 'u1').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_PROVISIONING', details: { action: 'delete' } });
   });
 });
 

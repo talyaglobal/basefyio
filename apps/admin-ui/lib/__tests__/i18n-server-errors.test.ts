@@ -95,12 +95,42 @@ describe('words of our own inside a message', () => {
     return errorText(refused('ENGLISH', { code, details }), t);
   };
 
-  it.each(LOCALES)('%s: one changed setting has a sentence of its own, several are counted', async (locale) => {
+  it.each(LOCALES)('%s: one changed setting has a sentence of its own, several are counted and named', async (locale) => {
     const one = await Promise.all(['name', 'description', 'folderId', 'tags'].map((field) => say(locale, 'PROJECT_EDIT_CONFLICT', { count: 1, field })));
-    const many = await say(locale, 'PROJECT_EDIT_CONFLICT', { count: 3, field: 'many' });
+    const many = await say(locale, 'PROJECT_EDIT_CONFLICT', { count: 3, field: 'many', changed: ['name', 'folderId', 'color'] });
     expect(new Set([...one, many]).size).toBe(5);
+    const names = await Promise.all(['name', 'folderId'].map((item) => say(locale, 'PROJECT_EDIT_CONFLICT_ITEM', { item })));
     expect(many).toContain('3');
+    expect(many).toContain([...names, 'color'].join(', ')); // a setting this page does not know yet keeps its id
     expect(one.join()).not.toMatch(/ENGLISH|1/);
+    // An API that does not send the names: its own sentence has them.
+    expect(await say(locale, 'PROJECT_EDIT_CONFLICT', { count: 3, field: 'many' })).toBe('ENGLISH');
+  });
+
+  it.each(LOCALES)('%s: one code with two situations says the one that happened', async (locale) => {
+    const pairs = [
+      ['PROJECT_PROVISIONING', { action: 'delete' }, { action: 'use' }],
+      ['FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE', { secret: 'signing' }, { secret: 'environment' }],
+    ] as const;
+    for (const [code, one, other] of pairs) {
+      const texts = [await say(locale, code, one), await say(locale, code, other)];
+      expect(new Set([...texts, 'ENGLISH']).size).toBe(3);
+      expect(await say(locale, code, {})).toBe('ENGLISH');
+    }
+  });
+
+  it.each(LOCALES)('%s: names the table that could not be created, and no table elsewhere', async (locale) => {
+    const create = { action: 'failed_to_create_table', reason: 'REASON' };
+    expect(await say(locale, 'DATABASE_CALL_FAILED', { ...create, named: 'yes', table: 'orders' })).toMatch(/orders.*REASON/);
+    expect(await say(locale, 'DATABASE_CALL_FAILED', { ...create, named: 'no' })).toMatch(/^(?!ENGLISH).*REASON/);
+    expect(await say(locale, 'DATABASE_CALL_FAILED', { action: 'query_failed', named: 'no', reason: 'REASON' })).toMatch(/^(?!ENGLISH).*REASON/);
+  });
+
+  it('says that the outstanding balance was charged, whatever became of the payment', async () => {
+    for (const status of ['requires_payment_method', 'requires_action', 'processing', 'canceled', 'incomplete', 'brand_new']) {
+      const text = await say('en', 'payment_failed', { status, reason: 'REASON' });
+      expect(text).toMatch(/outstanding balance.*Your plan has not changed\./);
+    }
   });
 
   it.each(LOCALES)('%s: a permission has the name of the team screen', async (locale) => {

@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "超过 {limit, number} 层深的子集合不会迁移。",
   "FIRESTORE_UNSAMPLED_PARENTS": "子集合是在每个集合的少量抽样文档下查找的。仅存在于其他文档下的子集合无法被发现，因此不会迁移；其数量未知。",
   "SAMPLE_OVER_LIMITS": "{collection} 中抽样的 {sampled, number} 个文档里有 {count, number} 个超出文档大小、嵌套（{depth, number}）或数组（{items, number}）限制，将被跳过。",
+  "SAMPLE_OVER_LIMITS_SIZE": "{collection} 中抽样的 {sampled, number} 个文档里有 {count, number} 个超出文档大小（{size, number} KB）、嵌套（{depth, number}）或数组（{items, number}）限制，将被跳过。",
   "SAMPLE_FIELD_NAMES": "{collection} 中抽样的 {sampled, number} 个文档里有 {count, number} 个的字段名包含“.”或以“$”开头，将被跳过。",
   "SAMPLE_NOT_JSON": "{collection} 中抽样的 {sampled, number} 个文档里有 {count, number} 个不是 JSON 对象（二进制或单一值），将被跳过。",
   "SAMPLE_TYPES_LEFT_OUT": "不支持 {collection} 中类型为 {types} 的值，将被忽略。",

@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "{limit, number} düzeyden derindeki alt koleksiyonlar taşınmaz.",
   "FIRESTORE_UNSAMPLED_PARENTS": "Alt koleksiyonlar, her koleksiyonun örneklenen birkaç belgesi altında aranır. Yalnızca başka belgelerin altında bulunan bir alt koleksiyon bulunmaz, bu yüzden taşınmaz; sayısı bilinmiyor.",
   "SAMPLE_OVER_LIMITS": "{collection} koleksiyonunda örneklenen {sampled, number} belgenin {count, number} tanesi belge boyutu, iç içelik ({depth, number}) veya dizi ({items, number}) limitlerini aşıyor ve atlanır.",
+  "SAMPLE_OVER_LIMITS_SIZE": "{collection} koleksiyonunda örneklenen {sampled, number} belgenin {count, number} tanesi belge boyutu ({size, number} KB), iç içelik ({depth, number}) veya dizi ({items, number}) limitlerini aşıyor ve atlanır.",
   "SAMPLE_FIELD_NAMES": "{collection} koleksiyonunda örneklenen {sampled, number} belgenin {count, number} tanesinde \".\" içeren veya \"$\" ile başlayan alan adları var ve bunlar atlanır.",
   "SAMPLE_NOT_JSON": "{collection} koleksiyonunda örneklenen {sampled, number} belgenin {count, number} tanesi JSON nesnesi değil (ikili veri veya tek başına bir değer) ve atlanır.",
   "SAMPLE_TYPES_LEFT_OUT": "{collection} koleksiyonundaki {types} türünde değerler desteklenmiyor ve dışarıda bırakılır.",

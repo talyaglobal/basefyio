@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "Подколлекции глубже {limit, number} уровней не переносятся.",
   "FIRESTORE_UNSAMPLED_PARENTS": "Подколлекции ищутся под несколькими выборочными документами каждой коллекции. Подколлекция, существующая только под другими документами, не будет найдена и не перенесётся; их количество неизвестно.",
   "SAMPLE_OVER_LIMITS": "{count, number} из {sampled, number} выборочных документов в {collection} нарушают лимиты размера, вложенности ({depth, number}) или массивов ({items, number}) и были бы пропущены.",
+  "SAMPLE_OVER_LIMITS_SIZE": "{count, number} из {sampled, number} выборочных документов в {collection} нарушают лимиты размера ({size, number} КБ), вложенности ({depth, number}) или массивов ({items, number}) и были бы пропущены.",
   "SAMPLE_FIELD_NAMES": "{count, number} из {sampled, number} выборочных документов в {collection} имеют имена полей с «.» или начальным «$» и были бы пропущены.",
   "SAMPLE_NOT_JSON": "{count, number} из {sampled, number} выборочных документов в {collection} не являются объектами JSON (двоичные данные или одиночное значение) и были бы пропущены.",
   "SAMPLE_TYPES_LEFT_OUT": "Значения типа {types} в {collection} не поддерживаются и не были бы включены.",

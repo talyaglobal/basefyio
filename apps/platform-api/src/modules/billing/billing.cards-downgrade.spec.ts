@@ -334,6 +334,8 @@ describe('moving to the Free plan', () => {
     expect(err.code).toBe('over_free_limits');
     expect(err.blockers.map((b: any) => b.resource)).toEqual(['projects', 'members', 'storage']);
     expect(err.message).toMatch(/Projects: 8 of 5/);
+    expect(err).toMatchObject({ status: 400, details: { limits: err.blockers } }); // only `details` reaches the dashboard
+    expect(err.details.limits[2]).toMatchObject({ resource: 'storage', unit: 'bytes', current: String(3 * GB), limit: String(2 * GB) });
     expect(sub.planId).toBe('pl-pro');
     expect(processor.cancelSubscription).not.toHaveBeenCalled();
   });
@@ -483,6 +485,19 @@ describe('moving to a cheaper paid plan (Business -> Pro)', () => {
     const res = await codeOf(service.changePlan('t1', 'u1', 'pro'));
     expect(res).toMatchObject({ status: 400, code: 'outstanding_balance' });
     expect(settings.has('billing_scheduled_plan:t1')).toBe(false);
+  });
+
+  it('refuses a plan the usage does not fit, names the limits and schedules nothing', async () => {
+    const { service, sub, settings, processor } = setup({ plan: 'business', projects: 12 });
+    PLANS.pro.maxProjects = 10;
+    const err = await codeOf(service.changePlan('t1', 'u1', 'pro')).finally(() => delete PLANS.pro.maxProjects);
+    expect(err).toMatchObject({
+      status: 400, code: 'over_plan_limits', message: 'Reduce your usage to the Pro limits first. Projects: 12 of 10.',
+      details: { plan: 'Pro', limits: [{ resource: 'projects', unit: 'count', current: '12', limit: '10' }] },
+    });
+    expect(sub.planId).toBe('pl-biz');
+    expect(settings.size).toBe(0);
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
   });
 
   it('replaces a scheduled move to Free', async () => {

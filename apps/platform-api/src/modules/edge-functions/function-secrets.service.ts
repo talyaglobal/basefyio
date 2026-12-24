@@ -112,6 +112,7 @@ export class FunctionSecretsService {
         statusCode: 503,
         code: SECRETS_ENCRYPTION_UNAVAILABLE_CODE,
         message: 'This server has no encryption key for secrets (DB_CRED_ENC_KEY), so secrets cannot be stored.',
+        details: { secret: 'environment' },
       });
     }
 

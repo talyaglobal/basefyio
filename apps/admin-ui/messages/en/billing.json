@@ -269,6 +269,7 @@
     "title": "Move to the {plan} plan",
     "description": "Three steps, in this order. Nothing is deleted for you.",
     "overLimit": "{resource}: {current} of {limit}. {hint}",
+    "limitUsed": "{resource}: {current} of {limit}",
     "aboveLimits": "This month is already above the {plan} limits (this does not block the move):",
     "droppedUpgrade": "The upgrade whose payment failed is cancelled and not charged.",
     "scheduled": "Your move to {plan} is already scheduled.",

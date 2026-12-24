@@ -39,9 +39,10 @@ describe('a database that is away is not a bad request', () => {
     expect(out.getResponse()).toMatchObject({ code: 'DATABASE_CALL_FAILED', details: { action: 'insert_failed', reason: err.message } });
   });
 
-  it('names the action without the name of the table', () => {
+  it('names the action, and beside it the table that was to be created', () => {
     const out = databaseCallFailed('Failed to create table "orders"', e('syntax error'));
-    expect(out.getResponse()).toMatchObject({ details: { action: 'failed_to_create_table' } });
+    expect(out.getResponse()).toMatchObject({ details: { action: 'failed_to_create_table', named: 'yes', table: 'orders' } });
+    expect(databaseCallFailed('Query failed', e('x')).getResponse()).toMatchObject({ details: { action: 'query_failed', named: 'no', reason: 'x' } });
   });
 
   it('keeps an answer that was already chosen, and leaves other services out of it', () => {

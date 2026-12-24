@@ -269,6 +269,7 @@
     "title": "改为 {plan} 套餐",
     "description": "按以下顺序分三步。不会替你删除任何内容。",
     "overLimit": "{resource}：{current} / {limit}。{hint}",
+    "limitUsed": "{resource}：{current} / {limit}",
     "aboveLimits": "本月用量已超过 {plan} 限额（这不会阻止切换）：",
     "droppedUpgrade": "付款失败的升级订单已取消，不会扣款。",
     "scheduled": "切换到 {plan} 已排期。",

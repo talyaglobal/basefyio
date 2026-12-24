@@ -7,6 +7,7 @@ import billing from '../../messages/en/billing.json';
 import common from '../../messages/en/common.json';
 import errors from '../../messages/en/errors.json';
 import usageMeter from '../../messages/en/usageMeter.json';
+import { serverErrorLoader } from '@/lib/i18n/server-errors';
 
 installTinyDom();
 
@@ -363,6 +364,26 @@ describe('changing the plan', () => {
     await press(dialog(root), 'Confirm Upgrade');
     expect(world.billing.changePlan).toHaveBeenCalledWith('team', 'scale');
     expect(world.toasts).toEqual(['success: Plan changed to Scale']);
+  });
+
+  it.each([['Downgrade to Free', 'Move to Free'], ['Upgrade', 'Confirm Upgrade']])('%s: a refusal over the limits names them, also from an API that only writes them', async (button, confirm) => {
+    const limits = [{ resource: 'projects', label: 'Projects', unit: 'count', current: '1234', limit: '5', hint: 'H' }];
+    const code = button === 'Upgrade' ? 'over_plan_limits' : 'over_free_limits';
+    const refusals = [{ plan: 'Scale', limits }, { plan: 'Scale' }].map((details) => Object.assign(new Error('SERVER SENTENCE'), { status: 400, code, details }));
+    const refuse = async () => { throw refusals.shift(); };
+    answer({
+      previewDowngrade: { currency: 'usd', canProceed: true, outstanding: { total: 0, droppedUpgrade: 0 }, steps: [], limits: { blockers: [], warnings: [] } },
+      previewPlanChange: { currentPlan: pro, targetPlan: scale, currency: 'usd', dueNow: 0, subtotal: 0, total: 0, prorationCredit: 0, nextPaymentAt: null, lines: [] },
+      downgrade: refuse, changePlan: refuse,
+    });
+    const file = await import('../../messages/en/serverErrors.json');
+    await serverErrorLoader('en', async () => file as never)();
+    const root = await page();
+    await press(root, button);
+    await press(dialog(root), confirm);
+    await press(dialog(root), confirm);
+    const plan = button === 'Upgrade' ? 'Scale' : 'Free plan';
+    expect(world.toasts).toEqual([`error: Reduce your usage to the ${plan} limits first. Projects: 1,234 of 5.`, 'error: SERVER SENTENCE']);
   });
 
   it('lists what stands in the way of Free', async () => {

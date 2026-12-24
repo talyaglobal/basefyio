@@ -284,7 +284,7 @@ export class FunctionAlertsService {
 
   private newSecret(): string {
     if (!isEncryptionEnabled()) {
-      throw new ServiceUnavailableException({ statusCode: 503, code: 'FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE', message: 'The server cannot store a signing secret right now.' });
+      throw new ServiceUnavailableException({ statusCode: 503, code: 'FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE', message: 'The server cannot store a signing secret right now.', details: { secret: 'signing' } });
     }
     return `whsec_${randomBytes(24).toString('hex')}`;
   }

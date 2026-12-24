@@ -269,6 +269,7 @@
     "title": "Cambiar al plan {plan}",
     "description": "Tres pasos, en este orden. No se elimina nada por ti.",
     "overLimit": "{resource}: {current} de {limit}. {hint}",
+    "limitUsed": "{resource}: {current} de {limit}",
     "aboveLimits": "Este mes ya supera los límites de {plan} (esto no bloquea el cambio):",
     "droppedUpgrade": "La mejora cuyo pago falló se cancela y no se cobra.",
     "scheduled": "Tu cambio a {plan} ya está programado.",

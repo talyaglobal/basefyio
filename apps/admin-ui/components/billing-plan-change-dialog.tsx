@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { formatPlanPrice } from '@/lib/billing-format';
 import { formatDate } from '@/lib/format';
+import { overLimitValues } from '@/lib/i18n/billing-text';
 import { errorText } from '@/lib/i18n/error-text';
 import { PLAN_NAME } from '@/lib/plan-display';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ export function PlanChangeDialog({
 }) {
   const t = useTranslations('billing.change');
   const tErrors = useTranslations('errors');
+  const tDowngrade = useTranslations('billing.downgrade');
   const [checking, setChecking] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<Scheduled | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -101,7 +103,7 @@ export function PlanChangeDialog({
       onOpenChange(false);
       onChanged();
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
+      toast.error(errorText(err, tErrors, { fallback: t('failed'), values: overLimitValues(err, tDowngrade) }));
     } finally {
       setConfirming(false);
     }

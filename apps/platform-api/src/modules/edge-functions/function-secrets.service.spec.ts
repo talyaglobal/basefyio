@@ -96,7 +96,7 @@ describe('FunctionSecretsService', () => {
     const { prisma, svc } = setup();
     const err = await svc.upsert('proj-a', { secrets: { STRIPE_KEY: VALUE } }, 'owner-a').catch((e) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
-    expect(err.getResponse().code).toBe('FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE');
+    expect(err.getResponse()).toMatchObject({ code: 'FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE', details: { secret: 'environment' } });
     expectNoPlaintext(err);
     expect(prisma.projectFunctionSecret.rows).toHaveLength(0);
     expect(prisma.projectFunctionSecret.upsert).not.toHaveBeenCalled();

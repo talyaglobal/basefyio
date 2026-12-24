@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "Subkoleksi lebih dalam dari {limit, number} tingkat tidak dimigrasikan.",
   "FIRESTORE_UNSAMPLED_PARENTS": "Subkoleksi dicari di bawah beberapa dokumen sampel dari setiap koleksi. Subkoleksi yang hanya ada di bawah dokumen lain tidak ditemukan, sehingga tidak dimigrasikan; jumlahnya tidak diketahui.",
   "SAMPLE_OVER_LIMITS": "{count, number} dari {sampled, number} dokumen sampel di {collection} melanggar batas ukuran dokumen, kedalaman ({depth, number}), atau array ({items, number}) dan akan dilewati.",
+  "SAMPLE_OVER_LIMITS_SIZE": "{count, number} dari {sampled, number} dokumen sampel di {collection} melanggar batas ukuran dokumen ({size, number} KB), kedalaman ({depth, number}), atau array ({items, number}) dan akan dilewati.",
   "SAMPLE_FIELD_NAMES": "{count, number} dari {sampled, number} dokumen sampel di {collection} memiliki nama field dengan “.” atau awalan “$” dan akan dilewati.",
   "SAMPLE_NOT_JSON": "{count, number} dari {sampled, number} dokumen sampel di {collection} bukan objek JSON (biner atau nilai tunggal) dan akan dilewati.",
   "SAMPLE_TYPES_LEFT_OUT": "Nilai bertipe {types} di {collection} tidak didukung dan tidak akan disertakan.",

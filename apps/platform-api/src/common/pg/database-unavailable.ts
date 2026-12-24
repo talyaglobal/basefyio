@@ -35,5 +35,7 @@ const actionOf = (what: string) => what.replace(/\s*".*"/, '').trim().toLowerCas
 /** The answer to a failed database call: 503 when the database is away, else 400 with what it said about the request. */
 export function databaseCallFailed(what: string, err: any, write = false): HttpException {
   if (err instanceof HttpException) return err;
-  return isDatabaseUnavailable(err, true) ? databaseUnavailable(write) : new BadRequestException(coded('DATABASE_CALL_FAILED', `${what}: ${err?.message ?? err}`, { action: actionOf(what), reason: String(err?.message ?? err) }));
+  // Only a table that is being created is named in the text.
+  const table = /"(.*)"/.exec(what)?.[1];
+  return isDatabaseUnavailable(err, true) ? databaseUnavailable(write) : new BadRequestException(coded('DATABASE_CALL_FAILED', `${what}: ${err?.message ?? err}`, { action: actionOf(what), reason: String(err?.message ?? err), named: table === undefined ? 'no' : 'yes', ...(table === undefined ? {} : { table }) }));
 }

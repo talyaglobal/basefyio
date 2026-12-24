@@ -269,6 +269,7 @@
     "title": "{plan} planına geç",
     "description": "Bu sırayla üç adım. Sizin yerinize hiçbir şey silinmez.",
     "overLimit": "{resource}: {current} / {limit}. {hint}",
+    "limitUsed": "{resource}: {current} / {limit}",
     "aboveLimits": "Bu ay zaten {plan} limitlerinin üzerinde (bu, geçişi engellemez):",
     "droppedUpgrade": "Ödemesi başarısız olan yükseltme iptal edilir ve ücret alınmaz.",
     "scheduled": "{plan} planına geçişiniz zaten planlandı.",

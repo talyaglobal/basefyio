@@ -269,6 +269,7 @@
     "title": "Pindah ke paket {plan}",
     "description": "Tiga langkah, sesuai urutan ini. Tidak ada yang dihapus untuk Anda.",
     "overLimit": "{resource}: {current} dari {limit}. {hint}",
+    "limitUsed": "{resource}: {current} dari {limit}",
     "aboveLimits": "Bulan ini sudah di atas batas {plan} (ini tidak menghalangi perpindahan):",
     "droppedUpgrade": "Upgrade yang pembayarannya gagal dibatalkan dan tidak ditagihkan.",
     "scheduled": "Perpindahan Anda ke {plan} sudah dijadwalkan.",

@@ -23,6 +23,18 @@ describe('textCode', () => {
     expect(textCode('File 2: processed 12,000 rows')).toEqual({ code: 'PROGRESS_FILE_ROWS', params: { file: '2', count: 12000 } });
   });
 
+  it('knows a line of a stored report by the words of the version that wrote it', () => {
+    const line = (button: string) => `3 auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → ${button}).`;
+    for (const button of ['Reset password', 'Send password reset']) expect(textCode(line(button))).toEqual({ code: 'RESTORE_USERS_WITHOUT_PASSWORDS', params: { count: 3 } });
+  });
+
+  it('keeps every limit of a sampled document', () => {
+    const line = (size: string) => `2 of 50 sampled documents in "a" break the document size${size}, nesting (32) or array (10000) limits and would be skipped.`;
+    const params = { count: 2, sampled: 50, collection: '"a"', depth: 32, items: 10000 };
+    expect(textCode(line(' (1024 KB)'))).toEqual({ code: 'SAMPLE_OVER_LIMITS_SIZE', params: { ...params, size: 1024 } });
+    expect(textCode(line(''))).toEqual({ code: 'SAMPLE_OVER_LIMITS', params });
+  });
+
   it('gives a line inside a line its own code', () => {
     expect(textCode('id → id (integer): not an integer: "x"')).toEqual({
       code: 'CELL_IN_COLUMN',

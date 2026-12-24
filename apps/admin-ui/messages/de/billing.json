@@ -269,6 +269,7 @@
     "title": "Zum {plan}-Tarif wechseln",
     "description": "Drei Schritte in dieser Reihenfolge. Nichts wird für Sie gelöscht.",
     "overLimit": "{resource}: {current} von {limit}. {hint}",
+    "limitUsed": "{resource}: {current} von {limit}",
     "aboveLimits": "In diesem Monat liegen Sie bereits über den {plan}-Limits (das verhindert den Wechsel nicht):",
     "droppedUpgrade": "Das Upgrade, dessen Zahlung fehlschlug, wird storniert und nicht abgebucht.",
     "scheduled": "Ihr Wechsel zu {plan} ist bereits geplant.",

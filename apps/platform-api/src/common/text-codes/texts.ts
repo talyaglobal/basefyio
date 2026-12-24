@@ -162,7 +162,7 @@ export const SERVER_TEXTS: readonly (readonly [code: string, text: string])[] = 
   ['FIRESTORE_TOO_DEEP', 'Subcollections more than {limit#} levels deep are not migrated.'],
   ['FIRESTORE_UNSAMPLED_PARENTS', 'Subcollections are found under a few sampled documents of each collection. A subcollection that only exists under other documents is not found, so it is not migrated; the count is not known.'],
   ['SAMPLE_OVER_LIMITS', '{count#} of {sampled#} sampled documents in {collection} break the document size, nesting ({depth#}) or array ({items#}) limits and would be skipped.'],
-  ['SAMPLE_OVER_LIMITS', '{count#} of {sampled#} sampled documents in {collection} break the document size (1024 KB), nesting ({depth#}) or array ({items#}) limits and would be skipped.'],
+  ['SAMPLE_OVER_LIMITS_SIZE', '{count#} of {sampled#} sampled documents in {collection} break the document size ({size#} KB), nesting ({depth#}) or array ({items#}) limits and would be skipped.'],
   ['SAMPLE_FIELD_NAMES', '{count#} of {sampled#} sampled documents in {collection} have field names with "." or a leading "$" and would be skipped.'],
   ['SAMPLE_NOT_JSON', '{count#} of {sampled#} sampled documents in {collection} are not JSON objects (binary or a bare value) and would be skipped.'],
   ['SAMPLE_TYPES_LEFT_OUT', 'Values of type {types} in {collection} are not supported and would be left out.'],
@@ -300,6 +300,8 @@ export const SERVER_TEXTS: readonly (readonly [code: string, text: string])[] = 
   ['RESTORE_NO_GRANTS', "This backup was taken before table privileges were included in backups: restored tables received the project's default API grants. Check Settings → Data access and your table grants."],
   ['RESTORE_NO_DUMP', 'database/dump.sql not found in archive, database restore skipped.'],
   ['RESTORE_USERS_WITHOUT_PASSWORDS', '{count#} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Reset password).'],
+  // Reports stored before v5.24.0 name the button as it was called then.
+  ['RESTORE_USERS_WITHOUT_PASSWORDS', '{count#} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Send password reset).'],
   ['RESTORE_NOT_INCLUDED', 'Flows, webhooks and secrets are not part of a backup; recreate them in the restored project.'],
   ['RESTORE_REALTIME', 'Realtime settings could not be restored; enable realtime on your tables again.'],
   ['RESTORE_BUCKET_OUTSIDE', 'Storage bucket skipped: "{bucket}" resolves outside the archive'],

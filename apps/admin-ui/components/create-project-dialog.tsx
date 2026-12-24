@@ -123,18 +123,19 @@ import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
   appendConsoleLines,
   cutReferenceLines,
-  isConnectFailure,
   pickedTablesLine,
   progressEventLines,
   queueStateLine,
   redactSecrets,
   resultLines,
   schemaPlanLines,
+  sourceFailureOf,
   sourceHost,
   validationLines,
   type ConsoleEntry,
   type ConsoleLine,
   type ProgressCursor,
+  type SourceFailure,
 } from '@/lib/migration-console';
 import {
   cutReferences,
@@ -785,7 +786,7 @@ export function CreateProjectDialog({
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
   /** The last PostgreSQL or MongoDB connection answer that failed, shown under the form with its static certificate line. */
-  const [sourceFailure, setSourceFailure] = useState('');
+  const [sourceFailure, setSourceFailure] = useState<SourceFailure | null>(null);
   /** The console. Lines are redacted when they are added; nothing here is persisted. */
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   const consoleIdRef = useRef(0);
@@ -892,7 +893,7 @@ export function CreateProjectDialog({
   function invalidatePostgres() {
     invalidateSource();
     setPgSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the PostgreSQL connection; whatever was tested no longer applies. */
@@ -907,7 +908,7 @@ export function CreateProjectDialog({
   function invalidateMysql() {
     invalidateSource();
     setMysqlSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the MySQL connection; whatever was tested no longer applies. */
@@ -922,7 +923,7 @@ export function CreateProjectDialog({
   function invalidateMssql() {
     invalidateSource();
     setMssqlSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the SQL Server connection; whatever was tested no longer applies. */
@@ -937,7 +938,7 @@ export function CreateProjectDialog({
   function invalidatePocketbase() {
     invalidateSource();
     setPocketbaseSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the PocketBase connection; whatever was tested no longer applies. */
@@ -950,7 +951,7 @@ export function CreateProjectDialog({
   function invalidateAppwrite() {
     invalidateSource();
     setAppwriteSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the Appwrite connection; whatever was tested no longer applies. */
@@ -964,7 +965,7 @@ export function CreateProjectDialog({
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateMongo() {
     dropSourceTest();
-    setSourceFailure('');
+    setSourceFailure(null);
     setMongoSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -981,7 +982,7 @@ export function CreateProjectDialog({
   /** The Couchbase connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateCouchbase() {
     dropSourceTest();
-    setSourceFailure('');
+    setSourceFailure(null);
     setCouchbaseSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1600,7 +1601,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1641,7 +1642,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1682,7 +1683,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1718,7 +1719,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1757,7 +1758,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1795,7 +1796,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1833,7 +1834,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -2227,7 +2228,7 @@ export function CreateProjectDialog({
     batchStopRef.current = false;
     dismissedDuringImportRef.current = false;
     reimportJobRef.current = false;
-    setSourceFailure('');
+    setSourceFailure(null);
     setLastRunFailed(false);
     setImportResult(null);
     setImportProjectId(null);
@@ -2534,7 +2535,7 @@ export function CreateProjectDialog({
 
   /** Start a PostgreSQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportPostgres() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!pgSource || pgProblem || !sourceTables || !selectionSummary) return;
     const form = pgForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2618,7 +2619,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2631,7 +2632,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2639,7 +2640,7 @@ export function CreateProjectDialog({
 
   /** Start a MySQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportMysql() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mysqlSource || mysqlProblem || !sourceTables || !selectionSummary) return;
     const form = mysqlForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2723,7 +2724,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2736,7 +2737,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2744,7 +2745,7 @@ export function CreateProjectDialog({
 
   /** Start a SQL Server run: the connection and the picked tables go to the shared import queue. */
   async function handleImportMssql() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mssqlSource || mssqlProblem || !sourceTables || !selectionSummary) return;
     const form = mssqlForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2828,7 +2829,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2841,7 +2842,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2849,7 +2850,7 @@ export function CreateProjectDialog({
 
   /** Start a PocketBase run: the connection and the picked collections go to the shared import queue. */
   async function handleImportPocketbase() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!pocketbaseSource || pocketbaseProblem || !sourceTables || !selectionSummary) return;
     const form = pocketbaseForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2933,7 +2934,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2946,7 +2947,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2954,7 +2955,7 @@ export function CreateProjectDialog({
 
   /** Start an Appwrite run: the connection and the picked collections go to the shared import queue. */
   async function handleImportAppwrite() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!appwriteSource || appwriteProblem || !sourceTables || !selectionSummary) return;
     const form = appwriteForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -3038,7 +3039,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3051,7 +3052,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3059,7 +3060,7 @@ export function CreateProjectDialog({
 
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mongoSource || mongoProblem) return;
     const form = mongoForm;
     const proposal = approvedProposal(mongoSource.proposal, selectedUnits);
@@ -3142,7 +3143,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3155,7 +3156,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3163,7 +3164,7 @@ export function CreateProjectDialog({
 
   /** Start a Couchbase run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportCouchbase() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!couchbaseSource || couchbaseProblem) return;
     const form = couchbaseForm;
     const proposal = approvedProposal(couchbaseSource.proposal, selectedUnits);
@@ -3246,7 +3247,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3259,7 +3260,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -4497,12 +4498,12 @@ export function CreateProjectDialog({
                             {pgProblem && !validating && <p className="text-xs text-muted-foreground">{pgProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="postgres-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4631,12 +4632,12 @@ export function CreateProjectDialog({
                             {mysqlProblem && !validating && <p className="text-xs text-muted-foreground">{mysqlProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mysql-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4763,12 +4764,12 @@ export function CreateProjectDialog({
                             {mssqlProblem && !validating && <p className="text-xs text-muted-foreground">{mssqlProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mssql-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4895,12 +4896,12 @@ export function CreateProjectDialog({
                             {pocketbaseProblem && !validating && <p className="text-xs text-muted-foreground">{pocketbaseProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="pocketbase-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -5015,12 +5016,12 @@ export function CreateProjectDialog({
                             {appwriteProblem && !validating && <p className="text-xs text-muted-foreground">{appwriteProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="appwrite-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -5238,12 +5239,12 @@ export function CreateProjectDialog({
                             {mongoProblem && !validating && <p className="text-xs text-muted-foreground">{mongoProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mongodb-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -5365,12 +5366,12 @@ export function CreateProjectDialog({
                             {couchbaseProblem && !validating && <p className="text-xs text-muted-foreground">{couchbaseProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="couchbase-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}

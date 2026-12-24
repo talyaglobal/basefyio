@@ -31,11 +31,11 @@ import { Button } from '@/components/ui/button';
 import { ProjectCostsPanel } from '@/components/project-costs-panel';
 import { PlanChangeDialog } from '@/components/billing-plan-change-dialog';
 import type { TeamCostReport } from '@/lib/types';
-import { formatDate, formatDateTime, formatNumber, uiLocale } from '@/lib/format';
+import { formatDate, formatDateTime, uiLocale } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { stripeElementLocale } from '@/lib/i18n/stripe-locale';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
-import { downgradeStepText, planLimitText } from '@/lib/i18n/billing-text';
+import { downgradeStepText, overLimitValues, planLimitAmounts, planLimitText } from '@/lib/i18n/billing-text';
 import { PLAN_NAME } from '@/lib/plan-display';
 import { ENTERPRISE_CONTACT_HREF } from '@/lib/plan-resources';
 import { formatFixed, formatUsageSize } from '@/lib/billing-format';
@@ -832,7 +832,7 @@ function OrganizationBillingPage() {
       setUpgradePreview(null);
       loadData();
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('plans.changeFailed') }));
+      toast.error(errorText(err, tErrors, { fallback: t('plans.changeFailed'), values: overLimitValues(err, tDowngrade) }));
     } finally {
       setChangingPlan(null);
     }
@@ -899,7 +899,7 @@ function OrganizationBillingPage() {
       setDowngradePreview(null);
       loadData();
     } catch (err: any) {
-      toast.error(errorText(err, tErrors, { fallback: t('downgrade.failed', { plan: PLAN_NAME.free }) }));
+      toast.error(errorText(err, tErrors, { fallback: t('downgrade.failed', { plan: PLAN_NAME.free }), values: overLimitValues(err, tDowngrade) }));
       // Show what changed (an invoice paid, a limit reached) before the next try.
       api.billing.previewDowngrade(activeTeamId).then(setDowngradePreview).catch(() => {});
     } finally {
@@ -1009,10 +1009,8 @@ function OrganizationBillingPage() {
     return key ? t(`invoiceStatus.${key}`) : status;
   };
   const overLimit = (finding: PlanLimitFinding) => {
-    const { unit, current, limit } = finding;
     const { label, hint } = planLimitText(finding, tDowngrade);
-    const amount = (n: string) => (unit === 'bytes' ? formatUsageSize(n) : formatNumber(Number(n)));
-    return t('downgrade.overLimit', { resource: label, current: amount(current), limit: amount(limit), hint });
+    return t('downgrade.overLimit', { resource: label, ...planLimitAmounts(finding), hint });
   };
 
   return (

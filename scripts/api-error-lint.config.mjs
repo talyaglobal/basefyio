@@ -7,8 +7,5 @@ export const TEST_FILE = /\.(spec|test|e2e-spec)\.ts$|\.d\.ts$/;
 
 /** Codes whose dashboard sentence says the same in other words, each with the reason. */
 export const REWORDED = {
-  over_plan_limits: 'the limits in the way are English phrases; the dialog of the plan change lists them',
-  over_free_limits: 'the same, for the Free plan',
-  FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE: 'two sentences for one situation: secrets and signing secrets',
   IMPORT_SOURCE_GONE: 'the server names a route; a person uploads the files again',
 };

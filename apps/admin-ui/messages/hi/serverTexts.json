@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "{limit, number} स्तर से ज़्यादा गहरे subcollection माइग्रेट नहीं होते।",
   "FIRESTORE_UNSAMPLED_PARENTS": "Subcollection हर कलेक्शन के कुछ सैंपल डॉक्यूमेंट के नीचे खोजे जाते हैं। जो subcollection सिर्फ़ दूसरे डॉक्यूमेंट के नीचे है, वह नहीं मिलता, इसलिए माइग्रेट नहीं होता; उनकी संख्या पता नहीं है।",
   "SAMPLE_OVER_LIMITS": "{collection} के {sampled, number} सैंपल डॉक्यूमेंट में से {count, number} डॉक्यूमेंट आकार, nesting ({depth, number}) या array ({items, number}) की सीमा तोड़ते हैं और छोड़ दिए जाएँगे।",
+  "SAMPLE_OVER_LIMITS_SIZE": "{collection} के {sampled, number} सैंपल डॉक्यूमेंट में से {count, number} डॉक्यूमेंट आकार ({size, number} KB), nesting ({depth, number}) या array ({items, number}) की सीमा तोड़ते हैं और छोड़ दिए जाएँगे।",
   "SAMPLE_FIELD_NAMES": "{collection} के {sampled, number} सैंपल डॉक्यूमेंट में से {count, number} में “.” या शुरू में “$” वाले फ़ील्ड नाम हैं और वे छोड़ दिए जाएँगे।",
   "SAMPLE_NOT_JSON": "{collection} के {sampled, number} सैंपल डॉक्यूमेंट में से {count, number} JSON ऑब्जेक्ट नहीं हैं (binary या अकेली वैल्यू) और छोड़ दिए जाएँगे।",
   "SAMPLE_TYPES_LEFT_OUT": "{collection} में {types} टाइप की वैल्यू समर्थित नहीं हैं और छोड़ दी जाएँगी।",

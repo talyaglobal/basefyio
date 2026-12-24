@@ -436,6 +436,15 @@ describe('FunctionAlertsService', () => {
     expect(await svc.update('proj-a', { webhookUrl: null }, 'owner-a')).toMatchObject({ webhookUrl: null, webhookSecretSet: false });
   });
 
+  it('says that it is the signing secret a server without a key cannot store', async () => {
+    const { svc, settings } = alertSetup();
+    delete process.env.DB_CRED_ENC_KEY;
+    resetFieldCryptoKeyCacheForTests();
+    const err: any = await svc.update('proj-a', { webhookUrl: 'https://hooks.example.com/x' }, 'owner-a').catch((e) => e);
+    expect(err.getResponse()).toMatchObject({ statusCode: 503, code: 'FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE', details: { secret: 'signing' } });
+    expect(settings.size).toBe(0);
+  });
+
   it('refuses bad input, private webhook hosts, readers and other teams', async () => {
     const { svc } = alertSetup();
     await expect(svc.update('proj-a', { webhookUrl: 'https://hooks.internal-test/x' }, 'owner-a')).rejects.toMatchObject({ response: { code: 'INVALID_WEBHOOK_URL' } });

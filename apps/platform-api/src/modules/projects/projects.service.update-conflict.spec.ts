@@ -62,7 +62,7 @@ describe('ProjectsService.update, stale form', () => {
   it('counts the fields when another tab changed several', async () => {
     const { svc } = build({ ...ROW, name: 'Changed', description: 'changed in tab 2' });
     const err: any = await svc.update('p1', 'u1', { name: 'New', description: 'mine', base: { name: 'Shop', description: 'old' } }).catch((e) => e);
-    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_EDIT_CONFLICT', fields: ['name', 'description'], details: { count: 2, field: 'many' } });
+    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_EDIT_CONFLICT', fields: ['name', 'description'], details: { count: 2, field: 'many', changed: ['name', 'description'] } });
   });
 
   it('only counts the fields that were sent', async () => {

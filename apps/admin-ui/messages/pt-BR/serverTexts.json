@@ -139,6 +139,7 @@
   "FIRESTORE_TOO_DEEP": "Subcoleções com mais de {limit, number} níveis de profundidade não são migradas.",
   "FIRESTORE_UNSAMPLED_PARENTS": "As subcoleções são procuradas sob alguns documentos de amostra de cada coleção. Uma subcoleção que exista apenas sob outros documentos não é encontrada, então não é migrada; a quantidade não é conhecida.",
   "SAMPLE_OVER_LIMITS": "{count, number} de {sampled, number} documentos de amostra em {collection} ultrapassam os limites de tamanho de documento, aninhamento ({depth, number}) ou array ({items, number}) e seriam ignorados.",
+  "SAMPLE_OVER_LIMITS_SIZE": "{count, number} de {sampled, number} documentos de amostra em {collection} ultrapassam os limites de tamanho de documento ({size, number} KB), aninhamento ({depth, number}) ou array ({items, number}) e seriam ignorados.",
   "SAMPLE_FIELD_NAMES": "{count, number} de {sampled, number} documentos de amostra em {collection} têm nomes de campo com \".\" ou iniciados por \"$\" e seriam ignorados.",
   "SAMPLE_NOT_JSON": "{count, number} de {sampled, number} documentos de amostra em {collection} não são objetos JSON (binário ou um valor solto) e seriam ignorados.",
   "SAMPLE_TYPES_LEFT_OUT": "Valores do tipo {types} em {collection} não são compatíveis e ficariam de fora.",

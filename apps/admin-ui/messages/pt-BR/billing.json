@@ -269,6 +269,7 @@
     "title": "Mudar para o plano {plan}",
     "description": "Três passos, nesta ordem. Nada é excluído por você.",
     "overLimit": "{resource}: {current} de {limit}. {hint}",
+    "limitUsed": "{resource}: {current} de {limit}",
     "aboveLimits": "Este mês já está acima dos limites do {plan} (isso não impede a mudança):",
     "droppedUpgrade": "A mudança de plano cujo pagamento falhou é cancelada e não é cobrada.",
     "scheduled": "Sua mudança para {plan} já está agendada.",
