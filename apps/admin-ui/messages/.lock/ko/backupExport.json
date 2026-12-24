@@ -123,6 +123,10 @@
     "ed71dab22a62",
     "d7a033409b3b"
   ],
+  "export.needsRole": [
+    "dfc7d030e1be",
+    "b48370165503"
+  ],
   "export.projectFallback": [
     "5b76d01a001c",
     "5c10961dc55d"

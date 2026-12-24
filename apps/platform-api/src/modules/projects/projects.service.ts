@@ -115,6 +115,8 @@ import { S3KeysService } from '../storage/s3-keys.service';
 import { BootTaskService } from '../cluster/boot-task.service';
 import {
   grantedByRole,
+  isProjectAdmin,
+  projectAdminMode,
   requireProjectAdmin,
   requireRolePermission,
   roleAllows,
@@ -2604,12 +2606,18 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Whether this caller may deactivate or delete the project (the dashboard disables the
     // buttons otherwise). Same rule the server enforces in sleep() and remove().
     let canManage = true;
+    let canAdminister = true;
     if (userId) {
       const role = await this.assertTeamMember(project.teamId, userId);
       canManage =
         role === 'OWNER' ||
         project.createdBy === userId ||
         (await grantedByRole(this.prisma, project.teamId, role, 'canDeleteProjects'));
+      // Renaming, describing and exporting have their own switch and also admit ADMIN, so the
+      // dashboard cannot read them from `canManage` (#634, #635).
+      canAdminister =
+        projectAdminMode() !== 'enforce' ||
+        (await isProjectAdmin(this.prisma, { teamId: project.teamId, userId, role, createdBy: project.createdBy }));
     }
 
     // No stored credential leaves the general read (#14): the database passwords, the service
@@ -2643,6 +2651,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       ...safe,
       lastImportAt: lastImport?.createdAt ?? null,
       canManage,
+      canAdminister,
       provisioning: settingUp ? publicProvisioning(project) : null,
       // Set while the project's app still connects to the pooler without TLS (dashboard notice).
       dbTlsNoticeAt: project.dbTlsNoticeAt ?? null,

@@ -78,7 +78,8 @@
     "title": "常规",
     "name": "项目名称",
     "description": "描述",
-    "optional": "可选"
+    "optional": "可选",
+    "needsRole": "更改名称或描述需要所有者或管理员角色，或者你是项目创建者。"
   },
   "organization": {
     "title": "组织",

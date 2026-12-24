@@ -16,7 +16,8 @@
     "selectSection": "请至少选择一项导出内容",
     "started": "导出已开始",
     "startFailed": "启动导出失败",
-    "projectFallback": "项目 {id}"
+    "projectFallback": "项目 {id}",
+    "needsRole": "导出整个项目需要所有者或管理员角色，或者你是项目创建者。"
   },
   "queue": {
     "title": "进行中的导出队列",

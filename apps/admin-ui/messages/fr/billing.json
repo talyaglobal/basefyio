@@ -300,5 +300,6 @@
     "move": "Passer à {plan}",
     "scheduling": "Planification…",
     "failed": "Impossible de changer d’offre"
-  }
+  },
+  "noAccess": "Votre rôle ne permet pas de consulter la facturation de cette organisation. Un propriétaire peut activer l’autorisation de consulter la facturation pour votre rôle."
 }

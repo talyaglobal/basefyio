@@ -11,6 +11,7 @@
       "config": "Project metadata and config"
     },
     "start": "Start Export",
+    "needsRole": "Exporting a whole project needs the Owner or Admin role, or being the project creator.",
     "starting": "Starting...",
     "hint": "The export window shows its progress and a Download ZIP button when the archive is ready. The finished archive is also listed under Cloud Backups & Restore below, where you can download it again later.",
     "selectSection": "Select at least one export section",

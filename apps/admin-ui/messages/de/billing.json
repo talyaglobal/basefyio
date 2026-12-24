@@ -300,5 +300,6 @@
     "move": "Zu {plan} wechseln",
     "scheduling": "Wird geplant …",
     "failed": "Der Tarif konnte nicht geändert werden"
-  }
+  },
+  "noAccess": "Mit Ihrer Rolle können Sie die Abrechnung dieser Organisation nicht ansehen. Ein Eigentümer kann die Berechtigung zum Ansehen der Abrechnung für Ihre Rolle einschalten."
 }
