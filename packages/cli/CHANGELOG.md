@@ -33,6 +33,8 @@ All notable changes to `basefyio-cli` are documented here.
 - `migration down` skipped a migration without a `-- down` section and went on with older ones, and `migration up`
   skipped an empty one and applied the ones after it. Both now stop there with exit code 1.
 - A migration whose last line is a comment after an unfinished statement no longer fails with a syntax error.
+- `functions deploy` leaves out the `._` files that macOS writes beside the real ones on some disks.
+- Storage commands accept bucket names with underscores, dots, spaces and capital letters, such as `user_files`.
 
 ## 2.5.2
 

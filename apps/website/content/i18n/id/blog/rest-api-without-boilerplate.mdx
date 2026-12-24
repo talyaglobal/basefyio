@@ -1,0 +1,90 @@
+---
+title: "Cara membangun REST API tanpa menulis boilerplate"
+description: "Berhenti menulis controller CRUD secara manual. Pelajari bagaimana REST API yang dibuat otomatis mengubah skema database Anda menjadi endpoint produksi seketika."
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "backend"]
+---
+
+Sebagian besar REST API berisi 80% boilerplate: satu controller per tabel, handler
+list/create/update/delete yang sama, serta paginasi, penyaringan, dan validasi yang
+disalin berulang-ulang. Database Anda sudah mengetahui skema Anda, jadi mengapa
+mendeskripsikannya dua kali?
+
+## Masalah boilerplate
+
+Endpoint yang ditulis manual biasanya terlihat seperti ini:
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+Kalikan itu dengan setiap tabel dan setiap kombinasi filter. Pekerjaannya
+berulang, rawan error, dan lama-lama tidak lagi sinkron dengan database.
+
+## Hasilkan API dari skema
+
+Dengan basefyio, skema *adalah* API-nya. Definisikan tabel, dan tabel itu langsung
+tersedia lewat REST dengan penyaringan, pengurutan, dan paginasi bawaan:
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+Query yang sama lewat SDK:
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+Perhatikan `author:authors(name)`: tabel terkait disertakan dalam satu request,
+tanpa query N+1 dan tanpa endpoint join khusus.
+
+## Operator filter yang Anda dapatkan gratis
+
+| Operator | Arti               | Contoh                   |
+| -------- | ------------------ | ------------------------ |
+| `eq`     | sama dengan        | `status=eq.published`    |
+| `gt`     | lebih besar dari   | `views=gt.1000`          |
+| `like`   | pencocokan pola    | `title=like.*basefyio*`  |
+| `in`     | ada dalam daftar   | `id=in.(1,2,3)`          |
+| `is`     | pemeriksaan null   | `deleted_at=is.null`     |
+
+## Keamanan tetap berada di database
+
+Dibuat otomatis bukan berarti terbuka lebar. Policy row level security menentukan
+siapa melihat apa, dan diterapkan oleh database itu sendiri:
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+API mematuhi policy tersebut secara otomatis, tanpa pemeriksaan izin yang tersebar
+di berbagai controller.
+
+## Intinya
+
+CRUD yang ditulis manual adalah pajak pemeliharaan. Jadikan skema dan policy
+database Anda sebagai satu-satunya sumber kebenaran, dan biarkan lapisan REST
+dihasilkan darinya. Anda menulis fitur produk; urusan pipanya tertulis dengan
+sendirinya.
+
+Baca [referensi lengkap REST API](/docs/api) atau lihat perbandingan basefyio
+[dengan Supabase](/compare/basefyio-vs-supabase).

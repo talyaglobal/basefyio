@@ -1,0 +1,69 @@
+---
+title: "Backend selbst hosten mit Docker: Was Sie wissen sollten"
+description: "Warum und wie Teams ihr Backend mit Docker Compose selbst hosten – Datenstandort, Kostenkontrolle, kein Vendor-Lock-in – und welche Kompromisse Sie einplanen sollten."
+date: "2026-05-21"
+author: "basefyio Team"
+tags: ["Self-Hosting", "Docker", "SQL", "DevOps"]
+---
+
+Verwaltete Backends sind bequem, bis eine Compliance-Anforderung, eine
+überraschende Rechnung oder eine Einschränkung des Anbieters zum Handeln zwingt.
+Beim Self-Hosting läuft der Stack auf Ihrer eigenen Infrastruktur – und mit
+Docker Compose ist das weit weniger Arbeit als früher.
+
+## Warum Teams selbst hosten
+
+- **Datenstandort und Compliance.** Manche Daten dürfen Ihre Infrastruktur oder
+  Region rechtlich nicht verlassen.
+- **Kostenkontrolle.** Nutzungsabhängige Preise können sprunghaft steigen;
+  planbare Hardwarekosten nicht.
+- **Kein Lock-in.** Eine normale SQL-Datenbank heißt, dass Ihre Daten Ihnen
+  gehören und Sie sie jederzeit mit `pg_dump` umziehen können.
+- **Netzwerkisolation.** Halten Sie das Backend in einem privaten Netzwerk ohne
+  öffentlichen Datenbank-Endpunkt.
+
+## Wie ein selbst gehosteter Backend-Stack aussieht
+
+Ein vollständiges Backend ist mehr als eine Datenbank. Wer es selbst hostet,
+betreibt in der Regel mindestens:
+
+- **Die Datenbank** – Ihre Daten.
+- **Einen Auth-Dienst** – Sitzungen, OAuth, Passwortabläufe.
+- **Objektspeicher** – S3-kompatibel (z. B. MinIO) für Dateien.
+- **Die API-Schicht** – sie macht aus der Datenbank Endpunkte.
+
+Diese Teile von Hand zu verdrahten, ist das Schwierige. Eine Plattform, die sie
+als einen Docker-Compose-Stack ausliefert, nimmt Ihnen den größten Teil der
+Arbeit ab:
+
+```bash
+docker compose up -d
+```
+
+Mit diesem einen Befehl fährt basefyio Datenbank, Authentifizierung, Speicher und
+API gemeinsam hoch – dieselben Komponenten, die Sie sonst selbst zusammensetzen
+müssten.
+
+## Kompromisse, die Sie einplanen sollten
+
+Self-Hosting ist nicht frei von Verantwortung:
+
+- **Backups.** Planen Sie Wiederherstellungen mit `pg_dump`/`pg_basebackup` ein und testen Sie sie.
+- **Upgrades.** Versionssprünge und Migrationen liegen bei Ihnen.
+- **Monitoring.** Logs, Metriken, Festplatte und Uptime sind jetzt Ihre Sache.
+- **Sicherheit.** Patchen Sie den Host, beschränken Sie den Netzwerkzugriff, rotieren Sie Secrets.
+
+Faustregel: Hosten Sie selbst, wenn Kontrolle und Portabilität mehr wiegen als der
+Betriebsaufwand – und wählen Sie einen Stack, der diesen Aufwand klein hält.
+
+## Ein portabler Mittelweg
+
+Weil basefyio eine normale SQL-Datenbank verwendet, ist die Entscheidung nicht
+endgültig. Sie können selbst gehostet starten und portabel bleiben oder zwischen
+Umgebungen wechseln, ohne Ihre App neu zu schreiben. Dieselbe Portabilität ist
+der Grund, warum basefyio
+[Vendor-Lock-in im Vergleich zu AWS Amplify](/compare/basefyio-vs-aws-amplify)
+vermeidet.
+
+Behalten Sie Ihr Backend in der Hand, ohne sich einen zweiten Vollzeitjob
+einzuhandeln.

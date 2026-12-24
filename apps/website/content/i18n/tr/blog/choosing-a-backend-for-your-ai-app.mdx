@@ -1,0 +1,61 @@
+---
+title: "Yapay zekâ uygulamanız için backend nasıl seçilir"
+description: "Yapay zekâ uygulamalarının da sıradan bir backend’e ihtiyacı var: kullanıcılar, konuşma geçmişi, belge depolama ve kullanım limitleri. Sizi yavaşlatmayacak olanı nasıl seçersiniz?"
+date: "2026-05-20"
+author: "basefyio Team"
+tags: ["yapay zekâ", "backend", "LLM", "mimari"]
+---
+
+Bütün zamanınızı prompt’lara ve modellere harcayıp bir yapay zekâ ürününün
+altta hâlâ sıradan bir uygulama olduğunu unutmak çok kolay. Kullanıcılar giriş
+yapar. Konuşmalar kaydedilir. Belgeler yüklenir. Kullanıma limit gerekir. Bu
+temel için seçtiğiniz backend, modelin etrafındaki her şeyi ne kadar hızlı
+yayınlayabileceğinizi belirler.
+
+## Bir yapay zekâ uygulaması backend’den gerçekte ne bekler
+
+Modeli bir kenara koyduğunuzda çoğu yapay zekâ uygulamasının ihtiyacı şudur:
+
+1. **Hesaplar**: kimlik doğrulama ve kullanıcı profilleri.
+2. **Geçmiş**: konuşmalar, mesajlar, prompt’lar ve çıktılar.
+3. **Belgeler**: bilgi getirme (RAG) için dosya yüklemeleri ve onları bulmaya yarayan meta veriler.
+4. **Limit ve faturalandırma verisi**: kullanım sayaçları, planlar, kotalar.
+5. **Bir API**: uygulamanız ve arka planda çalışan süreçler tüm bunları okuyup yazabilsin diye.
+
+Bunların hiçbiri yapay zekâya özgü değil. Her uygulamanın ihtiyaç duyduğu
+backend’in aynısı; yani sıfırdan yazmamanız gerekir.
+
+## İlişkisel veri, yapay zekâ uygulamalarına sandığınızdan daha uygun
+
+Konuşmalar kullanıcılara aittir. Mesajlar konuşmalara aittir. Belgeler çalışma
+alanlarına aittir. Bu ilişkisel veridir ve ilişkisel bir veritabanı onu yabancı
+anahtarlar ve hızlı sorgularla temiz biçimde modeller. Her şeyi belgelere
+doldurup ilişkileri kodda yeniden kurmaktan çok daha iyidir.
+
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references conversations(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+## Seçim için kontrol listesi
+
+- **Kimlik doğrulama, depolama ve API içeriyor mu?** İçermiyorsa bunları siz yazacaksınız.
+- **Standart SQL mi?** Standart SQL taşınabilir kalmanızı sağlar ve ihtiyaçlarınız
+  büyüdükçe ekosistemdeki eklentileri kullanmanıza imkân verir.
+- **Kendi sunucunuzda çalıştırabiliyor musunuz?** Hassas veri içeren iş yüklerinde işe yarar.
+- **Erişim kontrolü veritabanında mı?** Satır düzeyinde güvenlik kullanıcı verilerini
+  birbirinden yalıtır; [RLS rehberine](/blog/row-level-security-guide) bakın.
+
+## basefyio bu tabloda nerede
+
+basefyio size modelin dışındaki temelin tamamını verir: SQL veritabanı, kimlik
+doğrulama, S3 uyumlu depolama ve REST API. Geriye yalnızca gerçekten size ait
+olan kısmı geliştirmek kalır.
+[Yapay zekâ uygulamaları için backend](/use-cases/ai-applications) kullanım
+alanına bakın ya da karar vermeden önce
+[kurmak mı, almak mı ikilemini](/blog/build-vs-buy-backend) karşılaştırın.

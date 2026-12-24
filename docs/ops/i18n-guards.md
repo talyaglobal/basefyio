@@ -110,13 +110,13 @@ Documentation pages, changelog entries, blog posts, the records of the SEO pages
 | Kind | English source | Translation |
 | --- | --- | --- |
 | `docs` | `apps/website/content/docs/<slug>.mdx` | `apps/website/content/i18n/<locale>/docs/<slug>.mdx` |
-| `blog`, dated 2026-12-23 or later | `apps/website/src/content/blog/<slug>.mdx` | `apps/website/content/i18n/<locale>/blog/<slug>.mdx` |
+| `blog` | `apps/website/src/content/blog/<slug>.mdx` | `apps/website/content/i18n/<locale>/blog/<slug>.mdx` |
 | `compare`, `guides`, `learn`, `integrations`, `use-cases` | `apps/website/src/lib/content/*.ts`, exported to `apps/website/content/records/<kind>/<slug>.json` | `apps/website/content/i18n/<locale>/<kind>/<slug>.json` |
 | `function-templates` (what each secret is for) | the template files, exported to `apps/website/content/records/function-templates/` | `apps/website/content/i18n/<locale>/function-templates/<id>.json` |
 | `changelog`, dated 2026-12-23 or later | `apps/admin-ui/content/changelog/<file>.md` | `apps/admin-ui/content/changelog-i18n/<locale>/<file>.md` |
 | legal pages, the startup database guide | `apps/website/messages/en/legal.json`, `startupGuide.json` | the catalogs, like any other message |
 
-Older changelog entries and blog posts stay English (owner, 2026-12-23).
+Older changelog entries stay English (owner, 2026-12-23). Blog posts are all translated (since 2026-12-25).
 
 **How a page picks its language.** `src/lib/i18n/translated.generated.ts` lists which page exists in which language. `hasTranslation()` reads it, and the body, the `<head>`, the JSON-LD, the `lang` attributes and the notice all follow that one answer. The list is generated from the files that exist; `i18n-verify` and the tests fail when it is out of date. A page from the catalogs counts as translated only when **all** of its messages are there: a legal text is never half translated. A record counts only when its paths are those of the English record, because a text is found by its place (`rows.2.basefyio`).
 

@@ -1,0 +1,69 @@
+---
+title: "Veritabanında çok kiracılı mimari: Paylaşılan şema mı, kiracı başına veritabanı mı?"
+description: "Başlıca çok kiracılılık kalıplarını (satır düzeyinde güvenlikle paylaşılan şema ve kiracı başına veritabanı) karşılaştırın ve SaaS’ınız için nasıl seçeceğinizi görün."
+date: "2026-05-16"
+author: "basefyio Team"
+tags: ["çok kiracılılık", "SQL", "SaaS", "mimari"]
+---
+
+Her SaaS erken dönemde bir mimari soruyu yanıtlamak zorundadır: kiracıların
+verisini nasıl ayrı tutacaksınız? Yanlış karar verirseniz ileride veri
+sızıntıları, gürültülü komşu sorunları veya sancılı taşımalarla karşılaşırsınız.
+Üç yaygın kalıp var; işte karşılaştırmaları.
+
+## 1. Paylaşılan şema, satır düzeyinde güvenlik
+
+Tüm kiracılar aynı tabloları paylaşır; bir `org_id` sütunu ve satır düzeyinde
+güvenlik onları birbirinden yalıtır.
+
+```sql
+create policy "tenant isolation"
+  on invoices for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+- **Artıları:** İşletmesi en basit ve en ucuz seçenek; kiracılar arası analiz kolay.
+- **Eksileri:** Yalıtım doğru politikalara bağlı; tek bir hatalı sorgu yolu risk
+  oluşturur; gürültülü komşular kaynakları paylaşır.
+- **En uygun olduğu durum:** Çok sayıda küçük kiracısı olan, erken aşamadaki SaaS’ların çoğu.
+
+Bunu güvenli biçimde nasıl uygulayacağınız için [RLS rehberine](/blog/row-level-security-guide)
+bakın.
+
+## 2. Kiracı başına şema
+
+Her kiracı, paylaşılan bir veritabanı içinde kendi şemasını alır.
+
+- **Artıları:** Daha güçlü mantıksal ayrım; kiracıya özel özelleştirme mümkün.
+- **Eksileri:** Şema sayısı çoğalır; migration’ların birçok şemada çalışması
+  gerekir; bağlantı ve araç karmaşıklığı artar.
+- **En uygun olduğu durum:** Paylaşılan şemadan daha fazla yalıtım isteyen, orta sayıda kiracı.
+
+## 3. Kiracı başına veritabanı
+
+Her kiracı kendi veritabanını alır.
+
+- **Artıları:** En güçlü yalıtım; kiracı bazında yedekleme, ölçekleme, hatta veri
+  konumu; sorgu yoluyla kiracılar arası sızıntı riski yok.
+- **Eksileri:** Kiracı sayısı çok yükseldiğinde en fazla operasyon yükü; kiracılar
+  arası raporlama daha zor.
+- **En uygun olduğu durum:** Daha az sayıda, daha büyük veya uyumluluk açısından
+  hassas kiracılar ve baştan yalıtım üzerine kurulan platformlar.
+
+## Nasıl seçmeli
+
+| Öncelik | Tercih edin |
+| --- | --- |
+| En düşük maliyet, çok sayıda küçük kiracı | Paylaşılan şema + RLS |
+| Daha güçlü yalıtım, orta ölçek | Kiracı başına şema |
+| En yüksek yalıtım / uyumluluk | Kiracı başına veritabanı |
+
+Birçok platform bunları harmanlar; örneğin proje başına ayrı veritabanı ve
+kullanıcı bazlı kurallar için onun içinde satır düzeyinde güvenlik. basefyio’nun
+kullandığı model budur: her projenin kendi veritabanı vardır ve içinde yine RLS
+uygularsınız.
+[SaaS uygulamaları için backend](/use-cases/saas-applications) bu yüzden
+varsayılan olarak yalıtılmış başlar.
+
+Bugünkü kiracı sayınıza ve yalıtım ihtiyacınıza uyan kalıbı seçin; yeniden
+yazmadan evriltebileceğiniz bir kalıbı tercih edin.

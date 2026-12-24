@@ -1,0 +1,88 @@
+---
+title: "Bien démarrer avec basefyio : votre premier backend SQL"
+description: "Créez avec basefyio une base SQL hébergée, l’authentification, le stockage et une API REST générée automatiquement. Un guide pas à pas, de zéro à la première requête."
+date: "2026-05-12"
+author: "basefyio Team"
+tags: ["bien démarrer", "SQL", "API REST", "tutoriel"]
+---
+
+Construire un backend oblige généralement à raccorder une base de données, une
+couche d’authentification, un stockage de fichiers et une API avant même d’écrire
+la première ligne de code produit. basefyio ramène cette mise en place à quelques
+minutes. Ce guide vous mène d’un projet vide à votre première requête
+authentifiée.
+
+## Ce que vous obtenez d’emblée
+
+Chaque projet basefyio est livré avec :
+
+- Sa propre **base de données SQL** : pas un schéma partagé, une vraie base.
+- Une **authentification** assurée par le système intégré (e-mail + OAuth).
+- Un **stockage d’objets compatible S3** pour les fichiers.
+- Une **API REST générée automatiquement**, avec filtrage, tri et pagination.
+
+## 1. Installer la CLI
+
+```bash
+npm install -g basefyio-cli
+basefyio login
+```
+
+La CLI s’authentifie auprès de votre compte et devient le moyen le plus rapide de
+créer des projets, d’exécuter des migrations et d’ouvrir une console SQL.
+
+## 2. Créer un projet
+
+```bash
+basefyio projects create my-app
+```
+
+En coulisses, une base de données et un realm d’authentification propres à
+`my-app` sont provisionnés. Rien n’est partagé avec vos autres projets.
+
+## 3. Définir une table
+
+Ouvrez l’éditeur SQL (`basefyio sql my-app`) et créez une table :
+
+```sql
+create table todos (
+  id bigint generated always as identity primary key,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+```
+
+Dès que la table existe, elle est interrogeable en REST, sans étape de
+déploiement supplémentaire.
+
+## 4. Interroger depuis votre application
+
+Installez le SDK et lisez vos données :
+
+```ts
+import { createClient } from "basefyio-js";
+
+const bf = createClient({
+  projectId: process.env.BASEFYIO_PROJECT_ID!,
+  apiKey: process.env.BASEFYIO_ANON_KEY!,
+});
+
+const { data, error } = await bf
+  .from("todos")
+  .select("*")
+  .eq("done", false)
+  .order("created_at", { ascending: false });
+```
+
+Voilà un backend pleinement fonctionnel : une vraie base de données, un client
+typé et une API que vous n’avez jamais eu à développer.
+
+## Et ensuite
+
+- Ajoutez l’[authentification](/docs/sdk) pour que chaque utilisateur ne voie que ses propres lignes.
+- Lisez la [référence de l’API REST](/docs/api) pour le filtrage, la pagination et
+  l’imbrication des tables liées.
+- Comparez basefyio au [développement de votre propre backend](/blog/build-vs-buy-backend).
+
+Livrez le produit, pas la tuyauterie.

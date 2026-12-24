@@ -1,0 +1,78 @@
+---
+title: "Row level security: panduan praktis"
+description: "Pelajari cara kerja row level security (RLS), kapan menggunakannya, dan cara menulis policy yang menerapkan akses multi-tenant dan per pengguna di lapisan database."
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "keamanan", "RLS", "multi-tenancy"]
+---
+
+Sebagian besar bug kontrol akses berasal dari tempat yang sama: pemeriksaan izin
+yang tersebar di seluruh kode aplikasi, di mana satu `if` yang terlewat membocorkan
+data pengguna lain. Row level security (RLS) memindahkan pemeriksaan itu ke
+database, sehingga diterapkan pada setiap query, klien mana pun yang
+menjalankannya.
+
+## Apa yang dilakukan row level security
+
+RLS memungkinkan Anda memasang **policy** pada tabel. Policy adalah ekspresi SQL
+yang menentukan baris mana yang boleh dilihat atau diubah oleh pengguna tertentu.
+Setelah diaktifkan, database menerapkannya secara otomatis pada setiap `select`,
+`insert`, `update`, dan `delete`.
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+Sekarang query seperti `select * from documents` hanya akan mengembalikan baris
+milik pengguna saat ini, sekalipun aplikasinya lupa menyaring.
+
+## Policy baca dan tulis
+
+`using` mengatur baris yang sudah ada mana yang **terlihat** (untuk
+select/update/delete). `with check` mengatur baris mana yang boleh **ditulis**
+(untuk insert/update):
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+Memisahkan keduanya mencegah pengguna menyisipkan baris yang "dimiliki" orang lain.
+
+## Isolasi multi-tenant
+
+Untuk SaaS, pola yang paling umum adalah isolasi tenant berdasarkan kolom `org_id`:
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+Satu policy ini dirancang untuk mencegah tenant membaca data lintas organisasi:
+diterapkan oleh database, bukan sekadar harapan. Lihat use case
+[backend untuk aplikasi SaaS](/use-cases/saas-applications) untuk pola lengkapnya.
+
+## Jebakan yang umum
+
+- **Lupa `enable row level security`.** Policy tidak berlaku sampai RLS dinyalakan
+  untuk tabel tersebut.
+- **Pemilik tabel melewati RLS.** Jalankan aplikasi Anda dengan role yang bukan
+  pemilik, atau gunakan `force row level security`.
+- **Performa.** Ekspresi policy dijalankan per baris: buat indeks pada kolom yang
+  dirujuknya (misalnya `owner_id`, `org_id`).
+
+## Mengapa ini penting
+
+Ketika kontrol akses berada di database, setiap pintu masuk mewarisinya: REST API
+Anda, konsol SQL, job di latar belakang. Persis begitulah
+[REST API yang dibuat otomatis](/blog/rest-api-without-boilerplate) milik basefyio
+tetap aman: API mematuhi policy Anda secara otomatis.
+
+Tetapkan aturannya sekali, di tempat yang tepat, dan berhenti memeriksanya ulang di
+mana-mana.

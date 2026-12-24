@@ -1,0 +1,81 @@
+---
+title: "Sécurité au niveau des lignes : guide pratique"
+description: "Découvrez comment fonctionne la sécurité au niveau des lignes (RLS), quand l’utiliser et comment écrire des politiques qui appliquent dans la base des accès par locataire et par utilisateur."
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "sécurité", "RLS", "multi-locataire"]
+---
+
+La plupart des failles de contrôle d’accès ont la même origine : des
+vérifications de permissions éparpillées dans le code applicatif, où un seul `if`
+oublié expose les données d’un autre utilisateur. La sécurité au niveau des lignes
+(RLS) déplace ces vérifications dans la base de données, où elles sont appliquées
+à chaque requête, quel que soit le client qui l’exécute.
+
+## Ce que fait la sécurité au niveau des lignes
+
+La RLS permet d’attacher des **politiques** à une table. Une politique est une
+expression SQL qui décide quelles lignes un utilisateur donné peut voir ou
+modifier. Une fois la RLS activée, la base l’applique automatiquement à chaque
+`select`, `insert`, `update` et `delete`.
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+Désormais, une requête comme `select * from documents` ne renvoie jamais que les
+lignes de l’utilisateur courant, même si l’application oublie de filtrer.
+
+## Politiques de lecture et d’écriture
+
+`using` détermine quelles lignes existantes sont **visibles** (pour
+select/update/delete). `with check` détermine quelles lignes peuvent être
+**écrites** (pour insert/update) :
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+Les séparer empêche un utilisateur d’insérer une ligne dont le « propriétaire »
+serait quelqu’un d’autre.
+
+## Isolation entre locataires
+
+Dans un SaaS, le modèle le plus répandu est l’isolation des locataires sur une
+colonne `org_id` :
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+Cette seule politique est conçue pour empêcher les locataires de lire au-delà de
+leur organisation : c’est la base qui l’impose, pas l’espoir. Consultez le cas
+d’usage [backend pour les applications SaaS](/use-cases/saas-applications) pour le
+modèle complet.
+
+## Pièges fréquents
+
+- **Oublier `enable row level security`.** Les politiques ne s’appliquent pas tant
+  que la RLS n’est pas activée sur la table.
+- **Les propriétaires de table contournent la RLS.** Exécutez votre application
+  avec un rôle non propriétaire, ou utilisez `force row level security`.
+- **Performances.** Les expressions des politiques s’exécutent ligne par ligne :
+  indexez les colonnes auxquelles elles font référence (par exemple `owner_id`,
+  `org_id`).
+
+## Pourquoi c’est important
+
+Quand le contrôle d’accès réside dans la base, chaque point d’entrée en hérite :
+votre API REST, la console SQL, une tâche d’arrière-plan. C’est exactement ainsi
+que l’[API REST générée automatiquement](/blog/rest-api-without-boilerplate) de
+basefyio reste sûre : elle respecte vos politiques d’office.
+
+Définissez la règle une fois, au bon endroit, et cessez de la revérifier partout.

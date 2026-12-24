@@ -1,0 +1,62 @@
+---
+title: "2026’da backend: Kendiniz mi kurmalı, hazır mı almalı?"
+description: "Özel bir backend geliştirmek mi, backend-as-a-service kullanmak mı? Karar için pratik bir çerçeve: maliyet, pazara çıkış süresi, kontrol ve gizli bakım yükü."
+date: "2026-05-18"
+author: "basefyio Team"
+tags: ["backend", "BaaS", "mimari", "mühendislik"]
+---
+
+Her yeni ürün aynı yol ayrımına gelir: backend’i sıfırdan yazmak mı, yoksa bir
+backend-as-a-service (BaaS) kullanmak mı? Doğru cevap ideolojiden çok,
+mühendislik zamanınızın gerçekte nerede değer ürettiğine bağlıdır.
+
+## “Kendimiz yazarız” demenin gerçek maliyeti
+
+Özel bir backend nadiren yalnızca koddan ibarettir. Asıl yük süreklidir:
+
+- **Kimlik doğrulama**: oturumlar, parola sıfırlama, OAuth sağlayıcıları, token yenileme.
+- **Veritabanı operasyonları**: yedekler, failover, bağlantı havuzlama, sürüm yükseltmeleri.
+- **API yüzeyi**: CRUD, sayfalama, filtreleme, doğrulama, sürümleme.
+- **Depolama**: yüklemeler, imzalı URL’ler, erişim kontrolü.
+- **Gözlemlenebilirlik**: loglama, metrikler, nöbet (on-call).
+
+Bunların hiçbiri ürününüzü farklı kılmaz. Kullanıcılar sizi JWT yenileme
+mantığınız zarif olduğu için seçmez.
+
+## Kendiniz geliştirmek ne zaman mantıklı
+
+Şu durumlarda geliştirmek doğru karardır:
+
+1. Veri modeliniz veya erişim kalıplarınız gerçekten alışılmadıksa.
+2. Tüm yığın üzerinde tam kontrol gerektiren katı uyumluluk zorunluluklarınız varsa.
+3. Backend ürünün *ta kendisi* ise (altyapı satıyorsanız).
+
+## BaaS ne zaman kazanır
+
+basefyio gibi bir platform şunları istediğinizde öne geçer:
+
+- Çalışan bir backend’i **sprint’ler değil, dakikalar** içinde yayına almak.
+- SQL veritabanı, kimlik doğrulama, depolama ve REST API’yi tek ve tutarlı bir bütün olarak edinmek.
+- Tam SQL erişimini korumak: öğrenilecek veya kaçılacak, tescilli bir sorgu dili yok.
+- Fark yaratmayan operasyon işleri için erkenden işe alım yapmamak.
+
+basefyio özelinde kilit nokta şu: o **standart bir SQL veritabanı**. Şema sizin,
+SQL sizin, satır düzeyinde güvenlik sizin. Sizi içeride tutan bir bağımlılık
+duvarı yok; veritabanınızı alıp istediğiniz zaman ayrılabilirsiniz. Bu da, ilk
+bakışta çelişkili görünse de, onu benimsemeyi düşük riskli hale getirir.
+
+## Basit bir karar kuralı
+
+> Backend işi fark yaratmıyorsa ve çoktan iyi çözülmüş problemleri yeniden
+> icat edecekseniz, hazır alın. Temel bir rekabet avantajıysa, kendiniz geliştirin.
+
+Çoğu ekip ilk yılda backend’inin ne kadar özel olduğunu abartır. Bir BaaS ile
+başlayın, ürünü yayınlayın, gerçekte neyin size özgü olduğunu öğrenin ve özel
+geliştirmeyi hak eden birkaç parçayı sonra oraya taşıyın.
+
+## Sonraki adımlar
+
+- basefyio’nun [Supabase ile karşılaştırmasına](/compare/basefyio-vs-supabase) ve
+  [Firebase ile karşılaştırmasına](/compare/basefyio-vs-firebase) bakın.
+- Ekiplerin neler yayınladığını görmek için gerçek [kullanım alanlarına](/use-cases) göz atın.
+- Ya da doğrudan [başlayın](/docs) ve öğle yemeğinden önce backend’iniz çalışsın.

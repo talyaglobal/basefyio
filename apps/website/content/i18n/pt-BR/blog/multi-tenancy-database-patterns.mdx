@@ -1,0 +1,70 @@
+---
+title: "Padrões de multitenancy em bancos de dados: schema compartilhado ou um banco por tenant"
+description: "Compare os principais padrões de multitenancy (schema compartilhado com segurança em nível de linha e um banco de dados por tenant) e veja como escolher para o seu SaaS."
+date: "2026-05-16"
+author: "basefyio Team"
+tags: ["multitenancy", "SQL", "SaaS", "arquitetura"]
+---
+
+Todo SaaS precisa responder cedo a uma pergunta de arquitetura: como manter os
+dados de cada tenant separados? Se errar, você terá vazamentos de dados, problemas
+de vizinhos barulhentos ou migrações dolorosas mais tarde. Há três padrões comuns;
+veja como eles se comparam.
+
+## 1. Schema compartilhado com segurança em nível de linha
+
+Todos os tenants compartilham as mesmas tabelas; uma coluna `org_id` somada à
+segurança em nível de linha os isola.
+
+```sql
+create policy "tenant isolation"
+  on invoices for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+- **Prós:** o mais simples de operar, o mais barato e com análise entre tenants fácil.
+- **Contras:** o isolamento depende de políticas corretas; um único caminho de
+  consulta malfeito é um risco; vizinhos barulhentos compartilham recursos.
+- **Ideal para:** a maioria dos SaaS em estágio inicial com muitos tenants pequenos.
+
+Veja o [guia de RLS](/blog/row-level-security-guide) para saber como aplicar isso
+com segurança.
+
+## 2. Um schema por tenant
+
+Cada tenant tem o próprio schema dentro de um banco de dados compartilhado.
+
+- **Prós:** separação lógica mais forte; é possível personalizar por tenant.
+- **Contras:** proliferação de schemas; as migrações precisam rodar em muitos
+  schemas; complexidade de conexões e ferramentas.
+- **Ideal para:** um número moderado de tenants que precisam de mais isolamento do
+  que um schema compartilhado oferece.
+
+## 3. Um banco de dados por tenant
+
+Cada tenant tem o próprio banco de dados.
+
+- **Prós:** o isolamento mais forte; backups, escalabilidade e até residência de
+  dados por tenant; sem risco de vazamento entre tenants por uma consulta.
+- **Contras:** a maior carga operacional quando há muitíssimos tenants; relatórios
+  entre tenants são mais difíceis.
+- **Ideal para:** tenants em menor número, maiores ou sensíveis a conformidade, e
+  plataformas construídas em torno do isolamento desde o início.
+
+## Como escolher
+
+| Prioridade | Prefira |
+| --- | --- |
+| Menor custo, muitos tenants pequenos | Schema compartilhado + RLS |
+| Mais isolamento, escala moderada | Um schema por tenant |
+| Máximo isolamento / conformidade | Um banco de dados por tenant |
+
+Muitas plataformas combinam esses padrões: por exemplo, um banco de dados próprio
+por projeto mais segurança em nível de linha dentro dele para as regras por
+usuário. É esse o modelo que o basefyio usa: cada projeto tem o próprio banco de
+dados, e você continua aplicando RLS dentro dele. É por isso que o
+[backend para aplicações SaaS](/use-cases/saas-applications) já começa isolado por
+padrão.
+
+Escolha o padrão que corresponde à sua quantidade de tenants e à sua necessidade de
+isolamento hoje, e prefira um que possa evoluir sem precisar reescrever tudo.

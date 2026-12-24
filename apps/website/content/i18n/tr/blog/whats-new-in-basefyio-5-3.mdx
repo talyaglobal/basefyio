@@ -1,0 +1,150 @@
+---
+title: "basefyio ile artık neler yapabilirsiniz: v1.2.1’den v5.3.0’a"
+description: "v1.2.1’den bu yana yayınlananlara bir tur: gerçek zamanlı özellikler, Akışlar, yapay zekâ ajanları için MCP sunucusu, belge verisi ve vektör araması, daha derin veritabanı ve kimlik doğrulama araçları ve dahası."
+date: "2026-12-10"
+author: "basefyio Team"
+tags: ["sürüm notları", "ürün güncellemesi", "SQL", "gerçek zamanlı", "yapay zekâ"]
+---
+
+Son sürüm yazımız [v1.2.1](/blog/basefyio-v1-2-1-release-notes) hakkındaydı.
+basefyio şu anda v5.3.0’da. Bu yazı her sürümü tek tek dolaşmak yerine
+değişiklikleri bugün neler yapabileceğinize göre grupluyor. Geçmişin tamamı
+paneldeki sürüm notlarında.
+
+## Veritabanınızla doğrudan çalışın
+
+pgAdmin, DBeaver, DataGrip, TablePlus veya `psql` ile bağlantı havuzu üzerinden
+projenize bağlanabilirsiniz; ayrıntılar Bağlantı sayfasında.
+
+Panelde Veritabanı bölümü indeksleri, tetikleyicileri, fonksiyonları ve
+`vector` ile PostGIS dahil eklentileri yönetir. Yazdığınız bir fonksiyon HTTP
+üzerinden ve SDK’daki `rpc()` ile çağrılabilir. SQL editöründe iptal,
+biçimlendirme, sorgu geçmişi ve kayıtlı sorgular vardır.
+
+Bir uygulamanın birden fazla giriş hesabına ihtiyacı olduğunda, kendi parolaları
+ve zaman aşımları olan ek veritabanı rolleri oluşturabilirsiniz. **Öneriler**,
+veritabanını satır düzeyinde güvenliği olmayan tablolar, indeksi olmayan yabancı
+anahtarlar, kullanılmayan indeksler ve benzeri sorunlar için tarar ve
+kopyalayabileceğiniz bir düzeltme gösterir. `pg_stat_statements`
+etkinleştirildiğinde yavaş sorgu ifadelerini de listeler.
+
+Önizleme branch’leri artık üst projeye göre salt okunur bir şema farkı ve üst
+projeden sıfırlama sunuyor. Migration’larınızı bağlı bir GitHub deposunda
+tutuyorsanız onları listeleyebilir, geri alınan bir deneme çalıştırması yapabilir
+ve seçtiğiniz dosyaları uygulayabilirsiniz. Hiçbir şey kendiliğinden çalışmaz.
+
+## Daha kapsamlı bir veri API’si üzerinde geliştirin
+
+REST API upsert’leri, `return=minimal` yanıtlarını, büyük toplu eklemeleri ve
+kesin satır sayımını atlama seçeneğini destekler. Sahipler ve yöneticiler
+`public` dışındaki şemaları da API üzerinden açabilir.
+
+Belge biçimindeki veriler için koleksiyonlar ve Data Engine var; ikisinde de
+filtreler, toplu işlemler ve JSON dışa ve içe aktarma bulunur. Data Engine ayrıca
+geçici olarak silinen (soft delete) belgeleri geri yüklemenize ve `If-Match` ile
+iyimser eşzamanlılık kontrolü kullanmanıza imkân verir.
+
+Data Engine kayıtları artık vektör de taşıyabiliyor. Kendi vektörlerinizi
+gönderin ya da basefyio’nun onları seçtiğiniz metin alanlarından hesaplamasını
+sağlayıp ardından günlük dille arama yapın. Platform anahtarıyla hesaplama Pro
+planından itibaren dahildir; bunun yerine kendi embedding sağlayıcınızın
+anahtarını da kullanabilirsiniz. Arama kesindir (exact) ve 10.000’den fazla
+vektörü tarayacak bir sorgu reddedilir; bu yüzden bir filtreyle daraltın.
+
+## Değişikliklere tepki verin ve işleri otomatikleştirin
+
+Gerçek zamanlı özelliği, açtığınız tablolar ve koleksiyonlar için ekleme,
+güncelleme ve silme olayları gönderir:
+
+```ts
+const sub = bf.realtime.subscribe(
+  { table: "orders", event: "INSERT" },
+  (change) => console.log("new order:", change.new),
+);
+```
+
+Aboneler satır düzeyinde güvenliğe göre denetlenir, kopan bir akış kaldığı
+yerden sürüp son olayları yeniden oynatabilir ve Gerçek zamanlı sayfasında canlı
+bir olay denetleyicisi vardır. SQL editöründe yapılan yazmalar yayınlanmaz.
+
+**Akışlar**, giden HTTP istekleri gibi eylemleri arka planda çalıştırır. Bir
+akışı elle, cron zamanlamasıyla veya imzalı bir webhook’tan başlatın. Eylemler
+`{{input.x}}` gibi değerleri ve önceki adımların durumlarını kullanabilir, her
+HTTP eylemi kendi zaman aşımını belirleyebilir ve her çalıştırma her adımın ne
+yaptığını gösterir.
+
+## Kullanıcılarınızı yönetin
+
+Kimlik doğrulama bölümü artık tam bir konsol: kullanıcı ayrıntıları, iptal
+edebileceğiniz etkin oturumlar, çok faktörlü doğrulama kaydı, hesap kilitleme
+kuralları ve parola politikası. Google ve GitHub ile giriş, kişileri doğrudan
+uygulamanıza geri döndürebilir. Kimlik doğrulama e-postalarını kendiniz
+göndermek isterseniz, bir proje için platformun e-postalarını kapatabilirsiniz.
+
+Bazı özellikler isteğe bağlıdır ve siz açana kadar kapalıdır: geçiş anahtarları
+(passkey), Cloudflare Turnstile veya hCaptcha ile bot koruması, tek kullanımlık
+yenileme token’ları ve yabancı anahtarlar ile kayıt tetikleyicileri için
+kullanıcılarınızla eşitlenen bir `auth.users` tablosu.
+
+## Dosyaları yönetin
+
+Depolama’da dosya önizlemeleri, ızgara görünümü, iptal edilebilen yükleme
+ilerlemesi ve bucket başına dosya boyutu ve türü limitleri var. API’ye kopyalama
+ve yeniden adlandırma eklendi; `basefyio-js` de anahtarı olmayan birinin belirli
+bir nesneyi yükleyebilmesi için imzalı yükleme URL’leri oluşturabiliyor. Herkese
+açık bucket’lardan yapılan indirmeler, CDN’in veya tarayıcının kullanabileceği
+önbellek başlıkları gönderir.
+
+## Yapay zekâ ajanlarını ve betikleri bağlayın
+
+basefyio, `https://api.basefyio.com/api/mcp` adresinde bir
+[MCP sunucusu](/docs/mcp) çalıştırır. Claude Code, Cursor ve diğer MCP
+istemcileri kapsamı sınırlı bir API token’ıyla bağlanır; ajanın hangi araçlara
+erişeceğini token’ın izinleri belirler. Salt okunur SQL iznini veritabanının
+kendisi uygular.
+
+Aynı kapsamlı token’lar betiklerde de çalışır; her sunucu veya CI işi için adlı
+secret anahtarları oluşturup tek tek iptal edebilirsiniz. Anon ve servis
+anahtarları yenilenebilir.
+
+Paneldeki asistan gerçek şemanızı okur, önerdiği SQL’i siz çalıştırmadan önce
+kontrol eder ve Ajan modunda bir şeyi değiştirmeden önce sorar. Pro planından
+itibaren dahildir; herhangi bir plandaki bir projeye kendi OpenAI, Google Gemini
+veya Anthropic Claude anahtarınızı da ekleyebilirsiniz.
+
+## Kendi dilinizi kullanın
+
+TypeScript ve Python istemcilerinin yanında artık depoda Go, Dart (Flutter dahil)
+ve Swift kütüphaneleri de var. Üç yenisi kimlik doğrulama, sorgular ve
+depolamayı kapsıyor; gerçek zamanlı özellikler ve geçiş anahtarları henüz içlerinde yok.
+`bf login`, CLI’ye kendine ait uzun ömürlü bir oturum verebilir; böylece panelden
+çıkış yaptığınızda CLI’daki oturum açık kalır (doğrulama uygulaması kullanan
+hesaplarda oturum ortak kalır). `examples/nextjs-starter` içindeki Next.js
+başlangıç uygulaması girişi, satır düzeyinde güvenliği, dosya yüklemeyi ve canlı
+yenilemeyi bir arada gösterir.
+
+## Ekibinizi ve projelerinizi yönetin
+
+Ekipler artık rol bazlı izinleri olan organizasyonlar. Proje günlükleri
+aranabilir, filtrelenebilir ve CSV olarak dışa aktarılabilir, denetim günlükleri
+neyin değiştiğini kaydeder ve Faturalandırma kullanımı proje bazında döker.
+Veritabanları her gün yedeklenir, yedekler 14 gün saklanır ve indirilebilir.
+Bir [durum sayfası](https://status.basefyio.com) ve
+[docs.basefyio.com](https://docs.basefyio.com) adresinde bir dokümantasyon sitesi
+var.
+
+Supabase’den mi taşınıyorsunuz? İçe aktarma, şemanızı ve kullanıcılarınızı
+getirir; kullanıcılar ID’lerini korur. Kaynak veritabanının parolasını verirseniz
+parolalarını da korurlar.
+
+basefyio’yu kendiniz mi çalıştırıyorsunuz? Tek bir kurulum aracı sürümü ve
+bileşenleri seçmenize, önce yedek alarak yükseltmenize, geri almanıza ve
+barındırılan yapay zekâyı tamamen kapatmanıza imkân verir.
+[Self-hosting dokümanlarına](/docs/self-hosting) bakın.
+
+## Buradan başlayın
+
+basefyio’da yeni misiniz?
+[Başlangıç rehberini](/blog/getting-started-with-basefyio) izleyin. Zaten onunla
+geliştiriyor musunuz? En yoğun projenizde Öneriler’i açın, ardından MCP
+sunucusunu salt okunur bir token’la deneyin.

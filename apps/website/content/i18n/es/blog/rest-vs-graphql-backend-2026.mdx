@@ -1,0 +1,67 @@
+---
+title: "REST o GraphQL para tu backend en 2026"
+description: "Una comparación pragmática de REST y GraphQL para backends de aplicaciones: caché, herramientas, curva de aprendizaje y cuándo una API REST generada automáticamente es la opción más sencilla."
+date: "2026-05-17"
+author: "basefyio Team"
+tags: ["API REST", "GraphQL", "arquitectura", "backend"]
+---
+
+El debate entre REST y GraphQL suele plantearse como lo viejo contra lo nuevo. En
+la práctica, ambos son maduros, y la elección correcta depende de la forma de tus
+datos, de tu equipo y de cuánta infraestructura quieras mantener. Este es un
+análisis pragmático.
+
+## Dónde brilla GraphQL
+
+- **Formas definidas por el cliente.** El cliente pide exactamente los campos que
+  necesita, lo que ayuda en interfaces complejas y muy anidadas.
+- **Un endpoint, muchas formas.** Útil cuando muchos clientes distintos consumen
+  el mismo grafo.
+- **Tipado fuerte e introspección.** El esquema sirve a la vez de documentación y
+  de base para herramientas.
+
+El precio: la caché es más difícil (es un único endpoint POST), tienes que
+mantener un servidor GraphQL y hay una curva de aprendizaje real con los
+resolvers, el agrupamiento contra el problema N+1 y los permisos.
+
+## Dónde brilla REST
+
+- **La caché HTTP funciona sin más.** Las peticiones GET se almacenan en caché en
+  la CDN, el navegador y los proxies sin esfuerzo adicional.
+- **Sencillez.** Cualquier herramienta, lenguaje y desarrollador ya entiende HTTP
+  y JSON.
+- **Sin runtime adicional.** Sobre todo cuando la API se genera a partir del
+  esquema de tu base de datos.
+
+La queja clásica contra REST (traer datos de más o de menos) desaparece en buena
+parte cuando la API permite seleccionar campos, filtrar e incluir recursos
+relacionados.
+
+## El REST generado automáticamente elimina el código repetitivo
+
+El inconveniente histórico de REST era escribir controladores a mano. Una API
+generada automáticamente lo elimina: el esquema de tu base de datos se convierte
+en la API, con filtrado e inclusión de tablas relacionadas integrados.
+
+```ts
+const { data } = await bf
+  .from("posts")
+  .select("id, title, author:authors(name)")
+  .eq("published", true)
+  .order("created_at", { ascending: false });
+```
+
+Eso es selección de campos y un join en una sola petición: buena parte de la
+comodidad de GraphQL, sobre HTTP normal y cacheable. Consulta
+[cómo crear una API REST sin código repetitivo](/blog/rest-api-without-boilerplate).
+
+## Una forma sencilla de decidir
+
+> Elige GraphQL si muchos clientes heterogéneos necesitan consultas flexibles y
+> muy anidadas y no te importa mantener y proteger una capa GraphQL.
+> Elige REST, sobre todo REST generado automáticamente, si valoras la caché, la
+> sencillez y tener menos piezas en movimiento.
+
+basefyio sigue la vía REST con una API generada automáticamente; si prefieres
+GraphQL, consulta la comparación [con Nhost](/compare/basefyio-vs-nhost), que da
+prioridad a GraphQL a través de Hasura.

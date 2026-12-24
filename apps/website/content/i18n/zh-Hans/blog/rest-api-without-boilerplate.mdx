@@ -1,0 +1,78 @@
+---
+title: "如何不写样板代码就构建 REST API"
+description: "别再手写 CRUD 控制器了。了解自动生成的 REST API 如何把你的数据库 schema 立即变成生产可用的端点。"
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "后端"]
+---
+
+大多数 REST API 有 80% 是样板代码：每张表一个控制器，同样的列表/创建/更新/删除处理函数，分页、过滤和校验逻辑复制了一遍又一遍。数据库本来就知道你的 schema，何必再描述一遍？
+
+## 样板代码问题
+
+一个典型的手写端点是这样的：
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+再乘以每一张表和每一种过滤组合。这样的代码重复、易错，而且会逐渐与数据库脱节。
+
+## 从 schema 生成 API
+
+在 basefyio 中，schema *就是* API。定义一张表，它立刻就能通过 REST 访问，内置过滤、排序和分页：
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+用 SDK 执行同样的查询：
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+注意 `author:authors(name)`：关联表在一次请求中就嵌入返回，没有 N+1 查询，也不需要自定义的连接端点。
+
+## 现成可用的过滤运算符
+
+| 运算符 | 含义               | 示例                     |
+| -------- | ------------------ | ------------------------ |
+| `eq`     | 等于               | `status=eq.published`    |
+| `gt`     | 大于               | `views=gt.1000`          |
+| `like`   | 模式匹配           | `title=like.*basefyio*`  |
+| `in`     | 在列表中           | `id=in.(1,2,3)`          |
+| `is`     | 空值判断           | `deleted_at=is.null`     |
+
+## 安全仍然在数据库中
+
+自动生成并不意味着门户大开。谁能看到什么由行级安全策略决定，并由数据库本身强制执行：
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+API 会自动遵守该策略，权限检查无需散落在各个控制器里。
+
+## 要点
+
+手写 CRUD 是一种维护负担。让数据库的 schema 和策略成为唯一事实来源，让 REST 层从中生成。你写产品功能，管道代码自己就写好了。
+
+阅读完整的 [REST API 参考文档](/docs/api)，或查看 basefyio [与 Supabase 的比较](/compare/basefyio-vs-supabase)。
