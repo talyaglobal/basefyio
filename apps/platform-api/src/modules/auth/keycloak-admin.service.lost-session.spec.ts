@@ -147,6 +147,20 @@ describe('KeycloakAdminService after Keycloak lost its sessions', () => {
     expect(signIns - before).toBe(2);
   });
 
+  it('also repeats a call that takes every status as an answer, and gives it the 401 when that is final', async () => {
+    const any = { validateStatus: () => true };
+    await viaAxios();
+    loseSessions();
+    expect((await viaAxios(any)).status).toBe(200);
+    expect(seen.map((s) => s.status)).toEqual([401, 200]);
+
+    loseSessions();
+    acceptNew = false;
+    expect((await viaAxios(any)).status).toBe(401);
+    expect((await viaAxios(any)).status).toBe(401);
+    expect(seen).toHaveLength(3);
+  });
+
   it("leaves a refused request that carries someone else's token alone", async () => {
     await viaAxios();
     loseSessions();

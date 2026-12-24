@@ -734,7 +734,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const use = axios.interceptors?.response?.use;
     if (this.adminRetryInterceptor !== null || typeof use !== 'function') return;
     const adminBase = `${String(this.config.get<string>('keycloak.url') ?? '').replace(/\/+$/, '')}/admin/`;
-    this.adminRetryInterceptor = axios.interceptors.response.use(undefined, async (err: any) => {
+    const retry = async (err: any) => {
       const cfg = err?.config;
       if (err?.response?.status !== 401 || !cfg || cfg.adminTokenRenewed || !String(cfg.url ?? '').startsWith(adminBase)) throw err;
       const used = /^Bearer (.+)$/.exec(String(cfg.headers?.Authorization ?? ''))?.[1];
@@ -746,7 +746,16 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       const fresh = await this.getAdminAccessToken();
       cfg.headers.Authorization = `Bearer ${fresh}`;
       return axios.request({ ...cfg, adminTokenRenewed: true } as any);
-    });
+    };
+    // A call with its own validateStatus receives the 401 as an answer, not as an error; when there is
+    // nothing to retry it gets that same answer back.
+    this.adminRetryInterceptor = axios.interceptors.response.use((res) => {
+      if (res?.status !== 401) return res;
+      return retry({ config: res.config, response: res }).catch((err: any) => {
+        if (err?.response === res) return res;
+        throw err;
+      });
+    }, retry);
   }
 
   /** The last tokens getAdminAccessToken() handed out: a request may still carry the one before the current. */
