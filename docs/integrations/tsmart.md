@@ -54,7 +54,7 @@ There are no query parameters. The response is sent with `Cache-Control: no-stor
 | `database_type` | `RELATIONAL` or `NOSQL`. |
 | `created_at` | When the project was created (ISO 8601, UTC). |
 | `deleted_at` | When it was moved to trash; `null` otherwise. Trashed projects are purged after 24 hours. |
-| `deactivated_at` | When it was deactivated; `null` otherwise. Deactivated projects are purged after 14 days. |
+| `deactivated_at` | When it was deactivated; `null` otherwise. A deactivated project is kept until someone deletes it, and a request with one of its keys activates it again. |
 | `team` | The basefyio team (company) that owns the project. |
 | `owner_email` | The address of the user who created the project; if that user is gone or unknown, the team's earliest `OWNER` member; `null` if neither exists. |
 | `usage.db_size_bytes` | Size of the project's database (`pg_database_size`). |
@@ -65,15 +65,16 @@ There are no query parameters. The response is sent with `Cache-Control: no-stor
 
 Rules worth knowing when billing from this feed:
 
-- **Every project row still in the database is listed**, including `DELETED`
-  and `DEACTIVATED` ones that have not been purged yet. A project that
-  disappears from the feed has been purged.
+- **Every project row still in the database is listed**, including
+  `DEACTIVATED` ones and `DELETED` ones that have not been purged yet. A
+  project that disappears from the feed has been purged.
 - **Order and cap.** Rows are ordered by `created_at` (oldest first, then `id`)
   and capped at 5000. basefyio logs a warning when the cap is reached; newer
   projects beyond it are left out.
 - **No usage row yet** (a project that was never measured) gives `0` for every
   counter and `null` for both timestamps.
-- **Freshness.** Database and storage sizes are measured every 6 hours. The
+- **Freshness.** Database sizes are measured every hour and file storage sizes
+  at least every 6 hours; `db_size_measured_at` and `storage_measured_at` say when. The
   request and bandwidth counters are collected live and written to the figures
   this feed reads at least every 6 hours, so they can lag by up to that much.
 - **Monthly reset.** `api_requests_month` and `bandwidth_month` reset to 0 at
