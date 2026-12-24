@@ -114,5 +114,8 @@
       "shared": "Shared",
       "embeddings": "{tokens} tokens / project / day"
     }
+  },
+  "shots": {
+    "branches": "The branches page of the sample project todo-app, before its first preview branch."
   }
 }

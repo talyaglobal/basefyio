@@ -114,5 +114,8 @@
       "shared": "共享",
       "embeddings": "{tokens} 令牌 / 项目 / 天"
     }
+  },
+  "shots": {
+    "branches": "示例项目 todo-app 的分支页面，尚未创建预览分支。"
   }
 }

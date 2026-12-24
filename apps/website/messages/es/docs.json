@@ -114,5 +114,8 @@
       "shared": "Compartido",
       "embeddings": "{tokens} tokens / proyecto / día"
     }
+  },
+  "shots": {
+    "branches": "La página de ramas del proyecto de ejemplo todo-app, antes de su primera rama de vista previa."
   }
 }
