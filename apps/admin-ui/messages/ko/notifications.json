@@ -1,0 +1,69 @@
+{
+  "someone": "누군가",
+  "unnamedFeedback": "피드백",
+  "unnamedProject": "프로젝트",
+  "unnamedRole": "포지션",
+  "projectField": {
+    "name": "이름",
+    "description": "설명",
+    "folder": "폴더",
+    "tags": "태그"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "새 피드백 등록",
+    "message": "“{title}” 항목이 등록되었습니다. 작성자: {actor}",
+    "messageWithEmail": "“{title}” 항목이 등록되었습니다. 작성자: {actor}({email})"
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "피드백 상태 변경",
+    "message": "“{title}” 항목의 상태: {status, select, OPEN {열림} IN_PROGRESS {진행 중} AWAITING_REPLY {답변 대기} DONE {완료} CLOSED {종료} other {업데이트됨}}. 변경한 사람: {actor}"
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "피드백 수정",
+    "message": "“{title}” 항목이 수정되었습니다. 수정한 사람: {actor}"
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "피드백 업데이트",
+    "message": "“{title}”: {changes}",
+    "autoClosed": "이 항목은 완료로 표시된 지 3일이 지나 자동으로 종료되었습니다. 다시 열려면 답글을 남기세요.",
+    "commented": "댓글 작성자: {actor}",
+    "statusChanged": "상태가 변경되었습니다: {from, select, OPEN {열림} IN_PROGRESS {진행 중} AWAITING_REPLY {답변 대기} DONE {완료} CLOSED {종료} other {기타 상태}} → {to, select, OPEN {열림} IN_PROGRESS {진행 중} AWAITING_REPLY {답변 대기} DONE {완료} CLOSED {종료} other {기타 상태}}.",
+    "replyNeeded": "계속 진행하려면 답변이 필요합니다.",
+    "edited": "제목 또는 설명을 수정한 사람: {actor}"
+  },
+  "FEEDBACK_DELETED": {
+    "title": "피드백 삭제",
+    "message": "“{title}” 항목이 삭제되었습니다. 삭제한 사람: {actor}"
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "새 피드백 댓글",
+    "message": "“{title}” 항목에 댓글이 달렸습니다. 작성자: {actor}",
+    "messageWithComment": "{actor} - “{title}”: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "새 채용 지원",
+    "message": "“{role}” 포지션에 새 지원서가 접수되었습니다.",
+    "messageWithReference": "“{role}” 포지션에 새 지원서가 접수되었습니다({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "새 프로젝트 생성",
+    "message": "“{name}” 프로젝트가 생성되었습니다. 작업자: {actor}"
+  },
+  "PROJECT_UPDATED": {
+    "title": "프로젝트 업데이트",
+    "message": "“{name}” 프로젝트가 업데이트되었습니다. 작업자: {actor}",
+    "messageWithChanges": "“{name}” 프로젝트가 업데이트되었습니다({changes}). 작업자: {actor}"
+  },
+  "PROJECT_DELETED": {
+    "title": "프로젝트 삭제",
+    "message": "“{name}” 프로젝트가 휴지통으로 이동되었습니다. 작업자: {actor}"
+  },
+  "PROJECT_RESTORED": {
+    "title": "프로젝트 복원",
+    "message": "“{name}” 프로젝트가 복원되었습니다. 작업자: {actor}"
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "휴지통의 프로젝트가 삭제될 예정",
+    "message": "“{name}” 프로젝트가 약 {hours, plural, other {#시간}} 후 영구 삭제됩니다. 유지하려면 휴지통에서 복원하세요."
+  }
+}

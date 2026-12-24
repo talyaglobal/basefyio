@@ -14,6 +14,7 @@
   "filterLabel": "नतीजे फ़िल्टर करें",
   "noCategoryIssues": "{category, select, security {सुरक्षा की कोई समस्या नहीं मिली।} other {परफ़ॉर्मेंस की कोई समस्या नहीं मिली।}}",
   "skipped": "कुछ जाँचें नहीं चल सकीं: {checks}।",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (समय सीमा पूरी हो गई)} other {{check} ({reason})}}",
   "category": {
     "security": "सुरक्षा",
     "performance": "परफ़ॉर्मेंस"
@@ -62,6 +63,7 @@
     "runInEditor": "SQL एडिटर में चलाएँ",
     "sqlCopied": "SQL कॉपी हुआ",
     "copy": "कॉपी करें",
+    "unavailable": "{reason, select, not_preloaded {डेटाबेस सर्वर pg_stat_statements लोड नहीं करता। इसे shared_preload_libraries में जोड़ें और Postgres रीस्टार्ट करें, फिर एक्सटेंशन चालू करें।} not_installed {डेटाबेस > एक्सटेंशन में pg_stat_statements चालू करें (या एडमिन के रूप में चलाएँ: {sql}), फिर रीलोड करें।} other {{hint}}}",
     "empty": "अभी कोई स्टेटमेंट दर्ज नहीं। कुछ क्वेरी चलाएँ और रीफ़्रेश करें।",
     "avg": "औसत {time}",
     "max": "अधिकतम {time}",

@@ -290,7 +290,7 @@ export class ProjectArchiveImportService {
         const restored = await this.restoreAuthUsers(project.keycloakRealm, authUsersPath, warnings);
         if (restored > 0) {
           warnings.push(
-            `${restored} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Send password reset).`,
+            `${restored} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Reset password).`,
           );
         }
       }

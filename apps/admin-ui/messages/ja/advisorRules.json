@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {行レベルセキュリティがオフです} other {行レベルセキュリティなしで公開書き込みが可能です}}",
+    "detail": "{writers, select, both {{entity}は行レベルセキュリティがオフで、anonロールとauthenticatedロールが行を挿入、更新、削除できます。プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じてこのテーブルを変更できます。} anon {{entity}は行レベルセキュリティがオフで、anonロールが行を挿入、更新、削除できます。プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じてこのテーブルを変更できます。} authenticated {{entity}は行レベルセキュリティがオフで、authenticatedロールが行を挿入、更新、削除できます。ログインしているユーザー（authenticatedロール）は誰でも、Data APIを通じてこのテーブルを変更できます。公開（anon）キーは読み取りのみ可能です。} other {{entity}は行レベルセキュリティがオフのため、権限を付与されたすべてのロールがすべての行を参照できます。このテーブルをData APIで公開する前に、行レベルセキュリティをオンにしてポリシーを追加してください。}}{policies, plural, =0 {} other {ポリシーが#件ありますが、行レベルセキュリティをオンにするまで適用されません。}}",
+    "hint": "RLSがオンでポリシーがない場合、テーブルを読み取れるのはテーブルの所有者だけです。ロールとコマンドごとにポリシーを追加してください。"
+  },
+  "rls_enabled_no_policy": {
+    "title": "行レベルセキュリティはオンですが、ポリシーがありません",
+    "detail": "{entity}は行レベルセキュリティがオンでポリシーがないため、Data APIはanonとauthenticatedに行を返さず、すべての書き込みを拒否します。意図した設定であれば、変更は不要です。",
+    "hint": "ポリシーはコマンド（SELECT、INSERT、UPDATE、DELETE）とロールごとに追加します。「データベース」ページにテーブルごとの一覧があります。"
+  },
+  "unindexed_foreign_key": {
+    "title": "インデックスのない外部キー",
+    "detail": "{entity}の外部キー{constraint}（{columns}）には、そのカラムで始まるインデックスがありません。このキーでの結合と、参照先テーブルでの削除やキー更新のたびに、{table}全体がスキャンされます。",
+    "hint": "大きくてアクセスの多いテーブルでは、作成中に書き込みをブロックしないよう、CREATE INDEX CONCURRENTLYとして（トランザクションの外で）実行してください。"
+  },
+  "security_definer_search_path": {
+    "title": "search_pathが固定されていないSECURITY DEFINER関数",
+    "detail": "{entity}は所有者の権限で実行されますが、名前は呼び出し元のsearch_pathで解決されます。そのパス上のスキーマにオブジェクトを作成できる呼び出し元は、その権限で自分のコードを実行させることができます。",
+    "hint": "関数本体が修飾なしの名前で使うスキーマをすべて含め、pg_tempは最後に置いてください。"
+  },
+  "unused_index": {
+    "title": "未使用のインデックス",
+    "detail": "{table}の{entity}（{indexBytes}）は、{since}以降どのクエリにも使われていません。それでもディスクを消費し、{table}へのすべての書き込みを遅くします。",
+    "hint": "まず、まれに実行される処理（月次レポートやレプリカ）がこれに依存していないか確認してください。統計はこのデータベースのみが対象です。"
+  },
+  "no_primary_key": {
+    "title": "主キーのないテーブル",
+    "detail": "{entity}には主キーがありません。行を1件ずつ特定できません。テーブルエディター、リアルタイム更新、論理レプリケーションには主キーが必要です。",
+    "hint": "キーを追加するとテーブルが書き換えまたはスキャンされます。大きなテーブルでは、利用の少ない時間帯に実行してください。"
+  },
+  "security_definer_view": {
+    "title": "ビューが行レベルセキュリティを迂回しています",
+    "detail": "{tableCount, plural, other {{entity}は行レベルセキュリティが有効な{tables}を読み取りますが、ビューは所有者の権限で実行されるため、読み取る人にポリシーは適用されません。}}{readers, select, both {プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じてすべての行を読み取れます。} anon {プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じてすべての行を読み取れます。} authenticated {ログインしているユーザー（authenticatedロール）は誰でも、Data APIを通じてすべての行を読み取れます。} other {現在APIロールは読み取れませんが、anonまたはauthenticatedにSELECTが付与されると（手動、または再作成時の「新しいテーブルにAPIアクセスを自動で許可」により）、すべての行をData APIで読み取れるようになります。}}",
+    "hint": "security_invoker = trueを指定すると、ビューは読み取る人として権限とポリシーを確認するため、テーブルのポリシーが適用されます。新しいビューはCREATE VIEW … WITH (security_invoker = true) AS …の形で作成してください。"
+  },
+  "security_definer_view_chain": {
+    "title": "ビューが、行レベルセキュリティを迂回するビュー経由で読み取っています",
+    "detail": "{viewCount, plural, other {{entity}は{views}を読み取ります。このビューは行レベルセキュリティが有効なテーブルを所有者の権限で読み取るため、{entity}がsecurity_invoker = trueで作成されていても、読み取る人にポリシーは適用されません。}}{readers, select, both {プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じてすべての行を読み取れます。} anon {プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じてすべての行を読み取れます。} authenticated {ログインしているユーザー（authenticatedロール）は誰でも、Data APIを通じてすべての行を読み取れます。} other {現在APIロールは読み取れませんが、anonまたはauthenticatedにSELECTが付与されると、すべての行をData APIで読み取れるようになります。}}",
+    "hint": "連鎖しているすべてのビューにsecurity_invoker = trueが必要です。外側のビューだけを修正しても、テーブルのポリシーは適用されません。"
+  },
+  "extension_relation_exposed": {
+    "title": "拡張機能のテーブルまたはビューをAPIユーザーが読み取れます",
+    "detail": "{entity}は拡張機能{extension}に属しており、{readers, select, both {anonとauthenticated} anon {anon} authenticated {authenticated} other {APIロール}}が読み取れるため、通常のテーブルと同じようにData APIで提供されます。拡張機能のオブジェクトには行レベルセキュリティがありません。",
+    "hint": "{owned, select, no {新しいプロジェクトでは、これらのオブジェクトはAPIロールに公開されていません。既存のプロジェクトはプラットフォーム側で閉じます。} other {可能な限り拡張機能はextensionsスキーマに置いてください：CREATE EXTENSION … WITH SCHEMA extensions。このスキーマはData APIで提供されません。}}",
+    "fix": "{target}の所有者はプラットフォームで、あなたのデータベースロールではないため、ここからREVOKEしても何も変わりません。\nサポートに報告してください。プラットフォーム側で閉じます。"
+  },
+  "security_definer_exposed": {
+    "title": "APIユーザーが呼び出せるSECURITY DEFINER関数",
+    "detail": "{entity}は所有者の権限で実行され、行レベルセキュリティを迂回します。また、{callers, select, both {anonとauthenticated} anon {anon} authenticated {authenticated} other {APIロール}}が実行できます。{callers, select, anon {APIは公開（anon）キーによるSECURITY DEFINER関数の呼び出しを拒否しますが、権限がある限りanonロールは実行できます。} other {アプリのログインユーザーは誰でも/rpc経由で呼び出せます。サーバーからのみ実行すべき場合は権限を取り消してください。ユーザーに呼び出させる場合は、関数内でauth.uid()を確認していることを確かめてください。}}",
+    "hint": "新しい関数は、既定でanonとauthenticatedが実行できます。今後作成する関数についてこれを変更するには：{sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "ポリシーで隠された行がマテリアライズドビューに表示されます",
+    "detail": "{tableCount, plural, other {{entity}は、行レベルセキュリティが有効な{tables}の行を保存しています。}}マテリアライズドビューには独自のポリシーがないため、保存されたすべての行が読み取る人に返されます。{readers, select, both {プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じて読み取れます。} anon {プロジェクトの公開（anon）キーを持つ人は誰でも、Data APIを通じて読み取れます。} other {ログインしているユーザー（authenticatedロール）は誰でも、Data APIを通じて読み取れます。}}",
+    "hint": "サーバーはサービスキーで引き続き読み取れます。全員が見てよい集計値だけを持つ場合は、そのままで問題ありません。ユーザーに本人の行を表示するには、auth.uid()で絞り込む関数を通じて読み取ってください。"
+  },
+  "duplicate_index": {
+    "title": "重複インデックス",
+    "detail": "{entity}（{indexBytes}）は、{keep}と同じ{table}のカラムを同じ順序で対象にしています。両方を必要とするクエリはなく、{table}への書き込みのたびに両方が更新されます。",
+    "hint": "{keep}は残り、同じクエリに使われます。アクセスの多いテーブルでは、DROP INDEX CONCURRENTLYを（トランザクションの外で）使ってください。"
+  },
+  "private_bucket_no_rule": {
+    "title": "アクセスルールのない非公開バケット",
+    "detail": "非公開バケット「{bucket}」にはアクセスルールがないため、アプリのログインユーザーは誰でも、他のユーザーのファイルを含むすべてのファイルを一覧表示、アップロード、上書き、削除できます。ルールを選んでください。「所有者のみ」は各ファイルをアップロードしたユーザーに限定します。「ログインユーザーが読み取り、所有者が書き込み」はすべてのログインユーザーに読み取りを許可しますが、ファイルの変更や削除はアップロードした人だけができます。「ログインユーザーのみ」は共有アクセスを維持しますが（ログインユーザーは誰でもどのファイルも変更や削除ができます）、公開キーは拒否します。",
+    "hint": "ルールはAPIキーで呼び出す側に適用されます。サービスキーとダッシュボードのメンバーは制限されません。",
+    "fix": "SQLではありません。ストレージ → {bucket} → 設定でルールを設定するか、サービスキーを使用してください：\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "総当たり攻撃の防止がオフです",
+    "detail": "ログインに失敗してもアカウントがロックされないため、誰でもユーザーのパスワードを試し続けることができます。防止機能をオンにすると、失敗が繰り返されたアカウントは一定時間ロックされ、その間ログインはRetry-After付きの429を返します。",
+    "hint": "新しいプロジェクトでは最初からオンです（10回の失敗でロックし、ロック時間は60秒から最長15分まで延びます）。",
+    "fix": "SQLではありません。認証 → ポリシー → 総当たり攻撃の防止でオンにしてください。"
+  }
+}

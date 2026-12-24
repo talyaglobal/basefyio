@@ -14,6 +14,7 @@
   "filterLabel": "検出項目を絞り込む",
   "noCategoryIssues": "{category, select, security {セキュリティの問題は見つかりませんでした。} other {パフォーマンスの問題は見つかりませんでした。}}",
   "skipped": "実行できなかったチェックがあります：{checks}。",
+  "skippedCheck": "{code, select, TIMED_OUT {{check}（タイムアウト）} other {{check}（{reason}）}}",
   "category": {
     "security": "セキュリティ",
     "performance": "パフォーマンス"
@@ -62,6 +63,7 @@
     "runInEditor": "SQLエディターで実行",
     "sqlCopied": "SQLをコピーしました",
     "copy": "コピー",
+    "unavailable": "{reason, select, not_preloaded {データベースサーバーがpg_stat_statementsを読み込んでいません。shared_preload_librariesに追加してPostgresを再起動してから、拡張機能を有効にしてください。} not_installed {データベース > 拡張機能でpg_stat_statementsを有効にして（または管理者として{sql}を実行して）から、再読み込みしてください。} other {{hint}}}",
     "empty": "記録されたステートメントはまだありません。クエリをいくつか実行してから更新してください。",
     "avg": "平均 {time}",
     "max": "最大 {time}",

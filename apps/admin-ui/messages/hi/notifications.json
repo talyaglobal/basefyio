@@ -1,0 +1,69 @@
+{
+  "someone": "किसी",
+  "unnamedFeedback": "एक फ़ीडबैक",
+  "unnamedProject": "एक प्रोजेक्ट",
+  "unnamedRole": "एक पद",
+  "projectField": {
+    "name": "नाम",
+    "description": "विवरण",
+    "folder": "फ़ोल्डर",
+    "tags": "टैग"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "नया फ़ीडबैक भेजा गया",
+    "message": "{actor} ने “{title}” भेजा।",
+    "messageWithEmail": "{actor} ({email}) ने “{title}” भेजा।"
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "फ़ीडबैक का स्टेटस अपडेट हुआ",
+    "message": "{actor} ने “{title}” को {status, select, OPEN {खुला} IN_PROGRESS {जारी है} AWAITING_REPLY {जवाब का इंतज़ार} DONE {पूरा} CLOSED {बंद} other {अपडेट किया गया}} मार्क किया।"
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "फ़ीडबैक अपडेट हुआ",
+    "message": "{actor} ने “{title}” अपडेट किया।"
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "आपके फ़ीडबैक पर अपडेट",
+    "message": "“{title}”: {changes}",
+    "autoClosed": "पूरा मार्क किए जाने के 3 दिन बाद यह आइटम अपने-आप बंद कर दिया गया। इसे दोबारा खोलने के लिए जवाब दें।",
+    "commented": "{actor} ने कमेंट किया।",
+    "statusChanged": "स्टेटस “{from, select, OPEN {खुला} IN_PROGRESS {काम जारी} AWAITING_REPLY {जवाब का इंतज़ार} DONE {पूरा} CLOSED {बंद} other {कोई और स्टेटस}}” से बदलकर “{to, select, OPEN {खुला} IN_PROGRESS {काम जारी} AWAITING_REPLY {जवाब का इंतज़ार} DONE {पूरा} CLOSED {बंद} other {कोई और स्टेटस}}” हो गया।",
+    "replyNeeded": "आगे बढ़ने के लिए हमें आपके जवाब की ज़रूरत है।",
+    "edited": "{actor} ने शीर्षक या विवरण में बदलाव किया।"
+  },
+  "FEEDBACK_DELETED": {
+    "title": "फ़ीडबैक डिलीट हुआ",
+    "message": "{actor} ने “{title}” डिलीट किया।"
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "फ़ीडबैक पर नई टिप्पणी",
+    "message": "{actor} ने “{title}” पर टिप्पणी की।",
+    "messageWithComment": "“{title}” पर {actor}: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "नौकरी का नया आवेदन",
+    "message": "“{role}” के लिए नया आवेदन आया है।",
+    "messageWithReference": "“{role}” के लिए नया आवेदन आया है ({reference})।"
+  },
+  "PROJECT_CREATED": {
+    "title": "नया प्रोजेक्ट बनाया गया",
+    "message": "{actor} ने “{name}” बनाया।"
+  },
+  "PROJECT_UPDATED": {
+    "title": "प्रोजेक्ट अपडेट हुआ",
+    "message": "{actor} ने “{name}” अपडेट किया।",
+    "messageWithChanges": "{actor} ने “{name}” अपडेट किया ({changes})।"
+  },
+  "PROJECT_DELETED": {
+    "title": "प्रोजेक्ट डिलीट हुआ",
+    "message": "{actor} ने “{name}” को ट्रैश में भेजा।"
+  },
+  "PROJECT_RESTORED": {
+    "title": "प्रोजेक्ट रीस्टोर हुआ",
+    "message": "{actor} ने “{name}” रीस्टोर किया।"
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "ट्रैश वाला प्रोजेक्ट डिलीट होने वाला है",
+    "message": "“{name}” लगभग {hours, plural, one {# घंटे} other {# घंटों}} में हमेशा के लिए डिलीट हो जाएगा। इसे रखने के लिए ट्रैश से रीस्टोर करें।"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "someone": "誰か",
+  "unnamedFeedback": "フィードバック",
+  "unnamedProject": "プロジェクト",
+  "unnamedRole": "ポジション",
+  "projectField": {
+    "name": "名前",
+    "description": "説明",
+    "folder": "フォルダー",
+    "tags": "タグ"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "新しいフィードバックが送信されました",
+    "message": "{actor}が「{title}」を送信しました。",
+    "messageWithEmail": "{actor}（{email}）が「{title}」を送信しました。"
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "フィードバックのステータスが更新されました",
+    "message": "{actor}が「{title}」を「{status, select, OPEN {未対応} IN_PROGRESS {対応中} AWAITING_REPLY {返信待ち} DONE {完了} CLOSED {クローズ} other {更新済み}}」にしました。"
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "フィードバックが更新されました",
+    "message": "{actor}が「{title}」を更新しました。"
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "フィードバックの更新",
+    "message": "「{title}」：{changes}",
+    "autoClosed": "この項目は、完了になってから3日後に自動的にクローズされました。再開するには返信してください。",
+    "commented": "{actor}がコメントしました。",
+    "statusChanged": "ステータスが「{from, select, OPEN {未対応} IN_PROGRESS {対応中} AWAITING_REPLY {返信待ち} DONE {完了} CLOSED {クローズ} other {その他のステータス}}」から「{to, select, OPEN {未対応} IN_PROGRESS {対応中} AWAITING_REPLY {返信待ち} DONE {完了} CLOSED {クローズ} other {その他のステータス}}」に変更されました。",
+    "replyNeeded": "対応を進めるには、ご返信が必要です。",
+    "edited": "{actor}がタイトルまたは説明を編集しました。"
+  },
+  "FEEDBACK_DELETED": {
+    "title": "フィードバックが削除されました",
+    "message": "{actor}が「{title}」を削除しました。"
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "フィードバックに新しいコメント",
+    "message": "{actor}が「{title}」にコメントしました。",
+    "messageWithComment": "{actor}（「{title}」）：{comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "新しい求人応募",
+    "message": "「{role}」への新しい応募が届きました。",
+    "messageWithReference": "「{role}」への新しい応募が届きました（{reference}）。"
+  },
+  "PROJECT_CREATED": {
+    "title": "新しいプロジェクトが作成されました",
+    "message": "{actor}が「{name}」を作成しました。"
+  },
+  "PROJECT_UPDATED": {
+    "title": "プロジェクトが更新されました",
+    "message": "{actor}が「{name}」を更新しました。",
+    "messageWithChanges": "{actor}が「{name}」を更新しました（{changes}）。"
+  },
+  "PROJECT_DELETED": {
+    "title": "プロジェクトが削除されました",
+    "message": "{actor}が「{name}」をごみ箱に移動しました。"
+  },
+  "PROJECT_RESTORED": {
+    "title": "プロジェクトが復元されました",
+    "message": "{actor}が「{name}」を復元しました。"
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "ごみ箱内のプロジェクトは削除されます",
+    "message": "「{name}」は約{hours, plural, other {#時間}}後に完全に削除されます。残すには、ごみ箱から復元してください。"
+  }
+}

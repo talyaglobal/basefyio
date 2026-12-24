@@ -14,6 +14,7 @@
   "filterLabel": "Bulguları filtrele",
   "noCategoryIssues": "{category, select, security {Güvenlik sorunu bulunamadı.} other {Performans sorunu bulunamadı.}}",
   "skipped": "Bazı kontroller çalıştırılamadı: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (zaman aşımına uğradı)} other {{check} ({reason})}}",
   "category": {
     "security": "Güvenlik",
     "performance": "Performans"
@@ -62,6 +63,7 @@
     "runInEditor": "SQL editöründe çalıştır",
     "sqlCopied": "SQL kopyalandı",
     "copy": "Kopyala",
+    "unavailable": "{reason, select, not_preloaded {Veritabanı sunucusu pg_stat_statements’ı yüklemiyor. shared_preload_libraries listesine ekleyip Postgres’i yeniden başlatın, ardından eklentiyi etkinleştirin.} not_installed {pg_stat_statements eklentisini Veritabanı > Eklentiler altından etkinleştirin (veya yönetici olarak şunu çalıştırın: {sql}), sonra sayfayı yenileyin.} other {{hint}}}",
     "empty": "Henüz kaydedilmiş ifade yok. Birkaç sorgu çalıştırıp yenileyin.",
     "avg": "ort. {time}",
     "max": "en fazla {time}",

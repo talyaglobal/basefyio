@@ -14,6 +14,7 @@
   "filterLabel": "발견 항목 필터",
   "noCategoryIssues": "{category, select, security {발견된 보안 문제가 없습니다.} other {발견된 성능 문제가 없습니다.}}",
   "skipped": "일부 검사를 실행할 수 없었습니다: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check}(시간 초과)} other {{check}({reason})}}",
   "category": {
     "security": "보안",
     "performance": "성능"
@@ -62,6 +63,7 @@
     "runInEditor": "SQL 편집기에서 실행",
     "sqlCopied": "SQL을 복사했습니다",
     "copy": "복사",
+    "unavailable": "{reason, select, not_preloaded {데이터베이스 서버가 pg_stat_statements를 로드하지 않습니다. shared_preload_libraries에 추가하고 Postgres를 다시 시작한 다음 확장 기능을 사용 설정하세요.} not_installed {데이터베이스 > 확장 기능에서 pg_stat_statements를 사용 설정하거나 관리자로 다음을 실행한 후({sql}) 새로 고치세요.} other {{hint}}}",
     "empty": "아직 기록된 구문이 없습니다. 쿼리를 실행한 후 새로 고치세요.",
     "avg": "평균 {time}",
     "max": "최대 {time}",

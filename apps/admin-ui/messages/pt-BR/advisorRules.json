@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {A segurança em nível de linha está desativada} other {Acesso público de escrita sem segurança em nível de linha}}",
+    "detail": "{writers, select, both {A segurança em nível de linha está desativada em {entity} e as roles anon e authenticated podem inserir, atualizar ou excluir linhas. Qualquer pessoa com a chave pública (anon) do projeto pode alterar esta tabela pela API de dados.} anon {A segurança em nível de linha está desativada em {entity} e a role anon pode inserir, atualizar ou excluir linhas. Qualquer pessoa com a chave pública (anon) do projeto pode alterar esta tabela pela API de dados.} authenticated {A segurança em nível de linha está desativada em {entity} e a role authenticated pode inserir, atualizar ou excluir linhas. Qualquer usuário conectado (a role authenticated) pode alterar esta tabela pela API de dados; a chave pública (anon) só pode lê-la.} other {A segurança em nível de linha está desativada em {entity}, então toda role com permissão sobre ela vê todas as linhas. Ative-a e adicione políticas antes de expor a tabela pela API de dados.}}{policies, plural, =0 {} one { Há # política, mas ela só é aplicada quando a segurança em nível de linha for ativada.} many { Há # de políticas, mas elas só são aplicadas quando a segurança em nível de linha for ativada.} other { Há # políticas, mas elas só são aplicadas quando a segurança em nível de linha for ativada.}}",
+    "hint": "Com RLS ativada e sem política, só o proprietário da tabela consegue lê-la. Adicione uma política por role e comando."
+  },
+  "rls_enabled_no_policy": {
+    "title": "A segurança em nível de linha está ativada, mas não há nenhuma política",
+    "detail": "{entity} está com a segurança em nível de linha ativada e sem política, então a API de dados não retorna linhas e recusa toda escrita para anon e authenticated. Se essa é a intenção, nada precisa mudar.",
+    "hint": "As políticas são adicionadas por comando (SELECT, INSERT, UPDATE, DELETE) e role. A página Banco de dados as lista por tabela."
+  },
+  "unindexed_foreign_key": {
+    "title": "Chave estrangeira sem índice",
+    "detail": "A chave estrangeira {constraint} em {entity} ({columns}) não tem índice que comece pelas colunas dela. Os JOINs por essa chave e cada exclusão ou atualização de chave na tabela referenciada percorrem toda a tabela {table}.",
+    "hint": "Em uma tabela grande e movimentada, execute como CREATE INDEX CONCURRENTLY (fora de uma transação) para que as escritas não sejam bloqueadas durante a criação."
+  },
+  "security_definer_search_path": {
+    "title": "Função SECURITY DEFINER sem search_path fixo",
+    "detail": "{entity} é executada com as permissões do proprietário, mas resolve nomes pelo search_path de quem a chama. Quem chama e consegue criar objetos em um schema desse caminho pode fazê-la executar o próprio código com essas permissões.",
+    "hint": "Inclua todos os schemas que o corpo da função usa sem qualificar os nomes e mantenha pg_temp por último."
+  },
+  "unused_index": {
+    "title": "Índice sem uso",
+    "detail": "{entity} em {table} ({indexBytes}) não foi usado por nenhuma consulta desde {since}. Ele ainda ocupa disco e deixa mais lenta cada escrita em {table}.",
+    "hint": "Antes, confira se nenhuma tarefa rara (um relatório mensal, uma réplica) depende dele; as estatísticas contam apenas este banco de dados."
+  },
+  "no_primary_key": {
+    "title": "Tabela sem chave primária",
+    "detail": "{entity} não tem chave primária. Não é possível endereçar as linhas uma a uma: o editor de tabelas, as atualizações em tempo real e a replicação lógica precisam dela.",
+    "hint": "Adicionar uma chave reescreve ou percorre a tabela; em uma tabela grande, faça isso em um horário de pouco movimento."
+  },
+  "security_definer_view": {
+    "title": "A view ignora a segurança em nível de linha",
+    "detail": "{tableCount, plural, one {{entity} lê {tables}, que tem segurança em nível de linha, mas a view é executada com as permissões do proprietário, então as políticas não são aplicadas a quem a lê.} many {{entity} lê {tables}, que têm segurança em nível de linha, mas a view é executada com as permissões do proprietário, então as políticas não são aplicadas a quem a lê.} other {{entity} lê {tables}, que têm segurança em nível de linha, mas a view é executada com as permissões do proprietário, então as políticas não são aplicadas a quem a lê.}} {readers, select, both {Qualquer pessoa com a chave pública (anon) do projeto pode ler todas as linhas dela pela API de dados.} anon {Qualquer pessoa com a chave pública (anon) do projeto pode ler todas as linhas dela pela API de dados.} authenticated {Qualquer usuário conectado (a role authenticated) pode ler todas as linhas dela pela API de dados.} other {Hoje as roles da API não conseguem lê-la, mas assim que anon ou authenticated receber SELECT nela (manualmente, ou por “Conceder acesso de API a novas tabelas automaticamente” quando ela for recriada), todas as linhas poderão ser lidas pela API de dados.}}",
+    "hint": "Com security_invoker = true, a view verifica privilégios e políticas como quem a lê, então as políticas das tabelas são aplicadas. Crie novas views como CREATE VIEW … WITH (security_invoker = true) AS …"
+  },
+  "security_definer_view_chain": {
+    "title": "A view lê dados com segurança em nível de linha por uma view que a ignora",
+    "detail": "{viewCount, plural, one {{entity} lê {views}, que é executada com as permissões do proprietário sobre uma tabela com segurança em nível de linha, então as políticas não são aplicadas a quem lê {entity}, mesmo que tenha sido criada com security_invoker = true.} many {{entity} lê {views}, que são executadas com as permissões do proprietário sobre uma tabela com segurança em nível de linha, então as políticas não são aplicadas a quem lê {entity}, mesmo que tenha sido criada com security_invoker = true.} other {{entity} lê {views}, que são executadas com as permissões do proprietário sobre uma tabela com segurança em nível de linha, então as políticas não são aplicadas a quem lê {entity}, mesmo que tenha sido criada com security_invoker = true.}} {readers, select, both {Qualquer pessoa com a chave pública (anon) do projeto pode ler todas as linhas dela pela API de dados.} anon {Qualquer pessoa com a chave pública (anon) do projeto pode ler todas as linhas dela pela API de dados.} authenticated {Qualquer usuário conectado (a role authenticated) pode ler todas as linhas dela pela API de dados.} other {Hoje as roles da API não conseguem lê-la, mas assim que anon ou authenticated receber SELECT nela, todas as linhas poderão ser lidas pela API de dados.}}",
+    "hint": "Toda view da cadeia precisa de security_invoker = true; corrigir apenas a view externa não aplica as políticas da tabela."
+  },
+  "extension_relation_exposed": {
+    "title": "Tabela ou view de extensão legível por usuários da API",
+    "detail": "{entity} pertence à extensão {extension} e {readers, select, both {anon e authenticated podem} anon {anon pode} authenticated {authenticated pode} other {as roles da API podem}} lê-la, então ela é servida pela API de dados como uma das suas tabelas. Objetos de extensão não têm segurança em nível de linha.",
+    "hint": "{owned, select, no {Projetos novos recebem esses objetos fechados para as roles da API; em um projeto existente, a plataforma os fecha.} other {Mantenha a extensão no schema extensions sempre que puder: CREATE EXTENSION … WITH SCHEMA extensions. Esse schema não é servido pela API de dados.}}",
+    "fix": "{target} pertence à plataforma, não à sua role do banco de dados, então um REVOKE daqui não muda nada.\nAvise o suporte; a plataforma fecha o acesso."
+  },
+  "security_definer_exposed": {
+    "title": "Função SECURITY DEFINER que usuários da API podem chamar",
+    "detail": "{entity} é executada com as permissões do proprietário, que ignoram a segurança em nível de linha, e {callers, select, both {anon e authenticated podem} anon {anon pode} authenticated {authenticated pode} other {as roles da API podem}} executá-la. {callers, select, anon {A API recusa chamadas com a chave pública (anon) a funções SECURITY DEFINER, mas a permissão ainda deixa a role anon executá-la.} other {Qualquer usuário conectado do seu app pode chamá-la por /rpc. Se ela só deve ser executada pelo seu servidor, revogue a permissão; se os usuários devem chamá-la, garanta que ela mesma verifique auth.uid().}}",
+    "hint": "Por padrão, anon e authenticated podem executar funções novas. Para mudar isso nas funções que você criar daqui em diante: {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "View materializada mostra linhas que as políticas escondem",
+    "detail": "{tableCount, plural, one {{entity} armazena linhas de {tables}, que tem segurança em nível de linha.} many {{entity} armazena linhas de {tables}, que têm segurança em nível de linha.} other {{entity} armazena linhas de {tables}, que têm segurança em nível de linha.}} Uma view materializada não tem políticas próprias, então toda linha armazenada é retornada a quem a lê. {readers, select, both {Qualquer pessoa com a chave pública (anon) do projeto pode lê-la pela API de dados.} anon {Qualquer pessoa com a chave pública (anon) do projeto pode lê-la pela API de dados.} other {Qualquer usuário conectado (a role authenticated) pode lê-la pela API de dados.}}",
+    "hint": "Seu servidor continua podendo lê-la com a chave de serviço. Se ela só guarda totais que todos podem ver, pode deixá-la como está. Para mostrar aos usuários as próprias linhas, leia-a por uma função que filtre por auth.uid()."
+  },
+  "duplicate_index": {
+    "title": "Índice duplicado",
+    "detail": "{entity} ({indexBytes}) cobre as mesmas colunas de {table} que {keep}, na mesma ordem. Nenhuma consulta precisa dos dois, e cada escrita em {table} atualiza ambos.",
+    "hint": "{keep} permanece e atende às mesmas consultas. Em uma tabela movimentada, use DROP INDEX CONCURRENTLY (fora de uma transação)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Bucket privado sem regra de acesso",
+    "detail": "O bucket privado “{bucket}” não tem regra de acesso, então qualquer usuário conectado do seu app pode listar, enviar, sobrescrever e excluir todos os arquivos dele, inclusive os de outros usuários. Escolha uma regra: “Somente o proprietário” limita cada arquivo ao usuário que o enviou; “Usuários leem, proprietário grava” permite que todo usuário conectado leia, mas só quem enviou altera ou exclui o arquivo; “Somente usuários conectados” mantém o acesso compartilhado (qualquer usuário conectado também pode alterar ou excluir qualquer arquivo), mas recusa a chave pública.",
+    "hint": "As regras valem para quem chama com chave de API; a chave de serviço e os membros do painel nunca são restringidos.",
+    "fix": "Não é SQL: defina a regra em Armazenamento → {bucket} → Configurações, ou com a chave de serviço:\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "A proteção contra força bruta está desativada",
+    "detail": "Logins com falha nunca bloqueiam uma conta, então qualquer pessoa pode continuar tentando adivinhar a senha de um usuário. Com a proteção ativada, a conta é bloqueada por um tempo após falhas repetidas, e o login responde 429 com Retry-After até lá.",
+    "hint": "Projetos novos já começam com ela ativada (10 falhas e depois um bloqueio que cresce de 60 s até 15 min).",
+    "fix": "Não é SQL: ative em Autenticação → Políticas → Proteção contra força bruta."
+  }
+}

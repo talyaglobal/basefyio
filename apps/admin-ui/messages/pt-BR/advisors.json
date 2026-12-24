@@ -14,6 +14,7 @@
   "filterLabel": "Filtrar achados",
   "noCategoryIssues": "{category, select, security {Nenhum problema de segurança encontrado.} other {Nenhum problema de desempenho encontrado.}}",
   "skipped": "Algumas verificações não puderam ser executadas: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (tempo esgotado)} other {{check} ({reason})}}",
   "category": {
     "security": "Segurança",
     "performance": "Desempenho"
@@ -62,6 +63,7 @@
     "runInEditor": "Executar no editor SQL",
     "sqlCopied": "SQL copiado",
     "copy": "Copiar",
+    "unavailable": "{reason, select, not_preloaded {O servidor de banco de dados não carrega o pg_stat_statements. Adicione-o a shared_preload_libraries, reinicie o Postgres e depois ative a extensão.} not_installed {Ative o pg_stat_statements em Banco de dados > Extensões (ou execute como administrador: {sql}) e recarregue.} other {{hint}}}",
     "empty": "Nenhuma instrução registrada ainda. Execute algumas consultas e atualize.",
     "avg": "média {time}",
     "max": "máx. {time}",
