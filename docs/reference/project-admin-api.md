@@ -244,7 +244,9 @@ reach needs a dashboard session.
 - `DELETE /api/projects/:id/permanent` starts the teardown of a trashed project in the background
   and answers at once with `{ "message": "Project deletion started", "status": "deleting" }`.
 - `POST /api/projects/:id/deactivate` disables sign-in and data access but keeps every byte; a
-  deactivated project does not count against the plan's project quota and is never purged.
+  deactivated project does not count against the plan's project quota and is never purged. The
+  next request that carries one of its keys, or opens one of its public files or a valid signed
+  URL, activates it again when the plan has a free slot (see [errors.md](./errors.md)).
   `reactivate` checks the quota again and answers `402` (`Reactivating "<name>" would exceed your
   plan's project limit…`) without changing anything when the organization is full. A project the
   idle sweep put to sleep keeps its slot, and waking it is never refused.

@@ -1,13 +1,16 @@
 import { BadGatewayException, ForbiddenException } from '@nestjs/common';
 import { QuotaExceededException } from '../billing/quota.service';
+import { ProjectWakeService } from '../../common/project-wake/project-wake.service';
 import { ProjectsService } from './projects.service';
 
-function build(status: 'PAUSED' | 'DEACTIVATED' = 'PAUSED', deactivatedAt: Date | null = null) {
-  const project = { id: 'p1', teamId: 't1', name: 'camp', status, keycloakRealm: 'bf-camp', deactivatedAt };
-  const prisma = {
+function build(status: 'PAUSED' | 'DEACTIVATED' = 'PAUSED', deactivatedAt: Date | null = null, parentProjectId: string | null = null) {
+  const project = { id: 'p1', teamId: 't1', name: 'camp', status, keycloakRealm: 'bf-camp', deactivatedAt, parentProjectId };
+  const prisma: any = {
+    $transaction: jest.fn((run: (tx: any) => Promise<unknown>) => run(prisma)),
     project: {
       findUnique: jest.fn().mockResolvedValue(project),
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     teamMember: {
       findUnique: jest.fn().mockResolvedValue({ role: 'MEMBER' }),
@@ -19,11 +22,12 @@ function build(status: 'PAUSED' | 'DEACTIVATED' = 'PAUSED', deactivatedAt: Date 
   const keycloak = {
     getRealmState: jest.fn(),
     enableRealm: jest.fn().mockResolvedValue(undefined),
+    disableRealm: jest.fn().mockResolvedValue(undefined),
     createRealm: jest.fn().mockResolvedValue(undefined),
     createClients: jest.fn().mockResolvedValue({ anonKey: 'anon2', serviceKey: 'svc2' }),
   };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
-  const quota = { assertCanCreateProject: jest.fn().mockResolvedValue(undefined) };
+  const quota = { assertCanCreateProject: jest.fn().mockResolvedValue(undefined), takePlanSlot: jest.fn().mockResolvedValue({ used: 1, max: 3 }) };
   const usage = {
     incrementProjectCount: jest.fn().mockResolvedValue(undefined),
     recalculateTeamUsage: jest.fn().mockResolvedValue(undefined),
@@ -41,13 +45,14 @@ function build(status: 'PAUSED' | 'DEACTIVATED' = 'PAUSED', deactivatedAt: Date 
     pgbouncer,
     realtime,
     s3Keys,
+    wake: new ProjectWakeService(prisma, undefined, { keycloak, quota, usage, pgbouncer, s3Keys, activity, realtime } as any),
     logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
   });
   return { svc: svc as ProjectsService, prisma, keycloak, activity, quota, usage, s3Keys };
 }
 
 const activated = (prisma: any) =>
-  prisma.project.update.mock.calls.some((c: any[]) => c[0].data?.status === 'ACTIVE');
+  prisma.project.updateMany.mock.calls.some((c: any[]) => c[0].data?.status === 'ACTIVE');
 
 describe('ProjectsService.reactivate', () => {
   it('enables a disabled realm, verifies it, then activates', async () => {
@@ -123,7 +128,8 @@ describe('ProjectsService.reactivate', () => {
     for (const d of [build('DEACTIVATED'), build('PAUSED', new Date())]) {
       d.keycloak.getRealmState.mockResolvedValueOnce('disabled').mockResolvedValueOnce('enabled');
       await d.svc.reactivate('p1', 'u1');
-      expect(d.quota.assertCanCreateProject).toHaveBeenCalledWith('t1');
+      expect(d.quota.assertCanCreateProject).toHaveBeenCalledWith('t1', { excludeProjectId: 'p1' });
+      expect(d.quota.takePlanSlot).toHaveBeenCalledWith(expect.anything(), 't1', 'p1');
       expect(d.usage.recalculateTeamUsage).toHaveBeenCalledWith('t1');
     }
 
@@ -141,6 +147,24 @@ describe('ProjectsService.reactivate', () => {
     await expect(over.svc.reactivate('p1', 'u1')).rejects.toThrow(/would exceed your plan's project limit/);
     expect(over.keycloak.enableRealm).not.toHaveBeenCalled();
     expect(activated(over.prisma)).toBe(false);
+  });
+
+  it('the last slot taken in the same moment refuses it and closes sign-in again', async () => {
+    const d = build('PAUSED', new Date());
+    d.keycloak.getRealmState.mockResolvedValueOnce('disabled').mockResolvedValueOnce('enabled');
+    d.quota.takePlanSlot.mockRejectedValueOnce(new QuotaExceededException('full', 'projects'));
+    await expect(d.svc.reactivate('p1', 'u1')).rejects.toThrow(/would exceed your plan's project limit/);
+    expect(activated(d.prisma)).toBe(false);
+    expect(d.keycloak.disableRealm).toHaveBeenCalledWith('bf-camp');
+    expect(d.usage.recalculateTeamUsage).not.toHaveBeenCalled();
+  });
+
+  it('a preview branch takes no plan slot, so a full plan does not keep it closed', async () => {
+    const d = build('PAUSED', new Date(), 'parent');
+    d.quota.assertCanCreateProject.mockRejectedValue(new QuotaExceededException('full', 'projects'));
+    d.keycloak.getRealmState.mockResolvedValueOnce('disabled').mockResolvedValueOnce('enabled');
+    await d.svc.reactivate('p1', 'u1');
+    expect(activated(d.prisma)).toBe(true);
   });
 
   it('rejects a project that is not deactivated', async () => {

@@ -133,16 +133,31 @@ A project that went to sleep after a quiet spell is not an error: its first keye
 and is served.
 
 A project a team member **deactivated** (Settings → Danger zone, or `POST /projects/:id/deactivate`)
-is held instead (since #314): every keyed request (REST, RPC, auth, signup, storage, realtime)
-and every public or signed storage URL answers `423` with
-`{ "code": "project_deactivated", "message": "This project is deactivated. …" }`, and requests do
-not wake it. Open realtime streams receive an `event: closed` frame
-(`{ "reason": "project_deactivated" }`) and end within about 30 seconds. `GET /auth/v1/authorize`
-(OAuth sign-in start) answers the same `423`. S3 access keys lose their bucket access within about
-10 minutes (deny-only policy) and get it back within about 10 minutes of activation. A team member activates
-it again from the dashboard (`POST /projects/:id/reactivate`); the dashboard itself keeps working
-while it is held. Projects deactivated before this change keep the old behaviour (a request wakes
-them) until they are deactivated again.
+is opened by the same requests, and the first one is answered: a keyed request (REST, RPC, auth,
+storage, realtime, functions), a public file that exists, or a signed URL that is valid. It then
+counts toward the plan's project limit again. An unknown key, a missing file, an expired signature,
+a schedule, an S3 key, a database connection and a dashboard session do not open it.
+
+It stays closed, and the request answers `423` with
+`{ "code": "project_deactivated", "message": "…", "details": { "reason": "…" } }`, when:
+
+| `details.reason` | Why | What opens it |
+|---|---|---|
+| `plan_limit` | every project slot of the plan is in use | a free slot (deactivate or delete another project, upgrade), then the next request |
+| `organization_suspended` | the organization is suspended (`accountStatus` is not `ACTIVE`) | lifting the suspension, then the next request |
+| `sign_in_missing` | the project's sign-in realm is gone | **Activate** in the dashboard (`POST /projects/:id/reactivate`), which builds a new one with new keys |
+
+A refusal is remembered for 30 seconds per project and API process, so steady refused traffic does
+not repeat the check. While a request is still opening the project, waiting requests
+get `503` with `code: "project_activating"` and `Retry-After: 5` after 5 seconds.
+
+`GET /auth/v1/authorize` (OAuth sign-in start) opens the project when it carries the anon key; with
+only the project in the path it answers `423`. An open realtime stream receives an `event: closed`
+frame (`{ "reason": "project_deactivated" }`) when the project is deactivated and ends within about 30
+seconds; a client that reconnects with its key opens the project again. S3 access keys lose their
+bucket access within about 10 minutes (deny-only policy) and get it back within about 10 minutes of
+activation. The dashboard keeps working while the project is closed. A project in the legacy status
+`DEACTIVATED` is not opened by a request; a team member activates it.
 
 ## End-user authentication errors
 

@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { once } from 'events';
 import { Writable } from 'stream';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { isProjectHeld, projectDeactivated } from '../../common/project-hold';
 import type { FunctionsGatewayService } from '../edge-functions/functions-gateway.service';
 
 /**
@@ -158,9 +159,11 @@ export async function invokeThroughGateway(
 
   const project = await prisma.project.findFirst({
     where: { id: input.projectId, status: { not: 'DELETED' } },
-    select: { anonKey: true, serviceKey: true },
+    select: { anonKey: true, serviceKey: true, status: true, deactivatedAt: true },
   });
   if (!project) throw new NotFoundException('Project not found');
+  // The call goes out with the project's own key and would open it; a person's session never does that by itself.
+  if (isProjectHeld(project)) throw projectDeactivated();
   const key = input.key === 'service' ? project.serviceKey : project.anonKey;
 
   const res = new CaptureResponse(MCP_INVOKE_MAX_RESPONSE_BYTES);

@@ -76,6 +76,13 @@ const WRITE: Readonly<Record<string, Write>> = {
       changes: list(p.changes.map((field) => t(`projectField.${field}`))),
     });
   },
+  PROJECT_OPENED_BY_REQUEST: (p, t) => {
+    const name = text(p.name) ?? t('unnamedProject');
+    // The two numbers are missing when the project count could not be read in time.
+    return typeof p.used === 'number' && typeof p.max === 'number'
+      ? t('PROJECT_OPENED_BY_REQUEST.messageWithSlots', { name, used: p.used, max: p.max })
+      : t('PROJECT_OPENED_BY_REQUEST.message', { name });
+  },
   PROJECT_DELETED: project('PROJECT_DELETED'),
   PROJECT_RESTORED: project('PROJECT_RESTORED'),
   PROJECT_PURGE_WARNING: (p, t) =>

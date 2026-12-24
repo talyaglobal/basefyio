@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Deactivated",
-        "hint": "Its API, sign-in, storage and realtime answer 423 until a team member activates it again; requests do not activate it. Nothing is deleted, ever."
+        "hint": "Its API, sign-in, storage and realtime are closed until the next request, which activates it again if your plan has a free project slot. Nothing is deleted, ever."
       },
       "DELETE": {
         "label": "Delete",
@@ -78,7 +78,7 @@
     "applying": "Applying…",
     "continueToDelete": "Continue to delete",
     "activated": "Project is active again",
-    "deactivated": "Project deactivated. Its API answers 423 until a team member activates it.",
+    "deactivated": "Project deactivated. The next request to it activates it again.",
     "failed": "Failed to change the project status"
   },
   "moveToTeam": {
