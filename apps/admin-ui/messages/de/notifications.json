@@ -16,7 +16,7 @@
   },
   "FEEDBACK_STATUS_CHANGED": {
     "title": "Feedback-Status geändert",
-    "message": "{actor} hat „{title}“ als {status, select, OPEN {„offen“} IN_PROGRESS {„in Bearbeitung“} AWAITING_REPLY {„wartet auf Antwort“} DONE {„erledigt“} CLOSED {„geschlossen“} other {„aktualisiert“}} markiert."
+    "message": "{actor} hat „{title}“ als {status, select, OPEN {„Offen“} IN_PROGRESS {„In Arbeit“} AWAITING_REPLY {„Antwort offen“} DONE {„Erledigt“} CLOSED {„Geschlossen“} other {„aktualisiert“}} markiert."
   },
   "FEEDBACK_UPDATED": {
     "title": "Feedback aktualisiert",
@@ -27,7 +27,7 @@
     "message": "„{title}“: {changes}",
     "autoClosed": "Dieser Eintrag wurde 3 Tage, nachdem er als erledigt markiert wurde, automatisch geschlossen. Antworten Sie, um ihn wieder zu öffnen.",
     "commented": "{actor} hat kommentiert.",
-    "statusChanged": "Status geändert von {from, select, OPEN {„offen“} IN_PROGRESS {„in Bearbeitung“} AWAITING_REPLY {„wartet auf Antwort“} DONE {„erledigt“} CLOSED {„geschlossen“} other {einem anderen Status}} zu {to, select, OPEN {„offen“} IN_PROGRESS {„in Bearbeitung“} AWAITING_REPLY {„wartet auf Antwort“} DONE {„erledigt“} CLOSED {„geschlossen“} other {einem anderen Status}}.",
+    "statusChanged": "Status geändert von {from, select, OPEN {„Offen“} IN_PROGRESS {„In Arbeit“} AWAITING_REPLY {„Antwort offen“} DONE {„Erledigt“} CLOSED {„Geschlossen“} other {einem anderen Status}} zu {to, select, OPEN {„Offen“} IN_PROGRESS {„In Arbeit“} AWAITING_REPLY {„Antwort offen“} DONE {„Erledigt“} CLOSED {„Geschlossen“} other {einem anderen Status}}.",
     "replyNeeded": "Wir brauchen Ihre Antwort, um weiterzumachen.",
     "edited": "{actor} hat den Titel oder die Beschreibung bearbeitet."
   },

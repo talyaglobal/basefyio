@@ -85,7 +85,7 @@
   "POCKETBASE_TYPE_AS_JSONB": "PocketBase {type} türündeki alanlar jsonb olarak kopyalanır.",
   "APPWRITE_TYPE_AS_JSONB": "Appwrite {type} türündeki attribute’lar jsonb olarak kopyalanır.",
   "NOT_SELECTED": "Bu taşıma için seçilmedi.",
-  "NOT_COPIED_BY_CHOICE": "kopyalanmadı (tercihe bağlı)",
+  "NOT_COPIED_BY_CHOICE": "kopyalanmadı (bilerek dışarıda bırakıldı)",
   "REFUSED_BY_PROJECT": "Proje veritabanı reddetti.",
   "ROLES_NOT_MIGRATED": "Roller ve yetkileri taşınmaz; projenin kendi rolleri vardır.",
   "ONLY_PUBLIC_SCHEMA": "Yalnızca public şeması taşınır.",

@@ -198,11 +198,11 @@
     "sending": "보내는 중…",
     "enterCode": "<address>{email}</address>(으)로 보낸 6자리 코드를 입력하세요.",
     "verify": "인증",
-    "verifying": "검증 중…",
+    "verifying": "인증 중…",
     "otherEmail": "다른 이메일 사용",
     "invalidEmail": "올바른 이메일 주소를 입력하세요.",
     "sendFailed": "코드를 보낼 수 없습니다",
-    "verifyFailed": "검증 실패"
+    "verifyFailed": "인증 실패"
   },
   "invoices": {
     "title": "청구서",
@@ -268,7 +268,7 @@
   "downgrade": {
     "title": "{plan} 플랜으로 변경",
     "description": "다음 순서의 세 단계입니다. 자동으로 삭제되는 항목은 없습니다.",
-    "overLimit": "{resource}: {limit} 중 {current}. {hint}",
+    "overLimit": "{resource}: 현재 {current} / 한도 {limit}. {hint}",
     "aboveLimits": "이번 달은 이미 {plan} 한도를 넘었습니다(변경은 가능합니다):",
     "droppedUpgrade": "결제에 실패한 업그레이드는 취소되며 청구되지 않습니다.",
     "scheduled": "{plan}(으)로의 변경이 이미 예약되어 있습니다.",

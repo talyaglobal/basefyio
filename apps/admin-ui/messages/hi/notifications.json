@@ -38,7 +38,7 @@
   "FEEDBACK_COMMENT_ADDED": {
     "title": "फ़ीडबैक पर नई टिप्पणी",
     "message": "{actor} ने “{title}” पर टिप्पणी की।",
-    "messageWithComment": "“{title}” पर {actor}: {comment}"
+    "messageWithComment": "“{title}” पर {actor} ने लिखा: {comment}"
   },
   "JOB_APPLICATION_CREATED": {
     "title": "नौकरी का नया आवेदन",

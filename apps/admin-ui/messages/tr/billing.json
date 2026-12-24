@@ -3,7 +3,7 @@
   "description": "Aboneliğinizi, kullanımınızı ve faturalarınızı yönetin",
   "reload": "Faturalandırmayı yeniden yükle",
   "viewOnly": "Bu ekibin faturalandırmasını görüntüleyebilirsiniz. Ödeme veya faturalandırma ayarlarını yalnızca ekip sahibi değiştirebilir.",
-  "noAccess": "Rolünüz bu organizasyonun faturalandırmasını görüntüleyemez. Ekip sahibi, rolünüz için faturalandırmayı görüntüleme iznini açabilir.",
+  "noAccess": "Rolünüz bu organizasyonun faturalandırmasını görüntüleyemez. Organizasyon sahibi, rolünüz için faturalandırmayı görüntüleme iznini açabilir.",
   "availability": "Bu ayki platform erişilebilirliği: <value>%{percent}</value> · <link>durum sayfası</link>",
   "loadFailed": {
     "message": "Faturalandırma bilgilerinizin bir kısmı yüklenemedi; burada görünen plan veya kart eksik olabilir.",
@@ -298,7 +298,7 @@
       "database": "Veritabanı boyutu",
       "api_requests": "Bu ayki API istekleri",
       "bandwidth": "Bu ayki bant genişliği",
-      "mau": "Aylık aktif kullanıcılar"
+      "mau": "Aylık etkin kullanıcılar"
     },
     "limitHint": {
       "projects": "Limitin altına inene kadar projeleri silin veya devre dışı bırakın.",

@@ -259,7 +259,7 @@
     "dueToday": "Importe a pagar hoy",
     "credit": "Crédito de {amount} aplicado de tu plan actual.",
     "nextDate": "Próxima fecha de facturación: {date}",
-    "warning": "Tu plan se mejorará de inmediato y se cargarán {amount} en tu método de pago ahora.",
+    "warning": "Tu plan se mejorará de inmediato y ahora se cobrará {amount} a tu método de pago.",
     "cancel": "Cancelar",
     "confirm": "Confirmar mejora",
     "upgrading": "Mejorando...",
@@ -298,7 +298,7 @@
       "database": "Tamaño de la base de datos",
       "api_requests": "Solicitudes a la API este mes",
       "bandwidth": "Ancho de banda este mes",
-      "mau": "Usuarios activos al mes"
+      "mau": "Usuarios activos mensuales"
     },
     "limitHint": {
       "projects": "Elimina o desactiva proyectos hasta estar dentro del límite.",

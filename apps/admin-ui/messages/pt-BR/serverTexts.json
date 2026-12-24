@@ -55,7 +55,7 @@
   "MONGODB_WRITE_ACCESS": "Este usuário pode alterar dados na origem. A migração só lê, mas um usuário apenas com a role read neste banco de dados é mais seguro.",
   "COUCHBASE_WRITE_ACCESS": "Este usuário pode alterar dados na origem. A migração só lê (toda instrução é enviada como somente leitura), mas um usuário apenas com as roles Data Reader e Query Select neste bucket é mais seguro.",
   "POCKETBASE_WRITE_ACCESS": "Um superusuário do PocketBase pode alterar tudo no servidor; o PocketBase não tem administrador somente leitura. A migração só lê (um login e depois requisições GET). Crie um superusuário para a migração e exclua-o quando a cópia terminar.",
-  "APPWRITE_KEY_SCOPES": "O basefyio não consegue ver os scopes desta chave de API. Dê à chave apenas scopes de leitura (databases.read, collections.read, attributes.read, documents.read); a migração só envia requisições GET. Exclua a chave quando a cópia terminar.",
+  "APPWRITE_KEY_SCOPES": "O basefyio não consegue ver os escopos desta chave de API. Dê à chave apenas escopos de leitura (databases.read, collections.read, attributes.read, documents.read); a migração só envia requisições GET. Exclua a chave quando a cópia terminar.",
   "POOLED_CONNECTION": "Isto parece ser uma conexão com pool. Se a cópia do schema falhar, use a conexão direta do servidor.",
   "SOURCE_ENCODING": "A origem usa a codificação {encoding}; o texto é convertido para UTF-8, e um valor que não possa ser convertido interrompe a cópia da tabela dele.",
   "SOURCE_NO_SNAPSHOT": "Este servidor não compartilha um snapshot, então cada tabela é lida em sua própria transação; tabelas gravadas durante a cópia podem não ser consistentes entre si.",

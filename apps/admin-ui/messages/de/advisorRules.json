@@ -35,7 +35,7 @@
     "hint": "Mit security_invoker = true prüft die View Berechtigungen und Richtlinien als der Lesende, sodass die Richtlinien der Tabellen greifen. Legen Sie neue Views als CREATE VIEW … WITH (security_invoker = true) AS … an."
   },
   "security_definer_view_chain": {
-    "title": "View liest Row Level Security über eine View, die sie umgeht",
+    "title": "View liest eine RLS-geschützte Tabelle über eine View, die RLS umgeht",
     "detail": "{viewCount, plural, one {{entity} liest {views}, die mit den Rechten des Eigentümers auf eine Tabelle mit Row Level Security zugreift, daher werden die Richtlinien nicht auf den Lesenden von {entity} angewendet, selbst wenn sie mit security_invoker = true erstellt wurde.} other {{entity} liest {views}, die mit den Rechten des Eigentümers auf eine Tabelle mit Row Level Security zugreifen, daher werden die Richtlinien nicht auf den Lesenden von {entity} angewendet, selbst wenn sie mit security_invoker = true erstellt wurde.}} {readers, select, both {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann jede Zeile über die Data API lesen.} anon {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann jede Zeile über die Data API lesen.} authenticated {Jeder angemeldete Nutzer (die Rolle authenticated) kann jede Zeile über die Data API lesen.} other {Die API-Rollen können sie heute nicht lesen, aber sobald anon oder authenticated SELECT darauf erhält, ist jede Zeile über die Data API lesbar.}}",
     "hint": "Jede View in der Kette braucht security_invoker = true; nur die äußere View zu korrigieren wendet die Richtlinien der Tabelle nicht an."
   },

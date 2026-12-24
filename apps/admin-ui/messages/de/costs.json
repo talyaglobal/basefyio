@@ -23,7 +23,7 @@
     "million": "{price}/Mio."
   },
   "noProjects": "Keine aktiven Projekte in diesem Abrechnungszeitraum.",
-  "sortBy": "Sortieren nach",
+  "sortBy": "Sortierung",
   "sort": {
     "cost": "Höchste Kosten bisher",
     "projected": "Höchste Prognose",

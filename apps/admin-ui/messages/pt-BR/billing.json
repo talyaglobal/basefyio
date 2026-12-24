@@ -3,7 +3,7 @@
   "description": "Gerencie sua assinatura, o uso e as faturas",
   "reload": "Recarregar faturamento",
   "viewOnly": "Você pode ver o faturamento desta equipe. Só o proprietário da equipe pode alterar o pagamento ou o faturamento.",
-  "noAccess": "Seu papel não pode ver o faturamento desta organização. Um proprietário pode ativar a permissão de ver o faturamento para o seu papel.",
+  "noAccess": "Sua função não pode ver o faturamento desta organização. Um proprietário pode ativar a permissão de ver o faturamento para a sua função.",
   "availability": "Disponibilidade da plataforma neste mês: <value>{percent}%</value> · <link>página de status</link>",
   "loadFailed": {
     "message": "Parte das suas informações de faturamento não pôde ser carregada, então o plano ou o cartão exibido aqui pode estar incompleto.",
@@ -46,7 +46,7 @@
     "notCharged": "O pagamento com Payfyio não foi concluído. Você não foi cobrado.",
     "received": "Pagamento recebido",
     "stillVerifying": "Seu pagamento ainda está sendo verificado. Atualize esta página em alguns minutos.",
-    "loadFailed": "Não foi possível carregar o checkout da Payfyio. Tente de novo.",
+    "loadFailed": "Não foi possível carregar o checkout do Payfyio. Tente de novo.",
     "startFailed": "Não foi possível iniciar o pagamento com Payfyio"
   },
   "currentPlan": {
