@@ -1375,7 +1375,7 @@ function ObjectBrowser({
   return (
     <div className="w-full min-w-0 space-y-4">
       {/* Toolbar */}
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           {t('refresh')}
@@ -1443,8 +1443,8 @@ function ObjectBrowser({
       </div>
 
       {creatingFolder && (
-        <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2">
-          <FolderPlus className="h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 px-3 py-2">
+          <FolderPlus className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             autoFocus
             value={newFolderName}
@@ -1454,7 +1454,7 @@ function ObjectBrowser({
               if (e.key === 'Escape') { setCreatingFolder(false); setNewFolderName(''); }
             }}
             placeholder={t('files.folderName')}
-            className="h-8 flex-1 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-8 min-w-0 flex-[1_1_10rem] rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <Button size="sm" onClick={handleCreateFolder} disabled={!newFolderName.trim()}>
             {t('create')}
@@ -1466,7 +1466,7 @@ function ObjectBrowser({
       )}
 
       {/* Breadcrumbs */}
-      <div className="flex items-center gap-1 rounded-md border bg-muted/30 px-3 py-2 text-sm" data-tour="project-storage-path">
+      <div className="flex flex-wrap items-center gap-1 rounded-md border bg-muted/30 px-3 py-2 text-sm" data-tour="project-storage-path">
         <button
           onClick={() => setPrefix('')}
           onDragOver={(e) => { e.preventDefault(); setDragOver(':root:'); }}
