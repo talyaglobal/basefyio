@@ -38,7 +38,9 @@
       "description": "Realm ada tetapi tidak berfungsi. Menggantinya menghapus semua pengguna proyek ini: mereka harus mendaftar lagi. Tidak bisa dibatalkan. API key Anda tetap sama.",
       "confirm": "Ganti dan hapus pengguna",
       "done": "Autentikasi diperbaiki",
-      "failed": "Perbaikan gagal"
+      "failed": "Perbaikan gagal",
+      "withProblems": "Autentikasi diperbaiki, tetapi beberapa pemeriksaan masih gagal: {problems}",
+      "replaced": "Autentikasi diganti. Pengguna harus mendaftar lagi."
     },
     "purge": {
       "button": "Bersihkan anonim",

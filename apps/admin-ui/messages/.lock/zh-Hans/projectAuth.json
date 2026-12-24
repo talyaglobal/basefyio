@@ -273,7 +273,7 @@
   ],
   "email.noneNote": [
     "731ae1555a30",
-    "e552c281b1ff"
+    "87fe541709ce"
   ],
   "email.optional": [
     "59be71333c96",
@@ -507,9 +507,17 @@
     "9445b1425fef",
     "fd828bff71af"
   ],
+  "page.repair.replaced": [
+    "9e38f6611191",
+    "76a6acf6b299"
+  ],
   "page.repair.title": [
     "dae90bcf70c7",
     "87668d342924"
+  ],
+  "page.repair.withProblems": [
+    "6145e9b654a9",
+    "ce46cda4dc6b"
   ],
   "page.stats.disabled": [
     "75081b593d15",

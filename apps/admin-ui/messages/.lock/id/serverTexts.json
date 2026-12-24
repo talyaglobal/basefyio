@@ -571,6 +571,130 @@
     "5c0c58b1595b",
     "8e7078f9f4a2"
   ],
+  "JOB_CANCELLED": [
+    "c07ddb8c2bbd",
+    "bbd73aa45cd3"
+  ],
+  "JOB_COLLECTIONS_TOO_LARGE": [
+    "ec6a11928088",
+    "0cc028fc0bad"
+  ],
+  "JOB_COLLECTION_READ_FAILED": [
+    "72f95c0fbb3c",
+    "a8e4b20f954a"
+  ],
+  "JOB_CREDENTIALS_GONE": [
+    "df5ec81f01d0",
+    "3df236d9911a"
+  ],
+  "JOB_CREDENTIALS_REFUSED": [
+    "7c7c1b331a79",
+    "8622685da8a3"
+  ],
+  "JOB_DUMP_FAILED": [
+    "ac7061253ce8",
+    "d198d5aa3518"
+  ],
+  "JOB_DUMP_MISSING": [
+    "2be1b87efb5d",
+    "c74f4b3c415b"
+  ],
+  "JOB_EXPORT_FAILED": [
+    "ef3bd4a0ff02",
+    "a5416a7fec25"
+  ],
+  "JOB_FILE_READER_STOPPED": [
+    "533427ddd488",
+    "7f0c888c1859"
+  ],
+  "JOB_FILE_UNREADABLE": [
+    "1d711d6b122a",
+    "407f1d99bec4"
+  ],
+  "JOB_IMPORT_FAILED": [
+    "c0c456033c1b",
+    "28d9dbe5d006"
+  ],
+  "JOB_IMPORT_INTERRUPTED": [
+    "432c857bc6a4",
+    "55b726fe7393"
+  ],
+  "JOB_LOCK_LOST": [
+    "7831a499472a",
+    "00dd14da83c1"
+  ],
+  "JOB_NAME_INVALID": [
+    "6d3291ea2b0d",
+    "53defbde5960"
+  ],
+  "JOB_NOTHING_CREATED": [
+    "40980a2d97cb",
+    "b66167bfdf93"
+  ],
+  "JOB_NO_LONGER_ACTIVE": [
+    "794d14e8ead0",
+    "25174cf14779"
+  ],
+  "JOB_NO_PROGRESS": [
+    "bb21d4bab09e",
+    "94a4d4b7f4b8"
+  ],
+  "JOB_PROJECT_NOT_FOUND": [
+    "0c459e156114",
+    "4e62dac01515"
+  ],
+  "JOB_RESTARTED": [
+    "df7592337b84",
+    "52a393133a78"
+  ],
+  "JOB_SCHEMA_UNREAD": [
+    "69b70e9ddf10",
+    "cc2dad63420c"
+  ],
+  "JOB_SIZE_REACHED": [
+    "9741119f28ab",
+    "723b93c328be"
+  ],
+  "JOB_SOURCE_UNAVAILABLE": [
+    "499322e1d153",
+    "ec1eb81ee595"
+  ],
+  "JOB_SOURCE_VERSION": [
+    "ca1ab1fac4f3",
+    "24aa7544e71a"
+  ],
+  "JOB_TABLES_TOO_LARGE": [
+    "998c56700fc6",
+    "ec3de54a69cd"
+  ],
+  "JOB_TABLE_AMBIGUOUS": [
+    "b9eeb237b831",
+    "09310f807c03"
+  ],
+  "JOB_TABLE_EXISTS": [
+    "197ad3ddbca2",
+    "8cea4255439a"
+  ],
+  "JOB_TABLE_NOT_FOUND": [
+    "01e5e8deb6f2",
+    "e1c34e8288a0"
+  ],
+  "JOB_TABLE_REMOVED": [
+    "a225de1e5f72",
+    "6b13767ea8e0"
+  ],
+  "JOB_TIMED_OUT": [
+    "5be06a5ac952",
+    "62e7a2d69fcb"
+  ],
+  "JOB_TOO_MANY_COLLECTIONS": [
+    "66b43a68c33f",
+    "9f8387464352"
+  ],
+  "JOB_TOO_MANY_TABLES": [
+    "4035409537a8",
+    "f402c3f6221c"
+  ],
   "KEY_COLUMNS_MISSING": [
     "43f48b7767a5",
     "e64ccf4f9f67"

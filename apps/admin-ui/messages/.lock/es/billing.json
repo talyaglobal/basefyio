@@ -1,6 +1,6 @@
 {
   "availability": [
-    "4b0fb65e96e9",
+    "82954b3378a7",
     "3eaaad4eb626"
   ],
   "cardForm.added": [
@@ -119,6 +119,14 @@
     "4bd9e42fe2cf",
     "73c7242c51df"
   ],
+  "cards.lastNeeded": [
+    "43349f8199f2",
+    "a373442c9b8c"
+  ],
+  "cards.lastOwed": [
+    "1ad524e46167",
+    "846d0d034d65"
+  ],
   "cards.makeDefault": [
     "f43b94251094",
     "1e6aa2cede50"
@@ -210,6 +218,18 @@
   "change.moveUndo": [
     "085422a58b05",
     "d99c34688f2d"
+  ],
+  "change.movedNow": [
+    "476c0e39e7fa",
+    "18a23525f9d1"
+  ],
+  "change.movesLater": [
+    "e1f94d03a706",
+    "e1e7e871e3e8"
+  ],
+  "change.movesOn": [
+    "9e8098bc0a2b",
+    "66111686a9b5"
   ],
   "change.price": [
     "d51fe7d6531d",
@@ -861,7 +881,7 @@
   ],
   "plans.cancel": [
     "19766ed6ccb2",
-    "bb9dbb406dcb"
+    "53dc5ff490f6"
   ],
   "plans.cardFirst": [
     "fb34f6ba9d52",
@@ -982,6 +1002,30 @@
   "student.otherEmail": [
     "b7337027ef1f",
     "5ff048988e37"
+  ],
+  "student.result.CODE_EXPIRED": [
+    "2617bb961feb",
+    "b9952dc39acc"
+  ],
+  "student.result.CODE_SENT": [
+    "0e65c37f87e4",
+    "460b46dce887"
+  ],
+  "student.result.CODE_WRONG": [
+    "09650a612016",
+    "e37b668eaea4"
+  ],
+  "student.result.NOT_ACADEMIC": [
+    "4aba174ab24f",
+    "b97606f1d581"
+  ],
+  "student.result.TOO_MANY_CODES": [
+    "f32a83e92981",
+    "f20ec0b8ab4b"
+  ],
+  "student.result.VERIFIED": [
+    "c66553123cf8",
+    "17bf6f85a0cb"
   ],
   "student.send": [
     "66a5b4090d14",

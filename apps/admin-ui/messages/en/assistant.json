@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>Upgrade the plan</link> or add your own AI provider key in the project's AI settings.",
     "proFeature": "AI assistant is a Pro feature",
     "upgrade": "Upgrade plan",
-    "orOwnKey": "or add your own AI provider key in the project's AI settings."
+    "orOwnKey": "or add your own AI provider key in the project's AI settings.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "The basefyio AI assistant is available on the Pro plan and above. Upgrade your team plan under Billing to use it.",
+      "AI_NOT_CONFIGURED": "The AI assistant is not configured on this platform.",
+      "AI_KEY_UNREADABLE": "This project's saved AI key can't be read. Open the project's AI settings, enter the key again and save it."
+    }
   },
   "panel": {
     "newChat": "New chat",

@@ -50,5 +50,6 @@
   "templates.editor.preview": "Button: show the e-mail as it will look.",
   "createUser.description": "emailVerified: true is code.",
   "detail.mfa.require": "Button. settings.mfa.description quotes it; keep both the same.",
-  "detail.passwordProvider": "Badge beside badges such as Google: the user signs in with a password. The first letter is made a capital on screen."
+  "detail.passwordProvider": "Badge beside badges such as Google: the user signs in with a password. The first letter is made a capital on screen.",
+  "page.repair.withProblems": "{problems} is a list of technical messages in English."
 }

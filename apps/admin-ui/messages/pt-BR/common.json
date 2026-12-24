@@ -119,7 +119,8 @@
       "DELETED": "EXCLUÍDO",
       "PROVISIONING": "PROVISIONANDO",
       "FAILED": "FALHA NA CONFIGURAÇÃO"
-    }
+    },
+    "authRecreated": "Projeto ativado. A autenticação foi recriada; não foi possível restaurar os usuários e as configurações anteriores."
   },
   "projectStatus": {
     "ACTIVE": "Saudável",
@@ -146,7 +147,8 @@
     "tablesNotImported": "Tabelas não importadas por completo: {tables}",
     "usersSkipped": "{count, plural, one {Autenticação: {count} usuário ignorado.} many {Autenticação: {count} de usuários ignorados.} other {Autenticação: {count} usuários ignorados.}}",
     "autoCancelled": "A importação anterior travada foi cancelada automaticamente",
-    "autoCancelledDescription": "Seu processo de importação recuperou itens antigos da fila. Tente esta importação novamente."
+    "autoCancelledDescription": "Seu processo de importação recuperou itens antigos da fila. Tente esta importação novamente.",
+    "gone": "Não é mais possível acompanhar esta importação. Abra o projeto para ver o que foi importado."
   },
   "leaveGuard": {
     "title": "Descartar as alterações não salvas?",
@@ -159,7 +161,8 @@
     "open": "Abrir status da exportação",
     "more": "+{count} na fila",
     "show": "Mostrar status da exportação",
-    "current": "Atual: {name}"
+    "current": "Atual: {name}",
+    "gone": "Esta exportação não está mais disponível. Inicie uma nova."
   },
   "toast": {
     "cancel": "Cancelar",

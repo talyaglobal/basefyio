@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>Mejora el plan</link> o añade tu propia clave de proveedor de IA en los ajustes de IA del proyecto.",
     "proFeature": "El asistente de IA es una función de Pro",
     "upgrade": "Mejorar plan",
-    "orOwnKey": "o añade tu propia clave de proveedor de IA en los ajustes de IA del proyecto."
+    "orOwnKey": "o añade tu propia clave de proveedor de IA en los ajustes de IA del proyecto.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "El asistente de IA de basefyio está disponible a partir del plan Pro. Mejora el plan de tu equipo en «Facturación» para usarlo.",
+      "AI_NOT_CONFIGURED": "El asistente de IA no está configurado en esta plataforma.",
+      "AI_KEY_UNREADABLE": "No se puede leer la clave de IA guardada de este proyecto. Abre los ajustes de IA del proyecto, vuelve a introducir la clave y guárdala."
+    }
   },
   "panel": {
     "newChat": "Chat nuevo",

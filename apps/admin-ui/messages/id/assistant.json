@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>Upgrade paket</link> atau tambahkan key penyedia AI Anda sendiri di pengaturan AI proyek.",
     "proFeature": "Asisten AI adalah fitur Pro",
     "upgrade": "Upgrade paket",
-    "orOwnKey": "atau tambahkan key penyedia AI Anda sendiri di pengaturan AI proyek."
+    "orOwnKey": "atau tambahkan key penyedia AI Anda sendiri di pengaturan AI proyek.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "Asisten AI basefyio tersedia pada paket Pro ke atas. Upgrade paket tim Anda di Penagihan untuk menggunakannya.",
+      "AI_NOT_CONFIGURED": "Asisten AI belum dikonfigurasi di platform ini.",
+      "AI_KEY_UNREADABLE": "Key AI yang tersimpan di proyek ini tidak dapat dibaca. Buka pengaturan AI proyek, masukkan kembali key-nya, lalu simpan."
+    }
   },
   "panel": {
     "newChat": "Chat baru",

@@ -9,7 +9,7 @@
   "notRun": "not run",
   "dryRunButton": "Dry run ({count})",
   "apply": "Apply",
-  "pending": "{pending} not applied · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# not applied} other {# not applied}} · {repo} @ {ref}",
   "dryRunTitle": "Dry run (rolled back)",
   "appliedTitle": "Applied",
   "confirmTitle": "{count, plural, one {Apply {count} migration file(s)?} other {Apply {count} migration file(s)?}}",

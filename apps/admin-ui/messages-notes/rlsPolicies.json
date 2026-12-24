@@ -8,5 +8,7 @@
   "badge": "Small badge beside a table name. RLS is row-level security.",
   "missingGrant": "Small badge beside a policy name.",
   "columns.kind": "Permissive or restrictive (Postgres policy types).",
-  "dialog.withCheckUnused": "{command} is an SQL command such as SELECT or DELETE."
+  "dialog.withCheckUnused": "{command} is an SQL command such as SELECT or DELETE.",
+  "done": "Short messages after a change. {table} is a table, {policy} the name of a policy.",
+  "done.forced": "The owner of the table is a Postgres role; without this setting its policies do not apply to it."
 }

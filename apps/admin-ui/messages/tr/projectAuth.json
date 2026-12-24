@@ -38,7 +38,9 @@
       "description": "Realm var ancak çalışmıyor. Değiştirmek bu projenin tüm kullanıcılarını kaldırır: yeniden kaydolmaları gerekir. Bu işlem geri alınamaz. API anahtarlarınız aynı kalır.",
       "confirm": "Değiştir ve kullanıcıları kaldır",
       "done": "Kimlik doğrulama onarıldı",
-      "failed": "Onarım başarısız"
+      "failed": "Onarım başarısız",
+      "withProblems": "Kimlik doğrulama onarıldı ancak bazı kontroller hâlâ başarısız: {problems}",
+      "replaced": "Kimlik doğrulama değiştirildi. Kullanıcıların yeniden kaydolması gerekir."
     },
     "purge": {
       "button": "Anonimleri temizle",

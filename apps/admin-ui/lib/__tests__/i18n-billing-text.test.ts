@@ -6,7 +6,7 @@ import errors from '../../messages/en/errors.json';
 import type { DowngradePreview, PlanLimitFinding } from '@/lib/api';
 import { messageFallback } from '@/lib/i18n/config';
 import { setUiLocale, uiLocale } from '@/lib/format';
-import { costLineText, downgradeStepText, overLimitValues, planLimitText } from '@/lib/i18n/billing-text';
+import { costLineText, downgradeStepText, overLimitValues, planLimitAmounts, planLimitText, planMoveText, studentResultText } from '@/lib/i18n/billing-text';
 import { errorText } from '@/lib/i18n/error-text';
 import { serverErrorLoader } from '@/lib/i18n/server-errors';
 import type { Translator } from '@/lib/i18n/translator';
@@ -54,6 +54,34 @@ describe('the move to Free', () => {
     const limit = (resource: string) => planLimitText({ resource, label: 'SERVER', hint: 'HINT' } as PlanLimitFinding, t);
     expect(limit('mau')).toEqual({ label: 'Monthly active users', hint: 'Resets monthly. Sign-ins above the limit may be refused after the move.' });
     expect(limit('brand_new')).toEqual({ label: 'SERVER', hint: 'HINT' });
+  });
+});
+
+describe('answers the server used to write itself', () => {
+  const tChange = make({ billing }, 'billing.change') as Translator<'billing.change'>;
+  const tStudent = make({ billing }, 'billing.student') as Translator<'billing.student'>;
+
+  it('says when the smaller plan starts', () => {
+    expect(planMoveText({ scheduled: true, effectiveAt: '2026-12-31T23:30:00.000Z' }, 'Free', tChange)).toBe(
+      'You move to the Free plan on Dec 31, 2026. Until then you keep your current plan.',
+    );
+    expect(planMoveText({ scheduled: true, effectiveAt: null }, 'Free', tChange)).toBe('You move to the Free plan when the period you paid for ends.');
+    expect(planMoveText({}, 'Free', tChange)).toBe('You are now on the Free plan.');
+  });
+
+  it('reads the student answers by their code, and keeps the sentence of a server without one', () => {
+    onError.mockClear();
+    const say = (messageCode?: string) => studentResultText({ message: 'SERVER SENTENCE', messageCode, discountPercent: 90 }, 'a@uni.edu', tStudent);
+    expect(say('CODE_SENT')).toBe('We sent a 6-digit code to a@uni.edu.');
+    expect(say('VERIFIED')).toBe('Verified. The 90% education discount applies to your subscription.');
+    expect(say('BRAND_NEW')).toBe('SERVER SENTENCE');
+    expect(say()).toBe('SERVER SENTENCE');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('tells a small overrun apart from the limit', () => {
+    const GB = 1024 ** 3;
+    expect(planLimitAmounts({ unit: 'bytes', current: String(Math.round(8.02 * GB)), limit: String(8 * GB) } as PlanLimitFinding)).toEqual({ current: '8.02 GB', limit: '8.00 GB' });
   });
 });
 

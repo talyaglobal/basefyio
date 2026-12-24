@@ -85,7 +85,9 @@
       "title": "Karte entfernen",
       "description": "Diese Karte aus Ihrem Konto entfernen?",
       "confirm": "Entfernen"
-    }
+    },
+    "lastNeeded": "Der {plan}-Tarif erfordert eine Karte. Fügen Sie eine andere hinzu, bevor Sie diese entfernen.",
+    "lastOwed": "Es ist noch ein Betrag offen. Bezahlen Sie ihn, bevor Sie diese Karte entfernen."
   },
   "cardForm": {
     "titleAnother": "Karte hinzufügen",
@@ -202,7 +204,15 @@
     "otherEmail": "Andere E-Mail verwenden",
     "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
     "sendFailed": "Code konnte nicht gesendet werden",
-    "verifyFailed": "Bestätigung fehlgeschlagen"
+    "verifyFailed": "Bestätigung fehlgeschlagen",
+    "result": {
+      "NOT_ACADEMIC": "Das sieht nicht nach einer Hochschul-E-Mail aus. Verwenden Sie die Adresse Ihrer Schule oder Hochschule (z. B. name@university.edu).",
+      "CODE_SENT": "Wir haben einen 6-stelligen Code an {email} gesendet.",
+      "CODE_EXPIRED": "Der Code ist abgelaufen. Fordern Sie einen neuen an.",
+      "TOO_MANY_CODES": "Zu viele falsche Codes. Fordern Sie einen neuen an.",
+      "CODE_WRONG": "Dieser Code ist nicht richtig. Versuchen Sie es erneut.",
+      "VERIFIED": "Bestätigt. Der Bildungsrabatt von {percent} % gilt für Ihr Abonnement."
+    }
   },
   "invoices": {
     "title": "Rechnungen",
@@ -333,6 +343,9 @@
     "back": "Zurück",
     "move": "Zu {plan} wechseln",
     "scheduling": "Wird geplant …",
-    "failed": "Der Tarif konnte nicht geändert werden"
+    "failed": "Der Tarif konnte nicht geändert werden",
+    "movedNow": "Sie sind jetzt im {plan}-Tarif.",
+    "movesOn": "Sie wechseln am {date} in den {plan}-Tarif. Bis dahin behalten Sie Ihren aktuellen Tarif.",
+    "movesLater": "Sie wechseln in den {plan}-Tarif, wenn der bezahlte Zeitraum endet."
   }
 }

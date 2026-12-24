@@ -119,7 +119,8 @@
       "DELETED": "SUPPRIMÉ",
       "PROVISIONING": "EN PRÉPARATION",
       "FAILED": "ÉCHEC"
-    }
+    },
+    "authRecreated": "Projet activé. L’authentification a été recréée ; les utilisateurs et paramètres précédents n’ont pas pu être restaurés."
   },
   "projectStatus": {
     "ACTIVE": "Sain",
@@ -146,7 +147,8 @@
     "tablesNotImported": "Tables importées partiellement : {tables}",
     "usersSkipped": "{count, plural, one {Authentification : {count} utilisateur ignoré.} many {Authentification : {count} d’utilisateurs ignorés.} other {Authentification : {count} utilisateurs ignorés.}}",
     "autoCancelled": "L’import bloqué précédent a été annulé automatiquement",
-    "autoCancelledDescription": "Votre worker d’import a récupéré d’anciens éléments de la file. Veuillez relancer cet import."
+    "autoCancelledDescription": "Votre worker d’import a récupéré d’anciens éléments de la file. Veuillez relancer cet import.",
+    "gone": "Cet import ne peut plus être suivi. Ouvrez le projet pour voir ce qui a été importé."
   },
   "leaveGuard": {
     "title": "Abandonner les modifications non enregistrées ?",
@@ -159,7 +161,8 @@
     "open": "Ouvrir l’état de l’export",
     "more": "+{count} de plus dans la file",
     "show": "Afficher l’état de l’export",
-    "current": "En cours : {name}"
+    "current": "En cours : {name}",
+    "gone": "Cet export n’est plus disponible. Lancez-en un nouveau."
   },
   "toast": {
     "cancel": "Annuler",

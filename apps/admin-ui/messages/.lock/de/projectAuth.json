@@ -507,9 +507,17 @@
     "9445b1425fef",
     "4a83ce4af37f"
   ],
+  "page.repair.replaced": [
+    "9e38f6611191",
+    "3e41fc15822f"
+  ],
   "page.repair.title": [
     "dae90bcf70c7",
     "a228b057cbec"
+  ],
+  "page.repair.withProblems": [
+    "6145e9b654a9",
+    "180bb1cb473c"
   ],
   "page.stats.disabled": [
     "75081b593d15",

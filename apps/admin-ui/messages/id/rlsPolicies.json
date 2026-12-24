@@ -59,7 +59,8 @@
     "confirm": "auth.uid() akan mengembalikan id pengguna yang masuk sebagai uuid, sehingga kolom uuid bisa memakai DEFAULT auth.uid() dan dibandingkan tanpa cast. Saat ini tidak ada yang memakai versi teks. Anda tidak bisa kembali dari sini.",
     "switch": "Ganti ke uuid",
     "note": "<code>auth.uid()</code> mengembalikan id pengguna sebagai <strong>text</strong> di proyek ini (proyek dibuat sebelum proyek baru mendapat versi uuid), jadi kolom uuid memerlukan cast (<code>{cast}</code> atau <code>{defaultCast}</code>). Anda bisa membuatnya mengembalikan uuid, seperti di Supabase, selama belum ada yang memakainya.",
-    "blocked": "Belum diganti: ini masih memakai <code>auth.uid()</code> sebagai text. Ubah atau hapus dulu:"
+    "blocked": "Belum diganti: ini masih memakai <code>auth.uid()</code> sebagai text. Ubah atau hapus dulu:",
+    "done": "auth.uid() kini mengembalikan uuid"
   },
   "noUidHelper": "Database ini tidak punya helper <code>auth.uid()</code>; templat membaca pengguna yang masuk langsung dengan <code>{call}</code>.",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "Periksa terhadap database",
     "save": "Simpan perubahan",
     "create": "Buat kebijakan"
+  },
+  "done": {
+    "enabled": "Row-level security aktif pada {table}",
+    "disabled": "Row-level security nonaktif pada {table}",
+    "forced": "Kebijakan {table} kini juga berlaku bagi pemiliknya",
+    "unforced": "Kebijakan {table} tidak lagi berlaku bagi pemiliknya",
+    "dropped": "Kebijakan “{policy}” dihapus",
+    "created": "Kebijakan “{policy}” dibuat",
+    "updated": "Kebijakan “{policy}” diperbarui",
+    "checked": "Kebijakan valid. Tidak ada yang disimpan."
   }
 }

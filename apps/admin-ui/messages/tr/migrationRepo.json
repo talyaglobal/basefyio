@@ -9,7 +9,7 @@
   "notRun": "çalıştırılmadı",
   "dryRunButton": "Deneme çalıştırması ({count})",
   "apply": "Uygula",
-  "pending": "{pending} uygulanmadı · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# uygulanmadı} other {# uygulanmadı}} · {repo} @ {ref}",
   "dryRunTitle": "Deneme çalıştırması (geri alındı)",
   "appliedTitle": "Uygulananlar",
   "confirmTitle": "{count, plural, one {{count} migration dosyası uygulansın mı?} other {{count} migration dosyası uygulansın mı?}}",

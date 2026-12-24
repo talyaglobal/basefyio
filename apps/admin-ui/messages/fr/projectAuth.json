@@ -35,10 +35,12 @@
     },
     "repair": {
       "title": "Remplacer le realm d’authentification ?",
-      "description": "Le realm existe mais ne fonctionne pas. Le remplacer supprime tous les utilisateurs de ce projet : ils devront s’inscrire à nouveau. Action irréversible. Vos clés API ne changent pas.",
+      "description": "Le realm existe mais ne fonctionne pas. Le remplacer supprime tous les utilisateurs de ce projet : ils devront s’inscrire à nouveau. Action irréversible. Vos clés d’API ne changent pas.",
       "confirm": "Remplacer et supprimer les utilisateurs",
       "done": "Authentification réparée",
-      "failed": "Échec de la réparation"
+      "failed": "Échec de la réparation",
+      "withProblems": "L’authentification a été réparée, mais certaines vérifications échouent encore : {problems}",
+      "replaced": "L’authentification a été remplacée. Les utilisateurs doivent s’inscrire à nouveau."
     },
     "purge": {
       "button": "Purger les anonymes",
@@ -341,12 +343,12 @@
       "passRequired": "Le mot de passe est obligatoire",
       "senderInvalid": "Saisissez une adresse e-mail valide, par exemple noreply@yourapp.com"
     },
-    "emailApiKey": "Clé API e-mail",
-    "emailApiHelp": "Pas encore de projet de service e-mail ? <link>Créez-en un</link>, copiez sa clé API ici et vérifiez-y le domaine de votre adresse d’expéditeur : les e-mails d’un domaine non vérifié sont refusés.",
-    "resendKey": "Clé API Resend",
-    "sendgridKey": "Clé API SendGrid",
-    "keyFrom": "Obtenez votre clé API sur <link>{place}</link>",
-    "sendgridHelp": "Obtenez votre clé API dans <link>les réglages SendGrid</link>",
+    "emailApiKey": "Clé d’API e-mail",
+    "emailApiHelp": "Pas encore de projet de service e-mail ? <link>Créez-en un</link>, copiez sa clé d’API ici et vérifiez-y le domaine de votre adresse d’expéditeur : les e-mails d’un domaine non vérifié sont refusés.",
+    "resendKey": "Clé d’API Resend",
+    "sendgridKey": "Clé d’API SendGrid",
+    "keyFrom": "Obtenez votre clé d’API sur <link>{place}</link>",
+    "sendgridHelp": "Obtenez votre clé d’API dans <link>les réglages SendGrid</link>",
     "accessKey": "Access Key",
     "secretKey": "Secret Key",
     "secretKeyPlaceholder": "Saisissez la clé secrète",

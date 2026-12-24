@@ -2157,12 +2157,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           setLastRunFailed(true);
@@ -2394,8 +2394,8 @@ export function CreateProjectDialog({
               const leftOut = documents ? (progress.notMigrated ?? []).filter((e) => e.kind !== 'security rules' && e.count > 0).length : 0;
               end({ kind: 'completed', issues: progress.warnings.length + progress.database.failedTables.length + leftOut });
             },
-            onFailed: (error) => {
-              const message = redact(error);
+            onFailed: (error, code) => {
+              const message = redact(serverTexts.text(error, code));
               logProgress({ step: 'failed', detail: '', error: message });
               // A job that ends because the person stopped the run was cancelled, not failed.
               end(batchStopRef.current ? { kind: 'stopped' } : { kind: 'failed', error: message });
@@ -2507,12 +2507,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2610,12 +2610,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2715,12 +2715,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2820,12 +2820,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2925,12 +2925,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3030,12 +3030,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3134,12 +3134,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3238,12 +3238,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();

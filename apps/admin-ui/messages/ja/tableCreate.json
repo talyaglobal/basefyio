@@ -55,7 +55,8 @@
     "uniqueLetter": "U",
     "defaultPlaceholder": "既定値",
     "removeColumn": "カラムを削除",
-    "submit": "テーブルを作成"
+    "submit": "テーブルを作成",
+    "created": "テーブル「{name}」を作成しました"
   },
   "collection": {
     "name": "コレクション名",

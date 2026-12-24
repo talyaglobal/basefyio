@@ -9,7 +9,7 @@
   "notRun": "não executado",
   "dryRunButton": "Simulação ({count})",
   "apply": "Aplicar",
-  "pending": "{pending} não aplicadas · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# não aplicada} many {# não aplicadas} other {# não aplicadas}} · {repo} @ {ref}",
   "dryRunTitle": "Simulação (revertida)",
   "appliedTitle": "Aplicadas",
   "confirmTitle": "{count, plural, one {Aplicar {count} arquivo de migração?} many {Aplicar {count} de arquivos de migração?} other {Aplicar {count} arquivos de migração?}}",

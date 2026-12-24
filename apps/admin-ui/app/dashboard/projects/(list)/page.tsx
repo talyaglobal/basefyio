@@ -185,6 +185,7 @@ function formatSize(bytes?: number | null): string | null {
 export default function ProjectsPage() {
   const t = useTranslations('projects');
   const tReasons = useTranslations('trash.reasons');
+  const tState = useTranslations('common.projectState');
   const tErrors = useTranslations('errors');
   // Read by loadAll: as a dependency it would load the list again after a change of language.
   const errorTexts = useRef(tErrors);
@@ -790,7 +791,7 @@ export default function ProjectsPage() {
     try {
       const res = await api.projects.reactivate(id);
       setDeactivatedProjects((prev) => prev.filter((p) => p.id !== id));
-      toast.success(res?.message || t('toast.activated'));
+      toast.success(res?.authRecreated ? tState('authRecreated') : t('toast.activated'));
       loadAll();
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: t('toast.activateFailed') }));

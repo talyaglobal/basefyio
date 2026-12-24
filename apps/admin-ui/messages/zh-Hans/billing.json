@@ -4,7 +4,7 @@
   "reload": "重新加载计费信息",
   "viewOnly": "你可以查看此团队的计费信息。只有团队所有者可以更改付款或计费设置。",
   "noAccess": "你的角色无法查看此组织的计费信息。所有者可以为你的角色开启查看计费的权限。",
-  "availability": "本月平台可用性：<value>{percent} %</value> · <link>状态页</link>",
+  "availability": "本月平台可用性：<value>{percent}%</value> · <link>状态页</link>",
   "loadFailed": {
     "message": "部分计费信息无法加载，因此此处显示的套餐或银行卡可能不完整。",
     "retry": "重试"
@@ -85,7 +85,9 @@
       "title": "移除银行卡",
       "description": "要从你的账户中移除此银行卡吗？",
       "confirm": "移除"
-    }
+    },
+    "lastNeeded": "{plan} 套餐需要绑定银行卡。请先添加其他银行卡再移除此卡。",
+    "lastOwed": "仍有未付款项。请先付清再移除此银行卡。"
   },
   "cardForm": {
     "titleAnother": "添加银行卡",
@@ -180,7 +182,7 @@
     "upgrade": "升级",
     "changing": "正在更改…",
     "yours": "你当前的套餐",
-    "cancel": "取消",
+    "cancel": "取消订阅",
     "downgrade": "降级为 {plan}",
     "moreLimits": "需要超出 {plan} 的限额？<link>申请 {enterprise} 评估</link>：告诉我们你的运行情况，我们会为超出部分报价。",
     "moreLimitsAnyPlan": "需要超出这些套餐的限额？<link>申请 {enterprise} 评估</link>：告诉我们你的运行情况，我们会为超出部分报价。",
@@ -202,7 +204,15 @@
     "otherEmail": "使用其他邮箱",
     "invalidEmail": "请输入有效的邮箱地址。",
     "sendFailed": "无法发送验证码",
-    "verifyFailed": "验证失败"
+    "verifyFailed": "验证失败",
+    "result": {
+      "NOT_ACADEMIC": "这似乎不是学术邮箱。请使用你所在学校的邮箱（例如 name@university.edu）。",
+      "CODE_SENT": "我们已向 {email} 发送 6 位验证码。",
+      "CODE_EXPIRED": "验证码已过期。请重新获取。",
+      "TOO_MANY_CODES": "验证码错误次数过多。请重新获取。",
+      "CODE_WRONG": "验证码不正确。请重试。",
+      "VERIFIED": "验证成功。你的订阅已享受 {percent}% 教育优惠。"
+    }
   },
   "invoices": {
     "title": "发票",
@@ -333,6 +343,9 @@
     "back": "返回",
     "move": "改为 {plan}",
     "scheduling": "正在排期…",
-    "failed": "无法更改套餐"
+    "failed": "无法更改套餐",
+    "movedNow": "你现在使用的是 {plan} 套餐。",
+    "movesOn": "你将于 {date} 切换到 {plan} 套餐。在此之前仍使用当前套餐。",
+    "movesLater": "已付费周期结束后，你将切换到 {plan} 套餐。"
   }
 }

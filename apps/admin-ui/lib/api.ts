@@ -39,6 +39,7 @@ import type {
   SetEmbeddingProviderResult,
 } from './embeddings';
 import type {
+  TextCode,
   AuthTokens,
   MfaStatus,
   TeamSecurity,
@@ -710,7 +711,7 @@ function openJobEventStream(
   opts: {
     onProgress: (data: any) => void;
     onCompleted: (data: any) => void;
-    onFailed: (error: string) => void;
+    onFailed: (error: string, code?: TextCode) => void;
     onError?: (error: Error) => void;
     onState?: (state: string) => void;
     failedFallback: string;
@@ -737,7 +738,7 @@ function openJobEventStream(
         else if (opts.completedParseError) opts.onFailed(opts.completedParseError);
       } else if (type === 'failed') {
         handle.close();
-        opts.onFailed(data?.error || opts.failedFallback);
+        void jobFailed(opts, data);
       } else if (type === 'error' && data?.message) {
         handle.close();
         opts.onFailed(data.message);
@@ -745,6 +746,15 @@ function openJobEventStream(
     },
   });
   return handle;
+}
+
+/** Reports a failed job once the texts of the API's error codes are here: a reason can be one of them. */
+async function jobFailed(
+  to: { onFailed: (error: string, code?: TextCode) => void; failedFallback: string },
+  event: { error?: string; errorCode?: TextCode } | undefined,
+): Promise<void> {
+  if (event?.errorCode) await refusalTextsReady();
+  to.onFailed(event?.error || to.failedFallback, event?.errorCode);
 }
 
 type RefusedBody = { message?: string | string[]; code?: unknown; details?: unknown };
@@ -1670,7 +1680,7 @@ export const api = {
       });
     },
     reactivate(id: string) {
-      return request<{ message: string }>(`/projects/${id}/reactivate`, {
+      return request<{ message: string; authRecreated?: boolean }>(`/projects/${id}/reactivate`, {
         method: 'POST',
       });
     },
@@ -2043,6 +2053,7 @@ export const api = {
         progress: any;
         result?: any;
         failedReason?: string;
+        failedCode?: TextCode;
       }>(`/projects/import-supabase/jobs/${jobId}/status`);
     },
     cancelImport(jobId: string) {
@@ -2071,6 +2082,7 @@ export const api = {
         result?: ExportJobResult;
         fileAvailable?: boolean;
         failedReason?: string;
+        failedCode?: TextCode;
       }>(`/projects/${projectId}/export/jobs/${jobId}/status`);
     },
     streamExportProgress(
@@ -2079,7 +2091,7 @@ export const api = {
       callbacks: {
         onProgress: (data: ExportJobProgressEvent) => void;
         onCompleted: (data: ExportJobResult) => void;
-        onFailed: (error: string) => void;
+        onFailed: (error: string, code?: TextCode) => void;
         onError?: (error: Error) => void;
         onState?: (state: string) => void;
       },
@@ -2225,7 +2237,7 @@ export const api = {
       callbacks: {
         onProgress: (data: ImportJobProgressEvent) => void;
         onCompleted: (data: any) => void;
-        onFailed: (error: string) => void;
+        onFailed: (error: string, code?: TextCode) => void;
         onError?: (error: Error) => void;
         onState?: (state: string) => void;
       },
@@ -2662,7 +2674,7 @@ export const api = {
     },
     /** `resetUsers` replaces a realm that exists but does not work; without it the answer is 409 `realm_reset_required`. */
     repairRealm(projectId: string, opts: { resetUsers?: boolean } = {}) {
-      return request<{ message: string; realm: string; previousRealm?: string }>(
+      return request<{ message: string; realm: string; previousRealm?: string; problems?: string[] }>(
         `/projects/${projectId}/auth/repair`,
         { method: 'POST', body: JSON.stringify(opts) },
       );
@@ -2903,7 +2915,7 @@ export const api = {
       callbacks: {
         onProgress: (data: DataImportProgress) => void;
         onCompleted: (data: DataImportResult) => void;
-        onFailed: (error: string) => void;
+        onFailed: (error: string, code?: TextCode) => void;
         onState?: (state: string) => void;
         onError?: (error: unknown) => void;
       },
@@ -2927,7 +2939,7 @@ export const api = {
         } else if (event === 'failed') {
           finished = true;
           controller.abort();
-          callbacks.onFailed(data?.error || 'Import failed');
+          void jobFailed({ ...callbacks, failedFallback: 'Import failed' }, data);
         }
       };
 
@@ -2947,7 +2959,7 @@ export const api = {
             }
             if (status.state === 'failed') {
               finished = true;
-              callbacks.onFailed(status.failedReason || 'Import failed');
+              void jobFailed({ ...callbacks, failedFallback: 'Import failed' }, { error: status.failedReason, errorCode: status.failedCode });
               return;
             }
           } catch (err) {
@@ -4351,7 +4363,7 @@ export const api = {
       });
     },
     changePlan(teamId: string, planName: string) {
-      return request<{ message: string }>('/billing/change-plan', {
+      return request<{ message: string; scheduled?: boolean; effectiveAt?: string }>('/billing/change-plan', {
         method: 'POST',
         body: JSON.stringify({ teamId, planName }),
       });
@@ -4479,13 +4491,13 @@ export const api = {
       return request<{ connected: boolean }>('/admin/quickbooks/disconnect', { method: 'POST' });
     },
     requestStudentOtp(teamId: string, email: string) {
-      return request<{ otpSent: boolean; message: string }>(
+      return request<{ otpSent: boolean; message: string; messageCode?: string }>(
         '/billing/student-verification/request',
         { method: 'POST', body: JSON.stringify({ teamId, email }) },
       );
     },
     confirmStudentOtp(teamId: string, email: string, code: string) {
-      return request<{ verified: boolean; discountPercent: number; message: string }>(
+      return request<{ verified: boolean; discountPercent: number; message: string; messageCode?: string }>(
         '/billing/student-verification/confirm',
         { method: 'POST', body: JSON.stringify({ teamId, email, code }) },
       );

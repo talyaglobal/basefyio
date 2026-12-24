@@ -4,7 +4,7 @@
   "reload": "Reload billing",
   "viewOnly": "You can view billing for this team. Only the team owner can change payment or billing settings.",
   "noAccess": "Your role cannot view billing for this organization. An owner can turn on the billing view permission for your role.",
-  "availability": "Platform availability this month: <value>{percent} %</value> · <link>status page</link>",
+  "availability": "Platform availability this month: <value>{percent}%</value> · <link>status page</link>",
   "loadFailed": {
     "message": "Part of your billing information could not be loaded, so the plan or card shown here may be incomplete.",
     "retry": "Try again"
@@ -85,7 +85,9 @@
       "title": "Remove card",
       "description": "Remove this card from your account?",
       "confirm": "Remove"
-    }
+    },
+    "lastNeeded": "The {plan} plan needs a card. Add another card before you remove this one.",
+    "lastOwed": "There is still something to pay. Pay it before you remove this card."
   },
   "cardForm": {
     "titleAnother": "Add a card",
@@ -202,7 +204,15 @@
     "otherEmail": "Use a different email",
     "invalidEmail": "Enter a valid email address.",
     "sendFailed": "Could not send code",
-    "verifyFailed": "Verification failed"
+    "verifyFailed": "Verification failed",
+    "result": {
+      "NOT_ACADEMIC": "This does not look like an academic email. Use the address of your school or university (e.g. name@university.edu).",
+      "CODE_SENT": "We sent a 6-digit code to {email}.",
+      "CODE_EXPIRED": "The code has expired. Request a new one.",
+      "TOO_MANY_CODES": "Too many wrong codes. Request a new one.",
+      "CODE_WRONG": "That code is not correct. Try again.",
+      "VERIFIED": "Verified. The {percent}% education discount applies to your subscription."
+    }
   },
   "invoices": {
     "title": "Invoices",
@@ -333,6 +343,9 @@
     "back": "Back",
     "move": "Move to {plan}",
     "scheduling": "Scheduling…",
-    "failed": "Could not change the plan"
+    "failed": "Could not change the plan",
+    "movedNow": "You are now on the {plan} plan.",
+    "movesOn": "You move to the {plan} plan on {date}. Until then you keep your current plan.",
+    "movesLater": "You move to the {plan} plan when the period you paid for ends."
   }
 }

@@ -1238,8 +1238,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!ok) return;
     setEnablingRls(true);
     try {
-      const r = await api.projects.dbSetRls(projectId, { table: table.name, enabled: true });
-      toast.success(r.message);
+      await api.projects.dbSetRls(projectId, { table: table.name, enabled: true });
+      toast.success(tRls('done.enabled', { table: table.name }));
       setRlsReload((n) => n + 1);
     } catch (err: any) {
       toast.error(failure(err));

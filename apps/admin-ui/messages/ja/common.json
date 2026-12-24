@@ -119,7 +119,8 @@
       "DELETED": "削除済み",
       "PROVISIONING": "準備中",
       "FAILED": "セットアップ失敗"
-    }
+    },
+    "authRecreated": "プロジェクトを有効にしました。認証は作り直されたため、以前のユーザーと設定は復元できませんでした。"
   },
   "projectStatus": {
     "ACTIVE": "正常",
@@ -146,7 +147,8 @@
     "tablesNotImported": "完全にインポートされなかったテーブル：{tables}",
     "usersSkipped": "{count, plural, other {認証：{count}件のユーザーをスキップしました。}}",
     "autoCancelled": "停止していた以前のインポートを自動的にキャンセルしました",
-    "autoCancelledDescription": "インポートワーカーが古いキュー項目を回復しました。このインポートをもう一度実行してください。"
+    "autoCancelledDescription": "インポートワーカーが古いキュー項目を回復しました。このインポートをもう一度実行してください。",
+    "gone": "このインポートの進行状況は確認できなくなりました。プロジェクトを開いて、インポートされた内容を確認してください。"
   },
   "leaveGuard": {
     "title": "未保存の変更を破棄しますか？",
@@ -159,7 +161,8 @@
     "open": "エクスポートの状態を開く",
     "more": "キューにあと{count}件",
     "show": "エクスポートの状態を表示",
-    "current": "現在：{name}"
+    "current": "現在：{name}",
+    "gone": "このエクスポートは利用できなくなりました。新しく開始してください。"
   },
   "toast": {
     "cancel": "キャンセル",

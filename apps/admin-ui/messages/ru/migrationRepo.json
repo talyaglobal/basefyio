@@ -9,7 +9,7 @@
   "notRun": "не выполнен",
   "dryRunButton": "Пробный запуск ({count})",
   "apply": "Применить",
-  "pending": "не применено: {pending} · {repo} @ {ref}",
+  "pending": "{pending, plural, one {не применено: #} few {не применено: #} many {не применено: #} other {не применено: #}} · {repo} @ {ref}",
   "dryRunTitle": "Пробный запуск (с откатом)",
   "appliedTitle": "Применено",
   "confirmTitle": "{count, plural, one {Применить {count} файл миграции?} few {Применить {count} файла миграций?} many {Применить {count} файлов миграций?} other {Применить {count} файла миграций?}}",

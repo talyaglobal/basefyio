@@ -152,7 +152,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     try {
       if (statusChoice === 'ACTIVE') {
         const res = await api.projects.reactivate(project.id);
-        toast.success(res?.message || t('status.activated'));
+        toast.success(res?.authRecreated ? tState('authRecreated') : t('status.activated'));
       } else {
         await api.projects.sleep(project.id);
         toast.success(t('status.deactivated'));

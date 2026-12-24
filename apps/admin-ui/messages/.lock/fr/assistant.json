@@ -559,6 +559,18 @@
     "f91aaa552144",
     "2b15e1b7ade5"
   ],
+  "unavailable.reason.AI_KEY_UNREADABLE": [
+    "8a3b7ce6cd30",
+    "844fde91cf77"
+  ],
+  "unavailable.reason.AI_NOT_CONFIGURED": [
+    "7fc1bd7e56a0",
+    "4e2ae4806fc5"
+  ],
+  "unavailable.reason.AI_PLAN_REQUIRED": [
+    "0e8ca5c77a79",
+    "60645c0f52bc"
+  ],
   "unavailable.title": [
     "1c07dd1f175d",
     "6f53e0345685"

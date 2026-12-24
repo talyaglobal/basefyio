@@ -55,7 +55,8 @@
     "uniqueLetter": "У",
     "defaultPlaceholder": "по умолч.",
     "removeColumn": "Удалить столбец",
-    "submit": "Создать таблицу"
+    "submit": "Создать таблицу",
+    "created": "Таблица «{name}» создана"
   },
   "collection": {
     "name": "Название коллекции",

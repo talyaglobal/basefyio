@@ -38,7 +38,9 @@
       "description": "认证域存在但无法工作。替换它会移除本项目的所有用户：他们需要重新注册。此操作无法撤销。你的 API 密钥保持不变。",
       "confirm": "替换并移除用户",
       "done": "认证已修复",
-      "failed": "修复失败"
+      "failed": "修复失败",
+      "withProblems": "认证已修复，但仍有部分检查未通过：{problems}",
+      "replaced": "认证已替换。用户需要重新注册。"
     },
     "purge": {
       "button": "清理匿名用户",
@@ -324,7 +326,7 @@
       "resend": "Resend（当前）",
       "none": "无：由我的应用发送邮件"
     },
-    "noneNote": "本项目不发送任何认证邮件：验证、密码重置、魔法链接、邀请、邮箱变更和欢迎邮件全部跳过。请在你的服务器上用 service 密钥创建链接和验证码（<code>POST /api/auth/v1/admin/generate_link</code>），并用你自己的邮件程序发送。",
+    "noneNote": "本项目不发送任何认证邮件：验证、密码重置、魔法链接、邀请、邮箱变更和欢迎邮件全部跳过。请在你的服务器上用服务密钥创建链接和验证码（<code>POST /api/auth/v1/admin/generate_link</code>），并用你自己的邮件程序发送。",
     "smtp": {
       "host": "SMTP 主机",
       "port": "SMTP 端口",

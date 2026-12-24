@@ -55,7 +55,8 @@
     "uniqueLetter": "E",
     "defaultPlaceholder": "Standard",
     "removeColumn": "Spalte entfernen",
-    "submit": "Tabelle erstellen"
+    "submit": "Tabelle erstellen",
+    "created": "Tabelle „{name}“ erstellt"
   },
   "collection": {
     "name": "Name der Collection",

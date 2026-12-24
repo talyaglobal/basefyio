@@ -4,7 +4,7 @@
   "reload": "결제 정보 다시 불러오기",
   "viewOnly": "이 팀의 결제 정보를 볼 수 있습니다. 결제 설정은 팀 소유자만 변경할 수 있습니다.",
   "noAccess": "현재 역할로는 이 조직의 결제 정보를 볼 수 없습니다. 소유자가 이 역할에 결제 정보 보기 권한을 켤 수 있습니다.",
-  "availability": "이번 달 플랫폼 가용성: <value>{percent} %</value> · <link>상태 페이지</link>",
+  "availability": "이번 달 플랫폼 가용성: <value>{percent}%</value> · <link>상태 페이지</link>",
   "loadFailed": {
     "message": "결제 정보 일부를 불러오지 못해 여기 표시된 플랜이나 카드가 불완전할 수 있습니다.",
     "retry": "다시 시도"
@@ -85,7 +85,9 @@
       "title": "카드 제거",
       "description": "이 카드를 계정에서 제거하시겠습니까?",
       "confirm": "제거"
-    }
+    },
+    "lastNeeded": "{plan} 플랜에는 카드가 필요합니다. 이 카드를 제거하기 전에 다른 카드를 추가하세요.",
+    "lastOwed": "아직 결제할 금액이 있습니다. 결제한 뒤 이 카드를 제거하세요."
   },
   "cardForm": {
     "titleAnother": "카드 추가",
@@ -180,7 +182,7 @@
     "upgrade": "업그레이드",
     "changing": "변경 중…",
     "yours": "현재 플랜",
-    "cancel": "취소",
+    "cancel": "구독 취소",
     "downgrade": "{plan}(으)로 다운그레이드",
     "moreLimits": "{plan}보다 높은 한도가 필요하세요? <link>{enterprise} 평가 요청</link>: 운영 내용을 알려 주시면 추가분을 견적해 드립니다.",
     "moreLimitsAnyPlan": "이 플랜보다 높은 한도가 필요하세요? <link>{enterprise} 평가 요청</link>: 운영 내용을 알려 주시면 추가분을 견적해 드립니다.",
@@ -202,7 +204,15 @@
     "otherEmail": "다른 이메일 사용",
     "invalidEmail": "올바른 이메일 주소를 입력하세요.",
     "sendFailed": "코드를 보낼 수 없습니다",
-    "verifyFailed": "인증 실패"
+    "verifyFailed": "인증 실패",
+    "result": {
+      "NOT_ACADEMIC": "학교 이메일이 아닌 것 같습니다. 학교 또는 대학교 주소를 사용하세요(예: name@university.edu).",
+      "CODE_SENT": "{email}(으)로 6자리 코드를 보냈습니다.",
+      "CODE_EXPIRED": "코드가 만료되었습니다. 새 코드를 요청하세요.",
+      "TOO_MANY_CODES": "잘못된 코드를 너무 많이 입력했습니다. 새 코드를 요청하세요.",
+      "CODE_WRONG": "코드가 올바르지 않습니다. 다시 시도하세요.",
+      "VERIFIED": "인증되었습니다. 구독에 {percent}% 교육 할인이 적용됩니다."
+    }
   },
   "invoices": {
     "title": "청구서",
@@ -333,6 +343,9 @@
     "back": "뒤로",
     "move": "{plan}(으)로 변경",
     "scheduling": "예약 중…",
-    "failed": "플랜을 변경할 수 없습니다"
+    "failed": "플랜을 변경할 수 없습니다",
+    "movedNow": "이제 {plan} 플랜을 사용합니다.",
+    "movesOn": "{date}에 {plan} 플랜으로 변경됩니다. 그때까지는 현재 플랜이 유지됩니다.",
+    "movesLater": "결제한 기간이 끝나면 {plan} 플랜으로 변경됩니다."
   }
 }

@@ -119,7 +119,8 @@
       "DELETED": "已删除",
       "PROVISIONING": "开通中",
       "FAILED": "设置失败"
-    }
+    },
+    "authRecreated": "项目已激活。认证已重新创建；之前的用户和设置无法恢复。"
   },
   "projectStatus": {
     "ACTIVE": "正常",
@@ -146,7 +147,8 @@
     "tablesNotImported": "未完整导入的表：{tables}",
     "usersSkipped": "{count, plural, other {认证：已跳过 {count} 个用户。}}",
     "autoCancelled": "之前卡住的导入已自动取消",
-    "autoCancelledDescription": "导入进程清理了旧的队列项目。请重新尝试此次导入。"
+    "autoCancelledDescription": "导入进程清理了旧的队列项目。请重新尝试此次导入。",
+    "gone": "无法再跟踪此导入。请打开项目查看已导入的内容。"
   },
   "leaveGuard": {
     "title": "放弃未保存的更改？",
@@ -159,7 +161,8 @@
     "open": "打开导出状态",
     "more": "队列中还有 {count} 个",
     "show": "显示导出状态",
-    "current": "当前：{name}"
+    "current": "当前：{name}",
+    "gone": "此导出已不可用。请重新开始一次。"
   },
   "toast": {
     "cancel": "取消",

@@ -147,7 +147,8 @@ export default function OrganizationLayout({ children }: { children: React.React
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {organization && <OrganizationKindBadge kind={organization.kind} />}
-              {organization?.isPersonal && (
+              {/* The kind badge already says it for the organization made at sign-up. */}
+              {organization?.isPersonal && organization.kind !== 'PERSONAL' && (
                 <span className="rounded-xs border px-2 py-0.5 text-xs font-medium">{t('personal')}</span>
               )}
               {customerPlanLabel(organization?.plan, profile?.role === 'ROOT') && (

@@ -131,8 +131,8 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
   const tErrors = useTranslations('errors');
   const serverTexts = useServerTexts(open);
   // The effects that load and follow read these through a ref: a change of language must not run them again.
-  const text = useRef({ t, tErrors });
-  text.current = { t, tErrors };
+  const text = useRef({ t, tErrors, serverTexts });
+  text.current = { t, tErrors, serverTexts };
 
   const [step, setStep] = useState<WizardStep>('upload');
   const [busy, setBusy] = useState(false);
@@ -567,7 +567,8 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         }
         onCompletedRef.current?.();
       },
-      onFailed: (msg) => {
+      onFailed: (error, code) => {
+        const msg = text.current.serverTexts.text(error, code);
         setError(msg);
         setStep('done');
         toast.error(text.current.t('toast.failed', { reason: msg }));

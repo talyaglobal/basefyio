@@ -9,7 +9,7 @@
   "notRun": "non exécuté",
   "dryRunButton": "Essai à blanc ({count})",
   "apply": "Appliquer",
-  "pending": "{pending} non appliquées · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# non appliquée} many {# non appliquées} other {# non appliquées}} · {repo} @ {ref}",
   "dryRunTitle": "Essai à blanc (annulé)",
   "appliedTitle": "Appliquées",
   "confirmTitle": "{count, plural, one {Appliquer {count} fichier de migration ?} many {Appliquer {count} de fichiers de migration ?} other {Appliquer {count} fichiers de migration ?}}",

@@ -42,5 +42,6 @@
   "leaveGuard": "Question asked before leaving a page with changes that are not saved. “confirm” is a button.",
   "exportToast": "Small box in the corner while an export runs; little room.",
   "ui.suggestions": "Screen reader name of the list under a search field of a picker.",
-  "toast": "Buttons of a short message. Verbs."
+  "toast": "Buttons of a short message. Verbs.",
+  "projectState.authRecreated": "Short message after a project was activated: its users were gone and the sign-in service starts empty."
 }

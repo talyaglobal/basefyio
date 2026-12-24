@@ -59,7 +59,8 @@
     "confirm": "auth.uid() devolverá el id del usuario con sesión iniciada como uuid, así que las columnas uuid podrán usar DEFAULT auth.uid() y compararse sin conversión. Nada usa hoy la versión de texto. Desde aquí no podrás volver atrás.",
     "switch": "Cambiar a uuid",
     "note": "<code>auth.uid()</code> devuelve el id de usuario como <strong>texto</strong> en este proyecto (se creó antes de que los proyectos nuevos tuvieran la versión uuid), así que una columna uuid necesita una conversión (<code>{cast}</code> o <code>{defaultCast}</code>). Puedes hacer que devuelva uuid, como en Supabase, mientras nada lo use todavía.",
-    "blocked": "No se cambió: estos todavía usan <code>auth.uid()</code> como texto. Cámbialos o elimínalos primero:"
+    "blocked": "No se cambió: estos todavía usan <code>auth.uid()</code> como texto. Cámbialos o elimínalos primero:",
+    "done": "auth.uid() ahora devuelve uuid"
   },
   "noUidHelper": "Esta base de datos no tiene el ayudante <code>auth.uid()</code>; las plantillas leen al usuario con sesión iniciada directamente con <code>{call}</code>.",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "Comprobar contra la base de datos",
     "save": "Guardar cambios",
     "create": "Crear política"
+  },
+  "done": {
+    "enabled": "La seguridad a nivel de fila está activada en {table}",
+    "disabled": "La seguridad a nivel de fila está desactivada en {table}",
+    "forced": "Las políticas de {table} ahora también se aplican a su propietario",
+    "unforced": "Las políticas de {table} ya no se aplican a su propietario",
+    "dropped": "Política «{policy}» eliminada",
+    "created": "Política «{policy}» creada",
+    "updated": "Política «{policy}» actualizada",
+    "checked": "La política es válida. No se guardó nada."
   }
 }

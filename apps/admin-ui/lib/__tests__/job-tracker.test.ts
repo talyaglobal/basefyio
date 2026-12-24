@@ -57,6 +57,16 @@ describe('following a background job', () => {
     expect(t.onFailed).not.toHaveBeenCalled();
   });
 
+  it('passes the code of a reason on, from the stream and from a poll', async () => {
+    const reason = { failedReason: 'Cancelled by user', failedCode: { code: 'JOB_CANCELLED' } };
+    const polled = setup(async () => ({ state: 'failed', ...reason }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(polled.onFailed).toHaveBeenCalledExactlyOnceWith(reason.failedReason, reason.failedCode);
+    const streamed = setup(async () => null);
+    streamed.stream.onFailed(reason.failedReason, reason.failedCode);
+    expect(streamed.onFailed).toHaveBeenCalledExactlyOnceWith(reason.failedReason, reason.failedCode);
+  });
+
   it('takes the unknown job of the stream the same way', () => {
     const t = setup(async () => null);
     t.stream.onFailed('Job not found');
@@ -77,7 +87,7 @@ describe('following a background job', () => {
     expect(calls).toBe(3);
     expect(t.onFailed).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(t.onFailed).toHaveBeenCalledExactlyOnceWith('Export failed');
+    expect(t.onFailed).toHaveBeenCalledExactlyOnceWith('Export failed', undefined);
   });
 
   it('does not ask while signed out', async () => {

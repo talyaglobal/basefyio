@@ -55,7 +55,8 @@
     "uniqueLetter": "U",
     "defaultPlaceholder": "défaut",
     "removeColumn": "Retirer la colonne",
-    "submit": "Créer la table"
+    "submit": "Créer la table",
+    "created": "Table « {name} » créée"
   },
   "collection": {
     "name": "Nom de la collection",

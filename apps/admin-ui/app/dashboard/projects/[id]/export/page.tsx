@@ -97,7 +97,7 @@ export default function ProjectExportPage() {
     [currentProjectExports, selectedJobId],
   );
   const progress = selectedExport?.progress ?? null;
-  const failed = selectedExport?.status === 'failed' ? selectedExport.error || t('status.failedFallback') : null;
+  const failed = selectedExport?.status === 'failed' ? (selectedExport.error && serverTexts.text(selectedExport.error, selectedExport.errorCode)) || t('status.failedFallback') : null;
   const result = selectedExport?.result ?? null;
   const jobState = selectedExport?.state ?? null;
 

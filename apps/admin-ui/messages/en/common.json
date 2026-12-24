@@ -119,7 +119,8 @@
       "DELETED": "DELETED",
       "PROVISIONING": "PROVISIONING",
       "FAILED": "SETUP FAILED"
-    }
+    },
+    "authRecreated": "Project activated. Authentication was recreated; previous users and settings could not be restored."
   },
   "projectStatus": {
     "ACTIVE": "Healthy",
@@ -146,7 +147,8 @@
     "tablesNotImported": "Tables not fully imported: {tables}",
     "usersSkipped": "{count, plural, one {Auth: {count} user(s) skipped.} other {Auth: {count} user(s) skipped.}}",
     "autoCancelled": "Previous stuck import was auto-cancelled",
-    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import."
+    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import.",
+    "gone": "This import can no longer be followed. Open the project to see what was imported."
   },
   "leaveGuard": {
     "title": "Discard unsaved changes?",
@@ -159,7 +161,8 @@
     "open": "Open export status",
     "more": "+{count} more in queue",
     "show": "Show export status",
-    "current": "Current: {name}"
+    "current": "Current: {name}",
+    "gone": "This export is no longer available. Start a new one."
   },
   "toast": {
     "cancel": "Cancel",

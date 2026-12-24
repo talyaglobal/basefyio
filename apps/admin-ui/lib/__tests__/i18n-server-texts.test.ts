@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import serverTextsEn from '../../messages/en/serverTexts.json';
 import { loadStoredSupabaseImportLog, saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
 import { messageFallback } from '@/lib/i18n/config';
+import { serverErrorLoader } from '@/lib/i18n/server-errors';
 import { serverText, serverTexts, type ServerTextTranslator } from '@/lib/i18n/server-texts';
 import { normalizeImportProgressData, parseProjectSupabaseImportLog, type TextCodes } from '@/lib/types';
 
@@ -43,6 +44,15 @@ describe('serverText', () => {
         de,
       ),
     ).toBe('Tiefer als 8 Ebenen (ausgelassen)');
+  });
+
+  it('finds the reason a job failed among the texts of refused requests', async () => {
+    const refused = { code: 'SOURCE_LOGIN_REFUSED' };
+    expect(serverText('The server refused it.', refused, de)).toBe('The server refused it.');
+    const load = serverErrorLoader('de', async (locale) => ({ default: { SOURCE_LOGIN_REFUSED: locale === 'de' ? 'Zugang abgelehnt.' : 'Refused.' } }));
+    await load();
+    expect(serverText('The server refused it.', refused, de)).toBe('Zugang abgelehnt.');
+    load.stop();
   });
 
   it('shows the English line without a code, for an unknown or malformed one, a missing value, and before the texts are here', () => {
