@@ -1,3 +1,4 @@
 {
-  "admin": "For the people who run the platform, not for customers."
+  "admin": "For the people who run the platform, not for customers.",
+  "admin.items": "Each line names tabs of the page: use the words of consoleAdmin.tabs."
 }

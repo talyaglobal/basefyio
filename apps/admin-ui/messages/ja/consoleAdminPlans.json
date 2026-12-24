@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}：表示名が空です",
+    "price": "{plan}：月額料金を入力してください（無料プランは0）",
+    "projects": "{plan}：プロジェクトの上限は整数で入力するか、無制限の場合は空欄にしてください",
+    "members": "{plan}：組織メンバーの上限は整数で入力するか、無制限の場合は空欄にしてください",
+    "apiRequests": "{plan}：APIリクエストの上限は整数で入力するか、無制限の場合は空欄にしてください",
+    "storage": "{plan}：ストレージの上限は数値で入力するか、無制限の場合は空欄にしてください",
+    "database": "{plan}：データベースサイズの上限は数値で入力するか、無制限の場合は空欄にしてください",
+    "bandwidth": "{plan}：帯域幅の上限は数値で入力するか、無制限の場合は空欄にしてください"
+  },
+  "saved": "プランの変更を保存しました",
+  "saveFailed": "プランの変更を保存できませんでした",
+  "new": {
+    "incomplete": "プラン名と表示名は必須です",
+    "priceMissing": "月額料金を入力してください（無料プランは0）",
+    "created": "新しいプランを作成しました",
+    "failed": "プランを作成できませんでした",
+    "name": "plan-name（例：enterprise）",
+    "displayName": "表示名",
+    "price": "月額USD",
+    "creating": "作成中…",
+    "add": "新しいプランを追加"
+  },
+  "title": "料金プラン",
+  "intro": "行を編集して「変更を保存」を押してください。上限が空欄の場合は無制限です。",
+  "save": "変更を保存",
+  "noChanges": "変更なし",
+  "column": {
+    "name": "プラン名",
+    "price": "月額料金（USD）",
+    "projects": "プロジェクト",
+    "storage": "ストレージ（MB/GB）",
+    "database": "DBサイズ（MB/GB）",
+    "members": "組織メンバー",
+    "apiRequests": "APIリクエスト/月",
+    "bandwidth": "帯域幅（MB/GB）",
+    "public": "公開",
+    "delete": "削除"
+  },
+  "field": {
+    "displayName": "{plan}：表示名",
+    "price": "{plan}：月額料金（USD）",
+    "projects": "{plan}：プロジェクト",
+    "storage": "{plan}：ストレージ",
+    "storageUnit": "{plan}：ストレージの単位",
+    "database": "{plan}：DBサイズ",
+    "databaseUnit": "{plan}：DBサイズの単位",
+    "members": "{plan}：組織メンバー",
+    "apiRequests": "{plan}：月間APIリクエスト",
+    "bandwidth": "{plan}：帯域幅",
+    "bandwidthUnit": "{plan}：帯域幅の単位",
+    "public": "{plan}：公開"
+  },
+  "unlimited": "無制限",
+  "public": {
+    "yes": "はい",
+    "no": "いいえ"
+  },
+  "delete": {
+    "inUse": "{count, plural, other {このプランを{count}件の組織が利用しています。先に別のプランへ移してください。}}",
+    "title": "プランの削除",
+    "confirm": "プランを削除",
+    "description": "プラン「{plan}」を削除しますか？この操作は元に戻せません。",
+    "done": "{plan}を削除しました。",
+    "failed": "プランを削除できませんでした",
+    "button": "削除"
+  }
+}

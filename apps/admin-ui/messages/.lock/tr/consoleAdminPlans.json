@@ -1,0 +1,222 @@
+{
+  "column.apiRequests": [
+    "3bd9775b39c3",
+    "0c08c22b4350"
+  ],
+  "column.bandwidth": [
+    "1f108a1280ce",
+    "c2d0eea9fc30"
+  ],
+  "column.database": [
+    "317a6dd23426",
+    "8bf5cdceae33"
+  ],
+  "column.delete": [
+    "e2d0a54968ea",
+    "f698e9b40f9f"
+  ],
+  "column.members": [
+    "51f5fdb4d6dd",
+    "335cc7bc4433"
+  ],
+  "column.name": [
+    "ad65c47a0e5f",
+    "7c2e27f8f0a2"
+  ],
+  "column.price": [
+    "22fd947c91ce",
+    "4baf0968f017"
+  ],
+  "column.projects": [
+    "04e2a9728af7",
+    "30bcb5bccd3e"
+  ],
+  "column.public": [
+    "591935b15b1c",
+    "c5848e39e3a2"
+  ],
+  "column.storage": [
+    "ba62eaec045a",
+    "633a517f2f58"
+  ],
+  "delete.button": [
+    "e2d0a54968ea",
+    "f698e9b40f9f"
+  ],
+  "delete.confirm": [
+    "661b56755341",
+    "8546b2337a9a"
+  ],
+  "delete.description": [
+    "1cf497e82b6a",
+    "9c7e8e6967a4"
+  ],
+  "delete.done": [
+    "436793d20fe1",
+    "4004546635e9"
+  ],
+  "delete.failed": [
+    "7bbc9856472c",
+    "70a2a927b4ca"
+  ],
+  "delete.inUse": [
+    "f1b281ef1ffc",
+    "ba95258ed759"
+  ],
+  "delete.title": [
+    "661b56755341",
+    "8546b2337a9a"
+  ],
+  "field.apiRequests": [
+    "80767c96a0bd",
+    "29e6314a7962"
+  ],
+  "field.bandwidth": [
+    "a3f8296999c9",
+    "3fef4009595e"
+  ],
+  "field.bandwidthUnit": [
+    "24510ba77c86",
+    "fae5c4f8e746"
+  ],
+  "field.database": [
+    "31abe6a1465f",
+    "161528b407f6"
+  ],
+  "field.databaseUnit": [
+    "d1de3f54d694",
+    "437493baf020"
+  ],
+  "field.displayName": [
+    "b1ea786433f5",
+    "e74a64fca816"
+  ],
+  "field.members": [
+    "cb2faa67581c",
+    "e7c3cd214957"
+  ],
+  "field.price": [
+    "7718421e9f1f",
+    "9adfff752dff"
+  ],
+  "field.projects": [
+    "aa298a7fe38d",
+    "dafb72f30736"
+  ],
+  "field.public": [
+    "b9dd2323f626",
+    "86ae3bee8c4c"
+  ],
+  "field.storage": [
+    "a4bcd0ab7a91",
+    "900c4d4c36f4"
+  ],
+  "field.storageUnit": [
+    "cd5e3b434a88",
+    "4761f3d8d49a"
+  ],
+  "intro": [
+    "bd272cad1c50",
+    "3973a24f3648"
+  ],
+  "new.add": [
+    "6bbe16ced085",
+    "5ef4dbbc3fad"
+  ],
+  "new.created": [
+    "44a91efd85cc",
+    "67d82454e837"
+  ],
+  "new.creating": [
+    "def70944c9bb",
+    "75eeda8765fc"
+  ],
+  "new.displayName": [
+    "2b7f6a84de91",
+    "e9007ad9184a"
+  ],
+  "new.failed": [
+    "2b800fd28d0e",
+    "63eca90fc998"
+  ],
+  "new.incomplete": [
+    "9a38b2a3e812",
+    "5744c493badb"
+  ],
+  "new.name": [
+    "413c7e43a99f",
+    "f3a6180ab145"
+  ],
+  "new.price": [
+    "5f32a3a6c5d2",
+    "5f6227f85ebe"
+  ],
+  "new.priceMissing": [
+    "8de90410c2e5",
+    "7a6b716c957a"
+  ],
+  "noChanges": [
+    "c699aa00b26d",
+    "76cdc0fc86d1"
+  ],
+  "problem.apiRequests": [
+    "ca17e4971f80",
+    "fdc1fd479c6b"
+  ],
+  "problem.bandwidth": [
+    "0eea5f009464",
+    "b9c6e91bd2b8"
+  ],
+  "problem.database": [
+    "c57eed234271",
+    "9dda9335dac9"
+  ],
+  "problem.displayName": [
+    "03b3b2560505",
+    "658b9dfdd039"
+  ],
+  "problem.members": [
+    "260ba5468e58",
+    "06ed3217bb73"
+  ],
+  "problem.price": [
+    "b4bce2d55932",
+    "4a329f86e229"
+  ],
+  "problem.projects": [
+    "6dea3bc56771",
+    "fcbee2d7e3e2"
+  ],
+  "problem.storage": [
+    "016e2fb531f8",
+    "e004d8d445c6"
+  ],
+  "public.no": [
+    "1ea442a134b2",
+    "cac400c7ec07"
+  ],
+  "public.yes": [
+    "85a39ab345d6",
+    "00e9738b77c7"
+  ],
+  "save": [
+    "35322b5bb5a2",
+    "f63044f8dff1"
+  ],
+  "saveFailed": [
+    "267e75ee8f0f",
+    "07400094041a"
+  ],
+  "saved": [
+    "84546f22053c",
+    "312521203e76"
+  ],
+  "title": [
+    "196c991429da",
+    "a84d1e656940"
+  ],
+  "unlimited": [
+    "11dde17d6c3e",
+    "386514448fbe"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Launch pricing",
+  "description": "While the end date is in the future, the website pricing page shows the launch prices with the regular price next to them. After it, the cards show the regular prices. The Pro plan price itself (what Stripe charges) is edited on the plan, not here.",
+  "chargedPrices": "The Enterprise and Pro plan prices charged are set in the Pricing Plans tab; when the launch ends, update them there to the regular prices.",
+  "loadFailedTitle": "Could not load.",
+  "loadFailed": "Could not load the launch pricing.",
+  "nowWithEnd": "Now: {state, select, launch {launch prices are shown} other {regular prices are shown}} (end {end} UTC).",
+  "nowWithoutEnd": "Now: {state, select, launch {launch prices are shown} other {regular prices are shown}} (no end date).",
+  "endDate": "End date (UTC)",
+  "noEndDate": "No end date",
+  "price": {
+    "proRegularUsd": "Pro regular price (USD/month)",
+    "enterpriseLaunchFromUsd": "Enterprise launch price from (USD/month)",
+    "enterpriseRegularFromUsd": "Enterprise regular price from (USD/month)"
+  },
+  "endMissing": "Enter a date and time (UTC), or tick No end date.",
+  "endInFuture": "The end date must be in the future.",
+  "priceRange": "Enter a whole number of USD from 1 to {max}.",
+  "notSavedTitle": "Not saved.",
+  "saveFailed": "Could not save the launch pricing.",
+  "savedTitle": "Saved.",
+  "saved": "The website shows the change within about two minutes.",
+  "saving": "Saving...",
+  "save": "Save launch pricing"
+}

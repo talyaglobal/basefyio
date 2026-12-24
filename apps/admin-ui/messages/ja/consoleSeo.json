@@ -1,0 +1,33 @@
+{
+  "title": "SEO管理",
+  "intro": "クローラーと同じ視点で公開中のサイトを監査します。Search Consoleや有料の調査アカウントは不要です。クリック数と表示回数は<link>ユーザーと請求 → Search Console</link>を参照してください。",
+  "back": "コンソール",
+  "run": "監査を実行",
+  "none": "このセッションではまだ監査を実行していません。「監査を実行」で公開中のサイトを確認してください。",
+  "failed": "監査に失敗しました",
+  "failedStatus": "監査に失敗しました（{status}）",
+  "incomplete": "監査が不完全です",
+  "serving": "配信中",
+  "sitemapUrls": "サイトマップのURL数",
+  "pagesSampled": "抽出ページ数",
+  "checked": "確認日時 {date}",
+  "slowest": "最も遅いページ {ms} ms",
+  "noFindings": "問題は見つかりませんでした。外部から実施できるチェックはすべて合格です。",
+  "openPage": "ページを開く",
+  "severity": {
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
+  "severityCount": {
+    "high": "{count, plural, other {高 #}}",
+    "medium": "{count, plural, other {中 #}}",
+    "low": "{count, plural, other {低 #}}"
+  },
+  "category": {
+    "crawlability": "クロール可能性",
+    "on-page": "ページ内",
+    "geo": "AI検索（GEO）",
+    "performance": "パフォーマンス"
+  }
+}

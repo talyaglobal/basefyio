@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "无法连接实时检查器",
   "IMPORT_STREAM_FAILED": "无法连接导入任务流",
   "REALTIME_STREAM_FAILED": "无法连接实时数据流",
-  "PROXY_FAILURE": "转发到 platform-api 时代理失败：{detail}"
+  "PROXY_FAILURE": "转发到 platform-api 时代理失败：{detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "未授权",
+  "SEO_AUDIT_FORBIDDEN": "禁止访问",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "无法验证会话",
+  "SEO_AUDIT_FAILED": "审计失败"
 }

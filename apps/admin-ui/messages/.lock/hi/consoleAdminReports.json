@@ -1,0 +1,162 @@
+{
+  "content.analytics.description": [
+    "3d0084dabad6",
+    "caa1aed78de1"
+  ],
+  "content.analytics.label": [
+    "94c116ee118a",
+    "87b6ce87d18c"
+  ],
+  "content.deletedProjects.description": [
+    "af385e8e7029",
+    "2d48f0486c56"
+  ],
+  "content.deletedProjects.label": [
+    "a420d00ec2d4",
+    "c10e3c059398"
+  ],
+  "content.deletedTeams.description": [
+    "c6a4d257073d",
+    "6c0916f54417"
+  ],
+  "content.deletedTeams.label": [
+    "6cb71b284638",
+    "8e534188c127"
+  ],
+  "content.newProjects.description": [
+    "dd628606d32b",
+    "cdf0fe06e7de"
+  ],
+  "content.newProjects.label": [
+    "e35af8a9300a",
+    "8f324db6b529"
+  ],
+  "content.newTeams.description": [
+    "b94256c53700",
+    "6c7a995ddf01"
+  ],
+  "content.newTeams.label": [
+    "28bb1e9c6db0",
+    "4244142a8c96"
+  ],
+  "content.newUsers.description": [
+    "9bb971abb5b3",
+    "204ea5f4b65a"
+  ],
+  "content.newUsers.label": [
+    "d3ee48b0f286",
+    "14441d4f508e"
+  ],
+  "content.saved": [
+    "f6b4043f1041",
+    "3cd5b80c85dc"
+  ],
+  "content.searchConsole.description": [
+    "ced980926799",
+    "30351dcdc488"
+  ],
+  "content.searchConsole.label": [
+    "5ec092ae51f8",
+    "5ec092ae51f8"
+  ],
+  "content.stripe.description": [
+    "3c36dc4f932a",
+    "b0a5036ae3d1"
+  ],
+  "content.stripe.label": [
+    "961a6062ba1b",
+    "961a6062ba1b"
+  ],
+  "content.title": [
+    "ba5f4bab04c9",
+    "0a16525127b4"
+  ],
+  "intro": [
+    "bc25ce94d598",
+    "d0a2fdee23c9"
+  ],
+  "schedule.daily.description": [
+    "67a03c1ea9dc",
+    "43985d14474b"
+  ],
+  "schedule.daily.disabled": [
+    "baf0921de21d",
+    "681599ce1e53"
+  ],
+  "schedule.daily.enabled": [
+    "f95de0538a14",
+    "d6ce58dff4e0"
+  ],
+  "schedule.daily.label": [
+    "b36c2611dcdf",
+    "0c0c1e4bed0f"
+  ],
+  "schedule.hint": [
+    "a5b58f0e9bc7",
+    "e884ec6e8a2e"
+  ],
+  "schedule.monthly.description": [
+    "40f3c8d59229",
+    "251dfad85590"
+  ],
+  "schedule.monthly.disabled": [
+    "b089b8d0b81e",
+    "15b1fe917b13"
+  ],
+  "schedule.monthly.enabled": [
+    "09ba6585f6f7",
+    "38060c8b2e13"
+  ],
+  "schedule.monthly.label": [
+    "9b11f6b707d2",
+    "a9874db04144"
+  ],
+  "schedule.none": [
+    "c902076707a2",
+    "dc5b3c6f80ee"
+  ],
+  "schedule.title": [
+    "f4830a1dae29",
+    "6434cb8227c0"
+  ],
+  "schedule.weekly.description": [
+    "4afa27236d8e",
+    "fcb6b324ab58"
+  ],
+  "schedule.weekly.disabled": [
+    "3e2c6e08fb91",
+    "2ce4ba03c130"
+  ],
+  "schedule.weekly.enabled": [
+    "e549c632aa2d",
+    "841e2df4d909"
+  ],
+  "schedule.weekly.label": [
+    "2975132481a7",
+    "d05cdc356365"
+  ],
+  "schedule.yearly.description": [
+    "e0db36e89020",
+    "dc5e51844487"
+  ],
+  "schedule.yearly.disabled": [
+    "0c02eb8faae4",
+    "e573c7b2ae1e"
+  ],
+  "schedule.yearly.enabled": [
+    "9ee30de28353",
+    "588093303789"
+  ],
+  "schedule.yearly.label": [
+    "6e69b59ed34d",
+    "3d9724171389"
+  ],
+  "title": [
+    "1c572320039e",
+    "851a9d8d48c1"
+  ],
+  "updateFailed": [
+    "8eb4917bbe54",
+    "c9c6348346eb"
+  ]
+}

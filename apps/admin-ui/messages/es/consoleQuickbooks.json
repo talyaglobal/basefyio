@@ -1,0 +1,85 @@
+{
+  "loadFailed": "No se pudo cargar QuickBooks",
+  "connected": "QuickBooks conectado",
+  "connectionFailed": "La conexión con QuickBooks falló: {reason}",
+  "startFailed": "No se pudo iniciar la conexión",
+  "disconnectDialog": {
+    "title": "Desconectar QuickBooks",
+    "description": "Se dejan de crear Sales Receipts para las ventas nuevas hasta que vuelvas a conectar. Los recibos existentes permanecen en QuickBooks.",
+    "confirm": "Desconectar"
+  },
+  "disconnected": "Desconectado",
+  "retryDialog": {
+    "title": "Reintentar esta sincronización",
+    "description": "Esto envía un Sales Receipt de la factura {invoice} ({amount}) a QuickBooks. Si ya existe un recibo para esta factura, no se crea nada nuevo.",
+    "confirm": "Reintentar"
+  },
+  "receiptCreated": "Sales Receipt creado",
+  "alreadyInQuickbooks": "Ya estaba en QuickBooks, no se ha creado nada nuevo",
+  "retryFailed": "El reintento falló",
+  "testDialog": {
+    "title": "Crear un recibo de prueba",
+    "description": "Esto crea un Sales Receipt real en la empresa de QuickBooks conectada.",
+    "confirm": "Crear recibo de prueba"
+  },
+  "testCreated": "Sales Receipt de prueba creado (n.º {number})",
+  "testFailed": "La prueba falló",
+  "notConfigured": "QuickBooks no está configurado",
+  "notConfiguredHint": "Define QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI en la API y después conecta.",
+  "redirecting": "Redirigiendo…",
+  "connect": "Conectar QuickBooks",
+  "connectedTo": "Conectado a <b>{company}</b>",
+  "connectedToYours": "Conectado a <b>tu empresa</b>",
+  "since": "desde el {date}",
+  "creating": "Creando…",
+  "runTest": "Crear recibo de prueba",
+  "refresh": "Actualizar",
+  "reconnect": "Volver a conectar",
+  "disconnect": "Desconectar",
+  "stats": {
+    "inQuickbooks": "En QuickBooks",
+    "deleted": "Eliminados en QB",
+    "failed": "Fallidos",
+    "total": "Importe total sincronizado"
+  },
+  "autoCreate": "Crear un Sales Receipt en cada venta",
+  "autoCreateHint": "Si está desactivado, no se envía ningún documento a QuickBooks. Última sincronización: {date}",
+  "autoCreateLabel": "Crear registros de QuickBooks automáticamente",
+  "receiptsTitle": "Sales Receipts en QuickBooks",
+  "shown": "{count, plural, one {{count} mostrado} many {{count} mostrados} other {{count} mostrados}}",
+  "liveUnavailableReason": "No se pudieron leer los datos en directo de QuickBooks: {error}.",
+  "liveUnavailable": "No se pudieron leer los datos en directo de QuickBooks.",
+  "noReceipts": "Aún no hay Sales Receipts en QuickBooks. Usa «Crear recibo de prueba» o espera a la próxima venta pagada.",
+  "columns": {
+    "date": "Fecha",
+    "docNumber": "N.º doc.",
+    "customer": "Cliente",
+    "amount": "Importe",
+    "note": "Nota",
+    "when": "Cuándo",
+    "invoice": "Factura",
+    "status": "Estado",
+    "receipt": "Recibo"
+  },
+  "openInQuickbooks": "Abrir en QuickBooks ↗",
+  "suspect": {
+    "title": "{count, plural, one {Sincronización anterior sospechosa: # ({amount})} many {Sincronizaciones anteriores sospechosas: # ({amount})} other {Sincronizaciones anteriores sospechosas: # ({amount})}}",
+    "description": "Se registraron como correctas pero no tienen ID de recibo de QuickBooks, así que no se creó ningún recibo. Esta lista es de solo lectura; no se reenvía nada automáticamente. Comprueba cada factura en QuickBooks y contabilízala a mano si hace falta.",
+    "latest": "{count, plural, one {Se muestra la última sincronización (#).} many {Se muestran las últimas # de sincronizaciones.} other {Se muestran las últimas # sincronizaciones.}}",
+    "receiptElsewhere": "Otra fila del registro tiene un recibo para esta factura",
+    "noReceipt": "No consta ningún recibo"
+  },
+  "invoiceId": "ID de factura",
+  "intuitId": "ID de Intuit",
+  "activity": "Actividad de sincronización (basefyio → QuickBooks)",
+  "noActivity": "Aún no hay actividad de sincronización.",
+  "status": {
+    "success": "correcto",
+    "deleted": "eliminado en QuickBooks",
+    "failed": "fallido"
+  },
+  "noReason": "No consta el motivo",
+  "retrying": "Reintentando…",
+  "retry": "Reintentar",
+  "intro": "Se crea un <b>Sales Receipt</b> en QuickBooks por cada venta correcta y pagada (el documento correcto en la contabilidad de EE. UU. para un cargo ya pagado). Los datos en directo de abajo se obtienen directamente de QuickBooks."
+}

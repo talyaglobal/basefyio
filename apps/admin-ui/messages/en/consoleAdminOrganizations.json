@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "This applies to ALL users of the dashboard within about 30 seconds, not just your account. You can switch it off again at any time.",
+    "offDescription": "This applies to ALL users of the dashboard within about 30 seconds, not just your account. You can switch it on again at any time.",
+    "onConfirm": "Switch on for everyone",
+    "offConfirm": "Switch off for everyone",
+    "failed": "Could not change the flag",
+    "organizations_ui": {
+      "switch": "Organizations UI",
+      "label": "Organization pages in the dashboard",
+      "hint": "Switches the organization pages, the creation wizard and the header switcher on for every dashboard user within 30 seconds. The API routes are always on.",
+      "onTitle": "Switch on Organization pages?",
+      "offTitle": "Switch off Organization pages?",
+      "onDone": "Organization pages switched on",
+      "offDone": "Organization pages switched off"
+    },
+    "nav_v2": {
+      "switch": "New navigation",
+      "label": "New navigation (nav_v2) for everyone",
+      "hint": "Phase 1 of the simplification: one sidebar, grouped project menu, Connect button, ⌘K. On for everyone within 30 seconds; off brings the current navigation back.",
+      "onTitle": "Switch on New navigation?",
+      "offTitle": "Switch off New navigation?",
+      "onDone": "New navigation switched on for everyone",
+      "offDone": "New navigation switched off"
+    },
+    "guided_tours": {
+      "switch": "Guided tours",
+      "label": "Guided tours for everyone",
+      "hint": "Automatic page tours, the header Tour button and the Account card. On for everyone within 30 seconds; off hides them again.",
+      "onTitle": "Switch on Guided tours?",
+      "offTitle": "Switch off Guided tours?",
+      "onDone": "Guided tours switched on for everyone",
+      "offDone": "Guided tours switched off"
+    }
+  },
+  "title": "Organizations",
+  "search": "Search name, owner, id…",
+  "searchLabel": "Search organizations",
+  "sort": {
+    "label": "Sort",
+    "newest": "Newest",
+    "projects": "Most projects",
+    "members": "Most members",
+    "name": "Name"
+  },
+  "kind": {
+    "label": "Kind",
+    "all": "All"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "Try the new navigation on this account only, ahead of everyone. Reload the dashboard afterwards.",
+      "offDone": "New navigation off for your account",
+      "onDone": "New navigation on for your account (reload the dashboard)",
+      "on": "New navigation: on for me",
+      "try": "New navigation: try it on my account"
+    },
+    "guided_tours": {
+      "hint": "Try guided tours on this account only, ahead of everyone. Reload the dashboard afterwards.",
+      "offDone": "Guided tours off for your account",
+      "onDone": "Guided tours on for your account (reload the dashboard)",
+      "on": "Guided tours: on for me",
+      "try": "Guided tours: try it on my account"
+    },
+    "ai_panel_v2": {
+      "hint": "Try the new AI assistant panel on this account only, ahead of everyone. Reload the dashboard afterwards.",
+      "offDone": "New AI panel off for your account",
+      "onDone": "New AI panel on for your account (reload the dashboard)",
+      "on": "New AI panel: on for me",
+      "try": "New AI panel: try it on my account"
+    },
+    "enrolled": "{count, plural, one {(# account enrolled)} other {(# accounts enrolled)}}"
+  },
+  "column": {
+    "organization": "Organization",
+    "kind": "Kind",
+    "plan": "Plan",
+    "owner": "Owner",
+    "members": "Members",
+    "projects": "Projects",
+    "publicId": "Public id",
+    "created": "Created",
+    "action": "Action"
+  },
+  "noMatch": "No organizations match.",
+  "internal": {
+    "badgeHint": "Internal organization: left out of the customer KPIs (MRR, paying organizations, customer counts, capacity profile)",
+    "badge": "Internal",
+    "markTitle": "Mark organization as internal",
+    "unmarkTitle": "Mark organization as customer",
+    "markDescription": "Mark \"{name}\" as internal? It is removed from the customer KPIs: contracted MRR, paying organizations, customer counts and the capacity profile no longer include it (its projects and subscriptions too). It stays visible, counted on the line that starts with \"Internal (excluded from KPIs)\", and nothing about its billing or its members changes.",
+    "unmarkDescription": "Mark \"{name}\" as a customer organization again? It is counted in the customer KPIs (contracted MRR, paying organizations, customer counts and the capacity profile) from now on.",
+    "markConfirm": "Mark internal",
+    "unmarkConfirm": "Mark as customer",
+    "marked": "\"{name}\" is now internal (excluded from customer KPIs)",
+    "unmarked": "\"{name}\" is now counted as a customer",
+    "failed": "Could not change the organization",
+    "unmark": "Mark as customer",
+    "mark": "Mark internal"
+  },
+  "projects": {
+    "hint": "Active · Deactivated",
+    "counts": "{deactivated, plural, one {({active} · {deactivated} deactivated)} other {({active} · {deactivated} deactivated)}}"
+  },
+  "migrated": "Migrated {date}",
+  "notMigrated": "Not migrated yet",
+  "delete": {
+    "hasProjects": "Delete projects first to remove this organization",
+    "title": "Delete organization",
+    "confirm": "Delete organization",
+    "description": "Delete \"{name}\"? This action cannot be undone.",
+    "done": "Organization \"{name}\" deleted",
+    "failed": "Failed to delete organization",
+    "busy": "Deleting...",
+    "button": "Delete"
+  }
+}

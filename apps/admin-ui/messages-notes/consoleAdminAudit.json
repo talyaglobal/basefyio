@@ -1,0 +1,23 @@
+{
+  "logs.summary": "Line above the table. {loading} adds that newer data is being loaded.",
+  "logs.summaryAbout": "The same when the total is an estimate; the + after the number of pages means “or more”.",
+  "logs.from": "Before a date field: start of the range.",
+  "logs.to": "Before a date field: end of the range.",
+  "logs.severity": "Entries of a menu: which severity to show.",
+  "logs.result": "Entries of a menu: which result to show.",
+  "logs.rangeInvalid": "“From” and “To” are the labels logs.from and logs.to.",
+  "logs.success": "Result of an action, in a small badge. Capitals where the language has them.",
+  "logs.failure": "Result of an action, in a small badge. Capitals where the language has them.",
+  "logs.column.time": "{timeZone} is a name such as Europe/Istanbul, or logs.localTime.",
+  "logs.column.actor": "Who did it.",
+  "logs.column.resource": "What it was done to.",
+  "logs.openDetails": "{action} is a code such as AUTH_ROLE_UPDATED.",
+  "logs.range": "Which rows are on screen: 51–100 of 1,234.",
+  "entry": "Labels with a colon; the value follows.",
+  "entry.trace": "The id that connects the log lines of one request.",
+  "deletions.column.by": "Who deleted the project.",
+  "deletions.system": "Instead of a person: the automatic deletion after 24 hours.",
+  "deletions.previewBranch": "After the id of a project: it was a preview branch.",
+  "deletions.event": "What happened to the project.",
+  "deletions.status": "Where the project is now."
+}

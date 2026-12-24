@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "No se pudo conectar con el servicio de registro de auditoría.",
+    "title": "Registros de auditoría",
+    "summary": "{count, plural, one {# registro} many {# de registros} other {# registros}} · Página {page, number} de {pages, number}{loading, select, yes { · cargando…} other {}}",
+    "summaryAbout": "{count, plural, one {aproximadamente # registro} many {aproximadamente # de registros} other {aproximadamente # registros}} · Página {page, number} de {pages, number}+{loading, select, yes { · cargando…} other {}}",
+    "notLoaded": "No cargado",
+    "window": "{count, plural, one {Se busca en el último {count} día. Elige una fecha de inicio para buscar más atrás.} many {Se busca en los últimos {count} de días. Elige una fecha de inicio para buscar más atrás.} other {Se busca en los últimos {count} días. Elige una fecha de inicio para buscar más atrás.}}",
+    "search": "Buscar acción, actor, recurso, ID de traza...",
+    "from": "Desde",
+    "fromDate": "Fecha inicial",
+    "to": "Hasta",
+    "toDate": "Fecha final",
+    "severityFilter": "Filtro de gravedad",
+    "severity": {
+      "ALL": "Gravedad: todas",
+      "LOW": "Gravedad: baja",
+      "MEDIUM": "Gravedad: media",
+      "HIGH": "Gravedad: alta",
+      "CRITICAL": "Gravedad: crítica"
+    },
+    "resultFilter": "Filtro de resultado",
+    "result": {
+      "ALL": "Resultado: todos",
+      "SUCCESS": "Resultado: correcto",
+      "FAILED": "Resultado: fallido"
+    },
+    "clear": "Borrar filtros",
+    "timeZoneHint": "Se muestra en la zona horaria de tu navegador",
+    "column": {
+      "time": "Hora <zone>({timeZone})</zone>",
+      "severity": "Gravedad",
+      "result": "Resultado",
+      "action": "Acción",
+      "actor": "Actor",
+      "resource": "Recurso",
+      "trace": "ID de traza"
+    },
+    "localTime": "hora local",
+    "failed": "No se pudieron cargar los registros de auditoría: {reason}",
+    "rangeInvalid": "La fecha de «Desde» es posterior a la de «Hasta».",
+    "empty": "No hay registros de auditoría que coincidan.",
+    "success": "CORRECTO",
+    "failure": "FALLIDO",
+    "openDetails": "{action}: haz clic para ver los detalles",
+    "actorId": "ID del actor",
+    "resourceId": "ID del recurso",
+    "traceId": "ID de traza",
+    "range": "Mostrando {from, number}–{to, number} de {total, number}"
+  },
+  "deletions": {
+    "title": "Motivos de eliminación de proyectos",
+    "intro": "{count, plural, one {Último {count} evento. Un proyecto eliminado permanece 24 horas en la papelera y después se borra definitivamente; se muestran ambos eventos, y los proyectos eliminados definitivamente siguen en esta lista.} many {Últimos {count} de eventos. Un proyecto eliminado permanece 24 horas en la papelera y después se borra definitivamente; se muestran ambos eventos, y los proyectos eliminados definitivamente siguen en esta lista.} other {Últimos {count} eventos. Un proyecto eliminado permanece 24 horas en la papelera y después se borra definitivamente; se muestran ambos eventos, y los proyectos eliminados definitivamente siguen en esta lista.}}",
+    "column": {
+      "by": "Por",
+      "organization": "Organización",
+      "project": "Proyecto",
+      "event": "Evento",
+      "reason": "Motivo",
+      "details": "Detalles",
+      "status": "Estado",
+      "time": "Hora"
+    },
+    "empty": "Todavía no hay motivos de eliminación de proyectos.",
+    "system": "Sistema (purga a las 24 h)",
+    "previewBranch": "rama preview",
+    "event": {
+      "permanent": "Eliminado definitivamente",
+      "restored": "Restaurado",
+      "trashed": "Movido a la papelera"
+    },
+    "status": {
+      "trashed": "En la papelera (24 h)",
+      "restored": "Restaurado",
+      "permanent": "Eliminado definitivamente"
+    },
+    "noReason": "Sin motivo indicado"
+  },
+  "entry": {
+    "title": "Acción auditada",
+    "who": "Quién:",
+    "when": "Cuándo:",
+    "organization": "Organización:",
+    "project": "Proyecto:",
+    "resource": "Recurso:",
+    "trace": "Traza:",
+    "http": "HTTP:",
+    "latency": "Latencia:",
+    "metadata": "Metadatos adicionales",
+    "logId": "ID de registro: {id}"
+  }
+}

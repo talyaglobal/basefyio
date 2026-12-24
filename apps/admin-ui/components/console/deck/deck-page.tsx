@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Code2, RefreshCw, RotateCcw } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
-import { collectPlaceholders, parseDeck, type Deck } from '@/lib/decks/schema';
+import { collectPlaceholders, parseDeck, type Deck, type DeckIssue } from '@/lib/decks/schema';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState, PageHeader, Spinner } from '@/components/console/ui';
+import { describeDeckIssue } from './deck-problem';
 import { DeckViewer } from './deck-viewer';
 
 type Source = 'saved' | 'built-in' | 'none';
@@ -34,13 +36,15 @@ export function DeckPage({
   builtIn?: Deck;
   emptyHint?: string;
 }) {
+  const text = useTranslations('consoleDecks.page');
+  const invalid = useTranslations('consoleDecks.invalid');
   const { profile } = useDashboard();
   const router = useRouter();
   const isRoot = profile?.role === 'ROOT';
 
   const [deck, setDeck] = useState<Deck | null>(null);
   const [source, setSource] = useState<Source>('none');
-  const [storedInvalid, setStoredInvalid] = useState<string[] | null>(null);
+  const [storedInvalid, setStoredInvalid] = useState<DeckIssue[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -59,14 +63,14 @@ export function DeckPage({
           return;
         }
         // A saved deck that no longer parses is shown as an error, never silently replaced.
-        setStoredInvalid(parsed.errors);
+        setStoredInvalid(parsed.issues);
       } else {
         setStoredInvalid(null);
       }
       setDeck(builtIn ?? null);
       setSource(builtIn ? 'built-in' : 'none');
     } catch (err) {
-      setLoadError((err as Error).message || 'Failed to load the deck');
+      setLoadError((err as Error).message || '');
     } finally {
       setLoading(false);
     }
@@ -85,15 +89,15 @@ export function DeckPage({
     setDeck(next);
     setSource('saved');
     setStoredInvalid(null);
-    toast.success('Deck saved');
+    toast.success(text('saved'));
   }
 
   async function resetToBuiltIn() {
     if (!builtIn) return;
     const ok = await confirmDialog({
-      title: 'Reset to the built-in deck?',
-      description: 'The saved version is replaced by the built-in deck that ships with the console. This cannot be undone.',
-      confirmText: 'Reset',
+      title: text('resetDialog.title'),
+      description: text('resetDialog.description'),
+      confirmText: text('resetDialog.confirm'),
       destructive: true,
     });
     if (!ok) return;
@@ -102,9 +106,9 @@ export function DeckPage({
       setDeck(builtIn);
       setSource('built-in');
       setStoredInvalid(null);
-      toast.success('Back to the built-in deck');
+      toast.success(text('wasReset'));
     } catch (err) {
-      toast.error((err as Error).message || 'Reset failed');
+      toast.error((err as Error).message || text('resetFailed'));
     }
   }
 
@@ -114,12 +118,12 @@ export function DeckPage({
     <>
       <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
         <Code2 className="mr-2 h-3.5 w-3.5" />
-        Edit source
+        {text('editSource')}
       </Button>
       {builtIn && source === 'saved' && (
         <Button variant="outline" size="sm" onClick={resetToBuiltIn}>
           <RotateCcw className="mr-2 h-3.5 w-3.5" />
-          Reset to built-in
+          {text('resetToBuiltIn')}
         </Button>
       )}
     </>
@@ -133,17 +137,17 @@ export function DeckPage({
         actions={
           <Button variant="ghost" size="sm" onClick={load} disabled={loading}>
             <RefreshCw className="mr-2 h-3.5 w-3.5" />
-            Refresh
+            {text('refresh')}
           </Button>
         }
       />
 
       {storedInvalid && (
         <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm">
-          <div className="font-medium text-red-700 dark:text-red-400">The saved deck does not parse; showing {builtIn ? 'the built-in deck' : 'nothing'} instead.</div>
+          <div className="font-medium text-red-700 dark:text-red-400">{builtIn ? text('invalidShowingBuiltIn') : text('invalidShowingNothing')}</div>
           <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
             {storedInvalid.slice(0, 8).map((e, i) => (
-              <li key={i}>{e}</li>
+              <li key={i}>{describeDeckIssue(invalid, e)}</li>
             ))}
           </ul>
         </div>
@@ -153,21 +157,21 @@ export function DeckPage({
         <div className="flex justify-center py-16">
           <Spinner />
         </div>
-      ) : loadError ? (
-        <ErrorState message={loadError} onRetry={load} />
+      ) : loadError !== null ? (
+        <ErrorState message={loadError || text('loadFailed')} onRetry={load} />
       ) : deck ? (
         <>
           {source === 'built-in' && (
-            <p className="mb-3 text-xs text-muted-foreground">Showing the built-in deck. Edit source to save your own version.</p>
+            <p className="mb-3 text-xs text-muted-foreground">{text('showingBuiltIn')}</p>
           )}
           <DeckViewer deck={deck} actions={actions} />
         </>
       ) : (
         <div className="rounded-lg border border-dashed py-16 text-center">
-          <p className="text-sm text-muted-foreground">{emptyHint ?? 'No deck saved yet.'}</p>
+          <p className="text-sm text-muted-foreground">{emptyHint ?? text('empty')}</p>
           <Button className="mt-4" size="sm" onClick={() => setEditing(true)}>
             <Code2 className="mr-2 h-3.5 w-3.5" />
-            Edit source
+            {text('editSource')}
           </Button>
         </div>
       )}
@@ -193,6 +197,8 @@ function EditSourceDialog({
   initial: string;
   onSave: (deck: Deck) => Promise<void>;
 }) {
+  const dialog = useTranslations('consoleDecks.editor');
+  const invalid = useTranslations('consoleDecks.invalid');
   const [text, setText] = useState(initial);
   const [saving, setSaving] = useState(false);
 
@@ -214,7 +220,7 @@ function EditSourceDialog({
       await onSave(result.deck);
       onOpenChange(false);
     } catch (err) {
-      toast.error((err as Error).message || 'Save failed');
+      toast.error((err as Error).message || dialog('saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -224,15 +230,15 @@ function EditSourceDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Edit deck source</DialogTitle>
+          <DialogTitle>{dialog('title')}</DialogTitle>
           <DialogDescription>
-            The deck as JSON. Paste it or load a file; it is checked as you type and saved for root users only.
+            {dialog('description')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <label className="cursor-pointer text-xs font-medium text-primary hover:underline">
-              Load a .json file
+              {dialog('loadFile')}
               <input
                 type="file"
                 accept="application/json,.json"
@@ -254,23 +260,25 @@ function EditSourceDialog({
           />
           {result && !result.ok && (
             <ul className="max-h-32 list-disc overflow-y-auto rounded border border-red-500/40 bg-red-500/5 py-2 pl-6 pr-2 text-xs text-red-700 dark:text-red-400">
-              {result.errors.map((e, i) => (
-                <li key={i}>{e}</li>
+              {result.issues.map((e, i) => (
+                <li key={i}>{describeDeckIssue(invalid, e)}</li>
               ))}
             </ul>
           )}
           {result?.ok && (
             <p className="text-xs text-emerald-700 dark:text-emerald-400">
-              Valid: {result.deck.slides.length} slides{gaps ? `, ${gaps} owner input${gaps === 1 ? '' : 's'} open` : ''}.
+              {gaps
+                ? dialog('validWithGaps', { slides: result.deck.slides.length, gaps })
+                : dialog('valid', { slides: result.deck.slides.length })}
             </p>
           )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {dialog('cancel')}
           </Button>
           <Button onClick={submit} disabled={!result?.ok || saving}>
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? dialog('saving') : dialog('save')}
           </Button>
         </DialogFooter>
       </DialogContent>

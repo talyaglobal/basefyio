@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "管理",
+  "nav": {
+    "groups": {
+      "platform": "平台",
+      "operations": "运维",
+      "growth": "增长"
+    },
+    "overview": "概览",
+    "projects": "项目",
+    "storage": "存储",
+    "costs": "基础设施成本",
+    "manage": "用户与计费",
+    "reliability": "可靠性",
+    "capacity": "容量",
+    "functions": "函数",
+    "tests": "测试",
+    "techdocs": "技术文档",
+    "marketingStrategy": "营销策略",
+    "goToMarket": "市场进入",
+    "productPresentation": "产品演示稿",
+    "investorPresentation": "投资人演示稿",
+    "seo": "SEO 管理",
+    "marketingAgency": "营销代理",
+    "gamification": "游戏化",
+    "careers": "招聘"
+  },
+  "newApplications": "{count, plural, other {{count} 份新申请}}",
+  "openApp": "打开应用",
+  "signOut": "退出登录",
+  "load": {
+    "loading": "正在加载管理控制台",
+    "failed": "管理控制台无法加载。",
+    "profileFailed": "管理控制台无法加载你的个人资料。",
+    "stillSignedIn": "你仍处于登录状态。",
+    "retry": "重试",
+    "signInAgain": "重新登录"
+  },
+  "alertBar": {
+    "count": "{count, plural, other {{count} 条告警}}",
+    "acknowledge": "确认",
+    "acknowledgeAll": "全部确认",
+    "acknowledgeFailed": "无法确认：{reason}",
+    "tryAgainReason": "请重试",
+    "hide": "收起",
+    "details": "详情",
+    "now": "当前",
+    "source": {
+      "storageAutopilot": "存储自动扩容",
+      "platform": "平台"
+    }
+  },
+  "status": {
+    "active": "运行中",
+    "deactivated": "已停用",
+    "deleted": "已删除",
+    "pastDue": "逾期未付",
+    "canceled": "已取消",
+    "trialing": "试用中"
+  },
+  "tryAgain": "重试",
+  "refreshFailed": "无法刷新，以下数字来自上次成功加载的结果。{message}",
+  "time": {
+    "never": "从未",
+    "justNow": "刚刚",
+    "minutesAgo": "{count, plural, other {{count} 分钟前}}",
+    "hoursAgo": "{count, plural, other {{count} 小时前}}",
+    "daysAgo": "{count, plural, other {{count} 天前}}"
+  },
+  "title": {
+    "suffix": "basefyio 管理控制台",
+    "manage": {
+      "users": "用户",
+      "plans": "定价套餐",
+      "organizations": "组织",
+      "rootAlerts": "Root 告警",
+      "audit": "审计日志",
+      "permissions": "权限",
+      "deletionReasons": "项目删除原因",
+      "searchConsole": "Search Console",
+      "analytics": "分析",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "邮件报告",
+      "infraCosts": "基础设施成本"
+    }
+  }
+}

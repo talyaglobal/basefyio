@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "投资人演示稿",
+    "description": "机密。琥珀色的值是待负责人填写的内容。可导出为 PowerPoint、Word 或 PDF。",
+    "emptyHint": "尚未保存投资人演示稿。使用“编辑源码”加载种子文件（运营者检出目录中的 docs/internal/decks/investor.json）。"
+  },
+  "product": {
+    "title": "产品演示稿",
+    "description": "介绍 basefyio 是什么、能做什么，面向客户和合作伙伴。可导出为 PowerPoint、Word 或 PDF。"
+  },
+  "page": {
+    "loadFailed": "无法加载演示稿",
+    "saved": "演示稿已保存",
+    "resetDialog": {
+      "title": "重置为内置演示稿？",
+      "description": "已保存的版本将被管理控制台自带的内置演示稿替换。此操作无法撤销。",
+      "confirm": "重置"
+    },
+    "wasReset": "已恢复为内置演示稿",
+    "resetFailed": "重置失败",
+    "editSource": "编辑源码",
+    "resetToBuiltIn": "重置为内置版本",
+    "refresh": "刷新",
+    "invalidShowingBuiltIn": "已保存的演示稿无法解析；改为显示内置演示稿。",
+    "invalidShowingNothing": "已保存的演示稿无法解析；不显示任何内容。",
+    "showingBuiltIn": "正在显示内置演示稿。编辑源码可保存自己的版本。",
+    "empty": "尚未保存演示稿。"
+  },
+  "editor": {
+    "saveFailed": "保存失败",
+    "title": "编辑演示稿源码",
+    "description": "JSON 格式的演示稿。粘贴内容或加载文件；输入时即时检查。只有 Root 用户可以打开已保存的演示稿。",
+    "loadFile": "加载 .json 文件",
+    "valid": "有效：{slides, plural, other {{slides} 页幻灯片}}。",
+    "validWithGaps": "有效：{slides, plural, other {{slides} 页幻灯片}}，{gaps, plural, other {{gaps} 项待负责人填写}}。",
+    "cancel": "取消",
+    "saving": "正在保存…",
+    "save": "保存"
+  },
+  "viewer": {
+    "noFullscreen": "此浏览器不支持全屏",
+    "exported": "已保存 {name}",
+    "exportFailed": "导出失败：{message}",
+    "unknownError": "未知错误",
+    "version": "版本 {version} · 事实核对于 {date}",
+    "openInputs": "{count, plural, other {{count} 项待负责人填写}}",
+    "hideNotes": "隐藏备注",
+    "notes": "备注",
+    "present": "放映",
+    "export": "导出",
+    "downloadAs": "下载格式",
+    "slide": "幻灯片 {number}：{title}",
+    "previous": "上一页",
+    "next": "下一页",
+    "speakerNotes": "演讲备注",
+    "noNotes": "此页没有备注。",
+    "keys": "方向键切换幻灯片，F 全屏放映，N 显示备注。"
+  },
+  "managementDoc": {
+    "loadFailed": "加载失败",
+    "back": "管理控制台",
+    "refresh": "刷新",
+    "empty": "{doc, select, gamification {游戏化方案为空。} go_to_market {市场进入方案为空。} marketing_strategy {营销策略方案为空。} other {此方案为空。}}"
+  },
+  "invalid": {
+    "notJson": "不是有效的 JSON：{message}",
+    "slide": "第 {number} 页幻灯片{hasId, select, yes {（{id}）} other {}}",
+    "needs": "“{kind}” 幻灯片需要 {field}",
+    "cells": "该行有 {cells} 个单元格，表格有 {columns} 列",
+    "duplicateId": "幻灯片 ID “{id}” 重复",
+    "idFormat": "只能使用小写字母、数字和连字符",
+    "titleMissing": "每页幻灯片都需要标题",
+    "dateFormat": "请使用 yyyy-mm-dd 格式",
+    "type": "输入无效：应为 {expected}，实际为 {received}",
+    "value": "输入无效：应为 {value}",
+    "option": "选项无效：应为 {values} 之一",
+    "tooSmall": "{exact, select, yes {{origin, select, string {太短：字符串应正好为 {limit} 个字符} array {太少：数组应正好包含 {limit} 项} other {太小：值应正好为 {limit}}}} other {{origin, select, string {太短：字符串应 >={limit} 个字符} array {太少：数组应 >={limit} 项} other {太小：值应 >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {太长：字符串应正好为 {limit} 个字符} array {太多：数组应正好包含 {limit} 项} other {太大：值应正好为 {limit}}}} other {{origin, select, string {太长：字符串应 <={limit} 个字符} array {太多：数组应 <={limit} 项} other {太大：值应 <={limit}}}}}",
+    "pattern": "字符串无效：必须匹配模式 {pattern}",
+    "unknownKeys": "{count, plural, other {无法识别的键：{keys}}}",
+    "other": "输入无效"
+  }
+}

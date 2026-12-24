@@ -1,0 +1,33 @@
+{
+  "title": "Gestionnaire SEO",
+  "intro": "Audite le site en ligne tel qu’un robot d’exploration le voit, sans Search Console ni compte de recherche payant. Pour les clics et les impressions, voir <link>Utilisateurs et facturation → Search Console</link>.",
+  "back": "Console",
+  "run": "Lancer l’audit",
+  "none": "Aucun audit n’a été lancé pendant cette session. Utilisez « Lancer l’audit » pour vérifier le site en ligne.",
+  "failed": "Échec de l’audit",
+  "failedStatus": "Échec de l’audit ({status})",
+  "incomplete": "Audit incomplet",
+  "serving": "Servi",
+  "sitemapUrls": "URL du sitemap",
+  "pagesSampled": "Pages échantillonnées",
+  "checked": "vérifié le {date}",
+  "slowest": "page la plus lente : {ms} ms",
+  "noFindings": "Aucun problème. Tous les contrôles que l’audit peut faire de l’extérieur sont réussis.",
+  "openPage": "Ouvrir la page",
+  "severity": {
+    "high": "Élevée",
+    "medium": "Moyenne",
+    "low": "Faible"
+  },
+  "severityCount": {
+    "high": "{count, plural, one {# élevé} many {# élevés} other {# élevés}}",
+    "medium": "{count, plural, one {# moyen} many {# moyens} other {# moyens}}",
+    "low": "{count, plural, one {# faible} many {# faibles} other {# faibles}}"
+  },
+  "category": {
+    "crawlability": "Exploration",
+    "on-page": "On-page",
+    "geo": "Recherche IA (GEO)",
+    "performance": "Performances"
+  }
+}

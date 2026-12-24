@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "Dies gilt innerhalb von etwa 30 Sekunden für ALLE Nutzer des Dashboards, nicht nur für Ihr Konto. Sie können es jederzeit wieder ausschalten.",
+    "offDescription": "Dies gilt innerhalb von etwa 30 Sekunden für ALLE Nutzer des Dashboards, nicht nur für Ihr Konto. Sie können es jederzeit wieder einschalten.",
+    "onConfirm": "Für alle einschalten",
+    "offConfirm": "Für alle ausschalten",
+    "failed": "Der Schalter konnte nicht geändert werden",
+    "organizations_ui": {
+      "switch": "Organisations-UI",
+      "label": "Organisationsseiten im Dashboard",
+      "hint": "Schaltet die Organisationsseiten, den Erstellungsassistenten und den Umschalter im Header innerhalb von 30 Sekunden für alle Dashboard-Nutzer ein. Die API-Routen sind immer aktiv.",
+      "onTitle": "Organisationsseiten einschalten?",
+      "offTitle": "Organisationsseiten ausschalten?",
+      "onDone": "Organisationsseiten eingeschaltet",
+      "offDone": "Organisationsseiten ausgeschaltet"
+    },
+    "nav_v2": {
+      "switch": "Neue Navigation",
+      "label": "Neue Navigation (nav_v2) für alle",
+      "hint": "Phase 1 der Vereinfachung: eine Seitenleiste, gruppiertes Projektmenü, Schaltfläche „Verbinden“, ⌘K. Innerhalb von 30 Sekunden für alle aktiv; Ausschalten bringt die bisherige Navigation zurück.",
+      "onTitle": "Neue Navigation einschalten?",
+      "offTitle": "Neue Navigation ausschalten?",
+      "onDone": "Neue Navigation für alle eingeschaltet",
+      "offDone": "Neue Navigation ausgeschaltet"
+    },
+    "guided_tours": {
+      "switch": "Geführte Touren",
+      "label": "Geführte Touren für alle",
+      "hint": "Automatische Seitentouren, die Schaltfläche „Tour“ im Header und die Karte im Konto. Innerhalb von 30 Sekunden für alle aktiv; Ausschalten blendet sie wieder aus.",
+      "onTitle": "Geführte Touren einschalten?",
+      "offTitle": "Geführte Touren ausschalten?",
+      "onDone": "Geführte Touren für alle eingeschaltet",
+      "offDone": "Geführte Touren ausgeschaltet"
+    }
+  },
+  "title": "Organisationen",
+  "search": "Name, Eigentümer, ID suchen…",
+  "searchLabel": "Organisationen suchen",
+  "sort": {
+    "label": "Sortieren",
+    "newest": "Neueste",
+    "projects": "Meiste Projekte",
+    "members": "Meiste Mitglieder",
+    "name": "Name"
+  },
+  "kind": {
+    "label": "Art",
+    "all": "Alle"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "Die neue Navigation nur in diesem Konto testen, vor allen anderen. Laden Sie danach das Dashboard neu.",
+      "offDone": "Neue Navigation für Ihr Konto aus",
+      "onDone": "Neue Navigation für Ihr Konto an (Dashboard neu laden)",
+      "on": "Neue Navigation: für mich an",
+      "try": "Neue Navigation: in meinem Konto testen"
+    },
+    "guided_tours": {
+      "hint": "Geführte Touren nur in diesem Konto testen, vor allen anderen. Laden Sie danach das Dashboard neu.",
+      "offDone": "Geführte Touren für Ihr Konto aus",
+      "onDone": "Geführte Touren für Ihr Konto an (Dashboard neu laden)",
+      "on": "Geführte Touren: für mich an",
+      "try": "Geführte Touren: in meinem Konto testen"
+    },
+    "ai_panel_v2": {
+      "hint": "Das neue Panel des KI-Assistenten nur in diesem Konto testen, vor allen anderen. Laden Sie danach das Dashboard neu.",
+      "offDone": "Neues KI-Panel für Ihr Konto aus",
+      "onDone": "Neues KI-Panel für Ihr Konto an (Dashboard neu laden)",
+      "on": "Neues KI-Panel: für mich an",
+      "try": "Neues KI-Panel: in meinem Konto testen"
+    },
+    "enrolled": "{count, plural, one {(für # Konto aktiviert)} other {(für # Konten aktiviert)}}"
+  },
+  "column": {
+    "organization": "Organisation",
+    "kind": "Art",
+    "plan": "Tarif",
+    "owner": "Eigentümer",
+    "members": "Mitglieder",
+    "projects": "Projekte",
+    "publicId": "Öffentliche ID",
+    "created": "Erstellt",
+    "action": "Aktion"
+  },
+  "noMatch": "Keine passenden Organisationen.",
+  "internal": {
+    "badgeHint": "Interne Organisation: nicht in den Kunden-KPIs enthalten (MRR, zahlende Organisationen, Kundenzahlen, Kapazitätsprofil)",
+    "badge": "Intern",
+    "markTitle": "Organisation als intern markieren",
+    "unmarkTitle": "Organisation als Kunde markieren",
+    "markDescription": "„{name}“ als intern markieren? Sie wird aus den Kunden-KPIs entfernt: vertraglicher MRR, zahlende Organisationen, Kundenzahlen und Kapazitätsprofil enthalten sie nicht mehr (ihre Projekte und Abonnements ebenfalls nicht). Sie bleibt sichtbar, gezählt in der Zeile, die mit „Intern (nicht in KPIs)“ beginnt, und an ihrer Abrechnung und ihren Mitgliedern ändert sich nichts.",
+    "unmarkDescription": "„{name}“ wieder als Kundenorganisation markieren? Sie wird ab jetzt in den Kunden-KPIs gezählt (vertraglicher MRR, zahlende Organisationen, Kundenzahlen und Kapazitätsprofil).",
+    "markConfirm": "Als intern markieren",
+    "unmarkConfirm": "Als Kunde markieren",
+    "marked": "„{name}“ ist jetzt intern (nicht in den Kunden-KPIs)",
+    "unmarked": "„{name}“ wird jetzt als Kunde gezählt",
+    "failed": "Organisation konnte nicht geändert werden",
+    "unmark": "Als Kunde markieren",
+    "mark": "Als intern markieren"
+  },
+  "projects": {
+    "hint": "Aktiv · Deaktiviert",
+    "counts": "{deactivated, plural, one {({active} · {deactivated} deaktiviert)} other {({active} · {deactivated} deaktiviert)}}"
+  },
+  "migrated": "Migriert am {date}",
+  "notMigrated": "Noch nicht migriert",
+  "delete": {
+    "hasProjects": "Löschen Sie zuerst die Projekte, um diese Organisation zu entfernen",
+    "title": "Organisation löschen",
+    "confirm": "Organisation löschen",
+    "description": "„{name}“ löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "done": "Organisation „{name}“ gelöscht",
+    "failed": "Organisation konnte nicht gelöscht werden",
+    "busy": "Wird gelöscht...",
+    "button": "Löschen"
+  }
+}

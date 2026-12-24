@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Stripe-Daten konnten nicht abgerufen werden",
+  "title": "Stripe-Übersicht",
+  "intro": "Abgerechneter Umsatz, Abonnements, Abbuchungen und Rechnungen nur für basefyio-Organisationen. Der MRR hier ist, was Stripe abrechnet; die Übersicht zeigt den Listenpreis der Tarife.",
+  "otherProducts": "{count, plural, one {{count} Abonnement in diesem Stripe-Konto gehört zu keiner basefyio-Organisation und wird ausgelassen.} other {{count} Abonnements in diesem Stripe-Konto gehören zu keiner basefyio-Organisation und werden ausgelassen.}}",
+  "unavailable": "Stripe nicht verfügbar",
+  "notConfigured": "Stripe ist nicht konfiguriert.",
+  "summary": {
+    "net": "Nettoumsatz",
+    "gross": "Brutto",
+    "fees": "Stripe-Gebühren",
+    "mrr": "MRR",
+    "active": "Aktive Abos",
+    "pastDue": "Überfällig",
+    "canceled": "Gekündigt",
+    "customers": "Kunden"
+  },
+  "chart": {
+    "title": "Monatlicher Umsatz",
+    "gross": "Brutto",
+    "net": "Netto",
+    "fees": "Gebühren"
+  },
+  "subscriptions": {
+    "title": "Aktive Abonnements ({count})",
+    "perMonth": "{amount}/Mon.",
+    "canceling": "wird gekündigt"
+  },
+  "column": {
+    "organization": "Organisation",
+    "customer": "Kunde",
+    "plan": "Tarif",
+    "amount": "Betrag",
+    "status": "Status",
+    "periodEnd": "Periodenende",
+    "date": "Datum",
+    "description": "Beschreibung",
+    "invoice": "Rechnung",
+    "actions": "Aktionen"
+  },
+  "charges": {
+    "title": "Letzte Abbuchungen",
+    "refunded": "erstattet {amount}"
+  },
+  "invoices": {
+    "title": "Letzte Rechnungen",
+    "view": "Ansehen"
+  }
+}

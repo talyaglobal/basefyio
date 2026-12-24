@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Stripeのデータを取得できませんでした",
+  "title": "Stripeの概要",
+  "intro": "basefyioの組織のみを対象とした請求済みの収益、サブスクリプション、課金、請求書です。ここのMRRはStripeが実際に請求する額で、「概要」にはプランの定価が表示されます。",
+  "otherProducts": "{count, plural, other {このStripeアカウントのサブスクリプションのうち{count}件はbasefyioの組織に属していないため、除外しています。}}",
+  "unavailable": "Stripeを利用できません",
+  "notConfigured": "Stripeが設定されていません。",
+  "summary": {
+    "net": "純収益",
+    "gross": "総収益",
+    "fees": "Stripe手数料",
+    "mrr": "MRR",
+    "active": "有効な契約",
+    "pastDue": "支払い遅延",
+    "canceled": "キャンセル済み",
+    "customers": "顧客"
+  },
+  "chart": {
+    "title": "月間収益",
+    "gross": "総額",
+    "net": "純額",
+    "fees": "手数料"
+  },
+  "subscriptions": {
+    "title": "有効なサブスクリプション（{count}）",
+    "perMonth": "{amount}/月",
+    "canceling": "解約予定"
+  },
+  "column": {
+    "organization": "組織",
+    "customer": "顧客",
+    "plan": "プラン",
+    "amount": "金額",
+    "status": "ステータス",
+    "periodEnd": "期間終了日",
+    "date": "日付",
+    "description": "説明",
+    "invoice": "請求書",
+    "actions": "操作"
+  },
+  "charges": {
+    "title": "最近の課金",
+    "refunded": "返金{amount}"
+  },
+  "invoices": {
+    "title": "最近の請求書",
+    "view": "表示"
+  }
+}

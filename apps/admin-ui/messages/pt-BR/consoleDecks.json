@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "Apresentação para investidores",
+    "description": "Confidencial. Os valores em âmbar são dados que o proprietário ainda precisa preencher. Exporte para PowerPoint, Word ou PDF.",
+    "emptyHint": "Nenhuma apresentação para investidores salva ainda. Use Editar fonte para carregar o arquivo inicial (docs/internal/decks/investor.json no checkout do operador)."
+  },
+  "product": {
+    "title": "Apresentação do produto",
+    "description": "O que o basefyio é e faz, para clientes e parceiros. Exporte para PowerPoint, Word ou PDF."
+  },
+  "page": {
+    "loadFailed": "Não foi possível carregar a apresentação",
+    "saved": "Apresentação salva",
+    "resetDialog": {
+      "title": "Restaurar a apresentação nativa?",
+      "description": "A versão salva é substituída pela apresentação nativa que vem com o console. Isso não pode ser desfeito.",
+      "confirm": "Restaurar"
+    },
+    "wasReset": "De volta à apresentação nativa",
+    "resetFailed": "Falha ao restaurar",
+    "editSource": "Editar fonte",
+    "resetToBuiltIn": "Restaurar a nativa",
+    "refresh": "Atualizar",
+    "invalidShowingBuiltIn": "A apresentação salva não pôde ser interpretada; exibindo a nativa no lugar.",
+    "invalidShowingNothing": "A apresentação salva não pôde ser interpretada; nada é exibido no lugar.",
+    "showingBuiltIn": "Exibindo a apresentação nativa. Use Editar fonte para salvar sua própria versão.",
+    "empty": "Nenhuma apresentação salva ainda."
+  },
+  "editor": {
+    "saveFailed": "Falha ao salvar",
+    "title": "Editar fonte da apresentação",
+    "description": "A apresentação em JSON. Cole o conteúdo ou carregue um arquivo; ele é verificado enquanto você digita. Só usuários Root podem abrir a apresentação salva.",
+    "loadFile": "Carregar um arquivo .json",
+    "valid": "Válido: {slides, plural, one {{slides} slide} many {{slides} de slides} other {{slides} slides}}.",
+    "validWithGaps": "Válido: {slides, plural, one {{slides} slide} many {{slides} de slides} other {{slides} slides}}, {gaps, plural, one {{gaps} dado do proprietário} many {{gaps} de dados do proprietário} other {{gaps} dados do proprietário}} em aberto.",
+    "cancel": "Cancelar",
+    "saving": "Salvando...",
+    "save": "Salvar"
+  },
+  "viewer": {
+    "noFullscreen": "A tela cheia não está disponível neste navegador",
+    "exported": "{name} salvo",
+    "exportFailed": "Falha na exportação: {message}",
+    "unknownError": "erro desconhecido",
+    "version": "Versão {version} · fatos conferidos em {date}",
+    "openInputs": "{count, plural, one {{count} dado do proprietário em aberto} many {{count} de dados do proprietário em aberto} other {{count} dados do proprietário em aberto}}",
+    "hideNotes": "Ocultar notas",
+    "notes": "Notas",
+    "present": "Apresentar",
+    "export": "Exportar",
+    "downloadAs": "Baixar como",
+    "slide": "Slide {number}: {title}",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "speakerNotes": "Notas do apresentador",
+    "noNotes": "Sem notas para este slide.",
+    "keys": "As setas passam os slides, F apresenta em tela cheia, N mostra as notas."
+  },
+  "managementDoc": {
+    "loadFailed": "Não foi possível carregar",
+    "back": "Console",
+    "refresh": "Atualizar",
+    "empty": "{doc, select, gamification {O plano de gamificação está vazio.} go_to_market {O plano Go-To-Market está vazio.} marketing_strategy {O plano de estratégia de marketing está vazio.} other {Este plano está vazio.}}"
+  },
+  "invalid": {
+    "notJson": "JSON inválido: {message}",
+    "slide": "slide {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "Um slide “{kind}” precisa de {field}",
+    "cells": "A linha tem {cells} células, a tabela tem {columns} colunas",
+    "duplicateId": "ID de slide duplicado “{id}”",
+    "idFormat": "Use letras minúsculas, dígitos e hifens",
+    "titleMissing": "Todo slide precisa de um título",
+    "dateFormat": "Use yyyy-mm-dd",
+    "type": "Entrada inválida: esperado {expected}, recebido {received}",
+    "value": "Entrada inválida: esperado {value}",
+    "option": "Opção inválida: esperado um de {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Muito curto: esperada uma string com exatamente {limit} caracteres} array {Muito pequeno: esperado um array com exatamente {limit} itens} other {Muito pequeno: esperado que o valor fosse exatamente {limit}}}} other {{origin, select, string {Muito curto: esperada uma string com >={limit} caracteres} array {Muito pequeno: esperado um array com >={limit} itens} other {Muito pequeno: esperado que o valor fosse >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Muito longo: esperada uma string com exatamente {limit} caracteres} array {Muito grande: esperado um array com exatamente {limit} itens} other {Muito grande: esperado que o valor fosse exatamente {limit}}}} other {{origin, select, string {Muito longo: esperada uma string com <={limit} caracteres} array {Muito grande: esperado um array com <={limit} itens} other {Muito grande: esperado que o valor fosse <={limit}}}}}",
+    "pattern": "String inválida: deve corresponder ao padrão {pattern}",
+    "unknownKeys": "{count, plural, one {Chave não reconhecida: {keys}} many {Chaves não reconhecidas: {keys}} other {Chaves não reconhecidas: {keys}}}",
+    "other": "Entrada inválida"
+  }
+}

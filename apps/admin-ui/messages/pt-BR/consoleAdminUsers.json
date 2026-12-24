@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "Exportar usuários de auth dos projetos (CSV)",
+    "busy": "Exportando...",
+    "partial": "{count, plural, one {Não foi possível ler {count} projeto, que está faltando no arquivo} many {Não foi possível ler {count} de projetos, que estão faltando no arquivo} other {Não foi possível ler {count} projetos, que estão faltando no arquivo}}",
+    "failed": "Falha na exportação"
+  },
+  "password": {
+    "required": "Digite uma senha",
+    "done": "Senha redefinida para {email}",
+    "sessionsKept": "Não foi possível encerrar as sessões deste usuário. Peça que ele use “Sair de todos os dispositivos” na página da conta.",
+    "failed": "Não foi possível redefinir a senha",
+    "external": "A redefinição de senha está desativada porque este usuário se cadastrou com {provider}.",
+    "reset": "Redefinir senha",
+    "title": "Redefinir senha do usuário",
+    "placeholder": "Digite a nova senha",
+    "copy": "Copiar senha",
+    "nothingToCopy": "Nenhuma senha para copiar",
+    "copied": "Senha copiada",
+    "copyFailed": "Não foi possível copiar a senha",
+    "generate": "Gerar senha",
+    "unknownSignIn": "A redefinição de senha está desativada porque, no momento, não se sabe como este usuário faz login."
+  },
+  "title": "Usuários",
+  "search": "Buscar por e-mail ou nome…",
+  "searchLabel": "Buscar usuários",
+  "pager": "Página {page, number} / {pages, number}",
+  "pagerTotal": "Página {page, number} / {pages, number} · {total, number} no total",
+  "signInUnavailable": "{count, plural, one {Não foi possível ler agora o estado de login de {count} usuário; ele aparece como Desconhecido. Recarregue a página para tentar de novo.} many {Não foi possível ler agora o estado de login de {count} de usuários; eles aparecem como Desconhecido. Recarregue a página para tentar de novo.} other {Não foi possível ler agora o estado de login de {count} usuários; eles aparecem como Desconhecido. Recarregue a página para tentar de novo.}}",
+  "column": {
+    "name": "Nome",
+    "email": "E-mail",
+    "signIn": "Login",
+    "organizations": "Organizações",
+    "package": "Plano",
+    "created": "Cadastro",
+    "role": "Função",
+    "status": "Status",
+    "password": "Senha"
+  },
+  "loadFailed": "Não foi possível carregar os usuários. Recarregue a página para tentar de novo.",
+  "empty": "Nenhum usuário.",
+  "noMatch": "Nenhum usuário corresponde a “{search}”.",
+  "signIn": {
+    "unknownHint": "O Keycloak não respondeu a tempo para este usuário.",
+    "unknown": "Desconhecido",
+    "password": "Senha"
+  },
+  "package": {
+    "label": "Plano de {email}",
+    "confirmTitle": "Mudar plano",
+    "confirm": "Mudar plano",
+    "confirmDescription": "Mover {email} para o plano {plan}? Os limites e o faturamento mudam imediatamente.",
+    "updated": "Plano de {email} atualizado",
+    "failed": "Não foi possível atualizar o plano",
+    "select": "Selecionar plano"
+  },
+  "role": {
+    "label": "Função de {email}",
+    "confirmTitle": "Mudar função",
+    "confirm": "Mudar função",
+    "confirmDescription": "Mudar {email} de {from} para {to}?",
+    "updated": "Função atualizada para {role}",
+    "failed": "Não foi possível atualizar a função"
+  },
+  "status": {
+    "unknown": "Desconhecido",
+    "inactive": "Inativo",
+    "active": "Ativo",
+    "activateTitle": "Ativar usuário",
+    "deactivateTitle": "Desativar usuário",
+    "activateDescription": "Permitir que {email} faça login novamente?",
+    "deactivateDescription": "Desativar {email}? Essa pessoa não poderá mais entrar.",
+    "activate": "Ativar",
+    "deactivate": "Desativar",
+    "activated": "{email} ativado",
+    "deactivated": "{email} desativado",
+    "failed": "Não foi possível atualizar o status do usuário"
+  },
+  "lock": {
+    "hint": "Bloqueado até {time} por excesso de tentativas de login com falha",
+    "locked": "Bloqueado",
+    "unlocked": "{email} desbloqueado",
+    "failed": "Não foi possível desbloquear o usuário",
+    "unlocking": "Desbloqueando…",
+    "unlock": "Desbloquear"
+  }
+}

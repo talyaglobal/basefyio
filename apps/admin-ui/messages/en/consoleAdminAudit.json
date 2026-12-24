@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "The audit log service could not be reached.",
+    "title": "Audit Logs",
+    "summary": "{count, plural, one {# record} other {# records}} · Page {page, number} of {pages, number}{loading, select, yes { · loading…} other {}}",
+    "summaryAbout": "{count, plural, one {about # record} other {about # records}} · Page {page, number} of {pages, number}+{loading, select, yes { · loading…} other {}}",
+    "notLoaded": "Not loaded",
+    "window": "{count, plural, one {Searching the last {count} day. Pick a start date to search further back.} other {Searching the last {count} days. Pick a start date to search further back.}}",
+    "search": "Search action, actor, resource, trace id...",
+    "from": "From",
+    "fromDate": "From date",
+    "to": "To",
+    "toDate": "To date",
+    "severityFilter": "Severity filter",
+    "severity": {
+      "ALL": "Severity: All",
+      "LOW": "Severity: Low",
+      "MEDIUM": "Severity: Medium",
+      "HIGH": "Severity: High",
+      "CRITICAL": "Severity: Critical"
+    },
+    "resultFilter": "Result filter",
+    "result": {
+      "ALL": "Result: All",
+      "SUCCESS": "Result: Success",
+      "FAILED": "Result: Failed"
+    },
+    "clear": "Clear Filters",
+    "timeZoneHint": "Shown in your browser's time zone",
+    "column": {
+      "time": "Time <zone>({timeZone})</zone>",
+      "severity": "Severity",
+      "result": "Result",
+      "action": "Action",
+      "actor": "Actor",
+      "resource": "Resource",
+      "trace": "Trace ID"
+    },
+    "localTime": "local time",
+    "failed": "Audit logs could not be loaded: {reason}",
+    "rangeInvalid": "The \"From\" date is after the \"To\" date.",
+    "empty": "No matching audit records.",
+    "success": "SUCCESS",
+    "failure": "FAILED",
+    "openDetails": "{action} — click for details",
+    "actorId": "Actor ID",
+    "resourceId": "Resource ID",
+    "traceId": "Trace ID",
+    "range": "Showing {from, number}–{to, number} of {total, number}"
+  },
+  "deletions": {
+    "title": "Project Deletion Reasons",
+    "intro": "{count, plural, one {Last {count} event. A deleted project stays in the trash for 24 hours and is then removed for good; both events are listed, and permanently deleted projects stay in this list.} other {Last {count} events. A deleted project stays in the trash for 24 hours and is then removed for good; both events are listed, and permanently deleted projects stay in this list.}}",
+    "column": {
+      "by": "By",
+      "organization": "Organization",
+      "project": "Project",
+      "event": "Event",
+      "reason": "Reason",
+      "details": "Details",
+      "status": "Status",
+      "time": "Time"
+    },
+    "empty": "No project deletion reason records yet.",
+    "system": "System (24 h purge)",
+    "previewBranch": "preview branch",
+    "event": {
+      "permanent": "Permanently deleted",
+      "restored": "Restored",
+      "trashed": "Moved to trash"
+    },
+    "status": {
+      "trashed": "In trash (24 h)",
+      "restored": "Restored",
+      "permanent": "Permanently deleted"
+    },
+    "noReason": "No reason given"
+  },
+  "entry": {
+    "title": "Audit Action",
+    "who": "Who:",
+    "when": "When:",
+    "organization": "Organization:",
+    "project": "Project:",
+    "resource": "Resource:",
+    "trace": "Trace:",
+    "http": "HTTP:",
+    "latency": "Latency:",
+    "metadata": "Extra Metadata",
+    "logId": "Log ID: {id}"
+  }
+}

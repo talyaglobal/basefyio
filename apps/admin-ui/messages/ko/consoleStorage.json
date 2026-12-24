@@ -1,0 +1,50 @@
+{
+  "title": "스토리지",
+  "loadFailed": "스토리지를 불러올 수 없습니다",
+  "measureStarted": "모든 버킷을 측정하는 중입니다. 몇 분 걸릴 수 있습니다",
+  "measureRunning": "측정이 이미 실행 중입니다",
+  "measureFailed": "측정을 시작할 수 없습니다",
+  "summary": "{size} · {buckets, plural, other {버킷 {bucketsText}개}} · {objects, plural, other {객체 {objectsText}개}} · {ago} 측정(6시간마다)",
+  "notMeasured": "아직 전체 측정이 없습니다",
+  "measuring": "측정 중…",
+  "measureNow": "지금 측정",
+  "category": {
+    "project": {
+      "label": "기존 프로젝트",
+      "hint": "활성 및 비활성화된 프로젝트"
+    },
+    "deleted_project": {
+      "label": "삭제된 프로젝트",
+      "hint": "삭제된 프로젝트가 남긴 항목(회수 가능)"
+    },
+    "backups": {
+      "label": "백업",
+      "hint": "특정 시점 복구 아카이브, 자동 백업"
+    },
+    "platform": {
+      "label": "플랫폼",
+      "hint": "내보내기, 가져오기, 피드백 첨부 파일"
+    },
+    "orphan": {
+      "label": "소유자 없음",
+      "hint": "일치하는 프로젝트가 없고 플랫폼 버킷도 아님"
+    }
+  },
+  "allBuckets": "전체 버킷",
+  "listSummary": "{count, plural, other {버킷 #개}} · {size}",
+  "searchPlaceholder": "버킷, 프로젝트 또는 조직 검색…",
+  "searchLabel": "버킷 검색",
+  "showAll": "모두 보기",
+  "empty": "전체 스토리지 측정이 실행되기 전까지 목록이 비어 있습니다. “지금 측정”을 사용하세요.",
+  "columns": {
+    "bucket": "버킷",
+    "owner": "소유자",
+    "objects": "객체",
+    "size": "크기",
+    "created": "생성일"
+  },
+  "noMatchQuery": "일치하는 버킷이 없습니다: ‘{query}’",
+  "noMatchFilter": "이 필터와 일치하는 버킷이 없습니다.",
+  "noOwningProject": "소유 프로젝트 없음",
+  "showMore": "{count}개 더 보기({left}개 남음)"
+}

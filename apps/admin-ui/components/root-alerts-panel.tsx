@@ -19,7 +19,7 @@ export function RootAlertsPanel({
   title,
 }: {
   showRead?: boolean;
-  /** Without one: “ROOT Alerts”, or “ROOT Alerts (Unread)” when only unread ones are listed. */
+  /** Without one: “Root Alerts”, or “Root Alerts (Unread)” when only unread ones are listed. */
   title?: string;
 }) {
   const t = useTranslations('consoleAlerts.panel');

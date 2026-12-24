@@ -1,0 +1,25 @@
+{
+  "title": "Preços de lançamento",
+  "description": "Enquanto a data final estiver no futuro, a página de preços do site mostra os preços de lançamento ao lado do preço normal. Depois dela, os cartões mostram os preços normais. O preço do plano Pro em si (o que o Stripe cobra) é editado no plano, não aqui.",
+  "chargedPrices": "Os preços cobrados dos planos Enterprise e Pro são definidos na aba “Planos e preços”; quando o lançamento terminar, atualize-os lá para os preços normais.",
+  "loadFailedTitle": "Falha ao carregar.",
+  "loadFailed": "Não foi possível carregar os preços de lançamento.",
+  "nowWithEnd": "Agora: {state, select, launch {os preços de lançamento são exibidos} other {os preços normais são exibidos}} (fim em {end} UTC).",
+  "nowWithoutEnd": "Agora: {state, select, launch {os preços de lançamento são exibidos} other {os preços normais são exibidos}} (sem data final).",
+  "endDate": "Data final (UTC)",
+  "noEndDate": "Sem data final",
+  "price": {
+    "proRegularUsd": "Preço normal do Pro (USD/mês)",
+    "enterpriseLaunchFromUsd": "Preço de lançamento Enterprise a partir de (USD/mês)",
+    "enterpriseRegularFromUsd": "Preço normal Enterprise a partir de (USD/mês)"
+  },
+  "endMissing": "Informe data e hora (UTC) ou marque Sem data final.",
+  "endInFuture": "A data final precisa estar no futuro.",
+  "priceRange": "Informe um valor inteiro em USD de 1 a {max}.",
+  "notSavedTitle": "Não salvo.",
+  "saveFailed": "Não foi possível salvar os preços de lançamento.",
+  "savedTitle": "Salvo.",
+  "saved": "O site mostra a mudança em cerca de dois minutos.",
+  "saving": "Salvando...",
+  "save": "Salvar preços de lançamento"
+}

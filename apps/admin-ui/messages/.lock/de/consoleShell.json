@@ -1,0 +1,274 @@
+{
+  "alertBar.acknowledge": [
+    "f9236d9e87b6",
+    "15b63b4de303"
+  ],
+  "alertBar.acknowledgeAll": [
+    "07b05855da72",
+    "2c54479f285f"
+  ],
+  "alertBar.acknowledgeFailed": [
+    "c448cc19bbbe",
+    "66070ecc8a1a"
+  ],
+  "alertBar.count": [
+    "aa8ef13c3f01",
+    "933423e0f41b"
+  ],
+  "alertBar.details": [
+    "45989de49fb7",
+    "45989de49fb7"
+  ],
+  "alertBar.hide": [
+    "ac20a57bfde0",
+    "042fae8a9e4a"
+  ],
+  "alertBar.now": [
+    "fe18013d93d2",
+    "43c73f447cc5"
+  ],
+  "alertBar.source.platform": [
+    "d294fcce0cc8",
+    "cdf648878bc0"
+  ],
+  "alertBar.source.storageAutopilot": [
+    "044072d33a0d",
+    "648f5bdb57e3"
+  ],
+  "alertBar.tryAgainReason": [
+    "ffa6b97eaa92",
+    "b95e447ccb66"
+  ],
+  "brandSubtitle": [
+    "c1c224b03cd9",
+    "c1c224b03cd9"
+  ],
+  "load.failed": [
+    "31c2b95f0730",
+    "1b636a5f955c"
+  ],
+  "load.loading": [
+    "4f0087399662",
+    "4b08ba0bb7b1"
+  ],
+  "load.profileFailed": [
+    "235a1a357c0b",
+    "0827715ea190"
+  ],
+  "load.retry": [
+    "942087cc2d41",
+    "948643cb59e8"
+  ],
+  "load.signInAgain": [
+    "51fbe1dc8a73",
+    "7386ff991729"
+  ],
+  "load.stillSignedIn": [
+    "7695e78e3bd9",
+    "a004f37135da"
+  ],
+  "nav.capacity": [
+    "ae65d096550f",
+    "97b15223593d"
+  ],
+  "nav.careers": [
+    "7e658675b5ca",
+    "10fe32257a7d"
+  ],
+  "nav.costs": [
+    "57be400f4712",
+    "248f0d5ff2af"
+  ],
+  "nav.functions": [
+    "75e942e5b366",
+    "d23a4f609c9e"
+  ],
+  "nav.gamification": [
+    "f9f6217a2731",
+    "f9f6217a2731"
+  ],
+  "nav.goToMarket": [
+    "68fbe3d94a5c",
+    "9666ac672ecb"
+  ],
+  "nav.groups.growth": [
+    "66b06e996553",
+    "eed8ea6fc91d"
+  ],
+  "nav.groups.operations": [
+    "358cc201f87d",
+    "2145893cd732"
+  ],
+  "nav.groups.platform": [
+    "c78ffe195710",
+    "cdf648878bc0"
+  ],
+  "nav.investorPresentation": [
+    "ba4a43ddabed",
+    "e3465b09b291"
+  ],
+  "nav.manage": [
+    "338c3ec54093",
+    "bec533b96e9f"
+  ],
+  "nav.marketingAgency": [
+    "8186a72ec320",
+    "fe9a805c02ca"
+  ],
+  "nav.marketingStrategy": [
+    "aa4a26f1cbe5",
+    "ecd62b9cad9b"
+  ],
+  "nav.overview": [
+    "d4b1ea5708dd",
+    "4d2bb368f919"
+  ],
+  "nav.productPresentation": [
+    "1deabff1589a",
+    "69a5a122d370"
+  ],
+  "nav.projects": [
+    "04e2a9728af7",
+    "df87bfa7519b"
+  ],
+  "nav.reliability": [
+    "71d0acd46556",
+    "3943f61ac03a"
+  ],
+  "nav.seo": [
+    "4737fe7c28f9",
+    "5a3aad124519"
+  ],
+  "nav.storage": [
+    "a69c4dece144",
+    "4a6d2dcf3b9c"
+  ],
+  "nav.techdocs": [
+    "e251bf14a924",
+    "b8b6bc0b9452"
+  ],
+  "nav.tests": [
+    "e5c9d7030bad",
+    "e5c9d7030bad"
+  ],
+  "newApplications": [
+    "a7887859b40b",
+    "334b6821e37f"
+  ],
+  "openApp": [
+    "688daef45886",
+    "a4625d865d69"
+  ],
+  "refreshFailed": [
+    "32fc273486b8",
+    "2c6394ba0582"
+  ],
+  "signOut": [
+    "48f0d3d397d4",
+    "545f8be33bf0"
+  ],
+  "status.active": [
+    "92340695899b",
+    "8163454f378f"
+  ],
+  "status.canceled": [
+    "13ca2ee24993",
+    "fbb0c90e9685"
+  ],
+  "status.deactivated": [
+    "4840a57222fc",
+    "89fc217b35a4"
+  ],
+  "status.deleted": [
+    "b48ff39c2e0f",
+    "d375dc3548e0"
+  ],
+  "status.pastDue": [
+    "af3e3987675f",
+    "a1f573d674b8"
+  ],
+  "status.trialing": [
+    "3792573d9e3c",
+    "f7fb18879d64"
+  ],
+  "time.daysAgo": [
+    "d36c84e106ff",
+    "366443fd43ce"
+  ],
+  "time.hoursAgo": [
+    "4524e272489d",
+    "95e831a862e3"
+  ],
+  "time.justNow": [
+    "7ddb44d8a533",
+    "6df1f93830d9"
+  ],
+  "time.minutesAgo": [
+    "b5d92f625fa7",
+    "6ab89e94123d"
+  ],
+  "time.never": [
+    "6497e4b3d7be",
+    "cd5b158f21b7"
+  ],
+  "title.manage.analytics": [
+    "94c116ee118a",
+    "94c116ee118a"
+  ],
+  "title.manage.audit": [
+    "569ef18ca840",
+    "ca69cf0c9b26"
+  ],
+  "title.manage.deletionReasons": [
+    "85827bb7a611",
+    "7ae66875611f"
+  ],
+  "title.manage.emailReports": [
+    "fab431a2532c",
+    "7052c14897f0"
+  ],
+  "title.manage.infraCosts": [
+    "57be400f4712",
+    "248f0d5ff2af"
+  ],
+  "title.manage.organizations": [
+    "2730183d6b77",
+    "d2b87be1e079"
+  ],
+  "title.manage.permissions": [
+    "abccc78cc93c",
+    "036b749f6118"
+  ],
+  "title.manage.plans": [
+    "0301bff028e6",
+    "0f07f5a94594"
+  ],
+  "title.manage.quickbooks": [
+    "b478028eed66",
+    "b478028eed66"
+  ],
+  "title.manage.rootAlerts": [
+    "d5c9b9c433c0",
+    "de83993c9aff"
+  ],
+  "title.manage.searchConsole": [
+    "5ec092ae51f8",
+    "5ec092ae51f8"
+  ],
+  "title.manage.stripe": [
+    "961a6062ba1b",
+    "961a6062ba1b"
+  ],
+  "title.manage.users": [
+    "6b0cc904d081",
+    "47bb1a1f0662"
+  ],
+  "title.suffix": [
+    "3942a4d02b5e",
+    "67fe0812ee61"
+  ],
+  "tryAgain": [
+    "d8b8392e2c54",
+    "948643cb59e8"
+  ]
+}

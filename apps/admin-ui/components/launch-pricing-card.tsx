@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import type { LaunchPricing } from '@/lib/types';
 import { Alert } from '@/components/ui/alert';
@@ -9,22 +10,23 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatNumber } from '@/lib/format';
 import {
   draftFromSettings,
+  LAUNCH_PRICING_MAX_USD,
   serverErrorsToForm,
+  utcInputToIso,
   validateLaunchPricingDraft,
   type LaunchPricingDraft,
   type LaunchPricingErrors,
 } from '@/lib/launch-pricing';
 
-const PRICE_INPUTS = [
-  { key: 'proRegularUsd', label: 'Pro regular price (USD/month)' },
-  { key: 'enterpriseLaunchFromUsd', label: 'Enterprise launch price from (USD/month)' },
-  { key: 'enterpriseRegularFromUsd', label: 'Enterprise regular price from (USD/month)' },
-] as const;
+/** The price fields; each has its label under `consolePricing.price`. */
+const PRICE_INPUTS = ['proRegularUsd', 'enterpriseLaunchFromUsd', 'enterpriseRegularFromUsd'] as const;
 
 /** Root console, Plans tab: the launch pricing window the website pricing page reads. ROOT only. */
 export function LaunchPricingCard() {
+  const text = useTranslations('consolePricing');
   const [current, setCurrent] = useState<LaunchPricing | null>(null);
   const [draft, setDraft] = useState<LaunchPricingDraft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function LaunchPricingCard() {
         setCurrent(lp);
         setDraft(draftFromSettings(lp));
       })
-      .catch((err: Error) => !cancelled && setLoadError(err.message || 'Could not load the launch pricing.'));
+      .catch((err: Error) => !cancelled && setLoadError(err.message || ''));
     return () => {
       cancelled = true;
     };
@@ -57,6 +59,9 @@ export function LaunchPricingCard() {
   const save = async () => {
     if (!draft) return;
     const { value, errors: found } = validateLaunchPricingDraft(draft);
+    // The form logic words its findings in English; the same findings are said here in the reader's language.
+    if (found.endsAt) found.endsAt = utcInputToIso(draft.endsAtUtc) ? text('endInFuture') : text('endMissing');
+    for (const key of PRICE_INPUTS) if (found[key]) found[key] = text('priceRange', { max: formatNumber(LAUNCH_PRICING_MAX_USD) });
     setErrors(found);
     setSaved(false);
     setSaveError(null);
@@ -69,7 +74,7 @@ export function LaunchPricingCard() {
       setSaved(true);
     } catch (err: any) {
       setErrors(serverErrorsToForm(err?.details));
-      setSaveError(err?.message || 'Could not save the launch pricing.');
+      setSaveError(err?.message || text('saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -78,30 +83,28 @@ export function LaunchPricingCard() {
   return (
     <section className="space-y-3 rounded-lg border bg-card p-4" aria-labelledby="launch-pricing-title">
       <div>
-        <h2 id="launch-pricing-title" className="text-base font-semibold">Launch pricing</h2>
+        <h2 id="launch-pricing-title" className="text-base font-semibold">{text('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          While the end date is in the future, the website pricing page shows the launch prices with the regular price
-          next to them. After it, the cards show the regular prices. The Pro plan price itself (what Stripe charges) is
-          edited on the plan, not here.
+          {text('description')}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          The Enterprise and Pro plan prices charged are set in the Plans tab; when the launch ends, update them there
-          to the regular prices.
+          {text('chargedPrices')}
         </p>
       </div>
 
-      {loadError && <Alert variant="danger" title="Could not load.">{loadError}</Alert>}
-      {!draft && !loadError && <Skeleton className="h-24 w-full" />}
+      {loadError !== null && <Alert variant="danger" title={text('loadFailedTitle')}>{loadError || text('loadFailed')}</Alert>}
+      {!draft && loadError === null && <Skeleton className="h-24 w-full" />}
 
       {draft && current && (
         <>
           <p className="text-sm text-muted-foreground">
-            Now: {current.active ? 'launch prices are shown' : 'regular prices are shown'}
-            {current.endsAt ? ` (end ${current.endsAt.replace('T', ' ').slice(0, 19)} UTC).` : ' (no end date).'}
+            {current.endsAt
+              ? text('nowWithEnd', { state: current.active ? 'launch' : 'regular', end: current.endsAt.replace('T', ' ').slice(0, 19) })
+              : text('nowWithoutEnd', { state: current.active ? 'launch' : 'regular' })}
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="launch-pricing-ends-at">End date (UTC)</Label>
+              <Label htmlFor="launch-pricing-ends-at">{text('endDate')}</Label>
               <Input
                 id="launch-pricing-ends-at"
                 type="datetime-local"
@@ -120,15 +123,15 @@ export function LaunchPricingCard() {
                   disabled={saving}
                   onCheckedChange={(v) => edit({ noEndDate: v })}
                 />
-                <Label htmlFor="launch-pricing-no-end">No end date</Label>
+                <Label htmlFor="launch-pricing-no-end">{text('noEndDate')}</Label>
               </div>
               {errors.endsAt && (
                 <p id="launch-pricing-ends-at-error" className="text-xs text-destructive">{errors.endsAt}</p>
               )}
             </div>
-            {PRICE_INPUTS.map(({ key, label }) => (
+            {PRICE_INPUTS.map((key) => (
               <div key={key} className="space-y-1.5">
-                <Label htmlFor={`launch-pricing-${key}`}>{label}</Label>
+                <Label htmlFor={`launch-pricing-${key}`}>{text(`price.${key}`)}</Label>
                 <Input
                   id={`launch-pricing-${key}`}
                   type="number"
@@ -148,11 +151,11 @@ export function LaunchPricingCard() {
               </div>
             ))}
           </div>
-          {saveError && <Alert variant="danger" title="Not saved.">{saveError}</Alert>}
-          {saved && <Alert variant="success" title="Saved.">The website shows the change within about two minutes.</Alert>}
+          {saveError && <Alert variant="danger" title={text('notSavedTitle')}>{saveError}</Alert>}
+          {saved && <Alert variant="success" title={text('savedTitle')}>{text('saved')}</Alert>}
           <div className="flex justify-end">
             <Button onClick={save} disabled={saving}>
-              {saving ? 'Saving...' : 'Save launch pricing'}
+              {saving ? text('saving') : text('save')}
             </Button>
           </div>
         </>

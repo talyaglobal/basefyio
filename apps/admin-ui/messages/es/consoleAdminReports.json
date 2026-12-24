@@ -1,0 +1,70 @@
+{
+  "title": "Informes por correo",
+  "intro": "Configura los resúmenes automáticos por correo enviados a {email}",
+  "content": {
+    "saved": "Contenido del informe guardado",
+    "title": "Contenido del informe",
+    "newUsers": {
+      "label": "Usuarios nuevos",
+      "description": "Registros de usuarios en el periodo"
+    },
+    "newProjects": {
+      "label": "Proyectos nuevos",
+      "description": "Proyectos creados en el periodo"
+    },
+    "deletedProjects": {
+      "label": "Proyectos eliminados",
+      "description": "Proyectos eliminados en el periodo"
+    },
+    "newTeams": {
+      "label": "Organizaciones nuevas",
+      "description": "Organizaciones creadas en el periodo"
+    },
+    "deletedTeams": {
+      "label": "Organizaciones eliminadas",
+      "description": "Organizaciones eliminadas en el periodo"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Resumen de Google Search Console"
+    },
+    "analytics": {
+      "label": "Analytics",
+      "description": "Resumen de Google Analytics (GA4)"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Vista general de ingresos, suscripciones y cargos"
+    }
+  },
+  "updateFailed": "No se pudo actualizar",
+  "schedule": {
+    "title": "Programación",
+    "hint": "Los cambios se guardan en cuanto marcas una casilla. Los informes van a la dirección definida en {variable} en el servidor.",
+    "none": "No hay ninguna programación activada. Activa al menos una para recibir informes.",
+    "daily": {
+      "label": "Diario",
+      "description": "Todos los días a las {time}",
+      "enabled": "Informe diario activado",
+      "disabled": "Informe diario desactivado"
+    },
+    "weekly": {
+      "label": "Semanal",
+      "description": "Todos los viernes a las {time}",
+      "enabled": "Informe semanal activado",
+      "disabled": "Informe semanal desactivado"
+    },
+    "monthly": {
+      "label": "Mensual",
+      "description": "El último día de cada mes a las {time}",
+      "enabled": "Informe mensual activado",
+      "disabled": "Informe mensual desactivado"
+    },
+    "yearly": {
+      "label": "Anual",
+      "description": "El 31 de diciembre a las {time}",
+      "enabled": "Informe anual activado",
+      "disabled": "Informe anual desactivado"
+    }
+  }
+}

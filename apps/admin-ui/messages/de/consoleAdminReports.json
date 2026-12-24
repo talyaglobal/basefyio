@@ -1,0 +1,70 @@
+{
+  "title": "E-Mail-Berichte",
+  "intro": "Automatische Zusammenfassungen per E-Mail an {email} einrichten",
+  "content": {
+    "saved": "Berichtsinhalt gespeichert",
+    "title": "Berichtsinhalt",
+    "newUsers": {
+      "label": "Neue Nutzer",
+      "description": "Registrierungen im Zeitraum"
+    },
+    "newProjects": {
+      "label": "Neue Projekte",
+      "description": "Im Zeitraum erstellte Projekte"
+    },
+    "deletedProjects": {
+      "label": "Gelöschte Projekte",
+      "description": "Im Zeitraum gelöschte Projekte"
+    },
+    "newTeams": {
+      "label": "Neue Organisationen",
+      "description": "Im Zeitraum erstellte Organisationen"
+    },
+    "deletedTeams": {
+      "label": "Gelöschte Organisationen",
+      "description": "Im Zeitraum gelöschte Organisationen"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Zusammenfassung der Google Search Console"
+    },
+    "analytics": {
+      "label": "Analytics",
+      "description": "Zusammenfassung von Google Analytics (GA4)"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Übersicht über Umsatz, Abonnements und Abbuchungen"
+    }
+  },
+  "updateFailed": "Aktualisierung fehlgeschlagen",
+  "schedule": {
+    "title": "Zeitplan",
+    "hint": "Änderungen werden gespeichert, sobald Sie ein Kästchen anklicken. Die Berichte gehen an die Adresse, die auf dem Server in {variable} steht.",
+    "none": "Kein Zeitplan aktiv. Aktivieren Sie mindestens einen, um Berichte zu erhalten.",
+    "daily": {
+      "label": "Täglich",
+      "description": "Jeden Tag um {time}",
+      "enabled": "Täglicher Bericht aktiviert",
+      "disabled": "Täglicher Bericht deaktiviert"
+    },
+    "weekly": {
+      "label": "Wöchentlich",
+      "description": "Jeden Freitag um {time}",
+      "enabled": "Wöchentlicher Bericht aktiviert",
+      "disabled": "Wöchentlicher Bericht deaktiviert"
+    },
+    "monthly": {
+      "label": "Monatlich",
+      "description": "Am letzten Tag jedes Monats um {time}",
+      "enabled": "Monatlicher Bericht aktiviert",
+      "disabled": "Monatlicher Bericht deaktiviert"
+    },
+    "yearly": {
+      "label": "Jährlich",
+      "description": "Am 31. Dezember um {time}",
+      "enabled": "Jährlicher Bericht aktiviert",
+      "disabled": "Jährlicher Bericht deaktiviert"
+    }
+  }
+}

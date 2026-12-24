@@ -1,0 +1,70 @@
+{
+  "title": "邮件报告",
+  "intro": "配置发送到 {email} 的自动邮件摘要",
+  "content": {
+    "saved": "报告内容已保存",
+    "title": "报告内容",
+    "newUsers": {
+      "label": "新增用户",
+      "description": "该周期内注册的用户"
+    },
+    "newProjects": {
+      "label": "新增项目",
+      "description": "该周期内创建的项目"
+    },
+    "deletedProjects": {
+      "label": "已删除项目",
+      "description": "该周期内删除的项目"
+    },
+    "newTeams": {
+      "label": "新增组织",
+      "description": "该周期内创建的组织"
+    },
+    "deletedTeams": {
+      "label": "已删除组织",
+      "description": "该周期内删除的组织"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Google Search Console 摘要"
+    },
+    "analytics": {
+      "label": "分析",
+      "description": "Google Analytics（GA4）摘要"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "收入、订阅和扣款概览"
+    }
+  },
+  "updateFailed": "更新失败",
+  "schedule": {
+    "title": "发送时间",
+    "hint": "勾选后立即保存。报告发送到服务器上 {variable} 设置的地址。",
+    "none": "未启用任何定时发送。请至少启用一项以接收报告。",
+    "daily": {
+      "label": "每日",
+      "description": "每天 {time}",
+      "enabled": "已启用每日报告",
+      "disabled": "已停用每日报告"
+    },
+    "weekly": {
+      "label": "每周",
+      "description": "每周五 {time}",
+      "enabled": "已启用每周报告",
+      "disabled": "已停用每周报告"
+    },
+    "monthly": {
+      "label": "每月",
+      "description": "每月最后一天 {time}",
+      "enabled": "已启用每月报告",
+      "disabled": "已停用每月报告"
+    },
+    "yearly": {
+      "label": "每年",
+      "description": "12 月 31 日 {time}",
+      "enabled": "已启用年度报告",
+      "disabled": "已停用年度报告"
+    }
+  }
+}

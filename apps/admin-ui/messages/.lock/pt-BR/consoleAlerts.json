@@ -136,8 +136,8 @@
     "6d627e091f22"
   ],
   "details.title": [
-    "4c9f53c95b2a",
-    "6694ab5276e8"
+    "8b9755f06874",
+    "d717ea04d85e"
   ],
   "details.whoActed": [
     "a532a737dc11",
@@ -176,20 +176,20 @@
     "fb060e948d08"
   ],
   "indicator.noneOpen": [
-    "e8d2dbd8d66c",
-    "25bc6853c08a"
+    "60fa6c0afe08",
+    "dbc3247f5538"
   ],
   "indicator.open": [
-    "56726053dac4",
-    "ec0871a1e1ca"
+    "3fdff2b513f6",
+    "0e5d6ed0edcf"
   ],
   "indicator.showing": [
     "030ffd8c3c72",
     "8f692d24837a"
   ],
   "indicator.title": [
-    "da103a75eb4f",
-    "059f8c22fe69"
+    "d5c9b9c433c0",
+    "3ea494dbc928"
   ],
   "indicator.unread": [
     "c99b9beabfa0",
@@ -197,7 +197,7 @@
   ],
   "markDone": [
     "95acc4a22bde",
-    "bdfa46063c28"
+    "6e91752edf51"
   ],
   "markRead": [
     "b49c9b6cdf43",
@@ -221,11 +221,11 @@
   ],
   "panel.done": [
     "11a6767d5674",
-    "2801cb53f1fa"
+    "6e91752edf51"
   ],
   "panel.loadFailed": [
-    "eaecb319ca6b",
-    "8848e0b9fb94"
+    "f296a556dbc5",
+    "b7db438e3c77"
   ],
   "panel.loading": [
     "4246f49e52b3",
@@ -284,12 +284,12 @@
     "707723987526"
   ],
   "panel.title": [
-    "6655e962b5ad",
-    "059f8c22fe69"
+    "114c5a68aeb7",
+    "3ea494dbc928"
   ],
   "panel.titleUnread": [
-    "54e911a77e47",
-    "7ecddb91241a"
+    "6be7ccd5497f",
+    "8dafb6148598"
   ],
   "reopen": [
     "a886d1dc4f12",

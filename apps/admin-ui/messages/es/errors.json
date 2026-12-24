@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "No se pudo conectar al inspector de tiempo real",
   "IMPORT_STREAM_FAILED": "No se pudo conectar al flujo del trabajo de importación",
   "REALTIME_STREAM_FAILED": "No se pudo conectar al flujo de tiempo real",
-  "PROXY_FAILURE": "Fallo del proxy al reenviar a platform-api: {detail}"
+  "PROXY_FAILURE": "Fallo del proxy al reenviar a platform-api: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "No autorizado",
+  "SEO_AUDIT_FORBIDDEN": "Prohibido",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "No se pudo verificar la sesión",
+  "SEO_AUDIT_FAILED": "La auditoría falló"
 }

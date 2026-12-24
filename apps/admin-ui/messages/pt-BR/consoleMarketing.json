@@ -1,0 +1,105 @@
+{
+  "title": "Agência de marketing",
+  "intro": "Entra um briefing, o Claude escreve o post, o fal.ai gera a imagem e o vídeo, o ElevenLabs narra o roteiro e o Pubbler faz a distribuição. Cada etapa é revisada antes de a próxima rodar.",
+  "back": "Console",
+  "refresh": "Atualizar",
+  "pipeline": {
+    "copy": "Texto · Claude",
+    "visuals": "Visuais · fal.ai",
+    "voice": "Voz · ElevenLabs",
+    "publish": "Publicação · Pubbler",
+    "connected": "Conectado",
+    "set": "Defina {env}"
+  },
+  "status": {
+    "DRAFT": "rascunho",
+    "GENERATING": "gerando",
+    "READY": "pronta",
+    "PUBLISHING": "publicando",
+    "PUBLISHED": "publicada",
+    "FAILED": "falhou"
+  },
+  "asset": {
+    "renderedImage": "Imagem gerada",
+    "kind": {
+      "IMAGE": "imagem",
+      "VIDEO": "vídeo",
+      "AUDIO": "áudio"
+    },
+    "selected": "Selecionado",
+    "use": "Usar este"
+  },
+  "form": {
+    "title": "Nova campanha",
+    "name": "Nome da campanha",
+    "optional": "Opcional",
+    "channel": "Canal",
+    "briefLabel": "Briefing da campanha",
+    "briefPlaceholder": "O que este post deve dizer? Ex.: anunciar que o branching do Postgres está no ar, voltado a desenvolvedores backend que nos avaliam nesta semana.",
+    "language": "Idioma",
+    "tone": "Tom",
+    "pubblerChannel": "Canal do Pubbler",
+    "pickChannel": "Escolha um canal do Pubbler",
+    "noChannels": "Nenhum canal carregado",
+    "submit": "Escrever a campanha",
+    "copyOff": "A redação de texto está desligada: ANTHROPIC_API_KEY não está definida no servidor."
+  },
+  "campaigns": {
+    "title": "Campanhas",
+    "none": "Nada ainda.",
+    "summary": "{count, plural, one {{channel} · {count} arquivo} many {{channel} · {count} de arquivos} other {{channel} · {count} arquivos}}",
+    "pick": "Escolha uma campanha ou escreva uma nova."
+  },
+  "detail": {
+    "deleteLabel": "Excluir campanha",
+    "noCopy": "Ainda sem texto.",
+    "rewrite": "Reescrever texto",
+    "renderImage": "Gerar imagem",
+    "renderVideo": "Gerar vídeo",
+    "recordVoiceover": "Gravar narração",
+    "voiceLabel": "Voz da narração",
+    "defaultVoice": "Voz padrão",
+    "imagePrompt": "Prompt da imagem",
+    "videoPrompt": "Prompt do vídeo",
+    "voiceover": "Narração"
+  },
+  "publish": {
+    "title": "Publicar",
+    "explanation": "Um rascunho vai para o Pubbler para revisão e nunca é publicado sozinho. Publicar agora posta imediatamente na conta conectada.",
+    "postType": "Tipo de post do Instagram",
+    "feedPost": "Post no feed",
+    "story": "Story",
+    "sendDraft": "Enviar rascunho ao Pubbler",
+    "now": "Publicar agora",
+    "posted": "Post do Pubbler {id} · {mode}",
+    "mode": {
+      "draft": "rascunho",
+      "now": "agora",
+      "schedule": "agendado"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Publicar agora",
+    "publishDescription": "Isso publica imediatamente na conta conectada. Não há como desfazer por aqui — o post precisa ser removido no Pubbler ou na própria plataforma.",
+    "publishConfirm": "Publicar agora",
+    "deleteTitle": "Excluir campanha",
+    "deleteDescription": "Excluir “{name}” e tudo o que foi gerado para ela?",
+    "deleteConfirm": "Excluir"
+  },
+  "toast": {
+    "channelsFailed": "Não foi possível ler a lista de canais do Pubbler",
+    "loadFailed": "Não foi possível carregar a agência de marketing",
+    "stepFailed": "Essa etapa falhou",
+    "briefFirst": "Escreva um briefing primeiro",
+    "written": "Campanha escrita",
+    "draftCreated": "Rascunho criado no Pubbler",
+    "published": "Publicado",
+    "deleted": "Campanha excluída",
+    "deleteFailed": "Não foi possível excluir a campanha",
+    "rewritten": "Texto reescrito",
+    "imageRendered": "Imagem gerada",
+    "videoRendered": "Vídeo gerado",
+    "voiceRecorded": "Narração gravada",
+    "selectionUpdated": "Seleção atualizada"
+  }
+}

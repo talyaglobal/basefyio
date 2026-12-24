@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "Impossible de se connecter à l’inspecteur temps réel",
   "IMPORT_STREAM_FAILED": "Impossible de se connecter au flux de la tâche d’import",
   "REALTIME_STREAM_FAILED": "Impossible de se connecter au flux temps réel",
-  "PROXY_FAILURE": "Échec du proxy vers platform-api : {detail}"
+  "PROXY_FAILURE": "Échec du proxy vers platform-api : {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Non autorisé",
+  "SEO_AUDIT_FORBIDDEN": "Accès interdit",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Impossible de vérifier la session",
+  "SEO_AUDIT_FAILED": "Échec de l’audit"
 }

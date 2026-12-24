@@ -1,0 +1,130 @@
+{
+  "title": "개요",
+  "description": "{days, plural, other {{month} · {days}일 남음 · {updated} 업데이트}}",
+  "refresh": "새로고침",
+  "loadFailed": "개요를 불러올 수 없습니다",
+  "stats": {
+    "mrr": {
+      "label": "계약 MRR",
+      "hint": "고객 조직만 · 플랜 정가, 수금액 아님 · {teams, plural, other {조직 {teams}개 중 {paying}개 유료(가격이 있는 플랜에서 ACTIVE, TRIALING 또는 PAST_DUE)}}",
+      "pastDue": "{count, plural, other {연체 {count}건}}",
+      "pastDueWithAmount": "{count, plural, other {연체 {count}건, 그중 {amount}}}",
+      "billedNote": "실제 청구액은 결제 서비스에 표시됩니다"
+    },
+    "bill": {
+      "label": "인프라 청구액",
+      "hint": "프로젝트가 이번 달 그중 {amount}를 차지합니다(분담분이며 청구액을 넘지 않음)"
+    },
+    "margin": {
+      "label": "청구액 대비 마진",
+      "hint": "계약 MRR(정가)에서 월 인프라 청구액을 뺀 값"
+    },
+    "priced": {
+      "label": "적용가 사용량",
+      "hint": "{markup}× 마크업을 적용한 사용량 가치(예상)"
+    },
+    "users": {
+      "label": "사용자",
+      "hint": "전체 가입 사용자 · 30일간 +{recent} · 최근 30일 내 로그인 {active}"
+    },
+    "projects": {
+      "label": "활성 프로젝트",
+      "hint": "실제 프로젝트만, 프리뷰 제외 · 비활성화 {deactivated} · 휴지통 {deleted} · 영구 삭제 {gone}"
+    },
+    "databases": {
+      "label": "데이터베이스",
+      "hint": "ACTIVE + PAUSED 프로젝트 · 이번 달 API 요청 {requests}(동일 프로젝트)"
+    },
+    "storage": {
+      "label": "파일 스토리지",
+      "hint": "{bucketCount, plural, other {전체 버킷 {buckets}개:}} 활성·비활성 프로젝트 {live}, 삭제된 프로젝트 {deleted}, 백업 {backups}, 플랫폼 {platform}, 소유자 없음 {orphan} · 송신 {egress}"
+    }
+  },
+  "internalLine": "내부(KPI 제외): {teams, plural, other {조직 {teams}개}} · {projects, plural, other {프로젝트 {projects}개}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {유료 구독 {subscriptions}건}}} other {}}. 위의 금액, 조직, 프로젝트, 데이터베이스, 사용량 수치는 고객 조직만 포함합니다.",
+  "growth": {
+    "title": "성장",
+    "description": "월별 신규 사용자와 신규 프로젝트",
+    "newUsers": "신규 사용자",
+    "newProjects": "새 프로젝트"
+  },
+  "fileStorage": {
+    "title": "파일 스토리지 사용처",
+    "measured": "전체 버킷, {when} 측정",
+    "notMeasured": "아직 측정되지 않음",
+    "bucketsLink": "버킷",
+    "categories": {
+      "project": "활성·비활성 프로젝트",
+      "deleted_project": "삭제된 프로젝트",
+      "backups": "백업 및 WAL 아카이브",
+      "platform": "플랫폼 버킷",
+      "orphan": "소유 프로젝트 없음"
+    },
+    "reclaimable": "삭제된 프로젝트의 버킷이나 소유 프로젝트가 없는 버킷에 {size}가 있으며 회수할 수 있을 것으로 보입니다. 비활성 프로젝트, 플랫폼 버킷, 백업은 포함하지 않습니다.",
+    "empty": "다음 스토리지 측정 후 버킷 목록이 채워집니다. 스토리지에서 시작할 수 있습니다."
+  },
+  "top": {
+    "costTitle": "비용이 가장 큰 프로젝트",
+    "costDescription": "월말까지 예상한 원가",
+    "sizeTitle": "가장 큰 프로젝트",
+    "sizeDescription": "데이터베이스와 파일 스토리지",
+    "ourCost": "원가",
+    "priced": "적용가",
+    "total": "합계",
+    "database": "데이터베이스",
+    "project": "프로젝트",
+    "empty": "아직 청구 대상 프로젝트가 없습니다."
+  },
+  "plans": {
+    "title": "플랜 구성",
+    "description": "플랜을 클릭하면 해당 조직을 볼 수 있습니다",
+    "plan": "플랜",
+    "price": "가격",
+    "teams": "조직",
+    "paying": "유료",
+    "revenue": "월 매출"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, other {조직 {count}개}}",
+    "description": "{paying, plural, other {월 {price} · 유료 {paying}개 · 이번 달 해당 프로젝트의 예상 원가 {cost}}}",
+    "team": "조직",
+    "owner": "소유자",
+    "status": "상태",
+    "projects": "프로젝트",
+    "members": "멤버",
+    "footprint": "디스크 점유",
+    "ourCost": "원가",
+    "since": "플랜 시작일",
+    "renews": "갱신일",
+    "showProjects": "이 조직의 프로젝트 보기",
+    "lapsedHint": "청구 기간이 끝났으며 갱신되지 않았습니다",
+    "lapsed": "{date} 만료"
+  },
+  "disk": {
+    "title": "서버 디스크",
+    "overLine": "경고선 초과",
+    "filling": "차는 중",
+    "measuredLive": "호스트에서 실시간 측정",
+    "guard": "실시간 측정 · 가드가 {schedule} 빌드 캐시와 오래된 이미지를 정리하고 {percent}%에서 경고합니다",
+    "guardWithBreakdown": "실시간 측정 · 가드가 {schedule} 빌드 캐시와 오래된 이미지를 정리하고 {percent}%에서 경고합니다 · 상세 분석 {when}",
+    "alertAt": "{percent}%에서 경고",
+    "used": "{total} 중 {used} 사용",
+    "free": "{size} 여유",
+    "notMeasured": "측정되지 않음",
+    "refresh": "새로고침",
+    "reading": "파일 시스템 읽는 중…",
+    "readFailed": "디스크 사용량을 읽을 수 없습니다",
+    "fills": "데이터 볼륨을 채우는 항목",
+    "loading": "불러오는 중…",
+    "pending": "볼륨을 채우는 항목을 측정하는 중… 처음에는 몇 초 걸립니다.",
+    "other": {
+      "label": "기타 전부",
+      "hintDocker": "{volumes, plural, other {Docker 볼륨 {volumes}개}}(개별 측정 안 함, {dedicated, plural, other {전용 데이터베이스 볼륨 {dedicated}개}}), MongoDB, Redis, Postgres WAL, 로그",
+      "hint": "볼륨, WAL, 로그"
+    },
+    "objectStorageS3": "오브젝트 스토리지(S3 호환 저장소, 이 볼륨 아님) · {size}",
+    "objectStorageMinio": "오브젝트 스토리지(MinIO, 이 볼륨 아님) · {size}",
+    "unreadable": "읽을 수 없음: {items}.",
+    "unreadableNoDocker": "이 배포에서 측정하지 않음(Docker 호스트 없음): {items}.",
+    "everyHours": "{hours, plural, other {#시간마다}}"
+  }
+}

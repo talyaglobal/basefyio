@@ -1,0 +1,105 @@
+{
+  "title": "마케팅 에이전시",
+  "intro": "브리프를 넣으면 Claude가 게시물을 쓰고, fal.ai가 이미지와 동영상을 렌더링하고, ElevenLabs가 대본을 음성으로 만들고, Pubbler가 배포합니다. 다음 단계를 실행하기 전에 모든 단계를 검토합니다.",
+  "back": "콘솔",
+  "refresh": "새로고침",
+  "pipeline": {
+    "copy": "문안 · Claude",
+    "visuals": "비주얼 · fal.ai",
+    "voice": "음성 · ElevenLabs",
+    "publish": "게시 · Pubbler",
+    "connected": "연결됨",
+    "set": "{env} 설정"
+  },
+  "status": {
+    "DRAFT": "초안",
+    "GENERATING": "생성 중",
+    "READY": "준비됨",
+    "PUBLISHING": "게시 중",
+    "PUBLISHED": "게시됨",
+    "FAILED": "실패"
+  },
+  "asset": {
+    "renderedImage": "렌더링한 이미지",
+    "kind": {
+      "IMAGE": "이미지",
+      "VIDEO": "동영상",
+      "AUDIO": "오디오"
+    },
+    "selected": "선택됨",
+    "use": "이 버전 사용"
+  },
+  "form": {
+    "title": "새 캠페인",
+    "name": "캠페인 이름",
+    "optional": "선택 사항",
+    "channel": "채널",
+    "briefLabel": "캠페인 브리프",
+    "briefPlaceholder": "이 게시물에서 무엇을 말해야 하나요? 예: 이번 주에 저희를 검토 중인 백엔드 개발자를 대상으로 Postgres 브랜칭 출시를 알립니다.",
+    "language": "언어",
+    "tone": "어조",
+    "pubblerChannel": "Pubbler 채널",
+    "pickChannel": "Pubbler 채널 선택",
+    "noChannels": "불러온 채널 없음",
+    "submit": "캠페인 작성",
+    "copyOff": "문안 작성이 꺼져 있습니다. 서버에 ANTHROPIC_API_KEY가 설정되지 않았습니다."
+  },
+  "campaigns": {
+    "title": "캠페인",
+    "none": "아직 없습니다.",
+    "summary": "{count, plural, other {{channel} · 에셋 {count}개}}",
+    "pick": "캠페인을 선택하거나 새로 작성하세요."
+  },
+  "detail": {
+    "deleteLabel": "캠페인 삭제",
+    "noCopy": "아직 문안이 없습니다.",
+    "rewrite": "문안 다시 쓰기",
+    "renderImage": "이미지 렌더링",
+    "renderVideo": "동영상 렌더링",
+    "recordVoiceover": "보이스오버 녹음",
+    "voiceLabel": "보이스오버 음성",
+    "defaultVoice": "기본 음성",
+    "imagePrompt": "이미지 프롬프트",
+    "videoPrompt": "동영상 프롬프트",
+    "voiceover": "보이스오버"
+  },
+  "publish": {
+    "title": "게시",
+    "explanation": "초안은 Pubbler에 검토용으로 올라가며 자동으로 게시되지 않습니다. ‘지금 게시’를 누르면 연결된 계정에 즉시 게시됩니다.",
+    "postType": "Instagram 게시물 유형",
+    "feedPost": "피드 게시물",
+    "story": "스토리",
+    "sendDraft": "Pubbler에 초안 보내기",
+    "now": "지금 게시",
+    "posted": "Pubbler 게시물 {id} · {mode}",
+    "mode": {
+      "draft": "초안",
+      "now": "즉시",
+      "schedule": "예약"
+    }
+  },
+  "dialog": {
+    "publishTitle": "지금 게시",
+    "publishDescription": "연결된 계정에 즉시 게시됩니다. 여기에서는 되돌릴 수 없으며, 게시물은 Pubbler나 해당 플랫폼에서 삭제해야 합니다.",
+    "publishConfirm": "지금 게시",
+    "deleteTitle": "캠페인 삭제",
+    "deleteDescription": "“{name}” 캠페인과 여기서 렌더링한 모든 항목을 삭제할까요?",
+    "deleteConfirm": "삭제"
+  },
+  "toast": {
+    "channelsFailed": "Pubbler 채널 목록을 읽을 수 없습니다",
+    "loadFailed": "마케팅 에이전시를 불러올 수 없습니다",
+    "stepFailed": "해당 단계에 실패했습니다",
+    "briefFirst": "먼저 브리프를 작성하세요",
+    "written": "캠페인이 작성되었습니다",
+    "draftCreated": "Pubbler에 초안을 만들었습니다",
+    "published": "게시됨",
+    "deleted": "캠페인이 삭제되었습니다",
+    "deleteFailed": "캠페인을 삭제할 수 없습니다",
+    "rewritten": "문안을 다시 썼습니다",
+    "imageRendered": "이미지를 렌더링했습니다",
+    "videoRendered": "동영상을 렌더링했습니다",
+    "voiceRecorded": "보이스오버를 녹음했습니다",
+    "selectionUpdated": "선택이 업데이트되었습니다"
+  }
+}

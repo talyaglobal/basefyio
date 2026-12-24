@@ -79,6 +79,22 @@
     "4c2c46433f6e",
     "ab8475457fd2"
   ],
+  "SEO_AUDIT_FAILED": [
+    "892c84891df2",
+    "4ba3ecb73ead"
+  ],
+  "SEO_AUDIT_FORBIDDEN": [
+    "78342a0905a7",
+    "df437fa01052"
+  ],
+  "SEO_AUDIT_SESSION_UNVERIFIED": [
+    "3a3a52a2f9cd",
+    "6b2c45c4a52c"
+  ],
+  "SEO_AUDIT_UNAUTHORIZED": [
+    "d089c8a9fc28",
+    "3f4bc9bd36a5"
+  ],
   "SERVICE_UNAVAILABLE": [
     "43d4ef3ed32a",
     "7066dc5c9d3c"

@@ -16,8 +16,34 @@ import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import connectPage from '../../messages/en/connectPage.json';
+import consoleAdmin from '../../messages/en/consoleAdmin.json';
+import consoleAdminAudit from '../../messages/en/consoleAdminAudit.json';
+import consoleAdminOrganizations from '../../messages/en/consoleAdminOrganizations.json';
+import consoleAdminPermissions from '../../messages/en/consoleAdminPermissions.json';
+import consoleAdminPlans from '../../messages/en/consoleAdminPlans.json';
+import consoleAdminReports from '../../messages/en/consoleAdminReports.json';
+import consoleAdminStripe from '../../messages/en/consoleAdminStripe.json';
+import consoleAdminTraffic from '../../messages/en/consoleAdminTraffic.json';
+import consoleAdminUsers from '../../messages/en/consoleAdminUsers.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
+import consoleCostsPage from '../../messages/en/consoleCostsPage.json';
+import consoleFunctions from '../../messages/en/consoleFunctions.json';
+import consoleReliability from '../../messages/en/consoleReliability.json';
+import consoleStorage from '../../messages/en/consoleStorage.json';
+import consoleTechdocs from '../../messages/en/consoleTechdocs.json';
+import consoleTests from '../../messages/en/consoleTests.json';
+import consoleCosts from '../../messages/en/consoleCosts.json';
+import consoleDecks from '../../messages/en/consoleDecks.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
+import consolePricing from '../../messages/en/consolePricing.json';
+import consoleQuickbooks from '../../messages/en/consoleQuickbooks.json';
+import consoleCapacity from '../../messages/en/consoleCapacity.json';
+import consoleHome from '../../messages/en/consoleHome.json';
+import consoleShell from '../../messages/en/consoleShell.json';
+import consoleCareers from '../../messages/en/consoleCareers.json';
+import consoleMarketing from '../../messages/en/consoleMarketing.json';
+import consoleProjects from '../../messages/en/consoleProjects.json';
+import consoleSeo from '../../messages/en/consoleSeo.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
@@ -94,8 +120,34 @@ const ENGLISH = {
   changelog,
   common,
   connectPage,
+  consoleAdmin,
+  consoleAdminAudit,
+  consoleAdminOrganizations,
+  consoleAdminPermissions,
+  consoleAdminPlans,
+  consoleAdminReports,
+  consoleAdminStripe,
+  consoleAdminTraffic,
+  consoleAdminUsers,
   consoleAlerts,
+  consoleCostsPage,
+  consoleFunctions,
+  consoleReliability,
+  consoleStorage,
+  consoleTechdocs,
+  consoleTests,
+  consoleCosts,
+  consoleDecks,
   consoleGuide,
+  consolePricing,
+  consoleQuickbooks,
+  consoleCapacity,
+  consoleHome,
+  consoleShell,
+  consoleCareers,
+  consoleMarketing,
+  consoleProjects,
+  consoleSeo,
   contextHelp,
   dataAccess,
   database,

@@ -1,0 +1,131 @@
+{
+  "title": "안정성",
+  "description": "자동 검사가 보는 가용성, 지표별 오류 예산, 상태 페이지에 게시되는 장애 타임라인.",
+  "loadFailed": "안정성 데이터를 불러올 수 없습니다",
+  "updateFailed": "업데이트할 수 없습니다",
+  "announceMaintenance": "점검 공지",
+  "openIncident": "장애 열기",
+  "state": {
+    "operational": "정상 작동",
+    "degraded": "저하",
+    "down": "중단",
+    "unknown": "알 수 없음"
+  },
+  "status": {
+    "INVESTIGATING": "조사 중",
+    "IDENTIFIED": "원인 확인",
+    "MONITORING": "모니터링 중",
+    "RESOLVED": "해결됨"
+  },
+  "impact": {
+    "NONE": "없음",
+    "MINOR": "경미",
+    "MAJOR": "중대",
+    "CRITICAL": "심각"
+  },
+  "newIncident": {
+    "maintenanceTitle": "점검 공지",
+    "incidentTitle": "장애 열기",
+    "maintenanceDescription": "해당 시간은 SLO에 포함되지 않습니다. 최소 48시간 전에 공지하세요.",
+    "incidentDescription": "무슨 일이 일어나고 있는지 한 줄로 적으세요. 더 알게 되면 업데이트를 추가할 수 있습니다.",
+    "announce": "공지",
+    "open": "열기",
+    "announced": "점검이 공지되었습니다",
+    "opened": "장애가 열렸습니다",
+    "saveFailed": "저장할 수 없습니다"
+  },
+  "advance": {
+    "resolveTitle": "장애 해결 처리",
+    "markTitle": {
+      "IDENTIFIED": "원인 확인으로 표시",
+      "MONITORING": "모니터링 중으로 표시",
+      "INVESTIGATING": "조사 중으로 표시"
+    },
+    "note": "상태 페이지에 남길 메모(선택).",
+    "resolve": "해결",
+    "update": "업데이트",
+    "resolved": "장애가 해결되었습니다",
+    "updated": "장애가 업데이트되었습니다"
+  },
+  "maintenance": {
+    "countTitle": "SLO에 포함할까요?",
+    "markTitle": "점검으로 표시할까요?",
+    "countDescription": "해당 시간이 다시 중단 시간으로 집계됩니다.",
+    "markDescription": "해당 시간이 가용성 수치에서 제외됩니다. 사전에 공지한 점검에만 사용하세요.",
+    "countConfirm": "포함",
+    "markConfirm": "점검으로 표시"
+  },
+  "incomplete": {
+    "title": "측정이 완전하지 않습니다",
+    "proberOff": "내부 프로버가 꺼져 있습니다(PLATFORM_STATUS_ENABLED). 내부에서 아무것도 측정하지 않습니다.",
+    "noMonitorToken": "외부 모니터 토큰(PLATFORM_STATUS_PROBE_TOKEN)이 없어 내부 샘플만 수신할 수 있으며, 내부 샘플로는 죽은 호스트를 볼 수 없습니다."
+  },
+  "canary": {
+    "missing": "아직 카나리 프로젝트가 없어 키를 사용하는 REST, 데이터베이스, 스토리지, 실시간 검사를 건너뜁니다.",
+    "confirmTitle": "카나리 프로젝트를 만들까요?",
+    "confirmDescription": "개인 조직에 slo-canary라는 실제 프로젝트(프로젝트 슬롯 하나 사용)를 테이블 하나와 공개 객체 하나와 함께 만듭니다. 다음 주기부터 검사가 이 프로젝트를 대상으로 합니다.",
+    "confirm": "카나리 만들기",
+    "created": "카나리 프로젝트가 생성되었습니다",
+    "failed": "카나리를 만들 수 없습니다",
+    "creating": "생성 중…",
+    "createNow": "지금 만들기"
+  },
+  "stats": {
+    "overall": "전체",
+    "stale": "오래됨",
+    "updated": "{ago} 업데이트",
+    "noProbe": "최근 5분간 검사 없음",
+    "worst": "이번 달 최저 지표",
+    "worstHint": "6개 지표 중 가장 낮은 가용성",
+    "latency": "API p95 지연 시간",
+    "latencyHint": "목표 300ms 미만(오늘)",
+    "errorRate": "오류율",
+    "errorRateHint": "5xx 비율, 최근 5분, 목표 0.1% 미만"
+  },
+  "subscribers": "상태 페이지 구독자: <b>{confirmed}</b>명 확인{hasPending, select, yes { · {pending}명 확인 대기} other {}}. 여기에서 열거나 업데이트하거나 해결하는 모든 장애가 구독자에게 메일로 발송됩니다.",
+  "indicators": {
+    "title": "지표",
+    "description": "목표 대비 해당 월 값입니다. 예산은 분 단위이며, 소진 속도 1은 월 예산을 고르게 쓰는 것입니다.",
+    "indicator": "지표",
+    "now": "현재",
+    "month": "월",
+    "budgetLeft": "남은 예산",
+    "burn": "소진 1시간 / 6시간 / 24시간",
+    "days90": "90일",
+    "last90Days": "최근 90일",
+    "target": "목표 {pct}%",
+    "downObserved": "중단 {down}분 / 관측 {observed}",
+    "budget": "{remaining} / {budget}분",
+    "noData": "데이터 없음"
+  },
+  "incidents": {
+    "title": "장애",
+    "summary": "{open, plural, other {열린 장애 #건}} · {maintenance, plural, other {공지된 점검 #건}}",
+    "empty": "열린 장애가 없고 최근 30일 동안에도 없습니다.",
+    "auto": "자동",
+    "maintenance": "점검",
+    "ongoing": "진행 중",
+    "toggleMaintenance": "점검 전환(SLO에서 제외)"
+  },
+  "timeline": {
+    "title": "타임라인",
+    "description": "배포와 호스트 자체 이벤트를 표시해 순간적인 끊김의 원인을 함께 확인할 수 있습니다.",
+    "empty": "아직 배포 표시나 이벤트가 없습니다.",
+    "deploy": "배포 {tag}",
+    "deployNote": "배포 {tag} — {note}"
+  },
+  "probes": {
+    "title": "검사 세부 정보",
+    "description": "지표 및 측정 지점별 최신 샘플({vantages}).",
+    "noVantage": "아직 없음",
+    "when": "시각",
+    "vantage": "측정 지점",
+    "result": "결과",
+    "latency": "지연 시간",
+    "detail": "세부 정보",
+    "empty": "아직 샘플이 없습니다.",
+    "ok": "정상",
+    "fail": "실패",
+    "failCode": "실패 {code}"
+  }
+}

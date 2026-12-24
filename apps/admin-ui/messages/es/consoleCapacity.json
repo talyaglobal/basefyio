@@ -1,0 +1,125 @@
+{
+  "title": "Capacidad",
+  "description": "Cuánto soporta la plataforma, cuánto más cabe con el perfil de uso de hoy y qué haría una plataforma distinta.",
+  "loadFailed": "No se pudieron cargar los datos de capacidad",
+  "warning": {
+    "seed": "Sin medir: valores semilla",
+    "incomplete": "La medición está incompleta",
+    "samplerOff": "El muestreador está apagado (CAPACITY_SAMPLER_ENABLED). Las cifras de abajo son valores semilla del último sondeo manual, no mediciones.",
+    "stale": "No hay ninguna muestra en los últimos 3 minutos; puede que el líder se esté reiniciando.",
+    "filling": "Menos de 24 horas de muestras: el perfil por proyecto sigue siendo la semilla; las cifras se afianzan a medida que se completa el día.",
+    "noBenchmark": "Aún no hay benchmark: el techo de rendimiento de la API es un valor provisional conservador ({rps} req/s por réplica)."
+  },
+  "stats": {
+    "projectsServed": "Proyectos atendidos",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (sin eliminados, con previews)",
+    "documentProjects": "{count, plural, one {# proyecto con base de datos documental} many {# de proyectos con base de datos documental} other {# proyectos con base de datos documental}}",
+    "sampled": "muestra {when}",
+    "organizations": "Organizaciones",
+    "organizationsHint": "Todas las organizaciones · {paying} de pago (plan con precio, ACTIVE, TRIALING o PAST_DUE) · muestra {when}",
+    "maxProjects": "Máx. proyectos con el perfil actual",
+    "allAwake": "{count} si todos despertaran",
+    "headroom": "Margen",
+    "headroomValue": "{count, plural, one {{projects} proyecto} many {{projects} de proyectos} other {{projects} proyectos}}",
+    "headroomHint": "{estimate, select, yes {estimación sin medir · } other {}}{percent} % · cuello de botella: {resource}"
+  },
+  "meta": {
+    "data": "Datos {when}",
+    "confidence": "Confianza del modelo: {percent} % de los techos medidos",
+    "benchmark": "Benchmark {detail}",
+    "benchmarkNone": "Sin benchmark",
+    "hostView": "Vista del host: {source}"
+  },
+  "utilization": {
+    "title": "Utilización",
+    "description": "Valor actual frente al techo; la marca es el objetivo. La parte de cada proyecto despierto es el coste unitario medido.",
+    "resource": "Recurso",
+    "now": "Ahora",
+    "utilization": "Utilización",
+    "perProject": "Por proyecto despierto",
+    "day": "24 h",
+    "ceiling": "techo {value}",
+    "assumed": "(supuesto)",
+    "percentTarget": "{percent} % · objetivo {target} %",
+    "fullAt": "lleno con ~{count}",
+    "last24h": "{resource}, últimas 24 horas",
+    "noHistory": "aún sin historial"
+  },
+  "services": {
+    "host": "Host",
+    "memory": "{used} / {total} MB · carga {load}",
+    "notRead": "no leído",
+    "postgresHint": "{active} activas · {idle} inactivas · caché {cache} %",
+    "pooler": "Pooler",
+    "pools": "{count, plural, one {{count} pool} many {{count} de pools} other {{count} pools}}",
+    "poolerHint": "{clients} clientes · {servers} conexiones al servidor",
+    "redisHint": "{keyCount, plural, one {{keys} clave} many {{keys} de claves} other {{keys} claves}} · {evicted} expulsadas"
+  },
+  "recommendations": {
+    "title": "Recomendaciones",
+    "description": "Generadas a partir del modelo; cada una nombra el recurso y el siguiente paso."
+  },
+  "benchmarks": {
+    "title": "Benchmarks",
+    "description": "Pruebas de carga subidas por el ejecutor de k6; la última ejecución correcta de rest-read fija el techo de rendimiento.",
+    "when": "Cuándo",
+    "scenario": "Escenario",
+    "target": "Destino",
+    "errors": "Errores",
+    "empty": "Aún no hay ejecuciones. Consulta tools/loadtest en el repositorio."
+  },
+  "simulation": {
+    "title": "Simulación",
+    "description": "Mueve las entradas; cada barra se recalcula a partir de la base medida y los costes por proyecto. El recurso que se satura es el primero en agotarse.",
+    "save": "Guardar escenario",
+    "dialog": {
+      "title": "Guardar escenario",
+      "description": "Un nombre corto; la próxima vez aparece como un chip.",
+      "confirm": "Guardar"
+    },
+    "saved": "Escenario guardado",
+    "saveFailed": "No se pudo guardar",
+    "failed": "La simulación falló",
+    "savedScenario": "Escenario guardado",
+    "presets": {
+      "today": "Hoy",
+      "everyone_awake": "Todos despiertos",
+      "customers_100": "100 clientes",
+      "customers_500": "500 clientes",
+      "customers_1000": "1000 clientes",
+      "customers_5000": "5000 clientes"
+    },
+    "fields": {
+      "projects": "Proyectos",
+      "awakeShare": "Parte despierta",
+      "rpsPerProject": "Solicitudes/s por proyecto despierto",
+      "dbConnectionsPerProject": "Conexiones de BD por proyecto despierto",
+      "dbGbPerProject": "GB de base de datos por proyecto",
+      "storageGbPerProject": "GB de almacenamiento por proyecto",
+      "sseClientsPerProject": "Clientes de tiempo real por proyecto despierto",
+      "apiReplicas": "Réplicas de API"
+    },
+    "numberField": "{label} (número)",
+    "pgOverride": "max_connections de Postgres (forzar; vacío = medido)",
+    "fits": "Cabe en todos los objetivos",
+    "over": "Supera el objetivo",
+    "first": "primero",
+    "fullAt": "lleno con ~{projects, plural, one {{count} proyecto} many {{count} de proyectos} other {{count} proyectos}}"
+  },
+  "trend": {
+    "title": "Margen de crecimiento",
+    "description": "Capacidad con la parte despierta de hoy frente a los proyectos atendidos. La diferencia es el margen; la línea baja cuando cambia el techo de un recurso o el coste por proyecto.",
+    "chart": "Gráfico",
+    "table": "Tabla",
+    "empty": "El modelo se guarda cada hora; la tendencia aparece tras unas horas de muestreo.",
+    "when": "Cuándo",
+    "projects": "Proyectos",
+    "capacity": "Capacidad",
+    "capacityAllAwake": "Capacidad, todos despiertos",
+    "legend": "Leyenda",
+    "legendCapacity": "Capacidad con la parte despierta de hoy"
+  },
+  "units": {
+    "cores": "{value} núcleos"
+  }
+}

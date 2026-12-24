@@ -1,0 +1,25 @@
+{
+  "title": "Precios de lanzamiento",
+  "description": "Mientras la fecha final esté en el futuro, la página de precios del sitio web muestra los precios de lanzamiento junto al precio normal. Después, las tarjetas muestran los precios normales. El precio del plan Pro (el que cobra Stripe) se edita en el plan, no aquí.",
+  "chargedPrices": "Los precios que se cobran de los planes Enterprise y Pro se definen en la pestaña «Planes de precios»; cuando termine el lanzamiento, actualízalos allí a los precios normales.",
+  "loadFailedTitle": "No se pudo cargar.",
+  "loadFailed": "No se pudieron cargar los precios de lanzamiento.",
+  "nowWithEnd": "Ahora: {state, select, launch {se muestran los precios de lanzamiento} other {se muestran los precios normales}} (fin {end} UTC).",
+  "nowWithoutEnd": "Ahora: {state, select, launch {se muestran los precios de lanzamiento} other {se muestran los precios normales}} (sin fecha final).",
+  "endDate": "Fecha final (UTC)",
+  "noEndDate": "Sin fecha final",
+  "price": {
+    "proRegularUsd": "Precio normal de Pro (USD/mes)",
+    "enterpriseLaunchFromUsd": "Precio de lanzamiento de Enterprise desde (USD/mes)",
+    "enterpriseRegularFromUsd": "Precio normal de Enterprise desde (USD/mes)"
+  },
+  "endMissing": "Introduce una fecha y hora (UTC) o marca «Sin fecha final».",
+  "endInFuture": "La fecha final debe estar en el futuro.",
+  "priceRange": "Introduce un número entero de USD entre 1 y {max}.",
+  "notSavedTitle": "No se ha guardado.",
+  "saveFailed": "No se pudieron guardar los precios de lanzamiento.",
+  "savedTitle": "Guardado.",
+  "saved": "El sitio web muestra el cambio en unos dos minutos.",
+  "saving": "Guardando...",
+  "save": "Guardar precios"
+}

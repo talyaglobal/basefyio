@@ -1,5 +1,5 @@
 {
-  "markRead": "Gelesen",
+  "markRead": "Als gelesen",
   "markDone": "Erledigen",
   "reopen": "Wieder öffnen",
   "failed": {
@@ -8,9 +8,9 @@
     "reopen": "Die Warnung konnte nicht wieder geöffnet werden"
   },
   "indicator": {
-    "open": "{count, plural, one {ROOT-Warnungen: # offen} other {ROOT-Warnungen: # offen}}",
-    "noneOpen": "ROOT-Warnungen: keine offen",
-    "title": "ROOT-Warnungen",
+    "open": "{count, plural, one {Root-Warnungen: # offen} other {Root-Warnungen: # offen}}",
+    "noneOpen": "Root-Warnungen: keine offen",
+    "title": "Root-Warnungen",
     "counts": "{open, plural, one {# offen} other {# offen}} · {unread, plural, one {# ungelesen} other {# ungelesen}}",
     "none": "Keine offenen Warnungen.",
     "unread": "Ungelesen:",
@@ -18,8 +18,8 @@
     "all": "Alle Warnungen"
   },
   "panel": {
-    "title": "ROOT-Warnungen",
-    "titleUnread": "ROOT-Warnungen (ungelesen)",
+    "title": "Root-Warnungen",
+    "titleUnread": "Root-Warnungen (ungelesen)",
     "markAllReadDone": "Gelesene erledigen",
     "markAllReadDoneHint": "Alle gelesenen, noch offenen Warnungen als erledigt markieren",
     "refresh": "Aktualisieren",
@@ -35,18 +35,18 @@
       "all": "Keine Warnungen."
     },
     "loading": "Warnungen werden geladen …",
-    "loadFailed": "ROOT-Warnungen konnten nicht geladen werden",
+    "loadFailed": "Root-Warnungen konnten nicht geladen werden",
     "actor": "Auslöser:",
     "target": "Ziel:",
     "resolved": "Erledigt",
     "resolvedBy": "Erledigt von {name}",
     "details": "Details",
-    "done": "Erledigt",
+    "done": "Erledigen",
     "bulkDone": "{count, plural, one {# Warnung als erledigt markiert} other {# Warnungen als erledigt markiert}}",
     "bulkFailed": "Gelesene Warnungen konnten nicht als erledigt markiert werden"
   },
   "details": {
-    "title": "Details zur ROOT-Warnung",
+    "title": "Details zur Root-Warnung",
     "description": "Vollständiger Kontext der Warnung bzw. des Fehlers samt zugehörigem Audit-Verlauf.",
     "loadFailed": "Details zur Warnung konnten nicht geladen werden",
     "kind": "Art:",

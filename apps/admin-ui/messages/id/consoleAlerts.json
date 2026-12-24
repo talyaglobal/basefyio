@@ -8,9 +8,9 @@
     "reopen": "Gagal membuka lagi peringatan"
   },
   "indicator": {
-    "open": "{count, plural, other {Peringatan ROOT: # terbuka}}",
-    "noneOpen": "Peringatan ROOT: tidak ada yang terbuka",
-    "title": "Peringatan ROOT",
+    "open": "{count, plural, other {Peringatan Root: # terbuka}}",
+    "noneOpen": "Peringatan Root: tidak ada yang terbuka",
+    "title": "Peringatan Root",
     "counts": "{open, plural, other {# terbuka}} · {unread, plural, other {# belum dibaca}}",
     "none": "Tidak ada peringatan terbuka.",
     "unread": "Belum dibaca:",
@@ -18,8 +18,8 @@
     "all": "Semua peringatan"
   },
   "panel": {
-    "title": "Peringatan ROOT",
-    "titleUnread": "Peringatan ROOT (Belum dibaca)",
+    "title": "Peringatan Root",
+    "titleUnread": "Peringatan Root (Belum dibaca)",
     "markAllReadDone": "Selesaikan yang dibaca",
     "markAllReadDoneHint": "Tandai selesai semua peringatan yang sudah dibaca dan masih terbuka",
     "refresh": "Segarkan",
@@ -35,18 +35,18 @@
       "all": "Tidak ada peringatan."
     },
     "loading": "Memuat peringatan…",
-    "loadFailed": "Gagal memuat peringatan ROOT",
+    "loadFailed": "Gagal memuat peringatan Root",
     "actor": "Pelaku:",
     "target": "Target:",
     "resolved": "Selesai",
     "resolvedBy": "Diselesaikan oleh {name}",
     "details": "Detail",
-    "done": "Selesai",
+    "done": "Tandai selesai",
     "bulkDone": "{count, plural, other {# peringatan ditandai selesai}}",
     "bulkFailed": "Gagal menandai selesai peringatan yang sudah dibaca"
   },
   "details": {
-    "title": "Detail Peringatan ROOT",
+    "title": "Detail Peringatan Root",
     "description": "Konteks lengkap peringatan/error, termasuk jejak audit terkait.",
     "loadFailed": "Gagal memuat detail peringatan",
     "kind": "Jenis:",

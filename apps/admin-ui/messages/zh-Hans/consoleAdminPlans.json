@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}：显示名称为空",
+    "price": "{plan}：请输入月价格，免费套餐填 0",
+    "projects": "{plan}：项目限额必须是整数，留空表示不限",
+    "members": "{plan}：组织成员限额必须是整数，留空表示不限",
+    "apiRequests": "{plan}：API 请求限额必须是整数，留空表示不限",
+    "storage": "{plan}：存储限额必须是数字，留空表示不限",
+    "database": "{plan}：数据库大小限额必须是数字，留空表示不限",
+    "bandwidth": "{plan}：带宽限额必须是数字，留空表示不限"
+  },
+  "saved": "套餐更改已保存",
+  "saveFailed": "套餐更改保存失败",
+  "new": {
+    "incomplete": "套餐名称和显示名称为必填项",
+    "priceMissing": "请输入月价格，免费套餐填 0",
+    "created": "新套餐已创建",
+    "failed": "创建套餐失败",
+    "name": "套餐名（如 enterprise）",
+    "displayName": "显示名称",
+    "price": "月价格 USD",
+    "creating": "正在创建…",
+    "add": "添加新套餐"
+  },
+  "title": "定价套餐",
+  "intro": "编辑各行后点击“保存更改”。限额留空表示不限。",
+  "save": "保存更改",
+  "noChanges": "无更改",
+  "column": {
+    "name": "套餐名称",
+    "price": "月价格（USD）",
+    "projects": "项目",
+    "storage": "存储（MB/GB）",
+    "database": "数据库大小（MB/GB）",
+    "members": "组织成员",
+    "apiRequests": "API 请求/月",
+    "bandwidth": "带宽（MB/GB）",
+    "public": "公开",
+    "delete": "删除"
+  },
+  "field": {
+    "displayName": "{plan}：显示名称",
+    "price": "{plan}：月价格（USD）",
+    "projects": "{plan}：项目",
+    "storage": "{plan}：存储",
+    "storageUnit": "{plan}：存储单位",
+    "database": "{plan}：数据库大小",
+    "databaseUnit": "{plan}：数据库大小单位",
+    "members": "{plan}：组织成员",
+    "apiRequests": "{plan}：每月 API 请求",
+    "bandwidth": "{plan}：带宽",
+    "bandwidthUnit": "{plan}：带宽单位",
+    "public": "{plan}：公开"
+  },
+  "unlimited": "不限",
+  "public": {
+    "yes": "是",
+    "no": "否"
+  },
+  "delete": {
+    "inUse": "{count, plural, other {有 {count} 个组织在使用此套餐，请先将其移到其他套餐。}}",
+    "title": "删除套餐",
+    "confirm": "删除套餐",
+    "description": "删除“{plan}”套餐？此操作无法撤销。",
+    "done": "{plan} 已删除。",
+    "failed": "删除套餐失败",
+    "button": "删除"
+  }
+}

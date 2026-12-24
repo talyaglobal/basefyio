@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ChevronLeft, ChevronRight, Download, FileText, Loader2, Maximize2, Presentation, ScrollText, StickyNote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,8 +18,11 @@ import { cn } from '@/lib/utils';
 import { ScaledStage, SlideCanvas } from './slide-view';
 
 const FORMATS: Array<{ id: ExportFormat; label: string; icon: typeof FileText }> = [
+  // i18n-lint-disable-next-line -- product name and file extension
   { id: 'pptx', label: 'PowerPoint (.pptx)', icon: Presentation },
+  // i18n-lint-disable-next-line -- product name and file extension
   { id: 'docx', label: 'Word (.docx)', icon: FileText },
+  // i18n-lint-disable-next-line -- format name and file extension
   { id: 'pdf', label: 'PDF (.pdf)', icon: ScrollText },
 ];
 
@@ -30,6 +34,7 @@ function slideFromUrl(count: number): number {
 }
 
 export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode }) {
+  const text = useTranslations('consoleDecks.viewer');
   const count = deck.slides.length;
   const [index, setIndex] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
@@ -61,9 +66,9 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
-      stageRef.current?.requestFullscreen().catch(() => toast.error('Fullscreen is not available in this browser'));
+      stageRef.current?.requestFullscreen().catch(() => toast.error(text('noFullscreen')));
     }
-  }, []);
+  }, [text]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === stageRef.current);
@@ -98,9 +103,9 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
       // The exporters and their libraries load only now, on click.
       const { downloadDeck } = await import('@/lib/decks/export/download');
       const name = await downloadDeck(deck, format);
-      toast.success(`Saved ${name}`);
+      toast.success(text('exported', { name }));
     } catch (err) {
-      toast.error(`Export failed: ${(err as Error).message || 'unknown error'}`);
+      toast.error(text('exportFailed', { message: (err as Error).message || text('unknownError') }));
     } finally {
       setExporting(null);
     }
@@ -113,11 +118,11 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>
-            Version {deck.version} · facts checked {deck.updatedAt}
+            {text('version', { version: deck.version, date: deck.updatedAt })}
           </span>
           {gaps > 0 && (
             <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-              {gaps} owner input{gaps === 1 ? '' : 's'} open
+              {text('openInputs', { count: gaps })}
             </span>
           )}
         </div>
@@ -125,21 +130,21 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
           {actions}
           <Button variant="outline" size="sm" onClick={() => setShowNotes((v) => !v)} aria-pressed={showNotes}>
             <StickyNote className="mr-2 h-3.5 w-3.5" />
-            {showNotes ? 'Hide notes' : 'Notes'}
+            {showNotes ? text('hideNotes') : text('notes')}
           </Button>
           <Button variant="outline" size="sm" onClick={toggleFullscreen}>
             <Maximize2 className="mr-2 h-3.5 w-3.5" />
-            Present
+            {text('present')}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" disabled={exporting !== null}>
                 {exporting ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-2 h-3.5 w-3.5" />}
-                Export
+                {text('export')}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Download as</DropdownMenuLabel>
+              <DropdownMenuLabel>{text('downloadAs')}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {FORMATS.map((f) => (
                 <DropdownMenuItem key={f.id} onSelect={() => exportAs(f.id)}>
@@ -163,7 +168,7 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
                 'w-40 shrink-0 overflow-hidden rounded-md border text-left transition lg:w-full',
                 i === index ? 'ring-2 ring-primary' : 'opacity-80 hover:opacity-100',
               )}
-              aria-label={`Slide ${i + 1}: ${s.title}`}
+              aria-label={text('slide', { number: String(i + 1), title: s.title })}
               aria-current={i === index ? 'true' : undefined}
             >
               <ScaledStage>
@@ -189,24 +194,24 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
           <div className="flex items-center justify-between">
             <Button variant="ghost" size="sm" onClick={() => go(index - 1)} disabled={index === 0}>
               <ChevronLeft className="mr-1 h-4 w-4" />
-              Previous
+              {text('previous')}
             </Button>
             <span className="text-sm tabular-nums text-muted-foreground">
               {index + 1} / {count}
             </span>
             <Button variant="ghost" size="sm" onClick={() => go(index + 1)} disabled={index === count - 1}>
-              Next
+              {text('next')}
               <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           </div>
           {showNotes && (
             <div className="rounded-lg border bg-card p-4 text-sm">
-              <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Speaker notes</div>
-              <p className="whitespace-pre-wrap">{slide.notes || 'No notes for this slide.'}</p>
+              <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{text('speakerNotes')}</div>
+              <p className="whitespace-pre-wrap">{slide.notes || text('noNotes')}</p>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Arrow keys move between slides, F presents fullscreen, N shows the notes.
+            {text('keys')}
           </p>
         </div>
       </div>

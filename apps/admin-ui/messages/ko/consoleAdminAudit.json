@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "감사 로그 서비스에 연결할 수 없습니다.",
+    "title": "감사 로그",
+    "summary": "{count, plural, other {기록 #건}} · {pages, number}페이지 중 {page, number}페이지{loading, select, yes { · 불러오는 중…} other {}}",
+    "summaryAbout": "{count, plural, other {기록 약 #건}} · {pages, number}+페이지 중 {page, number}페이지{loading, select, yes { · 불러오는 중…} other {}}",
+    "notLoaded": "불러오지 않음",
+    "window": "{count, plural, other {최근 {count}일을 검색 중입니다. 더 이전을 검색하려면 시작 날짜를 선택하세요.}}",
+    "search": "작업, 행위자, 리소스, 트레이스 ID 검색...",
+    "from": "시작",
+    "fromDate": "시작 날짜",
+    "to": "종료",
+    "toDate": "종료 날짜",
+    "severityFilter": "심각도 필터",
+    "severity": {
+      "ALL": "심각도: 전체",
+      "LOW": "심각도: 낮음",
+      "MEDIUM": "심각도: 보통",
+      "HIGH": "심각도: 높음",
+      "CRITICAL": "심각도: 치명적"
+    },
+    "resultFilter": "결과 필터",
+    "result": {
+      "ALL": "결과: 전체",
+      "SUCCESS": "결과: 성공",
+      "FAILED": "결과: 실패"
+    },
+    "clear": "필터 지우기",
+    "timeZoneHint": "브라우저의 시간대로 표시됩니다",
+    "column": {
+      "time": "시간 <zone>({timeZone})</zone>",
+      "severity": "심각도",
+      "result": "결과",
+      "action": "작업",
+      "actor": "행위자",
+      "resource": "리소스",
+      "trace": "트레이스 ID"
+    },
+    "localTime": "현지 시간",
+    "failed": "감사 로그를 불러올 수 없습니다: {reason}",
+    "rangeInvalid": "“시작” 날짜가 “종료” 날짜보다 뒤입니다.",
+    "empty": "일치하는 감사 기록이 없습니다.",
+    "success": "성공",
+    "failure": "실패",
+    "openDetails": "{action} — 클릭하면 세부 정보를 봅니다",
+    "actorId": "행위자 ID",
+    "resourceId": "리소스 ID",
+    "traceId": "트레이스 ID",
+    "range": "{total, number}개 중 {from, number}–{to, number} 표시"
+  },
+  "deletions": {
+    "title": "프로젝트 삭제 사유",
+    "intro": "{count, plural, other {최근 이벤트 {count}건. 삭제한 프로젝트는 24시간 동안 휴지통에 있다가 영구 삭제됩니다. 두 이벤트 모두 표시되며, 영구 삭제된 프로젝트도 이 목록에 남습니다.}}",
+    "column": {
+      "by": "실행자",
+      "organization": "조직",
+      "project": "프로젝트",
+      "event": "이벤트",
+      "reason": "사유",
+      "details": "세부 정보",
+      "status": "상태",
+      "time": "시간"
+    },
+    "empty": "프로젝트 삭제 사유 기록이 아직 없습니다.",
+    "system": "시스템(24시간 자동 삭제)",
+    "previewBranch": "프리뷰 브랜치",
+    "event": {
+      "permanent": "영구 삭제됨",
+      "restored": "복원됨",
+      "trashed": "휴지통으로 이동됨"
+    },
+    "status": {
+      "trashed": "휴지통에 있음(24시간)",
+      "restored": "복원됨",
+      "permanent": "영구 삭제됨"
+    },
+    "noReason": "입력한 사유 없음"
+  },
+  "entry": {
+    "title": "감사 작업",
+    "who": "누가:",
+    "when": "언제:",
+    "organization": "조직:",
+    "project": "프로젝트:",
+    "resource": "리소스:",
+    "trace": "트레이스:",
+    "http": "HTTP:",
+    "latency": "지연 시간:",
+    "metadata": "추가 메타데이터",
+    "logId": "로그 ID: {id}"
+  }
+}

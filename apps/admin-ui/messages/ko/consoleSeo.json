@@ -1,0 +1,33 @@
+{
+  "title": "SEO 관리자",
+  "intro": "크롤러가 보는 방식으로 라이브 사이트를 감사합니다. Search Console이나 유료 리서치 계정은 필요 없습니다. 클릭 및 노출 데이터는 <link>사용자 및 결제 → Search Console</link>을 참고하세요.",
+  "back": "콘솔",
+  "run": "감사 실행",
+  "none": "이 세션에서 실행한 감사가 없습니다. “감사 실행”으로 라이브 사이트를 확인하세요.",
+  "failed": "감사 실패",
+  "failedStatus": "감사 실패({status})",
+  "incomplete": "불완전한 실행",
+  "serving": "제공 중",
+  "sitemapUrls": "사이트맵 URL",
+  "pagesSampled": "샘플 페이지 수",
+  "checked": "{date} 확인",
+  "slowest": "가장 느린 페이지 {ms}ms",
+  "noFindings": "발견 사항이 없습니다. 외부에서 할 수 있는 모든 검사를 통과했습니다.",
+  "openPage": "페이지 열기",
+  "severity": {
+    "high": "높음",
+    "medium": "보통",
+    "low": "낮음"
+  },
+  "severityCount": {
+    "high": "{count, plural, other {높음 #}}",
+    "medium": "{count, plural, other {보통 #}}",
+    "low": "{count, plural, other {낮음 #}}"
+  },
+  "category": {
+    "crawlability": "크롤링 가능성",
+    "on-page": "온페이지",
+    "geo": "AI 검색(GEO)",
+    "performance": "성능"
+  }
+}

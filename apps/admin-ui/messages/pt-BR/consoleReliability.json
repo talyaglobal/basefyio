@@ -1,0 +1,131 @@
+{
+  "title": "Confiabilidade",
+  "description": "A disponibilidade vista pelas verificações automáticas, o orçamento de erro por indicador e a linha do tempo de incidentes que a página de status publica.",
+  "loadFailed": "Não foi possível carregar os dados de confiabilidade",
+  "updateFailed": "Não foi possível atualizar",
+  "announceMaintenance": "Anunciar manutenção",
+  "openIncident": "Abrir incidente",
+  "state": {
+    "operational": "operacional",
+    "degraded": "degradado",
+    "down": "fora do ar",
+    "unknown": "desconhecido"
+  },
+  "status": {
+    "INVESTIGATING": "investigando",
+    "IDENTIFIED": "identificado",
+    "MONITORING": "monitorando",
+    "RESOLVED": "resolvido"
+  },
+  "impact": {
+    "NONE": "nenhum",
+    "MINOR": "baixo",
+    "MAJOR": "alto",
+    "CRITICAL": "crítico"
+  },
+  "newIncident": {
+    "maintenanceTitle": "Anunciar manutenção",
+    "incidentTitle": "Abrir um incidente",
+    "maintenanceDescription": "Os minutos dela não contam no SLO. Anuncie com pelo menos 48 horas de antecedência.",
+    "incidentDescription": "O que está acontecendo, em uma linha. Você pode adicionar atualizações conforme souber mais.",
+    "announce": "Anunciar",
+    "open": "Abrir",
+    "announced": "Manutenção anunciada",
+    "opened": "Incidente aberto",
+    "saveFailed": "Não foi possível salvar"
+  },
+  "advance": {
+    "resolveTitle": "Resolver o incidente",
+    "markTitle": {
+      "IDENTIFIED": "Marcar como identificado",
+      "MONITORING": "Marcar como em monitoramento",
+      "INVESTIGATING": "Marcar como em investigação"
+    },
+    "note": "Uma nota para a página de status (opcional).",
+    "resolve": "Resolver",
+    "update": "Atualizar",
+    "resolved": "Incidente resolvido",
+    "updated": "Incidente atualizado"
+  },
+  "maintenance": {
+    "countTitle": "Contar isto no SLO?",
+    "markTitle": "Marcar como manutenção?",
+    "countDescription": "Os minutos voltam a contar como indisponibilidade.",
+    "markDescription": "Os minutos serão excluídos dos números de disponibilidade. Somente para manutenção anunciada com antecedência.",
+    "countConfirm": "Contar",
+    "markConfirm": "Marcar como manutenção"
+  },
+  "incomplete": {
+    "title": "A medição não está completa",
+    "proberOff": "O verificador interno está desligado (PLATFORM_STATUS_ENABLED). Nada está sendo medido por dentro.",
+    "noMonitorToken": "Sem token de monitor externo (PLATFORM_STATUS_PROBE_TOKEN): só chegam amostras internas, que não enxergam um host morto."
+  },
+  "canary": {
+    "missing": "Ainda não há projeto canário: as verificações de REST com chave, banco de dados, armazenamento e tempo real são puladas.",
+    "confirmTitle": "Criar o projeto canário?",
+    "confirmDescription": "Um projeto real chamado slo-canary na sua organização pessoal (ele usa uma vaga de projeto) com uma tabela e um objeto público. As verificações o usam a partir do próximo ciclo.",
+    "confirm": "Criar canário",
+    "created": "Projeto canário criado",
+    "failed": "Não foi possível criar o canário",
+    "creating": "Criando…",
+    "createNow": "Criar agora"
+  },
+  "stats": {
+    "overall": "Geral",
+    "stale": "desatualizado",
+    "updated": "atualizado {ago}",
+    "noProbe": "nenhuma verificação nos últimos 5 minutos",
+    "worst": "Pior indicador do mês",
+    "worstHint": "menor disponibilidade entre os seis",
+    "latency": "Latência p95 da API",
+    "latencyHint": "meta abaixo de 300 ms (hoje)",
+    "errorRate": "Taxa de erros",
+    "errorRateHint": "parcela de 5xx, últimos 5 minutos, meta abaixo de 0,1%"
+  },
+  "subscribers": "Inscritos na página de status: <b>{confirmed}</b> confirmados{hasPending, select, yes { · {pending} aguardando confirmação} other {}}. Cada incidente que você abre, atualiza ou resolve aqui é enviado a eles por e-mail.",
+  "indicators": {
+    "title": "Indicadores",
+    "description": "Mês civil em relação à meta; orçamento em minutos; taxa de consumo 1 = gastar o orçamento do mês de forma uniforme.",
+    "indicator": "Indicador",
+    "now": "Agora",
+    "month": "Mês",
+    "budgetLeft": "Orçamento restante",
+    "burn": "Consumo 1h / 6h / 24h",
+    "days90": "90 dias",
+    "last90Days": "Últimos 90 dias",
+    "target": "meta {pct}%",
+    "downObserved": "{down} min fora / {observed} observados",
+    "budget": "{remaining} / {budget} min",
+    "noData": "sem dados"
+  },
+  "incidents": {
+    "title": "Incidentes",
+    "summary": "{open, plural, one {# incidente aberto} many {# de incidentes abertos} other {# incidentes abertos}} · {maintenance, plural, one {# manutenção anunciada} many {# de manutenções anunciadas} other {# manutenções anunciadas}}",
+    "empty": "Nada aberto e nada nos últimos 30 dias.",
+    "auto": "auto",
+    "maintenance": "manutenção",
+    "ongoing": "em andamento",
+    "toggleMaintenance": "Alternar manutenção (excluída do SLO)"
+  },
+  "timeline": {
+    "title": "Linha do tempo",
+    "description": "Deploys e os eventos do próprio host, para que uma oscilação tenha a explicação ao lado.",
+    "empty": "Ainda não há marcadores de deploy nem eventos.",
+    "deploy": "Deploy {tag}",
+    "deployNote": "Deploy {tag} — {note}"
+  },
+  "probes": {
+    "title": "Detalhe das verificações",
+    "description": "Últimas amostras por indicador e ponto de observação ({vantages}).",
+    "noVantage": "nenhum ainda",
+    "when": "Quando",
+    "vantage": "Ponto",
+    "result": "Resultado",
+    "latency": "Latência",
+    "detail": "Detalhe",
+    "empty": "Ainda não há amostras.",
+    "ok": "ok",
+    "fail": "falha",
+    "failCode": "falha {code}"
+  }
+}

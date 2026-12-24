@@ -1,0 +1,70 @@
+{
+  "title": "Relatórios por e-mail",
+  "intro": "Configure os resumos automáticos por e-mail enviados para {email}",
+  "content": {
+    "saved": "Conteúdo do relatório salvo",
+    "title": "Conteúdo do relatório",
+    "newUsers": {
+      "label": "Novos usuários",
+      "description": "Cadastros de usuários no período"
+    },
+    "newProjects": {
+      "label": "Novos projetos",
+      "description": "Projetos criados no período"
+    },
+    "deletedProjects": {
+      "label": "Projetos excluídos",
+      "description": "Projetos excluídos no período"
+    },
+    "newTeams": {
+      "label": "Novas organizações",
+      "description": "Organizações criadas no período"
+    },
+    "deletedTeams": {
+      "label": "Organizações excluídas",
+      "description": "Organizações excluídas no período"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Resumo do Google Search Console"
+    },
+    "analytics": {
+      "label": "Analytics",
+      "description": "Resumo do Google Analytics (GA4)"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Visão geral de receita, assinaturas e cobranças"
+    }
+  },
+  "updateFailed": "Não foi possível atualizar",
+  "schedule": {
+    "title": "Agendamento",
+    "hint": "As mudanças são salvas assim que você marca uma caixa. Os relatórios vão para o endereço definido em {variable} no servidor.",
+    "none": "Nenhum agendamento ativo. Ative pelo menos um para receber relatórios.",
+    "daily": {
+      "label": "Diário",
+      "description": "Todos os dias às {time}",
+      "enabled": "Relatório diário ativado",
+      "disabled": "Relatório diário desativado"
+    },
+    "weekly": {
+      "label": "Semanal",
+      "description": "Toda sexta-feira às {time}",
+      "enabled": "Relatório semanal ativado",
+      "disabled": "Relatório semanal desativado"
+    },
+    "monthly": {
+      "label": "Mensal",
+      "description": "No último dia de cada mês às {time}",
+      "enabled": "Relatório mensal ativado",
+      "disabled": "Relatório mensal desativado"
+    },
+    "yearly": {
+      "label": "Anual",
+      "description": "31 de dezembro às {time}",
+      "enabled": "Relatório anual ativado",
+      "disabled": "Relatório anual desativado"
+    }
+  }
+}

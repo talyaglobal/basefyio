@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "无法连接审计日志服务。",
+    "title": "审计日志",
+    "summary": "{count, plural, other {# 条记录}} · 第 {page, number} 页，共 {pages, number} 页{loading, select, yes { · 加载中…} other {}}",
+    "summaryAbout": "{count, plural, other {约 # 条记录}} · 第 {page, number} 页，共 {pages, number}+ 页{loading, select, yes { · 加载中…} other {}}",
+    "notLoaded": "未加载",
+    "window": "{count, plural, other {正在搜索最近 {count} 天。要向更早搜索，请选择开始日期。}}",
+    "search": "搜索操作、操作者、资源、追踪 ID…",
+    "from": "从",
+    "fromDate": "开始日期",
+    "to": "至",
+    "toDate": "结束日期",
+    "severityFilter": "严重级别筛选",
+    "severity": {
+      "ALL": "严重级别：全部",
+      "LOW": "严重级别：低",
+      "MEDIUM": "严重级别：中",
+      "HIGH": "严重级别：高",
+      "CRITICAL": "严重级别：紧急"
+    },
+    "resultFilter": "结果筛选",
+    "result": {
+      "ALL": "结果：全部",
+      "SUCCESS": "结果：成功",
+      "FAILED": "结果：失败"
+    },
+    "clear": "清除筛选",
+    "timeZoneHint": "按浏览器时区显示",
+    "column": {
+      "time": "时间 <zone>（{timeZone}）</zone>",
+      "severity": "严重级别",
+      "result": "结果",
+      "action": "操作",
+      "actor": "操作者",
+      "resource": "资源",
+      "trace": "追踪 ID"
+    },
+    "localTime": "本地时间",
+    "failed": "审计日志加载失败：{reason}",
+    "rangeInvalid": "“从”日期晚于“至”日期。",
+    "empty": "没有匹配的审计记录。",
+    "success": "成功",
+    "failure": "失败",
+    "openDetails": "{action} — 点击查看详情",
+    "actorId": "操作者 ID",
+    "resourceId": "资源 ID",
+    "traceId": "追踪 ID",
+    "range": "显示第 {from, number}–{to, number} 条，共 {total, number} 条"
+  },
+  "deletions": {
+    "title": "项目删除原因",
+    "intro": "{count, plural, other {最近 {count} 个事件。删除的项目会在回收站保留 24 小时，然后永久删除；两个事件都会列出，已永久删除的项目仍保留在此列表中。}}",
+    "column": {
+      "by": "操作人",
+      "organization": "组织",
+      "project": "项目",
+      "event": "事件",
+      "reason": "原因",
+      "details": "详情",
+      "status": "状态",
+      "time": "时间"
+    },
+    "empty": "还没有项目删除原因记录。",
+    "system": "系统（24 小时清除）",
+    "previewBranch": "预览分支",
+    "event": {
+      "permanent": "已永久删除",
+      "restored": "已恢复",
+      "trashed": "已移入回收站"
+    },
+    "status": {
+      "trashed": "回收站中（24 小时）",
+      "restored": "已恢复",
+      "permanent": "已永久删除"
+    },
+    "noReason": "未提供原因"
+  },
+  "entry": {
+    "title": "审计操作",
+    "who": "操作者：",
+    "when": "时间：",
+    "organization": "组织：",
+    "project": "项目：",
+    "resource": "资源：",
+    "trace": "追踪：",
+    "http": "HTTP：",
+    "latency": "延迟：",
+    "metadata": "附加元数据",
+    "logId": "日志 ID：{id}"
+  }
+}

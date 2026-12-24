@@ -1,0 +1,11 @@
+{
+  "title": "技术文档",
+  "description": "basefyio 的构建与运行方式：主机和网址、后端、前端、数据存储、部署流程、环境、可观测性、运行手册。随每次发布的变更更新。",
+  "loadFailed": "无法加载技术文档",
+  "pageFailed": "无法加载页面",
+  "empty": "还没有页面。运行 techdocs 同步以发布。",
+  "search": "搜索页面",
+  "noMatch": "没有匹配项。",
+  "updated": "更新于 {date}（{ago}）",
+  "fromCommit": "来自提交 {commit}"
+}

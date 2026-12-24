@@ -1,0 +1,105 @@
+{
+  "title": "Маркетинговое агентство",
+  "intro": "На входе бриф: Claude пишет пост, fal.ai рендерит изображение и видео, ElevenLabs озвучивает сценарий, а Pubbler публикует. Каждый шаг проверяется перед следующим.",
+  "back": "Консоль",
+  "refresh": "Обновить",
+  "pipeline": {
+    "copy": "Текст · Claude",
+    "visuals": "Визуал · fal.ai",
+    "voice": "Голос · ElevenLabs",
+    "publish": "Публикация · Pubbler",
+    "connected": "Подключено",
+    "set": "Задайте {env}"
+  },
+  "status": {
+    "DRAFT": "черновик",
+    "GENERATING": "генерируется",
+    "READY": "готово",
+    "PUBLISHING": "публикуется",
+    "PUBLISHED": "опубликовано",
+    "FAILED": "ошибка"
+  },
+  "asset": {
+    "renderedImage": "Отрендеренное изображение",
+    "kind": {
+      "IMAGE": "изображение",
+      "VIDEO": "видео",
+      "AUDIO": "аудио"
+    },
+    "selected": "Выбрано",
+    "use": "Использовать"
+  },
+  "form": {
+    "title": "Новая кампания",
+    "name": "Название кампании",
+    "optional": "Необязательно",
+    "channel": "Канал",
+    "briefLabel": "Бриф кампании",
+    "briefPlaceholder": "О чём должен быть пост? Напр.: объявить, что ветвление Postgres уже работает, для бэкенд-разработчиков, которые оценивают нас на этой неделе.",
+    "language": "Язык",
+    "tone": "Тон",
+    "pubblerChannel": "Канал Pubbler",
+    "pickChannel": "Выберите канал Pubbler",
+    "noChannels": "Каналы не загружены",
+    "submit": "Написать кампанию",
+    "copyOff": "Написание текстов выключено: ANTHROPIC_API_KEY на сервере не задан."
+  },
+  "campaigns": {
+    "title": "Кампании",
+    "none": "Пока ничего.",
+    "summary": "{count, plural, one {{channel} · {count} файл} few {{channel} · {count} файла} many {{channel} · {count} файлов} other {{channel} · {count} файла}}",
+    "pick": "Выберите кампанию или напишите новую."
+  },
+  "detail": {
+    "deleteLabel": "Удалить кампанию",
+    "noCopy": "Текста пока нет.",
+    "rewrite": "Переписать текст",
+    "renderImage": "Отрендерить фото",
+    "renderVideo": "Отрендерить видео",
+    "recordVoiceover": "Записать озвучку",
+    "voiceLabel": "Голос озвучки",
+    "defaultVoice": "Голос по умолчанию",
+    "imagePrompt": "Промпт для изображения",
+    "videoPrompt": "Промпт для видео",
+    "voiceover": "Озвучка"
+  },
+  "publish": {
+    "title": "Публикация",
+    "explanation": "Черновик попадает в Pubbler на проверку и сам никогда не публикуется. «Опубликовать сейчас» сразу публикует в подключённом аккаунте.",
+    "postType": "Тип публикации Instagram",
+    "feedPost": "Пост в ленте",
+    "story": "История",
+    "sendDraft": "Отправить черновик в Pubbler",
+    "now": "Опубликовать сейчас",
+    "posted": "Пост Pubbler {id} · {mode}",
+    "mode": {
+      "draft": "черновик",
+      "now": "сейчас",
+      "schedule": "по расписанию"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Опубликовать сейчас",
+    "publishDescription": "Пост будет сразу опубликован в подключённом аккаунте. Отменить это отсюда нельзя — удалить пост можно только в Pubbler или на самой платформе.",
+    "publishConfirm": "Опубликовать сейчас",
+    "deleteTitle": "Удалить кампанию",
+    "deleteDescription": "Удалить «{name}» и всё, что для неё отрендерено?",
+    "deleteConfirm": "Удалить"
+  },
+  "toast": {
+    "channelsFailed": "Не удалось прочитать список каналов Pubbler",
+    "loadFailed": "Не удалось загрузить маркетинговое агентство",
+    "stepFailed": "Этот шаг не выполнен",
+    "briefFirst": "Сначала напишите бриф",
+    "written": "Кампания написана",
+    "draftCreated": "Черновик создан в Pubbler",
+    "published": "Опубликовано",
+    "deleted": "Кампания удалена",
+    "deleteFailed": "Не удалось удалить кампанию",
+    "rewritten": "Текст переписан",
+    "imageRendered": "Изображение отрендерено",
+    "videoRendered": "Видео отрендерено",
+    "voiceRecorded": "Озвучка записана",
+    "selectionUpdated": "Выбор обновлён"
+  }
+}

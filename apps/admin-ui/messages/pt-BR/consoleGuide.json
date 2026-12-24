@@ -4,19 +4,19 @@
     "title": "Administração",
     "summary": "Administração da plataforma para a equipe autorizada: usuários, planos, organizações, alertas e relatórios.",
     "items": {
-      "1": "Users: funções, pacotes, status e redefinição de senhas",
-      "2": "Permissions: o que cada função pode fazer nesta área",
-      "3": "Pricing Plans e Organizations",
-      "4": "Root Alerts e Audit Logs",
+      "1": "Usuários: funções, planos, status e redefinição de senhas",
+      "2": "Permissões: o que cada função pode fazer nesta área",
+      "3": "“Planos e preços” e “Organizações”",
+      "4": "Alertas Root e Logs de auditoria",
       "5": "Relatórios do Search Console, Analytics e Stripe",
-      "6": "Infrastructure Costs e Email Reports"
+      "6": "QuickBooks e Relatórios por e-mail"
     },
     "tips": {
       "1": "Cada aba tem seu próprio endereço, então um link abre a mesma aba.",
       "2": "Só aparecem as abas que a sua função permite."
     },
     "details": {
-      "1": "Esta área é para quem opera a plataforma. O ROOT decide quais abas os administradores podem usar.",
+      "1": "Esta área é para quem opera a plataforma. O Root decide quais abas os administradores podem usar.",
       "2": "As mudanças aqui afetam todos os clientes: uma mudança de função, plano ou status vale imediatamente."
     }
   }

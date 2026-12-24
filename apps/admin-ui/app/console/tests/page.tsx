@@ -1,11 +1,13 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CheckCircle2, ChevronDown, ChevronRight, ListChecks, PlayCircle, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatDuration, groupBySprint, type TestLabOverview, type TestRunDetail } from '@/lib/test-lab';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, Meter, th, td, thRight, tdRight } from '@/components/console/ui';
-import { formatCount, formatDateTime, timeAgo } from '@/components/console/format';
+import { formatCount, formatDateTime } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/table';
@@ -19,13 +21,18 @@ const STATUS_VARIANT: Record<string, 'success' | 'danger' | 'warning' | 'neutral
 };
 
 function Status({ value }: { value: string }) {
-  return <Badge variant={STATUS_VARIANT[value] ?? 'neutral'}>{value.charAt(0).toUpperCase() + value.slice(1)}</Badge>;
+  const t = useTranslations('consoleTests');
+  const key = `status.${value}` as 'status.passed';
+  return <Badge variant={STATUS_VARIANT[value] ?? 'neutral'}>{t.has(key) ? t(key) : value.charAt(0).toUpperCase() + value.slice(1)}</Badge>;
 }
 
-const spent = (r: { startedAt: string; finishedAt: string }) => formatDuration(Date.parse(r.finishedAt) - Date.parse(r.startedAt));
 
 /** Root console, Tests: what is planned per sprint, and every recorded run with its failures. */
 export default function ConsoleTestsPage() {
+  const t = useTranslations('consoleTests');
+  const tDuration = useTranslations('consoleTests.duration');
+  const timeAgo = useTimeAgo();
+  const spent = (r: { startedAt: string; finishedAt: string }) => formatDuration(Date.parse(r.finishedAt) - Date.parse(r.startedAt), tDuration);
   const [data, setData] = useState<TestLabOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openRun, setOpenRun] = useState<string | null>(null);
@@ -35,9 +42,9 @@ export default function ConsoleTestsPage() {
       setData(await api.console.tests());
       setError(null);
     } catch (err: any) {
-      setError(err?.message || 'Could not load the test results');
+      setError(err?.message || t('loadFailed'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -56,35 +63,35 @@ export default function ConsoleTestsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tests"
-        description="Planned checks by sprint and every recorded test run. Refreshes every 30 seconds."
-        actions={<Button variant="outline" size="sm" onClick={() => void load()}>Refresh</Button>}
+        title={t('title')}
+        description={t('description')}
+        actions={<Button variant="outline" size="sm" onClick={() => void load()}>{t('refresh')}</Button>}
       />
 
       <RefreshFailed message={error} onRetry={() => void load()} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Last run" icon={PlayCircle} value={last ? timeAgo(last.startedAt) : 'None yet'} hint={last?.label} />
-        <StatCard label="Passed" icon={CheckCircle2} value={last ? formatCount(last.passed) : '—'} hint={last ? `${formatCount(last.skipped)} skipped` : undefined} tone={last && !last.failed ? 'good' : 'default'} />
-        <StatCard label="Failed" icon={XCircle} value={last ? formatCount(last.failed) : '—'} hint={last?.version ? `Version ${last.version}` : undefined} tone={last?.failed ? 'bad' : 'default'} />
-        <StatCard label="Planned checks done" icon={ListChecks} value={`${done} / ${data.cases.length}`} hint={`${sprints.length} sprints`} />
+        <StatCard label={t('stats.lastRun')} icon={PlayCircle} value={last ? timeAgo(last.startedAt) : t('stats.noneYet')} hint={last?.label} />
+        <StatCard label={t('columns.passed')} icon={CheckCircle2} value={last ? formatCount(last.passed) : '—'} hint={last ? t('stats.skipped', { count: last.skipped }) : undefined} tone={last && !last.failed ? 'good' : 'default'} />
+        <StatCard label={t('columns.failed')} icon={XCircle} value={last ? formatCount(last.failed) : '—'} hint={last?.version ? t('stats.version', { version: last.version }) : undefined} tone={last?.failed ? 'bad' : 'default'} />
+        <StatCard label={t('stats.plannedDone')} icon={ListChecks} value={`${done} / ${data.cases.length}`} hint={t('stats.sprints', { count: sprints.length })} />
       </div>
 
-      <Panel title="Runs" description="Newest first. Open a run to see its suites and failures." flush>
+      <Panel title={t('runs.title')} description={t('runs.description')} flush>
         {data.runs.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">No run has been recorded yet.</p>
+          <p className="p-4 text-sm text-muted-foreground">{t('runs.empty')}</p>
         ) : (
-          <DataTable caption="Test runs" className="rounded-none border-0">
+          <DataTable caption={t('runs.caption')} className="rounded-none border-0">
             <thead className="border-b">
               <tr>
-                <th className={th}>Run</th>
-                <th className={th}>Result</th>
-                <th className={th}>Where</th>
-                <th className={thRight}>Passed</th>
-                <th className={thRight}>Failed</th>
-                <th className={thRight}>Skipped</th>
-                <th className={thRight}>Took</th>
-                <th className={th}>Started</th>
+                <th className={th}>{t('columns.run')}</th>
+                <th className={th}>{t('columns.result')}</th>
+                <th className={th}>{t('columns.where')}</th>
+                <th className={thRight}>{t('columns.passed')}</th>
+                <th className={thRight}>{t('columns.failed')}</th>
+                <th className={thRight}>{t('columns.skipped')}</th>
+                <th className={thRight}>{t('columns.took')}</th>
+                <th className={th}>{t('columns.started')}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -126,18 +133,18 @@ export default function ConsoleTestsPage() {
         <Panel
           key={s.name}
           title={s.name}
-          description={`${s.done} of ${s.cases.length} done${s.failed ? `, ${s.failed} failed` : ''}`}
+          description={s.failed ? t('sprint.progressFailed', { done: s.done, total: s.cases.length, failed: s.failed }) : t('sprint.progress', { done: s.done, total: s.cases.length })}
           actions={<Meter value={s.done / s.cases.length} className="mt-2 w-40" />}
           flush
         >
           <DataTable caption={s.name} className="rounded-none border-0">
             <thead className="border-b">
               <tr>
-                <th className={th}>Check</th>
-                <th className={th}>Area</th>
-                <th className={th}>What it proves</th>
-                <th className={th}>Status</th>
-                <th className={th}>Result</th>
+                <th className={th}>{t('columns.check')}</th>
+                <th className={th}>{t('columns.area')}</th>
+                <th className={th}>{t('columns.proves')}</th>
+                <th className={th}>{t('columns.status')}</th>
+                <th className={th}>{t('columns.result')}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -165,13 +172,15 @@ export default function ConsoleTestsPage() {
 }
 
 function RunDetail({ id }: { id: string }) {
+  const t = useTranslations('consoleTests');
+  const tDuration = useTranslations('consoleTests.duration');
   const [run, setRun] = useState<TestRunDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(null);
-    api.console.testRun(id).then(setRun, (err: any) => setError(err?.message || 'Could not load this run'));
-  }, [id]);
+    api.console.testRun(id).then(setRun, (err: any) => setError(err?.message || t('runs.loadFailed')));
+  }, [id, t]);
   useEffect(load, [load]);
 
   if (error) return <ErrorState message={error} onRetry={load} />;
@@ -184,7 +193,7 @@ function RunDetail({ id }: { id: string }) {
             <Status value={s.status} />
             <span className="font-medium">{s.title}</span>
             <span className="text-xs tabular-nums text-muted-foreground">
-              {s.passed} passed, {s.failed} failed, {s.skipped} skipped · {formatDuration(s.durationMs)}
+              {t('suiteSummary', { passed: s.passed, failed: s.failed, skipped: s.skipped, duration: formatDuration(s.durationMs, tDuration) })}
             </span>
           </div>
           {s.failures.map((f, i) => (
@@ -194,7 +203,7 @@ function RunDetail({ id }: { id: string }) {
             </details>
           ))}
           {s.flaky.map((f, i) => (
-            <p key={`k${i}`} className="ml-4 mt-1 text-xs text-muted-foreground">Passed on the second try: {f.name}</p>
+            <p key={`k${i}`} className="ml-4 mt-1 text-xs text-muted-foreground">{t('flaky', { name: f.name })}</p>
           ))}
         </li>
       ))}
