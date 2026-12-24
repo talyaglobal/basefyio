@@ -69,7 +69,7 @@
       "deploy_churn": "çok sayıda deploy",
       "egress_denied": "reddedilen giden istekler",
       "free_account_over_cap": "üst sınırı aşan Free hesap",
-      "switch_on_burst": "toplu yeni açma"
+      "switch_on_burst": "yeni açmalarda ani artış"
     }
   },
   "consumers": {

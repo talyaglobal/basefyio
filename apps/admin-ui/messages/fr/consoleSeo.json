@@ -81,7 +81,7 @@
     },
     "title_long": {
       "issue": "{count, plural, one {Le titre fait # caractère et sera tronqué dans les résultats} many {Le titre fait # de caractères et sera tronqué dans les résultats} other {Le titre fait # caractères et sera tronqué dans les résultats}}",
-      "fix": "Ramenez-le à environ 60 caractères, suffixe de marque compris. Cela coûte des clics, pas du classement."
+      "fix": "Ramenez-le à environ 60 caractères, suffixe de marque compris. Cela pénalise le taux de clic, pas le classement."
     },
     "thin": {
       "issue": "{count, plural, one {Contenu maigre : environ # mot} many {Contenu maigre : environ # de mots} other {Contenu maigre : environ # mots}}",

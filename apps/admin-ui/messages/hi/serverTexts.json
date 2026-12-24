@@ -1060,7 +1060,7 @@
   "REALM_USER_PROFILE": "यूज़र प्रोफ़ाइल: {error}",
   "REALM_VERIFY_PROFILE": "VERIFY_PROFILE: {error}",
   "REALM_BROKER_LOGIN": "प्रोवाइडर से पहला साइन-इन: {error}",
-  "REALM_IDENTITY_PROVIDERS": "आइडेंटिटी प्रोवाइडर (सभी): {error}",
+  "REALM_IDENTITY_PROVIDERS": "आइडेंटिटी प्रोवाइडर: {error}",
   "REALM_IDENTITY_PROVIDER": "आइडेंटिटी प्रोवाइडर {provider}: {error}",
   "REALM_HARDENING": "{client} की सुरक्षा सख्त करना: {error}",
   "INTEGRATION_CREDENTIALS_LEFT_OUT": "service role key और डेटाबेस URL सिंक नहीं हुए: आपका रोल इस प्रोजेक्ट के क्रेडेंशियल नहीं दिखा सकता।",

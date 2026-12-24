@@ -69,7 +69,7 @@
       "deploy_churn": "बहुत ज़्यादा डिप्लॉय",
       "egress_denied": "बाहरी रिक्वेस्ट अस्वीकार",
       "free_account_over_cap": "सीमा से ऊपर Free अकाउंट",
-      "switch_on_burst": "अचानक बहुत से नए चालू"
+      "switch_on_burst": "नए चालू होने में अचानक उछाल"
     }
   },
   "consumers": {

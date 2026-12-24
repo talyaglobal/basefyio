@@ -1023,7 +1023,7 @@
   "FN_NO_BUNDLE": "A versão ativa não tem um pacote compilado.",
   "FN_NOT_LOADED": "Não foi possível carregar a função; tente de novo em instantes.",
   "FN_START_FAILED": "A função não conseguiu iniciar.",
-  "FN_SECRET_UNREADABLE": "Não foi possível ler o secret de assinatura; troque-o.",
+  "FN_SECRET_UNREADABLE": "Não foi possível ler o secret de assinatura; rotacione-o.",
   "EMBED_NOT_QUEUED": "Não foi possível colocar na fila a nova geração de embeddings: {error}",
   "EMBED_NO_PGVECTOR": "O pgvector não está ativado neste projeto. Ative-o primeiro pela API de administração.",
   "EMBED_NO_KEY": "Nenhuma chave de API de {provider} configurada. Defina uma chave do projeto ou a variável {variable} da plataforma.",

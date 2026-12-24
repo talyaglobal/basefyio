@@ -1048,7 +1048,7 @@
   "SQL_CHECK_FORBIDDEN": "금지된 SQL 작업: {operation}. SQL 편집기에서도 거부됩니다.",
   "SQL_CHECK_NOT_SPLIT": "검사하기 위해 이 SQL을 구문으로 나눌 수 없습니다.",
   "SQL_CHECK_TOO_MANY": "{max, plural, other {구문이 #개를 넘습니다. 실행할 때 검사됩니다.}}",
-  "SQL_CHECK_UNREACHABLE": "이 SQL을 검사하기 위해 프로젝트 데이터베이스에 연결할 수 없습니다.",
+  "SQL_CHECK_UNREACHABLE": "프로젝트 데이터베이스에 연결할 수 없어 이 SQL을 검사하지 못했습니다.",
   "SQL_CHECK_STATEMENT_LINE": "구문 {number, number}({line, number}행): {error}",
   "SQL_CHECK_STATEMENT": "구문 {number, number}: {error}",
   "SQL_CHECK_LINE": "{line, number}행: {error}",
