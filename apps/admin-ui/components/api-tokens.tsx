@@ -167,7 +167,7 @@ export function ApiTokens() {
             className="h-9 w-full rounded-lg border bg-background pl-8 pr-3 text-sm outline-none focus:ring-1 focus:ring-primary/50"
           />
         </div>
-        <div className="flex items-center gap-1.5" data-tour="api-tokens-status-filter">
+        <div className="flex flex-wrap items-center gap-1.5" data-tour="api-tokens-status-filter">
           {([
             { key: 'all', n: counts.all },
             { key: 'active', n: counts.active },
@@ -190,9 +190,10 @@ export function ApiTokens() {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table. `relative`: the hidden "Actions" heading is absolutely positioned, and without a positioned
+          scroller it hangs off the page itself and widens it to the width of the table. */}
       <div className="overflow-hidden rounded-md border bg-card">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead data-tour={loading ? undefined : 'api-tokens-table'}>
               <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">

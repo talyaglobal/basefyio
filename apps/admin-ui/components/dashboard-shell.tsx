@@ -558,7 +558,7 @@ export function DashboardShell({
             onTeamChange={handleHeaderTeamChange}
           />
           <main id="main-content" tabIndex={-1} className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none max-md:pb-12',
+            'relative flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none max-md:pb-12',
             isProjectDetailRoute ? 'overflow-hidden' : 'overflow-y-auto',
           )}>
             {needsCard && (
