@@ -6,6 +6,8 @@ export interface DataRegion {
   /** ISO 3166-1 alpha-2 code where known; null when the operator has not set one. */
   code: string | null;
   label: string;
+  /** Only for a self-hosted provider: on the platform's own server, or on one of the customer. */
+  site?: 'platform' | 'customer';
 }
 
 export type KeySource = 'project' | 'platform' | 'none';
@@ -118,8 +120,8 @@ export function buildDisclosure(input: BuildDisclosureInput): ProviderDisclosure
   let dataRegion: DataRegion;
   if (entry.disclosure.selfHosted) {
     dataRegion = input.endpointIsPlatformHost
-      ? { ...storageRegion, label: `Self-hosted on this server (${storageRegion.label})` }
-      : { code: null, label: `Self-hosted at ${hostOf(endpoint)} (customer endpoint)` };
+      ? { ...storageRegion, label: `Self-hosted on this server (${storageRegion.label})`, site: 'platform' }
+      : { code: null, label: `Self-hosted at ${hostOf(endpoint)} (customer endpoint)`, site: 'customer' };
   } else {
     dataRegion = { ...entry.disclosure.dataRegion };
   }
@@ -138,7 +140,7 @@ export function buildDisclosure(input: BuildDisclosureInput): ProviderDisclosure
       name: fb.name,
       model: fbModel,
       dataRegion: fb.disclosure.selfHosted
-        ? { ...storageRegion, label: `Self-hosted (${storageRegion.label})` }
+        ? { ...storageRegion, label: `Self-hosted (${storageRegion.label})`, site: 'platform' }
         : { ...fb.disclosure.dataRegion },
       vectorSpaceDiffers:
         modelTag(fb.id, fbModel) !== modelTag(input.config.provider, model),

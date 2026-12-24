@@ -132,6 +132,12 @@
     "offDescriptionNone": "The entity stops storing vectors. Records are not changed.",
     "offDone": "Vectors turned off",
     "reembedStarted": "Re-embed started",
-    "requestFailed": "Request failed"
+    "requestFailed": "Request failed",
+    "runStatus": {
+      "QUEUED": "queued",
+      "RUNNING": "running",
+      "COMPLETED": "completed",
+      "FAILED": "failed"
+    }
   }
 }

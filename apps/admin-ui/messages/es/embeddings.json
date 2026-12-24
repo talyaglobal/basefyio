@@ -141,5 +141,29 @@
     "alsoDeleteHint": "Elimina las tablas kb_embeddings y kb_embeddings_store y todos sus vectores. Se te pedirá confirmar una vez más.",
     "confirmDelete": "Desactivar y eliminar embeddings",
     "confirm": "Desactivar búsqueda vectorial"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (autoalojado)"
+    },
+    "region": {
+      "unspecified": "región no especificada",
+      "platform": "Autoalojado en este servidor ({region})",
+      "customer": "Autoalojado en {host} (tu propio endpoint)",
+      "openrouter": "{region} (OpenRouter; el proveedor del modelo puede procesarlo en otro lugar)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector en la base de datos del proyecto",
+      "platform": "PostgreSQL + pgvector en la base de datos de la plataforma"
+    },
+    "retention": {
+      "openai": "El texto enviado a la API de OpenAI no se usa para entrenar modelos de OpenAI. OpenAI puede conservar las entradas de la API hasta 30 días para detectar abusos y después las elimina.",
+      "ollama": "El texto se convierte en vectores en el servidor de Ollama configurado y no se envía a terceros. Ningún proveedor lo conserva.",
+      "cohere": "El texto enviado a la API de Cohere se procesa en la infraestructura de Cohere y no se usa para entrenar modelos de Cohere salvo que lo autorices.",
+      "openrouter": "El texto se envía a OpenRouter, que lo dirige a la empresa que ejecuta el modelo elegido (por ejemplo, OpenAI o Google). Esa empresa procesa el texto según sus propias condiciones. OpenRouter declara que no almacena el contenido de los prompts salvo que el registro esté activado en la cuenta.",
+      "google": "El texto lo procesa la API de Google Gemini. Google declara que el contenido enviado con el uso de pago de la API no se utiliza para mejorar sus productos; en el nivel gratuito, sí puede usarse. Utiliza una clave con facturación activada para que se apliquen las condiciones de pago.",
+      "voyage": "El texto enviado a la API de Voyage AI se procesa en la infraestructura de Voyage. Voyage declara que los datos de la API no se usan para entrenar sus modelos salvo que lo autorices.",
+      "mistral": "El texto enviado a la API de Mistral AI se procesa en la infraestructura de Mistral en la UE. Mistral declara que las entradas de la API no se usan para entrenar sus modelos y que se conservan durante un periodo limitado para detectar abusos."
+    }
   }
 }

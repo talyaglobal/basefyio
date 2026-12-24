@@ -132,6 +132,12 @@
     "offDescriptionNone": "A entidade deixa de armazenar vetores. Os registros não mudam.",
     "offDone": "Vetores desativados",
     "reembedStarted": "Regeração de embeddings iniciada",
-    "requestFailed": "A requisição falhou"
+    "requestFailed": "A requisição falhou",
+    "runStatus": {
+      "QUEUED": "na fila",
+      "RUNNING": "em andamento",
+      "COMPLETED": "concluída",
+      "FAILED": "falhou"
+    }
   }
 }

@@ -132,6 +132,12 @@
     "offDescriptionNone": "Varlık artık vektör saklamaz. Kayıtlar değişmez.",
     "offDone": "Vektörler kapatıldı",
     "reembedStarted": "Yeniden embedding başlatıldı",
-    "requestFailed": "İstek başarısız"
+    "requestFailed": "İstek başarısız",
+    "runStatus": {
+      "QUEUED": "sırada",
+      "RUNNING": "çalışıyor",
+      "COMPLETED": "tamamlandı",
+      "FAILED": "başarısız"
+    }
   }
 }

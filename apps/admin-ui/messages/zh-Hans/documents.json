@@ -132,6 +132,12 @@
     "offDescriptionNone": "该实体将停止存储向量。记录不会改变。",
     "offDone": "向量已关闭",
     "reembedStarted": "已开始重新嵌入",
-    "requestFailed": "请求失败"
+    "requestFailed": "请求失败",
+    "runStatus": {
+      "QUEUED": "排队中",
+      "RUNNING": "运行中",
+      "COMPLETED": "已完成",
+      "FAILED": "失败"
+    }
   }
 }

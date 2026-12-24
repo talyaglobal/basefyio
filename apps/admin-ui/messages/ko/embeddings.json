@@ -141,5 +141,29 @@
     "alsoDeleteHint": "kb_embeddings 및 kb_embeddings_store 테이블과 그 안의 모든 벡터를 제거합니다. 한 번 더 확인을 요청합니다.",
     "confirmDelete": "끄고 임베딩 삭제",
     "confirm": "벡터 검색 끄기"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama(셀프 호스팅)"
+    },
+    "region": {
+      "unspecified": "리전 지정 안 됨",
+      "platform": "이 서버에서 셀프 호스팅({region})",
+      "customer": "{host}에서 셀프 호스팅(내 엔드포인트)",
+      "openrouter": "{region}(OpenRouter, 모델 공급사가 다른 곳에서 처리할 수 있음)"
+    },
+    "engine": {
+      "project": "프로젝트 데이터베이스의 PostgreSQL + pgvector",
+      "platform": "플랫폼 데이터베이스의 PostgreSQL + pgvector"
+    },
+    "retention": {
+      "openai": "OpenAI API로 전송된 텍스트는 OpenAI 모델 학습에 사용되지 않습니다. OpenAI는 악용 모니터링을 위해 API 입력을 최대 30일간 보관한 뒤 삭제할 수 있습니다.",
+      "ollama": "텍스트는 설정된 Ollama 호스트에서 벡터로 변환되며 제3자에게 전송되지 않습니다. 텍스트를 보관하는 제공업체는 없습니다.",
+      "cohere": "Cohere API로 전송된 텍스트는 Cohere 인프라에서 처리되며, 사용자가 동의하지 않는 한 Cohere 모델 학습에 사용되지 않습니다.",
+      "openrouter": "텍스트는 OpenRouter로 전송되고, OpenRouter는 이를 선택한 모델을 실행하는 공급사(예: OpenAI, Google)로 전달합니다. 해당 공급사는 자체 약관에 따라 텍스트를 처리합니다. OpenRouter는 계정에서 로깅을 켜지 않는 한 프롬프트 내용을 저장하지 않는다고 밝히고 있습니다.",
+      "google": "텍스트는 Google Gemini API에서 처리됩니다. Google은 유료 API 사용으로 전송된 콘텐츠를 제품 개선에 사용하지 않는다고 밝히고 있으나, 무료 등급에서는 사용될 수 있습니다. 유료 약관을 적용받으려면 결제가 활성화된 키를 사용하세요.",
+      "voyage": "Voyage AI API로 전송된 텍스트는 Voyage 인프라에서 처리됩니다. Voyage는 사용자가 동의하지 않는 한 API 데이터를 모델 학습에 사용하지 않는다고 밝히고 있습니다.",
+      "mistral": "Mistral AI API로 전송된 텍스트는 EU에 있는 Mistral 인프라에서 처리됩니다. Mistral은 API 입력을 모델 학습에 사용하지 않으며 악용 모니터링을 위해 제한된 기간만 보관한다고 밝히고 있습니다."
+    }
   }
 }

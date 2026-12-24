@@ -132,6 +132,12 @@
     "offDescriptionNone": "Die Entität speichert keine Vektoren mehr. Die Datensätze bleiben unverändert.",
     "offDone": "Vektoren ausgeschaltet",
     "reembedStarted": "Neu-Einbetten gestartet",
-    "requestFailed": "Anfrage fehlgeschlagen"
+    "requestFailed": "Anfrage fehlgeschlagen",
+    "runStatus": {
+      "QUEUED": "in Warteschlange",
+      "RUNNING": "läuft",
+      "COMPLETED": "abgeschlossen",
+      "FAILED": "fehlgeschlagen"
+    }
   }
 }

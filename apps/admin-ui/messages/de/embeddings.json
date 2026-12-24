@@ -141,5 +141,29 @@
     "alsoDeleteHint": "Entfernt die Tabellen kb_embeddings und kb_embeddings_store samt aller Vektoren. Sie werden noch einmal um Bestätigung gebeten.",
     "confirmDelete": "Deaktivieren und Embeddings löschen",
     "confirm": "Vektorsuche deaktivieren"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (selbst gehostet)"
+    },
+    "region": {
+      "unspecified": "Region nicht angegeben",
+      "platform": "Selbst gehostet auf diesem Server ({region})",
+      "customer": "Selbst gehostet auf {host} (Ihr eigener Endpunkt)",
+      "openrouter": "{region} (OpenRouter; der Anbieter des Modells kann den Text anderswo verarbeiten)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector in der Projektdatenbank",
+      "platform": "PostgreSQL + pgvector in der Plattformdatenbank"
+    },
+    "retention": {
+      "openai": "Text, der an die OpenAI-API gesendet wird, wird nicht zum Training von OpenAI-Modellen verwendet. OpenAI kann API-Eingaben bis zu 30 Tage zur Erkennung von Missbrauch aufbewahren und löscht sie danach.",
+      "ollama": "Der Text wird auf dem eingerichteten Ollama-Server in Vektoren umgewandelt und an keine Dritten gesendet. Kein Anbieter bewahrt ihn auf.",
+      "cohere": "Text, der an die Cohere-API gesendet wird, wird auf der Infrastruktur von Cohere verarbeitet und nicht zum Training von Cohere-Modellen verwendet, außer Sie stimmen dem zu.",
+      "openrouter": "Der Text wird an OpenRouter gesendet und von dort an das Unternehmen weitergeleitet, das das gewählte Modell betreibt (zum Beispiel OpenAI oder Google). Dieses Unternehmen verarbeitet den Text nach seinen eigenen Bedingungen. OpenRouter gibt an, Prompt-Inhalte nicht zu speichern, solange die Protokollierung im Konto nicht aktiviert ist.",
+      "google": "Der Text wird von der Google-Gemini-API verarbeitet. Google gibt an, dass Inhalte aus der kostenpflichtigen API-Nutzung nicht zur Verbesserung der eigenen Produkte verwendet werden; in der kostenlosen Stufe ist das möglich. Verwenden Sie einen Schlüssel mit aktivierter Abrechnung, damit die Bedingungen der kostenpflichtigen Nutzung gelten.",
+      "voyage": "Text, der an die Voyage-AI-API gesendet wird, wird auf der Infrastruktur von Voyage verarbeitet. Voyage gibt an, dass API-Daten nicht zum Training der eigenen Modelle verwendet werden, außer Sie stimmen dem zu.",
+      "mistral": "Text, der an die Mistral-AI-API gesendet wird, wird auf der Infrastruktur von Mistral in der EU verarbeitet. Mistral gibt an, dass API-Eingaben nicht zum Training der eigenen Modelle verwendet und nur für begrenzte Zeit zur Erkennung von Missbrauch aufbewahrt werden."
+    }
   }
 }

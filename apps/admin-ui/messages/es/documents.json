@@ -132,6 +132,12 @@
     "offDescriptionNone": "La entidad deja de guardar vectores. Los registros no cambian.",
     "offDone": "Vectores desactivados",
     "reembedStarted": "Regeneración de embeddings iniciada",
-    "requestFailed": "La solicitud falló"
+    "requestFailed": "La solicitud falló",
+    "runStatus": {
+      "QUEUED": "en cola",
+      "RUNNING": "en curso",
+      "COMPLETED": "completada",
+      "FAILED": "fallida"
+    }
   }
 }

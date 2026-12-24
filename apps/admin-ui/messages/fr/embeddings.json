@@ -141,5 +141,29 @@
     "alsoDeleteHint": "Retire les tables kb_embeddings et kb_embeddings_store et tous leurs vecteurs. Une nouvelle confirmation vous sera demandée.",
     "confirmDelete": "Désactiver et supprimer les embeddings",
     "confirm": "Désactiver la recherche vectorielle"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (auto-hébergé)"
+    },
+    "region": {
+      "unspecified": "région non précisée",
+      "platform": "Auto-hébergé sur ce serveur ({region})",
+      "customer": "Auto-hébergé sur {host} (votre propre endpoint)",
+      "openrouter": "{region} (OpenRouter ; le fournisseur du modèle peut traiter le texte ailleurs)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector dans la base de données du projet",
+      "platform": "PostgreSQL + pgvector dans la base de données de la plateforme"
+    },
+    "retention": {
+      "openai": "Le texte envoyé à l’API OpenAI n’est pas utilisé pour entraîner les modèles d’OpenAI. OpenAI peut conserver les données envoyées à l’API jusqu’à 30 jours pour détecter les abus, puis les supprime.",
+      "ollama": "Le texte est transformé en vecteurs sur le serveur Ollama configuré et n’est envoyé à aucun tiers. Aucun fournisseur ne le conserve.",
+      "cohere": "Le texte envoyé à l’API Cohere est traité sur l’infrastructure de Cohere et n’est pas utilisé pour entraîner les modèles de Cohere, sauf si vous l’acceptez.",
+      "openrouter": "Le texte est envoyé à OpenRouter, qui le transmet à l’entreprise qui exécute le modèle choisi (par exemple OpenAI ou Google). Cette entreprise traite le texte selon ses propres conditions. OpenRouter déclare ne pas stocker le contenu des prompts, sauf si la journalisation est activée sur le compte.",
+      "google": "Le texte est traité par l’API Google Gemini. Google déclare que le contenu envoyé dans le cadre d’une utilisation payante de l’API ne sert pas à améliorer ses produits ; avec le niveau gratuit, c’est possible. Utilisez une clé avec facturation activée pour bénéficier des conditions payantes.",
+      "voyage": "Le texte envoyé à l’API Voyage AI est traité sur l’infrastructure de Voyage. Voyage déclare que les données de l’API ne servent pas à entraîner ses modèles, sauf si vous l’acceptez.",
+      "mistral": "Le texte envoyé à l’API Mistral AI est traité sur l’infrastructure de Mistral dans l’UE. Mistral déclare que les données envoyées à l’API ne servent pas à entraîner ses modèles et sont conservées pendant une durée limitée pour détecter les abus."
+    }
   }
 }

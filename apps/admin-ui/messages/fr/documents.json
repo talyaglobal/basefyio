@@ -132,6 +132,12 @@
     "offDescriptionNone": "L’entité cesse de stocker des vecteurs. Les enregistrements ne sont pas modifiés.",
     "offDone": "Vecteurs désactivés",
     "reembedStarted": "Nouvelle génération lancée",
-    "requestFailed": "La requête a échoué"
+    "requestFailed": "La requête a échoué",
+    "runStatus": {
+      "QUEUED": "en attente",
+      "RUNNING": "en cours",
+      "COMPLETED": "terminée",
+      "FAILED": "échec"
+    }
   }
 }
