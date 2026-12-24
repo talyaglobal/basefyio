@@ -29,11 +29,11 @@
         "bestFor": "Teams, die die etablierteste SQL-basierte Plattform wollen",
         "data": "SQL-Datenbank je Projekt",
         "selfHost": "Ja, über Docker",
-        "included": "Anmeldung, Speicher, Echtzeit, Edge Functions"
+        "included": "Anmeldung, Speicher, Echtzeit, Edge-Funktionen"
       },
       "firebase": {
         "bestFor": "Mobile-first-Apps mit dokumentartigen Daten",
-        "data": "NoSQL-Datenbanken (Firestore, Realtime Database)",
+        "data": "NoSQL-Datenbanken (Firestore, RTDB)",
         "selfHost": "Nein, von Google verwaltet; Emulatoren dienen der lokalen Entwicklung",
         "included": "Anmeldung, Speicher, Funktionen, Hosting, mobile SDKs"
       },

@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "문서형 데이터를 다루는 모바일 우선 앱",
-        "data": "NoSQL 데이터베이스(Firestore, Realtime Database)",
+        "data": "NoSQL 데이터베이스(Firestore, RTDB)",
         "selfHost": "불가, Google이 관리. 에뮬레이터는 로컬 개발용",
         "included": "인증, 스토리지, 함수, 호스팅, 모바일 SDK"
       },

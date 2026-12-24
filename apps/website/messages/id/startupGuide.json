@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "Aplikasi mobile-first dengan data berbentuk dokumen",
-        "data": "Database NoSQL (Firestore, Realtime Database)",
+        "data": "Database NoSQL (Firestore, RTDB)",
         "selfHost": "Tidak, dikelola Google; emulator untuk pengembangan lokal",
         "included": "Autentikasi, penyimpanan, fungsi, hosting, SDK mobile"
       },

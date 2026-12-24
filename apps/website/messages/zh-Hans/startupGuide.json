@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "数据呈文档形态的移动优先应用",
-        "data": "NoSQL 数据库（Firestore、Realtime Database）",
+        "data": "NoSQL 数据库（Firestore、RTDB）",
         "selfHost": "不支持，由 Google 托管；模拟器用于本地开发",
         "included": "认证、存储、函数、托管、移动端 SDK"
       },

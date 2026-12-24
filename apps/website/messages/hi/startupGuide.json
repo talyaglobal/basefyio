@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "डॉक्यूमेंट जैसे डेटा वाले मोबाइल-फ़र्स्ट ऐप",
-        "data": "NoSQL डेटाबेस (Firestore, Realtime Database)",
+        "data": "NoSQL डेटाबेस (Firestore, RTDB)",
         "selfHost": "नहीं, Google द्वारा मैनेज; एमुलेटर लोकल डेवलपमेंट के लिए हैं",
         "included": "प्रमाणीकरण, स्टोरेज, फ़ंक्शन, होस्टिंग, मोबाइल SDK"
       },

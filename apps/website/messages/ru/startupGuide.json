@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "Mobile-first приложения с документными данными",
-        "data": "Базы NoSQL (Firestore, Realtime Database)",
+        "data": "Базы NoSQL (Firestore, RTDB)",
         "selfHost": "Нет, управляется Google; эмуляторы — для локальной разработки",
         "included": "Аутентификация, хранилище, функции, хостинг, мобильные SDK"
       },

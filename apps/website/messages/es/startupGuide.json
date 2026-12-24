@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "Aplicaciones pensadas primero para móvil con datos en forma de documentos",
-        "data": "Bases de datos NoSQL (Firestore, Realtime Database)",
+        "data": "Bases de datos NoSQL (Firestore, RTDB)",
         "selfHost": "No, lo gestiona Google; los emuladores son para desarrollo local",
         "included": "Autenticación, almacenamiento, funciones, hosting, SDK para móvil"
       },

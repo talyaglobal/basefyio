@@ -33,7 +33,7 @@
       },
       "firebase": {
         "bestFor": "Belge biçimli veriye sahip, mobil öncelikli uygulamalar",
-        "data": "NoSQL veritabanları (Firestore, Realtime Database)",
+        "data": "NoSQL veritabanları (Firestore, RTDB)",
         "selfHost": "Hayır, Google yönetiyor; emülatörler yerel geliştirme içindir",
         "included": "Kimlik doğrulama, depolama, fonksiyonlar, barındırma, mobil SDK'lar"
       },

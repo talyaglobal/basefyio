@@ -113,7 +113,7 @@ test("sitemap: one entry per language, all naming each other; unchanged with Eng
   assert.deepEqual(out.map((e) => e.url), ["https://basefyio.com", "https://basefyio.com/tr"]);
   for (const e of out) assert.deepEqual(e.alternates?.languages, { en: "https://basefyio.com", tr: "https://basefyio.com/tr", "x-default": "https://basefyio.com" });
   for (const url of ["https://basefyio.com/feed.xml", "https://basefyio.com/kvkk", "https://basefyio.com/blog/x", "https://docs.basefyio.com/auth"]) {
-    assert.deepEqual(sitemapLanguages({ url }, MANY, undefined, mode), [{ url }], url);
+    assert.deepEqual(sitemapLanguages({ url }, MANY, none, mode), [{ url }], url);
   }
   assert.deepEqual(sitemapLanguages({ url: "https://docs.basefyio.com/auth" }, ["en", "tr"], all, mode).map((e) => e.url), ["https://docs.basefyio.com/auth", "https://docs.basefyio.com/tr/auth"]);
   assert.equal(sitemapLanguages({ url: "https://status.basefyio.com/" }, ["en", "tr"], undefined, mode)[1].url, "https://status.basefyio.com/tr");
