@@ -2,6 +2,7 @@ import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
 import advisorSection from '../../messages/en/advisorSection.json';
+import advisorRules from '../../messages/en/advisorRules.json';
 import advisors from '../../messages/en/advisors.json';
 import apiExplorer from '../../messages/en/apiExplorer.json';
 import apiTokens from '../../messages/en/apiTokens.json';
@@ -42,6 +43,7 @@ import migration from '../../messages/en/migration.json';
 import migrationConsole from '../../messages/en/migrationConsole.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
 import migrationScreen from '../../messages/en/migrationScreen.json';
+import notifications from '../../messages/en/notifications.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -57,6 +59,7 @@ import projectsSetup from '../../messages/en/projectsSetup.json';
 import realtime from '../../messages/en/realtime.json';
 import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import serverErrors from '../../messages/en/serverErrors.json';
+import serverTexts from '../../messages/en/serverTexts.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
@@ -77,6 +80,7 @@ import usageMeter from '../../messages/en/usageMeter.json';
 const ENGLISH = {
   account,
   advisorSection,
+  advisorRules,
   advisors,
   apiExplorer,
   apiTokens,
@@ -117,6 +121,7 @@ const ENGLISH = {
   migrationConsole,
   migrationRepo,
   migrationScreen,
+  notifications,
   org,
   organizations,
   pageGuide,
@@ -132,6 +137,7 @@ const ENGLISH = {
   realtime,
   rlsPolicies,
   serverErrors,
+  serverTexts,
   shell,
   storage,
   sqlWorkbench,
@@ -153,7 +159,7 @@ export type Namespace = keyof AppMessages;
  * What the root layout gives to every page. Everything else belongs to a segment
  * (components/segment-messages.tsx) or comes with a component that opens later (components/on-demand.tsx).
  */
-export const ROOT_NAMESPACES = ['common', 'errors'] as const satisfies readonly Namespace[];
+export const ROOT_NAMESPACES = ['common', 'errors', 'notifications'] as const satisfies readonly Namespace[];
 
 async function loadNamespace(locale: AnyLocaleCode, namespace: string): Promise<unknown> {
   try {

@@ -257,6 +257,7 @@ import {
   appwriteValidationLines,
   type AppwriteForm,
 } from '@/lib/appwrite-migration';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { AppwriteConnectionForm } from '@/components/appwrite-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { AppwriteLogo, CouchbaseLogo, FirestoreLogo, MariaDbLogo, MongoDbLogo, MySqlLogo, PocketBaseLogo, PostgreSqlLogo, SqlServerLogo } from '@/components/migration-source-logos';
@@ -498,6 +499,7 @@ export function CreateProjectDialog({
   const tProblems = useTranslations('migrationScreen.problems');
   const tBlockers = useTranslations('migrationScreen.blockers');
   const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts(open);
   const { teams, profile } = useDashboard();
   const [view, setView] = useState<DialogView>('db-type');
   // Where the project lands: the active team unless the person picks another here.
@@ -854,12 +856,12 @@ export function CreateProjectDialog({
 
   /** One progress event (local stream or the shared tracker), written only where it says something new. */
   const logProgress = useCallback(
-    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'strategy' | 'error'>) => {
-      const { lines, cursor } = progressEventLines(event, progressCursorRef.current, tLog);
+    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'detailCode' | 'strategy' | 'error'>) => {
+      const { lines, cursor } = progressEventLines(serverTexts.progress(event), progressCursorRef.current, tLog);
       progressCursorRef.current = cursor;
       log(lines);
     },
-    [log, tLog],
+    [log, tLog, serverTexts],
   );
 
   /** Drop the source credentials from this dialog (finished run, minimised run, close). */
@@ -1256,22 +1258,22 @@ export function CreateProjectDialog({
       const progress = normalizeImportProgressData(activeImport.result);
       log(
         migrationSource === 'firestore'
-          ? firestoreResultLines(progress, tLog)
+          ? firestoreResultLines(serverTexts.report(progress), tLog)
           : isMongo
-            ? mongoResultLines(progress, tLog)
+            ? mongoResultLines(serverTexts.report(progress), tLog)
             : isCouchbase
-              ? couchbaseResultLines(progress, tLog)
+              ? couchbaseResultLines(serverTexts.report(progress), tLog)
               : isPostgres
-              ? postgresResultLines(progress, tLog)
+              ? postgresResultLines(serverTexts.report(progress), tLog)
               : isMysql
-                ? mysqlResultLines(progress, tLog)
+                ? mysqlResultLines(serverTexts.report(progress), tLog)
                 : isMssql
-                  ? mssqlResultLines(progress, tLog)
+                  ? mssqlResultLines(serverTexts.report(progress), tLog)
                   : isPocketbase
-                    ? pocketbaseResultLines(progress, tLog)
+                    ? pocketbaseResultLines(serverTexts.report(progress), tLog)
                     : isAppwrite
-                      ? appwriteResultLines(progress, tLog)
-                      : resultLines(progress, tLog, { sync: reimportMode === 'sync' }),
+                      ? appwriteResultLines(serverTexts.report(progress), tLog)
+                      : resultLines(serverTexts.report(progress), tLog, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -1289,7 +1291,7 @@ export function CreateProjectDialog({
     }
 
     if (activeImport.status !== 'running') return;
-    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, strategy: activeImport.strategy });
+    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, detailCode: activeImport.detailCode, strategy: activeImport.strategy });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     view,
@@ -1465,7 +1467,7 @@ export function CreateProjectDialog({
   /** A test without a database answered the server's databases: show them to pick one. */
   function showDatabaseList(source: DatabaseListSource, product: string, result: DatabaseListResult) {
     setDbChoice(listChoice(source, result));
-    log(databaseListLines(result, { product, source }, tLog));
+    log(databaseListLines(serverTexts.report(result), { product, source }, tLog));
     const count = result.databases.length;
     const found = { noun: databaseNoun(source), count, shown: `${count}${result.moreDatabases ? '+' : ''}` };
     if (count === 0) toast.warning(t('toast.noDatabases', { noun: found.noun }));
@@ -1591,7 +1593,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(postgresValidationLines(result, tLog));
+      log(postgresValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1632,7 +1634,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mysqlValidationLines(result, tLog));
+      log(mysqlValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1673,7 +1675,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mssqlValidationLines(result, tLog));
+      log(mssqlValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1709,7 +1711,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(pocketbaseValidationLines(result, tLog));
+      log(pocketbaseValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1748,7 +1750,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(appwriteValidationLines(result, tLog));
+      log(appwriteValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1786,7 +1788,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mongoValidationLines(result, tLog));
+      log(mongoValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.collectionCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -1824,7 +1826,7 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.bucket) setImportName(result.bucket.slice(0, 64));
-      log(couchbaseValidationLines(result, tLog));
+      log(couchbaseValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.collectionCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
@@ -2127,7 +2129,7 @@ export function CreateProjectDialog({
             } catch {}
           }
 
-          log(resultLines(progress, tLog, { sync: reimportMode === 'sync' }));
+          log(resultLines(serverTexts.report(progress), tLog, { sync: reimportMode === 'sync' }));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2247,14 +2249,14 @@ export function CreateProjectDialog({
     let projectId = '';
     const resultLinesOf = (p: ImportProgressData) =>
       source === 'postgres'
-        ? postgresResultLines(p, tLog)
+        ? postgresResultLines(serverTexts.report(p), tLog)
         : source === 'mysql'
-          ? mysqlResultLines(p, tLog)
+          ? mysqlResultLines(serverTexts.report(p), tLog)
           : source === 'mssql'
-            ? mssqlResultLines(p, tLog)
+            ? mssqlResultLines(serverTexts.report(p), tLog)
             : source === 'mongodb'
-              ? mongoResultLines(p, tLog)
-              : couchbaseResultLines(p, tLog);
+              ? mongoResultLines(serverTexts.report(p), tLog)
+              : couchbaseResultLines(serverTexts.report(p), tLog);
     // MongoDB and Couchbase: the proposal each validate answered, approved for every collection, until its start.
     const proposals = new Map<string, Extract<DocumentBatchProposal, { ok: true }> & { version?: string }>();
 
@@ -2277,10 +2279,11 @@ export function CreateProjectDialog({
           }),
         },
       ];
-      if (r.writeWarning) lines.push({ level: 'warn', text: r.writeWarning });
-      for (const w of r.warnings) lines.push({ level: 'warn', text: w });
-      lines.push(...notMigratedLines(r.proposal.notMigrated, tLog));
-      const picked = documentBatchProposal(r, tLog, noun);
+      const shown = serverTexts.report(r);
+      if (shown.writeWarning) lines.push({ level: 'warn', text: shown.writeWarning });
+      for (const w of shown.warnings) lines.push({ level: 'warn', text: w });
+      lines.push(...notMigratedLines(shown.proposal.notMigrated, tLog));
+      const picked = documentBatchProposal(r, tLog, noun, (e) => serverTexts.line(e.reason, r.textCodes));
       if (!picked.ok) {
         log([...lines, { level: 'error', text: picked.reason }]);
         return { tables: r.collections.length, problem: picked.reason };
@@ -2487,7 +2490,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(firestoreResultLines(progress, tLog));
+          log(firestoreResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2589,7 +2592,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(postgresResultLines(progress, tLog));
+          log(postgresResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2694,7 +2697,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mysqlResultLines(progress, tLog));
+          log(mysqlResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2799,7 +2802,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mssqlResultLines(progress, tLog));
+          log(mssqlResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2904,7 +2907,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(pocketbaseResultLines(progress, tLog));
+          log(pocketbaseResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3009,7 +3012,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(appwriteResultLines(progress, tLog));
+          log(appwriteResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3114,7 +3117,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mongoResultLines(progress, tLog));
+          log(mongoResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3218,7 +3221,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(couchbaseResultLines(progress, tLog));
+          log(couchbaseResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3352,7 +3355,7 @@ export function CreateProjectDialog({
 
       if (result.warnings.length > 0) {
         toast.warning(
-          tCreate('zip.completedWarnings', { count: result.warnings.length, first: result.warnings[0] }),
+          tCreate('zip.completedWarnings', { count: result.warnings.length, first: serverTexts.report(result).warnings[0] }),
         );
       } else {
         toast.success(tCreate('zip.completed', { name: result.project.name }));
@@ -4540,13 +4543,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {pgSource.writeWarning && <SourceWarning>{pgSource.writeWarning}</SourceWarning>}
+                              {pgSource.writeWarning && <SourceWarning>{serverTexts.report(pgSource).writeWarning}</SourceWarning>}
                               {!pgSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {pgSource.warnings.map((w, i) => (
+                              {serverTexts.report(pgSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {pgSource.tooLarge && pgSource.sizeBytes != null && pgSource.maxSourceBytes != null && (
@@ -4674,13 +4677,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {mysqlSource.writeWarning && <SourceWarning>{mysqlSource.writeWarning}</SourceWarning>}
+                              {mysqlSource.writeWarning && <SourceWarning>{serverTexts.report(mysqlSource).writeWarning}</SourceWarning>}
                               {!mysqlSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mysqlSource.warnings.map((w, i) => (
+                              {serverTexts.report(mysqlSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mysqlSource.tooLarge && mysqlSource.sizeBytes != null && mysqlSource.maxSourceBytes != null && (
@@ -4806,13 +4809,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {mssqlSource.writeWarning && <SourceWarning>{mssqlSource.writeWarning}</SourceWarning>}
+                              {mssqlSource.writeWarning && <SourceWarning>{serverTexts.report(mssqlSource).writeWarning}</SourceWarning>}
                               {!mssqlSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mssqlSource.warnings.map((w, i) => (
+                              {serverTexts.report(mssqlSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mssqlSource.tooLarge && mssqlSource.sizeBytes != null && mssqlSource.maxSourceBytes != null && (
@@ -4926,13 +4929,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {pocketbaseSource.writeWarning && <SourceWarning>{pocketbaseSource.writeWarning}</SourceWarning>}
+                              {pocketbaseSource.writeWarning && <SourceWarning>{serverTexts.report(pocketbaseSource).writeWarning}</SourceWarning>}
                               {!pocketbaseSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {pocketbaseSource.warnings.map((w, i) => (
+                              {serverTexts.report(pocketbaseSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {pocketbaseSource.tooLarge && pocketbaseSource.sizeBytes != null && pocketbaseSource.maxSourceBytes != null && (
@@ -5046,13 +5049,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {appwriteSource.writeWarning && <SourceWarning>{appwriteSource.writeWarning}</SourceWarning>}
+                              {appwriteSource.writeWarning && <SourceWarning>{serverTexts.report(appwriteSource).writeWarning}</SourceWarning>}
                               {!appwriteSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {appwriteSource.warnings.map((w, i) => (
+                              {serverTexts.report(appwriteSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {appwriteSource.tooLarge && appwriteSource.sizeBytes != null && appwriteSource.maxSourceBytes != null && (
@@ -5281,13 +5284,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {mongoSource.writeWarning && <SourceWarning>{mongoSource.writeWarning}</SourceWarning>}
+                              {mongoSource.writeWarning && <SourceWarning>{serverTexts.report(mongoSource).writeWarning}</SourceWarning>}
                               {!mongoSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mongoSource.warnings.map((w, i) => (
+                              {serverTexts.report(mongoSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mongoSource.tooLarge && mongoSource.sizeBytes != null && mongoSource.maxSourceBytes != null && (
@@ -5408,13 +5411,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {couchbaseSource.writeWarning && <SourceWarning>{couchbaseSource.writeWarning}</SourceWarning>}
+                              {couchbaseSource.writeWarning && <SourceWarning>{serverTexts.report(couchbaseSource).writeWarning}</SourceWarning>}
                               {!couchbaseSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.clusterNotVerified')}
                                 </SourceWarning>
                               )}
-                              {couchbaseSource.warnings.map((w, i) => (
+                              {serverTexts.report(couchbaseSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                             </div>
@@ -5826,7 +5829,7 @@ export function CreateProjectDialog({
                     {activeSourceIsDocument &&
                       (documentSource ? (
                         <MigrationProposalPanel
-                          proposal={documentSource.proposal}
+                          proposal={serverTexts.report(documentSource).proposal}
                           collections={documentSource.collections}
                           selected={selectedUnits}
                           approved={proposalApproved}
@@ -6178,7 +6181,7 @@ export function CreateProjectDialog({
                           {importResult.tables && importResult.tables.length > 0 && (
                             <div className="space-y-1.5">
                               <p className="text-xs font-medium text-muted-foreground">{t('result.rowCounts')}</p>
-                              <ImportReconciliationTable tables={importResult.tables} compact />
+                              <ImportReconciliationTable tables={serverTexts.report(importResult).tables ?? []} compact />
                             </div>
                           )}
                           {migrationSource === 'firestore' || isMongo || isCouchbase ? (

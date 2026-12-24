@@ -7,6 +7,7 @@ import { CronLeaderService } from '../cluster/cron-leader.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import {
   FeedbackChange,
+  changeParams,
   describeChange,
   mergeChange,
   pickAutoClose,
@@ -87,7 +88,7 @@ export class FeedbackNotifierService implements OnModuleDestroy {
         entityId: item.id,
         actorUserId,
         userIds: [item.userId],
-        payload: { title: item.title, summary: lines.join(' '), actorName: change.actorName },
+        payload: { title: item.title, summary: lines.join(' '), change: changeParams(change), actorName: change.actorName },
       });
       this.logger.log(`Reporter notified for feedback ${item.id}: ${lines.join(' ')}`);
     } catch (err: any) {

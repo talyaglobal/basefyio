@@ -16,7 +16,8 @@
     "selectSection": "내보낼 항목을 하나 이상 선택하세요",
     "started": "내보내기를 시작했습니다",
     "startFailed": "내보내기를 시작하지 못했습니다",
-    "projectFallback": "프로젝트 {id}"
+    "projectFallback": "프로젝트 {id}",
+    "needsRole": "프로젝트 전체를 내보내려면 소유자 또는 관리자 역할이거나 프로젝트를 만든 사람이어야 합니다."
   },
   "queue": {
     "title": "진행 중인 내보내기 대기열",

@@ -3,6 +3,7 @@
   "description": "Manage your subscription, usage, and invoices",
   "reload": "Reload billing",
   "viewOnly": "You can view billing for this team. Only the team owner can change payment or billing settings.",
+  "noAccess": "Your role cannot view billing for this organization. An owner can turn on the billing view permission for your role.",
   "availability": "Platform availability this month: <value>{percent} %</value> · <link>status page</link>",
   "loadFailed": {
     "message": "Part of your billing information could not be loaded, so the plan or card shown here may be incomplete.",
@@ -276,6 +277,38 @@
     "confirm": "Move to {plan}",
     "payAndConfirm": "Pay {amount} and move to {plan}",
     "working": "Working…",
+    "step": {
+      "pay": "Pay outstanding invoices",
+      "limits": "Fit within the {plan} plan limits",
+      "switch": "Switch to {plan}"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "Nothing is outstanding.",
+      "CARD_NEEDED": "Add a card to pay the outstanding balance.",
+      "CHARGED_FIRST": "{amount} is charged to your default card first.",
+      "REDUCE_FIRST": "Reduce these first:",
+      "USAGE_FITS": "Your usage fits the {plan} plan.",
+      "AFTER_PERIOD": "Your plan stays {currentPlan} until {date}, then moves to {plan}. The remaining days are not refunded.",
+      "RIGHT_AWAY": "Your plan moves to {plan} right away."
+    },
+    "limit": {
+      "projects": "Projects",
+      "members": "Team members",
+      "storage": "File storage",
+      "database": "Database size",
+      "api_requests": "API requests this month",
+      "bandwidth": "Bandwidth this month",
+      "mau": "Monthly active users"
+    },
+    "limitHint": {
+      "projects": "Delete or deactivate projects until you are within the limit.",
+      "members": "Remove members from the organization until you are within the limit.",
+      "storage": "Delete files from your storage buckets until you are within the limit.",
+      "database": "Delete data from your project databases until you are within the limit.",
+      "api_requests": "Resets monthly. Requests above the limit are refused after the move.",
+      "bandwidth": "Resets monthly. Traffic above the limit is refused after the move.",
+      "mau": "Resets monthly. Sign-ins above the limit may be refused after the move."
+    },
     "checkFailed": "Could not check the move to {plan}",
     "failed": "Could not move to {plan}"
   },

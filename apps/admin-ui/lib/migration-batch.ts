@@ -12,7 +12,7 @@
  */
 import type { Translator } from '@/lib/i18n/translator';
 import type { ConsoleTranslator } from './migration-console';
-import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal } from './types';
+import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal, NotMigratedEntry } from './types';
 import {
   chooseDatabaseBlocker,
   databaseNoun,
@@ -177,6 +177,8 @@ export function documentBatchProposal(
   check: DocumentSourceCheck,
   t: ConsoleTranslator,
   noun: BatchNoun = 'database',
+  /** The reason of an entry in the language of the interface. */
+  reasonOf: (entry: NotMigratedEntry) => string = (entry) => entry.reason,
 ): DocumentBatchProposal {
   const { collections, proposal } = check;
   const layout = (): DocumentBatchProposal => ({ ok: false, reason: t('batch.reviewLayout', { noun }) });
@@ -184,7 +186,7 @@ export function documentBatchProposal(
   if (leftOut.length > 0) {
     const first = leftOut[0];
     const where = first.name || first.ids?.slice(0, 3).join(', ') || '';
-    const what = `${where ? `${where}: ` : ''}${first.reason.replace(/\.$/, '')}`;
+    const what = `${where ? `${where}: ` : ''}${reasonOf(first).replace(/\.$/, '')}`;
     return { ok: false, reason: t('batch.reviewLeftOut', { noun, what }) };
   }
   const listed = new Set(collections.map((c) => c.unit));

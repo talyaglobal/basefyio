@@ -78,7 +78,8 @@
     "title": "Umum",
     "name": "Nama proyek",
     "description": "Deskripsi",
-    "optional": "Opsional"
+    "optional": "Opsional",
+    "needsRole": "Untuk mengubah nama atau deskripsi, Anda perlu peran Pemilik atau Admin, atau menjadi pembuat proyek."
   },
   "organization": {
     "title": "Organisasi",

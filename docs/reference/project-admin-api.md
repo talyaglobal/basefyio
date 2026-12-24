@@ -622,9 +622,15 @@ The answer is
   "findings": [{ "id": "rls_disabled:public.todos", "ruleId": "rls_disabled", "severity": "error",
     "category": "security", "title": "Public write access without row-level security",
     "detail": "…", "entity": "public.todos",
-    "fixSql": "ALTER TABLE public.todos ENABLE ROW LEVEL SECURITY;\n…", "docsHint": "…" }],
+    "fixSql": "ALTER TABLE public.todos ENABLE ROW LEVEL SECURITY;\n…", "docsHint": "…",
+    "params": { "writers": "anon", "policies": 0 } }],
   "skippedRules": [] }
 ```
+
+The texts are English. `ruleId` and `params` say the same in machine-readable form, so that a client can write the
+finding in another language, as the dashboard does: `params` holds the values the texts use besides `entity`
+(names and numbers; a name ending in `Bytes` is a size, `since` an ISO date). Fall back to the texts for a
+`ruleId` you do not know.
 
 | Rule | Category | Severity | Finds |
 |---|---|---|---|
@@ -647,8 +653,8 @@ The SQL editor (`POST /api/sql/execute`) adds a `WARNING` entry to `notices` for
 script creates without `security_invoker` (temporary and materialized views aside), with the
 `ALTER VIEW` fix as its `hint`; the statement itself runs unchanged.
 
-`skippedRules: [{ ruleId, reason }]` lists rules that could not run (a timeout, a missing
-privilege); the other findings still hold. An unknown `category` is 400.
+`skippedRules: [{ ruleId, reason, code }]` lists rules that could not run (`code: "TIMED_OUT"`, or `"FAILED"`
+with the database's message in `reason`); the other findings still hold. An unknown `category` is 400.
 
 ## Importing data
 
@@ -677,6 +683,22 @@ A data import that is interrupted, for example by an update of the platform, con
 stopped; its state is `delayed` or `active` meanwhile and each row is written once. The event stream sends
 `failed` only when the job has failed or you cannot read it. If the stream ends without `completed` or
 `failed`, open it again or ask for the status.
+
+**Codes beside the English lines.** The lines of an import, a migration, a restore, an export and a source listing
+(`warnings`, `writeWarning`, `notMigrated[].reason`, `tables[].note`, `proposal.notes`, `badRowsSample[].reason`)
+are English. The answer adds `textCodes`, a map from a line to `{ "code", "params", "nested"? }`, and a progress
+event adds `detailCode` beside `detail`:
+
+```json
+{ "warnings": ["Realtime could not be switched on for todos; switch it on in the Realtime page."],
+  "textCodes": { "Realtime could not be switched on for todos; switch it on in the Realtime page.":
+    { "code": "REALTIME_NOT_ON", "params": { "name": "todos" } } } }
+```
+
+`params` are plain values (a name ending in `Bytes` is a size); `nested` holds the code of a param that is such a line
+itself. A line without an entry has no code, for example the message of the source database: show the line. The
+stored import log of a project (`supabaseImportLog` in `GET /api/projects/:id`) carries the codes too, also for logs
+written before they existed.
 
 **Column names are ASCII.** The import turns every header into a plain identifier: letters with
 diacritics are folded to their ASCII base (`şehir` becomes `sehir`, `açıklama` becomes
@@ -1842,8 +1864,9 @@ running platform-wide, at most 3 per project per hour (429). How recovery works 
 
 A verification record has `id`, `projectId`, `trigger`, `status` (`RUNNING`, `PASSED`, `FAILED`,
 `SKIPPED`), `backupObjectKey`, `backupTakenAt`, `archiveBytes`, `tablesExpected`, `tablesRestored`,
-`rowsMismatched`, `psqlErrorCount`, `countsCompared`, `details`, `error`, `requestedBy`, `startedAt`,
-`finishedAt` and `durationMs`. Only one verification runs at a time per API instance (409 while one
+`rowsMismatched`, `psqlErrorCount`, `countsCompared`, `details`, `error`, `errorCode`, `requestedBy`, `startedAt`,
+`finishedAt` and `durationMs`. `errorCode` (and `offsite.reasonCode`) is `{ code, params? }` for the English text
+beside it, or null when there is none. Only one verification runs at a time per API instance (409 while one
 is running). Configuration and the schedule: [../BACKUP_OFFSITE_AND_VERIFICATION.md](../ops/backup-offsite-and-verification.md).
 
 ## Network access to the database
@@ -1917,7 +1940,8 @@ read or change them. While the deployment has not turned the feature on (`CUSTOM
 
 A domain has `id`, `hostname`, `kind` (`custom`, or `platform` for a name under the platform's own zone),
 `status`, `records` (the DNS records to set: `type`, `name`, `value`, `purpose`), `lastCheck` (`txt`, `route`,
-`detail`), `lastCheckedAt`, `lastError`, `verifiedAt`, `activatedAt` and `createdAt`.
+`detail`), `lastCheckedAt`, `lastError`, `lastErrorCode` (`{ code, params }` for the English `lastError`, or null when
+it has none), `verifiedAt`, `activatedAt` and `createdAt`.
 
 Status moves `pending_dns` → `verified` → `issuing` → `active`, or to `failed` (DNS records not found within
 seven days, or the certificate could not be issued). A customer domain needs two records: a CNAME from the

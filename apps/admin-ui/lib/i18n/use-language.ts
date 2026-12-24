@@ -10,11 +10,16 @@ import { api } from '@/lib/api';
 import { hasSession } from '@/lib/auth';
 import type { UserProfile } from '@/lib/types';
 import {
+  applyLocaleSync,
   clearPendingLocale,
+  forgetLocaleBase,
   localeSyncAction,
+  readLocaleBase,
   rememberPendingLocale,
+  saveLocaleChoice,
   takePendingLocale,
   takeSignupLocale,
+  type LocaleSyncEffects,
 } from '@/lib/i18n/profile-sync';
 
 /** The language's own name, from the registry: never write one in this app. */
@@ -26,6 +31,12 @@ function writeLocaleCookie(code: AnyLocaleCode) {
     secure: window.location.protocol === 'https:',
   });
 }
+
+const effects: LocaleSyncEffects = {
+  readCookie: () => parseLocaleCookie(document.cookie),
+  writeCookie: writeLocaleCookie,
+  saveProfile: (code) => api.auth.updateProfile({ locale: code }),
+};
 
 /**
  * True once the saved language and the cookie have been dealt with in this page load, by the sync or
@@ -47,13 +58,16 @@ export function useLanguage() {
       writeLocaleCookie(code);
       if (code !== locale) startTransition(() => router.refresh());
       // Signed out: remember it, so that the language saved on the account does not undo it after sign-in.
-      if (!hasSession()) return rememberPendingLocale(code);
+      if (!hasSession()) {
+        forgetLocaleBase();
+        return rememberPendingLocale(code);
+      }
       // Signed in: this choice is newer than anything pending.
       clearPendingLocale();
       if (!isLocale(code)) return;
       settled = true;
       try {
-        await api.auth.updateProfile({ locale: code });
+        await saveLocaleChoice(code, effects);
       } catch {
         toast.error(t('saveFailed'));
       }
@@ -64,7 +78,7 @@ export function useLanguage() {
   return { locale, enabled, pending, chooseLocale };
 }
 
-/** Follows the account's saved language once per page load; the rules are in localeSyncAction(). */
+/** Brings the account's saved language and the cookie together once per page load; the rules are in localeSyncAction(). */
 export function useLocaleProfileSync(profile: UserProfile | null) {
   const locale = useLocale();
   const enabled = useContext(EnabledLocalesContext);
@@ -75,7 +89,8 @@ export function useLocaleProfileSync(profile: UserProfile | null) {
     settled = true;
     const action = localeSyncAction({
       profileLocale: profile.locale,
-      cookieLocale: parseLocaleCookie(document.cookie),
+      cookieLocale: effects.readCookie(),
+      baseLocale: readLocaleBase(),
       pendingLocale: takePendingLocale(),
       enabled,
     });
@@ -84,12 +99,8 @@ export function useLocaleProfileSync(profile: UserProfile | null) {
       // Saved for the mails. No cookie: the page's language may have been a guess, and only choices go there.
       api.auth.updateProfile({ locale: signedUpIn }).catch(() => {});
     }
-    if (action.type === 'none') return;
-    writeLocaleCookie(action.locale);
-    if (action.locale !== locale) router.refresh();
-    if (action.type === 'save-profile') {
-      // In the background. After a failure the next page load follows whatever the account holds.
-      api.auth.updateProfile({ locale: action.locale }).catch(() => {});
-    }
+    // The cookie is written at once, a save runs in the background; after a failure the next page load tries again.
+    void applyLocaleSync(action, profile.locale, effects);
+    if (action.type !== 'none' && action.locale !== locale) router.refresh();
   }, [profile, enabled, locale, router]);
 }

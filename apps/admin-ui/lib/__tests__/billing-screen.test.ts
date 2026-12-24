@@ -170,6 +170,16 @@ describe('the plan and its alerts', () => {
     expect(textOf(await page())).toContain('Failed payment attempts: 3/3Retry with saved cardUpdate Payment Method & Retry');
   });
 
+  it('tells a role that may not view billing so, with no plan and no card form (#633)', async () => {
+    const refused = async () => { throw Object.assign(new Error('refused'), { status: 403 }); };
+    answer({ subscription: refused, usage: refused, invoices: refused, account: refused, paymentMethod: refused, projectCosts: refused, paymentMethods: refused, limits: refused });
+    const text = textOf(await page());
+    expect(text).toContain('Your role cannot view billing for this organization.');
+    expect(text).not.toContain('Add card');
+    expect(text).not.toContain('No Plan');
+    expect(text).not.toContain('could not be loaded');
+  });
+
   it('names the plan and the date of a scheduled move', async () => {
     answer({ subscription: { id: 's', status: 'ACTIVE', plan: pro, cancelAtPeriodEnd: true, currentPeriodEnd: '2027-01-15T12:00:00Z' } });
     expect(textOf(await page())).toContain('Moves to Free on Jan 15, 2027Resume Subscription');
@@ -369,7 +379,7 @@ describe('changing the plan', () => {
     const root = await page();
     await press(root, 'Downgrade to Free');
     expect(textOf(dialog(root))).toBe(
-      'Move to the Free plan | Three steps, in this order. Nothing is deleted for you.1. PayOwed.2. FitToo big.Database size: 5.0 GB of 1.0 GB. Delete data.' +
+      'Move to the Free plan | Three steps, in this order. Nothing is deleted for you.1. Pay outstanding invoicesOwed.2. Fit within the Free plan limitsToo big.Database size: 5.0 GB of 1.0 GB. Delete data.' +
         'This month is already above the Free limits (this does not block the move):API requests: 60,000 of 50,000. Resets monthly.' +
         'The upgrade whose payment failed is cancelled and not charged.Your move to Free is already scheduled.Add a cardKeep my planPay $20.00 and move to Free',
     );

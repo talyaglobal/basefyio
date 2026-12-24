@@ -16,7 +16,8 @@
     "selectSection": "Wählen Sie mindestens einen Abschnitt zum Export",
     "started": "Export gestartet",
     "startFailed": "Export konnte nicht gestartet werden",
-    "projectFallback": "Projekt {id}"
+    "projectFallback": "Projekt {id}",
+    "needsRole": "Um ein ganzes Projekt zu exportieren, brauchen Sie die Rolle Eigentümer oder Admin oder müssen das Projekt erstellt haben."
   },
   "queue": {
     "title": "Warteschlange aktiver Exporte",

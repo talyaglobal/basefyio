@@ -16,7 +16,8 @@
     "selectSection": "Pilih setidaknya satu bagian ekspor",
     "started": "Ekspor dimulai",
     "startFailed": "Gagal memulai ekspor",
-    "projectFallback": "Proyek {id}"
+    "projectFallback": "Proyek {id}",
+    "needsRole": "Untuk mengekspor seluruh proyek, Anda perlu peran Pemilik atau Admin, atau menjadi pembuat proyek."
   },
   "queue": {
     "title": "Antrean ekspor aktif",

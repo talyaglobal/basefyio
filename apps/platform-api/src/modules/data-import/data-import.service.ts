@@ -33,6 +33,7 @@ import {
 } from '../projects/project-activity.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { coded } from '../../common/errors/coded';
+import { withJobTextCodes } from '../../common/text-codes/text-codes';
 
 /**
  * Platform-wide MinIO bucket for staging upload files between /inspect and the
@@ -565,13 +566,13 @@ export class DataImportService {
   async getJobStatus(projectId: string, userId: string | undefined, jobId: string) {
     const job = await this.getAuthorizedJob(projectId, userId, jobId);
     const state = await job.getState();
-    return {
+    return withJobTextCodes({
       id: jobId,
       state,
       progress: job.progress,
       result: job.returnvalue,
       failedReason: job.failedReason,
-    };
+    });
   }
 
   /**
@@ -584,13 +585,13 @@ export class DataImportService {
       throw new NotFoundException(coded('IMPORT_JOB_NOT_FOUND', 'Import job not found'));
     }
     const state = await job.getState();
-    return {
+    return withJobTextCodes({
       id: jobId,
       state,
       progress: job.progress,
       result: job.returnvalue,
       failedReason: job.failedReason,
-    };
+    });
   }
 
   /**

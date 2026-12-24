@@ -27,6 +27,7 @@ import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { streamJobEvents } from '../../common/utils/job-event-stream';
 import { sendStream } from '../../common/utils/send-stream';
 import { coded } from '../../common/errors/coded';
+import { TextCodesInterceptor } from '../../common/text-codes/text-codes.interceptor';
 
 /** 'auto' unless the caller named a supported character set. */
 function parseEncoding(raw: string | undefined): ImportEncoding | 'auto' {
@@ -58,7 +59,7 @@ export class DataImportController {
 
   @Scopes('data:write')
   @Post('inspect')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 100 * 1024 * 1024, files: 1 } }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 100 * 1024 * 1024, files: 1 } }), TextCodesInterceptor)
   async inspect(
     @Param('projectId') projectId: string,
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -111,6 +112,7 @@ export class DataImportController {
    */
   @Scopes('data:write')
   @Post('inspect-staged')
+  @UseInterceptors(TextCodesInterceptor)
   async inspectStaged(
     @Param('projectId') projectId: string,
     @Body()

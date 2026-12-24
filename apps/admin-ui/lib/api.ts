@@ -1,3 +1,4 @@
+import { UPLOAD_CHUNK_BYTES } from './upload-limits';
 import { providerTokenHeader } from './provider-token';
 import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
@@ -6,6 +7,7 @@ import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './ne
 import { refusalTextsReady } from './refusal-texts';
 import { retryTransientRead } from './transient-read';
 import { createSseParser } from './sse-parser';
+import { aiChatBody } from './ai-chat-request';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
@@ -533,7 +535,7 @@ export interface DowngradePreview {
   limits: { blockers: PlanLimitFinding[]; warnings: PlanLimitFinding[] };
   effectiveAt: string | null;
   canProceed: boolean;
-  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string }>;
+  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string; detailCode?: string; params?: Record<string, string | number> }>;
 }
 
 /**
@@ -796,6 +798,9 @@ export type ApiNotification = {
   type: string;
   title: string;
   message: string;
+  /** What it says as data, for lib/i18n/notification-text.ts; null on older rows, missing from an older API. */
+  kind?: string | null;
+  params?: Record<string, unknown> | null;
   href: string | null;
   readAt: string | null;
   createdAt: string;
@@ -3944,7 +3949,7 @@ export const api = {
       const sessions = `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/upload-sessions`;
       const session = await request<Session>(sessions, {
         method: 'POST',
-        body: JSON.stringify({ path, size: file.size, contentType: file.type || undefined }),
+        body: JSON.stringify({ path, size: file.size, contentType: file.type || undefined, chunkSize: UPLOAD_CHUNK_BYTES }),
       });
       const report = (uploaded: number) =>
         onProgress?.({ uploaded, total: file.size, percent: file.size === 0 ? 100 : Math.floor((uploaded / file.size) * 100) });
@@ -4101,7 +4106,7 @@ export const api = {
     ) {
       return request<{ reply: string }>('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ message, history, context }),
+        body: aiChatBody(message, history, context),
       });
     },
     /**
@@ -4133,7 +4138,7 @@ export const api = {
         res = await authorizedFetch('/api/proxy/ai/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-          body: JSON.stringify({ message, history, context }),
+          body: aiChatBody(message, history, context),
           signal: opts.signal,
         });
       } catch (err) {

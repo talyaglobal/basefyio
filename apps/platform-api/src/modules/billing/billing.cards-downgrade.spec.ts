@@ -403,6 +403,21 @@ describe('moving to the Free plan', () => {
     expect(p.steps.map((s: any) => [s.key, s.status])).toEqual([['pay', 'pending'], ['limits', 'blocked'], ['switch', 'pending']]);
     expect(p.outstanding.total).toBe(2000);
     expect(p.canProceed).toBe(false);
+    // What each sentence says, for the text of the dashboard; the English sentence stays.
+    expect(p.steps.map((s: any) => [s.detailCode, s.params])).toEqual([
+      ['CHARGED_FIRST', { amountCents: 2000 }],
+      ['REDUCE_FIRST', { plan: 'Free' }],
+      ['AFTER_PERIOD', { plan: 'Free', currentPlan: 'Pro', effectiveAt: p.effectiveAt }],
+    ]);
+    expect(p.steps[0].detail).toBe('20.00 USD is charged to your default card first.');
+  });
+
+  it('the preview says when nothing is owed, a card is missing and the move is immediate', async () => {
+    const codes = async (opts: object) =>
+      (await setup(opts).service.previewDowngrade('t1', 'u1')).steps.map((s: any) => s.detailCode);
+    expect(await codes({})).toEqual(['NOTHING_OUTSTANDING', 'USAGE_FITS', 'AFTER_PERIOD']);
+    expect((await codes({ invoices: [openInvoice], cards: [] }))[0]).toBe('CARD_NEEDED');
+    expect((await codes({ plan: 'legacy', cards: [] }))[2]).toBe('RIGHT_AWAY');
   });
 
   it('the cancel route goes through the same checks', async () => {

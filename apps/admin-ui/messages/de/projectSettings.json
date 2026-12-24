@@ -78,7 +78,8 @@
     "title": "Allgemein",
     "name": "Projektname",
     "description": "Beschreibung",
-    "optional": "Optional"
+    "optional": "Optional",
+    "needsRole": "Um den Namen oder die Beschreibung zu ändern, brauchen Sie die Rolle Eigentümer oder Admin oder müssen das Projekt erstellt haben."
   },
   "organization": {
     "title": "Organisation",

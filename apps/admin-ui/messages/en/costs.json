@@ -44,6 +44,14 @@
   "row": {
     "show": "Show cost details for {name}",
     "hide": "Hide cost details for {name}",
-    "compute": "{tier} compute"
+    "compute": "{tier} compute",
+    "line": {
+      "compute": "Compute",
+      "database": "Database storage",
+      "storage": "File storage",
+      "egress": "Egress",
+      "api_requests": "API requests"
+    },
+    "computeHours": "{tier} · {hours, number} h"
   }
 }

@@ -144,7 +144,7 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 - **Handed over from the website**: `bf_site_locale` is the language the website showed when the reader followed a link here. `bf_locale` beats it, and it is never copied into `bf_locale`.
 - **Sign-up language**: the sign-up page sends its language with the form when it has more than one, so the first mails match the page. After a Google or GitHub sign-up the dashboard saves it with the first profile load, only on an account without a language (`lib/i18n/profile-sync.ts`). An API without the field refuses the form: switch `I18N_AUTH_LOCALES` on only after that API is live, and off before the API is rolled back.
 - **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
-- **Saved language**: after sign-in the account's saved language wins over the cookie, except when the language was chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`): that choice wins and is saved. The rules and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
+- **Saved language**: the language chosen last wins, on the site or in the dashboard. After sign-in the dashboard compares the `bf_locale` cookie with `bf_locale_base` in its `localStorage`, the language at which cookie and account last agreed on this browser. A cookie that differs was chosen since: it is saved on the account (`User.locale`), and the mails follow. A cookie that is equal, missing or in a language that is off gives way to the account's language, which was then changed on another device. Without a base the cookie wins. A language chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`) wins over everything. A script that opens the dashboard with a `bf_locale` cookie therefore changes the account's saved language, unless it stops the write as `scripts/evidence/shots.mjs` does. The rules, the reasons and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
 - **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
 
 ## Dashboard: writing text
@@ -261,6 +261,15 @@ toast.error(errorText(err, tErrors, { fallback: t('error.failed') }));
 - Conditions test `err.code` or `err.status`, never the text on screen.
 - **Sign-in pages** call `errorText(authRefusal(err), …)` and compare `authRefusal(err).code` (`lib/i18n/auth-refusal.ts`). It also understands an API from before the error codes, by its sentences: the table marked `LEGACY_SERVER_TEXT`, to be deleted once every running API sends codes. A new code needs no entry there. Of a validation answer with several messages the first is shown.
 - The sentences `lib/api.ts` writes itself (no connection, timeout) are listed in `error-text.ts`; a test compares the two.
+
+### Texts of the API that are no error
+
+The API keeps its English text and adds what it says as `code` and `params`; the dashboard writes its own text and falls back to the English one.
+
+- **Advisor findings**: `advisorRules.json`, by `ruleId` (`lib/i18n/advisor-text.ts`). A new rule needs `params` in `advisor-rules.ts` and an entry here; `i18n-advisor-text.test.ts` compares every variant with the API's English, letter for letter.
+- **Lines of imports, migrations, restores, exports, backup checks and custom domains**: `serverTexts.json`, by code (`useServerTexts()`). The API finds the code from the finished line (`apps/platform-api/src/common/text-codes/texts.ts`), so stored logs have one too. A new or changed line goes into `texts.ts` and the catalog; `texts.spec.ts` reads the services and fails on a line without a code. The catalog is large and rarely needed: it is no segment namespace but downloaded by the first component that shows such a line.
+- Translate where a line is shown, on a copy (`serverTexts.report(progress)`). What is stored, sent back or read by code stays English.
+- A param that is a name ending in `Bytes` is formatted as a size, an ISO date as a date (`lib/i18n/server-values.ts`).
 
 ### Never in a catalog
 

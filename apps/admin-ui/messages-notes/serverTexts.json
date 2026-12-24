@@ -1,0 +1,23 @@
+{
+  "REASON_SKIPPED": "{reason} is a whole text of its own.",
+  "REASON_BEYOND_FIRST": "{reason} is a whole text of its own; it holds for the objects that are not listed by name.",
+  "MATERIALIZED_VIEW_NOT_POPULATED": "Materialized view: a kind of database object. {error} is the message of the database, in English.",
+  "SOURCE_UNREACHABLE_PASSWORD": "RLS is row-level security. Supabase → Settings → Database is a path in the Supabase dashboard, which is in English.",
+  "SOURCE_UNREACHABLE_REASON": "RLS is row-level security. {error} is technical and in English.",
+  "FILE_UNREADABLE": "{encoding} is a character set such as windows-1254.",
+  "ROW_REJECTED": "{state} is an error code of the database, {error} its message in English.",
+  "CELL_IN_COLUMN": "{column} of the file goes into {target} of the table, whose type is {type}. {reason} is a whole text of its own.",
+  "CELL_NULL": "A cell of an imported file.",
+  "PROGRESS_TABLE_OF": "{index} of {total}: how far a copy is. {table} is a name.",
+  "PROGRESS_SCHEMA_APPLIED_SKIPPED": "Schema: the tables and other objects of a database, without the rows.",
+  "PROGRESS_VERIFIED": "Counted again in the new project.",
+  "DRILL_RESULT": "The result of a trial restore of a backup. The parts follow each other, separated by commas; keep the commas at the start of the last three. psql is the name of a program.",
+  "DRILL_NOT_CONFIGURED": "Names in capitals are settings and stay as they are.",
+  "DRILL_ARCHIVE_TOO_LARGE": "Names in capitals are settings and stay as they are.",
+  "DRILL_DISK_LIMIT": "{projected}, {now} and {limit} are percentages. Names in capitals are settings and stay as they are.",
+  "OFFSITE_SETTINGS_MISSING": "The names in capitals are settings and stay as they are. Off-site: a copy at another provider.",
+  "OFFSITE_KEY_MISSING": "Names in capitals are settings and stay as they are.",
+  "DOMAIN_TXT_MISSING": "TXT and CNAME are types of DNS records.",
+  "DOMAIN_RECORDS_TIMED_OUT": "Verify is a button: use the word it has in projectSettings.customDomains.",
+  "EXPORT_AUTH": "Realm: the project's store of user accounts."
+}

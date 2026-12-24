@@ -10,6 +10,7 @@ import { PlatformAlertsService } from '../../platform-alerts/platform-alerts.ser
 import { StorageService } from '../../storage/storage.service';
 import { ENCRYPTED_SUFFIX, createEncryptStream, encryptedSize, getBackupKey } from './backup-crypto';
 import { envInt } from './backup-env';
+import { textCode, type TextCode } from '../../../common/text-codes/text-codes';
 
 /** Local buckets whose contents are worth a copy elsewhere. */
 export const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
@@ -176,6 +177,8 @@ export interface OffsiteHealth {
   encrypted: boolean;
   misconfigured: boolean;
   reason: string | null;
+  /** What `reason` says, for the dashboard's own text. */
+  reasonCode: TextCode | null;
   endpoint: string | null;
   bucket: string | null;
   copies: Record<string, { status: BackupCopyStatus; createdAt: string; encrypted: boolean; error: string | null }>;
@@ -600,6 +603,7 @@ export class BackupOffsiteService implements OnModuleInit {
       encrypted: this.isEncrypting(),
       misconfigured: this.setup.kind === 'misconfigured',
       reason: this.setup.kind === 'misconfigured' ? this.setup.reason : null,
+      reasonCode: this.setup.kind === 'misconfigured' ? textCode(this.setup.reason) : null,
       endpoint: this.setup.kind === 'enabled' ? this.setup.config.endPoint : null,
       bucket: this.setup.kind === 'enabled' ? this.setup.config.bucket : null,
       copies,
