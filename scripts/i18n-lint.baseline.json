@@ -41,20 +41,6 @@
     "apps/admin-ui/lib/decks/export/pptx.ts": 2,
     "apps/admin-ui/lib/decks/product.ts": 25,
     "apps/admin-ui/lib/decks/schema.ts": 3,
-    "apps/admin-ui/lib/function-templates.generated.ts": 22,
-    "apps/website/src/app/careers/privacy/page.tsx": 74,
-    "apps/website/src/app/guides/best-backend-database-for-startups/page.tsx": 47,
-    "apps/website/src/app/privacy/page.tsx": 118,
-    "apps/website/src/app/subprocessors/page.tsx": 12,
-    "apps/website/src/app/terms/page.tsx": 33,
-    "apps/website/src/components/regional-privacy-link-client.tsx": 1,
-    "apps/website/src/components/regional-privacy.tsx": 15,
-    "apps/website/src/lib/content/comparisons-featured.ts": 42,
-    "apps/website/src/lib/content/comparisons.ts": 87,
-    "apps/website/src/lib/content/glossary.ts": 27,
-    "apps/website/src/lib/content/guides.ts": 155,
-    "apps/website/src/lib/content/integrations.ts": 156,
-    "apps/website/src/lib/content/use-cases.ts": 112,
-    "apps/website/src/lib/function-templates.generated.ts": 22
+    "apps/admin-ui/lib/function-templates.generated.ts": 22
   }
 }
