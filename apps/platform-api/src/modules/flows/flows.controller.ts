@@ -18,6 +18,7 @@ import {
 import { FlowsService } from './flows.service';
 import { FlowDefinitionInput } from './flow.types';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
+import { withFlowRunCodes } from '../../common/text-codes/screen-text-codes';
 
 /**
  * Automations.
@@ -137,13 +138,13 @@ export class FlowsController {
   }
 
   @Get(':id/runs')
-  runs(
+  async runs(
     @Param('projectId') projectId: string,
     @Param('id') id: string,
     @CurrentUser() user?: JwtPayload,
     @Query('limit') limit?: string,
     @Query('before') before?: string,
   ) {
-    return this.flows.runs(projectId, id, user?.sub, { limit, before });
+    return (await this.flows.runs(projectId, id, user?.sub, { limit, before })).map(withFlowRunCodes);
   }
 }

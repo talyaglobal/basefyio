@@ -74,7 +74,12 @@
       "restored": "Restaurado",
       "permanent": "Excluído definitivamente"
     },
-    "noReason": "Nenhum motivo informado"
+    "noReason": "Nenhum motivo informado",
+    "reason": {
+      "parent_deleted": "Projeto principal excluído",
+      "preview_branch_deleted": "Branch de preview excluída",
+      "preview_branch_retry": "Nova tentativa de configurar a branch de preview"
+    }
   },
   "entry": {
     "title": "Ação de auditoria",

@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { latestRequest } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import type { Flow, FlowAction, FlowRun, FlowActionType, FlowTriggerType } from '@/lib/types';
+import type { Flow, FlowAction, FlowRun, FlowActionType, FlowTriggerType, TextCode } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,6 +59,7 @@ import { parseRunInput } from '@/lib/flow-input';
 import { errorText } from '@/lib/i18n/error-text';
 import { known } from '@/lib/i18n/known-text';
 import type { Translator } from '@/lib/i18n/translator';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
 const ACTION_TYPES: FlowActionType[] = ['log', 'http.request', 'sql.read'];
@@ -292,6 +293,7 @@ function FlowCard({
   onChanged: () => void;
 }) {
   const t = useTranslations('flows.card');
+  const serverTexts = useServerTexts();
   const tFlows = useTranslations('flows');
   const tInput = useTranslations('flows.input');
   const tErrors = useTranslations('errors');
@@ -361,7 +363,7 @@ function FlowCard({
       }
       if (!finished) toast.message(t('queued'));
       else if (finished.status === 'success') toast.success(t('succeeded'));
-      else toast.error(finished.error ? t('runFailedWith', { error: finished.error }) : t('runFailed'));
+      else toast.error(finished.error ? t('runFailedWith', { error: serverTexts.text(finished.error, finished.errorCode) }) : t('runFailed'));
     } catch (e: any) {
       toast.error(errorText(e, tErrors, { fallback: t('runFailedRequest') }));
     } finally {
@@ -563,8 +565,10 @@ function RunRow({ run }: { run: FlowRun }) {
   const t = useTranslations('flows.run');
   const tAction = useTranslations('flows.action');
   const [open, setOpen] = useState(false);
+  const serverTexts = useServerTexts();
+  const error = run.error && serverTexts.text(run.error, run.errorCode);
   const steps = Array.isArray(run.result)
-    ? (run.result as Array<{ type?: string; ok?: boolean; status?: number; detail?: string; responseBody?: string; durationMs?: number }>)
+    ? (run.result as Array<{ type?: string; ok?: boolean; status?: number; detail?: string; detailCode?: TextCode; responseBody?: string; durationMs?: number }>)
     : [];
   const totalMs = run.startedAt && run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : null;
   return (
@@ -584,8 +588,8 @@ function RunRow({ run }: { run: FlowRun }) {
           {formatDateTime(run.createdAt)}
           {totalMs !== null && totalMs >= 0 ? ` · ${formatMs(totalMs, t)}` : ''}
         </span>
-        {run.error ? (
-          <span className="max-w-[45%] truncate text-danger-text">{run.error}</span>
+        {error ? (
+          <span className="max-w-[45%] truncate text-danger-text">{error}</span>
         ) : (
           <span className="shrink-0 text-muted-foreground">{t('details')}</span>
         )}
@@ -601,7 +605,7 @@ function RunRow({ run }: { run: FlowRun }) {
               <span>{s.type ? (s.type in ACTION_KEY ? tAction(ACTION_KEY[s.type as FlowActionType]) : s.type) : t('step', { step: String(i + 1) })}</span>
               {typeof s.status === 'number' && <code className="rounded bg-muted px-1">HTTP {s.status}</code>}
               {typeof s.durationMs === 'number' && <span className="text-muted-foreground">{formatMs(s.durationMs, t)}</span>}
-              {s.detail && <span className="text-muted-foreground">{s.detail}</span>}
+              {s.detail && <span className="text-muted-foreground">{serverTexts.text(s.detail, s.detailCode)}</span>}
               {s.responseBody && (
                 <pre
                   className="max-h-32 w-full overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-1.5 text-xs"
@@ -612,7 +616,7 @@ function RunRow({ run }: { run: FlowRun }) {
               )}
             </div>
           ))}
-          {run.error && <p className="text-danger-text">{run.error}</p>}
+          {error && <p className="text-danger-text">{error}</p>}
           {run.input != null && (
             <pre className="max-h-32 overflow-auto rounded bg-muted p-1.5 text-xs">{JSON.stringify(run.input, null, 2)}</pre>
           )}

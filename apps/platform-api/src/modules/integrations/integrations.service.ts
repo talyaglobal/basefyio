@@ -23,6 +23,8 @@ import {
 } from '../projects/postgres-uri.util';
 import { roleAllows, roleMayRevealCredentials } from '../teams/role-permissions';
 import { coded } from '../../common/errors/coded';
+import { codeBeside, integrationNoticeCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 /** Synced variables that carry a credential: pushed only by callers who may reveal credentials. */
 const CREDENTIAL_ENV_KEYS = new Set(['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL']);
@@ -457,8 +459,8 @@ export class IntegrationsService {
     return { synced: true, ...result, keys: Object.keys(vars), ...this.skippedInfo(skipped) };
   }
 
-  private skippedInfo(skipped: string[]): { skipped: string[]; notice?: string } {
-    return skipped.length ? { skipped, notice: SKIPPED_NOTICE } : { skipped };
+  private skippedInfo(skipped: string[]): { skipped: string[]; notice?: string; noticeCode?: TextCode } {
+    return skipped.length ? { skipped, notice: SKIPPED_NOTICE, ...codeBeside('noticeCode', integrationNoticeCode, SKIPPED_NOTICE) } : { skipped };
   }
 
   // ── Buildfyio ───────────────────────────────────────

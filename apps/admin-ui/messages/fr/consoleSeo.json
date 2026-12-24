@@ -29,5 +29,71 @@
     "on-page": "On-page",
     "geo": "Recherche IA (GEO)",
     "performance": "Performances"
+  },
+  "note": {
+    "unreachable": "{file} n’a pas pu être récupéré ; cela n’est pas signalé comme un problème.",
+    "incomplete": "Seules {captured, number} pages sur {total, number} de l’échantillon ont été atteintes. Considérez cette analyse comme incomplète, et non comme sans problème."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt ne renvoie pas 200",
+      "fix": "Restaurez app/robots.ts (KolaySEO, couche 1) pour donner aux robots une politique explicite."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt ne mentionne pas le sitemap",
+      "fix": "Ajoutez l’URL du sitemap à app/robots.ts : c’est le moyen de découverte le moins coûteux."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Certains robots d’IA ne sont pas nommés dans robots.txt",
+      "fix": "Complétez la liste d’autorisation des IA (KolaySEO, couche 3). Nommer chaque robot affiche l’intention, même si la règle générique l’autorise déjà."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml ne renvoie pas 200",
+      "fix": "Restaurez app/sitemap.ts (KolaySEO, couche 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "Le sitemap contient la même URL plusieurs fois",
+      "fix": "Deux entrées du registre de contenu partagent un slug. Exécutez `npm run seo:check` dans apps/website : la commande nomme les entrées en conflit."
+    },
+    "llms_missing": {
+      "issue": "llms.txt n’est pas servi",
+      "fix": "Ajoutez la route llms.txt (KolaySEO, couche 3). C’est un canal de diffusion vers les IA, sans effet sur le classement Google : considérez-le comme recommandé, pas critique."
+    },
+    "page_status": {
+      "issue": "Une URL du sitemap renvoie {status}",
+      "fix": "Restaurez la page ou retirez-la du sitemap : annoncer une URL morte gaspille le budget d’exploration et donne une impression de négligence."
+    },
+    "noindex": {
+      "issue": "Une page du sitemap est marquée noindex",
+      "fix": "Le sitemap dit « indexez ceci » et la page dit « non » : décidez lequel a raison et mettez-les d’accord."
+    },
+    "canonical": {
+      "issue": "Aucun lien canonical",
+      "fix": "Définissez alternates.canonical dans les métadonnées de la route pour que les doublons ne divisent pas les signaux de classement."
+    },
+    "h1_missing": {
+      "issue": "La page n’a pas de H1",
+      "fix": "Donnez à la page un seul H1 portant son terme principal."
+    },
+    "h1_many": {
+      "issue": "{count, plural, one {La page a # titre H1} many {La page a # de titres H1} other {La page a # titres H1}}",
+      "fix": "Gardez un seul H1 et passez les autres en H2 pour que la structure des titres reste sans ambiguïté."
+    },
+    "title_long": {
+      "issue": "{count, plural, one {Le titre fait # caractère et sera tronqué dans les résultats} many {Le titre fait # de caractères et sera tronqué dans les résultats} other {Le titre fait # caractères et sera tronqué dans les résultats}}",
+      "fix": "Ramenez-le à environ 60 caractères, suffixe de marque compris. Cela coûte des clics, pas du classement."
+    },
+    "thin": {
+      "issue": "{count, plural, one {Contenu maigre : environ # mot} many {Contenu maigre : environ # de mots} other {Contenu maigre : environ # mots}}",
+      "fix": "Des pages programmatiques aussi courtes risquent d’être traitées comme des pages satellites, ce qui peut toucher tout le site et pas seulement cette page. Donnez à chacune un contenu réellement distinct."
+    },
+    "jsonld": {
+      "issue": "Aucune donnée structurée JSON-LD dans le HTML",
+      "fix": "Générez le schéma avec dangerouslySetInnerHTML (KolaySEO, couche 2). Cette vérification lit le HTML servi : un schéma injecté côté client n’y apparaît pas."
+    },
+    "dup_title": {
+      "issue": "Plusieurs pages partagent le même titre",
+      "fix": "Des titres en double mettent les pages en concurrence sur la même requête. Variez-les dans le registre de contenu."
+    }
   }
 }

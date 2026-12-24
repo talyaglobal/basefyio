@@ -427,6 +427,14 @@
     "2df4de89cf8e",
     "8ac1f67c639a"
   ],
+  "source.gapReason.slot_created": [
+    "5ad84615f82d",
+    "07996b9832cc"
+  ],
+  "source.gapReason.stream_started": [
+    "46b2b3b46f93",
+    "187b48552e9d"
+  ],
   "source.intro": [
     "277f967d6be9",
     "eced053958a8"

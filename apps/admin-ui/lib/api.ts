@@ -41,6 +41,7 @@ import type {
 } from './embeddings';
 import type {
   TextCode,
+  TextCodes,
   AuthTokens,
   MfaStatus,
   TeamSecurity,
@@ -463,6 +464,7 @@ export interface EnvSyncResult {
   keys: string[];
   skipped?: string[];
   notice?: string;
+  noticeCode?: TextCode;
 }
 
 /** What the assistant is told about where the person is (POST /ai/chat and /ai/chat/stream). */
@@ -482,6 +484,7 @@ export type { AiChatStreamResult } from './ai-chat-stream';
 export interface AiSqlValidation {
   status: 'valid' | 'invalid' | 'unchecked';
   message: string;
+  messageCode?: TextCode;
   statements: {
     index: number;
     command: string;
@@ -796,6 +799,7 @@ export type AccountExportStatus = {
   expiresAt?: string;
   size?: number;
   error?: string;
+  errorCode?: TextCode;
 };
 
 export type AccountExportOverview = {
@@ -2675,7 +2679,7 @@ export const api = {
     },
     /** `resetUsers` replaces a realm that exists but does not work; without it the answer is 409 `realm_reset_required`. */
     repairRealm(projectId: string, opts: { resetUsers?: boolean } = {}) {
-      return request<{ message: string; realm: string; previousRealm?: string; problems?: string[] }>(
+      return request<{ message: string; realm: string; previousRealm?: string; problems?: string[]; textCodes?: TextCodes }>(
         `/projects/${projectId}/auth/repair`,
         { method: 'POST', body: JSON.stringify(opts) },
       );
@@ -5076,4 +5080,5 @@ export interface FunctionEventItem {
   createdAt: string;
   lastHttpStatus: number | null;
   lastError: string | null;
+  lastErrorCode?: TextCode;
 }

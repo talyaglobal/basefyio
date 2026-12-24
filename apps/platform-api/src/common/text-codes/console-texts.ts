@@ -1,4 +1,5 @@
-import { textCodeIn, type TextCode, type TextCodes } from './text-codes';
+import { FUNCTION_SIGNAL_TEXTS, INSIGHT_TEXTS, PROBE_TEXTS, QUICKBOOKS_TEXTS, ROOT_ALERT_TEXTS } from './screen-texts';
+import { restoreCheckCode, textCode, textCodeIn, type TextCode, type TextCodes } from './text-codes';
 
 /**
  * The English lines the operator console shows that the API writes: platform alerts, what fills the disk, capacity
@@ -228,6 +229,21 @@ export const CAMPAIGN_ERRORS: readonly (readonly [code: string, text: string])[]
 ];
 
 const consoleTextCode = textCodeIn(CONSOLE_TEXTS);
+// Lines of one page each: the alerts for ROOT, the signals about Functions, the probes and so on.
+const rootAlertText = textCodeIn(ROOT_ALERT_TEXTS);
+/** The title or message of a ROOT alert. What a restore check said is quoted in it and has a code of its own. */
+export function rootAlertCode(text: unknown): TextCode | null {
+  const code = rootAlertText(text);
+  const quoted = code?.params?.result ? 'result' : code?.params?.reason ? 'reason' : null;
+  if (!code || !quoted) return code;
+  const said = String(code.params![quoted]);
+  const inner = quoted === 'result' ? restoreCheckCode(said) : textCode(said);
+  return inner ? { ...code, nested: { ...code.nested, [quoted]: inner } } : code;
+}
+export const functionSignalCode = textCodeIn(FUNCTION_SIGNAL_TEXTS);
+export const probeDetailCode = textCodeIn(PROBE_TEXTS);
+const insightCode = textCodeIn(INSIGHT_TEXTS);
+export const quickbooksErrorCode = textCodeIn(QUICKBOOKS_TEXTS);
 const campaignErrorCode = textCodeIn(CAMPAIGN_ERRORS);
 
 type Failing = { error?: string | null };
@@ -255,4 +271,16 @@ export function consoleTextCodes(texts: Iterable<unknown>): { textCodes?: TextCo
     }
   }
   return Object.keys(textCodes).length ? { textCodes } : {};
+}
+
+/** An answer of the traffic or billing tab: `textCodes` for what it says about a source that did not answer. */
+export function withInsightCodes<A extends object>(answer: A): A & { textCodes?: TextCodes } {
+  const { message, error, note, github } = answer as Record<string, unknown>;
+  const hint = (github as { clonesHint?: unknown } | null | undefined)?.clonesHint;
+  const textCodes: TextCodes = {};
+  for (const line of [message, error, note, hint]) {
+    const code = insightCode(line);
+    if (code) textCodes[line as string] = code;
+  }
+  return Object.keys(textCodes).length ? { ...answer, textCodes } : answer;
 }

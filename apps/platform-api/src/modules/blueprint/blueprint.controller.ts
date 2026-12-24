@@ -17,6 +17,7 @@ import {
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
 import { BlueprintService } from './blueprint.service';
+import { blueprintCodes, withBlueprintCodes } from '../../common/text-codes/screen-text-codes';
 import { AnalyzeBlueprintInput, ApplicationModel, UpdateBlueprintInput } from './blueprint.types';
 
 @Controller('blueprints')
@@ -26,60 +27,61 @@ export class BlueprintController {
 
   @Scopes('blueprints:write')
   @Post('analyze')
-  analyze(@Body() body: AnalyzeBlueprintInput, @CurrentUser() user: JwtPayload) {
-    return this.blueprint.analyze(body, user?.sub);
+  async analyze(@Body() body: AnalyzeBlueprintInput, @CurrentUser() user: JwtPayload) {
+    return withBlueprintCodes(await this.blueprint.analyze(body, user?.sub));
   }
 
   @Scopes('blueprints:read')
   @Get()
-  list(@Query('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
-    return this.blueprint.list(teamId, user?.sub);
+  async list(@Query('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
+    return (await this.blueprint.list(teamId, user?.sub)).map(withBlueprintCodes);
   }
 
   @Scopes('blueprints:read')
   @Get(':id')
-  get(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.blueprint.get(id, user?.sub);
+  async get(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return withBlueprintCodes(await this.blueprint.get(id, user?.sub));
   }
 
   @Scopes('blueprints:write')
   @Patch(':id')
-  update(
+  async update(
     @Param('id') id: string,
     @Body() body: UpdateBlueprintInput,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.blueprint.update(id, body, user?.sub);
+    return withBlueprintCodes(await this.blueprint.update(id, body, user?.sub));
   }
 
   @Scopes('blueprints:write')
   @Patch(':id/approve')
-  approve(
+  async approve(
     @Param('id') id: string,
     @Body() body: { applicationModel: ApplicationModel },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.blueprint.approve(id, body?.applicationModel, user?.sub);
+    return withBlueprintCodes(await this.blueprint.approve(id, body?.applicationModel, user?.sub));
   }
 
   @Scopes('blueprints:write')
   @Post(':id/generate')
-  generate(
+  async generate(
     @Param('id') id: string,
     @Body() body: { projectId?: string; sheets?: AnalyzeBlueprintInput['sheets'] },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.blueprint.generate(id, body?.projectId, user?.sub, body?.sheets);
+    const result = await this.blueprint.generate(id, body?.projectId, user?.sub, body?.sheets);
+    return { ...result, ...blueprintCodes(result.notes) };
   }
 
   @Scopes('blueprints:write')
   @Post(':id/resync')
-  resync(
+  async resync(
     @Param('id') id: string,
     @Body() body: { sheets: AnalyzeBlueprintInput['sheets']; name?: string },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.blueprint.resync(id, body, user?.sub);
+    return withBlueprintCodes(await this.blueprint.resync(id, body, user?.sub));
   }
 
   @Scopes('blueprints:write')

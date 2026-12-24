@@ -19,7 +19,8 @@ import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { PlatformStatusService, IncidentInput, SampleInput } from './platform-status.service';
 import { StatusSubscriptionsService } from './status-subscriptions.service';
-import { consoleTextCodes } from '../../common/text-codes/console-texts';
+import { consoleTextCodes, probeDetailCode } from '../../common/text-codes/console-texts';
+import { codeBeside } from '../../common/text-codes/screen-text-codes';
 
 /** An external monitor's batch, or Uptime Kuma's webhook body (mapped by monitor name). */
 interface SamplesBody {
@@ -120,6 +121,7 @@ export class PlatformStatusController {
     const s = await this.status.consoleStatus();
     return {
       ...s,
+      probes: s.probes.map((p) => ({ ...p, ...codeBeside('detailCode', probeDetailCode, p.detail) })),
       ...consoleTextCodes([
         ...[...s.components, ...s.componentOptions].map((c) => c.label),
         ...[...s.incidents.open, ...s.incidents.recent, ...s.maintenance].flatMap((i) => [i.title, ...i.updates.map((u) => u.text)]),

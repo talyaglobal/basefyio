@@ -83,7 +83,11 @@
     "lastGap": "Celah terakhir yang diumumkan: {time} ({reason})",
     "rate": "Hingga {events} event per detik per proyek (burst {burst}), dan {changes} perubahan per tabel dalam satu transaksi.",
     "previous": "Nilai sebelumnya",
-    "keepOld": "Simpan baris lama"
+    "keepOld": "Simpan baris lama",
+    "gapReason": {
+      "stream_started": "stream perubahan dimulai lagi",
+      "slot_created": "slot replikasi dibuat"
+    }
   },
   "inspector": {
     "title": "Event langsung",

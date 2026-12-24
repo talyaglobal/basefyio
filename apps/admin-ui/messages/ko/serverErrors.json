@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "선택한 Pubbler 채널이 없습니다. 하나를 선택하거나 PUBBLER_DEFAULT_INTEGRATION_ID를 설정하세요.",
   "CAMPAIGN_DATE_REQUIRED": "예약 게시물에는 날짜가 필요합니다",
   "CAMPAIGN_DATE_INVALID": "날짜가 올바르지 않습니다",
-  "CAMPAIGN_PUBLISHING": "이 캠페인은 이미 게시 중입니다"
+  "CAMPAIGN_PUBLISHING": "이 캠페인은 이미 게시 중입니다",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks가 설정되지 않았습니다. QB_ENCRYPTION_KEY는 16자 이상의 값이어야 합니다. 저장된 OAuth 토큰을 보호하는 유일한 값이며 다른 자격 증명에서 파생해서는 안 됩니다.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks가 설정되지 않았습니다. QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET, QUICKBOOKS_REDIRECT_URI를 설정하세요.",
+  "QUICKBOOKS_STATE_EXPIRED": "OAuth state가 유효하지 않거나 만료되었습니다",
+  "QUICKBOOKS_LOG_NOT_FOUND": "동기화 로그를 찾을 수 없습니다",
+  "QUICKBOOKS_NOT_FAILED": "실패한 동기화만 다시 시도할 수 있습니다(현재 상태: ‘{status}’)",
+  "QUICKBOOKS_TEST_RECEIPT": "테스트 영수증은 다시 시도할 수 없습니다",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "재시도 잠금을 사용할 수 없습니다. QuickBooks로 아무것도 전송되지 않았습니다. 잠시 후 다시 시도하세요.",
+  "QUICKBOOKS_RETRY_RUNNING": "이 청구서의 재시도가 이미 실행 중입니다",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks가 연결되어 있지 않습니다",
+  "QUICKBOOKS_TOKEN_REFUSED": "QuickBooks 토큰을 갱신하지 못했습니다: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "청구서를 찾을 수 없습니다",
+  "QUICKBOOKS_INVOICE_UNPAID": "청구서에 결제된 금액이 없습니다",
+  "QUICKBOOKS_NO_RECEIPT": "QuickBooks 응답에 SalesReceipt id가 없습니다",
+  "QUICKBOOKS_LOOKUP_FAILED": "QuickBooks에 기존 영수증이 있는지 확인할 수 없어 아무것도 만들지 않았습니다: {reason}"
 }

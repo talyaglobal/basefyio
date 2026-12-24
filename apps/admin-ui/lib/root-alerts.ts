@@ -1,6 +1,8 @@
 /** Helpers shared by the ROOT alert indicator in the dashboard shell and the alerts panel. */
 
 import { humanizeMessage } from './format';
+import type { ServerTexts } from './i18n/server-texts';
+import type { RootAlert, TextCode } from './types';
 
 /** How often the shell indicator asks for new alerts while the tab is visible. */
 export const ROOT_ALERTS_POLL_MS = 60_000;
@@ -83,4 +85,20 @@ export function alertMessage(text: string | null | undefined): string {
     .replace(/\s+([,.;])/g, '$1')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+/** An alert's code with its values as people read them, see `alertMessage`. A code without a text here changes nothing. */
+function readable(code: TextCode): TextCode {
+  const params = Object.fromEntries(
+    Object.entries(code.params ?? {}).map(([name, value]) => [name, typeof value === 'string' && name !== 'action' ? alertMessage(value) : value]),
+  );
+  return { ...code, params };
+}
+
+/** Title and message of an alert in the language of the interface; one without a code is the stored English. */
+export function alertText(alert: Pick<RootAlert, 'title' | 'titleCode' | 'message' | 'messageCode'>, texts: ServerTexts): { title: string; message: string } {
+  return {
+    title: texts.text(alert.title, alert.titleCode),
+    message: texts.text(alertMessage(alert.message), alert.messageCode && readable(alert.messageCode)),
+  };
 }

@@ -83,7 +83,11 @@
     "lastGap": "直近に通知された欠落：{time}（{reason}）",
     "rate": "プロジェクトあたり毎秒最大{events}イベント（バースト{burst}）、1トランザクション内でテーブルあたり最大{changes}件の変更。",
     "previous": "以前の値",
-    "keepOld": "古い行を保持"
+    "keepOld": "古い行を保持",
+    "gapReason": {
+      "stream_started": "変更ストリームが再び開始されました",
+      "slot_created": "レプリケーションスロットが作成されました"
+    }
   },
   "inspector": {
     "title": "ライブイベント",

@@ -26,6 +26,7 @@ import {
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { BranchSchemaDiffDialog } from '@/components/branch-schema-diff-dialog';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Same rule the API enforces (CreatePreviewBranchDto). */
 const BRANCH_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
@@ -33,6 +34,8 @@ const BRANCH_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
 function SyncChip({ item }: { item: PreviewBranchListItem }) {
   const t = useTranslations('branches.chip');
   const state = branchRowState(item);
+  const texts = useServerTexts(Boolean(item.syncError));
+  const reason = item.syncError ? texts.text(item.syncError, item.syncErrorCode) : undefined;
   if (state === 'setting-up') {
     return (
       <span className="inline-flex items-center gap-1 rounded-xs bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-text">
@@ -58,7 +61,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
     return (
       <span
         className="inline-flex items-center gap-1 rounded-xs bg-danger-subtle px-2 py-0.5 text-xs font-semibold text-danger-text"
-        title={item.syncError ?? undefined}
+        title={reason}
       >
         <XCircle className="h-3 w-3" /> {t('failed')}
       </span>
@@ -68,7 +71,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
     return (
       <span
         className="inline-flex items-center gap-1 rounded-xs bg-warning-subtle px-2 py-0.5 text-xs font-semibold text-warning-text"
-        title={item.syncError ?? undefined}
+        title={reason}
       >
         <CheckCircle2 className="h-3 w-3" /> {t('partial')}
       </span>
@@ -77,7 +80,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
   return (
     <span
       className="inline-flex items-center gap-1 rounded-xs bg-success-subtle px-2 py-0.5 text-xs font-semibold text-success-text"
-      title={item.syncError ?? undefined}
+      title={reason}
     >
       <CheckCircle2 className="h-3 w-3" /> {t('ready')}
     </span>
@@ -93,6 +96,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
 export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   const t = useTranslations('branches');
   const tErrors = useTranslations('errors');
+  const texts = useServerTexts();
   const tProgress = useTranslations('branches.progress');
   const router = useRouter();
   const { project } = useProject();
@@ -339,7 +343,8 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                 <tbody>
                   {branches.map((b) => {
                     const state = branchRowState(b);
-                    const setupError = b.setup?.error ?? b.syncError;
+                    const syncError = b.syncError && texts.text(b.syncError, b.syncErrorCode);
+                    const setupError = b.setup?.error ? texts.text(b.setup.error, b.setup.errorCode) : syncError;
                     return (
                     <tr key={b.id} className="border-t align-top">
                       <td className="py-2 pr-3">
@@ -355,16 +360,16 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                             {t('panel.setupFailed', { error: setupError || t('panel.setupFailedNoReason') })}
                           </p>
                         )}
-                        {state === 'copy-failed' && b.syncError && (
+                        {state === 'copy-failed' && syncError && (
                           <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-danger-text">
-                            {t('panel.copyFailed', { error: b.syncError })}
+                            {t('panel.copyFailed', { error: syncError })}
                           </p>
                         )}
                         {b.syncStatus === 'partial' && b.syncError && (
-                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-warning-text">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-warning-text">{syncError}</p>
                         )}
                         {b.syncStatus === 'ready' && b.syncError && !/^pg_restore ignored \d+ error/.test(b.syncError) && (
-                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-muted-foreground">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-muted-foreground">{syncError}</p>
                         )}
                       </td>
                       <td className="py-2 pr-3 text-xs">{t(b.dataMode === 'full' ? 'panel.dataMode.full' : 'panel.dataMode.schema')}</td>

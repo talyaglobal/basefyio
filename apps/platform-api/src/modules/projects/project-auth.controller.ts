@@ -48,6 +48,7 @@ import { RedisService } from '../redis/redis.service';
 import { rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
 import { coded } from '../../common/errors/coded';
+import { realmRepairCodes } from '../../common/text-codes/screen-text-codes';
 
 const logger = new Logger('ProjectAuth');
 
@@ -942,6 +943,7 @@ export class ProjectAuthController {
           : 'Realm is healthy; GoTrue compatibility verified',
         realm: realmName,
         problems,
+        ...realmRepairCodes(problems),
       };
     }
 
@@ -974,6 +976,7 @@ export class ProjectAuthController {
       realm: newRealm,
       previousRealm: realmName,
       problems,
+      ...realmRepairCodes(problems),
     };
   }
 

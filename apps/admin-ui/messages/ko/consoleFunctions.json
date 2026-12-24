@@ -60,7 +60,17 @@
     "signal": "신호",
     "subject": "프로젝트 또는 계정",
     "detail": "세부 정보",
-    "platform": "플랫폼"
+    "platform": "플랫폼",
+    "kind": {
+      "quota_near": "할당량 거의 소진",
+      "quota_reached": "할당량 도달",
+      "rejected_calls": "거부된 호출",
+      "failing_calls": "실패한 호출",
+      "deploy_churn": "잦은 배포",
+      "egress_denied": "외부 요청 거부됨",
+      "free_account_over_cap": "상한을 넘은 Free 계정",
+      "switch_on_burst": "신규 활성화 급증"
+    }
   },
   "consumers": {
     "title": "이번 달 상위 사용 프로젝트",

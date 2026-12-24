@@ -18,6 +18,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { confirmDialog, promptDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
+import { known } from '@/lib/i18n/known-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const SEVERITY_VARIANT = { high: 'danger', warning: 'warning', info: 'neutral' } as const;
 
@@ -26,6 +28,7 @@ export default function ConsoleFunctionsPage() {
   const t = useTranslations('consoleFunctions');
   const tErrors = useTranslations('errors');
   const [data, setData] = useState<FunctionsConsoleOverview | null>(null);
+  const serverTexts = useServerTexts(Boolean(data?.signals.length));
   const [egress, setEgress] = useState<FunctionsEgressEntry[] | null>(null);
   const [egressDays, setEgressDays] = useState(1);
   const [egressError, setEgressError] = useState<string | null>(null);
@@ -168,11 +171,11 @@ export default function ConsoleFunctionsPage() {
                   <td className={td}>
                     <Badge variant={SEVERITY_VARIANT[s.severity] ?? 'neutral'}>{t.has(`severity.${s.severity}`) ? t(`severity.${s.severity}`) : s.severity}</Badge>
                   </td>
-                  <td className={td}>{s.kind.replace(/_/g, ' ')}</td>
+                  <td className={td}>{known(t, 'signals.kind', s.kind, s.kind.replace(/_/g, ' '))}</td>
                   <td className={cn(td, 'text-xs')}>
                     {s.projectId ? <Link href={`/console/projects/${s.projectId}`} className="underline-offset-2 hover:underline">{s.projectId}</Link> : s.accountId ?? t('signals.platform')}
                   </td>
-                  <td className={td}>{s.detail}</td>
+                  <td className={td}>{serverTexts.text(s.detail, s.detailCode)}</td>
                 </tr>
               ))}
             </tbody>

@@ -25,6 +25,8 @@ import { ACCOUNT_EXPORT_QUEUE } from '../queue/queue.module';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
 import { coded } from '../../common/errors/coded';
+import { accountExportCode, codeBeside } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 export const ACCOUNT_EXPORT_BUCKET = 'bf-platform-account-exports';
 /** One export per user per 24 hours. */
@@ -64,6 +66,7 @@ export interface AccountExportStatus {
   expiresAt?: string;
   size?: number;
   error?: string;
+  errorCode?: TextCode;
 }
 
 export type ReauthMethod = 'password' | 'email_code';
@@ -147,7 +150,10 @@ export class AccountExportService {
       if (!r || now >= Date.parse(r.expiresAt)) return { ...base, state: 'expired', expiresAt: r?.expiresAt };
       return { ...base, state: 'ready', readyAt: r.readyAt, expiresAt: r.expiresAt, size: r.size };
     }
-    if (state === 'failed') return { ...base, state: 'failed', error: 'The export could not be made. Please try again.' };
+    if (state === 'failed') {
+      const error = 'The export could not be made. Please try again.';
+      return { ...base, state: 'failed', error, ...codeBeside('errorCode', accountExportCode, error) };
+    }
     if (state === 'active') return { ...base, state: 'running' };
     return { ...base, state: 'queued' };
   }

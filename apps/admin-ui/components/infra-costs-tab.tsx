@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { projectStatusText } from '@/lib/project-status';
 import { ChevronDown, ChevronRight, Loader2, RefreshCw, Server } from 'lucide-react';
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { formatUsd } from '@/lib/format-usd';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { FormSelect } from '@/components/ui/form-select';
+import { errorText } from '@/lib/i18n/error-text';
 
 function fmtSigned(n: number): string {
   const abs = formatUsd(Math.abs(n));
@@ -152,6 +153,7 @@ function RatesEditor({
   onCancel: () => void;
 }) {
   const text = useTranslations('consoleCosts.rates');
+  const tErrors = useTranslations('errors');
   const [draft, setDraft] = useState<Draft>(() => JSON.parse(JSON.stringify(config)));
   const [saving, setSaving] = useState(false);
 
@@ -166,7 +168,7 @@ function RatesEditor({
       toast.success(text('saved'));
       onSaved(next);
     } catch (e: any) {
-      toast.error(e?.message || text('saveFailed'));
+      toast.error(errorText(e, tErrors, { fallback: text('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -354,6 +356,10 @@ export function marginTone(value: number): 'good' | 'bad' | undefined {
  */
 export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean } = {}) {
   const text = useTranslations('consoleCosts');
+  const tErrors = useTranslations('errors');
+  // For load(), which must not run again when the translator changes.
+  const errorsRef = useRef(tErrors);
+  errorsRef.current = tErrors;
   const format = useFormatter();
   const [report, setReport] = useState<PlatformCostReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -370,7 +376,7 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
     try {
       setReport(await api.billing.managementProjectCosts());
     } catch (e: any) {
-      setError(e?.message || '');
+      setError(errorText(e, errorsRef.current, { fallback: '' }));
     } finally {
       setLoading(false);
     }
@@ -387,7 +393,7 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
       toast.success(text('tab.remeasured', { count: r.projects }));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || text('tab.refreshFailed'));
+      toast.error(errorText(e, tErrors, { fallback: text('tab.refreshFailed') }));
     } finally {
       setRefreshing(false);
     }

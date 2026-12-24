@@ -3,6 +3,7 @@
 import { formatFixed } from '@/lib/billing-format';
 import { uiLocale } from '@/lib/format';
 import type { Translator } from '@/lib/i18n/translator';
+import type { TextCode } from '@/lib/types';
 
 /** The `t` the validation helpers write their sentence with. */
 export type ProblemText = Translator<'functions.problems'>;
@@ -62,6 +63,7 @@ export interface FunctionInvocation {
   trigger: 'http' | 'cron';
   startedAt: string;
   error: string | null;
+  errorCode?: TextCode;
 }
 
 export type LogLevel = 'debug' | 'info' | 'log' | 'warn' | 'error';
@@ -161,7 +163,7 @@ export interface FunctionsConsoleOverview {
     invocationsLimit: number;
     percentOfLimit: number | null;
   }>;
-  signals: Array<{ kind: string; severity: 'info' | 'warning' | 'high'; projectId?: string; accountId?: string; value: number; detail: string }>;
+  signals: Array<{ kind: string; severity: 'info' | 'warning' | 'high'; projectId?: string; accountId?: string; value: number; detail: string; detailCode?: TextCode }>;
 }
 
 export interface FunctionsEgressEntry {
@@ -394,6 +396,7 @@ export interface FunctionSchedule {
   lastRunAt: string | null;
   lastStatus: ScheduleStatus | null;
   lastError: string | null;
+  lastErrorCode?: TextCode;
   createdAt: string;
 }
 
@@ -695,7 +698,7 @@ export type AlertSettingsUpdate = {
 
 export interface AlertTestResult {
   emails: number;
-  webhook: { status: number | null; error: string | null } | null;
+  webhook: { status: number | null; error: string | null; errorCode?: TextCode } | null;
 }
 
 export interface ScheduleInput {

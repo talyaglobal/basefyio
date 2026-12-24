@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { localNameOf, quoteName, sourceNameOf } from './supabase-copy.util';
+import { codeBeside, keyRepairCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 /**
  * Anything that runs SQL: a pg Pool or a checked-out client. Kept structural so
@@ -42,6 +44,7 @@ export interface PrimaryKeyRepairResult {
   nullRows?: number;
   sql?: string;
   error?: string;
+  errorCode?: TextCode;
 }
 
 export interface PrimaryKeyRepairSummary {
@@ -190,7 +193,8 @@ export class SupabaseImportKeysService {
     const targets = options.tables?.length ? options.tables : [...missing];
 
     const results: PrimaryKeyRepairResult[] = [];
-    const report = async (result: PrimaryKeyRepairResult) => {
+    const report = async (done: PrimaryKeyRepairResult) => {
+      const result = { ...done, ...codeBeside('errorCode', keyRepairCode, done.error) };
       results.push(result);
       if (options.onTable) await options.onTable(result);
     };

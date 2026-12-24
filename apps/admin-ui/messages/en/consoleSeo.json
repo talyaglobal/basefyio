@@ -29,5 +29,71 @@
     "on-page": "On-page",
     "geo": "AI search (GEO)",
     "performance": "Performance"
+  },
+  "note": {
+    "unreachable": "{file} could not be fetched — not reported as a finding.",
+    "incomplete": "Only {captured, number}/{total, number} sampled pages were reached. Treat this run as incomplete rather than clean."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt does not return 200",
+      "fix": "Restore app/robots.ts (KolaySEO Layer 1) so crawlers get an explicit policy."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt does not reference the sitemap",
+      "fix": "Add the sitemap URL to app/robots.ts — it is the cheapest discovery path there is."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Some AI crawlers are not named in robots.txt",
+      "fix": "Extend the AI allow-list (KolaySEO Layer 3). Naming each crawler states intent even when the wildcard rule already allows it."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml does not return 200",
+      "fix": "Restore app/sitemap.ts (KolaySEO Layer 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "The sitemap lists the same URL more than once",
+      "fix": "Two content-registry entries are sharing a slug. Run `npm run seo:check` in apps/website — it names the colliding entries."
+    },
+    "llms_missing": {
+      "issue": "llms.txt is not served",
+      "fix": "Add the llms.txt route (KolaySEO Layer 3). This is an AI-distribution channel — it has no effect on Google ranking, so treat it as recommended, not critical."
+    },
+    "page_status": {
+      "issue": "A sitemap URL returns {status}",
+      "fix": "Either restore the page or stop listing it in the sitemap — advertising a dead URL wastes crawl budget and looks like neglect."
+    },
+    "noindex": {
+      "issue": "A page in the sitemap is marked noindex",
+      "fix": "A sitemap says \"index this\" while the page says \"do not\" — decide which is right and make them agree."
+    },
+    "canonical": {
+      "issue": "No canonical link",
+      "fix": "Set alternates.canonical in the route metadata so duplicates cannot split ranking signals."
+    },
+    "h1_missing": {
+      "issue": "Page has no H1",
+      "fix": "Give the page exactly one H1 carrying its primary term."
+    },
+    "h1_many": {
+      "issue": "{count, plural, one {Page has # H1 heading} other {Page has # H1 headings}}",
+      "fix": "Keep one H1 and demote the rest to H2 so the heading outline stays unambiguous."
+    },
+    "title_long": {
+      "issue": "{count, plural, one {Title is # character and will be truncated in results} other {Title is # characters and will be truncated in results}}",
+      "fix": "Trim to about 60 characters including the brand suffix. This costs click-through, not ranking."
+    },
+    "thin": {
+      "issue": "{count, plural, one {Thin content — about # word} other {Thin content — about # words}}",
+      "fix": "Programmatic pages this short risk being treated as doorway pages, which can affect the whole site rather than just this page. Give each one genuinely distinct substance."
+    },
+    "jsonld": {
+      "issue": "No JSON-LD structured data in the HTML",
+      "fix": "Render schema with dangerouslySetInnerHTML (KolaySEO Layer 2). Note this check reads the served HTML, so client-injected schema would not be seen here."
+    },
+    "dup_title": {
+      "issue": "Several pages share one title",
+      "fix": "Duplicate titles make pages compete for the same query. Vary them in the content registry."
+    }
   }
 }

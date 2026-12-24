@@ -35,6 +35,7 @@ import { DataVectorEmbedderService } from './data-vector-embedder.service';
 import { validateSourcePaths } from './vector-source';
 import { ProjectEmbeddingService } from '../embedding/project-embedding.service';
 import { coded } from '../../common/errors/coded';
+import { codeBeside, embeddingStatusCode } from '../../common/text-codes/screen-text-codes';
 
 /** Default maximum cosine distance of a search, the same as the embeddings API. */
 const DEFAULT_THRESHOLD = 0.5;
@@ -285,7 +286,7 @@ export class DataVectorController {
         mismatch: !!platform && currentModelTag !== null && currentModelTag !== platform.modelTag,
         pending: platform ? (stats.pending ?? 0) : null,
         failed: platform ? (stats.failed ?? 0) : null,
-        reembed: platform ? reembed : null,
+        reembed: platform && reembed ? { ...reembed, ...codeBeside('lastErrorCode', embeddingStatusCode, reembed.lastError) } : null,
         // Whether the project may compute embeddings on the platform's key (Pro and above, or its own key).
         platformKeyAllowed: usage?.platformKeyAllowed ?? null,
         dailyTokens:

@@ -1,3 +1,5 @@
+import { FLOW_TEXTS } from './screen-texts';
+
 /**
  * What the activity log of a project says, in the English the API stores: every title, and under it the details it
  * can have. The codes are read from the stored text when a row is listed (`activityCodes` in text-codes.ts), so rows
@@ -78,7 +80,7 @@ const RECOVERED: readonly Line[] = [
   ['ACTIVITY_RECOVERED_TO', 'Recovered to {time}'],
 ];
 /** What the user reads after a point-in-time restore failed: a reason, then what it means for the database. */
-const RECOVERY_FAILED: readonly Line[] = [
+export const RECOVERY_FAILED: readonly Line[] = [
   ['RECOVERY_UNCHANGED', '{reason@!} Your database was not changed.'],
   ['RECOVERY_UNCHANGED_NOTIFIED', '{reason@!} Your database was not changed. Our team has been notified.'],
   ['RECOVERY_UNCHANGED_NOTIFIED_LATER', '{reason@!} Your database was not changed. Our team has been notified; please try again later.'],
@@ -117,9 +119,12 @@ const RECOVERY_FAILED: readonly Line[] = [
   ['RECOVERY_NO_SAFETY_COPY', 'A copy of your current database could not be saved before the restore, so nothing was written.'],
   ['RECOVERY_DATABASE_TOO_NEW', 'This database did not exist yet at that time; choose a later point in time.'],
 ];
-const BRANCH_NOT_COPIED: readonly Line[] = [
+export const BRANCH_NOT_COPIED: readonly Line[] = [
+  // Each note ends in a full stop, except the last one, which is about RLS.
+  ['BRANCH_COPY_NOTES', '{first@!}.; {rest@!}'],
   ['ACTIVITY_BRANCH_COPY_ERRORS', 'Partial copy: some objects were not copied ({errors}). Objects that depend on an extension missing in the branch are skipped. Auth users, storage, flows and realtime settings are never copied.'],
-  ['ACTIVITY_BRANCH_COPY_EXTENSIONS', 'Partial copy: {errors}. Objects that depend on those extensions were not copied. Auth users, storage, flows and realtime settings are never copied.'],
+  ['ACTIVITY_BRANCH_COPY_ERRORS_MORE', 'Partial copy: some objects were not copied ({errors}; and {more#} more). Objects that depend on an extension missing in the branch are skipped. Auth users, storage, flows and realtime settings are never copied.'],
+  ['ACTIVITY_BRANCH_COPY_EXTENSIONS', 'Partial copy: {errors@}. Objects that depend on those extensions were not copied. Auth users, storage, flows and realtime settings are never copied.'],
   ['ACTIVITY_BRANCH_RLS_FAILED', 'RLS bootstrap re-apply failed: {error}'],
   ['JOB_DUMP_FAILED', 'pg_dump failed: {reason}'],
   ['ACTIVITY_BRANCH_COPY_TIMED_OUT', 'pg_dump did not finish within {minutes#} minutes'],
@@ -127,6 +132,14 @@ const BRANCH_NOT_COPIED: readonly Line[] = [
   ['ACTIVITY_BRANCH_WRITE_TIMED_OUT', 'pg_restore did not finish within {minutes#} minutes'],
   ['ACTIVITY_BRANCH_WRITE_TIMED_OUT', 'pg_restore did not finish within {minutes#} minute'],
   ['ACTIVITY_BRANCH_WRITE_FAILED', 'pg_restore failed: {error}'],
+  // What keeps an extension of the parent out of the branch. Several are joined with "; ".
+  ['BRANCH_EXTENSIONS_NOT_LISTED', "the parent's extensions could not be listed"],
+  ['BRANCH_EXTENSION_UNSUPPORTED', 'extension "{name}" is not installable in a branch'],
+  ['BRANCH_EXTENSION_UNSUPPORTED_MORE', 'extension "{name}" is not installable in a branch; {rest@}'],
+  ['EXTENSIONS_NEED_ADMIN', 'extensions ({extensions}) need the platform admin login, which does not reach this database'],
+  ['BRANCH_EXTENSION_FAILED', 'extension "{name}" could not be created ({error})'],
+  ['BRANCH_EXTENSION_FAILED_MORE', 'extension "{name}" could not be created ({error}); {rest@}'],
+  ['BRANCH_EXTENSIONS_FAILED', 'extensions ({names}) could not be created: {error}'],
 ];
 
 export const ACTIVITY_TEXTS: readonly (readonly [code: string, title: string, details?: ActivityDetails])[] = [
@@ -422,7 +435,7 @@ export const ACTIVITY_TEXTS: readonly (readonly [code: string, title: string, de
   ['ACTIVITY_FLOW_RUN_STARTED', 'Flow run started ({run})'],
   // {flow}: its name and the id of the run in brackets.
   ['ACTIVITY_FLOW_RUN_SUCCEEDED', 'Flow run succeeded: {flow}'],
-  ['ACTIVITY_FLOW_RUN_FAILED', 'Flow run failed: {flow}'],
+  ['ACTIVITY_FLOW_RUN_FAILED', 'Flow run failed: {flow}', FLOW_TEXTS],
   ['ACTIVITY_FUNCTION_DEPLOYED', 'Function deployed: {function}'],
   ['ACTIVITY_FUNCTION_DEPLOY_FAILED', 'Function deployed: {function} (failed)'],
   ['ACTIVITY_FUNCTION_ACTIVATED', 'Function version activated: {function}'],

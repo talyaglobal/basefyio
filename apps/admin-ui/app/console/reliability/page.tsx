@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Activity, AlertTriangle, Plus, Wrench } from 'lucide-react';
 import { formatFixed } from '@/lib/billing-format';
 import { api } from '@/lib/api';
-import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
+import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeDetailRow, ProbeName } from '@/lib/platform-status-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
 import { formatDateTime, formatNumber, formatPercent, utcIso } from '@/components/console/format';
 import { formatDateInputValue } from '@/lib/format';
@@ -67,8 +67,9 @@ export default function ReliabilityPage() {
   const tErrors = useTranslations('errors');
   const label = useCodeLabel();
   const [data, setData] = useState<ConsoleStatus | null>(null);
-  const serverTexts = useServerTexts(Boolean(data?.textCodes));
+  const serverTexts = useServerTexts(Boolean(data));
   const shown = (english: string) => serverTexts.line(english, data?.textCodes);
+  const probeDetail = (p: ProbeDetailRow) => (p.detail ? serverTexts.text(p.detail, p.detailCode) : '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -423,7 +424,7 @@ export default function ReliabilityPage() {
                     <td className={td}>{p.vantage}</td>
                     <td className={cn(td, p.ok ? 'text-emerald-600' : 'text-red-600')}>{p.ok ? t('probes.ok') : p.statusCode ? t('probes.failCode', { code: String(p.statusCode) }) : t('probes.fail')}</td>
                     <td className={td}>{p.latencyMs === null ? '—' : `${p.latencyMs} ms`}</td>
-                    <td className={cn(td, 'max-w-[320px] truncate text-muted-foreground')} title={p.detail ?? ''}>{p.detail ?? ''}</td>
+                    <td className={cn(td, 'max-w-[320px] truncate text-muted-foreground')} title={probeDetail(p)}>{probeDetail(p)}</td>
                   </tr>
                 ))
               )}

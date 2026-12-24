@@ -22,6 +22,8 @@ import {
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { pitrDriver } from './pitr-cluster/pitr-cluster.config';
 import { coded } from '../../common/errors/coded';
+import { codeBeside, recoveryMessageCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 export type PitrRestoreStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
@@ -32,6 +34,8 @@ export interface PitrRestoreJobView {
   status: PitrRestoreStatus;
   phase: string;
   message: string | null;
+  /** The machine-readable form of `message`. */
+  messageCode?: TextCode;
   targetTime: string;
   method: string | null;
   exact: boolean | null;
@@ -463,6 +467,7 @@ export class PitrRestoreJobsService implements OnApplicationShutdown {
       status: job.status as PitrRestoreStatus,
       phase: job.phase,
       message: job.message,
+      ...codeBeside('messageCode', recoveryMessageCode, job.message),
       targetTime: job.targetTime.toISOString(),
       method: job.method,
       exact: job.exact,

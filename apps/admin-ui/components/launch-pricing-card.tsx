@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import type { LaunchPricing } from '@/lib/types';
@@ -20,6 +20,7 @@ import {
   type LaunchPricingDraft,
   type LaunchPricingErrors,
 } from '@/lib/launch-pricing';
+import { errorText } from '@/lib/i18n/error-text';
 
 /** The price fields; each has its label under `consolePricing.price`. */
 const PRICE_INPUTS = ['proRegularUsd', 'enterpriseLaunchFromUsd', 'enterpriseRegularFromUsd'] as const;
@@ -27,6 +28,9 @@ const PRICE_INPUTS = ['proRegularUsd', 'enterpriseLaunchFromUsd', 'enterpriseReg
 /** Root console, Plans tab: the launch pricing window the website pricing page reads. ROOT only. */
 export function LaunchPricingCard() {
   const text = useTranslations('consolePricing');
+  const tErrors = useTranslations('errors');
+  const errorsRef = useRef(tErrors);
+  errorsRef.current = tErrors;
   const [current, setCurrent] = useState<LaunchPricing | null>(null);
   const [draft, setDraft] = useState<LaunchPricingDraft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,7 +48,7 @@ export function LaunchPricingCard() {
         setCurrent(lp);
         setDraft(draftFromSettings(lp));
       })
-      .catch((err: Error) => !cancelled && setLoadError(err.message || ''));
+      .catch((err: Error) => !cancelled && setLoadError(errorText(err, errorsRef.current, { fallback: '' })));
     return () => {
       cancelled = true;
     };
@@ -74,7 +78,7 @@ export function LaunchPricingCard() {
       setSaved(true);
     } catch (err: any) {
       setErrors(serverErrorsToForm(err?.details));
-      setSaveError(err?.message || text('saveFailed'));
+      setSaveError(errorText(err, tErrors, { fallback: text('saveFailed') }));
     } finally {
       setSaving(false);
     }

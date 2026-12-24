@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Kein Pubbler-Kanal ausgewählt. Wählen Sie einen aus oder setzen Sie PUBBLER_DEFAULT_INTEGRATION_ID.",
   "CAMPAIGN_DATE_REQUIRED": "Ein geplanter Beitrag braucht ein Datum",
   "CAMPAIGN_DATE_INVALID": "Das Datum ist ungültig",
-  "CAMPAIGN_PUBLISHING": "Diese Kampagne wird bereits veröffentlicht"
+  "CAMPAIGN_PUBLISHING": "Diese Kampagne wird bereits veröffentlicht",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks ist nicht eingerichtet: QB_ENCRYPTION_KEY muss einen Wert mit mindestens 16 Zeichen haben. Nur dieser Wert schützt die gespeicherten OAuth-Token; er darf nicht aus anderen Zugangsdaten abgeleitet sein.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks ist nicht eingerichtet. Setzen Sie QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET und QUICKBOOKS_REDIRECT_URI.",
+  "QUICKBOOKS_STATE_EXPIRED": "Ungültiger oder abgelaufener OAuth-State",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Synchronisierungseintrag nicht gefunden",
+  "QUICKBOOKS_NOT_FAILED": "Nur fehlgeschlagene Synchronisierungen können wiederholt werden (Status dieser: „{status}“)",
+  "QUICKBOOKS_TEST_RECEIPT": "Testbelege können nicht wiederholt werden",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "Die Sperre für Wiederholungen ist nicht verfügbar; es wurde nichts an QuickBooks gesendet. Versuchen Sie es gleich noch einmal.",
+  "QUICKBOOKS_RETRY_RUNNING": "Für diese Rechnung läuft bereits eine Wiederholung",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks ist nicht verbunden",
+  "QUICKBOOKS_TOKEN_REFUSED": "Das QuickBooks-Token konnte nicht erneuert werden: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Rechnung nicht gefunden",
+  "QUICKBOOKS_INVOICE_UNPAID": "Die Rechnung hat keinen bezahlten Betrag",
+  "QUICKBOOKS_NO_RECEIPT": "Die Antwort von QuickBooks enthielt keine SalesReceipt-ID",
+  "QUICKBOOKS_LOOKUP_FAILED": "Es konnte nicht geprüft werden, ob in QuickBooks schon ein Beleg existiert, daher wurde nichts erstellt: {reason}"
 }

@@ -29,5 +29,71 @@
     "on-page": "页面内",
     "geo": "AI 搜索（GEO）",
     "performance": "性能"
+  },
+  "note": {
+    "unreachable": "无法获取 {file}；不作为问题报告。",
+    "incomplete": "抽样的 {total, number} 个页面中只访问到 {captured, number} 个。请将此次运行视为不完整，而不是没有问题。"
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt 没有返回 200",
+      "fix": "请恢复 app/robots.ts（KolaySEO 第 1 层），让爬虫获得明确的规则。"
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt 没有引用站点地图",
+      "fix": "请将站点地图 URL 添加到 app/robots.ts：这是成本最低的页面发现方式。"
+    },
+    "robots_ai_crawlers": {
+      "issue": "robots.txt 中没有列出部分 AI 爬虫",
+      "fix": "请扩充 AI 允许列表（KolaySEO 第 3 层）。即使通配规则已经允许，逐一列出爬虫也能表明意图。"
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml 没有返回 200",
+      "fix": "请恢复 app/sitemap.ts（KolaySEO 第 1 层）。"
+    },
+    "sitemap_duplicates": {
+      "issue": "站点地图多次列出同一个 URL",
+      "fix": "内容注册表中有两个条目使用相同的 slug。请在 apps/website 中运行 `npm run seo:check`，它会列出冲突的条目。"
+    },
+    "llms_missing": {
+      "issue": "没有提供 llms.txt",
+      "fix": "请添加 llms.txt 路由（KolaySEO 第 3 层）。这是面向 AI 的分发渠道，对 Google 排名没有影响，因此应视为建议项，而非严重问题。"
+    },
+    "page_status": {
+      "issue": "站点地图中有一个 URL 返回 {status}",
+      "fix": "请恢复该页面，或不再将其列入站点地图：公布失效的 URL 会浪费抓取预算，并显得疏于维护。"
+    },
+    "noindex": {
+      "issue": "站点地图中有一个页面标记为 noindex",
+      "fix": "站点地图表示“请编入索引”，页面却表示“不要”：请确定哪个正确，并使两者一致。"
+    },
+    "canonical": {
+      "issue": "没有 canonical 链接",
+      "fix": "请在路由元数据中设置 alternates.canonical，避免重复页面分散排名信号。"
+    },
+    "h1_missing": {
+      "issue": "页面没有 H1",
+      "fix": "请为页面设置且只设置一个 H1，并包含其主要关键词。"
+    },
+    "h1_many": {
+      "issue": "{count, plural, other {页面有 # 个 H1 标题}}",
+      "fix": "请保留一个 H1，将其余改为 H2，使标题结构清晰明确。"
+    },
+    "title_long": {
+      "issue": "{count, plural, other {标题有 # 个字符，在搜索结果中会被截断}}",
+      "fix": "请缩短到约 60 个字符（包括品牌后缀）。这影响的是点击率，而不是排名。"
+    },
+    "thin": {
+      "issue": "{count, plural, other {内容单薄：约 # 个词}}",
+      "fix": "这么短的程序化页面可能被视为门页，影响的可能是整个网站，而不只是此页面。请为每个页面提供真正不同的内容。"
+    },
+    "jsonld": {
+      "issue": "HTML 中没有 JSON-LD 结构化数据",
+      "fix": "请使用 dangerouslySetInnerHTML 渲染 schema（KolaySEO 第 2 层）。此检查读取的是服务器返回的 HTML，因此看不到客户端注入的 schema。"
+    },
+    "dup_title": {
+      "issue": "多个页面使用同一个标题",
+      "fix": "重复的标题会让页面争夺同一个查询。请在内容注册表中使用不同的标题。"
+    }
   }
 }

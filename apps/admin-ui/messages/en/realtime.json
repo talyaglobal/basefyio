@@ -83,7 +83,11 @@
     "lastGap": "Last announced gap: {time} ({reason})",
     "rate": "Up to {events} events per second per project (burst {burst}), and {changes} changes per table in one transaction.",
     "previous": "Previous values",
-    "keepOld": "Keep old row"
+    "keepOld": "Keep old row",
+    "gapReason": {
+      "stream_started": "the change stream started again",
+      "slot_created": "the replication slot was created"
+    }
   },
   "inspector": {
     "title": "Live events",

@@ -15,6 +15,7 @@ import type {
   BlueprintSheet,
   ProjectListItem,
   MigrationRun,
+  TextCodes,
 } from '@/lib/types';
 import {
   addColumn,
@@ -49,6 +50,7 @@ import { errorText } from '@/lib/i18n/error-text';
 import type { Translator } from '@/lib/i18n/translator';
 import { latestRequest } from '@/lib/latest-request';
 import { FormSelect } from '@/components/ui/form-select';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const MAX_SAMPLE_ROWS = 200;
 const COLUMN_TYPES = ['text', 'integer', 'bigint', 'numeric', 'boolean', 'date', 'timestamptz', 'uuid', 'jsonb'];
@@ -362,6 +364,8 @@ export function BlueprintDetailView({
   const [dataCounts, setDataCounts] = useState<SheetCount[]>([]);
   const rowLimitNote = describeRowLimit(dataCounts, MAX_IMPORT_ROWS, t);
   const [notes, setNotes] = useState<string[]>([]);
+  const [noteCodes, setNoteCodes] = useState<TextCodes>();
+  const serverTexts = useServerTexts();
   const dataRef = useRef<HTMLInputElement>(null);
 
   const [loadFailed, setLoadFailed] = useState(false);
@@ -530,6 +534,7 @@ export function BlueprintDetailView({
       if (res.pendingChanges) {
         toast.info(t('toast.pendingChanges'));
       }
+      setNoteCodes(res.textCodes);
       setNotes([...(res.notes ?? []), ...(importData && rowLimitNote ? [rowLimitNote] : [])]);
       await load();
     } catch (e: any) {
@@ -641,7 +646,7 @@ export function BlueprintDetailView({
         {!draft && bp.dataModel.warnings && bp.dataModel.warnings.length > 0 && (
           <div className="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning-text">
             {bp.dataModel.warnings.map((w, i) => (
-              <div key={i}>{w}</div>
+              <div key={i}>{serverTexts.line(w, bp.textCodes)}</div>
             ))}
           </div>
         )}
@@ -826,7 +831,7 @@ export function BlueprintDetailView({
       {notes.length > 0 && (
         <div className="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning-text">
           {notes.map((n, i) => (
-            <div key={i}>{n}</div>
+            <div key={i}>{serverTexts.line(n, noteCodes)}</div>
           ))}
         </div>
       )}
@@ -859,7 +864,7 @@ export function BlueprintDetailView({
                         <span className={`shrink-0 text-xs font-medium ${safetyColor(c.safety)}`}>
                           {safetyText(c.safety, t)}
                         </span>
-                        <span>{c.detail}</span>
+                        <span>{serverTexts.text(c.detail, c.detailCode)}</span>
                       </div>
                     ))}
                   </div>

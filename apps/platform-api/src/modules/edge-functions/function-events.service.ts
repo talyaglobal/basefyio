@@ -35,6 +35,8 @@ import {
   TRIGGER_STATE,
   TriggerCaps,
 } from './function-triggers.constants';
+import { codeBeside, functionErrorCode } from '../../common/text-codes/screen-text-codes';
+import type { TextCode } from '../../common/text-codes/text-codes';
 
 /** A claimed event, as the delivery sees it. */
 export interface ClaimedEvent {
@@ -62,6 +64,7 @@ export interface EventView {
   deliveredAt: string | null;
   lastHttpStatus: number | null;
   lastError: string | null;
+  lastErrorCode?: TextCode;
   lastInvocationId: string | null;
   data: unknown;
 }
@@ -112,6 +115,7 @@ export function eventView(r: any): EventView {
     deliveredAt: iso(r.deliveredAt),
     lastHttpStatus: r.lastHttpStatus ?? null,
     lastError: r.lastError ?? null,
+    ...codeBeside('lastErrorCode', functionErrorCode, r.lastError),
     lastInvocationId: r.lastInvocationId ?? null,
     data,
   };

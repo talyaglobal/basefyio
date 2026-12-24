@@ -43,7 +43,7 @@ import { useTranslations } from 'next-intl';
 import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { OrganizationKindBadge } from '@/components/organization-kind-badge';
 import { Switch } from '@/components/ui/switch';
-import type { FeatureFlags, FeatureFlagManagement } from '@/lib/types';
+import type { FeatureFlags, FeatureFlagManagement, TextCodes } from '@/lib/types';
 import type {
   AuditLogEntry,
   GscSearchPerformance,
@@ -74,6 +74,8 @@ import { formatUsd } from '@/lib/format-usd';
 import { monthName } from '@/components/console/console-time';
 import { errorText } from '@/lib/i18n/error-text';
 import { FormSelect } from '@/components/ui/form-select';
+import { known } from '@/lib/i18n/known-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const ROLE_OPTIONS = ['USER', 'ADMIN', 'ROOT'] as const;
 const BYTE_UNITS = ['MB', 'GB'] as const;
@@ -143,6 +145,7 @@ export default function ManagementPage() {
   const tStripe = useTranslations('consoleAdminStripe');
   const tReports = useTranslations('consoleAdminReports');
   const tErrors = useTranslations('errors');
+  const tTrash = useTranslations('trash');
   // The two loaders below are effect dependencies: with a translator in their lists a change of language
   // would load again, so they read the texts from here.
   const loadText = useRef({ tErrors, tPage, tAudit });
@@ -239,6 +242,11 @@ export default function ManagementPage() {
   const [gaData, setGaData] = useState<ManagementAnalyticsTrafficSummary | null>(null);
   const [distData, setDistData] = useState<ManagementDistributionStats | null>(null);
   const [stripeData, setStripeData] = useState<any>(null);
+  const serverTexts = useServerTexts(Boolean(gscData || gaData || distData || stripeData));
+  /** What the API says about a source that is not set up or did not answer. */
+  const insight = (english: string | undefined, answer: { textCodes?: TextCodes }) => (english ? serverTexts.line(english, answer.textCodes) : '');
+  /** Why a project was deleted: a reason of the delete dialog, or one the API gives itself. */
+  const deletionReason = (code: string, english: string) => known(tTrash, 'reasons', code, known(tAudit, 'deletions.reason', code, english));
   const [emailReportsConfig, setEmailReportsConfig] = useState<any>(null);
   // The tab lives in ?tab= so a reload, a back button or a shared link lands on the same tab.
   const [activeTab, setActiveTab] = useState<AdminTab>(() =>
@@ -955,7 +963,7 @@ export default function ManagementPage() {
           ) : gscData && !gscData.configured ? (
             <div className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-4 text-sm text-amber-900 dark:text-amber-100">
               <p className="font-medium">{tTraffic('notConfigured')}</p>
-              <p className="mt-2 text-muted-foreground">{gscData.message}</p>
+              <p className="mt-2 text-muted-foreground">{insight(gscData.message, gscData)}</p>
               <p className="mt-3 text-xs text-muted-foreground">
                 {tTraffic('searchConsole.setup', {
                   accountVariable: 'GOOGLE_MARKETING_SERVICE_ACCOUNT_JSON',
@@ -969,7 +977,7 @@ export default function ManagementPage() {
           ) : gscData && gscData.configured && (gscData as any).error ? (
             <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
               <p className="font-medium">{tTraffic('searchConsole.failed')}</p>
-              <p className="mt-2 text-muted-foreground">{(gscData as any).error}</p>
+              <p className="mt-2 text-muted-foreground">{insight((gscData as any).error, gscData)}</p>
             </div>
           ) : gscData && gscData.configured ? (() => {
             const sp = gscData.searchPerformance as GscSearchPerformance | null;
@@ -1226,7 +1234,7 @@ export default function ManagementPage() {
           ) : gaData && !gaData.configured ? (
             <div className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-4 text-sm text-amber-900 dark:text-amber-100">
               <p className="font-medium">{tTraffic('notConfigured')}</p>
-              <p className="mt-2 text-muted-foreground">{gaData.message}</p>
+              <p className="mt-2 text-muted-foreground">{insight(gaData.message, gaData)}</p>
               <p className="mt-3 text-xs text-muted-foreground">
                 {tTraffic('analytics.setup', { variable: 'GOOGLE_ANALYTICS_PROPERTY_ID' })}
               </p>
@@ -1253,7 +1261,7 @@ export default function ManagementPage() {
             <div className="space-y-6">
               {gaData.error && (
                 <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-3 text-sm text-red-700 dark:text-red-200">
-                  {gaData.error}
+                  {insight(gaData.error, gaData)}
                 </div>
               )}
 
@@ -1429,7 +1437,7 @@ export default function ManagementPage() {
 
           {distData.error ? (
             <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-3 text-sm text-red-700 dark:text-red-200">
-              {distData.error}
+              {insight(distData.error, distData)}
             </div>
           ) : (
             <>
@@ -1472,7 +1480,7 @@ export default function ManagementPage() {
                     </div>
                   ) : (
                     <p className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-3 text-xs text-amber-900 dark:text-amber-100">
-                      {distData.github.clonesHint}
+                      {insight(distData.github.clonesHint, distData)}
                     </p>
                   )}
                   {(distData.github.referrers?.length ?? 0) > 0 && (
@@ -1525,7 +1533,7 @@ export default function ManagementPage() {
               )}
 
               {distData.note && (
-                <p className="text-xs text-muted-foreground">ℹ️ {distData.note}</p>
+                <p className="text-xs text-muted-foreground">ℹ️ {insight(distData.note, distData)}</p>
               )}
             </>
           )}
@@ -1558,7 +1566,7 @@ export default function ManagementPage() {
           ) : stripeData?.error || (stripeData && !stripeData.configured) ? (
             <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
               <p className="font-medium">{tStripe('unavailable')}</p>
-              <p className="mt-2 text-muted-foreground">{stripeData?.error || stripeData?.message || tStripe('notConfigured')}</p>
+              <p className="mt-2 text-muted-foreground">{insight(stripeData?.error || stripeData?.message, stripeData) || tStripe('notConfigured')}</p>
             </div>
           ) : stripeData?.configured ? (() => {
             const s = stripeData.summary;
@@ -2020,7 +2028,7 @@ export default function ManagementPage() {
                           : tAudit('deletions.event.trashed')}
                     </td>
                     <td className="px-2 py-2">
-                      {row.reasonCode ? row.reasonLabel || row.reasonCode : (
+                      {row.reasonCode ? deletionReason(row.reasonCode, row.reasonLabel || row.reasonCode) : (
                         <span className="text-muted-foreground">{tAudit('deletions.noReason')}</span>
                       )}
                     </td>

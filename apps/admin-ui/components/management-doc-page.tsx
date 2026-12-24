@@ -9,12 +9,16 @@ import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { MarkdownView } from '@/components/markdown-view';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { errorText } from '@/lib/i18n/error-text';
 
 export function ManagementDocPage({ slug }: { slug: string }) {
   const text = useTranslations('consoleDecks.managementDoc');
   // For load(), which must not run again when the translator changes.
   const textRef = useRef(text);
   textRef.current = text;
+  const tErrors = useTranslations('errors');
+  const errorsRef = useRef(tErrors);
+  errorsRef.current = tErrors;
   const { profile } = useDashboard();
   const router = useRouter();
   const isRoot = profile?.role === 'ROOT';
@@ -27,7 +31,7 @@ export function ManagementDocPage({ slug }: { slug: string }) {
     try {
       setDoc(await api.billing.managementDoc(slug));
     } catch (err: any) {
-      toast.error(err.message || textRef.current('loadFailed'));
+      toast.error(errorText(err, errorsRef.current, { fallback: textRef.current('loadFailed') }));
     } finally {
       setLoading(false);
     }

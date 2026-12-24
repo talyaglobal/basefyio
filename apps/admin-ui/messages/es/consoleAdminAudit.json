@@ -74,7 +74,12 @@
       "restored": "Restaurado",
       "permanent": "Eliminado definitivamente"
     },
-    "noReason": "Sin motivo indicado"
+    "noReason": "Sin motivo indicado",
+    "reason": {
+      "parent_deleted": "Proyecto principal eliminado",
+      "preview_branch_deleted": "Rama preview eliminada",
+      "preview_branch_retry": "Configuración de la rama preview reintentada"
+    }
   },
   "entry": {
     "title": "Acción auditada",

@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "未选择 Pubbler 渠道。请选择一个，或设置 PUBBLER_DEFAULT_INTEGRATION_ID。",
   "CAMPAIGN_DATE_REQUIRED": "定时发布需要日期",
   "CAMPAIGN_DATE_INVALID": "日期无效",
-  "CAMPAIGN_PUBLISHING": "此营销活动已在发布中"
+  "CAMPAIGN_PUBLISHING": "此营销活动已在发布中",
+  "QUICKBOOKS_ENCRYPTION_KEY": "未配置 QuickBooks：QB_ENCRYPTION_KEY 的值必须至少为 16 个字符。它是已存储 OAuth 令牌的唯一保护，不得由其他凭据派生。",
+  "QUICKBOOKS_NOT_CONFIGURED": "未配置 QuickBooks。请设置 QUICKBOOKS_CLIENT_ID、QUICKBOOKS_CLIENT_SECRET 和 QUICKBOOKS_REDIRECT_URI。",
+  "QUICKBOOKS_STATE_EXPIRED": "OAuth state 无效或已过期",
+  "QUICKBOOKS_LOG_NOT_FOUND": "未找到同步记录",
+  "QUICKBOOKS_NOT_FAILED": "只能重试失败的同步（此同步的状态为“{status}”）",
+  "QUICKBOOKS_TEST_RECEIPT": "测试收据不能重试",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "重试锁不可用；未向 QuickBooks 发送任何内容。请稍后再试。",
+  "QUICKBOOKS_RETRY_RUNNING": "此账单的重试已在进行中",
+  "QUICKBOOKS_NOT_CONNECTED": "未连接 QuickBooks",
+  "QUICKBOOKS_TOKEN_REFUSED": "QuickBooks 令牌刷新失败：{reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "未找到账单",
+  "QUICKBOOKS_INVOICE_UNPAID": "账单没有已付金额",
+  "QUICKBOOKS_NO_RECEIPT": "QuickBooks 的响应中没有 SalesReceipt id",
+  "QUICKBOOKS_LOOKUP_FAILED": "无法检查 QuickBooks 中是否已有收据，因此未创建任何内容：{reason}"
 }

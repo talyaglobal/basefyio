@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { KeyRound, Loader2 } from 'lucide-react';
+import type { ServerTexts } from '@/lib/i18n/server-texts';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 export interface RepairPrimaryKeysDialogProps {
   open: boolean;
@@ -32,7 +34,8 @@ export interface RepairPrimaryKeysDialogProps {
   onRepaired?: () => void;
 }
 
-function describe(r: PrimaryKeyRepairResult, t: Translator<'tableKeys.result'>): string {
+function describe(r: PrimaryKeyRepairResult, t: Translator<'tableKeys.result'>, texts: ServerTexts): string {
+  const reason = r.error && texts.text(r.error, r.errorCode);
   const columns = r.columns.join(', ');
   switch (r.status) {
     case 'present':
@@ -44,7 +47,7 @@ function describe(r: PrimaryKeyRepairResult, t: Translator<'tableKeys.result'>):
     case 'no_source_key':
       return t('noSourceKey');
     case 'column_missing':
-      return r.error ?? t('columnMissing');
+      return reason || t('columnMissing');
     case 'not_unique': {
       const { duplicateGroups: groups, nullRows: rows } = r;
       if (groups && rows) return t('notUniqueBoth', { columns, groups, rows });
@@ -53,7 +56,7 @@ function describe(r: PrimaryKeyRepairResult, t: Translator<'tableKeys.result'>):
       return t('notUnique', { columns });
     }
     case 'failed':
-      return r.error ?? t('failed');
+      return reason || t('failed');
     case 'pending':
       return t('pending');
   }
@@ -88,6 +91,7 @@ export function RepairPrimaryKeysDialog({
   onRepaired,
 }: RepairPrimaryKeysDialogProps) {
   const t = useTranslations('tableKeys');
+  const serverTexts = useServerTexts();
   const tResult = useTranslations('tableKeys.result');
   const tErrors = useTranslations('errors');
   const [supabaseUrl, setSupabaseUrl] = useState('');
@@ -258,7 +262,7 @@ export function RepairPrimaryKeysDialog({
                   {shown.results.map((r) => (
                     <li key={r.table} className="flex flex-wrap items-baseline gap-x-2 border-b border-border/60 py-1 last:border-0">
                       <span className="font-mono text-xs">{r.table}</span>
-                      <span className={cn('min-w-0 break-words', tone(r))}>{describe(r, tResult)}</span>
+                      <span className={cn('min-w-0 break-words', tone(r))}>{describe(r, tResult, serverTexts)}</span>
                     </li>
                   ))}
                 </ul>

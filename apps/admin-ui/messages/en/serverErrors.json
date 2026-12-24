@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "No Pubbler channel selected. Pick one, or set PUBBLER_DEFAULT_INTEGRATION_ID.",
   "CAMPAIGN_DATE_REQUIRED": "A scheduled post needs a date",
   "CAMPAIGN_DATE_INVALID": "The date is not valid",
-  "CAMPAIGN_PUBLISHING": "This campaign is being published already"
+  "CAMPAIGN_PUBLISHING": "This campaign is being published already",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks is not configured: QB_ENCRYPTION_KEY must be set to a value of at least 16 characters. It is the only thing protecting the stored OAuth tokens and must not be derived from another credential.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks is not configured. Set QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET and QUICKBOOKS_REDIRECT_URI.",
+  "QUICKBOOKS_STATE_EXPIRED": "Invalid or expired OAuth state",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Sync log not found",
+  "QUICKBOOKS_NOT_FAILED": "Only failed syncs can be retried (this one is \"{status}\")",
+  "QUICKBOOKS_TEST_RECEIPT": "Test receipts cannot be retried",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "Retry lock unavailable; nothing was sent to QuickBooks. Try again shortly.",
+  "QUICKBOOKS_RETRY_RUNNING": "A retry for this invoice is already running",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks is not connected",
+  "QUICKBOOKS_TOKEN_REFUSED": "QuickBooks token refresh failed: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Invoice not found",
+  "QUICKBOOKS_INVOICE_UNPAID": "Invoice has no paid amount",
+  "QUICKBOOKS_NO_RECEIPT": "QuickBooks response contained no SalesReceipt id",
+  "QUICKBOOKS_LOOKUP_FAILED": "Could not check QuickBooks for an existing receipt, so nothing was created: {reason}"
 }

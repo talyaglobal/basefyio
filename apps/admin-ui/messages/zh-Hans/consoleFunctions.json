@@ -60,7 +60,17 @@
     "signal": "信号",
     "subject": "项目或账户",
     "detail": "详情",
-    "platform": "平台"
+    "platform": "平台",
+    "kind": {
+      "quota_near": "额度即将用完",
+      "quota_reached": "已达到额度",
+      "rejected_calls": "被拒绝的调用",
+      "failing_calls": "失败的调用",
+      "deploy_churn": "部署次数过多",
+      "egress_denied": "出站请求被拒绝",
+      "free_account_over_cap": "Free 账户超过上限",
+      "switch_on_burst": "大量新开启"
+    }
   },
   "consumers": {
     "title": "本月用量最多",

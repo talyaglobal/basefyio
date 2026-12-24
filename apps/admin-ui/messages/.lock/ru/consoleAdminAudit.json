@@ -59,6 +59,18 @@
     "0cf11d5e09a1",
     "1433d5805cb4"
   ],
+  "deletions.reason.parent_deleted": [
+    "998e697a4980",
+    "1b08e7f3a4e5"
+  ],
+  "deletions.reason.preview_branch_deleted": [
+    "f3ceb872ebb4",
+    "3bfa91082706"
+  ],
+  "deletions.reason.preview_branch_retry": [
+    "c2d4fe5a52f7",
+    "df62f2a9e5ed"
+  ],
   "deletions.status.permanent": [
     "a37b8e4ca600",
     "31d3493189ce"

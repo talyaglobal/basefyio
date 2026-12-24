@@ -83,7 +83,11 @@
     "lastGap": "Son bildirilen boşluk: {time} ({reason})",
     "rate": "Proje başına saniyede en fazla {events} olay (ani artış {burst}) ve tek bir işlemde tablo başına {changes} değişiklik.",
     "previous": "Önceki değerler",
-    "keepOld": "Eski satırı tut"
+    "keepOld": "Eski satırı tut",
+    "gapReason": {
+      "stream_started": "değişiklik akışı yeniden başladı",
+      "slot_created": "replikasyon slotu oluşturuldu"
+    }
   },
   "inspector": {
     "title": "Canlı olaylar",

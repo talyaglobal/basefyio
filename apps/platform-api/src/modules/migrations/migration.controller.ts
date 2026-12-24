@@ -13,6 +13,7 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
+import { withPlanCodes } from '../../common/text-codes/screen-text-codes';
 import { MigrationService } from './migration.service';
 
 @Controller()
@@ -22,29 +23,29 @@ export class MigrationController {
 
   @Scopes('blueprints:write')
   @Post('blueprints/:id/migrations/plan')
-  plan(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.migrations.plan(id, user?.sub);
+  async plan(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return withPlanCodes(await this.migrations.plan(id, user?.sub));
   }
 
   @Scopes('blueprints:read')
   @Get('blueprints/:id/migrations')
-  list(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.migrations.list(id, user?.sub);
+  async list(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return (await this.migrations.list(id, user?.sub)).map(withPlanCodes);
   }
 
   @Scopes('blueprints:read')
   @Get('migrations/:runId')
-  get(@Param('runId') runId: string, @CurrentUser() user: JwtPayload) {
-    return this.migrations.get(runId, user?.sub);
+  async get(@Param('runId') runId: string, @CurrentUser() user: JwtPayload) {
+    return withPlanCodes(await this.migrations.get(runId, user?.sub));
   }
 
   @Scopes('blueprints:write')
   @Post('migrations/:runId/apply')
-  apply(
+  async apply(
     @Param('runId') runId: string,
     @Body() body: { force?: boolean },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.migrations.apply(runId, !!body?.force, user?.sub);
+    return withPlanCodes(await this.migrations.apply(runId, !!body?.force, user?.sub));
   }
 }

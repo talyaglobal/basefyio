@@ -29,5 +29,71 @@
     "on-page": "On-Page",
     "geo": "KI-Suche (GEO)",
     "performance": "Leistung"
+  },
+  "note": {
+    "unreachable": "{file} konnte nicht abgerufen werden und wird nicht als Befund gemeldet.",
+    "incomplete": "Nur {captured, number} von {total, number} Seiten der Stichprobe wurden erreicht. Behandeln Sie diesen Lauf als unvollständig, nicht als fehlerfrei."
+  },
+  "finding": {
+    "robots_missing": {
+      "issue": "robots.txt liefert nicht 200",
+      "fix": "Stellen Sie app/robots.ts wieder her (KolaySEO, Ebene 1), damit Crawler klare Vorgaben erhalten."
+    },
+    "robots_no_sitemap": {
+      "issue": "robots.txt verweist nicht auf die Sitemap",
+      "fix": "Fügen Sie die Sitemap-URL in app/robots.ts hinzu: Günstiger lassen sich Seiten nicht auffindbar machen."
+    },
+    "robots_ai_crawlers": {
+      "issue": "Einige KI-Crawler werden in robots.txt nicht genannt",
+      "fix": "Erweitern Sie die Zulassungsliste für KI (KolaySEO, Ebene 3). Jeden Crawler zu nennen, zeigt die Absicht, auch wenn die Platzhalterregel ihn bereits zulässt."
+    },
+    "sitemap_missing": {
+      "issue": "sitemap.xml liefert nicht 200",
+      "fix": "Stellen Sie app/sitemap.ts wieder her (KolaySEO, Ebene 1)."
+    },
+    "sitemap_duplicates": {
+      "issue": "Die Sitemap führt dieselbe URL mehrfach auf",
+      "fix": "Zwei Einträge der Inhaltsregistrierung verwenden denselben Slug. Führen Sie `npm run seo:check` in apps/website aus; der Befehl nennt die betroffenen Einträge."
+    },
+    "llms_missing": {
+      "issue": "llms.txt wird nicht ausgeliefert",
+      "fix": "Fügen Sie die Route llms.txt hinzu (KolaySEO, Ebene 3). Das ist ein Verbreitungskanal für KI und wirkt sich nicht auf das Google-Ranking aus; behandeln Sie es als empfohlen, nicht als kritisch."
+    },
+    "page_status": {
+      "issue": "Eine URL der Sitemap liefert {status}",
+      "fix": "Stellen Sie die Seite wieder her oder nehmen Sie sie aus der Sitemap: Eine tote URL zu bewerben verschwendet Crawl-Budget und wirkt vernachlässigt."
+    },
+    "noindex": {
+      "issue": "Eine Seite der Sitemap ist als noindex markiert",
+      "fix": "Die Sitemap sagt „indexieren“, die Seite sagt „nicht indexieren“: Entscheiden Sie, was stimmt, und gleichen Sie beides an."
+    },
+    "canonical": {
+      "issue": "Kein Canonical-Link",
+      "fix": "Setzen Sie alternates.canonical in den Metadaten der Route, damit Duplikate die Ranking-Signale nicht aufteilen."
+    },
+    "h1_missing": {
+      "issue": "Die Seite hat keine H1",
+      "fix": "Geben Sie der Seite genau eine H1 mit ihrem wichtigsten Begriff."
+    },
+    "h1_many": {
+      "issue": "{count, plural, one {Die Seite hat # H1-Überschrift} other {Die Seite hat # H1-Überschriften}}",
+      "fix": "Behalten Sie eine H1 und stufen Sie die übrigen zu H2 herab, damit die Überschriftenstruktur eindeutig bleibt."
+    },
+    "title_long": {
+      "issue": "{count, plural, one {Der Titel hat # Zeichen und wird in den Ergebnissen abgeschnitten} other {Der Titel hat # Zeichen und wird in den Ergebnissen abgeschnitten}}",
+      "fix": "Kürzen Sie auf etwa 60 Zeichen einschließlich Markenzusatz. Das kostet Klicks, nicht Ranking."
+    },
+    "thin": {
+      "issue": "{count, plural, one {Dünner Inhalt: etwa # Wort} other {Dünner Inhalt: etwa # Wörter}}",
+      "fix": "So kurze programmatische Seiten können als Doorway-Seiten gewertet werden, was die ganze Website betreffen kann und nicht nur diese Seite. Geben Sie jeder wirklich eigenen Inhalt."
+    },
+    "jsonld": {
+      "issue": "Keine strukturierten JSON-LD-Daten im HTML",
+      "fix": "Rendern Sie das Schema mit dangerouslySetInnerHTML (KolaySEO, Ebene 2). Diese Prüfung liest das ausgelieferte HTML; ein im Client eingefügtes Schema wäre hier nicht zu sehen."
+    },
+    "dup_title": {
+      "issue": "Mehrere Seiten haben denselben Titel",
+      "fix": "Doppelte Titel lassen Seiten um dieselbe Suchanfrage konkurrieren. Variieren Sie sie in der Inhaltsregistrierung."
+    }
   }
 }

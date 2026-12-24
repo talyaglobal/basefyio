@@ -60,7 +60,17 @@
     "signal": "Sinyal",
     "subject": "Proyek atau akun",
     "detail": "Detail",
-    "platform": "platform"
+    "platform": "platform",
+    "kind": {
+      "quota_near": "kuota hampir habis",
+      "quota_reached": "kuota tercapai",
+      "rejected_calls": "panggilan ditolak",
+      "failing_calls": "panggilan gagal",
+      "deploy_churn": "banyak deploy",
+      "egress_denied": "request keluar ditolak",
+      "free_account_over_cap": "akun Free melebihi batas",
+      "switch_on_burst": "lonjakan pengaktifan baru"
+    }
   },
   "consumers": {
     "title": "Pemakai terbanyak bulan ini",

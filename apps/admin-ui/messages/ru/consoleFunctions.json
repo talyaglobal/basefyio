@@ -60,7 +60,17 @@
     "signal": "Сигнал",
     "subject": "Проект или аккаунт",
     "detail": "Подробности",
-    "platform": "платформа"
+    "platform": "платформа",
+    "kind": {
+      "quota_near": "квота почти исчерпана",
+      "quota_reached": "квота исчерпана",
+      "rejected_calls": "отклонённые вызовы",
+      "failing_calls": "вызовы с ошибками",
+      "deploy_churn": "много деплоев",
+      "egress_denied": "отклонённые исходящие запросы",
+      "free_account_over_cap": "аккаунт Free сверх предела",
+      "switch_on_burst": "всплеск новых включений"
+    }
   },
   "consumers": {
     "title": "Крупнейшие потребители в этом месяце",

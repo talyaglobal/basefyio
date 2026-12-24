@@ -74,7 +74,12 @@
       "restored": "Geri yüklendi",
       "permanent": "Kalıcı olarak silindi"
     },
-    "noReason": "Neden belirtilmedi"
+    "noReason": "Neden belirtilmedi",
+    "reason": {
+      "parent_deleted": "Ana proje silindi",
+      "preview_branch_deleted": "Preview branch’i silindi",
+      "preview_branch_retry": "Preview branch’inin kurulumu yeniden denendi"
+    }
   },
   "entry": {
     "title": "Denetim işlemi",

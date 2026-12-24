@@ -60,7 +60,17 @@
     "signal": "Signal",
     "subject": "Projekt oder Konto",
     "detail": "Detail",
-    "platform": "Plattform"
+    "platform": "Plattform",
+    "kind": {
+      "quota_near": "Kontingent fast verbraucht",
+      "quota_reached": "Kontingent erreicht",
+      "rejected_calls": "abgelehnte Aufrufe",
+      "failing_calls": "fehlgeschlagene Aufrufe",
+      "deploy_churn": "viele Deployments",
+      "egress_denied": "ausgehende Anfragen abgelehnt",
+      "free_account_over_cap": "Free-Konto über der Obergrenze",
+      "switch_on_burst": "viele neue Aktivierungen auf einmal"
+    }
   },
   "consumers": {
     "title": "Größte Verbraucher diesen Monat",

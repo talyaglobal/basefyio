@@ -14,6 +14,7 @@ import {
 } from '../projects/project-deletion-records';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { coded } from '../../common/errors/coded';
+import { activityCodes } from '../../common/text-codes/text-codes';
 
 /** Cost figures for one project, ours and the customer's, for the current calendar month. */
 export interface ConsoleProjectCost {
@@ -587,6 +588,7 @@ export class RootConsoleService {
       kind: r.kind,
       title: r.title,
       detail: r.detail,
+      ...activityCodes(r),
       actorUserId: r.userId,
       actorName: r.userId ? nameById.get(r.userId) ?? null : 'System',
       createdAt: r.createdAt.toISOString(),
@@ -789,6 +791,8 @@ function toConsoleCost(r: ProjectCostReport) {
     lines: r.lines.map((l: CostLine) => ({
       key: l.key,
       label: l.label,
+      quantity: l.quantity,
+      unit: l.unit,
       detail: l.detail,
       rawUsd: l.rawUsd,
       pricedUsd: l.pricedUsd,

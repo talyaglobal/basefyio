@@ -17,6 +17,7 @@ import {
   setupProgress,
   setupSteps,
 } from '@/lib/project-provisioning';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /**
  * Async create (#331): the project page while the project is being set up. Polls the project
@@ -102,6 +103,7 @@ export function ProjectProvisioningView({
   const p = current.provisioning ?? null;
   const steps = setupSteps(p);
   const failed = setupFailed(current.status);
+  const texts = useServerTexts(failed);
 
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
@@ -144,7 +146,7 @@ export function ProjectProvisioningView({
         {failed && (
           <>
             <div className="mt-5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-              {p?.error ?? t('failedReason')}
+              {p?.error ? texts.text(p.error, p.errorCode) : t('failedReason')}
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               <Button onClick={retry} disabled={busy !== null}>

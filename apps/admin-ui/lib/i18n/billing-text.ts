@@ -76,14 +76,14 @@ export function overLimitValues(err: unknown, t: Translator<'billing.downgrade'>
 
 /** A line of a project's costs, by its `key`. A size is the server's ("1.25 GB"), its decimals written as in the language. */
 export function costLineText(
-  line: CustomerCostLine,
+  line: Pick<CustomerCostLine, 'key' | 'label' | 'detail'> & Partial<Pick<CustomerCostLine, 'quantity' | 'unit'>>,
   project: Pick<CustomerProjectCost, 'computeTier'>,
   t: Translator<'costs'>,
 ): { label: string; detail: string } {
   const detail =
-    line.key === 'compute' && line.unit === 'hours'
+    line.key === 'compute' && line.unit === 'hours' && line.quantity !== undefined
       ? t('row.computeHours', { tier: project.computeTier, hours: Math.round(line.quantity) })
-      : line.key === 'api_requests' && line.unit === 'requests'
+      : line.key === 'api_requests' && line.unit === 'requests' && line.quantity !== undefined
         ? t('requests', { count: line.quantity })
         : line.detail.replace(/^\d+\.(\d+)(?= [KMGT]?B$)/, (size, decimals: string) => formatFixed(Number(size), decimals.length));
   return { label: known(t, 'row.line', line.key, line.label), detail };

@@ -74,7 +74,12 @@
       "restored": "Restored",
       "permanent": "Permanently deleted"
     },
-    "noReason": "No reason given"
+    "noReason": "No reason given",
+    "reason": {
+      "parent_deleted": "Parent project deleted",
+      "preview_branch_deleted": "Preview branch deleted",
+      "preview_branch_retry": "Preview branch setup retried"
+    }
   },
   "entry": {
     "title": "Audit Action",

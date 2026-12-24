@@ -18,6 +18,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         'consoleAdminStripe',
         'consoleAdminTraffic',
         'consoleAdminUsers',
+        'trash',
         'consoleShell',
       ]}
     >

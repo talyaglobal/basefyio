@@ -23,8 +23,13 @@ export type Severity = 'high' | 'medium' | 'low';
 export interface SeoFinding {
   /** Stable id so the same defect keeps one row across runs. */
   id: string;
+  /** Names the texts of `issue` and `fix` in the catalog (`consoleSeo.finding.<code>`). Absent on an audit kept from before. */
+  code?: string;
+  /** What those texts say of this finding. */
+  params?: Record<string, string | number>;
   category: 'crawlability' | 'on-page' | 'geo' | 'performance';
   severity: Severity;
+  /** English; the page words it from `code`. */
   issue: string;
   evidence: string;
   fix: string;
@@ -32,12 +37,20 @@ export interface SeoFinding {
   url?: string;
 }
 
+/** A line about the run itself. An audit kept from before has the English text alone. */
+export interface SeoRunNote {
+  /** `consoleSeo.note.<code>`. */
+  code: 'unreachable' | 'incomplete';
+  params: Record<string, string | number>;
+  english: string;
+}
+
 export interface SeoAuditResult {
   siteUrl: string;
   checkedAt: string;
   /** False when too little was fetched to trust the findings. */
   healthy: boolean;
-  runNotes: string[];
+  runNotes: (SeoRunNote | string)[];
   endpoints: {
     robots: { ok: boolean; status: number; referencesSitemap: boolean; aiCrawlers: string[] };
     sitemap: { ok: boolean; status: number; urlCount: number; duplicates: string[] };
@@ -127,10 +140,14 @@ function textContent(html: string): string {
     .trim();
 }
 
+function unreachable(file: string): SeoRunNote {
+  return { code: 'unreachable', params: { file }, english: `${file} could not be fetched — not reported as a finding.` };
+}
+
 export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
   const base = siteUrl.replace(/\/$/, '');
   const findings: SeoFinding[] = [];
-  const runNotes: string[] = [];
+  const runNotes: SeoRunNote[] = [];
   const add = (f: SeoFinding) => findings.push(f);
 
   // ---- robots.txt -------------------------------------------------------
@@ -147,6 +164,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (r.status !== 200) {
       add({
         id: 'robots-missing',
+        code: 'robots_missing',
         category: 'crawlability',
         severity: 'high',
         issue: 'robots.txt does not return 200',
@@ -156,6 +174,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     } else if (!robots.referencesSitemap) {
       add({
         id: 'robots-no-sitemap',
+        code: 'robots_no_sitemap',
         category: 'crawlability',
         severity: 'medium',
         issue: 'robots.txt does not reference the sitemap',
@@ -166,6 +185,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (r.status === 200 && missingAi.length > 0) {
       add({
         id: 'robots-ai-crawlers',
+        code: 'robots_ai_crawlers',
         category: 'geo',
         severity: 'low',
         issue: 'Some AI crawlers are not named in robots.txt',
@@ -174,7 +194,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
       });
     }
   } catch {
-    runNotes.push('robots.txt could not be fetched — not reported as a finding.');
+    runNotes.push(unreachable('robots.txt'));
   }
 
   // ---- sitemap.xml ------------------------------------------------------
@@ -195,6 +215,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (s.status !== 200) {
       add({
         id: 'sitemap-missing',
+        code: 'sitemap_missing',
         category: 'crawlability',
         severity: 'high',
         issue: 'sitemap.xml does not return 200',
@@ -205,6 +226,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (dupes.size > 0) {
       add({
         id: 'sitemap-duplicates',
+        code: 'sitemap_duplicates',
         category: 'crawlability',
         severity: 'medium',
         issue: 'The sitemap lists the same URL more than once',
@@ -213,7 +235,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
       });
     }
   } catch {
-    runNotes.push('sitemap.xml could not be fetched — not reported as a finding.');
+    runNotes.push(unreachable('sitemap.xml'));
   }
 
   // ---- llms.txt (GEO channel, recommended not required) -----------------
@@ -224,6 +246,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (l.status !== 200) {
       add({
         id: 'llms-missing',
+        code: 'llms_missing',
         category: 'geo',
         severity: 'low',
         issue: 'llms.txt is not served',
@@ -232,7 +255,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
       });
     }
   } catch {
-    runNotes.push('llms.txt could not be fetched — not reported as a finding.');
+    runNotes.push(unreachable('llms.txt'));
   }
 
   // ---- page sample ------------------------------------------------------
@@ -259,6 +282,8 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (page.status >= 400) {
       add({
         id: `page-${page.status}-${page.url}`,
+        code: 'page_status',
+        params: { status: String(page.status) },
         category: 'crawlability',
         severity: 'high',
         issue: `A sitemap URL returns ${page.status}`,
@@ -287,6 +312,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (noindex) {
       add({
         id: `noindex-${page.url}`,
+        code: 'noindex',
         category: 'crawlability',
         severity: 'high',
         issue: 'A page in the sitemap is marked noindex',
@@ -298,6 +324,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (!hasCanonical) {
       add({
         id: `canonical-${page.url}`,
+        code: 'canonical',
         category: 'on-page',
         severity: 'low',
         issue: 'No canonical link',
@@ -309,6 +336,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (h1Count === 0) {
       add({
         id: `h1-missing-${page.url}`,
+        code: 'h1_missing',
         category: 'on-page',
         severity: 'medium',
         issue: 'Page has no H1',
@@ -319,6 +347,8 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     } else if (h1Count > 1) {
       add({
         id: `h1-many-${page.url}`,
+        code: 'h1_many',
+        params: { count: h1Count },
         category: 'on-page',
         severity: 'low',
         issue: `Page has ${h1Count} H1 headings`,
@@ -330,6 +360,8 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (title.length > 60) {
       add({
         id: `title-long-${page.url}`,
+        code: 'title_long',
+        params: { count: title.length },
         category: 'on-page',
         severity: 'low',
         issue: `Title is ${title.length} characters and will be truncated in results`,
@@ -341,6 +373,8 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (words < 150) {
       add({
         id: `thin-${page.url}`,
+        code: 'thin',
+        params: { count: words },
         category: 'on-page',
         severity: 'medium',
         issue: `Thin content — about ${words} words`,
@@ -352,6 +386,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (!hasJsonLd) {
       add({
         id: `jsonld-${page.url}`,
+        code: 'jsonld',
         category: 'on-page',
         severity: 'low',
         issue: 'No JSON-LD structured data in the HTML',
@@ -366,6 +401,7 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     if (urls.length > 1) {
       add({
         id: `dup-title-${title}`,
+        code: 'dup_title',
         category: 'on-page',
         severity: 'medium',
         issue: 'Several pages share one title',
@@ -379,9 +415,11 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
   const captured = htmlUrls.length - failed;
   const healthy = sitemap.ok && (htmlUrls.length === 0 || captured >= htmlUrls.length * 0.8);
   if (!healthy) {
-    runNotes.push(
-      `Only ${captured}/${htmlUrls.length} sampled pages were reached. Treat this run as incomplete rather than clean.`,
-    );
+    runNotes.push({
+      code: 'incomplete',
+      params: { captured, total: htmlUrls.length },
+      english: `Only ${captured}/${htmlUrls.length} sampled pages were reached. Treat this run as incomplete rather than clean.`,
+    });
   }
 
   const rank: Record<Severity, number> = { high: 0, medium: 1, low: 2 };

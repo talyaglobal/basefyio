@@ -12,7 +12,8 @@ import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { formatDateTime, humanizeCode } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
-import { alertMessage, notifyRootAlertsChanged } from '@/lib/root-alerts';
+import { alertText, notifyRootAlertsChanged } from '@/lib/root-alerts';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 export function alertSeverityClass(severity: string) {
   const v = severity.toUpperCase();
@@ -49,6 +50,7 @@ export function RootAlertDetailsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations('consoleAlerts.details');
+  const serverTexts = useServerTexts(open);
   const tAudit = useTranslations('consoleAlerts.audit');
   const tAlerts = useTranslations('consoleAlerts');
   const tErrors = useTranslations('errors');
@@ -163,10 +165,10 @@ export function RootAlertDetailsDialog({
           <div className="space-y-4 text-sm">
             <div className="rounded-lg border p-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-medium">{a.title}</p>
+                <p className="font-medium">{alertText(a, serverTexts).title}</p>
                 <span className={`rounded-xs px-2 py-0.5 text-xs ${alertSeverityClass(a.severity)}`}>{a.severity}</span>
               </div>
-              <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{alertMessage(a.message)}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{alertText(a, serverTexts).message}</p>
 
               <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
                 <div><span className="text-muted-foreground">{t('kind')}</span> <span className="ml-1" title={a.kind}>{humanizeCode(a.kind)}</span></div>

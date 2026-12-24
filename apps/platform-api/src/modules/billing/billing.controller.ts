@@ -38,6 +38,7 @@ import { ObservabilityService } from '../observability/observability.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { RequestWithTraceId } from '../../common/middleware/trace-id.middleware';
+import { withInsightCodes } from '../../common/text-codes/console-texts';
 
 const EMAIL_REPORTS_KEY = 'email_reports_config';
 
@@ -750,7 +751,7 @@ export class BillingController {
   @Get('management/stripe-overview')
   async stripeOverview() {
     if (!this.stripe.isEnabled()) {
-      return { configured: false, message: 'Stripe is not configured.' };
+      return withInsightCodes({ configured: false, message: 'Stripe is not configured.' });
     }
 
     const client = this.stripe.getClient();

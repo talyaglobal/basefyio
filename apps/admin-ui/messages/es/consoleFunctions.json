@@ -60,7 +60,17 @@
     "signal": "Señal",
     "subject": "Proyecto o cuenta",
     "detail": "Detalle",
-    "platform": "plataforma"
+    "platform": "plataforma",
+    "kind": {
+      "quota_near": "cuota casi agotada",
+      "quota_reached": "cuota alcanzada",
+      "rejected_calls": "llamadas rechazadas",
+      "failing_calls": "llamadas con error",
+      "deploy_churn": "muchos despliegues",
+      "egress_denied": "peticiones salientes rechazadas",
+      "free_account_over_cap": "cuenta Free por encima del tope",
+      "switch_on_burst": "oleada de activaciones"
+    }
   },
   "consumers": {
     "title": "Mayores consumidores de este mes",

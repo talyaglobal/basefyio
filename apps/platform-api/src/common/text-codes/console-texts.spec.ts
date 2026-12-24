@@ -156,6 +156,7 @@ describe('answers of the console', () => {
       {
         consoleStatus: async () => ({
           components: [{ label: 'API' }],
+          probes: [{ probe: 'api', detail: 'no answer within 5000 ms' }, { probe: 'db', detail: 'ECONNREFUSED' }],
           componentOptions: [{ id: 'email', label: 'E-mail delivery' }],
           incidents: { open: [incident], recent: [] },
           maintenance: [{ title: 'Moving the database', updates: [] }],
@@ -164,7 +165,12 @@ describe('answers of the console', () => {
       } as never,
       {} as never,
     );
-    expect(Object.values((await controller.consoleStatus()).textCodes ?? {}).map((c) => c.code)).toEqual([
+    const status = await controller.consoleStatus();
+    expect(status.probes).toEqual([
+      { probe: 'api', detail: 'no answer within 5000 ms', detailCode: { code: 'PROBE_NO_ANSWER', params: { ms: 5000 } } },
+      { probe: 'db', detail: 'ECONNREFUSED' },
+    ]);
+    expect(Object.values(status.textCodes ?? {}).map((c) => c.code)).toEqual([
       'COMPONENT_API',
       'COMPONENT_EMAIL',
       'INCIDENT_NOT_RESPONDING',

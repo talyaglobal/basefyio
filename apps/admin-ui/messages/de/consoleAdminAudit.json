@@ -74,7 +74,12 @@
       "restored": "Wiederhergestellt",
       "permanent": "Dauerhaft gelöscht"
     },
-    "noReason": "Kein Grund angegeben"
+    "noReason": "Kein Grund angegeben",
+    "reason": {
+      "parent_deleted": "Übergeordnetes Projekt gelöscht",
+      "preview_branch_deleted": "Preview-Branch gelöscht",
+      "preview_branch_retry": "Einrichtung des Preview-Branches wiederholt"
+    }
   },
   "entry": {
     "title": "Audit-Aktion",

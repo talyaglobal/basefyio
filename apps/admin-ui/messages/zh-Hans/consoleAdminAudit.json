@@ -74,7 +74,12 @@
       "restored": "已恢复",
       "permanent": "已永久删除"
     },
-    "noReason": "未提供原因"
+    "noReason": "未提供原因",
+    "reason": {
+      "parent_deleted": "父项目已删除",
+      "preview_branch_deleted": "预览分支已删除",
+      "preview_branch_retry": "已重试预览分支设置"
+    }
   },
   "entry": {
     "title": "审计操作",

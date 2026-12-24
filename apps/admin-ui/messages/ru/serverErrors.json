@@ -1024,5 +1024,19 @@
   "PUBBLER_CHANNEL_REQUIRED": "Канал Pubbler не выбран. Выберите его или задайте PUBBLER_DEFAULT_INTEGRATION_ID.",
   "CAMPAIGN_DATE_REQUIRED": "Для запланированной публикации нужна дата",
   "CAMPAIGN_DATE_INVALID": "Недопустимая дата",
-  "CAMPAIGN_PUBLISHING": "Эта кампания уже публикуется"
+  "CAMPAIGN_PUBLISHING": "Эта кампания уже публикуется",
+  "QUICKBOOKS_ENCRYPTION_KEY": "QuickBooks не настроен: в QB_ENCRYPTION_KEY должно быть значение не короче 16 символов. Только оно защищает сохранённые токены OAuth, и его нельзя получать из других учётных данных.",
+  "QUICKBOOKS_NOT_CONFIGURED": "QuickBooks не настроен. Задайте QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET и QUICKBOOKS_REDIRECT_URI.",
+  "QUICKBOOKS_STATE_EXPIRED": "Недействительный или просроченный state OAuth",
+  "QUICKBOOKS_LOG_NOT_FOUND": "Запись о синхронизации не найдена",
+  "QUICKBOOKS_NOT_FAILED": "Повторить можно только неудачные синхронизации (статус этой: «{status}»)",
+  "QUICKBOOKS_TEST_RECEIPT": "Тестовые квитанции нельзя отправить повторно",
+  "QUICKBOOKS_LOCK_UNAVAILABLE": "Блокировка повтора недоступна; в QuickBooks ничего не отправлено. Повторите попытку чуть позже.",
+  "QUICKBOOKS_RETRY_RUNNING": "Повтор для этого счёта уже выполняется",
+  "QUICKBOOKS_NOT_CONNECTED": "QuickBooks не подключён",
+  "QUICKBOOKS_TOKEN_REFUSED": "Не удалось обновить токен QuickBooks: {reason}",
+  "QUICKBOOKS_INVOICE_NOT_FOUND": "Счёт не найден",
+  "QUICKBOOKS_INVOICE_UNPAID": "В счёте нет оплаченной суммы",
+  "QUICKBOOKS_NO_RECEIPT": "В ответе QuickBooks нет id SalesReceipt",
+  "QUICKBOOKS_LOOKUP_FAILED": "Не удалось проверить, есть ли уже квитанция в QuickBooks, поэтому ничего не создано: {reason}"
 }

@@ -74,7 +74,12 @@
       "restored": "Dipulihkan",
       "permanent": "Dihapus permanen"
     },
-    "noReason": "Tidak ada alasan diberikan"
+    "noReason": "Tidak ada alasan diberikan",
+    "reason": {
+      "parent_deleted": "Proyek induk dihapus",
+      "preview_branch_deleted": "Branch pratinjau dihapus",
+      "preview_branch_retry": "Penyiapan branch pratinjau dicoba lagi"
+    }
   },
   "entry": {
     "title": "Tindakan Audit",

@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { AlertTriangle, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Dot paths of the scalar fields of an entity definition, in field order. */
 export function entityFieldPaths(fields: unknown[], prefix = ''): string[] {
@@ -63,6 +64,7 @@ export function EntityVectorsDialog({
   fields: unknown[];
 }) {
   const t = useTranslations('documents.vectors');
+  const serverTexts = useServerTexts(open);
   const tErrors = useTranslations('errors');
   const failure = (err: unknown) => errorText(err, tErrors, { fallback: t('requestFailed') });
   // `failure` changes with the language; the status must not load again for that.
@@ -348,7 +350,7 @@ export function EntityVectorsDialog({
                     </div>
                   )}
                   {reembedState?.status === 'FAILED' && reembedState.lastError && (
-                    <p className="text-xs text-destructive break-words">{reembedState.lastError}</p>
+                    <p className="text-xs text-destructive break-words">{serverTexts.text(reembedState.lastError, reembedState.lastErrorCode)}</p>
                   )}
                 </div>
               )}

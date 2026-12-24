@@ -60,7 +60,17 @@
     "signal": "Signal",
     "subject": "Projet ou compte",
     "detail": "Détail",
-    "platform": "plateforme"
+    "platform": "plateforme",
+    "kind": {
+      "quota_near": "quota presque épuisé",
+      "quota_reached": "quota atteint",
+      "rejected_calls": "appels refusés",
+      "failing_calls": "appels en échec",
+      "deploy_churn": "nombreux déploiements",
+      "egress_denied": "requêtes sortantes refusées",
+      "free_account_over_cap": "compte Free au-dessus du plafond",
+      "switch_on_burst": "vague d’activations"
+    }
   },
   "consumers": {
     "title": "Plus gros consommateurs ce mois-ci",
