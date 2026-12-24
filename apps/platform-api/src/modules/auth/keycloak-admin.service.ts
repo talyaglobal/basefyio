@@ -470,7 +470,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         baseUrl: this.config.get<string>('keycloak.url'),
         requestOptions: keycloakAdminRequestOptions(),
       }),
+      (usedToken) => this.renewAdminClient(usedToken),
     );
+    this.retryAdminCallsWithNewToken();
     // The migration worker signs in on first use (ensureAuth) and runs none of the platform start-up steps
     // (master realm, platform client, identity providers, realm SMTP): those belong to the api.
     this.bootstrap = isMigrationWorkerProcess() ? Promise.resolve() : this.bootstrapInBackground();
@@ -478,6 +480,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
 
   onModuleDestroy() {
     this.stopped = true;
+    clearInterval(this.signInTokenTimer);
+    if (this.adminRetryInterceptor !== null) axios.interceptors.response.eject(this.adminRetryInterceptor);
+    this.adminRetryInterceptor = null;
   }
 
   /** Settles when the start-up steps have run (tests, tools). Never rejects. */
@@ -523,6 +528,32 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       }
     }
     this.ready = true;
+    // Keycloak may be upgraded while this process runs, and that is when the setting changes.
+    this.signInTokenTimer = setInterval(() => void this.ensureFullSignInTokens(), KeycloakAdminService.SIGN_IN_TOKEN_CHECK_MS);
+    this.signInTokenTimer.unref?.();
+  }
+
+  private static readonly SIGN_IN_TOKEN_CHECK_MS = 5 * 60_000;
+  private signInTokenTimer?: NodeJS.Timeout;
+  private signInTokenCheck: Promise<void> | null = null;
+
+  /**
+   * Makes sure the platform sign-in client issues full access tokens (see ensureSignInClientFullTokens).
+   * Runs at start-up, every five minutes, and when a sign-in returns a token without `sub`; callers
+   * that arrive together share one check. Never throws.
+   */
+  ensureFullSignInTokens(): Promise<void> {
+    this.signInTokenCheck ??= (async () => {
+      try {
+        await this.ensureAuth();
+        await this.ensureSignInClientFullTokens();
+      } catch (err: any) {
+        this.logger.warn(`Could not check the sign-in client's token settings: ${String(err?.message ?? err).slice(0, 160)}`);
+      }
+    })().finally(() => {
+      this.signInTokenCheck = null;
+    });
+    return this.signInTokenCheck;
   }
 
   /**
@@ -686,6 +717,60 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   private adminTokenInflight: Promise<string> | null = null;
   private static readonly ADMIN_TOKEN_SAFETY_MS = 15_000;
 
+  /** A new admin token that is refused as well is not a lost session: no further sign-in for this long. */
+  private static readonly ADMIN_RENEW_PAUSE_MS = 5_000;
+  private adminTokenIssuedAt = 0;
+  private adminClientIssuedAt = 0;
+  private adminRetryInterceptor: number | null = null;
+
+  /**
+   * Admin tokens are kept until shortly before they expire (30 minutes). When Keycloak restarts and
+   * loses its sessions it refuses them with 401 long before that, and every admin call would fail until
+   * then. A refused admin request signs in again and is sent once more; Keycloak checks the token before
+   * it does anything, so nothing runs twice. Only requests to the admin API that carry this service's own
+   * token are touched.
+   */
+  private retryAdminCallsWithNewToken(): void {
+    const use = axios.interceptors?.response?.use;
+    if (this.adminRetryInterceptor !== null || typeof use !== 'function') return;
+    const adminBase = `${String(this.config.get<string>('keycloak.url') ?? '').replace(/\/+$/, '')}/admin/`;
+    const retry = async (err: any) => {
+      const cfg = err?.config;
+      if (err?.response?.status !== 401 || !cfg || cfg.adminTokenRenewed || !String(cfg.url ?? '').startsWith(adminBase)) throw err;
+      const used = /^Bearer (.+)$/.exec(String(cfg.headers?.Authorization ?? ''))?.[1];
+      if (!used || !this.issuedAdminTokens.includes(used)) throw err;
+      if (this.adminToken?.value === used) {
+        if (Date.now() - this.adminTokenIssuedAt < KeycloakAdminService.ADMIN_RENEW_PAUSE_MS) throw err;
+        this.adminToken = null;
+      }
+      const fresh = await this.getAdminAccessToken();
+      cfg.headers.Authorization = `Bearer ${fresh}`;
+      return axios.request({ ...cfg, adminTokenRenewed: true } as any);
+    };
+    // A call with its own validateStatus receives the 401 as an answer, not as an error; when there is
+    // nothing to retry it gets that same answer back.
+    this.adminRetryInterceptor = axios.interceptors.response.use((res) => {
+      if (res?.status !== 401) return res;
+      return retry({ config: res.config, response: res }).catch((err: any) => {
+        if (err?.response === res) return res;
+        throw err;
+      });
+    }, retry);
+  }
+
+  /** The last tokens getAdminAccessToken() handed out: a request may still carry the one before the current. */
+  private issuedAdminTokens: string[] = [];
+
+  /** For the admin client: true when it now holds another token than the one that was refused. */
+  private async renewAdminClient(usedToken: string): Promise<boolean> {
+    if (this.client.accessToken === usedToken) {
+      if (Date.now() - this.adminClientIssuedAt < KeycloakAdminService.ADMIN_RENEW_PAUSE_MS) return false;
+      this.adminClientValidUntil = 0;
+    }
+    await this.ensureAuth();
+    return this.client.accessToken !== usedToken;
+  }
+
   private async getAdminAccessToken(): Promise<string> {
     const cached = this.adminToken;
     if (cached && cached.expiresAt - Date.now() > KeycloakAdminService.ADMIN_TOKEN_SAFETY_MS) return cached.value;
@@ -705,6 +790,8 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         const ttlMs = Number(data.expires_in) > 0 ? Number(data.expires_in) * 1000 : 0;
         // A token with no usable lifetime is used once and not kept.
         this.adminToken = ttlMs > 0 ? { value: data.access_token, expiresAt: Date.now() + ttlMs } : null;
+        this.adminTokenIssuedAt = Date.now();
+        this.issuedAdminTokens = [data.access_token as string, ...this.issuedAdminTokens].slice(0, 3);
         return data.access_token as string;
       })
       .finally(() => {
@@ -935,6 +1022,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     // 15 s of margin so a call that starts just before expiry is not rejected.
     const exp = KeycloakAdminService.tokenExpiryMs(this.client.accessToken);
     this.adminClientValidUntil = exp ? exp - 15_000 : 0;
+    this.adminClientIssuedAt = Date.now();
   }
 
   /** `exp` of a JWT in epoch ms, or 0 when it cannot be read. */

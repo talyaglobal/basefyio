@@ -26,6 +26,18 @@ export interface DependencyChecks {
 /** A dependency that does not answer within this is reported as failing. */
 const CHECK_TIMEOUT_MS = 1_000;
 
+/** Keycloak's management address: the same host on port 9000. */
+function managementHealthUrl(base: string): string | null {
+  try {
+    const url = new URL(base);
+    url.port = '9000';
+    url.pathname = '/health/ready';
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The dependencies the API cannot serve without, each probed with a bounded
  * wait so a hung dependency can never hang the health route itself.
@@ -63,9 +75,19 @@ export class HealthService {
   async keycloak(): Promise<CheckResult> {
     const base = (this.config.get<string>('keycloak.url') || '').replace(/\/+$/, '');
     if (!base) return { state: 'skipped', detail: 'not configured' };
-    // Keycloak 25+ serves health on the management port; KEYCLOAK_HEALTH_URL says where.
-    const url = (this.config.get<string>('keycloak.healthUrl') || '').trim() || `${base}/health/ready`;
-    return this.timed(() => this.expect200(url));
+    const configured = (this.config.get<string>('keycloak.healthUrl') || '').trim();
+    if (configured) return this.timed(() => this.expect200(configured));
+    // Up to Keycloak 24 health is served beside the sign-in pages; from 25 on it is a 404 there and answers on the
+    // management port. Asking both keeps this check right while Keycloak is upgraded under a running API.
+    return this.timed(async () => {
+      try {
+        await this.expect200(`${base}/health/ready`);
+      } catch (err: any) {
+        const management = err?.message === 'HTTP 404' ? managementHealthUrl(base) : null;
+        if (!management) throw err;
+        await this.expect200(management);
+      }
+    });
   }
 
   async storage(): Promise<CheckResult> {

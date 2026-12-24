@@ -6,7 +6,7 @@
 # port 9000, and the bootstrap admin is set with KC_BOOTSTRAP_ADMIN_*.
 services:
   keycloak:
-    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.1}
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.4}
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}

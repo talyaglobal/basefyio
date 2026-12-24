@@ -1,0 +1,9 @@
+# Keycloak 26 on the production-shaped file, together with ../keycloak-26.yml.
+#
+# With a bare host name, as docker-compose.prod.yml sets it for Keycloak 24, Keycloak 26 takes the scheme and port from
+# each request. The API calls it over http inside the network, so tokens would name an http issuer and the API would
+# refuse them. A full URL fixes the issuer. It is set only here because Keycloak 24 does not accept a URL in KC_HOSTNAME.
+services:
+  keycloak:
+    environment:
+      KC_HOSTNAME: https://auth.${DOMAIN}

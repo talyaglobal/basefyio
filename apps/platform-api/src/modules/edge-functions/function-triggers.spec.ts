@@ -506,6 +506,8 @@ describe('FunctionEventsService: results, retries, dead letters', () => {
   });
 
   it('caps: past the per-minute or waiting cap an event is dropped and an asynchronous call refused with 429', async () => {
+    // The cap counts per clock minute: hold the clock, or a run that crosses a minute starts at zero again.
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 1, 12, 0, 30));
     const { events, prisma } = setup({ planName: 'free' });
     for (let i = 0; i < TRIGGER_CAPS.free.eventsPerMinute; i++) expect((await events.admitEvents('proj-a', 1)).ok).toBe(true);
     expect((await events.admitEvents('proj-a', 1)).ok).toBe(false);
@@ -514,6 +516,7 @@ describe('FunctionEventsService: results, retries, dead letters', () => {
     expect(prisma.edgeFunctionEvent.rows).toHaveLength(0);
     // Another project is not affected.
     expect(await events.enqueueTriggerEvent({ id: T1, projectId: 'proj-b', functionId: 'fn-b', maxAttempts: 5 }, 'auth.user.created', {})).toEqual(expect.any(String));
+    clock.mockRestore();
   });
 
   it('run again: a dead event goes back to pending from attempt 0; a running one is refused (409)', async () => {

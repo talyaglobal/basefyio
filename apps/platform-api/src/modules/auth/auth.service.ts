@@ -1047,13 +1047,16 @@ return 0
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         }),
       );
-      return data as {
-        access_token: string;
-        refresh_token: string;
-        id_token?: string;
-        expires_in: number;
-        token_type: string;
-      };
+      return this.withFullClaims(
+        data as {
+          access_token: string;
+          refresh_token: string;
+          id_token?: string;
+          expires_in: number;
+          token_type: string;
+        },
+        clientId!,
+      );
     };
 
     let data!: {
@@ -1852,7 +1855,7 @@ return 0
           { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
         ),
       );
-      data = res.data;
+      data = await this.withFullClaims(res.data, clientId);
     } catch (err: any) {
       const status = err?.response?.status;
       const kcError = err?.response?.data?.error;
@@ -2139,6 +2142,40 @@ return 0
     }
   }
 
+  /**
+   * An upgrade to Keycloak 26 switches the sign-in client to lightweight access tokens, which carry no
+   * `sub` and no `email`; every guarded route reads both. Such a token means the setting is on: it is
+   * switched back and the session is refreshed once, so the person signs in on the first try. Every other token
+   * passes untouched, and a failed repair returns what Keycloak sent.
+   */
+  private async withFullClaims<T extends { access_token: string; refresh_token: string }>(data: T, clientId: string): Promise<T> {
+    if (!AuthService.isTokenWithoutSubject(data?.access_token) || !data.refresh_token) return data;
+    try {
+      await this.keycloak.ensureFullSignInTokens();
+      const { data: renewed } = await firstValueFrom(
+        this.http.post(
+          `${this.config.get<string>('keycloak.url')}/realms/master/protocol/openid-connect/token`,
+          new URLSearchParams({ grant_type: 'refresh_token', client_id: clientId, refresh_token: data.refresh_token }).toString(),
+          { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+        ),
+      );
+      return renewed?.access_token && renewed?.refresh_token ? (renewed as T) : data;
+    } catch (err: any) {
+      this.logger.warn(`Sign-in token without a subject could not be renewed: ${String(err?.message ?? err).slice(0, 160)}`);
+      return data;
+    }
+  }
+
+  /** A readable JWT that names no subject; anything that cannot be read is not judged here. */
+  private static isTokenWithoutSubject(token: string | undefined): boolean {
+    try {
+      const claims = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'));
+      return !!claims && typeof claims === 'object' && typeof claims.exp === 'number' && !claims.sub;
+    } catch {
+      return false;
+    }
+  }
+
   async refresh(refreshToken: string) {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
@@ -2156,12 +2193,15 @@ return 0
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         }),
       );
-      return data as {
-        access_token: string;
-        refresh_token: string;
-        id_token?: string;
-        expires_in: number;
-      };
+      return this.withFullClaims(
+        data as {
+          access_token: string;
+          refresh_token: string;
+          id_token?: string;
+          expires_in: number;
+        },
+        clientId,
+      );
     };
 
     // A refresh token is only valid for the client that issued it (its `azp` claim):

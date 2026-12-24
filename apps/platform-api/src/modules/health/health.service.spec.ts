@@ -69,6 +69,22 @@ describe('HealthService', () => {
     fetchSpy.mockRestore();
   });
 
+  it('asks the management port when the sign-in port has no health page', async () => {
+    const config = { get: (key: string) => (key === 'keycloak.url' ? 'http://keycloak:8080' : undefined) };
+    const svc = new HealthService({} as any, {} as any, config as any, undefined);
+    let management = 200;
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch' as any)
+      .mockImplementation(async (url: any) => ({ status: String(url).includes(':9000/') ? management : 404 }) as any);
+
+    expect((await svc.keycloak()).state).toBe('ok');
+    expect(fetchSpy.mock.calls.map((c: any[]) => c[0])).toEqual(['http://keycloak:8080/health/ready', 'http://keycloak:9000/health/ready']);
+
+    management = 503;
+    expect(await svc.keycloak()).toMatchObject({ state: 'failing', detail: 'HTTP 503' });
+    fetchSpy.mockRestore();
+  });
+
   it('reports the document store through its own ping', async () => {
     const prisma = { $queryRaw: async () => [] };
     const redis = { getClient: () => ({ ping: async () => 'PONG' }) };

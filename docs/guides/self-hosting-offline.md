@@ -59,7 +59,7 @@ supported versions, and whether the release changed the database:
 ```
 Release v2.9.8  (database changes since the previous release: none)
   Component    Default  Supported / pinned
-  Keycloak     24       24.0.5 26.8.1
+  Keycloak     24       24.0.5 26.8.4
   PostgreSQL   16       pgvector/pgvector:0.8.7-pg16-bookworm (self-host); docker/postgres (production-shaped)
   MinIO                 ghcr.io/…/basefyio-minio:RELEASE.2025-09-07T16-13-09Z | chainguard/minio@sha256:…
   PgBouncer             edoburu/pgbouncer:v1.25.1-p0
@@ -128,8 +128,19 @@ cannot go back. Moving an existing installation from 24 to 26 therefore asks for
 confirmation (`BASEFYIO_CONFIRM_KEYCLOAK_26=yes` when unattended), takes a backup
 of every database first, and refuses the reverse direction — returning to 24
 means restoring that backup. Everyone signs in again after the switch. From
-Keycloak 25 on, its health endpoint lives on the management port 9000; the
-installer points the API's health check there.
+Keycloak 25 on, its health and metrics endpoints live on the management port
+9000 and answer 404 on 8080; the installer points the API's health check there.
+Point your own probes at port 9000 too, and do not publish it.
+
+On Keycloak 26, `KC_HOSTNAME` must be a full URL (`https://auth.example.com`).
+With a bare host name Keycloak takes the scheme and port from each request: the
+API calls it over `http` inside the network, so the tokens name an `http`
+issuer, the API refuses them, and sessions made on 24 cannot be refreshed.
+Keycloak 24 is the other way round and needs the bare name. On the
+production-shaped file `deploy/compose/prod/keycloak-26.yml` sets the URL, and
+the installer adds it; set it yourself if you write your own overlay. An
+installation that already ran 26 with the bare name signs everyone out once when
+the URL is set, because tokens from before name the old issuer.
 
 Keycloak 25 and newer also give the master realm's `admin-cli` client
 lightweight access tokens, which carry no `sub` or `email` — and dashboard
@@ -277,7 +288,7 @@ services:
   keycloak:
     environment:
       KC_PROXY_HEADERS: xforwarded
-      KC_HOSTNAME: auth.basefyio.internal.example
+      KC_HOSTNAME: auth.basefyio.internal.example # Keycloak 26: https://auth.basefyio.internal.example
 ```
 
 ```bash
@@ -307,6 +318,7 @@ does can be done by hand. The overlays live in `deploy/compose/`:
 | File | Option |
 |---|---|
 | `keycloak-26.yml` | Keycloak 26 (image, bootstrap admin, health on port 9000) |
+| `prod/keycloak-26.yml` | with `keycloak-26.yml` on the production-shaped file: the full public URL Keycloak 26 needs |
 | `keycloak-external.yml` | no bundled Keycloak; `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL` |
 | `postgres-direct.yml` | Postgres on `POSTGRES_DIRECT_BIND:POSTGRES_DIRECT_PORT` |
 | `pgbouncer-local.yml`, `pgbouncer-closed.yml` | where PgBouncer listens |

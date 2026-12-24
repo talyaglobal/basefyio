@@ -931,8 +931,12 @@ export function keycloakAdminRequestOptions(): RequestInit {
  * The admin client with every resource method and `auth()` run through the `admin` breaker of the
  * realm the call names (`{ realm }` in its first argument, else the client's own realm, `master`)
  * and the admin timeout. Fields and other methods pass through unchanged.
+ *
+ * `onUnauthorized` is asked when a resource method is answered 401: Keycloak refused the token before
+ * doing anything, for example because its session is gone after a restart. When it resolves to true (there is
+ * a new token on the client) the call is made once more; otherwise the 401 goes to the caller.
  */
-export function guardKeycloakAdminClient<T extends object>(client: T): T {
+export function guardKeycloakAdminClient<T extends object>(client: T, onUnauthorized?: (usedToken: string) => Promise<boolean>): T {
   const resourceProxies = new WeakMap<object, object>();
   const clientRealm = () => normalizeRealm((client as any).realmName ?? MASTER_REALM);
   const realmOfArgs = (args: unknown[]): string => {
@@ -942,13 +946,22 @@ export function guardKeycloakAdminClient<T extends object>(client: T): T {
   const wrapFn = (owner: object, fn: (...a: unknown[]) => unknown, realmFor: (args: unknown[]) => string) =>
     (...args: unknown[]) =>
       guardedKeycloakCall('admin', () => Promise.resolve(fn.apply(owner, args)), { realm: realmFor(args) });
+  const withNewToken = (call: (...a: unknown[]) => Promise<unknown>) => async (...args: unknown[]) => {
+    const usedToken = String((client as any).accessToken ?? '');
+    try {
+      return await call(...args);
+    } catch (err: any) {
+      if (err?.response?.status !== 401 || !onUnauthorized || !(await onUnauthorized(usedToken))) throw err;
+      return call(...args);
+    }
+  };
   const resourceProxy = (resource: object): object => {
     let proxy = resourceProxies.get(resource);
     if (!proxy) {
       proxy = new Proxy(resource, {
         get(res, key) {
           const v = Reflect.get(res, key, res);
-          return typeof v === 'function' ? wrapFn(res, v as (...a: unknown[]) => unknown, realmOfArgs) : v;
+          return typeof v === 'function' ? withNewToken(wrapFn(res, v as (...a: unknown[]) => unknown, realmOfArgs)) : v;
         },
       });
       resourceProxies.set(resource, proxy);
