@@ -417,7 +417,9 @@ compose_files() {
   FILE_ARGS=(-f "$BASE_FILE")
   OVERLAYS=()
   case "$BASEFYIO_KEYCLOAK" in
-    26) OVERLAYS+=(deploy/compose/keycloak-26.yml) ;;
+    26)
+      OVERLAYS+=(deploy/compose/keycloak-26.yml)
+      [ "$BASEFYIO_BASE" = prod ] && OVERLAYS+=(deploy/compose/prod/keycloak-26.yml) ;;
     external) OVERLAYS+=(deploy/compose/keycloak-external.yml) ;;
   esac
   [ "$BASEFYIO_DB_ADMIN_ROLE" = yes ] && OVERLAYS+=(deploy/compose/postgres-direct.yml)
