@@ -153,11 +153,11 @@
     },
     "contact": {
       "title": "11. Contact",
-      "text": "Questions ou demandes : <mail>support@talyasmart.com</mail>."
+      "text": "Questions ou demandes : <mail>support@basefyio.com</mail>."
     },
     "marketing": {
       "title": "Communications marketing",
-      "text": "La création d’un compte ne vaut pas consentement au marketing. Le formulaire d’inscription comporte une case distincte et facultative, qui n’est pas cochée par défaut. Ce n’est que si vous la cochez que nous utilisons les données de votre compte (nom et adresse e-mail) pour vous envoyer des communications promotionnelles sur basefyio et sur des produits et services associés exploités par la même société, Talya Smart. Nous enregistrons la date à laquelle vous avez donné ce consentement, l’endroit où vous l’avez donné et la version de la présente politique alors en vigueur. Nous ne vendons pas vos données à cette fin. Vous pouvez retirer votre consentement à tout moment au moyen de l’option de désabonnement présente dans un message ou en écrivant à <mail>support@talyasmart.com</mail> ; le retrait du consentement n’affecte pas la licéité du traitement antérieur, et nous continuerons à envoyer les avis relatifs au service, à la sécurité, à la facturation et au compte, qui ne sont pas du marketing.",
+      "text": "La création d’un compte ne vaut pas consentement au marketing. Le formulaire d’inscription comporte une case distincte et facultative, qui n’est pas cochée par défaut. Ce n’est que si vous la cochez que nous utilisons les données de votre compte (nom et adresse e-mail) pour vous envoyer des communications promotionnelles sur basefyio et sur des produits et services associés exploités par la même société, Talya Smart. Nous enregistrons la date à laquelle vous avez donné ce consentement, l’endroit où vous l’avez donné et la version de la présente politique alors en vigueur. Nous ne vendons pas vos données à cette fin. Vous pouvez retirer votre consentement à tout moment au moyen de l’option de désabonnement présente dans un message ou en écrivant à <mail>support@basefyio.com</mail> ; le retrait du consentement n’affecte pas la licéité du traitement antérieur, et nous continuerons à envoyer les avis relatifs au service, à la sécurité, à la facturation et au compte, qui ne sont pas du marketing.",
       "text2": "Ce document est fourni par souci de transparence et peut être mis à jour à la suite d’une revue juridique propre à votre juridiction."
     },
     "regional": {
@@ -167,13 +167,13 @@
         "title": "Espace économique européen et Royaume-Uni (RGPD)",
         "text": "Talya Smart est le responsable du traitement des données de votre compte. Nous nous fondons sur les bases légales suivantes au titre de l’article 6, paragraphe 1, du RGPD : l’exécution de notre contrat avec vous, nos intérêts légitimes à exploiter un service sécurisé, nos obligations légales et, lorsque cela est requis, votre consentement.",
         "text2": "Vous pouvez demander l’accès à vos données personnelles, leur rectification ou leur effacement, la limitation du traitement et une copie portable, et vous pouvez vous opposer au traitement. Vous pouvez retirer un consentement à tout moment, sans que cela affecte le traitement antérieur. Vous avez également le droit d’introduire une réclamation auprès de votre autorité de protection des données.",
-        "text3": "Pour exercer ces droits, écrivez à <mail>support@talyasmart.com</mail>."
+        "text3": "Pour exercer ces droits, écrivez à <mail>support@basefyio.com</mail>."
       },
       "us": {
         "title": "États-Unis, y compris la Californie",
         "text": "Nous collectons des identifiants (tels que le nom, l’adresse e-mail et l’adresse IP), des données de facturation et d’abonnement, l’activité Internet sur notre site web et notre service, ainsi que le contenu que vous stockez dans vos projets, aux fins décrites ci-dessus.",
         "text2": "Selon votre État, vous pouvez demander à connaître les informations personnelles que nous détenons et à y accéder, à les rectifier ou à les supprimer, à en recevoir une copie portable et à vous opposer à leur vente, à leur partage ou à la publicité ciblée. Nous ne vendons pas vos informations personnelles contre de l’argent, et nous ne vous traiterons pas différemment parce que vous exercez ces droits.",
-        "text3": "Pour présenter une demande, écrivez à <mail>support@talyasmart.com</mail>. Nous pouvons être amenés à vérifier votre identité, et un mandataire autorisé peut agir pour vous."
+        "text3": "Pour présenter une demande, écrivez à <mail>support@basefyio.com</mail>. Nous pouvons être amenés à vérifier votre identité, et un mandataire autorisé peut agir pour vous."
       },
       "turkiye": {
         "title": "Turquie (KVKK)",
@@ -231,11 +231,11 @@
     },
     "contact": {
       "title": "9. Contact",
-      "text": "Questions : <mail>support@talyasmart.com</mail>."
+      "text": "Questions : <mail>support@basefyio.com</mail>."
     },
     "marketing": {
       "title": "Communications marketing",
-      "text": "La création d’un compte ne signifie pas à elle seule que vous acceptez de recevoir des communications promotionnelles. Nous envoyons des messages promotionnels sur basefyio, et sur des produits et services associés exploités par la même société, uniquement si vous avez coché la case marketing distincte et facultative lors de votre inscription. Vous pouvez retirer ce consentement à tout moment au moyen de l’option de désabonnement présente dans un message ou en écrivant à <mail>support@talyasmart.com</mail>. Les avis relatifs au service, à la sécurité, à la facturation et au compte ne sont pas du marketing et nous continuons à les envoyer.",
+      "text": "La création d’un compte ne signifie pas à elle seule que vous acceptez de recevoir des communications promotionnelles. Nous envoyons des messages promotionnels sur basefyio, et sur des produits et services associés exploités par la même société, uniquement si vous avez coché la case marketing distincte et facultative lors de votre inscription. Vous pouvez retirer ce consentement à tout moment au moyen de l’option de désabonnement présente dans un message ou en écrivant à <mail>support@basefyio.com</mail>. Les avis relatifs au service, à la sécurité, à la facturation et au compte ne sont pas du marketing et nous continuons à les envoyer.",
       "text2": "Ce document est fourni par souci de transparence et peut être mis à jour à la suite d’une revue juridique propre à votre juridiction."
     }
   },
@@ -328,7 +328,7 @@
         "data": "Identifiant de cookie, pages visitées, informations sur l’appareil et le navigateur (uniquement après que vous avez accepté la mesure d’audience là où un accord est requis, et jamais lorsque Global Privacy Control est activé)."
       }
     },
-    "contact": "Questions : <mail>support@talyasmart.com</mail>."
+    "contact": "Questions : <mail>support@basefyio.com</mail>."
   },
   "careersPrivacy": {
     "meta": {

@@ -7,7 +7,7 @@ import { Link } from "@/ui/link";
 /** The tags a legal text uses; a page adds its own. */
 export const legalTags = {
   strong: (words: ReactNode) => <strong>{words}</strong>,
-  mail: (words: ReactNode) => <a href="mailto:support@talyasmart.com">{words}</a>,
+  mail: (words: ReactNode) => <a href="mailto:support@basefyio.com">{words}</a>,
   privacy: (words: ReactNode) => <Link href="/privacy">{words}</Link>,
   kvkk: (words: ReactNode) => <Link href="/kvkk">{words}</Link>,
 };

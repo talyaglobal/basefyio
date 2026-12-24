@@ -153,11 +153,11 @@
     },
     "contact": {
       "title": "11. Contacto",
-      "text": "Preguntas o solicitudes: <mail>support@talyasmart.com</mail>."
+      "text": "Preguntas o solicitudes: <mail>support@basefyio.com</mail>."
     },
     "marketing": {
       "title": "Comunicaciones comerciales",
-      "text": "Crear una cuenta no es consentir el envío de comunicaciones comerciales. El formulario de registro tiene una casilla aparte y opcional que no está marcada por defecto. Solo si la marcas usamos los datos de tu cuenta (nombre y dirección de correo) para enviarte comunicaciones promocionales sobre basefyio y sobre productos y servicios relacionados operados por la misma empresa, Talya Smart. Registramos cuándo diste ese consentimiento, dónde lo diste y la versión de esta política vigente en ese momento. No vendemos tus datos con este fin. Puedes retirar el consentimiento en cualquier momento usando la opción de cancelar la suscripción de un mensaje o escribiendo a <mail>support@talyasmart.com</mail>; retirar el consentimiento no afecta a la licitud del tratamiento anterior, y seguiremos enviando los avisos de servicio, seguridad, facturación y cuenta, que no son comunicaciones comerciales.",
+      "text": "Crear una cuenta no es consentir el envío de comunicaciones comerciales. El formulario de registro tiene una casilla aparte y opcional que no está marcada por defecto. Solo si la marcas usamos los datos de tu cuenta (nombre y dirección de correo) para enviarte comunicaciones promocionales sobre basefyio y sobre productos y servicios relacionados operados por la misma empresa, Talya Smart. Registramos cuándo diste ese consentimiento, dónde lo diste y la versión de esta política vigente en ese momento. No vendemos tus datos con este fin. Puedes retirar el consentimiento en cualquier momento usando la opción de cancelar la suscripción de un mensaje o escribiendo a <mail>support@basefyio.com</mail>; retirar el consentimiento no afecta a la licitud del tratamiento anterior, y seguiremos enviando los avisos de servicio, seguridad, facturación y cuenta, que no son comunicaciones comerciales.",
       "text2": "Este documento se ofrece con fines de transparencia y puede actualizarse para reflejar la revisión jurídica correspondiente a tu jurisdicción."
     },
     "regional": {
@@ -167,13 +167,13 @@
         "title": "Espacio Económico Europeo y Reino Unido (RGPD)",
         "text": "Talya Smart es el responsable del tratamiento de los datos de tu cuenta. Nos apoyamos en estas bases jurídicas del artículo 6, apartado 1, del RGPD: la ejecución de nuestro contrato contigo, nuestro interés legítimo en prestar un servicio seguro, nuestras obligaciones legales y, cuando se exige, tu consentimiento.",
         "text2": "Puedes solicitar el acceso a tus datos personales, su rectificación o supresión, la limitación del tratamiento y una copia portable, y puedes oponerte al tratamiento. Puedes retirar un consentimiento en cualquier momento, sin que ello afecte al tratamiento anterior. También tienes derecho a presentar una reclamación ante tu autoridad de protección de datos.",
-        "text3": "Para ejercer estos derechos, escribe a <mail>support@talyasmart.com</mail>."
+        "text3": "Para ejercer estos derechos, escribe a <mail>support@basefyio.com</mail>."
       },
       "us": {
         "title": "Estados Unidos, incluida California",
         "text": "Recogemos identificadores (como nombre, correo y dirección IP), registros de facturación y suscripción, actividad en internet en nuestro sitio web y servicio, y el contenido que guardas en tus proyectos, para las finalidades descritas arriba.",
         "text2": "Según tu estado, puedes pedir conocer la información personal que tenemos y acceder a ella, rectificarla o suprimirla, recibir una copia portable y oponerte a su venta, a que se comparta o a la publicidad dirigida. No vendemos tu información personal a cambio de dinero y no te trataremos de forma distinta por ejercer estos derechos.",
-        "text3": "Para presentar una solicitud, escribe a <mail>support@talyasmart.com</mail>. Es posible que tengamos que verificar tu identidad, y un agente autorizado puede actuar en tu nombre."
+        "text3": "Para presentar una solicitud, escribe a <mail>support@basefyio.com</mail>. Es posible que tengamos que verificar tu identidad, y un agente autorizado puede actuar en tu nombre."
       },
       "turkiye": {
         "title": "Turquía (KVKK)",
@@ -231,11 +231,11 @@
     },
     "contact": {
       "title": "9. Contacto",
-      "text": "Preguntas: <mail>support@talyasmart.com</mail>."
+      "text": "Preguntas: <mail>support@basefyio.com</mail>."
     },
     "marketing": {
       "title": "Comunicaciones comerciales",
-      "text": "Crear una cuenta no significa por sí solo que aceptes recibir comunicaciones promocionales. Enviamos mensajes promocionales sobre basefyio, y sobre productos y servicios relacionados operados por la misma empresa, solo si marcaste al registrarte la casilla aparte y opcional de comunicaciones comerciales. Puedes retirar ese consentimiento en cualquier momento usando la opción de cancelar la suscripción de un mensaje o escribiendo a <mail>support@talyasmart.com</mail>. Los avisos de servicio, seguridad, facturación y cuenta no son comunicaciones comerciales y seguiremos enviándolos.",
+      "text": "Crear una cuenta no significa por sí solo que aceptes recibir comunicaciones promocionales. Enviamos mensajes promocionales sobre basefyio, y sobre productos y servicios relacionados operados por la misma empresa, solo si marcaste al registrarte la casilla aparte y opcional de comunicaciones comerciales. Puedes retirar ese consentimiento en cualquier momento usando la opción de cancelar la suscripción de un mensaje o escribiendo a <mail>support@basefyio.com</mail>. Los avisos de servicio, seguridad, facturación y cuenta no son comunicaciones comerciales y seguiremos enviándolos.",
       "text2": "Este documento se ofrece con fines de transparencia y puede actualizarse para reflejar la revisión jurídica correspondiente a tu jurisdicción."
     }
   },
@@ -328,7 +328,7 @@
         "data": "Identificador de cookie, páginas visitadas, información del dispositivo y del navegador (solo después de que aceptes la analítica cuando se exige tu consentimiento, y nunca con Global Privacy Control activado)."
       }
     },
-    "contact": "Preguntas: <mail>support@talyasmart.com</mail>."
+    "contact": "Preguntas: <mail>support@basefyio.com</mail>."
   },
   "careersPrivacy": {
     "meta": {

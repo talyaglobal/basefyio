@@ -153,11 +153,11 @@
     },
     "contact": {
       "title": "11. Contact",
-      "text": "Questions or requests: <mail>support@talyasmart.com</mail>."
+      "text": "Questions or requests: <mail>support@basefyio.com</mail>."
     },
     "marketing": {
       "title": "Marketing communications",
-      "text": "Creating an account is not consent to marketing. The sign-up form has a separate, optional box that is not ticked by default. Only if you tick it do we use your account data (name and email address) to send you promotional communications about basefyio and about related products and services operated by the same company, Talya Smart. We record when you gave that consent, where you gave it and the version of this policy in force. We do not sell your data for this purpose. You can withdraw consent at any time by using the unsubscribe option in a message or by writing to <mail>support@talyasmart.com</mail>; withdrawing consent does not affect the lawfulness of earlier processing, and we will keep sending service, security, billing, and account notices, which are not marketing.",
+      "text": "Creating an account is not consent to marketing. The sign-up form has a separate, optional box that is not ticked by default. Only if you tick it do we use your account data (name and email address) to send you promotional communications about basefyio and about related products and services operated by the same company, Talya Smart. We record when you gave that consent, where you gave it and the version of this policy in force. We do not sell your data for this purpose. You can withdraw consent at any time by using the unsubscribe option in a message or by writing to <mail>support@basefyio.com</mail>; withdrawing consent does not affect the lawfulness of earlier processing, and we will keep sending service, security, billing, and account notices, which are not marketing.",
       "text2": "This document is provided for transparency and may be updated to reflect legal review for your jurisdiction."
     },
     "regional": {
@@ -167,13 +167,13 @@
         "title": "European Economic Area and United Kingdom (GDPR)",
         "text": "Talya Smart is the controller of your account data. We rely on these legal bases under Article 6(1) GDPR: performing our contract with you, our legitimate interests in running a secure service, our legal obligations and, where required, your consent.",
         "text2": "You may ask for access to your personal data, its correction or erasure, restriction of processing and a portable copy, and you may object to processing. You may withdraw a consent at any time, which does not affect earlier processing. You also have the right to complain to your data protection authority.",
-        "text3": "To use these rights, write to <mail>support@talyasmart.com</mail>."
+        "text3": "To use these rights, write to <mail>support@basefyio.com</mail>."
       },
       "us": {
         "title": "United States, including California",
         "text": "We collect identifiers (such as name, email and IP address), billing and subscription records, internet activity on our website and service, and the content you store in your projects, for the purposes described above.",
         "text2": "Depending on your state, you may ask to know and access the personal information we hold, to correct or delete it, to receive a portable copy, and to opt out of its sale, its sharing or targeted advertising. We do not sell your personal information for money, and we will not treat you differently for using these rights.",
-        "text3": "To make a request, write to <mail>support@talyasmart.com</mail>. We may need to verify your identity, and an authorized agent may act for you."
+        "text3": "To make a request, write to <mail>support@basefyio.com</mail>. We may need to verify your identity, and an authorized agent may act for you."
       },
       "turkiye": {
         "title": "Türkiye (KVKK)",
@@ -231,11 +231,11 @@
     },
     "contact": {
       "title": "9. Contact",
-      "text": "Questions: <mail>support@talyasmart.com</mail>."
+      "text": "Questions: <mail>support@basefyio.com</mail>."
     },
     "marketing": {
       "title": "Marketing communications",
-      "text": "Creating an account does not by itself mean you agree to receive promotional communications. We send promotional messages about basefyio, and about related products and services operated by the same company, only if you ticked the separate, optional marketing box when you signed up. You can withdraw that consent at any time by using the unsubscribe option in a message or by writing to <mail>support@talyasmart.com</mail>. Service, security, billing, and account notices are not marketing and we continue to send them.",
+      "text": "Creating an account does not by itself mean you agree to receive promotional communications. We send promotional messages about basefyio, and about related products and services operated by the same company, only if you ticked the separate, optional marketing box when you signed up. You can withdraw that consent at any time by using the unsubscribe option in a message or by writing to <mail>support@basefyio.com</mail>. Service, security, billing, and account notices are not marketing and we continue to send them.",
       "text2": "This document is provided for transparency and may be updated to reflect legal review for your jurisdiction."
     }
   },
@@ -328,7 +328,7 @@
         "data": "Cookie identifier, pages visited, device and browser information (Only after you accept analytics where a yes is required, and never with Global Privacy Control on.)"
       }
     },
-    "contact": "Questions: <mail>support@talyasmart.com</mail>."
+    "contact": "Questions: <mail>support@basefyio.com</mail>."
   },
   "careersPrivacy": {
     "meta": {
