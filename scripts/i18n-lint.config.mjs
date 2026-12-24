@@ -201,6 +201,8 @@ export const STRICT_PATHS = [
   // Console: infrastructure costs, QuickBooks, launch pricing, management documents, presentation viewer.
   'apps/admin-ui/components/infra-costs-tab.tsx', 'apps/admin-ui/components/quickbooks-tab.tsx', 'apps/admin-ui/components/launch-pricing-card.tsx', 'apps/admin-ui/components/management-doc-page.tsx',
   'apps/admin-ui/components/console/deck/**', 'apps/admin-ui/app/console/investor-presentation/**', 'apps/admin-ui/app/console/product-presentation/**',
+  // The rest of the operator console and the platform administration.
+  'apps/admin-ui/app/console/**', 'apps/admin-ui/components/console/**', 'apps/admin-ui/app/dashboard/admin/**',
   // The dashboard's proxy routes: their sentences are shown by code.
   'apps/admin-ui/app/api/proxy/**',
 ];

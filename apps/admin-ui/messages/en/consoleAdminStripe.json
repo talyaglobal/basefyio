@@ -2,7 +2,7 @@
   "fetchFailed": "Failed to fetch Stripe data",
   "title": "Stripe Overview",
   "intro": "Billed revenue, subscriptions, charges, and invoices for basefyio organizations only. MRR here is what Stripe bills; the Overview shows the plans' list price.",
-  "otherProducts": "{count, plural, one {{count} subscriptions in this Stripe account belong to no basefyio organization and are left out.} other {{count} subscriptions in this Stripe account belong to no basefyio organization and are left out.}}",
+  "otherProducts": "{count, plural, one {{count} subscription in this Stripe account belongs to no basefyio organization and is left out.} other {{count} subscriptions in this Stripe account belong to no basefyio organization and are left out.}}",
   "unavailable": "Stripe not available",
   "notConfigured": "Stripe is not configured.",
   "summary": {

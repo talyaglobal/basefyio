@@ -27,7 +27,8 @@ import { DataTable } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner, ErrorState, th, td } from '@/components/console/ui';
-import { formatDateTime, timeAgo } from '@/components/console/format';
+import { formatDateTime } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { cn } from '@/lib/utils';
 import { ApplicationStatusBadge, useCareersText } from './shared';
 import { ApplicationDialog } from './application-dialog';
@@ -43,6 +44,7 @@ export function ApplicationsTab({
   summary: CareersSummary;
   onSummaryChanged: () => void;
 }) {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleCareers.applications');
   const tHint = useTranslations('consoleCareers.emptyHint');
   const tErrors = useTranslations('errors');

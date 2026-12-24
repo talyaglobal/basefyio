@@ -25,7 +25,7 @@
     "gamification": "Gamification",
     "careers": "Careers"
   },
-  "newApplications": "{count, plural, one {{count} new applications} other {{count} new applications}}",
+  "newApplications": "{count, plural, one {{count} new application} other {{count} new applications}}",
   "openApp": "Open the app",
   "signOut": "Sign out",
   "load": {
@@ -66,5 +66,23 @@
     "minutesAgo": "{count, plural, one {{count} min ago} other {{count} min ago}}",
     "hoursAgo": "{count, plural, one {{count} h ago} other {{count} h ago}}",
     "daysAgo": "{count, plural, one {{count} d ago} other {{count} d ago}}"
+  },
+  "title": {
+    "suffix": "basefyio console",
+    "manage": {
+      "users": "Users",
+      "plans": "Pricing plans",
+      "organizations": "Organizations",
+      "rootAlerts": "Root alerts",
+      "audit": "Audit logs",
+      "permissions": "Permissions",
+      "deletionReasons": "Project deletion reasons",
+      "searchConsole": "Search Console",
+      "analytics": "Analytics",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "Email reports",
+      "infraCosts": "Infrastructure costs"
+    }
   }
 }

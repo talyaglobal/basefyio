@@ -2345,7 +2345,7 @@ export default function ManagementPage() {
                     {u.signOnMethod !== 'local' ? (
                       <span
                         className="inline-block cursor-not-allowed whitespace-nowrap rounded-md border border-muted px-3 py-1.5 text-xs text-muted-foreground"
-                        title={tUsers('password.external', { provider: String(u.signOnMethod) })}
+                        title={u.signOnMethod ? tUsers('password.external', { provider: u.signOnMethod }) : tUsers('password.unknownSignIn')}
                       >
                         {tUsers('password.reset')}
                       </span>

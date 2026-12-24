@@ -21,7 +21,7 @@
     "byCountry": "Clicks by country",
     "sitemaps": "Sitemaps",
     "sitemapIssues": "Sitemap issues",
-    "sitemapProblem": "{path}: {errors, plural, one {{errors} error(s)} other {{errors} error(s)}}, {warnings, plural, one {{warnings} warning(s)} other {{warnings} warning(s)}}",
+    "sitemapProblem": "{path}: {errors, plural, one {{errors} error} other {{errors} errors}}, {warnings, plural, one {{warnings} warning} other {{warnings} warnings}}",
     "path": "Path",
     "warnings": "Warnings",
     "errors": "Errors",

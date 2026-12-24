@@ -6,7 +6,8 @@ import { BookOpen, ChevronRight, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { PageHeader, Spinner, ErrorState } from '@/components/console/ui';
-import { formatDate, timeAgo } from '@/components/console/format';
+import { formatDate } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { MarkdownView } from '@/components/markdown-view';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils';
  * a link to a page can be shared between root users.
  */
 export default function TechDocsPage() {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleTechdocs');
   const [pages, setPages] = useState<TechDocSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -10,7 +10,8 @@ import { api } from '@/lib/api';
 import type { ConsoleProjectList, ConsoleProjectRow } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatBytes, formatCount, formatDate, formatUsd, timeAgo } from '@/components/console/format';
+import { formatBytes, formatCount, formatDate, formatUsd } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { ErrorState, RefreshFailed, PageHeader, Panel, Spinner, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
 import { neutraliseCsvFormula } from '@/lib/csv-download';
@@ -35,6 +36,7 @@ const SORTERS: Record<SortKey, (p: ConsoleProjectRow) => number | string> = {
 const STATUSES = ['ALL', 'ACTIVE', 'PAUSED', 'DELETED'] as const;
 
 export default function ConsoleProjectsPage() {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleProjects.list');
   const tErrors = useTranslations('errors');
   const [data, setData] = useState<ConsoleProjectList | null>(null);

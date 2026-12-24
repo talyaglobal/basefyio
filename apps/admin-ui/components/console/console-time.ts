@@ -1,7 +1,6 @@
 'use client';
 
-// How the console says when something happened, in the interface language. The English output is
-// the same as timeAgo() and monthLabel() of components/console/format.ts.
+// How the console says when something happened, in the interface language.
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { uiLocale } from '@/lib/format';

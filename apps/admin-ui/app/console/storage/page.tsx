@@ -9,7 +9,8 @@ import { api } from '@/lib/api';
 import type { ConsoleStorage, StorageCategory } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatBytes, formatCount, formatDate, timeAgo } from '@/components/console/format';
+import { formatBytes, formatCount, formatDate } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import {
   ErrorState,
   RefreshFailed,
@@ -31,6 +32,7 @@ const PAGE = 50;
 const CATEGORIES: StorageCategory[] = ['project', 'deleted_project', 'backups', 'platform', 'orphan'];
 
 export default function ConsoleStoragePage() {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleStorage');
   const [data, setData] = useState<ConsoleStorage | null>(null);
   const [error, setError] = useState<string | null>(null);

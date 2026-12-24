@@ -37,5 +37,6 @@
   "simulation.first": "Tag on the resource that runs out first.",
   "trend.title": "How much room for growth is left (business term \"runway\").",
   "trend.chart": "Button that switches back to the chart view. Noun.",
-  "trend.table": "Button that switches to the table view. Noun."
+  "trend.table": "Button that switches to the table view. Noun.",
+  "units.cores": "Processor cores; {value} is a number with two decimals."
 }

@@ -9,14 +9,8 @@ import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import type { ConsoleProjectDetail } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
-import {
-  formatBytes,
-  formatCount,
-  formatDate,
-  formatUsd,
-  monthLabel,
-  timeAgo,
-} from '@/components/console/format';
+import { formatBytes, formatCount, formatDate, formatUsd } from '@/components/console/format';
+import { monthName, useTimeAgo } from '@/components/console/console-time';
 import {
   ErrorState,
   RefreshFailed,
@@ -42,6 +36,7 @@ const DATABASE_TYPES = ['relational', 'nosql'] as const;
 const ORIGINS = ['manual', 'branch'] as const;
 
 export default function ConsoleProjectPage() {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleProjects.detail');
   const tErrors = useTranslations('errors');
   const { id } = useParams<{ id: string }>();
@@ -143,7 +138,7 @@ export default function ConsoleProjectPage() {
         <StatCard
           label={t('fileStorage')}
           value={formatBytes(storage.totalBytes)}
-          hint={t('fileStorageHint', { buckets: storage.buckets.length, objects: formatCount(storage.objectCount) })}
+          hint={t('fileStorageHint', { buckets: storage.buckets.length, objectCount: storage.objectCount, objects: formatCount(storage.objectCount) })}
         />
         <StatCard
           label={t('ourCost')}
@@ -359,7 +354,7 @@ export default function ConsoleProjectPage() {
               <tbody>
                 {data.history.map((h) => (
                   <tr key={h.periodStart} className="border-b last:border-0">
-                    <td className={td}>{monthLabel(h.periodStart)}</td>
+                    <td className={td}>{monthName(h.periodStart)}</td>
                     <td className={tdRight}>{formatBytes(h.dbSizeBytes)}</td>
                     <td className={tdRight}>{formatBytes(h.storageBytes)}</td>
                     <td className={tdRight}>{formatCount(h.apiRequests)}</td>

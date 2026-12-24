@@ -10,7 +10,7 @@ import type { CapacityBenchmarkRun, CapacityHistoryPoint, CapacityOverview, Simu
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
 import { formatCount } from '@/components/console/format';
 import { cn } from '@/lib/utils';
-import { CapacityMeter, Sparkline, fmtUnit, utilizationTone } from '@/components/console/capacity/meters';
+import { CapacityMeter, Sparkline, useFmtUnit, utilizationTone } from '@/components/console/capacity/meters';
 import { SimulationPanel } from '@/components/console/capacity/simulation-panel';
 import { TrendChart } from '@/components/console/capacity/trend-chart';
 
@@ -21,6 +21,7 @@ function headroomTone(pct: number | null): 'default' | 'good' | 'bad' {
 }
 
 export default function CapacityPage() {
+  const fmtUnit = useFmtUnit();
   const t = useTranslations('consoleCapacity');
   const timeAgo = useTimeAgo();
   const [data, setData] = useState<CapacityOverview | null>(null);
@@ -238,7 +239,7 @@ export default function CapacityPage() {
             value={data.metrics.redis ? `${data.metrics.redis.usedMb} MB` : '—'}
             hint={
               data.metrics.redis
-                ? t('services.redisHint', { keys: formatCount(data.metrics.redis.keys), evicted: data.metrics.redis.evictedKeys })
+                ? t('services.redisHint', { keyCount: data.metrics.redis.keys, keys: formatCount(data.metrics.redis.keys), evicted: data.metrics.redis.evictedKeys })
                 : t('services.notRead')
             }
             tone={data.metrics.redis && data.metrics.redis.evictedKeys > 0 ? 'bad' : 'default'}

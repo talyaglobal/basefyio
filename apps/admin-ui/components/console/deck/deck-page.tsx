@@ -7,12 +7,13 @@ import { toast } from 'sonner';
 import { Code2, RefreshCw, RotateCcw } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
-import { collectPlaceholders, parseDeck, type Deck } from '@/lib/decks/schema';
+import { collectPlaceholders, parseDeck, type Deck, type DeckIssue } from '@/lib/decks/schema';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState, PageHeader, Spinner } from '@/components/console/ui';
+import { describeDeckIssue } from './deck-problem';
 import { DeckViewer } from './deck-viewer';
 
 type Source = 'saved' | 'built-in' | 'none';
@@ -36,13 +37,14 @@ export function DeckPage({
   emptyHint?: string;
 }) {
   const text = useTranslations('consoleDecks.page');
+  const invalid = useTranslations('consoleDecks.invalid');
   const { profile } = useDashboard();
   const router = useRouter();
   const isRoot = profile?.role === 'ROOT';
 
   const [deck, setDeck] = useState<Deck | null>(null);
   const [source, setSource] = useState<Source>('none');
-  const [storedInvalid, setStoredInvalid] = useState<string[] | null>(null);
+  const [storedInvalid, setStoredInvalid] = useState<DeckIssue[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -61,7 +63,7 @@ export function DeckPage({
           return;
         }
         // A saved deck that no longer parses is shown as an error, never silently replaced.
-        setStoredInvalid(parsed.errors);
+        setStoredInvalid(parsed.issues);
       } else {
         setStoredInvalid(null);
       }
@@ -145,7 +147,7 @@ export function DeckPage({
           <div className="font-medium text-red-700 dark:text-red-400">{builtIn ? text('invalidShowingBuiltIn') : text('invalidShowingNothing')}</div>
           <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
             {storedInvalid.slice(0, 8).map((e, i) => (
-              <li key={i}>{e}</li>
+              <li key={i}>{describeDeckIssue(invalid, e)}</li>
             ))}
           </ul>
         </div>
@@ -196,6 +198,7 @@ function EditSourceDialog({
   onSave: (deck: Deck) => Promise<void>;
 }) {
   const dialog = useTranslations('consoleDecks.editor');
+  const invalid = useTranslations('consoleDecks.invalid');
   const [text, setText] = useState(initial);
   const [saving, setSaving] = useState(false);
 
@@ -257,8 +260,8 @@ function EditSourceDialog({
           />
           {result && !result.ok && (
             <ul className="max-h-32 list-disc overflow-y-auto rounded border border-red-500/40 bg-red-500/5 py-2 pl-6 pr-2 text-xs text-red-700 dark:text-red-400">
-              {result.errors.map((e, i) => (
-                <li key={i}>{e}</li>
+              {result.issues.map((e, i) => (
+                <li key={i}>{describeDeckIssue(invalid, e)}</li>
               ))}
             </ul>
           )}

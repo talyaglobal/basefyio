@@ -2,10 +2,10 @@
   "logs": {
     "unreachable": "The audit log service could not be reached.",
     "title": "Audit Logs",
-    "summary": "{count, plural, one {# records} other {# records}} · Page {page, number} of {pages, number}{loading, select, yes { · loading…} other {}}",
-    "summaryAbout": "{count, plural, one {about # records} other {about # records}} · Page {page, number} of {pages, number}+{loading, select, yes { · loading…} other {}}",
+    "summary": "{count, plural, one {# record} other {# records}} · Page {page, number} of {pages, number}{loading, select, yes { · loading…} other {}}",
+    "summaryAbout": "{count, plural, one {about # record} other {about # records}} · Page {page, number} of {pages, number}+{loading, select, yes { · loading…} other {}}",
     "notLoaded": "Not loaded",
-    "window": "{count, plural, one {Searching the last {count} days. Pick a start date to search further back.} other {Searching the last {count} days. Pick a start date to search further back.}}",
+    "window": "{count, plural, one {Searching the last {count} day. Pick a start date to search further back.} other {Searching the last {count} days. Pick a start date to search further back.}}",
     "search": "Search action, actor, resource, trace id...",
     "from": "From",
     "fromDate": "From date",
@@ -50,7 +50,7 @@
   },
   "deletions": {
     "title": "Project Deletion Reasons",
-    "intro": "{count, plural, one {Last {count} events. A deleted project stays in the trash for 24 hours and is then removed for good; both events are listed, and permanently deleted projects stay in this list.} other {Last {count} events. A deleted project stays in the trash for 24 hours and is then removed for good; both events are listed, and permanently deleted projects stay in this list.}}",
+    "intro": "{count, plural, one {Last {count} event. A deleted project stays in the trash for 24 hours and is then removed for good; both events are listed, and permanently deleted projects stay in this list.} other {Last {count} events. A deleted project stays in the trash for 24 hours and is then removed for good; both events are listed, and permanently deleted projects stay in this list.}}",
     "column": {
       "by": "By",
       "organization": "Organization",

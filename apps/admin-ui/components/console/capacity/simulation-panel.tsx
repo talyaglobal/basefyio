@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/console/ui';
 import { promptDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
-import { CapacityMeter, fmtUnit, utilizationTone } from './meters';
+import { CapacityMeter, useFmtUnit, utilizationTone } from './meters';
 
 /** The presets the server is known to send; a new one shows its key. */
 const PRESETS = ['today', 'everyone_awake', 'customers_100', 'customers_500', 'customers_1000', 'customers_5000'] as const;
@@ -35,6 +35,7 @@ const FIELDS: Field[] = [
 ];
 
 export function SimulationPanel({ overview, scenarios, onScenariosChange }: { overview: CapacityOverview; scenarios: Record<string, SimulationInput>; onScenariosChange: () => void }) {
+  const fmtUnit = useFmtUnit();
   const t = useTranslations('consoleCapacity.simulation');
   const [input, setInput] = useState<SimulationInput>(overview.presets.today);
   const [result, setResult] = useState<SimulationResult | null>(null);
@@ -188,7 +189,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                         </span>
                         <span className="tabular-nums text-muted-foreground">
                           {fmtUnit(r.usage, r.unit)} / {fmtUnit(r.ceiling, r.unit)} · {Math.round(r.utilization * 100)} %
-                          {r.saturatesAt !== null && <> · {t('fullAt', { count: r.saturatesAt.toLocaleString(uiLocale()) })}</>}
+                          {r.saturatesAt !== null && <> · {t('fullAt', { projects: r.saturatesAt, count: r.saturatesAt.toLocaleString(uiLocale()) })}</>}
                         </span>
                       </div>
                       <CapacityMeter utilization={r.utilization} target={r.target} className="mt-1" label={`${r.label} ${Math.round(r.utilization * 100)} %`} />

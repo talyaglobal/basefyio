@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner, ErrorState, th, thRight, td, tdRight } from '@/components/console/ui';
-import { timeAgo, formatDateTime } from '@/components/console/format';
+import { formatDateTime } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { PostingStatusBadge, useCareersText } from './shared';
 import { PostingEditor } from './posting-editor';
 
@@ -25,6 +26,7 @@ export function PostingsTab({
   onRetry: () => void;
   onChanged: () => void;
 }) {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleCareers.postings');
   const text = useCareersText();
   // `null` closed, 'new' a blank editor, otherwise the id being edited.

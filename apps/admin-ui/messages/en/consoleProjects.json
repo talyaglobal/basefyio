@@ -1,7 +1,7 @@
 {
   "list": {
     "title": "Projects",
-    "description": "{total, plural, one {{shown} of {total} projects · our cost over customer price, projected to month end · buckets measured {ago}} other {{shown} of {total} projects · our cost over customer price, projected to month end · buckets measured {ago}}}",
+    "description": "{total, plural, one {{shown} of {total} project · our cost over customer price, projected to month end · buckets measured {ago}} other {{shown} of {total} projects · our cost over customer price, projected to month end · buckets measured {ago}}}",
     "descriptionEmpty": "Every project on the platform",
     "loadFailed": "Could not load projects",
     "csv": "CSV",
@@ -28,7 +28,7 @@
     "loadingDeleted": "Loading the deleted projects…",
     "deletedFailed": "The deleted projects could not be loaded.",
     "noMatch": "No projects match.",
-    "totalRow": "{count, plural, one {Total · {count} projects} other {Total · {count} projects}}"
+    "totalRow": "{count, plural, one {Total · {count} project} other {Total · {count} projects}}"
   },
   "detail": {
     "loadFailed": "Could not load the project",
@@ -38,7 +38,7 @@
     "footprint": "Footprint",
     "footprintHint": "{database} database · {files} files",
     "fileStorage": "File storage",
-    "fileStorageHint": "{buckets} buckets · {objects} objects",
+    "fileStorageHint": "{buckets, plural, one {{buckets} bucket} other {{buckets} buckets}} · {objectCount, plural, one {{objects} object} other {{objects} objects}}",
     "ourCost": "Our cost, month",
     "costSoFar": "{amount} so far · {tier}",
     "notBillable": "Not billable in this state",
@@ -79,7 +79,7 @@
     },
     "team": {
       "title": "Team",
-      "description": "{count, plural, one {{team} · {count} projects} other {{team} · {count} projects}}",
+      "description": "{count, plural, one {{team} · {count} project} other {{team} · {count} projects}}",
       "plan": "Plan: {plan}",
       "planRenews": "Plan: {plan} · renews {date}",
       "noPlan": "none"

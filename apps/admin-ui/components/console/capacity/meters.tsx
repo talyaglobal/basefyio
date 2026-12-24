@@ -88,10 +88,14 @@ export function Sparkline({
   );
 }
 
-export function fmtUnit(value: number, unit: string): string {
-  if (unit === 'MB') return value >= 1024 ? `${(value / 1024).toFixed(1)} GB` : `${Math.round(value)} MB`;
-  if (unit === 'GB') return `${value.toFixed(value >= 100 ? 0 : 1)} GB`;
-  if (unit === 'cores') return `${value.toFixed(2)} cores`;
-  if (unit === 'req/s') return `${value.toFixed(value >= 10 ? 0 : 2)} req/s`;
-  return `${Math.round(value)} ${unit}`;
+/** A measured value with its unit. Unit symbols stay as they are; "cores" is a word and is translated. */
+export function useFmtUnit(): (value: number, unit: string) => string {
+  const t = useTranslations('consoleCapacity.units');
+  return (value, unit) => {
+    if (unit === 'MB') return value >= 1024 ? `${(value / 1024).toFixed(1)} GB` : `${Math.round(value)} MB`;
+    if (unit === 'GB') return `${value.toFixed(value >= 100 ? 0 : 1)} GB`;
+    if (unit === 'cores') return t('cores', { value: value.toFixed(2) });
+    if (unit === 'req/s') return `${value.toFixed(value >= 10 ? 0 : 2)} req/s`;
+    return `${Math.round(value)} ${unit}`;
+  };
 }

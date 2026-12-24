@@ -58,7 +58,7 @@
     "no": "No"
   },
   "delete": {
-    "inUse": "{count, plural, one {{count} organization(s) are on this plan; move them to another plan first.} other {{count} organization(s) are on this plan; move them to another plan first.}}",
+    "inUse": "{count, plural, one {{count} organization is on this plan; move it to another plan first.} other {{count} organizations are on this plan; move them to another plan first.}}",
     "title": "Delete plan",
     "confirm": "Delete plan",
     "description": "Delete \"{plan}\" plan? This cannot be undone.",

@@ -20,7 +20,7 @@
     "maxProjects": "Max projects at today's profile",
     "allAwake": "{count} if everyone woke",
     "headroom": "Headroom",
-    "headroomValue": "{count, plural, one {{projects} projects} other {{projects} projects}}",
+    "headroomValue": "{count, plural, one {{projects} project} other {{projects} projects}}",
     "headroomHint": "{estimate, select, yes {unmeasured estimate · } other {}}{percent} % · bottleneck: {resource}"
   },
   "meta": {
@@ -51,9 +51,9 @@
     "notRead": "not read",
     "postgresHint": "{active} active · {idle} idle · cache {cache} %",
     "pooler": "Pooler",
-    "pools": "{count, plural, one {{count} pools} other {{count} pools}}",
+    "pools": "{count, plural, one {{count} pool} other {{count} pools}}",
     "poolerHint": "{clients} clients · {servers} server connections",
-    "redisHint": "{keys} keys · {evicted} evicted"
+    "redisHint": "{keyCount, plural, one {{keys} key} other {{keys} keys}} · {evicted} evicted"
   },
   "recommendations": {
     "title": "Recommendations",
@@ -104,7 +104,7 @@
     "fits": "Fits within every target",
     "over": "Over target",
     "first": "first",
-    "fullAt": "full at ~{count} projects"
+    "fullAt": "full at ~{projects, plural, one {{count} project} other {{count} projects}}"
   },
   "trend": {
     "title": "Runway",
@@ -118,5 +118,8 @@
     "capacityAllAwake": "Capacity, everyone awake",
     "legend": "Legend",
     "legendCapacity": "Capacity at today's awake share"
+  },
+  "units": {
+    "cores": "{value} cores"
   }
 }

@@ -44,6 +44,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { isRejectedSession, retryWithBackoff } from '@/lib/retry-with-backoff';
+import { useLocaleProfileSync } from '@/lib/i18n/use-language';
 import { ConsoleTitleSync } from '@/components/console/title-sync';
 
 type NavKey =
@@ -67,7 +68,7 @@ type NavKey =
   | 'careers';
 type NavItem = { href: string; key: NavKey; icon: ElementType; exact?: boolean; badge?: 'careers' };
 
-// The keys are the texts in consoleShell.nav; the English ones match the tab titles (lib/console-titles).
+// The keys are the texts in consoleShell.nav, which the tab titles read too (lib/console-titles).
 const NAV: Array<{ group: 'platform' | 'operations' | 'growth'; items: NavItem[] }> = [
   {
     group: 'platform',
@@ -122,6 +123,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   // A newer load (Retry, remount) makes an older one stop touching state.
   const loadRun = useRef(0);
+
+  // The console follows the account's language and the last choice, as the dashboard does.
+  useLocaleProfileSync(profile);
 
   const loadProfile = useCallback(async () => {
     const run = ++loadRun.current;

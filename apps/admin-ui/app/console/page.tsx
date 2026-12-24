@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { formatBytes, formatCount, formatUsd } from '@/components/console/format';
 import { ErrorState, RefreshFailed, PageHeader, Panel, Spinner, StatCard, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { DiskPanel } from '@/components/console/disk-panel';
-import { internalLine } from '@/lib/internal-teams';
+import { hasInternal } from '@/lib/internal-teams';
 
 const CATEGORY_COLORS: Record<StorageCategory, string> = {
   project: 'bg-primary',
@@ -135,6 +135,7 @@ export default function ConsoleOverviewPage() {
           icon={HardDrive}
           value={formatBytes(storage.totalBytes || footprint.projectStorageBytes)}
           hint={t('stats.storage.hint', {
+            bucketCount: storage.bucketCount,
             buckets: formatCount(storage.bucketCount),
             live: formatBytes(storage.byCategory.project),
             deleted: formatBytes(storage.byCategory.deleted_project),
@@ -146,8 +147,7 @@ export default function ConsoleOverviewPage() {
         />
       </div>
 
-      {/* internalLine() says whether anything is marked internal; the sentence is in the catalog. */}
-      {internalLine(data.internal) && data.internal && (
+      {hasInternal(data.internal) && data.internal && (
         <p className="mt-2 text-xs text-muted-foreground" data-testid="overview-internal-line">
           {t('internalLine', {
             teams: data.internal.teams,

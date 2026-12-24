@@ -26,5 +26,7 @@
   "status.pastDue": "A subscription whose payment is late.",
   "refreshFailed": "{message} is the error text.",
   "time": "How long ago something happened, rounded down. \"min\", \"h\", \"d\" are short for minutes, hours, days.",
-  "time.never": "It has not happened at all."
+  "time.never": "It has not happened at all.",
+  "title.suffix": "The end of every browser tab title of the operator console; \"basefyio\" is the product name.",
+  "title.manage": "Browser tab title of one tab of \"Users & billing\": nouns, as the tabs are named there."
 }

@@ -17,7 +17,7 @@
     "skipped": "{count} skipped",
     "version": "Version {version}",
     "plannedDone": "Planned checks done",
-    "sprints": "{count, plural, one {# sprints} other {# sprints}}"
+    "sprints": "{count, plural, one {# sprint} other {# sprints}}"
   },
   "runs": {
     "title": "Runs",
@@ -45,5 +45,9 @@
     "progressFailed": "{done} of {total} done, {failed} failed"
   },
   "suiteSummary": "{passed} passed, {failed} failed, {skipped} skipped · {duration}",
-  "flaky": "Passed on the second try: {name}"
+  "flaky": "Passed on the second try: {name}",
+  "duration": {
+    "seconds": "{seconds}s",
+    "minutes": "{minutes}m {seconds}s"
+  }
 }

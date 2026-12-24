@@ -7,7 +7,8 @@ import { Activity, AlertTriangle, Plus, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
-import { formatDateTime, timeAgo, utcIso } from '@/components/console/format';
+import { formatDateTime, utcIso } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { Button } from '@/components/ui/button';
 import { confirmDialog, promptDialog } from '@/components/ui/confirm-dialog';
@@ -57,6 +58,7 @@ function useCodeLabel() {
 }
 
 export default function ReliabilityPage() {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleReliability');
   const label = useCodeLabel();
   const [data, setData] = useState<ConsoleStatus | null>(null);
@@ -253,62 +255,64 @@ export default function ReliabilityPage() {
       </p>
 
       <Panel className="mt-4" title={t('indicators.title')} description={t('indicators.description')} flush>
-        <table className="w-full whitespace-nowrap text-sm">
-          <thead className="border-b bg-muted/40">
-            <tr>
-              <th className={th}>{t('indicators.indicator')}</th>
-              <th className={th}>{t('indicators.now')}</th>
-              <th className={th}>{t('indicators.month')}</th>
-              <th className={th}>{t('indicators.budgetLeft')}</th>
-              <th className={th}>{t('indicators.burn')}</th>
-              <th className={th}>{t('indicators.days90')}</th>
-              <th className={th}>{t('indicators.last90Days')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.components.map((c) => {
-              const b = data.burn[c.probe as ProbeName];
-              return (
-                <tr key={c.probe} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className={td}>
-                    <div className="font-medium">{c.label}</div>
-                    <div className="text-xs text-muted-foreground">{t('indicators.target', { pct: c.targetPct })}</div>
-                  </td>
-                  <td className={td}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className={cn('h-2 w-2 rounded-full', STATE_TONE[c.state])} />
-                      {label('state', c.state)}
-                      {c.latencyMs !== null && <span className="text-xs text-muted-foreground">{c.latencyMs} ms</span>}
-                    </span>
-                  </td>
-                  <td className={cn(td, c.month.availabilityPct !== null && c.month.availabilityPct < c.targetPct && 'text-red-600 font-medium')}>
-                    {pct(c.month.availabilityPct)}
-                    <div className="text-xs text-muted-foreground">{t('indicators.downObserved', { down: c.month.downMinutes, observed: c.month.observedMinutes })}</div>
-                  </td>
-                  <td className={cn(td, c.month.remainingMinutes <= 0 && 'text-red-600 font-medium')}>
-                    {t('indicators.budget', { remaining: c.month.remainingMinutes.toFixed(1), budget: c.month.budgetMinutes.toFixed(1) })}
-                  </td>
-                  <td className={td}>
-                    {b ? (
-                      <span>
-                        <span className={burnTone(b.h1)}>{b.h1}</span> / <span className={burnTone(b.h6)}>{b.h6}</span> /{' '}
-                        <span className={burnTone(b.h24)}>{b.h24}</span>
+        <div className="overflow-x-auto">
+          <table className="w-full whitespace-nowrap text-sm">
+            <thead className="border-b bg-muted/40">
+              <tr>
+                <th className={th}>{t('indicators.indicator')}</th>
+                <th className={th}>{t('indicators.now')}</th>
+                <th className={th}>{t('indicators.month')}</th>
+                <th className={th}>{t('indicators.budgetLeft')}</th>
+                <th className={th}>{t('indicators.burn')}</th>
+                <th className={th}>{t('indicators.days90')}</th>
+                <th className={th}>{t('indicators.last90Days')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.components.map((c) => {
+                const b = data.burn[c.probe as ProbeName];
+                return (
+                  <tr key={c.probe} className="border-b last:border-0 hover:bg-muted/40">
+                    <td className={td}>
+                      <div className="font-medium">{c.label}</div>
+                      <div className="text-xs text-muted-foreground">{t('indicators.target', { pct: c.targetPct })}</div>
+                    </td>
+                    <td className={td}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={cn('h-2 w-2 rounded-full', STATE_TONE[c.state])} />
+                        {label('state', c.state)}
+                        {c.latencyMs !== null && <span className="text-xs text-muted-foreground">{c.latencyMs} ms</span>}
                       </span>
-                    ) : '—'}
-                  </td>
-                  <td className={td}>
-                    <div className="flex h-4 w-44 gap-[1px]">
-                      {c.days.map((d) => (
-                        <span key={d.day} className={cn('flex-1 rounded-[1px]', dayColour(d.availabilityPct))} title={`${d.day}: ${d.availabilityPct ?? t('indicators.noData')}`} />
-                      ))}
-                    </div>
-                  </td>
-                  <td className={td}>{pct(c.last90d.availabilityPct)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td className={cn(td, c.month.availabilityPct !== null && c.month.availabilityPct < c.targetPct && 'text-red-600 font-medium')}>
+                      {pct(c.month.availabilityPct)}
+                      <div className="text-xs text-muted-foreground">{t('indicators.downObserved', { down: c.month.downMinutes, observed: c.month.observedMinutes })}</div>
+                    </td>
+                    <td className={cn(td, c.month.remainingMinutes <= 0 && 'text-red-600 font-medium')}>
+                      {t('indicators.budget', { remaining: c.month.remainingMinutes.toFixed(1), budget: c.month.budgetMinutes.toFixed(1) })}
+                    </td>
+                    <td className={td}>
+                      {b ? (
+                        <span>
+                          <span className={burnTone(b.h1)}>{b.h1}</span> / <span className={burnTone(b.h6)}>{b.h6}</span> /{' '}
+                          <span className={burnTone(b.h24)}>{b.h24}</span>
+                        </span>
+                      ) : '—'}
+                    </td>
+                    <td className={td}>
+                      <div className="flex h-4 w-44 gap-[1px]">
+                        {c.days.map((d) => (
+                          <span key={d.day} className={cn('flex-1 rounded-[1px]', dayColour(d.availabilityPct))} title={`${d.day}: ${d.availabilityPct ?? t('indicators.noData')}`} />
+                        ))}
+                      </div>
+                    </td>
+                    <td className={td}>{pct(c.last90d.availabilityPct)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </Panel>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -385,38 +389,40 @@ export default function ReliabilityPage() {
       </div>
 
       <Panel className="mt-4" title={t('probes.title')} description={t('probes.description', { vantages: data.vantages.join(', ') || t('probes.noVantage') })} flush>
-        <table className="w-full whitespace-nowrap text-sm">
-          <thead className="border-b bg-muted/40">
-            <tr>
-              <th className={th}>{t('probes.when')}</th>
-              <th className={th}>{t('indicators.indicator')}</th>
-              <th className={th}>{t('probes.vantage')}</th>
-              <th className={th}>{t('probes.result')}</th>
-              <th className={th}>{t('probes.latency')}</th>
-              <th className={th}>{t('probes.detail')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.probes.length === 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full whitespace-nowrap text-sm">
+            <thead className="border-b bg-muted/40">
               <tr>
-                <td className={td} colSpan={6}>
-                  <span className="text-muted-foreground">{t('probes.empty')}</span>
-                </td>
+                <th className={th}>{t('probes.when')}</th>
+                <th className={th}>{t('indicators.indicator')}</th>
+                <th className={th}>{t('probes.vantage')}</th>
+                <th className={th}>{t('probes.result')}</th>
+                <th className={th}>{t('probes.latency')}</th>
+                <th className={th}>{t('probes.detail')}</th>
               </tr>
-            ) : (
-              data.probes.map((p) => (
-                <tr key={`${p.probe}-${p.vantage}-${p.ts}`} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className={td} title={`${utcIso(p.ts)} (UTC)`}>{formatDateTime(p.ts)}</td>
-                  <td className={td}>{p.probe}</td>
-                  <td className={td}>{p.vantage}</td>
-                  <td className={cn(td, p.ok ? 'text-emerald-600' : 'text-red-600')}>{p.ok ? t('probes.ok') : p.statusCode ? t('probes.failCode', { code: String(p.statusCode) }) : t('probes.fail')}</td>
-                  <td className={td}>{p.latencyMs === null ? '—' : `${p.latencyMs} ms`}</td>
-                  <td className={cn(td, 'max-w-[320px] truncate text-muted-foreground')} title={p.detail ?? ''}>{p.detail ?? ''}</td>
+            </thead>
+            <tbody>
+              {data.probes.length === 0 ? (
+                <tr>
+                  <td className={td} colSpan={6}>
+                    <span className="text-muted-foreground">{t('probes.empty')}</span>
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                data.probes.map((p) => (
+                  <tr key={`${p.probe}-${p.vantage}-${p.ts}`} className="border-b last:border-0 hover:bg-muted/40">
+                    <td className={td} title={`${utcIso(p.ts)} (UTC)`}>{formatDateTime(p.ts)}</td>
+                    <td className={td}>{p.probe}</td>
+                    <td className={td}>{p.vantage}</td>
+                    <td className={cn(td, p.ok ? 'text-emerald-600' : 'text-red-600')}>{p.ok ? t('probes.ok') : p.statusCode ? t('probes.failCode', { code: String(p.statusCode) }) : t('probes.fail')}</td>
+                    <td className={td}>{p.latencyMs === null ? '—' : `${p.latencyMs} ms`}</td>
+                    <td className={cn(td, 'max-w-[320px] truncate text-muted-foreground')} title={p.detail ?? ''}>{p.detail ?? ''}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </Panel>
     </div>
   );

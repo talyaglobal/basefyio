@@ -10,13 +10,7 @@ import { Button } from '@/components/ui/button';
 import { MarkdownView } from '@/components/markdown-view';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 
-export function ManagementDocPage({
-  slug,
-  fallbackTitle,
-}: {
-  slug: string;
-  fallbackTitle: string;
-}) {
+export function ManagementDocPage({ slug }: { slug: string }) {
   const text = useTranslations('consoleDecks.managementDoc');
   // For load(), which must not run again when the translator changes.
   const textRef = useRef(text);
@@ -63,7 +57,7 @@ export function ManagementDocPage({
         <div className="flex justify-center py-16"><div className="h-6 w-6 animate-spin rounded-full border-2 border-muted border-t-foreground" /></div>
       ) : !doc?.content ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
-          {text('empty', { doc: slug.replaceAll('-', '_'), title: fallbackTitle })}
+          {text('empty', { doc: slug.replaceAll('-', '_') })}
         </div>
       ) : (
         <article className="rounded-lg border bg-card p-6">

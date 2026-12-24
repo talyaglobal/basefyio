@@ -4,7 +4,7 @@
   "measureStarted": "Measuring every bucket — this can take a few minutes",
   "measureRunning": "A measurement is already running",
   "measureFailed": "Could not start the measurement",
-  "summary": "{size} in {buckets, plural, one {{bucketsText} buckets} other {{bucketsText} buckets}} · {objects, plural, one {{objectsText} objects} other {{objectsText} objects}} · measured {ago} (every 6 hours)",
+  "summary": "{size} in {buckets, plural, one {{bucketsText} bucket} other {{bucketsText} buckets}} · {objects, plural, one {{objectsText} object} other {{objectsText} objects}} · measured {ago} (every 6 hours)",
   "notMeasured": "No full measurement yet",
   "measuring": "Measuring…",
   "measureNow": "Measure now",
@@ -31,7 +31,7 @@
     }
   },
   "allBuckets": "All buckets",
-  "listSummary": "{count, plural, one {# buckets} other {# buckets}} · {size}",
+  "listSummary": "{count, plural, one {# bucket} other {# buckets}} · {size}",
   "searchPlaceholder": "Search bucket, project or team…",
   "searchLabel": "Search buckets",
   "showAll": "Show all",

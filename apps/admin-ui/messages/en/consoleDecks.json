@@ -31,8 +31,8 @@
     "title": "Edit deck source",
     "description": "The deck as JSON. Paste it or load a file; it is checked as you type and saved for root users only.",
     "loadFile": "Load a .json file",
-    "valid": "Valid: {slides, plural, one {{slides} slides} other {{slides} slides}}.",
-    "validWithGaps": "Valid: {slides, plural, one {{slides} slides} other {{slides} slides}}, {gaps, plural, one {{gaps} owner input} other {{gaps} owner inputs}} open.",
+    "valid": "Valid: {slides, plural, one {{slides} slide} other {{slides} slides}}.",
+    "validWithGaps": "Valid: {slides, plural, one {{slides} slide} other {{slides} slides}}, {gaps, plural, one {{gaps} owner input} other {{gaps} owner inputs}} open.",
     "cancel": "Cancel",
     "saving": "Saving...",
     "save": "Save"
@@ -60,6 +60,24 @@
     "loadFailed": "Failed to load",
     "back": "Console",
     "refresh": "Refresh",
-    "empty": "{doc, select, gamification {Gamification plan is empty.} go_to_market {Go-To-Market plan is empty.} marketing_strategy {Marketing Strategy plan is empty.} other {{title} plan is empty.}}"
+    "empty": "{doc, select, gamification {Gamification plan is empty.} go_to_market {Go-To-Market plan is empty.} marketing_strategy {Marketing Strategy plan is empty.} other {This plan is empty.}}"
+  },
+  "invalid": {
+    "notJson": "Not valid JSON: {message}",
+    "slide": "slide {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "A \"{kind}\" slide needs {field}",
+    "cells": "Row has {cells} cells, the table has {columns} columns",
+    "duplicateId": "Duplicate slide id \"{id}\"",
+    "idFormat": "Use lowercase letters, digits and dashes",
+    "titleMissing": "Every slide needs a title",
+    "dateFormat": "Use yyyy-mm-dd",
+    "type": "Invalid input: expected {expected}, received {received}",
+    "value": "Invalid input: expected {value}",
+    "option": "Invalid option: expected one of {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Too small: expected string to have exactly {limit} characters} array {Too small: expected array to have exactly {limit} items} other {Too small: expected {kind} to be exactly {limit}}}} other {{origin, select, string {Too small: expected string to have >={limit} characters} array {Too small: expected array to have >={limit} items} other {Too small: expected {kind} to be >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Too big: expected string to have exactly {limit} characters} array {Too big: expected array to have exactly {limit} items} other {Too big: expected {kind} to be exactly {limit}}}} other {{origin, select, string {Too big: expected string to have <={limit} characters} array {Too big: expected array to have <={limit} items} other {Too big: expected {kind} to be <={limit}}}}}",
+    "pattern": "Invalid string: must match pattern {pattern}",
+    "unknownKeys": "{count, plural, one {Unrecognized key: {keys}} other {Unrecognized keys: {keys}}}",
+    "other": "Invalid input"
   }
 }

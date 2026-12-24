@@ -2,7 +2,7 @@
   "export": {
     "button": "Export project auth users (CSV)",
     "busy": "Exporting...",
-    "partial": "{count, plural, one {{count} project(s) could not be read and are missing from the file} other {{count} project(s) could not be read and are missing from the file}}",
+    "partial": "{count, plural, one {{count} project could not be read and is missing from the file} other {{count} projects could not be read and are missing from the file}}",
     "failed": "Export failed"
   },
   "password": {
@@ -18,7 +18,8 @@
     "nothingToCopy": "No password to copy",
     "copied": "Password copied",
     "copyFailed": "Could not copy password",
-    "generate": "Generate Password"
+    "generate": "Generate Password",
+    "unknownSignIn": "Password reset is disabled because how this user signs in is unknown right now."
   },
   "title": "Users",
   "search": "Search by email or name…",

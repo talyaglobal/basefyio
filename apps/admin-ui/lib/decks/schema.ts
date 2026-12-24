@@ -1,4 +1,4 @@
-// i18n-lint-disable-file -- presentations stay English: slide content, exported files and the deck model's messages
+// i18n-lint-disable-file -- presentations stay English: slide content and exported files; the editor words the model's errors itself
 import { z } from '@/lib/zod';
 
 /**
@@ -60,7 +60,7 @@ export const SlideSchema = z
     const need = (field: 'bullets' | 'table' | 'stats' | 'columns') => {
       const v = slide[field];
       if (v === undefined || (Array.isArray(v) && v.length === 0)) {
-        ctx.addIssue({ code: 'custom', path: [field], message: `A "${slide.kind}" slide needs ${field}` });
+        ctx.addIssue({ code: 'custom', path: [field], params: { rule: 'needs', kind: slide.kind, field }, message: `A "${slide.kind}" slide needs ${field}` });
       }
     };
     if (slide.kind === 'bullets') need('bullets');
@@ -72,6 +72,7 @@ export const SlideSchema = z
           ctx.addIssue({
             code: 'custom',
             path: ['table', 'rows', i],
+            params: { rule: 'cells', cells: row.length, columns: cols },
             message: `Row has ${row.length} cells, the table has ${cols} columns`,
           });
         }
@@ -98,7 +99,7 @@ export const DeckSchema = z
     const seen = new Set<string>();
     deck.slides.forEach((s, i) => {
       if (seen.has(s.id)) {
-        ctx.addIssue({ code: 'custom', path: ['slides', i, 'id'], message: `Duplicate slide id "${s.id}"` });
+        ctx.addIssue({ code: 'custom', path: ['slides', i, 'id'], params: { rule: 'duplicateId', id: s.id }, message: `Duplicate slide id "${s.id}"` });
       }
       seen.add(s.id);
     });
@@ -144,7 +145,21 @@ export function collectPlaceholders(deck: Deck): PlaceholderRef[] {
   return out;
 }
 
-export type ParseResult = { ok: true; deck: Deck } | { ok: false; errors: string[] };
+/**
+ * One thing wrong with a deck, for a screen that says it in the reader's language
+ * (components/console/deck/deck-problem.ts). `where` is the path to it.
+ */
+export type DeckIssue = {
+  where: Array<{ slide: number; id?: string } | string>;
+  /** Zod's issue code, or `not_json`. */
+  code: string;
+  /** The English sentence, without the path. */
+  message: string;
+  /** The facts in the sentence: zod's own fields, or the `params` of the rules above. */
+  detail: Record<string, unknown>;
+};
+
+export type ParseResult = { ok: true; deck: Deck } | { ok: false; errors: string[]; issues: DeckIssue[] };
 
 /** Parse deck JSON (as stored in a ManagementDoc). Errors are human readable, one per issue. */
 export function parseDeck(source: unknown): ParseResult {
@@ -153,26 +168,32 @@ export function parseDeck(source: unknown): ParseResult {
     try {
       raw = JSON.parse(source);
     } catch (err) {
-      return { ok: false, errors: [`Not valid JSON: ${(err as Error).message}`] };
+      const message = (err as Error).message;
+      return { ok: false, errors: [`Not valid JSON: ${message}`], issues: [{ where: [], code: 'not_json', message, detail: {} }] };
     }
   }
-  const result = DeckSchema.safeParse(raw);
+  const result = DeckSchema.safeParse(raw, { reportInput: true });
   if (result.success) return { ok: true, deck: result.data };
   const slides = (raw as { slides?: Array<{ id?: unknown }> } | null)?.slides;
+  const issues: DeckIssue[] = result.error.issues.map((issue) => {
+    const where: DeckIssue['where'] = [];
+    issue.path.forEach((p, i) => {
+      if (p === 'slides') return;
+      if (issue.path[i - 1] === 'slides' && typeof p === 'number') {
+        const id = Array.isArray(slides) ? slides[p]?.id : undefined;
+        where.push({ slide: p + 1, id: typeof id === 'string' ? id : undefined });
+        return;
+      }
+      where.push(String(p));
+    });
+    return { where, code: issue.code, message: issue.message, detail: { ...issue } as Record<string, unknown> };
+  });
   return {
     ok: false,
-    errors: result.error.issues.map((issue) => {
-      const parts: string[] = [];
-      issue.path.forEach((p, i) => {
-        if (p === 'slides') return;
-        if (issue.path[i - 1] === 'slides' && typeof p === 'number') {
-          const id = Array.isArray(slides) ? slides[p]?.id : undefined;
-          parts.push(`slide ${p + 1}${typeof id === 'string' ? ` (${id})` : ''}`);
-          return;
-        }
-        parts.push(String(p));
-      });
-      return parts.length ? `${parts.join(' > ')}: ${issue.message}` : issue.message;
+    issues,
+    errors: issues.map(({ where, message }) => {
+      const parts = where.map((w) => (typeof w === 'string' ? w : `slide ${w.slide}${w.id !== undefined ? ` (${w.id})` : ''}`));
+      return parts.length ? `${parts.join(' > ')}: ${message}` : message;
     }),
   };
 }

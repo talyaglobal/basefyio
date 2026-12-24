@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "New projects",
-    "summary": "Free accounts may have Functions on in {count, plural, one {# projects} other {# projects}} across their Free teams (pool-fill rule).",
+    "summary": "Free accounts may have Functions on in {count, plural, one {# project} other {# projects}} across their Free teams (pool-fill rule).",
     "label": "Start new projects with Functions on",
     "onTitle": "Start new projects with Functions on?",
     "offTitle": "Start new projects with Functions off?",

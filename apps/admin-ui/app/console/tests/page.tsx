@@ -6,7 +6,8 @@ import { CheckCircle2, ChevronDown, ChevronRight, ListChecks, PlayCircle, XCircl
 import { api } from '@/lib/api';
 import { formatDuration, groupBySprint, type TestLabOverview, type TestRunDetail } from '@/lib/test-lab';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, Meter, th, td, thRight, tdRight } from '@/components/console/ui';
-import { formatCount, formatDateTime, timeAgo } from '@/components/console/format';
+import { formatCount, formatDateTime } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/table';
@@ -25,11 +26,13 @@ function Status({ value }: { value: string }) {
   return <Badge variant={STATUS_VARIANT[value] ?? 'neutral'}>{t.has(key) ? t(key) : value.charAt(0).toUpperCase() + value.slice(1)}</Badge>;
 }
 
-const spent = (r: { startedAt: string; finishedAt: string }) => formatDuration(Date.parse(r.finishedAt) - Date.parse(r.startedAt));
 
 /** Root console, Tests: what is planned per sprint, and every recorded run with its failures. */
 export default function ConsoleTestsPage() {
   const t = useTranslations('consoleTests');
+  const tDuration = useTranslations('consoleTests.duration');
+  const timeAgo = useTimeAgo();
+  const spent = (r: { startedAt: string; finishedAt: string }) => formatDuration(Date.parse(r.finishedAt) - Date.parse(r.startedAt), tDuration);
   const [data, setData] = useState<TestLabOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openRun, setOpenRun] = useState<string | null>(null);
@@ -170,6 +173,7 @@ export default function ConsoleTestsPage() {
 
 function RunDetail({ id }: { id: string }) {
   const t = useTranslations('consoleTests');
+  const tDuration = useTranslations('consoleTests.duration');
   const [run, setRun] = useState<TestRunDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -189,7 +193,7 @@ function RunDetail({ id }: { id: string }) {
             <Status value={s.status} />
             <span className="font-medium">{s.title}</span>
             <span className="text-xs tabular-nums text-muted-foreground">
-              {t('suiteSummary', { passed: s.passed, failed: s.failed, skipped: s.skipped, duration: formatDuration(s.durationMs) })}
+              {t('suiteSummary', { passed: s.passed, failed: s.failed, skipped: s.skipped, duration: formatDuration(s.durationMs, tDuration) })}
             </span>
           </div>
           {s.failures.map((f, i) => (

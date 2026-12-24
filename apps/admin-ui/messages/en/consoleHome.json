@@ -1,12 +1,12 @@
 {
   "title": "Overview",
-  "description": "{days, plural, one {Calendar month {month} · {days} days left · updated {updated}} other {Calendar month {month} · {days} days left · updated {updated}}}",
+  "description": "{days, plural, one {Calendar month {month} · {days} day left · updated {updated}} other {Calendar month {month} · {days} days left · updated {updated}}}",
   "refresh": "Refresh",
   "loadFailed": "Could not load the overview",
   "stats": {
     "mrr": {
       "label": "Contracted MRR",
-      "hint": "Customer teams only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)} other {{paying} paying of {teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)}}",
+      "hint": "Customer teams only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} team (ACTIVE, TRIALING or PAST_DUE on a priced plan)} other {{paying} paying of {teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)}}",
       "pastDue": "{count, plural, one {{count} past due} other {{count} past due}}",
       "pastDueWithAmount": "{count, plural, one {{count} past due, {amount} of it} other {{count} past due, {amount} of it}}",
       "billedNote": "the payment provider shows what was billed"
@@ -37,7 +37,7 @@
     },
     "storage": {
       "label": "File storage",
-      "hint": "All {buckets} buckets: {live} live and deactivated projects, {deleted} deleted projects, {backups} backups, {platform} platform, {orphan} no owner · {egress} egress"
+      "hint": "{bucketCount, plural, one {The only bucket ({buckets}):} other {All {buckets} buckets:}} {live} live and deactivated projects, {deleted} deleted projects, {backups} backups, {platform} platform, {orphan} no owner · {egress} egress"
     }
   },
   "internalLine": "Internal (excluded from KPIs): {teams, plural, one {{teams} organization} other {{teams} organizations}} · {projects, plural, one {{projects} project} other {{projects} projects}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} priced subscription} other {{subscriptions} priced subscriptions}}} other {}}. Money, team, project, database and usage figures above cover customer organizations only.",
@@ -118,7 +118,7 @@
     "pending": "Measuring what fills the volume… this takes a few seconds the first time.",
     "other": {
       "label": "Everything else",
-      "hintDocker": "{volumes, plural, one {{volumes} Docker volumes not measured individually ({dedicated} dedicated database volumes), MongoDB, Redis, Postgres WAL, logs} other {{volumes} Docker volumes not measured individually ({dedicated} dedicated database volumes), MongoDB, Redis, Postgres WAL, logs}}",
+      "hintDocker": "{volumes, plural, one {{volumes} Docker volume} other {{volumes} Docker volumes}} not measured individually ({dedicated, plural, one {{dedicated} dedicated database volume} other {{dedicated} dedicated database volumes}}), MongoDB, Redis, Postgres WAL, logs",
       "hint": "Volumes, WAL, logs"
     },
     "objectStorageS3": "Object storage (S3-compatible store, not on this volume) · {size}",

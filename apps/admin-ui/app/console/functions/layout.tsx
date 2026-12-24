@@ -3,7 +3,7 @@ import { SegmentMessages } from '@/components/segment-messages';
 import { consoleMetadata } from '@/lib/console-metadata';
 
 // Server-side tab title, so it is right on a hard load (the pages themselves are client components).
-export const metadata = consoleMetadata('/console/functions');
+export const generateMetadata = consoleMetadata('/console/functions');
 
 export default function Layout({ children }: { children: ReactNode }) {
   return <SegmentMessages namespaces={['consoleFunctions']}>{children}</SegmentMessages>;

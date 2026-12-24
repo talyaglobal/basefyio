@@ -21,7 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner, ErrorState } from '@/components/console/ui';
-import { formatDateTime, timeAgo } from '@/components/console/format';
+import { formatDateTime } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { cn } from '@/lib/utils';
 import { Fact, useCareersText } from './shared';
 
@@ -83,6 +84,7 @@ export function ApplicationDialog({
   onChanged: (next: JobApplication) => void;
   onDeleted: (id: string) => void;
 }) {
+  const timeAgo = useTimeAgo();
   const t = useTranslations('consoleCareers.application');
   const tEvent = useTranslations('consoleCareers.event');
   const tErrors = useTranslations('errors');
