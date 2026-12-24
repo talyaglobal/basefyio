@@ -11,7 +11,8 @@
     "name": "Blueprint adı",
     "analyze": "Analiz et",
     "loadFailed": "Blueprint’ler yüklenemedi.",
-    "empty": "Henüz blueprint yok. Başlamak için bir Excel dosyası yükleyin."
+    "empty": "Henüz blueprint yok. Başlamak için bir Excel dosyası yükleyin.",
+    "untitled": "Adsız"
   },
   "file": {
     "wrongType": "Yalnızca .xlsx, .xls ve .csv dosyaları içe aktarılabilir.",
@@ -113,5 +114,23 @@
     "intro": "Modeli düzenleyin veya “Excel’den eşitle” seçeneğini kullanın, ardından farkı oluşturulan tablolara uygulamak için bir migration planlayın. Yeniden adlandırılan sütun, silinen ve yeni eklenen sütun sayılır; değerleri korunmaz.",
     "none": "Değişiklik yok; oluşturulan tablolar geçerli modelle eşleşiyor.",
     "apply": "Migration’ı uygula"
+  },
+  "status": {
+    "DRAFT": "Taslak",
+    "APPROVED": "Onaylandı",
+    "GENERATING": "Oluşturuluyor",
+    "GENERATED": "Oluşturuldu",
+    "FAILED": "Başarısız"
+  },
+  "safety": {
+    "safe": "Güvenli",
+    "review": "Kontrol edin",
+    "destructive": "Yıkıcı"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "stok",
+    "orders": "siparişler",
+    "hr": "İK"
   }
 }

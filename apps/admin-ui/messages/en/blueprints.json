@@ -11,7 +11,8 @@
     "name": "Blueprint name",
     "analyze": "Analyze",
     "loadFailed": "The blueprints could not be loaded.",
-    "empty": "No blueprints yet. Upload an Excel file to get started."
+    "empty": "No blueprints yet. Upload an Excel file to get started.",
+    "untitled": "Untitled"
   },
   "file": {
     "wrongType": "Only .xlsx, .xls and .csv files can be imported.",
@@ -113,5 +114,23 @@
     "intro": "Edit the model or use “Sync from Excel”, then plan a migration to apply the difference to the generated tables. A renamed column counts as a removed and a new one, so its values are not kept.",
     "none": "No changes — generated tables match the current model.",
     "apply": "Apply migration"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "APPROVED": "Approved",
+    "GENERATING": "Generating",
+    "GENERATED": "Generated",
+    "FAILED": "Failed"
+  },
+  "safety": {
+    "safe": "Safe",
+    "review": "Review",
+    "destructive": "Destructive"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "inventory",
+    "orders": "orders",
+    "hr": "HR"
   }
 }

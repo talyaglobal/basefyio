@@ -11,7 +11,8 @@
     "name": "블루프린트 이름",
     "analyze": "분석",
     "loadFailed": "블루프린트를 불러올 수 없습니다.",
-    "empty": "아직 블루프린트가 없습니다. Excel 파일을 업로드해 시작하세요."
+    "empty": "아직 블루프린트가 없습니다. Excel 파일을 업로드해 시작하세요.",
+    "untitled": "제목 없음"
   },
   "file": {
     "wrongType": ".xlsx, .xls, .csv 파일만 가져올 수 있습니다.",
@@ -113,5 +114,23 @@
     "intro": "모델을 편집하거나 ‘Excel에서 동기화’를 사용한 다음, 마이그레이션을 계획해 생성된 테이블에 차이를 적용하세요. 이름을 바꾼 열은 삭제와 추가로 처리되므로 값이 유지되지 않습니다.",
     "none": "변경 없음 — 생성된 테이블이 현재 모델과 일치합니다.",
     "apply": "마이그레이션 적용"
+  },
+  "status": {
+    "DRAFT": "초안",
+    "APPROVED": "승인됨",
+    "GENERATING": "생성 중",
+    "GENERATED": "생성됨",
+    "FAILED": "실패"
+  },
+  "safety": {
+    "safe": "안전",
+    "review": "확인 필요",
+    "destructive": "파괴적"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "재고",
+    "orders": "주문",
+    "hr": "인사"
   }
 }

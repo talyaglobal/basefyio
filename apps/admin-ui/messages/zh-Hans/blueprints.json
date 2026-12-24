@@ -11,7 +11,8 @@
     "name": "蓝图名称",
     "analyze": "分析",
     "loadFailed": "无法加载蓝图。",
-    "empty": "还没有蓝图。上传一个 Excel 文件开始使用。"
+    "empty": "还没有蓝图。上传一个 Excel 文件开始使用。",
+    "untitled": "未命名"
   },
   "file": {
     "wrongType": "只能导入 .xlsx、.xls 和 .csv 文件。",
@@ -113,5 +114,23 @@
     "intro": "编辑模型或使用“从 Excel 同步”，然后规划迁移，将差异应用到已生成的表。重命名的列视为删除一列并新增一列，因此其值不会保留。",
     "none": "没有变更 — 生成的表与当前模型一致。",
     "apply": "应用迁移"
+  },
+  "status": {
+    "DRAFT": "草稿",
+    "APPROVED": "已批准",
+    "GENERATING": "生成中",
+    "GENERATED": "已生成",
+    "FAILED": "失败"
+  },
+  "safety": {
+    "safe": "安全",
+    "review": "需检查",
+    "destructive": "破坏性"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "库存",
+    "orders": "订单",
+    "hr": "人力资源"
   }
 }

@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { formatDate } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
 import { latestRequest } from '@/lib/latest-request';
 import { FormSelect } from '@/components/ui/form-select';
 
@@ -126,6 +127,28 @@ async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<{ she
     counts.push({ name, total: split.total, kept: dataRows.length });
   }
   return { sheets, counts };
+}
+
+const DOMAINS = ['crm', 'inventory', 'orders', 'hr'] as const;
+const SAFETIES = ['safe', 'review', 'destructive'] as const;
+const STATUSES = ['DRAFT', 'APPROVED', 'GENERATING', 'GENERATED', 'FAILED'] as const;
+type BlueprintTranslator = Translator<'blueprints'>;
+
+// A value only a newer API knows is shown as it is sent.
+function statusText(status: string, t: BlueprintTranslator): string {
+  const known = STATUSES.find((s) => s === status);
+  return known ? t(`status.${known}`) : status;
+}
+
+function safetyText(safety: string, t: BlueprintTranslator): string {
+  const known = SAFETIES.find((s) => s === safety);
+  return known ? t(`safety.${known}`) : safety;
+}
+
+function domainText(domain: string | null, t: BlueprintTranslator): string {
+  if (!domain || domain === 'generic') return t('genericDomain');
+  const known = DOMAINS.find((d) => d === domain);
+  return known ? t(`domain.${known}`) : domain;
 }
 
 function safetyColor(safety: string) {
@@ -212,7 +235,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
         toast.error(t('file.noSheetsHint'));
         return;
       }
-      const bp = await api.blueprints.analyze({ teamId, name: pending.name.trim() || 'Untitled', sheets });
+      const bp = await api.blueprints.analyze({ teamId, name: pending.name.trim() || t('list.untitled'), sheets });
       const totalRows = counts.reduce((n, c) => n + c.total, 0);
       toast.success(t('toast.analyzed', { sheets: sheets.length, rows: totalRows }));
       const limit = describeRowLimit(counts.map((c) => ({ ...c, kept: Math.min(c.total, MAX_IMPORT_ROWS) })), MAX_IMPORT_ROWS, t);
@@ -299,11 +322,11 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{bp.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {bp.domain ?? t('genericDomain')} · {formatDate(bp.createdAt)}
+                  {domainText(bp.domain, t)} · {formatDate(bp.createdAt)}
                 </div>
               </div>
               <span className={`rounded px-2 py-0.5 text-xs font-medium ${statusVariant(bp.status)}`}>
-                {bp.status}
+                {statusText(bp.status, t)}
               </span>
             </button>
           ))}
@@ -568,9 +591,9 @@ export function BlueprintDetailView({
         description={
           <span className="flex items-center gap-2">
             <span className={`rounded px-2 py-0.5 text-xs font-medium ${statusVariant(bp.status)}`}>
-              {bp.status}
+              {statusText(bp.status, t)}
             </span>
-            <span>{bp.domain ?? t('genericDomain')}</span>
+            <span>{domainText(bp.domain, t)}</span>
           </span>
         }
         actions={
@@ -833,8 +856,8 @@ export function BlueprintDetailView({
                   <div className="space-y-1">
                     {plan.plan.changes.map((c, i) => (
                       <div key={i} className="flex items-center gap-2 text-sm">
-                        <span className={`font-mono text-xs ${safetyColor(c.safety)}`}>
-                          {c.safety}
+                        <span className={`shrink-0 text-xs font-medium ${safetyColor(c.safety)}`}>
+                          {safetyText(c.safety, t)}
                         </span>
                         <span>{c.detail}</span>
                       </div>

@@ -11,7 +11,8 @@
     "name": "Nome do blueprint",
     "analyze": "Analisar",
     "loadFailed": "Não foi possível carregar os blueprints.",
-    "empty": "Nenhum blueprint ainda. Envie um arquivo Excel para começar."
+    "empty": "Nenhum blueprint ainda. Envie um arquivo Excel para começar.",
+    "untitled": "Sem título"
   },
   "file": {
     "wrongType": "Somente arquivos .xlsx, .xls e .csv podem ser importados.",
@@ -113,5 +114,23 @@
     "intro": "Edite o modelo ou use “Sincronizar do Excel” e depois planeje uma migration para aplicar a diferença às tabelas geradas. Uma coluna renomeada conta como uma removida e uma nova, então os valores não são mantidos.",
     "none": "Sem mudanças: as tabelas geradas correspondem ao modelo atual.",
     "apply": "Aplicar migration"
+  },
+  "status": {
+    "DRAFT": "Rascunho",
+    "APPROVED": "Aprovado",
+    "GENERATING": "Gerando",
+    "GENERATED": "Gerado",
+    "FAILED": "Falhou"
+  },
+  "safety": {
+    "safe": "Seguro",
+    "review": "Revisar",
+    "destructive": "Destrutivo"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "estoque",
+    "orders": "pedidos",
+    "hr": "RH"
   }
 }

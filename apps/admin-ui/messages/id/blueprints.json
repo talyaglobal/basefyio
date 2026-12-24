@@ -11,7 +11,8 @@
     "name": "Nama blueprint",
     "analyze": "Analisis",
     "loadFailed": "Blueprint tidak dapat dimuat.",
-    "empty": "Belum ada blueprint. Unggah file Excel untuk memulai."
+    "empty": "Belum ada blueprint. Unggah file Excel untuk memulai.",
+    "untitled": "Tanpa judul"
   },
   "file": {
     "wrongType": "Hanya file .xlsx, .xls, dan .csv yang bisa diimpor.",
@@ -113,5 +114,23 @@
     "intro": "Edit model atau gunakan “Sinkronkan dari Excel”, lalu rencanakan migrasi untuk menerapkan perbedaannya ke tabel yang sudah dibuat. Kolom yang diganti namanya dihitung sebagai satu dihapus dan satu baru, jadi nilainya tidak dipertahankan.",
     "none": "Tidak ada perubahan — tabel yang dibuat cocok dengan model saat ini.",
     "apply": "Terapkan migrasi"
+  },
+  "status": {
+    "DRAFT": "Draf",
+    "APPROVED": "Disetujui",
+    "GENERATING": "Sedang dibuat",
+    "GENERATED": "Selesai dibuat",
+    "FAILED": "Gagal"
+  },
+  "safety": {
+    "safe": "Aman",
+    "review": "Periksa",
+    "destructive": "Merusak"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "inventaris",
+    "orders": "pesanan",
+    "hr": "SDM"
   }
 }

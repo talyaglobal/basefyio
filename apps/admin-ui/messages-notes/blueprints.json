@@ -1,6 +1,6 @@
 {
   "title": "Name of the feature that turns a spreadsheet into database tables. A blueprint is one uploaded file and the data model made from it.",
-  "genericDomain": "Shown when the server found no subject area for the file (it may say \"sales\", \"inventory\"); lowercase.",
+  "genericDomain": "Shown when the server found no subject area for the file; stands where one of domain stands. Lowercase.",
   "file": "Toasts about the chosen spreadsheet file.",
   "file.overLimit": "{sheets} is a list of file.overLimitSheet, separated by commas.",
   "file.overLimitSheet": "{name} is the name of the sheet; {count} the rows it holds.",
@@ -21,5 +21,9 @@
   "column": "Badges for one column. id, uuid, {name} and {type} are database names: keep them.",
   "generate.again": "Button: create the tables again.",
   "generate.first": "Button: create the tables.",
-  "migrations.intro": "“Sync from Excel” is the button detail.sync: use the same words."
+  "migrations.intro": "“Sync from Excel” is the button detail.sync: use the same words.",
+  "list.untitled": "Name of a blueprint when the field for it was left empty.",
+  "status": "Badge: how far a blueprint is. GENERATED means its tables were created.",
+  "safety": "One word before each step of a migration: safe to apply, look at it first, or it can lose data.",
+  "domain": "The subject area the server found for the file, in a line with the date; lowercase unless the language writes it otherwise."
 }
