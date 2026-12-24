@@ -13,5 +13,7 @@
   "limits.every": "{time} is a length of time such as 25 s.",
   "limits.bytes": "A number of bytes.",
   "limits.minutes": "Short unit: minutes.",
-  "limits.seconds": "Short unit: seconds."
+  "limits.seconds": "Short unit: seconds.",
+  "limits.source": "Items of the list in limits.silent, in the middle of its sentence.",
+  "settings.clearAll": "Link beside “Select all”: deselects every table. Nothing is deleted."
 }

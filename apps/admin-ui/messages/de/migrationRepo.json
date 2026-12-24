@@ -9,7 +9,7 @@
   "notRun": "nicht ausgeführt",
   "dryRunButton": "Probelauf ({count})",
   "apply": "Anwenden",
-  "pending": "{pending} nicht angewendet · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# nicht angewendet} other {# nicht angewendet}} · {repo} @ {ref}",
   "dryRunTitle": "Probelauf (zurückgerollt)",
   "appliedTitle": "Angewendet",
   "confirmTitle": "{count, plural, one {{count} Migrationsdatei anwenden?} other {{count} Migrationsdateien anwenden?}}",

@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com 또는 yourname.{suffix}",
     "title": "사용자 지정 도메인",
     "intro": "이 프로젝트의 API를 자체 TLS 인증서를 쓰는 내 호스트 이름으로 제공합니다. 인증서를 요청하기 전에 DNS 레코드로 호스트 이름 소유를 증명합니다. 프로젝트당 최대 {max}개입니다.",
-    "price": "도메인당 월 ${price}입니다.",
+    "price": "도메인당 월 {price}입니다.",
     "sendRequest": "요청 보내기",
     "verify": "확인",
     "removeLabel": "{hostname} 제거",
@@ -234,7 +234,7 @@
     "save": "키 저장",
     "test": "연결 테스트",
     "using": "{provider} 사용 중({hint})",
-    "usage": "이번 달 플랫폼 AI({month}): ${cap} 중 ${used} 사용, {count}{calls, plural, other {회 호출}}. 한도에 도달하면 다음 달까지 어시스턴트가 멈춥니다. 위에 내 키를 추가하면 제한 없이 계속 쓸 수 있습니다."
+    "usage": "이번 달 플랫폼 AI({month}): {cap} 중 {used} 사용, {count}{calls, plural, other {회 호출}}. 한도에 도달하면 다음 달까지 어시스턴트가 멈춥니다. 위에 내 키를 추가하면 제한 없이 계속 쓸 수 있습니다."
   },
   "inactivity": {
     "saved": "저장됨",

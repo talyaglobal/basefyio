@@ -38,7 +38,9 @@
       "description": "realm은 있지만 작동하지 않습니다. 교체하면 이 프로젝트의 모든 사용자가 삭제되어 다시 가입해야 합니다. 되돌릴 수 없습니다. API 키는 그대로입니다.",
       "confirm": "교체하고 사용자 삭제",
       "done": "인증을 복구했습니다",
-      "failed": "복구 실패"
+      "failed": "복구 실패",
+      "withProblems": "인증을 복구했지만 일부 검사가 아직 실패합니다: {problems}",
+      "replaced": "인증을 교체했습니다. 사용자는 다시 가입해야 합니다."
     },
     "purge": {
       "button": "익명 사용자 정리",
@@ -409,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "{template} 템플릿 사용자 지정",
+      "title": "‘{template}’ 템플릿 사용자 지정",
       "saved": "{template} 템플릿을 저장했습니다",
       "variables": "사용 가능한 변수:",
       "subject": "제목",

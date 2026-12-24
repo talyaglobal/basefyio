@@ -141,5 +141,29 @@
     "alsoDeleteHint": "kb_embeddings ve kb_embeddings_store tablolarını ve içlerindeki tüm vektörleri kaldırır. Bir kez daha onayınız istenir.",
     "confirmDelete": "Devre dışı bırak ve embedding’leri sil",
     "confirm": "Vektör aramasını devre dışı bırak"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (kendi sunucunuzda)"
+    },
+    "region": {
+      "unspecified": "bölge belirtilmemiş",
+      "platform": "Bu sunucuda çalışır ({region})",
+      "customer": "{host} adresinde çalışır (kendi endpoint’iniz)",
+      "openrouter": "{region} (OpenRouter; model sağlayıcısı metni başka yerde işleyebilir)"
+    },
+    "engine": {
+      "project": "Proje veritabanında PostgreSQL + pgvector",
+      "platform": "Platform veritabanında PostgreSQL + pgvector"
+    },
+    "retention": {
+      "openai": "OpenAI API’sine gönderilen metin, OpenAI modellerini eğitmek için kullanılmaz. OpenAI, API girdilerini kötüye kullanım takibi için en fazla 30 gün saklayabilir, sonra siler.",
+      "ollama": "Metin, yapılandırılan Ollama sunucusunda vektöre dönüştürülür ve hiçbir üçüncü tarafa gönderilmez. Hiçbir sağlayıcı metni saklamaz.",
+      "cohere": "Cohere API’sine gönderilen metin Cohere altyapısında işlenir ve siz izin vermedikçe Cohere modellerini eğitmek için kullanılmaz.",
+      "openrouter": "Metin OpenRouter’a gönderilir; OpenRouter onu seçtiğiniz modeli çalıştıran şirkete (örneğin OpenAI veya Google) iletir. O şirket metni kendi koşullarına göre işler. OpenRouter, hesapta kayıt tutma açık değilse istem içeriğini saklamadığını belirtir.",
+      "google": "Metin Google Gemini API tarafından işlenir. Google, ücretli API kullanımıyla gönderilen içeriğin ürünlerini geliştirmek için kullanılmadığını belirtir; ücretsiz katmanda kullanılabilir. Ücretli koşulların geçerli olması için faturalandırması açık bir anahtar kullanın.",
+      "voyage": "Voyage AI API’sine gönderilen metin Voyage altyapısında işlenir. Voyage, siz izin vermedikçe API verilerinin modellerini eğitmek için kullanılmadığını belirtir.",
+      "mistral": "Mistral AI API’sine gönderilen metin, Mistral’in AB’deki altyapısında işlenir. Mistral, API girdilerinin modellerini eğitmek için kullanılmadığını ve kötüye kullanım takibi için sınırlı bir süre saklandığını belirtir."
+    }
   }
 }

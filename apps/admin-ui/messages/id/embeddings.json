@@ -141,5 +141,29 @@
     "alsoDeleteHint": "Menghapus tabel kb_embeddings dan kb_embeddings_store beserta semua vektor di dalamnya. Anda akan diminta mengonfirmasi sekali lagi.",
     "confirmDelete": "Nonaktifkan dan hapus embedding",
     "confirm": "Nonaktifkan pencarian vektor"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (self-hosted)"
+    },
+    "region": {
+      "unspecified": "wilayah tidak ditentukan",
+      "platform": "Self-hosted di server ini ({region})",
+      "customer": "Self-hosted di {host} (endpoint Anda sendiri)",
+      "openrouter": "{region} (OpenRouter; vendor model dapat memprosesnya di tempat lain)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector di database proyek",
+      "platform": "PostgreSQL + pgvector di database platform"
+    },
+    "retention": {
+      "openai": "Teks yang dikirim ke API OpenAI tidak dipakai untuk melatih model OpenAI. OpenAI dapat menyimpan input API hingga 30 hari untuk memantau penyalahgunaan, lalu menghapusnya.",
+      "ollama": "Teks diubah menjadi vektor di host Ollama yang dikonfigurasi dan tidak dikirim ke pihak ketiga mana pun. Tidak ada penyedia yang menyimpannya.",
+      "cohere": "Teks yang dikirim ke API Cohere diproses di infrastruktur Cohere dan tidak dipakai untuk melatih model Cohere kecuali Anda menyetujuinya.",
+      "openrouter": "Teks dikirim ke OpenRouter, yang meneruskannya ke vendor yang menjalankan model pilihan Anda (misalnya OpenAI atau Google). Vendor itu memproses teks sesuai ketentuannya sendiri. OpenRouter menyatakan tidak menyimpan isi prompt kecuali pencatatan log diaktifkan di akun.",
+      "google": "Teks diproses oleh API Google Gemini. Google menyatakan konten yang dikirim lewat pemakaian API berbayar tidak dipakai untuk meningkatkan produknya; pada tingkat gratis, bisa saja dipakai. Gunakan key dengan penagihan aktif agar ketentuan berbayar berlaku.",
+      "voyage": "Teks yang dikirim ke API Voyage AI diproses di infrastruktur Voyage. Voyage menyatakan data API tidak dipakai untuk melatih modelnya kecuali Anda menyetujuinya.",
+      "mistral": "Teks yang dikirim ke API Mistral AI diproses di infrastruktur Mistral di Uni Eropa. Mistral menyatakan input API tidak dipakai untuk melatih modelnya dan disimpan dalam waktu terbatas untuk memantau penyalahgunaan."
+    }
   }
 }

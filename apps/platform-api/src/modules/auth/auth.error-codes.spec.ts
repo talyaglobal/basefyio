@@ -77,9 +77,11 @@ function build(o: { user?: any; security?: any; method?: string; enabled?: boole
   const prisma = {
     user: { findFirst: async () => o.user ?? null, findUnique: async () => o.user ?? null },
     loginSecurityState: {
-      upsert: async () => security,
+      // Counts a failure when it is asked to.
+      upsert: async ({ update }: any) =>
+        update.failedAttempts ? { ...security, failedAttempts: security.failedAttempts + 1, consecutiveFailed: security.consecutiveFailed + 1 } : security,
       findUnique: async () => security,
-      update: async () => ({ ...security, failedAttempts: security.failedAttempts + 1, consecutiveFailed: security.consecutiveFailed + 1 }),
+      update: async () => security,
       updateMany: async () => ({ count: 0 }),
     },
     passwordResetToken: { findUnique: async () => o.reset ?? null },

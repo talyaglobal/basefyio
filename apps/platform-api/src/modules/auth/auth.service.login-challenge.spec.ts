@@ -76,7 +76,10 @@ function build(
       update: jest.fn(async () => ({})),
     },
     loginSecurityState: {
-      upsert: jest.fn(async () => ({ ...row })),
+      upsert: jest.fn(async (args: { update: Record<string, any> }) => {
+        apply(args.update);
+        return { ...row };
+      }),
       findUnique: jest.fn(async () => ({ ...row })),
       update: jest.fn(async (args: { data: Record<string, any> }) => {
         apply(args.data);
@@ -180,8 +183,9 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
     await svc.login('user@example.com', 'nope', META).catch(() => undefined);
     // The only read is the guarded re-read that decides; the count itself is never read-then-written.
     expect(prisma.loginSecurityState.findUnique).toHaveBeenCalledTimes(1);
-    expect(prisma.loginSecurityState.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } } }),
+    // Also for an account that has no row yet: the failure that creates it counts.
+    expect(prisma.loginSecurityState.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ create: { email: 'user@example.com', failedAttempts: 1, consecutiveFailed: 1 }, update: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } } }),
     );
   });
 

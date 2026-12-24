@@ -5,6 +5,7 @@ import { Database } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
+import { formatDateTime } from '@/lib/format';
 import { api } from '@/lib/api';
 import type { RealtimeDatabaseStatus } from '@/lib/realtime-types';
 import { Button } from '@/components/ui/button';
@@ -114,7 +115,7 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
       </div>
       {db.lastGap && (
         <p className="text-xs text-muted-foreground">
-          {t('lastGap', { time: new Date(db.lastGap.at).toLocaleString(), reason: db.lastGap.reason })}
+          {t('lastGap', { time: formatDateTime(db.lastGap.at), reason: db.lastGap.reason })}
         </p>
       )}
       {db.limits && (

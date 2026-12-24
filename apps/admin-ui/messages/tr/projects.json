@@ -34,7 +34,7 @@
     "count": "{total, number} projeden {selected, number} tanesi seçili",
     "deactivate": "{count, plural, one {# projeyi devre dışı bırak} other {# projeyi devre dışı bırak}}",
     "delete": "{count, plural, one {# projeyi sil} other {# projeyi sil}}",
-    "clear": "Temizle",
+    "clear": "Seçimi kaldır",
     "moveToFolder": "Klasöre taşı",
     "noFolder": "Klasör yok (çıkar)",
     "createFolder": "Yeni klasör oluştur",

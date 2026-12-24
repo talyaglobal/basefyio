@@ -59,6 +59,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { formatFixed } from '@/lib/billing-format';
 import { formatNumber } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { latestRequest } from '@/lib/latest-request';
@@ -131,8 +132,8 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
   const tErrors = useTranslations('errors');
   const serverTexts = useServerTexts(open);
   // The effects that load and follow read these through a ref: a change of language must not run them again.
-  const text = useRef({ t, tErrors });
-  text.current = { t, tErrors };
+  const text = useRef({ t, tErrors, serverTexts });
+  text.current = { t, tErrors, serverTexts };
 
   const [step, setStep] = useState<WizardStep>('upload');
   const [busy, setBusy] = useState(false);
@@ -567,7 +568,8 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         }
         onCompletedRef.current?.();
       },
-      onFailed: (msg) => {
+      onFailed: (error, code) => {
+        const msg = text.current.serverTexts.text(error, code);
         setError(msg);
         setStep('done');
         toast.error(text.current.t('toast.failed', { reason: msg }));
@@ -688,7 +690,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
                       const approxTotalRows = Math.round(
                         inspect.totalRowsApprox * (totalBytes / firstBytes),
                       );
-                      const sizeMb = (totalBytes / 1024 / 1024).toFixed(1);
+                      const sizeMb = formatFixed(totalBytes / 1024 / 1024, 1);
                       return t('footer.batch', {
                         count: batchFiles.length,
                         format: inspect.format.toUpperCase(),
@@ -778,7 +780,7 @@ function UploadStep(props: {
       }}
       onDragLeave={() => setDrag(false)}
       onDrop={onDrop}
-      className={`flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed p-12 text-center transition-colors ${
+      className={`flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed p-6 text-center sm:p-12 transition-colors ${
         drag ? 'border-primary bg-selected' : 'border-muted-foreground/30'
       }`}
     >
@@ -793,7 +795,7 @@ function UploadStep(props: {
           {t('hint')}
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <label className="cursor-pointer">
           <input
             type="file"
@@ -828,7 +830,7 @@ function UploadStep(props: {
               className="flex items-center justify-between gap-2 rounded border bg-muted/20 px-2 py-1"
             >
               <span className="truncate" title={b.name}>
-                {b.name} <span className="text-muted-foreground">{t('size', { size: (b.size / 1024 / 1024).toFixed(1) })}</span>
+                {b.name} <span className="text-muted-foreground">{t('size', { size: formatFixed(b.size / 1024 / 1024, 1) })}</span>
               </span>
               <span
                 className={

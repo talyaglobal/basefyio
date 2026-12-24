@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>Planı yükseltin</link> veya projenin yapay zekâ ayarlarına kendi yapay zekâ sağlayıcı anahtarınızı ekleyin.",
     "proFeature": "Yapay zekâ asistanı bir Pro özelliğidir",
     "upgrade": "Planı yükselt",
-    "orOwnKey": "veya projenin yapay zekâ ayarlarına kendi yapay zekâ sağlayıcı anahtarınızı ekleyin."
+    "orOwnKey": "veya projenin yapay zekâ ayarlarına kendi yapay zekâ sağlayıcı anahtarınızı ekleyin.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "basefyio yapay zekâ asistanı Pro ve üzeri planlarda kullanılabilir. Kullanmak için Faturalandırma sayfasından ekip planınızı yükseltin.",
+      "AI_NOT_CONFIGURED": "Yapay zekâ asistanı bu platformda yapılandırılmamış.",
+      "AI_KEY_UNREADABLE": "Bu projenin kayıtlı yapay zekâ anahtarı okunamıyor. Projenin yapay zekâ ayarlarını açın, anahtarı yeniden girip kaydedin."
+    }
   },
   "panel": {
     "newChat": "Yeni sohbet",

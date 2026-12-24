@@ -30,7 +30,16 @@
     "regularStartingPrice": "Normal başlangıç fiyatı",
     "perMonth": "aylık",
     "regularPrice": "Normal fiyat aylık {price}",
-    "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>"
+    "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>",
+    "limit": {
+      "projects": "Projeler",
+      "database": "Veritabanı boyutu",
+      "storage": "Dosya depolama",
+      "mau": "Aylık etkin kullanıcılar",
+      "none": "Limit yok",
+      "requests": "Aylık API isteği",
+      "bandwidth": "Aylık bant genişliği"
+    }
   },
   "sessions": {
     "othersNotEnded": "Diğer cihazlarınızdaki oturumlar kapatılamadı. “Tüm cihazlardan çıkış yap” seçeneğini kullanın."
@@ -94,7 +103,9 @@
     "select": "Seçin...",
     "search": "Ara...",
     "noResults": "Sonuç bulunamadı.",
-    "suggestions": "Öneriler"
+    "suggestions": "Öneriler",
+    "chooseFile": "Dosya seçin",
+    "noFile": "Dosya seçilmedi"
   },
   "saveBar": {
     "label": "Kaydedilmemiş değişiklikler",
@@ -112,14 +123,7 @@
       "PROVISIONING": "Hazırlanıyor",
       "FAILED": "Kurulum başarısız"
     },
-    "badge": {
-      "ACTIVE": "ETKİN",
-      "PAUSED": "DEVRE DIŞI",
-      "DEACTIVATED": "DEVRE DIŞI",
-      "DELETED": "SİLİNMİŞ",
-      "PROVISIONING": "HAZIRLANIYOR",
-      "FAILED": "KURULUM BAŞARISIZ"
-    }
+    "authRecreated": "Proje etkinleştirildi. Kimlik doğrulama yeniden oluşturuldu; önceki kullanıcılar ve ayarlar geri getirilemedi."
   },
   "projectStatus": {
     "ACTIVE": "Sağlıklı",
@@ -146,7 +150,8 @@
     "tablesNotImported": "Tamamı içe aktarılamayan tablolar: {tables}",
     "usersSkipped": "{count, plural, one {Kimlik doğrulama: {count} kullanıcı atlandı.} other {Kimlik doğrulama: {count} kullanıcı atlandı.}}",
     "autoCancelled": "Takılan önceki içe aktarma otomatik olarak iptal edildi",
-    "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin."
+    "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin.",
+    "gone": "Bu içe aktarma artık izlenemiyor. Nelerin aktarıldığını görmek için projeyi açın."
   },
   "leaveGuard": {
     "title": "Kaydedilmemiş değişiklikler atılsın mı?",
@@ -159,7 +164,8 @@
     "open": "Dışa aktarma durumunu aç",
     "more": "Kuyrukta {count} tane daha",
     "show": "Dışa aktarma durumunu göster",
-    "current": "Şu anki: {name}"
+    "current": "Şu anki: {name}",
+    "gone": "Bu dışa aktarma artık kullanılamıyor. Yeni bir tane başlatın."
   },
   "toast": {
     "cancel": "İptal",

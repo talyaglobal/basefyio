@@ -5,7 +5,8 @@ import { Gauge } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import type { RealtimeProjectStatus } from '@/lib/realtime-types';
-import { describeRealtimeLimits } from '@/lib/realtime-inspector';
+import { formatList } from '@/lib/format';
+import { describeRealtimeLimits, silentSource } from '@/lib/realtime-inspector';
 
 interface RealtimeLimitsCardProps {
   projectId: string;
@@ -67,7 +68,7 @@ export function RealtimeLimitsCard({ projectId }: RealtimeLimitsCardProps) {
           </dl>
           {status.sources.silent.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              {t('silent', { sources: status.sources.silent.join(', ') })}
+              {t('silent', { sources: formatList(status.sources.silent.map((source) => silentSource(source, t))) })}
             </p>
           )}
         </>

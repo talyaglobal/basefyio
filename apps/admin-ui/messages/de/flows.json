@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "Fehlgeschlagen",
     "step": "Schritt {step}",
-    "response": "Antwort von Schritt {step}"
+    "response": "Antwort von Schritt {step}",
+    "status": {
+      "queued": "In Warteschlange",
+      "running": "Läuft",
+      "success": "Erfolgreich",
+      "failed": "Fehlgeschlagen"
+    }
   },
   "problem": {
     "name": "Geben Sie dem Ablauf einen Namen.",

@@ -30,6 +30,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - launch price, regular price → prix de lancement, prix normal
 - assessment (Enterprise) → étude ("Demander une étude": shorter than "évaluation")
 - sign in, sign up → se connecter, s’inscrire; button and menu label "Connexion"; sign-in as a feature → connexion
+- Connection (the page of a project with its addresses and keys) → Connexion au projet, never « Connexion » alone
 - authentication, session → authentification, session
 - API key, anon key, token → clé d’API, clé anon, token ("jeton" is used by official docs, not in speech)
 - magic link, passkey → lien magique, clé d’accès (passkey)

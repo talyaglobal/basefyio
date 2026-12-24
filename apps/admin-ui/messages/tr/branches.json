@@ -15,7 +15,7 @@
     "empty": "Henüz önizleme branch’i yok.",
     "columns": {
       "branch": "Branch",
-      "copied": "Kopyalandı",
+      "copied": "Kopyalanan",
       "status": "Durum",
       "created": "Oluşturulma",
       "actions": "İşlemler"

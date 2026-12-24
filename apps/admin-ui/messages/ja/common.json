@@ -30,7 +30,16 @@
     "regularStartingPrice": "通常の開始価格",
     "perMonth": "/月",
     "regularPrice": "通常価格：月額{price}",
-    "needMore": "この上限では足りませんか？価格は必要な分に応じて上がります。<link>アセスメントを依頼</link>"
+    "needMore": "この上限では足りませんか？価格は必要な分に応じて上がります。<link>アセスメントを依頼</link>",
+    "limit": {
+      "projects": "プロジェクト",
+      "database": "データベースサイズ",
+      "storage": "ファイルストレージ",
+      "mau": "月間アクティブユーザー",
+      "none": "制限なし",
+      "requests": "月間APIリクエスト",
+      "bandwidth": "月間帯域幅"
+    }
   },
   "sessions": {
     "othersNotEnded": "ほかの端末をログアウトできませんでした。「すべての端末からログアウト」を使用してください。"
@@ -94,7 +103,9 @@
     "select": "選択…",
     "search": "検索…",
     "noResults": "該当する結果はありません。",
-    "suggestions": "候補"
+    "suggestions": "候補",
+    "chooseFile": "ファイルを選択",
+    "noFile": "ファイルが選択されていません"
   },
   "saveBar": {
     "label": "未保存の変更",
@@ -112,14 +123,7 @@
       "PROVISIONING": "準備中",
       "FAILED": "セットアップ失敗"
     },
-    "badge": {
-      "ACTIVE": "稼働中",
-      "PAUSED": "無効",
-      "DEACTIVATED": "無効",
-      "DELETED": "削除済み",
-      "PROVISIONING": "準備中",
-      "FAILED": "セットアップ失敗"
-    }
+    "authRecreated": "プロジェクトを有効にしました。認証は作り直されたため、以前のユーザーと設定は復元できませんでした。"
   },
   "projectStatus": {
     "ACTIVE": "正常",
@@ -146,7 +150,8 @@
     "tablesNotImported": "完全にインポートされなかったテーブル：{tables}",
     "usersSkipped": "{count, plural, other {認証：{count}件のユーザーをスキップしました。}}",
     "autoCancelled": "停止していた以前のインポートを自動的にキャンセルしました",
-    "autoCancelledDescription": "インポートワーカーが古いキュー項目を回復しました。このインポートをもう一度実行してください。"
+    "autoCancelledDescription": "インポートワーカーが古いキュー項目を回復しました。このインポートをもう一度実行してください。",
+    "gone": "このインポートの進行状況は確認できなくなりました。プロジェクトを開いて、インポートされた内容を確認してください。"
   },
   "leaveGuard": {
     "title": "未保存の変更を破棄しますか？",
@@ -159,7 +164,8 @@
     "open": "エクスポートの状態を開く",
     "more": "キューにあと{count}件",
     "show": "エクスポートの状態を表示",
-    "current": "現在：{name}"
+    "current": "現在：{name}",
+    "gone": "このエクスポートは利用できなくなりました。新しく開始してください。"
   },
   "toast": {
     "cancel": "キャンセル",

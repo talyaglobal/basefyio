@@ -9,5 +9,6 @@
   "wake": "A question that opens with a project that is switched off. {name} is the project.",
   "paused.activate": "Button. Verb.",
   "paused.activating": "The same button while it works.",
-  "dbTlsNotice": "Warning bar on a project. “guide” is a link to the documentation."
+  "dbTlsNotice": "Warning bar on a project. “guide” is a link to the documentation.",
+  "nav.backup": "Little room: about 20 characters, else the entry breaks into two lines."
 }

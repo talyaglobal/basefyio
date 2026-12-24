@@ -65,3 +65,30 @@ describe('lib/format in other languages', () => {
     expect(f.formatNumber(1000)).toBe('1,000');
   });
 });
+
+describe('the helpers built on lib/format', () => {
+  /** The module `path` loaded on a page in `lang`. */
+  async function on<T>(lang: string, load: () => Promise<T>): Promise<T> {
+    await onPage(lang);
+    return load();
+  }
+
+  it('write durations, sizes, counts and plan limits the way the language does', async () => {
+    // Read each language before the next page loads: the locale is taken from <html> on first use.
+    const read = async (lang: string) => {
+      const fns = await on(lang, () => import('@/lib/functions'));
+      const plans = await import('@/lib/plan-display');
+      const rows = new Map(plans.planLimitRows({ name: 'pro', displayName: 'Pro', priceMonthly: 0, maxApiRequests: 1_000_000, maxStorageBytes: 1.5 * 1024 ** 3 }));
+      return [fns.formatDuration(1500), rows.get('requests'), rows.get('storage')];
+    };
+    expect(await read('en')).toEqual(['1.5 s', '1,000,000', '1.5 GB']);
+    expect(await read('de')).toEqual(['1,5 s', '1.000.000', '1,5 GB']);
+    expect((await on('de', () => import('@/lib/utils'))).formatCount(12345)).toBe('12.345');
+    expect((await on('de', () => import('@/lib/storage-limits'))).formatLimit(1.5 * 1024 ** 2)).toBe('1,5 MB');
+  });
+
+  it('join a list with the word of the language', async () => {
+    expect((await onPage('en')).formatList(['a', 'b', 'c'])).toBe('a, b, and c');
+    expect((await onPage('de')).formatList(['a', 'b', 'c'])).toBe('a, b und c');
+  });
+});

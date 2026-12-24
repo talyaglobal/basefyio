@@ -113,7 +113,7 @@
   ],
   "column.nullable": [
     "deba1c35f2e7",
-    "deba1c35f2e7"
+    "5be2eccae681"
   ],
   "column.type": [
     "baaddf70fb5d",
@@ -157,11 +157,11 @@
   ],
   "columns.flags.generated": [
     "e0cb800a5ccd",
-    "e0cb800a5ccd"
+    "c5c4de2bad4f"
   ],
   "columns.flags.nullable": [
     "e31de1ad1430",
-    "e31de1ad1430"
+    "84bfac98a833"
   ],
   "columns.flags.unique": [
     "c2720445a452",
@@ -288,16 +288,16 @@
     "8fd87a5c5efe"
   ],
   "dropCollection.description": [
-    "9c8957b81b8d",
-    "f4374eb8affa"
+    "c52a39fda1f2",
+    "d0259dd65275"
   ],
   "dropCollection.done": [
-    "65455cc4046a",
-    "f6e8ebc01731"
+    "3fac18f235a2",
+    "1c05a52a7cb4"
   ],
   "dropCollection.title": [
-    "b58910e945cd",
-    "9821aa12dd64"
+    "e734ac69a610",
+    "b0186a89c59e"
   ],
   "dropTable.description": [
     "a4ac8b3cec80",
@@ -377,7 +377,7 @@
   ],
   "fieldTypes.type.bigint.label": [
     "21e31fd52507",
-    "21e31fd52507"
+    "2ac5094f61c0"
   ],
   "fieldTypes.type.bigserial.description": [
     "79c3d95bb65b",
@@ -401,7 +401,7 @@
   ],
   "fieldTypes.type.bytea.label": [
     "ee1c8277caf5",
-    "ee1c8277caf5"
+    "7aa88155b460"
   ],
   "fieldTypes.type.date.description": [
     "8a187fcfe774",
@@ -409,7 +409,7 @@
   ],
   "fieldTypes.type.date.label": [
     "99c40ab40592",
-    "99c40ab40592"
+    "17115beb029d"
   ],
   "fieldTypes.type.double.description": [
     "27a146440c4a",
@@ -425,7 +425,7 @@
   ],
   "fieldTypes.type.integer.label": [
     "2876814bd73a",
-    "2876814bd73a"
+    "6d2ddc2132a9"
   ],
   "fieldTypes.type.json.description": [
     "07e8d6c525d2",
@@ -473,7 +473,7 @@
   ],
   "fieldTypes.type.smallint.label": [
     "ce399c5bbf2e",
-    "ce399c5bbf2e"
+    "2585c082b253"
   ],
   "fieldTypes.type.text.description": [
     "4e9917296cb9",
@@ -481,7 +481,7 @@
   ],
   "fieldTypes.type.text.label": [
     "71988c4d8e08",
-    "71988c4d8e08"
+    "b506febc07e8"
   ],
   "fieldTypes.type.time.description": [
     "6f3400eea98d",
@@ -489,7 +489,7 @@
   ],
   "fieldTypes.type.time.label": [
     "33b93476cf59",
-    "33b93476cf59"
+    "6986e0f0a5d8"
   ],
   "fieldTypes.type.timestamp.description": [
     "6a5dcf5db912",
@@ -540,8 +540,8 @@
     "af26f2cad98b"
   ],
   "grid.clear": [
-    "83b12c2216ef",
-    "d5ddec80ce98"
+    "cea4d2e010b8",
+    "056d754c2d04"
   ],
   "grid.deleteRow": [
     "5260f6b2fa9f",
@@ -661,22 +661,22 @@
   ],
   "list.entities": [
     "7fdb3ccec0e0",
-    "2ed3bb60c9af"
+    "5c2067092154"
   ],
   "list.entity": [
     "560750ca8b1d",
-    "4ac77e14e1a8"
+    "c38eac4c40ea"
   ],
   "list.entityBadge": [
     "e577f183b8e8",
-    "e577f183b8e8"
+    "102ca5b563ce"
   ],
   "list.filter": [
     "cdba70657057",
     "40969ec711ea"
   ],
   "list.gone": [
-    "52184758f22b",
+    "9d4ec25683e4",
     "696829180db3"
   ],
   "list.loadFailed": [
@@ -708,8 +708,8 @@
     "b707307de58c"
   ],
   "list.searchPlaceholder": [
-    "8ac8f4703feb",
-    "41001af732ec"
+    "7336265a0467",
+    "a51ea9ef215e"
   ],
   "list.select": [
     "99f0b50e2aba",
@@ -729,7 +729,7 @@
   ],
   "menu.deleteEntity": [
     "9543df3f2d15",
-    "62bbdd86d0ff"
+    "238a1211e8b0"
   ],
   "menu.deleteTable": [
     "c34051351939",
@@ -741,7 +741,7 @@
   ],
   "menu.entity": [
     "6d104599eba4",
-    "da7756cd7160"
+    "1eb848db0ffb"
   ],
   "menu.optionsFor": [
     "79baf5743cef",
@@ -753,7 +753,7 @@
   ],
   "menu.renameEntity": [
     "0e25b574ca83",
-    "5d90d3c2bcb7"
+    "d09d9bc75848"
   ],
   "menu.renameTable": [
     "e546dfe69202",
@@ -769,7 +769,7 @@
   ],
   "menu.vectors": [
     "20bded12116d",
-    "20bded12116d"
+    "491c0dbd18ee"
   ],
   "pages.matching": [
     "ef8085441ac3",
@@ -837,27 +837,27 @@
   ],
   "renameEntity.description": [
     "779df055b07f",
-    "7eb85fc6019f"
+    "4fc1c43fc412"
   ],
   "renameEntity.done": [
     "aa3463a60903",
-    "4f3864a11a4f"
+    "a9b8032fecb6"
   ],
   "renameEntity.required": [
     "cf487610410c",
-    "2eb842588961"
+    "0d4e8eac868f"
   ],
   "renameEntity.taken": [
     "771a46491436",
-    "0312a3540bac"
+    "6ac0b6fcd61f"
   ],
   "renameEntity.title": [
     "0e25b574ca83",
-    "5d90d3c2bcb7"
+    "d09d9bc75848"
   ],
   "renameEntity.tooLong": [
     "37e2ba4ee2bb",
-    "a0f5e776491c"
+    "527aa59958c8"
   ],
   "renameTable.description": [
     "ca79d33fcb2a",
@@ -901,7 +901,7 @@
   ],
   "start.description": [
     "e247a7194738",
-    "d8853ee51748"
+    "428e748b325d"
   ],
   "start.title": [
     "6129b1d5a722",

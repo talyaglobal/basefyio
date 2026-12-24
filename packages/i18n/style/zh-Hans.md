@@ -69,6 +69,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - use case → 应用场景
 - integration, guide, glossary → 集成, 指南, 术语表
 - AI, coding agent → AI, 编码智能体
+- AI agent (MCP, API tokens) → AI 智能体 (代理 is a network proxy); service key → 服务密钥; anon key → anon 密钥
 - e-mail, link → 邮件/邮箱 (address: 邮箱), 链接
 - min, h, s (time) → 分钟, 小时, 秒
 - sign out, sign out of all devices → 退出登录, 退出所有设备

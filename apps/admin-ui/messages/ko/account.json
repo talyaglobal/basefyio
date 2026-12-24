@@ -76,7 +76,10 @@
     "notGranted": "브라우저 알림 권한이 허용되지 않았습니다.",
     "enabled": "브라우저 알림이 켜졌습니다",
     "testBody": "이 계정의 브라우저 알림이 활성화되어 있습니다.",
-    "testSent": "테스트 브라우저 알림을 보냈습니다"
+    "testSent": "테스트 브라우저 알림을 보냈습니다",
+    "popups": "브라우저 팝업 알림 허용",
+    "feedback": "다른 사용자의 피드백 업데이트",
+    "feedbackHint": "다른 사용자가 내 피드백에 댓글을 달거나 변경하면 알려 줍니다."
   },
   "tours": {
     "title": "둘러보기 안내",
@@ -91,7 +94,7 @@
     "seen": "{count, plural, =0 {아직 본 둘러보기가 없습니다.} other {둘러보기 #개를 보았습니다.}}",
     "resetDone": "각 페이지에서 둘러보기가 다시 표시됩니다",
     "resetFailed": "둘러보기를 초기화하지 못했습니다. 다시 시도하세요.",
-    "replay": "현재 페이지의 둘러보기를 다시 보려면 헤더의 Tour 버튼을 사용하세요."
+    "replay": "현재 페이지의 둘러보기를 다시 보려면 헤더의 둘러보기 버튼을 사용하세요."
   },
   "security": {
     "title": "로그인 및 보안",
@@ -160,5 +163,12 @@
     "codeSent": "이메일 주소로 코드를 보냈습니다.",
     "codeFailed": "코드를 보내지 못했습니다",
     "downloadFailed": "다운로드하지 못했습니다"
+  },
+  "github": {
+    "title": "GitHub 계정",
+    "connected": "연결됨",
+    "unlink": "연결 해제",
+    "unlinked": "GitHub 계정 연결을 해제했습니다",
+    "unlinkFailed": "GitHub 연결을 해제하지 못했습니다"
   }
 }

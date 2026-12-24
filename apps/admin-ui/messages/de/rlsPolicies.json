@@ -59,7 +59,8 @@
     "confirm": "auth.uid() gibt die ID des angemeldeten Nutzers als uuid zurück, sodass uuid-Spalten DEFAULT auth.uid() verwenden und ohne Cast vergleichen können. Derzeit nutzt nichts die Textversion. Von hier aus lässt sich das nicht zurückstellen.",
     "switch": "Auf uuid umstellen",
     "note": "<code>auth.uid()</code> gibt in diesem Projekt die Nutzer-ID als <strong>Text</strong> zurück (es wurde angelegt, bevor neue Projekte die uuid-Version erhielten), daher braucht eine uuid-Spalte einen Cast (<code>{cast}</code> oder <code>{defaultCast}</code>). Sie können stattdessen uuid zurückgeben lassen, wie bei Supabase, solange nichts sie nutzt.",
-    "blocked": "Nicht umgestellt: Diese nutzen <code>auth.uid()</code> noch als Text. Ändern oder löschen Sie sie zuerst:"
+    "blocked": "Nicht umgestellt: Diese nutzen <code>auth.uid()</code> noch als Text. Ändern oder löschen Sie sie zuerst:",
+    "done": "auth.uid() gibt jetzt uuid zurück"
   },
   "noUidHelper": "Diese Datenbank hat keine <code>auth.uid()</code>-Hilfsfunktion; Vorlagen lesen den angemeldeten Nutzer direkt mit <code>{call}</code>.",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "Gegen Datenbank prüfen",
     "save": "Änderungen speichern",
     "create": "Richtlinie erstellen"
+  },
+  "done": {
+    "enabled": "Row-Level Security ist für {table} aktiv",
+    "disabled": "Row-Level Security ist für {table} ausgeschaltet",
+    "forced": "Die Richtlinien von {table} gelten jetzt auch für den Eigentümer",
+    "unforced": "Die Richtlinien von {table} gelten nicht mehr für den Eigentümer",
+    "dropped": "Richtlinie „{policy}“ gelöscht",
+    "created": "Richtlinie „{policy}“ erstellt",
+    "updated": "Richtlinie „{policy}“ aktualisiert",
+    "checked": "Die Richtlinie ist gültig. Es wurde nichts gespeichert."
   }
 }

@@ -85,7 +85,9 @@
       "title": "Kartı kaldır",
       "description": "Bu kart hesabınızdan kaldırılsın mı?",
       "confirm": "Kaldır"
-    }
+    },
+    "lastNeeded": "{plan} planı kart gerektiriyor. Bu kartı kaldırmadan önce başka bir kart ekleyin.",
+    "lastOwed": "Hâlâ ödenecek bir tutar var. Bu kartı kaldırmadan önce ödeyin."
   },
   "cardForm": {
     "titleAnother": "Kart ekle",
@@ -180,7 +182,7 @@
     "upgrade": "Planı yükselt",
     "changing": "Değiştiriliyor...",
     "yours": "Mevcut planınız",
-    "cancel": "İptal",
+    "cancel": "Aboneliği iptal et",
     "downgrade": "{plan} planına düş",
     "moreLimits": "{plan} limitlerinden fazlasına mı ihtiyacınız var? <link>{enterprise} değerlendirmesi isteyin</link>: ne çalıştırdığınızı anlatın, farkı fiyatlandıralım.",
     "moreLimitsAnyPlan": "Bu planların limitlerinden fazlasına mı ihtiyacınız var? <link>{enterprise} değerlendirmesi isteyin</link>: ne çalıştırdığınızı anlatın, farkı fiyatlandıralım.",
@@ -202,7 +204,15 @@
     "otherEmail": "Başka bir e-posta kullan",
     "invalidEmail": "Geçerli bir e-posta adresi girin.",
     "sendFailed": "Kod gönderilemedi",
-    "verifyFailed": "Doğrulama başarısız"
+    "verifyFailed": "Doğrulama başarısız",
+    "result": {
+      "NOT_ACADEMIC": "Bu bir akademik e-postaya benzemiyor. Okul veya üniversite adresinizi kullanın (örn. name@university.edu).",
+      "CODE_SENT": "{email} adresine 6 haneli bir kod gönderdik.",
+      "CODE_EXPIRED": "Kodun süresi doldu. Yeni bir kod isteyin.",
+      "TOO_MANY_CODES": "Çok fazla yanlış kod girildi. Yeni bir kod isteyin.",
+      "CODE_WRONG": "Bu kod doğru değil. Yeniden deneyin.",
+      "VERIFIED": "Doğrulandı. %{percent} eğitim indirimi aboneliğinize uygulandı."
+    }
   },
   "invoices": {
     "title": "Faturalar",
@@ -333,6 +343,9 @@
     "back": "Geri",
     "move": "{plan} planına geç",
     "scheduling": "Planlanıyor…",
-    "failed": "Plan değiştirilemedi"
+    "failed": "Plan değiştirilemedi",
+    "movedNow": "Artık {plan} planındasınız.",
+    "movesOn": "{date} tarihinde {plan} planına geçersiniz. O zamana kadar mevcut planınız sürer.",
+    "movesLater": "Ödediğiniz dönem bittiğinde {plan} planına geçersiniz."
   }
 }

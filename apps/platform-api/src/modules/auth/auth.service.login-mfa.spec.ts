@@ -107,8 +107,8 @@ describe('AuthService.login with two-factor authentication (#196)', () => {
   it('a wrong code is an ordinary failed sign-in', async () => {
     const { svc, prisma } = build({ hasOtp: true, grant: 'wrong' });
     await expect(svc.login('a@b.c', 'pw', undefined, undefined, '000000')).rejects.toThrow('Invalid credentials');
-    expect(prisma.loginSecurityState.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } } }),
+    expect(prisma.loginSecurityState.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ update: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } } }),
     );
   });
 

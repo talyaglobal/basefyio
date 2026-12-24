@@ -640,8 +640,8 @@
     "461b750abceb"
   ],
   "steps.project-backup.project-backup-pitr.text": [
-    "d8fb3ad5bb02",
-    "ca1067c58ce5"
+    "1b7d4ee231ba",
+    "fb8436aec709"
   ],
   "steps.project-backup.project-backup-pitr.title": [
     "e7e5ba46b9f2",
@@ -817,7 +817,7 @@
   ],
   "steps.project-embeddings.project-embeddings-data-flow.text": [
     "24bd30bd0b62",
-    "2e8adef7e9ba"
+    "40fdd1c07f72"
   ],
   "steps.project-embeddings.project-embeddings-data-flow.title": [
     "bc7a63c47187",
@@ -825,7 +825,7 @@
   ],
   "steps.project-embeddings.project-embeddings-provider.text": [
     "716ff2de632e",
-    "19562a43634b"
+    "bbc9e5d6bf84"
   ],
   "steps.project-embeddings.project-embeddings-provider.title": [
     "aa2eb576af0b",
@@ -833,11 +833,11 @@
   ],
   "steps.project-embeddings.project-embeddings-toggle.text": [
     "9bda04b82aef",
-    "ead0f85d4854"
+    "038bc9c84b5f"
   ],
   "steps.project-embeddings.project-embeddings-toggle.title": [
     "a75bc8008bb0",
-    "b8bdf4b89604"
+    "62c32eb97f41"
   ],
   "steps.project-flows.project-flows-enabled.text": [
     "fb328e30b19f",
@@ -1129,7 +1129,7 @@
   ],
   "steps.project-shell.project-shell-nav-tables.text": [
     "7db0c6c1785a",
-    "e6beeff61669"
+    "59252484d122"
   ],
   "steps.project-shell.project-shell-nav-tables.title": [
     "cec3a9b89b2e",
@@ -1161,7 +1161,7 @@
   ],
   "steps.project-sql.project-sql-js-insert-name.text": [
     "7c4cc7f25aef",
-    "39be063ac092"
+    "f4f22e5d01fd"
   ],
   "steps.project-sql.project-sql-js-insert-name.title": [
     "e7d94f8c5c2b",
@@ -1305,7 +1305,7 @@
   ],
   "steps.project-tables.project-tables-create-first.text": [
     "dfafb95a5e86",
-    "8c61a66917ff"
+    "82ce91674e87"
   ],
   "steps.project-tables.project-tables-create-first.title": [
     "e7b9e9c24d91",
@@ -1321,7 +1321,7 @@
   ],
   "steps.project-tables.project-tables-empty.text": [
     "881c70742aba",
-    "c6f541246d01"
+    "17e00cf801a9"
   ],
   "steps.project-tables.project-tables-empty.title": [
     "6129b1d5a722",
@@ -1337,7 +1337,7 @@
   ],
   "steps.project-tables.project-tables-find.text": [
     "cbdd2bc6ad9e",
-    "69d2c5697964"
+    "db74a9f345bf"
   ],
   "steps.project-tables.project-tables-find.title": [
     "0e37b7db99cc",
@@ -1369,7 +1369,7 @@
   ],
   "steps.project-tables.project-tables-new.text": [
     "b6a3117e840d",
-    "83c7ba442cba"
+    "edc1403500d5"
   ],
   "steps.project-tables.project-tables-new.title": [
     "18fdd549b2ed",

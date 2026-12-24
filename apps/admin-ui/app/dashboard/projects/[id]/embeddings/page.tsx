@@ -5,6 +5,7 @@ import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { providerLabel, providerRegion, retentionText, storageEngine, storageRegion } from '@/lib/i18n/embedding-disclosure';
 import { errorText } from '@/lib/i18n/error-text';
 import { formatDate, formatNumber } from '@/lib/format';
 import {
@@ -506,8 +507,8 @@ export default function EmbeddingsPage() {
                 </SelectItem>
                 {(catalogue?.providers ?? []).map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                    {p.selfHosted ? '' : ` · ${p.dataRegion.label}`}
+                    {providerLabel(p.id, p.name, t)}
+                    {p.selfHosted ? '' : ` · ${providerRegion(p, p.dataRegion, t)}`}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -676,7 +677,7 @@ export default function EmbeddingsPage() {
             <div>
               <dt className="text-xs text-muted-foreground">{t('data.provider')}</dt>
               <dd>
-                {disclosure.provider.name}
+                {providerLabel(disclosure.provider.id, disclosure.provider.name, t)}
                 <span className="text-muted-foreground"> · {disclosure.provider.endpointHost}</span>
               </dd>
             </div>
@@ -701,7 +702,7 @@ export default function EmbeddingsPage() {
             <div>
               <dt className="text-xs text-muted-foreground">{t('data.region')}</dt>
               <dd>
-                {disclosure.dataRegion.label}
+                {providerRegion(disclosure.provider, disclosure.dataRegion, t)}
                 {disclosure.dataRegion.code && !disclosure.dataRegion.label.includes(disclosure.dataRegion.code) && (
                   <span className="text-muted-foreground"> ({disclosure.dataRegion.code})</span>
                 )}
@@ -710,7 +711,7 @@ export default function EmbeddingsPage() {
             <div className="sm:col-span-2">
               <dt className="text-xs text-muted-foreground">{t('data.retention')}</dt>
               <dd>
-                {disclosure.processing.retention}
+                {retentionText(disclosure, t)}
                 {disclosure.processing.policyUrl && (
                   <>
                     {' '}
@@ -729,15 +730,15 @@ export default function EmbeddingsPage() {
             <div className="sm:col-span-2">
               <dt className="text-xs text-muted-foreground">{t('data.storage')}</dt>
               <dd>
-                {disclosure.storage.engine}
-                <span className="text-muted-foreground"> {t('data.storageRegion', { region: disclosure.storage.region.label })}</span>
+                {storageEngine(disclosure, t)}
+                <span className="text-muted-foreground"> {storageRegion(disclosure.storage.region, t)}</span>
               </dd>
             </div>
             {disclosure.fallback && (
               <div className="sm:col-span-2">
                 <dt className="text-xs text-muted-foreground">{t('data.failover')}</dt>
                 <dd>
-                  {disclosure.fallback.name} · {disclosure.fallback.model} · {disclosure.fallback.dataRegion.label}
+                  {providerLabel(disclosure.fallback.id, disclosure.fallback.name, t)} · {disclosure.fallback.model} · {providerRegion(disclosure.fallback, disclosure.fallback.dataRegion, t)}
                   {disclosure.fallback.vectorSpaceDiffers && (
                     <span className="text-muted-foreground">
                       {' '}

@@ -30,7 +30,16 @@
     "regularStartingPrice": "Regular starting price",
     "perMonth": "per month",
     "regularPrice": "Regular price {price} per month",
-    "needMore": "Need more than these limits? The price grows with what you need. <link>Request an assessment</link>"
+    "needMore": "Need more than these limits? The price grows with what you need. <link>Request an assessment</link>",
+    "limit": {
+      "projects": "Projects",
+      "database": "Database size",
+      "storage": "File storage",
+      "mau": "Monthly active users",
+      "none": "No limit",
+      "requests": "API requests per month",
+      "bandwidth": "Bandwidth per month"
+    }
   },
   "sessions": {
     "othersNotEnded": "We could not sign out your other devices. Use Sign out of all devices."
@@ -94,7 +103,9 @@
     "select": "Select...",
     "search": "Search...",
     "noResults": "No results found.",
-    "suggestions": "Suggestions"
+    "suggestions": "Suggestions",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen"
   },
   "saveBar": {
     "label": "Unsaved changes",
@@ -112,14 +123,7 @@
       "PROVISIONING": "Provisioning",
       "FAILED": "Setup failed"
     },
-    "badge": {
-      "ACTIVE": "ACTIVE",
-      "PAUSED": "DEACTIVATED",
-      "DEACTIVATED": "DEACTIVATED",
-      "DELETED": "DELETED",
-      "PROVISIONING": "PROVISIONING",
-      "FAILED": "SETUP FAILED"
-    }
+    "authRecreated": "Project activated. Authentication was recreated; previous users and settings could not be restored."
   },
   "projectStatus": {
     "ACTIVE": "Healthy",
@@ -146,7 +150,8 @@
     "tablesNotImported": "Tables not fully imported: {tables}",
     "usersSkipped": "{count, plural, one {Auth: {count} user(s) skipped.} other {Auth: {count} user(s) skipped.}}",
     "autoCancelled": "Previous stuck import was auto-cancelled",
-    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import."
+    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import.",
+    "gone": "This import can no longer be followed. Open the project to see what was imported."
   },
   "leaveGuard": {
     "title": "Discard unsaved changes?",
@@ -159,7 +164,8 @@
     "open": "Open export status",
     "more": "+{count} more in queue",
     "show": "Show export status",
-    "current": "Current: {name}"
+    "current": "Current: {name}",
+    "gone": "This export is no longer available. Start a new one."
   },
   "toast": {
     "cancel": "Cancel",

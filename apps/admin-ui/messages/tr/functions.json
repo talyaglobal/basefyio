@@ -627,6 +627,27 @@
     "noEvents": "Henüz olay yok.",
     "eventsCaption": "Bu fonksiyonun son olayları",
     "answerError": "hata",
-    "runEvent": "{id} olayını yeniden çalıştır"
+    "runEvent": "{id} olayını yeniden çalıştır",
+    "eventStatus": {
+      "pending": "Bekliyor",
+      "running": "Çalışıyor",
+      "delivered": "Teslim edildi",
+      "dead": "Teslim edilemedi"
+    }
+  },
+  "status": {
+    "ok": "Başarılı",
+    "error": "Hata",
+    "timeout": "Zaman aşımı",
+    "crashed": "Çöktü",
+    "rejected": "Reddedildi",
+    "skipped": "Atlandı",
+    "deferred": "Ertelendi"
+  },
+  "calledBy": {
+    "http": "HTTP isteği",
+    "cron": "Zamanlama",
+    "event": "Olay",
+    "async": "Arka plan çağrısı"
   }
 }

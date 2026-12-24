@@ -627,6 +627,27 @@
     "noEvents": "No events yet.",
     "eventsCaption": "Recent events of this function",
     "answerError": "error",
-    "runEvent": "Run event {id} again"
+    "runEvent": "Run event {id} again",
+    "eventStatus": {
+      "pending": "Waiting",
+      "running": "Running",
+      "delivered": "Delivered",
+      "dead": "Dead"
+    }
+  },
+  "status": {
+    "ok": "Succeeded",
+    "error": "Error",
+    "timeout": "Timed out",
+    "crashed": "Crashed",
+    "rejected": "Refused",
+    "skipped": "Skipped",
+    "deferred": "Postponed"
+  },
+  "calledBy": {
+    "http": "HTTP request",
+    "cron": "Schedule",
+    "event": "Event",
+    "async": "Background call"
   }
 }

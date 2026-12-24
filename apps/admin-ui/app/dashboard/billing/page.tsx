@@ -35,7 +35,7 @@ import { formatDate, formatDateTime, uiLocale } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { stripeElementLocale } from '@/lib/i18n/stripe-locale';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
-import { downgradeStepText, overLimitValues, planLimitAmounts, planLimitText } from '@/lib/i18n/billing-text';
+import { downgradeStepText, lastCardText, overLimitValues, planLimitAmounts, planLimitText, planMoveText, studentResultText } from '@/lib/i18n/billing-text';
 import { PLAN_NAME } from '@/lib/plan-display';
 import { ENTERPRISE_CONTACT_HREF } from '@/lib/plan-resources';
 import { formatFixed, formatUsageSize } from '@/lib/billing-format';
@@ -420,6 +420,9 @@ function OrganizationBillingPage() {
   const locale = useLocale();
   const t = useTranslations('billing');
   const tDowngrade = useTranslations('billing.downgrade');
+  const tChange = useTranslations('billing.change');
+  const tStudent = useTranslations('billing.student');
+  const tCards = useTranslations('billing.cards');
   const tErrors = useTranslations('errors');
   // For effects and for answers that come long after a click: `t` in their dependencies would run them again.
   const text = useRef({ t, tErrors });
@@ -691,7 +694,7 @@ function OrganizationBillingPage() {
     }
     api.billing
       .capturePayPal(activeTeamId, orderId)
-      .then((r) => (r.success ? toast.success(text.current.t('pay.succeeded')) : toast.error(r.message || text.current.t('pay.payPalFailed'))))
+      .then((r) => (r.success ? toast.success(text.current.t('pay.succeeded')) : toast.error(text.current.t('pay.payPalFailed'))))
       .catch((err: any) => toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('pay.payPalFailed') })))
       .finally(() => {
         loadData();
@@ -727,6 +730,9 @@ function OrganizationBillingPage() {
     setPayfyioVerifying(false);
   }, [activeTeamId]);
 
+  const studentText = (res: { message: string; messageCode?: string; discountPercent?: number }) =>
+    studentResultText(res, studentEmail.trim(), tStudent);
+
   const handleRequestStudentOtp = async () => {
     if (!activeTeamId || !studentEmail.trim()) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail.trim())) {
@@ -739,9 +745,9 @@ function OrganizationBillingPage() {
       const res = await api.billing.requestStudentOtp(activeTeamId, studentEmail.trim());
       if (res.otpSent) {
         setStudentStep('code');
-        setStudentResult({ ok: true, message: res.message });
+        setStudentResult({ ok: true, message: studentText(res) });
       } else {
-        setStudentResult({ ok: false, message: res.message });
+        setStudentResult({ ok: false, message: studentText(res) });
       }
     } catch (err: any) {
       setStudentResult({ ok: false, message: errorText(err, tErrors, { fallback: t('student.sendFailed') }) });
@@ -756,9 +762,9 @@ function OrganizationBillingPage() {
     setStudentResult(null);
     try {
       const res = await api.billing.confirmStudentOtp(activeTeamId, studentEmail.trim(), studentCode.trim());
-      setStudentResult({ ok: res.verified, message: res.message });
+      setStudentResult({ ok: res.verified, message: studentText(res) });
       if (res.verified) {
-        toast.success(res.message);
+        toast.success(studentText(res));
         setStudentStep('email');
         setStudentCode('');
         loadData();
@@ -795,7 +801,7 @@ function OrganizationBillingPage() {
     try {
       const result = await api.billing.retryPayment(activeTeamId, undefined, invoiceId);
       if (result.success) toast.success(t('pay.succeeded'));
-      else toast.error(result.message || t('pay.declined'));
+      else toast.error(t('pay.declined'));
       await loadData();
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: t('pay.failed') }));
@@ -894,7 +900,7 @@ function OrganizationBillingPage() {
     setCanceling(true);
     try {
       const res = await api.billing.downgrade(activeTeamId);
-      toast.success(res.message);
+      toast.success(planMoveText(res, PLAN_NAME.free, tChange));
       setShowDowngradeDialog(false);
       setDowngradePreview(null);
       loadData();
@@ -1002,6 +1008,7 @@ function OrganizationBillingPage() {
     ? plans.find((p) => p.name === subscription.scheduledPlanChange!.planName) ?? null
     : null;
   const canManage = subscription?.canManage !== false;
+  const lastCardReason = lastCardText(!!cards?.cardRequired, currentPlan?.displayName, tCards);
 
   /** A status the page does not know is shown as the server sent it. */
   const statusLabel = (status: string) => {
@@ -1148,10 +1155,10 @@ function OrganizationBillingPage() {
 
       {/* Current Plan */}
       <div data-tour="billing-plan" className="rounded-md border border-brand-border bg-brand-subtle p-6">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Gem} tone="gold" size="sm" />{t('currentPlan.title')}</h2>
-            <div className="flex items-center gap-3 mt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-3xl font-semibold text-brand-text">
                 {isLegacy ? t('currentPlan.grandfathered') : currentPlan?.displayName || t('currentPlan.none')}
               </span>
@@ -1216,7 +1223,7 @@ function OrganizationBillingPage() {
 
       {/* Payment Method */}
       <div className="rounded-md border bg-card p-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={CreditCard} tone="brand" size="sm" />{t('cards.title')}</h2>
           <Button data-tour="billing-add-card" size="sm" disabled={!canManage} onClick={() => setShowCardDialog(true)}>
             <CreditCard className="w-4 h-4 mr-2" />
@@ -1262,7 +1269,7 @@ function OrganizationBillingPage() {
                       variant="outline"
                       size="sm"
                       disabled={!canManage || cardBusy !== null || removeBlocked}
-                      title={removeBlocked ? cards.lastCardReason ?? undefined : undefined}
+                      title={removeBlocked ? lastCardReason : undefined}
                       onClick={() => handleRemoveCard(m.id)}
                     >
                       {cardBusy === m.id ? t('cards.working') : t('cards.remove')}
@@ -1273,8 +1280,8 @@ function OrganizationBillingPage() {
             })}
           </ul>
         )}
-        {cards && cards.methods.length === 1 && !cards.lastCardRemovable && cards.lastCardReason && (
-          <p className="mt-3 text-xs text-muted-foreground">{cards.lastCardReason}</p>
+        {cards && cards.methods.length === 1 && !cards.lastCardRemovable && (
+          <p className="mt-3 text-xs text-muted-foreground">{lastCardReason}</p>
         )}
       </div>
 

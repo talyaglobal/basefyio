@@ -85,7 +85,9 @@
       "title": "Remover cartão",
       "description": "Remover este cartão da sua conta?",
       "confirm": "Remover"
-    }
+    },
+    "lastNeeded": "O plano {plan} precisa de um cartão. Adicione outro antes de remover este.",
+    "lastOwed": "Ainda há um valor a pagar. Pague antes de remover este cartão."
   },
   "cardForm": {
     "titleAnother": "Adicionar um cartão",
@@ -180,7 +182,7 @@
     "upgrade": "Subir de plano",
     "changing": "Alterando...",
     "yours": "Seu plano atual",
-    "cancel": "Cancelar",
+    "cancel": "Cancelar assinatura",
     "downgrade": "Descer para {plan}",
     "moreLimits": "Precisa de limites além do {plan}? <link>Peça uma avaliação {enterprise}</link>: conte o que você executa e fazemos o orçamento da diferença.",
     "moreLimitsAnyPlan": "Precisa de limites além destes planos? <link>Peça uma avaliação {enterprise}</link>: conte o que você executa e fazemos o orçamento da diferença.",
@@ -202,7 +204,15 @@
     "otherEmail": "Usar outro e-mail",
     "invalidEmail": "Digite um endereço de e-mail válido.",
     "sendFailed": "Não foi possível enviar o código",
-    "verifyFailed": "Falha na verificação"
+    "verifyFailed": "Falha na verificação",
+    "result": {
+      "NOT_ACADEMIC": "Este não parece ser um e-mail acadêmico. Use o endereço da sua escola ou universidade (ex.: name@university.edu).",
+      "CODE_SENT": "Enviamos um código de 6 dígitos para {email}.",
+      "CODE_EXPIRED": "O código expirou. Peça um novo.",
+      "TOO_MANY_CODES": "Códigos errados demais. Peça um novo.",
+      "CODE_WRONG": "Esse código não está certo. Tente de novo.",
+      "VERIFIED": "Verificado. O desconto educacional de {percent}% vale para a sua assinatura."
+    }
   },
   "invoices": {
     "title": "Faturas",
@@ -333,6 +343,9 @@
     "back": "Voltar",
     "move": "Mudar para {plan}",
     "scheduling": "Agendando…",
-    "failed": "Não foi possível mudar o plano"
+    "failed": "Não foi possível mudar o plano",
+    "movedNow": "Você agora está no plano {plan}.",
+    "movesOn": "Você passa para o plano {plan} em {date}. Até lá, mantém o plano atual.",
+    "movesLater": "Você passa para o plano {plan} quando terminar o período já pago."
   }
 }

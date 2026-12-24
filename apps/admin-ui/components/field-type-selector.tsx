@@ -73,9 +73,10 @@ export function FieldTypeSelector({ value, onValueChange, className, compact }: 
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="z-50 w-[280px] overflow-hidden rounded-md border bg-popover text-popover-foreground outline-none animate-in fade-in-0 zoom-in-95"
+          className="z-50 w-[320px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border bg-popover text-popover-foreground outline-none animate-in fade-in-0 zoom-in-95"
           sideOffset={4}
           align="start"
+          collisionPadding={8}
         >
           <Command className="w-full bg-popover" filter={typeFilter}>
             <div className="flex items-center border-b bg-popover px-3">
@@ -151,7 +152,7 @@ function TypeItem({
       <Icon className={cn('h-4 w-4 shrink-0', colorClass)} />
       <div className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{label}</span>
-        <span className="block truncate text-xs text-muted-foreground leading-tight">{description}</span>
+        <span className="block text-xs text-muted-foreground leading-tight">{description}</span>
       </div>
     </Command.Item>
   );

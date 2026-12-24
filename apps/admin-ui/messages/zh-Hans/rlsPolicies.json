@@ -6,8 +6,8 @@
   },
   "banner": {
     "title": "“{table}”的行级安全已关闭",
-    "confirmNoPolicies": "开启 RLS 且没有任何策略时，使用公开密钥或用户令牌的请求看不到任何行，也无法写入。service 密钥仍能看到全部内容。之后请添加策略以重新开放访问。",
-    "confirmPolicies": "{count, plural, other {现有的 # 条策略立即开始生效。service 密钥不受影响。}}"
+    "confirmNoPolicies": "开启 RLS 且没有任何策略时，使用公开密钥或用户令牌的请求看不到任何行，也无法写入。服务密钥仍能看到全部内容。之后请添加策略以重新开放访问。",
+    "confirmPolicies": "{count, plural, other {现有的 # 条策略立即开始生效。服务密钥不受影响。}}"
   },
   "grant": {
     "one": "在此表上 {role} 没有 {privileges} 权限，因此仅靠策略该角色无法访问。请通过数据库直连授权（项目的“连接”面板）；SQL 编辑器不执行 GRANT。",
@@ -59,12 +59,13 @@
     "confirm": "auth.uid() 将以 uuid 返回已登录用户 id，uuid 列即可使用 DEFAULT auth.uid() 并无需类型转换即可比较。目前没有任何对象使用文本版本。此处切换后无法改回。",
     "switch": "切换为 uuid",
     "note": "在此项目中 <code>auth.uid()</code> 以 <strong>text</strong> 返回用户 id（它创建于新项目采用 uuid 版本之前），因此 uuid 列需要类型转换（<code>{cast}</code> 或 <code>{defaultCast}</code>）。在尚无对象使用它时，你可以像 Supabase 那样改为返回 uuid。",
-    "blocked": "未切换：以下对象仍将 <code>auth.uid()</code> 作为文本使用。请先更改或删除它们："
+    "blocked": "未切换：以下对象仍将 <code>auth.uid()</code> 作为文本使用。请先更改或删除它们：",
+    "done": "auth.uid() 现在返回 uuid"
   },
   "noUidHelper": "此数据库没有 <code>auth.uid()</code> 辅助函数；模板直接使用 <code>{call}</code> 读取已登录用户。",
   "disable": {
     "title": "停用“{table}”的行级安全",
-    "description": "“{table}”中的每一行对表授权允许的任何密钥都可读写。service 密钥不受影响。",
+    "description": "“{table}”中的每一行对表授权允许的任何密钥都可读写。服务密钥不受影响。",
     "confirm": "停用"
   },
   "enable": {
@@ -83,7 +84,7 @@
   },
   "loadFailed": "无法加载策略。",
   "tryAgain": "重试",
-  "intro": "行级安全决定每个请求可以读取或写入哪些行。按表开启它，然后为 <code>anon</code> 和 <code>authenticated</code> 角色添加策略；没有匹配策略的请求看不到任何内容。策略不能取代表权限：角色还需要对该表的 GRANT。service 密钥始终绕过策略。",
+  "intro": "行级安全决定每个请求可以读取或写入哪些行。按表开启它，然后为 <code>anon</code> 和 <code>authenticated</code> 角色添加策略；没有匹配策略的请求看不到任何内容。策略不能取代表权限：角色还需要对该表的 GRANT。服务密钥始终绕过策略。",
   "reload": "重新加载",
   "exposed": {
     "heading": "{count, plural, other {# 张表对你的公开密钥或所有已登录用户开放：{names}。}}",
@@ -148,5 +149,15 @@
     "check": "对数据库进行检查",
     "save": "保存更改",
     "create": "创建策略"
+  },
+  "done": {
+    "enabled": "已在 {table} 上启用行级安全",
+    "disabled": "已在 {table} 上停用行级安全",
+    "forced": "{table} 的策略现在也适用于其所有者",
+    "unforced": "{table} 的策略不再适用于其所有者",
+    "dropped": "策略“{policy}”已删除",
+    "created": "策略“{policy}”已创建",
+    "updated": "策略“{policy}”已更新",
+    "checked": "策略有效。未保存任何内容。"
   }
 }

@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>Wechseln Sie den Tarif</link> oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters.",
     "proFeature": "Der KI-Assistent ist eine Pro-Funktion",
     "upgrade": "Tarif upgraden",
-    "orOwnKey": "oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters."
+    "orOwnKey": "oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "Der KI-Assistent von basefyio ist ab dem Pro-Tarif verfügbar. Upgraden Sie den Tarif Ihres Teams unter „Abrechnung“, um ihn zu nutzen.",
+      "AI_NOT_CONFIGURED": "Der KI-Assistent ist auf dieser Plattform nicht eingerichtet.",
+      "AI_KEY_UNREADABLE": "Der gespeicherte KI-Schlüssel dieses Projekts lässt sich nicht lesen. Öffnen Sie die KI-Einstellungen des Projekts, geben Sie den Schlüssel erneut ein und speichern Sie ihn."
+    }
   },
   "panel": {
     "newChat": "Neuer Chat",

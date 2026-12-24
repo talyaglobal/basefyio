@@ -35,12 +35,17 @@
   "ui.used": "Screen reader name of a bar: how much of a limit is used. {label} is the limit, e.g. Storage.",
   "ui.breadcrumb": "Screen reader name of the path of links above a page title.",
   "saveBar": "A bar at the bottom of a form with changes that are not saved. “discard” and “save” are buttons.",
-  "projectState": "Status of a project. “badge” is the same word on a small label: capitals where the language has them.",
+  "projectState": "Status of a project.",
   "projectStatus": "State of a project, on a small label.",
   "importToast": "Small box in the corner while an import runs; little room.",
   "importToast.passwordsKept": "Follows the number of users added; keep the dot and spaces.",
   "leaveGuard": "Question asked before leaving a page with changes that are not saved. “confirm” is a button.",
   "exportToast": "Small box in the corner while an export runs; little room.",
   "ui.suggestions": "Screen reader name of the list under a search field of a picker.",
-  "toast": "Buttons of a short message. Verbs."
+  "toast": "Buttons of a short message. Verbs.",
+  "planOption.limit": "Rows of a plan card: what is limited, with the number beside it.",
+  "planOption.limit.none": "Beside a limit the plan does not have.",
+  "projectState.authRecreated": "Short message after a project was activated: its users were gone and the sign-in service starts empty.",
+  "ui.chooseFile": "Button of a file field.",
+  "ui.noFile": "Beside ui.chooseFile while the field is empty; the name of the file takes its place."
 }

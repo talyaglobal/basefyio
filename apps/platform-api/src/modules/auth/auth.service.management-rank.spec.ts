@@ -24,10 +24,12 @@ function build() {
       updateMany: jest.fn(async () => ({ count: 1 })),
     },
     loginSecurityState: { updateMany: jest.fn(async () => ({ count: 1 })) },
+    device: { findMany: jest.fn(async () => []), updateMany: jest.fn(async () => ({ count: 0 })) },
   };
   svc.keycloak = {
     setPlatformUserEnabledById: jest.fn(async () => undefined),
-    endPlatformUserSessions: jest.fn(async () => ({ keptCurrent: false })),
+    endPlatformUserSessions: jest.fn(async () => ({ keptCurrent: false, ended: [] })),
+    endPlatformOfflineSession: jest.fn(async () => true),
     setPlatformUserAuthProviderOverrideById: jest.fn(async () => undefined),
     getPlatformUserSignInMethodsById: jest.fn(async () => ({ signOnMethod: 'local' })),
     resetPlatformUserPasswordWithPolicy: jest.fn(async () => undefined),
@@ -122,6 +124,17 @@ describe('Deactivating an account stops its API tokens (audit 2026-12-21)', () =
     svc.keycloak.setPlatformUserEnabledById.mockRejectedValueOnce(new Error('keycloak down'));
     await expect(svc.setManagementUserActiveByRoot('root', 'user', false)).rejects.toThrow('keycloak down');
     expect(svc.prisma.user.update).toHaveBeenCalledWith({ where: { id: 'user' }, data: { disabledAt: expect.any(Date) } });
+  });
+
+  it('deactivation signs every phone out also when ending the sessions of the account fails', async () => {
+    const svc = build();
+    svc.prisma.device.findMany.mockResolvedValue([{ id: 'd1', keycloakUserId: 'user', sessionId: 's1' }]);
+    svc.keycloak.endPlatformUserSessions.mockRejectedValueOnce(new Error('no sessions'));
+    await svc.setManagementUserActiveByRoot('root', 'user', false);
+    expect(svc.keycloak.endPlatformOfflineSession).toHaveBeenCalledWith('user', 's1');
+    expect(svc.prisma.device.updateMany.mock.calls).toEqual([
+      [{ where: expect.objectContaining({ id: 'd1', sessionId: 's1' }), data: expect.objectContaining({ revokedAt: expect.any(Date), pushToken: null }) }],
+    ]);
   });
 
   it('clears disabledAt only after Keycloak enabled the account again; a session-end failure does not fail the deactivation', async () => {

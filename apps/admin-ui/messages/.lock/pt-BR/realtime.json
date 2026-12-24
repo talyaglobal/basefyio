@@ -311,6 +311,18 @@
     "7178dfc4f51d",
     "3c1537f13aa4"
   ],
+  "limits.source.databaseCode": [
+    "e7afb2b73e66",
+    "5b864a22c313"
+  ],
+  "limits.source.rawSql": [
+    "01c354e10125",
+    "ecb1b1407fc4"
+  ],
+  "limits.source.sqlEditor": [
+    "69b6be7cc63b",
+    "c486549f3022"
+  ],
   "limits.title": [
     "dffb64dc7001",
     "fb0ce766ae84"
@@ -361,7 +373,7 @@
   ],
   "settings.clearAll": [
     "29a390f9237e",
-    "e95168d3c25a"
+    "2a73b13162ff"
   ],
   "settings.count": [
     "788a6ce56f4b",

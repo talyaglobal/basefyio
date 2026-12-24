@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23",
+  "generatedAt": "2026-12-24",
   "dashboard": [
     "/",
     "/%5Fmd",
@@ -8,6 +8,7 @@
     "/changelog/[slug]",
     "/cli-authorize",
     "/dashboard",
+    "/dashboard/[...rest]",
     "/dashboard/account",
     "/dashboard/account/api-tokens",
     "/dashboard/account/api-tokens/[id]/edit",

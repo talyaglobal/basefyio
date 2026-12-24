@@ -132,6 +132,12 @@
     "offDescriptionNone": "このエンティティはベクトルの保存を停止します。レコードは変更されません。",
     "offDone": "ベクトルをオフにしました",
     "reembedStarted": "再埋め込みを開始しました",
-    "requestFailed": "リクエストに失敗しました"
+    "requestFailed": "リクエストに失敗しました",
+    "runStatus": {
+      "QUEUED": "待機中",
+      "RUNNING": "実行中",
+      "COMPLETED": "完了",
+      "FAILED": "失敗"
+    }
   }
 }

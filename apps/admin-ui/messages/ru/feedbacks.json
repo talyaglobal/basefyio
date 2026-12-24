@@ -24,7 +24,7 @@
     "OPEN": "Открыт",
     "IN_PROGRESS": "В работе",
     "AWAITING_REPLY": "Ждёт ответа",
-    "DONE": "Готов",
+    "DONE": "Решён",
     "CLOSED": "Закрыт"
   },
   "type": {
@@ -118,7 +118,7 @@
       "OPEN": "Открыт",
       "IN_PROGRESS": "В работе",
       "AWAITING_REPLY": "Ждёт ответа",
-      "DONE": "Готов",
+      "DONE": "Решён",
       "CLOSED": "Закрыт"
     },
     "action": {

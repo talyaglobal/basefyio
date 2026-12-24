@@ -31,6 +31,7 @@ export interface ActiveImport {
   status: 'running' | 'completed' | 'failed';
   result?: ImportProgressData;
   error?: string;
+  errorCode?: TextCode;
   /** Active fetch strategy label (e.g. "PostgREST", "Direct SQL") */
   strategy?: string;
 }
@@ -223,17 +224,18 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const handleFailed = (error: string) => {
+    const handleFailed = (error: string, errorCode?: TextCode) => {
       setActiveImport((prev) => {
         if (!prev || prev.jobId !== jobId) return prev;
         return {
           ...prev,
           step: 'failed',
           detail: error,
-          detailCode: undefined,
+          detailCode: errorCode,
           percent: prev.percent,
           status: 'failed',
           error,
+          errorCode,
         };
       });
       clearPersistedJob();
@@ -273,7 +275,7 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       onGone: () => {
         // One picked up again after a reload simply ended meanwhile: nothing to report.
         if (resumed) dismiss();
-        else handleFailed('This import can no longer be followed. Open the project to see what was imported.');
+        else handleFailed(text.current('gone'));
       },
     });
   }, [dismiss, isAutoCancelledFailure, stopTracker]);

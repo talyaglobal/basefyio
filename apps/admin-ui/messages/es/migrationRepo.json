@@ -9,7 +9,7 @@
   "notRun": "no ejecutado",
   "dryRunButton": "Prueba en seco ({count})",
   "apply": "Aplicar",
-  "pending": "{pending} sin aplicar · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# sin aplicar} many {# sin aplicar} other {# sin aplicar}} · {repo} @ {ref}",
   "dryRunTitle": "Prueba en seco (revertida)",
   "appliedTitle": "Aplicadas",
   "confirmTitle": "{count, plural, one {¿Aplicar {count} archivo de migración?} many {¿Aplicar {count} de archivos de migración?} other {¿Aplicar {count} archivos de migración?}}",

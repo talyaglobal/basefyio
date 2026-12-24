@@ -43,7 +43,7 @@
       "type": "Typ",
       "primaryKey": "PK",
       "nullable": "Null",
-      "unique": "Uniq",
+      "unique": "Eind.",
       "default": "Standard"
     },
     "primaryKeyTitle": "Primärschlüssel",
@@ -55,7 +55,8 @@
     "uniqueLetter": "E",
     "defaultPlaceholder": "Standard",
     "removeColumn": "Spalte entfernen",
-    "submit": "Tabelle erstellen"
+    "submit": "Tabelle erstellen",
+    "created": "Tabelle „{name}“ erstellt"
   },
   "collection": {
     "name": "Name der Collection",

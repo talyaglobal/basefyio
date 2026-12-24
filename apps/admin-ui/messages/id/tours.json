@@ -54,7 +54,7 @@
       },
       "project-shell-nav-tables": {
         "title": "Data",
-        "text": "Jelajahi dan edit tabel, koleksi, dan entity di satu tempat."
+        "text": "Jelajahi dan edit tabel, koleksi, dan entitas di satu tempat."
       },
       "project-shell-nav-sql": {
         "title": "Query",
@@ -460,15 +460,15 @@
     "project-tables": {
       "project-tables-empty": {
         "title": "Belum ada objek data",
-        "text": "Tabel, koleksi, dan entity Anda akan tercantum di sini setelah dibuat."
+        "text": "Tabel, koleksi, dan entitas Anda akan tercantum di sini setelah dibuat."
       },
       "project-tables-create-first": {
         "title": "Buat Baru",
-        "text": "Membuat tabel, koleksi, atau entity pertama Anda."
+        "text": "Membuat tabel, koleksi, atau entitas pertama Anda."
       },
       "project-tables-find": {
         "title": "Cari dan filter",
-        "text": "Cari nama, atau tampilkan hanya tabel SQL, koleksi JSON, atau entity."
+        "text": "Cari nama, atau tampilkan hanya tabel SQL, koleksi JSON, atau entitas."
       },
       "project-tables-list": {
         "title": "Data Anda",
@@ -484,7 +484,7 @@
       },
       "project-tables-new": {
         "title": "Baru",
-        "text": "Membuat tabel, koleksi, atau entity lain."
+        "text": "Membuat tabel, koleksi, atau entitas lain."
       },
       "project-tables-grid-toolbar": {
         "title": "Alat tabel",
@@ -526,7 +526,7 @@
       },
       "project-sql-js-insert-name": {
         "title": "Sisipkan nama",
-        "text": "Menambahkan query siap pakai untuk entity atau koleksi yang Anda pilih."
+        "text": "Menambahkan query siap pakai untuk entitas atau koleksi yang Anda pilih."
       },
       "project-sql-js-reference": {
         "title": "Referensi query",
@@ -635,12 +635,12 @@
     },
     "project-embeddings": {
       "project-embeddings-toggle": {
-        "title": "Pencarian Vector",
-        "text": "Mengaktifkan pencarian vector agar aplikasi menemukan konten lewat makna."
+        "title": "Pencarian vektor",
+        "text": "Mengaktifkan pencarian vektor agar aplikasi menemukan konten lewat makna."
       },
       "project-embeddings-provider": {
         "title": "Penyedia embedding",
-        "text": "Pilih layanan dan model yang mengubah teks Anda menjadi vector."
+        "text": "Pilih layanan dan model yang mengubah teks Anda menjadi vektor."
       },
       "project-embeddings-api-key": {
         "title": "API key",
@@ -648,7 +648,7 @@
       },
       "project-embeddings-data-flow": {
         "title": "Ke mana data Anda pergi",
-        "text": "Menunjukkan penyedia yang menerima teks Anda; vector tetap di database Anda."
+        "text": "Menunjukkan penyedia yang menerima teks Anda; vektor tetap di database Anda."
       },
       "project-embeddings-api-reference": {
         "title": "Referensi API",
@@ -814,7 +814,7 @@
     "project-backup": {
       "project-backup-pitr": {
         "title": "Pemulihan point-in-time",
-        "text": "Putar database kembali ke saat pilihan Anda dalam jendela pemulihan."
+        "text": "Memutar database kembali ke saat yang tepat, di platform yang menyimpan log perubahan berkelanjutan."
       },
       "project-backup-health": {
         "title": "Kesehatan backup",

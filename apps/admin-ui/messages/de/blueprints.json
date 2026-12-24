@@ -11,7 +11,8 @@
     "name": "Name des Blueprints",
     "analyze": "Analysieren",
     "loadFailed": "Die Blueprints konnten nicht geladen werden.",
-    "empty": "Noch keine Blueprints. Laden Sie eine Excel-Datei hoch, um zu beginnen."
+    "empty": "Noch keine Blueprints. Laden Sie eine Excel-Datei hoch, um zu beginnen.",
+    "untitled": "Ohne Titel"
   },
   "file": {
     "wrongType": "Es können nur .xlsx-, .xls- und .csv-Dateien importiert werden.",
@@ -113,5 +114,23 @@
     "intro": "Bearbeiten Sie das Modell oder nutzen Sie „Aus Excel synchronisieren“ und planen Sie dann eine Migration, um den Unterschied auf die erzeugten Tabellen anzuwenden. Eine umbenannte Spalte gilt als entfernte und neue Spalte, ihre Werte bleiben also nicht erhalten.",
     "none": "Keine Änderungen – die erzeugten Tabellen entsprechen dem aktuellen Modell.",
     "apply": "Migration anwenden"
+  },
+  "status": {
+    "DRAFT": "Entwurf",
+    "APPROVED": "Freigegeben",
+    "GENERATING": "Wird erzeugt",
+    "GENERATED": "Erzeugt",
+    "FAILED": "Fehlgeschlagen"
+  },
+  "safety": {
+    "safe": "Sicher",
+    "review": "Prüfen",
+    "destructive": "Destruktiv"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "Lager",
+    "orders": "Bestellungen",
+    "hr": "Personal"
   }
 }

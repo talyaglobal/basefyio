@@ -85,7 +85,9 @@
       "title": "Retirer la carte",
       "description": "Retirer cette carte de votre compte ?",
       "confirm": "Retirer"
-    }
+    },
+    "lastNeeded": "L’offre {plan} nécessite une carte. Ajoutez-en une autre avant de retirer celle-ci.",
+    "lastOwed": "Il reste un montant à payer. Réglez-le avant de retirer cette carte."
   },
   "cardForm": {
     "titleAnother": "Ajouter une carte",
@@ -202,7 +204,15 @@
     "otherEmail": "Utiliser une autre adresse",
     "invalidEmail": "Saisissez une adresse e-mail valide.",
     "sendFailed": "Impossible d’envoyer le code",
-    "verifyFailed": "La vérification a échoué"
+    "verifyFailed": "La vérification a échoué",
+    "result": {
+      "NOT_ACADEMIC": "Cette adresse ne semble pas universitaire. Utilisez celle de votre école ou université (par ex. name@university.edu).",
+      "CODE_SENT": "Nous avons envoyé un code à 6 chiffres à {email}.",
+      "CODE_EXPIRED": "Le code a expiré. Demandez-en un nouveau.",
+      "TOO_MANY_CODES": "Trop de codes incorrects. Demandez-en un nouveau.",
+      "CODE_WRONG": "Ce code est incorrect. Réessayez.",
+      "VERIFIED": "Vérifié. La remise enseignement de {percent} % s’applique à votre abonnement."
+    }
   },
   "invoices": {
     "title": "Factures",
@@ -230,7 +240,7 @@
     "payment_failed": "Paiement échoué",
     "uncollectible": "Irrécouvrable",
     "unpaid": "Impayée",
-    "open": "Ouverte",
+    "open": "À payer",
     "draft": "Brouillon",
     "void": "Annulée",
     "unknown": "Inconnu"
@@ -333,6 +343,9 @@
     "back": "Retour",
     "move": "Passer à {plan}",
     "scheduling": "Planification…",
-    "failed": "Impossible de changer d’offre"
+    "failed": "Impossible de changer d’offre",
+    "movedNow": "Vous êtes maintenant sur l’offre {plan}.",
+    "movesOn": "Vous passez à l’offre {plan} le {date}. D’ici là, vous conservez votre offre actuelle.",
+    "movesLater": "Vous passez à l’offre {plan} à la fin de la période que vous avez payée."
   }
 }

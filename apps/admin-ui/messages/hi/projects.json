@@ -34,7 +34,7 @@
     "count": "{total, number} में से {selected, number} चुने गए",
     "deactivate": "{count, plural, one {# प्रोजेक्ट डीऐक्टिवेट करें} other {# प्रोजेक्ट डीऐक्टिवेट करें}}",
     "delete": "{count, plural, one {# प्रोजेक्ट डिलीट करें} other {# प्रोजेक्ट डिलीट करें}}",
-    "clear": "साफ़ करें",
+    "clear": "चयन रद्द करें",
     "moveToFolder": "फ़ोल्डर में ले जाएँ",
     "noFolder": "कोई फ़ोल्डर नहीं (हटाएँ)",
     "createFolder": "नया फ़ोल्डर बनाएँ",

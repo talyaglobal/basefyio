@@ -20,6 +20,8 @@
   "changelog.kind": "What kind of change the release brings. Small label.",
   "activeTeam": "One line under a page title. <name> is the name of the organization or team.",
   "guide": "The panel that explains the page on screen.",
-  "guide.rail": "Written vertically on a narrow strip: one short word.",
-  "tour": "The guided tour: “page” and “navigation” name the header button."
+  "guide.rail": "Written from top to bottom on the closed page guide. One short word, the same one as in guide.title.",
+  "tour": "The guided tour: “page” and “navigation” name the header button.",
+  "header.feedback": "Button that opens the form for writing feedback. Name it as an action, so that it is not the same word as nav.feedbacks (the list page) in the same menu.",
+  "sidePanel.ai": "Written from top to bottom on the closed AI panel. One short word."
 }

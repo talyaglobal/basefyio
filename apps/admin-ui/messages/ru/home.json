@@ -22,7 +22,7 @@
     "total": "Всего проектов",
     "byStatus": {
       "ACTIVE": "{count, plural, one {# активный} few {# активных} many {# активных} other {# активных}}",
-      "PAUSED": "{count, plural, one {# на паузе} few {# на паузе} many {# на паузе} other {# на паузе}}",
+      "PAUSED": "{count, plural, one {# деактивирован} few {# деактивировано} many {# деактивировано} other {# деактивировано}}",
       "DEACTIVATED": "{count, plural, one {# деактивирован} few {# деактивировано} many {# деактивировано} other {# деактивировано}}",
       "DELETED": "{count, plural, one {# удалён} few {# удалено} many {# удалено} other {# удалено}}",
       "PROVISIONING": "{count, plural, one {# создаётся} few {# создаются} many {# создаются} other {# создаются}}",

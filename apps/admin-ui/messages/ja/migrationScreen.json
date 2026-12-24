@@ -28,7 +28,7 @@
   "minimizeHint": "最小化：移行は続行されます",
   "formLabel": "移行",
   "source": {
-    "title": "元データ",
+    "title": "ソース",
     "type": "ソースの種類",
     "choose": "ソースを選択",
     "soon": "対応予定のソース：{names}。",
@@ -216,7 +216,7 @@
     "documents": "ドキュメントコレクション（リアルタイムオン）",
     "relational": "リレーショナル（PostgreSQL）",
     "region": "リージョン",
-    "regionDefault": "既定",
+    "regionDefault": "デフォルト",
     "proposal": "提案",
     "proposalLater": "検証後、コレクションの対応案がここに表示され、確認できます。承認すると「開始」が有効になります。",
     "proposalBatch": "{noun, select, bucket {複数のバケット：それぞれの提案レイアウトを確認なしで全コレクションに適用します。バケットを単独で選ぶと提案を確認できます。} other {複数のデータベース：それぞれの提案レイアウトを確認なしで全コレクションに適用します。データベースを単独で選ぶと提案を確認できます。}}"

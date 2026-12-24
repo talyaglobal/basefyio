@@ -39,7 +39,6 @@
       "billing": "Оплата",
       "usage": "Использование",
       "account": "Аккаунт",
-      "profile": "Профиль",
       "feedback": "Отзывы",
       "whatsNew": "Что нового",
       "blueprints": "Blueprints",
@@ -108,7 +107,7 @@
     "connectTo": "Подключиться к {project}",
     "openMenu": "Открыть меню",
     "invites": "{count, plural, one {# приглашение} few {# приглашения} many {# приглашений} other {# приглашения}}",
-    "feedback": "Отзывы",
+    "feedback": "Оставить отзыв",
     "currentOrg": "{org, select, organization {Организация: {name}} other {Команда: {name}}}",
     "currentUser": "Пользователь: {name}",
     "signOut": "Выйти",
@@ -181,7 +180,8 @@
     "resizeHint": "Потяните, чтобы изменить"
   },
   "sidePanel": {
-    "close": "Закрыть боковую панель"
+    "close": "Закрыть боковую панель",
+    "ai": "ИИ"
   },
   "tour": {
     "page": "Тур по этой странице",

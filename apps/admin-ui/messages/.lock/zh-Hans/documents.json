@@ -149,7 +149,7 @@
   ],
   "entity.apiPath": [
     "2debc8b34690",
-    "619306ffb873"
+    "c9f8c8b62624"
   ],
   "entity.delete": [
     "9543df3f2d15",
@@ -369,7 +369,7 @@
   ],
   "vectors.howToText": [
     "86471908d983",
-    "cb4ec9d77b76"
+    "619cfa4cd995"
   ],
   "vectors.lastRun": [
     "9383bbd87cdf",
@@ -450,6 +450,22 @@
   "vectors.requestFailed": [
     "cfce761befa8",
     "126fbf59cf04"
+  ],
+  "vectors.runStatus.COMPLETED": [
+    "4ddb3e96801a",
+    "f28461bb49c8"
+  ],
+  "vectors.runStatus.FAILED": [
+    "5d28a90f4498",
+    "28384d7afd2e"
+  ],
+  "vectors.runStatus.QUEUED": [
+    "d36be6494248",
+    "d6f766f2adf5"
+  ],
+  "vectors.runStatus.RUNNING": [
+    "c071cf5f5ed6",
+    "1f0eb99b7ed0"
   ],
   "vectors.save": [
     "d5e4748f776e",

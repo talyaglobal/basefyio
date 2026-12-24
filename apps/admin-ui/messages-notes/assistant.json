@@ -25,5 +25,6 @@
   "trace.awaitingHeading": "{outcome} is outcome.sentence.",
   "trace.run": "Button.",
   "trace.nothingChanged": "\"They\" are the SQL statements waiting for approval.",
-  "code.code": "Label of a code block whose language is unknown."
+  "code.code": "Label of a code block whose language is unknown.",
+  "unavailable.reason": "Why the assistant cannot be used."
 }

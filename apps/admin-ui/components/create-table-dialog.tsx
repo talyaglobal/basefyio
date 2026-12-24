@@ -192,7 +192,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
 
     setSaving(true);
     try {
-      const result = await api.projects.createTable(projectId, {
+      await api.projects.createTable(projectId, {
         name: tableName.trim(),
         columns: validCols.map((c) => ({
           name: c.name.trim(),
@@ -203,7 +203,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
           defaultValue: c.defaultValue || undefined,
         })),
       });
-      toast.success(result.message);
+      toast.success(t('table.created', { name: tableName.trim() }));
       if (mustEnableRlsAfterCreate(projectAutoRls, rlsWanted)) {
         try {
           await api.projects.dbSetRls(projectId, { table: tableName.trim(), enabled: true });
@@ -261,7 +261,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
         </DialogHeader>
 
         <div
-          className={`grid gap-2 ${onCreateEntity ? 'grid-cols-3' : 'grid-cols-2'}`}
+          className={`grid gap-2 ${onCreateEntity ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
           role="radiogroup"
           aria-label={t('dataType')}
         >
@@ -281,7 +281,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold">{t('kind.sql.name')}</p>
-              <p className="text-xs text-muted-foreground truncate">{t('kind.sql.short')}</p>
+              <p className="text-xs text-muted-foreground">{t('kind.sql.short')}</p>
             </div>
           </button>
           <button
@@ -300,7 +300,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold">{t('kind.nosql.name')}</p>
-              <p className="text-xs text-muted-foreground truncate">{t('kind.nosql.short')}</p>
+              <p className="text-xs text-muted-foreground">{t('kind.nosql.short')}</p>
             </div>
           </button>
           {onCreateEntity && (
@@ -320,7 +320,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{t('kind.entity.name')}</p>
-                <p className="text-xs text-muted-foreground truncate">{t('kind.entity.short')}</p>
+                <p className="text-xs text-muted-foreground">{t('kind.entity.short')}</p>
               </div>
             </button>
           )}
@@ -371,8 +371,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                 </Button>
               </div>
 
-              {/* Column header */}
-              <div className="grid grid-cols-[1fr_140px_44px_44px_44px_140px_36px] gap-2 px-1 text-xs font-medium text-muted-foreground">
+              {/* Column header. On a phone a column takes two lines and its buttons carry these words instead. */}
+              <div className="hidden grid-cols-[1fr_140px_44px_44px_44px_140px_36px] gap-2 px-1 text-xs font-medium text-muted-foreground sm:grid">
                 <span>{t('table.heading.name')}</span>
                 <span>{t('table.heading.type')}</span>
                 <span className="text-center">{t('table.heading.primaryKey')}</span>
@@ -386,25 +386,27 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                 {columns.map((col) => (
                   <div
                     key={col.id}
-                    className="grid grid-cols-[1fr_140px_44px_44px_44px_140px_36px] items-center gap-2 rounded-md border bg-card p-1.5 transition-colors duration-200 hover:bg-accent/55 dark:hover:bg-accent/30"
+                    className="flex flex-wrap items-center gap-2 rounded-md sm:grid sm:grid-cols-[1fr_140px_44px_44px_44px_140px_36px] border bg-card p-1.5 transition-colors duration-200 hover:bg-accent/55 dark:hover:bg-accent/30"
                   >
                     <Input
                       value={col.name}
                       onChange={(e) => updateColumn(col.id, 'name', e.target.value)}
                       placeholder="column_name"
-                      className="h-8 text-sm"
+                      aria-label={t('table.heading.name')}
+                      className="h-8 w-[calc(50%-0.25rem)] text-sm sm:w-full"
                     />
 
                     <FieldTypeSelector
                       value={col.type}
                       onValueChange={(v) => updateColumn(col.id, 'type', v)}
                       compact
+                      className="w-[calc(50%-0.25rem)] sm:w-full"
                     />
 
                     <button
                       type="button"
                       onClick={() => updateColumn(col.id, 'isPrimary', !col.isPrimary)}
-                      className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors mx-auto ${
+                      className={`flex h-8 min-w-8 items-center justify-center rounded-md border transition-colors sm:mx-auto sm:w-8 ${
                         col.isPrimary
                           ? 'border-warning-border bg-warning-subtle text-warning-text'
                           : 'text-muted-foreground hover:bg-accent'
@@ -419,7 +421,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                     <button
                       type="button"
                       onClick={() => updateColumn(col.id, 'nullable', !col.nullable)}
-                      className={`flex h-8 w-8 items-center justify-center rounded-md border text-xs font-mono transition-colors mx-auto ${
+                      className={`flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-md border px-2 text-xs transition-colors sm:mx-auto sm:w-8 sm:px-0 sm:font-mono ${
                         col.nullable
                           ? 'border-link bg-selected text-foreground'
                           : 'text-muted-foreground hover:bg-accent'
@@ -428,14 +430,15 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       aria-label={t('table.nullable')}
                       aria-pressed={col.nullable}
                     >
-                      {col.nullable ? '?' : '!'}
+                      <span className="sm:hidden">{t('table.heading.nullable')}</span>
+                      <span className="hidden sm:inline">{col.nullable ? '?' : '!'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => updateColumn(col.id, 'isUnique', !col.isUnique)}
                       disabled={col.isPrimary}
-                      className={`flex h-8 w-8 items-center justify-center rounded-md border text-xs font-mono transition-colors mx-auto disabled:opacity-40 ${
+                      className={`flex h-8 min-w-8 items-center justify-center whitespace-nowrap rounded-md border px-2 text-xs transition-colors disabled:opacity-40 sm:mx-auto sm:w-8 sm:px-0 sm:font-mono ${
                         col.isUnique && !col.isPrimary
                           ? 'border-success-border bg-success-subtle text-success-text'
                           : 'text-muted-foreground hover:bg-accent'
@@ -444,10 +447,11 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       aria-label={t('table.unique')}
                       aria-pressed={col.isUnique}
                     >
-                      {t('table.uniqueLetter')}
+                      <span className="sm:hidden">{t('table.heading.unique')}</span>
+                      <span className="hidden sm:inline">{t('table.uniqueLetter')}</span>
                     </button>
 
-                    <div className="relative">
+                    <div className="relative min-w-20 flex-1">
                       <Input
                         value={col.defaultValue}
                         onChange={(e) => updateColumn(col.id, 'defaultValue', e.target.value)}

@@ -9,7 +9,7 @@
   "notRun": "नहीं चली",
   "dryRunButton": "ड्राई रन ({count})",
   "apply": "लागू करें",
-  "pending": "{pending} लागू नहीं · {repo} @ {ref}",
+  "pending": "{pending, plural, one {# लागू नहीं} other {# लागू नहीं}} · {repo} @ {ref}",
   "dryRunTitle": "ड्राई रन (रोल बैक किया गया)",
   "appliedTitle": "लागू हुईं",
   "confirmTitle": "{count, plural, one {{count} माइग्रेशन फ़ाइल लागू करें?} other {{count} माइग्रेशन फ़ाइलें लागू करें?}}",

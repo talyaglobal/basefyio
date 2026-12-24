@@ -11,11 +11,11 @@
     "anonymous": "Anonim",
     "saved": "••••••••  (kaydedildi)",
     "noSessions": "Etkin oturum yok",
-    "revoke": "İptal et",
-    "revokeTitle": "Oturumu iptal et",
+    "revoke": "Sonlandır",
+    "revokeTitle": "Oturumu sonlandır",
     "revokeConfirm": "“{name}” bu oturumdan çıkarılsın mı? Yenileme token’ı hemen çalışmayı durdurur.",
     "revokeConfirmUnnamed": "Bu kullanıcı bu oturumdan çıkarılsın mı? Yenileme token’ı hemen çalışmayı durdurur.",
-    "revoked": "Oturum iptal edildi",
+    "revoked": "Oturum sonlandırıldı",
     "firstName": "Ad",
     "lastName": "Soyad",
     "emailRequired": "E-posta *",
@@ -38,7 +38,9 @@
       "description": "Realm var ancak çalışmıyor. Değiştirmek bu projenin tüm kullanıcılarını kaldırır: yeniden kaydolmaları gerekir. Bu işlem geri alınamaz. API anahtarlarınız aynı kalır.",
       "confirm": "Değiştir ve kullanıcıları kaldır",
       "done": "Kimlik doğrulama onarıldı",
-      "failed": "Onarım başarısız"
+      "failed": "Onarım başarısız",
+      "withProblems": "Kimlik doğrulama onarıldı ancak bazı kontroller hâlâ başarısız: {problems}",
+      "replaced": "Kimlik doğrulama değiştirildi. Kullanıcıların yeniden kaydolması gerekir."
     },
     "purge": {
       "button": "Anonimleri temizle",
@@ -409,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "{template} şablonunu özelleştir",
+      "title": "“{template}” şablonunu özelleştir",
       "saved": "{template} şablonu kaydedildi",
       "variables": "Kullanılabilir değişkenler:",
       "subject": "Konu",

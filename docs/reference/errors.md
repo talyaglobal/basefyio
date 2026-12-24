@@ -161,7 +161,7 @@ answers `201` `{ "reference": "EQ-XXXXXX", "receivedAt": "<ISO time>" }` and the
 | 400 | `validation_failed` | One or more answers are missing, too long, not text, or not one of the listed options. `details` maps each field to a sentence for the form. | Fix the named fields and send again. |
 | 400 | `captcha_required`, `captcha_failed`, `captcha_expired` | The human check (Cloudflare Turnstile, only while its keys are set) is missing or was refused. | Complete the check again and resend. |
 | 429 | `rate_limited` | More than 5 requests from one client address in an hour, or more than 3 for one e-mail address in a day. `details.retryAfterSeconds` says how long to wait. | Wait and try again. |
-| 502 | `inquiry_not_delivered` | The request could not be mailed to the sales inbox (`ENTERPRISE_NOTIFY_EMAILS`); nothing was kept. | Try again in a few minutes, or write to support@talyasmart.com. |
+| 502 | `inquiry_not_delivered` | The request could not be mailed to the sales inbox (`ENTERPRISE_NOTIFY_EMAILS`); nothing was kept. | Try again in a few minutes, or write to support@basefyio.com. |
 | 503 | `captcha_unavailable` | The human check is misconfigured on our side. | Try again later. |
 
 ## Function relay errors

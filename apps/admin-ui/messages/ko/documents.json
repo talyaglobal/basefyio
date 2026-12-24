@@ -132,6 +132,12 @@
     "offDescriptionNone": "이 엔터티는 벡터 저장을 중단합니다. 레코드는 변경되지 않습니다.",
     "offDone": "벡터를 껐습니다",
     "reembedStarted": "다시 임베딩을 시작했습니다",
-    "requestFailed": "요청에 실패했습니다"
+    "requestFailed": "요청에 실패했습니다",
+    "runStatus": {
+      "QUEUED": "대기 중",
+      "RUNNING": "실행 중",
+      "COMPLETED": "완료",
+      "FAILED": "실패"
+    }
   }
 }

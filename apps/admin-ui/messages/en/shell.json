@@ -39,7 +39,6 @@
       "billing": "Billing",
       "usage": "Usage",
       "account": "Account",
-      "profile": "Profile",
       "feedback": "Feedback",
       "whatsNew": "What's new",
       "blueprints": "Blueprints",
@@ -181,7 +180,8 @@
     "resizeHint": "Drag to resize"
   },
   "sidePanel": {
-    "close": "Close the side panel"
+    "close": "Close the side panel",
+    "ai": "AI"
   },
   "tour": {
     "page": "Tour of this page",

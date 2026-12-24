@@ -30,7 +30,16 @@
     "regularStartingPrice": "Prix de départ normal",
     "perMonth": "par mois",
     "regularPrice": "Prix normal : {price} par mois",
-    "needMore": "Besoin de dépasser ces limites ? Le prix évolue avec vos besoins. <link>Demander une étude</link>"
+    "needMore": "Besoin de dépasser ces limites ? Le prix évolue avec vos besoins. <link>Demander une étude</link>",
+    "limit": {
+      "projects": "Projets",
+      "database": "Taille de la base",
+      "storage": "Stockage de fichiers",
+      "mau": "Utilisateurs actifs mensuels",
+      "none": "Aucune limite",
+      "requests": "Requêtes API par mois",
+      "bandwidth": "Bande passante par mois"
+    }
   },
   "sessions": {
     "othersNotEnded": "Nous n’avons pas pu déconnecter vos autres appareils. Utilisez « Se déconnecter de tous les appareils »."
@@ -94,7 +103,9 @@
     "select": "Choisir...",
     "search": "Rechercher...",
     "noResults": "Aucun résultat.",
-    "suggestions": "Suggestions"
+    "suggestions": "Suggestions",
+    "chooseFile": "Choisir un fichier",
+    "noFile": "Aucun fichier choisi"
   },
   "saveBar": {
     "label": "Modifications non enregistrées",
@@ -112,14 +123,7 @@
       "PROVISIONING": "En préparation",
       "FAILED": "Échec de création"
     },
-    "badge": {
-      "ACTIVE": "ACTIF",
-      "PAUSED": "DÉSACTIVÉ",
-      "DEACTIVATED": "DÉSACTIVÉ",
-      "DELETED": "SUPPRIMÉ",
-      "PROVISIONING": "EN PRÉPARATION",
-      "FAILED": "ÉCHEC"
-    }
+    "authRecreated": "Projet activé. L’authentification a été recréée ; les utilisateurs et paramètres précédents n’ont pas pu être restaurés."
   },
   "projectStatus": {
     "ACTIVE": "Sain",
@@ -146,7 +150,8 @@
     "tablesNotImported": "Tables importées partiellement : {tables}",
     "usersSkipped": "{count, plural, one {Authentification : {count} utilisateur ignoré.} many {Authentification : {count} d’utilisateurs ignorés.} other {Authentification : {count} utilisateurs ignorés.}}",
     "autoCancelled": "L’import bloqué précédent a été annulé automatiquement",
-    "autoCancelledDescription": "Votre worker d’import a récupéré d’anciens éléments de la file. Veuillez relancer cet import."
+    "autoCancelledDescription": "Votre worker d’import a récupéré d’anciens éléments de la file. Veuillez relancer cet import.",
+    "gone": "Cet import ne peut plus être suivi. Ouvrez le projet pour voir ce qui a été importé."
   },
   "leaveGuard": {
     "title": "Abandonner les modifications non enregistrées ?",
@@ -159,7 +164,8 @@
     "open": "Ouvrir l’état de l’export",
     "more": "+{count} de plus dans la file",
     "show": "Afficher l’état de l’export",
-    "current": "En cours : {name}"
+    "current": "En cours : {name}",
+    "gone": "Cet export n’est plus disponible. Lancez-en un nouveau."
   },
   "toast": {
     "cancel": "Annuler",

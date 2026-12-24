@@ -4,7 +4,7 @@
   "toolbar.sort": "Read by screen readers. {order} is one of “sortBy”.",
   "toolbar.sortBy.size-desc": "DB: database. Little room.",
   "toolbar.sortBy.size-asc": "DB: database. Little room.",
-  "selection.clear": "Button that takes the selection back. Verb.",
+  "selection.clear": "Button: nothing stays selected. Not \"erase\": the button beside it deletes the projects.",
   "filters": "Small labels with an x that removes the filter.",
   "sidebar.dropTag": "Shown while a project is held over a tag: letting go adds the tag. Very little room.",
   "sidebar.menu": "Menu of a right click. Verbs.",

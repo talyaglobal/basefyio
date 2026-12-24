@@ -141,5 +141,29 @@
     "alsoDeleteHint": "Removes the kb_embeddings and kb_embeddings_store tables and all vectors in them. You will be asked to confirm once more.",
     "confirmDelete": "Disable and delete embeddings",
     "confirm": "Disable vector search"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (self-hosted)"
+    },
+    "region": {
+      "unspecified": "region not specified",
+      "platform": "Self-hosted on this server ({region})",
+      "customer": "Self-hosted at {host} (your own endpoint)",
+      "openrouter": "{region} (OpenRouter; the model vendor may process it elsewhere)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector in the project database",
+      "platform": "PostgreSQL + pgvector in the platform database"
+    },
+    "retention": {
+      "openai": "Text sent to the OpenAI API is not used to train OpenAI models. OpenAI may keep API inputs for up to 30 days for abuse monitoring, then deletes them.",
+      "ollama": "Text is embedded on the configured Ollama host and is not sent to any third party. No provider retains it.",
+      "cohere": "Text sent to the Cohere API is processed on Cohere infrastructure and is not used to train Cohere models unless you opt in.",
+      "openrouter": "Text is sent to OpenRouter, which routes it to the vendor that runs the model you chose (for example OpenAI or Google). That vendor processes the text under its own terms. OpenRouter states it does not store prompt content unless logging is enabled on the account.",
+      "google": "Text is processed by the Google Gemini API. Google states that content sent through paid API usage is not used to improve its products; on the free tier it may be. Use a billing-enabled key to be covered by the paid terms.",
+      "voyage": "Text sent to the Voyage AI API is processed on Voyage infrastructure. Voyage states that API data is not used to train its models unless you opt in.",
+      "mistral": "Text sent to the Mistral AI API is processed on Mistral infrastructure in the EU. Mistral states that API inputs are not used to train its models and are kept for a limited period for abuse monitoring."
+    }
   }
 }

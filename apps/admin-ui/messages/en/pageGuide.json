@@ -333,20 +333,20 @@
     },
     "projectBackup": {
       "title": "Backup & Export",
-      "summary": "Recover the database to an earlier moment, check backups, and download a full copy of the project.",
+      "summary": "Check backups, restore an earlier one, and download a full copy of the project.",
       "items": {
-        "1": "Point-in-time recovery to any moment in the retention window",
+        "1": "Restore a nightly backup, or an exact moment where the platform offers it",
         "2": "Backup health, with a restore check you can run now",
         "3": "Export: database, auth users, storage files and project config in one archive",
         "4": "Cloud backups to download, delete or restore"
       },
       "tips": {
-        "1": "A copy of the current database is saved before a recovery or an overwrite restore.",
+        "1": "A copy of the current database is saved before a restore overwrites it.",
         "2": "Restore as a new project to inspect old data without touching the live project.",
         "3": "Run Verify now after big changes to confirm the newest backup restores."
       },
       "details": {
-        "1": "This page protects the project against mistakes and data loss. Point-in-time recovery rewinds the database to the instant you choose after you type RESTORE to confirm.",
+        "1": "This page protects the project against mistakes and data loss. The database is backed up every night, and you can restore one of those backups from the list. Recovery to an exact moment is offered only on platforms that keep a continuous change log.",
         "2": "Verify now restores the newest backup into a throwaway database, compares the tables and drops the copy; your project is not touched.",
         "3": "Restoring over the current project asks for the project name. Restoring as a new project counts against your plan's project limit."
       }

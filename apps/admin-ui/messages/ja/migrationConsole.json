@@ -147,7 +147,7 @@
     "summary": "{noun, select, bucket {{total}件中{done}件のバケットを移行しました} other {{total}件中{done}件のデータベースを移行しました}}"
   },
   "source": {
-    "title": "元データ",
+    "title": "ソース",
     "connecting": "{trust, select, server {サーバー証明書を信頼して{product}に接続中} cluster {クラスター証明書を信頼して{product}に接続中} other {{product}に接続中}}",
     "connectingAt": "{trust, select, server {サーバー証明書を信頼して{address}の{product}に接続中} cluster {クラスター証明書を信頼して{address}の{product}に接続中} other {{address}の{product}に接続中}}",
     "connectingFirestore": "{account}としてFirestore（プロジェクト{project}）に接続中",

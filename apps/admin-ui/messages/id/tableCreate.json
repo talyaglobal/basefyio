@@ -15,9 +15,9 @@
       "description": "Koleksi NoSQL berisi dokumen JSON dengan skema fleksibel."
     },
     "entity": {
-      "name": "Entity",
+      "name": "Entitas",
       "short": "Dokumen Data Engine",
-      "description": "Entity Data Engine dengan dokumen yang divalidasi skema."
+      "description": "Entitas Data Engine dengan dokumen yang divalidasi skema."
     }
   },
   "table": {
@@ -48,14 +48,15 @@
     },
     "primaryKeyTitle": "Primary Key",
     "primaryKey": "Primary key",
-    "nullableTitle": "Nullable: ? berarti kolom boleh kosong, ! berarti nilai wajib diisi",
-    "nullable": "Nullable",
+    "nullableTitle": "? berarti kolom boleh kosong, ! berarti nilai wajib diisi",
+    "nullable": "Boleh kosong",
     "alreadyUnique": "Primary key sudah unik",
     "unique": "Unik",
     "uniqueLetter": "U",
     "defaultPlaceholder": "default",
     "removeColumn": "Hapus kolom",
-    "submit": "Buat Tabel"
+    "submit": "Buat Tabel",
+    "created": "Tabel “{name}” dibuat"
   },
   "collection": {
     "name": "Nama Koleksi",
@@ -68,21 +69,21 @@
     "hint": "Tidak ada kolom yang perlu ditentukan — dokumen boleh berstruktur JSON apa pun. Anda bisa menyisipkan dokumen segera setelah koleksi dibuat.",
     "submit": "Buat Koleksi"
   },
-  "entityIntro": "Entity dikelola Data Engine: dokumen divalidasi terhadap skema berversi dan disajikan lewat records API. Lanjutkan untuk mendefinisikan entity.",
+  "entityIntro": "Entitas dikelola Data Engine: dokumen divalidasi terhadap skema berversi dan disajikan lewat records API. Lanjutkan untuk mendefinisikan entitas.",
   "continue": "Lanjutkan",
   "entity": {
-    "title": "Buat Entity",
-    "description": "Definisikan tipe entity baru untuk data aplikasi Anda.",
-    "nameRequired": "Nama entity wajib diisi",
+    "title": "Buat Entitas",
+    "description": "Definisikan tipe entitas baru untuk data aplikasi Anda.",
+    "nameRequired": "Nama entitas wajib diisi",
     "displayNameRequired": "Nama tampilan wajib diisi",
-    "created": "Entity \"{name}\" dibuat",
+    "created": "Entitas \"{name}\" dibuat",
     "name": "Nama logis",
     "namePlaceholder": "mis. patients, orders, tasks",
     "displayName": "Nama tampilan",
     "displayNamePlaceholder": "mis. Patients, Orders, Tasks",
     "displayNameHint": "Wajib: nama yang tampil di dashboard.",
     "about": "Deskripsi (opsional)",
-    "aboutPlaceholder": "Apa yang disimpan entity ini",
+    "aboutPlaceholder": "Apa yang disimpan entitas ini",
     "submit": "Buat"
   }
 }

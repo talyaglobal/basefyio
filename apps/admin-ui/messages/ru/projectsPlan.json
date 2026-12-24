@@ -1,6 +1,6 @@
 {
   "region": "Регион",
-  "regionDefault": "Стандартный",
+  "regionDefault": "По умолчанию",
   "compute": "Вычисления",
   "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB RAM, зарезервировано для этого проекта",
   "sharedCompute": "Ваша база данных работает на общем сервере SQL-баз вместе с другими проектами: она получает долю CPU и памяти сервера, без зарезервированных для неё CPU и RAM.",

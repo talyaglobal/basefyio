@@ -17,7 +17,7 @@
     "allOffConfirm": "Alle ausschalten",
     "allOffDone": "Echtzeit für alle Einträge deaktiviert",
     "allOffFailed": "Deaktivieren aller fehlgeschlagen",
-    "clearAll": "Alle löschen",
+    "clearAll": "Alle abwählen",
     "kind": {
       "table": "Tabelle",
       "collection": "Collection"
@@ -136,6 +136,11 @@
     "bytes": "{count} Bytes",
     "minutes": "{count} min",
     "seconds": "{count} s",
-    "resumeHint": "Ein Client, der sich mit Last-Event-ID neu verbindet, erhält, was er innerhalb dieses Fensters verpasst hat."
+    "resumeHint": "Ein Client, der sich mit Last-Event-ID neu verbindet, erhält, was er innerhalb dieses Fensters verpasst hat.",
+    "source": {
+      "sqlEditor": "SQL-Editor",
+      "rawSql": "direktes SQL von außerhalb der Plattform",
+      "databaseCode": "Datenbank-Trigger und -Funktionen"
+    }
   }
 }

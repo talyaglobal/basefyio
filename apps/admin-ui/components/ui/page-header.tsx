@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
  * PageHeader: the one page title block of the dashboard. Breadcrumb (caption) · title (the page's
  * one h1, display face 24/32 weight 600) · description (13/20) · actions on the right · optional
  * tabs below. The title column takes the free space (min-w-0 + flex-1), so a long name wraps
- * instead of truncating, and the actions stay together on the right.
+ * instead of truncating, and the actions stay together on the right. Beside an open side panel the
+ * column can get so narrow that they move below the title, rather than squeezing it letter by letter.
  */
 export function PageHeader({ breadcrumb, title, badge, description, actions, tabs, icon, className }: {
   breadcrumb?: { label: string; href?: string }[];
@@ -23,8 +24,8 @@ export function PageHeader({ breadcrumb, title, badge, description, actions, tab
   const t = useTranslations('common.ui');
   return (
     <header className={cn('flex flex-col gap-4', className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:basis-64">
           {breadcrumb && (
             <nav aria-label={t('breadcrumb')} className="flex items-center gap-1.5 text-caption font-normal text-muted-foreground">
               {breadcrumb.map((b, i) => i < breadcrumb.length - 1
@@ -39,7 +40,7 @@ export function PageHeader({ breadcrumb, title, badge, description, actions, tab
           </div>
           {description && <div className="text-body-sm text-muted-foreground">{description}</div>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {tabs}
     </header>

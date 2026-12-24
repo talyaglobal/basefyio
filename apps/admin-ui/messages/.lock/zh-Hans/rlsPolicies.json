@@ -13,11 +13,11 @@
   ],
   "banner.confirmNoPolicies": [
     "ea12f6d9af30",
-    "8df23a4dfc1f"
+    "f55de9c104c5"
   ],
   "banner.confirmPolicies": [
     "670ee1b08ec3",
-    "e3c3b947cafe"
+    "0352f998e6fc"
   ],
   "banner.title": [
     "62748fc69ac1",
@@ -177,11 +177,43 @@
   ],
   "disable.description": [
     "e806e0c0156b",
-    "15e77cca2e0f"
+    "71a6d0cab279"
   ],
   "disable.title": [
     "651f497af456",
     "7db927d24bbd"
+  ],
+  "done.checked": [
+    "e93c49774062",
+    "c35c0851cc7f"
+  ],
+  "done.created": [
+    "417db0ea8885",
+    "2bdeef85d5d0"
+  ],
+  "done.disabled": [
+    "573b40a0a435",
+    "54ea7c1f4080"
+  ],
+  "done.dropped": [
+    "7f5c5c02d910",
+    "b0d0528185b5"
+  ],
+  "done.enabled": [
+    "feb64f304e72",
+    "8a8fe850f62a"
+  ],
+  "done.forced": [
+    "ee9f526dd89f",
+    "c45dc0bda471"
+  ],
+  "done.unforced": [
+    "30e39f898e33",
+    "06cce46c2063"
+  ],
+  "done.updated": [
+    "5ae05373aec8",
+    "8068b40f6b3c"
   ],
   "drop.confirm": [
     "c8af9ae37a48",
@@ -257,7 +289,7 @@
   ],
   "intro": [
     "c5ee00fe7164",
-    "1d83ddaf89b8"
+    "50429430d458"
   ],
   "loadFailed": [
     "a6a64d3f133d",
@@ -410,6 +442,10 @@
   "uidToUuid.confirm": [
     "33fc0e22e5ee",
     "a593e3dac473"
+  ],
+  "uidToUuid.done": [
+    "a0f646776593",
+    "347e0b0f9ac0"
   ],
   "uidToUuid.note": [
     "9b195697af92",

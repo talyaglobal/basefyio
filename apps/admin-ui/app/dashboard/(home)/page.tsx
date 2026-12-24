@@ -69,11 +69,11 @@ function StatCard({
     >
       <div className="flex items-center gap-2.5">
         <IconTile icon={Icon} tone="brand" size="md" />
-        <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-muted-foreground">{label}</span>
+        <span className="min-w-0 flex-1 break-words text-body-sm font-medium text-muted-foreground">{label}</span>
       </div>
       <div className="min-w-0">
         <p className="font-display text-title-lg tracking-normal tabular-nums text-foreground">{value}</p>
-        {sub && <p className="mt-0.5 truncate text-caption font-normal text-muted-foreground">{sub}</p>}
+        {sub && <p className="mt-0.5 text-caption font-normal text-muted-foreground">{sub}</p>}
       </div>
     </Link>
   );
@@ -302,21 +302,21 @@ export default function DashboardPage() {
       {profile?.role === 'ROOT' && <RootAlertsPanel showRead={false} />}
 
       {/* Team selector + search */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {/* Team selector */}
-        <div className="relative shrink-0" data-team-selector="true">
+        <div className="relative min-w-0 shrink-0" data-team-selector="true">
           <button
             type="button"
             onClick={() => setTeamDropdownOpen((prev) => !prev)}
             data-tour="overview-scope"
-            className="flex h-12 items-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium transition-colors hover:bg-accent"
+            className="flex h-12 w-full items-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium transition-colors hover:bg-accent"
           >
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <span className="max-w-[160px] truncate">{viewLabel}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate sm:max-w-40">{viewLabel}</span>
+            <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           </button>
           {teamDropdownOpen && (
-            <div className="absolute left-0 top-full z-40 mt-1.5 w-64 max-h-72 overflow-y-auto rounded-md border bg-card p-1 shadow-float">
+            <div className="absolute left-0 top-full z-40 mt-1.5 max-h-72 w-full sm:w-64 overflow-y-auto rounded-md border bg-card p-1 shadow-float">
               {/* All Teams option */}
               <button
                 type="button"
@@ -351,7 +351,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Search */}
-        <div className="relative min-w-0 flex-1" data-dashboard-search="true" data-tour="overview-search">
+        <div className="relative min-w-0 flex-1 sm:min-w-[16rem]" data-dashboard-search="true" data-tour="overview-search">
           <Search
             className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
             aria-hidden
@@ -435,21 +435,22 @@ export default function DashboardPage() {
 
       {loading ? (
         // Only the parts that need the project list; the header, the scope and the search above work already.
-        <div className="space-y-6" role="status" aria-label={t('loading')} data-tour-block>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-6 [container-type:inline-size]" role="status" aria-label={t('loading')} data-tour-block>
+          <div className="grid gap-4 sm:grid-cols-2 wider:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-[118px] rounded-md border bg-card" />
             ))}
           </div>
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="h-[310px] rounded-md border bg-card lg:col-span-2" />
+          <div className="grid gap-4 wider:grid-cols-3">
+            <div className="h-[310px] rounded-md border bg-card wider:col-span-2" />
             <div className="h-[310px] rounded-md border bg-card" />
           </div>
         </div>
       ) : (
       <>
-      {/* Stat Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="overview-stats">
+      {/* Cards and charts ask the column how wide it is, not the window: the guide panel takes a third of a laptop. */}
+      <div className="[container-type:inline-size]">
+      <div className="grid gap-4 sm:grid-cols-2 wider:grid-cols-4" data-tour="overview-stats">
         <StatCard
           icon={Database}
           label={t('stats.total')}
@@ -479,11 +480,13 @@ export default function DashboardPage() {
           href="/dashboard/projects?filter=this-month"
         />
       </div>
+      </div>
 
       {/* Charts Row */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="[container-type:inline-size]">
+      <div className="grid gap-4 wider:grid-cols-3">
         {/* Monthly bar chart: one cobalt series, 4px top radius, no fill gradient. */}
-        <div className="lg:col-span-2 rounded-md border bg-card p-5">
+        <div className="min-w-0 rounded-md border bg-card p-5 wider:col-span-2">
           <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title={t('creation.title')} description={t('creation.description')} />
           <MonthlyProjectsChart data={monthlyData} selectedMonth={selectedMonth} onSelect={toggleMonth} />
           {/* Keyboard and screen-reader route to the same list the bars open. */}
@@ -522,7 +525,7 @@ export default function DashboardPage() {
                         </span>
                         <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
                           <StatusDot />
-                          {projectStatusText(p.status, tState, 'badge')}
+                          {projectStatusText(p.status, tState)}
                         </Badge>
                       </Link>
                     </li>
@@ -559,6 +562,7 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
+      </div>
       </div>
 
       {/* Recent Projects (full width) */}
@@ -612,7 +616,7 @@ export default function DashboardPage() {
                     className={cn('shrink-0 text-xs h-5', projectStatusBadgeClass(p.status))}
                   >
                     <StatusDot />
-                    {projectStatusText(p.status, tState, 'badge')}
+                    {projectStatusText(p.status, tState)}
                   </Badge>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </Link>

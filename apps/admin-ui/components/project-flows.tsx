@@ -44,6 +44,7 @@ import {
   KeyRound,
   Braces,
 } from 'lucide-react';
+import { formatFixed } from '@/lib/billing-format';
 import { formatDateTime } from '@/lib/format';
 import {
   MASKED_HEADER_VALUE,
@@ -56,6 +57,7 @@ import {
 import { bodyProblem, bodyText, withParsedBody } from '@/lib/flow-body';
 import { parseRunInput } from '@/lib/flow-input';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 import type { Translator } from '@/lib/i18n/translator';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
@@ -446,7 +448,8 @@ function FlowCard({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        {/* A line of its own on a phone: beside the name it left no room for the name. */}
+        <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-3">
           <div className="flex items-center gap-2" data-tour={tourAnchors ? 'project-flows-enabled' : undefined}>
             <Switch checked={flow.enabled} onCheckedChange={toggleEnabled} disabled={busy} aria-label={t('flowEnabled')} />
             <span className="text-xs text-muted-foreground">{flow.enabled ? t('enabled') : t('disabled')}</span>
@@ -457,6 +460,7 @@ function FlowCard({
           <Button
             size="sm"
             variant="ghost"
+            className="px-2 sm:px-3"
             onClick={() => setInputOpen(true)}
             disabled={busy || !flow.enabled}
             aria-label={t('runNameWithInput', { name: flow.name })}
@@ -464,10 +468,10 @@ function FlowCard({
           >
             <Braces className="h-3.5 w-3.5" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={onEdit} disabled={busy} aria-label={t('edit', { name: flow.name })}>
+          <Button size="sm" variant="ghost" className="px-2 sm:px-3" onClick={onEdit} disabled={busy} aria-label={t('edit', { name: flow.name })}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={remove} disabled={busy} aria-label={t('delete', { name: flow.name })}>
+          <Button size="sm" variant="ghost" className="px-2 sm:px-3" onClick={remove} disabled={busy} aria-label={t('delete', { name: flow.name })}>
             <Trash2 className="h-3.5 w-3.5 text-danger-text" />
           </Button>
         </div>
@@ -551,7 +555,7 @@ function FlowCard({
 }
 
 function formatMs(ms: number, t: Translator<'flows.run'>): string {
-  return ms < 1000 ? t('ms', { value: String(ms) }) : t('seconds', { value: (ms / 1000).toFixed(1) });
+  return ms < 1000 ? t('ms', { value: String(ms) }) : t('seconds', { value: formatFixed(ms / 1000, 1) });
 }
 
 /** One run, with each action's outcome (HTTP status included) when opened. */
@@ -574,7 +578,7 @@ function RunRow({ run }: { run: FlowRun }) {
       >
         <span className="flex items-center gap-1.5">
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-          <span className={`rounded px-1.5 py-0.5 font-medium ${statusColor(run.status)}`}>{run.status}</span>
+          <span className={`whitespace-nowrap rounded px-1.5 py-0.5 font-medium ${statusColor(run.status)}`}>{known(t, 'status', run.status, run.status)}</span>
         </span>
         <span className="text-muted-foreground">
           {formatDateTime(run.createdAt)}
@@ -583,7 +587,7 @@ function RunRow({ run }: { run: FlowRun }) {
         {run.error ? (
           <span className="max-w-[45%] truncate text-danger-text">{run.error}</span>
         ) : (
-          <span className="text-muted-foreground">{t('details')}</span>
+          <span className="shrink-0 text-muted-foreground">{t('details')}</span>
         )}
       </button>
       {open && (
@@ -917,7 +921,7 @@ function FlowDialog({
               <div key={i} className="space-y-2 rounded-md border p-3">
                 <div className="flex items-center gap-2">
                   <Select value={action.type} onValueChange={(v) => changeActionType(i, v as FlowActionType)}>
-                    <SelectTrigger className="h-8 w-52" aria-label={t('actionType', { number: String(i + 1) })}>
+                    <SelectTrigger className="h-8 w-auto min-w-52 max-w-full" aria-label={t('actionType', { number: String(i + 1) })}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

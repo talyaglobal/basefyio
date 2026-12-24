@@ -34,7 +34,7 @@
     "count": "Выбрано {selected, number} из {total, number}",
     "deactivate": "{count, plural, one {Деактивировать # проект} few {Деактивировать # проекта} many {Деактивировать # проектов} other {Деактивировать # проекта}}",
     "delete": "{count, plural, one {Удалить # проект} few {Удалить # проекта} many {Удалить # проектов} other {Удалить # проекта}}",
-    "clear": "Сбросить",
+    "clear": "Снять выделение",
     "moveToFolder": "Переместить в папку",
     "noFolder": "Без папки (убрать)",
     "createFolder": "Создать новую папку",

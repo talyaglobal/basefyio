@@ -132,6 +132,12 @@
     "offDescriptionNone": "Entitas berhenti menyimpan vektor. Record tidak diubah.",
     "offDone": "Vektor dimatikan",
     "reembedStarted": "Embed ulang dimulai",
-    "requestFailed": "Request gagal"
+    "requestFailed": "Request gagal",
+    "runStatus": {
+      "QUEUED": "dalam antrean",
+      "RUNNING": "berjalan",
+      "COMPLETED": "selesai",
+      "FAILED": "gagal"
+    }
   }
 }

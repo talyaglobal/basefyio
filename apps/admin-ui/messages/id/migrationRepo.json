@@ -9,7 +9,7 @@
   "notRun": "tidak dijalankan",
   "dryRunButton": "Dry run ({count})",
   "apply": "Terapkan",
-  "pending": "{pending} belum diterapkan · {repo} @ {ref}",
+  "pending": "{pending, plural, other {# belum diterapkan}} · {repo} @ {ref}",
   "dryRunTitle": "Dry run (di-rollback)",
   "appliedTitle": "Diterapkan",
   "confirmTitle": "{count, plural, other {Terapkan {count} file migrasi?}}",

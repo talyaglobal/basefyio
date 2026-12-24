@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { formatMoney } from '@/lib/billing-summary';
 import { formatDateTime } from '@/lib/format';
 import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
@@ -135,7 +136,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
         <p className="text-sm text-muted-foreground">
           {t('intro', { max: String(overview.maxPerProject) })}
           {overview.priceMonthlyCents != null && (
-            <> {t('price', { price: (overview.priceMonthlyCents / 100).toFixed(2) })}</>
+            <> {t('price', { price: formatMoney(overview.priceMonthlyCents, 'usd') })}</>
           )}
         </p>
       </div>

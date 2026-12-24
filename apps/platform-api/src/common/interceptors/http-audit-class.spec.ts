@@ -39,6 +39,8 @@ describe('classifyHttpAudit (#188)', () => {
     ['PATCH', `/api/projects/${P}/db-password`, 'project.db_password.reset', 'HIGH', 'database_password'],
     ['PUT', `/api/projects/${P}/extensions`, 'extension.changed', 'MEDIUM', 'extension'],
     ['DELETE', `/api/projects/${P}`, 'project.deleted', 'HIGH', 'project'],
+    ['POST', '/api/auth/mobile/exchange', 'user.device.signed_in', 'MEDIUM', 'device'],
+    ['DELETE', `/api/mobile/v1/devices/${P}`, 'user.device.signed_out', 'MEDIUM', 'device'],
   ])('%s %s is %s', (method, path, event, severity, resourceType) => {
     expect(classifyHttpAudit({ method, path, success: true, statusCode: 200 })).toMatchObject({ event, severity, resourceType });
   });

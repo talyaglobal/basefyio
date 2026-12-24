@@ -58,10 +58,10 @@ export function OverviewTab({ projectId, fn, onChange }: { projectId: string; fn
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section aria-labelledby="fn-url-h" className="flex flex-col gap-3 rounded-lg border bg-card p-5">
+      <section aria-labelledby="fn-url-h" className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-5">
         <h2 id="fn-url-h" className="text-title-sm">{t('address')}</h2>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-md border bg-muted/40 px-3 py-2 text-mono-sm" tabIndex={0} aria-label={t('invocationUrl')}>
+          <code className="min-w-0 flex-1 break-all rounded-md border bg-muted/40 px-3 py-2 text-mono-sm" aria-label={t('invocationUrl')}>
             {url}
           </code>
           <Button type="button" variant="outline" size="icon" onClick={() => void copy()} aria-label={t('copyUrl')}>
@@ -71,7 +71,7 @@ export function OverviewTab({ projectId, fn, onChange }: { projectId: string; fn
         <p className="text-sm text-muted-foreground">{t.rich('sendKey', { code: (chunks) => <code>{chunks}</code>, header: 'apikey' })}</p>
       </section>
 
-      <section aria-labelledby="fn-access-h" className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+      <section aria-labelledby="fn-access-h" className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-5">
         <h2 id="fn-access-h" className="text-title-sm">{t('access')}</h2>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="fn-auth-mode">{t('whoCanCall')}</Label>
@@ -97,7 +97,7 @@ export function OverviewTab({ projectId, fn, onChange }: { projectId: string; fn
         </div>
       </section>
 
-      <section aria-labelledby="fn-version-h" className="flex flex-col gap-2 rounded-lg border bg-card p-5">
+      <section aria-labelledby="fn-version-h" className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-5">
         <h2 id="fn-version-h" className="text-title-sm">{t('deployment')}</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
           <dt className="text-muted-foreground">{t('activeVersion')}</dt>
@@ -109,7 +109,7 @@ export function OverviewTab({ projectId, fn, onChange }: { projectId: string; fn
         </dl>
       </section>
 
-      <section aria-labelledby="fn-limits-h" className="flex flex-col gap-2 rounded-lg border bg-card p-5">
+      <section aria-labelledby="fn-limits-h" className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-5">
         <h2 id="fn-limits-h" className="text-title-sm">{t('usage')}</h2>
         {usageFailed ? (
           <p className="text-sm text-muted-foreground">{t('usageUnavailable')}</p>

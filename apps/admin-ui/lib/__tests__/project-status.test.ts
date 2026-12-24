@@ -12,14 +12,12 @@ describe('projectStatusText', () => {
   it('says the words the pages that are not translated yet still take from lib/utils.ts', () => {
     for (const status of ['ACTIVE', 'PAUSED', 'DEACTIVATED', 'DELETED', 'PROVISIONING', 'FAILED']) {
       expect(projectStatusText(status, t)).toBe(projectStatusLabel(status));
-      expect(projectStatusText(status, t, 'badge')).toBe(projectStatusLabel(status).toUpperCase());
     }
   });
 
   it('shows a status it does not know as the API writes it', () => {
     expect(knownProjectStatus('ARCHIVED')).toBeNull();
     expect(projectStatusText('ARCHIVED', t)).toBe('Archived');
-    expect(projectStatusText('ARCHIVED', t, 'badge')).toBe('ARCHIVED');
     expect(projectStatusText(null, t)).toBe('');
   });
 });

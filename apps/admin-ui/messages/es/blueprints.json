@@ -11,7 +11,8 @@
     "name": "Nombre del blueprint",
     "analyze": "Analizar",
     "loadFailed": "No se pudieron cargar los blueprints.",
-    "empty": "Aún no hay blueprints. Sube un archivo Excel para empezar."
+    "empty": "Aún no hay blueprints. Sube un archivo Excel para empezar.",
+    "untitled": "Sin título"
   },
   "file": {
     "wrongType": "Solo se pueden importar archivos .xlsx, .xls y .csv.",
@@ -113,5 +114,23 @@
     "intro": "Edita el modelo o usa «Sincronizar desde Excel» y luego planifica una migración para aplicar la diferencia a las tablas generadas. Una columna renombrada cuenta como una eliminada y una nueva, así que sus valores no se conservan.",
     "none": "Sin cambios: las tablas generadas coinciden con el modelo actual.",
     "apply": "Aplicar migración"
+  },
+  "status": {
+    "DRAFT": "Borrador",
+    "APPROVED": "Aprobado",
+    "GENERATING": "Generando",
+    "GENERATED": "Generado",
+    "FAILED": "Fallido"
+  },
+  "safety": {
+    "safe": "Seguro",
+    "review": "Revisar",
+    "destructive": "Destructivo"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "inventario",
+    "orders": "pedidos",
+    "hr": "RR. HH."
   }
 }

@@ -141,5 +141,29 @@
     "alsoDeleteHint": "kb_embeddingsとkb_embeddings_storeテーブル、およびその中のすべてのベクトルを削除します。もう一度確認を求められます。",
     "confirmDelete": "無効化して埋め込みを削除",
     "confirm": "ベクトル検索を無効化"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama（セルフホスト）"
+    },
+    "region": {
+      "unspecified": "リージョンの指定なし",
+      "platform": "このサーバーでセルフホスト（{region}）",
+      "customer": "{host}でセルフホスト（ご自身のエンドポイント）",
+      "openrouter": "{region}（OpenRouter。モデルの提供元が別の場所で処理する場合があります）"
+    },
+    "engine": {
+      "project": "プロジェクトのデータベース内のPostgreSQL + pgvector",
+      "platform": "プラットフォームのデータベース内のPostgreSQL + pgvector"
+    },
+    "retention": {
+      "openai": "OpenAI APIに送信されたテキストは、OpenAIのモデルの学習には使用されません。OpenAIは不正利用の監視のためにAPIの入力を最大30日間保持することがあり、その後削除します。",
+      "ollama": "テキストは設定されたOllamaのホストでベクトルに変換され、第三者には送信されません。保持するプロバイダーはありません。",
+      "cohere": "Cohere APIに送信されたテキストはCohereのインフラで処理され、同意しない限りCohereのモデルの学習には使用されません。",
+      "openrouter": "テキストはOpenRouterに送信され、選択したモデルを実行する提供元（OpenAIやGoogleなど）に転送されます。提供元は独自の規約に従ってテキストを処理します。OpenRouterは、アカウントでログ記録を有効にしない限り、プロンプトの内容を保存しないとしています。",
+      "google": "テキストはGoogle Gemini APIで処理されます。Googleは、有料のAPI利用で送信された内容を製品の改善に使用しないとしていますが、無料枠では使用される場合があります。有料の規約を適用するには、課金を有効にしたキーを使用してください。",
+      "voyage": "Voyage AI APIに送信されたテキストはVoyageのインフラで処理されます。Voyageは、同意しない限りAPIのデータをモデルの学習に使用しないとしています。",
+      "mistral": "Mistral AI APIに送信されたテキストは、EU内のMistralのインフラで処理されます。Mistralは、APIの入力をモデルの学習に使用せず、不正利用の監視のために一定期間のみ保持するとしています。"
+    }
   }
 }

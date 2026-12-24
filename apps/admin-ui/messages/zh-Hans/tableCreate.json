@@ -55,7 +55,8 @@
     "uniqueLetter": "U",
     "defaultPlaceholder": "默认值",
     "removeColumn": "移除列",
-    "submit": "创建表"
+    "submit": "创建表",
+    "created": "表“{name}”已创建"
   },
   "collection": {
     "name": "集合名称",

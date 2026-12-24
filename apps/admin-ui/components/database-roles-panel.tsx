@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
 import { KeyRound, Loader2, Shield, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatDate } from '@/lib/format';
 import { api } from '@/lib/api';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/network-error';
 import type { DbRoleInfo } from '@/lib/sql-workbench';
@@ -85,10 +86,10 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
           <table className="w-full text-sm">
             <thead className="bg-muted text-left">
               <tr>
-                <th className="px-3 py-2">{t('role')}</th>
-                <th className="px-3 py-2">{t('label')}</th>
-                <th className="px-3 py-2">{t('memberOf')}</th>
-                <th className="px-3 py-2">{t('created')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('role')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('label')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('memberOf')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('created')}</th>
               </tr>
             </thead>
             <tbody>
@@ -97,7 +98,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                   <td className="px-3 py-2 font-mono text-xs">{r.roleName}</td>
                   <td className="px-3 py-2">{r.label}</td>
                   <td className="px-3 py-2">{r.memberOf === 'none' ? t('none') : r.memberOf}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{formatDate(r.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -124,9 +125,9 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
             <table className="w-full text-sm">
               <thead className="bg-muted text-left">
                 <tr>
-                  <th className="px-3 py-2">{t('role')}</th>
-                  <th className="px-3 py-2">{t('attributes')}</th>
-                  <th className="px-3 py-2">{t('memberOf')}</th>
+                  <th className="whitespace-nowrap px-3 py-2">{t('role')}</th>
+                  <th className="whitespace-nowrap px-3 py-2">{t('attributes')}</th>
+                  <th className="whitespace-nowrap px-3 py-2">{t('memberOf')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,7 +141,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {roleAttributes(r, tAttributes).map((a) => (
-                          <span key={a} className="rounded bg-muted px-1.5 py-0.5 text-xs">{a}</span>
+                          <span key={a} className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-xs">{a}</span>
                         ))}
                       </div>
                     </td>

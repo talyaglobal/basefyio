@@ -122,7 +122,7 @@
     "disclosure": "提供商、模型和数据区域",
     "keys": "你的 API 密钥",
     "anonKey": "anon 密钥",
-    "serviceKey": "service 密钥",
+    "serviceKey": "服务密钥",
     "copyAnon": "复制 anon 密钥",
     "serviceNote": "请使用<strong>连接 → API 密钥</strong>中的机密密钥；此处不显示服务端密钥。",
     "quickStart": "快速开始",
@@ -141,5 +141,29 @@
     "alsoDeleteHint": "移除 kb_embeddings 和 kb_embeddings_store 表及其中所有向量。会再次要求你确认。",
     "confirmDelete": "停用并删除嵌入",
     "confirm": "停用向量搜索"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama（自托管）"
+    },
+    "region": {
+      "unspecified": "未指定区域",
+      "platform": "在此服务器上自托管（{region}）",
+      "customer": "在 {host} 上自托管（你自己的端点）",
+      "openrouter": "{region}（OpenRouter；模型厂商可能在其他地方处理）"
+    },
+    "engine": {
+      "project": "项目数据库中的 PostgreSQL + pgvector",
+      "platform": "平台数据库中的 PostgreSQL + pgvector"
+    },
+    "retention": {
+      "openai": "发送到 OpenAI API 的文本不会用于训练 OpenAI 模型。OpenAI 可能会将 API 输入保留最多 30 天以监控滥用，之后删除。",
+      "ollama": "文本在所配置的 Ollama 主机上转换为向量，不会发送给任何第三方。没有提供商会保留它。",
+      "cohere": "发送到 Cohere API 的文本在 Cohere 的基础设施上处理，除非你主动同意，否则不会用于训练 Cohere 模型。",
+      "openrouter": "文本会发送到 OpenRouter，再由其转发给运行所选模型的厂商（例如 OpenAI 或 Google）。该厂商按其自己的条款处理文本。OpenRouter 声明，除非账户启用了日志记录，否则不存储提示词内容。",
+      "google": "文本由 Google Gemini API 处理。Google 声明，通过付费 API 用量发送的内容不会用于改进其产品；在免费层级则可能会。请使用已启用计费的密钥，以适用付费条款。",
+      "voyage": "发送到 Voyage AI API 的文本在 Voyage 的基础设施上处理。Voyage 声明，除非你主动同意，否则 API 数据不会用于训练其模型。",
+      "mistral": "发送到 Mistral AI API 的文本在 Mistral 位于欧盟的基础设施上处理。Mistral 声明，API 输入不会用于训练其模型，并仅在有限时间内保留以监控滥用。"
+    }
   }
 }

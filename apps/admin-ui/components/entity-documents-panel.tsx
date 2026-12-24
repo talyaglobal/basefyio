@@ -401,8 +401,8 @@ export function EntityDocumentsPanel({
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       {/* Entity header */}
-      <div className="flex items-center gap-3 border-b px-4 py-2">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
+        <div className="min-w-[14rem] flex-1 break-words">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold">{entity?.displayName ?? entityName}</h2>
             {entity && (
@@ -432,8 +432,8 @@ export function EntityDocumentsPanel({
       </div>
 
       {/* Toolbar */}
-      <div className="flex items-center gap-2 border-b px-4 py-2" data-tour="project-tables-entity-toolbar">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" data-tour="project-tables-entity-toolbar">
+        <div className="relative min-w-[14rem] max-w-md flex-1">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="h-8 pl-8 text-xs font-mono"

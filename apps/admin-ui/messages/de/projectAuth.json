@@ -38,7 +38,9 @@
       "description": "Der Realm existiert, funktioniert aber nicht. Das Ersetzen entfernt alle Nutzer dieses Projekts: Sie müssen sich neu registrieren. Das lässt sich nicht rückgängig machen. Ihre API-Schlüssel bleiben gleich.",
       "confirm": "Ersetzen und Nutzer entfernen",
       "done": "Anmeldung repariert",
-      "failed": "Reparatur fehlgeschlagen"
+      "failed": "Reparatur fehlgeschlagen",
+      "withProblems": "Die Anmeldung wurde repariert, aber einige Prüfungen schlagen noch fehl: {problems}",
+      "replaced": "Die Anmeldung wurde ersetzt. Nutzer müssen sich neu registrieren."
     },
     "purge": {
       "button": "Anonyme bereinigen",
@@ -409,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "Vorlage {template} anpassen",
+      "title": "Vorlage „{template}“ anpassen",
       "saved": "Vorlage {template} gespeichert",
       "variables": "Verfügbare Variablen:",
       "subject": "Betreff",

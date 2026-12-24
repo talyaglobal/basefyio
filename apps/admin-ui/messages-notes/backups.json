@@ -4,5 +4,6 @@
   "pitr.jobMessage": "{message} is written by the server.",
   "health.chip.skipped": "Lower case: state of a verification run.",
   "health.chip.running": "Lower case: state of a verification run.",
-  "health.offsiteEnabled": "<note> is smaller grey text after the heading."
+  "health.offsiteEnabled": "<note> is smaller grey text after the heading.",
+  "health.trigger": "Table cell under the heading Trigger: how a restore verification was started."
 }

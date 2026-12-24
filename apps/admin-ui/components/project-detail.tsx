@@ -152,7 +152,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     try {
       if (statusChoice === 'ACTIVE') {
         const res = await api.projects.reactivate(project.id);
-        toast.success(res?.message || t('status.activated'));
+        toast.success(res?.authRecreated ? tState('authRecreated') : t('status.activated'));
       } else {
         await api.projects.sleep(project.id);
         toast.success(t('status.deactivated'));
@@ -370,7 +370,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               className={cn(projectStatusBadgeClass(project.status), 'h-6 cursor-pointer gap-1.5 px-2 pr-1.5')}
             >
               <StatusDot />
-              {projectStatusText(project.status, tState, 'badge')}
+              {projectStatusText(project.status, tState)}
               <ChevronDown className="h-3 w-3" />
             </Badge>
           </button>

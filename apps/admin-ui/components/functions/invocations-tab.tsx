@@ -27,12 +27,14 @@ import {
   type FunctionInvocationDetail,
 } from '@/lib/functions';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 import { LogLines } from './log-lines';
 
 type Filter = 'all' | 'ok' | 'error';
 
 export function InvocationsTab({ projectId, slug }: { projectId: string; slug: string }) {
   const t = useTranslations('functions.invocations');
+  const tf = useTranslations('functions');
   const tErrors = useTranslations('errors');
   const [filter, setFilter] = useState<Filter>('all');
   const [items, setItems] = useState<FunctionInvocation[] | null>(null);
@@ -124,11 +126,11 @@ export function InvocationsTab({ projectId, slug }: { projectId: string; slug: s
                 <tr key={inv.id} className="border-b last:border-0">
                   <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(inv.startedAt)}</td>
                   <td className="px-3 py-2">
-                    <Badge variant={INVOCATION_STATUS_TONE[inv.status] ?? 'neutral'}>{inv.status}</Badge>
+                    <Badge variant={INVOCATION_STATUS_TONE[inv.status] ?? 'neutral'}>{known(tf, 'status', inv.status, inv.status)}</Badge>
                   </td>
                   <td className="px-3 py-2">{inv.httpStatus ?? '—'}</td>
-                  <td className="px-3 py-2">{formatDuration(inv.durationMs)}</td>
-                  <td className="px-3 py-2">{inv.trigger}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{formatDuration(inv.durationMs)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{known(tf, 'calledBy', inv.trigger, inv.trigger)}</td>
                   <td className="px-3 py-2 text-right">
                     <Button size="sm" variant="ghost" onClick={() => setOpenId(inv.id)} aria-label={t('openLabel', { time: formatDateTime(inv.startedAt) })}>
                       {t('open')}
@@ -163,6 +165,7 @@ function InvocationDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('functions.invocations');
+  const tf = useTranslations('functions');
   const tErrors = useTranslations('errors');
   const [detail, setDetail] = useState<FunctionInvocationDetail | null>(null);
   const [error, setError] = useState<{ cause: unknown } | null>(null);
@@ -198,13 +201,13 @@ function InvocationDialog({
           <div className="flex flex-col gap-4">
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
               <dt className="text-muted-foreground">{t('result')}</dt>
-              <dd><Badge variant={INVOCATION_STATUS_TONE[detail.status] ?? 'neutral'}>{detail.status}</Badge></dd>
+              <dd><Badge variant={INVOCATION_STATUS_TONE[detail.status] ?? 'neutral'}>{known(tf, 'status', detail.status, detail.status)}</Badge></dd>
               <dt className="text-muted-foreground">{t('httpStatus')}</dt>
               <dd>{detail.httpStatus ?? '—'}</dd>
               <dt className="text-muted-foreground">{t('duration')}</dt>
               <dd>{t('durationCpu', { duration: formatDuration(detail.durationMs), cpu: formatDuration(detail.cpuMs) })}</dd>
               <dt className="text-muted-foreground">{t('trigger')}</dt>
-              <dd>{detail.trigger}</dd>
+              <dd>{known(tf, 'calledBy', detail.trigger, detail.trigger)}</dd>
               {detail.error && (
                 <>
                   <dt className="text-muted-foreground">{t('error')}</dt>

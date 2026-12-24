@@ -39,7 +39,6 @@
       "billing": "결제",
       "usage": "사용량",
       "account": "계정",
-      "profile": "프로필",
       "feedback": "피드백",
       "whatsNew": "새 소식",
       "blueprints": "블루프린트",
@@ -108,7 +107,7 @@
     "connectTo": "{project}에 연결",
     "openMenu": "메뉴 열기",
     "invites": "{count, plural, other {초대 #건}}",
-    "feedback": "피드백",
+    "feedback": "의견 보내기",
     "currentOrg": "{org, select, organization {조직: {name}} other {팀: {name}}}",
     "currentUser": "사용자: {name}",
     "signOut": "로그아웃",
@@ -181,7 +180,8 @@
     "resizeHint": "드래그하여 크기 조절"
   },
   "sidePanel": {
-    "close": "사이드 패널 닫기"
+    "close": "사이드 패널 닫기",
+    "ai": "AI"
   },
   "tour": {
     "page": "이 페이지 둘러보기",

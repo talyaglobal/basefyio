@@ -85,7 +85,9 @@
       "title": "Hapus kartu",
       "description": "Hapus kartu ini dari akun Anda?",
       "confirm": "Hapus"
-    }
+    },
+    "lastNeeded": "Paket {plan} memerlukan kartu. Tambahkan kartu lain sebelum menghapus yang ini.",
+    "lastOwed": "Masih ada tagihan yang belum dibayar. Bayar dulu sebelum menghapus kartu ini."
   },
   "cardForm": {
     "titleAnother": "Tambah kartu",
@@ -180,7 +182,7 @@
     "upgrade": "Upgrade",
     "changing": "Mengubah...",
     "yours": "Paket Anda saat ini",
-    "cancel": "Batalkan",
+    "cancel": "Batalkan langganan",
     "downgrade": "Downgrade ke {plan}",
     "moreLimits": "Perlu batas di atas {plan}? <link>Minta asesmen {enterprise}</link>: ceritakan apa yang Anda jalankan dan kami beri penawaran harga selisihnya.",
     "moreLimitsAnyPlan": "Perlu batas di atas paket-paket ini? <link>Minta asesmen {enterprise}</link>: ceritakan apa yang Anda jalankan dan kami beri penawaran harga selisihnya.",
@@ -202,7 +204,15 @@
     "otherEmail": "Gunakan email lain",
     "invalidEmail": "Masukkan alamat email yang valid.",
     "sendFailed": "Tidak dapat mengirim kode",
-    "verifyFailed": "Verifikasi gagal"
+    "verifyFailed": "Verifikasi gagal",
+    "result": {
+      "NOT_ACADEMIC": "Ini tampaknya bukan email akademik. Gunakan alamat sekolah atau universitas Anda (mis. name@university.edu).",
+      "CODE_SENT": "Kami mengirim kode 6 digit ke {email}.",
+      "CODE_EXPIRED": "Kode sudah kedaluwarsa. Minta yang baru.",
+      "TOO_MANY_CODES": "Terlalu banyak kode salah. Minta yang baru.",
+      "CODE_WRONG": "Kode itu salah. Coba lagi.",
+      "VERIFIED": "Terverifikasi. Diskon pendidikan {percent}% berlaku untuk langganan Anda."
+    }
   },
   "invoices": {
     "title": "Tagihan",
@@ -230,7 +240,7 @@
     "payment_failed": "Pembayaran Gagal",
     "uncollectible": "Tidak tertagih",
     "unpaid": "Belum dibayar",
-    "open": "Terbuka",
+    "open": "Menunggu pembayaran",
     "draft": "Draf",
     "void": "Dibatalkan",
     "unknown": "Tidak diketahui"
@@ -333,6 +343,9 @@
     "back": "Kembali",
     "move": "Pindah ke {plan}",
     "scheduling": "Menjadwalkan…",
-    "failed": "Tidak dapat mengubah paket"
+    "failed": "Tidak dapat mengubah paket",
+    "movedNow": "Anda sekarang memakai paket {plan}.",
+    "movesOn": "Anda beralih ke paket {plan} pada {date}. Sampai saat itu paket Anda sekarang tetap berlaku.",
+    "movesLater": "Anda beralih ke paket {plan} saat periode yang sudah dibayar berakhir."
   }
 }

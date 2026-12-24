@@ -81,7 +81,7 @@
   },
   "templates": {
     "hello": {
-      "title": "Hello",
+      "title": "你好",
       "description": "以问候语作答。最小的可运行函数。"
     },
     "payment-webhook": {
@@ -206,10 +206,10 @@
     "queryString": "查询字符串",
     "keyToSend": "要发送的密钥",
     "anonKey": "anon 密钥",
-    "serviceKey": "service 密钥",
+    "serviceKey": "服务密钥",
     "noKey": "不带密钥",
     "reveal": "显示",
-    "revealFailed": "无法显示 service 密钥。请改为粘贴。",
+    "revealFailed": "无法显示服务密钥。请改为粘贴。",
     "keyHelp": {
       "user": "此函数需要已登录用户：还请在下方添加请求头 {header}，值为“{value}”。",
       "public": "此函数是公开的：无需密钥。不带密钥时调用发往项目地址，URL 中会指明项目。",
@@ -226,7 +226,7 @@
     "bodyHelp": "JSON 或纯文本。除非你添加该请求头，否则会自动设置 Content-Type。",
     "send": "发送请求",
     "requestFailed": "请求失败。",
-    "enterServiceKey": "请输入 service 密钥，或选择其他密钥。",
+    "enterServiceKey": "请输入服务密钥，或选择其他密钥。",
     "noAnswer": "150 秒后仍无响应。",
     "notReached": "请求未到达网关（网络错误，或被浏览器拦截）。",
     "failed": "请求失败。",
@@ -370,7 +370,7 @@
     "startingRole": "起始角色",
     "startsAs": "函数以 {role} 身份启动",
     "rls": "<code>{anon}</code>，适用行级安全（推荐）。可在事务内用 <code>{statement}</code> 切换为 <code>{authenticated}</code>。",
-    "service": "<code>{role}</code>，像 service 密钥一样绕过行级安全。仅用于可信的服务端工作。",
+    "service": "<code>{role}</code>，像服务密钥一样绕过行级安全。仅用于可信的服务端工作。",
     "turnOffNote": "关闭它会结束已打开的连接并移除该角色。此设置出现之前创建的函数需重新部署。"
   },
   "alerts": {
@@ -627,6 +627,27 @@
     "noEvents": "还没有事件。",
     "eventsCaption": "此函数的最近事件",
     "answerError": "错误",
-    "runEvent": "重新运行事件 {id}"
+    "runEvent": "重新运行事件 {id}",
+    "eventStatus": {
+      "pending": "等待中",
+      "running": "运行中",
+      "delivered": "已送达",
+      "dead": "已放弃"
+    }
+  },
+  "status": {
+    "ok": "成功",
+    "error": "错误",
+    "timeout": "超时",
+    "crashed": "崩溃",
+    "rejected": "已拒绝",
+    "skipped": "已跳过",
+    "deferred": "已推迟"
+  },
+  "calledBy": {
+    "http": "HTTP 请求",
+    "cron": "定时任务",
+    "event": "事件",
+    "async": "后台调用"
   }
 }

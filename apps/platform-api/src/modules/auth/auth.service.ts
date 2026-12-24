@@ -99,6 +99,16 @@ type RolePermissionKey =
 
 type RolePermissionMatrix = Record<RolePermissionKey, boolean>;
 
+/** The human check an account has to pass before its next password is looked at. */
+export type LoginChallenge = { provider: 'turnstile'; siteKey: string } | { provider: 'question'; question: string };
+export interface LoginChallengeAnswer {
+  captchaAnswer?: string;
+  turnstileToken?: string;
+  ip?: string;
+}
+
+type SignedInDevice = { id: string; keycloakUserId: string; sessionId: string };
+
 /** Shape of the CLI login nonce: 32 random bytes, hex. */
 export const CLI_NONCE_RE = /^[a-f0-9]{64}$/;
 
@@ -335,16 +345,18 @@ export class AuthService {
    * Counts one failed sign-in. The increment is done by the database in one
    * statement (#419): a read-then-write let parallel guesses overwrite each
    * other's count, so a burst of wrong passwords counted as one and never
-   * reached the challenge or the lock.
+   * reached the challenge or the lock. An account without a row (it never failed
+   * a sign-in, and `login()` never saw it) gets one with this failure counted.
    */
   async registerFailedLogin(email: string): Promise<{
     failedAttempts: number;
     consecutiveFailed: number;
     locked: boolean;
   }> {
-    const state = await this.prisma.loginSecurityState.update({
+    const state = await this.prisma.loginSecurityState.upsert({
       where: { email },
-      data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
+      create: { email, failedAttempts: 1, consecutiveFailed: 1 },
+      update: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
       select: { failedAttempts: true, consecutiveFailed: true },
     });
     const failedAttempts = state?.failedAttempts ?? 0;
@@ -513,6 +525,54 @@ return 0
       }
       await new Promise((r) => setTimeout(r, 80 + randomInt(0, 120)));
     }
+  }
+
+  /**
+   * Admits one password check outside `login()`, under the same rules: refused while the account is locked, a human
+   * check once `login()` would ask for one, and one check per email at a time. `open`: check the password, count the
+   * outcome, then call `release`. `challenge`: no answer was given (nothing is counted). A wrong or expired answer
+   * throws, as in `login()`.
+   */
+  async openPasswordCheck(
+    email: string,
+    answer: LoginChallengeAnswer,
+  ): Promise<{ state: 'open'; release: () => void } | { state: 'locked' } | { state: 'challenge' }> {
+    const read = async () => {
+      const s = await this.prisma.loginSecurityState.findUnique({ where: { email } });
+      return {
+        row: s,
+        locked: !!s?.lockedUntil && s.lockedUntil > new Date(),
+        due: (s?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED,
+      };
+    };
+    const before = await read();
+    if (before.locked) return { state: 'locked' };
+    if (before.due) {
+      try {
+        this.assertLoginChallengePresent(before.row ?? {}, answer.captchaAnswer, answer.turnstileToken);
+      } catch {
+        return { state: 'challenge' };
+      }
+      await this.verifyLoginChallenge(email, answer.captchaAnswer, answer.turnstileToken, answer.ip);
+    }
+    const release = (await this.acquireLoginGuard(email)) ?? (() => undefined);
+    try {
+      // Decided again on what the check before this one left behind.
+      const now = await read();
+      if (!now.locked && (!now.due || before.due)) return { state: 'open', release };
+      release();
+      return { state: now.locked ? 'locked' : 'challenge' };
+    } catch (err) {
+      release();
+      throw err;
+    }
+  }
+
+  /** The human check that is due for this email, or null. A question replaces the one before it. */
+  async loginChallenge(email: string): Promise<LoginChallenge | null> {
+    const c = await this.getLoginCaptcha(email);
+    if (!c.required) return null;
+    return c.provider === 'turnstile' ? { provider: 'turnstile', siteKey: c.siteKey! } : { provider: 'question', question: c.question! };
   }
 
   async getLoginCaptcha(email: string | undefined): Promise<{
@@ -1320,8 +1380,8 @@ return 0
    * After a dashboard password change or reset, end the account's sessions: all of them, or all
    * but `keepSessionId`. Offline sessions (the CLI's own) always end. Never fails the password
    * change: one retry, then an error log without tokens or session ids, and
-   * `sessionsRevoked: false` so the page can point to "Sign out of all devices".
-   * `currentSessionEnded` tells the page to sign its tab out.
+   * `sessionsRevoked: false` so the page can point to "Sign out of all devices"; so does a phone
+   * that could not be signed out. `currentSessionEnded` tells the page to sign its tab out.
    */
   private async endSessionsAfterPasswordChange(
     userId: string,
@@ -1329,9 +1389,8 @@ return 0
     keepSessionId?: string,
   ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
     try {
-      const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
-      await this.retireMobileDevices(userId);
-      return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
+      const { keptCurrent, devicesEnded } = await this.endSessionsAndDevices(userId, email, keepSessionId);
+      return { sessionsRevoked: devicesEnded, currentSessionEnded: !keptCurrent };
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(
@@ -1341,11 +1400,25 @@ return 0
     }
   }
 
+  /**
+   * Throws when the sessions of the account could not be ended. They are over when only a phone could not be signed
+   * out: that is `devicesEnded: false`, logged for each phone.
+   */
+  private async endSessionsAndDevices(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ keptCurrent: boolean; devicesEnded: boolean }> {
+    const devices = await this.signedInDevices(userId);
+    const { keptCurrent, ended } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+    return { keptCurrent, devicesEnded: await this.retireMobileDevices(userId, devices, ended) };
+  }
+
   private async endPlatformSessionsWithRetry(
     userId: string,
     email?: string,
     keepSessionId?: string,
-  ): Promise<{ keptCurrent: boolean }> {
+  ): Promise<{ keptCurrent: boolean; ended: string[] }> {
     try {
       return await this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
     } catch {
@@ -1354,32 +1427,72 @@ return 0
   }
 
   /**
-   * After every session of an account ended: its phones leave the device list and get no more push notifications.
-   * `userId` is the basefyio or the Keycloak id. Never throws: the sessions are ended either way.
+   * The phones of an account that are signed in, read before its sessions are ended: one that signs in meanwhile is not
+   * among them and stays. `userId` is the basefyio or the Keycloak id. Never throws.
    */
-  private async retireMobileDevices(userId: string): Promise<void> {
+  private async signedInDevices(userId: string): Promise<SignedInDevice[]> {
     try {
-      await this.prisma.device.updateMany({
+      return await this.prisma.device.findMany({
         where: { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null },
-        data: { revokedAt: new Date(), pushToken: null, pushTokenHash: null, pushEnvironment: null },
+        select: { id: true, keycloakUserId: true, sessionId: true },
       });
     } catch (err: any) {
-      this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      this.logger.error(`Could not read the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      return [];
     }
   }
 
   /**
-   * "Sign out of all devices": ends every session of the account, browser and CLI, this one
-   * too. The caller then signs its own tab out.
+   * After the sessions of an account ended: its phones leave the device list and get no more push notifications, each
+   * only when its own session is over. A phone whose session was not among `ended` (it belongs to another Keycloak
+   * account of the same user, or the ending failed half-way) is signed out on its own. False when that failed for one:
+   * it stays listed, so that it can be signed out there, without its push token. Never throws.
    */
-  async signOutEverywhere(userId: string, email?: string) {
+  private async retireMobileDevices(userId: string, devices: SignedInDevice[], ended: string[]): Promise<boolean> {
+    const noPush = { pushToken: null, pushTokenHash: null, pushEnvironment: null };
+    const owner = { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null };
+    const update = async (where: Record<string, unknown>, data: Record<string, unknown>) => {
+      try {
+        await this.prisma.device.updateMany({ where: { ...owner, ...where }, data: { ...data, ...noPush } });
+      } catch (err: any) {
+        this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      }
+    };
+    if (ended.length) await update({ sessionId: { in: ended } }, { revokedAt: new Date() });
+    let all = true;
+    for (const { id, keycloakUserId, sessionId } of devices) {
+      if (ended.includes(sessionId)) continue;
+      try {
+        await this.keycloak.endPlatformOfflineSession(keycloakUserId, sessionId);
+        await update({ id, sessionId }, { revokedAt: new Date() });
+      } catch (err: any) {
+        all = false;
+        this.logger.error(`Could not end the session of mobile device ${id} of user ${userId}: ${err?.message ?? err}`);
+        await update({ id, sessionId }, {});
+      }
+    }
+    return all;
+  }
+
+  /**
+   * "Sign out of all devices": ends every session of the account, browser and CLI, this one
+   * too. The caller then signs its own tab out, also when a phone could not be signed out
+   * (`sessionsRevoked: false`): its session is over, and an error would leave the tab on it.
+   */
+  async signOutEverywhere(
+    userId: string,
+    email?: string,
+  ): Promise<{ message: string; sessionsRevoked?: false; currentSessionEnded?: true }> {
+    let devicesEnded: boolean;
     try {
-      await this.endPlatformSessionsWithRetry(userId, email);
-      await this.retireMobileDevices(userId);
+      ({ devicesEnded } = await this.endSessionsAndDevices(userId, email));
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
       throw new ServiceUnavailableException(coded('SIGN_OUT_ALL_FAILED', 'We could not sign you out of all devices. Please try again.'));
+    }
+    if (!devicesEnded) {
+      return { message: 'Signed out, but not on every mobile device', sessionsRevoked: false, currentSessionEnded: true };
     }
     return { message: 'Signed out of all devices' };
   }
@@ -3093,12 +3206,14 @@ return 0
     if (!isActive) {
       // Access tokens already issued stay valid until they expire unless their sessions are ended
       // and recorded (SEC-61). Best effort: the account is disabled either way.
+      const devices = await this.signedInDevices(targetUserId);
+      let ended: string[] = [];
       try {
-        await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
-        await this.retireMobileDevices(targetUserId);
+        ({ ended } = await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email }));
       } catch (err: any) {
         this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
       }
+      await this.retireMobileDevices(targetUserId, devices, ended);
     }
     return { id: target.id, email: target.email, isActive };
   }

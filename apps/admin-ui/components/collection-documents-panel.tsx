@@ -391,7 +391,7 @@ export function CollectionDocumentsPanel({
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center gap-2 border-b px-4 py-2" data-tour="project-tables-docs-toolbar">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" data-tour="project-tables-docs-toolbar">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm font-mono font-medium text-foreground truncate">{collectionName}</span>
           <Badge variant="secondary" className="h-5 px-1.5 text-xs">
@@ -399,7 +399,7 @@ export function CollectionDocumentsPanel({
           </Badge>
         </div>
 
-        <div className="relative flex-1 max-w-md">
+        <div className="relative min-w-[14rem] max-w-md flex-1">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="h-8 pl-8 text-xs font-mono"

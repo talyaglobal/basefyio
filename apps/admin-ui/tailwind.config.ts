@@ -90,6 +90,12 @@ const config: Config = {
     // Plugin variants are written before the screen variants, so the `html` in front gives a `mig:` rule the
     // weight to win over `sm:`/`md:`/`lg:` rules on the same element, as it did when it was the last screen.
     plugin(({ addVariant }) => addVariant('mig', '@media (min-width: 1200px) and (min-height: 720px) { html & }')),
+    // `wide:` / `wider:` — a list with room for its columns. They ask the container (an ancestor with
+    // `[container-type:inline-size]`), not the window: the menus and side panels take a changing share of it.
+    plugin(({ addVariant }) => {
+      addVariant('wide', '@container (min-width: 44rem)');
+      addVariant('wider', '@container (min-width: 56rem)');
+    }),
   ],
 };
 export default config;

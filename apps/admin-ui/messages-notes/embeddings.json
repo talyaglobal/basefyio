@@ -7,5 +7,11 @@
   "data.holds": "{stored} is the number of dimensions the store holds.",
   "data.differs": "Follows the name of the fallback provider.",
   "key.save": "Button, verb.",
-  "provider.override": "Badge: the project has its own provider."
+  "provider.override": "Badge: the project has its own provider.",
+  "disclosure": "Where the text goes when it is turned into vectors. Statements about other companies: keep them exact, add and leave out nothing.",
+  "disclosure.retention": "What each provider does with the text. The English is the text of the API (provider-registry.ts) and must stay the same as there; the owner signs off on its wording.",
+  "disclosure.region.unspecified": "Stands alone after a dot, and inside the brackets of disclosure.region.platform.",
+  "disclosure.region.platform": "{region} is a country, or disclosure.region.unspecified.",
+  "disclosure.region.customer": "{host} is the address of a server of the customer.",
+  "disclosure.region.openrouter": "{region} is a country; \"it\" is the text that is sent."
 }

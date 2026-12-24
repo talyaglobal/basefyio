@@ -415,8 +415,8 @@ function ColumnSidePanel({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex w-full flex-col bg-card md:static md:inset-auto md:z-auto md:w-72 md:shrink-0 md:border-l">
-      {/* Panel header (full-screen drawer below 768px) */}
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-card md:absolute md:inset-y-0 md:left-auto md:right-0 md:z-30 md:w-72 md:border-l md:shadow-float xl:static xl:z-auto xl:shrink-0 xl:shadow-none">
+      {/* Panel header (full screen below 768px, over the grid below 1280px) */}
       <div className="flex items-center justify-between border-b px-3 py-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Columns3 className="h-4 w-4" />
@@ -903,9 +903,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [addColumnOpen, setAddColumnOpen] = useState(false);
   const [columnPanelOpen, setColumnPanelOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    // Phones: the panel starts closed so the grid keeps the screen; on wider
-    // screens the saved preference applies.
-    if (window.matchMedia('(max-width: 767px)').matches) return false;
+    // Below 1280px the panel lies over the grid, so it starts closed; where
+    // there is room for both the saved preference applies.
+    if (window.matchMedia('(max-width: 1279px)').matches) return false;
     return readPreference('basefyio_table_editor_column_panel_open') === 'true';
   });
 
@@ -992,8 +992,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    // A phone opening the drawer must not become the desktop preference.
-    if (window.matchMedia('(max-width: 767px)').matches) return;
+    // Opening it over the grid must not become the preference of a wide screen.
+    if (window.matchMedia('(max-width: 1279px)').matches) return;
     savePreference('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
   }, [columnPanelOpen]);
 
@@ -1238,8 +1238,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!ok) return;
     setEnablingRls(true);
     try {
-      const r = await api.projects.dbSetRls(projectId, { table: table.name, enabled: true });
-      toast.success(r.message);
+      await api.projects.dbSetRls(projectId, { table: table.name, enabled: true });
+      toast.success(tRls('done.enabled', { table: table.name }));
       setRlsReload((n) => n + 1);
     } catch (err: any) {
       toast.error(failure(err));
@@ -1857,7 +1857,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         </div>
       ) : (
         <div
-          className="flex flex-1 min-h-0 flex-col gap-0 overflow-hidden rounded-lg border md:flex-row"
+          // On a phone the list, the tabs and the toolbar fill the screen: the page scrolls, so rows stay in sight.
+          className="flex flex-1 min-h-[52rem] flex-col gap-0 overflow-hidden rounded-lg border md:min-h-0 md:flex-row"
         >
           {/* Sidebar: table list */}
           <div
@@ -2084,7 +2085,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             {selectedKey ? (
               <>
                 <div className="flex flex-wrap items-center gap-y-1 border-b bg-muted/30 px-2 py-1.5" data-tour="project-tables-open-tabs">
-                  <div className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto md:basis-0 md:flex-1">
+                  <div className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto md:min-w-[12rem] md:flex-1 md:basis-0">
                     {openTabs.map((tab) => {
                       const active = tab === selectedKey;
                       const { kind: tabKind, name: tabName } = parseKey(tab);
@@ -2217,7 +2218,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       />
                     )}
                   </div>
-                  <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0" data-tour="project-tables-grid-toolbar">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 xl:shrink-0" data-tour="project-tables-grid-toolbar">
                     <Input
                       placeholder={t('toolbar.filterPlaceholder')}
                       aria-label={t('toolbar.filter')}
@@ -2283,28 +2284,29 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                 )}
 
                 {/* Data area + optional column panel */}
-                <div className="flex-1 flex min-h-0">
+                <div className="relative flex min-h-0 flex-1">
                   {/* Table */}
                   <div className="flex-1 min-w-0 flex flex-col">
+                    {/* Bulk action bar: outside the scroller, so it neither scrolls away sideways nor covers the column heads. */}
+                    {!dataLoading && selectedRows.size > 0 && (
+                      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-selected px-4 py-2 max-md:gap-x-2 max-md:px-3">
+                        <span className="text-sm font-medium">{t('grid.selected', { count: selectedRows.size })}</span>
+                        <Button size="sm" variant="destructive" className="max-md:h-11 max-md:px-3" onClick={handleDeleteSelectedRows}>
+                          <Trash2 className="mr-1.5 h-3.5 w-3.5 max-md:hidden" />
+                          {t('grid.deleteSelected')}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="max-md:h-11 max-md:w-11 max-md:px-0" aria-label={t('grid.clear')} onClick={() => setSelectedRows(new Set())}>
+                          <X className="h-4 w-4 md:hidden" aria-hidden />
+                          <span className="max-md:hidden">{t('grid.clear')}</span>
+                        </Button>
+                      </div>
+                    )}
                     {dataLoading ? (
                       <div className="flex flex-1 items-center justify-center">
                         <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                       </div>
                     ) : (
                       <div className="flex-1 overflow-auto relative [container-type:inline-size]">
-                        {/* Bulk action bar */}
-                        {selectedRows.size > 0 && (
-                          <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-selected px-4 py-2">
-                            <span className="text-sm font-medium">{t('grid.selected', { count: selectedRows.size })}</span>
-                            <Button size="sm" variant="destructive" className="max-md:h-11" onClick={handleDeleteSelectedRows}>
-                              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                              {t('grid.deleteSelected')}
-                            </Button>
-                            <Button size="sm" variant="ghost" className="max-md:h-11" onClick={() => setSelectedRows(new Set())}>
-                              {t('grid.clear')}
-                            </Button>
-                          </div>
-                        )}
                         <table
                           ref={gridRef}
                           role="grid"
@@ -2318,7 +2320,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                             {data?.fields?.map((f, i) => <col key={f.name} style={{ width: columnWidths[i] }} />)}
                             <col style={{ width: 44 }} className={cn(addingRow && 'max-md:!w-[92px]')} />
                           </colgroup>
-                          <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
+                          <thead className="sticky top-0 z-10">
                             <tr className="border-b bg-muted/50">
                               <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center max-md:px-0">
                                 {/* The label gives the box a 24 px touch target (WCAG 2.2) without growing the row. */}
@@ -2614,7 +2616,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
                     {/* Pagination */}
                     {data && (data.totalPages > 1 || data.total > DEFAULT_PAGE_SIZE || pageSize > DEFAULT_PAGE_SIZE) && (
-                      <div className="flex items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground bg-card">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground bg-card">
                         <span>
                           {t(
                             appliedFilter

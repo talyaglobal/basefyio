@@ -159,6 +159,10 @@
     "53aade77cd69",
     "b9d473f90e0b"
   ],
+  "table.created": [
+    "c2ba977d1029",
+    "5d8c5a64b450"
+  ],
   "table.defaultPlaceholder": [
     "37a8eec1ce19",
     "ef6691545d2c"
@@ -185,7 +189,7 @@
   ],
   "table.heading.unique": [
     "04f0e51576f2",
-    "04f0e51576f2"
+    "cf948387fdca"
   ],
   "table.issue.characters": [
     "6e4ddbcc75f0",

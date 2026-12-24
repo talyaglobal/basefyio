@@ -157,8 +157,8 @@ export function ApiTokens() {
       />
 
       {/* Toolbar: search + status filter chips */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-xs">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
@@ -167,7 +167,7 @@ export function ApiTokens() {
             className="h-9 w-full rounded-lg border bg-background pl-8 pr-3 text-sm outline-none focus:ring-1 focus:ring-primary/50"
           />
         </div>
-        <div className="flex items-center gap-1.5" data-tour="api-tokens-status-filter">
+        <div className="flex flex-wrap items-center gap-1.5" data-tour="api-tokens-status-filter">
           {([
             { key: 'all', n: counts.all },
             { key: 'active', n: counts.active },
@@ -190,9 +190,10 @@ export function ApiTokens() {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table. `relative`: the hidden "Actions" heading is absolutely positioned, and without a positioned
+          scroller it hangs off the page itself and widens it to the width of the table. */}
       <div className="overflow-hidden rounded-md border bg-card">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead data-tour={loading ? undefined : 'api-tokens-table'}>
               <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
@@ -202,7 +203,7 @@ export function ApiTokens() {
                 <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('column.created')}</th>
                 <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('column.expires')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('column.status')}</th>
-                <th className="px-4 py-2.5"><span className="sr-only">{t('column.actions')}</span></th>
+                <th className="sticky right-0 bg-subtle px-4 py-2.5"><span className="sr-only">{t('column.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -259,7 +260,7 @@ export function ApiTokens() {
                       <td className="px-4 py-3 align-top">
                         <StatusBadge state={apiTokenState(token)} />
                       </td>
-                      <td className="px-4 py-3 align-top">
+                      <td className="sticky right-0 bg-card px-2 py-3 align-top">
                         <div className="flex items-center justify-end gap-0.5" data-tour={token.id === firstActiveId ? 'api-tokens-row-actions' : undefined}>
                           <Button size="sm" variant="ghost" onClick={() => router.push(`/dashboard/account/api-tokens/${token.id}/edit`)} title={t('edit')} disabled={token.status !== 'active'}>
                             <Pencil className="h-3.5 w-3.5" />

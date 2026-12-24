@@ -216,7 +216,7 @@
     "documents": "Colecciones de documentos, con Tiempo real activado",
     "relational": "Relacional (PostgreSQL)",
     "region": "Región",
-    "regionDefault": "Valor por defecto",
+    "regionDefault": "Predeterminada",
     "proposal": "Propuesta",
     "proposalLater": "Tras la validación, aquí aparece la correspondencia propuesta de colecciones para revisarla. Iniciar se habilita cuando la apruebas.",
     "proposalBatch": "{noun, select, bucket {Varios buckets: se usa la estructura propuesta de cada uno para todas sus colecciones, sin revisión. Elige un bucket por separado para revisar su propuesta.} other {Varias bases de datos: se usa la estructura propuesta de cada una para todas sus colecciones, sin revisión. Elige una base de datos por separado para revisar su propuesta.}}"

@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "Fallidos",
     "step": "Paso {step}",
-    "response": "Respuesta del paso {step}"
+    "response": "Respuesta del paso {step}",
+    "status": {
+      "queued": "En cola",
+      "running": "En curso",
+      "success": "Correcta",
+      "failed": "Fallida"
+    }
   },
   "problem": {
     "name": "Ponle un nombre al flujo.",

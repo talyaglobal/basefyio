@@ -12,7 +12,6 @@ const SECTION_KEYS: Record<string, SectionKey> = {
   '/dashboard/billing': 'billing',
   '/dashboard/usage': 'usage',
   '/dashboard/account': 'account',
-  '/dashboard/profile': 'profile',
   '/dashboard/feedbacks': 'feedback',
   '/dashboard/changelog': 'whatsNew',
   '/dashboard/blueprints': 'blueprints',

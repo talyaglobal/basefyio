@@ -39,7 +39,6 @@
       "billing": "Facturación",
       "usage": "Uso",
       "account": "Cuenta",
-      "profile": "Perfil",
       "feedback": "Feedback",
       "whatsNew": "Novedades",
       "blueprints": "Blueprints",
@@ -108,7 +107,7 @@
     "connectTo": "Conectar con {project}",
     "openMenu": "Abrir menú",
     "invites": "{count, plural, one {# invitación} many {# de invitaciones} other {# invitaciones}}",
-    "feedback": "Feedback",
+    "feedback": "Enviar feedback",
     "currentOrg": "{org, select, organization {Organización: {name}} other {Equipo: {name}}}",
     "currentUser": "Usuario: {name}",
     "signOut": "Cerrar sesión",
@@ -181,7 +180,8 @@
     "resizeHint": "Arrastra para cambiar el tamaño"
   },
   "sidePanel": {
-    "close": "Cerrar el panel lateral"
+    "close": "Cerrar el panel lateral",
+    "ai": "IA"
   },
   "tour": {
     "page": "Recorrido de esta página",

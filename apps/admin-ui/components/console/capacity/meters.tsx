@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { formatFixed } from '@/lib/billing-format';
 import { cn } from '@/lib/utils';
 
 /** Severity by utilization against the target: good below 70 % of the target, warning up to the target, critical beyond. */
@@ -92,10 +93,10 @@ export function Sparkline({
 export function useFmtUnit(): (value: number, unit: string) => string {
   const t = useTranslations('consoleCapacity.units');
   return (value, unit) => {
-    if (unit === 'MB') return value >= 1024 ? `${(value / 1024).toFixed(1)} GB` : `${Math.round(value)} MB`;
-    if (unit === 'GB') return `${value.toFixed(value >= 100 ? 0 : 1)} GB`;
-    if (unit === 'cores') return t('cores', { value: value.toFixed(2) });
-    if (unit === 'req/s') return `${value.toFixed(value >= 10 ? 0 : 2)} req/s`;
+    if (unit === 'MB') return value >= 1024 ? `${formatFixed(value / 1024, 1)} GB` : `${Math.round(value)} MB`;
+    if (unit === 'GB') return `${formatFixed(value, value >= 100 ? 0 : 1)} GB`;
+    if (unit === 'cores') return t('cores', { value: formatFixed(value, 2) });
+    if (unit === 'req/s') return `${formatFixed(value, value >= 10 ? 0 : 2)} req/s`;
     return `${Math.round(value)} ${unit}`;
   };
 }

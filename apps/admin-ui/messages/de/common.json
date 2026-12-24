@@ -30,7 +30,16 @@
     "regularStartingPrice": "Regulärer Einstiegspreis",
     "perMonth": "pro Monat",
     "regularPrice": "Regulärer Preis {price} pro Monat",
-    "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>"
+    "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>",
+    "limit": {
+      "projects": "Projekte",
+      "database": "Datenbankgröße",
+      "storage": "Dateispeicher",
+      "mau": "Monatlich aktive Nutzer",
+      "none": "Kein Limit",
+      "requests": "API-Anfragen pro Monat",
+      "bandwidth": "Bandbreite pro Monat"
+    }
   },
   "sessions": {
     "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Auf allen Geräten abmelden“."
@@ -94,7 +103,9 @@
     "select": "Auswählen...",
     "search": "Suchen...",
     "noResults": "Keine Ergebnisse.",
-    "suggestions": "Vorschläge"
+    "suggestions": "Vorschläge",
+    "chooseFile": "Datei wählen",
+    "noFile": "Keine Datei gewählt"
   },
   "saveBar": {
     "label": "Ungespeicherte Änderungen",
@@ -112,14 +123,7 @@
       "PROVISIONING": "Wird eingerichtet",
       "FAILED": "Fehlgeschlagen"
     },
-    "badge": {
-      "ACTIVE": "AKTIV",
-      "PAUSED": "DEAKTIVIERT",
-      "DEACTIVATED": "DEAKTIVIERT",
-      "DELETED": "GELÖSCHT",
-      "PROVISIONING": "IN EINRICHTUNG",
-      "FAILED": "FEHLGESCHLAGEN"
-    }
+    "authRecreated": "Projekt aktiviert. Die Anmeldung wurde neu angelegt; frühere Nutzer und Einstellungen konnten nicht wiederhergestellt werden."
   },
   "projectStatus": {
     "ACTIVE": "Intakt",
@@ -146,7 +150,8 @@
     "tablesNotImported": "Nicht vollständig importierte Tabellen: {tables}",
     "usersSkipped": "{count, plural, one {Anmeldung: {count} Nutzer übersprungen.} other {Anmeldung: {count} Nutzer übersprungen.}}",
     "autoCancelled": "Der vorherige hängende Import wurde automatisch abgebrochen",
-    "autoCancelledDescription": "Ihr Import-Worker hat alte Warteschlangeneinträge wiederhergestellt. Bitte starten Sie diesen Import erneut."
+    "autoCancelledDescription": "Ihr Import-Worker hat alte Warteschlangeneinträge wiederhergestellt. Bitte starten Sie diesen Import erneut.",
+    "gone": "Dieser Import lässt sich nicht mehr verfolgen. Öffnen Sie das Projekt, um zu sehen, was importiert wurde."
   },
   "leaveGuard": {
     "title": "Nicht gespeicherte Änderungen verwerfen?",
@@ -159,7 +164,8 @@
     "open": "Exportstatus öffnen",
     "more": "+{count} weitere in der Warteschlange",
     "show": "Exportstatus anzeigen",
-    "current": "Aktuell: {name}"
+    "current": "Aktuell: {name}",
+    "gone": "Dieser Export ist nicht mehr verfügbar. Starten Sie einen neuen."
   },
   "toast": {
     "cancel": "Abbrechen",

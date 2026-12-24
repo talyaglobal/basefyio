@@ -132,6 +132,12 @@
     "offDescriptionNone": "एंटिटी वेक्टर रखना बंद कर देती है। रिकॉर्ड नहीं बदलते।",
     "offDone": "वेक्टर बंद किए गए",
     "reembedStarted": "दोबारा एम्बेड शुरू हुआ",
-    "requestFailed": "रिक्वेस्ट विफल रही"
+    "requestFailed": "रिक्वेस्ट विफल रही",
+    "runStatus": {
+      "QUEUED": "कतार में",
+      "RUNNING": "चल रहा है",
+      "COMPLETED": "पूरा हुआ",
+      "FAILED": "विफल"
+    }
   }
 }

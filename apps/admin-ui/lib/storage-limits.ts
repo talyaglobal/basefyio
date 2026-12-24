@@ -1,3 +1,5 @@
+import { uiLocale } from '@/lib/format';
+
 /**
  * The bucket upload-limit form on the storage page: a size with a unit and a
  * list of media types. The API is the judge (it answers 400 with the reason);
@@ -78,7 +80,7 @@ export function formatLimit(bytes: number): string {
     v /= 1024;
     i++;
   }
-  return `${parseFloat(v.toFixed(1))} ${units[i]}`;
+  return `${Number(v.toFixed(1)).toLocaleString(uiLocale())} ${units[i]}`;
 }
 
 /**

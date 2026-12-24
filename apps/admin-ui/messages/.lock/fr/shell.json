@@ -161,7 +161,7 @@
   ],
   "header.feedback": [
     "aac77df34720",
-    "7c442e059901"
+    "d5aa365e566d"
   ],
   "header.home": [
     "6114cab73c9a",
@@ -403,6 +403,10 @@
     "bfd402b2f6f3",
     "0ac3d2cb3005"
   ],
+  "sidePanel.ai": [
+    "11fb682be0a0",
+    "a75d067fa44b"
+  ],
   "sidePanel.close": [
     "5835fa31c9f7",
     "8c7812fcc1d0"
@@ -473,7 +477,7 @@
   ],
   "tab.page.connect": [
     "1a2303ede074",
-    "61d695041034"
+    "8b6625e9633f"
   ],
   "tab.page.data": [
     "cec3a9b89b2e",
@@ -526,10 +530,6 @@
   "tab.page.overview": [
     "d4b1ea5708dd",
     "0d214ec700d5"
-  ],
-  "tab.page.profile": [
-    "d696a35bdd18",
-    "e267d343821f"
   ],
   "tab.page.projectOverview": [
     "89e313e15d5a",

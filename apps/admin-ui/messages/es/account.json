@@ -76,7 +76,10 @@
     "notGranted": "No se concedió el permiso de notificaciones del navegador.",
     "enabled": "Notificaciones del navegador activadas",
     "testBody": "Las notificaciones del navegador están activas para esta cuenta.",
-    "testSent": "Notificación de prueba enviada"
+    "testSent": "Notificación de prueba enviada",
+    "popups": "Permitir notificaciones emergentes del navegador",
+    "feedback": "Actualizaciones de feedback de otros usuarios",
+    "feedbackHint": "Avisarme cuando otro usuario comente o cambie mi feedback."
   },
   "tours": {
     "title": "Recorridos guiados",
@@ -160,5 +163,12 @@
     "codeSent": "Hemos enviado un código a tu correo.",
     "codeFailed": "No se pudo enviar el código",
     "downloadFailed": "La descarga falló"
+  },
+  "github": {
+    "title": "Cuenta de GitHub",
+    "connected": "Conectada",
+    "unlink": "Desvincular",
+    "unlinked": "Cuenta de GitHub desvinculada",
+    "unlinkFailed": "No se pudo desvincular GitHub"
   }
 }

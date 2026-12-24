@@ -89,7 +89,7 @@
     "spaces": "スペースなし"
   },
   "regions": {
-    "default": "既定",
+    "default": "デフォルト",
     "usEast": "米国東部",
     "usWest": "米国西部",
     "asiaPacific": "アジア太平洋"

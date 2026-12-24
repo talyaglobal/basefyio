@@ -98,7 +98,13 @@
     "ok": "ठीक",
     "failed": "विफल",
     "step": "चरण {step}",
-    "response": "चरण {step} का रिस्पॉन्स"
+    "response": "चरण {step} का रिस्पॉन्स",
+    "status": {
+      "queued": "कतार में",
+      "running": "चल रहा है",
+      "success": "सफल",
+      "failed": "विफल"
+    }
   },
   "problem": {
     "name": "फ़्लो को नाम दें।",

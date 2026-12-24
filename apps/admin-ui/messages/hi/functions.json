@@ -81,7 +81,7 @@
   },
   "templates": {
     "hello": {
-      "title": "Hello",
+      "title": "नमस्ते",
       "description": "अभिवादन के साथ जवाब देता है। सबसे छोटा चलने वाला फ़ंक्शन।"
     },
     "payment-webhook": {
@@ -517,7 +517,7 @@
   "schedules": {
     "payloadInvalid": "payload मान्य JSON नहीं है।",
     "cronFields": "5 फ़ील्ड इस्तेमाल करें: minute hour day-of-month month day-of-week।",
-    "cronCharacters": "किसी फ़ील्ड में ऐसे अक्षर हैं जो cron expression में नहीं चलते।",
+    "cronCharacters": "किसी फ़ील्ड में ऐसे अक्षर हैं जो cron एक्सप्रेशन में नहीं चलते।",
     "hint": "{kind, select, minute {हर मिनट} minutes {हर {n} मिनट} hours {हर {n} घंटे} hour {हर घंटे} hourAt {हर घंटे के मिनट {n} पर} other {हर दिन {time} {timezone} पर}}",
     "runs": "चलता है {kind, select, minute {हर मिनट} minutes {हर {n} मिनट} hours {हर {n} घंटे} hour {हर घंटे} hourAt {हर घंटे के मिनट {n} पर} other {हर दिन {time} {timezone} पर}}।",
     "retryAt": "{time} पर फिर कोशिश (कोशिश {attempt}/{total})",
@@ -536,7 +536,7 @@
     "deleteFailed": "शेड्यूल हटाया नहीं जा सका।",
     "intro": "शेड्यूल तय समय पर इस फ़ंक्शन को service role के रूप में POST से कॉल करता है, <code>x-bf-trigger: cron</code> हेडर और आपके payload को body बनाकर। cron फ़ील्ड शेड्यूल के टाइम ज़ोन में पढ़े जाते हैं। पिछला रन चल रहा हो तो नया रन छोड़ दिया जाता है। विफल रन अपने-आप फिर आज़माया जा सकता है। सबसे छोटा अंतराल Free प्लान में 5 मिनट और पेड प्लान में 1 मिनट है।",
     "retry": "फिर कोशिश करें",
-    "cronLabel": "Cron expression",
+    "cronLabel": "cron एक्सप्रेशन",
     "payloadLabel": "Payload (वैकल्पिक JSON)",
     "add": "शेड्यूल जोड़ें",
     "timezone": "टाइम ज़ोन",
@@ -627,6 +627,27 @@
     "noEvents": "अभी कोई इवेंट नहीं।",
     "eventsCaption": "इस फ़ंक्शन के हाल के इवेंट",
     "answerError": "एरर",
-    "runEvent": "इवेंट {id} दोबारा चलाएँ"
+    "runEvent": "इवेंट {id} दोबारा चलाएँ",
+    "eventStatus": {
+      "pending": "इंतज़ार में",
+      "running": "चल रहा है",
+      "delivered": "डिलीवर हुआ",
+      "dead": "डेड"
+    }
+  },
+  "status": {
+    "ok": "सफल",
+    "error": "एरर",
+    "timeout": "टाइमआउट",
+    "crashed": "क्रैश",
+    "rejected": "अस्वीकार",
+    "skipped": "छोड़ा गया",
+    "deferred": "टाला गया"
+  },
+  "calledBy": {
+    "http": "HTTP रिक्वेस्ट",
+    "cron": "शेड्यूल",
+    "event": "इवेंट",
+    "async": "बैकग्राउंड कॉल"
   }
 }

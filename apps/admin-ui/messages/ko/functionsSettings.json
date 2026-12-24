@@ -11,5 +11,5 @@
   "suspendedReason": "이 프로젝트의 함수가 정지되었습니다: {reason}. {email}(으)로 문의하세요.",
   "notInPlan": "이 팀의 플랜에는 함수가 포함되어 있지 않습니다.",
   "freeTier": "Free 플랜에서는 {cap, plural, other {계정당 프로젝트 #개에서 함수를 켤 수 있습니다}}(현재 다른 프로젝트에서 {used}개 사용 중).",
-  "enabled": "이 프로젝트에서 함수 켜짐"
+  "enabled": "이 프로젝트에서 함수 사용"
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { permissionTexts, type PermissionTranslator } from '@/lib/api-token-scopes';
 import { useDashboard } from '@/lib/dashboard-context';
 import { errorText } from '@/lib/i18n/error-text';
 import { PageHeader } from '@/components/ui/page-header';
@@ -29,6 +30,7 @@ const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 
 export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   const t = useTranslations('apiTokens.form');
   const tErrors = useTranslations('errors');
+  const permission = permissionTexts(useTranslations('apiTokens.permissions') as unknown as PermissionTranslator);
   const text = useRef({ t, tErrors });
   text.current = { t, tErrors };
   const router = useRouter();
@@ -277,7 +279,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
               <div key={category} className="space-y-2">
                 <div className="flex items-center justify-between px-1">
                   <h2 className="text-xs font-semibold text-muted-foreground">
-                    {category}
+                    {permission.category(category)}
                   </h2>
                   <button
                     type="button"
@@ -296,9 +298,9 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                       <div key={g.resource} className="rounded-md border bg-card" data-tour={ci === 0 && gi === 0 ? 'api-token-form-group' : undefined}>
                         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                           <div className="min-w-0">
-                            <p className="text-sm font-medium">{g.label}</p>
+                            <p className="text-sm font-medium">{permission.label(g)}</p>
                             {g.description && (
-                              <p className="truncate text-xs text-muted-foreground">{g.description}</p>
+                              <p className="text-xs text-muted-foreground">{permission.description(g)}</p>
                             )}
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -306,7 +308,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                             <Switch
                               checked={gAllOn}
                               onCheckedChange={(on) => setMany(gScopes, on)}
-                              aria-label={t('groupAllLabel', { group: g.label })}
+                              aria-label={t('groupAllLabel', { group: permission.label(g) })}
                             />
                           </div>
                         </div>
@@ -329,8 +331,8 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                                     </Badge>
                                   )}
                                 </div>
-                                <p className="truncate text-xs text-muted-foreground">
-                                  {s.description}
+                                <p className="text-xs text-muted-foreground">
+                                  {permission.scope(g, s)}
                                 </p>
                               </div>
                               <Switch

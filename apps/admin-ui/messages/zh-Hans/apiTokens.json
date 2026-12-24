@@ -21,7 +21,7 @@
     "loading": "正在加载权限…",
     "preset": {
       "title": "MCP（只读）",
-      "text": "供 MCP 服务器上的 AI 代理使用：读取团队、项目、表、行、存储列表、认证用户、函数和日志，并运行只读 SQL。不含任何可以更改数据的权限。",
+      "text": "供 MCP 服务器上的 AI 智能体使用：读取团队、项目、表、行、存储列表、认证用户、函数和日志，并运行只读 SQL。不含任何可以更改数据的权限。",
       "applied": "已应用预设",
       "use": "使用预设",
       "clear": "清除"
@@ -53,7 +53,7 @@
   "list": {
     "loadFailed": "加载 API 令牌失败",
     "revokeTitle": "撤销令牌",
-    "revokeText": "要撤销“{name}”吗？使用它的任何代理都会立即停止工作。撤销是永久性的。",
+    "revokeText": "要撤销“{name}”吗？使用它的任何智能体都会立即停止工作。撤销是永久性的。",
     "revoke": "撤销",
     "removeTitle": "移除令牌",
     "removeText": "要从列表中移除已撤销的令牌“{name}”吗？",
@@ -66,7 +66,7 @@
     "roll": "轮换",
     "rollFailed": "轮换失败",
     "title": "API 令牌",
-    "description": "带权限范围的令牌，供你的代理和脚本通过 API 操作你的账户和项目。",
+    "description": "带权限范围的令牌，供你的智能体和脚本通过 API 操作你的账户和项目。",
     "create": "创建令牌",
     "search": "搜索令牌…",
     "filter": {
@@ -83,7 +83,7 @@
       "status": "状态",
       "actions": "操作"
     },
-    "empty": "还没有 API 令牌。创建一个即可让代理使用你的账户。",
+    "empty": "还没有 API 令牌。创建一个即可让智能体使用你的账户。",
     "noMatch": "没有符合筛选条件的令牌。",
     "expired": "已过期",
     "never": "从未",
@@ -109,7 +109,138 @@
     "warning": "令牌只显示这一次。请妥善保存，之后无法再次查看。",
     "copy": "复制令牌",
     "copyFailed": "无法复制。请选中令牌后手动复制。",
-    "mcp": "要将此令牌用于 AI 代理？请在 <link>MCP 页面</link>获取配置方法和现成的提示词。",
+    "mcp": "要将此令牌用于 AI 智能体？请在 <link>MCP 页面</link>获取配置方法和现成的提示词。",
     "done": "完成"
+  },
+  "permissions": {
+    "category": {
+      "account": "账户",
+      "projects": "项目",
+      "database": "数据库",
+      "storageAuth": "存储与认证",
+      "realtimeAutomation": "实时与自动化",
+      "platform": "平台"
+    },
+    "group": {
+      "account": {
+        "label": "账户",
+        "description": "你的个人资料、安全设置和偏好",
+        "read": "读取你的个人资料和团队",
+        "write": "更新你的个人资料和通知偏好"
+      },
+      "team": {
+        "label": "团队与成员",
+        "description": "团队名单、角色和邀请",
+        "read": "列出团队、成员和邀请",
+        "write": "邀请、移除成员并更改其角色"
+      },
+      "billing": {
+        "label": "计费",
+        "description": "套餐、订阅、发票和用量",
+        "read": "读取套餐、订阅、用量和发票",
+        "write": "保留：更改套餐和付款需要控制台会话，没有任何路由接受令牌执行这些操作"
+      },
+      "projects": {
+        "label": "项目",
+        "description": "项目本身及其生命周期",
+        "read": "列出并查看项目",
+        "write": "创建、重命名、停用、恢复和删除项目"
+      },
+      "settings": {
+        "label": "项目设置",
+        "description": "配置、文件夹和标签",
+        "read": "读取项目设置、文件夹和标签",
+        "write": "更新项目设置、文件夹和标签"
+      },
+      "data": {
+        "label": "数据（行和文档）",
+        "description": "表和集合的内容",
+        "read": "读取行和文档",
+        "write": "插入、更新和删除行与文档"
+      },
+      "schema": {
+        "label": "Schema（表和集合）",
+        "description": "表、集合、索引、触发器和函数",
+        "read": "查看表、集合和数据库对象",
+        "write": "创建、修改和删除表、集合与对象"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "直接以 SQL 访问项目数据库",
+        "read": "运行只读 SQL：在从不提交的只读事务中执行一条 SELECT 类语句",
+        "run": "以数据库所有者身份运行任意 SQL，包括写入以及 DROP 等破坏性语句"
+      },
+      "embeddings": {
+        "label": "向量嵌入与向量",
+        "description": "语义搜索和向量索引",
+        "read": "查询向量嵌入和使用向量搜索",
+        "write": "构建和更新向量嵌入索引"
+      },
+      "storage": {
+        "label": "存储",
+        "description": "存储桶和对象",
+        "read": "列出和下载存储桶与对象",
+        "write": "上传和删除存储桶与对象"
+      },
+      "auth": {
+        "label": "认证",
+        "description": "最终用户的认证域、用户和会话",
+        "read": "列出认证域的用户和会话",
+        "write": "创建、更新和重置用户，并修复认证域"
+      },
+      "realtime": {
+        "label": "实时",
+        "description": "实时广播更改",
+        "read": "列出实时绑定",
+        "write": "启用和停用实时广播"
+      },
+      "flows": {
+        "label": "流程",
+        "description": "自动化流程及其运行",
+        "read": "列出流程和运行记录",
+        "write": "创建、编辑和触发流程"
+      },
+      "functions": {
+        "label": "边缘函数",
+        "description": "无服务器函数及其调用",
+        "read": "列出函数和日志",
+        "write": "部署、更新和调用函数"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "将电子表格变成后端的蓝图",
+        "read": "列出蓝图",
+        "write": "分析、批准并生成应用"
+      },
+      "integrations": {
+        "label": "集成",
+        "description": "GitHub、Vercel 和其他连接",
+        "read": "列出已连接的集成",
+        "write": "连接和断开集成"
+      },
+      "backups": {
+        "label": "备份与导出",
+        "description": "项目备份、导出和恢复",
+        "read": "列出备份和导出任务",
+        "write": "创建备份，导出和恢复项目"
+      },
+      "secrets": {
+        "label": "API 密钥与机密",
+        "description": "项目 API 密钥和连接凭据",
+        "read": "读取项目 API 密钥和连接信息",
+        "write": "轮换项目 API 密钥和凭据"
+      },
+      "logs": {
+        "label": "日志与活动",
+        "description": "活动记录和请求日志",
+        "read": "读取活动记录和日志"
+      },
+      "feedback": {
+        "label": "反馈",
+        "description": "产品反馈：你自己的反馈；root 管理员可访问全部反馈",
+        "read": "列出反馈及其评论和历史",
+        "write": "评论反馈并更改其状态"
+      }
+    }
   }
 }

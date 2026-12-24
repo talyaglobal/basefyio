@@ -60,7 +60,7 @@
     "comingSoon": "Yakında",
     "computeHint": "Paylaşımlı işlem gücü: veritabanınız paylaşımlı bir SQL veritabanı sunucusunda çalışır. Özel boyutlar CPU ve belleği yalnızca bu projeye ayırır; “Yakında” yazan boyut henüz seçilemez.",
     "password": "Veritabanı parolası",
-    "passwordPlaceholder": "Otomatik üretilmesi için boş bırakın",
+    "passwordPlaceholder": "Boş bırakırsanız üretilir",
     "generate": "Üret",
     "passwordHint": "Boş bırakırsanız güçlü bir parola üretilir. Sonradan projenin veritabanı ayarlarından sıfırlayabilirsiniz.",
     "passwordStrong": "Güçlü parola. Güvenli bir yerde saklayın.",

@@ -132,6 +132,12 @@
     "offDescriptionNone": "Сущность перестанет хранить векторы. Записи не изменятся.",
     "offDone": "Векторы выключены",
     "reembedStarted": "Перестроение запущено",
-    "requestFailed": "Запрос не удался"
+    "requestFailed": "Запрос не удался",
+    "runStatus": {
+      "QUEUED": "в очереди",
+      "RUNNING": "выполняется",
+      "COMPLETED": "завершён",
+      "FAILED": "ошибка"
+    }
   }
 }

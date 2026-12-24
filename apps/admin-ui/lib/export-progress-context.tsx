@@ -10,11 +10,12 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { getAccessToken, hasSession } from '@/lib/auth';
 import { isPublicAuthPath, trackJob } from '@/lib/job-tracker';
 import { forgetExport, readSavedExports, saveExport, type SavedExport } from '@/lib/saved-exports';
-import type { ExportJobProgressEvent, ExportJobResult } from '@/lib/types';
+import type { ExportJobProgressEvent, ExportJobResult, TextCode } from '@/lib/types';
 
 export interface ActiveExport {
   jobId: string;
@@ -26,6 +27,7 @@ export interface ActiveExport {
   progress?: ExportJobProgressEvent;
   result?: ExportJobResult;
   error?: string;
+  errorCode?: TextCode;
 }
 
 interface ExportProgressContextValue {
@@ -63,6 +65,10 @@ export function ExportProgressProvider({ children }: { children: ReactNode }) {
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);
   const trackersRef = useRef<Record<string, { stop(): void }>>({});
   const resumedRef = useRef(false);
+  // Read through a ref: a change of language must not give startTracking a new identity.
+  const t = useTranslations('common.exportToast');
+  const text = useRef(t);
+  text.current = t;
 
   const setOnReopenModal = useCallback((fn: (() => void) | null) => {
     setOnReopenModalState(() => fn);
@@ -117,9 +123,9 @@ export function ExportProgressProvider({ children }: { children: ReactNode }) {
         });
         onComplete?.();
       },
-      onFailed: (error) => ended({ state: 'failed', status: 'failed', error }),
+      onFailed: (error, errorCode) => ended({ state: 'failed', status: 'failed', error, errorCode }),
       onGone: () => {
-        ended({ state: 'failed', status: 'failed', error: 'This export is no longer available. Start a new one.' });
+        ended({ state: 'failed', status: 'failed', error: text.current('gone') });
         // One picked up again after a reload simply ended meanwhile: nothing to report.
         if (resumed) setActiveExports((prev) => prev.filter((x) => x.jobId !== jobId));
       },

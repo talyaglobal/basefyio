@@ -33,7 +33,7 @@ import type {
 import { SubscribeUpdates, type SubscribeText } from "./subscribe-form";
 import { byState, dayTitle, durationLabel, impactText, incidentStatus, knownState, updateStatus } from "./words";
 
-const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@talyasmart.com";
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@basefyio.com";
 
 export const dynamic = "force-dynamic";
 

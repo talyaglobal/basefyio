@@ -1,5 +1,6 @@
 import { HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
+import { jobFailureCode } from '../text-codes/text-codes';
 
 /** What a background job looks like to the progress stream. */
 export interface JobStreamStatus {
@@ -79,11 +80,17 @@ export function streamJobEvents(res: Response, opts: JobEventStreamOptions): voi
     res.end();
   };
 
+  /** `errorCode` lets the dashboard say the reason in its own language; absent for an error without a code. */
+  const fail = (error: string) => {
+    const errorCode = jobFailureCode(error);
+    finish('failed', { error, ...(errorCode ? { errorCode } : {}) });
+  };
+
   const step = async () => {
     const status = await opts.read();
     if (finished) return;
     readErrors = 0;
-    if (!status) return finish('failed', { error: 'Job not found' });
+    if (!status) return fail('Job not found');
 
     if (status.state !== lastState) {
       lastState = status.state;
@@ -100,7 +107,7 @@ export function streamJobEvents(res: Response, opts: JobEventStreamOptions): voi
       const payload = opts.completed ? await opts.completed(status) : status.result;
       return finish('completed', payload || {});
     }
-    if (status.state === 'failed') return finish('failed', { error: status.failedReason || opts.failedFallback });
+    if (status.state === 'failed') return fail(status.failedReason || opts.failedFallback);
     if (Date.now() - lastWrite >= JOB_STREAM_KEEPALIVE_MS) write(': keep-alive\n\n');
   };
 
@@ -111,7 +118,7 @@ export function streamJobEvents(res: Response, opts: JobEventStreamOptions): voi
       await step();
     } catch (err) {
       if (finished) return;
-      if (isFinalAnswer(err)) return finish('failed', { error: err.message });
+      if (isFinalAnswer(err)) return fail(err.message);
       readErrors += 1;
       if (readErrors >= JOB_STREAM_MAX_READ_ERRORS) {
         logger.warn(`Job ${opts.jobId}: progress could not be read ${readErrors} times in a row: ${(err as Error)?.message}`);

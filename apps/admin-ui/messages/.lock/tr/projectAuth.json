@@ -507,9 +507,17 @@
     "9445b1425fef",
     "b27943a1503b"
   ],
+  "page.repair.replaced": [
+    "9e38f6611191",
+    "44c23cd12f5e"
+  ],
   "page.repair.title": [
     "dae90bcf70c7",
     "af4e4334d660"
+  ],
+  "page.repair.withProblems": [
+    "6145e9b654a9",
+    "4b968ec3811c"
   ],
   "page.stats.disabled": [
     "75081b593d15",
@@ -1169,7 +1177,7 @@
   ],
   "shared.revoke": [
     "87e6d00bbf53",
-    "3f6920a9ead3"
+    "543ff6582bfb"
   ],
   "shared.revokeConfirm": [
     "4e774124c3f9",
@@ -1181,11 +1189,11 @@
   ],
   "shared.revokeTitle": [
     "8130308bb5fd",
-    "6300fe574f33"
+    "f70fc2486fad"
   ],
   "shared.revoked": [
     "0af5e14d72bb",
-    "4f43137430e1"
+    "463bdf7e541a"
   ],
   "shared.saved": [
     "a20ba544fcd4",
@@ -1249,7 +1257,7 @@
   ],
   "templates.editor.title": [
     "caae4f590860",
-    "8fe00dea1147"
+    "2ca68c2eb973"
   ],
   "templates.editor.variables": [
     "fc9145855776",

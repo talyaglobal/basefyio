@@ -76,7 +76,10 @@
     "notGranted": "未授予浏览器通知权限。",
     "enabled": "浏览器通知已开启",
     "testBody": "此账户的浏览器通知已生效。",
-    "testSent": "已发送浏览器测试通知"
+    "testSent": "已发送浏览器测试通知",
+    "popups": "允许浏览器弹出通知",
+    "feedback": "其他用户的反馈动态",
+    "feedbackHint": "当其他用户评论或更改我的反馈时通知我。"
   },
   "tours": {
     "title": "功能导览",
@@ -91,7 +94,7 @@
     "seen": "{count, plural, =0 {尚未看过任何导览。} other {已看过 # 个导览。}}",
     "resetDone": "各页面的导览将重新显示",
     "resetFailed": "无法重置导览，请重试。",
-    "replay": "要重新播放当前页面的导览，请使用页眉中的 Tour 按钮。"
+    "replay": "要重新播放当前页面的导览，请使用页眉中的导览按钮。"
   },
   "security": {
     "title": "登录与安全",
@@ -160,5 +163,12 @@
     "codeSent": "验证码已发送到你的邮箱。",
     "codeFailed": "无法发送验证码",
     "downloadFailed": "下载失败"
+  },
+  "github": {
+    "title": "GitHub 账户",
+    "connected": "已连接",
+    "unlink": "取消关联",
+    "unlinked": "已取消关联 GitHub 账户",
+    "unlinkFailed": "取消关联 GitHub 失败"
   }
 }

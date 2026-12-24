@@ -3,7 +3,7 @@
   "settings": {
     "toggled": "{enabled, select, on {已为 {name} 启用实时功能} other {已为 {name} 停用实时功能}}",
     "updateFailed": "更新实时设置失败",
-    "intro": "已启用的表和集合会通过 <code>bf.realtime.subscribe()</code> 向已连接的客户端广播 INSERT / UPDATE / DELETE 事件。在启用行级安全的表上，每个订阅者只会收到其角色和 SELECT 策略允许的更改（service 密钥会收到全部）；DELETE 仅向订阅者发送主键。未启用行级安全的表会向每个持有项目 API 密钥的订阅者广播整行数据，因此只启用应用应当广播的内容。发送到 SQL API 且以 RETURNING 结尾的单条 INSERT、UPDATE 或 DELETE 会被广播，每个返回行一个事件；不带 RETURNING 的 SQL 以及平台之外的写入（psql、ORM）不会广播。请使用 REST API、SDK 或表编辑器，或添加 RETURNING *。",
+    "intro": "已启用的表和集合会通过 <code>bf.realtime.subscribe()</code> 向已连接的客户端广播 INSERT / UPDATE / DELETE 事件。在启用行级安全的表上，每个订阅者只会收到其角色和 SELECT 策略允许的更改（服务密钥会收到全部）；DELETE 仅向订阅者发送主键。未启用行级安全的表会向每个持有项目 API 密钥的订阅者广播整行数据，因此只启用应用应当广播的内容。发送到 SQL API 且以 RETURNING 结尾的单条 INSERT、UPDATE 或 DELETE 会被广播，每个返回行一个事件；不带 RETURNING 的 SQL 以及平台之外的写入（psql、ORM）不会广播。请使用 REST API、SDK 或表编辑器，或添加 RETURNING *。",
     "empty": "还没有表或集合 — 请先创建一个，然后在此启用实时功能。",
     "count": "已启用 {enabled} / {total}",
     "allOnTitle": "要为全部内容开启实时功能吗？",
@@ -17,7 +17,7 @@
     "allOffConfirm": "全部关闭",
     "allOffDone": "已为所有实体停用实时功能",
     "allOffFailed": "全部停用失败",
-    "clearAll": "全部清除",
+    "clearAll": "全部取消选择",
     "kind": {
       "table": "表",
       "collection": "集合"
@@ -39,7 +39,7 @@
     "add": "添加规则",
     "unmatched": "没有规则匹配的频道",
     "customDefault": "已存储自定义默认设置。",
-    "safeDefault": "安全默认值：任何人都可监听，只有已登录用户和 service 密钥可以发送或加入在线状态。",
+    "safeDefault": "安全默认值：任何人都可监听，只有已登录用户和服务密钥可以发送或加入在线状态。",
     "useSafeDefault": "使用安全默认值",
     "save": "保存频道访问",
     "saveFailed": "无法保存频道访问规则",
@@ -47,7 +47,7 @@
     "savedOff": "频道访问已保存：规则已关闭。",
     "ruleProblem": "规则 {number}：{problem}",
     "actor": {
-      "service": "service 密钥",
+      "service": "服务密钥",
       "authenticated": "已登录用户",
       "anon": "仅 anon 密钥"
     },
@@ -136,6 +136,11 @@
     "bytes": "{count} 字节",
     "minutes": "{count} 分钟",
     "seconds": "{count} 秒",
-    "resumeHint": "使用 Last-Event-ID 重新连接的客户端会收到此时间窗口内错过的内容。"
+    "resumeHint": "使用 Last-Event-ID 重新连接的客户端会收到此时间窗口内错过的内容。",
+    "source": {
+      "sqlEditor": "SQL 编辑器",
+      "rawSql": "从平台外部直接执行的 SQL",
+      "databaseCode": "数据库触发器和函数"
+    }
   }
 }

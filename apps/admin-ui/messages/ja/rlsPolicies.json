@@ -59,7 +59,8 @@
     "confirm": "auth.uid()はログインユーザーのidをuuidで返すようになり、uuidカラムでDEFAULT auth.uid()を使い、型変換なしで比較できます。現在テキスト版を使っているものはありません。ここから元に戻すことはできません。",
     "switch": "uuidに切り替え",
     "note": "このプロジェクトの<code>auth.uid()</code>はユーザーidを<strong>text</strong>で返します（新規プロジェクトがuuid版になる前に作成されたため）。そのためuuidカラムでは型変換（<code>{cast}</code>または<code>{defaultCast}</code>）が必要です。まだ使われていない間は、Supabaseのようにuuidを返すように変更できます。",
-    "blocked": "切り替えていません。以下が<code>auth.uid()</code>をテキストとして使用しています。先に変更または削除してください："
+    "blocked": "切り替えていません。以下が<code>auth.uid()</code>をテキストとして使用しています。先に変更または削除してください：",
+    "done": "auth.uid()がuuidを返すようになりました"
   },
   "noUidHelper": "このデータベースには<code>auth.uid()</code>ヘルパーがありません。テンプレートは<code>{call}</code>でログインユーザーを直接読み取ります。",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "データベースで検証",
     "save": "変更を保存",
     "create": "ポリシーを作成"
+  },
+  "done": {
+    "enabled": "{table}の行レベルセキュリティを有効にしました",
+    "disabled": "{table}の行レベルセキュリティを無効にしました",
+    "forced": "{table}のポリシーがオーナーにも適用されるようになりました",
+    "unforced": "{table}のポリシーはオーナーに適用されなくなりました",
+    "dropped": "ポリシー「{policy}」を削除しました",
+    "created": "ポリシー「{policy}」を作成しました",
+    "updated": "ポリシー「{policy}」を更新しました",
+    "checked": "ポリシーは有効です。何も保存されていません。"
   }
 }

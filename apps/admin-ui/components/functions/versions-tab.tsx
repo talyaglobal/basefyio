@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { DataTable } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDateTime } from '@/lib/format';
+import { formatBytes, formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
-import { formatBytes, type EdgeFunction, type EdgeFunctionVersion } from '@/lib/functions';
+import type { EdgeFunction, EdgeFunctionVersion } from '@/lib/functions';
 
 export function VersionsTab({ projectId, fn, onChanged }: { projectId: string; fn: EdgeFunction; onChanged: () => void }) {
   const t = useTranslations('functions.versions');

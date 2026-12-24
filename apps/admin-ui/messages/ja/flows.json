@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "失敗",
     "step": "ステップ {step}",
-    "response": "ステップ {step} のレスポンス"
+    "response": "ステップ {step} のレスポンス",
+    "status": {
+      "queued": "待機中",
+      "running": "実行中",
+      "success": "成功",
+      "failed": "失敗"
+    }
   },
   "problem": {
     "name": "フローに名前を付けてください。",
@@ -139,7 +145,7 @@
     "triggerType": "トリガーの種類",
     "cronLabel": "cron式（UTC）",
     "webhookNote": "保存すると、フローのURLとシークレットが発行されます。呼び出しはシークレットで署名する必要があります（HMAC-SHA256）。",
-    "actions": "操作",
+    "actions": "アクション",
     "add": "追加",
     "note": "アクションは順に実行されます。ログメッセージ、HTTPのURL（パスとクエリ）、そのヘッダーと本文では、<mono>{inputExample}</mono>（実行の入力）、<mono>{stepExample}</mono>（前のステップの<code>{okField}</code>、<code>{statusField}</code>、<code>{detailField}</code>、0から数えます）、<mono>{runExample}</mono>、<mono>{flowExample}</mono>が使えます。存在しない値は空になります。SQLクエリではテンプレート値は使えません。HTTP呼び出しは、10秒間応答がないか、設定したタイムアウト（呼び出し全体で1〜30秒）を超えると打ち切られます。リダイレクトは追跡せず、3xxの応答はステップ失敗となります。失敗した実行は約3秒後に最初のアクションから1回だけ再試行されます。実行には各HTTPレスポンスの先頭2000文字が保存され、チームの全メンバーが読めます。その中のトークン、パスワード、シークレットのヘッダー値はマスクされますが、応答を秘密にすべきサービスの呼び出しは避けてください。",
     "noActions": "アクションを1つ以上追加してください。",

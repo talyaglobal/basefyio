@@ -22,7 +22,7 @@
     "total": "Total Proyek",
     "byStatus": {
       "ACTIVE": "{count, plural, other {# aktif}}",
-      "PAUSED": "{count, plural, other {# dijeda}}",
+      "PAUSED": "{count, plural, other {# nonaktif}}",
       "DEACTIVATED": "{count, plural, other {# nonaktif}}",
       "DELETED": "{count, plural, other {# dihapus}}",
       "PROVISIONING": "{count, plural, other {# disiapkan}}",

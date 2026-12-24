@@ -247,12 +247,12 @@
     },
     "mcp": {
       "mcp-create": {
-        "title": "创建代理令牌",
-        "text": "选择只读或读写，然后创建 AI 代理将使用的令牌。"
+        "title": "创建智能体令牌",
+        "text": "选择只读或读写，然后创建 AI 智能体将使用的令牌。"
       },
       "mcp-copy-prompt": {
         "title": "复制提示词",
-        "text": "将此内容粘贴到你的 AI 代理中，它会自行连接到你的项目。"
+        "text": "将此内容粘贴到你的 AI 智能体中，它会自行连接到你的项目。"
       }
     },
     "api-token-form": {
@@ -262,7 +262,7 @@
       },
       "api-token-form-preset": {
         "title": "MCP（只读）",
-        "text": "一步填入 AI 代理所需的只读权限。"
+        "text": "一步填入 AI 智能体所需的只读权限。"
       },
       "api-token-form-all": {
         "title": "所有权限",
@@ -586,7 +586,7 @@
       },
       "project-api-explorer-security": {
         "title": "安全提示",
-        "text": "在应用中使用 anon 密钥，service 密钥留在服务器上。"
+        "text": "在应用中使用 anon 密钥，服务密钥留在服务器上。"
       },
       "project-api-explorer-endpoints": {
         "title": "端点",
@@ -814,7 +814,7 @@
     "project-backup": {
       "project-backup-pitr": {
         "title": "时间点恢复",
-        "text": "将数据库回退到恢复窗口内你选择的时刻。"
+        "text": "在持续保存变更日志的平台上，将数据库回退到精确时刻。"
       },
       "project-backup-health": {
         "title": "备份健康状况",

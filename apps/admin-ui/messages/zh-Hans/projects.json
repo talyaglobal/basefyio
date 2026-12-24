@@ -34,7 +34,7 @@
     "count": "已选择 {selected, number} / {total, number}",
     "deactivate": "{count, plural, other {停用 # 个项目}}",
     "delete": "{count, plural, other {删除 # 个项目}}",
-    "clear": "清除",
+    "clear": "取消选择",
     "moveToFolder": "移动到文件夹",
     "noFolder": "无文件夹（移出）",
     "createFolder": "新建文件夹",

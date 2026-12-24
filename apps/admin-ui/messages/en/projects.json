@@ -34,7 +34,7 @@
     "count": "{selected, number} of {total, number} selected",
     "deactivate": "{count, plural, one {Deactivate # Project} other {Deactivate # Projects}}",
     "delete": "{count, plural, one {Delete # Project} other {Delete # Projects}}",
-    "clear": "Clear",
+    "clear": "Clear selection",
     "moveToFolder": "Move to folder",
     "noFolder": "No folder (remove)",
     "createFolder": "Create new folder",

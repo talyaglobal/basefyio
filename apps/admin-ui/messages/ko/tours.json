@@ -445,7 +445,7 @@
         "text": "상태, 마지막 가져오기, 연결된 서비스, 데이터 현황을 한눈에 봅니다."
       },
       "project-overview-advisor": {
-        "title": "어드바이저",
+        "title": "권장 사항",
         "text": "다음 단계를 제안하고 이 프로젝트에서 고칠 만한 점을 짚어 줍니다."
       },
       "project-overview-database": {
@@ -814,7 +814,7 @@
     "project-backup": {
       "project-backup-pitr": {
         "title": "특정 시점 복구",
-        "text": "복구 가능 기간 안의 원하는 시점으로 데이터베이스를 되돌립니다."
+        "text": "변경 로그를 계속 보관하는 플랫폼에서 데이터베이스를 정확한 시점으로 되돌립니다."
       },
       "project-backup-health": {
         "title": "백업 상태",

@@ -101,9 +101,8 @@ const ALL_NAV_ITEMS: NavItem[] = [
     label: 'account',
     icon: UserCircle,
     isActive: (p) =>
-      p.startsWith('/dashboard/profile') ||
-      (p.startsWith('/dashboard/account') && !p.startsWith('/dashboard/account/api-tokens') &&
-        !p.startsWith('/dashboard/account/mcp')),
+      p.startsWith('/dashboard/account') && !p.startsWith('/dashboard/account/api-tokens') &&
+      !p.startsWith('/dashboard/account/mcp'),
   },
   {
     href: '/dashboard/account/api-tokens',

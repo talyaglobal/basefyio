@@ -333,20 +333,20 @@
     },
     "projectBackup": {
       "title": "Backup & Ekspor",
-      "summary": "Pulihkan database ke waktu sebelumnya, periksa backup, dan unduh salinan lengkap proyek.",
+      "summary": "Periksa backup, pulihkan backup sebelumnya, dan unduh salinan lengkap proyek.",
       "items": {
-        "1": "Point-in-time recovery ke waktu mana pun dalam masa retensi",
+        "1": "Pulihkan backup malam, atau saat yang tepat jika platform menyediakannya",
         "2": "Kondisi backup, dengan uji pemulihan yang bisa Anda jalankan sekarang",
         "3": "Ekspor: database, pengguna auth, file penyimpanan, dan konfigurasi proyek dalam satu arsip",
         "4": "Backup cloud untuk diunduh, dihapus, atau dipulihkan"
       },
       "tips": {
-        "1": "Salinan database saat ini disimpan sebelum recovery atau pemulihan yang menimpa.",
+        "1": "Salinan database saat ini disimpan sebelum pemulihan menimpanya.",
         "2": "Pulihkan sebagai proyek baru untuk memeriksa data lama tanpa menyentuh proyek yang berjalan.",
         "3": "Jalankan Verifikasi sekarang setelah perubahan besar untuk memastikan backup terbaru bisa dipulihkan."
       },
       "details": {
-        "1": "Halaman ini melindungi proyek dari kesalahan dan kehilangan data. Point-in-time recovery memutar database kembali ke saat yang Anda pilih setelah Anda mengetik RESTORE untuk mengonfirmasi.",
+        "1": "Halaman ini melindungi proyek dari kesalahan dan kehilangan data. Database di-backup setiap malam, dan Anda bisa memulihkan salah satu backup itu dari daftar. Pemulihan ke saat yang tepat hanya tersedia di platform yang menyimpan log perubahan berkelanjutan.",
         "2": "Verifikasi sekarang memulihkan backup terbaru ke database sementara, membandingkan tabelnya, lalu membuang salinan itu; proyek Anda tidak disentuh.",
         "3": "Memulihkan di atas proyek saat ini meminta nama proyek. Memulihkan sebagai proyek baru dihitung dalam batas proyek paket Anda."
       }

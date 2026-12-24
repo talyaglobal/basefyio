@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 // only where there is a language to choose.
 const LanguageDropdown = dynamic(() => import('@/components/language-dropdown').then((m) => m.LanguageDropdown));
 
-/** A button that opens the list: the sign-in pages, the console and the profile page. */
+/** A button that opens the list: the sign-in pages, the console and the account page. */
 export function LanguageSwitcher(props: LanguageDropdownProps) {
   return useLanguage().enabled.length < 2 ? null : <LanguageDropdown {...props} />;
 }
@@ -57,13 +57,13 @@ export function LanguageMenuItem({ onChosen }: { onChosen: () => void }) {
       >
         <Languages className="h-3.5 w-3.5" aria-hidden />
         {t('label')}
-        <span lang={locale} className="ml-auto truncate text-xs text-muted-foreground">
+        <span lang={locale} className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
           {nativeName(locale)}
         </span>
         <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
       </Button>
       {open && (
-        <div role="group" aria-label={t('label')} className="max-h-56 overflow-y-auto">
+        <div role="group" aria-label={t('label')} className="max-h-[min(27rem,calc(100dvh-16rem))] min-h-28 overflow-y-auto">
           {enabled.map((code) => (
             <Button
               key={code}
@@ -87,7 +87,7 @@ export function LanguageMenuItem({ onChosen }: { onChosen: () => void }) {
   );
 }
 
-/** The card on the profile page. */
+/** The card on the account page. */
 export function LanguageSetting() {
   const t = useTranslations('common.language');
   const { enabled } = useLanguage();

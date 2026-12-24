@@ -9,5 +9,7 @@
   "tours": "Guided tours of the pages. “Tour button” is the button in the header.",
   "download.ready": "{date} and {until} are date and time.",
   "download.readyWithSize": "{size} is a file size such as 2.4 MB.",
-  "download.failedWithReason": "{reason} is a sentence from the server, usually in English."
+  "download.failedWithReason": "{reason} is a sentence from the server, usually in English.",
+  "github.unlink": "Button. Verb.",
+  "github.connected": "State: the GitHub account is linked."
 }

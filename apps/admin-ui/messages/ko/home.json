@@ -22,7 +22,7 @@
     "total": "전체 프로젝트",
     "byStatus": {
       "ACTIVE": "{count, plural, other {활성 #개}}",
-      "PAUSED": "{count, plural, other {일시 중지 #개}}",
+      "PAUSED": "{count, plural, other {비활성 #개}}",
       "DEACTIVATED": "{count, plural, other {비활성 #개}}",
       "DELETED": "{count, plural, other {삭제 #개}}",
       "PROVISIONING": "{count, plural, other {생성 중 #개}}",

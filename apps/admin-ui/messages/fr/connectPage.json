@@ -1,5 +1,5 @@
 {
-  "title": "Connexion",
+  "title": "Connexion au projet",
   "loadFailed": "Impossible de charger les informations de connexion.",
   "retry": "Réessayer",
   "copyBlocked": "Le navigateur a bloqué le presse-papiers ; réessayez de copier",
@@ -58,7 +58,7 @@
   "cannotReveal": "Votre rôle ne permet pas de voir les identifiants de ce projet. Demandez à un propriétaire ou administrateur de l’équipe.",
   "revealFailed": "Impossible d’afficher les identifiants",
   "copiedPlaceholders": "{format} copié avec des valeurs de remplacement pour le mot de passe et la clé de service",
-  "copiedNoServiceKey": "{format} copié. La clé de service est utilisée, elle n’est donc pas affichée : renouvelez-la ou créez une clé secrète sous Clés API.",
+  "copiedNoServiceKey": "{format} copié. La clé de service est utilisée, elle n’est donc pas affichée : renouvelez-la ou créez une clé secrète sous Clés d’API.",
   "copiedValues": "{format} copié avec ses valeurs — ne le versionnez pas",
   "promptCopied": "Prompt IA copié",
   "passwordReset": "Mot de passe de la base de données réinitialisé",
@@ -222,7 +222,7 @@
     "url": "URL d’authentification"
   },
   "keys": {
-    "title": "Clés API",
+    "title": "Clés d’API",
     "secretTitle": "Gardez votre clé de service secrète",
     "secretText": "Ne l’exposez jamais dans du code côté client ni dans des dépôts publics. Utilisez-la uniquement dans des applications côté serveur."
   },
@@ -235,7 +235,7 @@
     "sessionNone": "Toutes les connexions à cette base passent par le pooler, qui fonctionne en mode transaction. Aucun point de terminaison direct sans pooler n’est publié : les fonctions qui nécessitent une même session sur plusieurs instructions (LISTEN/NOTIFY, instructions préparées de session, verrous consultatifs) ne sont pas disponibles. Utilisez Temps réel pour les notifications de changement et l’éditeur SQL pour les modifications de schéma."
   },
   "apiKeys": {
-    "loadFailed": "Impossible de charger les clés API",
+    "loadFailed": "Impossible de charger les clés d’API",
     "cannotShow": "La clé ne peut pas être affichée",
     "rotateAnonTitle": "Renouveler la clé anon",
     "rotateAnonText": "Une nouvelle clé anon est créée et l’actuelle cesse immédiatement de fonctionner. Toute application web ou mobile qui embarque la clé actuelle sera refusée jusqu’à sa reconstruction ou son redéploiement avec la nouvelle. Les clés serveur ne sont pas concernées.",
@@ -253,7 +253,7 @@
     "revoked": "Clé révoquée",
     "revokeFailed": "Impossible de révoquer la clé",
     "stale": "Les clés ci-dessous sont peut-être obsolètes.",
-    "unavailable": "Les clés API n’ont pas pu être chargées.",
+    "unavailable": "Les clés d’API n’ont pas pu être chargées.",
     "retry": "Réessayer",
     "anonTitle": "Clé anon (publique)",
     "anonText": "Sans risque dans les navigateurs et les applications ; la sécurité au niveau des lignes décide de ce qu’elle peut lire.",

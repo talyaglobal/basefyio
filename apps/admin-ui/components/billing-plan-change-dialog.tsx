@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { formatPlanPrice } from '@/lib/billing-format';
 import { formatDate } from '@/lib/format';
-import { overLimitValues } from '@/lib/i18n/billing-text';
+import { overLimitValues, planMoveText } from '@/lib/i18n/billing-text';
 import { errorText } from '@/lib/i18n/error-text';
 import { PLAN_NAME } from '@/lib/plan-display';
 import { Button } from '@/components/ui/button';
@@ -99,7 +99,7 @@ export function PlanChangeDialog({
     setConfirming(true);
     try {
       const res = await api.billing.changePlan(teamId, scheduled.plan.name);
-      toast.success(res.message);
+      toast.success(planMoveText({ scheduled: true, effectiveAt: res.effectiveAt ?? scheduled.effectiveAt }, scheduled.plan.displayName, t));
       onOpenChange(false);
       onChanged();
     } catch (err: any) {

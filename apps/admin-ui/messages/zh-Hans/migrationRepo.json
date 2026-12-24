@@ -9,7 +9,7 @@
   "notRun": "未运行",
   "dryRunButton": "试运行（{count}）",
   "apply": "应用",
-  "pending": "{pending} 个未应用 · {repo} @ {ref}",
+  "pending": "{pending, plural, other {# 个未应用}} · {repo} @ {ref}",
   "dryRunTitle": "试运行（已回滚）",
   "appliedTitle": "已应用",
   "confirmTitle": "{count, plural, other {要应用 {count} 个迁移文件吗？}}",

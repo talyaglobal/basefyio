@@ -76,7 +76,10 @@
     "notGranted": "Die Berechtigung für Browser-Benachrichtigungen wurde nicht erteilt.",
     "enabled": "Browser-Benachrichtigungen aktiviert",
     "testBody": "Browser-Benachrichtigungen sind für dieses Konto aktiv.",
-    "testSent": "Test-Benachrichtigung gesendet"
+    "testSent": "Test-Benachrichtigung gesendet",
+    "popups": "Pop-up-Benachrichtigungen des Browsers erlauben",
+    "feedback": "Feedback-Änderungen durch andere Nutzer",
+    "feedbackHint": "Benachrichtigen, wenn jemand anderes mein Feedback kommentiert oder ändert."
   },
   "tours": {
     "title": "Geführte Touren",
@@ -160,5 +163,12 @@
     "codeSent": "Wir haben einen Code an Ihre E-Mail-Adresse gesendet.",
     "codeFailed": "Der Code konnte nicht gesendet werden",
     "downloadFailed": "Download fehlgeschlagen"
+  },
+  "github": {
+    "title": "GitHub-Konto",
+    "connected": "Verbunden",
+    "unlink": "Trennen",
+    "unlinked": "Verknüpfung mit dem GitHub-Konto aufgehoben",
+    "unlinkFailed": "GitHub konnte nicht getrennt werden"
   }
 }

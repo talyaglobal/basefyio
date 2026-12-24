@@ -2,23 +2,16 @@
 
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useMemo, useState } from 'react';
-import { projectStatusLabel } from '@/lib/utils';
-import { formatBytes } from '@/lib/format';
+import { projectStatusText } from '@/lib/project-status';
+import { formatBytes, formatNumber } from '@/lib/format';
 import { costLineText } from '@/lib/i18n/billing-text';
-import { formatUsd } from '@/lib/format-usd';
+import { formatCost, formatRate } from '@/lib/billing-format';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import type { CustomerProjectCost, TeamCostReport } from '@/lib/types';
 import { reconciliationRows } from '@/lib/usage-reconciliation';
 import { FormSelect } from '@/components/ui/form-select';
-
-/** A usage rate in dollars, or null when there is no charge. */
-function formatRate(n: number): string | null {
-  if (n === 0) return null;
-  const digits = n >= 1 ? 2 : n >= 0.01 ? 3 : 4;
-  return `$${n.toFixed(digits)}`;
-}
 
 type SortKey = 'cost' | 'projected' | 'name';
 
@@ -29,10 +22,11 @@ function sortProjects(projects: CustomerProjectCost[], by: SortKey): CustomerPro
 }
 
 function StatusPill({ status }: { status: string }) {
+  const t = useTranslations('common.projectState');
   if (status === 'ACTIVE') return null;
   return (
     <span className="rounded-xs bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning-text">
-      {projectStatusLabel(status).toLowerCase()}
+      {projectStatusText(status, t)}
     </span>
   );
 }
@@ -56,7 +50,7 @@ function ProjectRow({
         onClick={onToggle}
       >
         <td className="py-2.5 pr-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggle(); }}
@@ -73,14 +67,14 @@ function ProjectRow({
             >
               {project.name}
             </Link>
-            <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            <span className="whitespace-nowrap rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
               {t('compute', { tier: project.computeTier })}
             </span>
             <StatusPill status={project.status} />
           </div>
         </td>
-        <td className="py-2.5 pr-3 text-right tabular-nums text-foreground">{formatUsd(project.amountUsd)}</td>
-        <td className="py-2.5 text-right tabular-nums text-muted-foreground">{formatUsd(project.projectedUsd)}</td>
+        <td className="py-2.5 pr-3 whitespace-nowrap text-right tabular-nums text-foreground">{formatCost(project.amountUsd)}</td>
+        <td className="py-2.5 whitespace-nowrap text-right tabular-nums text-muted-foreground">{formatCost(project.projectedUsd)}</td>
       </tr>
       {expanded &&
         project.lines.map((line) => ({ line, text: costLineText(line, project, tCosts) })).map(({ line, text }) => (
@@ -89,8 +83,8 @@ function ProjectRow({
               <span className="text-foreground/80">{text.label}</span>
               <span className="ml-2 text-xs">{text.detail}</span>
             </td>
-            <td className="py-1.5 pr-3 text-right tabular-nums">{formatUsd(line.amountUsd)}</td>
-            <td className="py-1.5 text-right tabular-nums">{formatUsd(line.projectedUsd)}</td>
+            <td className="py-1.5 pr-3 whitespace-nowrap text-right tabular-nums">{formatCost(line.amountUsd)}</td>
+            <td className="py-1.5 whitespace-nowrap text-right tabular-nums">{formatCost(line.projectedUsd)}</td>
           </tr>
         ))}
     </>
@@ -204,9 +198,9 @@ export function ProjectCostsPanel({
                       <tr key={tier.name} className="text-muted-foreground">
                         <td className="py-0.5 pr-2 text-foreground/80">{tier.name}</td>
                         <td className="py-0.5 pr-2">
-                          {t('tierSize', { vcpu: String(tier.vcpu), memory: String(tier.memoryGb) })}
+                          {t('tierSize', { vcpu: formatNumber(tier.vcpu), memory: formatNumber(tier.memoryGb) })}
                         </td>
-                        <td className="py-0.5 text-right tabular-nums">{rate(tier.hourlyUsd, 'hour')}</td>
+                        <td className="py-0.5 whitespace-nowrap text-right tabular-nums">{rate(tier.hourlyUsd, 'hour')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -233,7 +227,7 @@ export function ProjectCostsPanel({
             <p className="text-sm text-muted-foreground">{t('noProjects')}</p>
           ) : (
             <div className="overflow-x-auto">
-              <div className="mb-3 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+              <div className="mb-3 flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
                 <label htmlFor="project-costs-sort">{t('sortBy')}</label>
                 <FormSelect
                   id="project-costs-sort"
@@ -285,8 +279,8 @@ export function ProjectCostsPanel({
                             .join(' · ')}
                         </div>
                       </td>
-                      <td className="py-3 pr-3 text-right tabular-nums text-muted-foreground">—</td>
-                      <td className="py-3 text-right tabular-nums text-muted-foreground">—</td>
+                      <td className="py-3 pr-3 whitespace-nowrap text-right tabular-nums text-muted-foreground">—</td>
+                      <td className="py-3 whitespace-nowrap text-right tabular-nums text-muted-foreground">—</td>
                     </tr>
                   )}
                   {hasOther && (
@@ -302,24 +296,24 @@ export function ProjectCostsPanel({
                             .join(' · ')}
                         </div>
                       </td>
-                      <td className="py-3 pr-3 text-right tabular-nums text-muted-foreground">—</td>
-                      <td className="py-3 text-right tabular-nums text-muted-foreground">—</td>
+                      <td className="py-3 pr-3 whitespace-nowrap text-right tabular-nums text-muted-foreground">—</td>
+                      <td className="py-3 whitespace-nowrap text-right tabular-nums text-muted-foreground">—</td>
                     </tr>
                   )}
                 </tbody>
                 <tfoot>
                   <tr className="border-b">
                     <td className="py-3 pr-3 font-semibold text-foreground">{t('totalSoFar')}</td>
-                    <td className="py-3 pr-3 text-right font-semibold tabular-nums text-foreground">
-                      {formatUsd(totals.amountUsd)}
+                    <td className="py-3 pr-3 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
+                      {formatCost(totals.amountUsd)}
                     </td>
                     <td />
                   </tr>
                   <tr>
                     <td className="py-3 pr-3 font-semibold text-foreground">{t('totalProjected')}</td>
                     <td />
-                    <td className="py-3 text-right font-semibold tabular-nums text-foreground">
-                      {formatUsd(totals.projectedUsd)}
+                    <td className="py-3 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
+                      {formatCost(totals.projectedUsd)}
                     </td>
                   </tr>
                 </tfoot>

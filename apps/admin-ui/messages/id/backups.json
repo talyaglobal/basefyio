@@ -109,6 +109,10 @@
       "tables": "Tabel",
       "mismatches": "Ketidakcocokan",
       "duration": "Durasi"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "scheduled": "Terjadwal"
     }
   }
 }

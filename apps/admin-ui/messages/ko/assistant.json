@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>플랜을 업그레이드</link>하거나 프로젝트의 AI 설정에서 직접 발급한 AI 제공업체 키를 추가하세요.",
     "proFeature": "AI 어시스턴트는 Pro 기능입니다",
     "upgrade": "플랜 업그레이드",
-    "orOwnKey": "또는 프로젝트의 AI 설정에서 직접 발급한 AI 제공업체 키를 추가하세요."
+    "orOwnKey": "또는 프로젝트의 AI 설정에서 직접 발급한 AI 제공업체 키를 추가하세요.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "basefyio AI 어시스턴트는 Pro 플랜 이상에서 사용할 수 있습니다. 사용하려면 결제 화면에서 팀 플랜을 업그레이드하세요.",
+      "AI_NOT_CONFIGURED": "이 플랫폼에는 AI 어시스턴트가 설정되어 있지 않습니다.",
+      "AI_KEY_UNREADABLE": "이 프로젝트에 저장된 AI 키를 읽을 수 없습니다. 프로젝트의 AI 설정을 열고 키를 다시 입력해 저장하세요."
+    }
   },
   "panel": {
     "newChat": "새 대화",

@@ -111,5 +111,136 @@
     "copyFailed": "Não foi possível copiar. Selecione o token e copie manualmente.",
     "mcp": "Vai usar este token com um agente de IA? Pegue a configuração e um prompt pronto na <link>página MCP</link>.",
     "done": "Concluído"
+  },
+  "permissions": {
+    "category": {
+      "account": "Conta",
+      "projects": "Projetos",
+      "database": "Banco de dados",
+      "storageAuth": "Armazenamento e autenticação",
+      "realtimeAutomation": "Tempo real e automação",
+      "platform": "Plataforma"
+    },
+    "group": {
+      "account": {
+        "label": "Conta",
+        "description": "Seu perfil, segurança e preferências",
+        "read": "Ler seu perfil e suas equipes",
+        "write": "Atualizar seu perfil e suas preferências de notificação"
+      },
+      "team": {
+        "label": "Equipes e membros",
+        "description": "Membros da equipe, papéis e convites",
+        "read": "Listar equipes, membros e convites",
+        "write": "Convidar e remover membros e mudar os papéis deles"
+      },
+      "billing": {
+        "label": "Faturamento",
+        "description": "Plano, assinatura, faturas e uso",
+        "read": "Ler o plano, a assinatura, o uso e as faturas",
+        "write": "Reservado: mudanças de plano e pagamento exigem uma sessão no painel; nenhuma rota aceita um token para isso"
+      },
+      "projects": {
+        "label": "Projetos",
+        "description": "Os próprios projetos e o ciclo de vida deles",
+        "read": "Listar e consultar projetos",
+        "write": "Criar, renomear, desativar, restaurar e excluir projetos"
+      },
+      "settings": {
+        "label": "Configurações do projeto",
+        "description": "Configuração, pastas e tags",
+        "read": "Ler configurações do projeto, pastas e tags",
+        "write": "Atualizar configurações do projeto, pastas e tags"
+      },
+      "data": {
+        "label": "Dados (linhas e documentos)",
+        "description": "Conteúdo de tabelas e coleções",
+        "read": "Ler linhas e documentos",
+        "write": "Inserir, atualizar e excluir linhas e documentos"
+      },
+      "schema": {
+        "label": "Schema (tabelas e coleções)",
+        "description": "Tabelas, coleções, índices, triggers e funções",
+        "read": "Consultar tabelas, coleções e objetos do banco de dados",
+        "write": "Criar, alterar e excluir tabelas, coleções e objetos"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Acesso SQL direto ao banco de dados do projeto",
+        "read": "Executar SQL somente leitura: uma única instrução do tipo SELECT em uma transação somente leitura que nunca é confirmada",
+        "run": "Executar qualquer SQL como proprietário do banco de dados, incluindo gravações e instruções destrutivas como DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings e vetores",
+        "description": "Busca semântica e índices vetoriais",
+        "read": "Consultar embeddings e usar a busca vetorial",
+        "write": "Criar e atualizar índices de embeddings"
+      },
+      "storage": {
+        "label": "Armazenamento",
+        "description": "Buckets e objetos",
+        "read": "Listar e baixar buckets e objetos",
+        "write": "Enviar e excluir buckets e objetos"
+      },
+      "auth": {
+        "label": "Autenticação",
+        "description": "Realm de autenticação dos usuários finais, usuários e sessões",
+        "read": "Listar usuários e sessões do realm",
+        "write": "Criar, atualizar e redefinir usuários e reparar o realm"
+      },
+      "realtime": {
+        "label": "Tempo real",
+        "description": "Transmissão de alterações ao vivo",
+        "read": "Listar vínculos de tempo real",
+        "write": "Ativar e desativar a transmissão em tempo real"
+      },
+      "flows": {
+        "label": "Fluxos",
+        "description": "Fluxos de automação e suas execuções",
+        "read": "Listar fluxos e o histórico de execuções",
+        "write": "Criar, editar e disparar fluxos"
+      },
+      "functions": {
+        "label": "Edge functions",
+        "description": "Funções serverless e suas invocações",
+        "read": "Listar funções e logs",
+        "write": "Fazer deploy, atualizar e invocar funções"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints que transformam planilhas em backends",
+        "read": "Listar blueprints",
+        "write": "Analisar, aprovar e gerar apps"
+      },
+      "integrations": {
+        "label": "Integrações",
+        "description": "GitHub, Vercel e outras conexões",
+        "read": "Listar integrações conectadas",
+        "write": "Conectar e desconectar integrações"
+      },
+      "backups": {
+        "label": "Backups e exportação",
+        "description": "Backups, exportações e restaurações de projetos",
+        "read": "Listar backups e exportações",
+        "write": "Criar backups, exportar e restaurar projetos"
+      },
+      "secrets": {
+        "label": "Chaves de API e secrets",
+        "description": "Chaves de API do projeto e credenciais de conexão",
+        "read": "Ler as chaves de API do projeto e os dados de conexão",
+        "write": "Trocar as chaves de API e as credenciais do projeto"
+      },
+      "logs": {
+        "label": "Logs e atividade",
+        "description": "Histórico de atividade e logs de requisições",
+        "read": "Ler o histórico de atividade e os logs"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "description": "Feedback do produto: os seus próprios envios ou, para um administrador root, todos",
+        "read": "Listar feedbacks com comentários e histórico",
+        "write": "Comentar feedbacks e mudar o status deles"
+      }
+    }
   }
 }

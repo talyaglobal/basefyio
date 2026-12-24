@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { createdByThisRequest } from '@/lib/created-project';
+import { formatList } from '@/lib/format';
 import { latestRequest } from '@/lib/latest-request';
 import { api, type EventStreamHandle } from '@/lib/api';
 import { errorText } from '@/lib/i18n/error-text';
@@ -17,6 +18,7 @@ import { isNetworkError } from '@/lib/network-error';
 import { answerWasLost } from '@/lib/transient-read';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { Button } from '@/components/ui/button';
+import { FileInput } from '@/components/ui/file-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -870,6 +872,7 @@ export function CreateProjectDialog({
     setServiceRoleKey('');
     setDatabasePassword('');
     setKeyText('');
+    setKeyFileName('');
     setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMongoForm((f) => ({ ...f, connectionString: '' }));
     setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
@@ -2157,12 +2160,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           setLastRunFailed(true);
@@ -2394,8 +2397,8 @@ export function CreateProjectDialog({
               const leftOut = documents ? (progress.notMigrated ?? []).filter((e) => e.kind !== 'security rules' && e.count > 0).length : 0;
               end({ kind: 'completed', issues: progress.warnings.length + progress.database.failedTables.length + leftOut });
             },
-            onFailed: (error) => {
-              const message = redact(error);
+            onFailed: (error, code) => {
+              const message = redact(serverTexts.text(error, code));
               logProgress({ step: 'failed', detail: '', error: message });
               // A job that ends because the person stopped the run was cancelled, not failed.
               end(batchStopRef.current ? { kind: 'stopped' } : { kind: 'failed', error: message });
@@ -2428,7 +2431,7 @@ export function CreateProjectDialog({
       { level: 'step', text: tLog('batch.summaryTitle') },
       {
         level: c.failed || c.cancelled ? 'warn' : 'success',
-        text: summary.join(', '),
+        text: formatList(summary),
       },
     ]);
     if (c.failed || c.cancelled) toast.warning(t('toast.batchPartly', { noun, done: c.done, total: c.total }), { duration: 8000 });
@@ -2464,6 +2467,7 @@ export function CreateProjectDialog({
       });
       // The job holds the key (sealed); this dialog no longer needs its copy.
       setKeyText('');
+      setKeyFileName('');
       if (keyInputRef.current) keyInputRef.current.value = '';
 
       setImportProjectName(result.project.name);
@@ -2507,12 +2511,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2610,12 +2614,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2715,12 +2719,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2820,12 +2824,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -2925,12 +2929,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3030,12 +3034,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3134,12 +3138,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3238,12 +3242,12 @@ export function CreateProjectDialog({
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
           setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
@@ -3661,7 +3665,7 @@ export function CreateProjectDialog({
   });
   /** One line of "Not copied": the server's kinds, each with its count when it gave one. */
   const kindsText = (entries: readonly { kind: string; count: number }[]) =>
-    entries.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ');
+    formatList(entries.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`));
   const teamName = teams.find((team) => team.id === targetTeamId)?.name;
   const run = reimportMode === 'sync' ? 'sync' : reimportTarget ? 'reimport' : 'migration';
   const activeSourceIsDocument = MIGRATION_SOURCES.find((src) => src.id === migrationSource)?.kind === 'document';
@@ -3688,7 +3692,7 @@ export function CreateProjectDialog({
   // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
   // come across over the direct connection.
   const createdSummary = selectionSummary
-    ? [
+    ? formatList([
         t('created.tables', { count: selectionSummary.tables }),
         ...(selectionSummary.indexes == null
           ? []
@@ -3696,7 +3700,7 @@ export function CreateProjectDialog({
         ...(!passwordGiven
           ? []
           : [selectionSummary.foreignKeys === 'skipped' ? t('created.foreignKeysSkipped') : t('created.foreignKeys', { count: selectionSummary.foreignKeys })]),
-      ].join(', ')
+      ])
     : '';
   /** The arguments of created.rows, created.documents and created.records. */
   const createdValues = {
@@ -3719,7 +3723,7 @@ export function CreateProjectDialog({
         <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">
           {cuts.length <= 3
-            ? t('cut.warningKeys', { count: cuts.length, keys: cuts.map((c) => `${c.from} → ${c.to}`).join(', ') })
+            ? t('cut.warningKeys', { count: cuts.length, keys: formatList(cuts.map((c) => `${c.from} → ${c.to}`)) })
             : t('cut.warning', { count: cuts.length })}
         </span>
         <Button
@@ -3848,12 +3852,12 @@ export function CreateProjectDialog({
                         data-testid="advisor-create-starter"
                       />
                       <span>
-                        {tCreate('form.starterTables', { tables: advisorTemplate.entities.join(', ') })}
+                        {tCreate('form.starterTables', { tables: formatList(advisorTemplate.entities) })}
                       </span>
                     </label>
                   ) : (
                     <p className="mt-1 text-muted-foreground">
-                      {tCreate('form.starterCollections', { collections: advisorTemplate.entities.join(', ') })}
+                      {tCreate('form.starterCollections', { collections: formatList(advisorTemplate.entities) })}
                     </p>
                   )}
                 </div>
@@ -3996,7 +4000,7 @@ export function CreateProjectDialog({
                   <p className="text-xs text-success-text">{tCreate('form.passwordStrong')}</p>
                 ) : (
                   <p className="text-xs text-destructive">{tCreate('form.passwordNeeds', {
-                      rules: passwordProblems(dbPassword.trim()).map((rule) => tCreate(`passwordRules.${rule}`)).join(', '),
+                      rules: formatList(passwordProblems(dbPassword.trim()).map((rule) => tCreate(`passwordRules.${rule}`))),
                     })}</p>
                 )}
               </FormRow>
@@ -4251,7 +4255,7 @@ export function CreateProjectDialog({
                         </Select>
                         {shownSources.some((src) => !src.available) && (
                           <p className="text-xs text-muted-foreground">
-                            {t('source.soon', { names: shownSources.filter((src) => !src.available).map((src) => src.name).join(', ') })}
+                            {t('source.soon', { names: formatList(shownSources.filter((src) => !src.available).map((src) => src.name)) })}
                           </p>
                         )}
                       </fieldset>
@@ -5445,10 +5449,10 @@ export function CreateProjectDialog({
                         <>
                           <div className="space-y-2">
                             <Label htmlFor="firestore-key">{t('firestore.keyFile')}</Label>
-                            <Input
+                            <FileInput
                               ref={keyInputRef}
                               id="firestore-key"
-                              type="file"
+                              fileName={keyFileName}
                               accept="application/json,.json"
                               aria-describedby="firestore-key-hint"
                               aria-invalid={keyError ? true : undefined}
@@ -5903,7 +5907,7 @@ export function CreateProjectDialog({
                           )}
                           {mongoSource && mongoSource.proposal.notMigrated.length > 0 && (
                             <li>
-                              {t('created.notCopied', { kinds: [...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))].join(', ') })}
+                              {t('created.notCopied', { kinds: formatList([...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))]) })}
                             </li>
                           )}
                           <li>{tLog('plan.realtime')}</li>
@@ -5937,7 +5941,7 @@ export function CreateProjectDialog({
                           )}
                           {couchbaseSource && couchbaseSource.proposal.notMigrated.length > 0 && (
                             <li>
-                              {t('created.notCopied', { kinds: [...new Set(couchbaseSource.proposal.notMigrated.map((e) => e.kind))].join(', ') })}
+                              {t('created.notCopied', { kinds: formatList([...new Set(couchbaseSource.proposal.notMigrated.map((e) => e.kind))]) })}
                             </li>
                           )}
                           <li>{tLog('plan.realtime')}</li>
@@ -6267,9 +6271,9 @@ export function CreateProjectDialog({
             <form onSubmit={handleImportExportZip} className="space-y-3 rounded-lg border p-3">
               <div className="space-y-1">
                 <Label htmlFor="zip-file">{tCreate('zip.file')}</Label>
-                <Input
+                <FileInput
                   id="zip-file"
-                  type="file"
+                  fileName={zipFile?.name ?? ''}
                   accept=".zip,application/zip"
                   onChange={(e) => {
                     const file = e.target.files?.[0] ?? null;

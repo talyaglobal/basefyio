@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { onDemand } from '@/components/on-demand';
 import { ContentLoader } from '@/components/ui/content-loader';
+import { RailLabel } from '@/components/rail-label';
 import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
 import {
   dockedGuideWidthPx,
@@ -58,9 +59,7 @@ export function GuideRailButton() {
       className={`mb-3 h-auto flex-col gap-2 p-2 max-md:hidden ${open ? 'bg-accent/60' : ''}`}
     >
       <BookOpen className="h-4 w-4 text-primary" aria-hidden />
-      <span className="text-xs font-semibold text-muted-foreground" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
-        {t('rail')}
-      </span>
+      <RailLabel>{t('rail')}</RailLabel>
     </Button>
   );
 }

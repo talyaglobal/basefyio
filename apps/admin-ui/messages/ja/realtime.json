@@ -136,6 +136,11 @@
     "bytes": "{count}バイト",
     "minutes": "{count}分",
     "seconds": "{count}秒",
-    "resumeHint": "Last-Event-IDを付けて再接続したクライアントは、この期間内に取り逃したイベントを受け取ります。"
+    "resumeHint": "Last-Event-IDを付けて再接続したクライアントは、この期間内に取り逃したイベントを受け取ります。",
+    "source": {
+      "sqlEditor": "SQLエディター",
+      "rawSql": "プラットフォーム外からの直接SQL",
+      "databaseCode": "データベースのトリガーと関数"
+    }
   }
 }

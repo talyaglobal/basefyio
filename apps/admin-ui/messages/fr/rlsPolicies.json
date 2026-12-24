@@ -59,7 +59,8 @@
     "confirm": "auth.uid() retournera l’id de l’utilisateur connecté en uuid : les colonnes uuid pourront utiliser DEFAULT auth.uid() et comparer sans cast. Rien n’utilise la version texte aujourd’hui. Vous ne pourrez pas revenir en arrière ici.",
     "switch": "Passer en uuid",
     "note": "<code>auth.uid()</code> retourne l’id utilisateur en <strong>texte</strong> dans ce projet (créé avant que les nouveaux projets reçoivent la version uuid) : une colonne uuid nécessite donc un cast (<code>{cast}</code> ou <code>{defaultCast}</code>). Vous pouvez plutôt la faire retourner un uuid, comme sur Supabase, tant que rien ne l’utilise.",
-    "blocked": "Non modifié : ces éléments utilisent encore <code>auth.uid()</code> en texte. Modifiez-les ou supprimez-les d’abord :"
+    "blocked": "Non modifié : ces éléments utilisent encore <code>auth.uid()</code> en texte. Modifiez-les ou supprimez-les d’abord :",
+    "done": "auth.uid() retourne désormais un uuid"
   },
   "noUidHelper": "Cette base n’a pas de fonction <code>auth.uid()</code> ; les modèles lisent directement l’utilisateur connecté avec <code>{call}</code>.",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "Vérifier dans la base",
     "save": "Enregistrer les modifications",
     "create": "Créer la politique"
+  },
+  "done": {
+    "enabled": "Sécurité au niveau des lignes activée sur {table}",
+    "disabled": "Sécurité au niveau des lignes désactivée sur {table}",
+    "forced": "Les politiques de {table} s’appliquent désormais aussi à son propriétaire",
+    "unforced": "Les politiques de {table} ne s’appliquent plus à son propriétaire",
+    "dropped": "Politique « {policy} » supprimée",
+    "created": "Politique « {policy} » créée",
+    "updated": "Politique « {policy} » mise à jour",
+    "checked": "La politique est valide. Rien n’a été enregistré."
   }
 }

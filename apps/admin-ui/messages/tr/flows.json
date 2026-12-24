@@ -98,7 +98,13 @@
     "ok": "Tamam",
     "failed": "Başarısız",
     "step": "Adım {step}",
-    "response": "{step}. adımın yanıtı"
+    "response": "{step}. adımın yanıtı",
+    "status": {
+      "queued": "Sırada",
+      "running": "Çalışıyor",
+      "success": "Başarılı",
+      "failed": "Başarısız"
+    }
   },
   "problem": {
     "name": "Akışa bir ad verin.",

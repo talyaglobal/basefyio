@@ -4,6 +4,7 @@ import request from 'supertest';
 import { Harness, IOS, accessToken, mobileApp } from '../../../test/mobile-harness';
 import type { MobileLogin } from '../auth/mobile-login.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
+import { EmailService } from '../email/email.service';
 import { MobileDevicesController } from './mobile-devices.controller';
 import { MAX_DEVICES, MobileDevicesService } from './mobile-devices.service';
 
@@ -66,15 +67,29 @@ describe('/api/mobile/v1/devices', () => {
   let rows: Row[];
   let keycloak: { endPlatformOfflineSession: jest.Mock };
   let service: MobileDevicesService;
+  let email: { sendSignInNotification: jest.Mock };
+  /** The account, as the notice reads it. */
+  let account: Row | null;
 
   async function start(initial: Row[], config?: Record<string, unknown>) {
     rows = initial;
     keycloak = { endPlatformOfflineSession: jest.fn(async () => true) };
-    const prisma: Row = { device: deviceTable(rows) };
-    prisma.$transaction = (fn: (tx: unknown) => unknown) => fn(prisma);
+    email = { sendSignInNotification: jest.fn(async () => undefined) };
+    account = { email: 'ada@example.test', firstName: 'Ada', lastName: null, notifySignIn: true, notifySignInNewDevice: true, locale: 'tr' };
+    const prisma: Row = { device: deviceTable(rows), user: { findUnique: jest.fn(async () => account) } };
+    prisma.$executeRaw = jest.fn(async () => 1);
+    prisma.$transaction = async (fn: (tx: unknown) => unknown) => {
+      const before = rows.map((r) => ({ ...r }));
+      try {
+        return await fn(prisma);
+      } catch (err) {
+        rows.splice(0, rows.length, ...before);
+        throw err;
+      }
+    };
     h = await mobileApp({
       controllers: [MobileDevicesController],
-      providers: [MobileDevicesService, { provide: KeycloakAdminService, useValue: keycloak }],
+      providers: [MobileDevicesService, { provide: KeycloakAdminService, useValue: keycloak }, { provide: EmailService, useValue: email }],
       prisma,
       config,
     });
@@ -200,27 +215,37 @@ describe('/api/mobile/v1/devices', () => {
 
     it('adds a device', async () => {
       await start([]);
-      const id = await service.register(login, { model: 'iPhone18,1' });
+      const { id } = await service.register(login, { model: 'iPhone18,1' });
       expect(get(id)).toMatchObject({ userId: 'u1', name: 'New name', model: 'iPhone18,1', keycloakUserId: 'kc-new', sessionId: 'fresh', revokedAt: null });
     });
 
     it('a known device keeps its entry, and its former session is ended', async () => {
       await start([row('a', 'u1')]);
-      expect(await service.register(login, { id: 'a' })).toBe('a');
+      expect(await service.register(login, { id: 'a' })).toEqual({ id: 'a', isNew: false });
       expect(rows).toHaveLength(1);
       expect(get('a')).toMatchObject({ name: 'New name', keycloakUserId: 'kc-new', sessionId: 'fresh', revokedAt: null });
       expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['kc-u1', 'session-a']]);
     });
 
-    it('a failure to end the former session does not fail the sign-in', async () => {
+    it('the former session cannot be ended: it stays listed under its id, and the sign-in gets an entry of its own', async () => {
       await start([row('a', 'u1')]);
       keycloak.endPlatformOfflineSession.mockRejectedValue(new Error('down'));
-      await expect(service.register(login, { id: 'a' })).resolves.toBe('a');
+      const { id, isNew } = await service.register(login, { id: 'a' });
+      expect(id).not.toBe('a');
+      expect(isNew).toBe(false);
+      expect(get('a')).toMatchObject({ sessionId: 'session-a', revokedAt: null });
+      expect(get(id)).toMatchObject({ sessionId: 'fresh', revokedAt: null });
+    });
+
+    it('two sign-ins on one device at once: neither session is lost from the list', async () => {
+      await start([row('a', 'u1')]);
+      await Promise.all([service.register(login, { id: 'a' }), service.register({ ...login, sessionId: 'fresher' }, { id: 'a' })]);
+      expect(rows.filter((r) => !r.revokedAt).map((r) => r.sessionId).sort()).toEqual(['fresh', 'fresher']);
     });
 
     it("someone else's device id is ignored", async () => {
       await start([row('b', 'u2')]);
-      const id = await service.register(login, { id: 'b' });
+      const { id } = await service.register(login, { id: 'b' });
       expect(id).not.toBe('b');
       expect(get('b')).toMatchObject({ userId: 'u2', name: 'b phone', sessionId: 'session-b' });
       expect(keycloak.endPlatformOfflineSession).not.toHaveBeenCalled();
@@ -228,7 +253,7 @@ describe('/api/mobile/v1/devices', () => {
 
     it('a device that was signed out comes back under the same id', async () => {
       await start([row('a', 'u1', { revokedAt: new Date() })]);
-      expect(await service.register(login, { id: 'a' })).toBe('a');
+      expect(await service.register(login, { id: 'a' })).toEqual({ id: 'a', isNew: false });
       expect(get('a').revokedAt).toBeNull();
       expect(keycloak.endPlatformOfflineSession).not.toHaveBeenCalled();
     });
@@ -240,13 +265,70 @@ describe('/api/mobile/v1/devices', () => {
         ...Array.from({ length: MAX_DEVICES - 1 }, (_, i) => row(`d${i}`, 'u1', { lastSeenAt: day(2 + i) })),
         row('theirs', 'u2', { lastSeenAt: day(1) }),
       ]);
-      const id = await service.register(login);
+      const { id } = await service.register(login);
       await new Promise((r) => setTimeout(r, 20));
       expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['kc-u1', 'session-oldest']]);
       expect(get('oldest')).toMatchObject({ revokedAt: expect.any(Date), pushToken: null });
       expect(get('theirs').revokedAt).toBeNull();
       expect((await call('get').expect(200)).body.devices).toHaveLength(MAX_DEVICES);
       expect(get(id).revokedAt).toBeNull();
+    });
+  });
+
+  it('a device over the limit that cannot be signed out stays in the list, does not stop the others, and is tried again', async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    await start(Array.from({ length: MAX_DEVICES + 1 }, (_, i) => row(`d${i}`, 'u1', { lastSeenAt: day(1 + i) })));
+    const login: MobileLogin = {
+      userId: 'u1', keycloakUserId: 'kc-u1', platform: 'ios', deviceName: 'New', appVersion: '2.0.0', sessionId: 'fresh',
+    };
+    keycloak.endPlatformOfflineSession.mockImplementation(async (_user, session) => {
+      if (session === 'session-d1') throw new Error('down');
+      return true;
+    });
+    await service.register(login);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(get('d0').revokedAt).toEqual(expect.any(Date));
+    expect(get('d1').revokedAt).toBeNull();
+    const listed = (await call('get').expect(200)).body.devices;
+    expect(listed).toHaveLength(MAX_DEVICES + 1);
+    expect(listed.at(-1).id).toBe('d1');
+
+    keycloak.endPlatformOfflineSession.mockResolvedValue(true);
+    await service.register({ ...login, sessionId: 'next' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await call('get').expect(200)).body.devices).toHaveLength(MAX_DEVICES);
+  });
+
+  describe('the notice for a new device', () => {
+    const login: MobileLogin = {
+      userId: 'u1', keycloakUserId: 'kc-u1', platform: 'ios', deviceName: "Ada's iPhone", appVersion: '2.0.0', sessionId: 'fresh',
+    };
+
+    it('is the sign-in mail in the language of the account, and names the device', async () => {
+      await start([]);
+      await service.announce(login, '203.0.113.9');
+      expect(email.sendSignInNotification.mock.calls).toEqual([
+        ['ada@example.test', 'Ada', { ipAddress: '203.0.113.9', userAgent: "Ada's iPhone (iOS, basefyio 2.0.0)" }, { userLocale: 'tr' }],
+      ]);
+    });
+
+    it.each([
+      [true, false, 1],
+      [false, true, 1],
+      [false, false, 0],
+    ])('every sign-in %s, new devices %s: %i mails', async (notifySignIn, notifySignInNewDevice, mails) => {
+      await start([]);
+      account = { ...account, notifySignIn, notifySignInNewDevice };
+      await service.announce(login);
+      expect(email.sendSignInNotification).toHaveBeenCalledTimes(mails);
+    });
+
+    it('never fails the sign-in', async () => {
+      await start([]);
+      email.sendSignInNotification.mockRejectedValue(new Error('no mail server'));
+      await expect(service.announce(login)).resolves.toBeUndefined();
+      account = null;
+      await expect(service.announce(login)).resolves.toBeUndefined();
     });
   });
 

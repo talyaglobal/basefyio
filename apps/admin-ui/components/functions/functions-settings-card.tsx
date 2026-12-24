@@ -69,7 +69,7 @@ export function FunctionsSettingsCard({ projectId }: { projectId: string }) {
           {t.rich('description', {
             code: (chunks) => <code>{chunks}</code>,
             address: '/functions/v1/<name>',
-            plan: settings.planName,
+            plan: settings.planDisplayName ?? settings.planName,
             functions: l.functions,
             calls: l.invocationsMonth,
             seconds: seconds(l.wallClockMs),
@@ -80,8 +80,8 @@ export function FunctionsSettingsCard({ projectId }: { projectId: string }) {
       {settings.suspended && (
         <p className="rounded-md border border-destructive/30 bg-destructive/[0.04] p-3 text-sm" role="alert">
           {settings.suspendedReason
-            ? t('suspendedReason', { reason: settings.suspendedReason, email: 'support@talyasmart.com' })
-            : t('suspended', { email: 'support@talyasmart.com' })}
+            ? t('suspendedReason', { reason: settings.suspendedReason, email: 'support@basefyio.com' })
+            : t('suspended', { email: 'support@basefyio.com' })}
         </p>
       )}
       {!settings.planIncluded && <p className="text-sm text-muted-foreground">{t('notInPlan')}</p>}

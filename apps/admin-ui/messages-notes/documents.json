@@ -14,8 +14,9 @@
   "transfer.stopped": "{error} is a whole sentence.",
   "transfer.documentNumber": "Inside an error sentence of the server; replaces documents[3].",
   "vectors.current": "Heading of the current vector setup.",
-  "vectors.lastRun": "{status} is a server code such as running or done, not translated.",
+  "vectors.lastRun": "{status} is one of vectors.runStatus.",
   "vectors.usage": "{time} is a date and time.",
   "vectors.platform": "Button: the platform computes the embeddings.",
-  "vectors.client": "Button: the user sends their own vectors."
+  "vectors.client": "Button: the user sends their own vectors.",
+  "vectors.runStatus": "The {status} of vectors.lastRun and vectors.lastRunFailed."
 }

@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "Ошибка",
     "step": "Шаг {step}",
-    "response": "Ответ шага {step}"
+    "response": "Ответ шага {step}",
+    "status": {
+      "queued": "В очереди",
+      "running": "Выполняется",
+      "success": "Успешно",
+      "failed": "Ошибка"
+    }
   },
   "problem": {
     "name": "Дайте потоку название.",

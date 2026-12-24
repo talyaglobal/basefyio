@@ -109,6 +109,10 @@
       "tables": "Tables",
       "mismatches": "Écarts",
       "duration": "Durée"
+    },
+    "trigger": {
+      "manual": "Manuel",
+      "scheduled": "Planifié"
     }
   }
 }

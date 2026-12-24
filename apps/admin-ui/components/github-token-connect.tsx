@@ -20,7 +20,7 @@ export function GitHubTokenConnect({ teamId, onConnected }: { teamId: string; on
 
   if (!open) {
     return (
-      <Button variant="link" size="sm" className="w-full" onClick={() => setOpen(true)}>
+      <Button variant="link" size="sm" className="h-auto w-full whitespace-normal" onClick={() => setOpen(true)}>
         {t('open')}
       </Button>
     );

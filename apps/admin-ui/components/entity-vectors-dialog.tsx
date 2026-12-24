@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { known } from '@/lib/i18n/known-text';
 import { errorText } from '@/lib/i18n/error-text';
-import { formatNumber } from '@/lib/format';
+import { formatFixed } from '@/lib/billing-format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { api } from '@/lib/api';
 import type { EntityVectorSearchResult, EntityVectorStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -325,14 +327,14 @@ export function EntityVectorsDialog({
               )}
               {status.mode === 'platform' && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={reembed} disabled={running || platformBlocked}>
                       <Sparkles className="mr-1 h-3.5 w-3.5" /> {t('reembed')}
                     </Button>
                     {reembedState && (
                       <span className="text-xs text-muted-foreground">
                         {t(reembedState.failed > 0 ? 'lastRunFailed' : 'lastRun', {
-                          status: reembedState.status.toLowerCase(),
+                          status: known(t, 'runStatus', reembedState.status, reembedState.status.toLowerCase()),
                           done: String(reembedState.done),
                           total: String(reembedState.total),
                           failed: String(reembedState.failed),
@@ -361,16 +363,16 @@ export function EntityVectorsDialog({
             {daily && daily.limit !== null && !platformBlocked && (
               <p className="text-xs text-muted-foreground">
                 {daily.resetsAt
-                  ? t('usage', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit), time: new Date(daily.resetsAt).toLocaleString() })
+                  ? t('usage', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit), time: formatDateTime(daily.resetsAt) })
                   : t('usageUtc', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit) })}
               </p>
             )}
 
             {/* Setup */}
             <section className="space-y-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{t('setup')}</span>
-                <div className="ml-auto flex gap-1">
+                <div className="flex flex-wrap gap-1 sm:ml-auto">
                   <Button size="sm" variant={mode === 'platform' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setMode('platform')}>
                     {t('platform')}
                   </Button>
@@ -473,7 +475,7 @@ export function EntityVectorsDialog({
                         const preview = JSON.stringify(userData);
                         return (
                           <div key={hit._id} className="flex items-start gap-3 px-3 py-2">
-                            <span className="font-mono text-xs tabular-nums w-12 shrink-0">{_score.toFixed(3)}</span>
+                            <span className="font-mono text-xs tabular-nums w-12 shrink-0">{formatFixed(_score, 3)}</span>
                             <div className="min-w-0">
                               <code className="text-xs text-muted-foreground font-mono">{hit._id}</code>
                               <p className="text-xs text-muted-foreground truncate font-mono">

@@ -38,7 +38,9 @@
       "description": "The realm exists but does not work. Replacing it removes every user of this project: they have to sign up again. This cannot be undone. Your API keys stay the same.",
       "confirm": "Replace and remove users",
       "done": "Authentication repaired",
-      "failed": "Repair failed"
+      "failed": "Repair failed",
+      "withProblems": "Authentication was repaired, but some checks still fail: {problems}",
+      "replaced": "Authentication was replaced. Users have to sign up again."
     },
     "purge": {
       "button": "Purge anonymous",

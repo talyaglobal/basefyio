@@ -8,7 +8,7 @@
     "updated": "Token aktualisiert",
     "updateFailed": "Aktualisierung fehlgeschlagen",
     "createFailed": "Erstellen fehlgeschlagen",
-    "breadcrumb": "API-Token",
+    "breadcrumb": "API-Tokens",
     "editTitle": "API-Token bearbeiten",
     "createTitle": "API-Token erstellen",
     "editDescription": "Ändern Sie Name, Berechtigungen oder Ablaufdatum. Das Token-Geheimnis bleibt gleich.",
@@ -111,5 +111,136 @@
     "copyFailed": "Kopieren nicht möglich. Markieren Sie das Token und kopieren Sie es von Hand.",
     "mcp": "Nutzen Sie dieses Token mit einem KI-Agenten? Einrichtung und fertiger Prompt stehen auf der <link>MCP-Seite</link>.",
     "done": "Fertig"
+  },
+  "permissions": {
+    "category": {
+      "account": "Konto",
+      "projects": "Projekte",
+      "database": "Datenbank",
+      "storageAuth": "Speicher und Anmeldung",
+      "realtimeAutomation": "Echtzeit und Automatisierung",
+      "platform": "Plattform"
+    },
+    "group": {
+      "account": {
+        "label": "Konto",
+        "description": "Ihr Profil, Ihre Sicherheit und Ihre Einstellungen",
+        "read": "Ihr Profil und Ihre Teams lesen",
+        "write": "Ihr Profil und Ihre Benachrichtigungseinstellungen ändern"
+      },
+      "team": {
+        "label": "Teams und Mitglieder",
+        "description": "Teammitglieder, Rollen und Einladungen",
+        "read": "Teams, Mitglieder und Einladungen auflisten",
+        "write": "Mitglieder einladen, entfernen und ihre Rollen ändern"
+      },
+      "billing": {
+        "label": "Abrechnung",
+        "description": "Tarif, Abonnement, Rechnungen und Nutzung",
+        "read": "Tarif, Abonnement, Nutzung und Rechnungen lesen",
+        "write": "Reserviert: Tarif- und Zahlungsänderungen brauchen eine Dashboard-Sitzung, keine Route nimmt dafür ein Token an"
+      },
+      "projects": {
+        "label": "Projekte",
+        "description": "Die Projekte selbst und ihr Lebenszyklus",
+        "read": "Projekte auflisten und ansehen",
+        "write": "Projekte erstellen, umbenennen, deaktivieren, wiederherstellen und löschen"
+      },
+      "settings": {
+        "label": "Projekteinstellungen",
+        "description": "Konfiguration, Ordner und Tags",
+        "read": "Projekteinstellungen, Ordner und Tags lesen",
+        "write": "Projekteinstellungen, Ordner und Tags ändern"
+      },
+      "data": {
+        "label": "Daten (Zeilen und Dokumente)",
+        "description": "Inhalte von Tabellen und Collections",
+        "read": "Zeilen und Dokumente lesen",
+        "write": "Zeilen und Dokumente einfügen, ändern und löschen"
+      },
+      "schema": {
+        "label": "Schema (Tabellen und Collections)",
+        "description": "Tabellen, Collections, Indizes, Trigger und Funktionen",
+        "read": "Tabellen, Collections und Datenbankobjekte ansehen",
+        "write": "Tabellen, Collections und Objekte erstellen, ändern und löschen"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Direkter SQL-Zugriff auf die Projektdatenbank",
+        "read": "Nur lesendes SQL ausführen: eine einzelne SELECT-Anweisung in einer schreibgeschützten Transaktion ohne Commit",
+        "run": "Beliebiges SQL als Eigentümer der Datenbank ausführen, auch Schreibzugriffe und zerstörende Anweisungen wie DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings und Vektoren",
+        "description": "Semantische Suche und Vektorindizes",
+        "read": "Embeddings und Vektorsuche abfragen",
+        "write": "Embedding-Indizes aufbauen und aktualisieren"
+      },
+      "storage": {
+        "label": "Speicher",
+        "description": "Buckets und Objekte",
+        "read": "Buckets und Objekte auflisten und herunterladen",
+        "write": "Buckets und Objekte hochladen und löschen"
+      },
+      "auth": {
+        "label": "Anmeldung",
+        "description": "Auth-Realm der Endnutzer, Nutzer und Sitzungen",
+        "read": "Nutzer und Sitzungen des Realms auflisten",
+        "write": "Nutzer erstellen, ändern und zurücksetzen und den Realm reparieren"
+      },
+      "realtime": {
+        "label": "Echtzeit",
+        "description": "Änderungen live übertragen",
+        "read": "Echtzeit-Bindungen auflisten",
+        "write": "Echtzeit-Übertragung ein- und ausschalten"
+      },
+      "flows": {
+        "label": "Abläufe",
+        "description": "Automatisierte Abläufe und ihre Läufe",
+        "read": "Abläufe und ihren Verlauf auflisten",
+        "write": "Abläufe erstellen, bearbeiten und auslösen"
+      },
+      "functions": {
+        "label": "Edge Functions",
+        "description": "Serverlose Funktionen und ihre Ausführungen",
+        "read": "Funktionen und Logs auflisten",
+        "write": "Funktionen bereitstellen, ändern und ausführen"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints, die aus Tabellenblättern Backends machen",
+        "read": "Blueprints auflisten",
+        "write": "Analysieren, freigeben und Apps erzeugen"
+      },
+      "integrations": {
+        "label": "Integrationen",
+        "description": "GitHub, Vercel und weitere Verbindungen",
+        "read": "Verbundene Integrationen auflisten",
+        "write": "Integrationen verbinden und trennen"
+      },
+      "backups": {
+        "label": "Backups und Export",
+        "description": "Backups, Exporte und Wiederherstellungen von Projekten",
+        "read": "Backups und Exporte auflisten",
+        "write": "Backups erstellen, Projekte exportieren und wiederherstellen"
+      },
+      "secrets": {
+        "label": "API-Schlüssel und Secrets",
+        "description": "API-Schlüssel des Projekts und Zugangsdaten",
+        "read": "API-Schlüssel des Projekts und Verbindungsdaten lesen",
+        "write": "API-Schlüssel und Zugangsdaten des Projekts rotieren"
+      },
+      "logs": {
+        "label": "Logs und Aktivität",
+        "description": "Aktivitätsverlauf und Anfrage-Logs",
+        "read": "Aktivitätsverlauf und Logs lesen"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "description": "Produktfeedback: Ihre eigenen Meldungen oder alle Meldungen für einen Root-Administrator",
+        "read": "Feedbacks mit Kommentaren und Verlauf auflisten",
+        "write": "Feedbacks kommentieren und ihren Status ändern"
+      }
+    }
   }
 }

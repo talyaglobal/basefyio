@@ -9,7 +9,7 @@
   "notRun": "실행 안 됨",
   "dryRunButton": "드라이 런({count})",
   "apply": "적용",
-  "pending": "미적용 {pending}개 · {repo} @ {ref}",
+  "pending": "{pending, plural, other {미적용 #개}} · {repo} @ {ref}",
   "dryRunTitle": "드라이 런(롤백됨)",
   "appliedTitle": "적용됨",
   "confirmTitle": "{count, plural, other {마이그레이션 파일 {count}개를 적용하시겠습니까?}}",

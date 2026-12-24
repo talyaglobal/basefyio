@@ -34,7 +34,7 @@
     "count": "{selected, number} dari {total, number} dipilih",
     "deactivate": "{count, plural, other {Nonaktifkan # Proyek}}",
     "delete": "{count, plural, other {Hapus # Proyek}}",
-    "clear": "Batalkan",
+    "clear": "Batalkan pilihan",
     "moveToFolder": "Pindahkan ke folder",
     "noFolder": "Tanpa folder (keluarkan)",
     "createFolder": "Buat folder baru",

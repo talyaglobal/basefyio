@@ -231,6 +231,22 @@
     "9eff276f8b26",
     "4613d9bd32ba"
   ],
+  "calledBy.async": [
+    "6d47a74ced48",
+    "e142db36bf6e"
+  ],
+  "calledBy.cron": [
+    "f4830a1dae29",
+    "e1ad30dfb0f5"
+  ],
+  "calledBy.event": [
+    "4e1f49a9c8ae",
+    "af9e77ea9137"
+  ],
+  "calledBy.http": [
+    "f1ee1152c8b2",
+    "e54ae6a1bea8"
+  ],
   "code.activate": [
     "e1fcb2c61924",
     "0abf4acb7377"
@@ -265,7 +281,7 @@
   ],
   "code.buildLog": [
     "91d9414aee8a",
-    "39456c8e6d0f"
+    "4f7738ecc102"
   ],
   "code.built": [
     "cfe0e6cbcf5c",
@@ -597,11 +613,11 @@
   ],
   "detail.tab.invocations": [
     "5f5a1d734753",
-    "b6ca096f830f"
+    "f646557fa73f"
   ],
   "detail.tab.logs": [
     "ea2100dc89ae",
-    "b4026e97bc84"
+    "ea2100dc89ae"
   ],
   "detail.tab.metrics": [
     "a58da793c725",
@@ -729,11 +745,11 @@
   ],
   "invocations.caption": [
     "02b0cfcb4153",
-    "a9e34d48e505"
+    "e8b24e6c6011"
   ],
   "invocations.detailFailed": [
     "5fbbe7c448d9",
-    "ffe72b4e9128"
+    "b2ebeec24c4c"
   ],
   "invocations.details": [
     "45989de49fb7",
@@ -749,11 +765,11 @@
   ],
   "invocations.empty": [
     "1d1b55485fc9",
-    "1d2041957395"
+    "b38bee6f2b74"
   ],
   "invocations.emptyFiltered": [
     "b4b85abc2335",
-    "9e42c43b909b"
+    "8c593c5f3082"
   ],
   "invocations.error": [
     "54a0e8c17ebb",
@@ -773,7 +789,7 @@
   ],
   "invocations.loadFailed": [
     "8dc577c04297",
-    "7c43c3a4511a"
+    "c9c004eab627"
   ],
   "invocations.loadOlder": [
     "2fd15b734915",
@@ -785,11 +801,11 @@
   ],
   "invocations.logs": [
     "ea2100dc89ae",
-    "b4026e97bc84"
+    "ea2100dc89ae"
   ],
   "invocations.logsLabel": [
     "5a408a81ad8d",
-    "54d565328ddf"
+    "5c6fbf26a880"
   ],
   "invocations.moreFailed": [
     "4156201f9db5",
@@ -797,7 +813,7 @@
   ],
   "invocations.noLogs": [
     "b00d0004f7bb",
-    "b82aa102aa09"
+    "8ae07c446cb3"
   ],
   "invocations.open": [
     "ed077f3d8125",
@@ -805,7 +821,7 @@
   ],
   "invocations.openLabel": [
     "6ed78f7183cd",
-    "f85f2a203129"
+    "055e9c373ec2"
   ],
   "invocations.refresh": [
     "0e9161011702",
@@ -829,7 +845,7 @@
   ],
   "invocations.title": [
     "05adee5dad71",
-    "63d6160302c5"
+    "c0cba3ee9bcf"
   ],
   "invocations.trigger": [
     "8b9c643731c9",
@@ -913,23 +929,23 @@
   ],
   "logs.dropped": [
     "bc02fd9a15c0",
-    "7e7853e09e6b"
+    "3f4ecc915a8e"
   ],
   "logs.droppedDescription": [
     "f5ae77cde1fb",
-    "e3dd4a5f2ee5"
+    "89048cfda9e0"
   ],
   "logs.empty": [
     "3bf3ef32055c",
-    "2a917f8c81f3"
+    "31b6be543bd9"
   ],
   "logs.label": [
     "7f640d012c71",
-    "6591e45c6c67"
+    "91b32516fa25"
   ],
   "logs.levels": [
     "3eae1fa7efca",
-    "d412025032c9"
+    "53ec7d3b7800"
   ],
   "logs.live": [
     "0d602257b0ad",
@@ -937,7 +953,7 @@
   ],
   "logs.noMatch": [
     "9ef1917c97e1",
-    "1f0f30ab2d87"
+    "636ae8cf4316"
   ],
   "logs.pause": [
     "858e4ba7a29f",
@@ -949,7 +965,7 @@
   ],
   "logs.readFailed": [
     "2aa6c7b4a443",
-    "558f73893505"
+    "03cd9ce8d7cc"
   ],
   "logs.resume": [
     "d640c7421da0",
@@ -957,7 +973,7 @@
   ],
   "logs.searchLabel": [
     "afbb10c88076",
-    "823c1c2b6283"
+    "37b42d0ce7e1"
   ],
   "logs.searchPlaceholder": [
     "ddf0602b21a7",
@@ -1357,7 +1373,7 @@
   ],
   "schedules.deleteText": [
     "438c73415c8e",
-    "3cc2d21be2ff"
+    "c292a31ca189"
   ],
   "schedules.deleteTitle": [
     "394eaa57fe33",
@@ -1543,6 +1559,34 @@
     "8e37953d23da",
     "7e347daa5ec7"
   ],
+  "status.crashed": [
+    "4006e15c5e25",
+    "97e28fc318a7"
+  ],
+  "status.deferred": [
+    "fd4879b3f653",
+    "b3cb58af2a74"
+  ],
+  "status.error": [
+    "54a0e8c17ebb",
+    "f6cc01cb7edb"
+  ],
+  "status.ok": [
+    "6d9a6f97a5fd",
+    "21529bef17c8"
+  ],
+  "status.rejected": [
+    "66b873543aeb",
+    "a9148e8654e8"
+  ],
+  "status.skipped": [
+    "12698ce1ea5c",
+    "538eb08f1367"
+  ],
+  "status.timeout": [
+    "9718cc761cfd",
+    "ef8fa255731e"
+  ],
   "templatePicker.access": [
     "b590eee495bd",
     "d1a648526dd8"
@@ -1681,7 +1725,7 @@
   ],
   "test.functionErrorDescription": [
     "10b82dbf6eb3",
-    "d4c4897a049b"
+    "61bfdba06de9"
   ],
   "test.functionErrorTitle": [
     "bdd9d3febafc",
@@ -1701,11 +1745,11 @@
   ],
   "test.intro": [
     "4b01285aa783",
-    "69717b2c54f2"
+    "90b965975029"
   ],
   "test.invocation": [
     "3a2e9a5d5e60",
-    "78a884dff52e"
+    "a9a7a51cc393"
   ],
   "test.keyHelp.key": [
     "354b256a65eb",
@@ -1898,6 +1942,22 @@
   "triggers.enableLabel": [
     "3783a052d0fc",
     "ac5a5c770a28"
+  ],
+  "triggers.eventStatus.dead": [
+    "ec9b10a4a79c",
+    "99db62b0a629"
+  ],
+  "triggers.eventStatus.delivered": [
+    "906115657390",
+    "5e0ba703b161"
+  ],
+  "triggers.eventStatus.pending": [
+    "6e293a8c009e",
+    "6a61e4e02dfb"
+  ],
+  "triggers.eventStatus.running": [
+    "f4ccae29e1bb",
+    "f85fd2bc5619"
   ],
   "triggers.eventsCaption": [
     "5be3cc83e90f",
@@ -2093,7 +2153,7 @@
   ],
   "versions.buildLog": [
     "91d9414aee8a",
-    "39456c8e6d0f"
+    "4f7738ecc102"
   ],
   "versions.built": [
     "cfe0e6cbcf5c",

@@ -75,6 +75,22 @@
     "0b83066c4578",
     "7ae984ad4f48"
   ],
+  "domain.crm": [
+    "130f70ae5b44",
+    "130f70ae5b44"
+  ],
+  "domain.hr": [
+    "15e68b1f4657",
+    "b578219f9bb3"
+  ],
+  "domain.inventory": [
+    "b11a85b296a9",
+    "780c5fd5b105"
+  ],
+  "domain.orders": [
+    "1c168adb00d2",
+    "3d5436ea23d2"
+  ],
   "editor.addColumn": [
     "98be79c6ebd0",
     "143eb0bfdf5f"
@@ -247,6 +263,10 @@
     "8eccefd51d73",
     "55d09407bdf7"
   ],
+  "list.untitled": [
+    "f59ab8d1331b",
+    "67bee6acfc3c"
+  ],
   "loading": [
     "ba3bbbe10d8b",
     "4927a53bcc88"
@@ -274,6 +294,38 @@
   "retry": [
     "d8b8392e2c54",
     "b8784c8dd563"
+  ],
+  "safety.destructive": [
+    "c3e58a73609d",
+    "17a7770cdfbc"
+  ],
+  "safety.review": [
+    "aff0766a5290",
+    "ffcf372a457f"
+  ],
+  "safety.safe": [
+    "4f9f0dabcd26",
+    "afb63a620bdc"
+  ],
+  "status.APPROVED": [
+    "87b42e40c2a2",
+    "b42cb548c1d4"
+  ],
+  "status.DRAFT": [
+    "ebf12ef47cf5",
+    "2a2fd29bd27a"
+  ],
+  "status.FAILED": [
+    "031a8f0f659d",
+    "28384d7afd2e"
+  ],
+  "status.GENERATED": [
+    "827ec8d9f99d",
+    "11448fff91a4"
+  ],
+  "status.GENERATING": [
+    "3607d4f487c6",
+    "969ef41f7e5b"
   ],
   "title": [
     "130a64997406",

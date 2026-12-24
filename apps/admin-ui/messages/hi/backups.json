@@ -109,6 +109,10 @@
       "tables": "टेबल",
       "mismatches": "बेमेल",
       "duration": "अवधि"
+    },
+    "trigger": {
+      "manual": "मैन्युअल",
+      "scheduled": "शेड्यूल के अनुसार"
     }
   }
 }

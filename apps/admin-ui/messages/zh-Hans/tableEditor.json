@@ -63,7 +63,7 @@
     "loadFailedHint": "你的表仍然存在，只是列表未能加载。",
     "retry": "重试",
     "gone": "“{name}”已不存在；它已被删除或重命名。",
-    "searchPlaceholder": "搜索表和集合…",
+    "searchPlaceholder": "搜索…",
     "search": "按名称搜索表和集合",
     "clearSearch": "清除表搜索",
     "filter": "按数据类型筛选",
@@ -134,7 +134,7 @@
     "label": "{name} 的行",
     "selected": "{count, plural, other {已选择 # 行}}",
     "deleteSelected": "删除所选",
-    "clear": "清除",
+    "clear": "取消选择",
     "selectAll": "选择所有行",
     "selectRow": "选择第 {number} 行",
     "sortNone": "点击按 A→Z 排序",
@@ -278,15 +278,15 @@
         "description": "自增大整数"
       },
       "integer": {
-        "label": "Integer",
+        "label": "整数",
         "description": "整数（-21 亿到 21 亿）"
       },
       "bigint": {
-        "label": "Big Integer",
+        "label": "大整数",
         "description": "大整数"
       },
       "smallint": {
-        "label": "Small Integer",
+        "label": "小整数",
         "description": "小整数（-32K 到 32K）"
       },
       "numeric": {

@@ -627,6 +627,27 @@
     "noEvents": "Belum ada peristiwa.",
     "eventsCaption": "Peristiwa terbaru fungsi ini",
     "answerError": "error",
-    "runEvent": "Jalankan peristiwa {id} lagi"
+    "runEvent": "Jalankan peristiwa {id} lagi",
+    "eventStatus": {
+      "pending": "Menunggu",
+      "running": "Berjalan",
+      "delivered": "Terkirim",
+      "dead": "Dead"
+    }
+  },
+  "status": {
+    "ok": "Berhasil",
+    "error": "Error",
+    "timeout": "Waktu habis",
+    "crashed": "Crash",
+    "rejected": "Ditolak",
+    "skipped": "Dilewati",
+    "deferred": "Ditunda"
+  },
+  "calledBy": {
+    "http": "Request HTTP",
+    "cron": "Jadwal",
+    "event": "Peristiwa",
+    "async": "Panggilan latar belakang"
   }
 }

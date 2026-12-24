@@ -93,7 +93,7 @@
   ],
   "guide.rail": [
     "8dd65d0952ed",
-    "95472f650a2b"
+    "efbd1c4defe4"
   ],
   "guide.resize": [
     "8aed6fd22886",
@@ -289,7 +289,7 @@
   ],
   "nav.apiTokens": [
     "674d6510aabb",
-    "5efaaeeee66e"
+    "d1c44881b4a5"
   ],
   "nav.billing": [
     "3ac8bbca9a74",
@@ -402,6 +402,10 @@
   "sessionEnded.signIn": [
     "bfd402b2f6f3",
     "a329a32263a4"
+  ],
+  "sidePanel.ai": [
+    "11fb682be0a0",
+    "fd184691f986"
   ],
   "sidePanel.close": [
     "5835fa31c9f7",
@@ -526,10 +530,6 @@
   "tab.page.overview": [
     "d4b1ea5708dd",
     "4d2bb368f919"
-  ],
-  "tab.page.profile": [
-    "d696a35bdd18",
-    "e267d343821f"
   ],
   "tab.page.projectOverview": [
     "89e313e15d5a",

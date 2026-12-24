@@ -15,9 +15,9 @@
       "description": "बिना तय स्कीमा वाले JSON डॉक्यूमेंट का NoSQL कलेक्शन।"
     },
     "entity": {
-      "name": "Entity",
+      "name": "एंटिटी",
       "short": "Data Engine डॉक्यूमेंट",
-      "description": "Data Engine की entity, जिसके डॉक्यूमेंट स्कीमा से जाँचे जाते हैं।"
+      "description": "Data Engine की एंटिटी, जिसके डॉक्यूमेंट स्कीमा से जाँचे जाते हैं।"
     }
   },
   "table": {
@@ -43,19 +43,20 @@
       "type": "प्रकार",
       "primaryKey": "PK",
       "nullable": "Null",
-      "unique": "Uniq",
+      "unique": "यूनीक",
       "default": "डिफ़ॉल्ट"
     },
     "primaryKeyTitle": "प्राइमरी key",
     "primaryKey": "प्राइमरी key",
-    "nullableTitle": "Nullable: ? का मतलब कॉलम खाली हो सकता है, ! का मतलब वैल्यू ज़रूरी है",
-    "nullable": "Nullable",
-    "alreadyUnique": "प्राइमरी key पहले से unique होती है",
-    "unique": "Unique",
+    "nullableTitle": "? का मतलब कॉलम खाली हो सकता है, ! का मतलब वैल्यू ज़रूरी है",
+    "nullable": "खाली हो सकता है",
+    "alreadyUnique": "प्राइमरी key पहले से यूनीक होती है",
+    "unique": "यूनीक",
     "uniqueLetter": "U",
     "defaultPlaceholder": "डिफ़ॉल्ट",
     "removeColumn": "कॉलम हटाएँ",
-    "submit": "टेबल बनाएँ"
+    "submit": "टेबल बनाएँ",
+    "created": "टेबल “{name}” बनी"
   },
   "collection": {
     "name": "कलेक्शन का नाम",
@@ -68,21 +69,21 @@
     "hint": "कोई कॉलम तय नहीं करना — डॉक्यूमेंट में कोई भी JSON ढाँचा हो सकता है। कलेक्शन बनाते ही डॉक्यूमेंट डाल सकते हैं।",
     "submit": "कलेक्शन बनाएँ"
   },
-  "entityIntro": "Entity को Data Engine संभालता है: डॉक्यूमेंट वर्शन वाले स्कीमा से जाँचे जाते हैं और records API से मिलते हैं। entity तय करने के लिए आगे बढ़ें।",
+  "entityIntro": "एंटिटी को Data Engine संभालता है: डॉक्यूमेंट वर्शन वाले स्कीमा से जाँचे जाते हैं और records API से मिलते हैं। एंटिटी तय करने के लिए आगे बढ़ें।",
   "continue": "आगे बढ़ें",
   "entity": {
-    "title": "Entity बनाएँ",
-    "description": "अपने ऐप के डेटा के लिए नया entity प्रकार तय करें।",
-    "nameRequired": "Entity का नाम ज़रूरी है",
+    "title": "एंटिटी बनाएँ",
+    "description": "अपने ऐप के डेटा के लिए नया एंटिटी प्रकार तय करें।",
+    "nameRequired": "एंटिटी का नाम ज़रूरी है",
     "displayNameRequired": "दिखने वाला नाम ज़रूरी है",
-    "created": "Entity \"{name}\" बन गई",
+    "created": "एंटिटी \"{name}\" बन गई",
     "name": "लॉजिकल नाम",
     "namePlaceholder": "जैसे patients, orders, tasks",
     "displayName": "दिखने वाला नाम",
     "displayNamePlaceholder": "जैसे Patients, Orders, Tasks",
     "displayNameHint": "ज़रूरी: डैशबोर्ड में दिखने वाला नाम।",
     "about": "विवरण (वैकल्पिक)",
-    "aboutPlaceholder": "इस entity में क्या रहता है",
+    "aboutPlaceholder": "इस एंटिटी में क्या रहता है",
     "submit": "बनाएँ"
   }
 }

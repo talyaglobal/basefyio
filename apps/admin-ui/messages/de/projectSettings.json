@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com oder ihrname.{suffix}",
     "title": "Eigene Domains",
     "intro": "Stellen Sie die API dieses Projekts unter eigenem Hostnamen mit eigenem TLS-Zertifikat bereit. Vor jeder Zertifikatsanfrage weisen Sie per DNS-Eintrag nach, dass Sie den Hostnamen kontrollieren. Bis zu {max} Domains je Projekt.",
-    "price": "Jede Domain kostet ${price} pro Monat.",
+    "price": "Jede Domain kostet {price} pro Monat.",
     "sendRequest": "Anfrage senden",
     "verify": "Prüfen",
     "removeLabel": "{hostname} entfernen",
@@ -234,7 +234,7 @@
     "save": "Schlüssel speichern",
     "test": "Verbindung testen",
     "using": "{provider} wird verwendet ({hint})",
-    "usage": "Plattform-KI in diesem Monat ({month}): ${used} von ${cap} in {count} {calls, plural, one {Aufruf} other {Aufrufen}} verbraucht. Beim Limit pausiert der Assistent bis zum nächsten Monat; fügen Sie oben Ihren eigenen Schlüssel hinzu, um ohne Limit weiterzumachen."
+    "usage": "Plattform-KI in diesem Monat ({month}): {used} von {cap} in {count} {calls, plural, one {Aufruf} other {Aufrufen}} verbraucht. Beim Limit pausiert der Assistent bis zum nächsten Monat; fügen Sie oben Ihren eigenen Schlüssel hinzu, um ohne Limit weiterzumachen."
   },
   "inactivity": {
     "saved": "Gespeichert",
