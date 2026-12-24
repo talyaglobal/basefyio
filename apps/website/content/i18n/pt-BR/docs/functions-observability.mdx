@@ -1,0 +1,152 @@
+---
+title: "Funções: métricas, logs e alertas"
+heading: "Funções: métricas, logs e alertas"
+description: "Veja como as suas Funções do basefyio se comportam: gráficos de chamadas e erros, durações e inicializações a frio, logs pesquisáveis e ao vivo, e alertas por e-mail ou webhook assinado quando a taxa de erro sobe, um agendamento falha ou as chamadas mensais estão acabando."
+nav: "Observabilidade"
+icon: "radio"
+keywords: ["funções","métricas","logs","logs ao vivo","alertas","webhook","taxa de erro","p95","inicialização a frio","observabilidade","monitoramento","status"]
+appliesTo: "Hosted"
+---
+
+Três ferramentas mostram como as suas funções estão: **métricas** (quantas chamadas, quantas falharam, com que rapidez), **logs** (o que o seu código imprimiu) e **alertas** (uma mensagem para você quando algo precisa de atenção). No painel, a página de uma função tem as abas Visão geral, Métricas, Código, Teste, Invocações, Logs, Versões, Agendamentos, Gatilhos e Secrets, e a página Funções tem um cartão Alertas.
+
+## Métricas \{#metrics\}
+
+A aba Métricas traça as chamadas e os erros, a duração mediana (p50) e do percentil 95 (p95), as inicializações a frio e o tempo de CPU de uma função, na última hora, em 24 horas, 7 dias ou 14 dias. Pelo terminal:
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range` é `1h`, `24h`, `7d` ou `14d` (padrão `24h`). Os mesmos números vêm da API:
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+Ela exige o escopo `functions:read`. A resposta traz o intervalo, o tamanho do bucket, o período, um total e uma série:
+
+| Campo | Significado |
+| --- | --- |
+| `range`, `bucketSeconds`, `from`, `to` | o intervalo pedido, o tamanho de um bucket em segundos e o período coberto |
+| `totals` | os números do período inteiro |
+| `series` | uma entrada por bucket, com o horário inicial `t` e os mesmos números; buckets vazios são omitidos |
+
+Os buckets são de 1 minuto para `1h`, 15 minutos para `24h`, 2 horas para `7d` e 4 horas para `14d`. Os números, em `totals` e em cada bucket (`serverErrors` só está em `totals`):
+
+| Número | Significado |
+| --- | --- |
+| `calls` | chamadas feitas |
+| `errors` | chamadas em que a função falhou: status `error`, `timeout` ou `crashed`, o que **inclui as respostas 4xx do seu próprio código** |
+| `serverErrors` | a parte de `errors` que é uma resposta 5xx, um estouro de tempo ou uma falha do processo |
+| `rejected` | chamadas recusadas antes de o seu código ser executado (uma cota, um limite de requisições, um runtime indisponível) |
+| `coldStarts` | chamadas que esperaram a função ser carregada |
+| `p50Ms`, `p95Ms` | duração mediana e do percentil 95, em milissegundos |
+| `avgCpuMs` | tempo médio de CPU por chamada, em milissegundos |
+
+`serverErrors` é o melhor número para acompanhar a saúde da sua função, porque uma resposta 4xx, como um erro de validação, geralmente é o seu código funcionando como projetado. As métricas são calculadas a partir do histórico de chamadas de 14 dias, então não acrescentam custo, e a resposta fica em cache por até 30 segundos.
+
+## Logs \{#logs\}
+
+Tudo o que uma função escreve com `console.log`, `info`, `warn`, `error` e `debug` é coletado, com o nível. As linhas são mantidas por 7 dias; um projeto armazena no máximo 100.000 linhas por dia, e as linhas além disso são descartadas e contadas. Uma linha é cortada em 10.000 caracteres, e as linhas podem chegar um instante depois de a chamada terminar.
+
+No painel, a aba Logs tem marcadores para cada nível, uma caixa de busca e um modo ao vivo. Pelo terminal:
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| Opção | Significado |
+| --- | --- |
+| `--follow`, `-f` | continua imprimindo novas linhas conforme chegam (`--tail` é um alias) |
+| `--level` | uma lista separada por vírgulas de `debug`, `info`, `log`, `warn`, `error` |
+| `--search` | linhas que contêm este texto, sem diferenciar maiúsculas, no máximo 200 caracteres |
+| `--since` | somente linhas depois de um horário ISO, ou de um tempo atrás como `15m`, `2h` ou `1d` |
+| `--invocation` | somente as linhas de uma chamada |
+| `--limit` | no máximo este número de linhas |
+| `--json` | saída legível por máquina |
+
+A rota da API é `GET /api/projects/:projectId/functions/:slug/logs`, com estes parâmetros de query:
+
+| Parâmetro | Significado |
+| --- | --- |
+| `limit` | de 1 a 1.000, padrão 200 |
+| `since` | um horário ISO; o padrão é a última hora |
+| `invocationId` | somente as linhas de uma chamada |
+| `level` | uma lista separada por vírgulas de `debug,info,log,warn,error` |
+| `q` | texto a buscar, no máximo 200 caracteres, um trecho sem diferenciar maiúsculas |
+| `after` | um id de linha de log, para acompanhar ao vivo |
+
+Com `after`, a resposta traz as linhas com id maior dos últimos 15 minutos, das mais antigas para as mais novas, para que um cliente possa consultar periodicamente e imprimir apenas o que é novo; ela também captura linhas que chegam atrasadas. A resposta tem `nextAfter`: o maior id retornado, ou o `after` que você enviou quando não há nada novo. Envie `nextAfter` como `after` na próxima consulta.
+
+## Alertas \{#alerts\}
+
+Um alerta avisa quando algo precisa de atenção, para que você não precise ficar olhando os gráficos. Há um conjunto de configurações de alerta por projeto. No painel, elas ficam na página Funções; a API é:
+
+| Método | Caminho | Finalidade |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | ler as configurações (escopo `functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | alterá-las (escopo `functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | criar um novo secret de assinatura do webhook e retorná-lo uma única vez: `{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | enviar um alerta de teste: `{ emails, webhook: { status, error } or null }` |
+
+### O que pode gerar alerta \{#what-can-alert\}
+
+| Alerta | Quando dispara | Configuração |
+| --- | --- | --- |
+| Taxa de erro | a cada 5 minutos, para cada função, sobre os últimos 15 minutos, as respostas 5xx, estouros de tempo e falhas divididos pelas chamadas; é enviado **uma vez** quando uma função cruza o limite com pelo menos `minCalls` chamadas, e mais uma vez quando ela se recupera, depois do que pode disparar de novo | `errorRate`: ativado por padrão, limite de 10%, pelo menos 20 chamadas |
+| Agendamento com falha | uma execução agendada que continuou falhando depois da última nova tentativa; no máximo um alerta por agendamento por hora | `failedSchedules`: ativado por padrão |
+| Cota | as suas chamadas mensais chegam a 80% e a 100% | `quota`: ativado por padrão |
+
+Os proprietários da equipe sempre recebem o e-mail de cota. A opção `quota` acrescenta a ele os endereços extras e o webhook.
+
+### Configurações \{#settings\}
+
+| Configuração | Significado |
+| --- | --- |
+| `notifyOwners` | enviar alertas aos proprietários da equipe (ativado por padrão) |
+| `emails` | até 5 endereços extras |
+| `webhookUrl` | um endereço HTTPS em um host público que recebe cada alerta |
+| `webhookSecretSet` | se existe um secret de assinatura (o secret em si nunca é lido de volta) |
+| `errorRate.enabled`, `.thresholdPct`, `.minCalls` | o alerta de taxa de erro: ativado ou desativado, um limite de 1 a 100 por cento e um número mínimo de chamadas de 1 a 10.000 |
+| `failedSchedules` | o alerta de agendamento com falha, ativado ou desativado |
+| `quota` | o alerta de cota para os endereços extras e o webhook, ativado ou desativado |
+| `updatedAt` | quando as configurações foram alteradas pela última vez |
+
+O PUT que define ou altera pela primeira vez um endereço de webhook retorna `webhookSecret` **uma única vez**: guarde-o nesse momento. Use rotate-secret para obter um novo. As respostas 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL` e `INVALID_THRESHOLD` dizem qual configuração foi recusada. Rotate-secret responde 400 `NO_WEBHOOK` quando nenhum endereço de webhook está definido. Use a rota de teste para enviar um alerta de teste aos endereços e ao webhook: `emails` é o número de endereços que receberam e-mail e `webhook`, o resultado da entrega. Ela permite 10 testes por hora; acima disso, responde 429 `TOO_MANY_TESTS`.
+
+### O webhook \{#the-webhook\}
+
+Cada alerta é um `POST` de JSON para o seu endereço de webhook:
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type` é um de `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` ou `test`. `function` é o nome da função, ou `null` quando o alerta não se refere a uma função específica. `details` traz os números por trás do alerta; leia apenas os campos de que precisar, porque outros podem ser acrescentados:
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`, `serverErrors`, `errorRatePct`, `thresholdPct`, `windowMinutes` |
+| `function.error_rate_resolved` | `calls`, `serverErrors`, `thresholdPct`, `windowMinutes` |
+| `function.schedule_failed` | `scheduleId`, `status`, `httpStatus`, `error`, `attempts` |
+| `function.quota` | `threshold` (80 ou 100), `used`, `limit` |
+| `test` | nada |
+
+A chamada leva o cabeçalho `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`, feito com o seu secret de assinatura. Verifique-o antes de confiar na chamada. O modelo de [webhook de pagamento](/docs/functions-payment-webhook) verifica exatamente esse esquema, então você pode fazer o deploy dele como está para receber alertas em uma função sua: defina o secret de assinatura como `WEBHOOK_SIGNING_SECRET` e `x-basefyio-signature` como `WEBHOOK_SIGNATURE_HEADER`.
+
+O webhook tem um tempo limite de 10 segundos, os redirecionamentos não são seguidos e uma entrega com falha **não é tentada novamente**, então responda 2xx rapidamente e mantenha o alerta por e-mail ativado como segunda via.
+
+## Página de status \{#status-page\}
+
+Quando as Funções estão ativadas no servidor, uma linha **Funções** aparece na [página de status]({{STATUS_URL}}). Ela é atualizada quando há um incidente; não há verificação automática na página pública.

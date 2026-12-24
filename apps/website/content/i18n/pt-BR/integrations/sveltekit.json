@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SvelteKit: backend para apps Svelte",
+  "description": "Use o basefyio com o SvelteKit para acesso ao banco de dados, autenticação e armazenamento. O SDK basefyio-js funciona em funções load, endpoints e componentes.",
+  "intro": "O SvelteKit cobre roteamento e renderização; o basefyio cobre o backend. Use o basefyio-js em funções load e endpoints de servidor para buscar e alterar dados.",
+  "setupTitle": "Crie o cliente",
+  "setupNote": "Use variáveis de ambiente PUBLIC_ com a chave anon no código de cliente/load. Mantenha as chaves service em variáveis de ambiente privadas, para lógica exclusiva de servidor.",
+  "usageTitle": "Carregar dados de uma rota",
+  "benefits.0.title": "Funciona em funções load",
+  "benefits.0.body": "Busque dados durante o SSR ou no cliente com a mesma chamada do SDK.",
+  "benefits.1.title": "Sem código repetitivo de backend",
+  "benefits.1.body": "Dispense endpoints para acesso básico a dados — consulte o banco de dados diretamente.",
+  "benefits.2.title": "Autenticação e armazenamento incluídos",
+  "benefits.2.body": "bf.auth e bf.storage cobrem login e upload de arquivos sem configuração extra.",
+  "faqs.0.question": "Posso usar o basefyio em endpoints de servidor do SvelteKit?",
+  "faqs.0.answer": "Sim. Crie um cliente de servidor com uma chave service em +server.ts ou +page.server.ts para operações confiáveis, e um cliente público para o navegador.",
+  "faqs.1.question": "A segurança em nível de linha continua valendo?",
+  "faqs.1.answer": "Sim. Com a chave anon, toda consulta é limitada pelas suas políticas de segurança em nível de linha."
+}

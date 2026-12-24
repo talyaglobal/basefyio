@@ -1,0 +1,69 @@
+---
+title: "Funktionen: geplante Jobs"
+heading: "Geplante Jobs"
+description: "Führen Sie eine basefyio-Funktion nach einem Cron-Fahrplan mit Zeitzone, Wiederholungen und der Schaltfläche „Jetzt ausführen“ aus: wie Läufe entstehen, übersprungen und wiederholt werden, mit einem Bereinigungsjob als Beispiel."
+nav: "Geplante Jobs"
+icon: "terminal"
+keywords: ["Funktionen","Cron","Zeitplan","geplant","Zeitzone","Wiederholungen","Jetzt ausführen","Bereinigung","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+Ein Zeitplan ruft eine Funktion nach einem Cron-Fahrplan auf: jede Nacht alte Zeilen aufräumen, eine tägliche Zusammenfassung senden, einen Cache aktualisieren. Ein geplanter Lauf ist ein normaler Aufruf der Funktion, sodass Sie in einem Job alles tun können, was Sie in einer Funktion tun können.
+
+## Ein Beispiel: nächtliche Bereinigung \{#an-example-nightly-clean-up\}
+
+Die Vorlage löscht Zeilen aus einer Tabelle, die älter als eine Anzahl von Tagen sind. Sie weist jeden Aufrufer ab, außer einem Zeitplan (oder einem Aufruf mit dem Service-Schlüssel), sodass ein Projektschlüssel allein keine Bereinigung starten kann.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Fügen Sie dann den Zeitplan hinzu. Dieser läuft jeden Tag um 03:15 Uhr in der Zeitzone Istanbul, wiederholt einen fehlgeschlagenen Lauf bis zu zweimal und übergibt die zu bereinigende Tabelle:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+Die Funktion löscht Zeilen, probieren Sie sie daher zuerst an einer Kopie der Tabelle aus.
+
+## So entsteht ein Lauf \{#how-a-run-is-made\}
+
+- Jeder Lauf ruft die Funktion mit `POST` auf. Der JSON-Body ist das `payload` des Zeitplans (bis zu 64 KiB), und der Header `x-bf-trigger: cron` wird gesetzt.
+- Der Aufruf läuft als Service-Rolle: Die Anfrage enthält den Service-Schlüssel des Projekts in `apikey` und `Authorization`. Eine Funktion im Modus `key` oder `user` akzeptiert sie daher. Eine Funktion, die einen Zeitplan von einem Aufrufer unterscheiden muss, prüft `x-bf-trigger`, wie es die Vorlage tut.
+- Läufe erscheinen mit dem Auslöser `cron` in den Ausführungen der Funktion und zählen wie jeder Aufruf zu den monatlichen Aufrufen und Limits.
+- Ein Lauf wird **übersprungen**, solange der vorherige Lauf desselben Zeitplans noch läuft.
+- Ein pausiertes oder schlafendes Projekt wird von einem Zeitplan nicht geweckt.
+
+## Cron und Zeitzone \{#cron-and-time-zone\}
+
+Der Ausdruck hat fünf Felder: Minute, Stunde, Tag des Monats, Monat, Wochentag. Er wird in der **Zeitzone** des Zeitplans gelesen, einem IANA-Namen wie `Europe/Istanbul` oder `America/New_York`; Standard ist `UTC`.
+
+Die Sommerzeitumstellung folgt der Zone: Eine lokale Uhrzeit, die nicht existiert (die im Frühjahr übersprungene Stunde), läuft nicht, und eine lokale Uhrzeit, die zweimal vorkommt (die im Herbst wiederholte Stunde), läuft einmal.
+
+Das kürzeste Intervall zwischen zwei Läufen beträgt 5 Minuten in Free und 1 Minute in den bezahlten Tarifen. Eine Funktion kann höchstens 10 Zeitpläne haben und ein Projekt höchstens 100.
+
+## Wiederholungen \{#retries\}
+
+Ein Zeitplan hat `maxRetries` von 0 bis 3 (Standard 0). Nur Fehlschläge, die vorübergehend aussehen, werden wiederholt: eine 5xx-Antwort, eine Zeitüberschreitung, ein Absturz und eine Ablehnung, weil die Laufzeit nicht verfügbar war. Eine 4xx-Antwort Ihres eigenen Codes wird **nicht** wiederholt, weil ein erneuter Lauf dieselbe Antwort liefern würde.
+
+Ein fehlgeschlagener Lauf wird nach 1, 2 und 4 Minuten erneut versucht, bis `maxRetries` erreicht ist. Eine ausstehende Wiederholung verfällt, wenn der nächste reguläre Lauf des Zeitplans beginnt. Die Ansicht des Zeitplans zeigt den aktuellen `attempt`, den Zeitpunkt der nächsten Wiederholung (`retryAt`) und den `lastError`. Ein Lauf, der auch nach der letzten Wiederholung fehlschlägt, kann eine [Warnung](/docs/functions-observability#alerts) senden.
+
+## Jetzt ausführen \{#run-now\}
+
+„Jetzt ausführen“ startet sofort einen Lauf mit der Nutzlast des Zeitplans und dem Auslöser `cron`, sodass Sie einen Job testen können, ohne zu warten. Die Funktion gibt es im Dashboard (Tab „Zeitpläne“) und über die API:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+Ein „Jetzt ausführen“ wird einmal versucht: Ein Fehlschlag erscheint in `lastError`, wird aber nicht wiederholt und sendet keine Warnung, und der reguläre Fahrplan bleibt, wie er war. Läuft der vorherige Lauf dieses Zeitplans noch, lautet die Antwort 409 `SCHEDULE_RUNNING`. „Jetzt ausführen“ braucht dieselben Berechtigungen wie ein Deployment, weil dabei Ihr Code mit dem Service-Schlüssel läuft.
+
+## Zeitpläne verwalten \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Das Löschen einer Funktion löscht ihre Zeitpläne. Die Routen und Fehlercodes (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) stehen in der [Functions-API-Referenz](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules).

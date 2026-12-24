@@ -1,0 +1,9 @@
+{
+  "term": "OAuth",
+  "definition": "OAuth adalah standar terbuka untuk otorisasi terdelegasi yang memungkinkan pengguna memberi aplikasi akses terbatas ke akun mereka (misalnya 'Sign in with Google') tanpa membagikan kata sandi.",
+  "body.0": "OAuth 2.0 memungkinkan pengguna mengotorisasi aplikasi untuk bertindak atas namanya lewat penyedia identitas. Aplikasi menerima token, bukan kredensial pengguna, sehingga paparannya terbatas.",
+  "body.1": "OAuth menjalankan alur 'Sign in with Google/GitHub' yang sudah akrab dan menjadi tulang punggung login sosial. Dikombinasikan dengan OpenID Connect, ia juga menyampaikan identitas, bukan hanya otorisasi.",
+  "body.2": "Backend biasanya mengintegrasikan OAuth lewat layanan autentikasi atau penyedia identitas, lalu menerbitkan sesi atau JWT sendiri untuk panggilan API berikutnya.",
+  "seeAlso.0.label": "Backend untuk aplikasi SaaS",
+  "seeAlso.1.label": "Memakai basefyio dengan React Native"
+}

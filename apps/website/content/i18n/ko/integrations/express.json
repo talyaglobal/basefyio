@@ -1,0 +1,19 @@
+{
+  "category": "런타임",
+  "title": "basefyio + Express: Node.js API의 백엔드 데이터 접근",
+  "description": "Express 서버에서 basefyio로 데이터베이스 쿼리, 인증, 스토리지를 사용하세요. 사용자 지정 API, 웹훅, 신뢰된 서버 측 로직에 적합합니다.",
+  "intro": "Express API를 운영 중인가요? 서버 측에서 basefyio-js로 데이터베이스를 읽고 쓰며, 행 수준 보안을 우회하는 신뢰된 작업에는 service 키를 사용하세요.",
+  "setupTitle": "서버 클라이언트 만들기",
+  "setupNote": "service 키는 서버에만 두세요. 신뢰된 작업에 사용하고, 브라우저에서 접근할 수 있는 것에는 행 수준 보안을 적용한 anon 키를 사용하세요.",
+  "usageTitle": "라우트 핸들러에서 사용하기",
+  "benefits.0.title": "신뢰된 서버 접근",
+  "benefits.0.body": "행 수준 보안을 우회해야 하는 작업에는 service 키를 사용하세요.",
+  "benefits.1.title": "사용자 지정 API 추가",
+  "benefits.1.body": "basefyio가 데이터 계층을 처리하는 동안 Express로 자체 엔드포인트를 노출하세요.",
+  "benefits.2.title": "원시 SQL 사용 가능",
+  "benefits.2.body": "쿼리 빌더로 부족한 보고서와 복잡한 쿼리에는 bf.sql을 사용하세요.",
+  "faqs.0.question": "Express로 basefyio 위에 사용자 지정 REST API를 만들 수 있나요?",
+  "faqs.0.answer": "예. 맞춤 엔드포인트와 비즈니스 로직에는 Express를, 데이터 접근에는 service 키를 사용하는 basefyio-js를 사용하세요.",
+  "faqs.1.question": "Express에서는 anon 키와 service 키 중 무엇을 써야 하나요?",
+  "faqs.1.answer": "신뢰된 서버 작업에는 service 키를 사용하세요. 최종 사용자를 대신해 요청을 전달한다면 행 수준 보안이 계속 적용되도록 anon 키를 우선하세요."
+}

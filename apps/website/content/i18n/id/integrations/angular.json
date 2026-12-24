@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Angular: Backend untuk Aplikasi Angular",
+  "description": "Hubungkan aplikasi Angular ke basefyio untuk akses database, autentikasi, dan penyimpanan lewat SDK basefyio-js, dibungkus dalam service yang bisa diinjeksi.",
+  "intro": "Beri aplikasi Angular Anda backend tanpa membangunnya. Bungkus SDK basefyio-js dalam service yang bisa diinjeksi dan gunakan di komponen dan resolver.",
+  "setupTitle": "Buat klien yang bisa diinjeksi",
+  "setupNote": "Taruh anon key di environment.ts. Row-level security menjaganya tetap aman di browser. Jangan pernah menyertakan service key dalam bundle Angular.",
+  "usageTitle": "Gunakan service di komponen",
+  "benefits.0.title": "Ramah dependency injection",
+  "benefits.0.body": "Sediakan klien lewat service yang bisa diinjeksi dan gunakan di mana pun DI Angular menjangkau.",
+  "benefits.1.title": "Backend lengkap sudah termasuk",
+  "benefits.1.body": "Database, autentikasi, dan penyimpanan dari satu SDK — tidak perlu merangkai layanan terpisah.",
+  "benefits.2.title": "Diamankan oleh database",
+  "benefits.2.body": "Row-level security membuat anon key aman disertakan di browser.",
+  "faqs.0.question": "Apakah aman memakai basefyio di aplikasi Angular?",
+  "faqs.0.answer": "Aman, dengan anon key dan row-level security yang diaktifkan. Policy berjalan di database, sehingga pengguna hanya mengakses baris yang diizinkan.",
+  "faqs.1.question": "Bagaimana cara melacak pengguna saat ini di Angular?",
+  "faqs.1.answer": "Sediakan bf.auth.getUser dan bf.auth.onAuthStateChange dari service Anda dan simpan pengguna dalam signal atau subject RxJS."
+}

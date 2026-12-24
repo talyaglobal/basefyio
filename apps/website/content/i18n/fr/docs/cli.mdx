@@ -1,0 +1,418 @@
+---
+title: "Référence de la CLI"
+heading: "Référence de la CLI"
+description: "La CLI basefyio : connexion, projets, migrations, types et travail dans le terminal."
+nav: "CLI"
+icon: "terminal"
+keywords: ["ligne de commande","bf","basefyio init","link","migrate","login"]
+appliesTo: "Hosted and self-hosted"
+---
+
+La CLI basefyio permet de gérer des projets, d’envoyer des schémas, d’exécuter des migrations, de générer des types et plus encore, le tout depuis votre terminal.
+
+## Installation \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+Installe la dernière version publiée. `update` est un alias.
+
+```bash
+basefyio upgrade
+```
+
+## Authentification \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+Connectez-vous à votre compte basefyio. La CLI ouvre votre navigateur par défaut, où vous vous authentifiez auprès du service d’authentification. Après la connexion, une page de confirmation s’affiche : cliquez sur **Autoriser l’accès** pour connecter la CLI à votre compte, ou sur **Annuler** pour abandonner. Vous pouvez fermer l’onglet du navigateur dès que le terminal confirme que vous êtes connecté.
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+Les identifiants sont stockés dans `config.json`, dans le dossier de configuration de votre système pour `basefyio-nodejs` (`~/.config/basefyio-nodejs/` sous Linux), lisibles par vous seul. Exécutez de nouveau `basefyio login` à tout moment pour changer de compte.
+
+La CLI obtient normalement sa propre session : se déconnecter du tableau de bord ne la déconnecte pas, et elle reste connectée tant que vous l’utilisez au moins une fois tous les 30 jours. Si vous vous êtes connecté au tableau de bord avec un mot de passe, le navigateur peut vous demander de le confirmer une fois pour créer cette session distincte ; vous pouvez ignorer cette étape et partager la session du tableau de bord. Quand une session distincte n’est pas possible (par exemple avec une application d’authentification après une connexion par mot de passe), la CLI partage la session du tableau de bord, et la commande de connexion vous indique laquelle vous avez obtenue.
+
+### basefyio logout \{#basefyio-logout\}
+
+Déconnecte et efface les identifiants enregistrés. La session propre à la CLI prend fin sur le serveur ; votre tableau de bord reste connecté.
+
+```bash
+basefyio logout
+```
+
+## Mise en place d’un projet \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+Crée un projet et lie le dossier courant.
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+Lie le dossier courant à un projet existant.
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+Retire du dossier courant le lien avec le projet.
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+Affiche les informations du projet, les identifiants et les chaînes de connexion.
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## Gestion des projets \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+Liste tous les projets de votre équipe active.
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## Base de données \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+Envoie un schéma local vers la base de données distante. Le premier fichier trouvé parmi `prisma/schema.prisma`, `db/schema.sql` et `schema.sql` est utilisé. Raccourci : `basefyio push`.
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+Enregistre la structure de la base de données distante dans `db/schema.sql`, le même script que celui qu’écrit `db dump`. Dans un projet avec `prisma/schema.prisma`, la commande exécute plutôt `prisma db pull`.
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+Supprime toutes les tables de la base de données du projet.
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+Exécute un fichier de données initiales (seed) sur la base de données.
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+Exporte la structure du schéma `public` en SQL : types, tables avec clés et contraintes, fonctions, vues, index, triggers et politiques de sécurité au niveau des lignes. Le fichier peut être appliqué à un projet vide, puis réexécuté sur le même. Il ne contient aucune donnée ; pour cela, utilisez `backup create`. Les extensions à activer au préalable sont nommées en tête du fichier.
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+Affiche les différences entre le schéma Prisma local et la base de données distante.
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+Exécute n’importe quel SQL.
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+Active ou désactive pgvector (embeddings).
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+Définit un nouveau mot de passe pour la base de données du projet. Un mot de passe est généré sauf si vous fournissez le vôtre.
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+Des rôles de base de données supplémentaires avec leur propre connexion, ou des groupes NOLOGIN. Définissez le préfixe des rôles du projet avant de créer des rôles nommés.
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## Inspecter \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+Affiche les tables avec leur nombre de lignes et leur taille.
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## Migrations \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+Crée un nouveau fichier de migration.
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+Applique les migrations en attente.
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+Annule des migrations.
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+Affiche les migrations appliquées et en attente.
+
+```bash
+basefyio migration status
+```
+
+## Génération de code \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+Génère des définitions de types TypeScript à partir du schéma de votre base de données. Les types correspondent à ce que l’API envoie : `bigint` et `numeric` sont des chaînes, pour qu’aucun chiffre ne soit perdu, et un enum est une union de ses valeurs.
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+Écrit un fichier client avec l’ID de votre projet déjà renseigné. `--lang` vaut `typescript` (par défaut), `javascript` ou `python` ; `--output` est un dossier (`./lib` par défaut). Les fichiers TypeScript et JavaScript configurent [`basefyio-js`](/docs/sdk) (`npm install basefyio-js`) ; le fichier Python a besoin de `requests`. La clé est lue dans `BASEFYIO_ANON_KEY`.
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## Utilitaires \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+Affiche vos dernières exécutions SQL sur le projet lié, depuis la CLI et le tableau de bord.
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+Gère les variables du fichier `.env` local du projet lié. Rien n’est envoyé à la plateforme.
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+Les buckets et les clés d’accès S3. Une clé fonctionne avec tout client S3 standard (AWS SigV4, path-style) et n’atteint que les buckets de ce projet ; son secret est affiché une seule fois, à la création.
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## Fonctions \{#functions\}
+
+`basefyio functions` (alias `fn`) crée, déploie, appelle et surveille les [Fonctions](/docs/functions). Les Fonctions sont ouvertes projet par projet ; là où elles sont désactivées, les commandes le disent.
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+Secrets, journaux, métriques et planifications :
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+Déclencheurs d’événements et leurs livraisons (alias `trigger`) :
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` accepte `--max-attempts` (de 1 à 10, 5 par défaut) et `--disabled` ; chaque commande `triggers` accepte `--project <id>` et `--json`. `invoke --async` met l’appel en file d’attente et répond avec un ID d’invocation ; `invocation <id>` montre comment cet appel s’est terminé, lu avec la même clé de projet (`BASEFYIO_ANON_KEY` ou, avec `--key service`, `BASEFYIO_SERVICE_KEY` du `.env` lié). Les événements, les payloads et les nouvelles tentatives sont expliqués dans [Déclencheurs de fonctions](/docs/functions-triggers).
+
+`new --template` accepte l’un des modèles `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation` et `send-mail` ; la commande écrit le `index.ts` du modèle et affiche les secrets dont il a besoin. Toutes les commandes peuvent s’exécuter en CI avec un [token d’API](/docs/api-tokens) dans `BASEFYIO_ACCESS_TOKEN` et `--project <id>` ; un token de déploiement a besoin des scopes `functions:write` et `secrets:write`. Consultez le [démarrage rapide](/docs/functions-quickstart), [Observabilité](/docs/functions-observability), [Tâches planifiées](/docs/functions-scheduled-jobs) et [Déclencheurs de fonctions](/docs/functions-triggers).
+
+## Sauvegardes \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+Exporte le projet (base de données, utilisateurs d’authentification, stockage, configuration) sous forme d’archive .zip.
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+Restaure à partir d’une archive locale ou d’une sauvegarde cloud. Les tables présentes dans l’archive sont supprimées puis recréées ; la commande demande d’abord une confirmation.
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## Configuration \{#configuration\}
+
+La CLI enregistre la configuration dans `.basefyio`, dans le dossier de votre projet, et les identifiants dans `config.json`, dans le dossier de configuration de votre système pour `basefyio-nodejs`, avec le mode `0600`.
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

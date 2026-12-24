@@ -1,0 +1,117 @@
+---
+title: "오류와 상태 코드"
+heading: "오류와 상태 코드"
+description: "모든 basefyio API 오류가 반환하는 JSON, 각 상태 코드의 의미, 그리고 키 누락, 잘못된 키, 권한 부족, 행 수준 보안, 보류된 프로젝트에 대한 정확한 메시지와 해결 방법입니다."
+nav: "오류와 상태 코드"
+icon: "shield"
+keywords: ["오류", "에러", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "행 수준 보안", "rls", "요청 한도", "statusCode", "문제 해결"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API가 반환하는 모든 오류는 동일한 형태의 JSON이므로, 앱의 처리기 하나로 모두 읽을 수 있습니다. 이 페이지에는 그 형태와 상태 코드, 그리고 가장 자주 만나게 되는 메시지가 각각의 원인과 해결 방법과 함께 정리되어 있습니다.
+
+## 오류 응답 본문 \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message`는 문자열이며, 요청 본문이 유효성 검사에 실패하면 문자열 목록입니다(`"property foo should not exist"`, 실패한 규칙마다 항목 하나).
+- 일부 오류는 메시지와 함께 변하지 않는 `code`를 추가합니다(예: `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). 이 값이 있으면 영어 문구가 아니라 `code`로 분기하세요.
+- 대시보드가 사용하는 관리 라우트(프로젝트, 테이블, 팀, 결제)는 대부분의 거절에 `TABLE_NOT_FOUND`처럼 대문자로 된 `code`를 추가하고, 문장에서 바뀌는 부분은 `details`에 담습니다. 메시지 자체는 그대로입니다.
+- 유효성 검사에 실패한 요청 본문은 위반한 규칙을 `details.fields`에 나열하며, 각 항목에는 `field`, 보통 `FIELD_TOO_BIG` 같은 `code`, 그리고 `params`에 한도가 들어 있습니다.
+- 일부 오류는 그 밖의 구조화된 정보를 담은 `details`를 추가하며, 재시도 시점을 알 수 있는 `429`나 `503`은 `Retry-After` 헤더를 보냅니다.
+- 의도된 오류가 아닌 것은 모두 서버에 기록되고 `500`과 메시지 `Internal server error`만으로 응답합니다. 스택 트레이스도, 데이터베이스 오류도 포함되지 않습니다.
+
+## 상태 코드 \{#status-codes\}
+
+| 상태 | 의미 |
+| --- | --- |
+| `400` | 요청 형식이 잘못되었거나 규칙에 의해 거부되었습니다. 유효성 검사, 잘못된 필터, 거부된 SQL 패턴, 오류를 발생시킨 함수 등입니다. |
+| `401` | 사용할 수 있는 자격 증명이 없습니다. 키 또는 액세스 토큰이 없거나, 알 수 없거나, 만료되었습니다. |
+| `403` | 자격 증명은 유효하지만 여기서는 허용되지 않습니다. 잘못된 키 유형, 잘못된 프로젝트, 토큰 권한 누락 또는 데이터베이스 권한 문제입니다. |
+| `404` | 이 호출자에게는 해당 이름의 대상(프로젝트, 버킷, 객체, 테이블)이 존재하지 않습니다. |
+| `409` | 이미 사용 중인 고유 값처럼 기존 데이터와 충돌합니다. |
+| `413` | JSON 본문이 10 MB보다 큽니다(`code` `payload_too_large`). |
+| `423` | 프로젝트가 비활성화되었습니다(`code` `project_deactivated`). |
+| `429` | 요청 한도 초과(`code` `rate_limited`, `Retry-After` 포함) 또는 로그인이나 코드 입력의 반복 실패(`code` `too_many_attempts`)입니다. |
+| `500` | 서버 쪽에서 예기치 않은 오류가 발생했습니다. |
+| `503` | 의존 서비스를 사용할 수 없거나 API가 동시 처리 한도에 도달했습니다(`code` `overloaded`, `Retry-After` 포함). |
+
+`Content-Type: application/json`으로 보낸 본문이 유효한 JSON이 아니면, 어떤 라우트도 실행되기 전에 `400`과 `"code": "invalid_json"`, 메시지 `Request body is not valid JSON`으로 응답합니다. 모든 오류 응답에는 CORS 헤더가 포함되므로, 브라우저에서 네트워크 오류 대신 상태와 본문을 확인할 수 있습니다.
+
+## Missing apikey(apikey 누락) \{#missing-apikey\}
+
+`401`. 프로젝트 키 없이 프로젝트 라우트에 요청이 도달했습니다. 키를 `apikey` 헤더에 담아 보내세요(브라우저나 앱에서는 anon 키, 서버에서는 서버 키). 예를 들어 `<img src>`처럼 헤더를 설정할 수 없는 곳에서는 anon 키를 `?apikey=`로 전달할 수도 있습니다.
+
+## Invalid API key(잘못된 API 키) \{#invalid-api-key\}
+
+`401`. 키를 보냈지만 그 키를 가진 프로젝트가 없습니다. 오타, 삭제된 프로젝트의 키, 또는 교체된 키입니다. 대시보드의 **연결 → API 키**에서 현재 키를 복사하세요.
+
+## The service key must be sent in the apikey header, not the query string(service 키는 헤더로 보내야 함) \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`. 서버 키를 URL에 넣었습니다. 주소는 로그, 브라우저 기록, 리퍼러에 남기 때문에 서버 키는 `apikey` 헤더로만 받습니다. 키를 헤더로 옮기고 서버에만 보관하세요.
+
+## Invalid or expired access token(유효하지 않거나 만료된 액세스 토큰) \{#invalid-or-expired-access-token\}
+
+`401`. 요청에 anon 키와 Bearer 토큰이 담겼지만, 그 토큰이 이 프로젝트 사용자의 유효한 현재 토큰이 아닙니다. 만료되었거나, 사용자가 해당 세션에서 로그아웃했거나, 다른 프로젝트의 토큰입니다. API는 호출자를 익명으로 처리하지 않고 요청을 거부합니다. 세션을 갱신하거나(SDK는 자동으로 처리합니다) 사용자를 다시 로그인시키세요. Bearer 토큰이 프로젝트 키 자체와 같은 경우는 오류가 아닙니다. 많은 클라이언트가 키를 `Authorization`에도 복사하며, 이는 anon 키로 처리됩니다.
+
+## This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.(service 키가 필요한 라우트) \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`. 이 라우트는 서버 키만 받습니다. 백엔드에서 service 키나 secret 키를 `apikey` 헤더에 담아 호출하세요. 이 키들은 절대 브라우저나 앱에 포함해 배포하지 마세요.
+
+## This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.(로그인한 사용자가 필요한 라우트) \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`. 이 라우트는 사용자를 대신해 동작하는데, 요청에 사용자 토큰 없이 anon 키만 있었습니다. 사용자를 로그인시킨 뒤 anon 키와 함께 해당 사용자의 액세스 토큰을 `Authorization: Bearer <token>`으로 보내거나, 서버에서 서버 키로 라우트를 호출하세요.
+
+## This API key does not belong to the requested project(요청한 프로젝트의 키가 아님) \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`. 키는 유효하지만 경로, 본문 또는 쿼리에 지정한 프로젝트가 아닌 다른 프로젝트의 키입니다. 호출하는 프로젝트의 키를 사용하세요. 프로젝트가 여러 개라면 각 클라이언트가 어떤 환경 변수를 읽는지 확인하세요.
+
+## API token is missing required scope(s)(API 토큰의 권한 범위 부족) \{#api-token-is-missing-required-scopes\}
+
+`403`. 토큰에 없는 권한이 필요한 관리 라우트에서 개인 API 토큰(`bf_pat_…`)을 사용했습니다. 메시지에 누락된 권한이 표시됩니다. 해당 권한을 가진 토큰을 만드세요([API 토큰](/docs/api-tokens) 참조).
+
+## API tokens are not accepted on this route; it needs a dashboard session.(API 토큰을 받지 않는 라우트) \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`. 일부 계정 라우트는 로그인한 대시보드 세션만 받고 API 토큰은 받지 않습니다. 해당 작업은 대시보드에서 수행하세요.
+
+## This API token is limited to another team.(다른 팀으로 제한된 API 토큰) \{#this-api-token-is-limited-to-another-team\}
+
+`403`. 토큰이 한 팀용으로 만들어졌는데 요청은 다른 팀의 프로젝트나 리소스를 지정합니다. 해당 팀의 토큰을 사용하세요.
+
+## Permission denied by row-level security policy(행 수준 보안 정책에 의한 거부) \{#permission-denied-by-row-level-security-policy\}
+
+`403`. REST API를 통한 쓰기가 행 수준 보안 정책에 의해 거부되었습니다. 삽입하거나 변경하려는 행이 해당 역할에 대한 테이블 정책을 통과하지 못한 것입니다. 테이블의 정책과 요청이 어떤 역할로 실행되었는지 확인하세요(anon 키만 있으면 `anon`, 사용자 토큰이 있으면 `authenticated`). [보안 및 RLS](/docs/security)를 참조하세요.
+
+정책에 막힌 읽기는 오류가 아닙니다. 더 적은 행이 반환되며, 아무 행도 없는 경우가 많습니다. 익명 읽기에서 예상하지 못한 행이 반환된다면 해당 테이블에 행 수준 보안이 켜져 있지 않은 것입니다.
+
+## permission denied for table …: the role has no privilege for this operation (a grant is missing)(역할에 테이블 권한 없음) \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`. 요청이 실행된 역할에 테이블에 대한 권한이 아예 없으며, 이는 정책을 확인하기 전 단계입니다. 역할에 해당 작업 권한을 부여하거나(예: `GRANT SELECT ON posts TO anon`), 서버에서 서버 키를 사용하세요.
+
+## This project is deactivated. A team member can activate it again from the dashboard.(비활성화된 프로젝트) \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+
+`423`, `code` `project_deactivated`. 팀 멤버가 프로젝트를 비활성화했으므로 키를 사용하는 요청(REST, RPC, 인증, 스토리지, 실시간)과 공개 또는 서명된 스토리지 URL이 보류되며, 이런 요청이 프로젝트를 깨우지는 않습니다. 팀 멤버가 대시보드에서 다시 활성화합니다.
+
+## too_many_attempts(시도 횟수 초과) \{#too-many-attempts\}
+
+`429`(경우에 따라 `401` 또는 `403`, 아래 참조), `code` `too_many_attempts`. 최종 사용자 인증 라우트가 반복된 실패 때문에 요청을 거부했습니다. 메시지와 `Retry-After` 헤더가 얼마나 기다려야 하는지 알려 줍니다.
+
+- **로그인.** 프로젝트에 설정된 횟수(새 프로젝트는 10회)만큼 비밀번호가 틀리면 계정이 잠시 잠기고, `POST /api/rest/v1/auth/signin`은 올바른 비밀번호에도 `429` `Too many failed sign-in attempts. Try again in N seconds.`를 `Retry-After`(기본값 60초)와 함께 응답합니다. 기다린 후 다시 시도하세요. 한도는 **인증 → 정책**에서 설정합니다. [비밀번호 정책과 로그인 잠금](/docs/auth#password-policy)을 참조하세요.
+- **일회용 코드.** 한 주소에 대해 코드가 다섯 번 틀리거나, 한 주소에 대한 인증, 비밀번호 재설정 또는 매직 링크 메일이 한 시간 동안 세 통을 넘으면(한 클라이언트 IP에서는 스무 통) `429`로 응답합니다. 메일 한도는 해당 주소에 계정이 있든 없든 계산됩니다. 나중에 새 코드를 요청하세요. Supabase 호환 API에서는 메일 한도가 `429`와 `code: "over_email_send_rate_limit"`입니다.
+- **2단계 인증.** 로그인 챌린지에서 틀린 코드가 너무 많으면 `401`로 끝나며, 새 챌린지를 받으려면 다시 로그인하세요. `mfa/disable` 또는 `mfa/recovery-codes`에서 15분 동안 틀린 코드가 10회를 넘으면 `403`으로 응답합니다.
+
+## weak_password(취약한 비밀번호) \{#weak-password\}
+
+`400`, `code` `weak_password`. 프로젝트의 비밀번호 정책을 충족하지 않아 `POST /api/rest/v1/auth/signup`이 비밀번호를 거부했습니다. (최소 길이에 못 미치는 비밀번호로 비밀번호를 재설정하거나 익명 계정을 업그레이드해도 `400`이며, 메시지는 있지만 `code`는 없습니다.) 메시지에는 충족하지 못한 규칙이 표시됩니다. 예: `Password must be at least 8 characters` 또는 `Password must contain at least 1 digit`. 사용자에게 더 강력한 비밀번호를 요청하세요. 규칙(최소 길이, 대문자, 소문자, 숫자, 특수 문자, 이력)은 **인증 → 정책**에서 설정하며 [비밀번호 정책과 로그인 잠금](/docs/auth#password-policy)에 설명되어 있습니다. `/api/auth/v1` 아래의 Supabase 호환 API에서는 같은 거부가 `422`와 `code: "weak_password"`입니다.
+
+## 관련 페이지 \{#related-pages\}
+
+- [API 레퍼런스](/docs/api): 헤더, 키, 모든 라우트.
+- [보안 및 RLS](/docs/security): 키, 역할, 정책.
+- [요금과 한도](/docs/pricing-and-limits): 플랜 한도에 도달하면 어떻게 되는지.

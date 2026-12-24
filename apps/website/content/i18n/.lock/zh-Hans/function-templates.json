@@ -1,0 +1,75 @@
+{
+ "account-deletion": {
+  "source": "945aa067a78e",
+  "translation": "afa83e100041",
+  "parts": {
+   "ACCOUNT_TABLES": "1dcb1ad8561d",
+   "ACCOUNT_BUCKETS": "9e6b0287b157"
+  }
+ },
+ "ai-stream": {
+  "source": "9fb82592aaae",
+  "translation": "0f06d7aee7ae",
+  "parts": {
+   "AI_API_URL": "565390af05aa",
+   "AI_API_KEY": "66f606096e63",
+   "AI_MODEL": "3966b2474338"
+  }
+ },
+ "oauth-exchange": {
+  "source": "4e345570e41b",
+  "translation": "e34e92f3cc19",
+  "parts": {
+   "OAUTH_TOKEN_URL": "15f6abacdc7b",
+   "OAUTH_CLIENT_ID": "1aacdef66eab",
+   "OAUTH_CLIENT_SECRET": "52fc67cc84e8"
+  }
+ },
+ "payment-webhook": {
+  "source": "59ef9b8c107e",
+  "translation": "2ead6aa06f5d",
+  "parts": {
+   "WEBHOOK_SIGNING_SECRET": "0dfab62bae4e",
+   "WEBHOOK_SIGNATURE_HEADER": "58061f4dab5e"
+  }
+ },
+ "push-apns": {
+  "source": "04cf6c199150",
+  "translation": "dd2d3422f31a",
+  "parts": {
+   "APNS_KEY_P8": "ba4857b7725e",
+   "APNS_KEY_ID": "c39c6d2db016",
+   "APNS_TEAM_ID": "52392eb93f4a",
+   "APNS_TOPIC": "35ad12c3b751",
+   "APNS_ENV": "a8d5542026b6"
+  }
+ },
+ "push-fcm": {
+  "source": "c30aed820443",
+  "translation": "80997453a7af",
+  "parts": {
+   "FCM_SERVICE_ACCOUNT": "f54a4b886097"
+  }
+ },
+ "receipt-validation": {
+  "source": "68131417e978",
+  "translation": "7c22032335a9",
+  "parts": {
+   "APPSTORE_KEY_P8": "8244e3d975f4",
+   "APPSTORE_KEY_ID": "eeb079c43efa",
+   "APPSTORE_ISSUER_ID": "3c4961346370",
+   "APPSTORE_BUNDLE_ID": "3b43f662bbaf",
+   "APPSTORE_ENV": "01c5efbaa18b",
+   "PLAY_SERVICE_ACCOUNT": "a68ee4a78413"
+  }
+ },
+ "send-mail": {
+  "source": "ff2d629b5d24",
+  "translation": "b8fe112143d6",
+  "parts": {
+   "MAIL_API_URL": "6c2e8b6ccd99",
+   "MAIL_API_KEY": "66f606096e63",
+   "MAIL_FROM": "06c46f718e51"
+  }
+ }
+}

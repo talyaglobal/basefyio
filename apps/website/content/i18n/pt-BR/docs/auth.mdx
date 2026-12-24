@@ -1,0 +1,420 @@
+---
+title: "Autenticação"
+heading: "Autenticação"
+description: "Adicione autenticação ao seu app com o basefyio: e-mail e senha, verificação de e-mail, redefinição de senha, links mágicos e login social (Google, GitHub), pelo SDK ou pela API REST."
+nav: "Autenticação"
+icon: "key"
+keywords: ["cadastro","login","entrar","senha","oauth","google","github","link mágico","verificar e-mail","redefinir senha","usuários","sessão"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Todo projeto do basefyio vem com o próprio serviço de autenticação: um diretório de usuários separado e isolado para os **usuários finais do seu app**. Eles *não* são a mesma coisa que a sua conta do painel do basefyio: os seus clientes criam conta e entram na *sua* aplicação, e o basefyio emite para eles JSON Web Tokens (JWTs) que você pode usar para proteger dados com [segurança em nível de linha](/docs/security).
+
+Você tem e-mail e senha, verificação de e-mail, redefinição de senha, links mágicos, login social (Google, GitHub) e passkeys prontos para usar, pelo SDK ou pela API REST.
+
+## Configuração \{#setup\}
+
+Instale o SDK e crie um cliente com o ID do seu projeto e a **chave anon** (encontrada em **Conexão → Chaves de API** no [painel]({{APP_URL}})). A chave anon pode ser distribuída no navegador com segurança; o acesso aos dados continua sendo regido pelas suas políticas RLS.
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+Todos os métodos de autenticação ficam em `bf.auth`.
+
+## E-mail e senha \{#email-password\}
+
+Cadastre um usuário novo e depois faça o login dele. O SDK armazena a sessão e a renova automaticamente.
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+Todo método retorna `{ data, error }`; verifique `error` antes de usar `data`. Cada projeto aceita uma conta por e-mail, portanto um `signUp` duplicado retorna um erro.
+
+## Sessões e tokens \{#sessions-and-tokens\}
+
+Depois do login, o SDK mantém a sessão em memória e renova o token de acesso antes que ele expire. Leia-a quando quiser, anexe um token às chamadas do seu próprio backend ou reaja a mudanças de autenticação:
+
+**Refresh tokens de uso único.** Em Autenticação > Políticas você pode fazer cada refresh token funcionar uma só vez: um token já usado é recusado, então um token roubado deixa de funcionar depois da próxima renovação. Apresentar de novo um token usado também encerra a sessão dele, inclusive os tokens que a renovação anterior retornou, de modo que o usuário precisa entrar outra vez; só uma repetição que chegue enquanto essa renovação está em andamento, ou até 2 segundos depois, recebe os mesmos tokens novos (duas abas renovando ao mesmo tempo). Projetos criados a partir da versão 5.4.6 começam com isso ativado, assim como começam com proteção contra força bruta e senha de no mínimo 8 caracteres; projetos mais antigos continuam com isso desativado até que você o ative. Com isso ativado, renove a partir de um único lugar por vez; o basefyio-js 2.4.0 e posteriores compartilham uma única renovação entre chamadas feitas no mesmo instante e mantêm a sessão em caso de erro de rede.
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## Verificação de e-mail \{#email-verification\}
+
+Se **Enviar um código de verificação por e-mail no cadastro** estiver ativado (projeto → **Autenticação → Configurações**), os usuários que se cadastram pelo SDK ou pela API recebem um código por e-mail. Usuários que se registram na página de login hospedada (o formulário Register do próprio servidor de identidade) não o recebem automaticamente: envie-o com `resendVerification`. Não existe configuração que retenha o login até que o endereço seja confirmado: os usuários podem entrar antes de verificar, com `emailVerified: false`. Confirme o código que eles digitarem. Enquanto o endereço não for confirmado, o token desse usuário conta como a chave anon para os seus dados: as rotas REST de dados, o SQL, os tickets de stream do Tempo real e as Funções no modo `user` tratam o chamador como `anon`, então `auth.uid()` é null e as políticas de linha escritas para usuários conectados não correspondem a nada. O token continua funcionando nas rotas `/auth/...`, para que a pessoa possa confirmar o código, pedir um novo ou sair. Depois de `verifyEmail`, entre de novo para obter um token normal de usuário conectado:
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+`resendVerification` responde da mesma forma, tenha o endereço uma conta ou não, portanto não pode ser usado para descobrir quem se cadastrou. Depois de três solicitações para o mesmo endereço em uma hora, ele responde 429.
+
+## Redefinição de senha \{#password-reset\}
+
+Envie um código de redefinição para o e-mail do usuário e depois defina uma nova senha com esse código:
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+Informe o endereço para o qual o código foi enviado (basefyio-js 2.6.0). Assim o código funciona apenas para essa conta, e depois de cinco códigos errados o usuário precisa pedir um novo.
+
+## Saindo \{#sign-out\}
+
+`signOut()` encerra a sessão também no servidor: o refresh token é revogado e não pode gerar novos tokens. `{ scope: 'others' }` encerra a sessão em todos os outros dispositivos, `{ scope: 'global' }` encerra todas as sessões, inclusive esta. Os tokens de acesso das sessões encerradas são recusados pela API REST e pelo Tempo real na mesma hora, e não apenas quando expiram. A sessão local é apagada mesmo quando o servidor não pode ser alcançado.
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## Usuários anônimos \{#anonymous-users\}
+
+Permita que um visitante use o seu app antes de criar uma conta. Ative em Autenticação > Configurações (“Permitir login anônimo”); até lá, a chamada é recusada com 403. Cada login cria um usuário chamado `anon_<random>`; os tokens carregam a claim `is_anonymous`, de modo que uma política consegue distinguir esses usuários. Os logins têm limite de taxa por IP de cliente e por projeto por dia (429).
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+Uma política que mantém os usuários anônimos em somente leitura: `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`.
+
+## Links mágicos (sem senha) \{#magic-links-passwordless\}
+
+Envie por e-mail um código de login de uso único e depois troque-o por uma sessão:
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+Envie o endereço junto com o código: só assim a resposta inclui `userId` e `email`. O link do e-mail leva um token de uso único e nenhuma chave de API. Códigos errados são limitados por endereço IP e por projeto, e tentativas demais respondem `429` com `Retry-After`.
+
+## Login social (Google e GitHub) \{#social-login-google-github\}
+
+Depois que um provedor estiver habilitado no seu projeto (veja abaixo), inicie o fluxo com `signInWithProvider`. O navegador é redirecionado para o provedor e de volta para o seu app:
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+Opções: `prompt` (`login` para entrar de novo, `select_account` para o seletor de contas, `consent` ou `none`: sem página, `login_required` quando não há sessão) e `state`, um valor seu (até 512 caracteres entre `A-Z a-z 0-9 - . _ ~`), devolvido no callback. A query string de `redirectTo` é mantida.
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+Os seus usuários nunca veem uma página do servidor de identidade: nome e sobrenome são opcionais e preenchidos a partir do provedor quando ele os tem. Quando um login não pode ser concluído, o navegador ainda volta para `redirectTo`, com um código de erro em vez de tokens. Os endereços do Google e do GitHub contam como verificados (`email_verified: true`); desative isso por provedor no painel Provedores (“Confiar no e-mail vindo do Google”, ou do GitHub).
+
+### Encerrando a sessão do navegador \{#signing-out-of-the-browser-session\}
+
+Depois de um login social, o navegador também mantém uma sessão de login. Passe `redirectTo` (uma URL de redirecionamento registrada) para encerrá-la também; nenhuma página de confirmação é mostrada:
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### Habilitando um provedor \{#enabling-a-provider\}
+
+No [painel]({{APP_URL}}), abra o seu projeto → **Autenticação → Provedores**, escolha Google ou GitHub, cole o **ID do cliente** e o **Secret do cliente** obtidos no console de desenvolvedor do provedor e habilite-o.
+
+<Callout tone="warning" label="Importante: o URI de redirecionamento">
+
+No seu app OAuth do Google Cloud Console ou do GitHub, o **Authorized redirect URI** precisa ser exatamente a URL mostrada no painel Provedores. O basefyio intermedeia o login pelo serviço de autenticação dele, então essa URL é parecida com:
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+Copie-a direto do painel Provedores (há um botão de copiar): uma divergência aqui é o motivo nº 1 de o login social falhar com `redirect_uri_mismatch`.
+
+</Callout>
+
+## Autenticação multifator (apps autenticadores) \{#mfa\}
+
+Um usuário pode adicionar um app autenticador (TOTP) como segunda etapa no login. Quando uma conta tem um, `signIn` não retorna sessão: `data` é null, `error.code` é `mfa_required` e `mfa` traz o desafio. Conclua com o código do app ou com um código de recuperação de uso único.
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+Confirmar o autenticador encerra a sessão do usuário em todos os outros lugares: as outras sessões dele nunca passaram pelo novo fator, por isso são encerradas, e a sessão que fez o cadastro permanece. Passe `{ signOutOtherSessions: false }` para `verifyMfaEnrollment` para mantê-las.
+
+O login social e as passkeys também pedem o código. Para uma conta com autenticador, o navegador volta para o seu `redirectTo` sem sessão; `providerCallbackError()` responde `error: 'mfa_required'` com o mesmo desafio `mfa`:
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+Sem o SDK, o fragmento traz `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in` e `mfa_enrollment_required`; conclua com `POST /api/rest/v1/auth/mfa/challenge`.
+
+Depois, gerencie o segundo fator com mais três chamadas. Todas atuam sobre o usuário conectado:
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+As rotas REST são `GET /api/rest/v1/auth/mfa`, `POST …/mfa/disable` e `POST …/mfa/recovery-codes`, com a chave anon e o token de acesso do usuário. Um código errado é `401` com `code: "invalid_code"`. Códigos errados nessas chamadas são contados por usuário: mais de 10 tentativas em 15 minutos respondem `403` com `code: "too_many_attempts"`. Um desafio de login que recebe códigos errados demais termina com `401` e o mesmo código, e o usuário entra de novo. Com a chave de serviço, `POST …/mfa/disable` com `{ userId }` desativa o fator de um usuário sem código (por exemplo, quando ele perdeu o app e os códigos de recuperação).
+
+Você também pode pedir que um usuário faça o cadastro (Autenticação → MFA no painel) e tornar esse cadastro uma condição para entrar (Autenticação → Configurações → **Exigir cadastro de MFA no login**). Sem isso, a resposta do login traz `mfaEnrollmentRequired` para o seu app agir.
+
+## Página de login hospedada e passkeys \{#hosted-login\}
+
+O login social, as passkeys e a configuração do app autenticador acontecem na **página de login hospedada** do seu projeto, servida pelo basefyio. O endereço dela aparece em Autenticação → Configurações → **Página de login hospedada** no painel, com um botão de copiar. O seu app nunca aponta para uma página fixa: cada login é iniciado pelo SDK (ou por `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…` com a chave anon, que responde `{ url }` para aquela tentativa), e o navegador volta para `redirect_to`, que precisa estar listado em Provedores → URLs de redirecionamento.
+
+As passkeys vêm desativadas por padrão. Ative-as em Autenticação → Configurações → **Passkeys**; o login por senha e o login social continuam funcionando. Uma passkey pertence ao nome de host da página de login hospedada, por isso é usada ali, nunca em um formulário no seu próprio domínio.
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST: `GET /api/rest/v1/auth/signin/passkey` (400 enquanto as passkeys estiverem desativadas), `POST /api/rest/v1/auth/passkey/register`, `GET /api/rest/v1/auth/passkeys` e `DELETE /api/rest/v1/auth/passkeys/:id`, as três últimas com o token de acesso do usuário. Apps autenticadores configurados na página hospedada aparecem em Autenticação → MFA como “Login hospedado”.
+
+## Proteção contra bots (CAPTCHA) \{#captcha\}
+
+Cada projeto pode exigir um CAPTCHA dos próprios usuários finais, usando o **Cloudflare Turnstile** ou o **hCaptcha**. A proteção vem **desativada por padrão** e usa a sua própria conta no provedor.
+
+1. Crie um widget no provedor e anote a **site key** e a **secret key**.
+2. Abra o projeto → **Autenticação → Configurações → Proteção contra bots**, ative **Exigir um CAPTCHA**, escolha o provedor e salve as duas chaves. A secret key é armazenada criptografada e nunca mais é mostrada; removê-la desativa a proteção.
+3. Renderize o widget do provedor no seu app com a site key e envie o token que ele retorna em cada requisição.
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+Na API REST, o token vai no corpo JSON como `captchaToken` em `signup`, `signin`, `signin/anonymous`, `magic-link`, `forgot-password` e `verify-email/resend`. Um token ausente, rejeitado ou expirado responde `400` com `code: "captcha_failed"`. Se o provedor não puder ser alcançado em cinco segundos, a requisição também é recusada, para que a verificação não possa ser pulada esperando por uma indisponibilidade.
+
+## Verificar tokens em outro serviço \{#jwks\}
+
+Os tokens de acesso são JWTs assinados com **RS256** pelo realm de autenticação do próprio projeto. Qualquer serviço pode verificá-los sem chamar o basefyio, usando as chaves públicas de assinatura do projeto. Isso funciona em todos os projetos:
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+Se você ativou a API compatível com o Supabase no projeto, as mesmas chaves também são servidas em `/api/auth/v1/.well-known/jwks.json` (envie a chave anon como `apikey`). Sem essa configuração, esse endereço responde 404, portanto prefira o endereço do realm acima.
+
+O nome do realm é o que aparece no URI de redirecionamento mostrado em **Autenticação → Provedores**. Verifique a assinatura com a chave cujo `kid` corresponde ao header do token, exija `RS256`, confira se `iss` é igual à URL do realm e se o token não expirou. O conjunto de chaves muda quando as chaves são trocadas, então busque-o de novo ao encontrar um `kid` desconhecido, em vez de fixá-lo para sempre.
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## Política de senha e bloqueio de login \{#password-policy\}
+
+Abra **Autenticação → Políticas** no painel para definir as regras das senhas dos seus usuários finais e o que acontece depois de senhas erradas repetidas.
+
+| Configuração | Significado |
+| --- | --- |
+| Tamanho mínimo | De 6 a 128 caracteres. Projetos criados a partir da versão 5.4.6 começam com **8**; projetos mais antigos mantêm o próprio valor (6, a menos que alterado). O mesmo mínimo é mostrado em Autenticação → Configurações → Política de senha. |
+| Exigir maiúscula, minúscula, dígito, caractere especial | Cada um fica desativado até você ativá-lo. |
+| Histórico de senhas | De 0 a 24 senhas anteriores que um usuário não pode reutilizar. |
+| Validade (dias) | 0 significa que as senhas nunca expiram. |
+| Proteção contra força bruta | Bloqueia uma conta por um tempo após falhas repetidas. Ativada em projetos novos: 10 falhas (`Max login failures`), um incremento de espera de 60 segundos e uma espera máxima de 900 segundos, todos editáveis, com um bloqueio permanente opcional. |
+| Refresh tokens de uso único | Veja [Sessões e tokens](#sessions-and-tokens). |
+
+Uma senha que a política recusa no cadastro resulta em `400` com `code: "weak_password"` e a regra que falhou, por exemplo `Password must be at least 8 characters`. Uma redefinição de senha ou um upgrade de usuário anônimo com uma senha abaixo do mínimo também resulta em `400`, com a mensagem, mas sem esse código. Na API compatível com o Supabase em `/api/auth/v1`, a recusa é `422 weak_password`.
+
+**Bloqueio de login.** Quando a proteção contra força bruta bloqueia a conta, `signin` responde `429` com `code: "too_many_attempts"`, a mensagem `Too many failed sign-in attempts. Try again in N seconds.` e um header `Retry-After` com o incremento de espera do projeto (60 segundos por padrão). Enquanto o bloqueio dura, a resposta é a mesma para a senha correta, e um endereço sem conta a recebe depois do mesmo número de falhas, de modo que ela não revela quais endereços têm contas. Mostre a espera ao usuário e tente de novo depois dela:
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+O mesmo código, `too_many_attempts`, também é usado nos limites de códigos de uso único (três e-mails de verificação, redefinição de senha ou link mágico por endereço por hora, vinte de cada por IP de cliente por hora, cinco códigos errados por endereço). Os limites de e-mail contam o endereço, tenha ele uma conta ou não, portanto um 429 não revela quem se cadastrou. Veja [Erros](/docs/errors#too-many-attempts).
+
+## Sessões no painel \{#sessions-dashboard\}
+
+**Autenticação → Sessões** lista todas as sessões ativas dos usuários finais do projeto: usuário, endereço IP, localização, os clientes que a usam, quando começou e quando foi usada pela última vez. **Revogar** encerra uma sessão: o refresh token dela para de funcionar na hora (a próxima renovação responde `401`), e os tokens de acesso dela são recusados pela API REST e pelo Tempo real imediatamente. O painel de detalhes de um usuário em **Autenticação → Usuários** lista as mesmas sessões daquele usuário, com o mesmo botão Revogar. Um usuário revogado entra de novo para obter uma nova sessão.
+
+## Gerenciando usuários pelo painel \{#managing-users-from-the-dashboard\}
+
+Projeto → **Autenticação → Usuários** lista todos que se cadastraram. Você pode adicionar um usuário manualmente (**Adicionar usuário**), redefinir uma senha, editar o perfil ou removê-lo. Adicionar um usuário com um e-mail que já existe é recusado.
+
+## Usuários importados do Supabase \{#imported-users\}
+
+Quando um projeto é importado do Supabase, os usuários vêm junto com os mesmos ids que tinham lá. Linhas que referenciam `auth.users` e políticas que comparam com `auth.uid()` continuam correspondendo às mesmas pessoas, de modo que um usuário conectado vê exatamente os dados que via antes.
+
+Informe à importação a **senha do banco de dados** do Supabase (Supabase → Settings → Database) e as senhas também vêm junto: os usuários entram com o e-mail e a senha que já usam, sem redefinição e sem e-mail da sua parte. O primeiro `bf.auth.signIn` bem-sucedido confere a senha com a que está armazenada no Supabase e a guarda a partir de então. Sem a senha do banco de dados, as contas e os ids ainda chegam, mas cada usuário precisa redefinir a senha antes de entrar.
+
+- Confirmação de e-mail, banimentos e datas de cadastro são mantidos. Usuários sem endereço de e-mail (somente telefone ou anônimos) não são importados.
+- Um usuário que entrava com o Google ou outro provedor no Supabase entra da mesma forma aqui depois que o provedor for habilitado no projeto.
+- Se as regras de senha do projeto forem mais rígidas que as do Supabase, um usuário cuja senha antiga não as atenda recebe o código de erro `password_reset_required` e pode escolher uma nova pelo fluxo de [redefinição de senha](#password-reset).
+- Uma sincronização executada depois adiciona os usuários criados no Supabase desde a importação e traz as senhas que mudaram lá, para os usuários que ainda não entraram aqui.
+
+## A tabela auth.users \{#auth-users-table\}
+
+Os seus usuários ficam no serviço de autenticação do projeto, então um projeto novo não tem a tabela `auth.users`. Se o seu schema precisar de uma, para uma chave estrangeira ou um trigger de cadastro, abra no seu projeto **Autenticação → Configurações → Tabela auth.users**, ative-a e salve. O basefyio cria a tabela, copia os seus usuários para ela e a mantém atualizada. Vem desativada por padrão.
+
+- Trate-a como somente leitura: crie, edite e exclua usuários no painel ou pelo SDK.
+- As roles `anon` e `authenticated` não podem lê-la; `service_role` pode.
+- Desativá-la interrompe as atualizações e mantém a tabela e as linhas dela.
+- Um trigger de cadastro ou uma restrição sua que falhe para um usuário deixa apenas esse usuário de fora; os demais continuam sendo copiados, e há uma nova tentativa para o usuário a cada hora. Se o seu banco de dados recusar todos os usuários, ativar a opção responde com o motivo.
+
+A mesma opção na API REST, com a sua chave de serviço:
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## API REST \{#rest-api\}
+
+Não usa JavaScript? Todo método corresponde a um endpoint REST em `/api/rest/v1/auth/`. Envie a sua chave anon no header `apikey`. Não coloque chaves em URLs: query strings vão parar em logs e referrers.
+
+| Método e caminho | Corpo | Finalidade |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Cria um usuário e inicia uma sessão; com `verificationRequired: true`, o endereço ainda não foi confirmado |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | Entra e retorna os tokens |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | Confirma um código de e-mail |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Envia um novo código de verificação |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Envia um código de redefinição; 429 após três por endereço (ou vinte por IP) em uma hora |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | Define uma nova senha |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Envia um código de link mágico; 429 após três por endereço (ou vinte por IP) em uma hora |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | Troca o código por tokens |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | Renova o token de acesso |
+| `GET /api/rest/v1/auth/me` | — | Usuário atual (token Bearer), com `provider` e `providers` |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | Inicia um redirecionamento de login social |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }` ou `{ scope: "others" \| "global" }` | Encerra uma sessão no servidor (204) |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | Sessão sem conta (desativada, a menos que o projeto permita) |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | Transforma o usuário anônimo em uma conta de e-mail e senha (token Bearer) |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | Inicia o cadastro de um app autenticador |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | Confirma o primeiro código; retorna códigos de recuperação |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | Conclui um login que pediu um segundo fator |
+| `GET /api/rest/v1/auth/mfa` | — | Situação do segundo fator do usuário conectado (token Bearer) |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` ou `{ recoveryCode }` | Desativa o autenticador (token Bearer) |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | Substitui os códigos de recuperação (token Bearer) |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | URL que encerra a sessão do navegador |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## Usando o token para proteger dados \{#using-the-token-to-protect-data\}
+
+Envie o token de acesso do usuário nas requisições de dados, e o basefyio avalia as suas políticas de [segurança em nível de linha](/docs/security) como aquele usuário, de modo que as pessoas só leem e escrevem as linhas que têm permissão. O SDK anexa o token automaticamente depois que o usuário entra.

@@ -1,0 +1,68 @@
+---
+title: "Branches"
+heading: "Branches"
+description: "basefyio Branches: Wegwerf-Preview-Projekte aus dem Schema eines Projekts (optional mit Daten), um eine Migration oder ein Feature ohne Risiko auszuprobieren."
+nav: "Branches"
+icon: "database"
+keywords: ["Preview-Branch","Staging","Kopie","Schema","Migration","Pull Request","Umgebung"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Ein **Preview-Branch** ist ein separates Projekt mit eigener Datenbank, eigenem Auth-Realm und eigenen API-Schlüsseln, erstellt aus dem Schema eines anderen Projekts (und auf Wunsch seinen Daten). Probieren Sie dort eine Migration oder ein Feature aus; das ursprüngliche Projekt wird nie angetastet. Branches sind zum Wegwerfen gedacht — ein Pull Request, eine Staging-Kopie, ein Experiment.
+
+## Was ein Branch kopiert \{#what-a-branch-copies\}
+
+| Modus | Kopiert |
+| --- | --- |
+| **Nur Schema** (Standard) | Tabellen, Views, Funktionen und Richtlinien, ohne Zeilen. Bei jeder Größe schnell. |
+| **Schema und Daten** | Alles Obige plus jede Zeile zum Zeitpunkt der Erstellung. Abgelehnt, wenn die Datenbank größer als das Limit für Vollkopien ist (standardmäßig 2 GB) — verzweigen Sie dann nur das Schema. |
+
+**Nicht kopiert:** Anmeldenutzer, Dateien im Speicher, Abläufe und Echtzeit-Einstellungen. Ein Branch startet mit einem leeren Auth-Realm und leeren Buckets und erhält eigene API-Schlüssel.
+
+## Im Dashboard \{#in-the-dashboard\}
+
+Öffnen Sie Ihr Projekt und wählen Sie **Branches**.
+
+- **Neuer Branch** — geben Sie einen Namen wie `pr-42` oder `staging` ein und wählen Sie *Nur Schema* oder *Schema und Daten*. Der Branch erscheint in der Liste, während er befüllt wird, und zeigt `pending`, `ready`, `partial` oder `failed`. Die Erweiterungen des Ursprungsprojekts (zum Beispiel `vector`) werden vor dem Kopieren im Branch installiert. `partial` bedeutet, dass der Branch existiert, aber einige Objekte nicht kopiert wurden; die Meldung nennt sie. Ein Fehler zeigt seinen Grund.
+- Öffnen Sie einen Branch wie jedes andere Projekt, mit eigenen Tabellen, Schlüsseln und Verbindungsdaten.
+- **Vergleich** — vergleicht das Schema des Branches mit dem des Ursprungsprojekts, nur lesend. Er listet je Kategorie (Tabellen, Spalten, Constraints, Indizes, Views, Funktionen, Trigger, Richtlinien, Enums, Erweiterungen) auf, was nur im Branch existiert, was nur im Ursprungsprojekt existiert und was anders definiert ist, jeweils mit der Definition, sodass Sie eine Änderung von Hand übernehmen können. Nichts wird angewendet. Jede Liste zeigt höchstens 200 Einträge und sagt, wenn weitere weggelassen wurden. Der Branch muss aktiv und sein Kopiervorgang abgeschlossen sein.
+- **Aus dem Ursprungsprojekt zurücksetzen** — verwirft die Änderungen des Branches und kopiert das Ursprungsprojekt erneut, unter demselben Namen und Kopiermodus. Geben Sie zur Bestätigung den Branch-Namen ein. Der alte Branch wandert in den Papierkorb und kann 24 Stunden lang wiederhergestellt werden, und der neue Branch hat eine eigene ID, Adresse und eigene API-Schlüssel. Das Ursprungsprojekt wird nur gelesen. Ein Branch, der noch erstellt wird, kann nicht zurückgesetzt werden.
+- **Erneut versuchen** — wird bei einem Branch angezeigt, dessen Einrichtung fehlgeschlagen ist; richtet ihn unter demselben Namen neu ein.
+- **Löschen** — verschiebt den Branch in den Papierkorb, wie jedes Projekt. Er wird nach 24 Stunden endgültig gelöscht, und sein Name ist sofort wieder frei.
+
+## Regeln und Limits \{#rules-and-limits\}
+
+- Namen haben 2–40 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche, Anfang und Ende mit Buchstabe oder Ziffer. Ein Name ist je Ursprungsprojekt eindeutig.
+- Nur ein **aktives SQL-Projekt** kann verzweigt werden. NoSQL-Projekte, Projekte mit dedizierter Datenbank und nicht aktive Projekte werden abgelehnt.
+- Branches haben nur eine Ebene: Ein Branch kann nicht erneut verzweigt werden — erstellen Sie weitere Branches aus dem Ursprungsprojekt.
+- Standardmäßig bis zu **3 aktive Branches je Projekt**; löschen Sie einen, um einen weiteren zu erstellen.
+- Branches gehören zu den Leistungen Ihres Tarifs; das Erstellen eines Branches wird abgelehnt, wenn der Tarif sie nicht enthält.
+- Es gibt **kein Merge**. Ein Branch ist eine Kopie zum Experimentieren; um eine Änderung zurückzubringen, führen Sie dieselbe Migration im Ursprungsprojekt aus.
+
+## REST-API \{#rest-api\}
+
+Die Routen liegen unter `{{API_URL}}/api/projects/:projectId/branches`, wobei `:projectId` das **Ursprungsprojekt** ist. Sie benötigen eine Dashboard-Sitzung oder ein Plattform-API-Token mit dem Scope `projects:read` (auflisten) oder `projects:write` (erstellen, löschen).
+
+| Methode | Pfad | Beschreibung |
+| --- | --- | --- |
+| GET | `/` | Branches auflisten (Name, Status, Datenmodus, Synchronisationsstatus und Fehler, Erstellung) |
+| POST | `/` | Erstellen `{ name, dataMode? }` — `dataMode` ist `"schema"` (Standard) oder `"full"` |
+| GET | `/:branchId/schema-diff` | Das Schema des Branches mit dem des Ursprungsprojekts vergleichen: `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Aus dem Ursprungsprojekt zurücksetzen: `{ confirm }` muss den Branch-Namen wiederholen (`projects:write`); die Antwort ist der neue Branch plus `previousBranchId` |
+| POST | `/:branchId/retry` | Einen Branch, dessen Einrichtung fehlgeschlagen ist, erneut einrichten (`projects:write`) |
+| DELETE | `/:branchId` | Den Branch in den Papierkorb verschieben |
+
+### Beispiel \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+Die Erstellung antwortet, sobald die eigene Datenbank und Anmeldung des Branches eingerichtet sind, was meist 20 bis 60 Sekunden dauert, mit dem neuen Projekt und seinen `previewBranch`-Angaben; das Kopieren des Schemas (und der Daten) läuft im Hintergrund weiter. Fragen Sie daher die Liste ab, bis der Synchronisationsstatus `ready` ist. Läuft die Anfrage in einen Timeout, wird der Branch möglicherweise trotzdem erstellt: Listen Sie die Branches auf, bevor Sie es erneut versuchen.

@@ -1,0 +1,19 @@
+{
+  "label": "分析仪表板",
+  "title": "分析仪表板的后端：完整的 SQL 能力",
+  "description": "在 basefyio 上构建分析仪表板：用完整 SQL 聚合数据，通过 REST API 开放指标，并用角色和行级安全控制访问。",
+  "intro": "仪表板依靠聚合：求和、分组、时间分桶和连接查询。basefyio 为这些查询提供完整 SQL，外加 REST API 和访问控制，让你无需另建分析后端即可发布指标。",
+  "benefits.0.title": "真正的 SQL 聚合",
+  "benefits.0.body": "在 SQL 中使用 group-by、窗口函数和日期分桶，计算仪表板所需的指标。",
+  "benefits.1.title": "视图即端点",
+  "benefits.1.body": "为复杂指标定义 SQL 视图，像读表一样通过 REST API 读取。",
+  "benefits.2.title": "限定范围的访问",
+  "benefits.2.body": "行级安全和角色确保每个用户或租户只能看到自己的分析数据。",
+  "benefits.3.title": "数据归你所有",
+  "benefits.3.body": "在你的基础设施上自托管，让分析数据处于你的掌控之下。",
+  "codeTitle": "通过视图统计日活跃用户",
+  "faqs.0.question": "能在 basefyio 上构建仪表板吗？",
+  "faqs.0.answer": "能。完整 SQL 意味着你可以编写聚合查询和视图，再通过 REST API 读取，为图表和指标提供数据。",
+  "faqs.1.question": "如何把复杂指标开放给前端？",
+  "faqs.1.answer": "创建一个封装该查询的 SQL 视图，它就会像表一样通过 REST API 提供，访问由行级安全控制。"
+}

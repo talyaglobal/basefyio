@@ -1,0 +1,80 @@
+---
+title: "Koleksiyonlar ve varlıklar"
+heading: "Koleksiyonlar ve varlıklar"
+description: "basefyio'nun iki belge deposu vardır: projenizin veritabanındaki NoSQL koleksiyonları ve Data Engine varlıkları. Her biri nedir, farkları ve hangisini seçmelisiniz."
+nav: "Koleksiyon ve varlık"
+icon: "database"
+keywords: ["nosql koleksiyonu","varlık","data engine","belgeler","jsonb","karşılaştırma","hangisi","fark"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Bir basefyio projesi JSON belgelerini iki yerde saklayabilir. Bunlar ayrı API'leri olan ayrı sistemlerdir ve veri paylaşmazlar: birine yazılan bir belge diğerinde hiçbir zaman görünmez.
+
+- **NoSQL koleksiyonları**, projenizin kendi veritabanındaki (`nosql` şeması) JSONB tablolarıdır. Paneldeki *Yeni → NoSQL koleksiyonu* bir tane oluşturur.
+- **Data Engine varlıkları**, platformun belge deposunda durur ve bildirilmiş bir alan listesi taşır. Paneldeki *Yeni → Varlık* bir tane oluşturur. [Data Engine](/docs/data-engine) sayfasına bakın.
+
+## Hangisini kullanmalıyım? \{#which-one-should-i-use\}
+
+- Bir tarayıcı veya mobil uygulama belgeleri doğrudan anon anahtarıyla, satır düzeyinde güvenlik politikalarının koruması altında okuyup yazıyorsa ya da belgeleri gerçek zamanlı olarak, veritabanı yedeklerinde ve branch'lerde veya SQL tablolarınızın yanında istiyorsanız **koleksiyonu seçin**.
+- Her yazmada kontrol edilen bir şemaya, `If-Match` ile sürümlere, geçici silme ve geri yüklemeye veya kaydın yanında vektör aramasına ihtiyaç duyan sunucu tarafı kayıtlar için **varlığı seçin**. Varlıklar servis anahtarı gerektirir; bu yüzden onları tarayıcıdan asla değil, backend'inizden çağırın.
+
+## Yan yana \{#side-by-side\}
+
+|  | NoSQL koleksiyonu | Data Engine varlığı |
+| --- | --- | --- |
+| Nerede saklanır | Projenizin veritabanındaki bir JSONB tablosu | Platformun belge deposu |
+| Herkese açık API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| Oluşturma / silme | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| Anahtarlar | Anon anahtarı (politikalarla), kullanıcı token'ı, servis anahtarı | Yalnızca servis anahtarı veya panel oturumu |
+| Erişim denetimi | Rol başına satır düzeyinde güvenlik politikaları | Proje düzeyinde: servis anahtarına sahip olan herkes |
+| Şema | Şemasız | Bildirilmiş alanlar, her yazmada doğrulanır |
+| Belge kimliği | `id` içinde UUID; alanlarınız `data` altında | `_id`; alanlarınız `_` zarfının yanında üst düzeyde |
+| Sürümler | Yok | `_version`, `ETag`, `If-Match` (eski yazmada 409) |
+| Silme | Kalıcı | Geri yüklemeli geçici silme; kalıcı için `?purge=true` |
+| Filtreler | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Sıralama | `sort={"views":-1}` | `sort={"views":-1}` veya `[{"path":"views","direction":"desc"}]`, en fazla 5 alan |
+| `PATCH` | `data`'nın üst düzey anahtarlarını birleştirir | Üst düzey alanları birleştirir |
+| Liste yanıtı | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Hız limiti | Herkese açık rotalar IP başına limitten muaftır | IP başına dakikada 300 istek (`429`); toplu rotaları kullanın |
+| Alan seçimi | `project={"title":1}` | `fields=title,address.city` |
+| Sayma | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| Toplu yazma | Bir belge dizisini `POST` edin | `POST …/data/:entity/bulk` (1 ile 500 arası), `POST …/bulk-delete` |
+| Sayfa boyutu | Varsayılan 50, en fazla 1000 | En fazla 1000; `cursor` veya `offset` |
+| Gerçek zamanlı | Evet, `collection:<name>` | Hayır (yalnızca outbox olayları) |
+| Vektör araması | Hayır | Evet (MongoDB deposu) |
+| Yedekler | Proje veritabanıyla birlikte ([Yedekler ve PITR](/docs/backups) sayfasına bakın) | Gecelik belge deposu yedeği, 14 gün saklanır, talep üzerine geri yüklenir |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## JS SDK ile belge okuma \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users`, `bf.collection('users')` ile aynıdır (basefyio-js 2.13.0 ve sonrası).
+
+Gerçek zamanlı: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (koleksiyonlar) ve
+`bf.tables.orders.on({ ... })` (SQL tabloları) değişiklikleri akış olarak iletir. Buradaki `then`, `unsubscribe()` çağrılana kadar
+eşleşen her değişiklikte çalışan bir dinleyicidir (tek seferlik bir promise değildir; `await sub` bir sonraki olayla bir kez çözülür). Gerçek zamanlı,
+varlık için etkinleştirilmiş olmalıdır; filtre istemcide eşleştirilir (akış belge alanlarına göre filtreleyemez), bir
+UPDATE sonrasında artık eşleşmeyen belge bildirilmez ve bir UPDATE'teki `previous` yalnızca anahtardır.
+
+## Sık yapılan hatalar \{#common-mistakes\}
+
+- Data Engine API'sini bir koleksiyonun adıyla çağırmak `404 Entity "…" is not registered` yanıtı verir: koleksiyon bir varlık değildir. Onun için `/api/rest/v1/collections` kullanın.
+- Data Engine API'sini anon anahtarıyla çağırmak, `data-engine/health` dışındaki her rotada `403` yanıtı verir. Varlıklar backend'iniz içindir.
+- `PATCH`, koleksiyonlarda da varlıklarda da yalnızca üst düzey alanları birleştirir: `{ "address": { "city": "Izmir" } }` göndermek `address` nesnesinin tamamını değiştirir ve `address.country` alanını düşürür. Nesnenin tamamını gönderin veya `PUT` kullanın.
+- 5.4.6 sürümünden itibaren oluşturulan bir koleksiyon, herhangi bir derinlikte nokta içeren veya `$` ile başlayan belge anahtarlarını (`{ "a.b": 1 }`, `{ "$x": 1 }`) `400 invalid_document_key` ile reddeder: filtreler, sıralama ve indeksler böyle bir anahtarı yol veya operatör olarak okur ve ona hiçbir zaman ulaşamazdı. Daha önce oluşturulan koleksiyonlar bunları kabul etmeye devam eder.
+- Koleksiyon indeksi düz bir alan indeksidir (`{ "fieldPath": "status" }` ile `POST …/collections/:name/indexes`). Benzersiz (unique) indeksler desteklenmez: `"unique": true` içeren bir istek `400` ("Unique indexes are not supported on collections") ile reddedilir; böylece uygulanmayan hiçbir şey uygulanıyormuş gibi görünmez. Bir değeri benzersiz tutmak için eklemeden önce mevcut bir belge olup olmadığına bakın veya veriyi `UNIQUE` kısıtlaması olan bir tabloda tutun.
+
+## Belgeleri birinden diğerine taşıma \{#moving-documents-from-one-to-the-other\}
+
+İki depo arasında yerleşik bir taşıma yoktur. Belgeleri taşımak için onları kaynaktan sayfa sayfa okuyun (`limit` en fazla 1000) ve hedefe yazın: koleksiyon tek bir `POST` içinde bir dizi alır, varlık ise `POST …/data/:entity/bulk` başına 500 belgeye kadar alır. Her belgenin girişte doğrulanması için önce varlığın alanlarını oluşturun.
+
+## Başvuru \{#reference\}
+
+- [Data Engine](/docs/data-engine): varlıklar, kayıtlar, vektörler, sorgular.
+- [Koleksiyon API başvurusu](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md): her koleksiyon rotası, filtre operatörü ve hata.
+- [Güvenlik ve RLS](/docs/security): koleksiyonlar için politika yazma.

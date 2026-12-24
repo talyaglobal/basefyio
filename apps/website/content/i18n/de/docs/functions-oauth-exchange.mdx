@@ -1,0 +1,43 @@
+---
+title: "Funktionen: OAuth-Code-Austausch"
+heading: "OAuth-Code-Austausch"
+description: "Tauschen Sie in einer basefyio-Funktion einen OAuth-Autorisierungscode gegen Token, damit das Client-Secret auf dem Server bleibt. Die App meldet sich mit PKCE und eigener Weiterleitung an."
+nav: "OAuth-Code-Austausch"
+icon: "key"
+keywords: ["Funktionen","OAuth","PKCE","Autorisierungscode","Token-Austausch","Client-Secret","Weiterleitung","App-Link","eigene Domain"]
+appliesTo: "Hosted"
+---
+
+Wenn Ihre App das Access-Token eines Anbieters braucht, zum Beispiel um den Kalender eines Nutzers zu lesen, läuft die Anmeldung in der App, und der letzte Schritt, der Tausch des Autorisierungscodes gegen Token, braucht das Client-Secret des Anbieters. Ein Client-Secret darf nie in einer App ausgeliefert werden, daher läuft dieser Schritt in einer Funktion.
+
+Damit sich Personen über einen Anbieter in Ihrer App anmelden können, verwenden Sie die Anmeldeanbieter, die unter [Anmeldung](/docs/auth) beschrieben sind. Diese Anleitung dient dazu, die eigene API des Anbieters im Namen eines Nutzers aufzurufen.
+
+## Der Ablauf \{#the-flow\}
+
+1. Die App startet die Anmeldung beim Anbieter im Systembrowser, mit **PKCE** (einer Code-Challenge) und **ihrer eigenen Weiterleitung**: einem App-Link oder einer Seite Ihrer Website.
+2. Der Anbieter leitet mit einem Autorisierungscode zurück zur App.
+3. Die App sendet den Code, die verwendete Weiterleitungsadresse und den PKCE-Verifier an die Funktion.
+4. Die Funktion fügt das Client-Secret hinzu, tauscht den Code am Token-Endpunkt des Anbieters und antwortet mit dem Access-Token. Das Refresh-Token bleibt auf dem Server.
+
+## Die Funktion \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+Setzen Sie `OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID` und `OAUTH_CLIENT_SECRET` aus den App-Einstellungen des Anbieters. Die Funktion wird mit `--auth user` deployt: Der Aufrufer muss bei Ihrem Projekt angemeldet sein. Der Body ist `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`, und die Antwort ist `{ "accessToken", "expiresIn", "scope" }`.
+
+In `keepRefreshToken` speichern Sie das Refresh-Token des Anbieters für den angemeldeten Aufrufer, zum Beispiel in einer mit dem Service-Schlüssel beschriebenen Tabelle. Protokollieren Sie es nie und senden Sie es nie an die App.
+
+## Warum die Funktion nicht weiterleitet \{#why-the-function-does-not-redirect\}
+
+Eine Funktion könnte die Weiterleitung des Anbieters selbst empfangen und an Ihre App weiterleiten, aber auf dem gemeinsamen API-Host funktioniert das nicht: Eine Funktion darf dort nur auf Pfade desselben Hosts weiterleiten und keine Cookies setzen. Eine Weiterleitung auf einen App-Link braucht eine [eigene Domain](/docs/functions-compatibility#responses-on-the-shared-api-host) für Ihr Projekt. Diese Vorlage umgeht das Problem: Die App erhält den Code auf ihrer eigenen Weiterleitung und ruft damit die Funktion auf.
+
+## Aus Ihrer App aufrufen \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` steht für Ihren eigenen Code. In Flutter und Swift hat der Aufruf dieselbe Form: `bf.functions.invoke('oauth-exchange', body: {...})` und `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`. Antwortet der Anbieter mit `invalid_grant`, antwortet die Funktion mit 502 `exchange_failed` und dem Fehler des Anbieters in `detail`; beginnen Sie die Anmeldung neu.

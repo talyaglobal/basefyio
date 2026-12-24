@@ -1,0 +1,19 @@
+{
+  "category": "Çalışma ortamı",
+  "title": "basefyio + Node.js: sunucudan backend veri erişimi",
+  "description": "Veritabanı sorguları, kimlik doğrulama ve depolama için basefyio’yu Node.js’ten kullanın. basefyio-js SDK’sı ile sunucu tarafı mantığı, arka plan işleri ve betikler için idealdir.",
+  "intro": "Node.js’ten basefyio’yu kullanan güvenilen sunucu tarafı mantığı (arka plan işleri, webhook’lar, betikler ve API’ler) çalıştırabilirsiniz; tam erişim için servis anahtarı kullanılır.",
+  "setupTitle": "Sunucu istemcisi oluşturun",
+  "setupNote": "Sunucuda, satır düzeyinde güvenliği atlayan güvenilen işlemler için servis anahtarı kullanabilirsiniz. Servis anahtarını asla tarayıcıya açmayın.",
+  "usageTitle": "Bir sorgu veya ham SQL çalıştırın",
+  "benefits.0.title": "Güvenilen sunucu erişimi",
+  "benefits.0.body": "Satır düzeyinde güvenliği atlaması gereken işler ve yönetim görevleri için servis anahtarı kullanın.",
+  "benefits.1.title": "Gerektiğinde ham SQL",
+  "benefits.1.body": "Sorgu oluşturucunun yanı sıra raporları ve karmaşık sorguları bf.sql ile çalıştırın.",
+  "benefits.2.title": "Her yerde aynı SDK",
+  "benefits.2.body": "Uygun olan yerlerde veri erişim kodunu sunucu ile istemci arasında paylaşın.",
+  "faqs.0.question": "basefyio ile arka plan işleri çalıştırabilir miyim?",
+  "faqs.0.answer": "Evet. Zamanlanmış işleri çalıştırmak, webhook’ları işlemek veya yönetim işlemleri yapmak için servis anahtarlı bir Node.js süreci kullanın.",
+  "faqs.1.question": "Servis anahtarını mı, anon anahtarını mı ne zaman kullanmalıyım?",
+  "faqs.1.answer": "Servis anahtarını yalnızca güvenilen sunucularda, satır düzeyinde güvenliği atlaması gereken işlemler için kullanın. Tarayıcıdan ulaşılabilen her şey için anon anahtarını kullanın."
+}

@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Astro: Backend untuk Konten dan Aplikasi",
+  "description": "Gunakan basefyio dengan Astro untuk data dinamis, autentikasi, dan penyimpanan. SDK basefyio-js berfungsi di komponen Astro dan endpoint server.",
+  "intro": "Astro sangat bagus untuk situs konten cepat dengan island interaktif. basefyio menambahkan backend dinamis — database, autentikasi, dan penyimpanan — saat Anda memerlukannya.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Gunakan variabel env PUBLIC_ untuk anon key. Untuk endpoint server yang memerlukan akses lebih tinggi, gunakan service key dari variabel non-publik.",
+  "usageTitle": "Ambil data di halaman",
+  "benefits.0.title": "Ambil data saat build atau saat request",
+  "benefits.0.body": "Gunakan SDK di frontmatter untuk SSG atau SSR, sesuai mode output Astro Anda.",
+  "benefits.1.title": "Tambahkan backend secara bertahap",
+  "benefits.1.body": "Pertahankan kecepatan konten Astro dan pakai basefyio hanya di tempat Anda memerlukan data dinamis.",
+  "benefits.2.title": "Autentikasi dan penyimpanan siap pakai",
+  "benefits.2.body": "bf.auth dan bf.storage tersedia di endpoint server.",
+  "faqs.0.question": "Apakah basefyio berfungsi dengan SSR dan SSG Astro?",
+  "faqs.0.answer": "Ya. Panggil SDK di frontmatter komponen atau endpoint. Untuk SSG, data diambil saat build; untuk SSR, pada setiap request.",
+  "faqs.1.question": "Bisakah saya menambahkan island interaktif yang terautentikasi?",
+  "faqs.1.answer": "Bisa. Gunakan framework island (React, Vue, Svelte) dengan SDK dan anon key untuk komponen interaktif yang terautentikasi."
+}

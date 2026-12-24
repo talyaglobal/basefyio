@@ -1,0 +1,23 @@
+{
+  "title": "Pourquoi donner à chaque projet sa propre base de données",
+  "description": "Une base de données par projet isole les données, limite l’impact des erreurs et simplifie les sauvegardes. Ce que cela coûte, et comment basefyio le fait.",
+  "answer": "Donner à chaque projet sa propre base de données signifie que les données, la charge et les erreurs d’un projet ne peuvent pas atteindre celles d’un autre, et que chacune peut être sauvegardée, restaurée ou déplacée séparément. Le coût : davantage de bases à exploiter et un peu plus de charge par projet. basefyio crée pour chaque projet sa propre base SQL et un realm d’authentification isolé.",
+  "sections.0.heading": "Ce que vous gagnez",
+  "sections.0.bullets.0": "Isolation : il n’y a pas de tables partagées entre les projets ; une mauvaise requête ou migration dans un projet ne peut donc pas en toucher un autre.",
+  "sections.0.bullets.1": "Restauration indépendante : un projet peut être restauré dans un nouveau projet sans en affecter aucun autre et, sur les installations auto-hébergées, ramené à un instant donné.",
+  "sections.0.bullets.2": "Accès clair : chaque projet a ses propres identifiants et un rôle en lecture seule pour les outils de BI et de reporting.",
+  "sections.0.bullets.3": "Des discussions de conformité plus simples : les données d’un client résident dans sa propre base.",
+  "sections.1.heading": "Ce que cela coûte",
+  "sections.1.paragraphs.0": "Plus de bases de données, c’est plus à provisionner, surveiller et dimensionner. Une plateforme doit automatiser la création, le pooling de connexions et les sauvegardes pour que cela reste gérable, et c’est la partie dont basefyio se charge. Pour de très petits projets, une seule base partagée peut être plus simple et moins chère.",
+  "sections.2.heading": "Comment basefyio procède",
+  "sections.2.paragraphs.0": "Quand vous créez un projet, basefyio provisionne sa base de données, son realm d’authentification et son stockage, et émet une clé anon et une clé de service. Vous interrogez la base avec une API REST générée à partir de vos tables, avec le SDK JavaScript ou en SQL dans l’éditeur SQL du tableau de bord. Les nouveaux projets reçoivent aussi un rôle de base de données limité à SELECT pour les outils de reporting.",
+  "faqs.0.question": "Une base par projet, est-ce la même chose qu’un schéma par projet ?",
+  "faqs.0.answer": "Non. Un schéma par projet partage une seule base de données : les identifiants, la charge et les sauvegardes sont donc partagés. Une base par projet les sépare complètement.",
+  "faqs.1.question": "Puis-je tout de même interroger plusieurs projets ?",
+  "faqs.1.answer": "Les projets sont volontairement isolés : il n’y a donc pas de requête inter-projets intégrée. Combinez les données dans votre propre application ou dans un outil de reporting qui se connecte au rôle en lecture seule de chaque projet.",
+  "faqs.2.question": "Chaque projet basefyio reçoit-il une base de données ?",
+  "faqs.2.answer": "Oui. Chaque projet est provisionné avec sa propre base SQL et son propre realm d’authentification. Les limites de l’offre fixent le nombre de projets que vous pouvez créer.",
+  "related.0.0": "Sauvegardes et restauration à un instant donné",
+  "related.1.0": "Se connecter à un projet",
+  "related.2.0": "Tarifs et limites"
+}

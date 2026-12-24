@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + Angular: Angular 앱을 위한 백엔드",
+  "description": "basefyio-js SDK를 주입 가능한 서비스로 감싸 Angular 앱을 basefyio의 데이터베이스 접근, 인증, 스토리지에 연결합니다.",
+  "intro": "백엔드를 직접 만들지 않고 Angular 앱에 백엔드를 제공하세요. basefyio-js SDK를 주입 가능한 서비스로 감싸 컴포넌트와 리졸버에서 사용합니다.",
+  "setupTitle": "주입 가능한 클라이언트 만들기",
+  "setupNote": "anon 키는 environment.ts에 넣으세요. 행 수준 보안이 브라우저에서도 안전하게 보호합니다. service 키를 Angular 번들에 절대 넣지 마세요.",
+  "usageTitle": "컴포넌트에서 서비스 사용하기",
+  "benefits.0.title": "의존성 주입에 친화적",
+  "benefits.0.body": "주입 가능한 서비스로 클라이언트를 노출해 Angular DI가 닿는 어디서나 사용하세요.",
+  "benefits.1.title": "완전한 백엔드 포함",
+  "benefits.1.body": "SDK 하나로 데이터베이스, 인증, 스토리지를 사용합니다. 별도 서비스를 연결할 필요가 없습니다.",
+  "benefits.2.title": "데이터베이스가 보호",
+  "benefits.2.body": "행 수준 보안 덕분에 anon 키를 브라우저에 배포해도 안전합니다.",
+  "faqs.0.question": "Angular 앱에서 basefyio를 사용해도 안전한가요?",
+  "faqs.0.answer": "예, anon 키를 사용하고 행 수준 보안을 활성화하면 됩니다. 정책은 데이터베이스에서 실행되므로 사용자는 허용된 행에만 접근합니다.",
+  "faqs.1.question": "Angular에서 현재 사용자를 어떻게 추적하나요?",
+  "faqs.1.answer": "서비스에서 bf.auth.getUser와 bf.auth.onAuthStateChange를 노출하고 사용자를 signal이나 RxJS subject에 저장하세요."
+}

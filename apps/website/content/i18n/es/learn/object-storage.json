@@ -1,0 +1,9 @@
+{
+  "term": "Almacenamiento de objetos",
+  "definition": "El almacenamiento de objetos es un sistema para guardar archivos (imágenes, documentos, copias de seguridad) como objetos con metadatos, al que normalmente se accede con una API compatible con S3 y que se sirve mediante URL firmadas.",
+  "body.0": "A diferencia de un sistema de archivos tradicional, el almacenamiento de objetos gestiona los datos como objetos independientes en un espacio de nombres plano, cada uno con una clave única y metadatos. Escala a cantidades enormes de archivos y es la forma habitual de guardar las subidas y el contenido multimedia de los usuarios.",
+  "body.1": "La API de S3 se ha convertido en la interfaz de facto, y los servidores compatibles con S3 te permiten operar almacenamiento de objetos en tu propia infraestructura con las mismas bibliotecas cliente.",
+  "body.2": "El acceso suele controlarse con URL firmadas: enlaces de duración limitada que conceden acceso temporal a un objeto privado sin exponer credenciales.",
+  "seeAlso.0.label": "Backend para aplicaciones SaaS",
+  "seeAlso.1.label": "Backend para aplicaciones de IA"
+}

@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "Das Signatur-Secret, das Ihr Zahlungsanbieter für diesen Endpunkt anzeigt.",
+  "WEBHOOK_SIGNATURE_HEADER": "Optional: der Header mit der Signatur (Standard x-signature)."
+}

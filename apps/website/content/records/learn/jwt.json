@@ -1,0 +1,10 @@
+{
+  "term": "JSON Web Token",
+  "aka": "JWT",
+  "definition": "A JSON Web Token (JWT) is a compact, signed token that securely carries claims (like a user's identity) between a client and server, commonly used for stateless authentication.",
+  "body.0": "A JWT has three parts — header, payload, and signature — encoded and joined with dots. The payload holds claims such as the user ID and expiry; the signature lets the server verify the token wasn't tampered with.",
+  "body.1": "Because the token is self-contained and signed, the server can authenticate a request without a database lookup, enabling stateless, scalable auth. Tokens should be short-lived and paired with refresh tokens.",
+  "body.2": "JWTs are widely used in API authentication and are issued by identity systems after a user signs in via email or OAuth.",
+  "seeAlso.0.label": "Backend for SaaS applications",
+  "seeAlso.1.label": "Use basefyio with Next.js"
+}

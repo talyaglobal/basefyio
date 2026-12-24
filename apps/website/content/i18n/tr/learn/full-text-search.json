@@ -1,0 +1,9 @@
+{
+  "term": "Tam metin arama",
+  "definition": "Tam metin arama, sözcükleri ve çeşitlerini dizinleyerek doğal dil sorgularıyla eşleşen belgeleri bulur ve sonuçları tam eşleşmeye göre değil ilgililiğe göre sıralar.",
+  "body.0": "Basit bir LIKE sorgusundan farklı olarak tam metin arama; sözcük sınırlarını, kök bulmayı ('run' ile 'running' eşleşmesi) ve ilgililik sıralamasını anlar. Arama kutuları büyük metin sütunlarında yararlı sonuçları bu sayede hızlıca döndürür.",
+  "body.1": "Bir basefyio projesinin arkasındaki veritabanında tsvector ve tsquery türleri ile GIN indeksleri kullanan yerleşik tam metin arama vardır; böylece birçok iş yükünde ayrı bir arama hizmeti olmadan verinize arama ekleyebilirsiniz.",
+  "body.2": "Aramanın çok yoğun olduğu ürünlerde özel bir arama motoru gerekebilir, ancak yerleşik tam metin arama ek altyapı olmadan geniş bir ihtiyaç yelpazesini karşılar.",
+  "seeAlso.0.label": "basefyio ve Xata",
+  "seeAlso.1.label": "Analitik panelleri için backend"
+}

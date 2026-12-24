@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from 'next-intl';
 import realtime from '../../messages/en/realtime.json';
@@ -11,6 +13,7 @@ import {
   parseInspectorFrame,
   payloadPreview,
   pushCapped,
+  silentSource,
   type InspectorEvent,
 } from '../realtime-inspector';
 import type { RealtimeProjectStatus } from '../realtime-types';
@@ -192,5 +195,17 @@ describe('describeRealtimeLimits', () => {
 
     const disabled = describeRealtimeLimits({ ...status, broadcast: { ...status.broadcast!, projectRatePerMin: 0 } }, t);
     expect(disabled.find((r) => r.label === 'Broadcast rate')?.value).toBe('Disabled');
+  });
+});
+
+describe('silentSource', () => {
+  it('has a word for every phrase the API sends', () => {
+    const api = readFileSync(join(__dirname, '../../../platform-api/src/modules/realtime-data/realtime-data.controller.ts'), 'utf8');
+    const phrases = [.../silent: \[(.*)\]/.exec(api)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(phrases.length).toBeGreaterThan(0);
+    const keys = createTranslator({ locale: 'en', namespace: 'realtime.limits', messages: { realtime }, getMessageFallback: () => '', onError: () => {} });
+    const marked = Object.assign((key: string) => `<${keys(key as never)}>`, keys) as unknown as typeof t;
+    for (const phrase of phrases) expect(silentSource(phrase, marked)).toMatch(/^<.+>$/);
+    expect(silentSource('a source of a later version', marked)).toBe('a source of a later version');
   });
 });

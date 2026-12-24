@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Angular: Angular uygulamaları için backend",
+  "description": "Bir Angular uygulamasını, enjekte edilebilir bir servise sarılmış basefyio-js SDK’sı ile veritabanı erişimi, kimlik doğrulama ve depolama için basefyio’ya bağlayın.",
+  "intro": "Angular uygulamanıza, kurmak zorunda kalmadan bir backend verin. basefyio-js SDK’sını enjekte edilebilir bir servise sarın ve bileşenlerde ve resolver’larda kullanın.",
+  "setupTitle": "Enjekte edilebilir bir istemci oluşturun",
+  "setupNote": "anon anahtarını environment.ts dosyasına koyun. Satır düzeyinde güvenlik onu tarayıcıda güvende tutar. Bir Angular paketine asla servis anahtarı koymayın.",
+  "usageTitle": "Servisi bir bileşende kullanın",
+  "benefits.0.title": "Bağımlılık enjeksiyonuna uygun",
+  "benefits.0.body": "İstemciyi enjekte edilebilir bir servisle sunun ve Angular DI’ın ulaştığı her yerde kullanın.",
+  "benefits.1.title": "Tam backend dahil",
+  "benefits.1.body": "Tek bir SDK’dan veritabanı, kimlik doğrulama ve depolama; bağlanacak ayrı hizmet yok.",
+  "benefits.2.title": "Veritabanı tarafından güvence altında",
+  "benefits.2.body": "Satır düzeyinde güvenlik, anon anahtarını tarayıcıya göndermeyi güvenli kılar.",
+  "faqs.0.question": "basefyio’yu bir Angular uygulamasında kullanmak güvenli mi?",
+  "faqs.0.answer": "Evet, anon anahtarı ve etkin satır düzeyinde güvenlikle. Politikalar veritabanında çalışır; böylece kullanıcılar yalnızca izin verilen satırlara erişir.",
+  "faqs.1.question": "Angular’da geçerli kullanıcıyı nasıl takip ederim?",
+  "faqs.1.answer": "Servisinizden bf.auth.getUser ve bf.auth.onAuthStateChange’i sunun ve kullanıcıyı bir signal veya RxJS subject içinde saklayın."
+}

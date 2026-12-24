@@ -49,7 +49,7 @@ Tokens are scoped as `resource:action`. The catalogue a token can be created wit
 | `realtime:read` / `realtime:write` | list bindings · enable/disable broadcasting |
 | `flows:read` / `flows:write` | list flows and runs · create, edit, trigger |
 | `functions:read` / `functions:write` | functions and their logs · rename, delete. Creating, deploying, updating or activating a function also needs `secrets:write`, because deployed code runs with the project's service key and secrets |
-| `blueprints:read` / `blueprints:write` | list · analyze, approve, generate (App Builder) |
+| `blueprints:read` / `blueprints:write` | list · analyze, approve, generate (Sheet to App) |
 | `integrations:read` / `integrations:write` | list · connect and disconnect integrations |
 | `backups:read` / `backups:write` | list backups and export jobs · create, export, restore |
 | `secrets:read` / `secrets:write` | read project keys and connection info · rotate them |

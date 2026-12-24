@@ -1,0 +1,7 @@
+{
+  "term": "Procédure stockée",
+  "definition": "Une procédure stockée (ou fonction) est une logique enregistrée et exécutée à l’intérieur de la base de données, qui permet de lancer des opérations complexes près des données en un seul appel.",
+  "body.0": "Les procédures stockées et les fonctions encapsulent une logique en plusieurs étapes (validation, calculs, écritures multiples) sur le serveur de base de données. Elles s’exécutent en un seul aller-retour et peuvent faire respecter des invariants de manière centralisée.",
+  "body.1": "Les fonctions de base de données peuvent être écrites en SQL ou en PL/pgSQL et appelées depuis des requêtes ou des API. Elles sont utiles pour les opérations atomiques et la logique qui doit toujours s’exécuter, quel que soit le client.",
+  "body.2": "Utilisées avec discernement, elles réduisent les échanges réseau et gardent les règles critiques près des données ; trop utilisées, elles peuvent disperser la logique métier : tout est affaire d’équilibre."
+}

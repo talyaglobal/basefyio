@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Vue: Vue uygulamaları için veritabanı backend’i",
+  "description": "Veritabanı backend’i, kimlik doğrulama ve depolama için basefyio’yu Vue 3 ile kullanın. basefyio-js SDK’sı Composition API ile temiz bir şekilde çalışır.",
+  "intro": "Vue’nun tepkiselliğini bir basefyio backend’iyle eşleştirin. basefyio-js SDK’sı veri, kimlik doğrulama ve depolama için composable’lara doğal biçimde oturur.",
+  "setupTitle": "İstemciyi oluşturun",
+  "setupNote": "Tarayıcıda anon anahtarını kullanın; satır düzeyinde güvenlik erişimi veritabanında uygular.",
+  "usageTitle": "Bir veri composable’ı",
+  "benefits.0.title": "Composition API’ye uygun",
+  "benefits.0.body": "Sorguları composable’lara sarın ve bileşenlerinizin tükettiği tepkisel ref’ler döndürün.",
+  "benefits.1.title": "Tam backend dahil",
+  "benefits.1.body": "Tek SDK’da veritabanı, kimlik doğrulama ve depolama; bağlanacak ayrı hizmet yok.",
+  "benefits.2.title": "Standart SQL",
+  "benefits.2.body": "pg_dump ile tamamen taşınabilir, gerçek SQL ve satır düzeyinde güvenlik.",
+  "faqs.0.question": "basefyio, Nuxt ile çalışır mı?",
+  "faqs.0.answer": "Evet. Nuxt, Vue üzerine kuruludur ve basefyio-js hem sunucu hem istemci bağlamında çalışır. İstemcide anon anahtarını, servis anahtarını ise yalnızca sunucu route’larında kullanın.",
+  "faqs.1.question": "Vue’da oturum açmış kullanıcıyı nasıl takip ederim?",
+  "faqs.1.answer": "bf.auth.getUser ve bf.auth.onAuthStateChange çevresinde bir composable oluşturun ve uygulama genelinde sağlayın."
+}

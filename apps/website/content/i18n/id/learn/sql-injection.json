@@ -1,0 +1,7 @@
+{
+  "term": "SQL Injection",
+  "definition": "SQL injection adalah kerentanan keamanan ketika input yang tidak tepercaya disisipkan ke dalam query SQL, memungkinkan penyerang membaca atau mengubah data yang tidak seharusnya.",
+  "body.0": "Ini terjadi saat input pengguna digabungkan langsung ke dalam SQL. Penyerang bisa menyusun input yang mengubah makna query — melewati autentikasi, membuang isi tabel, atau menghapus data.",
+  "body.1": "Solusinya adalah query berparameter (bind variable), yang memisahkan data dari kode SQL, ditambah role database dengan hak akses paling minimal dan validasi input di batas sistem.",
+  "body.2": "Saat Anda harus menjalankan SQL dinamis, jangan pernah menyisipkan input pengguna mentah; kirim nilai sebagai parameter dan andalkan izin database serta row-level security sebagai pertahanan berlapis."
+}

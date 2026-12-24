@@ -2262,5 +2262,1413 @@
   "ZERO_DATES": [
     "d5a12ad055b3",
     "d395fe8f4b2c"
+  ],
+  "ACTIVITY_ACTIVATED_BY_FILE_REQUEST_DETAIL": [
+    "3f2c7e367d4a",
+    "df61cd59c139"
+  ],
+  "ACTIVITY_ACTIVATED_BY_REQUEST_DETAIL": [
+    "1a29b60b3e77",
+    "31ba1eddda05"
+  ],
+  "ACTIVITY_AGENT_CREATED": [
+    "d5e05224244d",
+    "1f46f9d36eba"
+  ],
+  "ACTIVITY_AGENT_RAN": [
+    "63a6c660a2db",
+    "99dc337291fb"
+  ],
+  "ACTIVITY_ANONYMOUS_PURGED": [
+    "422aff34cbc7",
+    "eeb85a2b2bd9"
+  ],
+  "ACTIVITY_AUTH_CONFIG": [
+    "90692e3e80aa",
+    "9b9c118a672d"
+  ],
+  "ACTIVITY_AUTH_POLICIES": [
+    "397d82ffc346",
+    "0c2632ce2285"
+  ],
+  "ACTIVITY_AUTH_RECREATED": [
+    "4eb7141c38a7",
+    "db4579299e29"
+  ],
+  "ACTIVITY_AUTH_RECREATED_DETAIL": [
+    "2e0ada47c517",
+    "dc37924c8c2e"
+  ],
+  "ACTIVITY_BACKED_UP": [
+    "7be9632d096d",
+    "b03794f3d18f"
+  ],
+  "ACTIVITY_BACKUP_CHECK_FAILED": [
+    "77a31d65a881",
+    "ceb5d839d0fa"
+  ],
+  "ACTIVITY_BACKUP_CHECK_SKIPPED": [
+    "0c32cd01414f",
+    "a8b00775ecb3"
+  ],
+  "ACTIVITY_BACKUP_COPIED": [
+    "5ad432cc19d7",
+    "940f7294f1b9"
+  ],
+  "ACTIVITY_BACKUP_DELETED": [
+    "6fd8cd4bfaa3",
+    "66acfcf33af5"
+  ],
+  "ACTIVITY_BACKUP_FAILED": [
+    "3b19796f8707",
+    "4736a1cd8895"
+  ],
+  "ACTIVITY_BACKUP_VERIFIED": [
+    "ab4c102bb629",
+    "289e60f91310"
+  ],
+  "ACTIVITY_BRANCH_COPIED_ALL": [
+    "d1a80ef72051",
+    "68a6d0bdd568"
+  ],
+  "ACTIVITY_BRANCH_COPIED_SCHEMA": [
+    "b4dce404c010",
+    "8027a0bb5edc"
+  ],
+  "ACTIVITY_BRANCH_COPYING_ALL": [
+    "03f4eb698175",
+    "5e188a42e007"
+  ],
+  "ACTIVITY_BRANCH_COPYING_SCHEMA": [
+    "a8730d434322",
+    "b3dd38d12b28"
+  ],
+  "ACTIVITY_BRANCH_COPY_ERRORS": [
+    "33259deed868",
+    "5b3c27f15d56"
+  ],
+  "ACTIVITY_BRANCH_COPY_EXTENSIONS": [
+    "a8f90380ce7e",
+    "4bc8ac3465bd"
+  ],
+  "ACTIVITY_BRANCH_COPY_TIMED_OUT": [
+    "4a49e57d0202",
+    "fc1169b07802"
+  ],
+  "ACTIVITY_BRANCH_CREATED": [
+    "c8b911392a67",
+    "8b6f3ae9faf4"
+  ],
+  "ACTIVITY_BRANCH_FAILED": [
+    "3a7ae8d849c2",
+    "c0c02f9b87fb"
+  ],
+  "ACTIVITY_BRANCH_PARTIAL": [
+    "652ebe96ab06",
+    "92826aa3359a"
+  ],
+  "ACTIVITY_BRANCH_READY": [
+    "00a29d7d90dc",
+    "05248fc51bd7"
+  ],
+  "ACTIVITY_BRANCH_RESET": [
+    "53f9159fe225",
+    "e4c6ec8ddb1a"
+  ],
+  "ACTIVITY_BRANCH_RESET_DETAIL": [
+    "70c75d914b13",
+    "c6ab96aa2368"
+  ],
+  "ACTIVITY_BRANCH_RLS_FAILED": [
+    "5df6be74474a",
+    "928ff25ddf09"
+  ],
+  "ACTIVITY_BRANCH_TRASHED": [
+    "f73b0f6a34e2",
+    "874238e2769e"
+  ],
+  "ACTIVITY_BRANCH_WRITE_FAILED": [
+    "a5aab3d5d308",
+    "33ae351e0c02"
+  ],
+  "ACTIVITY_BRANCH_WRITE_TIMED_OUT": [
+    "f684df99e355",
+    "5247cdd67c7c"
+  ],
+  "ACTIVITY_BUCKET_CREATED": [
+    "fbc16d7a6efc",
+    "4b714666fef6"
+  ],
+  "ACTIVITY_BUCKET_DELETED": [
+    "700c65d4a772",
+    "9fd1a1e20265"
+  ],
+  "ACTIVITY_BUCKET_LIMITS": [
+    "a4a00ed5309f",
+    "b6ac1194f4b0"
+  ],
+  "ACTIVITY_BUCKET_MAX_FILE": [
+    "5f694950a3a8",
+    "7110be0f4030"
+  ],
+  "ACTIVITY_BUCKET_NO_LIMITS": [
+    "e2462c7ff625",
+    "efd388de1c51"
+  ],
+  "ACTIVITY_BUCKET_PRIVATE": [
+    "7be424eeb3c9",
+    "29d4e8efc975"
+  ],
+  "ACTIVITY_BUCKET_PUBLIC": [
+    "38953fc20c14",
+    "763b2b3dec3a"
+  ],
+  "ACTIVITY_BUCKET_RULE": [
+    "90537f9bf51c",
+    "e3778b517dc7"
+  ],
+  "ACTIVITY_BUCKET_VISIBILITY": [
+    "e9beb005ad9f",
+    "f5f24502e2f8"
+  ],
+  "ACTIVITY_BUILDFYIO_CONNECTED": [
+    "ba0556334216",
+    "345f69d0483c"
+  ],
+  "ACTIVITY_BUILDFYIO_DISCONNECTED": [
+    "05cfb9deaf36",
+    "b527bae67180"
+  ],
+  "ACTIVITY_BUILDFYIO_PROJECT": [
+    "b3a5c872a404",
+    "21a91a06357b"
+  ],
+  "ACTIVITY_BUILDFYIO_PROJECT_TEAM": [
+    "cdc1d55d139c",
+    "a0174ebbb0c1"
+  ],
+  "ACTIVITY_BUILDFYIO_SYNCED": [
+    "235272ec5f57",
+    "f165aac1552b"
+  ],
+  "ACTIVITY_CHANGED": [
+    "f203b4565675",
+    "15b7777554e2"
+  ],
+  "ACTIVITY_COLLECTION_CREATED": [
+    "5dc8d7ef497b",
+    "8033e791eaae"
+  ],
+  "ACTIVITY_COLLECTION_DROPPED": [
+    "17d60df88fd0",
+    "bb7aba3b4c47"
+  ],
+  "ACTIVITY_COLUMN_ADDED": [
+    "3f9917063d56",
+    "3f0e9aadbf4e"
+  ],
+  "ACTIVITY_COLUMN_COUNT": [
+    "58638c70a2e9",
+    "eb9986d98e74"
+  ],
+  "ACTIVITY_COLUMN_DELETED": [
+    "7a9942cb987f",
+    "bc4aaf108b0e"
+  ],
+  "ACTIVITY_COLUMN_UPDATED": [
+    "70c97c32a2eb",
+    "2b1b51f2d842"
+  ],
+  "ACTIVITY_CREDENTIALS_REVEALED": [
+    "af9ce028066e",
+    "82daac8aebf3"
+  ],
+  "ACTIVITY_CSV_GUARD_OFF": [
+    "71fe9617c5e8",
+    "9cae655842e8"
+  ],
+  "ACTIVITY_CSV_GUARD_ON": [
+    "3797a3190faf",
+    "d19dc3169c79"
+  ],
+  "ACTIVITY_DATABASE_AND_REALM_SET_UP": [
+    "40334405ae32",
+    "34a710b73bb8"
+  ],
+  "ACTIVITY_DATABASE_FUNCTION_CREATED": [
+    "a005d7705383",
+    "feb40ef27f21"
+  ],
+  "ACTIVITY_DATABASE_FUNCTION_DROPPED": [
+    "b9b462f81adb",
+    "0aeb5908fc73"
+  ],
+  "ACTIVITY_DATABASE_PASSWORD_ROTATED": [
+    "c88d3056637c",
+    "64b34e00c6f9"
+  ],
+  "ACTIVITY_DATABASE_RECOVERED": [
+    "2a30901a8818",
+    "8ddd3eb3f391"
+  ],
+  "ACTIVITY_DATABASE_SET_UP": [
+    "54a942509114",
+    "ccd06ed6e0b5"
+  ],
+  "ACTIVITY_DATA_ACCESS": [
+    "d7b3ca218d0a",
+    "18b4b8dcc19e"
+  ],
+  "ACTIVITY_DATA_API_OFF": [
+    "9b7629dab9a8",
+    "08d8cb53da43"
+  ],
+  "ACTIVITY_DATA_API_ON": [
+    "9a63f2449b26",
+    "63ec2f85ed9d"
+  ],
+  "ACTIVITY_DATA_IMPORTED": [
+    "0791f5ce083b",
+    "6835dcc38f75"
+  ],
+  "ACTIVITY_DATA_IMPORT_FAILED": [
+    "f0829a13b9ae",
+    "cce7a249e6af"
+  ],
+  "ACTIVITY_DATA_IMPORT_PLAN": [
+    "af302966e32f",
+    "1d66c5951c68"
+  ],
+  "ACTIVITY_DATA_IMPORT_STARTED": [
+    "57621dca5c53",
+    "e2546511096b"
+  ],
+  "ACTIVITY_DATA_IMPORT_STARTED_FILES": [
+    "f07ecc537abd",
+    "7a39b5302c4f"
+  ],
+  "ACTIVITY_DEACTIVATED_BY_MEMBER": [
+    "7cb9f8e36e2c",
+    "3c0455345786"
+  ],
+  "ACTIVITY_DEACTIVATED_IDLE": [
+    "c46840007582",
+    "e3aa64e83e4d"
+  ],
+  "ACTIVITY_DEACTIVATED_IDLE_NO_NOTICE": [
+    "ea8cff96779e",
+    "adcca895a198"
+  ],
+  "ACTIVITY_DEACTIVATED_UNTIL_REQUEST": [
+    "e09e3e7a2f97",
+    "03a7e2fd8fec"
+  ],
+  "ACTIVITY_DELETED_DOCUMENT_COUNT": [
+    "5d78a81fdb84",
+    "c596ed1e8895"
+  ],
+  "ACTIVITY_DISABLED": [
+    "75081b593d15",
+    "da60ff35b212"
+  ],
+  "ACTIVITY_DOCUMENTS_DELETED": [
+    "aad3906e000f",
+    "33f0bb345719"
+  ],
+  "ACTIVITY_DOCUMENTS_INSERTED": [
+    "ec2d7f49a6c1",
+    "22faaa7314d5"
+  ],
+  "ACTIVITY_DOCUMENT_COUNT": [
+    "7c870eab9eb7",
+    "408e85687aca"
+  ],
+  "ACTIVITY_DOCUMENT_DELETED": [
+    "29574669117b",
+    "a28fe1be2c37"
+  ],
+  "ACTIVITY_DOCUMENT_REPLACED": [
+    "c7946d0bb2be",
+    "ab67d941722f"
+  ],
+  "ACTIVITY_DOCUMENT_UPDATED": [
+    "e6644188e0eb",
+    "1821463544d0"
+  ],
+  "ACTIVITY_DOMAIN_ADDED": [
+    "66fa23e07991",
+    "2fbfdc803416"
+  ],
+  "ACTIVITY_DOMAIN_RELEASED": [
+    "dd1f8844a0fa",
+    "f9a37a6f483f"
+  ],
+  "ACTIVITY_DOMAIN_REMOVED": [
+    "938cc633cadd",
+    "5b9de75638b0"
+  ],
+  "ACTIVITY_DOMAIN_STATUS": [
+    "d61075eaeca5",
+    "2d3f35c0950f"
+  ],
+  "ACTIVITY_DUPLICATES_REMOVED": [
+    "d1cdc30f0f5a",
+    "93fecf4b6b83"
+  ],
+  "ACTIVITY_EMBEDDING_KEY_CLEARED": [
+    "7ed548e56d56",
+    "41ecd7cef3d5"
+  ],
+  "ACTIVITY_EMBEDDING_KEY_SET": [
+    "50500f982679",
+    "fe97c5e3fa83"
+  ],
+  "ACTIVITY_EMBEDDING_PROVIDER": [
+    "50384d83d818",
+    "e6c5ad108240"
+  ],
+  "ACTIVITY_EMBEDDING_PROVIDER_DEFAULT": [
+    "05e8dcc2eb19",
+    "65266620e4ed"
+  ],
+  "ACTIVITY_EMBEDDING_PROVIDER_DEFAULT_MODEL": [
+    "713129d63c56",
+    "988c73b78ab0"
+  ],
+  "ACTIVITY_ENABLED": [
+    "92c1cdfdf4cb",
+    "df16db5ac698"
+  ],
+  "ACTIVITY_ENV_SYNCED": [
+    "8b3f9ae7237f",
+    "8a88265066d2"
+  ],
+  "ACTIVITY_ENV_SYNCED_SKIPPED": [
+    "5695eef4e340",
+    "179989542fa5"
+  ],
+  "ACTIVITY_EXPORTED": [
+    "cc058100b533",
+    "27e95c8814e9"
+  ],
+  "ACTIVITY_EXPORT_FAILED": [
+    "6804e57a896e",
+    "2e7e884aa8f9"
+  ],
+  "ACTIVITY_EXPORT_STARTED": [
+    "bf8bb949aaf5",
+    "c9d4af4bda75"
+  ],
+  "ACTIVITY_EXTENSIONS_INSTALLED": [
+    "1b12903fe08b",
+    "48a55fec7e3c"
+  ],
+  "ACTIVITY_EXTENSION_DISABLED": [
+    "9b6d7d878463",
+    "ab9ea4eb1221"
+  ],
+  "ACTIVITY_EXTENSION_ENABLED": [
+    "866b8d578779",
+    "bd5ff4e15d74"
+  ],
+  "ACTIVITY_FIELDS_CHANGED": [
+    "28c194fef661",
+    "35010bb55daf"
+  ],
+  "ACTIVITY_FIELD_COUNT": [
+    "8ca4aeb29031",
+    "d699710879b1"
+  ],
+  "ACTIVITY_FIELD_DESCRIPTION": [
+    "c9046f7a37ad",
+    "c9046f7a37ad"
+  ],
+  "ACTIVITY_FIELD_FOLDER": [
+    "034a00624882",
+    "c8ec03ed9ce7"
+  ],
+  "ACTIVITY_FIELD_NAME": [
+    "82a3537ff0db",
+    "2f588afe14a6"
+  ],
+  "ACTIVITY_FIELD_TAGS": [
+    "978c2f894135",
+    "978c2f894135"
+  ],
+  "ACTIVITY_FILES_DELETED": [
+    "8c8caf0de675",
+    "6598f27bd8ce"
+  ],
+  "ACTIVITY_FILES_MOVED": [
+    "83b9118578d6",
+    "1f586abcca48"
+  ],
+  "ACTIVITY_FILE_RENAMED": [
+    "8424b3817725",
+    "fb88fd3938a8"
+  ],
+  "ACTIVITY_FILE_UPLOADED": [
+    "95e695a9ca05",
+    "0e5ada252d4f"
+  ],
+  "ACTIVITY_FLOW_CREATED": [
+    "2668e4fe41eb",
+    "ba224a1c2ccb"
+  ],
+  "ACTIVITY_FLOW_DELETED": [
+    "9af8f57d37a6",
+    "432d26caf24c"
+  ],
+  "ACTIVITY_FLOW_DISABLED": [
+    "efa0aa5b2a57",
+    "e45640120973"
+  ],
+  "ACTIVITY_FLOW_ENABLED": [
+    "c9824f5fe692",
+    "50dfa4af203d"
+  ],
+  "ACTIVITY_FLOW_RUN_FAILED": [
+    "e2582b6bc03f",
+    "b8fbf46b1846"
+  ],
+  "ACTIVITY_FLOW_RUN_STARTED": [
+    "21ce1cf20a17",
+    "643f39deda75"
+  ],
+  "ACTIVITY_FLOW_RUN_SUCCEEDED": [
+    "c19f630270d3",
+    "914eca43bec4"
+  ],
+  "ACTIVITY_FLOW_UPDATED": [
+    "7b53de8d69c1",
+    "920d041c2eba"
+  ],
+  "ACTIVITY_FOLDER_CREATED": [
+    "b405c8a4cf5a",
+    "90159b0860a3"
+  ],
+  "ACTIVITY_FOREIGN_KEY_ADDED": [
+    "72e20e375b37",
+    "540b11e28f1f"
+  ],
+  "ACTIVITY_FOREIGN_KEY_REMOVED": [
+    "66b8811e5f65",
+    "ad15d6c663b4"
+  ],
+  "ACTIVITY_FROM_TEAM_TO": [
+    "652d7572da5a",
+    "f1b6b95fd626"
+  ],
+  "ACTIVITY_FUNCTIONS_DATABASE_OFF": [
+    "0ee7a0a71d41",
+    "63395f8939fb"
+  ],
+  "ACTIVITY_FUNCTIONS_DATABASE_ON": [
+    "193fd54c81a2",
+    "4e35833f202c"
+  ],
+  "ACTIVITY_FUNCTIONS_EGRESS": [
+    "0d6c9a9e46ee",
+    "567f3d6a571f"
+  ],
+  "ACTIVITY_FUNCTIONS_OFF": [
+    "1887d2273a8a",
+    "d69d696b86c6"
+  ],
+  "ACTIVITY_FUNCTIONS_ON": [
+    "ae3b173937bb",
+    "379e82cecc6b"
+  ],
+  "ACTIVITY_FUNCTIONS_SUSPENDED": [
+    "026b8821ebdb",
+    "08bf5883a32e"
+  ],
+  "ACTIVITY_FUNCTIONS_UNSUSPENDED": [
+    "a39f536487b0",
+    "d0973ff4f35e"
+  ],
+  "ACTIVITY_FUNCTION_ACTIVATED": [
+    "8f41c818ce7c",
+    "c83b9bc9f73b"
+  ],
+  "ACTIVITY_FUNCTION_DELETED": [
+    "9ad6d4db2e99",
+    "b985b8533c2f"
+  ],
+  "ACTIVITY_FUNCTION_DEPLOYED": [
+    "fe4643325067",
+    "f74587d7116c"
+  ],
+  "ACTIVITY_FUNCTION_DEPLOY_FAILED": [
+    "fd922fc02b85",
+    "3e56ed30d6fc"
+  ],
+  "ACTIVITY_FUNCTION_SCHEDULE_ADDED": [
+    "e523f9c1ba3d",
+    "363cc35dc7d2"
+  ],
+  "ACTIVITY_FUNCTION_SCHEDULE_CHANGED": [
+    "388a8dd21c42",
+    "0bba39bfd98b"
+  ],
+  "ACTIVITY_FUNCTION_SCHEDULE_REMOVED": [
+    "ce15e3dd807a",
+    "f7ed9bab52f2"
+  ],
+  "ACTIVITY_FUNCTION_SECRET_REMOVED": [
+    "8202a8605fb1",
+    "2f247b2b5970"
+  ],
+  "ACTIVITY_FUNCTION_SECRET_SET": [
+    "ab7cdff1a364",
+    "c93525ca139d"
+  ],
+  "ACTIVITY_FUNCTION_TRIGGER_ADDED": [
+    "7a25f13283a1",
+    "9c2c74d143cf"
+  ],
+  "ACTIVITY_FUNCTION_TRIGGER_CHANGED": [
+    "258956d5e037",
+    "9169daa9c543"
+  ],
+  "ACTIVITY_FUNCTION_TRIGGER_REMOVED": [
+    "22ff32e0562f",
+    "a1cc60221661"
+  ],
+  "ACTIVITY_GITHUB_CONNECTED": [
+    "f69b1053398f",
+    "e617d5efc0e7"
+  ],
+  "ACTIVITY_GITHUB_DISCONNECTED": [
+    "f0f1d3a13cdd",
+    "5b9d845d7fed"
+  ],
+  "ACTIVITY_GRANTS_OFF": [
+    "338ca1f3d6f2",
+    "614d9f130f97"
+  ],
+  "ACTIVITY_GRANTS_ON": [
+    "77fcaad33356",
+    "78511ca77fda"
+  ],
+  "ACTIVITY_GRANTS_TIGHTENED": [
+    "239ff0ac2c28",
+    "c5b42c313076"
+  ],
+  "ACTIVITY_GRANTS_TIGHTENED_DETAIL": [
+    "94372505ef13",
+    "390bb273a29d"
+  ],
+  "ACTIVITY_GROUP_ROLE_CREATED": [
+    "b9bac4058663",
+    "4aae50132b1c"
+  ],
+  "ACTIVITY_ID": [
+    "12b0460bc24d",
+    "f43acace3d2b"
+  ],
+  "ACTIVITY_IDLE_WARNING": [
+    "a408ab355a36",
+    "b81996fbd4df"
+  ],
+  "ACTIVITY_IDLE_WARNING_DETAIL": [
+    "d100ca828ce6",
+    "bb1e0e0e0c5e"
+  ],
+  "ACTIVITY_IMPORT_CANCELLED_DETAIL": [
+    "c28fa09dd8c7",
+    "68c68d6bdb0d"
+  ],
+  "ACTIVITY_IMPORT_OVERRAN": [
+    "e017ae69479b",
+    "fd572d29f911"
+  ],
+  "ACTIVITY_IMPORT_OVER_TIME": [
+    "52baf38a9ba3",
+    "2a5ccbe08743"
+  ],
+  "ACTIVITY_IMPORT_STALLED": [
+    "85b4c9422b07",
+    "4f66e7d3e0e4"
+  ],
+  "ACTIVITY_IMPORT_WORKER_STOPPED": [
+    "0c37bdec6e81",
+    "68f227feb539"
+  ],
+  "ACTIVITY_INCLUDING": [
+    "574f6cc70090",
+    "5a11f42503a1"
+  ],
+  "ACTIVITY_INDEX_CREATED": [
+    "3807d1a177b8",
+    "64233ab83994"
+  ],
+  "ACTIVITY_INDEX_DROPPED": [
+    "2594b69e1da3",
+    "75b5b5ae4074"
+  ],
+  "ACTIVITY_INFRASTRUCTURE_RESTORED": [
+    "c8be9790ff90",
+    "e75db6587b2e"
+  ],
+  "ACTIVITY_LINE_VIA_MCP": [
+    "8297ca0c529b",
+    "8297ca0c529b"
+  ],
+  "ACTIVITY_LIST": [
+    "5aa0721a13c2",
+    "5aa0721a13c2"
+  ],
+  "ACTIVITY_MESSAGE_ADDED": [
+    "cc9d564057f4",
+    "c459a73e92b9"
+  ],
+  "ACTIVITY_MFA_CLEARED": [
+    "f22f54d3958e",
+    "b548dc88f321"
+  ],
+  "ACTIVITY_MFA_FACTOR_REMOVED": [
+    "8027c4206ee1",
+    "0da5d74577cd"
+  ],
+  "ACTIVITY_MFA_REQUIRED": [
+    "28d7fe857cfc",
+    "b5f6ce6a8e2c"
+  ],
+  "ACTIVITY_MFA_RESET": [
+    "c5815145ed10",
+    "2b450825140d"
+  ],
+  "ACTIVITY_MIGRATED": [
+    "c69317b4ed47",
+    "d73440f5970b"
+  ],
+  "ACTIVITY_MIGRATED_DOCUMENTS": [
+    "879acb7e7c2d",
+    "46bb21491bde"
+  ],
+  "ACTIVITY_MIGRATED_ROWS": [
+    "90ec2f5e34e2",
+    "c350179ec0ba"
+  ],
+  "ACTIVITY_MIGRATIONS_APPLIED": [
+    "2b40915bd317",
+    "72f48921f7e9"
+  ],
+  "ACTIVITY_MIGRATION_APPLIED": [
+    "c84fc8d8e180",
+    "208fbf8626cb"
+  ],
+  "ACTIVITY_MIGRATION_AUTO_CANCELLED": [
+    "1821f53d22cc",
+    "2a3013b6a2cf"
+  ],
+  "ACTIVITY_MIGRATION_CANCELLED": [
+    "c8c7ed6864d2",
+    "6e92e9a0851d"
+  ],
+  "ACTIVITY_MIGRATION_CANCELLED_DELETED": [
+    "5c70c45089cc",
+    "669b5a2f5aea"
+  ],
+  "ACTIVITY_MIGRATION_CANCELLED_KEPT": [
+    "57c1a30ca358",
+    "3a08fed51f90"
+  ],
+  "ACTIVITY_MIGRATION_FAILED": [
+    "873e63ef153d",
+    "b097339a649a"
+  ],
+  "ACTIVITY_MIGRATION_ROLLED_BACK": [
+    "2643ae5205e6",
+    "22686ebe457e"
+  ],
+  "ACTIVITY_MOVED_TO": [
+    "a603303d623f",
+    "82ff85da210d"
+  ],
+  "ACTIVITY_NONE": [
+    "140bedbf9c3f",
+    "3424b4ac5317"
+  ],
+  "ACTIVITY_NOT_INCLUDED": [
+    "45b8a404b120",
+    "c41c3ef5b919"
+  ],
+  "ACTIVITY_OAUTH_PROVIDER": [
+    "a69e373e00cd",
+    "24596b29bfb9"
+  ],
+  "ACTIVITY_OLDER_THAN": [
+    "edcd7bfc3eb6",
+    "2cb80338e025"
+  ],
+  "ACTIVITY_PARTS": [
+    "2afbaf1b7f0d",
+    "a1f9e521f5ad"
+  ],
+  "ACTIVITY_PART_AUTH": [
+    "bdf49c3c3882",
+    "924508d12243"
+  ],
+  "ACTIVITY_PART_CONFIG": [
+    "b79606fb3afe",
+    "b7d64a922100"
+  ],
+  "ACTIVITY_PART_DATABASE": [
+    "3549b0028b75",
+    "9501143242cf"
+  ],
+  "ACTIVITY_PART_FILES": [
+    "ed99c8456ff1",
+    "cf84b20cda0d"
+  ],
+  "ACTIVITY_PART_FILE_COUNT": [
+    "6bef2f9d0e38",
+    "694b23133bba"
+  ],
+  "ACTIVITY_PART_NOTHING": [
+    "1785cfc3bc6a",
+    "1328f8bfaf03"
+  ],
+  "ACTIVITY_PART_SETTINGS": [
+    "a291e7b4b17d",
+    "12c92ea6b258"
+  ],
+  "ACTIVITY_PART_STORAGE": [
+    "49a25f9feefa",
+    "b33b51d47e3c"
+  ],
+  "ACTIVITY_PART_USERS": [
+    "f4d79287a648",
+    "5c43e39bf5a8"
+  ],
+  "ACTIVITY_PASSKEYS_OFF": [
+    "b9e9abe3f435",
+    "9d9a0ff83aaa"
+  ],
+  "ACTIVITY_PASSKEYS_OFF_AND_MORE": [
+    "bdcba50778f7",
+    "5bd5efd17d53"
+  ],
+  "ACTIVITY_PASSKEYS_ON": [
+    "614678a4f55c",
+    "377ffb97b476"
+  ],
+  "ACTIVITY_PASSKEYS_ON_AND_MORE": [
+    "8e09129f4e1d",
+    "0b4167d64618"
+  ],
+  "ACTIVITY_PATH_COUNT": [
+    "dc6712a9fcd9",
+    "df8937e3c6a5"
+  ],
+  "ACTIVITY_PATH_ON_BRANCH": [
+    "3fc24b9dd7b0",
+    "c8a32a25931f"
+  ],
+  "ACTIVITY_PGVECTOR_OFF": [
+    "773a2e98842d",
+    "4372a71b74f2"
+  ],
+  "ACTIVITY_PGVECTOR_OFF_REMOVED": [
+    "e21e46a279e2",
+    "2a05d81f2dc1"
+  ],
+  "ACTIVITY_PGVECTOR_ON": [
+    "81527ab2739e",
+    "f172b61d5c6c"
+  ],
+  "ACTIVITY_POLICY_CREATED": [
+    "3f36ca7c1f00",
+    "3bc7b3a30b97"
+  ],
+  "ACTIVITY_POLICY_DROPPED": [
+    "7ea8d8e2b791",
+    "2379de287549"
+  ],
+  "ACTIVITY_POLICY_UPDATED": [
+    "41e5f3c9d291",
+    "b13fc5f41ad2"
+  ],
+  "ACTIVITY_POOLER_LIMIT": [
+    "00fa031897f3",
+    "5cee1d10820b"
+  ],
+  "ACTIVITY_POOLER_LIMIT_DEFAULT": [
+    "9f23c1904b58",
+    "48170fd240ba"
+  ],
+  "ACTIVITY_PREFIX": [
+    "b3bcf535ce45",
+    "a9f1bcea6a78"
+  ],
+  "ACTIVITY_PRIMARY_KEYS_ADDED": [
+    "f091798c49d6",
+    "f213555ca547"
+  ],
+  "ACTIVITY_PROJECT_ACTIVATED_BY_REQUEST": [
+    "fbaed69cfe0e",
+    "500a2e3f06fc"
+  ],
+  "ACTIVITY_PROJECT_CREATED_NOSQL": [
+    "a30dc3a60478",
+    "0d389ceede15"
+  ],
+  "ACTIVITY_PROJECT_CREATED_RELATIONAL": [
+    "0ac6a590a81f",
+    "da671a550d8a"
+  ],
+  "ACTIVITY_PROJECT_DEACTIVATED": [
+    "468ff2289bed",
+    "abe77b94f964"
+  ],
+  "ACTIVITY_PROJECT_MOVED_TEAM": [
+    "a508ce4ef9c4",
+    "994b5b21ba29"
+  ],
+  "ACTIVITY_PROJECT_REACTIVATED": [
+    "a9a41ab2aa7e",
+    "588da4893b71"
+  ],
+  "ACTIVITY_PROJECT_REACTIVATION_FAILED": [
+    "c9eecf95a0a3",
+    "e46022931ed9"
+  ],
+  "ACTIVITY_PROJECT_REMOVAL_FAILED": [
+    "b2d32e3380ee",
+    "167242f97559"
+  ],
+  "ACTIVITY_PROJECT_RESTORED": [
+    "962529433a70",
+    "e2aad29946ff"
+  ],
+  "ACTIVITY_PROJECT_TRASHED": [
+    "6a7097fa1e4d",
+    "5db1f56b3264"
+  ],
+  "ACTIVITY_PROJECT_UPDATED": [
+    "47c369c40e92",
+    "f83d0ae4548b"
+  ],
+  "ACTIVITY_PUBLIC_ONLY": [
+    "245441667022",
+    "6b60b23a4492"
+  ],
+  "ACTIVITY_QUERY_FAILED": [
+    "620034b20807",
+    "fcdd04c105b9"
+  ],
+  "ACTIVITY_QUERY_RAN": [
+    "b42ad48cd5de",
+    "0af26fe2629f"
+  ],
+  "ACTIVITY_RAG_INDEXED": [
+    "445c79c08314",
+    "a66939b28dc5"
+  ],
+  "ACTIVITY_RAG_REGISTERED": [
+    "0d405e323ae5",
+    "e427f49462db"
+  ],
+  "ACTIVITY_RAG_REINDEX": [
+    "d59ab978cfe9",
+    "ac53100de3a1"
+  ],
+  "ACTIVITY_RAG_REINDEX_DOCUMENT": [
+    "312fefb4c4f9",
+    "6d3781bcc970"
+  ],
+  "ACTIVITY_READONLY_PASSWORD_ROTATED": [
+    "1649b93f1af5",
+    "a4d60dc406cf"
+  ],
+  "ACTIVITY_READONLY_ROLE_CREATED": [
+    "5192f6e5cfc9",
+    "e273441cfb98"
+  ],
+  "ACTIVITY_READONLY_ROLE_REMOVED": [
+    "1bbce141a543",
+    "d83bf66c94ca"
+  ],
+  "ACTIVITY_READONLY_ROLE_REPAIRED": [
+    "3af02b2d8b8b",
+    "daada7e060f8"
+  ],
+  "ACTIVITY_REALM_RECREATED": [
+    "1bd3d494e441",
+    "c3cdd4fff5a6"
+  ],
+  "ACTIVITY_REALM_REPAIRED": [
+    "7c6580e2379e",
+    "242ab552ab9a"
+  ],
+  "ACTIVITY_REALM_REPLACED": [
+    "50fe043e56ba",
+    "c99079d1beff"
+  ],
+  "ACTIVITY_REALM_SET_UP": [
+    "d8a278930123",
+    "835d0f69363f"
+  ],
+  "ACTIVITY_REALM_SET_UP_AGAIN": [
+    "7aabc82e2640",
+    "916677e2ebc5"
+  ],
+  "ACTIVITY_RECOVERED_TO": [
+    "bb7ba5763e4a",
+    "d6240be444be"
+  ],
+  "ACTIVITY_RECOVERY_FAILED": [
+    "966e07a16b11",
+    "139d339c5818"
+  ],
+  "ACTIVITY_RECOVERY_MAIL_SENT": [
+    "bd5efd0c5c76",
+    "5271441e4f56"
+  ],
+  "ACTIVITY_REST_FORMATS_DEFAULT": [
+    "00f9ed096d91",
+    "6adc1c2a2c11"
+  ],
+  "ACTIVITY_REST_FORMATS_POSTGREST": [
+    "7e39554cf42e",
+    "d4e3c1310b90"
+  ],
+  "ACTIVITY_REST_SCHEMAS": [
+    "419ba386c382",
+    "f3d27f6b04e7"
+  ],
+  "ACTIVITY_REVEALED": [
+    "3dd508f2dd1d",
+    "f65e9f2f74f9"
+  ],
+  "ACTIVITY_RLS_OFF": [
+    "53b0ab649a7c",
+    "11708082bc28"
+  ],
+  "ACTIVITY_RLS_ON": [
+    "90ab9bd1b0d2",
+    "0d439e84bdaf"
+  ],
+  "ACTIVITY_ROLE_CREATED": [
+    "72a3cd96ba07",
+    "3cd20ec31f14"
+  ],
+  "ACTIVITY_ROLE_PASSWORD_ROTATED": [
+    "3e35487279c0",
+    "fabfb9691048"
+  ],
+  "ACTIVITY_ROLE_PREFIX": [
+    "c71b6f44f15e",
+    "923fe320db39"
+  ],
+  "ACTIVITY_ROLE_REMOVED": [
+    "66beca99afd0",
+    "cacd6cc39fd5"
+  ],
+  "ACTIVITY_ROLE_UPDATED": [
+    "084104046949",
+    "398cad5874e9"
+  ],
+  "ACTIVITY_ROWS_DEDUPLICATED": [
+    "72588d5060aa",
+    "f7afb4f4fef9"
+  ],
+  "ACTIVITY_ROWS_DEDUPLICATED_MORE": [
+    "2e2adc2b144a",
+    "a96034af7080"
+  ],
+  "ACTIVITY_ROWS_IMPORTED": [
+    "86c22436e408",
+    "18b4a2e87eeb"
+  ],
+  "ACTIVITY_ROWS_IMPORTED_UPDATED": [
+    "1bce17c82c2d",
+    "b0d9c51bb321"
+  ],
+  "ACTIVITY_ROW_CHANGED": [
+    "53f5f5b48197",
+    "f9817607457e"
+  ],
+  "ACTIVITY_ROW_DELETED": [
+    "341d90e859fc",
+    "90d1ef5b4f17"
+  ],
+  "ACTIVITY_ROW_INSERTED": [
+    "5329db7d1a5f",
+    "5a4b0ebfc631"
+  ],
+  "ACTIVITY_ROW_KEY": [
+    "ce6ff6035df8",
+    "44ff3e3e2dac"
+  ],
+  "ACTIVITY_ROW_UPDATED": [
+    "e05c17372091",
+    "6a66c630f125"
+  ],
+  "ACTIVITY_RULE_MODE": [
+    "5e7277c00f9b",
+    "39d50dc7d242"
+  ],
+  "ACTIVITY_RULE_MODE_PREFIX": [
+    "66aab2951195",
+    "cc4b194c7083"
+  ],
+  "ACTIVITY_RULE_REMOVED": [
+    "78c96a306138",
+    "ab1f190ffd60"
+  ],
+  "ACTIVITY_RULE_SET": [
+    "59a78aa4c2c4",
+    "ebf123b55a62"
+  ],
+  "ACTIVITY_S3_KEY_CREATED": [
+    "89e5e09bbc24",
+    "0c9b9e70321e"
+  ],
+  "ACTIVITY_S3_KEY_REVOKED": [
+    "7e36814fb70b",
+    "2c5e738e89ee"
+  ],
+  "ACTIVITY_SECRET_DATABASE_PASSWORD": [
+    "7776bf744620",
+    "3ccb59597c49"
+  ],
+  "ACTIVITY_SECRET_READONLY_PASSWORD": [
+    "f151782445b7",
+    "9bca07137150"
+  ],
+  "ACTIVITY_SECRET_ROLE_PASSWORDS": [
+    "47c0ebda73fa",
+    "5ad7510c6851"
+  ],
+  "ACTIVITY_SECRET_SERVICE_KEY": [
+    "022b35212d36",
+    "328ba30ccb5d"
+  ],
+  "ACTIVITY_SERVICE_KEY_REVEALED": [
+    "b98b7ff36fb8",
+    "57f805cffef2"
+  ],
+  "ACTIVITY_SESSION": [
+    "34122097f2bc",
+    "34122097f2bc"
+  ],
+  "ACTIVITY_SESSION_REVOKED": [
+    "c54a3dec109c",
+    "d8ba1e545820"
+  ],
+  "ACTIVITY_SETTINGS": [
+    "7e846ce45ea3",
+    "9d5b232477d8"
+  ],
+  "ACTIVITY_SET_PRIVATE": [
+    "8298b971b054",
+    "b2025a7a3b35"
+  ],
+  "ACTIVITY_SET_PUBLIC": [
+    "885d14f08bc9",
+    "e116a135f74c"
+  ],
+  "ACTIVITY_SIGN_IN_NOT_ENABLED": [
+    "6157712eece9",
+    "7c568c96a567"
+  ],
+  "ACTIVITY_SQL_FAILED": [
+    "ae09e6a21766",
+    "b74634bc4523"
+  ],
+  "ACTIVITY_SQL_RAN": [
+    "d6169f2bda82",
+    "6b88232745b1"
+  ],
+  "ACTIVITY_SQL_RAN_ROWS": [
+    "f5a6d1ebb9f1",
+    "5fbd721953a3"
+  ],
+  "ACTIVITY_SQL_RAN_SEPARATELY": [
+    "5e49b632a002",
+    "fe4353b4ef26"
+  ],
+  "ACTIVITY_SQL_RAN_SEPARATELY_SKIPPED": [
+    "715e5fa58373",
+    "944cf27a5aba"
+  ],
+  "ACTIVITY_SQL_RAN_STATEMENTS": [
+    "9be5d7294fca",
+    "81260642c51c"
+  ],
+  "ACTIVITY_STARTER_TABLES": [
+    "36323cc6967b",
+    "4e0cf0c18be0"
+  ],
+  "ACTIVITY_STARTER_TABLES_FAILED": [
+    "dbd048810af5",
+    "6e68777f21f7"
+  ],
+  "ACTIVITY_STARTER_TABLES_MISSING": [
+    "89dffd15b114",
+    "98f1d8fe9d10"
+  ],
+  "ACTIVITY_SUPABASE_AUTO_CANCELLED": [
+    "f4144cc3765c",
+    "9ce12334f5fe"
+  ],
+  "ACTIVITY_SUPABASE_CANCELLED": [
+    "726fdf06c144",
+    "e37f728ee0df"
+  ],
+  "ACTIVITY_SUPABASE_FAILED": [
+    "a0e80b735f16",
+    "a828e53507ad"
+  ],
+  "ACTIVITY_SUPABASE_IMPORTED": [
+    "bf4e2edcd3fa",
+    "515c22d9f8e1"
+  ],
+  "ACTIVITY_SUPABASE_IMPORTED_DETAIL": [
+    "30ad77156703",
+    "a97d63ae0131"
+  ],
+  "ACTIVITY_SUPABASE_SYNCED": [
+    "7f4881911ffa",
+    "d503169b5645"
+  ],
+  "ACTIVITY_SUPABASE_SYNCED_DETAIL": [
+    "83d63b392f96",
+    "614682800214"
+  ],
+  "ACTIVITY_TABLE_CREATED": [
+    "68690469ae03",
+    "29b8e020bb2e"
+  ],
+  "ACTIVITY_TABLE_DROPPED": [
+    "ee0c02620b86",
+    "75355d16eb9e"
+  ],
+  "ACTIVITY_TABLE_RENAMED": [
+    "548b9e627fee",
+    "9fcb9f0dd2bf"
+  ],
+  "ACTIVITY_TABLE_RLS_OFF": [
+    "70b4b8c755e8",
+    "3059003d6c58"
+  ],
+  "ACTIVITY_TABLE_RLS_ON": [
+    "f02f4ad72e04",
+    "6c0854b9f3aa"
+  ],
+  "ACTIVITY_THREAD_CREATED": [
+    "debba9144fbf",
+    "6d550c27f3da"
+  ],
+  "ACTIVITY_TRIGGER_CREATED": [
+    "ffdc6918b359",
+    "e3053fd29fca"
+  ],
+  "ACTIVITY_TRIGGER_DROPPED": [
+    "5cdd0fa09e3d",
+    "afa4334fef9a"
+  ],
+  "ACTIVITY_TRIGGER_ON_TABLE": [
+    "a0adda11bd4a",
+    "0b8f9d910c3c"
+  ],
+  "ACTIVITY_UID_AS_UUID": [
+    "e9b3d12365f0",
+    "cd4767a71b57"
+  ],
+  "ACTIVITY_UID_RETURNS_UUID": [
+    "a0f646776593",
+    "f716beecb352"
+  ],
+  "ACTIVITY_USER_CREATED": [
+    "c26c53452f83",
+    "f26220b828e8"
+  ],
+  "ACTIVITY_USER_DELETED": [
+    "a5e70a920134",
+    "9db9767c0df5"
+  ],
+  "ACTIVITY_USER_PASSWORD_RESET": [
+    "27afb48a2e84",
+    "e0b1e78ba1ed"
+  ],
+  "ACTIVITY_USER_SESSION_REVOKED": [
+    "85c296c9e08d",
+    "8bb18fc276e9"
+  ],
+  "ACTIVITY_USER_SIGNED_OUT": [
+    "1538dc5599f1",
+    "7a88810c6130"
+  ],
+  "ACTIVITY_USER_UPDATED": [
+    "ed8367439a5f",
+    "a80b9a5e70f2"
+  ],
+  "ACTIVITY_VERCEL_CONNECTED": [
+    "bb0ff0e20b66",
+    "63ecd010b385"
+  ],
+  "ACTIVITY_VERCEL_DISCONNECTED": [
+    "4a028aa3a34e",
+    "7c0cc6a1b42d"
+  ],
+  "ACTIVITY_VERCEL_PROJECT": [
+    "086f17233362",
+    "e5d54f88f215"
+  ],
+  "ACTIVITY_VERCEL_SYNCED": [
+    "909eff56f692",
+    "fef4d6a2c776"
+  ],
+  "ACTIVITY_VERIFICATION_MAIL_SENT": [
+    "3e14127698c0",
+    "06da449d1878"
+  ],
+  "ACTIVITY_VIA_MCP": [
+    "5c849019d8b7",
+    "5c849019d8b7"
+  ],
+  "ACTIVITY_WARNING_COUNT": [
+    "e329ad5e49cb",
+    "f52dd466ca33"
+  ],
+  "ACTIVITY_WHOLE_BUCKET": [
+    "d5f4e0397a03",
+    "10bf76e6bb75"
+  ],
+  "ACTIVITY_ZIP_IMPORTED": [
+    "589cf6faf9ba",
+    "18b292eabad9"
+  ],
+  "JOB_UNKNOWN_ERROR": [
+    "27c2ccd962c2",
+    "8f5d4150fc16"
+  ],
+  "RECOVERY_BUSY": [
+    "59aa20178d1b",
+    "906d31a614a6"
+  ],
+  "RECOVERY_COPY_UNREADABLE": [
+    "ab703bb575e2",
+    "660dd6db2f01"
+  ],
+  "RECOVERY_DATABASE_TOO_NEW": [
+    "950814051be4",
+    "e37f2f3aa00f"
+  ],
+  "RECOVERY_FAILED_WHILE": [
+    "fad4cd5060a3",
+    "e3c5721e9800"
+  ],
+  "RECOVERY_INTERRUPTED": [
+    "e39c560f8343",
+    "d13bf8edeea7"
+  ],
+  "RECOVERY_LOG_NOT_REPLAYED": [
+    "163891290705",
+    "8c2995ce4011"
+  ],
+  "RECOVERY_LOG_NOT_THERE": [
+    "5385b70563f2",
+    "49fb384d2ce5"
+  ],
+  "RECOVERY_LOG_TOO_SLOW": [
+    "de3746cb4d29",
+    "adbc63c87264"
+  ],
+  "RECOVERY_NOTIFIED": [
+    "6eb246b79186",
+    "899ef24032dc"
+  ],
+  "RECOVERY_NOT_AUTOMATIC": [
+    "3b051a0c1490",
+    "6e3c28893a9f"
+  ],
+  "RECOVERY_NOT_SET_UP": [
+    "cc3874f17147",
+    "123deb1a9479"
+  ],
+  "RECOVERY_NO_BACKUP": [
+    "9be4b597bec8",
+    "3d5409fe05f4"
+  ],
+  "RECOVERY_NO_CAPACITY": [
+    "2e3146bd6008",
+    "a7008c473575"
+  ],
+  "RECOVERY_NO_SAFETY_COPY": [
+    "a1f846c9161d",
+    "6b27d9ac619f"
+  ],
+  "RECOVERY_PARTIAL": [
+    "0446a503ee84",
+    "9e9eb3493503"
+  ],
+  "RECOVERY_PARTIAL_REASON": [
+    "a42ddf729cd2",
+    "042614cbe98b"
+  ],
+  "RECOVERY_PARTIAL_SAVED": [
+    "8dbf5f1bd52f",
+    "11d6852d571a"
+  ],
+  "RECOVERY_PARTIAL_SAVED_REASON": [
+    "4a8eb547eebf",
+    "a512d54f66b1"
+  ],
+  "RECOVERY_REBUILD_FAILED": [
+    "4e5838dfc62d",
+    "dba2e140ac2a"
+  ],
+  "RECOVERY_REBUILD_TOO_LONG": [
+    "aa66138d15a5",
+    "570914c48a85"
+  ],
+  "RECOVERY_ROLLED_BACK": [
+    "88dcccb9ffc4",
+    "2ff85feb10cb"
+  ],
+  "RECOVERY_ROLLED_BACK_REASON": [
+    "8ff3d9f1ba46",
+    "0a274e74ae0b"
+  ],
+  "RECOVERY_TIMED_OUT": [
+    "6d97cadd7ceb",
+    "3c1ac24e34e4"
+  ],
+  "RECOVERY_TIMED_OUT_ROLLED_BACK": [
+    "4668ff76ce37",
+    "da9a8b864624"
+  ],
+  "RECOVERY_UNAVAILABLE": [
+    "d5d8f3712047",
+    "a0210ba01235"
+  ],
+  "RECOVERY_UNCHANGED": [
+    "2a4117aae821",
+    "31a25296c040"
+  ],
+  "RECOVERY_UNCHANGED_AGAIN": [
+    "42db4fcaa294",
+    "2bf2bf77db5a"
+  ],
+  "RECOVERY_UNCHANGED_NOTIFIED": [
+    "12184f7cc3f8",
+    "ccf6ceec6fee"
+  ],
+  "RECOVERY_UNCHANGED_NOTIFIED_LATER": [
+    "c7266e66a461",
+    "06dcc740cf2e"
+  ],
+  "RECOVERY_UNCHANGED_SUPPORT": [
+    "7d6acf84bc76",
+    "1facc5efa65b"
+  ],
+  "RECOVERY_WORKSPACE_FAILED": [
+    "9f3140099c41",
+    "bb6e0a5c5bc5"
   ]
 }

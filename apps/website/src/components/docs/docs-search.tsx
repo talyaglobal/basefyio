@@ -4,8 +4,9 @@ import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useRecordLanguage, useSiteLocale } from "@/components/i18n/locale-provider";
+import { useSiteLocale } from "@/components/i18n/locale-provider";
 import { localizeHref } from "@/lib/i18n/href";
+import { englishText } from "@/lib/i18n/text-language";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { Input } from "@/ui/input";
@@ -13,7 +14,7 @@ import { Kbd } from "@/ui/kbd";
 import { LocaleAnchor } from "@/ui/locale-link";
 import { TextButton } from "@/ui/text-button";
 import { trackDocsEvent, safeQuery } from "@/lib/analytics-events";
-import { queryTerms, searchDocs, type Hit, type SearchRecord } from "@/lib/docs-search-engine";
+import { markMatches, searchDocs, type Hit, type SearchRecord } from "@/lib/docs-search-engine";
 import { docsPath } from "@/lib/public-hosts";
 import { fillParts, fillText } from "@/lib/fill-text";
 
@@ -36,10 +37,16 @@ export type DocsSearchText = Record<
   string
 >;
 
-/** The index is built at build time from the docs content (/api/docs-search) and fetched once, on first open. */
+/**
+ * The index is built at build time from the docs content, one per language with an address of its own
+ * (/api/docs-search, /api/docs-search/tr), and fetched once, on first open. The language of a page never changes while
+ * it is open: another language is a new document.
+ */
 let indexPromise: Promise<SearchRecord[]> | null = null;
-function loadIndex(): Promise<SearchRecord[]> {
-  indexPromise ??= fetch("/api/docs-search")
+function loadIndex(locale: string): Promise<SearchRecord[]> {
+  indexPromise ??= fetch(locale === "en" ? "/api/docs-search" : `/api/docs-search/${locale}`)
+    // A server of the release before knows only the English index.
+    .then((r) => (r.status === 404 ? fetch("/api/docs-search") : r))
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((d: { records: SearchRecord[] }) => d.records)
     .catch((e) => {
@@ -51,19 +58,19 @@ function loadIndex(): Promise<SearchRecord[]> {
 
 /** Bold every occurrence of the search terms; no colour, so it reads as emphasis, not a link. */
 function Marked({ text, query }: { text: string; query: string }) {
-  const terms = queryTerms(query);
-  if (!terms.length) return <>{text}</>;
-  const re = new RegExp(`(?<![a-z0-9])(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
-  const parts: ReactNode[] = text.split(re).map((part, i) =>
-    i % 2 === 1 ? (
-      <strong key={i} className="font-semibold text-foreground">
-        {part}
-      </strong>
-    ) : (
-      <Fragment key={i}>{part}</Fragment>
-    ),
+  return (
+    <>
+      {markMatches(text, query).map((part, i) =>
+        part.match ? (
+          <strong key={i} className="font-semibold text-foreground">
+            {part.text}
+          </strong>
+        ) : (
+          <Fragment key={i}>{part.text}</Fragment>
+        ),
+      )}
+    </>
   );
-  return <>{parts}</>;
 }
 
 /** One keyboard hint: the keys stand where the message puts them. */
@@ -84,7 +91,6 @@ function KeyHint({ text, keys }: { text: string; keys: ReactNode }) {
 export function DocsSearch({ className, text }: { className?: string; text: DocsSearchText }) {
   const router = useRouter();
   const { locale } = useSiteLocale();
-  const language = useRecordLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [records, setRecords] = useState<SearchRecord[] | null>(null);
@@ -121,10 +127,10 @@ export function DocsSearch({ className, text }: { className?: string; text: Docs
   const show = useCallback(() => {
     setOpen(true);
     setFailed(false);
-    loadIndex()
+    loadIndex(locale)
       .then(setRecords)
       .catch(() => setFailed(true));
-  }, []);
+  }, [locale]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -260,7 +266,7 @@ export function DocsSearch({ className, text }: { className?: string; text: Docs
                       <LocaleAnchor
                         href={hrefOf(hit)}
                         tabIndex={-1}
-                        {...language(hit.record.href)}
+                        {...(hit.record.lang ? englishText(locale) : null)}
                         className="block rounded-[6px] px-3 py-2"
                         onClick={(e) => {
                           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

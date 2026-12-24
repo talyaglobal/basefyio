@@ -1,0 +1,131 @@
+---
+title: "Kotlin 客户端"
+heading: "面向 Android 和 JVM 的 Kotlin 客户端"
+description: "面向 Android 和 JVM 应用的 basefyio Kotlin 客户端：用 Gradle 安装、查询表、让用户登录、使用存储，并以类型化错误和 Flow 流式回答调用函数。"
+nav: "Kotlin"
+icon: "code"
+keywords: ["kotlin","android","jvm","gradle","协程","flow","ktor","函数","invoke","流式"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Kotlin 客户端面向单个项目：让用户登录并保持会话，读写表，用绑定参数运行 SQL，管理存储并调用你的函数。每个调用都是 `suspend` 函数，流式回答是 `Flow`，JSON 经由 kotlinx.serialization。它运行在 Android 和任何 JVM（Java 8 及以上）上；源代码位于 basefyio 仓库的 `packages/sdk-kotlin`。
+
+## 安装 \{#install\}
+
+该包在 Maven Central 上，名为 `com.basefyio:basefyio-kotlin`（版本 0.1.0）。确保仓库列表中有 `mavenCentral()`，然后添加到模块：
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+在 Android 上，向 manifest 添加 `<uses-permission android:name="android.permission.INTERNET" />`，并从 `viewModelScope` 或 `lifecycleScope` 等协程中调用客户端。如需改为从源码构建，请克隆 `https://github.com/talyaglobal/basefyio`，在 `settings.gradle.kts` 中添加 `includeBuild("../basefyio/packages/sdk-kotlin")`（或在 `packages/sdk-kotlin` 中运行 `./gradlew publishToMavenLocal` 并使用 `mavenLocal()`）。
+
+## 创建客户端 \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+为应用创建一个客户端并保留它。项目密钥在每个请求的 `apikey` 请求头中传递；登录后用户令牌以 `Authorization: Bearer …` 添加。`bf.close()` 停止打开的流，并关闭它创建的 HTTP 客户端。
+
+## 表 \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+行以 kotlinx.serialization 的 `JsonObject` 返回；`decode<T>()` 把它们转换成你的类。一次读取请求最多返回 1000 行，因此请用 `range` 或 `offset` 分页。查询中的错误（未知的过滤运算符、负的 limit）会在发送任何请求之前由 `execute()` 抛出。
+
+## 让用户登录 \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+即将过期的令牌会在使用前刷新，即使多个调用同时需要也只刷新一次。被服务器拒绝的刷新会结束会话；网络故障则保留会话，以便重试。`signUp` 接受可选的 `firstName`、`lastName` 和 `captchaToken`。
+
+## 存储 \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## 函数 \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+失败的调用会抛出三种 `FunctionsException` 子类之一，因此平台的响应绝不会被误认为函数自己的响应：
+
+| 异常 | 含义 |
+| --- | --- |
+| `FunctionsRelayException` | 响应来自平台而非你的函数；`code` 为中继代码（`function_not_found`、`rate_limited`、`team_capacity`、`function_timeout` 以及[故障排查页面](/docs/functions-troubleshooting)上的其他代码），`RelayErrorCode` 为它们命名 |
+| `FunctionsHttpException` | 你的函数返回了非 2xx 状态；`response` 保存状态、响应头和响应体 |
+| `FunctionsTransportException` | 没有响应：网络故障或超时 |
+
+三者都是 `BasefyioException`，`kind`（`RELAY`、`HTTP`、`TRANSPORT`）也能区分它们。不带类型参数时，`invoke` 返回 `FunctionResponse`，带 `status`、`headers`、`data`、`text`、`json()`、`decode<T>()` 和 `value`。请求体为 `FunctionBody.json(...)`（`@Serializable` 值、`JsonElement`，或普通的 map 和 list）、`FunctionBody.text(...)` 或 `FunctionBody.bytes(bytes, contentType)`。可以传入 `method`（默认 `POST`）、`query`、`headers` 和 `timeout`（默认 150 秒）。没有自动重试。
+
+### 流式回答 \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+`stream` 在响应头到达后返回；它的 `timeout` 只覆盖这段等待。`chunks` 是一个 `Flow<ByteArray>`，每段到达即交付，且只能收集一次。提前停止收集或关闭流会停止请求。被截断的响应体会以 `FunctionsTransportException` 结束 flow，绝不会当作完整内容。取消发起调用的协程会取消请求并抛出 `CancellationException`，和任何协程一样。
+
+## HTTP 引擎 \{#http-engine\}
+
+客户端使用基于 OkHttp 的 Ktor，并且不在引擎上设置自己的请求或套接字超时，因此长调用或长时间无数据的流不会被切断；函数调用应用自己的超时。要使用其他引擎、代理或自己的插件，请传入 `httpClient = HttpClient(...)`。你传入的客户端按原样使用：它的超时不应短于你最长的函数调用。
+
+## 尚未包含 \{#not-included-yet\}
+
+实时和通行密钥。这些请使用[实时](/docs/realtime)和[身份认证](/docs/auth)文档中的 HTTP 路由。

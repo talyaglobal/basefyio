@@ -1,0 +1,8 @@
+{
+  "term": "UUID",
+  "aka": "Universally Unique Identifier",
+  "definition": "Un UUID est un identifiant de 128 bits conçu pour être unique au monde sans autorité centrale, souvent utilisé comme clé primaire dans les systèmes distribués.",
+  "body.0": "Les UUID permettent à des systèmes indépendants de générer des ID sans collision, ce qui est pratique pour les applications distribuées, les clés générées côté client et la fusion de données de plusieurs sources.",
+  "body.1": "Comparés aux clés entières séquentielles, les UUID ne révèlent pas le nombre de lignes et peuvent être créés hors ligne, mais ils sont plus volumineux et moins favorables aux index ; les variantes récentes ordonnées dans le temps améliorent la localité.",
+  "body.2": "Les bases de données SQL prennent en charge nativement le type UUID et peuvent générer ces valeurs, ce qui en fait un choix de clé primaire pratique pour de nombreux schémas."
+}

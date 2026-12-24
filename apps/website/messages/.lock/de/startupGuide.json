@@ -1,0 +1,242 @@
+{
+  "choose.item1": [
+    "ae045ca27c8e",
+    "b4fe70640243"
+  ],
+  "choose.item2": [
+    "a5537ddcf51d",
+    "9d3b5733342b"
+  ],
+  "choose.item3": [
+    "a2c11b3c8060",
+    "729d433eb037"
+  ],
+  "choose.item4": [
+    "9154eedf0dd6",
+    "86b883595864"
+  ],
+  "choose.item5": [
+    "d8008b552fe4",
+    "fd36699a8300"
+  ],
+  "choose.title": [
+    "7429aafc0285",
+    "ea71440279f4"
+  ],
+  "faqTitle": [
+    "e956a9404b46",
+    "90a9ee114bfe"
+  ],
+  "faqs.basefyio.answer": [
+    "87d1629fe559",
+    "8afbbdbdbd90"
+  ],
+  "faqs.basefyio.question": [
+    "c3e4cab58207",
+    "214ff313f5c7"
+  ],
+  "faqs.best.answer": [
+    "27121dddd687",
+    "543044df14d9"
+  ],
+  "faqs.best.question": [
+    "11f9d6542e2e",
+    "7acc013e2d63"
+  ],
+  "faqs.sqlOrNosql.answer": [
+    "06417ef3123b",
+    "195ccdd414c4"
+  ],
+  "faqs.sqlOrNosql.question": [
+    "25566ae5d10c",
+    "0187ebfa62a6"
+  ],
+  "faqs.worthIt.answer": [
+    "72aa5ac76ddb",
+    "d43a8ed2a26e"
+  ],
+  "faqs.worthIt.question": [
+    "98dcdeb12008",
+    "4a861d9b3902"
+  ],
+  "fit.text": [
+    "be49217b9c7d",
+    "9ccda6f4dce1"
+  ],
+  "fit.text2": [
+    "e473651761f4",
+    "ffbdf925d680"
+  ],
+  "fit.title": [
+    "facbd844d8b5",
+    "315fc4f84342"
+  ],
+  "lead": [
+    "60f2c2810ab6",
+    "a3fba94481cb"
+  ],
+  "meta.description": [
+    "c2e4aeb62893",
+    "317b1a2a0224"
+  ],
+  "meta.title": [
+    "7ad73b331666",
+    "3612eef9ea80"
+  ],
+  "next.action": [
+    "58265cc01151",
+    "3ee0d06a018c"
+  ],
+  "next.text": [
+    "3474603e4480",
+    "1e388d4eae2a"
+  ],
+  "next.title": [
+    "0b908cd9579c",
+    "ad8e524eabd6"
+  ],
+  "options.caption": [
+    "13fcae812dbc",
+    "defc153113dd"
+  ],
+  "options.columns.bestFor": [
+    "15582071ab2c",
+    "7282ad8efec9"
+  ],
+  "options.columns.data": [
+    "59f183a7dd89",
+    "12b63e0dd74c"
+  ],
+  "options.columns.included": [
+    "ba829a98b799",
+    "ebed30a0c67a"
+  ],
+  "options.columns.option": [
+    "45aaacba7ea1",
+    "45aaacba7ea1"
+  ],
+  "options.columns.selfHost": [
+    "37a5d04181b5",
+    "334bf372dde4"
+  ],
+  "options.note": [
+    "4ba6735c90e0",
+    "1c12af87477d"
+  ],
+  "options.rows.appwrite.bestFor": [
+    "2a665c8a9066",
+    "2edcf9335ce9"
+  ],
+  "options.rows.appwrite.data": [
+    "78ff8ea42d19",
+    "0fbfc3b9bc5d"
+  ],
+  "options.rows.appwrite.included": [
+    "162bfddbe5ed",
+    "f633262e6da7"
+  ],
+  "options.rows.appwrite.selfHost": [
+    "46354d65d4e0",
+    "aa1431bc3f0d"
+  ],
+  "options.rows.basefyio.bestFor": [
+    "08a0f9622102",
+    "7a933bff1db5"
+  ],
+  "options.rows.basefyio.data": [
+    "2834bc67c1a3",
+    "8100625894c6"
+  ],
+  "options.rows.basefyio.included": [
+    "724df96fe796",
+    "861c28677dad"
+  ],
+  "options.rows.basefyio.selfHost": [
+    "e6a125e258d3",
+    "ec995a780560"
+  ],
+  "options.rows.firebase.bestFor": [
+    "2d185480d7c2",
+    "e7bfae02e7ed"
+  ],
+  "options.rows.firebase.data": [
+    "e2ae9b0a3461",
+    "76700da1d2b4"
+  ],
+  "options.rows.firebase.included": [
+    "da3c3bfc02f6",
+    "94a0368a7ff1"
+  ],
+  "options.rows.firebase.selfHost": [
+    "b00fdddc8206",
+    "181e401572a4"
+  ],
+  "options.rows.neon.bestFor": [
+    "4899b0b25cad",
+    "6cf5a4c194da"
+  ],
+  "options.rows.neon.data": [
+    "27a415153a77",
+    "ed2f35594a4e"
+  ],
+  "options.rows.neon.included": [
+    "6c042026f4d2",
+    "dd2e29b9746c"
+  ],
+  "options.rows.neon.selfHost": [
+    "69d8bc9220b9",
+    "8f94fc9d51b6"
+  ],
+  "options.rows.pocketbase.bestFor": [
+    "aa9a82c1eaec",
+    "321300277f78"
+  ],
+  "options.rows.pocketbase.data": [
+    "42b5c9881d09",
+    "e868e7fca99c"
+  ],
+  "options.rows.pocketbase.included": [
+    "f7200e87e9f1",
+    "a1bd1591523b"
+  ],
+  "options.rows.pocketbase.selfHost": [
+    "73b6bd03f986",
+    "16807893bc7b"
+  ],
+  "options.rows.supabase.bestFor": [
+    "02bcf91c6e78",
+    "d9e599b2c1d8"
+  ],
+  "options.rows.supabase.data": [
+    "c1a82354ff21",
+    "1e7d75124a23"
+  ],
+  "options.rows.supabase.included": [
+    "e1a39ffe8917",
+    "6870f637eb4b"
+  ],
+  "options.rows.supabase.selfHost": [
+    "46354d65d4e0",
+    "aa1431bc3f0d"
+  ],
+  "options.source": [
+    "215ab150b4ae",
+    "4a80affa218f"
+  ],
+  "options.title": [
+    "749b60e714b1",
+    "6ef8ddade6ba"
+  ],
+  "summary": [
+    "28e200300df8",
+    "1f5c5a02a7ef"
+  ],
+  "title": [
+    "d72c0e7c75af",
+    "9be20d91b378"
+  ],
+  "written": [
+    "f5f48e44e90b",
+    "3a60a55dca0f"
+  ]
+}

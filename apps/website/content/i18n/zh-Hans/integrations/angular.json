@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + Angular：Angular 应用的后端",
+  "description": "通过 basefyio-js SDK（封装为可注入服务）将 Angular 应用连接到 basefyio，实现数据库访问、认证和存储。",
+  "intro": "无需自己构建，即可给 Angular 应用配上后端。把 basefyio-js SDK 封装为可注入服务，在组件和解析器中使用。",
+  "setupTitle": "创建可注入的客户端",
+  "setupNote": "把 anon 密钥放在 environment.ts 中。行级安全让它在浏览器中保持安全。绝不要把服务密钥打进 Angular 构建包。",
+  "usageTitle": "在组件中使用服务",
+  "benefits.0.title": "适配依赖注入",
+  "benefits.0.body": "通过可注入服务开放客户端，在 Angular DI 所及之处都可使用。",
+  "benefits.1.title": "内含完整后端",
+  "benefits.1.body": "数据库、认证和存储来自同一个 SDK，无需接入多个独立服务。",
+  "benefits.2.title": "由数据库保护",
+  "benefits.2.body": "行级安全使 anon 密钥可以安全地发布到浏览器。",
+  "faqs.0.question": "在 Angular 应用中使用 basefyio 安全吗？",
+  "faqs.0.answer": "安全，前提是使用 anon 密钥并启用行级安全。策略在数据库中运行，因此用户只能访问被允许的行。",
+  "faqs.1.question": "在 Angular 中如何跟踪当前用户？",
+  "faqs.1.answer": "在服务中开放 bf.auth.getUser 和 bf.auth.onAuthStateChange，并把用户存入 signal 或 RxJS subject。"
+}

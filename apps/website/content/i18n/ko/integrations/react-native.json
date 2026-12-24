@@ -1,0 +1,19 @@
+{
+  "category": "모바일",
+  "title": "basefyio + React Native: 모바일 앱을 위한 백엔드",
+  "description": "React Native로 basefyio 위에서 iOS와 Android 앱을 만드세요. basefyio-js SDK는 REST API를 통해 데이터베이스 접근, 인증, 스토리지를 제공합니다.",
+  "intro": "React Native 앱에는 직접 호출할 수 있는 백엔드가 필요합니다. basefyio-js는 React Native에서 데이터베이스 조회, 사용자 인증, 파일 업로드에 사용할 수 있습니다.",
+  "setupTitle": "클라이언트 만들기",
+  "setupNote": "Expo에서는 anon 키에 EXPO_PUBLIC_ 환경 변수를 사용하세요. 모바일 클라이언트가 허용된 행만 보도록 행 수준 보안으로 사용자 데이터를 보호하세요.",
+  "usageTitle": "로그인하고 데이터 불러오기",
+  "benefits.0.title": "직접적인 서버리스 호출",
+  "benefits.0.body": "앱이 일반 HTTP/JSON으로 백엔드와 통신합니다. 화면마다 유지할 서버가 없습니다.",
+  "benefits.1.title": "내장 인증",
+  "benefits.1.body": "bf.auth로 이메일, OAuth, 매직 링크 로그인을 지원하며 세션을 알아서 처리합니다.",
+  "benefits.2.title": "서명된 URL로 파일 제공",
+  "benefits.2.body": "미디어를 S3 호환 스토리지에 업로드하고 접근이 제어되는 URL로 제공하세요.",
+  "faqs.0.question": "basefyio-js는 React Native와 Expo에서 동작하나요?",
+  "faqs.0.answer": "예. fetch를 사용하는 표준 JavaScript SDK이므로 React Native와 Expo에서 실행됩니다. anon 키에는 공개 환경 변수를 사용하세요.",
+  "faqs.1.question": "모바일 데이터는 어떻게 안전하게 보호되나요?",
+  "faqs.1.answer": "인증과 행 수준 보안 덕분에 API를 직접 호출해도 로그인한 사용자에게 접근이 허용된 행만 반환됩니다."
+}

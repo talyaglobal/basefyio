@@ -1,0 +1,7 @@
+{
+  "term": "Bağlantı havuzlama (connection pooling)",
+  "definition": "Bağlantı havuzlama, açık bir veritabanı bağlantıları kümesini birçok istekte yeniden kullanır; her seferinde yeni bağlantı açma maliyetinden kaçınır ve veritabanını aşırı yükten korur.",
+  "body.0": "Veritabanı bağlantısı açmak görece pahalıdır ve veritabanının sınırlı bir bağlantı limiti vardır. Havuz sabit sayıda bağlantıyı açık tutar ve gerektikçe isteklere verir.",
+  "body.1": "Havuzlama, binlerce kısa ömürlü isteğin aksi takdirde veritabanının bağlantılarını tüketeceği sunucusuz ve yüksek eşzamanlılıklı uygulamalar için vazgeçilmezdir.",
+  "body.2": "Bağlantı havuzlayıcıları (pooler) uygulama ile veritabanı arasında durur ve çok sayıda istemci bağlantısını daha az sayıda sunucu bağlantısına çoğullar."
+}

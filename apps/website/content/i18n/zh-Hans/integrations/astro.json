@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + Astro：内容站点和应用的后端",
+  "description": "将 basefyio 与 Astro 搭配，为动态数据、认证和存储提供支持。basefyio-js SDK 可在 Astro 组件和服务器端点中使用。",
+  "intro": "Astro 非常适合带交互岛屿的快速内容站点。需要时，basefyio 补上动态后端：数据库、认证和存储。",
+  "setupTitle": "创建客户端",
+  "setupNote": "anon 密钥使用 PUBLIC_ 环境变量。对需要更高权限的服务器端点，使用来自非公开变量的服务密钥。",
+  "usageTitle": "在页面中获取数据",
+  "benefits.0.title": "在构建时或请求时获取",
+  "benefits.0.body": "根据 Astro 的输出模式，在 frontmatter 中使用 SDK 做 SSG 或 SSR。",
+  "benefits.1.title": "逐步添加后端",
+  "benefits.1.body": "保留 Astro 的内容速度，只在需要动态数据的地方使用 basefyio。",
+  "benefits.2.title": "认证和存储就绪",
+  "benefits.2.body": "bf.auth 和 bf.storage 可在服务器端点中使用。",
+  "faqs.0.question": "basefyio 支持 Astro SSR 和 SSG 吗？",
+  "faqs.0.answer": "支持。在组件 frontmatter 或端点中调用 SDK。SSG 在构建时获取数据；SSR 在每次请求时获取。",
+  "faqs.1.question": "能添加带认证的交互岛屿吗？",
+  "faqs.1.answer": "可以。使用框架岛屿（React、Vue、Svelte），配合 SDK 和 anon 密钥构建带认证的交互组件。"
+}

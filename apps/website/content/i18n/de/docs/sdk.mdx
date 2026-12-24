@@ -1,0 +1,459 @@
+---
+title: "SDK-Referenz"
+heading: "JavaScript-/TypeScript-SDK"
+description: "JavaScript-/TypeScript-SDK (basefyio-js) und Client-Bibliotheken für Python, Go, Dart / Flutter, Swift und Kotlin: Abfragen, Anmeldung und Speicher aus Ihrer App."
+nav: "SDK"
+icon: "code"
+keywords: ["javascript","typescript","Client","bf.from","Anmeldung","Speicher"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Das basefyio-SDK bietet einen typsicheren Client, um aus jeder JavaScript- oder TypeScript-Umgebung mit der Datenbank, der Authentifizierung und dem Speicher Ihres Projekts zu arbeiten.
+
+## Installation \{#installation\}
+
+```bash
+npm install basefyio-js
+```
+
+## Initialisierung \{#initialization\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+// Reads BASEFYIO_PROJECT_ID, BASEFYIO_ANON_KEY and BASEFYIO_API_URL from the
+// environment automatically — a .env (e.g. written by `basefyio link`) is enough.
+const bf = createClient()
+
+// Or pass them explicitly:
+const bf2 = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+| Umgebungsvariable | Entspricht |
+| --- | --- |
+| `BASEFYIO_PROJECT_ID` | `projectId` |
+| `BASEFYIO_ANON_KEY` | `apiKey` |
+| `BASEFYIO_API_URL` | `apiUrl` |
+
+| Option | Typ | Beschreibung |
+| --- | --- | --- |
+| `apiUrl` | string | Basis-URL der basefyio-API |
+| `projectId` | string | Ihre Projekt-ID |
+| `apiKey` | string | Anon-Schlüssel (für den Client unbedenklich) oder Service-Schlüssel (nur auf dem Server) |
+| `autoRefreshToken` | boolean | Auth-Token automatisch erneuern (Standard: true) |
+| `headers` | object | Eigene Header für jede Anfrage |
+
+## Client-Bibliotheken \{#client-libraries\}
+
+Der Rest dieser Seite behandelt den JavaScript-/TypeScript-Client. Andere Sprachen haben ihren eigenen Client für dieselbe Projekt-API: Nutzer anmelden und die Sitzung behalten, Tabellen lesen und beschreiben, SQL mit gebundenen Werten ausführen und den Speicher verwalten. Alle senden Ihren Projektschlüssel im Header `apikey` und das Token des angemeldeten Nutzers als Bearer-Token, erneuern das Token, bevor es abläuft, melden Fehler mit HTTP-Status, Code und Meldung und lehnen Abfragefehler (einen unbekannten Filteroperator, ein negatives Limit) ab, bevor eine Anfrage gesendet wird.
+
+| Sprache | Installation | Umfang |
+| --- | --- | --- |
+| TypeScript / JavaScript | `npm install basefyio-js` (npm-Registry) | Anmeldung, Tabellen, SQL, Speicher, Funktionen, Echtzeit, Passkeys, Bot-Schutz |
+| Python | Aus dem Repository: `pip install packages/sdk-python`. Noch nicht auf PyPI. | Anmeldung, Tabellen, SQL, Speicher |
+| Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (ein Go-Modul in diesem Repository) | Anmeldung, Tabellen, SQL, Speicher |
+| Dart / Flutter | `dart pub add basefyio` (oder `flutter pub add basefyio`), Paket [`basefyio` 0.2.0 auf pub.dev](https://pub.dev/packages/basefyio). | Anmeldung, Tabellen, SQL, Speicher, Funktionen; alle Flutter-Plattformen, Web eingeschlossen |
+| Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | Das Swift-Paket unter `https://github.com/talyaglobal/basefyio-swift` (ein Spiegel von `packages/sdk-swift`), Produkt `Basefyio`. Fügen Sie es in Xcode oder `Package.swift` hinzu; es ist in keiner Paket-Registry veröffentlicht, und versionierte Tags beginnen mit dem ersten Release. | Anmeldung, Tabellen, SQL, Speicher, Funktionen |
+| Kotlin (Android, JVM) | `implementation("com.basefyio:basefyio-kotlin:0.1.0")` aus Maven Central. Siehe die Seite [Kotlin-Client](/docs/kotlin). | Anmeldung, Tabellen, SQL, Speicher, Funktionen |
+
+Die Clients für Python, Go, Dart, Swift und Kotlin enthalten weder Echtzeit noch Passkeys; verwenden Sie dafür den JavaScript-Client oder die HTTP-Routen aus der Dokumentation zu [Echtzeit](/docs/realtime) und [Anmeldung](/docs/auth). Ein Lesevorgang liefert höchstens 1.000 Zeilen pro Anfrage, blättern Sie also mit einem Bereich oder Offset.
+
+Die erste Abfrage in jeder Sprache, auf eine Tabelle namens `todos`:
+
+<CodeTabs>
+
+```python title="Python"
+# Python
+import basefyio
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
+res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
+print(res.data)
+```
+
+```go title="Go"
+// Go
+bf, err := basefyio.NewClient(basefyio.Options{
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
+})
+res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
+```
+
+```dart title="Dart / Flutter"
+# Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
+
+// Dart
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
+final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
+```
+
+```swift title="Swift"
+// Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
+import Basefyio
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
+let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+```kotlin title="Kotlin"
+// Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
+import com.basefyio.BasefyioClient
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
+val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+</CodeTabs>
+
+Wie Sie aus diesen Clients die Funktionen eines Projekts aufrufen, zeigt der [Schnellstart für Funktionen](/docs/functions-quickstart). Jedes Paket hat in `packages/` eine eigene README mit dem vollen Umfang. Die Referenz für alle ist [docs/reference/client-libraries.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md).
+
+## Starter-App \{#starter-app\}
+
+Das Repository enthält unter `examples/nextjs-starter` eine kleine Next.js-App. Sie registriert Nutzer und meldet sie an, führt pro Nutzer eine durch Row Level Security geschützte Aufgabenliste, lädt Dateien hoch und aktualisiert andere Tabs live. Kopieren Sie den Ordner, führen Sie seine `schema.sql` im SQL-Editor aus, tragen Sie Ihre Projekt-ID und Ihren anon-Schlüssel in `.env.local` ein und starten Sie sie mit `npm run dev`.
+
+## Datenbank \{#database\}
+
+### Query Builder \{#query-builder\}
+
+`bf.from(table)` gibt einen verkettbaren Query Builder zurück.
+
+```ts
+// Select all posts
+const { data, error } = await bf.from('posts').select()
+
+// Select specific columns with filters
+const { data } = await bf.from('posts')
+  .select('id, title, created_at')
+  .eq('status', 'published')
+  .order('created_at', { ascending: false })
+  .limit(10)
+
+// Insert
+const { data } = await bf.from('posts')
+  .insert({ title: 'Hello', body: 'World' })
+
+// Update
+const { data } = await bf.from('posts')
+  .update({ title: 'Updated' })
+  .eq('id', 1)
+
+// Delete
+const { error } = await bf.from('posts')
+  .delete()
+  .eq('id', 1)
+
+// Upsert
+const { data } = await bf.from('posts')
+  .upsert({ id: 1, title: 'Upserted' }, { onConflict: 'id' })
+```
+
+`update()` und `delete()` verlangen mindestens einen Filter. Ohne Filter sendet der Aufruf nichts und antwortet mit `{ data: null, error }` (die Meldung beginnt mit `update() requires at least one filter`), wie jeder andere fehlgeschlagene Aufruf; nur die SQL-Builder `toSQL()` und `toQuery()` werfen eine Ausnahme. Ein fehlendes `.eq()` kann also nie eine ganze Tabelle ändern oder entfernen. Um absichtlich alle Zeilen zu ändern, schreiben Sie die Anweisung selbst mit `bf.sql()`.
+
+### Verknüpfte Tabellen \{#related-tables\}
+
+Nennen Sie eine verknüpfte Tabelle in der Spaltenliste, um sie über ihren Fremdschlüssel zu laden. Ein solches Select geht an die Tabellendaten-API statt an SQL; Filter, `or()`, `order()`, Paginierung und `single()` funktionieren genauso.
+
+```ts
+const { data } = await bf.from('people')
+  .select('id, name, company:companies(name)')
+  .eq('active', true)
+// [{ id: 1, name: 'Ada', company: { name: 'Acme' } }]
+```
+
+### Filter \{#filters\}
+
+| Methode | SQL-Entsprechung | Beispiel |
+| --- | --- | --- |
+| `.eq(col, val)` | `= val` | `.eq('status', 'active')` |
+| `.neq(col, val)` | `!= val` | `.neq('role', 'admin')` |
+| `.gt(col, val)` | `> val` | `.gt('age', 18)` |
+| `.gte(col, val)` | `>= val` | `.gte('score', 90)` |
+| `.lt(col, val)` | `< val` | `.lt('price', 100)` |
+| `.lte(col, val)` | `<= val` | `.lte('qty', 0)` |
+| `.like(col, pattern)` | `LIKE` | `.like('name', '%john%')` |
+| `.ilike(col, pattern)` | `ILIKE` | `.ilike('name', '%john%')` |
+| `.is(col, val)` | `IS` | `.is('deleted_at', null)` |
+| `.in(col, vals)` | `IN (...)` | `.in('id', [1,2,3])` |
+| `.not(col, op, val)` | `NOT` | `.not('status', 'eq', 'draft')` |
+| `.or(callback)` | `OR` | `.or(q => q.eq('status', 'active').eq('role', 'admin'))` |
+| `.orRaw(sql)` | rohe `OR`-Gruppe | `.orRaw("status = 'active' OR role = 'admin'")` |
+
+`orRaw()` setzt den übergebenen Text in Klammern unverändert in die `WHERE`-Klausel und verbindet ihn mit `AND` mit den übrigen Filtern. Er wird **weder maskiert noch gebunden**, übergeben Sie ihm also niemals Nutzereingaben: Verwenden Sie `.or()`, das seine Werte bindet. `.maybeSingle()` antwortet mit `{ data: null, error: null }`, wenn keine Zeile passt, und mit einem Fehler, wenn mehr als eine passt; `.single()` macht auch null Zeilen zu einem Fehler.
+
+### Modifikatoren \{#modifiers\}
+
+| Methode | Beschreibung |
+| --- | --- |
+| `.order(col, opts?)` | Ergebnisse sortieren. `{ ascending: false }` |
+| `.limit(n)` | Anzahl der Zeilen begrenzen |
+| `.offset(n)` | Zeilen überspringen |
+| `.range(from, to)` | Bereich für die Paginierung |
+| `.single()` | Ein einzelnes Objekt zurückgeben (Fehler, wenn es nicht genau eines ist) |
+| `.maybeSingle()` | Ein einzelnes Objekt oder null zurückgeben (Fehler, wenn es mehr als eines ist) |
+
+### Rohes SQL \{#raw-sql\}
+
+```ts
+const { data, error } = await bf.sql('SELECT COUNT(*) FROM users')
+
+const { data } = await bf.listTables()
+const { data } = await bf.getColumns('posts')
+```
+
+### Datenbankfunktionen (rpc) \{#database-functions-rpc\}
+
+Eine Datenbankfunktion im Schema `public` lässt sich über ihren Namen aufrufen, mit den Argumenten als Objekt. Das Ergebnis sind die Zeilen der Funktion; ein fehlgeschlagener Aufruf wirft eine Ausnahme mit der Meldung der API.
+
+```ts
+// { data, error }, never throws
+const { data, error } = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 }, { throwOnError: false })
+
+// the rows; throws on failure
+const rows = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 })
+
+try {
+  await bf.rpc('settle_order', { order_id: id })
+} catch (err) {
+  console.error(err.message) // e.g. the function is SECURITY DEFINER and the caller is anonymous
+}
+```
+
+Eine `SECURITY DEFINER`-Funktion läuft als ihr Eigentümer, außerhalb der Row Level Security, und kann daher nicht allein mit dem anon-Schlüssel aufgerufen werden: Melden Sie den Nutzer an oder rufen Sie sie von Ihrem Server mit dem Service-Schlüssel auf. Um eine Funktion für nicht angemeldete Besucher zu öffnen (etwa das Nachschlagen einer Einladung vor der Registrierung), entziehen Sie sie `PUBLIC` und gewähren Sie sie `anon` über die direkte Datenbankverbindung: `REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;` Eine neue Funktion darf standardmäßig von `PUBLIC` ausgeführt werden, und diese Standardberechtigung öffnet sie nicht für den anon-Schlüssel: Ohne das Revoke werden Besucher weiterhin abgewiesen.
+
+## Authentifizierung \{#authentication\}
+
+Alle Auth-Methoden liegen unter `bf.auth`.
+
+### Registrieren und anmelden \{#sign-up-sign-in\}
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign out
+await bf.auth.signOut()
+```
+
+### E-Mail-Bestätigung \{#email-verification\}
+
+```ts
+// User receives OTP via email after sign up
+const { data, error } = await bf.auth.verifyEmail('123456', { email: 'ada@example.com' })
+```
+
+### Passwort zurücksetzen \{#password-reset\}
+
+```ts
+// Request reset
+await bf.auth.forgotPassword('user@example.com')
+
+// Reset with OTP
+await bf.auth.resetPassword('123456', 'newpassword', { email: 'ada@example.com' })
+```
+
+### Magic Link \{#magic-link\}
+
+```ts
+// Send magic link
+await bf.auth.sendMagicLink('user@example.com')
+
+// Verify (from email link)
+const { data } = await bf.auth.verifyMagicLink('otp-from-url', { email: 'ada@example.com' })
+```
+
+### OAuth \{#oauth\}
+
+```ts
+// Redirect to Google
+const { data } = await bf.auth.signInWithProvider('google', {
+  redirectTo: 'https://myapp.com/auth/callback',
+})
+// data.url → redirect user to this URL
+
+// On the page the user lands back on: reads the URL, stores the session, clears it.
+// Returns the tokens, or null when the URL carries none (then check the error).
+const tokens = bf.auth.handleProviderCallback()
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()   // { error, description?, state? } or null
+}
+```
+
+### Sitzungsverwaltung \{#session-management\}
+
+```ts
+const user = await bf.auth.getUser()
+const session = await bf.auth.getSession()
+const token = bf.auth.getAccessToken()
+
+// Listen to auth changes
+bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED'
+})
+```
+
+Standardmäßig liegt die Sitzung im Arbeitsspeicher, sodass ein Neuladen den Nutzer abmeldet. Aktivieren Sie die Persistenz, um sie zu behalten: `createClient({ ..., auth: { persistSession: true } })` speichert sie im Browser in `localStorage`. Für serverseitiges Rendering übergeben Sie Ihren eigenen Speicher, ein beliebiges Objekt mit `getItem`, `setItem` und `removeItem` (jedes darf ein Promise zurückgeben), und rufen Sie vor dem ersten angemeldeten Aufruf `await bf.auth.initialize()` auf:
+
+```ts
+const bf = createClient({
+  projectId, apiKey,
+  auth: {
+    storage: {
+      getItem: (k) => jar.get(k)?.value ?? null,          // jar = await cookies() in Next.js
+      setItem: (k, v) => jar.set(k, v, { httpOnly: true, secure: true, path: '/' }),
+      removeItem: (k) => jar.delete(k),
+    },
+  },
+})
+await bf.auth.initialize()
+```
+
+### Weitere Auth-Methoden \{#other-auth-methods\}
+
+| Methode | Beschreibung |
+| --- | --- |
+| `signOut({ scope? })` | Die Sitzung auf dem Server beenden; `'others'` oder `'global'` für andere Geräte |
+| `signInAnonymously()` | Sitzung ohne Konto (wenn das Projekt anonyme Anmeldung erlaubt) |
+| `upgradeAnonymous({ email, password })` | Den anonymen Nutzer in ein Konto mit E-Mail und Passwort umwandeln, gleiche Nutzer-ID |
+| `isAnonymous()` | Ob die aktuelle Sitzung anonym ist |
+| `enrollMfa()` / `verifyMfaEnrollment(code)` | Eine Authenticator-App hinzufügen; gibt Wiederherstellungscodes zurück |
+| `verifyMfa(challengeId, code, { recovery? })` | Eine Anmeldung abschließen, die einen zweiten Faktor verlangt hat; `{ recovery: true }`, wenn der Code ein Wiederherstellungscode ist |
+| `getMfaStatus()` | `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` des angemeldeten Nutzers |
+| `disableMfa(code, { recovery? })` | Den Authenticator ausschalten; braucht einen aktuellen App-Code oder einen Wiederherstellungscode. Antwortet mit `{ enabled: false }` |
+| `regenerateRecoveryCodes(code)` | Neue Wiederherstellungscodes (`{ recoveryCodes }`, einmal angezeigt); die alten funktionieren nicht mehr. Braucht einen aktuellen App-Code |
+| `signOut({ redirectTo, state? })` | Nach einer Social-Anmeldung auch die Anmeldesitzung des Browsers beenden und auf `redirectTo` landen (eine registrierte Redirect-URL). Fragt die Adresse mit `POST /rest/v1/auth/logout-url` an; sie wird auch als `data.url` zurückgegeben |
+| `handleProviderCallback()` / `providerCallbackError()` | Eine Social- oder Passkey-Anmeldung auf der Zielseite abschließen oder lesen, warum sie fehlgeschlagen ist |
+| `changeEmail(newEmail)` | Änderung der E-Mail-Adresse anfordern |
+| `confirmChangeEmail(otp)` | Mit OTP bestätigen |
+| `requestReauth()` | OTP zur erneuten Authentifizierung anfordern |
+| `verifyReauth(otp)` | Erneute Authentifizierung prüfen |
+| `inviteUser(email)` | Nutzer einladen (nur Service-Schlüssel) |
+| `refreshSession()` | Token manuell erneuern |
+| `setAccessToken(token)` | Token manuell setzen |
+
+Methoden, die durch den [Bot-Schutz](/docs/auth#captcha) geschützt werden können, nehmen das Token des Widgets als `captchaToken` entgegen: in den Zugangsdaten von `signUp` und `signIn` und als `{ captchaToken }` im letzten Argument von `signInAnonymously`, `sendMagicLink`, `forgotPassword` und `resendVerification`. Eine Anmeldung, die nach zu vielen falschen Passwörtern gesperrt ist, antwortet mit `error.status` 429 und dem `error.code` `too_many_attempts` (siehe [Fehler](/docs/errors#too-many-attempts)); ein bei der Registrierung abgelehntes Passwort ist `weak_password`. Details zu jeder Auth-Methode stehen auf der Seite [Anmeldung](/docs/auth).
+
+## Speicher \{#storage\}
+
+S3-kompatibler Dateispeicher über `bf.storage`.
+
+### Bucket-Verwaltung \{#bucket-management\}
+
+```ts
+// List buckets
+const { data } = await bf.storage.listBuckets()
+
+// Create bucket
+await bf.storage.createBucket('avatars', { public: true })
+
+// Delete bucket
+await bf.storage.deleteBucket('avatars')
+
+// Update bucket
+await bf.storage.updateBucket('avatars', { public: false })
+
+// Upload limits: largest file and accepted types (413 / 415 on upload)
+await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+```
+
+### Zugriffsregeln und fortsetzbare Uploads \{#access-rules-and-resumable-uploads\}
+
+```ts
+// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+
+// Large files in chunks; a dropped connection costs one chunk
+const bucket = bf.storage.from('videos')
+await bucket.uploadResumable('clips/intro.mp4', file, { onProgress: (p) => console.log(p.percent) })
+const { data: s } = await bucket.createUploadSession('clips/intro.mp4', file.size)
+await bucket.getUploadSession(s.id)
+await bucket.resumeUpload(s.id, file)
+await bucket.abortUpload(s.id)
+```
+
+`updateBucket()` nimmt auch `fileSizeLimit` und `allowedMimeTypes` entgegen (oben gezeigt). Die Seite [Speicher](/docs/storage#access-rules) erklärt die Zugriffsregeln und [fortsetzbare Uploads](/docs/storage#resumable-uploads).
+
+### Dateioperationen \{#file-operations\}
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload
+const { data, error } = await bucket.upload(
+  'user-123/photo.jpg',
+  file,
+  { contentType: 'image/jpeg' }
+)
+
+// Download
+const { data } = await bucket.download('user-123/photo.jpg')
+
+// List files
+const { data } = await bucket.list('user-123/')
+
+// Signed URL (temporary access). data is { url, expiresIn }.
+// The lifetime is in seconds: pass a number or { expiresIn }.
+const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
+
+// Signed upload URL: someone without a key can upload this one object (2 hours).
+// The upload still counts against the plan and the bucket's rules; no overwrite unless upsert.
+const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
+// up.signedUrl to hand out, or upload with the token:
+await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
+// which is off by default and enabled per project by a platform administrator. Until then these two
+// calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
+
+// Download-route URL (a plain string). It carries the anon key as ?apikey=, so a
+// browser can open it for a public object; for a private one use createSignedUrl().
+const url = bucket.getPublicUrl('user-123/photo.jpg')
+
+// Delete
+await bucket.remove(['user-123/photo.jpg', 'user-123/old.jpg'])
+```
+
+## Data Engine \{#data-engine\}
+
+Entitäten erreichen Sie mit `bf.data` und dem Service-Schlüssel (nur serverseitig). Die Seite [Data Engine](/docs/data-engine#sdk-usage) beschreibt den vollen Umfang; die Vektoraufrufe sind:
+
+```ts
+const notes = bf.data.collection('notes')
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })   // .get(), .delete({ purge? })
+const { data: status } = await bf.data.vectorStatus('notes')                     // embedded, total, pending, failed, ...
+await notes.setVector(id, vector)
+const { data: stored } = await notes.getVector(id)                               // { id, dims, model, source, hash, updatedAt, vector }
+await notes.deleteVector(id)
+const { data: hits } = await notes.search({ vector, limit: 5 })                  // or { query: 'text' } in platform mode
+await notes.replace(id, doc, { ifMatch: version })                               // PUT; on NoSQL collections: bf.collection('x').replaceById(id, doc)
+```
+
+## Echtzeit \{#realtime\}
+
+```ts
+// Table or collection changes
+const sub = bf.realtime.subscribe({ table: 'orders', event: 'INSERT' }, (change) => console.log(change.new))
+sub.unsubscribe()
+bf.tables.orders.on({ status: 'open' }, (e) => console.log(e.type, e.document))   // filtered in the client
+
+// A channel with presence and broadcast
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => console.log(room.presenceState()))
+await room.subscribe()
+await room.track({ status: 'typing' })   // join, or change your meta
+await room.untrack()                     // leave presence, stay subscribed
+await room.send({ event: 'cursor', payload: { x: 1, y: 2 } })
+```
+
+`presenceState()` gibt die derzeit im Kanal befindlichen Mitglieder als `{ key, meta?, lastSeen }` zurück. Die Regeln finden Sie unter [Echtzeit](/docs/realtime#presence-sdk).

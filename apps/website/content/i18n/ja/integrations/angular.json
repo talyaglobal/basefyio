@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + Angular：Angularアプリのバックエンド",
+  "description": "basefyio-js SDKを注入可能なサービスに包んで、Angularアプリをbasefyioのデータベースアクセス、認証、ストレージにつなぎます。",
+  "intro": "バックエンドを作らずに、Angularアプリにバックエンドを持たせます。basefyio-js SDKを注入可能なサービスに包み、コンポーネントやリゾルバーで使います。",
+  "setupTitle": "注入可能なクライアントを作成する",
+  "setupNote": "anonキーはenvironment.tsに置きます。行レベルセキュリティにより、ブラウザーでも安全です。serviceキーをAngularのバンドルに含めて配布してはいけません。",
+  "usageTitle": "コンポーネントでサービスを使う",
+  "benefits.0.title": "依存性注入と相性がよい",
+  "benefits.0.body": "注入可能なサービスを通じてクライアントを公開し、AngularのDIが届くところならどこでも使えます。",
+  "benefits.1.title": "完全なバックエンドを同梱",
+  "benefits.1.body": "データベース、認証、ストレージを1つのSDKで。別々のサービスをつなぐ必要はありません。",
+  "benefits.2.title": "データベースで保護",
+  "benefits.2.body": "行レベルセキュリティにより、anonキーはブラウザーに配布しても安全です。",
+  "faqs.0.question": "Angularアプリでbasefyioを使うのは安全ですか？",
+  "faqs.0.answer": "はい。anonキーを使い、行レベルセキュリティを有効にすれば安全です。ポリシーはデータベースで実行されるため、ユーザーは許可された行にだけアクセスできます。",
+  "faqs.1.question": "Angularで現在のユーザーを追跡するには？",
+  "faqs.1.answer": "サービスからbf.auth.getUserとbf.auth.onAuthStateChangeを公開し、ユーザーをシグナルまたはRxJSのSubjectに保持します。"
+}

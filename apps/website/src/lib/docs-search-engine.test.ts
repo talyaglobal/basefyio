@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chunkText, searchDocs, type SearchRecord } from "./docs-search-engine.ts";
+import { chunkText, fold, markMatches, searchDocs, type SearchRecord } from "./docs-search-engine.ts";
 
 const rec = (href: string, page: string, title: string, text: string, keywords = "", anchor?: string): SearchRecord => ({
   href,
@@ -79,4 +79,36 @@ test("chunkText cuts at sentences, keeps every character and never returns an em
   assert.equal(parts.join(" ").replace(/\s+/g, " "), text);
   assert.deepEqual(chunkText("short"), ["short"]);
   assert.deepEqual(chunkText(""), [""]);
+});
+
+const TURKISH: SearchRecord[] = [
+  rec("/docs/connect", "Bağlantı", "Bağlantı havuzu", "İstemciler 6432 portuna bağlanır. Şifre değil, parola denir.", "connection pooling", "pooling"),
+  rec("/docs/storage", "Depolama", "Bucket’lar", "Dosyaların sınırı planınıza bağlıdır.", "storage"),
+];
+
+test("another alphabet: accents need not be typed, and what is shown keeps them", () => {
+  for (const q of ["bağlantı", "baglanti", "BAĞLANTI", "Baglantı"]) assert.equal(searchDocs(TURKISH, q).hits[0]?.record.anchor, "pooling", q);
+  assert.equal(searchDocs(TURKISH, "istemciler").hits.length, 1);
+  assert.equal(searchDocs(TURKISH, "sifre").hits.length, 1);
+  assert.equal(searchDocs(TURKISH, "connection").hits[0]?.record.anchor, "pooling", "the English words of a translated page still find it");
+  assert.equal(searchDocs(TURKISH, "lantı").hits.length, 0, "the middle of a word");
+  assert.equal(searchDocs(TURKISH, "bağlnatı").correctedTo, "bağlantı");
+  assert.equal(fold("İSTANBUL ığüşöç Ёлка").length, "İSTANBUL ığüşöç Ёлка".length, "positions hold");
+});
+
+test("scripts without spaces: a term matches inside a run of text", () => {
+  const index = [rec("/docs/a", "接続", "接続プーリング", "プーラーはポート6432で待ち受けます。"), rec("/docs/b", "연결", "데이터베이스연결", "API를 호출합니다."), rec("/docs/c", "सुरक्षा", "नीतियाँ", "पंक्ति स्तर की सुरक्षा।")];
+  const found = (q: string) => searchDocs(index, q).hits.map((h) => h.record.href);
+  assert.deepEqual(found("ポート"), ["/docs/a"]);
+  assert.deepEqual(found("연결"), ["/docs/b"]);
+  assert.deepEqual(found("api"), ["/docs/b"]);
+  assert.deepEqual(found("सुरक्षा"), ["/docs/c"]);
+});
+
+test("markMatches keeps the text and marks the start of words", () => {
+  const marked = markMatches("Bağlantı ve ağ bağlantısı", "baglanti");
+  assert.deepEqual(marked.filter((p) => p.match).map((p) => p.text), ["Bağlantı", "bağlantı"]);
+  assert.equal(marked.map((p) => p.text).join(""), "Bağlantı ve ağ bağlantısı");
+  assert.deepEqual(markMatches("passes", "sse"), [{ text: "passes", match: false }]);
+  assert.deepEqual(markMatches("x", ""), [{ text: "x", match: false }]);
 });

@@ -12,7 +12,7 @@ basefyio runs a Model Context Protocol (MCP) server, so an AI agent such as Clau
 
 ## 1. Create a token
 
-In the dashboard open **Account → API Tokens** and choose **Connect an AI agent** (the button is on the token list page only), or **Create Token** for a blank form, where the **Use preset** button on the MCP (read-only) card does the same. Turn on only the permissions the agent needs. The **MCP (read-only)** preset selects the read permissions for teams, projects, schema, data, SQL, storage, auth users, functions and logs, and nothing that can change data. It leaves out `secrets:read`, so `list_s3_keys` and `list_db_roles` stay hidden until you turn that permission on yourself. To deploy functions, add `functions:write` and `secrets:write`. The token is shown once; copy it then.
+In the dashboard open **Account → MCP**, pick **Read only** or **Read and write** and choose **Create token**. You can also open **Account → API Tokens** and choose **Create Token** for a blank form, where the **Use preset** button on the MCP (read-only) card fills in the read permissions. Turn on only the permissions the agent needs. The **MCP (read-only)** preset selects the read permissions for teams, projects, schema, data, SQL, storage, auth users, functions and logs, and nothing that can change data. It leaves out `secrets:read`, so `list_s3_keys` and `list_db_roles` stay hidden until you turn that permission on yourself. To deploy functions, add `functions:write` and `secrets:write`. The token is shown once; copy it then.
 
 ## 2. Put it in your environment
 

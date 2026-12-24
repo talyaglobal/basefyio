@@ -1,0 +1,7 @@
+{
+  "term": "API Key",
+  "definition": "API key adalah token rahasia yang mengidentifikasi dan memberi otorisasi kepada klien saat memanggil API, mengendalikan akses dan sering kali juga rate limit dan izin.",
+  "body.0": "API key adalah cara sederhana untuk mengautentikasi akses terprogram. Klien menyertakan key pada setiap request, dan server memvalidasinya sebelum menyajikan data.",
+  "body.1": "Key sering kali dibatasi cakupannya — key 'anon' publik untuk akses di sisi klien yang dibatasi oleh row-level security, dan service key rahasia untuk pemakaian di sisi server tepercaya yang melewati pembatasan tersebut.",
+  "body.2": "Key harus dijauhkan dari source control, dirotasi secara berkala, dan dipasangkan dengan kontrol akses di tingkat database agar key yang bocor hanya berdampak terbatas."
+}

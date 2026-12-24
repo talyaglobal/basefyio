@@ -1,0 +1,7 @@
+{
+  "term": "Datenbankschema",
+  "definition": "Ein Datenbankschema ist die Struktur einer Datenbank — Tabellen, Spalten, Typen, Beziehungen und Constraints —, die festlegt, wie Daten organisiert und validiert werden.",
+  "body.0": "Das Schema ist der Bauplan Ihrer Daten. Es umfasst Tabellen und Spalten, Datentypen, Primär- und Fremdschlüssel, Indizes und Constraints, die Integrität durchsetzen.",
+  "body.1": "Ein gut entworfenes relationales Schema bildet echte Beziehungen mit Fremdschlüsseln ab und verhindert inkonsistente Daten an der Quelle, statt sich auf Anwendungscode zu verlassen.",
+  "body.2": "Mit automatisch erzeugten REST-APIs wird das Schema auch zur API-Oberfläche — eine neue Tabelle stellt einen entsprechenden Endpunkt bereit."
+}

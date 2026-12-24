@@ -1,0 +1,7 @@
+{
+  "term": "Webhook",
+  "definition": "Un webhook est un rappel HTTP qu’un service envoie à une URL que vous fournissez lorsqu’un événement se produit, ce qui permet aux systèmes de réagir aux changements en temps réel sans interrogation en boucle.",
+  "body.0": "Au lieu de demander sans cesse « quelque chose a-t-il changé ? », les webhooks poussent une requête vers votre endpoint lorsqu’un événement survient : un paiement réussi, une ligne modifiée, un fichier envoyé.",
+  "body.1": "Les destinataires doivent vérifier les signatures des webhooks, répondre vite par un 2xx et traiter le travail de façon asynchrone pour rester fiables sous charge.",
+  "body.2": "Les webhooks sont un moyen courant de relier un backend à des services externes et de déclencher des automatisations en aval."
+}

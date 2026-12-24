@@ -1,0 +1,113 @@
+---
+title: "Функции: триггеры событий"
+heading: "Триггеры функций"
+description: "Запускайте функцию basefyio, когда меняется строка таблицы, сохраняется или удаляется файл, пользователь регистрируется, входит или удаляется: список событий, формат данных, подпись, повторы и лимиты."
+nav: "Триггеры"
+icon: "radio"
+keywords: ["функции","триггеры","события","триггер базы данных","события хранилища","события аутентификации","user.created","object.created","повторы","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+Триггер запускает функцию, когда в проекте что-то происходит, и приложению не нужно её вызывать. Каждое событие помещается в очередь и доставляется в функцию как `POST`, поэтому медленная или сбоящая функция никогда не замедляет запись, загрузку или вход, вызвавшие событие. Доставка гарантируется как минимум один раз.
+
+Есть три источника:
+
+| Источник | Что вы выбираете | События | Тип события, который видит функция |
+| --- | --- | --- | --- |
+| `database` | одну таблицу (`public`, если не указать схему) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | один бакет или все бакеты | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | ничего | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+Триггер без `events` слушает все события своего источника. У функции может быть не более одного триггера на таблицу, бакет (или все бакеты) и аутентификацию: вместо добавления второго измените его события (`409 TRIGGER_EXISTS`).
+
+## Добавление триггера \{#add-a-trigger\}
+
+В панели управления откройте функцию и перейдите на её вкладку «Триггеры». Из терминала:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Или через API (разрешения `functions:write` и `secrets:write`, потому что функция выполняется с сервисным ключом):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+Тело — `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. Для `database` обязателен `table`, для `storage` параметр `bucket` необязателен, `maxAttempts` — от 1 до 10 (по умолчанию 5), а `enabled: false` создаёт выключенный триггер. Триггер читается с полями `id`, `state` (`active`, `paused`, `pending` или `error`, с `stateReason`), `keyColumns` и `circuit`. `PATCH .../triggers/:id` изменяет `events`, `enabled` и `maxAttempts`; `DELETE .../triggers/:id` удаляет триггер.
+
+## События базы данных \{#database-events\}
+
+Создание триггера базы данных устанавливает на эту таблицу небольшой построчный триггер в схеме `bf_hooks` базы данных вашего проекта. Он записывает вид изменения и первичный ключ строки в той же транзакции, что и запись, поэтому откаченная запись ничего не отправляет, а запись никогда не блокируется доставкой. Правила:
+
+- Таблице нужен **первичный ключ** (`400 PRIMARY_KEY_REQUIRED`). Событие несёт ключ, а не строку: если функции нужна строка, прочитайте её с сервисным ключом.
+- У представлений и таблиц в схемах платформы, таких как `auth`, `storage` и `bf_hooks`, триггеров быть не может.
+- Пока триггер выключен, изменения не фиксируются.
+- Событие с данными больше 16 KB отбрасывается.
+
+## События хранилища и аутентификации \{#storage-and-auth-events\}
+
+События хранилища возникают при загрузках и удалениях через маршруты хранилища (панель управления, SDK и API хранилища). Перемещения, а также загрузки и удаления напрямую по протоколу S3 с ключом доступа S3 ничего не отправляют. События аутентификации возникают для пользователей, созданных регистрацией, admin API или анонимным входом, при каждом входе по паролю или через социального провайдера и при удалении пользователя.
+
+## Что получает функция \{#what-your-function-receives\}
+
+`POST` с телом JSON, вызываемый с сервисной ролью, как [запуск по расписанию](/docs/functions-scheduled-jobs):
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` зависит от источника:
+
+| Источник | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, где `key` содержит столбцы первичного ключа |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` и `contentType` — для созданного объекта) |
+| `auth` | `{ userId }` |
+
+Заголовки: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (для событий базы данных, в виде `schema.table`) и `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` — это HMAC-SHA256 от `"<t>.<raw body>"` с сервисным ключом проекта в качестве ключа. Все заголовки `x-bf-*`, отправленные вызывающим в функцию, удаляются, но проверяйте подпись, если функция принимает вызовы и из других мест. Функция в режиме `key` или `user` принимает такой вызов, потому что он содержит сервисный ключ. Полный пример проверки — в [справочнике API функций](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Повторы и «мёртвые» события \{#retries-and-dead-events\}
+
+- Статус ниже 400 означает, что событие доставлено.
+- Ответ `5xx`, `408` или `429`, тайм-аут, аварийное завершение или недоступная среда выполнения приводят к повтору через 10 секунд, затем 20, 40 и так далее (не более 1 часа, с разбросом около 20 %), пока не будет сделано `maxAttempts` доставок. После этого событие получает статус `dead`.
+- Любой другой ответ `4xx` или функция, которая не может выполняться (выключена, нет активной версии, нет тарифа или квоты), сразу делают событие `dead`.
+- Функция, сбоившая 10 раз подряд, приостанавливается на 60 секунд, затем дольше (с удвоением, до 30 минут); её события тем временем ждут, а триггер показывает `circuit.open`.
+- Порядок событий не гарантирован, и они могут приходить дважды: используйте `x-bf-event-id`, чтобы отбросить повтор.
+- Доставленные события хранятся 3 дня, «мёртвые» — 14 дней. Запустите их снова, когда функция исправлена:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+В API есть `GET .../functions/:slug/events` (`status`, `trigger`, `limit` от 1 до 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` и `POST .../events/retry-dead`. Для чтения нужно `functions:read`; для повторного запуска событий — `functions:write` и `secrets:write`. Каждая доставка — это вызов функции с триггером `event` в её [вызовах](/docs/functions-observability), и он засчитывается в месячные вызовы.
+
+## Лимиты \{#limits\}
+
+| Лимит | Free | Платные тарифы |
+| --- | --- | --- |
+| Триггеров на проект | 5 | 50 |
+| Триггеров на функцию | 10 | 10 |
+| Принимаемых событий в минуту | 300 | 3 000 |
+| Событий, ожидающих доставки | 10 000 | 100 000 |
+
+События хранилища и аутентификации сверх этих лимитов отбрасываются. Изменения базы данных вместо этого ждут в outbox проекта; если там ожидает более 100 000 строк, триггеры базы данных проекта приостанавливаются, пока очередь не станет меньше 50 000.
+
+## Асинхронные вызовы \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (или вызов с заголовком `Prefer: respond-async`) ставит вызов в очередь так же: ответ — `202` с ID вызова, и вызов повторяется, как событие. `basefyio functions invocation <id>` показывает, чем он закончился. См. [CLI](/docs/cli#functions).

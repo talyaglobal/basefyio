@@ -1,0 +1,19 @@
+{
+  "label": "SaaS 앱",
+  "title": "SaaS 애플리케이션을 위한 백엔드: 데이터베이스, 인증, REST API",
+  "description": "basefyio로 멀티 테넌트 SaaS를 더 빠르게 만드세요. 프로젝트별 데이터베이스, 행 수준 보안, 인증, 자동 생성 REST API를 제공합니다. 배관이 아닌 기능을 출시하세요.",
+  "intro": "SaaS 제품의 성패는 데이터 모델과 접근 제어에 달려 있습니다. basefyio는 프로젝트마다 행 수준 보안과 인증이 내장된 자체 데이터베이스를 제공하므로, 멀티 테넌트 격리가 애플리케이션 코드에 덧붙이는 것이 아니라 데이터베이스에서 강제됩니다.",
+  "benefits.0.title": "RLS를 통한 테넌트 격리",
+  "benefits.0.body": "데이터베이스가 모든 쿼리에 강제하며 각 테넌트가 자신의 행에만 접근하도록 설계된 행 수준 보안을 사용하세요.",
+  "benefits.1.title": "첫날부터 준비된 인증",
+  "benefits.1.body": "프로젝트별 자체 인증 realm을 통한 이메일 및 OAuth 로그인. 세션, 비밀번호 재설정, 토큰 교체를 직접 만들 필요가 없습니다.",
+  "benefits.2.title": "스키마를 따라가는 API",
+  "benefits.2.body": "테이블을 추가하면 필터링과 페이지네이션이 되는 REST API로 사용할 수 있습니다. 작성하거나 동기화를 유지할 CRUD 컨트롤러가 없습니다.",
+  "benefits.3.title": "예측 가능하고 셀프 호스팅 가능",
+  "benefits.3.body": "컴플라이언스, 데이터 상주, 비용 통제를 위해 Docker Compose로 자체 인프라에서 운영하세요.",
+  "codeTitle": "멀티 테넌트 행 수준 보안",
+  "faqs.0.question": "basefyio는 멀티 테넌시를 어떻게 처리하나요?",
+  "faqs.0.answer": "스키마에 테넌트를 모델링하고(예: org_id 열) 행 수준 보안 정책으로 격리를 강제합니다. REST API와 SDK는 이 정책을 자동으로 따릅니다.",
+  "faqs.1.question": "자체 인증 제공업체를 사용할 수 있나요?",
+  "faqs.1.answer": "basefyio 인증은 이메일, OAuth, 표준 ID 제공업체를 지원합니다. 프로젝트마다 격리된 자체 인증 realm이 있습니다."
+}

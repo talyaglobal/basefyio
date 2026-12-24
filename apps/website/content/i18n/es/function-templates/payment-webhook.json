@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "El secreto de firma que tu proveedor de pagos muestra para este endpoint.",
+  "WEBHOOK_SIGNATURE_HEADER": "Opcional: la cabecera que lleva la firma (por defecto x-signature)."
+}

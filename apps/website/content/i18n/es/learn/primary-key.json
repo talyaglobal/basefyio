@@ -1,0 +1,7 @@
+{
+  "term": "Clave primaria",
+  "definition": "Una clave primaria es una columna (o un conjunto de columnas) que identifica de forma única cada fila de una tabla; la base de datos garantiza que sea única y no nula.",
+  "body.0": "Toda tabla bien diseñada tiene una clave primaria para poder referirse a cada fila sin ambigüedad. La base de datos rechaza valores duplicados o nulos en la clave y garantiza así la identidad.",
+  "body.1": "Las claves suelen ser subrogadas (una identidad generada automáticamente o un UUID) o naturales (un valor único del mundo real, como un correo). Las claves subrogadas son habituales porque son estables y compactas.",
+  "body.2": "Las claves primarias son el destino al que apuntan las claves foráneas, por lo que son la columna vertebral de la integridad relacional."
+}

@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "{tab}のページ",
-    "allPages": "ドキュメントのページ"
+    "allPages": "ドキュメントのページ",
+    "tabs": {
+      "guides": "ガイド",
+      "reference": "リファレンス",
+      "selfHosting": "セルフホスト"
+    },
+    "groups": {
+      "firstSteps": "はじめに",
+      "database": "データベース",
+      "documents": "ドキュメントストア",
+      "auth": "認証",
+      "storage": "ストレージ",
+      "realtime": "リアルタイム",
+      "aiAndVectors": "AIとベクトル",
+      "flows": "フロー",
+      "functions": "関数",
+      "functionsGuides": "関数のガイド",
+      "platform": "プラットフォーム",
+      "security": "セキュリティ",
+      "troubleshooting": "トラブルシューティング",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "クライアントとツール",
+      "selfHosting": "セルフホスト"
+    }
   },
   "drawer": {
     "open": "ページ一覧",
@@ -64,5 +87,32 @@
     "no": "いいえ",
     "noSecrets": "このテンプレートにシークレットは必要ありません。",
     "authMode": "認証モード：<code>{mode}</code>。テンプレートから作成し、必須のシークレットを設定してデプロイします："
+  },
+  "plans": {
+    "perMonth": "月額{price}",
+    "enterprise": "Enterprise（開始時の上限）",
+    "rows": {
+      "price": "月額料金",
+      "projects": "プロジェクト",
+      "databaseSize": "データベースサイズ",
+      "fileStorage": "ファイルストレージ",
+      "members": "チームメンバー",
+      "bandwidth": "月間帯域幅（送信トラフィック）",
+      "apiRequests": "月間APIリクエスト",
+      "activeUsers": "月間アクティブユーザー",
+      "backups": "データベースの毎日バックアップ",
+      "support": "サポート",
+      "compute": "コンピュート",
+      "embeddings": "プラットフォームのキーによる埋め込み"
+    },
+    "values": {
+      "proPrice": "{price}（ローンチ特別価格。通常価格{regular}）",
+      "enterprisePrice": "{price}から（ローンチ特別価格。通常の開始価格{regular}）",
+      "noLimit": "上限なし",
+      "included": "込み",
+      "priority": "優先",
+      "shared": "共有",
+      "embeddings": "{tokens}トークン／プロジェクト／日"
+    }
   }
 }

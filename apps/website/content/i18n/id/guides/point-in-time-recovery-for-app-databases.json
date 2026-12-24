@@ -1,0 +1,23 @@
+{
+  "title": "Point-in-time recovery untuk database aplikasi Anda",
+  "description": "Apa itu point-in-time recovery, mengapa backup malam saja tidak cukup, dan bagaimana basefyio mem-backup database proyek serta memutar kembali database yang self-hosted.",
+  "answer": "Point-in-time recovery (PITR) memutar database kembali ke momen yang dipilih, sehingga migrasi yang buruk atau DELETE yang tidak disengaja pada pukul 14.32 bisa dibatalkan dengan memulihkan ke 14.31. Backup malam saja hanya bisa membawa Anda kembali ke tadi malam. basefyio mem-backup setiap database proyek setiap malam dan menyimpan setiap backup selama 14 hari; pada layanan hosted, pemulihan jatuh pada snapshot malam terdekat. Pemulihan ke detik yang tepat tersedia pada instalasi Docker Compose self-hosted.",
+  "sections.0.heading": "Backup dibandingkan PITR",
+  "sections.0.paragraphs.0": "Backup malam adalah sebuah snapshot: memulihkannya menghilangkan semua yang terjadi sejak snapshot itu diambil. PITR menyimpan arsip perubahan yang berkesinambungan di antara snapshot, sehingga Anda bisa memilih waktu tepat yang dituju, di dalam jendela pemulihan.",
+  "sections.1.heading": "Cara kerjanya di basefyio",
+  "sections.1.bullets.0": "Backup dasar setiap malam berjalan otomatis; tidak ada yang perlu dikonfigurasi. Halaman backup proyek mencantumkannya dan menunjukkan apakah yang terbaru sudah terbukti bisa dipulihkan.",
+  "sections.1.bullets.1": "Perubahan diarsipkan terus-menerus di antara backup dasar.",
+  "sections.1.bullets.2": "Memulihkan backup secara default menuju proyek baru, sehingga aslinya tidak tersentuh. Menimpa proyek yang ada meminta Anda mengetik namanya lebih dulu.",
+  "sections.1.bullets.3": "Pada instalasi self-hosted, untuk PITR Anda memilih tanggal dan waktu, termasuk detiknya, lalu mengetik RESTORE untuk mengonfirmasi. Waktu di luar jendela pemulihan ditandai sebelum apa pun dijalankan.",
+  "sections.1.bullets.4": "Penulisan akhir ke database Anda bersifat semua atau tidak sama sekali: jika pemulihan gagal atau melewati batas waktunya, perubahan itu di-rollback.",
+  "sections.2.heading": "Batas yang perlu diketahui",
+  "sections.2.paragraphs.0": "Pemulihan berjalan di latar belakang, satu per satu di seluruh platform. Hanya satu pemulihan per proyek yang bisa aktif pada satu waktu, dan sebuah proyek bisa memulai hingga tiga per jam. Pemulihan biasanya memakan beberapa menit.",
+  "faqs.0.question": "Apa itu point-in-time recovery?",
+  "faqs.0.answer": "Yaitu memulihkan database ke kondisi persisnya pada momen yang dipilih, menggunakan backup dasar ditambah perubahan yang diarsipkan setelahnya.",
+  "faqs.1.question": "Apakah pemulihan menimpa data produksi saya?",
+  "faqs.1.answer": "Tidak secara default. Pemulihan secara default menuju proyek baru. Menimpa proyek yang ada memungkinkan, tetapi Anda diminta mengetik namanya lebih dulu.",
+  "faqs.2.question": "Bisakah saya memicu pemulihan dari kode?",
+  "faqs.2.answer": "Bisa, di tempat pemulihan presisi tersedia (instalasi Docker Compose self-hosted). API platform membuka endpoint pemulihan yang memulai sebuah job dan endpoint kedua untuk memeriksa progresnya. Lihat dokumentasi backup untuk format request.",
+  "related.0.0": "Dokumentasi Backup dan PITR",
+  "related.1.0": "Mengapa satu database per proyek"
+}

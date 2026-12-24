@@ -1,0 +1,69 @@
+---
+title: "関数：定期実行ジョブ"
+heading: "定期実行ジョブ"
+description: "basefyioの関数を、タイムゾーン、再試行、今すぐ実行ボタン付きのcronの予定で実行します：実行の仕組み、スキップと再試行、クリーンアップジョブの例。"
+nav: "定期実行ジョブ"
+icon: "terminal"
+keywords: ["関数","cron","スケジュール","定期実行","タイムゾーン","再試行","今すぐ実行","クリーンアップ","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+スケジュールは、cronの予定に従って関数を呼び出します：毎晩の古い行の削除、日次の要約の送信、キャッシュの更新などです。定期実行は関数の通常の呼び出しなので、関数でできることはすべてジョブでもできます。
+
+## 例：夜間のクリーンアップ \{#an-example-nightly-clean-up\}
+
+このテンプレートは、1つのテーブルから指定した日数より古い行を削除します。スケジュール（またはserviceキーを持つ呼び出し）以外の呼び出し元はすべて拒否するため、プロジェクトキーだけではクリーンアップを開始できません。
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+次にスケジュールを追加します。これはイスタンブールのタイムゾーンで毎日03:15に実行し、失敗した実行を最大2回再試行し、削除対象のテーブルを渡します。
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+この関数は行を削除するため、まずテーブルのコピーで試してください。
+
+## 実行の仕組み \{#how-a-run-is-made\}
+
+- 各実行は`POST`で関数を呼び出します。JSON本文はスケジュールの`payload`（最大64 KiB）で、ヘッダー`x-bf-trigger: cron`が設定されます。
+- 呼び出しはserviceロールとして実行されます：リクエストは`apikey`と`Authorization`にプロジェクトのserviceキーを持ちます。そのため、`key`モードや`user`モードの関数も受け付けます。スケジュールと呼び出し元を区別する必要がある関数は、テンプレートのように`x-bf-trigger`を確認します。
+- 実行は関数の呼び出し履歴にトリガー`cron`として表示され、他の呼び出しと同じく月間の呼び出し数と上限に数えられます。
+- 同じスケジュールの前回の実行がまだ続いている間は、実行は**スキップ**されます。
+- 一時停止中やスリープ中のプロジェクトは、スケジュールでは起動しません。
+
+## cronとタイムゾーン \{#cron-and-time-zone\}
+
+式は5つのフィールドからなります：分、時、日、月、曜日。スケジュールの**タイムゾーン**（`Europe/Istanbul`や`America/New_York`などのIANA名）で解釈されます。既定は`UTC`です。
+
+夏時間の切り替えはタイムゾーンに従います。存在しない現地時刻（春に飛ばされる1時間）は実行されず、2回訪れる現地時刻（秋に繰り返される1時間）は1回だけ実行されます。
+
+2回の実行の最短間隔は、Freeでは5分、有料プランでは1分です。スケジュールは関数あたり最大10件、プロジェクトあたり最大100件です。
+
+## 再試行 \{#retries\}
+
+スケジュールの`maxRetries`は0〜3（既定は0）です。再試行するのは一時的と思われる失敗だけです：5xxの応答、タイムアウト、クラッシュ、ランタイムが利用できないことによる拒否。ご自身のコードが返す4xxは、再実行しても同じ応答になるため再試行**しません**。
+
+失敗した実行は、1分後、2分後、4分後に、`maxRetries`まで再試行されます。次の定期実行が始まると、保留中の再試行は破棄されます。スケジュールの画面には、現在の`attempt`、次の再試行の時刻（`retryAt`）、`lastError`が表示されます。最後の再試行後も失敗した実行は、[アラート](/docs/functions-observability#alerts)を送れます。
+
+## 今すぐ実行 \{#run-now\}
+
+今すぐ実行は、スケジュールのペイロードとトリガー`cron`で1回の実行をただちに開始するため、待たずにジョブをテストできます。ダッシュボード（スケジュールタブ）とAPIにあります。
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+今すぐ実行は1回だけ試行します。失敗は`lastError`に表示されますが、再試行もアラート送信もされず、通常の予定は変わりません。そのスケジュールの前回の実行がまだ続いている場合、応答は409 `SCHEDULE_RUNNING`です。今すぐ実行はserviceキーを使ってコードを実行するため、デプロイと同じ権限が必要です。
+
+## スケジュールの管理 \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+関数を削除すると、そのスケジュールも削除されます。ルートとエラーコード（`INVALID_CRON`、`INVALID_TIMEZONE`、`INVALID_RETRIES`、`SCHEDULE_INTERVAL_TOO_SHORT`、`TOO_MANY_SCHEDULES`、`PAYLOAD_TOO_LARGE`）は[関数APIリファレンス](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules)にあります。

@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + React: Backend untuk Aplikasi React Anda",
+  "description": "Hubungkan aplikasi React ke basefyio untuk akses database, autentikasi, dan penyimpanan lewat SDK basefyio-js — tanpa perlu backend kustom.",
+  "intro": "Beri aplikasi React Anda backend sungguhan. Dengan basefyio-js Anda melakukan query ke database, mengautentikasi pengguna, dan menyimpan file langsung dari komponen.",
+  "setupTitle": "Buat klien bersama",
+  "setupNote": "Selalu gunakan anon key yang aman untuk klien di browser. Policy row-level security menentukan apa yang bisa dibaca atau ditulis setiap pengguna.",
+  "usageTitle": "Muat data di komponen",
+  "benefits.0.title": "Bicara langsung dengan backend",
+  "benefits.0.body": "Lakukan query ke database dari komponen dengan filter, pengurutan, dan paginasi bawaan.",
+  "benefits.1.title": "Status autentikasi bawaan",
+  "benefits.1.body": "Gunakan bf.auth.onAuthStateChange untuk bereaksi terhadap login dan logout di UI Anda.",
+  "benefits.2.title": "Diamankan oleh database",
+  "benefits.2.body": "Row-level security membuat anon key aman disertakan di browser.",
+  "faqs.0.question": "Apakah aman memakai basefyio di browser?",
+  "faqs.0.answer": "Aman, dengan anon key dan row-level security yang diaktifkan. Policy berjalan di database, sehingga pengguna hanya bisa membaca atau menulis baris yang diizinkan.",
+  "faqs.1.question": "Bisakah saya membuat hook autentikasi kustom?",
+  "faqs.1.answer": "Bisa. Bungkus bf.auth.getUser dan bf.auth.onAuthStateChange dalam React context untuk menyediakan pengguna saat ini di seluruh aplikasi."
+}

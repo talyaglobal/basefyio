@@ -1,0 +1,152 @@
+---
+title: "Fonksiyonlar: ölçümler, günlükler ve uyarılar"
+heading: "Fonksiyonlar: ölçümler, günlükler ve uyarılar"
+description: "basefyio Fonksiyonlar'ınızın nasıl davrandığını görün: çağrı ve hata grafikleri, süreler ve soğuk başlangıçlar, aranabilir ve canlı günlükler; hata oranı yükseldiğinde, bir zamanlama başarısız olduğunda veya aylık çağrı hakkı azaldığında e-posta veya imzalı webhook uyarıları."
+nav: "Gözlemlenebilirlik"
+icon: "radio"
+keywords: ["fonksiyonlar","ölçümler","metrik","günlükler","canlı günlük","uyarılar","webhook","hata oranı","p95","soğuk başlangıç","gözlemlenebilirlik","izleme","durum"]
+appliesTo: "Hosted"
+---
+
+Üç araç fonksiyonlarınızın nasıl çalıştığını gösterir: **ölçümler** (kaç çağrı, kaçı başarısız, ne kadar hızlı), **günlükler** (kodunuzun yazdırdıkları) ve **uyarılar** (bir şey dikkat gerektirdiğinde size gelen mesaj). Panelde bir fonksiyonun sayfasında Genel bakış, Ölçümler, Kod, Test, Çağrılar, Günlükler, Sürümler, Zamanlamalar, Tetikleyiciler ve Secret’lar sekmeleri, Fonksiyonlar sayfasında ise bir Uyarılar kartı vardır.
+
+## Ölçümler \{#metrics\}
+
+Ölçümler sekmesi, bir fonksiyonun son 1 saat, 24 saat, 7 gün veya 14 gündeki çağrılarını ve hatalarını, ortanca (p50) ve 95. yüzdelik (p95) süresini, soğuk başlangıçlarını ve CPU süresini çizer. Terminalden:
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range` `1h`, `24h`, `7d` veya `14d` olabilir (varsayılan `24h`). Aynı rakamlar API'den de gelir:
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+`functions:read` kapsamını gerektirir. Yanıt; aralığı, dilim boyutunu, dönemi, bir toplamı ve bir seriyi içerir:
+
+| Alan | Anlamı |
+| --- | --- |
+| `range`, `bucketSeconds`, `from`, `to` | istenen aralık, saniye cinsinden bir dilimin boyutu ve kapsanan dönem |
+| `totals` | tüm dönemin rakamları |
+| `series` | her dilim için başlangıç zamanı `t` ve aynı rakamlarla bir girdi; boş dilimler atlanır |
+
+Dilimler `1h` için 1 dakika, `24h` için 15 dakika, `7d` için 2 saat ve `14d` için 4 saattir. `totals` içindeki ve her dilimdeki rakamlar (`serverErrors` yalnızca `totals` içindedir):
+
+| Rakam | Anlamı |
+| --- | --- |
+| `calls` | yapılan çağrılar |
+| `errors` | fonksiyonun başarısız olduğu çağrılar: durum `error`, `timeout` veya `crashed`; bu **kendi kodunuzun 4xx yanıtlarını da içerir** |
+| `serverErrors` | `errors` içindeki 5xx yanıtı, zaman aşımı veya çökme olan bölüm |
+| `rejected` | kodunuz çalışmadan reddedilen çağrılar (kota, istek sınırı, kullanılamayan çalışma ortamı) |
+| `coldStarts` | fonksiyonun yüklenmesini bekleyen çağrılar |
+| `p50Ms`, `p95Ms` | ortanca ve 95. yüzdelik süre, milisaniye olarak |
+| `avgCpuMs` | çağrı başına ortalama CPU süresi, milisaniye olarak |
+
+Fonksiyonunuzun sağlığını izlemek için daha iyi rakam `serverErrors`'tır, çünkü doğrulama hatası gibi bir 4xx yanıtı genellikle kodunuzun tasarlandığı gibi çalışmasıdır. Ölçümler 14 günlük çağrı geçmişinden hesaplanır; bu yüzden ek maliyet getirmez ve yanıt 30 saniyeye kadar önbelleğe alınır.
+
+## Günlükler \{#logs\}
+
+Bir fonksiyonun `console.log`, `info`, `warn`, `error` ve `debug` ile yazdığı her şey düzeyiyle birlikte toplanır. Satırlar 7 gün saklanır; bir proje günde en fazla 100.000 satır saklar, bunu aşan satırlar atılır ve sayılır. Bir satır 10.000 karakterde kesilir ve satırlar çağrı bittikten kısa süre sonra gelebilir.
+
+Panelde Günlükler sekmesinde her düzey için etiketler, bir arama kutusu ve canlı mod vardır. Terminalden:
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| Seçenek | Anlamı |
+| --- | --- |
+| `--follow`, `-f` | yeni satırlar geldikçe yazdırmaya devam eder (`--tail` bir takma addır) |
+| `--level` | `debug`, `info`, `log`, `warn`, `error` değerlerinin virgülle ayrılmış listesi |
+| `--search` | bu metni içeren satırlar, büyük/küçük harfe duyarsız, en fazla 200 karakter |
+| `--since` | yalnızca bir ISO zamanından veya `15m`, `2h`, `1d` gibi bir süre öncesinden sonraki satırlar |
+| `--invocation` | yalnızca tek bir çağrının satırları |
+| `--limit` | en fazla bu kadar satır |
+| `--json` | makine tarafından okunabilir çıktı |
+
+API rotası `GET /api/projects/:projectId/functions/:slug/logs` adresidir ve şu sorgu parametrelerini alır:
+
+| Parametre | Anlamı |
+| --- | --- |
+| `limit` | 1 ile 1.000 arası, varsayılan 200 |
+| `since` | bir ISO zamanı; varsayılan son 1 saattir |
+| `invocationId` | yalnızca tek bir çağrının satırları |
+| `level` | `debug,info,log,warn,error` değerlerinin virgülle ayrılmış listesi |
+| `q` | aranacak metin, en fazla 200 karakter, büyük/küçük harfe duyarsız alt dizge |
+| `after` | canlı takip için bir günlük satırı kimliği |
+
+`after` verildiğinde yanıt, son 15 dakikadaki daha büyük kimlikli satırları en eskisi önce içerir; böylece istemci yoklama yapıp yalnızca yenileri yazdırabilir; geç gelen satırları da yakalar. Yanıtta `nextAfter` vardır: döndürülen en büyük kimlik veya yeni bir şey yoksa gönderdiğiniz `after`. Bir sonraki yoklamada `nextAfter` değerini `after` olarak gönderin.
+
+## Uyarılar \{#alerts\}
+
+Uyarı, bir şey dikkat gerektirdiğinde size haber verir; böylece grafikleri izlemeniz gerekmez. Proje başına tek bir uyarı ayarı kümesi vardır. Panelde Fonksiyonlar sayfasındadır; API ise şöyledir:
+
+| Yöntem | Yol | Amaç |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | ayarları okur (kapsam `functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | değiştirir (kapsam `functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | yeni bir webhook imzalama secret'ı üretir ve bir kez döndürür: `{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | bir test uyarısı gönderir: `{ emails, webhook: { status, error } or null }` |
+
+### Neler uyarı verebilir \{#what-can-alert\}
+
+| Uyarı | Ne zaman tetiklenir | Ayar |
+| --- | --- | --- |
+| Hata oranı | her 5 dakikada bir, her fonksiyon için son 15 dakikadaki 5xx yanıtları, zaman aşımları ve çökmeler çağrı sayısına bölünür; bir fonksiyon en az `minCalls` çağrıyla eşiği aştığında **bir kez**, toparlandığında bir kez daha gönderilir, ardından yeniden tetiklenebilir | `errorRate`: varsayılan olarak açık, eşik %10, en az 20 çağrı |
+| Başarısız zamanlama | son yeniden denemeden sonra hâlâ başarısız olan zamanlanmış bir çalıştırma; zamanlama başına saatte en fazla bir uyarı | `failedSchedules`: varsayılan olarak açık |
+| Kota | aylık çağrılarınız %80 ve %100'e ulaşır | `quota`: varsayılan olarak açık |
+
+Ekip sahipleri kota e-postasını her zaman alır. `quota` anahtarı buna ek adresleri ve webhook'u ekler.
+
+### Ayarlar \{#settings\}
+
+| Ayar | Anlamı |
+| --- | --- |
+| `notifyOwners` | uyarıları ekip sahiplerine gönderir (varsayılan açık) |
+| `emails` | en fazla 5 ek adres |
+| `webhookUrl` | her uyarıyı alan, herkese açık bir sunucudaki HTTPS adresi |
+| `webhookSecretSet` | bir imzalama secret'ının olup olmadığı (secret'ın kendisi asla geri okunmaz) |
+| `errorRate.enabled`, `.thresholdPct`, `.minCalls` | hata oranı uyarısı: açık veya kapalı, yüzde 1 ile 100 arası bir eşik ve 1 ile 10.000 arası en az çağrı sayısı |
+| `failedSchedules` | başarısız zamanlama uyarısı, açık veya kapalı |
+| `quota` | ek adresler ve webhook için kota uyarısı, açık veya kapalı |
+| `updatedAt` | ayarların en son ne zaman değiştiği |
+
+Bir webhook adresini ilk kez ayarlayan veya değiştiren PUT, `webhookSecret` değerini **bir kez** döndürür: o anda saklayın. Yenisini almak için rotate-secret kullanın. 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL` ve `INVALID_THRESHOLD` yanıtları hangi ayarın reddedildiğini söyler. Webhook adresi ayarlanmamışsa rotate-secret 400 `NO_WEBHOOK` yanıtını verir. Adreslere ve webhook'a bir test uyarısı göndermek için test rotasını kullanın: `emails` e-posta gönderilen adres sayısı, `webhook` ise teslimat sonucudur. Saatte 10 teste izin verir; fazlası 429 `TOO_MANY_TESTS` yanıtını alır.
+
+### Webhook \{#the-webhook\}
+
+Her uyarı, webhook adresinize JSON içeren bir `POST` isteğidir:
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type` değeri `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` veya `test` olabilir. `function`, fonksiyonun adıdır; uyarı tek bir fonksiyonla ilgili değilse `null`'dır. `details` uyarının arkasındaki rakamları taşır; yalnızca ihtiyacınız olan alanları okuyun, çünkü yenileri eklenebilir:
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`, `serverErrors`, `errorRatePct`, `thresholdPct`, `windowMinutes` |
+| `function.error_rate_resolved` | `calls`, `serverErrors`, `thresholdPct`, `windowMinutes` |
+| `function.schedule_failed` | `scheduleId`, `status`, `httpStatus`, `error`, `attempts` |
+| `function.quota` | `threshold` (80 veya 100), `used`, `limit` |
+| `test` | hiçbiri |
+
+Çağrı, imzalama secret'ınızla oluşturulan `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` başlığını taşır. Çağrıya güvenmeden önce bunu doğrulayın. [Ödeme webhook'u](/docs/functions-payment-webhook) şablonu tam olarak bu şemayı kontrol eder; bu yüzden uyarıları kendi fonksiyonunuzda almak için onu olduğu gibi deploy edebilirsiniz: imzalama secret'ını `WEBHOOK_SIGNING_SECRET`, `x-basefyio-signature` değerini de `WEBHOOK_SIGNATURE_HEADER` olarak ayarlayın.
+
+Webhook'un zaman aşımı 10 saniyedir, yönlendirmeler izlenmez ve başarısız bir teslimat **yeniden denenmez**; bu yüzden hızlıca 2xx yanıtı verin ve ikinci yol olarak e-posta uyarısını açık tutun.
+
+## Durum sayfası \{#status-page\}
+
+Sunucuda Fonksiyonlar açıldığında [durum sayfasında]({{STATUS_URL}}) bir **Fonksiyonlar** satırı görünür. Bir olay olduğunda güncellenir; herkese açık sayfada otomatik kontrol yoktur.

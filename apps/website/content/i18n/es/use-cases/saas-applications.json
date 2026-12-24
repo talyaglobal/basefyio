@@ -1,0 +1,19 @@
+{
+  "label": "Apps SaaS",
+  "title": "El backend para apps SaaS: base de datos, auth y API REST",
+  "description": "Crea SaaS multitenant más rápido con basefyio: una base de datos por proyecto, seguridad a nivel de fila, autenticación y API REST automática. Entrega funciones, no fontanería.",
+  "intro": "Los productos SaaS dependen por completo de su modelo de datos y su control de acceso. basefyio da a cada proyecto su propia base de datos con seguridad a nivel de fila y autenticación integradas, así que el aislamiento multitenant se aplica en la base de datos, no añadido en el código de la aplicación.",
+  "benefits.0.title": "Aislamiento de tenants con RLS",
+  "benefits.0.body": "Usa la seguridad a nivel de fila, pensada para que cada tenant se limite a sus propias filas, aplicada por la base de datos en cada consulta.",
+  "benefits.1.title": "Autenticación lista desde el primer día",
+  "benefits.1.body": "Inicio de sesión con correo y OAuth mediante el realm de autenticación propio de cada proyecto: no hace falta que construyas sesiones, restablecimientos de contraseña ni rotación de tokens.",
+  "benefits.2.title": "Una API que sigue tu esquema",
+  "benefits.2.body": "Añade una tabla y estará disponible en una API REST con filtros y paginación. Sin controladores CRUD que escribir o mantener sincronizados.",
+  "benefits.3.title": "Previsible y autoalojable",
+  "benefits.3.body": "Ejecútalo en tu propia infraestructura con Docker Compose por cumplimiento, residencia de datos o control de costes.",
+  "codeTitle": "Seguridad a nivel de fila multitenant",
+  "faqs.0.question": "¿Cómo gestiona basefyio la multitenencia?",
+  "faqs.0.answer": "Modelas los tenants en tu esquema (por ejemplo, una columna org_id) e impones el aislamiento con políticas de seguridad a nivel de fila. La API REST y el SDK respetan estas políticas automáticamente.",
+  "faqs.1.question": "¿Puedo usar mi propio proveedor de autenticación?",
+  "faqs.1.answer": "La autenticación de basefyio admite correo, OAuth y proveedores de identidad estándar. Cada proyecto tiene su propio realm de autenticación aislado."
+}

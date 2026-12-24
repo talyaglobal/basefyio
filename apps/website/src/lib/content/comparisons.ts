@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 import type { FaqItem } from "@/lib/seo/json-ld";
 import { FEATURED_COMPARISONS } from "./comparisons-featured";
 
@@ -811,7 +812,7 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "Does basefyio have search?",
         answer:
-          "basefyio's REST API supports full-text search filters. Xata's documentation lists Database extensions for text and vector similarity search rather than a separate search engine.",
+          "basefyio's REST API supports full-text search filters. Xata's documentation lists database extensions for text and vector similarity search rather than a separate search engine.",
       },
     ],
   },

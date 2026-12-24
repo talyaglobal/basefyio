@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + Vue：Vueアプリのデータベースバックエンド",
+  "description": "Vue 3でbasefyioを使い、データベースバックエンド、認証、ストレージを実現します。basefyio-js SDKはComposition APIときれいに組み合わせられます。",
+  "intro": "Vueのリアクティビティをbasefyioのバックエンドと組み合わせます。basefyio-js SDKは、データ、認証、ストレージのコンポーザブルに自然に収まります。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "ブラウザーではanonキーを使います。アクセスはデータベースで行レベルセキュリティが強制します。",
+  "usageTitle": "データ用コンポーザブル",
+  "benefits.0.title": "Composition APIと相性がよい",
+  "benefits.0.body": "クエリをコンポーザブルに包み、コンポーネントが使うリアクティブなrefを返します。",
+  "benefits.1.title": "完全なバックエンドを同梱",
+  "benefits.1.body": "データベース、認証、ストレージを1つのSDKで。別々のサービスをつなぐ必要はありません。",
+  "benefits.2.title": "標準SQL",
+  "benefits.2.body": "本物のSQLと行レベルセキュリティ。pg_dumpで完全に移植できます。",
+  "faqs.0.question": "basefyioはNuxtで動作しますか？",
+  "faqs.0.answer": "はい。NuxtはVueの上に構築されていて、basefyio-jsはサーバーとクライアントの両方で動きます。クライアントではanonキーを、serviceキーはサーバールートだけで使います。",
+  "faqs.1.question": "Vueでログイン中のユーザーを追跡するには？",
+  "faqs.1.answer": "bf.auth.getUserとbf.auth.onAuthStateChangeを使うコンポーザブルを作り、アプリ全体に提供します。"
+}

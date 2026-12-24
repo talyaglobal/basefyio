@@ -1,0 +1,19 @@
+{
+  "label": "E-Commerce",
+  "title": "Ein Backend für E-Commerce — Produkte, Bestellungen, Login",
+  "description": "Bauen Sie ein Onlineshop-Backend mit basefyio: relationale Produkte und Bestellungen, transaktionale Integrität, Kundenanmeldung und eine REST-API für Ihren Shop.",
+  "intro": "E-Commerce ist von Natur aus relational — Produkte, Varianten, Warenkörbe, Bestellungen und Kunden verweisen alle aufeinander. basefyio gibt Ihnen eine relationale Datenbank mit Transaktionen und Constraints, sodass Katalog und Checkout konsistent bleiben, dazu Anmeldung und API für den Shop.",
+  "benefits.0.title": "Transaktionaler Checkout",
+  "benefits.0.body": "Nutzen Sie Datenbanktransaktionen, damit eine Bestellung und ihre Positionen entweder alle festgeschrieben oder alle zurückgerollt werden — keine halb geschriebenen Warenkörbe.",
+  "benefits.1.title": "Relationaler Katalog",
+  "benefits.1.body": "Modellieren Sie Produkte, Varianten, Kategorien und Bestand mit echten Fremdschlüsseln und Constraints statt mit fragilen denormalisierten Dokumenten.",
+  "benefits.2.title": "Kundenkonten eingebaut",
+  "benefits.2.body": "Anmeldung per E-Mail und OAuth für Käufer, mit Row Level Security, damit Kunden nur ihre eigenen Bestellungen sehen.",
+  "benefits.3.title": "Schnelle Shop-Abfragen",
+  "benefits.3.body": "Filtern, sortieren und paginieren Sie den Katalog über die REST-API und betten Sie verwandte Daten wie Varianten in eine einzige Anfrage ein.",
+  "codeTitle": "Eine Bestellung atomar aufgeben",
+  "faqs.0.question": "Kann basefyio Bestand und Bestellungen konsistent halten?",
+  "faqs.0.answer": "Ja. Datenbanktransaktionen und Constraints halten Bestellungen, Positionen und Bestand konsistent, was sich auf einer Dokumentdatenbank schwer garantieren lässt.",
+  "faqs.1.question": "Wie sehen Kunden nur ihre eigenen Bestellungen?",
+  "faqs.1.answer": "Aktivieren Sie Row Level Security und schreiben Sie eine Richtlinie auf den authentifizierten Kunden, sodass die REST-API immer nur die Bestellungen dieses Kunden zurückgibt."
+}

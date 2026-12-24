@@ -1,0 +1,7 @@
+{
+  "APNS_KEY_P8": "Apple 개발자 계정의 .p8 키 파일 내용.",
+  "APNS_KEY_ID": "키의 10자리 id.",
+  "APNS_TEAM_ID": "10자리 팀 id.",
+  "APNS_TOPIC": "앱의 bundle id.",
+  "APNS_ENV": "선택 사항: production 또는 sandbox(기본값 sandbox)."
+}

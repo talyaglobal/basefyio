@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "title": "Girişimler İçin En İyi Backend ve Veritabanı",
+    "description": "Bir girişim için veritabanı ve backend platformu nasıl seçilir: Supabase, Firebase, Appwrite, PocketBase, Neon ve basefyio karşılaştırması, kime uygun oldukları."
+  },
+  "title": "Girişimler için en iyi veritabanı ve backend",
+  "summary": "Bir girişim için veritabanı ve backend platformu nasıl seçilir ve her seçenek kime uyar.",
+  "lead": "Çoğu girişim için en iyi seçim, kimlik doğrulama, dosya depolama ve API'yi hazır sunan bir backend platformuna sarılmış, yönetilen bir SQL veritabanıdır. En yerleşik seçenek Supabase'dir; Firebase belge verisi kullanan mobil öncelikli uygulamalara uyar; basefyio, Appwrite ve PocketBase ise kendi sunucusunda çalıştırmak isteyen ekiplere uygundur.",
+  "written": "Son güncelleme: <time>{date}</time>. basefyio ekibi tarafından yazıldı; bizim satırımızı bunu akılda tutarak okuyun.",
+  "options": {
+    "title": "Bir bakışta seçenekler",
+    "caption": "Bir girişim için altı backend seçeneği",
+    "source": "Her projenin herkese açık dokümantasyonu; bağlantıları ilk sütunda",
+    "columns": {
+      "option": "Seçenek",
+      "bestFor": "Kime uygun",
+      "data": "Veri modeli",
+      "selfHost": "Kendi sunucunuzda",
+      "included": "Dahil olanlar"
+    },
+    "rows": {
+      "basefyio": {
+        "bestFor": "Proje başına SQL ve kendi sunucusunda çalıştırma seçeneği isteyen ekipler",
+        "data": "Proje başına kendi SQL veritabanı, isteğe bağlı belge koleksiyonları",
+        "selfHost": "Evet, Docker Compose",
+        "included": "Kimlik doğrulama, depolama, REST API, gerçek zamanlı, SDK, CLI"
+      },
+      "supabase": {
+        "bestFor": "En yerleşik SQL tabanlı platformu isteyen ekipler",
+        "data": "Proje başına SQL veritabanı",
+        "selfHost": "Evet, Docker ile",
+        "included": "Kimlik doğrulama, depolama, gerçek zamanlı, edge function'lar"
+      },
+      "firebase": {
+        "bestFor": "Belge biçimli veriye sahip, mobil öncelikli uygulamalar",
+        "data": "NoSQL veritabanları (Firestore, RTDB)",
+        "selfHost": "Hayır, Google yönetiyor; emülatörler yerel geliştirme içindir",
+        "included": "Kimlik doğrulama, depolama, fonksiyonlar, barındırma, mobil SDK'lar"
+      },
+      "appwrite": {
+        "bestFor": "Çok sayıda istemci SDK'sı isteyen çok platformlu uygulamalar",
+        "data": "API ve SDK'larının arkasında yönetilen veritabanları; özel altyapıda yerel SQL motorları",
+        "selfHost": "Evet, Docker ile",
+        "included": "Kimlik doğrulama, depolama, fonksiyonlar, gerçek zamanlı, mesajlaşma"
+      },
+      "pocketbase": {
+        "bestFor": "Tek sunucudaki küçük projeler ve prototipler",
+        "data": "Gömülü SQLite",
+        "selfHost": "Evet, model zaten budur",
+        "included": "Kimlik doğrulama, dosyalar, gerçek zamanlı, yönetici arayüzü"
+      },
+      "neon": {
+        "bestFor": "Branch desteği olan, yönetilen ve sunucusuz bir veritabanı isteyen ekipler",
+        "data": "Branch desteği olan yönetilen SQL veritabanı",
+        "selfHost": "Yönetilen hizmet",
+        "included": "Veritabanı ile yönetilen kimlik doğrulama, Data API, gerçek zamanlı, fonksiyonlar ve nesne depolama (kendi dokümanlarına göre)"
+      }
+    },
+    "note": "Rakip bilgileri her projenin herkese açık dokümantasyonundan (yukarıda bağlantılı) alınmıştır ve zamanla değişir. Fiyat ve limitleri kendi sayfalarından kontrol edin."
+  },
+  "choose": {
+    "title": "Nasıl seçilir",
+    "item1": "<strong>Aksi için bir nedeniniz yoksa SQL seçin.</strong> İlişkisel veri, raporlama ve migration'lar daha kolaydır ve SQL verisi taşınabilir.",
+    "item2": "<strong>Nasıl ayrılacağınıza bakın.</strong> Standart SQL verisi ve kendi sunucunuzda çalıştırma seçeneği, geçiş maliyetini düşük tutar.",
+    "item3": "<strong>SDK'ları istemcinizle eşleştirin.</strong> Native mobil ekipler çoğu zaman Firebase veya Appwrite SDK'larını tercih eder; web ekipleri hepsinden yeterli destek alır.",
+    "item4": "<strong>Birinci yılı değil, ikinci yılı fiyatlayın.</strong> Kullanıcılarınız olduğunda veritabanı boyutu, giden trafik ve isteklerin ne tutacağını her birinin fiyat sayfasından karşılaştırın.",
+    "item5": "<strong>Olgunluğu dürüstçe tartın.</strong> Daha genç bir platform size daha iyi uyabilir, ama yerleşik olandan daha fazla risk taşır."
+  },
+  "fit": {
+    "title": "basefyio nereye uyar, nereye uymaz",
+    "text": "basefyio her projeye kendi SQL veritabanını, yalıtılmış bir kimlik doğrulama alanını, S3 uyumlu nesne depolamayı ve otomatik üretilen bir REST API'yi, JavaScript/TypeScript SDK'sı ve CLI ile birlikte verir. Sunucu AGPL-3.0-or-later altında açık kaynaktır ve Docker Compose ile kendi altyapınızda çalışır; ya da barındırılan hizmeti kullanabilirsiniz. Ayrıca otomasyon akışları, yapay zekâ araması ve Sheet to App ekler ve mevcut bir Supabase projesini içe aktarabilir.",
+    "text2": "Bugün en büyük topluluğa ve ekosisteme ya da native mobil SDK'lara ihtiyacınız varsa doğru seçim değildir. Birebir karşılaştırma sayfalarına bakın: <supabase>basefyio ve Supabase</supabase>, <firebase>basefyio ve Firebase</firebase>, <appwrite>basefyio ve Appwrite</appwrite>, ya da <compare>tüm karşılaştırmalara</compare> göz atın."
+  },
+  "faqTitle": "Sık sorulan sorular",
+  "faqs": {
+    "best": {
+      "question": "Bir girişim için en iyi veritabanı hangisi?",
+      "answer": "Yapılandırılmış verisi olan çoğu girişim için en güvenli varsayılan seçim yönetilen bir SQL veritabanıdır, çünkü veri modeli ürün değişikliklerine dayanır ve her araç SQL konuşur. Kimlik doğrulama, depolama ve API'yi de kendiniz yazmadan istiyorsanız üzerine bir backend platformu ekleyin."
+    },
+    "sqlOrNosql": {
+      "question": "Bir girişim SQL mi, NoSQL mi kullanmalı?",
+      "answer": "Veriniz gerçekten belge biçimli değilse veya çevrimdışı mobil eşitlemeye bağımlı değilseniz SQL ile başlayın. İlişkisel veri, raporlama ve migration'lar SQL'de daha kolaydır; esneklik gereken yerde yine JSON saklayabilirsiniz."
+    },
+    "worthIt": {
+      "question": "Erken aşamadaki bir girişim için backend-as-a-service kullanmaya değer mi?",
+      "answer": "Genellikle evet. Kimlik doğrulama, dosya depolama ve API her üründe aynı iştir; BaaS, küçük bir ekibin bunları günler içinde yayınlamasını sağlar. Karar vermeden önce ayrılmanın ne kadar zor olduğunu kontrol edin: standart SQL verisi ve kendi sunucunuzda çalıştırma seçeneği bu maliyeti düşük tutar."
+    },
+    "basefyio": {
+      "question": "basefyio nereye uyar?",
+      "answer": "basefyio, proje başına kendi SQL veritabanını, kendi sunucusunda çalıştırılabilen bir yığını ve yerleşik yapay zekâ araması ile otomasyonu isteyen ekiplere uyar. Büyük isimlerden daha yenidir; bu yüzden daha küçük topluluğu risk toleransınıza göre tartın."
+    }
+  },
+  "next": {
+    "title": "basefyio'yu Free planda deneyin",
+    "text": "Bir proje oluşturun; veritabanı, kimlik doğrulama, depolama ve REST API hazır gelsin.",
+    "action": "Proje başlatın"
+  }
+}

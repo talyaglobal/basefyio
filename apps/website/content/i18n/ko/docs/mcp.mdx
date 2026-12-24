@@ -1,0 +1,179 @@
+---
+title: "MCP 서버"
+heading: "MCP 서버"
+description: "Model Context Protocol로 AI 에이전트를 basefyio에 연결합니다. API 토큰의 권한이 에이전트가 정확히 무엇을 읽고 변경할 수 있는지 결정합니다."
+nav: "MCP 서버"
+icon: "bot"
+keywords: ["model context protocol","ai 에이전트","llm","claude","cursor","도구","api 토큰","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio는 Model Context Protocol(MCP) 서버를 운영하므로, Claude Code나 Cursor 같은 AI 에이전트가 프로젝트를 다룰 수 있습니다. 테이블 목록 보기, 행 읽기, SQL 실행, 마이그레이션 적용, 프로젝트 로그 읽기, 이 문서 검색, 스토리지 탐색, 함수 배포와 디버깅이 가능합니다. 에이전트는 API 토큰으로 로그인하며, 토큰의 권한이 어떤 도구가 보이고 각 호출이 무엇을 할 수 있는지(읽기와 쓰기 모두) 결정합니다.
+
+## 1. 토큰 만들기 \{#1-create-a-token\}
+
+대시보드에서 **계정 → MCP**를 열고 **읽기 전용** 또는 **읽기 및 쓰기**를 선택한 다음 **토큰 만들기**를 선택하세요. **계정 → API 토큰**을 열고 빈 양식을 위한 **토큰 만들기**를 선택할 수도 있습니다. 여기서는 MCP(읽기 전용) 카드의 **프리셋 사용** 버튼이 읽기 권한을 채워 줍니다. 에이전트에 필요한 권한만 켜세요. **MCP(읽기 전용)** 프리셋은 팀, 프로젝트, 스키마, 데이터, SQL, 스토리지, 인증 사용자, 함수, 로그의 읽기 권한을 선택하며, 데이터를 바꿀 수 있는 권한은 없습니다. `secrets:read`는 제외되므로, 이 권한을 직접 켜기 전까지 `list_s3_keys`와 `list_db_roles`는 숨겨집니다. 함수를 배포하려면 `functions:write`와 `secrets:write`를 추가하세요. 토큰은 한 번만 표시되니 그때 복사하세요.
+
+## 2. 환경에 저장하기 \{#2-put-it-in-your-environment\}
+
+토큰은 커밋하는 파일에 넣지 마세요. 프로젝트의 환경에 저장하고 클라이언트가 거기서 읽게 하세요.
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Windows에서는 대신 현재 세션에 설정하세요(cmd에서는 `export`와 `${VAR}`가 동작하지 않습니다).
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+클라이언트가 설정에 `${BASEFYIO_MCP_TOKEN}` 문자열을 그대로 남기면(cmd가 그렇습니다), 헤더에 실제 토큰을 직접 넣고 그 파일은 버전 관리에서 제외하세요.
+
+## 3. 클라이언트에 서버 추가하기 \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### mcpServers로 설정하는 클라이언트 \{#clients-configured-with-mcpservers\}
+
+예를 들어 프로젝트 루트의 `.mcp.json`입니다. `${BASEFYIO_MCP_TOKEN}` 자리표시자는 이를 지원하는 클라이언트가 환경 변수에서 채웁니다. 문법은 클라이언트 문서를 확인하세요.
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### 로컬 명령을 실행하는 클라이언트 \{#clients-that-start-a-local-command\}
+
+Claude Desktop 같은 일부 클라이언트는 MCP 서버를 명령으로 실행하며 헤더를 보낼 수 없습니다. 이런 클라이언트를 위해 npm 패키지 `basefyio-mcp`가 클라이언트와 호스팅 서버 사이에서 메시지를 전달합니다(Node.js 18.17 이상).
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+이 파일에는 토큰 자체가 담기므로 버전 관리에서 제외하세요. 셀프 호스팅 설치에서는 `BASEFYIO_MCP_URL`도 `https://<your API host>/api/mcp`로 설정하세요.
+
+## 도구와 각 도구에 필요한 권한 \{#tools-and-the-permission-each-needs\}
+
+도구는 토큰에 해당 권한이 있을 때만 에이전트의 도구 목록에 나타나며, 권한은 호출할 때마다 다시 확인합니다.
+
+| 도구 | 권한 | 하는 일 |
+| --- | --- | --- |
+| `list_teams` | `team:read` | 팀 목록, 각 팀에서의 역할, 팀이 가진 프로젝트 수 |
+| `list_projects` | `projects:read` | 한 팀 또는 토큰이 접근할 수 있는 모든 팀의 활성 프로젝트 |
+| `get_project` | `projects:read` | 프로젝트 하나의 세부 정보. 키와 비밀번호는 반환하지 않습니다 |
+| `list_tables` | `schema:read` | 스키마와 행 수가 포함된 테이블 |
+| `describe_table` | `schema:read` | 테이블의 열, 타입, 기본 키, 외래 키 |
+| `select_rows` | `data:read` | 자유 텍스트 검색과 정렬을 지원하는 행 한 페이지(최대 200개) |
+| `insert_row` | `data:write` | 행 하나를 삽입하고 저장된 형태로 반환 |
+| `update_rows` | `data:write` | 일치하는 행을 업데이트하고 첫 번째 행을 반환 |
+| `delete_row` | `data:write` | 일치하는 첫 번째 행 삭제 |
+| `search_docs` | `projects:read` | 이 문서에서 가장 잘 맞는 섹션과 링크 |
+| `query_sql` | `sql:read` | 항상 롤백되는 읽기 전용 트랜잭션에서 읽기 전용 구문 하나 |
+| `run_sql` | `sql:run` | 쓰기, DDL, DROP을 포함해 데이터베이스 소유자로 실행하는 모든 SQL |
+| `list_migrations` | `sql:read` | 적용됨으로 기록된 마이그레이션, 최신순 |
+| `apply_migration` | `sql:run` | 하나의 트랜잭션에서 마이그레이션을 실행하고 기록. 데이터를 제거할 수 있으면 `confirm`을 요청 |
+| `rollback_migration` | `sql:run` | 마이그레이션을 되돌리는 SQL을 실행하고 기록을 삭제. 항상 `confirm`을 요청 |
+| `list_buckets` | `storage:read` | 프로젝트의 스토리지 버킷 |
+| `list_objects` | `storage:read` | 버킷의 폴더 한 단계(최대 1,000개 항목) |
+| `create_bucket` | `storage:write` | 버킷 생성. public이 true가 아니면 비공개 |
+| `delete_bucket` | `storage:write` | 버킷과 그 안의 모든 파일 삭제 |
+| `list_s3_keys` | `secrets:read` | S3 엔드포인트, 리전, 버킷 이름, 키. 시크릿은 반환하지 않음 |
+| `create_s3_key` | `secrets:write` | S3 액세스 키 생성. 시크릿은 이 응답에만 있습니다 |
+| `revoke_s3_key` | `secrets:write` | 다음 요청부터 S3 액세스 키 폐기 |
+| `list_db_roles` | `secrets:read` | 프로젝트의 추가 데이터베이스 역할. 비밀번호는 반환하지 않음 |
+| `create_db_role` | `secrets:write` | 추가 데이터베이스 역할 생성. 비밀번호는 이 응답에만 있습니다 |
+| `reset_db_role_password` | `secrets:write` | 로그인 역할의 새 비밀번호를 생성하며 이 응답에만 있습니다 |
+| `drop_db_role` | `secrets:write` | 추가 데이터베이스 역할 제거. 소유하던 것은 프로젝트 소유자에게 넘어갑니다 |
+| `list_auth_users` | `auth:read` | 프로젝트 인증의 최종 사용자, 페이지당 100명 |
+| `get_project_logs` | `logs:read` | 프로젝트의 활동 기록, 최신순. 텍스트, 종류, 날짜로 필터, 페이지당 최대 200개 |
+
+### 마이그레이션 \{#migrations\}
+
+마이그레이션 도구와 [CLI](/docs/cli)(`basefyio migration up`)는 프로젝트 데이터베이스의 `_bf_migrations` 테이블이라는 하나의 기록을 공유합니다. 에이전트가 `20261222093000_add_orders.sql`을 적용하면, 에이전트가 SQL을 같은 이름으로 `migrations` 폴더에도 저장한 경우 CLI는 그 파일을 적용된 것으로 인식합니다.
+
+- **전부 아니면 전무.** SQL과 그 기록은 하나의 트랜잭션에서 실행됩니다. 구문 하나가 실패하면 아무것도 남지 않습니다. 따라서 `BEGIN`과 `COMMIT`은 거부되며, `CREATE INDEX CONCURRENTLY`처럼 PostgreSQL이 트랜잭션에서 허용하지 않는 구문도 거부됩니다.
+- **한 번만.** 이미 기록된 이름은 거부됩니다.
+- **CLI 파일을 그대로 사용.** `-- up`과 `-- down` 섹션이 있으면 `apply_migration`은 앞부분만, `rollback_migration`은 뒷부분만 실행합니다. 서버는 되돌리는 SQL을 보관하지 않으므로 롤백할 때 함께 전달해야 합니다.
+- **확인.** 무언가를 drop 또는 truncate하거나, 모든 행을 삭제 또는 업데이트하거나, `DO` 블록을 포함하는 마이그레이션은 에이전트가 `confirm: true`를 보낼 때까지 거부되며, 롤백은 항상 그렇습니다. 거부 응답은 먼저 사용자에게 물어보라고 에이전트에게 알립니다. 이는 실수를 막기 위한 장치입니다. `sql:run`이 있는 토큰은 `run_sql`로 같은 SQL을 실행할 수 있으므로, 이 권한은 신뢰할 수 있는 에이전트에게만 주세요.
+
+읽기 전용 토큰(`sql:run` 없이 `sql:read`)에는 `list_migrations`만 보입니다.
+
+### 로그 \{#logs\}
+
+`get_project_logs`는 **로그** 페이지와 같은 항목인 프로젝트의 활동 기록을 읽습니다. 함수의 출력은 `get_function_logs`를 사용하세요. PostgreSQL 서버 로그는 MCP로 볼 수 없습니다.
+
+### 함수 \{#functions\}
+
+이 도구들로 에이전트는 프로젝트의 [함수](/docs/functions)를 작성, 배포, 호출, 디버깅할 수 있습니다. 함수 API와 같은 규칙을 따릅니다. 프로젝트에 함수가 켜져 있어야 하고, 변경에는 팀의 자격 증명 권한이 필요하며, 코드를 배치하거나 service 키로 실행되게 하는 도구에는 `secrets:write`도 필요합니다. 두 가지 권한이 필요한 도구는 토큰에 둘 다 있을 때만 나타납니다.
+
+| 도구 | 권한 | 하는 일 |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | 프로젝트의 함수: 이름, 인증 모드, 사용 여부, 활성 버전 |
+| `get_function` | `functions:read` | 함수 하나와 저장된 버전, 최신 빌드 로그 |
+| `deploy_function` | `functions:write` + `secrets:write` | 소스 파일을 새 버전으로 배포(최대 200개 파일, 2 MB). 첫 배포 때 함수를 생성 |
+| `activate_function_version` | `functions:write` + `secrets:write` | 저장된 버전을 실행 버전으로 지정. 롤백 방법 |
+| `delete_function` | `functions:write` | 함수, 그 예약, 모든 버전 삭제 |
+| `invoke_function` | `functions:write` | 프로젝트의 anon 키(또는 service 키, 이 경우 `secrets:read`도 필요)로 함수 호출. 응답의 처음 32 KB |
+| `get_function_logs` | `functions:read` | 레벨, 텍스트, 시간 또는 호출별 로그 줄, 최대 200개 |
+| `get_function_metrics` | `functions:read` | 1시간, 24시간, 7일 또는 14일의 호출, 오류, 콜드 스타트, 실행 시간 |
+| `list_function_invocations` | `functions:read` | 호출 이력, 또는 로그 줄이 포함된 호출 하나 |
+| `list_function_secrets` | `functions:read` + `secrets:read` | 시크릿 이름과 다이제스트. 값은 반환하지 않음 |
+| `set_function_secrets` | `functions:write` + `secrets:write` | 시크릿 생성 또는 교체. 응답에는 이름과 다이제스트만 |
+| `unset_function_secret` | `functions:write` + `secrets:write` | 시크릿 제거 |
+| `list_function_schedules` | `functions:read` | 다음 실행과 마지막 실행이 포함된 cron 예약 |
+| `create_function_schedule` | `functions:write` + `secrets:write` | cron 일정으로 함수 실행 |
+| `update_function_schedule` | `functions:write` + `secrets:write` | 예약의 cron, 시간대, 페이로드, 재시도, 켜짐 여부 변경 |
+| `run_function_schedule` | `functions:write` + `secrets:write` | 예약을 지금 한 번 실행 |
+| `delete_function_schedule` | `functions:write` | 예약 삭제 |
+| `list_function_triggers` | `functions:read` | 함수의 데이터베이스, 스토리지, 인증 트리거 |
+| `add_function_trigger` | `functions:write` + `secrets:write` | 데이터베이스, 스토리지 또는 인증 이벤트에 함수 호출 |
+| `remove_function_trigger` | `functions:write` | 트리거와 대기 중인 이벤트 제거 |
+| `list_function_events` | `functions:read` | 트리거와 비동기 호출의 전달 내역, 죽은 이벤트 포함 |
+| `retry_function_events` | `functions:write` + `secrets:write` | 이벤트 하나 또는 죽은 이벤트 전부를 다시 실행 |
+
+배포는 파일을 경로와 내용의 목록으로 받습니다(바이너리 파일은 `base64`). 경로는 상대 경로여야 합니다. 절대 경로, `..` 세그먼트, 백슬래시는 아무것도 저장하기 전에 거부되며, 업로드는 다른 업로드와 동일하게 검사합니다. 더 큰 함수는 [CLI](/docs/functions-quickstart)로 배포하세요.
+
+`invoke_function`은 앱과 똑같이 함수의 공개 경로를 거칩니다. 인증 모드, 월간 쿼터, 요청 한도가 적용되며 호출은 호출 이력에 나타납니다. 자격 증명이나 라우팅 헤더(`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`)는 보낼 수 없고, 본문은 최대 256 KB이며, 응답에 나타나는 프로젝트 키는 모두 `[redacted project key]`로 바뀝니다.
+
+## 접근 제어 방식 \{#how-access-is-enforced\}
+
+- **모든 요청을 새로 확인합니다.** 서버는 세션을 유지하지 않습니다. 폐기되었거나 만료된 토큰은 다음 요청에서 거부됩니다.
+- **프로젝트는 호출마다 확인합니다.** 프로젝트를 지정하는 도구는 토큰 소유자가 해당 프로젝트 팀의 멤버일 때만 실행됩니다. 한 팀으로 제한된 토큰은 다른 팀의 프로젝트에 접근할 수 없습니다.
+- **읽기 전용 SQL은 데이터베이스가 강제합니다.** `query_sql`은 SELECT, WITH, VALUES, TABLE 또는 EXPLAIN 구문 하나를 받아 읽기 전용 트랜잭션에서 실행하고 롤백하므로, 함수 안에 숨긴 쓰기도 실패합니다.
+- **시크릿 없음.** 어떤 도구도 데이터베이스 비밀번호, 프로젝트 키, 연결 문자열을 반환하지 않으며, 프로젝트 키를 교체하거나 공개하거나 프로젝트를 삭제하는 도구도 없습니다. 예외는 `secrets:write`가 있을 때입니다. `create_s3_key`는 새 키의 시크릿을 한 번 반환하고, `create_db_role`과 `reset_db_role_password`는 대시보드처럼 역할의 비밀번호를 한 번 반환합니다. 감사 로그는 이를 보관하지 않습니다. 함수 시크릿 값은 기록만 되고 다시 읽을 수 없습니다. 함수 도구는 이름과 다이제스트만 응답합니다.
+- **소유자 권한.** 데이터와 SQL 도구는 대시보드처럼 프로젝트 소유자의 권한으로 동작하며, 행 수준 보안이 필터링하지 않습니다. `run_sql`은 테이블을 삭제할 수 있으므로, SQL 편집기를 맡길 수 있는 에이전트에게만 주세요.
+- **한도.** 토큰당 분당 120회 요청, 페이지당 최대 200개 행이며, 100,000자보다 긴 응답은 잘리고 그 사실을 알려 줍니다.
+- **감사.** 모든 도구 호출은 토큰, 도구, 프로젝트, 결과와 함께 기록됩니다. 인수는 절대 기록하지 않습니다.
+
+## 프로토콜 세부 사항 \{#protocol-details\}
+
+- 엔드포인트: `POST {{API_URL}}/api/mcp`(Streamable HTTP, 무상태, JSON 응답)
+- `Accept: application/json, text/event-stream`을 보내세요. 응답은 `Content-Length`가 있는 일반 JSON이며 이벤트 스트림이 아닙니다
+- 인증: `Authorization: Bearer bf_pat_...`. 대시보드 세션은 받지 않습니다
+- 토큰이 없거나 폐기 또는 만료되면 `401`, MCP 권한이 없는 토큰은 `403`, 거부된 도구 호출은 이유를 명시한 오류 결과를 반환합니다

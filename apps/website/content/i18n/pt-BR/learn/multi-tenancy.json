@@ -1,0 +1,9 @@
+{
+  "term": "Multi-tenancy",
+  "definition": "Multi-tenancy é uma arquitetura em que uma única aplicação atende vários clientes isolados (tenants), mantendo os dados de cada tenant separados e seguros.",
+  "body.0": "Um SaaS multi-tenant precisa garantir que um cliente nunca veja os dados de outro. Os principais padrões são um schema compartilhado com segurança em nível de linha, um schema por tenant e um banco de dados por tenant — trocando simplicidade operacional por um isolamento mais forte.",
+  "body.1": "O schema compartilhado com RLS é o mais barato e simples para muitos tenants pequenos. Um banco de dados por tenant oferece o isolamento mais forte e backups ou residência de dados por tenant, a um custo operacional maior.",
+  "body.2": "A escolha certa depende do número de tenants, dos requisitos de isolamento e das necessidades de conformidade — e, de preferência, deve ser algo que você possa evoluir sem reescrever tudo.",
+  "seeAlso.0.label": "Backend para aplicações SaaS",
+  "seeAlso.1.label": "Padrões de banco de dados multi-tenant"
+}

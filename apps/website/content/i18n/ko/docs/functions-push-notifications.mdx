@@ -1,0 +1,47 @@
+---
+title: "함수: 푸시 알림"
+heading: "푸시 알림"
+description: "basefyio 함수에서 Firebase Cloud Messaging으로 Android, iOS, 웹에, Apple Push Notification service로 iPhone에 fetch 기반 템플릿을 사용해 푸시 알림을 보냅니다."
+nav: "푸시 알림"
+icon: "code"
+keywords: ["함수","푸시","알림","fcm","firebase","apns","apple","ios","android","기기 토큰"]
+appliesTo: "Hosted"
+---
+
+푸시 알림은 앱에 포함해 배포해서는 안 되는 자격 증명으로 백엔드가 보냅니다. 함수는 그 자격 증명을 시크릿으로 보관하고, 앱이나 다른 함수가 요청하면 메시지를 보냅니다.
+
+Node의 `node:http2` 클라이언트를 사용하는 푸시 라이브러리는 함수에서 동작하지 않습니다([호환성](/docs/functions-compatibility) 참조). 아래 두 템플릿은 443 포트에서 일반 `fetch`와 Web Crypto를 사용하며, 그대로 실행됩니다.
+
+## Firebase Cloud Messaging (FCM) \{#firebase-cloud-messaging-fcm\}
+
+FCM HTTP v1 API를 통해 Android, iOS, 웹 기기에 보냅니다. 함수 안에서 서비스 계정 토큰에 서명하고, 함수가 로드되어 있는 동안 이를 보관합니다.
+
+<FunctionTemplate id="push-fcm" />
+
+`FCM_SERVICE_ACCOUNT`에 Firebase 프로젝트의 서비스 계정 키 파일 전체를 하나의 값으로 설정하세요. 예를 들어 파일에서: `basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`.
+
+호출 본문은 `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }`입니다. FCM의 거부는 502 `fcm_rejected`로 돌아오며 `detail`에 FCM의 상태가 담깁니다(예: 토큰이 더 이상 유효하지 않으면 `UNREGISTERED`). 그런 토큰은 테이블에서 제거하세요.
+
+## Apple Push Notification service (APNs) \{#apple-push-notification-service-apns\}
+
+토큰 기반 인증으로 iPhone 또는 iPad에 보냅니다. 함수에서 서명한 ES256 제공자 토큰을 443 포트의 HTTPS로 전송합니다.
+
+<FunctionTemplate id="push-apns" />
+
+Apple 개발자 계정에서 시크릿을 설정하세요. `.p8` 키(`APNS_KEY_P8`), 키 ID, 팀 ID, 앱의 번들 ID입니다. `APNS_ENV`는 `production`으로 설정하지 않으면 `sandbox`입니다. TestFlight와 App Store로 배포하는 빌드에는 `production`을 사용하세요.
+
+호출 본문은 `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }`입니다. 거부는 Apple의 `reason`과 함께 502 `apns_rejected`로 돌아옵니다.
+
+## 호출할 수 있는 대상 \{#who-may-call-it\}
+
+두 템플릿은 `key` 모드로 배포됩니다. 프로젝트의 anon 키를 가진 사람은 누구나 호출할 수 있으며, anon 키는 앱에 포함되어 배포됩니다. 낯선 사람이 함수를 통해 알림을 보내지 못하게 하려면 `--auth user`로 배포해 로그인한 사용자만 호출할 수 있게 하고, 사용자가 어떤 토큰에 알림을 보낼 수 있는지는 함수가 결정하게 하세요. 가장 안전한 방식은 앱이 푸시 함수를 아예 호출하지 않는 것입니다. 어떤 일이 일어난 뒤 데이터베이스 트리거, 예약 또는 다른 함수가 service 키로 호출합니다.
+
+## 앱에서 호출하기 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+Flutter와 iOS 클라이언트도 같은 본문을 받습니다. Dart에서는 `bf.functions.invoke('push-fcm', body: {...})`, Swift에서는 `bf.functions.invoke("push-apns", body: .json(...))`입니다. [함수 빠른 시작](/docs/functions-quickstart)을 참조하세요.

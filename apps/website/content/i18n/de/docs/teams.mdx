@@ -1,0 +1,73 @@
+---
+title: "Teammitglieder und Rollen"
+heading: "Teammitglieder und Rollen"
+description: "Personen in Ihre basefyio-Organisation einladen, Einladungen zurückziehen oder erneut senden und mit der Tabelle der Rollenberechtigungen festlegen, was Eigentümer, Admins und Mitglieder dürfen."
+nav: "Team und Rollen"
+icon: "key"
+keywords: ["Team","Mitglieder","einladen","Einladung","Rollen","Eigentümer","Admin","Mitglied","Berechtigungen","Organisation","Mitglied entfernen","Eigentum übertragen"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Projekte gehören zu einer **Organisation** (an manchen Stellen des Dashboards als Team angezeigt). Personen treten ihr per Einladung bei und haben eine von drei Rollen. Diese Seite handelt von den Personen, die mit basefyio entwickeln; die Endnutzer Ihrer eigenen App werden unter [Anmeldung](/docs/auth) behandelt.
+
+## Rollen \{#roles\}
+
+| Rolle | Wer | Was sie darf |
+| --- | --- | --- |
+| **Eigentümer** | Wer die Organisation erstellt hat | Alles. Nur ein Eigentümer ändert Rollen und die Berechtigungstabelle, und ein Eigentümer kann nicht entfernt werden (stattdessen wird das Eigentum übertragen). |
+| **Admin** | Jeder, den der Eigentümer befördert hat | Was die Berechtigungstabelle unten erlaubt; entfernt außerdem Mitglieder und legt die Datenbank-Zugangsdaten eines Projekts offen. |
+| **Mitglied** | Standard für eine eingeladene Person | Was die Berechtigungstabelle unten erlaubt. |
+
+## Jemanden einladen \{#invite-someone\}
+
+Öffnen Sie im Dashboard **Mitglieder & Rollen** und klicken Sie auf **Einladen**. Geben Sie eine E-Mail-Adresse ein.
+
+- Hat die Adresse ein basefyio-Konto, erscheint die Einladung im Dashboard dieser Person unter **Offene Einladungen**, und eine E-Mail wird gesendet. Die Person kann **Annehmen** oder **Ablehnen**.
+- Hat sie keines, erhält die Person eine E-Mail und sieht die Einladung, nachdem sie sich mit dieser Adresse registriert hat.
+
+Eine Einladung ist 7 Tage gültig. Bis dahin steht sie als ausstehend in der Mitgliederliste, mit **Erneut einladen** (sendet sie erneut und startet 7 neue Tage) und **Einladung zurückziehen**. Eine abgelaufene Einladung wird als solche gekennzeichnet und kann erneut gesendet werden. Eine Adresse kann nicht zweimal eingeladen werden, solange eine Einladung offen ist, und wer bereits dazugehört, kann nicht eingeladen werden. Das Einladen wird abgelehnt, wenn die Organisation das Mitgliederlimit ihres Tarifs erreicht hat (siehe [Preise und Limits](/docs/pricing-and-limits#what-happens-at-a-limit)); die Seite zeigt dann die Zahl der Mitglieder im Verhältnis zum Limit. Das Limit liegt bei {{FREE_MAX_MEMBERS}} Mitgliedern im Free-Tarif, {{PRO_MAX_MEMBERS}} bei Pro und {{ENTERPRISE_MAX_MEMBERS}} bei Enterprise (das Anfangslimit), und die Ablehnung lautet „You have reached the maximum of {{FREE_MAX_MEMBERS}} team members on the Free plan. Please upgrade to invite more members.“ (Sie haben die Höchstzahl an Teammitgliedern im Free-Tarif erreicht; wechseln Sie den Tarif, um weitere einzuladen.) Der Eigentümer zählt als Mitglied.
+
+Ein neues Mitglied erhält die Berechtigungen aus der Tabelle unten. Der Eigentümer ändert die Rolle einer Person im Menü des Mitglieds (**Admin** oder **Mitglied**); niemand kann seine eigene Rolle ändern.
+
+Um eine Person zu entfernen, verwenden Sie **Entfernen** neben ihr. Ein Admin kann weder einen Eigentümer noch einen anderen Admin entfernen.
+
+**Das Entfernen eines Mitglieds ändert Ihre Projektschlüssel nicht.** Der anon-Schlüssel gehört zum Projekt, nicht zur Person: Ein ehemaliges Mitglied, das ihn schon gesehen hat, kann ihn weiterhin verwenden, und er funktioniert, bis Sie ihn rotieren. Wenn das wichtig ist, rotieren Sie den anon-Schlüssel nach dem Entfernen unter **Verbindung → API-Schlüssel** (Apps, die den Schlüssel enthalten, brauchen dann den neuen). Der Service-Schlüssel und die Secret Keys funktionieren genauso, ebenso die Datenbankpasswörter: Rotieren oder setzen Sie auch diese zurück, wenn die Person Zugriff darauf hatte. Ein Mitglied kann die Organisation selbst **verlassen**; es verliert den Zugriff auf ihre Projekte, bis jemand es erneut einlädt. Der Eigentümer kann die Organisation mit **Eigentum übertragen** an ein anderes Mitglied übergeben, wodurch der bisherige Eigentümer zum Mitglied wird.
+
+## Rollenberechtigungen \{#role-permissions\}
+
+Der Eigentümer sieht unter der Mitgliederliste die Tabelle **Rollenberechtigungen** und schaltet jede Berechtigung pro Rolle ein oder aus. Der Eigentümer hat immer alle. Mit den Werten unten beginnt eine neue Organisation.
+
+| Berechtigung | Admin | Mitglied |
+| --- | --- | --- |
+| Die Organisation umbenennen | ja | nein |
+| Mitglieder einladen und erneut einladen, Einladungen zurückziehen | ja | nein |
+| Mitglieder entfernen | ja | nein |
+| Integrationen verwalten | ja | nein |
+| Projekte erstellen | ja | ja |
+| Projekte löschen | ja | nein |
+| Gelöschte Projekte wiederherstellen | ja | nein |
+| Projekte zwischen Organisationen verschieben | ja | nein |
+| Das Datenbankpasswort eines Projekts zurücksetzen | nein | nein |
+| Abrechnung und Rechnungen ansehen | ja | nein |
+| Tarife und Zahlungen verwalten | ja | nein |
+
+Hinweise:
+
+- Umbenennen, Einladen, Entfernen und Integrationen werden immer gegen die Tabelle geprüft.
+- Die Zeilen zu Projekten und Abrechnung werden entsprechend der Servereinstellung `ORG_PERMISSIONS_ENFORCED` angewendet: `enforce` gewährt und verweigert nach der Tabelle; `log` (der Standard, wenn die Einstellung nicht gesetzt ist) gewährt, was die Tabelle verspricht, und schreibt nur eine Logzeile, wo es verweigern würde; `off` behält die ältere Regel, dass nur der Eigentümer und der Ersteller des Projekts diese Dinge tun können. Wer ein Projekt erstellt hat, kann es weiterhin deaktivieren oder löschen.
+- Das Offenlegen von Datenbankpasswort, Service-Schlüssel und Verbindungszeichenfolgen eines Projekts steht Eigentümern und Admins offen; ein Mitglied braucht dafür die Berechtigung *Datenbankpasswort zurücksetzen*.
+
+## API \{#api\}
+
+Dieselben Aktionen sind mit einem Plattform-API-Token mit den Berechtigungen `team:read` und `team:write` (siehe [API-Token](/docs/api-tokens)) unter `/api/teams` verfügbar:
+
+| Methode | Pfad | Beschreibung |
+| --- | --- | --- |
+| GET | `/:id/members` | Mitglieder und ihre Rollen |
+| GET | `/:id/invites` | Einladungen, die auf Antwort warten |
+| POST | `/:id/invites` | `{ usernameOrEmail }` (oder `{ email }`) einladen; Eingeladene treten als `MEMBER` bei, daher darf `role` nur `MEMBER` sein; `locale` ist optional (ein Sprachcode wie `en` oder `tr`) und fordert die Einladungsmail in dieser Sprache an, wo E-Mail-Sprachen eingeschaltet sind; andere Felder werden mit `400` abgelehnt |
+| POST | `/:id/invites/:inviteId/reinvite` | Eine Einladung erneut senden |
+| DELETE | `/:id/invites/:inviteId` | Eine Einladung zurückziehen |
+| PATCH | `/:id/members/:userId/role` | Die Rolle eines Mitglieds setzen (`ADMIN` oder `MEMBER`; nur Eigentümer) |
+| DELETE | `/:id/members/:userId` | Ein Mitglied entfernen |
+| GET | `/:id/role-permissions` | Die Berechtigungstabelle |

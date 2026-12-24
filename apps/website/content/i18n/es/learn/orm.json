@@ -1,0 +1,8 @@
+{
+  "term": "ORM",
+  "aka": "Mapeo objeto-relacional",
+  "definition": "Un ORM (mapeo objeto-relacional) es una biblioteca que asocia las tablas de la base de datos con objetos de tu lenguaje de programación y te permite consultar y guardar datos sin escribir SQL puro.",
+  "body.0": "Los ORM traducen entre filas y objetos del lenguaje y gestionan CRUD, relaciones y migraciones con una API tipada. Aceleran el desarrollo y reducen el código repetitivo.",
+  "body.1": "A cambio, añaden una capa de abstracción que puede ocultar qué SQL se ejecuta realmente y causar a veces sorpresas de rendimiento, como las consultas N+1. Muchos equipos combinan un ORM para el acceso habitual con SQL puro para las consultas complejas.",
+  "body.2": "Una API REST generada automáticamente ofrece otra vía: obtienes una interfaz de consulta sobre tu esquema sin ORM, y sigues teniendo SQL puro cuando lo necesitas."
+}

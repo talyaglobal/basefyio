@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SolidJS: Backend untuk Aplikasi Solid",
+  "description": "Gunakan basefyio dengan SolidJS untuk akses database, autentikasi, dan penyimpanan. SDK basefyio-js berpadu rapi dengan resource dan signal Solid.",
+  "intro": "SolidJS memberi Anda reaktivitas berbutir halus; basefyio memberinya backend. Muat data dengan createResource dan SDK basefyio-js.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Gunakan anon key di browser; row-level security menerapkan akses di database.",
+  "usageTitle": "Muat data dengan resource",
+  "benefits.0.title": "Bekerja dengan resource",
+  "benefits.0.body": "createResource berpadu alami dengan panggilan SDK asinkron untuk mengambil data.",
+  "benefits.1.title": "Backend lengkap sudah termasuk",
+  "benefits.1.body": "Database, autentikasi, dan penyimpanan dalam satu SDK.",
+  "benefits.2.title": "SQL standar",
+  "benefits.2.body": "SQL asli dan row-level security, sepenuhnya portabel dengan pg_dump.",
+  "faqs.0.question": "Apakah basefyio-js berfungsi dengan SolidStart?",
+  "faqs.0.answer": "Ya. SolidStart mendukung kode server dan klien, dan SDK berjalan di keduanya. Gunakan anon key di klien dan service key hanya di server function.",
+  "faqs.1.question": "Bagaimana cara menangani autentikasi di SolidJS?",
+  "faqs.1.answer": "Bungkus bf.auth dalam context atau store, dan gunakan bf.auth.onAuthStateChange agar pengguna saat ini tetap reaktif."
+}

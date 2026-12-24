@@ -330,8 +330,8 @@ jobs:
       # fail here: English text may change between releases. The release check runs without the flag.
       - name: Translation catalogs (structure, glossary)
         run: node scripts/i18n-verify.mjs --structure-only
-      - name: i18n tests (package, catalog check, pseudo-locale)
-        run: node --test packages/i18n/test/i18n.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs
+      - name: i18n tests (package, catalog check, long content, pseudo-locale)
+        run: node --test packages/i18n/test/i18n.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/long-content.test.mjs scripts/i18n/pseudo.test.mjs
       - name: Time zone table is generated from the country table
         run: node packages/i18n/scripts/build-zones.mjs --check-locales
       # The guided tours check needs the dashboard's typescript package, so it runs with its tests

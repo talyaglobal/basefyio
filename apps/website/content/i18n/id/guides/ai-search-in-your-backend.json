@@ -1,0 +1,21 @@
+{
+  "title": "Pencarian semantik dan RAG di dalam backend Anda",
+  "description": "Cara menambahkan pencarian semantik dan retrieval atas dokumen Anda sendiri tanpa layanan vektor terpisah, dengan database proyek dan penyimpanan di basefyio.",
+  "answer": "Anda bisa menambahkan pencarian semantik dengan menyimpan teks sebagai vektor di database proyek sendiri dan mencari berdasarkan makna, bukan kata kunci, serta menambahkan retrieval dengan mengindeks file yang sudah ada di bucket penyimpanan. basefyio menyediakan keduanya, dengan pilihan penyedia embedding per proyek, sehingga Anda tidak memerlukan layanan vektor terpisah.",
+  "sections.0.heading": "Yang Anda dapatkan",
+  "sections.0.bullets.0": "Pencarian vektor di database proyek: aktifkan dari halaman AI / Embedding di dashboard, dan tabel yang diperlukan dibuatkan untuk Anda.",
+  "sections.0.bullets.1": "Pilihan penyedia embedding: pilih penyedia dan model untuk proyek, atau gunakan key Anda sendiri.",
+  "sections.0.bullets.2": "Retrieval atas dokumen: file di bucket penyimpanan Anda bisa diindeks sehingga aplikasi Anda bisa mencari dan mengutipnya.",
+  "sections.0.bullets.3": "REST API: simpan teks, lalu cari berdasarkan makna dengan anon key dan token pengguna yang sudah login, atau dengan service key.",
+  "sections.0.bullets.4": "Alur data yang jelas: dashboard menunjukkan ke mana teks dikirim dan pernyataan retensi penyedia, sehingga Anda bisa menunjukkan hal yang sama kepada pengguna Anda.",
+  "sections.1.heading": "Asisten dashboard",
+  "sections.1.paragraphs.0": "Dashboard juga punya asisten AI dengan mode tanya, rencana, dan agen, termasuk dalam paket Pro ke atas. Dalam mode agen, query hanya-baca berjalan sendiri di dalam transaksi hanya-baca; setiap pernyataan yang mengubah data atau skema ditampilkan dulu kepada Anda dan hanya berjalan saat Anda menyetujuinya.",
+  "faqs.0.question": "Apakah saya memerlukan database vektor terpisah?",
+  "faqs.0.answer": "Tidak dengan basefyio. Vektor disimpan di database milik proyek Anda, di samping data Anda yang lain.",
+  "faqs.1.question": "Bisakah saya memilih penyedia embedding?",
+  "faqs.1.answer": "Bisa. Penyedia dan model ditetapkan untuk platform dan bisa diganti per proyek, termasuk dengan key penyedia milik Anda sendiri.",
+  "faqs.2.question": "Apakah asisten AI ada di paket gratis?",
+  "faqs.2.answer": "Tidak. Asisten dashboard adalah bagian dari paket Pro ke atas. Embedding dan retrieval atas dokumen Anda sendiri tidak dibatasi oleh hal itu.",
+  "related.0.0": "Dokumentasi AI dan embedding",
+  "related.1.0": "Dokumentasi penyimpanan"
+}

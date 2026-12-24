@@ -1,0 +1,19 @@
+{
+  "label": "Analitik panelleri",
+  "title": "Analitik panelleri için backend: tam SQL gücü",
+  "description": "basefyio üzerinde analitik panelleri kurun: veriyi tam SQL ile toplulaştırın, metrikleri REST API ile sunun ve erişimi roller ve satır düzeyinde güvenlikle denetleyin.",
+  "intro": "Paneller toplulaştırmayla yaşar: toplamlar, group-by’lar, zaman dilimleri ve join’ler. basefyio bu sorgular için size tam SQL ile birlikte REST API ve erişim denetimi verir; böylece ayrı bir analitik backend’i kurmadan metrik yayınlayabilirsiniz.",
+  "benefits.0.title": "Gerçek SQL toplulaştırması",
+  "benefits.0.body": "Panelinizin ihtiyaç duyduğu metrikleri hesaplamak için SQL’de group-by, pencere fonksiyonları ve tarih dilimlemeyi kullanın.",
+  "benefits.1.title": "Endpoint olarak görünümler",
+  "benefits.1.body": "Karmaşık metrikler için SQL görünümleri tanımlayın ve herhangi bir tablo gibi REST API üzerinden okuyun.",
+  "benefits.2.title": "Kapsamlı erişim",
+  "benefits.2.body": "Satır düzeyinde güvenlik ve roller, her kullanıcının veya kiracının yalnızca kendi analitiğini görmesini sağlar.",
+  "benefits.3.title": "Veriniz sizindir",
+  "benefits.3.body": "Kendi altyapınızda çalıştırın ve analitik verisini kontrolünüzde tutun.",
+  "codeTitle": "Bir görünümle günlük etkin kullanıcılar",
+  "faqs.0.question": "basefyio üzerinde panel kurabilir miyim?",
+  "faqs.0.answer": "Evet. Tam SQL, toplulaştırma sorguları ve görünümler yazıp bunları grafik ve metrikleri beslemek için REST API üzerinden okuyabileceğiniz anlamına gelir.",
+  "faqs.1.question": "Karmaşık bir metriği ön yüze nasıl sunarım?",
+  "faqs.1.answer": "Sorguyu kapsayan bir SQL görünümü oluşturun; tıpkı bir tablo gibi REST API üzerinden kullanılabilir olur ve erişim satır düzeyinde güvenlikle denetlenir."
+}

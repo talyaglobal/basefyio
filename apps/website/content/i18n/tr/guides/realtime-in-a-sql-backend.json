@@ -1,0 +1,21 @@
+{
+  "title": "SQL öncelikli bir backend’de gerçek zamanlı veri",
+  "description": "Bir SQL backend’inden uygulamanıza canlı INSERT, UPDATE ve DELETE olayları nasıl gönderilir ve bir tablo için gerçek zamanlı özelliğini açmadan önce neye karar verilmeli.",
+  "answer": "SQL öncelikli bir backend’de gerçek zamanlı, uygulamanızın sürekli sorgulamak yerine bir satır eklendiğinde, güncellendiğinde veya silindiğinde bir olay alması demektir. basefyio’da gerçek zamanlı özelliğini tablo veya koleksiyon başına açar, sonra SDK ile veya düz bir EventSource bağlantısıyla abone olursunuz.",
+  "sections.0.heading": "Neyin yayınlanacağına karar verin",
+  "sections.0.paragraphs.0": "basefyio’da varsayılan olarak hiçbir şey yayınlanmaz. Gerçek zamanlıyı her tablo veya koleksiyon için projenin Gerçek zamanlı sayfasından etkinleştirirsiniz. Bu bilerek açık bir tercihtir: değişiklik olayları satırın tüm verisini taşır ve bir proje API anahtarı olan istemcilere iletilir; bu yüzden yalnızca bunun kabul edilebilir olduğu tabloları etkinleştirin.",
+  "sections.1.heading": "İstemciden abone olun",
+  "sections.1.bullets.0": "SDK ile: bir tabloya veya koleksiyona abone olun ve olay türüne göre (INSERT, UPDATE, DELETE veya tümü) filtreleyin. SDK, üstel geri çekilmeyle otomatik olarak yeniden bağlanır.",
+  "sections.1.bullets.1": "SDK olmadan: gerçek zamanlı akışına bir EventSource bağlantısı açın. anon anahtarını kullanın; sorgu dizgisinde servis anahtarı reddedilir.",
+  "sections.1.bullets.2": "Her olay bir tür, varlık, yeni satır ve güncelleme ile silmelerde eski değerler ve bir commit zaman damgası taşır.",
+  "sections.2.heading": "Değişiklik olaylarının ötesinde",
+  "sections.2.paragraphs.0": "Aynı akış, bir kanalda kimlerin olduğunu gösteren presence ve istemciden istemciye yayını (broadcast) da taşır; böylece tek bir bağlantı canlı veriye, kimin çevrimiçi olduğuna ve basit mesajlaşmaya hizmet eder.",
+  "faqs.0.question": "Gerçek zamanlı her tabloda çalışır mı?",
+  "faqs.0.answer": "Yalnızca etkinleştirdiğiniz tablo ve koleksiyonlarda. Varsayılan olarak hiçbir şey yayınlanmaz.",
+  "faqs.1.question": "SDK’ya ihtiyacım var mı?",
+  "faqs.1.answer": "Hayır. Akış, anon anahtarı sorgu parametresi olarak kullanılarak düz bir EventSource ile tüketilebilir.",
+  "faqs.2.question": "Bu sürekli sorgulama (polling) mı?",
+  "faqs.2.answer": "Hayır. Olaylar, değişiklik olduğunda bağlı istemcilere gönderilir.",
+  "related.0.0": "Gerçek zamanlı dokümanları",
+  "related.1.0": "JavaScript SDK’sı"
+}

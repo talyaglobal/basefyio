@@ -1,0 +1,7 @@
+{
+  "term": "Paginierung",
+  "definition": "Die Paginierung teilt eine große Ergebnismenge in kleinere Seiten und liefert jeweils einen Ausschnitt, damit APIs und Oberflächen schnell und speicherschonend bleiben.",
+  "body.0": "Statt Tausende Zeilen auf einmal zurückzugeben, liefert die Paginierung eine begrenzte Seite. Die zwei gängigen Ansätze sind offsetbasiert (Limit/Offset) und cursor- oder keysetbasiert (Zeilen nach einem bekannten Wert abrufen).",
+  "body.1": "Offset-Paginierung ist einfach, wird aber bei hohen Seitenzahlen langsamer und kann Zeilen überspringen oder wiederholen, wenn sich Daten ändern. Keyset-Paginierung ist bei großen, häufig geänderten Datenbeständen effizienter und stabiler.",
+  "body.2": "Eine gute REST-API stellt Paginierung über Query-Parameter bereit, sodass Clients Seitengröße und Position ohne eigene Endpunkte steuern."
+}

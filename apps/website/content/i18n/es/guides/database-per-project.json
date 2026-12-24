@@ -1,0 +1,23 @@
+{
+  "title": "Por qué dar a cada proyecto su propia base de datos",
+  "description": "Una base de datos separada por proyecto aísla los datos, limita el alcance de los errores y simplifica las copias de seguridad. Cuánto cuesta y cómo lo hace basefyio.",
+  "answer": "Dar a cada proyecto su propia base de datos significa que los datos, la carga y los errores de un proyecto no pueden alcanzar a otro, y que cada una se puede respaldar, restaurar o mover por separado. El coste es tener más bases de datos en marcha y algo más de sobrecarga por proyecto. basefyio crea una base de datos SQL propia y un realm de autenticación aislado para cada proyecto.",
+  "sections.0.heading": "Qué ganas",
+  "sections.0.bullets.0": "Aislamiento: no hay tablas compartidas entre proyectos, así que una consulta o migración defectuosa en un proyecto no puede tocar otro.",
+  "sections.0.bullets.1": "Recuperación independiente: un proyecto se puede restaurar en un proyecto nuevo sin afectar a ningún otro y, en instalaciones autoalojadas, devolver a un momento concreto.",
+  "sections.0.bullets.2": "Acceso claro: cada proyecto tiene sus propias credenciales y un rol de solo lectura para herramientas de BI e informes.",
+  "sections.0.bullets.3": "Conversaciones de cumplimiento más sencillas: los datos de un cliente están en su propia base de datos.",
+  "sections.1.heading": "Qué cuesta",
+  "sections.1.paragraphs.0": "Más bases de datos significa más cosas que aprovisionar, vigilar y dimensionar. Una plataforma tiene que automatizar la creación, el pooling de conexiones y las copias de seguridad para que siga siendo manejable, y esa es la parte que asume basefyio. Para proyectos diminutos, una sola base de datos compartida puede ser más sencilla y barata.",
+  "sections.2.heading": "Cómo lo hace basefyio",
+  "sections.2.paragraphs.0": "Cuando creas un proyecto, basefyio aprovisiona su base de datos, su realm de autenticación y su almacenamiento, y emite una clave anon y una clave de servicio. Consultas la base de datos con una API REST generada a partir de tus tablas, con el SDK de JavaScript o con SQL en el editor SQL del panel. Los proyectos nuevos tienen además un rol de base de datos de solo SELECT para herramientas de informes.",
+  "faqs.0.question": "¿Una base de datos por proyecto es lo mismo que un esquema por proyecto?",
+  "faqs.0.answer": "No. Un esquema por proyecto comparte una sola base de datos, así que las credenciales, la carga y las copias de seguridad son compartidas. Una base de datos por proyecto las separa por completo.",
+  "faqs.1.question": "¿Puedo seguir consultando entre proyectos?",
+  "faqs.1.answer": "Los proyectos están aislados a propósito, así que no hay consulta integrada entre proyectos. Combina los datos en tu propia aplicación o en una herramienta de informes que se conecte al rol de solo lectura de cada proyecto.",
+  "faqs.2.question": "¿Todos los proyectos de basefyio tienen una base de datos?",
+  "faqs.2.answer": "Sí. Cada proyecto se aprovisiona con su propia base de datos SQL y su propio realm de autenticación. Los límites del plan fijan cuántos proyectos puedes crear.",
+  "related.0.0": "Copias de seguridad y recuperación point-in-time",
+  "related.1.0": "Conectarse a un proyecto",
+  "related.2.0": "Precios y límites"
+}

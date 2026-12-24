@@ -1,0 +1,19 @@
+{
+  "label": "E-commerce",
+  "title": "A Backend for E-commerce — Products, Orders, and Auth",
+  "description": "Build an online store backend with basefyio: relational products and orders, transactional integrity, customer auth, and a REST API for your storefront.",
+  "intro": "E-commerce is relational by nature — products, variants, carts, orders, and customers all reference each other. basefyio gives you a relational database with transactions and constraints, so your catalog and checkout stay consistent, plus auth and an API for the storefront.",
+  "benefits.0.title": "Transactional checkout",
+  "benefits.0.body": "Use database transactions so an order and its line items either all commit or all roll back — no half-written carts.",
+  "benefits.1.title": "Relational catalog",
+  "benefits.1.body": "Model products, variants, categories, and inventory with real foreign keys and constraints instead of fragile denormalized documents.",
+  "benefits.2.title": "Customer accounts built in",
+  "benefits.2.body": "Email and OAuth sign-in for shoppers, with row-level security so customers only see their own orders.",
+  "benefits.3.title": "Fast storefront queries",
+  "benefits.3.body": "Filter, sort, and paginate the catalog over the REST API, and embed related data like variants in a single request.",
+  "codeTitle": "Place an order atomically",
+  "faqs.0.question": "Can basefyio handle inventory and orders consistently?",
+  "faqs.0.answer": "Yes. Database transactions and constraints keep orders, line items, and inventory consistent, which is hard to guarantee on a document database.",
+  "faqs.1.question": "How do customers only see their own orders?",
+  "faqs.1.answer": "Enable row-level security and write a policy keyed on the authenticated customer, so the REST API only ever returns that customer's orders."
+}

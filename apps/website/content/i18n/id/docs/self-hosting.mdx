@@ -1,0 +1,215 @@
+---
+title: "Panduan Self-Hosting"
+heading: "Panduan Self-Hosting"
+description: "Jalankan basefyio di server Anda sendiri dengan Docker Compose: PostgreSQL, Keycloak, MinIO, Redis, PgBouncer, penyimpanan Data Engine, dan Traefik."
+nav: "Self-Hosting"
+icon: "cloud"
+keywords: ["docker","compose","deploy","self host","on premise","server sendiri"]
+appliesTo: "Self-hosted"
+---
+
+basefyio dibuat untuk bisa di-self-host. Repositori menyertakan dua file Compose: `docker-compose.yml` membangun aplikasi dari source (pengembangan, satu mesin; port dashboard, API, dan PgBouncer mendengarkan di semua interface, jadi lindungi dengan firewall pada jaringan bersama), dan `docker-compose.prod.yml` menjalankan image yang sudah dibangun di belakang Traefik dengan sertifikat Let's Encrypt (production). Halaman ini membahas keduanya. Versi lengkap langkah demi langkah ada di repositori: [docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md). Panduan instalasi berbahasa Turki juga tersedia: [docs/guides/self-hosting-tr.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-tr.md).
+
+## Apa saja yang berjalan \{#what-runs\}
+
+| Layanan | Image | Fungsi | Port (file dev) |
+| --- | --- | --- | --- |
+| **postgres** | `pgvector/pgvector:pg16` (dev) · `ghcr.io/<owner>/basefyio-postgres` (prod, menambahkan PostGIS) | Database platform dan setiap database proyek | 5433 |
+| **keycloak** | `quay.io/keycloak/keycloak:24.0` | Identitas: realm dashboard dan satu realm per proyek | 8080 |
+| **redis** | `redis:7-alpine` | Cache, kode sekali pakai, rate limit, fan-out waktu nyata (**redis-queue**: antrean job dan penghitung pemakaian); keduanya memerlukan kata sandi | 6379 |
+| **docker-proxy** | `tecnativa/docker-socket-proxy` (dipatok dengan digest) | Satu-satunya jalan API menjangkau Docker: Engine API yang difilter di jaringan khusus internal | tidak ada |
+| **minio** | `minio/minio` | Penyimpanan objek yang kompatibel dengan S3 | 9000 / 9001 (console) |
+| **pgbouncer** | `edoburu/pgbouncer` | Connection pooling; host tempat pelanggan menyambungkan alat SQL mereka | 6432 |
+| **mongodb** (prod) · **nosql**/**couchdb** (dev) | `mongo:7` · `couchbase/server:community-7.6.2` · `apache/couchdb:3` | Penyimpanan dokumen di balik Data Engine; opsional (`DATA_ENGINE_PROVIDER`) | 8091 / 5984 |
+| **traefik** (prod) | `traefik:v3.1` | Reverse proxy, terminasi TLS, pengalihan HTTP→HTTPS | 80 / 443 |
+| **platform-api** | dibangun dari `apps/platform-api/Dockerfile` · `ghcr.io/<owner>/basefyio-api` | API (NestJS) di `/api`; menerapkan skemanya sendiri saat mulai | 4000 |
+| **admin-ui** | dibangun dari `apps/admin-ui/Dockerfile` · `ghcr.io/<owner>/basefyio-ui` | Dashboard (Next.js) | 3000 |
+| **website** | dibangun dari `apps/website/Dockerfile` · `ghcr.io/<owner>/basefyio-website` | Situs ini | 3002 |
+
+## Installer \{#the-installer\}
+
+`scripts/install.sh` memasang, mengonfigurasi ulang, meng-upgrade, dan melakukan rollback pada stack self-hosted. Installer menanyakan rilis mana yang akan dijalankan (tag, terbaru lebih dulu) dan komponen mana: Keycloak 24, 26, atau server eksternal, role PostgreSQL langsung dengan `CREATEDB`/`CREATEROLE` di samping PgBouncer, di mana PgBouncer mendengarkan (semua interface, hanya host ini, atau tidak sama sekali), apakah penyimpanan dokumen dijalankan, apakah fitur AI aktif, dan apakah email platform dikirim lewat HTTP API atau server SMTP. Setiap pertanyaan memiliki default sesuai perilaku instalasi saat ini, jadi menekan Enter terus tidak mengubah apa pun.
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio && cd basefyio
+scripts/install.sh            # interactive
+scripts/install.sh --yes --answers answers.env   # unattended
+./basefyio ps                 # docker compose for this installation
+scripts/install.sh root you@example.com          # after signing up: the first administrator
+```
+
+Jawaban juga bisa berasal dari variabel lingkungan (`BASEFYIO_KEYCLOAK=26`, `BASEFYIO_AI=off`, `BASEFYIO_MAIL=smtp`, …); jawaban disimpan di file env, sehingga upgrade tidak menanyakan apa pun yang sudah pernah dijawab. Instalasi baru mematok setiap image komponen ke versi yang dipakai untuk menguji rilis, dan installer mencetaknya — beserta apakah rilis itu mengubah database — saat selesai. Pada host tanpa akses internet, installer memuat bundel image dan mulai tanpa satu pun panggilan ke registry. Panduan lengkap: [docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md).
+
+## Pengembangan: semuanya di satu mesin \{#development-everything-on-one-machine\}
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio
+cd basefyio
+cp .env.example .env
+
+# Generate a value for every secret in .env. DB_CRED_ENC_KEY is required: the API refuses
+# to store a project's database credential it cannot encrypt, so project creation fails without it.
+openssl rand -base64 32   # run once per secret and paste the value
+
+docker compose up -d --build
+```
+
+`docker compose up -d --build` juga menjalankan layanan Couchbase `nosql`, yang berat. Bila Anda tidak memerlukan penyimpanan dokumen, jalankan layanan yang Anda perlukan berdasarkan nama:
+
+```bash
+docker compose up -d --build postgres keycloak redis redis-queue minio pgbouncer platform-api admin-ui
+```
+
+Buka `http://localhost:3000/login` dan masuk dengan `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` dari `.env` Anda (`.env.example` menyertakan kata sandi placeholder: ganti sebelum start pertama). Dashboard melakukan login terhadap master realm Keycloak, sehingga admin Keycloak adalah akun platform pertama. API menjawab di `http://localhost:4000/api/health`.
+
+## Production: Traefik, TLS, dan image yang sudah dibangun \{#production-traefik-tls-and-pre-built-images\}
+
+### 1. DNS \{#1-dns\}
+
+Buat record A untuk nama-nama ini (ganti `example.com` dengan `DOMAIN` Anda):
+
+| Nama | Layanan |
+| --- | --- |
+| `example.com` | Situs web |
+| `app.example.com` | Dashboard (juga `admin.example.com` untuk konsol admin) |
+| `api.example.com` | API platform |
+| `auth.example.com` | Keycloak |
+| `storage.example.com` | MinIO S3 API (URL file publik) |
+| `minio-console.example.com` | Konsol MinIO |
+| `db.example.com` | PgBouncer, port 6432 (client SQL pelanggan) |
+| `traefik.example.com` | Dashboard Traefik (basic auth) |
+
+Port 80 dan 443 harus menjangkau host; Traefik memperoleh sertifikat dengan HTTP challenge.
+
+### 2. Lingkungan \{#2-environment\}
+
+Tidak ada `.env.production` di repositori (polanya diabaikan git). Buat dari templat dan tambahkan variabel khusus production yang diinterpolasi file compose:
+
+```bash
+cp .env.example .env.production
+
+# Added for production (docker-compose.prod.yml reads them):
+DOMAIN=example.com
+ACME_EMAIL=ops@example.com
+TRAEFIK_DASHBOARD_AUTH='admin:$apr1$...'      # htpasswd line; quote it
+GHCR_OWNER=talyaglobal                         # namespace of the images below
+DATA_ENGINE_PROVIDER=mongodb                   # or disabled
+NOSQL_USERNAME=basefyio
+NOSQL_PASSWORD=<strong random>
+NOSQL_CONNSTR=mongodb://basefyio:<password>@mongodb:27017/?replicaSet=rs0&authSource=admin
+PGBOUNCER_ADMIN_PASSWORD=<strong random>
+METRICS_TOKEN=<strong random>                  # optional: publishes /api/metrics
+REDIS_PASSWORD=<openssl rand -hex 32>          # required: redis starts with AUTH
+REDIS_QUEUE_PASSWORD=<openssl rand -hex 32>    # required: redis-queue, a different value
+RABBITMQ_USER=basefyio                         # required
+RABBITMQ_PASSWORD=<openssl rand -hex 32>       # required; see "Internal services" below
+
+# From the template, now with real values: POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
+# MINIO_ROOT_PASSWORD, DB_CRED_ENC_KEY, RESEND_* (mail), STRIPE_* (optional), OAuth client ids (optional)
+```
+
+Nilai apa pun yang mengandung `<`, `>`, `&`, `|`, atau spasi harus diberi tanda kutip, atau shell yang men-source file itu akan berhenti membaca di baris tersebut. MongoDB berjalan sebagai replica set satu node dan memerlukan keyfile satu kali: `bash scripts/init-mongo-keyfile.sh` menulis `secrets/mongo-keyfile`.
+
+### 3. Image \{#3-images\}
+
+File production memakai `image:` dan tidak pernah membangun. Tarik sebuah rilis dan beri tag `:latest` yang diharapkan file compose, atau bangun sendiri Dockerfile yang sama dengan nama-nama tersebut:
+
+```bash
+# Option A — a release (images are tagged with the 12-character commit of the release)
+VERSION=vX.Y.Z   # any tag from the releases page; scripts/install.sh lists them for you
+git fetch --tags && git checkout $VERSION
+TAG=$(git rev-parse --short=12 $VERSION)
+for i in api ui website postgres; do
+  docker pull ghcr.io/talyaglobal/basefyio-$i:$TAG
+  docker tag  ghcr.io/talyaglobal/basefyio-$i:$TAG ghcr.io/$GHCR_OWNER/basefyio-$i:latest
+done
+
+# Option B — build locally
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-postgres:latest docker/postgres
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-api:latest      -f apps/platform-api/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       -f apps/admin-ui/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-website:latest  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -f apps/website/Dockerfile .
+```
+
+Image API, dashboard, dan situs web dari rilis production ditandatangani dan membawa software bill of materials (SBOM); lihat [Memverifikasi image](#verify-images). Image `postgres` dibangun dari `docker/postgres` dan menambahkan PostGIS 3 ke pgvector, sehingga skema yang diimpor dengan kolom `geometry` bisa dibuat tanpa langkah tambahan. File pengembangan memakai image `pgvector/pgvector:pg16` biasa, yang tidak memiliki PostGIS.
+
+### 4. Menjalankan dan memverifikasi \{#4-start-and-verify\}
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+
+docker compose -f docker-compose.prod.yml --env-file .env.production ps
+curl -s https://api.example.com/api/health      # {"status":"ok", ...}
+open https://app.example.com/login
+```
+
+Selalu sertakan `-f docker-compose.prod.yml --env-file .env.production`. `docker compose` tanpa argumen memilih file pengembangan, dengan jaringan yang berbeda dan kata sandi default.
+
+### 5. Layanan internal \{#5-internal-services\}
+
+Tidak ada apa pun di jaringan internal yang bisa dijangkau tanpa kredensial. Kedua file Compose menjalankan `redis` dan `redis-queue` dengan `--requirepass` serta RabbitMQ dengan `RABBITMQ_USER` / `RABBITMQ_PASSWORD`, dan menolak start bila salah satunya tidak ada (`required variable REDIS_PASSWORD is missing a value`) alih-alih berjalan tanpanya. API sendiri mengisikan kata sandi ke `REDIS_URL`, `REDIS_QUEUE_URL`, dan `MESSAGE_BUS_URL`. Installer membuatnya untuk instalasi baru dan menambahkan pasangan Redis ke instalasi yang sudah ada. RabbitMQ menerapkan kredensialnya hanya pada volume data yang kosong: pada broker yang sudah ada, ubah kata sandi dengan `rabbitmqctl change_password` sebelum menulis nilai baru ([docs/ops/internal-network-hardening.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/internal-network-hardening.md)).
+
+API tidak lagi me-mount Docker socket. API berbicara dengan `docker-proxy` di `tcp://docker-proxy:2375` pada jaringan yang hanya diikuti keduanya, dan proxy hanya meneruskan bagian API yang dipakai platform (container, volume, exec, penarikan image, info, dan pemakaian disk); selebihnya menjawab 403. Host yang tidak bisa menjalankan proxy bisa me-mount socket seperti sebelumnya dengan menambahkan `-f deploy/compose/docker-socket-direct.yml` ke setiap perintah compose.
+
+## Memverifikasi image \{#verify-images\}
+
+Setiap image aplikasi (`basefyio-api`, `basefyio-ui`, `basefyio-website`) dari rilis production ditandatangani dengan [cosign](https://docs.sigstore.dev/cosign/overview/) setelah deploy. Tanda tangannya keyless: ia membuktikan image ditandatangani oleh workflow `sign-images.yml` milik repositori ini. Verifikasi berdasarkan tag commit 12 karakter atau berdasarkan digest, bukan `latest`:
+
+```bash
+cosign verify ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Read the SBOM (SPDX JSON) attached as a signed attestation
+cosign verify-attestation --type spdxjson ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload' | base64 -d | jq '.predicate' > sbom.spdx.json
+```
+
+Verifikasi yang gagal berarti image tidak ditandatangani oleh workflow tersebut: jangan men-deploy-nya. Penandatanganan tidak pernah memblokir deploy, sehingga image yang sangat baru bisa sudah aktif beberapa menit sebelum tanda tangannya ada. Base image pihak ketiga (Postgres, Keycloak, Traefik, PgBouncer, MinIO) tidak ditandatangani ulang di sini. Selengkapnya: [docs/guides/verify-images.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/verify-images.md).
+
+## Memperbarui \{#updating\}
+
+Dengan installer, `scripts/install.sh upgrade` mem-backup setiap database, berpindah ke rilis yang Anda pilih, dan kembali sendiri ke rilis sebelumnya bila API tidak naik; `scripts/install.sh rollback` dan `scripts/install.sh restore <backup>` adalah jalan kembali yang eksplisit. Secara manual:
+
+```bash
+# new images (pull + retag, or rebuild as above), then:
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+API menerapkan migrasi skema berversinya pada setiap start (`prisma migrate deploy`), sehingga tidak ada langkah migrasi terpisah; bila migrasi gagal, container API berhenti alih-alih berjalan di atas skema yang baru diterapkan setengah. Database yang dibuat oleh rilis lama di-baseline otomatis pada start pertama. Compose hanya membuat ulang container yang image atau konfigurasinya berubah; hindari membuat ulang Keycloak untuk pembaruan aplikasi, karena itu membuat setiap pengguna dashboard logout.
+
+## Backup \{#backups\}
+
+- **Ekspor proyek** — Dashboard → proyek → Backup & Ekspor, atau `POST /api/projects/:id/export`, menghasilkan ZIP berisi dump database, pengguna realm, dan objek penyimpanan.
+- **Backup harian otomatis** — disimpan 14 hari per proyek dan bisa dipulihkan dari halaman yang sama (`GET /api/projects/:id/backups`).
+- **Pemulihan point-in-time** — pengarsipan WAL berkelanjutan dengan jendela tujuh hari pada Docker Compose; lihat [point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md) dan `scripts/enable-pitr.sh`.
+- **Salinan di luar lokasi dan pemeriksaan pemulihan** — salinan terenkripsi ke bucket S3 Anda sendiri dan uji pemulihan harian; lihat [halaman Backup](/docs/backups).
+
+## Pemantauan \{#monitoring\}
+
+- `GET /api/health` — publik, tanpa key, selalu 200; baca `status` (`ok` atau `degraded`), `release.version`, dan `checks` satu kata (email, database, redis, keycloak, storage, documentStore, bus). `GET /api/health/ready` menjawab 503 selama database down atau API sedang draining. Lihat [Kesehatan platform](/docs/api#platform-health).
+- `GET /api/metrics` — teks Prometheus, diterbitkan hanya bila `METRICS_TOKEN` diatur dan dikirim sebagai bearer token.
+- `GET /api/v1/projects/:id/data-engine/health` (anon key) — apakah penyimpanan dokumen bisa dijangkau.
+- `docker compose ps` — setiap layanan stateful memiliki health check; API menunggunya saat start.
+
+Detail: [docs/guides/health-and-metrics.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
+
+## Pemecahan masalah \{#troubleshooting\}
+
+### Pembuatan proyek gagal \{#creating-a-project-fails\}
+
+Log API menyatakan `DB_CRED_ENC_KEY is not set`. Atur nilainya (32 byte acak, base64 atau 64 karakter hex) di `.env` / `.env.production` dan buat ulang container API. Simpan key itu dengan aman: kata sandi database proyek dienkripsi dengannya dan tidak bisa dipulihkan tanpanya.
+
+### Keycloak tidak mau start \{#keycloak-does-not-start\}
+
+Keycloak memerlukan Postgres yang sehat dan database `keycloak` miliknya sendiri, yang dibuat oleh `scripts/init-db.sql` pada start pertama dari volume data yang kosong. Baca `docker compose logs keycloak --tail=50`.
+
+### API tetap down \{#the-api-stays-down\}
+
+Di production, API menunggu Postgres, Keycloak, Redis, dan MongoDB melaporkan sehat. Health check MongoDB menginisiasi replica set pada start pertama; beri waktu 30 detik dan periksa `docker compose logs mongodb --tail=50`.
+
+### Tidak ada sertifikat \{#no-certificate\}
+
+Traefik memerlukan port 80 yang bisa dijangkau dan nama DNS yang mengarah ke host ini. Periksa `docker compose logs traefik --tail=50`.

@@ -1,0 +1,47 @@
+---
+title: "Funktionen: Push-Benachrichtigungen"
+heading: "Push-Benachrichtigungen"
+description: "Senden Sie aus einer basefyio-Funktion Push-Benachrichtigungen an Android, iOS und Web mit Firebase Cloud Messaging und an das iPhone mit dem Apple Push Notification service, mit fetch-basierten Vorlagen."
+nav: "Push-Benachrichtigungen"
+icon: "code"
+keywords: ["Funktionen","Push","Benachrichtigungen","FCM","Firebase","APNs","Apple","iOS","Android","Geräte-Token"]
+appliesTo: "Hosted"
+---
+
+Eine Push-Benachrichtigung wird von Ihrem Backend gesendet, mit Zugangsdaten, die nie in einer App ausgeliefert werden dürfen. Eine Funktion bewahrt diese Zugangsdaten als Secret auf und sendet die Nachricht, wenn Ihre App oder eine andere Funktion sie darum bittet.
+
+Push-Bibliotheken, die den Client `node:http2` von Node verwenden, funktionieren in Funktionen nicht (siehe [Kompatibilität](/docs/functions-compatibility)). Die beiden folgenden Vorlagen verwenden stattdessen einfaches `fetch` und Web Crypto über Port 443 und laufen unverändert.
+
+## Firebase Cloud Messaging (FCM) \{#firebase-cloud-messaging-fcm\}
+
+Diese sendet über die FCM HTTP v1 API an Android-, iOS- und Web-Geräte. Sie signiert das Token des Dienstkontos in der Funktion und behält es, solange die Funktion geladen bleibt.
+
+<FunctionTemplate id="push-fcm" />
+
+Setzen Sie `FCM_SERVICE_ACCOUNT` auf die gesamte Schlüsseldatei des Dienstkontos Ihres Firebase-Projekts als einen Wert. Zum Beispiel aus einer Datei: `basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`.
+
+Der Body eines Aufrufs ist `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }`. Eine Ablehnung durch FCM kommt als 502 `fcm_rejected` mit dem Status von FCM in `detail` zurück (zum Beispiel `UNREGISTERED`, wenn das Token nicht mehr gültig ist): Entfernen Sie solche Token aus Ihrer Tabelle.
+
+## Apple Push Notification service (APNs) \{#apple-push-notification-service-apns\}
+
+Diese sendet mit tokenbasierter Authentifizierung an ein iPhone oder iPad: ein ES256-Anbieter-Token, in der Funktion signiert und per HTTPS über Port 443 gesendet.
+
+<FunctionTemplate id="push-apns" />
+
+Setzen Sie die Secrets aus Ihrem Apple-Entwicklerkonto: den `.p8`-Schlüssel (`APNS_KEY_P8`), seine Schlüssel-ID, Ihre Team-ID und die Bundle-ID Ihrer App. `APNS_ENV` ist `sandbox`, sofern Sie es nicht auf `production` setzen: Verwenden Sie `production` für Builds, die über TestFlight und den App Store verteilt werden.
+
+Der Body eines Aufrufs ist `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }`. Eine Ablehnung kommt als 502 `apns_rejected` mit Apples `reason` zurück.
+
+## Wer sie aufrufen darf \{#who-may-call-it\}
+
+Beide Vorlagen werden im Modus `key` deployt: Jeder, der den anon-Schlüssel des Projekts besitzt, darf sie aufrufen, und der anon-Schlüssel wird mit Ihrer App ausgeliefert. Um zu verhindern, dass Fremde über Ihre Funktion Benachrichtigungen senden, deployen Sie sie mit `--auth user`, sodass nur angemeldete Nutzer sie aufrufen können, und lassen Sie die Funktion entscheiden, welche Token ein Nutzer benachrichtigen darf. Am sichersten ist es, wenn Ihre App nie selbst eine Push-Funktion aufruft: Ein Datenbank-Trigger, ein Zeitplan oder eine andere Funktion ruft sie mit dem Service-Schlüssel auf, nachdem etwas passiert ist.
+
+## Aus Ihrer App aufrufen \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+Die Clients für Flutter und iOS nehmen denselben Body: `bf.functions.invoke('push-fcm', body: {...})` in Dart und `bf.functions.invoke("push-apns", body: .json(...))` in Swift; siehe den [Schnellstart](/docs/functions-quickstart).

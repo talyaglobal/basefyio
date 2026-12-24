@@ -1,0 +1,8 @@
+{
+  "term": "CORS",
+  "aka": "Cross-Origin Resource Sharing",
+  "definition": "CORS adalah mekanisme keamanan browser yang mengendalikan apakah halaman web di satu origin boleh memanggil API di origin lain, menggunakan header HTTP untuk memberi akses.",
+  "body.0": "Secara default, browser memblokir request lintas origin demi keamanan. CORS memungkinkan server mengizinkannya secara eksplisit dengan mengembalikan header seperti Access-Control-Allow-Origin yang memberi tahu browser origin, metode, dan header mana yang diizinkan.",
+  "body.1": "Saat frontend dan API Anda berada di domain berbeda, API harus mengirim header CORS yang benar, atau request dari browser akan gagal. Perlu diingat bahwa CORS adalah perlindungan milik browser — CORS tidak mengamankan API itu sendiri.",
+  "body.2": "Kontrol akses yang sesungguhnya tetap menjadi tugas autentikasi dan policy database seperti row-level security; CORS hanya mengatur origin web mana yang diizinkan browser untuk melakukan panggilan."
+}

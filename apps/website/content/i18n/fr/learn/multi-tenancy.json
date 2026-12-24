@@ -1,0 +1,9 @@
+{
+  "term": "Multi-tenant",
+  "definition": "Le multi-tenant est une architecture dans laquelle une même application sert plusieurs clients isolés (tenants), en gardant les données de chacun séparées et sécurisées.",
+  "body.0": "Un SaaS multi-tenant doit garantir qu’un client ne puisse jamais voir les données d’un autre. Les principaux modèles sont un schéma partagé avec sécurité au niveau des lignes, un schéma par tenant et une base de données par tenant, en échangeant la simplicité d’exploitation contre une isolation plus forte.",
+  "body.1": "Un schéma partagé avec RLS est le plus économique et le plus simple pour de nombreux petits tenants. Une base de données par tenant offre l’isolation la plus forte ainsi que des sauvegardes ou une résidence des données par tenant, à un coût d’exploitation plus élevé.",
+  "body.2": "Le bon choix dépend du nombre de tenants, des exigences d’isolation et des besoins de conformité, et idéalement d’une option que vous pouvez faire évoluer sans réécriture.",
+  "seeAlso.0.label": "Backend pour les applications SaaS",
+  "seeAlso.1.label": "Modèles de base de données multi-tenant"
+}

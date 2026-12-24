@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS：来自 App Store Connect 的 App 内购买密钥（.p8 内容）。",
+  "APPSTORE_KEY_ID": "iOS：密钥 ID。",
+  "APPSTORE_ISSUER_ID": "iOS：issuer ID。",
+  "APPSTORE_BUNDLE_ID": "iOS：你应用的 bundle id。",
+  "APPSTORE_ENV": "iOS：production 或 sandbox（默认 sandbox）。",
+  "PLAY_SERVICE_ACCOUNT": "Android：具有 Play Console 访问权限的服务账号密钥文件（整个 JSON）。"
+}

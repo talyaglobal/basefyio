@@ -1,0 +1,459 @@
+---
+title: "SDK 문서"
+heading: "JavaScript / TypeScript SDK"
+description: "JavaScript / TypeScript SDK(basefyio-js)와 Python, Go, Dart / Flutter, Swift, Kotlin 클라이언트 라이브러리: 앱에서 쿼리, 인증, 스토리지를 사용합니다."
+nav: "SDK"
+icon: "code"
+keywords: ["javascript","typescript","클라이언트","bf.from","인증","스토리지"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio SDK는 모든 JavaScript 또는 TypeScript 환경에서 프로젝트의 데이터베이스, 인증, 스토리지를 다루는 타입 안전 클라이언트를 제공합니다.
+
+## 설치 \{#installation\}
+
+```bash
+npm install basefyio-js
+```
+
+## 초기화 \{#initialization\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+// Reads BASEFYIO_PROJECT_ID, BASEFYIO_ANON_KEY and BASEFYIO_API_URL from the
+// environment automatically — a .env (e.g. written by `basefyio link`) is enough.
+const bf = createClient()
+
+// Or pass them explicitly:
+const bf2 = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+| 환경 변수 | 대응 옵션 |
+| --- | --- |
+| `BASEFYIO_PROJECT_ID` | `projectId` |
+| `BASEFYIO_ANON_KEY` | `apiKey` |
+| `BASEFYIO_API_URL` | `apiUrl` |
+
+| 옵션 | 타입 | 설명 |
+| --- | --- | --- |
+| `apiUrl` | string | basefyio API의 기본 URL |
+| `projectId` | string | 프로젝트 ID |
+| `apiKey` | string | anon 키(클라이언트에서 사용해도 안전) 또는 service 키(서버 전용) |
+| `autoRefreshToken` | boolean | 인증 토큰 자동 갱신(기본값: true) |
+| `headers` | object | 모든 요청에 추가할 사용자 지정 헤더 |
+
+## 클라이언트 라이브러리 \{#client-libraries\}
+
+이 페이지의 나머지 부분은 JavaScript / TypeScript 클라이언트에 관한 내용입니다. 다른 언어에는 같은 프로젝트 API를 위한 전용 클라이언트가 있습니다. 사용자를 로그인시키고 세션을 유지하며, 테이블을 읽고 쓰고, 값을 바인딩해 SQL을 실행하고, 스토리지를 관리합니다. 모두 `apikey` 헤더에 프로젝트 키를, Bearer 토큰으로 로그인한 사용자의 토큰을 보내고, 만료 전에 토큰을 갱신하며, 실패를 HTTP 상태, 코드, 메시지와 함께 알려 주고, 쿼리 실수(알 수 없는 필터 연산자, 음수 limit)는 요청을 보내기 전에 거부합니다.
+
+| 언어 | 설치 | 지원 범위 |
+| --- | --- | --- |
+| TypeScript / JavaScript | `npm install basefyio-js`(npm 레지스트리) | 인증, 테이블, SQL, 스토리지, 함수, 실시간, 패스키, 봇 보호 |
+| Python | 저장소에서: `pip install packages/sdk-python`. 아직 PyPI에는 없습니다. | 인증, 테이블, SQL, 스토리지 |
+| Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go`(이 저장소의 Go 모듈) | 인증, 테이블, SQL, 스토리지 |
+| Dart / Flutter | `dart pub add basefyio`(또는 `flutter pub add basefyio`), 패키지 [pub.dev의 `basefyio` 0.2.0](https://pub.dev/packages/basefyio). | 인증, 테이블, SQL, 스토리지, 함수; 웹을 포함한 모든 Flutter 플랫폼 |
+| Swift(iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | `https://github.com/talyaglobal/basefyio-swift`의 Swift 패키지(`packages/sdk-swift`의 미러), 제품 `Basefyio`. Xcode 또는 `Package.swift`에 추가하세요. 패키지 레지스트리에는 게시되어 있지 않으며, 버전 태그는 첫 릴리스부터 시작합니다. | 인증, 테이블, SQL, 스토리지, 함수 |
+| Kotlin(Android, JVM) | Maven Central의 `implementation("com.basefyio:basefyio-kotlin:0.1.0")`. [Kotlin 클라이언트](/docs/kotlin) 페이지를 참고하세요. | 인증, 테이블, SQL, 스토리지, 함수 |
+
+Python, Go, Dart, Swift, Kotlin 클라이언트에는 실시간과 패스키가 없습니다. 이 기능에는 JavaScript 클라이언트를 사용하거나 [실시간](/docs/realtime) 및 [인증](/docs/auth) 문서의 HTTP 경로를 사용하세요. 읽기는 요청당 최대 1000행을 반환하므로 range 또는 offset으로 페이지를 나누세요.
+
+`todos`라는 테이블에 대한 각 언어의 첫 쿼리:
+
+<CodeTabs>
+
+```python title="Python"
+# Python
+import basefyio
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
+res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
+print(res.data)
+```
+
+```go title="Go"
+// Go
+bf, err := basefyio.NewClient(basefyio.Options{
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
+})
+res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
+```
+
+```dart title="Dart / Flutter"
+# Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
+
+// Dart
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
+final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
+```
+
+```swift title="Swift"
+// Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
+import Basefyio
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
+let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+```kotlin title="Kotlin"
+// Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
+import com.basefyio.BasefyioClient
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
+val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+</CodeTabs>
+
+이 클라이언트에서 프로젝트의 함수를 호출하는 방법은 [함수 빠른 시작](/docs/functions-quickstart)을 참고하세요. 모든 패키지에는 `packages/` 아래에 전체 기능을 설명하는 README가 있습니다. 전체 레퍼런스는 [docs/reference/client-libraries.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md)입니다.
+
+## 스타터 앱 \{#starter-app\}
+
+저장소의 `examples/nextjs-starter`에 작은 Next.js 앱이 있습니다. 사용자를 가입·로그인시키고, 행 수준 보안으로 보호되는 사용자별 할 일 목록을 유지하고, 파일을 업로드하고, 다른 탭을 실시간으로 새로 고칩니다. 폴더를 복사하고, SQL 편집기에서 `schema.sql`을 실행하고, `.env.local`에 프로젝트 id와 anon 키를 추가한 다음 `npm run dev`로 시작하세요.
+
+## 데이터베이스 \{#database\}
+
+### 쿼리 빌더 \{#query-builder\}
+
+`bf.from(table)`은 체이닝할 수 있는 쿼리 빌더를 반환합니다.
+
+```ts
+// Select all posts
+const { data, error } = await bf.from('posts').select()
+
+// Select specific columns with filters
+const { data } = await bf.from('posts')
+  .select('id, title, created_at')
+  .eq('status', 'published')
+  .order('created_at', { ascending: false })
+  .limit(10)
+
+// Insert
+const { data } = await bf.from('posts')
+  .insert({ title: 'Hello', body: 'World' })
+
+// Update
+const { data } = await bf.from('posts')
+  .update({ title: 'Updated' })
+  .eq('id', 1)
+
+// Delete
+const { error } = await bf.from('posts')
+  .delete()
+  .eq('id', 1)
+
+// Upsert
+const { data } = await bf.from('posts')
+  .upsert({ id: 1, title: 'Upserted' }, { onConflict: 'id' })
+```
+
+`update()`와 `delete()`에는 필터가 하나 이상 필요합니다. 필터가 없으면 아무것도 보내지 않고 다른 실패한 호출과 마찬가지로 `{ data: null, error }`를 반환합니다(메시지는 `update() requires at least one filter`로 시작합니다). 예외를 던지는 것은 SQL 빌더인 `toSQL()`과 `toQuery()`뿐입니다. 따라서 `.eq()`를 빠뜨려도 테이블 전체가 변경되거나 삭제되는 일은 없습니다. 의도적으로 모든 행을 변경하려면 `bf.sql()`로 문장을 직접 작성하세요.
+
+### 관련 테이블 \{#related-tables\}
+
+열 목록에 관련 테이블 이름을 지정하면 외래 키를 통해 불러옵니다. 이런 select는 SQL 대신 테이블 데이터 API로 전달되며, 필터, `or()`, `order()`, 페이지 처리, `single()`은 동일하게 작동합니다.
+
+```ts
+const { data } = await bf.from('people')
+  .select('id, name, company:companies(name)')
+  .eq('active', true)
+// [{ id: 1, name: 'Ada', company: { name: 'Acme' } }]
+```
+
+### 필터 \{#filters\}
+
+| 메서드 | SQL에서의 동등 표현 | 예시 |
+| --- | --- | --- |
+| `.eq(col, val)` | `= val` | `.eq('status', 'active')` |
+| `.neq(col, val)` | `!= val` | `.neq('role', 'admin')` |
+| `.gt(col, val)` | `> val` | `.gt('age', 18)` |
+| `.gte(col, val)` | `>= val` | `.gte('score', 90)` |
+| `.lt(col, val)` | `< val` | `.lt('price', 100)` |
+| `.lte(col, val)` | `<= val` | `.lte('qty', 0)` |
+| `.like(col, pattern)` | `LIKE` | `.like('name', '%john%')` |
+| `.ilike(col, pattern)` | `ILIKE` | `.ilike('name', '%john%')` |
+| `.is(col, val)` | `IS` | `.is('deleted_at', null)` |
+| `.in(col, vals)` | `IN (...)` | `.in('id', [1,2,3])` |
+| `.not(col, op, val)` | `NOT` | `.not('status', 'eq', 'draft')` |
+| `.or(callback)` | `OR` | `.or(q => q.eq('status', 'active').eq('role', 'admin'))` |
+| `.orRaw(sql)` | 원시 `OR` 그룹 | `.orRaw("status = 'active' OR role = 'admin'")` |
+
+`orRaw()`는 전달한 텍스트를 괄호로 감싸 그대로 `WHERE` 절에 넣고, 다른 필터와 `AND`로 결합합니다. 이 텍스트는 **이스케이프되거나 바인딩되지 않으므로** 사용자 입력을 절대 전달하지 마세요. 값을 바인딩하는 `.or()`를 사용하세요. `.maybeSingle()`은 일치하는 행이 없으면 `{ data: null, error: null }`을, 두 개 이상이면 오류를 반환합니다. `.single()`은 0행도 오류로 처리합니다.
+
+### 수정자 \{#modifiers\}
+
+| 메서드 | 설명 |
+| --- | --- |
+| `.order(col, opts?)` | 결과 정렬. `{ ascending: false }` |
+| `.limit(n)` | 행 수 제한 |
+| `.offset(n)` | 행 건너뛰기 |
+| `.range(from, to)` | 페이지 범위 |
+| `.single()` | 객체 하나를 반환(정확히 하나가 아니면 오류) |
+| `.maybeSingle()` | 객체 하나 또는 null 반환(둘 이상이면 오류) |
+
+### 원시 SQL \{#raw-sql\}
+
+```ts
+const { data, error } = await bf.sql('SELECT COUNT(*) FROM users')
+
+const { data } = await bf.listTables()
+const { data } = await bf.getColumns('posts')
+```
+
+### 데이터베이스 함수(rpc) \{#database-functions-rpc\}
+
+`public` 스키마의 함수는 이름으로 호출할 수 있으며 인수는 객체로 전달합니다. 결과는 함수가 반환하는 행이며, 호출이 실패하면 API의 메시지와 함께 예외를 던집니다.
+
+```ts
+// { data, error }, never throws
+const { data, error } = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 }, { throwOnError: false })
+
+// the rows; throws on failure
+const rows = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 })
+
+try {
+  await bf.rpc('settle_order', { order_id: id })
+} catch (err) {
+  console.error(err.message) // e.g. the function is SECURITY DEFINER and the caller is anonymous
+}
+```
+
+`SECURITY DEFINER` 함수는 행 수준 보안 밖에서 소유자 권한으로 실행되므로 anon 키만으로는 호출할 수 없습니다. 사용자를 로그인시키거나 서버에서 service 키로 호출하세요. 로그인하지 않은 방문자에게 함수 하나를 열려면(예: 가입 전 초대 조회) 직접 데이터베이스 연결을 통해 `PUBLIC`에서 권한을 회수하고 `anon`에 부여하세요. `REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;` 새 함수는 기본적으로 `PUBLIC`이 실행할 수 있지만, 이 기본 권한이 anon 키에 함수를 열어 주지는 않습니다. revoke 없이는 방문자가 여전히 거부됩니다.
+
+## 인증 \{#authentication\}
+
+모든 인증 메서드는 `bf.auth` 아래에 있습니다.
+
+### 가입과 로그인 \{#sign-up-sign-in\}
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign out
+await bf.auth.signOut()
+```
+
+### 이메일 인증 \{#email-verification\}
+
+```ts
+// User receives OTP via email after sign up
+const { data, error } = await bf.auth.verifyEmail('123456', { email: 'ada@example.com' })
+```
+
+### 비밀번호 재설정 \{#password-reset\}
+
+```ts
+// Request reset
+await bf.auth.forgotPassword('user@example.com')
+
+// Reset with OTP
+await bf.auth.resetPassword('123456', 'newpassword', { email: 'ada@example.com' })
+```
+
+### 매직 링크 \{#magic-link\}
+
+```ts
+// Send magic link
+await bf.auth.sendMagicLink('user@example.com')
+
+// Verify (from email link)
+const { data } = await bf.auth.verifyMagicLink('otp-from-url', { email: 'ada@example.com' })
+```
+
+### OAuth \{#oauth\}
+
+```ts
+// Redirect to Google
+const { data } = await bf.auth.signInWithProvider('google', {
+  redirectTo: 'https://myapp.com/auth/callback',
+})
+// data.url → redirect user to this URL
+
+// On the page the user lands back on: reads the URL, stores the session, clears it.
+// Returns the tokens, or null when the URL carries none (then check the error).
+const tokens = bf.auth.handleProviderCallback()
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()   // { error, description?, state? } or null
+}
+```
+
+### 세션 관리 \{#session-management\}
+
+```ts
+const user = await bf.auth.getUser()
+const session = await bf.auth.getSession()
+const token = bf.auth.getAccessToken()
+
+// Listen to auth changes
+bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED'
+})
+```
+
+기본적으로 세션은 메모리에 있으므로 새로 고치면 로그아웃됩니다. 세션을 유지하려면 지속성을 켜세요. `createClient({ ..., auth: { persistSession: true } })`는 브라우저에서 `localStorage`에 저장합니다. 서버 사이드 렌더링에는 `getItem`, `setItem`, `removeItem`을 가진 객체(각각 Promise를 반환할 수 있음)를 직접 저장소로 전달하고, 첫 로그인 상태 호출 전에 `await bf.auth.initialize()`를 호출하세요.
+
+```ts
+const bf = createClient({
+  projectId, apiKey,
+  auth: {
+    storage: {
+      getItem: (k) => jar.get(k)?.value ?? null,          // jar = await cookies() in Next.js
+      setItem: (k, v) => jar.set(k, v, { httpOnly: true, secure: true, path: '/' }),
+      removeItem: (k) => jar.delete(k),
+    },
+  },
+})
+await bf.auth.initialize()
+```
+
+### 기타 인증 메서드 \{#other-auth-methods\}
+
+| 메서드 | 설명 |
+| --- | --- |
+| `signOut({ scope? })` | 서버에서 세션 종료. 다른 기기에는 `'others'` 또는 `'global'` |
+| `signInAnonymously()` | 계정 없는 세션(프로젝트가 익명 로그인을 허용하는 경우) |
+| `upgradeAnonymous({ email, password })` | 익명 사용자를 같은 사용자 id의 이메일/비밀번호 계정으로 전환 |
+| `isAnonymous()` | 현재 세션이 익명인지 여부 |
+| `enrollMfa()` / `verifyMfaEnrollment(code)` | 인증 앱 추가. 복구 코드를 반환 |
+| `verifyMfa(challengeId, code, { recovery? })` | 2단계 인증을 요청한 로그인 완료. 코드가 복구 코드이면 `{ recovery: true }` |
+| `getMfaStatus()` | 로그인한 사용자의 `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` |
+| `disableMfa(code, { recovery? })` | 인증 앱 끄기. 현재 앱 코드 또는 복구 코드가 필요. `{ enabled: false }` 반환 |
+| `regenerateRecoveryCodes(code)` | 새 복구 코드(`{ recoveryCodes }`, 한 번만 표시). 이전 코드는 더 이상 작동하지 않음. 현재 앱 코드가 필요 |
+| `signOut({ redirectTo, state? })` | 소셜 로그인 후 브라우저의 로그인 세션까지 종료하고 `redirectTo`(등록된 리디렉션 URL)로 이동. `POST /rest/v1/auth/logout-url`에 주소를 요청하며, `data.url`로도 반환 |
+| `handleProviderCallback()` / `providerCallbackError()` | 랜딩 페이지에서 소셜 또는 패스키 로그인을 완료하거나 실패 이유 읽기 |
+| `changeEmail(newEmail)` | 이메일 변경 요청 |
+| `confirmChangeEmail(otp)` | OTP로 확인 |
+| `requestReauth()` | 재인증 OTP 요청 |
+| `verifyReauth(otp)` | 재인증 검증 |
+| `inviteUser(email)` | 사용자 초대(service 키 전용) |
+| `refreshSession()` | 토큰 수동 갱신 |
+| `setAccessToken(token)` | 토큰 수동 설정 |
+
+[봇 보호](/docs/auth#captcha)를 적용할 수 있는 메서드는 위젯의 토큰을 `captchaToken`으로 받습니다. `signUp`과 `signIn`에서는 자격 증명 객체에, `signInAnonymously`, `sendMagicLink`, `forgotPassword`, `resendVerification`에서는 마지막 인수의 `{ captchaToken }`으로 전달합니다. 비밀번호를 너무 여러 번 틀려 잠긴 로그인은 `error.status` 429와 `error.code` `too_many_attempts`를 반환합니다([오류](/docs/errors#too-many-attempts) 참고). 가입 시 거부된 비밀번호는 `weak_password`입니다. 모든 인증 방법의 자세한 내용은 [인증](/docs/auth) 페이지에 있습니다.
+
+## 스토리지 \{#storage\}
+
+`bf.storage`를 통한 S3 호환 파일 스토리지.
+
+### 버킷 관리 \{#bucket-management\}
+
+```ts
+// List buckets
+const { data } = await bf.storage.listBuckets()
+
+// Create bucket
+await bf.storage.createBucket('avatars', { public: true })
+
+// Delete bucket
+await bf.storage.deleteBucket('avatars')
+
+// Update bucket
+await bf.storage.updateBucket('avatars', { public: false })
+
+// Upload limits: largest file and accepted types (413 / 415 on upload)
+await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+```
+
+### 접근 규칙과 이어올리기 업로드 \{#access-rules-and-resumable-uploads\}
+
+```ts
+// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+
+// Large files in chunks; a dropped connection costs one chunk
+const bucket = bf.storage.from('videos')
+await bucket.uploadResumable('clips/intro.mp4', file, { onProgress: (p) => console.log(p.percent) })
+const { data: s } = await bucket.createUploadSession('clips/intro.mp4', file.size)
+await bucket.getUploadSession(s.id)
+await bucket.resumeUpload(s.id, file)
+await bucket.abortUpload(s.id)
+```
+
+`updateBucket()`은 `fileSizeLimit`과 `allowedMimeTypes`도 받습니다(위 예시 참고). 접근 규칙과 [이어올리기 업로드](/docs/storage#resumable-uploads)는 [스토리지](/docs/storage#access-rules) 페이지에서 설명합니다.
+
+### 파일 작업 \{#file-operations\}
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload
+const { data, error } = await bucket.upload(
+  'user-123/photo.jpg',
+  file,
+  { contentType: 'image/jpeg' }
+)
+
+// Download
+const { data } = await bucket.download('user-123/photo.jpg')
+
+// List files
+const { data } = await bucket.list('user-123/')
+
+// Signed URL (temporary access). data is { url, expiresIn }.
+// The lifetime is in seconds: pass a number or { expiresIn }.
+const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
+
+// Signed upload URL: someone without a key can upload this one object (2 hours).
+// The upload still counts against the plan and the bucket's rules; no overwrite unless upsert.
+const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
+// up.signedUrl to hand out, or upload with the token:
+await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
+// which is off by default and enabled per project by a platform administrator. Until then these two
+// calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
+
+// Download-route URL (a plain string). It carries the anon key as ?apikey=, so a
+// browser can open it for a public object; for a private one use createSignedUrl().
+const url = bucket.getPublicUrl('user-123/photo.jpg')
+
+// Delete
+await bucket.remove(['user-123/photo.jpg', 'user-123/old.jpg'])
+```
+
+## Data Engine \{#data-engine\}
+
+엔터티에는 `bf.data`와 service 키로 접근합니다(서버 측 전용). 전체 기능은 [Data Engine](/docs/data-engine#sdk-usage) 페이지에 있으며, 벡터 관련 호출은 다음과 같습니다.
+
+```ts
+const notes = bf.data.collection('notes')
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })   // .get(), .delete({ purge? })
+const { data: status } = await bf.data.vectorStatus('notes')                     // embedded, total, pending, failed, ...
+await notes.setVector(id, vector)
+const { data: stored } = await notes.getVector(id)                               // { id, dims, model, source, hash, updatedAt, vector }
+await notes.deleteVector(id)
+const { data: hits } = await notes.search({ vector, limit: 5 })                  // or { query: 'text' } in platform mode
+await notes.replace(id, doc, { ifMatch: version })                               // PUT; on NoSQL collections: bf.collection('x').replaceById(id, doc)
+```
+
+## 실시간 \{#realtime\}
+
+```ts
+// Table or collection changes
+const sub = bf.realtime.subscribe({ table: 'orders', event: 'INSERT' }, (change) => console.log(change.new))
+sub.unsubscribe()
+bf.tables.orders.on({ status: 'open' }, (e) => console.log(e.type, e.document))   // filtered in the client
+
+// A channel with presence and broadcast
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => console.log(room.presenceState()))
+await room.subscribe()
+await room.track({ status: 'typing' })   // join, or change your meta
+await room.untrack()                     // leave presence, stay subscribed
+await room.send({ event: 'cursor', payload: { x: 1, y: 2 } })
+```
+
+`presenceState()`는 현재 채널에 있는 멤버를 `{ key, meta?, lastSeen }` 형태로 반환합니다. 규칙은 [실시간](/docs/realtime#presence-sdk)을 참고하세요.

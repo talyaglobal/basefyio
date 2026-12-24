@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Agents } from "@/components/home/agents";
 import { Capabilities } from "@/components/home/capabilities";
 import { Hero } from "@/components/home/hero";
@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const [plans, changelog, status, jsVersion, cliVersion, launch] = await Promise.all([
     getPublicPlans(),
-    getChangelog(),
+    getChangelog(await getLocale()),
     getStatusSummary(),
     getRegistryVersion("basefyio-js"),
     getRegistryVersion("basefyio-cli"),

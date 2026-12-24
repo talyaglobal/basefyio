@@ -9,12 +9,13 @@ import { DocLine } from "@/ui/doc-line";
 import { Prose } from "@/ui/prose";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
 import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
 import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { docsPath, docsUrl } from "@/lib/public-hosts";
 import { getAppPortalUrl } from "@/lib/site-url";
 import { getChangelog, latestRelease } from "@/lib/platform-data";
-import { docsMarkdownHref, docsNeighbours, docsPageBySlug, DOCS_PAGES } from "@/lib/docs/tree";
+import { docsPageIn } from "@/lib/docs/source";
+import { docsMarkdownHref, docsNeighbours, docsPageBySlug, DOCS_PAGES, treeKey, type DocsPage } from "@/lib/docs/tree";
 import { renderDoc } from "@/lib/docs/render";
 import { GITHUB_URL } from "@/components/site/nav";
 import { MarketingFeedback } from "@/components/marketing-feedback";
@@ -36,9 +37,10 @@ function pageFor(slug: string[] | undefined) {
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
-  const page = pageFor((await params).slug);
-  if (!page) return {};
-  const t = await getHeadTranslations("docs.meta");
+  const english = pageFor((await params).slug);
+  if (!english) return {};
+  const [{ contentLocale }, t] = await Promise.all([getSiteLocale(), getHeadTranslations("docs.meta")]);
+  const page = docsPageIn(english, contentLocale);
   return withAbsoluteSiteUrls(page.href, {
     title: page.title,
     description: page.description,
@@ -61,13 +63,20 @@ async function docsVersion(): Promise<{ value: string; href: string } | undefine
 }
 
 export default async function DocsPage({ params }: { params: Promise<Params> }) {
-  const page = pageFor((await params).slug);
-  if (!page) notFound();
-  const body = await bodyLanguage(page.href);
-  const [t, pages] = await Promise.all([getTranslations("docs"), getTranslations("shell.nav.items")]);
+  const slug = pageFor((await params).slug)?.slug;
+  if (!slug) notFound();
+  const { locale } = await getSiteLocale();
+  // The page and its neighbours each in the language they have; `language` marks the English ones.
+  const inLocale = (p: DocsPage | undefined) => p && docsPageIn(p, locale);
+  const page = inLocale(docsPageBySlug(slug))!;
+  const [language, t, pages] = await Promise.all([recordLanguage(), getTranslations("docs"), getTranslations("shell.nav.items")]);
+  const body = language(page.href);
+  const group = (p: DocsPage) => t(`tree.groups.${treeKey(p.group)}` as Parameters<typeof t>[0]);
 
-  const [{ lead, content, toc }, version] = await Promise.all([renderDoc(page.slug), docsVersion()]);
-  const { previous, next } = docsNeighbours(page.slug);
+  const [{ lead, content, toc }, version] = await Promise.all([renderDoc(slug, locale), docsVersion()]);
+  const neighbours = docsNeighbours(slug);
+  const previous = inLocale(neighbours.previous);
+  const next = inLocale(neighbours.next);
   const markdownHref = docsPath(docsMarkdownHref(page.slug));
   const editHref = `${GITHUB_URL}/edit/main/apps/website/content/docs/${page.slug}.mdx`;
 
@@ -78,7 +87,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
           className="print:hidden"
           items={[
             { label: pages("docs.label"), href: docsPath("/docs") },
-            { label: page.group, language: body },
+            { label: group(page) },
             { label: page.nav, language: body },
           ]}
         />
@@ -125,16 +134,16 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
           <nav aria-label={t("page.pager")} className="mt-8 grid gap-4 sm:grid-cols-2">
             {previous ? (
               <LocaleLink href={docsPath(previous.href)} className="group flex flex-col rounded-[8px] border border-border px-4 py-3 transition-colors duration-fast hover:border-border-strong">
-                <span className="text-body-sm text-muted-foreground">{t("page.previous", { group: previous.group })}</span>
-                <span className="text-body font-medium text-foreground group-hover:text-link" {...body}>{previous.nav}</span>
+                <span className="text-body-sm text-muted-foreground">{t("page.previous", { group: group(previous) })}</span>
+                <span className="text-body font-medium text-foreground group-hover:text-link" {...language(previous.href)}>{previous.nav}</span>
               </LocaleLink>
             ) : (
               <span />
             )}
             {next ? (
               <LocaleLink href={docsPath(next.href)} className="group flex flex-col items-end rounded-[8px] border border-border px-4 py-3 text-right transition-colors duration-fast hover:border-border-strong">
-                <span className="text-body-sm text-muted-foreground">{t("page.next", { group: next.group })}</span>
-                <span className="text-body font-medium text-foreground group-hover:text-link" {...body}>{next.nav}</span>
+                <span className="text-body-sm text-muted-foreground">{t("page.next", { group: group(next) })}</span>
+                <span className="text-body font-medium text-foreground group-hover:text-link" {...language(next.href)}>{next.nav}</span>
               </LocaleLink>
             ) : null}
           </nav>

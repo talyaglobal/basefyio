@@ -1,0 +1,11 @@
+{
+  "term": "Backend-as-a-Service",
+  "aka": "BaaS",
+  "definition": "Backend-as-a-service (BaaS) adalah platform yang menyediakan komponen backend siap pakai — database, autentikasi, penyimpanan, dan API — sehingga developer tidak perlu membangun dan mengoperasikannya dari nol.",
+  "body.0": "Backend-as-a-service menghilangkan pekerjaan generik dalam menyiapkan backend. Alih-alih merangkai database, sistem autentikasi, penyimpanan file, dan lapisan API sendiri, BaaS menyediakannya sebagai layanan terkelola yang tinggal Anda konfigurasi dan panggil.",
+  "body.1": "Fitur BaaS yang umum meliputi database hosted, autentikasi pengguna (email dan OAuth), penyimpanan objek untuk file, dan API yang dibuat otomatis. Banyak juga yang menawarkan fungsi serverless, pembaruan realtime, dan dashboard admin.",
+  "body.2": "BaaS paling bernilai saat backend merupakan pekerjaan generik — sebagian besar aplikasi membutuhkan infrastruktur akun, data, dan penyimpanan yang sama. Tim yang membangun di atas teknologi standar seperti database SQL juga mempertahankan portabilitas dan terhindar dari lock-in.",
+  "seeAlso.0.label": "Backend untuk aplikasi SaaS",
+  "seeAlso.1.label": "Membangun vs. membeli backend",
+  "seeAlso.2.label": "basefyio vs. Supabase"
+}

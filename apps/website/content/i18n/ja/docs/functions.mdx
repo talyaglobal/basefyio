@@ -1,0 +1,182 @@
+---
+title: "関数"
+heading: "関数"
+description: "basefyioの関数は、独自のTypeScriptをプロジェクトのそばのサーバーで実行します：Webhook、決済、プッシュ通知、定期実行ジョブ、シークレットキーが必要な呼び出し。認証モード、シークレット、バージョン、ログ、指標、アラート、スケジュール。"
+nav: "関数の概要"
+icon: "cloud"
+keywords: ["関数","エッジ関数","サーバーレス","TypeScript","Deno","Webhook","cron","スケジュール","シークレット","ログ","指標","アラート","バージョン","ロールバック"]
+appliesTo: "Hosted"
+---
+
+関数は、basefyio上でプロジェクトのそばで実行され、`/functions/v1/<name>`でHTTP呼び出しに応答するTypeScriptまたはJavaScriptのコードです。アプリ内に置いてはいけないコードに使います：決済プロバイダーからのWebhook、プッシュ通知、シークレットキーを使うモデルやメールのプロバイダーの呼び出し、定期クリーンアップなどです。
+
+関数はプロジェクトごとに順次開放しています。利用できるプロジェクトには、[関数の上限と利用規定](/docs/functions-acceptable-use)の上限とルールが適用されます。Freeを含むすべてのプランで、その上限まで関数を利用できます。
+
+## 最短の手順 \{#quick-path\}
+
+`basefyio link`でプロジェクトを一度リンクしてから、ターミナルで関数を作成、デプロイ、呼び出します。
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new`は`basefyio/functions/hello/index.ts`を書き出し、`deploy`はそれを新しいバージョンとしてアップロードして有効にし、`invoke`はプロジェクトのanonキーで呼び出します。同じ関数はアプリからも呼び出せます。Web、React Native、Flutter、iOS、Androidのクライアントについては[クイックスタート](/docs/functions-quickstart)を参照してください。コマンドの全一覧は[CLIリファレンス](/docs/cli)にあります。
+
+ダッシュボードでもテンプレートから関数を作成し、そこで編集、テスト、デプロイできます。
+
+## 関数の形 \{#what-a-function-looks-like\}
+
+コードを、ルートに`index.ts`（または`index.js`、`index.mjs`、`index.tsx`、`index.jsx`）を持つディレクトリに置きます。ハンドラーは、`fetch`メソッドを持つオブジェクトか、`Deno.serve`の呼び出しです。
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+デフォルトエクスポートされた関数`(req, info)`も使えます。ハンドラーをエクスポートしない関数は500 `no_handler`を返します。例外を投げる関数は500 `function_error`を返し、エラーは関数のログに記録されます。`console.log`、`info`、`warn`、`error`、`debug`は関数のログとして収集されます。HTTPの仕様は[関数APIリファレンス](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md)にあります。
+
+## アドレスと呼び出し \{#address-and-calls\}
+
+任意のHTTPメソッド、サブパス、クエリ文字列が関数に届きます。
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+リクエスト本文は10 MBまで全体が読み込まれます。レスポンスはストリーミングされるため、Server-Sent Eventsやチャンク形式の本文も使えます。アプリは通常、キーとログインユーザーのトークンを付けてくれるクライアントライブラリを通して関数を呼び出します。
+
+## 認証モード \{#auth-modes\}
+
+各関数には認証モードがあり、作成時またはデプロイ時に設定し、後から変更できます。
+
+| モード | 呼び出しに必要なもの |
+| --- | --- |
+| `key`（既定） | プロジェクトの`apikey`ヘッダー：anonキーまたはserviceキー |
+| `user` | anonキーに加え、ログインユーザーのアクセストークンを`Authorization: Bearer ...`として送る、またはserviceキー |
+| `public` | 不要。誰が呼び出せるかは関数が判断します（署名を検証するWebhookはこれを使います） |
+
+ダッシュボードのセッショントークンやAPIトークン（`bf_pat_...`）は、呼び出し経路で受け付けられることはなく、コードに転送されることもありません。モードを指定するには`--auth user`または`--auth public`を付けてデプロイします：`basefyio functions deploy <name> --auth user`。
+
+## 呼び出し元としてデータを読み取る \{#reading-data-as-the-caller\}
+
+関数はanonキーとserviceキーの両方を受け取ります。**serviceキーは行レベルセキュリティをバイパスします**。このキーで実行したクエリは、誰が関数を呼び出したかに関係なく、すべての行を返します。呼び出したユーザーに代わってデータを読み書きする関数では、代わりに呼び出し元自身のアクセストークンを使い、そのユーザーが何を見られるかを行レベルセキュリティのポリシーに判断させてください。
+
+`ctx.asUser(req)`がまさにそれを提供します。プロジェクトのアドレス、anonキー、リクエストの`Authorization: Bearer ...`ヘッダーにある呼び出し元のトークンを、クライアントライブラリでそのまま使える形で返します。
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)`は`{ url, projectId, apiKey, accessToken, headers, fetch }`を返します。`headers`は`{ apikey, Authorization }`で、任意のクライアントライブラリに渡せます（`@supabase/supabase-js`の場合：`createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`）。
+- `fetch(path, init)`はそのヘッダーを付けてプロジェクトのAPIを呼び出します（例：`caller.fetch('/api/rest/v1/todos?select=*')`）。届くのはプロジェクト自身のAPIだけなので、呼び出し元のトークンが別のホストに送られることはありません。
+- トークンのない呼び出しや、トークンとしてanonキーを使う呼び出しは**anon**として実行され、serviceロールになることはありません。APIがトークンを検証するため、偽造したトークンでは何も得られません。serviceキーを送った呼び出し元は、すでに持つserviceロールのままです（スケジュールはこの方法で呼び出されます）。
+- ログインした呼び出し元を必須にするには、`--auth user`を付けて関数をデプロイします。
+- `ctx`を受け取らない`Deno.serve(handler)`と`(req) => Response`の形式では、グローバルの`basefyio.asUser(req)`を使います。
+
+`ctx.asService()`（および`basefyio.asService()`）は、serviceキーを使った同じ形を返します。これや`BASEFYIO_SERVICE_ROLE_KEY`は、呼び出し元に代わって行うのではない作業にだけ使ってください：決済プロバイダーからのWebhook、定期クリーンアップ、管理タスクなど。その結果をフィルターせずに呼び出し元へ返さないでください。
+
+## 環境変数とシークレット \{#environment-variables-and-secrets\}
+
+関数は、プロジェクトのシークレットに加えて次の変数を参照できます。シークレットで上書きすることはできません。
+
+| 変数 | 値 |
+| --- | --- |
+| `BASEFYIO_URL` | プロジェクトのAPIベースURL |
+| `BASEFYIO_ANON_KEY` | anonキー |
+| `BASEFYIO_SERVICE_ROLE_KEY` | serviceキー：サーバー側専用で、絶対に返さないでください。**行レベルセキュリティをバイパスします**。呼び出し元に代わってデータを読む場合は[`ctx.asUser(req)`](#reading-data-as-the-caller)を使ってください |
+| `BASEFYIO_PROJECT_ID` | プロジェクトID |
+| `BASEFYIO_FUNCTION_NAME` | 関数の名前 |
+
+独自のシークレットは`basefyio functions secrets set NAME=value`、`secrets import --env-file <path>`、またはダッシュボードで設定します。値は暗号化して保存され、二度と表示されません。変更は次の呼び出しから関数に反映されます。名前は`A-Z`、`0-9`、`_`からなる1〜64文字です。`BASEFYIO_`、`BF_`、`SUPABASE_`、`DENO_`、`NODE_`、`NPM_`、`LD_`、`DYLD_`、`RUST_`、`MALLOC_`、`GLIBC_`、`SSL_CERT_`で始まる名前と、`PATH`、`HOME`、`TMPDIR`、`HTTP_PROXY`などの名前は予約されています。1つのプロジェクトが持てるシークレットは最大100件で、各32 KBまでです。
+
+### シークレットAPI \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+読み取りにはAPIトークンのスコープ`secrets:read`が、書き込みと削除には`secrets:write`が必要です（ダッシュボードセッションでも可能）。`PUT`はマップまたはリストを受け取り、すべてのシークレットを1つのトランザクションで作成または置き換えます。
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+応答には、プロジェクトのすべてのシークレットの`{ name, digest, createdAt, updatedAt }`が並びます。値は一度書き込むと読み戻せません。`digest`は値そのものではなく、比較に使える鍵付きダイジェストです。次の場合、リクエストは`400`で拒否されます：名前が`A-Z`、`0-9`、`_`の1〜64文字でない（数字で始まるものも不可）、予約された名前または接頭辞、同じ名前を2回送った、値が文字列でないか32 KB（32,768バイト）を超える、プロジェクトのシークレットが100件を超える。`DELETE`は`{ "deleted": true }`を返し、不明な名前には`404`を返します。
+
+## 外部への呼び出しと送信許可リスト \{#outbound-calls-and-the-egress-allow-list\}
+
+関数はプラットフォームの送信プロキシを経由して、ポート80と443でのみインターネットに接続します。プライベート、ループバック、リンクローカルのアドレスには決して到達できません。既定ではすべての公開ホストが許可されます。ダッシュボードの関数ページ、またはAPIの送信許可ルート（下記）で、関数に必要なホスト（ホスト名または`*.domain`、最大50件）に一覧を絞り込めます。一覧外のホストへの呼び出しは失敗します。[トラブルシューティング](/docs/functions-troubleshooting#egress-host-not-allowed)を参照してください。
+
+### 送信許可リストAPI \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET`にはスコープ`functions:read`が必要で、`{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`を返します。既定の一覧は`["*"]`（すべての公開ホスト）です。`PUT`には`functions:write`と`secrets:write`が必要で、一覧全体を置き換えます。
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+本文は`{ "hosts": [...] }`でなければならず、最大50件で、各項目は小文字のホスト名か`*.domain`パターンです。`["*"]`を指定すると一覧は再び開放されます。`hosts`のない本文、無効な項目、50件を超える項目には`400`が返ります。サーバーが他のポートへのTCPを提供する場合は、正確な`host:port`も項目にできます（最大20件、ワイルドカード不可、メール用ポートとポート80、443は不可）。提供の有無は`tcp.available`で、ポートは`tcp.ports`で分かります。変更は次の呼び出しからすべての関数に反映されます。
+
+## バージョンとロールバック \{#versions-and-rollback\}
+
+デプロイのたびに、1から番号が振られた新しい不変のバージョンが作られます。ビルドに成功したバージョンは、`--no-activate`を付けてデプロイしない限りすぐに有効になります。最新の10バージョンが保持されます。戻すには以前のバージョンを有効にします。
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+失敗したビルドはビルドログとともに失敗したバージョンとして保存され、有効なバージョンは引き続き応答します。デプロイはプロジェクトあたり1時間に60回までです。
+
+## ログ、指標、アラート \{#logs-metrics-and-alerts\}
+
+すべての呼び出しは14日間、そのログ行は7日間記録されます。ダッシュボードには呼び出し履歴、グラフのある指標タブ、ライブログが表示され、CLIは`basefyio functions logs`と`basefyio functions stats`で同じデータを読み取ります。関数のエラー率が上がったとき、定期実行が失敗したとき、月間の呼び出し数が残り少なくなったときに、メールまたはWebhookで通知を受けられます。[可観測性](/docs/functions-observability)を参照してください。
+
+## スケジュール \{#schedules\}
+
+スケジュールは、選んだタイムゾーンのcronの予定に従って関数を呼び出します。任意の再試行と今すぐ実行ボタンがあります。定期実行は`x-bf-trigger: cron`ヘッダーを持つ通常の呼び出しなので、他の呼び出し元と簡単に区別できます。[定期実行ジョブ](/docs/functions-scheduled-jobs)を参照してください。
+
+## イベントトリガー \{#event-triggers\}
+
+トリガーは、プロジェクトで何かが起きたときに関数を実行します：行の挿入、更新、削除、ファイルの保存や削除、ユーザーの登録、ログイン、削除。配信はキューに入り、再試行されます。イベントの一覧、ペイロード、再試行のルールは[関数トリガー](/docs/functions-triggers)を、[CLI](/docs/cli#functions)の`basefyio functions triggers`も参照してください。
+
+## 次のステップ \{#where-to-go-next\}
+
+- [クイックスタート](/docs/functions-quickstart)：Web、React Native、Flutter、iOS、Androidのアプリから関数を呼び出します。
+- すぐ使える関数を含むガイド：[決済Webhook](/docs/functions-payment-webhook)、[プッシュ通知](/docs/functions-push-notifications)、[ストリーミングAI回答](/docs/functions-ai-stream)、[OAuthコード交換](/docs/functions-oauth-exchange)、[画像処理](/docs/functions-image-processing)、[定期実行ジョブ](/docs/functions-scheduled-jobs)、[アカウント削除](/docs/functions-account-deletion)、[アプリ内課金の確認](/docs/functions-in-app-purchases)、[メール送信](/docs/functions-send-mail)。
+- [上限](/docs/functions-limits)と[利用規定](/docs/functions-acceptable-use)。
+- [互換性](/docs/functions-compatibility)：何が動き、何が動かないか。
+- [トラブルシューティング](/docs/functions-troubleshooting)と[エラーコード](/docs/functions-troubleshooting#relay-errors)。

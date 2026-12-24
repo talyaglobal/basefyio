@@ -1,8 +1,9 @@
 /**
- * Which pages with English-only bodies exist in which language. Pure: the middleware, the metadata,
- * the sitemap and the structured data all ask here, so they cannot disagree.
+ * Which pages with a long text of their own exist in which language. Pure: the middleware, the metadata,
+ * the sitemap and the structured data all ask here, so they cannot disagree. Server only: the list names every page.
  */
-import { DEFAULT_LOCALE } from "@basefyio/i18n";
+import { DEFAULT_LOCALE, PSEUDO_LOCALE } from "@basefyio/i18n";
+import { TRANSLATED } from "./translated.generated.ts";
 
 export type ContentKind =
   | "blog"
@@ -16,15 +17,24 @@ export type ContentKind =
   | "careers"
   | "legal";
 
+/** Long pages whose text is in the message catalogs, so the generated pseudo-locale has them as well. */
+const FROM_CATALOGS = new Set(["legal/privacy", "legal/terms", "legal/subprocessors", "legal/careers-privacy", "guides/best-backend-database-for-startups"]);
+
 /**
- * True when this page's body is translated. While it is false a reader of another language
- * gets the English body in the localized frame, the canonical is the English address, and the page has
- * no hreflang entry and no sitemap entry of its own. None of these bodies is translated yet.
+ * True when this page's body is translated (translated.generated.ts, written from the files that exist). While it
+ * is false a reader of another language gets the English body in the localized frame, the canonical is the English
+ * address, and the page has no hreflang entry and no sitemap entry of its own.
  */
 export function hasTranslation(kind: ContentKind, slug: string, locale: string): boolean {
-  void kind;
-  void slug;
-  return locale === DEFAULT_LOCALE;
+  if (locale === DEFAULT_LOCALE) return true;
+  if (locale === PSEUDO_LOCALE.code) return FROM_CATALOGS.has(`${kind}/${slug}`);
+  const pages = TRANSLATED[kind];
+  return pages !== undefined && Object.hasOwn(pages, slug) && pages[slug].includes(locale);
+}
+
+/** True when at least one page of the kind is translated into `locale`: asking for more would be in vain. */
+export function hasTranslations(kind: ContentKind, locale: string): boolean {
+  return Object.values(TRANSLATED[kind] ?? {}).some((locales) => locales.includes(locale));
 }
 
 export type HasTranslation = typeof hasTranslation;

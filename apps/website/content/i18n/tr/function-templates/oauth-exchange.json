@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "Sağlayıcının token endpoint’i.",
+  "OAUTH_CLIENT_ID": "Sağlayıcının uygulama ayarlarındaki istemci kimliği (client id).",
+  "OAUTH_CLIENT_SECRET": "Sağlayıcının uygulama ayarlarındaki istemci secret’ı (client secret)."
+}

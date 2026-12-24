@@ -1,0 +1,7 @@
+{
+  "term": "Chave primária",
+  "definition": "Uma chave primária é uma coluna (ou conjunto de colunas) que identifica de forma única cada linha de uma tabela; o banco de dados garante que seja única e não nula.",
+  "body.0": "Toda tabela bem projetada tem uma chave primária para que cada linha possa ser referenciada sem ambiguidade. O banco de dados rejeita valores duplicados ou nulos na chave, garantindo a identidade.",
+  "body.1": "As chaves costumam ser substitutas (uma identidade gerada automaticamente ou um UUID) ou naturais (um valor único do mundo real, como um e-mail). Chaves substitutas são comuns porque são estáveis e compactas.",
+  "body.2": "As chaves primárias são o alvo das chaves estrangeiras, o que as torna a espinha dorsal da integridade relacional."
+}

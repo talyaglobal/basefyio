@@ -1,0 +1,19 @@
+{
+  "category": "Móvil",
+  "title": "basefyio + React Native: backend para apps móviles",
+  "description": "Crea aplicaciones iOS y Android sobre basefyio con React Native. El SDK basefyio-js da acceso a base de datos, autenticación y almacenamiento mediante una API REST.",
+  "intro": "Las aplicaciones React Native necesitan un backend al que llamar directamente. basefyio-js funciona en React Native para consultar la base de datos, autenticar usuarios y subir archivos.",
+  "setupTitle": "Crea el cliente",
+  "setupNote": "Con Expo, usa variables de entorno EXPO_PUBLIC_ para la clave anon. Protege los datos de usuario con seguridad a nivel de fila para que el cliente móvil solo vea las filas permitidas.",
+  "usageTitle": "Inicia sesión y carga datos",
+  "benefits.0.title": "Llamadas directas, sin servidor",
+  "benefits.0.body": "Tu aplicación habla con el backend por HTTP/JSON sin más, sin un servidor que mantener para cada pantalla.",
+  "benefits.1.title": "Autenticación integrada",
+  "benefits.1.body": "Inicio de sesión con correo, OAuth y enlace mágico mediante bf.auth, con las sesiones gestionadas por ti.",
+  "benefits.2.title": "Archivos con URL firmadas",
+  "benefits.2.body": "Sube contenido multimedia a un almacenamiento compatible con S3 y sírvelo con URL de acceso controlado.",
+  "faqs.0.question": "¿basefyio-js funciona en React Native y Expo?",
+  "faqs.0.answer": "Sí. Es un SDK de JavaScript estándar que usa fetch, así que funciona en React Native y Expo. Usa variables de entorno públicas para la clave anon.",
+  "faqs.1.question": "¿Cómo se protegen los datos en el móvil?",
+  "faqs.1.answer": "Con autenticación y seguridad a nivel de fila, incluso las llamadas directas a la API solo devuelven las filas a las que puede acceder el usuario con sesión iniciada."
+}

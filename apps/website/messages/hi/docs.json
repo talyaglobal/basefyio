@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "{tab} के पेज",
-    "allPages": "डॉक्यूमेंटेशन के पेज"
+    "allPages": "डॉक्यूमेंटेशन के पेज",
+    "tabs": {
+      "guides": "गाइड",
+      "reference": "रेफ़रेंस",
+      "selfHosting": "सेल्फ़-होस्टिंग"
+    },
+    "groups": {
+      "firstSteps": "पहले कदम",
+      "database": "डेटाबेस",
+      "documents": "डॉक्यूमेंट",
+      "auth": "प्रमाणीकरण",
+      "storage": "स्टोरेज",
+      "realtime": "रीयलटाइम",
+      "aiAndVectors": "AI और वेक्टर",
+      "flows": "फ़्लो",
+      "functions": "फ़ंक्शन",
+      "functionsGuides": "फ़ंक्शन गाइड",
+      "platform": "प्लेटफ़ॉर्म",
+      "security": "सुरक्षा",
+      "troubleshooting": "समस्या निवारण",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "क्लाइंट और टूल",
+      "selfHosting": "सेल्फ़-होस्टिंग"
+    }
   },
   "drawer": {
     "open": "पेज",
@@ -64,5 +87,32 @@
     "no": "नहीं",
     "noSecrets": "इस टेम्पलेट को किसी सीक्रेट की ज़रूरत नहीं है।",
     "authMode": "प्रमाणीकरण मोड: <code>{mode}</code>। टेम्पलेट से इसे बनाएँ, ज़रूरी सीक्रेट सेट करें और डिप्लॉय करें:"
+  },
+  "plans": {
+    "perMonth": "{price} प्रति महीना",
+    "enterprise": "Enterprise (शुरुआती लिमिट)",
+    "rows": {
+      "price": "प्रति महीना कीमत",
+      "projects": "प्रोजेक्ट",
+      "databaseSize": "डेटाबेस का आकार",
+      "fileStorage": "फ़ाइल स्टोरेज",
+      "members": "टीम सदस्य",
+      "bandwidth": "हर महीने बैंडविड्थ (egress)",
+      "apiRequests": "हर महीने API रिक्वेस्ट",
+      "activeUsers": "मासिक सक्रिय यूज़र",
+      "backups": "रोज़ाना डेटाबेस बैकअप",
+      "support": "सपोर्ट",
+      "compute": "कंप्यूट",
+      "embeddings": "प्लेटफ़ॉर्म की key पर एम्बेडिंग"
+    },
+    "values": {
+      "proPrice": "{price} (लॉन्च कीमत; सामान्य {regular})",
+      "enterprisePrice": "{price} से शुरू (लॉन्च कीमत; सामान्य शुरुआती कीमत {regular})",
+      "noLimit": "कोई लिमिट नहीं",
+      "included": "शामिल",
+      "priority": "प्राथमिकता वाला",
+      "shared": "साझा",
+      "embeddings": "{tokens} टोकन / प्रोजेक्ट / दिन"
+    }
   }
 }

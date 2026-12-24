@@ -1,0 +1,7 @@
+{
+  "term": "Réplication de base de données",
+  "definition": "La réplication copie les données d’une base primaire vers une ou plusieurs répliques, ce qui améliore la disponibilité, la montée en charge des lectures et la reprise après sinistre.",
+  "body.0": "La réplication transmet en continu les modifications du primaire vers les répliques. Les répliques en lecture absorbent le trafic de lecture et servent de secours qui peuvent être promus si le primaire tombe en panne.",
+  "body.1": "Elle peut être synchrone (une écriture attend les répliques : durabilité plus forte, latence plus élevée) ou asynchrone (plus rapide, avec un léger décalage). Les bases de données SQL prennent en charge nativement la réplication en continu.",
+  "body.2": "La réplication est le socle de la haute disponibilité et une part essentielle d’une exploitation fiable d’une base de données, aux côtés des sauvegardes et de la planification du basculement."
+}

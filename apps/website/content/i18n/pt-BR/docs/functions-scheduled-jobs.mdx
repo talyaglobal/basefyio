@@ -1,0 +1,69 @@
+---
+title: "Funções: jobs agendados"
+heading: "Jobs agendados"
+description: "Execute uma função do basefyio em uma programação cron com fuso horário, novas tentativas e um botão Executar agora: como as execuções são feitas, ignoradas e tentadas novamente, com um job de limpeza como exemplo."
+nav: "Jobs agendados"
+icon: "terminal"
+keywords: ["funções","cron","agendamento","agendado","fuso horário","timezone","novas tentativas","executar agora","limpeza","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+Um agendamento chama uma função segundo uma programação cron: limpar linhas antigas toda noite, enviar um resumo diário, atualizar um cache. Uma execução agendada é uma chamada normal da função, então tudo o que você pode fazer em uma função pode fazer em um job.
+
+## Um exemplo: limpeza noturna \{#an-example-nightly-clean-up\}
+
+O modelo exclui de uma tabela as linhas mais antigas que um número de dias. Ele recusa qualquer chamador exceto um agendamento (ou uma chamada com a chave de serviço), então a chave do projeto sozinha não consegue iniciar uma limpeza.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Depois adicione o agendamento. Este é executado às 03:15 todos os dias no fuso horário de Istambul, tenta novamente até duas vezes uma execução com falha e informa a tabela a limpar:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+A função exclui linhas, então teste-a primeiro em uma cópia da tabela.
+
+## Como uma execução é feita \{#how-a-run-is-made\}
+
+- Cada execução chama a função com `POST`. O corpo JSON é o `payload` do agendamento (até 64 KiB) e o cabeçalho `x-bf-trigger: cron` é definido.
+- A chamada é executada como a role de serviço: a requisição leva a chave de serviço do projeto em `apikey` e `Authorization`. Por isso uma função no modo `key` ou `user` a aceita. Uma função que precisa distinguir um agendamento de um chamador verifica `x-bf-trigger`, como o modelo faz.
+- As execuções aparecem nas invocações da função com o gatilho `cron` e contam nas chamadas mensais e nos limites como qualquer chamada.
+- Uma execução é **ignorada** enquanto a execução anterior do mesmo agendamento ainda está em andamento.
+- Um projeto pausado ou em repouso não é despertado por um agendamento.
+
+## Cron e fuso horário \{#cron-and-time-zone\}
+
+A expressão tem cinco campos: minuto, hora, dia do mês, mês, dia da semana. Ela é lida no **fuso horário** do agendamento, um nome IANA como `Europe/Istanbul` ou `America/New_York`; o padrão é `UTC`.
+
+As mudanças de horário de verão seguem o fuso: um horário local que não existe (a hora pulada na primavera) não é executado, e um horário local que acontece duas vezes (a hora repetida no outono) é executado uma vez.
+
+O menor intervalo entre duas execuções é de 5 minutos no Free e de 1 minuto nos planos pagos. Uma função pode ter no máximo 10 agendamentos e um projeto, no máximo 100.
+
+## Novas tentativas \{#retries\}
+
+Um agendamento tem `maxRetries` de 0 a 3 (padrão 0). Só são tentadas novamente as falhas que parecem temporárias: uma resposta 5xx, um estouro de tempo, uma falha do processo e uma recusa porque o runtime estava indisponível. Uma resposta 4xx do seu próprio código **não** é tentada novamente, porque executar de novo daria a mesma resposta.
+
+Uma execução com falha é tentada novamente após 1, 2 e 4 minutos, até `maxRetries`. Uma nova tentativa pendente é descartada quando começa a próxima execução regular do agendamento. A visualização do agendamento mostra o `attempt` atual, o horário da próxima tentativa (`retryAt`) e o `lastError`. Uma execução que continuou falhando depois da última tentativa pode enviar um [alerta](/docs/functions-observability#alerts).
+
+## Executar agora \{#run-now\}
+
+Executar agora inicia imediatamente uma execução, com o payload do agendamento e o gatilho `cron`, para que você possa testar um job sem esperar. Está no painel (aba Agendamentos) e na API:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+Um Executar agora é tentado uma única vez: uma falha aparece em `lastError`, mas não é tentada novamente nem envia alerta, e a programação regular continua como estava. Se a execução anterior daquele agendamento ainda estiver em andamento, a resposta é 409 `SCHEDULE_RUNNING`. Executar agora exige as mesmas permissões de um deploy, porque executa o seu código com a chave de serviço.
+
+## Gerencie agendamentos \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Excluir uma função exclui os agendamentos dela. As rotas e os códigos de erro (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) estão na [referência da API de Funções](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules).

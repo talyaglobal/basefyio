@@ -1,0 +1,9 @@
+{
+  "term": "Nesne depolama",
+  "definition": "Nesne depolama, dosyaları (görseller, belgeler, yedekler) meta verili nesneler olarak saklayan, genellikle S3 uyumlu bir API üzerinden erişilen ve imzalı URL’lerle sunulan bir sistemdir.",
+  "body.0": "Geleneksel dosya sisteminden farklı olarak nesne depolama veriyi düz bir ad alanında, her biri benzersiz bir anahtar ve meta veri taşıyan ayrı nesneler olarak yönetir. Çok büyük dosya sayılarına ölçeklenir ve uygulamaların kullanıcı yüklemelerini ve medyayı saklamasının standart yoludur.",
+  "body.1": "S3 API’si fiilî arayüz haline gelmiştir ve S3 uyumlu sunucular, nesne depolamayı aynı istemci kütüphaneleriyle kendi altyapınızda çalıştırmanıza izin verir.",
+  "body.2": "Erişim genellikle imzalı URL’lerle denetlenir: kimlik bilgilerini açığa çıkarmadan özel bir nesneye geçici erişim veren, süreli bağlantılar.",
+  "seeAlso.0.label": "SaaS uygulamaları için backend",
+  "seeAlso.1.label": "Yapay zekâ uygulamaları için backend"
+}

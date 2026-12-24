@@ -1,0 +1,10 @@
+{
+  "term": "REST API",
+  "definition": "REST API 是一种 Web 接口，使用标准方法（GET、POST、PUT、DELETE）和 JSON 通过 HTTP 开放资源，使数据易于读取、缓存和集成。",
+  "body.0": "REST（表述性状态转移）是一种 API 架构风格。用户、订单等资源由 URL 定位，并用 HTTP 动词操作。因为它就是普通的 HTTP 和 JSON，所有语言和工具都已经能理解。",
+  "body.1": "REST 的一大优势是缓存：GET 响应无需额外工作即可缓存在浏览器、CDN 和代理层。这让 REST API 在读多的工作负载下快速且可扩展。",
+  "body.2": "现代 REST API 可以直接从数据库 schema 生成，无需手写控制器即可提供过滤、排序、分页和关联资源嵌入。",
+  "seeAlso.0.label": "无需样板代码，在数据库上构建 REST API",
+  "seeAlso.1.label": "2026 年的 REST 与 GraphQL",
+  "seeAlso.2.label": "basefyio 与 Hasura 对比"
+}

@@ -1,0 +1,7 @@
+{
+  "term": "Primärschlüssel",
+  "definition": "Ein Primärschlüssel ist eine Spalte (oder eine Gruppe von Spalten), die jede Zeile einer Tabelle eindeutig identifiziert; die Datenbank erzwingt, dass er eindeutig und nicht null ist.",
+  "body.0": "Jede gut entworfene Tabelle hat einen Primärschlüssel, damit sich jede Zeile eindeutig ansprechen lässt. Die Datenbank weist doppelte oder leere Werte im Schlüssel zurück und garantiert so die Identität.",
+  "body.1": "Schlüssel sind oft Ersatzschlüssel (eine automatisch erzeugte Identität oder UUID) oder natürliche Schlüssel (ein eindeutiger Wert aus der realen Welt wie eine E-Mail-Adresse). Ersatzschlüssel sind verbreitet, weil sie stabil und kompakt sind.",
+  "body.2": "Primärschlüssel sind die Ziele, auf die Fremdschlüssel verweisen, und damit das Rückgrat der relationalen Integrität."
+}

@@ -1,0 +1,19 @@
+{
+  "label": "Mobil uygulamalar",
+  "title": "Mobil uygulamalar için backend: REST API, kimlik doğrulama ve depolama",
+  "description": "iOS, Android veya React Native uygulamanızı basefyio ile çalıştırın: kendi veritabanı, kimlik doğrulama, dosya depolama ve SDK’nın doğrudan konuştuğu bir REST API. Bakımı yapılacak sunucu kodu yok.",
+  "intro": "Mobil uygulamaların bir backend’e ihtiyacı vardır, ama her endpoint için sunucu işletmek istemezsiniz. basefyio verinizi, uygulamanızın doğrudan çağırdığı güvenli bir REST API üzerinden sunar; kimlik doğrulama ve dosya depolama dahildir.",
+  "benefits.0.title": "Verinizle doğrudan konuşun",
+  "benefits.0.body": "SDK, veritabanınızı REST üzerinden filtreleme, sıralama ve ilişkili tablo gömmeyle sorgular; ekran başına deploy edilecek özel endpoint yoktur.",
+  "benefits.1.title": "Yerleşik kimlik doğrulama",
+  "benefits.1.body": "Kullanıcıları e-posta veya OAuth ile giriş yaptırın ve verilerini satır düzeyinde güvenlikle kapsamlandırın; böylece istemci yalnızca görmesi gerekeni görür.",
+  "benefits.2.title": "İmzalı URL’li dosya depolama",
+  "benefits.2.body": "Avatarları ve medyayı S3 uyumlu depolamaya yükleyin ve erişim denetimli URL’lerle sunun.",
+  "benefits.3.title": "Çevrimdışı kullanıma uygun REST",
+  "benefits.3.body": "Standart HTTP ve JSON, her mobil framework’ten önbelleklemeyi, yeniden denemeyi ve eşitlemeyi kolaylaştırır.",
+  "codeTitle": "Uygulamadan bir kullanıcının verisini getirin",
+  "faqs.0.question": "basefyio, React Native ve Flutter ile çalışır mı?",
+  "faqs.0.answer": "Evet. REST API düz HTTP/JSON’dur; dolayısıyla her mobil framework onu çağırabilir. basefyio-js SDK’sı React Native dahil JavaScript ve TypeScript ortamlarında çalışır.",
+  "faqs.1.question": "Mobil istemciden erişilen veriyi nasıl güvenceye alırım?",
+  "faqs.1.answer": "Kimlik doğrulama ile satır düzeyinde güvenliği kullanın. Politikalar veritabanında çalışır; böylece doğrudan API çağrıları bile yalnızca oturum açmış kullanıcının görmesine izin verilen satırları döndürür."
+}

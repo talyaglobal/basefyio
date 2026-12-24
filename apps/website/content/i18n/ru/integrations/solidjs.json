@@ -1,0 +1,19 @@
+{
+  "category": "Фреймворк",
+  "title": "basefyio + SolidJS: бэкенд для приложений на Solid",
+  "description": "Используйте basefyio с SolidJS: доступ к базе данных, аутентификация и хранилище. SDK basefyio-js хорошо сочетается с ресурсами и сигналами Solid.",
+  "intro": "SolidJS даёт точечную реактивность; basefyio даёт ему бэкенд. Загружайте данные с помощью createResource и SDK basefyio-js.",
+  "setupTitle": "Создайте клиент",
+  "setupNote": "Используйте anon-ключ в браузере; защита на уровне строк обеспечивает контроль доступа на уровне базы данных.",
+  "usageTitle": "Загрузите данные через resource",
+  "benefits.0.title": "Работает с ресурсами",
+  "benefits.0.body": "createResource естественно сочетается с асинхронными вызовами SDK для получения данных.",
+  "benefits.1.title": "Полный бэкенд в комплекте",
+  "benefits.1.body": "База данных, аутентификация и хранилище в одном SDK.",
+  "benefits.2.title": "Стандартный SQL",
+  "benefits.2.body": "Настоящий SQL и защита на уровне строк, полная переносимость с pg_dump.",
+  "faqs.0.question": "Работает ли basefyio-js с SolidStart?",
+  "faqs.0.answer": "Да. SolidStart поддерживает серверный и клиентский код, и SDK работает в обоих. На клиенте используйте anon-ключ, а сервисный ключ — только в серверных функциях.",
+  "faqs.1.question": "Как обрабатывать аутентификацию в SolidJS?",
+  "faqs.1.answer": "Оберните bf.auth в context или store и используйте bf.auth.onAuthStateChange, чтобы текущий пользователь оставался реактивным."
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Backend’inizin içinde anlamsal arama ve RAG",
+  "description": "basefyio’da proje veritabanını ve depolamayı kullanarak, ayrı bir vektör hizmeti olmadan kendi belgelerinizde anlamsal arama ve belge araması nasıl eklenir.",
+  "answer": "Metni projenizin kendi veritabanında vektör olarak saklayıp anahtar sözcüklere göre değil anlama göre arayarak anlamsal arama ekleyebilir, depolama bucket’larınızdaki dosyaları dizinleyerek de belge araması ekleyebilirsiniz. basefyio ikisini de, proje başına embedding sağlayıcısı seçimiyle sunar; böylece ayrı bir vektör hizmetine ihtiyacınız olmaz.",
+  "sections.0.heading": "Neler elde edersiniz",
+  "sections.0.bullets.0": "Proje veritabanında vektör araması: panelin Yapay zekâ / Embedding’ler sayfasından etkinleştirin, gerekli tablolar sizin için oluşturulur.",
+  "sections.0.bullets.1": "Embedding sağlayıcısı seçimi: proje için sağlayıcıyı ve modeli seçin veya bunun için kendi anahtarınızı kullanın.",
+  "sections.0.bullets.2": "Belgelerde arama: depolama bucket’larınızdaki dosyalar dizinlenebilir; böylece uygulamanız onlarda arama yapıp kaynak gösterebilir.",
+  "sections.0.bullets.3": "REST API: metni saklayın, sonra anon anahtarı ve oturum açmış bir kullanıcının token’ıyla ya da servis anahtarıyla anlama göre arayın.",
+  "sections.0.bullets.4": "Veri akışında netlik: panel, metnin nereye gönderildiğini ve sağlayıcının veri saklama beyanını gösterir; aynısını kullanıcılarınıza da gösterebilirsiniz.",
+  "sections.1.heading": "Panel asistanı",
+  "sections.1.paragraphs.0": "Panelde ayrıca Pro planı ve üstüne dahil, sor, planla ve ajan modları olan bir yapay zekâ asistanı vardır. Ajan modunda salt okunur sorgular, salt okunur bir işlem (transaction) içinde kendiliğinden çalışır; veriyi veya şemayı değiştiren her ifade önce size gösterilir ve yalnızca onayladığınızda çalışır.",
+  "faqs.0.question": "Ayrı bir vektör veritabanına ihtiyacım var mı?",
+  "faqs.0.answer": "basefyio ile gerekmez. Vektörler, diğer verilerinizin yanında projenizin kendi veritabanında saklanır.",
+  "faqs.1.question": "Embedding sağlayıcısını seçebilir miyim?",
+  "faqs.1.answer": "Evet. Sağlayıcı ve model platform için ayarlanır ve kendi sağlayıcı anahtarınız dahil, proje başına değiştirilebilir.",
+  "faqs.2.question": "Yapay zekâ asistanı ücretsiz planda var mı?",
+  "faqs.2.answer": "Hayır. Panel asistanı Pro planının ve üstünün bir parçasıdır. Embedding’ler ve kendi belgeleriniz üzerindeki arama bu sınıra tabi değildir.",
+  "related.0.0": "Yapay zekâ ve embedding dokümanları",
+  "related.1.0": "Depolama dokümanları"
+}

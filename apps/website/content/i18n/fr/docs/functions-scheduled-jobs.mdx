@@ -1,0 +1,69 @@
+---
+title: "Fonctions : tâches planifiées"
+heading: "Tâches planifiées"
+description: "Exécutez une Fonction basefyio selon un calendrier cron avec un fuseau horaire, des nouvelles tentatives et un bouton « Exécuter » : comment les exécutions sont lancées, ignorées et retentées, avec une tâche de nettoyage en exemple."
+nav: "Tâches planifiées"
+icon: "terminal"
+keywords: ["fonctions","cron","planification","planifié","fuseau horaire","timezone","nouvelles tentatives","run now","nettoyage","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+Une planification appelle une fonction selon un calendrier cron : nettoyer les anciennes lignes chaque nuit, envoyer un résumé quotidien, rafraîchir un cache. Une exécution planifiée est un appel normal de la fonction : tout ce que vous pouvez faire dans une fonction, vous pouvez le faire dans une tâche.
+
+## Un exemple : le nettoyage nocturne \{#an-example-nightly-clean-up\}
+
+Le modèle supprime d’une table les lignes plus anciennes qu’un certain nombre de jours. Il refuse tout appelant autre qu’une planification (ou un appel portant la clé de service) : une clé de projet seule ne peut donc pas lancer un nettoyage.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Ajoutez ensuite la planification. Celle-ci s’exécute à 03:15 chaque jour dans le fuseau horaire d’Istanbul, retente une exécution échouée jusqu’à deux fois et transmet la table à nettoyer :
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+La fonction supprime des lignes : essayez-la d’abord sur une copie de la table.
+
+## Comment une exécution est lancée \{#how-a-run-is-made\}
+
+- Chaque exécution appelle la fonction avec `POST`. Le corps JSON est le `payload` de la planification (jusqu’à 64 KiB) et l’en-tête `x-bf-trigger: cron` est défini.
+- L’appel s’exécute avec le rôle de service : la requête porte la clé de service du projet dans `apikey` et `Authorization`. Une fonction en mode `key` ou `user` l’accepte donc. Une fonction qui doit distinguer une planification d’un appelant vérifie `x-bf-trigger`, comme le fait le modèle.
+- Les exécutions apparaissent dans les invocations de la fonction avec le déclencheur `cron`, et comptent dans les appels mensuels et les limites comme tout appel.
+- Une exécution est **ignorée** tant que l’exécution précédente de la même planification est encore en cours.
+- Un projet en pause ou en veille n’est pas réveillé par une planification.
+
+## Cron et fuseau horaire \{#cron-and-time-zone\}
+
+L’expression comporte cinq champs : minute, heure, jour du mois, mois, jour de la semaine. Elle est lue dans le **fuseau horaire** de la planification, un nom IANA tel que `Europe/Istanbul` ou `America/New_York` ; la valeur par défaut est `UTC`.
+
+Les changements d’heure suivent le fuseau : une heure locale qui n’existe pas (l’heure sautée au printemps) ne déclenche pas d’exécution, et une heure locale qui se produit deux fois (l’heure répétée en automne) n’en déclenche qu’une.
+
+L’intervalle le plus court entre deux exécutions est de 5 minutes sur Free et de 1 minute sur les offres payantes. Une fonction peut avoir au maximum 10 planifications et un projet au maximum 100.
+
+## Nouvelles tentatives \{#retries\}
+
+Une planification a un `maxRetries` de 0 à 3 (0 par défaut). Seuls les échecs qui semblent temporaires sont retentés : une réponse 5xx, un dépassement de délai, un plantage et un refus dû à l’indisponibilité du runtime. Une réponse 4xx de votre propre code n’est **pas** retentée, car l’exécuter à nouveau donnerait la même réponse.
+
+Une exécution échouée est retentée après 1, 2 et 4 minutes, jusqu’à `maxRetries`. Une nouvelle tentative en attente est abandonnée quand l’exécution normale suivante de la planification démarre. La vue de la planification affiche la tentative en cours (`attempt`), l’heure de la prochaine tentative (`retryAt`) et la dernière erreur (`lastError`). Une exécution encore en échec après sa dernière tentative peut envoyer une [alerte](/docs/functions-observability#alerts).
+
+## Exécuter maintenant \{#run-now\}
+
+« Exécuter » lance immédiatement une exécution, avec la charge utile de la planification et le déclencheur `cron`, pour que vous puissiez tester une tâche sans attendre. Il se trouve dans le tableau de bord (onglet « Planifications ») et dans l’API :
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+Un « Exécuter » n’est essayé qu’une fois : un échec apparaît dans `lastError`, mais il n’est pas retenté et n’envoie aucune alerte, et le calendrier habituel reste inchangé. Si l’exécution précédente de cette planification est encore en cours, la réponse est 409 `SCHEDULE_RUNNING`. « Exécuter » exige les mêmes autorisations qu’un déploiement, car il exécute votre code avec la clé de service.
+
+## Gérer les planifications \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Supprimer une fonction supprime ses planifications. Les routes et les codes d’erreur (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) figurent dans la [référence de l’API des Fonctions](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules).

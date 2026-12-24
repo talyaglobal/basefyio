@@ -1,0 +1,124 @@
+---
+title: "Démarrage rapide"
+heading: "Démarrage rapide"
+description: "Démarrage rapide : créez un projet basefyio, ajoutez une table, puis lisez et écrivez-y depuis votre application en quelques minutes."
+nav: "Démarrage rapide"
+icon: "book"
+keywords: ["bien démarrer","premier projet","créer un projet","tutoriel","hello world"]
+appliesTo: "Hosted and self-hosted"
+---
+
+De rien à une API de base de données qui fonctionne en quelques minutes : créez un projet, ajoutez une table, puis lisez et écrivez-y depuis votre application.
+
+## 1. Créer un projet \{#1-create-a-project\}
+
+[Inscrivez-vous]({{SIGNUP_URL}}), puis choisissez **Nouveau projet** dans le tableau de bord. Chaque projet reçoit sa propre base de données, son realm d’authentification, son stockage et ses clés d’API. La création prend généralement de 20 à 60 secondes ; la boîte de dialogue indique ce qu’elle fait et depuis combien de temps, puis ouvre le nouveau projet, qui apparaît aussi dans votre liste de projets.
+
+Le formulaire demande :
+
+- **Organisation** — l’endroit où vit le projet ; son offre est affichée à côté du nom.
+- **GitHub** (facultatif) — connectez le compte GitHub de l’organisation pour lier un dépôt plus tard.
+- **Nom du projet** — de 2 à 64 caractères.
+- **Taille de calcul** — le *Calcul partagé* exécute votre base sur un serveur de base de données partagé ; les tailles dédiées réservent du CPU et de la mémoire au projet lorsque votre offre et la région le permettent.
+- **Mot de passe de la base** — saisissez-en un ou cliquez sur *Générer* ; laissé vide, il est généré pour vous.
+- **Région** — la région par défaut (la seule aujourd’hui).
+- **Accès aux données** — si l’API de données est activée, si les nouvelles tables sont automatiquement accordées aux clés d’API et si les nouvelles tables démarrent avec la sécurité au niveau des lignes activée. Vous pouvez changer cela plus tard dans les Paramètres.
+- **Configuration avancée** — une description facultative et le type de base de données choisi.
+
+## 2. Ajouter une table et une politique \{#2-add-a-table-and-a-policy\}
+
+Ouvrez l’**Éditeur SQL** de votre projet et exécutez ceci. Le script crée la table, active la sécurité au niveau des lignes, permet à tout le monde de lire les articles publiés et ajoute deux lignes :
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+L’éditeur SQL s’exécute en tant que propriétaire du projet, l’`insert` n’est donc pas bloqué par la politique. Les clés d’API, elles, le sont : elles ne voient que ce qu’une politique autorise.
+
+<Callout tone="note" label="Si l’API répond par une erreur d’autorisation">
+
+Vérifiez **Paramètres → Accès aux données**. **Accorder automatiquement l’accès API aux nouvelles tables** doit être activé au moment de la création de la table : cela permet à `anon` de lire et à `authenticated` de lire et d’écrire la table, et vos politiques décident ensuite des lignes. Une table qui existe déjà conserve les grants avec lesquels elle a été créée : activez donc le réglage et recréez la table. La sécurité au niveau des lignes ne demande aucun réglage : l’`alter table` ci-dessus s’en charge pour cette table.
+
+</Callout>
+
+## 3. Obtenir vos clés \{#3-get-your-keys\}
+
+La page **Connexion** affiche l’ID du projet, la clé anon (sûre dans un navigateur) et les chaînes de connexion. Depuis un terminal, `basefyio login` et `basefyio link --project-id <uuid>` les écrivent pour vous dans un `.env` — voir la page [CLI](/docs/cli).
+
+## 4. Lire \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+La même table est disponible en simple HTTP :
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+Les deux renvoient la ligne `Hello`. Le brouillon reste caché, parce que la politique ne laisse la clé anon voir que les articles publiés. Sans politique, la réponse serait vide, et non la table entière.
+
+## 5. Écrire \{#5-write-to-it\}
+
+La clé anon peut lire ici, mais personne n’est connecté, elle ne peut donc pas écrire. Autorisez les utilisateurs connectés à ajouter des articles avec une seconde politique (exécutez-la dans l’éditeur SQL) :
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+Connectez-vous ensuite avec l’un des utilisateurs de votre projet et insérez avec le même client :
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+Créez l’utilisateur avec `bf.auth.signUp` (voir [Authentification](/docs/auth)). Un utilisateur qui n’a pas confirmé son adresse e-mail compte comme `anon` pour vos données tant qu’il ne l’a pas fait (voir [Vérification de l’e-mail](/docs/auth#email-verification)). Depuis un serveur, vous pouvez aussi écrire avec la clé service, qui contourne la sécurité au niveau des lignes : ne la placez jamais dans un navigateur ni dans une application (voir [Sécurité et RLS](/docs/security)).
+
+Vous utilisez un autre langage ? La section [Bibliothèques clientes](/docs/sdk#client-libraries) de la page SDK donne l’installation et une première requête pour Python, Go, Dart / Flutter, Swift et Kotlin.
+
+Les politiques qui rattachent les lignes à l’utilisateur connecté (`user_id = auth.uid()`) se trouvent dans [Sécurité et RLS](/docs/security).
+
+## Langue du tableau de bord \{#dashboard-language\}
+
+Le tableau de bord est disponible en anglais, turc, espagnol, portugais (Brésil), français, allemand, russe, chinois simplifié, japonais, coréen, hindi et indonésien. Choisissez-en une avec le bouton de langue dans l’en-tête. Le choix est mémorisé sur cet appareil pour basefyio.com, la documentation, la page d’état et le tableau de bord ; tant que vous n’avez pas choisi, la langue suit votre navigateur et votre localisation.
+
+## Étapes suivantes \{#next-steps\}
+
+- [Authentification](/docs/auth) — inscrivez et connectez vos propres utilisateurs.
+- [Stockage](/docs/storage) — buckets et envois de fichiers.
+- [Temps réel](/docs/realtime) — abonnez-vous aux insertions, mises à jour et suppressions.
+- [Sauvegardes et restauration à un instant donné](/docs/backups) — sachez comment annuler une erreur.

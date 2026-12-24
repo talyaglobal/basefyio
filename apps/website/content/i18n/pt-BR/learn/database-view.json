@@ -1,0 +1,7 @@
+{
+  "term": "View de banco de dados",
+  "definition": "Uma view de banco de dados é uma consulta salva que se comporta como uma tabela virtual, permitindo encapsular lógica complexa e expor uma interface simplificada e reutilizável para os dados.",
+  "body.0": "Uma view armazena uma instrução SELECT sob um nome. Consultar a view executa a consulta subjacente, então você pode esconder joins e cálculos atrás de uma superfície limpa, parecida com uma tabela.",
+  "body.1": "As views são ótimas para relatórios e para dar forma aos dados de uma API: defina uma métrica ou um formato desnormalizado uma vez e depois leia em qualquer lugar. As views materializadas vão além e armazenam os resultados em cache para ganhar velocidade.",
+  "body.2": "Com uma API REST gerada automaticamente, a view é exposta como um endpoint, assim como uma tabela, disponibilizando consultas complexas aos clientes sem código personalizado."
+}

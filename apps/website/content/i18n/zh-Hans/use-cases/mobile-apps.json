@@ -1,0 +1,19 @@
+{
+  "label": "移动应用",
+  "title": "移动应用的后端：REST API、认证和存储",
+  "description": "用 basefyio 支撑你的 iOS、Android 或 React Native 应用：独立数据库、身份认证、文件存储，以及 SDK 直接对话的 REST API。无需维护服务器代码。",
+  "intro": "移动应用需要后端，但你不想为每个端点运行服务器。basefyio 通过安全的 REST API 开放你的数据，应用直接调用，认证和文件存储一应俱全。",
+  "benefits.0.title": "直接与数据对话",
+  "benefits.0.body": "SDK 通过 REST 查询数据库，支持过滤、排序和关联表嵌入，无需为每个界面部署自定义端点。",
+  "benefits.1.title": "内置身份认证",
+  "benefits.1.body": "用邮箱或 OAuth 让用户登录，并用行级安全限定其数据范围，使客户端只看到应看的内容。",
+  "benefits.2.title": "带签名 URL 的文件存储",
+  "benefits.2.body": "把头像和媒体上传到 S3 兼容存储，并用受访问控制的 URL 提供。",
+  "benefits.3.title": "利于离线的 REST",
+  "benefits.3.body": "标准的 HTTP 和 JSON 便于在任何移动框架中缓存、重试和同步。",
+  "codeTitle": "在应用中获取用户数据",
+  "faqs.0.question": "basefyio 支持 React Native 和 Flutter 吗？",
+  "faqs.0.answer": "支持。REST API 是普通的 HTTP/JSON，因此任何移动框架都能调用。basefyio-js SDK 可在包括 React Native 在内的 JavaScript 和 TypeScript 环境中使用。",
+  "faqs.1.question": "如何保护从移动客户端访问的数据？",
+  "faqs.1.answer": "使用身份认证加行级安全。策略在数据库中运行，因此即使直接调用 API，也只返回已登录用户被允许看到的行。"
+}

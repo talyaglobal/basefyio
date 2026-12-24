@@ -1,0 +1,79 @@
+---
+title: "Tokens de API"
+heading: "Tokens de API"
+description: "Controle sua conta e seus projetos do basefyio a partir de scripts e agentes com tokens de API: quais rotas aceitam um token, a permissão que cada uma exige e como um token fica restrito à sua equipe."
+nav: "Tokens de API"
+icon: "key"
+keywords: ["bf_pat","token de acesso pessoal","escopos","permissões","automação","ci","api de gerenciamento","restrição por equipe"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Um token de API (`bf_pat_…`) permite que um script, um job de CI ou um agente de IA gerencie a sua conta e os seus projetos sem entrar no painel. Cada token tem um conjunto de permissões (escopos) e, opcionalmente, uma equipe: ele pode fazer o que essas permissões autorizam, dentro dessa equipe, e nada mais.
+
+Os tokens de API servem para a API de gerenciamento. O tráfego de dados da sua própria aplicação (linhas, armazenamento, SQL, autenticação) usa as chaves do projeto; veja a [Referência da API](/docs/api).
+
+## Criar um token \{#create-a-token\}
+
+Abra **Conta → Tokens de API** e escolha **Criar token**. Dê um nome, ative somente as permissões necessárias, escolha uma equipe se ele deve ficar restrito a uma e defina uma validade para automações. O token é mostrado uma única vez; copie-o nesse momento. Tokens perdidos são substituídos, não recuperados.
+
+## Usar o token \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## Onde um token é aceito \{#where-a-token-is-accepted\}
+
+Ler (`GET`) exige a permissão `:read` da área; criar, alterar e excluir (`POST`, `PUT`, `PATCH`, `DELETE`) exigem a permissão `:write` dela.
+
+| Área | Rotas | Permissões |
+| --- | --- | --- |
+| Projetos | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| Configurações do projeto | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| Credenciais | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| Objetos do banco de dados | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| Importação de dados | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| Exportações, backups, recuperação | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| Atividade | `/api/projects/:id/activity` | `logs:read` |
+| Embeddings | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| Tempo real | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| Integrações | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| Equipes | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| Faturamento (somente leitura) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| Notificações | `/api/notifications` | `account:read · account:write` |
+| Feedback | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### Sempre uma sessão do painel \{#always-a-dashboard-session\}
+
+Estas ações respondem `403` a qualquer token, sejam quais forem as permissões dele:
+
+- criar, substituir, listar ou revogar tokens de API
+- login, perfil, MFA e organizações
+- qualquer alteração de faturamento: checkout, métodos de pagamento, mudanças de plano, cancelamento ou retomada
+- criar, excluir ou sair de uma equipe, transferir a propriedade, alterar a segurança ou as permissões de função de uma equipe, responder a um convite e mover um projeto para outra equipe
+- o assistente, a busca e as sugestões do painel
+
+As rotas dos dados do próprio projeto (tabelas, linhas, armazenamento, SQL, fluxos) usam as chaves do projeto, não um token de API. Um agente que precise de acesso a SQL ou a dados com um token pode usar o [servidor MCP](/docs/mcp).
+
+O formulário de token ainda lista `sql:read` e `storage:read`, marcados como **Somente MCP**: eles liberam as ferramentas MCP `query_sql`, `list_migrations`, `list_buckets` e `list_objects`, e nada mais. Chamar as rotas REST de SQL ou de armazenamento com um token responde `403 API tokens are not accepted on this route`.
+
+## Como o acesso é aplicado \{#how-access-is-enforced\}
+
+- **Fechado por padrão.** Uma rota aceita um token somente quando declara a permissão de que precisa. Qualquer rota que não faça isso é recusada com `403`, para que um recurso novo nunca se torne acessível por token por acidente.
+- **Restrição por equipe.** Um token criado para uma equipe recebe `403` `This API token is limited to another team.` em qualquer projeto ou equipe de outra equipe, e as listas mostram apenas a própria equipe, mesmo quando você pertence a várias.
+- **Os seus direitos, nunca mais que isso.** O token age como você: alcança apenas as equipes das quais você é membro, e a sua função na equipe continua valendo para cada ação.
+
+## Erros \{#errors\}
+
+| Status | Significado |
+| --- | --- |
+| `401` | Token ausente, inválido, revogado ou expirado |
+| `403` | O token não tem a permissão (`API token is missing required scope(s): …`), a rota exige uma sessão do painel ou o alvo pertence a outra equipe |
+| `404` | O projeto ou recurso não está em uma equipe que o token alcance |

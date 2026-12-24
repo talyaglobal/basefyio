@@ -1,0 +1,43 @@
+---
+title: "関数：OAuthコード交換"
+heading: "OAuthコード交換"
+description: "basefyioの関数でOAuthの認可コードをトークンに交換し、クライアントシークレットをサーバーに留めます。アプリはPKCEと独自のリダイレクトでログインします。"
+nav: "OAuthコード交換"
+icon: "key"
+keywords: ["関数","OAuth","PKCE","認可コード","トークン交換","クライアントシークレット","リダイレクト","アプリリンク","カスタムドメイン"]
+appliesTo: "Hosted"
+---
+
+アプリがプロバイダーのアクセストークンを必要とする場合（たとえばユーザーのカレンダーを読むため）、ログインはアプリで行いますが、認可コードをトークンに交換する最後のステップには、プロバイダーのクライアントシークレットが必要です。クライアントシークレットは絶対にアプリに含めてはいけないため、このステップは関数で実行します。
+
+ユーザーがプロバイダーでアプリにログインできるようにするには、[認証](/docs/auth)で説明しているログインプロバイダーを使ってください。このガイドは、ユーザーに代わってプロバイダー自身のAPIを呼び出すためのものです。
+
+## 流れ \{#the-flow\}
+
+1. アプリは、**PKCE**（コードチャレンジ）と**独自のリダイレクト**（アプリリンクまたはWebサイトのページ）を使い、システムブラウザーでプロバイダーへのログインを開始します。
+2. プロバイダーは認可コードを付けてアプリにリダイレクトします。
+3. アプリは、コード、使用したリダイレクト先アドレス、PKCEベリファイアーを関数に送ります。
+4. 関数はクライアントシークレットを追加し、プロバイダーのトークンエンドポイントでコードを交換し、アクセストークンを返します。リフレッシュトークンはサーバーに残ります。
+
+## 関数 \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+プロバイダーのアプリ設定から`OAUTH_TOKEN_URL`、`OAUTH_CLIENT_ID`、`OAUTH_CLIENT_SECRET`を設定します。関数は`--auth user`でデプロイするため、呼び出し元はプロジェクトにログインしている必要があります。本文は`{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`で、応答は`{ "accessToken", "expiresIn", "scope" }`です。
+
+`keepRefreshToken`は、ログインしている呼び出し元のプロバイダーのリフレッシュトークンを保存する場所です（例：serviceキーで書き込むテーブル）。絶対にログに記録せず、アプリにも送らないでください。
+
+## 関数がリダイレクトしない理由 \{#why-the-function-does-not-redirect\}
+
+関数がプロバイダーのリダイレクトを自分で受け取り、アプリへリダイレクトすることもできそうですが、共有APIホストではうまくいきません。そこの関数は同じホスト上のパスにしかリダイレクトできず、Cookieも設定できません。アプリリンクへのリダイレクトには、プロジェクトの[カスタムドメイン](/docs/functions-compatibility#responses-on-the-shared-api-host)が必要です。このテンプレートはこの問題を避けています：アプリが自身のリダイレクトでコードを受け取り、そのコードを付けて関数を呼び出します。
+
+## アプリからの呼び出し \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession`はご自身のコードを表します。FlutterとSwiftでも呼び出しの形は同じです：`bf.functions.invoke('oauth-exchange', body: {...})`と`bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`。プロバイダーが`invalid_grant`を返した場合、関数はプロバイダーのエラーを`detail`に含めて502 `exchange_failed`を返します。ログインを最初からやり直してください。

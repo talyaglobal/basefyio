@@ -1,0 +1,21 @@
+{
+  "title": "Busca semântica e RAG dentro do seu backend",
+  "description": "Como adicionar busca semântica e recuperação sobre os seus próprios documentos sem um serviço vetorial separado, usando o banco de dados do projeto e o armazenamento do basefyio.",
+  "answer": "Você pode adicionar busca semântica armazenando texto como vetores no próprio banco de dados do projeto e buscando pelo significado em vez de palavras-chave, e adicionar recuperação indexando arquivos que já estão nos seus buckets de armazenamento. O basefyio oferece as duas coisas, com escolha do provedor de embeddings por projeto, então você não precisa de um serviço vetorial separado.",
+  "sections.0.heading": "O que você recebe",
+  "sections.0.bullets.0": "Busca vetorial no banco de dados do projeto: ative-a na página “IA / Embeddings” do painel, e as tabelas necessárias são criadas para você.",
+  "sections.0.bullets.1": "Escolha do provedor de embeddings: selecione o provedor e o modelo do projeto, ou use a sua própria chave.",
+  "sections.0.bullets.2": "Recuperação sobre documentos: os arquivos dos seus buckets de armazenamento podem ser indexados para que a sua aplicação possa buscá-los e citá-los.",
+  "sections.0.bullets.3": "Uma API REST: armazene texto e depois busque pelo significado com a chave anon e o token de um usuário conectado, ou com a chave service.",
+  "sections.0.bullets.4": "Clareza sobre o fluxo de dados: o painel mostra para onde o texto é enviado e a declaração de retenção do provedor, para que você possa mostrar o mesmo aos seus usuários.",
+  "sections.1.heading": "O assistente do painel",
+  "sections.1.paragraphs.0": "O painel também tem um assistente de IA com os modos Perguntar, Plano e Agente, incluído no plano Pro e superiores. No modo Agente, consultas somente leitura são executadas sozinhas dentro de uma transação somente leitura; toda instrução que altera dados ou o schema é mostrada a você primeiro e só é executada quando você aprova.",
+  "faqs.0.question": "Preciso de um banco de dados vetorial separado?",
+  "faqs.0.answer": "Não com o basefyio. Os vetores são armazenados no próprio banco de dados do seu projeto, junto com o restante dos seus dados.",
+  "faqs.1.question": "Posso escolher o provedor de embeddings?",
+  "faqs.1.answer": "Sim. O provedor e o modelo são definidos para a plataforma e podem ser substituídos por projeto, inclusive com a sua própria chave de provedor.",
+  "faqs.2.question": "O assistente de IA está no plano gratuito?",
+  "faqs.2.answer": "Não. O assistente do painel faz parte do plano Pro e superiores. Os embeddings e a recuperação sobre os seus próprios documentos não são limitados por isso.",
+  "related.0.0": "Documentação de IA e embeddings",
+  "related.1.0": "Documentação de armazenamento"
+}

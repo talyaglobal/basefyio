@@ -1,0 +1,8 @@
+{
+  "term": "UUID",
+  "aka": "Universally Unique Identifier",
+  "definition": "Eine UUID ist ein 128-Bit-Identifikator, der ohne zentrale Stelle weltweit eindeutig sein soll und oft als Primärschlüssel in verteilten Systemen dient.",
+  "body.0": "Mit UUIDs erzeugen unabhängige Systeme IDs, die nicht kollidieren — praktisch für verteilte Apps, vom Client erzeugte Schlüssel und das Zusammenführen von Daten aus mehreren Quellen.",
+  "body.1": "Anders als fortlaufende Ganzzahlschlüssel verraten UUIDs keine Zeilenzahlen und lassen sich offline erzeugen, sind aber größer und weniger indexfreundlich; neuere zeitlich sortierte Varianten verbessern die Lokalität.",
+  "body.2": "SQL-Datenbanken unterstützen UUIDs nativ als Typ und können sie erzeugen, was sie für viele Schemas zu einer praktischen Wahl als Primärschlüssel macht."
+}

@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "O endpoint de token do provedor.",
+  "OAUTH_CLIENT_ID": "O client id das configurações do app no provedor.",
+  "OAUTH_CLIENT_SECRET": "O client secret das configurações do app no provedor."
+}

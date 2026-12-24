@@ -1,0 +1,8 @@
+{
+  "term": "ORM",
+  "aka": "Object-Relational Mapping",
+  "definition": "ORM (nesne-ilişkisel eşleme), veritabanı tablolarını programlama dilinizdeki nesnelere eşleyen bir kütüphanedir; ham SQL yazmadan veri sorgulamanıza ve kalıcı hale getirmenize izin verir.",
+  "body.0": "ORM’ler satırlar ile dil nesneleri arasında çeviri yapar; CRUD'u, ilişkileri ve migration'ları türlü bir API ile yönetir. Geliştirmeyi hızlandırır ve tekrarlayan kodu azaltır.",
+  "body.1": "Ödünleşimi, gerçekte hangi SQL'in çalıştığını gizleyebilen bir soyutlama katmanıdır; bu bazen N+1 sorguları gibi performans sürprizlerine yol açar. Birçok ekip yaygın erişim için ORM’i, karmaşık sorgular için ham SQL'i birlikte kullanır.",
+  "body.2": "Otomatik oluşturulan REST API farklı bir yol sunar: ORM olmadan şemanız üzerinde bir sorgu arayüzü elde edersiniz ve gerektiğinde ham SQL yine kullanılabilir."
+}

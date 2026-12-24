@@ -1,0 +1,7 @@
+{
+  "term": "Clé primaire",
+  "definition": "Une clé primaire est une colonne (ou un ensemble de colonnes) qui identifie de manière unique chaque ligne d’une table ; la base impose qu’elle soit unique et non nulle.",
+  "body.0": "Toute table bien conçue possède une clé primaire, pour que chaque ligne puisse être désignée sans ambiguïté. La base rejette les valeurs en double ou nulles dans la clé, ce qui garantit l’identité.",
+  "body.1": "Les clés sont souvent artificielles (identité générée automatiquement ou UUID) ou naturelles (une valeur unique du monde réel, comme un e-mail). Les clés artificielles sont courantes parce qu’elles sont stables et compactes.",
+  "body.2": "Les clés primaires sont les cibles que référencent les clés étrangères : elles forment l’ossature de l’intégrité relationnelle."
+}

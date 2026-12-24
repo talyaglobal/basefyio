@@ -18,10 +18,12 @@ import {
 import { buildMetadata } from "@/lib/seo/metadata";
 import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { formatDate } from "@/lib/i18n/dates";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
-import { PLAN_FACT_LINE } from "@/lib/content/plan-facts";
+import { planLineArgs } from "@/lib/about-plan-args";
+import { PLAN_DATA } from "@/lib/content/plan-facts";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
 import {
@@ -42,9 +44,15 @@ export function generateStaticParams() {
   return getComparisonSlugs().map((slug) => ({ slug }));
 }
 
+/** The record in the reader's language, or in English while it has no translation. */
+async function find(slug: string) {
+  const record = getComparison(slug);
+  return record && localizeRecord("compare", record, (await getSiteLocale()).locale);
+}
+
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
-  const c = getComparison(params.slug);
+  const c = await find(params.slug);
   if (!c) {
     const meta = await getTranslations("content.meta");
     return { title: meta("notFound"), robots: { index: false } };
@@ -60,7 +68,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 export default async function ComparisonPage(props: Params) {
   const params = await props.params;
-  const c = getComparison(params.slug);
+  const c = await find(params.slug);
   if (!c) notFound();
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
@@ -69,10 +77,12 @@ export default async function ComparisonPage(props: Params) {
   const updated = c.lastUpdated ?? GEO_PASS_UPDATED;
   const reviewed = c.lastUpdated ?? COMPARISONS_FILE_REVIEWED;
 
-  const body = await bodyLanguage(`/compare/${c.slug}`);
-  const [t, head, shared, pages, closing, locale, trail] = await Promise.all([
+  const [language, { contentLocale }] = await Promise.all([recordLanguage(), getSiteLocale()]);
+  const body = language(`/compare/${c.slug}`);
+  const [t, head, own, shared, pages, closing, locale, trail] = await Promise.all([
     getTranslations("content.compare"),
     getHeadTranslations("content.compare"),
+    getHeadTranslations("content"),
     getTranslations("content"),
     getTranslations("shell.nav.items"),
     getTranslations("shell.closing"),
@@ -122,7 +132,7 @@ export default async function ComparisonPage(props: Params) {
         <Block title={t("verdict")} first>
           <Measure>
             <p className="text-prose text-foreground" {...body}>
-              {c.quickAnswer ?? c.positioning} {PLAN_FACT_LINE}
+              {c.quickAnswer ?? c.positioning} {own("planLine", planLineArgs(PLAN_DATA, contentLocale))}
             </p>
             {c.quickAnswer ? (
               <>

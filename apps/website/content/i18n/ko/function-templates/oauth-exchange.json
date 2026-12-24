@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "제공업체의 토큰 엔드포인트.",
+  "OAUTH_CLIENT_ID": "제공업체 앱 설정의 클라이언트 id.",
+  "OAUTH_CLIENT_SECRET": "제공업체 앱 설정의 클라이언트 시크릿."
+}

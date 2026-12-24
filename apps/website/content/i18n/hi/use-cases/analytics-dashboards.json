@@ -1,0 +1,19 @@
+{
+  "label": "Analytics डैशबोर्ड",
+  "title": "Analytics डैशबोर्ड के लिए बैकएंड — पूरी SQL ताक़त",
+  "description": "basefyio पर analytics डैशबोर्ड बनाएँ: पूरे SQL से डेटा aggregate करें, REST API से metrics दें, और रोल व रो-लेवल सिक्योरिटी से ऐक्सेस नियंत्रित करें।",
+  "intro": "डैशबोर्ड aggregation पर टिके होते हैं — sum, group-by, time bucket और joins। basefyio इन क्वेरी के लिए पूरा SQL, साथ में REST API और ऐक्सेस कंट्रोल देता है, ताकि आप अलग analytics बैकएंड खड़ा किए बिना metrics शिप कर सकें।",
+  "benefits.0.title": "असली SQL aggregation",
+  "benefits.0.body": "अपने डैशबोर्ड के metrics निकालने के लिए SQL में group-by, window functions और date bucketing इस्तेमाल करें।",
+  "benefits.1.title": "views को एंडपॉइंट की तरह",
+  "benefits.1.body": "जटिल metrics के लिए SQL views परिभाषित करें और किसी भी टेबल की तरह REST API से पढ़ें।",
+  "benefits.2.title": "सीमित दायरे वाला ऐक्सेस",
+  "benefits.2.body": "रो-लेवल सिक्योरिटी और रोल पक्का करते हैं कि हर यूज़र या tenant सिर्फ़ अपने analytics देखे।",
+  "benefits.3.title": "अपना डेटा अपने पास",
+  "benefits.3.body": "अपने इन्फ़्रास्ट्रक्चर पर सेल्फ़-होस्ट करें और analytics डेटा अपने नियंत्रण में रखें।",
+  "codeTitle": "view से रोज़ के ऐक्टिव यूज़र",
+  "faqs.0.question": "क्या मैं basefyio पर डैशबोर्ड बना सकता हूँ?",
+  "faqs.0.answer": "हाँ। पूरा SQL होने से आप aggregation क्वेरी और views लिख सकते हैं, फिर चार्ट और metrics के लिए उन्हें REST API से पढ़ सकते हैं।",
+  "faqs.1.question": "जटिल metric को frontend तक कैसे पहुँचाएँ?",
+  "faqs.1.answer": "क्वेरी को समेटने वाला SQL view बनाएँ, और वह टेबल की तरह REST API से उपलब्ध हो जाता है, ऐक्सेस रो-लेवल सिक्योरिटी से नियंत्रित रहता है।"
+}

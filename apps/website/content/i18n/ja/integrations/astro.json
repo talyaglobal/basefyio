@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + Astro：コンテンツとアプリのバックエンド",
+  "description": "Astroでbasefyioを使い、動的なデータ、認証、ストレージを実現します。basefyio-js SDKはAstroのコンポーネントとサーバーエンドポイントで動作します。",
+  "intro": "Astroは、インタラクティブな部分を島として持つ高速なコンテンツサイトに最適です。basefyioは、必要なときに動的なバックエンド（データベース、認証、ストレージ）を追加します。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "anonキーにはPUBLIC_の環境変数を使います。昇格したアクセスが必要なサーバーエンドポイントでは、公開されない変数のserviceキーを使います。",
+  "usageTitle": "ページでデータを取得する",
+  "benefits.0.title": "ビルド時またはリクエスト時に取得",
+  "benefits.0.body": "Astroの出力モードに応じて、SSGでもSSRでもフロントマターでSDKを使えます。",
+  "benefits.1.title": "バックエンドを段階的に追加",
+  "benefits.1.body": "Astroのコンテンツの速さを保ち、動的なデータが必要な箇所だけbasefyioを使います。",
+  "benefits.2.title": "認証とストレージも用意済み",
+  "benefits.2.body": "サーバーエンドポイントでbf.authとbf.storageを利用できます。",
+  "faqs.0.question": "basefyioはAstroのSSRとSSGで動作しますか？",
+  "faqs.0.answer": "はい。コンポーネントのフロントマターやエンドポイントでSDKを呼び出します。SSGではビルド時に、SSRではリクエストごとにデータを取得します。",
+  "faqs.1.question": "インタラクティブで認証付きの島を追加できますか？",
+  "faqs.1.answer": "はい。SDKとanonキーを使ってフレームワークの島（React、Vue、Svelte）を作れば、認証付きのインタラクティブなコンポーネントになります。"
+}

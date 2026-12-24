@@ -10,7 +10,7 @@ import { COVER_TONES, PostCover } from "@/components/page/post-cover";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { formatDate } from "@/lib/i18n/dates";
-import { recordLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
 import type { TextLanguage } from "@/lib/i18n/text-language";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts } from "@/lib/content/blog";
@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogIndex() {
-  const posts = getAllPosts();
+  const posts = getAllPosts((await getSiteLocale()).locale);
   const [t, language] = await Promise.all([getTranslations("content.blog"), recordLanguage()]);
   const [featured, ...rest] = posts;
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");

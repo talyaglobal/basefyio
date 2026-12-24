@@ -259,6 +259,9 @@ export interface ProjectActivityItem {
   kind: string;
   title: string;
   detail: string | null;
+  /** What `title` and `detail` say, when they are sentences of the API; read by useActivityText(). */
+  titleCode?: TextCode;
+  detailCode?: TextCode;
   metadata: unknown;
   createdAt: string;
   userId: string | null;

@@ -1,0 +1,69 @@
+---
+title: "Fonksiyonlar: zamanlanmış işler"
+heading: "Zamanlanmış işler"
+description: "Bir basefyio Fonksiyonu'nu saat dilimi, yeniden denemeler ve Şimdi çalıştır düğmesiyle bir cron takvimine göre çalıştırın: çalıştırmaların nasıl yapıldığı, atlandığı ve yeniden denendiği; örnek olarak bir temizlik işi."
+nav: "Zamanlanmış işler"
+icon: "terminal"
+keywords: ["fonksiyonlar","cron","zamanlama","zamanlanmış","saat dilimi","yeniden deneme","şimdi çalıştır","temizlik","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+Zamanlama, bir fonksiyonu bir cron takvimine göre çağırır: her gece eski satırları temizlemek, günlük özet göndermek, bir önbelleği yenilemek. Zamanlanmış bir çalıştırma fonksiyonun normal bir çağrısıdır; yani bir fonksiyonda yapabildiğiniz her şeyi bir işte de yapabilirsiniz.
+
+## Örnek: gece temizliği \{#an-example-nightly-clean-up\}
+
+Şablon, bir tablodan belirli bir gün sayısından eski satırları siler. Bir zamanlama (veya servis anahtarı taşıyan bir çağrı) dışındaki her çağıranı reddeder; böylece tek başına bir proje anahtarı temizliği başlatamaz.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Ardından zamanlamayı ekleyin. Bu, İstanbul saat diliminde her gün 03:15'te çalışır, başarısız bir çalıştırmayı en fazla iki kez yeniden dener ve temizlenecek tabloyu geçirir:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+Fonksiyon satır siler; bu yüzden önce tablonun bir kopyasında deneyin.
+
+## Bir çalıştırma nasıl yapılır \{#how-a-run-is-made\}
+
+- Her çalıştırma fonksiyonu `POST` ile çağırır. JSON gövdesi zamanlamanın `payload` değeridir (en fazla 64 KiB) ve `x-bf-trigger: cron` başlığı ayarlanır.
+- Çağrı service role olarak çalışır: istek, projenin servis anahtarını `apikey` ve `Authorization` içinde taşır. Bu yüzden `key` veya `user` modundaki bir fonksiyon onu kabul eder. Zamanlamayı bir çağırandan ayırması gereken bir fonksiyon, şablonun yaptığı gibi `x-bf-trigger` başlığını kontrol eder.
+- Çalıştırmalar fonksiyonun çağrılarında `cron` tetikleyicisiyle görünür ve her çağrı gibi aylık çağrılara ve limitlere sayılır.
+- Aynı zamanlamanın önceki çalıştırması hâlâ sürerken bir çalıştırma **atlanır**.
+- Duraklatılmış veya uyuyan bir proje zamanlamayla uyandırılmaz.
+
+## Cron ve saat dilimi \{#cron-and-time-zone\}
+
+İfadenin beş alanı vardır: dakika, saat, ayın günü, ay, haftanın günü. Zamanlamanın **saat diliminde** okunur; bu, `Europe/Istanbul` veya `America/New_York` gibi bir IANA adıdır; varsayılan `UTC`'dir.
+
+Yaz saati değişiklikleri saat dilimini izler: var olmayan bir yerel saat (ilkbaharda atlanan saat) çalışmaz, iki kez yaşanan bir yerel saat (sonbaharda tekrarlanan saat) ise bir kez çalışır.
+
+İki çalıştırma arasındaki en kısa aralık Free planda 5 dakika, ücretli planlarda 1 dakikadır. Bir fonksiyonda en fazla 10, bir projede en fazla 100 zamanlama olabilir.
+
+## Yeniden denemeler \{#retries\}
+
+Bir zamanlamanın 0 ile 3 arasında bir `maxRetries` değeri vardır (varsayılan 0). Yalnızca geçici görünen başarısızlıklar yeniden denenir: 5xx yanıtı, zaman aşımı, çökme ve çalışma ortamı kullanılamadığı için yapılan ret. Kendi kodunuzdan gelen 4xx yanıtı yeniden **denenmez**, çünkü tekrar çalıştırmak aynı yanıtı verir.
+
+Başarısız bir çalıştırma 1, 2 ve 4 dakika sonra, `maxRetries` sayısına kadar yeniden denenir. Zamanlamanın bir sonraki normal çalıştırması başladığında bekleyen yeniden deneme bırakılır. Zamanlamanın görünümü mevcut `attempt` değerini, sonraki yeniden denemenin zamanını (`retryAt`) ve `lastError` değerini gösterir. Son yeniden denemeden sonra hâlâ başarısız olan bir çalıştırma [uyarı](/docs/functions-observability#alerts) gönderebilir.
+
+## Şimdi çalıştır \{#run-now\}
+
+Şimdi çalıştır, bir işi beklemeden test edebilmeniz için zamanlamanın veri yükü ve `cron` tetikleyicisiyle hemen bir çalıştırma başlatır. Panelde (Zamanlamalar sekmesi) ve API'de bulunur:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+Şimdi çalıştır bir kez denenir: bir başarısızlık `lastError` içinde görünür ama yeniden denenmez ve uyarı göndermez; düzenli takvim olduğu gibi kalır. O zamanlamanın önceki çalıştırması hâlâ sürüyorsa yanıt 409 `SCHEDULE_RUNNING` olur. Şimdi çalıştır, kodunuzu servis anahtarıyla çalıştırdığı için deploy ile aynı izinleri gerektirir.
+
+## Zamanlamaları yönetin \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Bir fonksiyonu silmek zamanlamalarını da siler. Rotalar ve hata kodları (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) [Functions API başvurusu](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules) belgesindedir.

@@ -1,0 +1,255 @@
+---
+title: "セキュリティと行レベルセキュリティ"
+heading: "セキュリティと行レベルセキュリティ"
+description: "basefyioのセキュリティモデル：APIキー、JWT認証、行レベルセキュリティ（RLS）のポリシー、推奨される使い方。"
+nav: "セキュリティとRLS"
+icon: "shield"
+keywords: ["行レベルセキュリティ","ポリシー","認証","権限","rls","apiキー"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyioは多層のセキュリティモデルを採用しています。APIキーがリクエストを認証し、JWTトークンがユーザーを識別し、データベースの行レベルセキュリティ（RLS）ポリシーがデータベースのレベルでデータへのアクセスを制御します。
+
+## 認証の流れ \{#authentication-flow\}
+
+```text
+Client → API Key (apikey header) → Platform API
+  │
+  ├── Anonymous access (anon key, no JWT)
+  │   └── database role: anon
+  │
+  └── Authenticated access (anon key + JWT Bearer)
+      └── database role: authenticated
+          └── RLS policies filter rows based on auth.uid()
+
+Server → Service Key (apikey header)
+  └── database role: service_role (bypasses RLS)
+```
+
+## APIキー \{#api-keys\}
+
+| キー | 使う場所 | RLS | アクセスレベル |
+| --- | --- | --- | --- |
+| **anonキー** | クライアント側（ブラウザー、モバイル） | 適用される | RLSポリシーが許可する行のみ |
+| **serviceキー** | サーバー側のみ | 適用されない | すべてのデータにフルアクセス |
+
+**serviceキーは、クライアント側のコード、公開リポジトリ、ブラウザーの開発者ツールに絶対に露出させないでください。**
+
+## 公開されているanonキーで実行できるSQL \{#anon-sql\}
+
+anonキーはWebページやアプリに含まれて配布されるため、誰にでも知られるものとして扱ってください。REST APIに加えて、`POST /api/sql/execute`にSQLのテキストを送ることもできます。`bf.sql()`とSDKのクエリビルダーはこのルートを使います。**そこでデータを守るのは行レベルセキュリティと付与した権限であり、キーでも、許可される文の一覧でもありません。** `anon`が読み取れて、行レベルセキュリティがオフのテーブルは、誰でもすべての行を読めます。
+
+文は、プロジェクト専用のデータベースで`anon`ロールとして実行されます。リクエストに有効なユーザートークンも含まれる場合は`authenticated`として実行されます。
+
+| | anonキーを使う場合（ログインの有無を問わず） |
+| --- | --- |
+| **許可される文** | `SELECT`、`WITH`、`INSERT`、`UPDATE`、`DELETE`、`VALUES`、`TABLE`、`EXPLAIN`。ロールの権限とポリシーが許可する範囲に限ります。自動付与を使う場合、`anon`は新しいテーブルを読み取るだけで、`authenticated`は読み書きできます。ドキュメントのコレクションは両方に読み書きを付与し、行レベルセキュリティが有効な状態で始まるため、ポリシーだけが判断します |
+| **拒否：スキーマと権限** | 上記以外の語で始まるものすべて：`CREATE`、`ALTER`、`DROP`、`TRUNCATE`、`GRANT`、`REVOKE`、`COPY`、`DO`、`CALL`、`SET`、`RESET`、`BEGIN`、`COMMIT`など |
+| **拒否：別のユーザーへのなりすまし** | ロールやログインユーザーの変更（`SET ROLE`、`SET LOCAL ROLE`、`set_config()`、`request.jwt.*`）。`auth.uid()`はサーバーが検証したトークンから取得します |
+| **拒否：抜け道** | テキストで渡されたSQLを実行する関数（`query_to_xml()`、`ts_stat()`、`crosstab()`、`dblink()`）、サーバー上のファイル、ラージオブジェクト、`pg_sleep()`、`pg_settings` |
+| **拒否：`SECURITY DEFINER`関数** | `anon`の場合、意図的にその関数を`anon`に公開していない限り、そのような関数を含む文には`403`が返ります |
+| **他のプロジェクト** | キーは自分のプロジェクトでのみ有効です。他のプロジェクトのIDには`403`が返ります |
+
+### 行以外にキーで見えるもの \{#what-the-key-can-see-besides-your-rows\}
+
+PostgreSQLはすべてのロールにシステムカタログの読み取りを許可しており、一般的なドライバーやツールが依存するため、basefyioはこれを隠していません。そのため、anonキーを持つ人は誰でも次のものを一覧できます。
+
+- **自分のデータベースの構造**：テーブル、カラム、関数の名前、ポリシーの本文、関数とビューのソース。これらには行レベルセキュリティは適用されません。関数、ビュー、ポリシー、コメントに、パスワード、APIキー、その他のシークレットを絶対に書かないでください。
+- **共有クラスター内のデータベースとロールの名前**：`pg_database`と`pg_roles`はPostgreSQLサーバー全体に属するため、他のプロジェクトやプラットフォームのデータベースとロールも一覧に表示され、相手からも自分のものが見えます。プロジェクトのデータベース名は生成されたもの（`kb_`とランダムな文字）で、プロジェクト名や顧客名は含まれません。自分で名前を付けた追加ロールは、その名前が表示されます。
+
+**これらの名前からデータにアクセスすることはできません。** 1つの接続は1つのデータベースにしか到達しません。プロジェクトのロールはそのプロジェクトのデータベースにのみ接続でき、他のプロジェクトのデータベースにも、プラットフォーム自体のデータベースにも接続できません。`dblink`と外部サーバーは拒否され、パスワードハッシュ（`pg_authid`、`pg_shadow`）は読み取れません。
+
+### チェックリスト \{#checklist\}
+
+1. `anon`や`authenticated`が到達できるすべてのテーブルで行レベルセキュリティを有効にし、アクセスの種類ごとにポリシーを書きます。[改善提案](/docs/advisors)に、設定していないテーブルが一覧表示されます。
+2. 権限を付与するまで新しいテーブルを閉じておきたい場合は、[データアクセスの設定](#data-access)で**新しいテーブルにAPIアクセスを自動で許可**をオフにします。
+3. ビューは`security_invoker = true`で作成します。指定しないと、ビューはテーブルのポリシーを無視して読み取ります（[データアクセスの設定](#data-access)の注記を参照）。
+4. 外部の人の立場でテストします。anonキーだけで`SELECT * FROM your_table`を送り、返る内容を確認します。
+5. それ以上の権限が必要な処理は、自分のサーバーで、serviceキーかデータベースへの直接接続を使って実行します。
+
+このルートでデータベースに届くすべての文は、プロジェクトのSQL監査ログに記録されます。正確な一覧は[SQL APIリファレンス](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md)にあります。
+
+## JWTトークン \{#jwt-tokens\}
+
+ユーザーがログインすると、basefyioはユーザーID、メールアドレス、ロールを含むJWTを発行します。JWTはRS256で署名され、プロジェクトの認証レルムのJWKSエンドポイントに照らして検証されます。別のサービスでトークンを確認するには、[別のサービスでのトークン検証](/docs/auth#jwks)を参照してください。クレームはヘルパー関数を通じてRLSポリシーから参照できます。
+
+| 関数 | 戻り値 | 使用例 |
+| --- | --- | --- |
+| `auth.uid()` | 現在のユーザーID（JWTの`sub`） | `WHERE user_id = auth.uid()` |
+| `auth.jwt()` | JWTの全クレーム（JSON） | `WHERE auth.jwt()->>'email' = email` |
+| `auth.role()` | 現在のロール名 | `WHERE auth.role() = 'authenticated'` |
+| `auth.email()` | 現在のユーザーのメールアドレス | `WHERE owner_email = auth.email()` |
+
+## 行レベルセキュリティ（RLS） \{#row-level-security-rls\}
+
+すべてのプロジェクトデータベースには、RLSポリシーの対象となる3つのロールがあらかじめ用意されています。RLS自体はテーブルごとに有効にします。新しいテーブルは**設定 → データアクセス**の**新しいテーブルで行レベルセキュリティを有効にする**スイッチで、それ以外のテーブルは[テーブルでRLSを有効にする](#enable-rls-on-a-table)のステートメントで有効にします。ロールは次のとおりです。
+
+- `anon` — 未認証のユーザー（公開アクセス）
+- `authenticated` — ログインしたユーザー（JWT検証済み）
+- `service_role` — サーバー側のデータアクセス（すべてのRLSを通らず、全行を読み書きします）
+
+APIは、トランザクション内で`SET LOCAL ROLE`を使い、リクエストの認証状況に応じて適切なロールに自動で切り替えます。
+
+3つとも**データ**用のロールで、テーブルと関数の権限を持ちますが、スキーマの権限は持ちません。`service_role`を含め、どれも`CREATE TABLE`や`CREATE VIEW`などのDDLを実行できないため、プロジェクトのキーが漏洩してもスキーマは変更できません。スキーマの変更はデータベースの所有者が行います。[スキーママイグレーション](/docs#schema-migrations)を参照してください。
+
+### RLSポリシーを書く \{#writing-rls-policies\}
+
+ダッシュボードのSQLエディターでポリシーを作成します。
+
+```sql
+-- Users can only read their own data
+CREATE POLICY "Users read own data" ON profiles
+  FOR SELECT
+  TO authenticated
+  USING (user_id = auth.uid());
+
+-- Users can insert their own profile
+CREATE POLICY "Users insert own profile" ON profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+-- Users can update their own profile
+CREATE POLICY "Users update own data" ON profiles
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Public data readable by everyone
+CREATE POLICY "Public posts readable" ON posts
+  FOR SELECT
+  TO anon, authenticated
+  USING (published = true);
+
+-- Only authors can edit their posts
+CREATE POLICY "Authors edit own posts" ON posts
+  FOR UPDATE
+  TO authenticated
+  USING (author_id = auth.uid());
+```
+
+### テーブルでRLSを有効にする \{#enable-rls-on-a-table\}
+
+```sql
+-- Enable RLS (required before policies take effect)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Force RLS for table owner too (recommended)
+ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
+```
+
+### FORCE ROW LEVEL SECURITYのテーブルに初期データを入れる \{#seeding-forced-rls\}
+
+強制設定したテーブルは所有者にもポリシーを適用するため、SQLエディターからの`INSERT`は拒否されます。同じ実行の先頭に`SET LOCAL ROLE service_role;`を入れてください。RLSを通らなくなり、その実行の終了とともに解除されます（`LOCAL`のない`SET ROLE`は拒否されます）。
+
+```sql
+SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
+```
+
+## データアクセスの設定 \{#data-access\}
+
+**設定 → データアクセス**には、プロジェクトのキーがテーブルにどう到達するかを決める3つのスイッチがあります。それぞれ個別に保存され、**それ以降に**作成するテーブルに適用されます。既存のテーブルは、現在の権限と行レベルセキュリティの設定を維持します。
+
+| スイッチ | 内容 |
+| --- | --- |
+| **Data APIを有効にする** | `public`スキーマのテーブルを、プロジェクトのキーを使ってRESTで提供します。オフの場合、RESTエンドポイントは`403`を返します。ダッシュボード、SQLエディター、認証、ストレージは引き続き動作します。 |
+| **新しいテーブルにAPIアクセスを自動で許可** | `public`の新しいテーブルに`anon`（読み取りのみ）と`authenticated`（読み書き）の権限を、そのシーケンスには`authenticated`の権限を付与し、キーで到達できるようにします。どの行かは引き続き行レベルセキュリティが決めます。 |
+| **新しいテーブルで行レベルセキュリティを有効にする** | `public`の新しいテーブルはすべて行レベルセキュリティが有効な状態で始まるため、ポリシーを追加するまでキーではどの行も読めません。 |
+
+これらのスイッチより前からあるプロジェクトは、Data APIと自動付与がオン、新しいテーブルの行レベルセキュリティがオフです。**新規プロジェクト**のダイアログには、そのサーバーで新しいプロジェクトが最初に持つ値が表示されます。basefyioは、自動付与をオフにして権限を自分で管理することを推奨します。スイッチの下の**テーブル権限を厳格化**は、行レベルセキュリティの対象外の権限（テーブルを空にする、参照、トリガー）を、既存と新規のテーブルの`anon`と`authenticated`から取り消します。行の読み書きは引き続き動作します。
+
+<Callout tone="warning" label="ビューと自動付与">
+
+自動付与は、`public`の新しい*テーブルとビュー*に対するデフォルト権限ですが、行レベルセキュリティのスイッチはテーブルにのみ適用されます。ビューは所有者の権限で実行されるため、`security_invoker = true`がないと、下にあるテーブルをそのポリシーなしで読み取ります。そのため自動付与がオンの場合、このオプションのない新しいビューは、`anon`がanonキーで読み取れてしまい、ポリシーが隠すはずの行を返すことがあります。ビューはこのオプションを付けて作成するか、APIロールから権限を取り消してください。
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker`にはPostgreSQL 15以降が必要です。[改善提案](/docs/advisors)のページには、このチェック（`security_definer_view`）と、古いサーバーでの対処法が載っています。
+
+</Callout>
+
+APIでは、`PATCH /api/projects/:id/data-access`が`{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }`を受け付け、`POST /api/projects/:id/data-access/tighten`が権限を厳格化します（ダッシュボードのセッション、または`settings:write`を持つトークンが必要です）。
+
+## チェックリスト：Supabaseからスキーマをインポートする \{#importing-schemas\}
+
+- **`auth.uid()`はuuidを返します**。2026年12月以降に作成したプロジェクトが対象で、uuidカラムの`DEFAULT auth.uid()`や`user_id = auth.uid()`はそのまま動作します。それより古いプロジェクトはtextを返すため、uuidカラムに対する`user_id = auth.uid()`は`operator does not exist: uuid = text`で失敗します。まだどこでも使っていないうちに、「データベース → ポリシー」を開いて*uuidに切り替え*を選んでください。そうでない場合は`user_id::text = auth.uid()`で比較します。`select pg_typeof(auth.uid())`で確認できます。Supabaseからインポートしたプロジェクトは、すでにuuid版です。textのカラムは、どちらの場合も`owner_id = auth.uid()::text`で比較します。
+- **`auth.email()`**、`auth.jwt()`、`auth.role()`があり、ログインユーザーのトークンを読み取ります。
+- **`auth.users`テーブルはありません。** ユーザーはプロジェクトの認証サービスにあるため、`REFERENCES auth.users(id)`を削除し、`user_id uuid NOT NULL DEFAULT auth.uid()`は残します。必要な名前やメールアドレスは、独自の`profiles`テーブルに保存してください。
+- **`CREATE EXTENSION`**：拡張機能は「データベース → 拡張機能」でオンにします。その後は、同じ拡張機能の`CREATE EXTENSION IF NOT EXISTS`の行は通知とともにスキップされるため、スクリプトは変更せずに実行できます。それ以外の形式は引き続き拒否されます。
+- **`GRANT`、`REVOKE`、`ALTER DEFAULT PRIVILEGES`の文**はSQLエディターで拒否されます。「設定 → データアクセス」が新しいテーブルを`anon`と`authenticated`に付与します。独自の権限は、データベースへの直接接続でpsqlを使い、プロジェクトの所有者としてマイグレーションを実行して設定してください。
+- **`SET ROLE service_role`**：`SET LOCAL ROLE service_role;`を使います（上記参照）。
+- **マイグレーションファイル**：SQLエディターの*.sqlファイルを開く*は、最大2 MBのファイルを新しいタブに読み込みます。「実行」を押すまで実行されないため、先に上記の修正を適用できます。それより大きいダンプは、データベースへの直接接続でpsqlを使います。
+
+## データベースへの直接接続のネットワークアクセス \{#network-access\}
+
+プロジェクトは、データベースへの直接接続（「接続」ページのホスト。`psql`、pgAdminなどのツールが使います）を開けるアドレスを制限できます。暗号化は別の話で、ホスティング版では、すべてのプロジェクトでTLSが常に必須です。ダッシュボード、REST API、プラットフォーム自体のアクセスは、このルールで遮断されることはありません。
+
+プロジェクトの**設定 → ネットワークアクセス**を開き、**一覧のアドレスのみ許可**をオンにして、IPv4またはIPv6のアドレスや範囲（CIDR、1行に1つ）を最大50件入力して保存します。一覧が空の場合はすべてのアドレスを許可します。自分のアドレスを含まない一覧を保存するときは、先に確認を求められます。同じ設定は、プロジェクトの`network-restrictions` APIルートでも利用できます。
+
+- **ホスティング版ではTLSが常に必須です。** データベースのプーラーは、すべてのプロジェクトで暗号化されていない接続を拒否します（エラーには暗号化接続が必要である旨が示されます）。そのため、カードには**TLS：必須**と表示され、スイッチはありません。接続文字列に`sslmode=require`を追加してください。セルフホスト版では、運用者が平文を受け付けるモードでプーラーを動かすことがあるため、プロジェクトごとの**TLSを必須にする**スイッチが引き続き使えます。
+- **アドレス一覧はデフォルトでオフです。** 一覧のないプロジェクトは、正しいパスワードがあればどこからの接続も受け付けます（TLS経由）。
+- **保存しても適用されるとは限りません。** アドレス一覧が効力を持つのは、プラットフォームの運用者がデータベースゲートを有効にした環境だけです。このゲートは、接続プーラーの手前で実際のクライアントアドレスを読み取ります。それまでアドレス一覧は**適用されません**。保存はできますが、誰も遮断しません。「設定」のカードはスイッチに**まだ適用されていません**と表示し、アドレス一覧は保存されているが適用されていない、またはまだクライアントを区別できないと示します。セキュリティ対策として頼らないでください。常に有効な保護はTLSです。
+- **セルフホスト：** 運用者向けの設定は`PGBOUNCER_NETWORK_RESTRICTIONS`（プーラー自体のルール。直接プーラーに到達するクライアント向け）と`PGBOUNCER_GATE_RULES`（ゲート）です。詳細：[docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md)。
+
+拒否されたクライアントには、拒否されたアドレスを示す標準のSQL接続エラー（`28000`）が返ります。
+
+## データベースサーバーを検証する \{#database-tls\}
+
+暗号化だけでは、通信の相手が誰かはクライアントにわかりません。各プロジェクトには専用の認証局（CA）があります。そのプロジェクトのためだけに作られ、プロジェクト自身のデータベースアドレス（`<project-id>.db.basefyio.com`）にのみ有効です。このCAを使い、`sslmode=verify-full`で接続するクライアントは、自分のプロジェクトのデータベースではないサーバーを拒否します。そのため、中間者は、プーラーが暗号化接続の中で求めるパスワードを収集できません。
+
+- **ダウンロード：** CA証明書は公開情報です。**CA証明書をダウンロード**は「接続」ページと**設定 → データベースTLS**にあります。CIやサーバー向けに、`GET /api/public/projects/<project-id>/database-ca.crt`がログインなしで返します。CAの秘密鍵がプラットフォームの外に出ることはありません。
+- **フィンガープリントと有効期限：** 「データベースTLS」カードには、CAのSHA-256フィンガープリント、CAの期限、サーバー証明書の期限が表示されます。サーバー証明書は同じCAの下で自動更新されるため、CAを持つクライアントは引き続き動作します。
+- **対象の接続：** ホスティング版では、プーラー（ポート`6432`）も、プーラーを通さないデータベースへの直接セッション（ポート`5432`）も、プロジェクト専用のアドレスでプロジェクトのCAを使って検証できます。従来の共有アドレス`db.basefyio.com:6432`は暗号化されたままですが、全プロジェクト共通の証明書を提示するため検証できません。直接接続はプロジェクトごとに上限があり（数は「接続」ページに表示されます。APIレプリカごとに数え、プラットフォーム全体の上限もあります）、マイグレーション、`LISTEN`/`NOTIFY`、アドバイザリーロック向けです。
+- **準備ができるまで表示されません：** カード、接続文字列、ダウンロードは、プロジェクトに証明書が発行され、検証用アドレスが稼働してから表示されます。従来の接続文字列は、いずれの場合も引き続き使えます。
+- **クライアントの設定：** psql、node-postgres、postgres.js、Prisma、psycopg、pgx、JDBC向けの正確な文字列は、[外部データベースアクセス](/docs/connect#verify-full)にあります。Prismaは他と異なる形式が必要で、postgres.jsはCAをオプションとして渡す必要があります。
+
+## カスタムドメイン \{#custom-domains\}
+
+デプロイ環境でこの機能を有効にしている場合、プロジェクトは`api.example.com`のような独自のホスト名で、専用のTLS証明書を使ってAPIを提供できます。**プラットフォームの運用者が有効にするまではオフ**です。オフの場合、プロジェクトの「設定」に**カスタムドメイン**カードは表示されないため、ホスティング版やお使いの環境では利用できないことがあります。チームで有効化が必要なアドオンで、有効化するまではカードに申し込み方法が表示されます。
+
+1. **設定 → カスタムドメイン**でホスト名を追加します。ダッシュボードに2つのDNSレコードが表示されます。指定されたターゲットへの`CNAME`と、ホスト名を管理していることを証明する`TXT`レコードです。
+2. レコードを設定して**検証**を選びます。両方のレコードが見つかるまで、証明書は要求されません。
+3. 証明書が発行されると、ドメインは**有効**になります。ステータスは検証中、発行中、有効の順に進み、7日以内にレコードが見つからない場合は失敗になります（もう一度「検証」を選ぶと待機がやり直されます）。
+
+プロジェクトのAPIキーは、自分のプロジェクトのカスタムドメインでのみ有効です。他のプロジェクトのキーは`403`で拒否されます。プラットフォーム自体のドメイン配下の名前は登録できません。運用者向けの設定とクラスターの手順：[docs/ops/custom-domains.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md)。
+
+## 推奨される使い方 \{#best-practices\}
+
+- ユーザーデータを保存するテーブルでは、**必ずRLSを有効にします**。RLSがないと、`anon`ロールはすべてを読み取れます。
+- **クライアントにはanonキーを使います**。serviceキーは、サーバー側のコード（バックエンドAPI、cronジョブ、管理スクリプト）でのみ使ってください。
+- **ポリシーを十分にテストします**。SQLエディターでロールを変えてアクセスを確認します。
+- **データベースにシークレットを保存しないでください**。APIキー、トークン、パスワードには環境変数を使います。
+- **漏洩したキーはプロジェクト設定でローテーションします**。漏洩が疑われる場合は、anonキーやserviceキーを再生成してください。
+- **HTTPSを使います**。basefyioは本番環境で、Traefikと自動のLet's Encrypt証明書によりHTTPSを強制します。
+
+## ダッシュボードの二要素認証 \{#dashboard-two-factor-authentication\}
+
+二要素認証は任意で、ユーザーが自分のアカウントについて決めます。「アカウント」で認証アプリをオンにすると、ダッシュボードのログインで、パスワードの後に6桁のコードを求められます。同じ場所で、パスワードとコードを使ってオフにできます。組織がメンバーに必須にすることはできません。
+
+## Data Engineのセキュリティ \{#data-engine-security\}
+
+Data Engineは、RLSとは異なる方法でテナントを分離します。
+
+- すべてのクエリには、サーバー側で`_projectId`が必須のフィルターとして挿入されます
+- 呼び出し側は、このフィルターを省略したり上書きしたりできません
+- プロジェクトAのドキュメントは、ストレージを共有していてもプロジェクトBからは見えません
+- Data Engineは、REST APIと同じJWT／APIキー認証を使います
+
+## 監査ログ \{#audit-logging\}
+
+basefyioは、セキュリティに関わるイベントを記録します。
+
+- **SQL監査ログ** — 実行されたすべてのSQLクエリ（ユーザー、実行時間、結果の件数）
+- **プロジェクトのアクティビティログ** — テーブル・カラム・行の変更、認証設定の変更、インポート、エクスポート
+- **Data Engine Outbox** — ドキュメントの作成・更新・削除のすべてのイベント
+- **ルート監査ログ** — プラットフォームレベルの操作（ユーザー管理、チームの変更、請求）

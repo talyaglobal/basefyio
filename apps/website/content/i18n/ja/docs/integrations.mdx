@@ -1,0 +1,122 @@
+---
+title: "連携"
+heading: "連携"
+description: "basefyioの連携：プロジェクトをGitHub、Vercel、Buildfyioに接続し、コミットやデプロイを確認して、プロジェクトの環境変数をVercelやBuildfyioに同期します。"
+nav: "連携"
+icon: "link"
+keywords: ["GitHub","マイグレーション","supabase/migrations","Vercel","デプロイ","コミット","環境変数","環境変数の同期","リポジトリ"]
+appliesTo: "Hosted and self-hosted"
+---
+
+リリースに使うツールにプロジェクトを接続します。現在対応しているプロバイダーは、**GitHub**、**Vercel**、**Buildfyio**の3つです。各接続は1つのプロジェクトに属します。GitHub、Vercel、Buildfyioは、**チーム**全体で一度接続して、複数のプロジェクトで使い回すこともできます。
+
+## プロバイダー \{#providers\}
+
+| プロバイダー | できること |
+| --- | --- |
+| **GitHub** | リポジトリとブランチをプロジェクトにリンクし、ダッシュボードで最近のコミットとブランチを確認して、フォルダー内のSQLマイグレーションファイルを適用します。 |
+| **Vercel** | Vercelのプロジェクトをリンクし、そのデプロイを確認して、ワンクリックで**basefyioの環境変数を同期**します。 |
+| **Buildfyio** | APIトークンでBuildfyioのプロジェクトをリンクし、そのデプロイを確認して、ワンクリックで**basefyioの環境変数を同期**します。 |
+
+## ダッシュボードでの操作 \{#in-the-dashboard\}
+
+プロジェクトを開き、**連携**を選びます。
+
+- **GitHub**：チームのGitHub接続を使うかトークンを指定し、リポジトリを選択してから、ブランチを選びます（既定は`main`）。**接続を解除**でリンクを削除します。
+- **Vercel**：チームのVercel接続を使うかトークンを指定し、Vercelのプロジェクトを選択します。**環境変数を保存**で下記の変数をそのプロジェクトに送ります。**接続を解除**でリンクを削除します。
+- **Buildfyio**：Buildfyio APIトークン（Buildfyioの**Settings → API tokens**で、`read`と`env:write`の権限を付けて作成）を貼り付け、**プロジェクトを読み込む**を押して、ワークスペースとプロジェクトを選んでから**プロジェクトを接続**を押します。チームにBuildfyio接続があり、プロジェクトに独自のトークンがない場合、カードには**チームのBuildfyio接続を使用中**と表示され、プロジェクトがすぐに一覧表示されます。**代わりにプロジェクトのAPIトークンを使う**でプロジェクト独自のトークンに切り替えられ、これは常にチーム接続より優先されます。トークンは暗号化して保存され、二度と表示されません。**環境変数を同期**は下記の変数を送ります。**変更**は保存済みのトークンでプロジェクトを切り替えます。**接続を解除**はリンクとトークンを削除します。
+- **チームの接続**：チームはGitHub（OAuthまたは個人アクセストークン）、Vercel、Buildfyioを一度接続すれば、各プロジェクトは独自のトークンの代わりにチーム接続を選べます。接続は組織の**メンバー**ページの**連携**にあり、プロジェクトの連携ページからそこへリンクします。接続や解除ができるのは、連携を管理できるメンバー（既定ではオーナーと管理者）だけです。チームのBuildfyio接続を解除すると、それを使っていたプロジェクトのリンクが解除されます。独自のBuildfyioトークンを持つプロジェクトには影響しません。GitHubの画面で**Cancel**を押すと、接続がキャンセルされた旨の表示とともに戻り、何も変更されません。
+- **Buildfyioと接続**：チームのBuildfyioカードの**Buildfyioと接続**を押すと、Buildfyioに移動してログインし、ワークスペースを選んで承認します。接続された状態で戻り、カードにはアカウントと**OAuthで接続済み**が表示されます。basefyioが求める権限は`read`、`env:read`、`env:write`だけです（ワークスペース、プロジェクト、デプロイ、環境変数の同期。デプロイを実行するものはありません）。アクセストークンは有効期間が短く、basefyioが自動で更新します。両方のトークンは暗号化して保存され、表示されません。接続を終了するには、**Buildfyioの接続を解除**を押す（basefyioはBuildfyio側でも失効させます）か、Buildfyioの**Settings → API tokens**で失効させます。その場合、30日間使われなかった場合と同じく、カードに**再接続が必要**と表示されます。**代わりにAPIトークンを使う**では、トークンを貼り付ける方式を引き続き使えます（トークンはBuildfyioで確認され、暗号化して保存され、二度と表示されません）。Buildfyioログインが設定されていないサーバーでは、この方式だけが使えます。
+
+### VercelとBuildfyioに同期される変数 \{#variables-synced-to-vercel-and-buildfyio\}
+
+| 変数 | 値 |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | プロジェクトのAPIベースURL |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | anonキー |
+| `BASEFYIO_SERVICE_ROLE_KEY` | serviceキー（サーバー側で保管してください） |
+| `DATABASE_URL` | プーリングされたデータベース接続文字列 |
+| `DIRECT_URL` | マイグレーション用の接続文字列。ホスティング版では同じプーラーのアドレスです |
+| `PROJECT_ID` | プロジェクトID |
+
+同じ名前の既存の変数は更新され、レスポンスには作成した件数と更新した件数が示されます。serviceキーと両方のデータベースURLを同期できるのは、プロジェクトの認証情報を閲覧できるメンバー（オーナー、管理者、認証情報の権限を持つロール。APIトークンには`secrets:read`スコープも必要）だけです。それ以外の人は他の3つの変数を同期し、レスポンスの`skipped`に除外された変数が示されます。Buildfyioでは、各変数はproduction、preview、developmentのターゲットに書き込まれ、serviceキーと両方のデータベースURLはシークレット変数として保存されます。
+
+## リポジトリからのマイグレーション \{#repo-migrations\}
+
+GitHubリポジトリをリンクすると、同じ**連携**ページに**このリポジトリのマイグレーション**が表示されます。リンクしたブランチの1つのフォルダーから`.sql`ファイルを読み込み、選んだものをプロジェクトのデータベースに対して実行します。**自動で実行されることはありません**：リポジトリへのプッシュでデータベースが変わることはなく、実行はすべて自分で開始します。
+
+1. フォルダー（既定は`supabase/migrations`）を入力し、**ファイルを一覧表示**を押します。`.sql`ファイルは名前順に一覧表示されます。これは多くのツールが使うタイムスタンプ順です（`20240101120000_create_todos.sql`）。適用済みのファイルには実行日時が表示され、その後リポジトリで変更されたファイルがあれば一覧に示されます。
+2. 実行するファイルを選択し、**ドライラン**を押します。ファイルは順にトランザクション内で実行され、**ロールバック**されるため、どの文が失敗するかを確認でき、何も残りません。まさにこの選択内容のドライランが成功するまで、**適用**は無効のままです。
+3. **適用**を押します。選択内容はもう一度ドライランされ、その後、各ファイルが**名前順**に、それぞれ独立したトランザクションで実行されます。最初の失敗で実行は停止します。それより前のファイルは適用されたまま残り、失敗したファイルと残りは未実行と報告されます。
+4. 実行されたファイルはすべてプロジェクトに**記録**されます（ファイルパス、ファイルのGitコミット、チェックサム、実行者、日時）。再び選択できないため、フォルダーをもう一度適用しても新しいファイルだけが対象になります。
+
+スキーマをすでに`supabase/migrations`で管理しているプロジェクトの例です。
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+リポジトリをリンクし、**ファイルを一覧表示**を押し（既定のフォルダーはすでに`supabase/migrations`です）、3つのファイルをすべて選択して**ドライラン**を押します。成功したら**適用**を押します。3つのファイルがその順に実行され、適用済みになります。翌週、4つ目のファイル`20240210100000_add_tags.sql`がマージされると、**ファイルを一覧表示**に「未適用1件」と表示されます。選択してドライランし、適用してください。`db/migrations`など、他のフォルダーでも同じです。
+
+知っておくとよいこと：
+
+- SQLはダッシュボードのSQLエディターと同じガードを通って実行され、プロジェクトのアクティビティログに記録されます。エディターが拒否する文（例：ロールに対する`GRANT`や`REVOKE`）はここでも拒否されます。そうした文は、データベースへの直接接続で別途実行してください。
+- 1回の実行の上限：100ファイル、1ファイルあたり2 MB、選択全体で8 MB。大きなセットは分割して適用してください。
+- フォルダー名に使えるのは、英字、数字、`.`、`-`、`_`、`/`だけです。
+- ドライランは、ロールバックされるトランザクション内でデータベースに対してスクリプトを実行するため、適用と同じ権限が必要です。
+- チームのGitHubトークンが有効である必要があります。一覧がエラーを返す場合は、先にGitHubを再接続してください。
+
+## REST API \{#rest-api\}
+
+ルートは`{{API_URL}}/api/projects/:projectId/integrations`配下で、ダッシュボードセッションが必要です。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| PUT | `/github` | `{ owner, repo, branch?, token? \| useTeamToken, teamId? }`で接続 |
+| GET | `/github` | 接続状態 |
+| DELETE | `/github` | 接続を解除 |
+| GET | `/github/repos` | トークンのリポジトリを一覧表示（トークンは`x-provider-token`ヘッダー） |
+| GET | `/github/commits` | リンクしたリポジトリの最近のコミット |
+| GET | `/github/branches` | リンクしたリポジトリのブランチ |
+| GET | `/github/migrations` | フォルダー内の`.sql`ファイル（`?path=`、既定は`supabase/migrations`）を名前順に返し、各ファイルの`applied`と`pending`の件数を含みます |
+| POST | `/github/migrations/dry-run` | `{ path?, files: [name, ...] }`のドライラン（ロールバックされます） |
+| POST | `/github/migrations/apply` | `{ path?, files: [name, ...] }`を名前順に適用。先に選択全体のドライランを行い、最初の失敗で停止します |
+| PUT | `/vercel` | `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }`で接続 |
+| GET | `/vercel` | 接続状態 |
+| DELETE | `/vercel` | 接続を解除 |
+| GET | `/vercel/projects` | Vercelのプロジェクトを一覧表示（トークンは`x-provider-token`ヘッダー、任意の`?teamId=`） |
+| GET | `/vercel/deployments` | 最近のデプロイ |
+| POST | `/vercel/sync-env` | 上記の変数をリンクしたVercelプロジェクトに送る |
+| PUT | `/buildfyio` | `{ orgId, projectId, token? }`で接続（`token`がない場合はプロジェクトの保存済みトークン、なければチームのBuildfyio接続を使います） |
+| GET | `/buildfyio` | 接続状態（トークンは含まれません） |
+| DELETE | `/buildfyio` | 接続を解除し、保存されたトークンを削除 |
+| GET | `/buildfyio/projects` | トークンが到達できるワークスペースとプロジェクト（`?orgId=`。トークンは`X-Buildfyio-Token`ヘッダー、なければ保存済みのもの、それもなければチーム接続） |
+| GET | `/buildfyio/deployments` | 最近のデプロイ |
+| POST | `/buildfyio/sync-env` | 上記の変数をリンクしたBuildfyioプロジェクトに送る |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## 注意事項 \{#notes\}
+
+- 接続には、リポジトリやVercelプロジェクトにアクセスできるトークン、またはそれをすでに持つチーム接続が必要です。
+- プロジェクトをVercelやBuildfyioにリンクすること、解除することには、**連携の管理**権限（既定ではオーナーと管理者）が必要です。
+- チームのGitHub、Vercel、Buildfyioの接続は、**接続**を押した本人が完了します。プロバイダーの画面の後にダッシュボードに戻ると、そのセッションで接続が完了します。
+- 同期は、**serviceキー**をVercelやBuildfyioに書き込みます。そのキーを預けて信頼できるプロジェクトだけをリンクしてください。
+- 連携はダッシュボードセッションから管理します。プロジェクトのAPIキーでは利用できません。

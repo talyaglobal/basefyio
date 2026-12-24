@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "它是什么",
-    "body": "basefyio 是一个多租户平台：一套部署管理多个项目，项目之间相互隔离。除数据库、认证、存储和 REST API 外，它还包括实时变更事件、自动化流程、AI 搜索（向量嵌入和 RAG 查询）、将电子表格转换为数据表的 App Builder、带 SQL 编辑器的控制台、JavaScript/TypeScript SDK 以及命令行工具。产品已正式发布。"
+    "body": "basefyio 是一个多租户平台：一套部署管理多个项目，项目之间相互隔离。除数据库、认证、存储和 REST API 外，它还包括实时变更事件、自动化流程、AI 搜索（向量嵌入和 RAG 查询）、将电子表格转换为数据表的 Sheet to App、带 SQL 编辑器的控制台、JavaScript/TypeScript SDK 以及命令行工具。产品已正式发布。"
   },
   "audience": {
     "title": "适合谁",

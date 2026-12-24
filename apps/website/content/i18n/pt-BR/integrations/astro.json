@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Astro: um backend para conteúdo e apps",
+  "description": "Use o basefyio com o Astro para dados dinâmicos, autenticação e armazenamento. O SDK basefyio-js funciona em componentes Astro e endpoints de servidor.",
+  "intro": "O Astro é ótimo para sites de conteúdo rápidos com ilhas de interatividade. O basefyio acrescenta o backend dinâmico — banco de dados, autenticação e armazenamento — quando você precisar.",
+  "setupTitle": "Crie o cliente",
+  "setupNote": "Use variáveis de ambiente PUBLIC_ para a chave anon. Para endpoints de servidor que precisam de acesso elevado, use uma chave service de uma variável não pública.",
+  "usageTitle": "Buscar dados em uma página",
+  "benefits.0.title": "Busque no build ou na requisição",
+  "benefits.0.body": "Use o SDK no frontmatter para SSG ou SSR, conforme o modo de saída do seu Astro.",
+  "benefits.1.title": "Adicione um backend aos poucos",
+  "benefits.1.body": "Mantenha a velocidade de conteúdo do Astro e recorra ao basefyio apenas onde precisar de dados dinâmicos.",
+  "benefits.2.title": "Autenticação e armazenamento prontos",
+  "benefits.2.body": "bf.auth e bf.storage estão disponíveis nos endpoints de servidor.",
+  "faqs.0.question": "O basefyio funciona com SSR e SSG no Astro?",
+  "faqs.0.answer": "Sim. Chame o SDK no frontmatter dos componentes ou em endpoints. No SSG, os dados são buscados no build; no SSR, a cada requisição.",
+  "faqs.1.question": "Posso adicionar ilhas interativas e autenticadas?",
+  "faqs.1.answer": "Sim. Use uma ilha de framework (React, Vue, Svelte) com o SDK e a chave anon para componentes interativos e autenticados."
+}

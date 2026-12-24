@@ -1,0 +1,43 @@
+---
+title: "फ़ंक्शन: OAuth कोड एक्सचेंज"
+heading: "OAuth कोड एक्सचेंज"
+description: "basefyio फ़ंक्शन में OAuth authorization code को टोकन से बदलें, ताकि client secret सर्वर पर ही रहे। ऐप PKCE और अपने redirect के साथ साइन इन करता है।"
+nav: "OAuth कोड एक्सचेंज"
+icon: "key"
+keywords: ["फ़ंक्शन","oauth","pkce","authorization code","टोकन एक्सचेंज","client secret","redirect","app link","custom domain"]
+appliesTo: "Hosted"
+---
+
+जब आपके ऐप को किसी प्रोवाइडर का ऐक्सेस टोकन चाहिए, जैसे यूज़र का कैलेंडर पढ़ने के लिए, तो साइन-इन ऐप में चलता है और आखिरी चरण, यानी authorization code के बदले टोकन लेना, के लिए प्रोवाइडर का client secret चाहिए। client secret कभी ऐप के अंदर नहीं जाना चाहिए, इसलिए वह चरण फ़ंक्शन में चलता है।
+
+लोगों को किसी प्रोवाइडर से आपके ऐप में साइन इन करने देने के लिए [प्रमाणीकरण](/docs/auth) में बताए गए साइन-इन प्रोवाइडर इस्तेमाल करें। यह गाइड यूज़र की ओर से प्रोवाइडर का अपना API कॉल करने के लिए है।
+
+## प्रवाह \{#the-flow\}
+
+1. ऐप सिस्टम ब्राउज़र में प्रोवाइडर पर साइन-इन शुरू करता है, **PKCE** (एक code challenge) और **अपने redirect** के साथ: कोई app link या आपकी वेबसाइट का पेज।
+2. प्रोवाइडर authorization code के साथ वापस ऐप पर redirect करता है।
+3. ऐप कोड, इस्तेमाल किया गया redirect पता और PKCE verifier फ़ंक्शन को भेजता है।
+4. फ़ंक्शन client secret जोड़ता है, प्रोवाइडर के token एंडपॉइंट पर कोड बदलता है और ऐक्सेस टोकन से जवाब देता है। refresh token सर्वर पर ही रहता है।
+
+## फ़ंक्शन \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+`OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID` और `OAUTH_CLIENT_SECRET` प्रोवाइडर की ऐप सेटिंग से सेट करें। फ़ंक्शन `--auth user` के साथ डिप्लॉय होता है: कॉलर का आपके प्रोजेक्ट में साइन इन होना ज़रूरी है। बॉडी `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }` होती है, और जवाब `{ "accessToken", "expiresIn", "scope" }`।
+
+`keepRefreshToken` वह जगह है जहाँ आप साइन इन किए कॉलर के लिए प्रोवाइडर का refresh token सेव करते हैं, जैसे service key से लिखी गई किसी टेबल में। इसे कभी लॉग न करें और कभी ऐप को न भेजें।
+
+## फ़ंक्शन redirect क्यों नहीं करता \{#why-the-function-does-not-redirect\}
+
+फ़ंक्शन प्रोवाइडर का redirect खुद पाकर आगे आपके ऐप पर redirect कर सकता था, पर साझा API host पर यह काम नहीं करता: वहाँ फ़ंक्शन सिर्फ़ उसी host के path पर redirect कर सकता है, और cookie सेट नहीं कर सकता। app link पर redirect के लिए आपके प्रोजेक्ट को [custom domain](/docs/functions-compatibility#responses-on-the-shared-api-host) चाहिए। यह टेम्प्लेट समस्या से बचता है: ऐप कोड अपने redirect पर पाता है और उसके साथ फ़ंक्शन कॉल करता है।
+
+## अपने ऐप से कॉल करें \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` आपका अपना कोड है। Flutter और Swift में कॉल का आकार वही है: `bf.functions.invoke('oauth-exchange', body: {...})` और `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`। अगर प्रोवाइडर `invalid_grant` लौटाए, तो फ़ंक्शन 502 `exchange_failed` लौटाता है जिसके `detail` में प्रोवाइडर का एरर होता है; साइन-इन दोबारा शुरू करें।

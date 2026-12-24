@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + React: React 앱을 위한 백엔드",
+  "description": "사용자 지정 백엔드 없이 basefyio-js SDK로 React 앱을 basefyio의 데이터베이스 접근, 인증, 스토리지에 연결하세요.",
+  "intro": "React 앱에 진짜 백엔드를 제공하세요. basefyio-js로 컴포넌트에서 바로 데이터베이스를 조회하고, 사용자를 인증하고, 파일을 저장합니다.",
+  "setupTitle": "공유 클라이언트 만들기",
+  "setupNote": "브라우저에서는 항상 클라이언트에 안전한 anon 키를 사용하세요. 행 수준 보안 정책이 각 사용자가 읽고 쓸 수 있는 범위를 결정합니다.",
+  "usageTitle": "컴포넌트에서 데이터 불러오기",
+  "benefits.0.title": "백엔드와 직접 통신",
+  "benefits.0.body": "필터링, 정렬, 페이지네이션이 내장되어 컴포넌트에서 데이터베이스를 조회합니다.",
+  "benefits.1.title": "내장 인증 상태",
+  "benefits.1.body": "bf.auth.onAuthStateChange로 UI에서 로그인과 로그아웃에 반응하세요.",
+  "benefits.2.title": "데이터베이스가 보호",
+  "benefits.2.body": "행 수준 보안 덕분에 anon 키를 브라우저에 배포해도 안전합니다.",
+  "faqs.0.question": "브라우저에서 basefyio를 사용해도 안전한가요?",
+  "faqs.0.answer": "예, anon 키를 사용하고 행 수준 보안을 활성화하면 됩니다. 정책은 데이터베이스에서 실행되므로 사용자는 허용된 행만 읽거나 씁니다.",
+  "faqs.1.question": "사용자 지정 인증 훅을 만들 수 있나요?",
+  "faqs.1.answer": "예. bf.auth.getUser와 bf.auth.onAuthStateChange를 React context로 감싸 앱 전체에 현재 사용자를 노출하세요."
+}

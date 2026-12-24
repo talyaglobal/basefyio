@@ -1,0 +1,80 @@
+---
+title: "कलेक्शन बनाम एंटिटी"
+heading: "कलेक्शन बनाम एंटिटी"
+description: "basefyio में दो डॉक्यूमेंट स्टोर हैं: आपके प्रोजेक्ट के डेटाबेस में NoSQL कलेक्शन और Data Engine एंटिटी। हर एक क्या है, वे कैसे अलग हैं, और कौन-सा चुनें।"
+nav: "कलेक्शन बनाम एंटिटी"
+icon: "database"
+keywords: ["nosql कलेक्शन","एंटिटी","data engine","डॉक्यूमेंट","jsonb","तुलना","कौन-सा","अंतर"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio प्रोजेक्ट JSON डॉक्यूमेंट दो जगहों पर रख सकता है। ये अलग API वाले अलग सिस्टम हैं, और वे डेटा साझा नहीं करते: एक में लिखा डॉक्यूमेंट दूसरे में कभी नहीं दिखता।
+
+- **NoSQL कलेक्शन** आपके प्रोजेक्ट के अपने डेटाबेस (स्कीमा `nosql`) में JSONB टेबल हैं। डैशबोर्ड का *नया → NoSQL कलेक्शन* इन्हें बनाता है।
+- **Data Engine एंटिटी** प्लेटफ़ॉर्म के डॉक्यूमेंट स्टोर में रहती हैं और उनकी एक घोषित फ़ील्ड सूची होती है। डैशबोर्ड का *नया → Entity* इन्हें बनाता है। [Data Engine](/docs/data-engine) देखें।
+
+## मुझे कौन-सा इस्तेमाल करना चाहिए? \{#which-one-should-i-use\}
+
+- **कलेक्शन चुनें** जब कोई ब्राउज़र या मोबाइल ऐप रो-लेवल सिक्योरिटी पॉलिसी से सुरक्षित, anon key से सीधे डॉक्यूमेंट पढ़े और लिखे, या जब आपको डॉक्यूमेंट रीयलटाइम में, डेटाबेस बैकअप और ब्रांच में, या अपनी SQL टेबल के साथ चाहिए।
+- **एंटिटी चुनें** उन सर्वर-साइड रिकॉर्ड के लिए जिन्हें हर लिखने पर जाँचा जाने वाला स्कीमा, `If-Match` वाले वर्शन, सॉफ़्ट डिलीट और रीस्टोर, या रिकॉर्ड के साथ वेक्टर सर्च चाहिए। एंटिटी को service key चाहिए, इसलिए उन्हें अपने बैकएंड से कॉल करें, ब्राउज़र से कभी नहीं।
+
+## आमने-सामने \{#side-by-side\}
+
+|  | NoSQL कलेक्शन | Data Engine एंटिटी |
+| --- | --- | --- |
+| कहाँ रखा जाता है | आपके प्रोजेक्ट के डेटाबेस में एक JSONB टेबल | प्लेटफ़ॉर्म का डॉक्यूमेंट स्टोर |
+| पब्लिक API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| बनाना / हटाना | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| Key | anon key (पॉलिसी के साथ), यूज़र टोकन, service key | सिर्फ़ service key या डैशबोर्ड सेशन |
+| एक्सेस कंट्रोल | हर रोल के लिए रो-लेवल सिक्योरिटी पॉलिसी | प्रोजेक्ट-स्तर: जिसके पास service key हो |
+| स्कीमा | बिना तय स्कीमा | घोषित फ़ील्ड, हर लिखने पर जाँच |
+| डॉक्यूमेंट id | `id` में UUID; आपके फ़ील्ड `data` के अंदर | `_id`; आपके फ़ील्ड `_` envelope के साथ सबसे ऊपरी स्तर पर |
+| वर्शन | नहीं | `_version`, `ETag`, `If-Match` (पुरानी लिखावट पर 409) |
+| डिलीट | स्थायी | रीस्टोर के साथ सॉफ़्ट डिलीट; स्थायी के लिए `?purge=true` |
+| फ़िल्टर | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| क्रम (sort) | `sort={"views":-1}` | `sort={"views":-1}` या `[{"path":"views","direction":"desc"}]`, ज़्यादा से ज़्यादा 5 फ़ील्ड |
+| `PATCH` | `data` की सबसे ऊपरी स्तर की key मिलाता है | सबसे ऊपरी स्तर के फ़ील्ड मिलाता है |
+| सूची का जवाब | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Rate limit | पब्लिक रूट हर-IP लिमिट से मुक्त हैं | हर IP पर हर मिनट 300 रिक्वेस्ट (`429`); bulk रूट इस्तेमाल करें |
+| Projection | `project={"title":1}` | `fields=title,address.city` |
+| गिनती | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| एक साथ लिखना | डॉक्यूमेंट की array `POST` करें | `POST …/data/:entity/bulk` (1 से 500), `POST …/bulk-delete` |
+| पेज साइज़ | डिफ़ॉल्ट 50, ज़्यादा से ज़्यादा 1000 | ज़्यादा से ज़्यादा 1000; `cursor` या `offset` |
+| रीयलटाइम | हाँ, `collection:<name>` | नहीं (सिर्फ़ outbox इवेंट) |
+| वेक्टर सर्च | नहीं | हाँ (MongoDB स्टोर) |
+| बैकअप | प्रोजेक्ट डेटाबेस के साथ ([बैकअप और PITR](/docs/backups) देखें) | रात का डॉक्यूमेंट-स्टोर बैकअप, 14 दिन रखा जाता है, अनुरोध पर रीस्टोर |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## JS SDK से डॉक्यूमेंट पढ़ना \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users` वही है जो `bf.collection('users')` (basefyio-js 2.13.0 और नए)।
+
+रीयलटाइम: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (कलेक्शन) और
+`bf.tables.orders.on({ ... })` (SQL टेबल) बदलाव स्ट्रीम करते हैं। यहाँ `then` एक listener है जो `unsubscribe()` तक हर मेल खाने वाले
+बदलाव पर चलता है (एक बार वाला promise नहीं; `await sub` अगले इवेंट के साथ एक बार resolve होता है)। एंटिटी के लिए रीयलटाइम चालू होना
+चाहिए; फ़िल्टर क्लाइंट में मिलाया जाता है (स्ट्रीम डॉक्यूमेंट फ़ील्ड पर फ़िल्टर नहीं कर सकती), UPDATE के बाद मेल खाना बंद करने वाला
+डॉक्यूमेंट रिपोर्ट नहीं होता, और UPDATE पर `previous` सिर्फ़ key होती है।
+
+## आम गलतियाँ \{#common-mistakes\}
+
+- कलेक्शन के नाम से Data Engine API कॉल करने पर `404 Entity "…" is not registered` मिलता है: कलेक्शन एंटिटी नहीं है। उसके लिए `/api/rest/v1/collections` इस्तेमाल करें।
+- anon key से Data Engine API कॉल करने पर `data-engine/health` को छोड़कर हर रूट पर `403` मिलता है। एंटिटी आपके बैकएंड के लिए हैं।
+- `PATCH` कलेक्शन और एंटिटी दोनों पर सिर्फ़ सबसे ऊपरी स्तर के फ़ील्ड मिलाता है: `{ "address": { "city": "Izmir" } }` भेजने से पूरा `address` ऑब्जेक्ट बदल जाता है और `address.country` हट जाता है। पूरा ऑब्जेक्ट भेजें, या `PUT` इस्तेमाल करें।
+- रिलीज़ 5.4.6 से बना कलेक्शन ऐसी डॉक्यूमेंट key अस्वीकार करता है जिसमें डॉट हो या जो `$` से शुरू हो (`{ "a.b": 1 }`, `{ "$x": 1 }`), किसी भी गहराई पर, `400 invalid_document_key` के साथ: फ़िल्टर, sort और इंडेक्स ऐसी key को पाथ या operator की तरह पढ़ते हैं और उस तक कभी नहीं पहुँच सकते। पहले बने कलेक्शन इन्हें स्वीकार करते रहते हैं।
+- कलेक्शन इंडेक्स एक सादा फ़ील्ड इंडेक्स है (`POST …/collections/:name/indexes`, `{ "fieldPath": "status" }` के साथ)। Unique इंडेक्स सपोर्ट नहीं हैं: `"unique": true` वाली रिक्वेस्ट `400` ("Unique indexes are not supported on collections") से अस्वीकार होती है, इसलिए कुछ भी लागू दिखता नहीं जो लागू न हो। किसी वैल्यू को अनोखा रखने के लिए, डालने से पहले मौजूदा डॉक्यूमेंट खोजें, या डेटा को `UNIQUE` constraint वाली टेबल में रखें।
+
+## डॉक्यूमेंट एक से दूसरे में ले जाना \{#moving-documents-from-one-to-the-other\}
+
+दोनों स्टोर के बीच कोई बना-बनाया move नहीं है। डॉक्यूमेंट ले जाने के लिए उन्हें सोर्स से पेज-दर-पेज पढ़ें (`limit` 1000 तक) और लक्ष्य में लिखें: कलेक्शन एक `POST` में array लेता है, एंटिटी हर `POST …/data/:entity/bulk` में 500 डॉक्यूमेंट तक लेती है। पहले एंटिटी के फ़ील्ड बनाएँ ताकि अंदर आते हुए हर डॉक्यूमेंट की जाँच हो।
+
+## रेफ़रेंस \{#reference\}
+
+- [Data Engine](/docs/data-engine): एंटिटी, रिकॉर्ड, वेक्टर, क्वेरी।
+- [कलेक्शन API रेफ़रेंस](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md): कलेक्शन का हर रूट, फ़िल्टर operator और एरर।
+- [सिक्योरिटी और RLS](/docs/security): कलेक्शन के लिए पॉलिसी लिखना।

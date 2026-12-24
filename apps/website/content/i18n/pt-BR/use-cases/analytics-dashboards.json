@@ -1,0 +1,19 @@
+{
+  "label": "Painéis de analytics",
+  "title": "Um backend para painéis de analytics — todo o poder do SQL",
+  "description": "Crie painéis de analytics sobre o basefyio: agregue dados com SQL completo, exponha métricas por uma API REST e controle o acesso com roles e segurança em nível de linha.",
+  "intro": "Painéis vivem de agregação — somas, group-bys, intervalos de tempo e joins. O basefyio oferece SQL completo para essas consultas, além de API REST e controle de acesso, para você entregar métricas sem montar um backend de analytics separado.",
+  "benefits.0.title": "Agregação em SQL de verdade",
+  "benefits.0.body": "Use group-by, funções de janela e agrupamento por data em SQL para calcular as métricas de que o seu painel precisa.",
+  "benefits.1.title": "Views como endpoints",
+  "benefits.1.body": "Defina views SQL para métricas complexas e leia-as pela API REST como qualquer tabela.",
+  "benefits.2.title": "Acesso delimitado",
+  "benefits.2.body": "A segurança em nível de linha e as roles garantem que cada usuário ou tenant veja apenas os próprios analytics.",
+  "benefits.3.title": "Seus dados são seus",
+  "benefits.3.body": "Faça self-hosting na sua infraestrutura e mantenha os dados de analytics sob o seu controle.",
+  "codeTitle": "Usuários ativos diários com uma view",
+  "faqs.0.question": "Posso criar painéis sobre o basefyio?",
+  "faqs.0.answer": "Sim. Com SQL completo, você pode escrever consultas de agregação e views e depois lê-las pela API REST para alimentar gráficos e métricas.",
+  "faqs.1.question": "Como exponho uma métrica complexa ao frontend?",
+  "faqs.1.answer": "Crie uma view SQL que encapsule a consulta, e ela fica disponível pela API REST como uma tabela, com o acesso controlado pela segurança em nível de linha."
+}

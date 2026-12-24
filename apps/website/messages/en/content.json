@@ -128,7 +128,13 @@
       "start": "Start with the use case closest to your product, then follow its links to the docs."
     },
     "usesLabel": "Uses",
-    "uses": "Uses:"
+    "uses": "Uses:",
+    "capability": {
+      "database": "Database",
+      "auth": "Auth",
+      "storage": "Storage",
+      "restApi": "REST API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "Entries also show how the concept appears in basefyio, with the default plan limits where they apply.",
       "browse": "Browse alphabetically below, or follow the related terms at the bottom of any entry."
     }
-  }
+  },
+  "planLine": "Free plan: {freePrice}, {freeProjects, plural, one {# project} other {# projects}}, {freeMembers, plural, one {# team member} other {# team members}}, {freeDatabaseGb, number} GB database, {freeStorageGb, number} GB file storage, {freeRequests, plural, one {# API request} other {# API requests}} per month and {freeUsers, plural, one {# monthly active user} other {# monthly active users}}; limits apply per organization. Paid plans start at {proPrice} per month (Pro, launch price)."
 }

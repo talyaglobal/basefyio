@@ -1,0 +1,7 @@
+{
+  "term": "Database Replication",
+  "definition": "डेटाबेस replication प्राइमरी डेटाबेस से डेटा को एक या अधिक replicas पर कॉपी करता है, जिससे उपलब्धता, पढ़ने की scalability और disaster recovery बेहतर होती है।",
+  "body.0": "replication प्राइमरी से replicas तक बदलाव भेजता है। read replicas पढ़ने का ट्रैफ़िक संभालते हैं और standby का काम करते हैं, जिन्हें प्राइमरी के विफल होने पर प्राइमरी बनाया जा सकता है।",
+  "body.1": "यह synchronous हो सकता है (लिखना replicas का इंतज़ार करता है, मज़बूत durability, ज़्यादा latency) या asynchronous (तेज़, थोड़ी देरी के साथ)। SQL डेटाबेस streaming replication को नेटिव रूप से सपोर्ट करते हैं।",
+  "body.2": "replication high availability की बुनियाद है और बैकअप व failover प्लानिंग के साथ डेटाबेस को भरोसेमंद ढंग से चलाने का अहम हिस्सा है।"
+}

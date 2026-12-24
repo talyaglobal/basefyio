@@ -131,6 +131,10 @@
     "77567cd0f1b1",
     "12aa11d0ef99"
   ],
+  "timeline.category.agent": [
+    "92c7d7f84c3e",
+    "4500f9e56baa"
+  ],
   "timeline.category.auth": [
     "8eb3ea9bbde6",
     "60e6e3681a39"
@@ -143,9 +147,17 @@
     "d48a617c7da5",
     "32f7eafda3da"
   ],
+  "timeline.category.customDomain": [
+    "d7d4c1e416bc",
+    "e8e86ac60300"
+  ],
   "timeline.category.dataImport": [
     "f96a21b675b7",
     "0403f6078d4a"
+  ],
+  "timeline.category.dataQuery": [
+    "a7c12b1532bb",
+    "2876303a0979"
   ],
   "timeline.category.database": [
     "fa7fe67124e9",
@@ -154,6 +166,10 @@
   "timeline.category.export": [
     "3664895579f0",
     "e202e0564866"
+  ],
+  "timeline.category.migration": [
+    "cc149190687e",
+    "364f1433ade9"
   ],
   "timeline.category.project": [
     "985959785319",

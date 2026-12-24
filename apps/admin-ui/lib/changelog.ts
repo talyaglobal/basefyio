@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { LOCALE_CODES } from '@basefyio/i18n';
 
 export type ChangelogKind = 'feature' | 'bugfix' | 'improvement' | 'breaking';
 
@@ -11,9 +12,16 @@ export interface ChangelogEntry {
   version?: string;
   summary: string;
   body: string;
+  /** Set when a language other than English was asked for: that language, or `en` for an entry without a translation. */
+  lang?: string;
 }
 
 const CHANGELOG_DIR = path.join(process.cwd(), 'content', 'changelog');
+/**
+ * Translations by language, under the same file names (docs/ops/i18n-guards.md, "Long content"). Entries written from
+ * 2026-12-23 on are translated; an older one, or a new one whose translation is still missing, is shown in English.
+ */
+const TRANSLATIONS_DIR = path.join(process.cwd(), 'content', 'changelog-i18n');
 
 function parseFrontmatter(raw: string): { data: Record<string, string>; body: string } {
   if (!raw.startsWith('---')) return { data: {}, body: raw };
@@ -34,22 +42,27 @@ function vk(v: string | undefined): ChangelogKind {
   return 'improvement';
 }
 
-export function listChangelogEntries(): ChangelogEntry[] {
-  if (!fs.existsSync(CHANGELOG_DIR)) return [];
-  const files = fs.readdirSync(CHANGELOG_DIR).filter((x) => x.endsWith('.md'));
-  const out: ChangelogEntry[] = [];
-  for (const file of files) {
+type Entries = Map<string, ChangelogEntry>;
+
+/** The entries of one folder by file name. */
+function readEntries(dir: string): Entries {
+  const out: Entries = new Map();
+  if (!fs.existsSync(dir)) return out;
+  for (const file of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
     try {
-      const raw = fs.readFileSync(path.join(CHANGELOG_DIR, file), 'utf8');
+      const raw = fs.readFileSync(path.join(dir, file), 'utf8');
       const { data, body } = parseFrontmatter(raw);
       if (!data.slug || !data.title || !data.date) continue;
-      out.push({ slug: data.slug, date: data.date, title: data.title, kind: vk(data.kind), version: data.version || undefined, summary: data.summary || '', body });
+      out.set(file, { slug: data.slug, date: data.date, title: data.title, kind: vk(data.kind), version: data.version || undefined, summary: data.summary || '', body });
     } catch {}
   }
-  // Newest first; on the same day the higher version wins, so the version badge
-  // and the "what's new" popup always show the latest release.
+  return out;
+}
+
+/** Newest first; on the same day the higher version wins, so the version badge and the "what's new" popup always show the latest release. */
+function newestFirst(entries: ChangelogEntry[]): ChangelogEntry[] {
   const ver = (v?: string) => (v || '0').replace(/^v/, '').split('.').map((n) => Number(n) || 0);
-  return out.sort((a, b) => {
+  return entries.sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     const va = ver(a.version), vb = ver(b.version);
     for (let i = 0; i < 3; i++) if ((va[i] ?? 0) !== (vb[i] ?? 0)) return (vb[i] ?? 0) - (va[i] ?? 0);
@@ -57,9 +70,43 @@ export function listChangelogEntries(): ChangelogEntry[] {
   });
 }
 
-export function getChangelogEntry(slug: string): ChangelogEntry | null {
-  return listChangelogEntries().find((e) => e.slug === slug) || null;
+let englishEntries: Entries | null = null;
+
+function readList(locale: string): ChangelogEntry[] {
+  // Read once, so the lists of all languages share the English texts.
+  const english = englishEntries ?? readEntries(CHANGELOG_DIR);
+  if (process.env.NODE_ENV === 'production') englishEntries = english;
+  if (locale === 'en') return newestFirst([...english.values()]);
+  const translated = readEntries(path.join(TRANSLATIONS_DIR, locale));
+  // Only the words come from the translation; the address, the date, the kind and the version are the entry's own.
+  return newestFirst(
+    [...english].map(([file, entry]) => {
+      const words = translated.get(file);
+      return words ? { ...entry, title: words.title, summary: words.summary, body: words.body, lang: locale } : { ...entry, lang: 'en' };
+    }),
+  );
 }
+
+/** The files are fixed per build, so a server reads them once per language; `next dev` reads them again. */
+const lists = new Map<string, ChangelogEntry[]>();
+
+/** Every entry, newest first, in `locale` where it is translated. Shared by all requests: do not change it. */
+export function listChangelogEntries(locale = 'en'): ChangelogEntry[] {
+  const lang = (LOCALE_CODES as readonly string[]).includes(locale) ? locale : 'en';
+  let list = lists.get(lang);
+  if (!list) {
+    list = readList(lang);
+    if (process.env.NODE_ENV === 'production') lists.set(lang, list);
+  }
+  return list;
+}
+
+export function getChangelogEntry(slug: string, locale = 'en'): ChangelogEntry | null {
+  return listChangelogEntries(locale).find((e) => e.slug === slug) || null;
+}
+
+/** The answers of /api/changelog: the language is in the address, so a shared cache cannot mix two of them. */
+export const CHANGELOG_CACHE = { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=600' };
 
 export function getLatestVersion(): string {
   const entries = listChangelogEntries();

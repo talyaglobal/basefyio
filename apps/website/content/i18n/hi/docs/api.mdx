@@ -1,0 +1,425 @@
+---
+title: "API रेफ़रेंस"
+heading: "API रेफ़रेंस"
+description: "basefyio REST API: ऑथेंटिकेशन हेडर, अपने-आप बनी क्वेरी, स्टोरेज और प्रोजेक्ट वाले एंडपॉइंट।"
+nav: "API रेफ़रेंस"
+icon: "server"
+keywords: ["rest","एंडपॉइंट","http","rpc","क्वेरी","API रेफ़रेंस"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio REST API `{{API_URL}}/api` पर उपलब्ध है। प्रोजेक्ट वाले सभी एंडपॉइंट को या तो JWT टोकन चाहिए या `apikey` हेडर में भेजी गई API key।
+
+## ऑथेंटिकेशन हेडर \{#authentication-headers\}
+
+| हेडर | विवरण |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | login/signup से मिला प्लेटफ़ॉर्म JWT |
+| `apikey: <anon-key \| service-key \| secret-key>` | SDK/पब्लिक एंडपॉइंट के लिए प्रोजेक्ट API key |
+
+anon key सार्वजनिक है। सर्वर key को पूरी पहुँच होती है और वे सिर्फ़ आपके सर्वर पर रहनी चाहिए: service key (`bf_service_…`) और जितनी चाहें उतनी secret key (`bf_secret_…`), जिन्हें आप **कनेक्शन → API Keys** में बनाते, नाम देते और रद्द करते हैं। secret key सिर्फ़ एक बार, बनाते समय, दिखाई जाती है; service key को वहाँ तब तक दिखाया जा सकता है जब तक कोई ऐप्लिकेशन उसे पहली बार इस्तेमाल न करे, और कभी भी rotate किया जा सकता है। anon key भी वहीं rotate हो सकती है; तब उसे साथ रखने वाले ऐप्स को नई key चाहिए होगी। सर्वर key सिर्फ़ `apikey` हेडर में स्वीकार होती हैं, क्वेरी स्ट्रिंग में कभी नहीं।
+
+## पब्लिक REST API (अपने-आप बना) \{#public-rest-api-auto-generated\}
+
+ये एंडपॉइंट API key इस्तेमाल करते हैं और अपने-आप बने क्वेरी इंटरफ़ेस पर चलते हैं। बेस पाथ: `/api/rest/v1`।
+
+### रो चुनें \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**NULL कहाँ आते हैं।** `.nullsfirst` या `.nullslast` के बिना, basefyio-js या basefyio-python की रिक्वेस्ट बढ़ते क्रम में NULL को पहले और घटते क्रम में आखिर में रखती है। PostgREST जैसी रिक्वेस्ट (supabase-js, postgrest-js) PostgreSQL के अनुसार चलती है: बढ़ते क्रम में NULL आखिर में, घटते में पहले। दोनों से एक जैसा क्रम पाने के लिए `.nullsfirst` या `.nullslast` जोड़ें, जैसे `order=price.desc.nullslast`। basefyio-js में `order()` को `{ nullsFirst: true }` या `{ nullsFirst: false }` दें।
+
+### जवाब का फ़ॉर्मेट \{#response-format\}
+
+एक ही URL दो में से किसी एक फ़ॉर्मेट में जवाब देता है। डिफ़ॉल्ट (basefyio-js, basefyio-python, सादा `fetch`) पढ़ने पर `{ "data": [...], "count": N }` और लिखने पर `{ "count": N }` है। PostgREST क्लाइंट को सीधे array, `Content-Range`, `Prefer` संकेत और PostgREST एरर मिलते हैं; supabase-js और postgrest-js को उनके `X-Client-Info` और `Accept-Profile` हेडर से पहचाना जाता है। जब कोई fetch wrapper ये हेडर हटा दे, तो फ़ॉर्मेट खुद बताएँ:
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+हर जवाब में `X-Basefyio-Dialect: postgrest` या `platform` होता है, ताकि आप देख सकें कि किस फ़ॉर्मेट में जवाब आया। `compat` नाम का कॉलम पहले की तरह फ़िल्टर करता है (`?compat=eq.1`)।
+
+**CSV।** `Accept: text/csv` (postgrest-js `.csv()`) के साथ टेबल पढ़ना या rpc कॉल CSV लौटाता है: कॉलम नामों वाली एक हेडर लाइन, फिर हर रो की एक लाइन (एक ही वैल्यू लौटाने वाला फ़ंक्शन, फ़ंक्शन के नाम वाला एक कॉलम देता है)। insert अपनी रो `Content-Type: text/csv` के साथ CSV में भेज सकता है: पहली लाइन में कॉलम के नाम होते हैं, खाली फ़ील्ड खाली स्ट्रिंग है और `NULL` SQL null है, जैसे PostgREST में। एक CSV body में ज़्यादा से ज़्यादा 10 MB, 1,00,000 रो, 1,600 कॉलम और 5,00,000 वैल्यू (रो x कॉलम) हो सकती हैं, और एक वैल्यू या कॉलम का नाम ज़्यादा से ज़्यादा 1 MiB (10,48,576 कैरेक्टर); रो, कॉलम, वैल्यू की संख्या या वैल्यू की लंबाई की लिमिट पार करने वाली body को 400 मिलता है (10 MB पार करने पर 413), इसलिए बड़े इंपोर्ट को कई insert में बाँटें और बहुत बड़ी वैल्यू JSON body में भेजें। डिफ़ॉल्ट रूप से वैल्यू ठीक वैसी ही लिखी जाती हैं जैसी रखी हैं, जैसे PostgREST करता है: `=`, `+`, `-` या `@` से शुरू होने वाली वैल्यू escape नहीं की जाती, इसलिए फ़ाइल खोलने पर स्प्रेडशीट (Excel, LibreOffice, Google Sheets) उसे फ़ॉर्मूला के रूप में चला सकती है। अगर टेबल में ऐसा टेक्स्ट है जिसे एंड यूज़र लिख सकते हैं, तो स्प्रेडशीट में एक्सपोर्ट खोलने से पहले ऐसी वैल्यू साफ़ करें (जैसे उनके आगे एक सिंगल कोट `'` लगाएँ), या फ़ाइल को सीधे खोलने के बजाय टेक्स्ट के रूप में इंपोर्ट करें। REST API से यह काम करवाने के लिए **सेटिंग → CSV फ़ॉर्मूला सुरक्षा** चालू करें (या `{ "formulaGuard": true }` के साथ `PATCH /api/projects/:id/rest-csv`): तब प्रोजेक्ट के CSV जवाब `=`, `+`, `-`, `@`, टैब या carriage return से शुरू होने वाली टेक्स्ट वैल्यू के आगे `'` लगाते हैं, इसलिए वह CSV पढ़ने वाले प्रोग्राम को वहाँ `'=x` मिलता है जहाँ टेबल में `=x` है। यह डिफ़ॉल्ट रूप से बंद है। डैशबोर्ड के CSV एक्सपोर्ट (टेबल एडिटर, SQL और क्वेरी रिज़ल्ट, प्रोजेक्ट लॉग) यह आपके लिए करते हैं: `=`, `+`, `-`, `@`, टैब या carriage return से शुरू होने वाली टेक्स्ट वैल्यू के आगे `'` लगता है, जबकि `-5` जैसी सादी संख्याएँ वैसी ही लिखी जाती हैं।
+
+### रो डालें \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### रो upsert करें \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` बिना body के जवाब देता है (insert पर 201, update या delete पर 204)। `limit` ज़्यादा से ज़्यादा 1000 हो सकता है, और पूर्णांक न होने वाली वैल्यू पर 400 मिलता है।
+
+### रो अपडेट करें \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### रो डिलीट करें \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### शर्त वाली रिक्वेस्ट (ETag) \{#conditional-requests-etag\}
+
+हर पढ़ने का जवाब एक `ETag` के साथ आता है जिसे ब्राउज़र पढ़ सकता है। उसी URL को अगली बार पढ़ते समय उसे `If-None-Match` में वापस भेजें और, जब तक रो नहीं बदलीं, आपको बिना body के `304 Not Modified` मिलता है (`If-None-Match` और `If-Modified-Since` cross-origin रिक्वेस्ट में अनुमत हैं; `Last-Modified` नहीं है, इसलिए `If-Modified-Since` का अकेले कोई असर नहीं होता)।
+
+किसी और का बदलाव मिटने से बचाने के लिए, अपने पढ़े हुए का ETag उसी फ़िल्टर वाले `PATCH` या `DELETE` पर `If-Match` में भेजें। अगर तब से रो बदल गई हों, तो जवाब `412 Precondition Failed` होता है और कुछ नहीं लिखा जाता। जाँच लिखने से ठीक पहले रो दोबारा पढ़ती है और टैग की कमज़ोर (weak) तुलना करती है। `If-Match` के बिना (या `If-Match: *` के साथ) लिखना पहले की तरह चलता है।
+
+### डेटाबेस फ़ंक्शन कॉल करें (rpc) \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` किसी read-only फ़ंक्शन को क्वेरी स्ट्रिंग में उसके argument के साथ कॉल करता है; वह read-only ट्रांज़ैक्शन में चलता है, और लिखने वाला फ़ंक्शन 405 देता है। अनजान फ़ंक्शन पर `PGRST202` कोड के साथ 404 मिलता है; ज़रूरी argument गायब होने पर 400; सिर्फ़ anon key से कॉल किए गए `SECURITY DEFINER` फ़ंक्शन पर 403। secret key से `GET /api/rest/v1/` उन टेबल, view और फ़ंक्शन का OpenAPI (Swagger 2.0) विवरण लौटाता है जिन्हें वह key कॉल कर सकती है (`/rpc/<name>`); anon key को 403 मिलता है।
+
+### नेटिव मोड और PostgREST-कंपैटिबल मोड \{#native-mode-and-postgrest-compatible-mode\}
+
+REST API दो में से किसी एक फ़ॉर्मेट में जवाब देता है। supabase-js और postgrest-js की रिक्वेस्ट (वे `X-Client-Info`, `Accept-Profile` या `vnd.pgrst` मीडिया टाइप भेजते हैं) को PostgREST-कंपैटिबल फ़ॉर्मेट मिलता है; बाकी हर कॉल करने वाले को, basefyio-js समेत, नेटिव फ़ॉर्मेट। किसी सीधी HTTP रिक्वेस्ट में कंपैटिबल फ़ॉर्मेट चुनने के लिए `X-Basefyio-Compat: postgrest` जोड़ें। फ़िल्टर, क्रम, पेजिंग और embed दोनों में एक जैसे काम करते हैं। embed में टेबल का नाम (`author:users(name)`), foreign-key कॉलम (`author:author_id(name)`) या constraint दे सकते हैं, और `comments(count)` रो की जगह `[{ "count": n }]` लौटाता है।
+
+- सूची की body: नेटिव `{ "data": [...], "count": n }`; कंपैटिबल: सीधा array।
+- रो की गिनती: नेटिव इसे body में लौटाता है और `Content-Range` नहीं भेजता; कंपैटिबल `Prefer: count=exact` के साथ `Content-Range: 0-9/n` भेजता है और आंशिक पेज पर 206 देता है।
+- स्केलर लौटाने वाला `rpc`: नेटिव रो का array (`[{ "add": 5 }]`); कंपैटिबल सिर्फ़ वैल्यू (`5`)।
+- अनजान टेबल: नेटिव में `PGRST205` कोड के साथ 400; कंपैटिबल में 404 `PGRST205`।
+- `rpc` में अनजान फ़ंक्शन: दोनों में `PGRST202` कोड के साथ 404।
+- एरर: नेटिव `{ statusCode, message, code?, timestamp }`; कंपैटिबल `{ code, message, details, hint }`।
+
+### public के अलावा दूसरे स्कीमा \{#schemas-other-than-public\}
+
+REST API डिफ़ॉल्ट रूप से `public` स्कीमा देता है। प्रोजेक्ट का ओनर या एडमिन `PATCH /api/projects/:id/rest-schemas` और `{ "exposedSchemas": ["r6s"] }` से और स्कीमा खोल सकता है (सिर्फ़ डैशबोर्ड सेशन)। फिर PostgREST या supabase-js क्लाइंट हर रिक्वेस्ट के लिए एक चुनता है: पढ़ने के लिए `Accept-Profile`, लिखने और rpc के लिए `Content-Profile`।
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+कोई हेडर न हो तो `public`। जो स्कीमा खुला नहीं है, उस पर 406 `PGRST106` मिलता है जिसमें खुले स्कीमा की सूची होती है। किसी स्कीमा को खोलने से कोई अधिकार नहीं मिलता: API रोल को उस पर `USAGE` और उसकी टेबल पर अधिकार आप खुद दें, और रो-लेवल सिक्योरिटी `public` की तरह ही लागू होती है। सिस्टम स्कीमा (`pg_*`, `information_schema`, `auth`, `storage`, `extensions`, …) नहीं खोले जा सकते। रीयलटाइम इवेंट सिर्फ़ `public` टेबल के लिए भेजे जाते हैं।
+
+**वैल्यू के फ़ॉर्मेट।** डिफ़ॉल्ट रूप से `numeric` स्ट्रिंग के रूप में और `date` / `timestamp` / `timestamptz` UTC में ISO स्ट्रिंग के रूप में लौटते हैं। PostgREST के फ़ॉर्मेट पाने के लिए **सेटिंग → REST वैल्यू फ़ॉर्मेट** चालू करें (या `{ "postgrestTypes": true }` के साथ `PATCH /api/projects/:id/rest-value-formats`): `numeric` JSON संख्या के रूप में, date के लिए `"2026-12-13"` और timestamptz के लिए `"2026-12-13T10:00:00+00:00"`। यह डिफ़ॉल्ट रूप से बंद है, इसलिए मौजूदा ऐप्स में कोई बदलाव नहीं होता।
+
+## SDK प्रमाणीकरण एंडपॉइंट \{#sdk-auth-endpoints\}
+
+प्रोजेक्ट के यूज़र का ऑथेंटिकेशन। बेस पाथ: `/api/rest/v1/auth`। `apikey` हेडर ज़रूरी है।
+
+### साइन अप \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### साइन इन \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### ईमेल वेरिफ़ाई करें \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### पासवर्ड भूल गए \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### पासवर्ड रीसेट \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### मैजिक लिंक \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### रीफ़्रेश टोकन \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### मौजूदा यूज़र पाएँ \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### साइन आउट \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### अनाम यूज़र \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+अनाम यूज़र के टोकन में `is_anonymous` claim होता है; पॉलिसी में इसे `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)` से पढ़ें।
+
+### दूसरा फ़ैक्टर (MFA) \{#second-factor-mfa\}
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | `mfaRequired` लौटाने वाला साइन-इन पूरा करें: `{ challengeId, code }` या `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | यूज़र के दूसरे फ़ैक्टर का स्टेटस |
+| POST | `/api/rest/v1/auth/mfa/enroll` | ऑथेंटिकेटर ऐप जोड़ना शुरू करें (`otpauthUrl` लौटाता है) |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | पहला कोड कन्फ़र्म करें; recovery कोड लौटाता है |
+| POST | `/api/rest/v1/auth/mfa/disable` | फ़ैक्टर बंद करें (कोड चाहिए) |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | recovery कोड बदलें |
+
+### प्रमाणीकरण के दूसरे एंडपॉइंट \{#other-auth-endpoints\}
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | ईमेल बदलने का अनुरोध करें |
+| POST | `/api/rest/v1/auth/change-email/verify` | ईमेल बदलाव कन्फ़र्म करें |
+| POST | `/api/rest/v1/auth/reauth` | दोबारा ऑथेंटिकेशन का अनुरोध करें |
+| POST | `/api/rest/v1/auth/reauth/verify` | re-auth OTP वेरिफ़ाई करें |
+| POST | `/api/rest/v1/auth/invite` | यूज़र को आमंत्रित करें (सिर्फ़ service key) |
+
+## प्रोजेक्ट मैनेजमेंट \{#project-management\}
+
+प्लेटफ़ॉर्म JWT ज़रूरी है। बेस पाथ: `/api/projects`।
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| POST | `/projects` | प्रोजेक्ट बनाएँ (तैयार होने पर 201; `?async=1` या `"async": true` के साथ, सेटअप के दौरान 202) |
+| GET | `/projects?teamId=...` | प्रोजेक्ट की सूची |
+| GET | `/projects/:id` | प्रोजेक्ट की जानकारी पाएँ (डेटाबेस पासवर्ड या service key कभी नहीं) |
+| GET | `/projects/:id/provisioning` | async निर्माण का सेटअप स्टेटस और चरण |
+| POST | `/projects/:id/provisioning/retry` | `FAILED` प्रोजेक्ट दोबारा सेटअप करें |
+| POST | `/projects/:id/secrets/reveal` | कनेक्शन क्रेडेंशियल दिखाएँ (डैशबोर्ड सेशन; ओनर, एडमिन, डेटाबेस पासवर्ड अनुमति; लॉग होता है) |
+| DELETE | `/projects/:id` | प्रोजेक्ट डिलीट करें |
+
+### Async निर्माण \{#async-create\}
+
+फ़्लैग के बिना, `POST /api/projects` हमेशा की तरह प्रोजेक्ट तैयार होने पर जवाब देता है। `?async=1` (या body में `"async": true`) के साथ पहले नाम, अनुमति, प्लान लिमिट और आइडेंटिटी सेवा जाँची जाती है, प्रोजेक्ट `status: "PROVISIONING"` के साथ सेव होता है और कॉल प्रोजेक्ट id और एक `provisioning` ऑब्जेक्ट (`steps`: डेटाबेस, प्रमाणीकरण, API; हर एक `pending`, `running`, `done` या `failed`) के साथ `202` लौटाती है। `status` के `ACTIVE`, या `error` के साथ `FAILED` होने तक कुछ-कुछ सेकंड में `GET /api/projects/:id/provisioning` पूछते रहें। विफल सेटअप अपने लिए बनाई हर चीज़ हटा देता है; उसे दोबारा चलाएँ या प्रोजेक्ट डिलीट करें। 10 मिनट बाद भी चल रहा सेटअप `FAILED` मान लिया जाता है। `PROVISIONING` प्रोजेक्ट प्लान की प्रोजेक्ट लिमिट में गिना जाता है, `FAILED` वाला नहीं। प्रोजेक्ट सेटअप होने के दौरान उसके दूसरे रूट `409` (`PROJECT_PROVISIONING` या `PROJECT_PROVISIONING_FAILED`) देते हैं। समर्पित कंप्यूट साइज़ हमेशा सिंक्रोनस तरीके से बनते हैं, इसलिए `201` और `202` दोनों स्वीकार करें।
+
+## टेबल मैनेजमेंट \{#table-management\}
+
+JWT या API key ज़रूरी है।
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | टेबल की सूची |
+| POST | `/projects/:id/tables` | टेबल बनाएँ |
+| PATCH | `/projects/:id/tables/:name` | टेबल का नाम बदलें |
+| DELETE | `/projects/:id/tables/:name` | टेबल drop करें |
+| GET | `/projects/:id/tables/:name/columns` | कॉलम की सूची |
+| POST | `/projects/:id/tables/:name/columns` | कॉलम जोड़ें |
+| PUT | `/projects/:id/tables/:name/columns/:col` | कॉलम एडिट करें |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | कॉलम डिलीट करें |
+| GET | `/projects/:id/tables/:name/rows` | रो पाएँ |
+| POST | `/projects/:id/tables/:name/rows` | रो डालें |
+| PUT | `/projects/:id/tables/:name/rows` | रो अपडेट करें (body में `pkWhere` + `data`) |
+| DELETE | `/projects/:id/tables/:name/rows` | रो डिलीट करें |
+| GET | `/projects/:id/tables/:name/foreign-keys` | FK की सूची |
+| POST | `/projects/:id/tables/:name/foreign-keys` | FK जोड़ें |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | FK डिलीट करें |
+
+### CSV, Excel या JSON फ़ाइल इंपोर्ट करना \{#importing-a-csv-excel-or-json-file\}
+
+डैशबोर्ड में **टेबल एडिटर → डेटा इम्पोर्ट करें** किसी फ़ाइल से टेबल बनाता है या मौजूदा टेबल में रो जोड़ता है। अपलोड एंडपॉइंट `POST /api/projects/:id/data-imports/inspect` (प्रीव्यू और अनुमानित कॉलम; फ़ाइल के बिना `400 Missing file`) और `POST /api/projects/:id/data-imports/jobs` (इंपोर्ट शुरू करें) हैं; इन्हें यूज़र टोकन या `data:write` scope वाला personal access token चाहिए।
+
+कॉलम के नाम ASCII होते हैं। हर हेडर को सादे identifier में बदला जाता है: विशेष चिह्न वाले अक्षर उनके ASCII रूप में (`şehir` से `sehir`, `açıklama` से `aciklama`), नाम लोअरकेस में, बाकी हर कैरेक्टर `_`, शुरू के अंक से पहले `_`, और नाम 63 bytes पर काट दिया जाता है। Unicode कॉलम नाम जानबूझकर सपोर्ट नहीं हैं, ताकि वही नाम SQL, REST फ़िल्टर और हर SDK में बिना कोट के काम करे। इंपोर्ट प्लान में `a-z`, `0-9` और `_` से बाहर का कॉलम नाम `400` ("not a valid column name") देता है। अगर फ़ाइल में `id` कॉलम हो तो वह primary key बनता है, वरना अपने-आप नंबर वाला `id` जोड़ा जाता है। जब नमूने की रो में कोई खाली सेल हो तो कॉलम nullable माना जाता है; प्रीव्यू में हर कॉलम का *खाली हो सकता है* चेकबॉक्स इसे बदल देता है।
+
+## स्टोरेज \{#storage\}
+
+S3-कंपैटिबल फ़ाइल स्टोरेज। JWT या API key ज़रूरी है।
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | बकेट की सूची |
+| POST | `/projects/:id/storage/buckets` | बकेट बनाएँ |
+| DELETE | `/projects/:id/storage/buckets/:name` | बकेट डिलीट करें |
+| PATCH | `/projects/:id/storage/buckets/:name` | पब्लिक चालू/बंद करें |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | ऑब्जेक्ट की सूची |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | अपलोड (multipart) |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | ऑब्जेक्ट डाउनलोड करें |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | साइन किया URL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | ऑब्जेक्ट डिलीट करें |
+
+## SQL चलाना \{#sql-execution\}
+
+`RETURNING` पर खत्म होने वाला एक `INSERT`, `UPDATE` या `DELETE`, डैशबोर्ड SQL एडिटर समेत किसी भी क्लाइंट से, हर लौटाई गई रो के लिए एक रीयलटाइम इवेंट भेजता है। `RETURNING` के बिना (और कई स्टेटमेंट वाली स्क्रिप्ट में) कुछ नहीं भेजा जाता, इसलिए चुपचाप लिखने के लिए इसे न लगाएँ।
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### जब कोई स्टेटमेंट अस्वीकार हो \{#when-a-statement-is-refused\}
+
+SQL गार्ड कुछ भी चलने से पहले पूरी स्क्रिप्ट जाँचता है, और `400` के साथ ऐसा संदेश देता है जिसमें अस्वीकार हुए पैटर्न का नाम होता है। स्क्रिप्ट का कुछ भी नहीं चलता। आम मामले और आगे का रास्ता:
+
+| अस्वीकार | इसके बजाय करें |
+| --- | --- |
+| `CREATE EXTENSION` | **डेटाबेस → एक्सटेंशन** में एक्सटेंशन चालू करें और वह लाइन हटा दें। |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | **सेटिंग → डेटा ऐक्सेस** नई टेबल पर `anon` और `authenticated` को अधिकार देता है। अपने grant के लिए माइग्रेशन सीधे डेटाबेस कनेक्शन पर चलाएँ, जहाँ वह प्रोजेक्ट ओनर के रूप में चलता है। |
+| `SET ROLE service_role` | उसी रन के पहले स्टेटमेंट के रूप में `SET LOCAL ROLE service_role;` इस्तेमाल करें। यह रन के साथ खत्म होता है और रो-लेवल सिक्योरिटी को बायपास करता है, इसलिए उन टेबल में भी seed डेटा डाल सकता है जो इसे force करती हैं। |
+| `COPY` | टेबल एडिटर का CSV इंपोर्ट इस्तेमाल करें, या सीधे कनेक्शन पर psql से `\copy`। |
+| `CREATE TABLE`, `CREATE POLICY`, `CREATE VIEW` और दूसरे स्कीमा स्टेटमेंट | डैशबोर्ड ओनर और service key के लिए अनुमत, सिर्फ़ anon key वाली रिक्वेस्ट के लिए अस्वीकार। |
+
+सिर्फ़ anon key से, `SECURITY DEFINER` फ़ंक्शन का नाम लेने वाला स्टेटमेंट `403` देता है, जैसे `/rest/v1/rpc` से वही कॉल: ऐसा फ़ंक्शन अपने ओनर के रूप में, रो-लेवल सिक्योरिटी के बाहर चलता है। इसे साइन इन किए यूज़र के टोकन या service key से कॉल करें, या उस एक फ़ंक्शन को `anon` के लिए खोलें (सीधे डेटाबेस कनेक्शन पर `REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;`)।
+
+एक स्क्रिप्ट एक ट्रांज़ैक्शन के रूप में चलती है: कोई भी स्टेटमेंट विफल हो तो उसका कुछ भी नहीं रखा जाता। हर स्टेटमेंट को अलग चलाने के लिए `"separateStatements": true` (SQL एडिटर का *स्टेटमेंट अलग-अलग चलाएँ* स्विच) भेजें; विफल स्टेटमेंट बताया जाता है और अगला फिर भी चलता है, और SQL गार्ड से अस्वीकार हुआ स्टेटमेंट (`GRANT`, `REVOKE`, …) पूरी स्क्रिप्ट अस्वीकार करने के बजाय छोड़कर सूची में दिखाया जाता है। हर स्टेटमेंट 30 सेकंड के बाद रोक दिया जाता है। पूरी सूची: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md)।
+
+## प्लेटफ़ॉर्म की हेल्थ \{#platform-health\}
+
+`GET /api/health` सार्वजनिक है, कोई key नहीं लेता और उस पर rate limit नहीं है। प्लेटफ़ॉर्म ठीक हो या न हो, यह `200` ही लौटाता है, इसलिए `status` पढ़ें:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` या तो `ok` होता है या `degraded` (कोई विफल जाँच, या ऐसा मेल जो पहुँचाया नहीं जा सकता)। `release` रिलीज़ स्टेज और प्लेटफ़ॉर्म वर्शन बताता है। हर जाँच एक शब्द है: `ok`, `failing` या `skipped` (कॉन्फ़िगर नहीं), और `email` `unchecked` या `not-configured` भी हो सकता है। शटडाउन के दौरान जवाब में `draining: true` जुड़ता है। एरर के टेक्स्ट, latency और किस replica ने जवाब दिया, यह सार्वजनिक जवाब में नहीं होता। `GET /api/health/ready` `200 {"ready":true}` देता है, या जब प्लेटफ़ॉर्म डेटाबेस जवाब न दे या प्रोसेस draining हो तो `503`। [सेल्फ़-होस्टिंग](/docs/self-hosting#monitoring) और [हेल्थ गाइड](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md) देखें।
+
+## संभालने लायक एरर \{#errors-to-handle\}
+
+| स्टेटस | मतलब | क्या करें |
+| --- | --- | --- |
+| `400` | वैलिडेशन, अस्वीकार हुआ SQL स्टेटमेंट, या आपके SQL में Postgres एरर (संदेश डेटाबेस का होता है)। | रिक्वेस्ट ठीक करें। |
+| `401` / `403` | key या टोकन गायब या गलत, या ऐसी key जिसे यह करने की अनुमति नहीं। | key और यूज़र का टोकन जाँचें। |
+| `413` / `415` | स्टोरेज अपलोड बकेट की साइज़ लिमिट से बड़ा है, या उसका टाइप अनुमत नहीं। | [स्टोरेज](/docs/storage) देखें। |
+| `423` | प्रोजेक्ट **डीऐक्टिवेटेड** है (`code: "project_deactivated"`)। REST, RPC, प्रमाणीकरण, रीयलटाइम और पब्लिक स्टोरेज URL सब अस्वीकार करते हैं, और खुली रीयलटाइम स्ट्रीम बंद कर दी जाती हैं। रिक्वेस्ट इसे जगाती नहीं हैं। | टीम का कोई सदस्य इसे डैशबोर्ड से दोबारा ऐक्टिवेट करता है; डैशबोर्ड इस बीच काम करता रहता है। |
+| `429` | प्रोजेक्ट ने अपने प्लान की रिक्वेस्ट दर पूरी कर ली (`rate_limited`)। | `Retry-After` सेकंड के बाद, jitter के साथ दोबारा कोशिश करें। |
+| `503` | API अपनी concurrency लिमिट पर है या रीस्टार्ट हो रहा है (`overloaded`)। | idempotent रिक्वेस्ट `Retry-After` के बाद दोबारा भेजें। |

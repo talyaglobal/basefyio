@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + SolidJS：Solidアプリのバックエンド",
+  "description": "SolidJSでbasefyioを使い、データベースアクセス、認証、ストレージを実現します。basefyio-js SDKは、Solidのリソースやシグナルときれいに組み合わせられます。",
+  "intro": "SolidJSはきめ細かなリアクティビティを、basefyioはバックエンドを提供します。createResourceとbasefyio-js SDKでデータを読み込みます。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "ブラウザーではanonキーを使います。アクセスはデータベースで行レベルセキュリティが強制します。",
+  "usageTitle": "リソースでデータを読み込む",
+  "benefits.0.title": "リソースと連携",
+  "benefits.0.body": "createResourceは、データ取得の非同期SDK呼び出しと自然に組み合わせられます。",
+  "benefits.1.title": "完全なバックエンドを同梱",
+  "benefits.1.body": "データベース、認証、ストレージを1つのSDKで。",
+  "benefits.2.title": "標準SQL",
+  "benefits.2.body": "本物のSQLと行レベルセキュリティ。pg_dumpで完全に移植できます。",
+  "faqs.0.question": "basefyio-jsはSolidStartで動作しますか？",
+  "faqs.0.answer": "はい。SolidStartはサーバーとクライアントのコードに対応し、SDKは両方で動きます。クライアントではanonキーを、serviceキーはサーバー関数だけで使います。",
+  "faqs.1.question": "SolidJSで認証はどう扱いますか？",
+  "faqs.1.answer": "bf.authをコンテキストかストアに包み、bf.auth.onAuthStateChangeで現在のユーザーをリアクティブに保ちます。"
+}

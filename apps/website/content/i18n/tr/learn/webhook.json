@@ -1,0 +1,7 @@
+{
+  "term": "Webhook",
+  "definition": "Webhook, bir olay olduğunda bir hizmetin sizin verdiğiniz URL’ye gönderdiği bir HTTP geri çağrısıdır; sistemlerin sürekli sorgulamadan değişikliklere gerçek zamanlı tepki vermesini sağlar.",
+  "body.0": "Sürekli 'bir şey değişti mi?' diye sormak yerine, webhook’lar bir olay olduğunda (ödeme başarılı olur, bir satır değişir, bir dosya yüklenir) endpoint’inize bir istek gönderir.",
+  "body.1": "Alıcılar webhook imzalarını doğrulamalı, hızla bir 2xx ile yanıt vermeli ve yük altında güvenilir kalmak için işi eşzamansız işlemelidir.",
+  "body.2": "Webhook’lar bir backend’i dış hizmetlere bağlamanın ve sonraki otomasyonu tetiklemenin yaygın bir yoludur."
+}

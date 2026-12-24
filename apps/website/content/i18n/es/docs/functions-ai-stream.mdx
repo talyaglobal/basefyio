@@ -1,0 +1,75 @@
+---
+title: "Funciones: respuesta de IA en streaming"
+heading: "Respuesta de IA en streaming"
+description: "Llama a la API de un modelo desde una función de basefyio con tu clave secreta y transmite la respuesta a tu aplicación web, Flutter, iOS o Android a medida que se genera. La clave nunca llega a la aplicación."
+nav: "Respuesta de IA"
+icon: "bot"
+keywords: ["funciones","ia","llm","streaming","sse","server-sent events","modelo","chat","clave secreta"]
+appliesTo: "Hosted"
+---
+
+La clave de un proveedor de modelos no puede estar en una aplicación: cualquiera podría cogerla y gastar tu presupuesto. Una función guarda la clave como secreto, recibe el prompt del usuario, llama al proveedor y devuelve la respuesta en streaming trozo a trozo, para que la aplicación muestre las primeras palabras enseguida.
+
+## La función \{#the-function\}
+
+La plantilla deja pasar el flujo del proveedor sin tocarlo: cada fragmento llega a la aplicación en cuanto el proveedor lo envía. Cuando la aplicación se va, la función detiene también la llamada al proveedor, así que dejas de pagar tokens que nadie lee.
+
+<FunctionTemplate id="ai-stream" />
+
+Define `AI_API_URL` con el endpoint de chat de tu proveedor que transmite server-sent events y `AI_API_KEY` con tu clave. `AI_MODEL` es opcional. El cuerpo de una llamada es `{ "prompt": "..." }` con 8000 caracteres como máximo. La función se despliega con `--auth user`, así que solo los usuarios con sesión iniciada pueden gastar tu presupuesto de modelos; las bibliotecas cliente envían por ti el token del usuario.
+
+Añade el host del proveedor a tu [lista de tráfico saliente permitido](/docs/functions#outbound-calls-and-the-egress-allow-list) si la has restringido.
+
+## Límites que importan en un streaming \{#limits-that-matter-for-a-stream\}
+
+- **El tiempo real máximo de cada plan cubre todo el flujo, cuerpo incluido**: 30 s en Free y 150 s en los planes de pago. Un flujo que siga abierto al llegar al límite se corta. Mantén las respuestas dentro de él, por ejemplo pidiendo al modelo una longitud acotada.
+- Un flujo abierto cuenta como una llamada en curso durante toda su vida. Un proyecto puede tener 2 llamadas a la vez en Free, 10 en Pro y 30 en Enterprise (de forma predeterminada); las de más reciben 429 `rate_limited`.
+- La memoria y la CPU son por llamada y pequeñas: la plantilla no retiene la respuesta en memoria.
+
+Consulta los [límites](/docs/functions-acceptable-use#limits-per-plan) para ver la tabla completa.
+
+## Lee el flujo en tu aplicación \{#read-the-stream-in-your-app\}
+
+La respuesta llega tal como la envía el proveedor, normalmente como server-sent events (líneas `data: ...`). Analízalas como documente tu proveedor.
+
+En la web o en React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+En Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+En Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+En Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` representa tu propio código que añade el texto a la pantalla. Un flujo que se corta, por el límite de tiempo o por perder la conexión, termina con un error de transporte y nunca parece una respuesta completa. En React Native, `stream` necesita un `fetch` que transmita su cuerpo en streaming; donde no lo haga, la respuesta completa llega en un solo fragmento (consulta el [inicio rápido](/docs/functions-quickstart#react-native-and-expo)).
+
+Un fallo anterior al primer byte, como una llamada rechazada o el proveedor rechazando la clave, vuelve como un error normal antes de que empiece el flujo: la plantilla responde 502 `upstream_error` cuando el proveedor la rechaza.

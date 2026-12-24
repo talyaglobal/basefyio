@@ -1,0 +1,204 @@
+---
+title: "实时"
+heading: "实时"
+description: "使用 SDK 或原生 EventSource 订阅 basefyio 表和集合上的实时 INSERT/UPDATE/DELETE 事件。"
+nav: "实时"
+icon: "radio"
+keywords: ["订阅","实时","事件","插入","更新","删除","websocket","sse"]
+appliesTo: "Hosted and self-hosted"
+---
+
+订阅数据的实时变化——已启用的表或集合上的每一次 INSERT、UPDATE 和 DELETE，都会在发生的瞬间推送给已连接的客户端。无需轮询。
+
+## 1. 按表启用实时功能 \{#1-enable-realtime-per-table\}
+
+默认不广播任何内容。打开项目的**实时**页面（左侧菜单），开启你的应用需要广播的表或集合。这是一项明确的自愿开启设置：变更事件会携带写入的行（见“变更负载”）。对于启用了行级安全的表，每个订阅者都按其自身角色进行检查：`anon` 或 `authenticated` 订阅者只能收到其 SELECT 策略允许的变更。DELETE 按同样方式检查：针对每个订阅者，用表的 SELECT 策略评估被删除的行，只有能读取该行的订阅者才会收到事件，事件包含完整的被删除行。服务密钥会收到所有变更。启用了行级安全但没有主键的表无法检查，因此它的变更只会发给服务密钥。未启用行级安全的表会广播给每个持有项目 API 密钥的订阅者。自托管时：API 上的 `REALTIME_RLS_FILTER` 设置决定检查哪些订阅者（默认 `all` 检查包括 anon 密钥在内的所有订阅者；`jwt` 只检查发送访问令牌的订阅者；`off` 关闭检查）。SQL 仅按“什么会触发事件”中所述的情况广播（以 `RETURNING` 结尾的单条写入）；来自平台外部的原始 SQL 不会广播，除非项目从数据库日志读取事件。
+
+## 2. 使用 SDK 订阅 \{#2-subscribe-with-the-sdk\}
+
+```ts
+import { createClient } from 'basefyio-js';
+
+const bf = createClient({ apiUrl, projectId, apiKey });
+
+const sub = bf.realtime.subscribe(
+  { table: 'orders', event: 'INSERT' },
+  (change) => {
+    console.log('new order:', change.new);
+  },
+);
+
+// NoSQL collections work the same way:
+bf.realtime.subscribe({ collection: 'messages' }, (change) => {
+  console.log(change.type, change.new ?? change.old);
+});
+
+// Stop listening:
+sub.unsubscribe();
+```
+
+`event` 按变更类型过滤（`INSERT`、`UPDATE`、`DELETE`，或表示全部的 `*`——默认值）。省略 `table`/`collection` 会接收所有已启用实体的事件。SDK 会以指数退避方式自动重连，并且从 2.14.1 版起，重连后会收到它错过的事件（见[频道、警告与续传](#channels-warnings-and-resuming)）。
+
+`filter` 在服务器端缩小订阅范围，因此只发送匹配的行：`bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`。运算符为 `eq`、`neq` 和 `in.(a,b)`；传入数组可设置多个过滤条件（必须全部匹配，最多四个）。在传输层，它是流的可重复查询参数 `filter`。集合中的文档按 `data` 内的字段匹配。如果事件中的行不带被过滤的列（标记为 `partial` 的事件，例如 SQL `DELETE … RETURNING id`），则不匹配，因此当订阅者使用过滤时，写入时请用 `RETURNING *`（SDK 的默认值）。过滤条件适用于所有密钥，包括服务密钥。过滤只会缩小范围：每个订阅者能看到什么仍由行级安全决定。
+
+## 变更负载 \{#change-payload\}
+
+```text
+{
+  "eventId": "9b2f…",
+  "type": "UPDATE",            // INSERT | UPDATE | DELETE
+  "kind": "table",             // table | collection
+  "entity": "orders",
+  "new": { "id": 42, "status": "paid", … },   // null on DELETE
+  "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
+}
+```
+
+`UPDATE` 事件的 `old` 只携带主键，从不携带之前的值；`DELETE` 事件携带的则是写入操作返回的被删除行。REST、SDK 查询构建器、表编辑器和集合写入返回整行。SQL 写入只返回其 `RETURNING` 指定的列，因此 `DELETE … RETURNING id` 发布的是 `old: { "id": 7 }`；事件随后会在 `partial` 中列出缺少的列。当订阅者需要整行时请使用 `RETURNING *`。在启用行级安全的表上，标记为 `partial` 的 `DELETE` 只会发给服务密钥：无法根据缺失的值判断其策略。如果 `RETURNING` 列表中包含 `*` 和普通列名以外的内容（表达式、别名如 `RETURNING 7 AS id`），以及 `UPDATE … FROM` 和 `DELETE … USING`，都不会发布任何事件，因此事件携带的始终是表自身的值。事件由平台在写入变更时发布，而不是从预写日志读取，因此表的 `REPLICA IDENTITY` 设置不会改变它们。通过 REST API 写入的 `bigint` 值以 JSON 数字到达；在控制台表编辑器中写入的值可能以字符串（`"1001"`）到达，因此请用 `String(id)` 比较 id，或先解析它们。
+
+## 原生 EventSource（不使用 SDK） \{#plain-eventsource-no-sdk\}
+
+```ts
+const url = '{{API_URL}}/api/realtime/v1/stream'
+  + '?apikey=<anon-key>'
+  + '&channels=table:orders,collection:messages';
+
+const es = new EventSource(url);
+es.addEventListener('data_change', (e) => {
+  const change = JSON.parse(e.data);
+  console.log(change.type, change.entity, change.new);
+});
+```
+
+由于 EventSource 无法设置请求头，API 密钥通过查询参数传递，因此这里请使用 anon 密钥：service-role 密钥出现在查询字符串中会被拒绝（401），只能通过 `apikey` 请求头发送，而原生 EventSource 做不到这一点。每 25 秒会到达一个 `ping` 事件以保持连接。
+
+## 已登录用户：流票据与令牌过期 \{#signed-in-users-stream-tickets-and-token-expiry\}
+
+若要以已登录用户身份订阅，又不把访问令牌放进 URL（URL 会留在代理日志和浏览器历史中），请先用它换取票据：
+
+```ts
+const { ticket } = await fetch('{{API_URL}}/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  '{{API_URL}}/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);
+```
+
+票据只能使用一次，且仅在 60 秒内有效；每次连接都要获取新的票据。`?access_token=` 仍然可用。SDK 在 EventSource 传输方式下使用票据，在 fetch 传输方式下通过请求头发送令牌。
+
+用用户令牌打开的流在该令牌过期时结束：最后一帧是 `token_expired`，重新连接需要新的令牌（过期的令牌会以 `401` 拒绝）。`ready` 帧通过 `expiresAt` 告诉你过期时间。SDK 会自行用刷新后的令牌重连。退出登录（或在控制台中撤销会话）也会在约 30 秒内结束该会话已打开的流，并发送一个 `reason` 为 `session_revoked` 的 `token_expired` 帧。
+
+## 频道、警告与续传 \{#channels-warnings-and-resuming\}
+
+- `channels` 必须是 `table:<name>`、`collection:<name>` 或 `broadcast:<name>`。其他任何内容都会返回 `400` 并指出错误的条目；它不再被解读为“所有表”。
+- 未启用实时功能（或不存在）的表或集合会被接受：`ready` 事件把它列在 `inactive` 下，并发送一个 `warning` 事件。添加 `&strict=true` 则改为返回 `404`。
+- 当项目的 Data API 关闭时，带有 `table:` 或 `collection:` 频道、或不带 `channels` 的流，对任何密钥（包括服务密钥）都返回 `403`，代码为 `DATA_API_DISABLED`。频道全部为 `broadcast:` 频道的流照常工作。
+- 数据变更和广播带有 SSE `id:`。连接中断后，浏览器的 EventSource 会带上 `Last-Event-ID` 重连，并收到错过的内容（保留约两分钟，每个项目最多 500 个事件）；其他客户端可以用查询参数 `last_event_id` 发送它。如果 id 太旧，你会收到代码为 `replay_gap` 的 `warning`：请重新加载你显示的内容。
+- 续传同样涵盖表和集合事件以及广播消息，适用于 `GET /api/realtime/v1/stream`（SDK 使用的流），时间窗口相同。超出该窗口不保存任何内容：广播是发完即忘的，在无人监听时发送的消息在窗口过后即消失；超过约两分钟后，或项目中已有 500 个更新事件后才重连的客户端，必须重新加载其状态。控制台自带的*实时事件*检查器使用一个不支持续传的独立流。
+
+## 什么会触发事件 \{#what-triggers-events\}
+
+- REST API 写入（`POST/PATCH/DELETE /api/rest/v1/{table}`）
+- SDK 写入（`bf.from(...)` 的插入、更新、upsert 和删除）
+- 控制台表编辑器和集合文档的编辑
+- 集合 REST 写入（`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`）；插入会返回 `{ count, ids }`，其中包含新文档的 id
+- 通过 SQL API（`bf.sql()`、SQL 编辑器）发送的、以 `RETURNING` 结尾的单条 `INSERT`、`UPDATE` 或 `DELETE`：每个返回行对应一个事件
+
+默认情况下，事件由 API 层根据写入返回的行生成，而不是来自预写日志（下面需主动开启的数据库日志来源会改变这一点）。不带 `RETURNING`（或 `RETURNING` 不是普通列）的 SQL、多语句脚本、`WITH … INSERT`、`public` schema 之外的表（包括表编辑器写入），以及来自外部 SQL 客户端的写入（psql、通过连接字符串使用的 ORM、触发器）**不会**广播。如需让手写的写入到达订阅者，请添加 `RETURNING *`。数据库触发器或函数写入的行同样不会广播。upsert 以带 `upsert: true` 的 `INSERT` 上报：该行可能已经存在，因此应按主键替换，而不是追加。
+
+### 来自数据库日志的事件（需主动开启） \{#events-from-the-database-log-opt-in\}
+
+项目也可以改为从数据库的变更日志读取事件，这样来自 psql、ORM、触发器和函数的写入也会送达。该功能默认关闭，按项目设置，并且只有在你的套餐和服务器允许时才会出现在控制台的实时页面上。投递为尽力而为，间断会予以通告：重启或过载时会发送代码为 `stream_gap` 或 `changes_skipped` 的 `warning` 事件，此时应重新加载你显示的内容。重连后事件可能不止一次到达，因此请以幂等方式处理事件。
+
+```ts
+bf.realtime.subscribe(
+  { table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() },
+  (change) => refresh(change),
+);
+```
+
+“旧值”是一个按表设置的开关，开启后 UPDATE 和 DELETE 事件的 `old` 会包含完整的旧行。它会设置 `REPLICA IDENTITY FULL`，因此 Postgres 会在该表的每次更新和删除时把完整的旧行写入日志：日志量和 I/O 都会增加。在启用行级安全的表上，DELETE 仍然只会到达能够读取该行的订阅者。自托管的 Postgres 保持 `wal_level=replica`，除非你主动开启（见配置参考）。
+
+## 在线状态（presence） \{#presence\}
+
+在流上添加 `presence=<key>`（已登录用户可用 `presence=auto`，即使用用户 id），即可作为成员加入该流的每个频道；`presence_meta` 是一个最多 1 KB、展示给其他人的 JSON 对象。键须匹配 `^[A-Za-z0-9_.:@-]{1,128}$`，并且在线状态需要显式指定 `channels`。频道上的所有人都会收到 `presence` 事件：`join` 和 `leave`（`{ type, channel, key, meta, at }`），只有加入者会收到带 `members` 的 `sync`。心跳停止的成员约 90 秒后离开。
+
+键由客户端选择，因此它不能证明任何事情：已登录用户可以选择任意键，包括其他用户的 id，使用同一个键的两个连接算作一个成员。对于已登录成员，服务器会在其 `meta` 中添加 `verified_user_id`（并删除客户端自己发送的该字段）：请用该字段识别用户，绝不要用键，也绝不要把键当作用户身份展示。频道的每个监听者都会收到其在线状态帧，包括按下面的频道访问规则可能不能成为在线状态成员的监听者；不要在 `presence_meta` 中放入并非所有监听者都可以看到的数据。
+
+### 使用 SDK 的在线状态 \{#presence-sdk\}
+
+频道对象会加入在线状态并为你维护成员列表。`presenceKey` 和 `presenceMeta` 在创建频道时设置；`'auto'` 使用已登录用户的 id。
+
+```ts
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => render(room.presenceState()))
+  .on('presence', { event: 'join' }, (e) => console.log('joined', e.key, e.meta))
+  .on('presence', { event: 'leave' }, (e) => console.log('left', e.key))
+await room.subscribe()
+
+room.presenceState()   // [{ key, meta?, lastSeen }]: the members on the channel right now
+
+// Join (or change the meta) after the channel is open, and leave again while staying subscribed
+await room.track({ status: 'typing' })
+await room.untrack()
+```
+
+`track(meta?)` 用频道的键（或 `'auto'`）加入在线状态，如果流已经打开则会重新连接；`untrack()` 退出在线状态，但保持频道订阅。`presenceState()` 根据 `sync`、`join` 和 `leave` 事件保持最新。键、meta 大小和成员规则与上文相同。
+
+同一频道上也可以跟踪一个表或集合，因此一个连接即可服务一个界面：`room.on('data_change', { table: 'orders', event: 'INSERT' }, cb)`。若要在客户端跟踪某个实体的行而不命名频道，使用 `bf.tables.orders.on(filter, handler)` 或 `bf.db.users.on(filter, handler)`（见[集合与实体](/docs/document-stores)）。
+
+## 广播 \{#broadcast\}
+
+```http
+POST /api/realtime/v1/broadcast
+apikey: <anon-key>
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
+```
+
+`broadcast:room-1` 的每个订阅者都会收到一个 `broadcast` 事件 `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`；`sender.sub` 是已登录发送者的用户 id（使用 anon 密钥的发送者没有该字段）。`from` 可使你自己的连接不接收它。频道名须匹配 `^[A-Za-z0-9_.:-]{1,128}$`，事件名须匹配 `^[A-Za-z0-9_.:-]{1,64}$`，负载最多 64 KB（超过返回 `413`）。速率限制：每个发送者每分钟 600 次，每个项目每分钟 6000 次（`429`）。不保存任何内容。
+
+使用 SDK：`bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`，然后 `await room.subscribe()` 和 `room.send({ event: 'cursor', payload })`。
+
+## 限额 \{#limits\}
+
+| 限额 | 值 | 超出时 |
+| --- | --- | --- |
+| 广播负载 | 64 KB（`payload` 的 JSON 主体） | `413` |
+| 广播频道 / 事件名称 | 频道 `^[A-Za-z0-9_.:-]{1,128}$`，事件 `^[A-Za-z0-9_.:-]{1,64}$` | `400` |
+| 每个发送者的广播数 | 每分钟 600 次（按已登录用户，否则按客户端 IP）；服务密钥不按发送者限制 | `429` |
+| 每个项目的广播数 | 每分钟 6000 次 | `429` |
+| 在线状态键 | `^[A-Za-z0-9_.:@-]{1,128}$` | `400` |
+| 在线状态 meta | 1 KB JSON | `400` |
+| 频道上列出的在线状态成员 | `sync` 事件中 1000 个；更大的频道上，事件携带前 1000 个并带有 `truncated: true` 标记 | 其余不列出 |
+| 在线状态超时 | 心跳停止的成员约 90 秒后离开 | `leave` 事件 |
+| 重放窗口 | 约 2 分钟（120 秒），且每个项目最多 500 个事件 | 代码为 `replay_gap` 的 `warning` |
+| 流心跳 | 每 25 秒 | 不适用 |
+
+广播计数器是从第一次调用开始的一分钟窗口，因此 `429` 会在一分钟内解除；广播的 `429` 不带 `Retry-After` 响应头。带有 `Retry-After`（和 `RateLimit-*`）的响应，例如套餐流量拒绝，浏览器代码可以读取。自托管服务器可以用环境变量（`REALTIME_BROADCAST_MAX_BYTES`、`REALTIME_BROADCAST_RATE_PER_MIN`、`REALTIME_BROADCAST_PROJECT_RATE_PER_MIN`、`REALTIME_REPLAY_WINDOW_SEC`、`REALTIME_REPLAY_MAX_EVENTS`、`REALTIME_PRESENCE_TTL_SEC`）更改广播、重放和在线状态的取值。实时请求也计入套餐的 API 请求数和出站流量；见[定价与限额](/docs/pricing-and-limits)。
+
+## 控制台中的实时事件 \{#inspector\}
+
+项目的**实时**页面有一个**实时事件**面板，实时显示项目广播的内容：已启用的表和集合的 INSERT、UPDATE 和 DELETE 事件，以及广播和在线状态事件。点开一行可查看其负载。**暂停**会暂缓显示新事件（面板会显示有多少条在等待），**继续**会显示它们；**清除**清空列表。页面打开期间它保留最近 100 个事件，并在服务器重启时自动重连。
+
+该面板以 service 角色读取流，因此无论行级安全如何，它都会显示每一行。你应用的订阅者仍然只会收到其策略允许的内容，所以请用该面板检查事件是否产生，而不是检查某个用户会看到什么。
+
+## 频道访问规则 \{#channel-access-rules\}
+
+在实时页面上，**频道访问**按频道名决定谁可以监听 `broadcast:` 频道、向其发送广播，以及成为任意频道的在线状态成员：服务密钥、已登录用户，或仅凭 anon 密钥的访问者。模式匹配完整的频道名（`broadcast:private-*`、`table:orders`），最多三个 `*` 通配符；它们不是正则表达式，首个匹配的规则生效。规则覆盖所匹配名称的所有大小写形式（`broadcast:private-*` 同样决定 `broadcast:PRIVATE-X`），因此改变频道名的大小写无法绕过它。该功能默认关闭，实时功能像以前一样工作：任何持有 anon 密钥的人都可以向广播频道发送消息并监听它，因此不要在上面放私密数据。开启但没有规则时，适用安全默认值：任何人都可以监听，而仅凭 anon 密钥既不能发送广播，也不能成为在线状态成员。服务器会检查每次加入和每条广播（`403`，代码 `CHANNEL_FORBIDDEN`），并每 30 秒重新检查已打开的流。表和集合的行仍由行级安全管理。API：`GET` 和 `PUT /api/projects/<id>/realtime-bindings/channel-access`。
+
+## Node.js \{#nodejs\}
+
+Node 没有全局的 `EventSource`（Node 24 也没有）。SDK 会检测到这一点，改用 `fetch` 读取流，因此 `bf.realtime.subscribe()` 在 Node 18+ 上无需 polyfill 即可工作。只有上面的原生 EventSource 方式需要 polyfill（例如把 `eventsource` 包赋给 `globalThis.EventSource`）。
+
+---
+
+完整的客户端 API 见 [SDK 文档](/docs/sdk)。

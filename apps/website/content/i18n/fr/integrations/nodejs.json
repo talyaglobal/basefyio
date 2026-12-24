@@ -1,0 +1,19 @@
+{
+  "category": "Environnement d’exécution",
+  "title": "basefyio + Node.js : accès aux données backend depuis le serveur",
+  "description": "Utilisez basefyio depuis Node.js pour les requêtes, l’authentification et le stockage. Idéal pour la logique serveur, les tâches de fond, avec le SDK basefyio-js.",
+  "intro": "Depuis Node.js, vous pouvez exécuter de la logique serveur de confiance sur basefyio (tâches de fond, webhooks, scripts et API) avec une clé de service pour un accès complet.",
+  "setupTitle": "Créer un client serveur",
+  "setupNote": "Côté serveur, vous pouvez utiliser une clé de service pour les opérations de confiance qui contournent la sécurité au niveau des lignes. N’exposez jamais une clé de service au navigateur.",
+  "usageTitle": "Exécuter une requête ou du SQL brut",
+  "benefits.0.title": "Accès serveur de confiance",
+  "benefits.0.body": "Utilisez une clé de service pour les tâches et l’administration qui doivent contourner la sécurité au niveau des lignes.",
+  "benefits.1.title": "Du SQL brut quand il le faut",
+  "benefits.1.body": "Exécutez des rapports et des requêtes complexes avec bf.sql, en plus du constructeur de requêtes.",
+  "benefits.2.title": "Le même SDK partout",
+  "benefits.2.body": "Partagez le code d’accès aux données entre votre serveur et votre client quand c’est approprié.",
+  "faqs.0.question": "Puis-je exécuter des tâches de fond sur basefyio ?",
+  "faqs.0.answer": "Oui. Utilisez un processus Node.js avec une clé de service pour exécuter des tâches planifiées, traiter des webhooks ou effectuer des opérations d’administration.",
+  "faqs.1.question": "Quand utiliser une clé de service plutôt que la clé anon ?",
+  "faqs.1.answer": "Utilisez la clé de service uniquement sur des serveurs de confiance, pour les opérations qui doivent contourner la sécurité au niveau des lignes. Utilisez la clé anon pour tout ce qui est accessible au navigateur."
+}

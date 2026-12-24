@@ -1,0 +1,9 @@
+{
+  "term": "Auto-generated REST API",
+  "definition": "An auto-generated REST API turns a database directly into a RESTful API, generating endpoints from your schema and enforcing access with database permissions.",
+  "body.0": "Auto-generated APIs expose your database tables and views as REST endpoints automatically. Querying, filtering, ordering, and pagination are driven by the URL, so you don't write CRUD controllers.",
+  "body.1": "Security stays in the database: database roles and row-level security policies determine what each request can read or write, rather than scattering permission checks across application code.",
+  "body.2": "This pattern dramatically reduces backend boilerplate while keeping standard SQL as the single source of truth for both data and access control.",
+  "seeAlso.0.label": "REST API on your database without boilerplate",
+  "seeAlso.1.label": "basefyio vs. Hasura"
+}

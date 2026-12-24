@@ -1,0 +1,7 @@
+{
+  "term": "Pooling de conexiones",
+  "definition": "El pooling de conexiones reutiliza un conjunto de conexiones abiertas a la base de datos entre muchas solicitudes, evitando el coste de abrir una conexión cada vez y protegiendo la base de datos de la sobrecarga.",
+  "body.0": "Abrir una conexión a una base de datos es relativamente costoso, y la base de datos tiene un límite finito de conexiones. Un pool mantiene abierto un número fijo de conexiones y las reparte entre las solicitudes según se necesiten.",
+  "body.1": "El pooling es esencial en aplicaciones serverless y de alta concurrencia, donde miles de solicitudes de corta duración agotarían de otro modo las conexiones de la base de datos.",
+  "body.2": "Los poolers de conexiones se sitúan entre la aplicación y la base de datos, y multiplexan muchas conexiones de clientes sobre menos conexiones de servidor."
+}

@@ -1,0 +1,131 @@
+---
+title: "Cliente Kotlin"
+heading: "Cliente Kotlin para Android e JVM"
+description: "O cliente Kotlin do basefyio para apps Android e JVM: instale com Gradle, consulte tabelas, faça login de usuários, use o armazenamento e chame Funções com erros tipados e respostas em streaming como um Flow."
+nav: "Kotlin"
+icon: "code"
+keywords: ["kotlin","android","jvm","gradle","coroutines","flow","ktor","funções","invoke","stream"]
+appliesTo: "Hosted and self-hosted"
+---
+
+O cliente Kotlin conversa com um projeto: ele faz o login dos usuários e mantém a sessão deles, lê e grava tabelas, executa SQL com valores vinculados, gerencia o armazenamento e chama as suas Funções. Cada chamada é uma função `suspend`, uma resposta em streaming é um `Flow`, e o JSON passa por kotlinx.serialization. Ele funciona no Android e em qualquer JVM (Java 8 ou posterior); o código-fonte está em `packages/sdk-kotlin` no repositório do basefyio.
+
+## Instalação \{#install\}
+
+O pacote está no Maven Central como `com.basefyio:basefyio-kotlin` (versão 0.1.0). Confira se `mavenCentral()` está nos seus repositórios e adicione-o ao módulo:
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+No Android, adicione `<uses-permission android:name="android.permission.INTERNET" />` ao manifesto e chame o cliente a partir de uma coroutine, como `viewModelScope` ou `lifecycleScope`. Para compilar o cliente a partir do código-fonte, clone `https://github.com/talyaglobal/basefyio` e adicione `includeBuild("../basefyio/packages/sdk-kotlin")` ao `settings.gradle.kts` (ou execute `./gradlew publishToMavenLocal` em `packages/sdk-kotlin` e use `mavenLocal()`).
+
+## Crie um cliente \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+Crie um cliente para o app e mantenha-o. A chave do projeto viaja no cabeçalho `apikey` em toda requisição; depois do login, o token do usuário é acrescentado como `Authorization: Bearer …`. `bf.close()` interrompe os streams abertos e fecha o cliente HTTP que ele criou.
+
+## Tabelas \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+As linhas voltam como `JsonObject`s do kotlinx.serialization; `decode<T>()` as transforma nas suas classes. Uma leitura retorna no máximo 1000 linhas por requisição, então pagine com `range` ou `offset`. Erros em uma consulta (um operador de filtro desconhecido, um limite negativo) são lançados por `execute()` antes de qualquer requisição ser enviada.
+
+## Faça o login de usuários \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+Um token prestes a expirar é renovado logo antes de ser usado, uma única vez, mesmo quando várias chamadas precisam dele ao mesmo tempo. Uma renovação que o servidor recusa encerra a sessão; uma falha de rede a mantém, para que você possa tentar de novo. `signUp` aceita `firstName`, `lastName` e `captchaToken` opcionais.
+
+## Armazenamento \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## Funções \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+Uma chamada com falha lança uma de três subclasses de `FunctionsException`, então uma resposta da plataforma nunca é confundida com a da sua própria função:
+
+| Exceção | Significado |
+| --- | --- |
+| `FunctionsRelayException` | quem respondeu foi a plataforma, não a sua função; `code` é o código do relay (`function_not_found`, `rate_limited`, `team_capacity`, `function_timeout` e os demais na [página de solução de problemas](/docs/functions-troubleshooting)), e `RelayErrorCode` os nomeia |
+| `FunctionsHttpException` | a sua função respondeu com um status fora de 2xx; `response` guarda o status, os cabeçalhos e o corpo |
+| `FunctionsTransportException` | sem resposta: uma falha de rede ou um estouro de tempo |
+
+As três são uma `BasefyioException`, e `kind` (`RELAY`, `HTTP`, `TRANSPORT`) também as distingue. Sem um argumento de tipo, `invoke` retorna uma `FunctionResponse` com `status`, `headers`, `data`, `text`, `json()`, `decode<T>()` e `value`. Os corpos são `FunctionBody.json(...)` (um valor `@Serializable`, um `JsonElement` ou mapas e listas simples), `FunctionBody.text(...)` ou `FunctionBody.bytes(bytes, contentType)`. Você pode passar `method` (padrão `POST`), `query`, `headers` e `timeout` (padrão 150 s). Não há novas tentativas automáticas.
+
+### Respostas em streaming \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+`stream` retorna assim que os cabeçalhos chegam; o `timeout` dele abrange apenas essa espera. `chunks` é um `Flow<ByteArray>` que entrega cada parte conforme ela chega e pode ser coletado uma vez. Parar a coleta antes do fim ou fechar o stream interrompe a requisição. Um corpo interrompido encerra o fluxo com uma `FunctionsTransportException`, nunca como se estivesse completo. Cancelar a coroutine que faz uma chamada cancela a requisição e lança `CancellationException`, como em qualquer coroutine.
+
+## Motor HTTP \{#http-engine\}
+
+O cliente usa Ktor com OkHttp e não define no motor nenhum tempo limite próprio de requisição ou de socket, então uma chamada longa ou um stream silencioso não é cortado; as chamadas de Funções aplicam os próprios tempos limite. Para usar outro motor, um proxy ou os seus próprios plugins, passe `httpClient = HttpClient(...)`. Um cliente que você passar é usado como está: dê a ele tempos limite não menores que a sua chamada de função mais longa.
+
+## Ainda não incluído \{#not-included-yet\}
+
+Tempo real e passkeys. Para isso, use as rotas HTTP das documentações de [Tempo real](/docs/realtime) e [Autenticação](/docs/auth).

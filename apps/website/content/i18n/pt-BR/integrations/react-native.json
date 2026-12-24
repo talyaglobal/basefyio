@@ -1,0 +1,19 @@
+{
+  "category": "Mobile",
+  "title": "basefyio + React Native: backend para apps mobile",
+  "description": "Crie apps iOS e Android sobre o basefyio com React Native. O SDK basefyio-js oferece acesso ao banco de dados, autenticação e armazenamento por uma API REST.",
+  "intro": "Apps React Native precisam de um backend que possam chamar diretamente. O basefyio-js funciona no React Native para consultar o banco de dados, autenticar usuários e enviar arquivos.",
+  "setupTitle": "Crie o cliente",
+  "setupNote": "Com o Expo, use variáveis de ambiente EXPO_PUBLIC_ para a chave anon. Proteja os dados dos usuários com segurança em nível de linha, para que o cliente mobile veja apenas as linhas permitidas.",
+  "usageTitle": "Entrar e carregar dados",
+  "benefits.0.title": "Chamadas diretas e serverless",
+  "benefits.0.body": "Seu app conversa com o backend por HTTP/JSON simples — sem servidor para manter a cada tela.",
+  "benefits.1.title": "Autenticação integrada",
+  "benefits.1.body": "Login por e-mail, OAuth e link mágico com bf.auth, com as sessões cuidadas para você.",
+  "benefits.2.title": "Arquivos com URLs assinadas",
+  "benefits.2.body": "Envie mídia para um armazenamento compatível com S3 e sirva-a com URLs de acesso controlado.",
+  "faqs.0.question": "O basefyio-js funciona no React Native e no Expo?",
+  "faqs.0.answer": "Sim. É um SDK JavaScript padrão que usa fetch, então roda no React Native e no Expo. Use variáveis de ambiente públicas para a chave anon.",
+  "faqs.1.question": "Como os dados do app mobile são mantidos seguros?",
+  "faqs.1.answer": "A autenticação somada à segurança em nível de linha faz com que mesmo chamadas diretas à API só retornem as linhas que o usuário conectado tem permissão de acessar."
+}

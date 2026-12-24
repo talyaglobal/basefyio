@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatDay } from "@/lib/i18n/dates";
 import { padVersion } from "@/lib/version-format";
 import { LocaleLink } from "@/ui/locale-link";
-import type { ChangelogReading } from "@/lib/platform-data";
+import { releaseLanguage, type ChangelogReading } from "@/lib/platform-data";
 import { Container } from "@/ui/container";
 import { cx } from "@/ui/cx";
 import { Link } from "@/ui/link";
@@ -59,7 +59,7 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                         </time>
                         <span className="tabular-nums font-medium text-brand-text">v{padVersion(r.version)}</span>
                       </span>
-                      <span className="min-w-0 text-prose text-foreground group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[3px]">
+                      <span className="min-w-0 text-prose text-foreground group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[3px]" {...releaseLanguage(r, locale)}>
                         {r.title}
                       </span>
                     </LocaleLink>

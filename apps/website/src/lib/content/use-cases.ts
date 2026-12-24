@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 import type { FaqItem } from "@/lib/seo/json-ld";
 
 /**
@@ -27,13 +28,6 @@ export type UseCase = {
 
 export type UseCapability = "database" | "auth" | "storage" | "rest-api";
 
-export const USE_CAPABILITY_LABEL: Record<UseCapability, string> = {
-  database: "Database",
-  auth: "Auth",
-  storage: "Storage",
-  "rest-api": "REST API",
-};
-
 export const USE_CASES: UseCase[] = [
   {
     slug: "saas-applications",
@@ -52,7 +46,7 @@ export const USE_CASES: UseCase[] = [
       },
       {
         title: "Auth that's ready on day one",
-        body: "Email and OAuth sign-in via its own auth realm — no need to build sessions, password resets, or token rotation yourself.",
+        body: "Email and OAuth sign-in via each project's own auth realm — no need to build sessions, password resets, or token rotation yourself.",
       },
       {
         title: "An API that tracks your schema",

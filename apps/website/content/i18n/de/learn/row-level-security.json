@@ -1,0 +1,10 @@
+{
+  "term": "Row Level Security",
+  "aka": "RLS",
+  "definition": "Row Level Security (RLS) ist eine Datenbankfunktion, die über Richtlinien, die die Datenbank bei jeder Abfrage durchsetzt, einschränkt, welche Zeilen ein Nutzer lesen oder ändern darf.",
+  "body.0": "Mit RLS hängen Sie Richtlinien an eine Tabelle. Jede Richtlinie ist ein SQL-Ausdruck, der entscheidet, welche Zeilen für den aktuellen Nutzer sichtbar oder schreibbar sind. Einmal aktiviert, wendet die Datenbank sie automatisch auf jede Abfrage an.",
+  "body.1": "RLS ist die Grundlage für sichere Mandantenfähigkeit und Zugriff pro Nutzer. Eine einzige Richtlinie auf einer Mandanten- oder Eigentümerspalte ist darauf ausgelegt, Mandanten isoliert zu halten, egal welcher Client — API, SQL-Konsole oder Hintergrundjob — die Abfrage ausführt.",
+  "body.2": "Weil die Regel in der Datenbank liegt, definieren Sie die Zugriffskontrolle einmal, statt sie in jedem Endpunkt erneut zu prüfen, und beseitigen so eine ganze Klasse von Datenleck-Fehlern.",
+  "seeAlso.0.label": "Backend für SaaS-Anwendungen",
+  "seeAlso.1.label": "Row Level Security: eine praktische Anleitung"
+}

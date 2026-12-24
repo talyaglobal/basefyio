@@ -370,7 +370,7 @@
       },
       "migrate": {
         "question": "可以把现有数据库迁移到 basefyio 吗？",
-        "answer": "可以。创建新项目并选择 Migration from other databases（从其他数据库迁移）：你直接连接到数据所在的服务器，basefyio 将 schema 和数据复制到新项目中，数据源保持原样不变。Supabase 项目可以直接导入。PostgreSQL、MySQL 和 MariaDB、SQL Server、MongoDB、Couchbase、Appwrite 和 PocketBase 的直接迁移，在该数据源已为相应部署或团队开启时可用。你为数据源输入的凭据通过 TLS 发送，仅在迁移运行期间加密保存，迁移结束后即清除；绝不会随项目一起存储。"
+        "answer": "可以。创建新项目并选择“从其他数据库迁移”：你直接连接到数据所在的服务器，basefyio 将 schema 和数据复制到新项目中，数据源保持原样不变。Supabase 项目可以直接导入。PostgreSQL、MySQL 和 MariaDB、SQL Server、MongoDB、Couchbase、Appwrite 和 PocketBase 的直接迁移，在该数据源已为相应部署或团队开启时可用。你为数据源输入的凭据通过 TLS 发送，仅在迁移运行期间加密保存，迁移结束后即清除；绝不会随项目一起存储。"
       },
       "database": {
         "question": "数据库是如何工作的？",

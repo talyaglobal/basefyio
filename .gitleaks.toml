@@ -37,3 +37,21 @@ paths = [
   # mail: a token for the made-up user "u1", signed with the literal test key of test/mail-scenarios.ts.
   '''^apps/platform-api/src/modules/email/__snapshots__/mail-catalogs\.spec\.ts\.snap$''',
 ]
+
+# The long texts of the site as JSON, English and translated: a sentence that ends in "API" or "Auth" makes the
+# generic keyword rule read the NAME of the next field ("sections.2.bullets.0") as a key. Only that form, only there;
+# a value is never of that form, and every other rule still applies to these files.
+[[rules.allowlists]]
+description = "Field names of the site's text records"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^apps/website/content/(records|i18n/[A-Za-z-]+)/[a-z-]+/[a-z0-9-]+\.json$''']
+regexes = ['''^[a-z]+\.[0-9]{1,2}\.[a-z]+(\.[0-9]{1,2})?$''']
+
+# Lock files of the translations: a short hash of the English text beside the anchor of a heading ("#storage-and-auth-events").
+[[rules.allowlists]]
+description = "Text hashes in the translation lock files"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^apps/website/content/i18n/\.lock/[A-Za-z-]+/[a-z-]+\.json$''']
+regexes = ['''^[0-9a-f]{12}$''']

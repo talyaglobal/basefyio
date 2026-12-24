@@ -1,0 +1,75 @@
+---
+title: "Функции: потоковый ответ ИИ"
+heading: "Потоковый ответ ИИ"
+description: "Вызывайте API модели из функции basefyio с вашим секретным ключом и передавайте ответ потоком в приложение для веба, Flutter, iOS или Android по мере генерации. Ключ никогда не попадает в приложение."
+nav: "Потоковый ответ ИИ"
+icon: "bot"
+keywords: ["функции","ии","llm","поток","sse","server-sent events","модель","чат","секретный ключ"]
+appliesTo: "Hosted"
+---
+
+Ключ провайдера модели не должен находиться в приложении: кто угодно мог бы взять его и потратить ваш бюджет. Функция хранит ключ как секрет, принимает промпт пользователя, вызывает провайдера и передаёт ответ обратно по частям, поэтому приложение может сразу показать первые слова.
+
+## Функция \{#the-function\}
+
+Шаблон пропускает поток провайдера без изменений: каждый фрагмент доходит до приложения, как только провайдер его отправил. Когда приложение отключается, функция прекращает и вызов провайдера, поэтому вы перестаёте платить за токены, которые никто не читает.
+
+<FunctionTemplate id="ai-stream" />
+
+Задайте в `AI_API_URL` чат-эндпоинт вашего провайдера, который передаёт поток server-sent events, а в `AI_API_KEY` — свой ключ. `AI_MODEL` необязателен. Тело вызова — `{ "prompt": "..." }`, не более 8 000 символов. Функция разворачивается с `--auth user`, поэтому тратить ваш бюджет на модель могут только вошедшие пользователи; клиентские библиотеки сами отправляют токен вошедшего пользователя.
+
+Добавьте хост провайдера в [список разрешённых хостов](/docs/functions#outbound-calls-and-the-egress-allow-list), если вы его сузили.
+
+## Лимиты, важные для потока \{#limits-that-matter-for-a-stream\}
+
+- **Лимит реального времени по тарифу распространяется на весь поток, включая тело**: 30 с на Free и 150 с на платных тарифах. Поток, всё ещё открытый в момент достижения лимита, обрывается. Укладывайте ответы в лимит, например просите модель ограничить длину.
+- Открытый поток считается выполняющимся вызовом всё время своей жизни. Проект может выполнять 2 вызова одновременно на Free, 10 на Pro и 30 на Enterprise (по умолчанию); остальные получают 429 `rate_limited`.
+- Память и CPU считаются на вызов и малы: шаблон не держит ответ в памяти.
+
+Полную таблицу см. в разделе [лимиты](/docs/functions-acceptable-use#limits-per-plan).
+
+## Чтение потока в приложении \{#read-the-stream-in-your-app\}
+
+Ответ приходит так, как его отправляет провайдер, обычно в виде server-sent events (строки `data: ...`). Разбирайте их так, как описано в документации вашего провайдера.
+
+В вебе или React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Во Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+В Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+В Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` обозначает ваш собственный код, который добавляет текст на экран. Поток, оборванный из-за лимита времени или потери соединения, завершается ошибкой транспорта и никогда не выглядит как законченный ответ. В React Native методу `stream` нужен `fetch`, который передаёт тело потоком; там, где это не так, весь ответ приходит одним фрагментом (см. [быстрый старт](/docs/functions-quickstart#react-native-and-expo)).
+
+Сбой до первого байта, например отклонённый вызов или отказ провайдера принять ключ, возвращается как обычная ошибка до начала потока: шаблон отвечает 502 `upstream_error`, когда провайдер отказывает.

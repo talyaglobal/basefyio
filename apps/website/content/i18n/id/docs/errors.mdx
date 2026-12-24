@@ -1,0 +1,117 @@
+---
+title: "Error dan kode status"
+heading: "Error dan kode status"
+description: "JSON yang dikembalikan setiap error API basefyio, arti setiap kode status, serta pesan persis untuk key yang tidak ada, key yang salah, izin yang kurang, row-level security, dan proyek yang ditahan, beserta cara memperbaikinya."
+nav: "Error dan kode status"
+icon: "shield"
+keywords: ["error", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "row-level security", "rls", "rate limit", "statusCode", "pemecahan masalah"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Setiap error yang dikembalikan API berupa JSON dengan bentuk yang sama, sehingga satu handler di aplikasi Anda dapat membaca semuanya. Halaman ini mencantumkan bentuk tersebut, kode status, dan pesan yang paling mungkin Anda temui, masing-masing dengan penyebabnya dan apa yang perlu diubah.
+
+## Body error \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message` berupa string, atau daftar string bila body request gagal divalidasi (`"property foo should not exist"`, satu entri per aturan yang gagal).
+- Sebagian error menambahkan `code` yang stabil di samping pesan (misalnya `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Jika ada, buat percabangan berdasarkan `code`, bukan teks berbahasa Inggrisnya.
+- Route pengelolaan yang dipakai dashboard (proyek, tabel, tim, penagihan) menambahkan `code` berhuruf besar seperti `TABLE_NOT_FOUND` pada sebagian besar penolakan, dengan bagian kalimat yang berubah-ubah di `details`. Pesannya sendiri tetap sama.
+- Body request yang gagal divalidasi mencantumkan aturan yang dilanggar di `details.fields`, masing-masing dengan `field`, biasanya sebuah `code` seperti `FIELD_TOO_BIG`, dan batasnya di `params`.
+- Sebagian menambahkan `details` berisi informasi terstruktur lainnya, dan `429` atau `503` yang tahu kapan harus mencoba lagi mengirim header `Retry-After`.
+- Apa pun yang bukan error yang disengaja dicatat di server dan dijawab sebagai `500` dengan pesan `Internal server error` tanpa hal lain: tanpa stack trace, tanpa error database.
+
+## Kode status \{#status-codes\}
+
+| Status | Arti |
+| --- | --- |
+| `400` | Request salah bentuk atau ditolak oleh suatu aturan: validasi, filter yang keliru, pola SQL yang ditolak, fungsi yang memunculkan error. |
+| `401` | Tidak ada kredensial yang dapat dipakai: key atau access token tidak ada, tidak dikenal, atau kedaluwarsa. |
+| `403` | Kredensial valid tetapi tidak diizinkan di sini: jenis key salah, proyek salah, izin token kurang, atau izin database. |
+| `404` | Benda yang disebut tidak ada bagi pemanggil ini (proyek, bucket, objek, tabel). |
+| `409` | Konflik dengan data yang sudah ada, misalnya nilai unik yang sudah dipakai. |
+| `413` | Body JSON lebih besar dari 10 MB (`code` `payload_too_large`). |
+| `423` | Proyek dinonaktifkan (`code` `project_deactivated`). |
+| `429` | Rate limit (`code` `rate_limited`, dengan `Retry-After`), atau terlalu banyak login atau kode yang gagal (`code` `too_many_attempts`). |
+| `500` | Kegagalan tak terduga di pihak kami. |
+| `503` | Sebuah dependensi tidak tersedia atau API berada pada batas konkurensinya (`code` `overloaded`, dengan `Retry-After`). |
+
+Body yang dikirim sebagai `Content-Type: application/json` tetapi bukan JSON yang valid dijawab `400` dengan `"code": "invalid_json"` dan pesan `Request body is not valid JSON`, sebelum route apa pun dijalankan. Setiap response error membawa header CORS, sehingga browser melihat status dan body, bukan error jaringan.
+
+## “Missing apikey” \{#missing-apikey\}
+
+`401`. Request mencapai route proyek tanpa key proyek. Kirim key di header `apikey` (anon key dari browser atau aplikasi, key server dari server Anda). Anon key juga boleh diteruskan sebagai `?apikey=` bila header tidak dapat diatur, misalnya pada `<img src>`.
+
+## “Invalid API key” \{#invalid-api-key\}
+
+`401`. Key dikirim tetapi tidak ada proyek yang memilikinya: salah ketik, key milik proyek yang sudah dihapus, atau key yang sudah dirotasi. Salin key yang berlaku dari **Koneksi → API Key** di dashboard.
+
+## “The service key must be sent in the apikey header, not the query string” \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`. Key server dimasukkan ke URL. Key server hanya diterima di header `apikey`, karena alamat berakhir di log, riwayat browser, dan referrer. Pindahkan ke header, dan simpan di server Anda.
+
+## “Invalid or expired access token” \{#invalid-or-expired-access-token\}
+
+`401`. Request membawa anon key dan token Bearer, tetapi token itu bukan token yang valid dan masih berlaku milik pengguna proyek ini: sudah kedaluwarsa, pengguna sudah logout dari sesi tersebut, atau token itu milik proyek lain. API menolaknya alih-alih memperlakukan pemanggil sebagai anonim. Segarkan sesi (SDK melakukannya sendiri) atau minta pengguna login lagi. Token Bearer yang sama dengan key proyek itu sendiri bukan error: banyak klien menyalin key ke `Authorization`, dan itu diperlakukan sebagai anon key.
+
+## “This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.” \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`. Route ini hanya menerima key server. Panggil dari backend Anda dengan service key atau secret key di header `apikey`; jangan pernah menyertakan key tersebut ke browser atau aplikasi.
+
+## “This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.” \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`. Route ini bertindak atas nama pengguna, sedangkan request membawa anon key tanpa token pengguna. Minta pengguna login dan kirim access token-nya sebagai `Authorization: Bearer <token>` di samping anon key, atau panggil route dari server Anda dengan key server.
+
+## “This API key does not belong to the requested project” \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`. Key valid, tetapi untuk proyek lain, bukan proyek yang disebut di path, body, atau query. Pakai key milik proyek yang Anda panggil; bila ada beberapa proyek, periksa environment variable mana yang dibaca setiap klien.
+
+## “API token is missing required scope(s)” \{#api-token-is-missing-required-scopes\}
+
+`403`. Token API pribadi (`bf_pat_…`) dipakai pada route pengelolaan yang memerlukan izin yang tidak dimiliki token itu; pesannya menyebut izin yang kurang. Buat token dengan izin tersebut (lihat [Token API](/docs/api-tokens)).
+
+## “API tokens are not accepted on this route; it needs a dashboard session.” \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`. Beberapa route akun hanya menerima sesi dashboard yang sudah login, tidak pernah token API. Lakukan langkah itu di dashboard.
+
+## “This API token is limited to another team.” \{#this-api-token-is-limited-to-another-team\}
+
+`403`. Token dibuat untuk satu tim, sedangkan request menyebut proyek atau sumber daya milik tim lain. Pakai token milik tim tersebut.
+
+## “Permission denied by row-level security policy” \{#permission-denied-by-row-level-security-policy\}
+
+`403`. Penulisan lewat REST API ditolak oleh policy row level security: baris yang Anda coba sisipkan atau ubah tidak lolos policy tabel untuk role Anda. Periksa policy tabel dan role yang menjalankan request (`anon` dengan anon key saja, `authenticated` dengan token pengguna). Lihat [Keamanan & RLS](/docs/security).
+
+Pembacaan yang diblokir policy bukan error: hasilnya baris yang lebih sedikit, sering kali tidak ada sama sekali. Jika pembacaan anonim mengembalikan baris yang tidak Anda harapkan, berarti row level security belum diaktifkan pada tabel itu.
+
+## “permission denied for table …: the role has no privilege for this operation (a grant is missing)” \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`. Role yang menjalankan request sama sekali tidak punya privilege pada tabel tersebut, sebelum policy apa pun diperiksa. Berikan operasi itu ke role (misalnya `GRANT SELECT ON posts TO anon`), atau pakai key server dari server Anda.
+
+## “This project is deactivated. A team member can activate it again from the dashboard.” \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+
+`423`, `code` `project_deactivated`. Seorang anggota tim menonaktifkan proyek, sehingga request dengan key (REST, RPC, auth, storage, realtime) dan URL storage publik atau signed ditahan, dan request itu tidak membangunkan proyek. Anggota tim mengaktifkannya kembali dari dashboard.
+
+## too_many_attempts \{#too-many-attempts\}
+
+`429` (kadang `401` atau `403`, lihat di bawah), `code` `too_many_attempts`. Route autentikasi pengguna akhir menolak request karena kegagalan berulang. Pesan dan header `Retry-After` memberi tahu berapa lama harus menunggu.
+
+- **Login.** Setelah jumlah kata sandi salah yang ditetapkan proyek (10 pada proyek baru), akun dikunci selama beberapa waktu, dan `POST /api/rest/v1/auth/signin` menjawab `429` `Too many failed sign-in attempts. Try again in N seconds.` dengan `Retry-After` (bawaan 60 detik), juga untuk kata sandi yang benar. Tunggu, lalu coba lagi. Batasnya diatur di **Autentikasi → Kebijakan**; lihat [Kebijakan kata sandi dan penguncian login](/docs/auth#password-policy).
+- **Kode sekali pakai.** Lima kode salah untuk satu alamat, atau lebih dari tiga email verifikasi, reset kata sandi, atau magic link untuk satu alamat (dua puluh dari satu IP klien) dalam satu jam, dijawab `429`. Batas email menghitung alamat itu, baik alamat tersebut punya akun maupun tidak. Minta kode baru nanti. Pada API yang kompatibel dengan Supabase, batas email berupa `429` dengan `code: "over_email_send_rate_limit"`.
+- **Faktor kedua.** Challenge login dengan terlalu banyak kode salah berakhir dengan `401`; login lagi untuk mendapatkan yang baru. Lebih dari 10 kode salah dalam 15 menit pada `mfa/disable` atau `mfa/recovery-codes` dijawab `403`.
+
+## weak_password \{#weak-password\}
+
+`400`, `code` `weak_password`. `POST /api/rest/v1/auth/signup` menolak kata sandi karena tidak memenuhi kebijakan kata sandi proyek. (Reset kata sandi atau upgrade akun anonim dengan kata sandi di bawah panjang minimum juga `400`, dengan pesan tetapi tanpa `code`.) Pesannya menyebut aturan yang tidak terpenuhi, misalnya `Password must be at least 8 characters` atau `Password must contain at least 1 digit`. Minta pengguna memakai kata sandi yang lebih kuat; aturannya (panjang minimum, huruf besar, huruf kecil, angka, karakter khusus, riwayat) diatur di **Autentikasi → Kebijakan** dan dijelaskan di [Kebijakan kata sandi dan penguncian login](/docs/auth#password-policy). Pada API yang kompatibel dengan Supabase di bawah `/api/auth/v1`, penolakan yang sama berupa `422` dengan `code: "weak_password"`.
+
+## Halaman terkait \{#related-pages\}
+
+- [Referensi API](/docs/api): header, key, dan semua route.
+- [Keamanan & RLS](/docs/security): key, role, dan policy.
+- [Harga & Batas](/docs/pricing-and-limits): apa yang terjadi pada setiap batas paket.

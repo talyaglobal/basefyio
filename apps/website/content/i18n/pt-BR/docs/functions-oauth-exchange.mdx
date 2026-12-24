@@ -1,0 +1,43 @@
+---
+title: "Funções: troca de código OAuth"
+heading: "Troca de código OAuth"
+description: "Troque um código de autorização OAuth por tokens em uma função do basefyio, para que o client secret fique no servidor. O app faz o login com PKCE e o próprio redirecionamento."
+nav: "Troca de código OAuth"
+icon: "key"
+keywords: ["funções","oauth","pkce","código de autorização","troca de token","client secret","redirecionamento","app link","domínio próprio"]
+appliesTo: "Hosted"
+---
+
+Quando o seu app precisa do token de acesso de um provedor, por exemplo para ler a agenda de um usuário, o login acontece no app, e a última etapa, trocar o código de autorização por tokens, precisa do client secret do provedor. Um client secret nunca deve ser distribuído dentro de um app, então essa etapa é executada em uma função.
+
+Para permitir que as pessoas entrem no seu app com um provedor, use os provedores de login descritos em [Autenticação](/docs/auth). Este guia serve para chamar a própria API do provedor em nome de um usuário.
+
+## O fluxo \{#the-flow\}
+
+1. O app inicia o login no provedor pelo navegador do sistema, com **PKCE** (um code challenge) e **o próprio redirecionamento**: um app link ou uma página do seu site.
+2. O provedor redireciona de volta para o app com um código de autorização.
+3. O app envia à função o código, o endereço de redirecionamento usado e o verifier do PKCE.
+4. A função acrescenta o client secret, troca o código no endpoint de token do provedor e responde com o token de acesso. O refresh token fica no servidor.
+
+## A função \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+Defina `OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID` e `OAUTH_CLIENT_SECRET` a partir das configurações do app no provedor. A função é publicada com `--auth user`: quem chama precisa estar conectado ao seu projeto. O corpo é `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`, e a resposta é `{ "accessToken", "expiresIn", "scope" }`.
+
+`keepRefreshToken` é onde você guarda o refresh token do provedor para o usuário conectado que fez a chamada, por exemplo em uma tabela gravada com a chave de serviço. Nunca o registre em logs e nunca o envie ao app.
+
+## Por que a função não redireciona \{#why-the-function-does-not-redirect\}
+
+Uma função poderia receber ela mesma o redirecionamento do provedor e redirecionar adiante para o seu app, mas no host de API compartilhado isso não funciona: ali uma função só pode redirecionar para caminhos no mesmo host e não pode definir cookies. Um redirecionamento para um app link exige um [domínio próprio](/docs/functions-compatibility#responses-on-the-shared-api-host) para o seu projeto. Este modelo evita o problema: o app recebe o código no próprio redirecionamento e chama a função com ele.
+
+## Chame-a do seu app \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` representa o seu próprio código. No Flutter e no Swift a chamada tem o mesmo formato: `bf.functions.invoke('oauth-exchange', body: {...})` e `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`. Se o provedor responder `invalid_grant`, a função responde 502 `exchange_failed` com o erro do provedor em `detail`; reinicie o login.

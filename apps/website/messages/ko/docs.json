@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "{tab} 페이지",
-    "allPages": "문서 페이지"
+    "allPages": "문서 페이지",
+    "tabs": {
+      "guides": "가이드",
+      "reference": "레퍼런스",
+      "selfHosting": "셀프 호스팅"
+    },
+    "groups": {
+      "firstSteps": "시작하기",
+      "database": "데이터베이스",
+      "documents": "문서",
+      "auth": "인증",
+      "storage": "스토리지",
+      "realtime": "실시간",
+      "aiAndVectors": "AI와 벡터",
+      "flows": "플로우",
+      "functions": "함수",
+      "functionsGuides": "함수 가이드",
+      "platform": "플랫폼",
+      "security": "보안",
+      "troubleshooting": "문제 해결",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "클라이언트와 도구",
+      "selfHosting": "셀프 호스팅"
+    }
   },
   "drawer": {
     "open": "페이지",
@@ -64,5 +87,32 @@
     "no": "아니요",
     "noSecrets": "이 템플릿에는 시크릿이 필요하지 않습니다.",
     "authMode": "인증 모드: <code>{mode}</code>. 템플릿에서 생성하고 필수 시크릿을 설정한 다음 배포하세요:"
+  },
+  "plans": {
+    "perMonth": "월 {price}",
+    "enterprise": "Enterprise(시작 한도)",
+    "rows": {
+      "price": "월 요금",
+      "projects": "프로젝트",
+      "databaseSize": "데이터베이스 크기",
+      "fileStorage": "파일 스토리지",
+      "members": "팀 멤버",
+      "bandwidth": "월 대역폭(송신 트래픽)",
+      "apiRequests": "월 API 요청",
+      "activeUsers": "월간 활성 사용자",
+      "backups": "일일 데이터베이스 백업",
+      "support": "지원",
+      "compute": "컴퓨트",
+      "embeddings": "플랫폼 키를 사용하는 임베딩"
+    },
+    "values": {
+      "proPrice": "{price}(출시 기념 특가, 정상가 {regular})",
+      "enterprisePrice": "{price}부터(출시 기념 특가, 정상 시작가 {regular})",
+      "noLimit": "한도 없음",
+      "included": "포함",
+      "priority": "우선 지원",
+      "shared": "공유",
+      "embeddings": "프로젝트당 하루 {tokens} 토큰"
+    }
   }
 }

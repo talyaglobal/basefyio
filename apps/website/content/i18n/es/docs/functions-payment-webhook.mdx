@@ -1,0 +1,50 @@
+---
+title: "Funciones: webhook de pago"
+heading: "Webhook de pago"
+description: "Recibe y verifica webhooks de tu proveedor de pagos en una función de basefyio: comprueba la firma HMAC sobre el cuerpo sin procesar, rechaza eventos antiguos, gestiona cada evento una sola vez y responde 2xx rápido."
+nav: "Webhook de pago"
+icon: "code"
+keywords: ["funciones","webhook","pagos","firma","hmac","idempotencia","public","cuerpo sin procesar"]
+appliesTo: "Hosted"
+---
+
+Tu proveedor de pagos le cuenta a tu backend lo que ha pasado (un pago se completó, una suscripción terminó) enviando una petición HTTP a una dirección que tú le das. Una función es un buen lugar para recibirla: tiene una dirección estable, puede mantener el secreto de firma fuera de tu aplicación y puede escribir en tu base de datos con la clave de servicio.
+
+## La función \{#the-function\}
+
+La plantilla de abajo comprueba la firma del proveedor sobre el cuerpo sin procesar de la petición, rechaza los eventos de más de cinco minutos o con una firma incorrecta y después pasa el evento a `handleEvent`, donde va tu propia lógica.
+
+<FunctionTemplate id="payment-webhook" />
+
+La función se despliega con `--auth public` porque el proveedor no tiene la clave de tu proyecto. La firma es lo que demuestra que la llamada es auténtica, así que la función debe seguir comprobándola.
+
+## Configúrala \{#set-it-up\}
+
+1. Despliega la función y anota su dirección: `{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`. Una función pública se llama sin clave, así que la dirección debe llevar el id del proyecto (el id del proyecto está en la página de ajustes del proyecto).
+2. En el panel de tu proveedor de pagos, añade esa dirección como endpoint de webhook y copia el secreto de firma que muestra.
+3. Guarda el secreto: `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. El cambio llega a la función en su siguiente llamada.
+4. Envía un evento de prueba desde el proveedor y lee el resultado con `basefyio functions logs payment-webhook --follow`.
+
+La plantilla lee la firma de la cabecera `x-signature` de forma predeterminada. Si tu proveedor usa otro nombre de cabecera, define `WEBHOOK_SIGNATURE_HEADER`.
+
+## Cómo funciona la comprobación \{#how-the-check-works\}
+
+- Lee el cuerpo **sin procesar** como texto y verifica la firma antes de analizar el JSON. Analizarlo y volver a serializarlo cambia los bytes y rompe la firma.
+- La cabecera de firma es `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Puede llevar varios valores `v1` mientras el proveedor rota su secreto; la función acepta cualquiera que coincida.
+- La comparación no se detiene en el primer carácter distinto, y un evento cuya marca de tiempo se desvíe más de cinco minutos del reloj de la función se rechaza por antiguo.
+
+Este es el esquema habitual. Lee la documentación de tu proveedor: si firma de otra forma, cambia `checkSignature` para que coincida y conserva el resto. Los [webhooks de alerta](/docs/functions-observability#alerts) de basefyio usan exactamente este esquema, así que la misma función puede recibirlos.
+
+## Gestiona cada evento una sola vez \{#handle-each-event-once\}
+
+Los proveedores reintentan un evento hasta que reciben una respuesta 2xx, y aun así pueden entregar el mismo evento dos veces. Haz que `handleEvent` se pueda ejecutar dos veces para el mismo id de evento sin problemas:
+
+- Mantén una tabla de eventos procesados con el id del evento en una columna con una **restricción única**.
+- Al empezar el trabajo, inserta el id. Si la inserción falla porque el id ya existe, el evento ya se gestionó: responde 2xx y no hagas nada más.
+- Haz el trabajo en la misma transacción que la inserción cuando puedas, para que un fallo no deje ninguna de las dos mitades.
+
+## Responde rápido \{#answer-fast\}
+
+Responde con un 2xx en cuanto el evento esté guardado. Si el trabajo de verdad es lento (enviar correo, llamar a otros servicios), registra el evento, responde y deja que lo procese una [tarea programada](/docs/functions-scheduled-jobs) o una segunda función. Una llamada tiene un tiempo limitado según el plan (consulta los [límites](/docs/functions-acceptable-use#limits-per-plan)), y un proveedor trata una respuesta lenta como un fallo y la reintenta.
+
+Una respuesta 4xx de tu función, como el 400 de la plantilla ante una firma incorrecta, es la respuesta de tu función y no un error de la plataforma. Los proveedores reintentan ante ella como ante cualquier respuesta que no sea 2xx; consulta [Solución de problemas](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error).

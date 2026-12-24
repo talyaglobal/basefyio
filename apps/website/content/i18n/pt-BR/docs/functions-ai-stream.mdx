@@ -1,0 +1,75 @@
+---
+title: "Funções: resposta de IA em streaming"
+heading: "Resposta de IA em streaming"
+description: "Chame a API de um modelo a partir de uma função do basefyio com a sua chave secreta e transmita a resposta ao seu app web, Flutter, iOS ou Android conforme ela é gerada. A chave nunca chega ao app."
+nav: "Resposta de IA em streaming"
+icon: "bot"
+keywords: ["funções","ia","llm","streaming","sse","server-sent events","modelo","chat","chave secreta"]
+appliesTo: "Hosted"
+---
+
+A chave de um provedor de modelos não deve ficar em um app: qualquer pessoa poderia pegá-la e gastar o seu orçamento. Uma função guarda a chave como secret, recebe o prompt do usuário, chama o provedor e devolve a resposta em partes, para que o app possa mostrar as primeiras palavras imediatamente.
+
+## A função \{#the-function\}
+
+O modelo repassa o stream do provedor sem alterá-lo: cada trecho chega ao app assim que o provedor o envia. Quando o app vai embora, a função também interrompe a chamada ao provedor, então você para de pagar por tokens que ninguém lê.
+
+<FunctionTemplate id="ai-stream" />
+
+Defina `AI_API_URL` com o endpoint de chat do seu provedor que transmite server-sent events e `AI_API_KEY` com a sua chave. `AI_MODEL` é opcional. O corpo de uma chamada é `{ "prompt": "..." }` com no máximo 8.000 caracteres. A função é publicada com `--auth user`, então só usuários conectados podem gastar o seu orçamento de modelo; as bibliotecas cliente enviam o token do usuário conectado por você.
+
+Adicione o host do provedor à sua [lista de saída permitida](/docs/functions#outbound-calls-and-the-egress-allow-list) caso você a tenha restringido.
+
+## Limites que importam para um stream \{#limits-that-matter-for-a-stream\}
+
+- **O tempo real decorrido de cada plano abrange o stream inteiro, corpo incluído**: 30 s no Free e 150 s nos planos pagos. Um stream ainda aberto no limite é cortado. Mantenha as respostas dentro dele, por exemplo pedindo ao modelo um tamanho limitado.
+- Um stream aberto conta como uma chamada em andamento durante toda a sua duração. Um projeto pode executar 2 chamadas ao mesmo tempo no Free, 10 no Pro e 30 no Enterprise (por padrão); as demais recebem 429 `rate_limited`.
+- Memória e CPU são por chamada e pequenas: o modelo não mantém a resposta na memória.
+
+Veja os [limites](/docs/functions-acceptable-use#limits-per-plan) para a tabela completa.
+
+## Leia o stream no seu app \{#read-the-stream-in-your-app\}
+
+A resposta chega como o provedor a envia, geralmente como server-sent events (linhas `data: ...`). Interprete-os da forma que o seu provedor documenta.
+
+Na web ou no React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+No Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+No Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+No Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` representa o seu próprio código que acrescenta o texto à tela. Um stream interrompido, pelo limite de tempo ou por uma conexão perdida, termina com um erro de transporte e nunca parece uma resposta concluída. No React Native, `stream` precisa de um `fetch` que transmita o corpo em streaming; onde isso não existe, a resposta inteira chega em um único trecho (veja o [início rápido](/docs/functions-quickstart#react-native-and-expo)).
+
+Uma falha antes do primeiro byte, como uma chamada recusada ou o provedor rejeitando a chave, volta como um erro comum antes de o stream começar: o modelo responde 502 `upstream_error` quando o provedor recusa.

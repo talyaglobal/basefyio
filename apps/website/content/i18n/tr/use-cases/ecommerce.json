@@ -1,0 +1,19 @@
+{
+  "label": "E-ticaret",
+  "title": "E-ticaret için backend: ürünler, siparişler ve kimlik doğrulama",
+  "description": "basefyio ile bir çevrimiçi mağaza backend’i kurun: ilişkisel ürünler ve siparişler, işlem bütünlüğü, müşteri kimlik doğrulaması ve vitriniz için bir REST API.",
+  "intro": "E-ticaret doğası gereği ilişkiseldir: ürünler, varyantlar, sepetler, siparişler ve müşteriler birbirine başvurur. basefyio size işlemler (transaction) ve kısıtlamalar içeren ilişkisel bir veritabanı verir; böylece kataloğunuz ve ödeme adımınız tutarlı kalır, ayrıca vitrin için kimlik doğrulama ve bir API sunar.",
+  "benefits.0.title": "İşlemli ödeme adımı",
+  "benefits.0.body": "Bir sipariş ile kalemlerinin ya hep birlikte commit edilmesi ya da hep birlikte geri alınması için veritabanı işlemlerini kullanın; yarım yazılmış sepet olmaz.",
+  "benefits.1.title": "İlişkisel katalog",
+  "benefits.1.body": "Ürünleri, varyantları, kategorileri ve stoku kırılgan denormalize belgeler yerine gerçek yabancı anahtarlar ve kısıtlamalarla modelleyin.",
+  "benefits.2.title": "Müşteri hesapları yerleşik",
+  "benefits.2.body": "Alışveriş yapanlar için e-posta ve OAuth ile giriş; müşteriler yalnızca kendi siparişlerini görsün diye satır düzeyinde güvenlik.",
+  "benefits.3.title": "Hızlı vitrin sorguları",
+  "benefits.3.body": "Kataloğu REST API üzerinden filtreleyin, sıralayın ve sayfalayın; varyantlar gibi ilişkili veriyi tek istekte gömün.",
+  "codeTitle": "Siparişi atomik olarak verin",
+  "faqs.0.question": "basefyio stok ve siparişleri tutarlı biçimde yönetebilir mi?",
+  "faqs.0.answer": "Evet. Veritabanı işlemleri ve kısıtlamaları siparişleri, kalemleri ve stoku tutarlı tutar; bunu bir belge veritabanında garanti etmek zordur.",
+  "faqs.1.question": "Müşteriler yalnızca kendi siparişlerini nasıl görür?",
+  "faqs.1.answer": "Satır düzeyinde güvenliği etkinleştirip kimliği doğrulanmış müşteriye dayalı bir politika yazın; böylece REST API yalnızca o müşterinin siparişlerini döndürür."
+}

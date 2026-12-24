@@ -1,0 +1,7 @@
+{
+  "term": "Webhook",
+  "definition": "A webhook is an HTTP callback that a service sends to a URL you provide when an event happens, letting systems react to changes in real time without polling.",
+  "body.0": "Instead of repeatedly asking 'has anything changed?', webhooks push a request to your endpoint when an event occurs — a payment succeeds, a row changes, a file uploads.",
+  "body.1": "Receivers should verify webhook signatures, respond quickly with a 2xx, and process work asynchronously to stay reliable under load.",
+  "body.2": "Webhooks are a common way to connect a backend to external services and to trigger downstream automation."
+}

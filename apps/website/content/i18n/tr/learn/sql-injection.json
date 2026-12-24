@@ -1,0 +1,7 @@
+{
+  "term": "SQL enjeksiyonu",
+  "definition": "SQL enjeksiyonu, güvenilmeyen girdinin bir SQL sorgusuna eklenmesiyle saldırganın erişmemesi gereken veriyi okumasına veya değiştirmesine izin veren bir güvenlik açığıdır.",
+  "body.0": "Kullanıcı girdisi doğrudan SQL metnine eklendiğinde olur. Saldırgan, sorgunun anlamını değiştiren girdi hazırlayabilir: kimlik doğrulamayı atlayabilir, tabloların tamamını çekebilir veya veri silebilir.",
+  "body.1": "Çözüm, veriyi SQL kodundan ayrı tutan parametreli sorgular (bağlama değişkenleri), ayrıca en az yetkili veritabanı rolleri ve sınırda girdi doğrulamadır.",
+  "body.2": "Dinamik SQL çalıştırmanız gerekiyorsa ham kullanıcı girdisini asla araya yerleştirmeyin; değerleri parametre olarak geçirin ve katmanlı savunma olarak veritabanı izinlerine ve satır düzeyinde güvenliğe dayanın."
+}

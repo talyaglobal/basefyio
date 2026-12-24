@@ -1,0 +1,19 @@
+{
+  "label": "SaaS uygulamaları",
+  "title": "SaaS uygulamaları için backend: veritabanı, kimlik doğrulama ve REST API",
+  "description": "basefyio ile çok kiracılı SaaS'ı daha hızlı geliştirin: her proje için bir veritabanı, satır düzeyinde güvenlik, kimlik doğrulama ve otomatik oluşturulan bir REST API. Altyapı değil, özellik yayınlayın.",
+  "intro": "SaaS ürünleri veri modelleri ve erişim denetimleriyle yaşar veya ölür. basefyio her projeye satır düzeyinde güvenlik ve kimlik doğrulaması yerleşik kendi veritabanını verir; böylece çok kiracılı yalıtım, uygulama koduna sonradan eklenmek yerine veritabanında uygulanır.",
+  "benefits.0.title": "RLS ile kiracı yalıtımı",
+  "benefits.0.body": "Her kiracıyı kendi satırlarında tutmak için tasarlanmış, veritabanının her sorguda uyguladığı satır düzeyinde güvenliği kullanın.",
+  "benefits.1.title": "İlk günden hazır kimlik doğrulama",
+  "benefits.1.body": "Her projenin kendi kimlik doğrulama realm’i üzerinden e-posta ve OAuth girişi; oturumları, parola sıfırlamayı veya token rotasyonunu kendiniz kurmanız gerekmez.",
+  "benefits.2.title": "Şemanızı izleyen bir API",
+  "benefits.2.body": "Bir tablo ekleyin; filtrelenebilir, sayfalanabilir bir REST API üzerinden hemen kullanılabilir olsun. Yazılacak veya eşit tutulacak CRUD denetleyicisi yok.",
+  "benefits.3.title": "Öngörülebilir, kendi sunucunuzda çalıştırılabilir",
+  "benefits.3.body": "Uyumluluk, veri konumu veya maliyet kontrolü için Docker Compose ile kendi altyapınızda çalıştırın.",
+  "codeTitle": "Çok kiracılı satır düzeyinde güvenlik",
+  "faqs.0.question": "basefyio çok kiracılılığı nasıl ele alır?",
+  "faqs.0.answer": "Kiracıları şemanızda modeller (ör. bir org_id sütunu) ve yalıtımı satır düzeyinde güvenlik politikalarıyla uygularsınız. REST API ve SDK bu politikalara otomatik olarak uyar.",
+  "faqs.1.question": "Kendi kimlik doğrulama sağlayıcımı getirebilir miyim?",
+  "faqs.1.answer": "basefyio kimlik doğrulaması e-posta, OAuth ve standart kimlik sağlayıcılarını destekler. Her proje kendi yalıtılmış kimlik doğrulama realm’ini alır."
+}

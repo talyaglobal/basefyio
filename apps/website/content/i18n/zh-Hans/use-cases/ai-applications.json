@@ -1,0 +1,19 @@
+{
+  "label": "AI 应用",
+  "title": "AI 应用的后端：面向 LLM 应用的数据库、认证和存储",
+  "description": "在 basefyio 上构建 AI 和 LLM 应用：把用户、会话和文档存入独立数据库，管理认证和文件上传，并通过 REST API 提供服务。",
+  "intro": "AI 应用仍然需要常规后端：用户账户、会话历史、上传的文档和用量跟踪。basefyio 处理这些基础（数据库、认证、存储和 REST API），让你专注于模型和产品。",
+  "benefits.0.title": "存储聊天和历史",
+  "benefits.0.body": "把会话、消息和提示词保存在关系型数据库中，结构清晰、查询快速。",
+  "benefits.1.title": "用于 RAG 的文档存储",
+  "benefits.1.body": "把源文件上传到 S3 兼容存储，并在数据库中跟踪其元数据，供检索流水线使用。",
+  "benefits.2.title": "用户认证和配额",
+  "benefits.2.body": "认证用户，并在 schema 中对用量限额建模，用行级安全强制执行。",
+  "benefits.3.title": "标准 SQL，可扩展",
+  "benefits.3.body": "因为是真正的 SQL 数据库，可以采用生态系统已经支持的扩展和模式。",
+  "codeTitle": "保存一轮对话",
+  "faqs.0.question": "能在 basefyio 上构建聊天机器人或 LLM 应用的后端吗？",
+  "faqs.0.answer": "能。在数据库中存储用户、会话、消息和文档，处理认证和文件上传，并通过 REST API 提供一切服务，同时由你的应用调用模型。",
+  "faqs.1.question": "basefyio 适合检索增强生成（RAG）吗？",
+  "faqs.1.answer": "可以把文档存入对象存储，把元数据存入数据库。由于是标准 SQL，可以使用围绕它的广泛扩展和工具生态。"
+}

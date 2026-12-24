@@ -123,7 +123,7 @@ Every project has an anon key and a service key, and you can add secret keys:
 
 - **Anon key** — Safe for client-side code. Provides access to public endpoints and respects Row-Level Security policies. Include it in the `apikey` header.
 - **Service key** — Private, full access. Bypasses RLS. Use only server-side, never expose in client code or public repositories.
-- **Secret keys** — Server keys you create, name and revoke yourself under **Connect → API Keys**, one per service or environment. Same rules as the service key.
+- **Secret keys** — Server keys you create, name and revoke yourself under **Connection → API Keys**, one per service or environment. Same rules as the service key.
 
 ### Authentication
 
@@ -158,7 +158,7 @@ Execute arbitrary SQL queries against your project database from the dashboard. 
 
 Project keys are data credentials. The `anon`, `authenticated` and `service_role` database roles hold table and function privileges only, so no key — the secret service key included — can run DDL. A migration runner that sends `CREATE TABLE` or `CREATE VIEW` through the API with the service key gets `permission denied for schema public`.
 
-Run migrations as the database owner instead, over a direct database connection. The project's Connection panel in the dashboard gives you the owner URI through the connection pooler — point your migration tool (Prisma, Drizzle, Flyway, psql, your own runner) at it. The pooler presents a self-signed certificate, so use `sslmode=require`. Team members can also apply schema changes from the dashboard SQL Editor or Table Editor, which run as the owner.
+Run migrations as the database owner instead, over a direct database connection. The project's Connection page in the dashboard gives you the owner URI through the connection pooler — point your migration tool (Prisma, Drizzle, Flyway, psql, your own runner) at it. The pooler presents a self-signed certificate, so use `sslmode=require`. Team members can also apply schema changes from the dashboard SQL Editor or Table Editor, which run as the owner.
 
 ### Table Editor
 
@@ -178,6 +178,7 @@ Connect your project to external services:
 
 - **GitHub** — Link a repository for schema versioning and CI/CD
 - **Vercel** — Auto-deploy frontend applications
+- **Buildfyio** — Link a Buildfyio project, see its deployments and sync environment variables
 
 ### Billing & Plans
 
@@ -224,8 +225,8 @@ The Admin Dashboard at [{{APP_HOST}}]({{SIGNUP_URL}}) is your visual management 
 | **Connection** | Database URIs, pooler URIs, API endpoints, API keys, auth realm info |
 | **Backup & Export** | Backups, point-in-time recovery and full project export (database + auth + storage) as ZIP |
 | **Branches** | Disposable preview projects created from the project's schema |
-| **Integrations** | GitHub and Vercel connections |
-| **Flows** | Automations triggered by events, schedules and webhooks |
+| **Integrations** | GitHub, Vercel and Buildfyio connections |
+| **Flows** | Automations started by hand, by a webhook or on a schedule |
 | **Functions** | Server-side TypeScript next to your project (opened project by project) |
 | **AI / Embeddings** | pgvector embeddings, semantic search, schema indexing |
 | **Settings** | Project name, data access, danger zone (delete/restore) |

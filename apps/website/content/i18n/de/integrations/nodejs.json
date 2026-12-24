@@ -1,0 +1,19 @@
+{
+  "category": "Laufzeitumgebung",
+  "title": "basefyio + Node.js: Datenzugriff vom Server",
+  "description": "Nutzen Sie basefyio aus Node.js für Datenbankabfragen, Anmeldung und Speicher. Ideal für Serverlogik, Hintergrundjobs und Skripte mit dem SDK basefyio-js.",
+  "intro": "Aus Node.js führen Sie vertrauenswürdige Serverlogik gegen basefyio aus — Hintergrundjobs, Webhooks, Skripte und APIs — mit einem Service-Schlüssel für vollen Zugriff.",
+  "setupTitle": "Einen Server-Client erstellen",
+  "setupNote": "Auf dem Server können Sie einen Service-Schlüssel für vertrauenswürdige Operationen verwenden, die Row Level Security umgehen. Geben Sie einen Service-Schlüssel niemals an den Browser weiter.",
+  "usageTitle": "Eine Abfrage oder rohes SQL ausführen",
+  "benefits.0.title": "Vertrauenswürdiger Serverzugriff",
+  "benefits.0.body": "Verwenden Sie einen Service-Schlüssel für Jobs und Admin-Aufgaben, die Row Level Security umgehen müssen.",
+  "benefits.1.title": "Rohes SQL, wenn Sie es brauchen",
+  "benefits.1.body": "Führen Sie mit bf.sql Berichte und komplexe Abfragen aus, zusätzlich zum Query Builder.",
+  "benefits.2.title": "Überall dasselbe SDK",
+  "benefits.2.body": "Teilen Sie Datenzugriffscode zwischen Server und Client, wo es sinnvoll ist.",
+  "faqs.0.question": "Kann ich Hintergrundjobs gegen basefyio ausführen?",
+  "faqs.0.answer": "Ja. Führen Sie mit einem Node.js-Prozess und einem Service-Schlüssel geplante Jobs aus, verarbeiten Sie Webhooks oder erledigen Sie Admin-Operationen.",
+  "faqs.1.question": "Wann sollte ich den Service-Schlüssel und wann den anon-Schlüssel verwenden?",
+  "faqs.1.answer": "Verwenden Sie den Service-Schlüssel nur auf vertrauenswürdigen Servern für Operationen, die Row Level Security umgehen müssen. Verwenden Sie den anon-Schlüssel für alles, was der Browser erreichen kann."
+}

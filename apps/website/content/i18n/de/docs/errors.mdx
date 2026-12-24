@@ -1,0 +1,117 @@
+---
+title: "Fehler und Statuscodes"
+heading: "Fehler und Statuscodes"
+description: "Das JSON, das jeder Fehler der basefyio-API liefert, was jeder Statuscode bedeutet und die genauen Meldungen bei fehlenden oder falschen Schlüsseln, fehlenden Berechtigungen, Row Level Security und gesperrten Projekten, jeweils mit der Lösung."
+nav: "Fehler und Statuscodes"
+icon: "shield"
+keywords: ["Fehler", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "row-level security", "rls", "Rate-Limit", "statusCode", "Fehlerbehebung"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Jeder Fehler, den die API zurückgibt, ist JSON in derselben Form, sodass ein einziger Handler in Ihrer App alle lesen kann. Diese Seite führt die Form, die Statuscodes und die Meldungen auf, die Ihnen am wahrscheinlichsten begegnen, jeweils mit Ursache und dem, was Sie ändern müssen.
+
+## Der Fehler-Body \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message` ist eine Zeichenfolge oder eine Liste von Zeichenfolgen, wenn der Request-Body die Validierung nicht bestanden hat (`"property foo should not exist"`, ein Eintrag je verletzter Regel).
+- Manche Fehler ergänzen neben der Meldung einen stabilen `code` (zum Beispiel `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Ist er vorhanden, verzweigen Sie anhand von `code`, nicht anhand des englischen Texts.
+- Die Verwaltungsrouten, die das Dashboard verwendet (Projekte, Tabellen, Teams, Abrechnung), ergänzen die meisten Ablehnungen um einen `code` in Großbuchstaben wie `TABLE_NOT_FOUND`; die variablen Teile des Satzes stehen in `details`. Die Meldung selbst bleibt gleich.
+- Ein Request-Body, der die Validierung nicht bestanden hat, listet die verletzten Regeln in `details.fields` auf, jeweils mit dem `field`, meist einem `code` wie `FIELD_TOO_BIG` und dem Grenzwert in `params`.
+- Manche ergänzen `details` mit anderen strukturierten Informationen, und ein `429` oder `503`, das weiß, wann ein neuer Versuch sinnvoll ist, sendet einen `Retry-After`-Header.
+- Alles, was kein bewusst ausgelöster Fehler ist, wird auf dem Server protokolliert und als `500` mit der Meldung `Internal server error` und sonst nichts beantwortet: kein Stacktrace, kein Datenbankfehler.
+
+## Statuscodes \{#status-codes\}
+
+| Status | Bedeutung |
+| --- | --- |
+| `400` | Die Anfrage ist fehlerhaft oder eine Regel hat sie abgelehnt: Validierung, ein ungültiger Filter, ein abgelehntes SQL-Muster, eine Funktion, die einen Fehler ausgelöst hat. |
+| `401` | Keine verwendbaren Anmeldedaten: Der Schlüssel oder das Access-Token fehlt, ist unbekannt oder abgelaufen. |
+| `403` | Die Anmeldedaten sind gültig, hier aber nicht erlaubt: falscher Schlüsseltyp, falsches Projekt, eine fehlende Token-Berechtigung oder eine Datenbankberechtigung. |
+| `404` | Das benannte Objekt existiert für diesen Aufrufer nicht (ein Projekt, ein Bucket, ein Objekt, eine Tabelle). |
+| `409` | Konflikt mit vorhandenen Daten, etwa ein eindeutiger Wert, der bereits vergeben ist. |
+| `413` | Der JSON-Body ist größer als 10 MB (`code` `payload_too_large`). |
+| `423` | Das Projekt ist deaktiviert (`code` `project_deactivated`). |
+| `429` | Ein Rate-Limit (`code` `rate_limited`, mit `Retry-After`) oder zu viele fehlgeschlagene Anmeldungen oder Codes (`code` `too_many_attempts`). |
+| `500` | Ein unerwarteter Fehler auf unserer Seite. |
+| `503` | Eine Abhängigkeit ist nicht verfügbar oder die API ist an ihrem Limit für gleichzeitige Anfragen (`code` `overloaded`, mit `Retry-After`). |
+
+Ein Body, der als `Content-Type: application/json` gesendet wird und kein gültiges JSON ist, wird mit `400`, `"code": "invalid_json"` und der Meldung `Request body is not valid JSON` beantwortet, bevor irgendeine Route läuft. Jede Fehlerantwort enthält die CORS-Header, sodass ein Browser den Status und den Body sieht statt eines Netzwerkfehlers.
+
+## „Missing apikey“ \{#missing-apikey\}
+
+`401`. Die Anfrage hat eine Projektroute ohne Projektschlüssel erreicht. Senden Sie den Schlüssel im Header `apikey` (den anon-Schlüssel aus einem Browser oder einer App, einen Server-Schlüssel von Ihrem Server). Der anon-Schlüssel kann auch als `?apikey=` übergeben werden, wo sich kein Header setzen lässt, zum Beispiel in einem `<img src>`.
+
+## „Invalid API key“ \{#invalid-api-key\}
+
+`401`. Der Schlüssel wurde gesendet, aber kein Projekt hat ihn: ein Tippfehler, ein Schlüssel eines gelöschten Projekts oder ein rotierter Schlüssel. Kopieren Sie die aktuellen Schlüssel im Dashboard unter **Verbindung → API-Schlüssel**.
+
+## „The service key must be sent in the apikey header, not the query string“ \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`. Ein Server-Schlüssel wurde in die URL gesetzt. Server-Schlüssel werden nur im Header `apikey` akzeptiert, weil Adressen in Logs, im Browserverlauf und in Referrern landen. Verschieben Sie ihn in den Header und behalten Sie ihn auf Ihrem Server.
+
+## „Invalid or expired access token“ \{#invalid-or-expired-access-token\}
+
+`401`. Die Anfrage enthielt den anon-Schlüssel und ein Bearer-Token, aber das Token ist kein gültiges, aktuelles Token der Nutzer dieses Projekts: Es ist abgelaufen, der Nutzer hat sich aus dieser Sitzung abgemeldet, oder es gehört zu einem anderen Projekt. Die API lehnt es ab, statt den Aufrufer als anonym zu behandeln. Erneuern Sie die Sitzung (das SDK macht das selbst) oder melden Sie den Nutzer erneut an. Ein Bearer-Token, das dem Projektschlüssel selbst entspricht, ist kein Fehler: Viele Clients kopieren den Schlüssel in `Authorization`, und das wird als anon-Schlüssel behandelt.
+
+## „This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.“ \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`. Die Route akzeptiert nur einen Server-Schlüssel. Rufen Sie sie aus Ihrem Backend mit dem Service-Schlüssel oder einem geheimen Schlüssel im Header `apikey` auf; liefern Sie diese Schlüssel niemals an einen Browser oder eine App aus.
+
+## „This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.“ \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`. Die Route handelt im Namen eines Nutzers, und die Anfrage hatte den anon-Schlüssel ohne Nutzer-Token. Melden Sie den Nutzer an und senden Sie sein Access-Token als `Authorization: Bearer <token>` neben dem anon-Schlüssel, oder rufen Sie die Route von Ihrem Server mit einem Server-Schlüssel auf.
+
+## „This API key does not belong to the requested project“ \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`. Der Schlüssel ist gültig, aber für ein anderes Projekt als das im Pfad, Body oder in der Query genannte. Verwenden Sie die Schlüssel des Projekts, das Sie aufrufen; bei mehreren Projekten prüfen Sie, welche Umgebungsvariable jeder Client liest.
+
+## „API token is missing required scope(s)“ \{#api-token-is-missing-required-scopes\}
+
+`403`. Ein persönliches API-Token (`bf_pat_…`) wurde auf einer Verwaltungsroute verwendet, die eine Berechtigung braucht, die das Token nicht hat; die Meldung nennt die fehlenden. Erstellen Sie ein Token mit diesen Berechtigungen (siehe [API-Token](/docs/api-tokens)).
+
+## „API tokens are not accepted on this route; it needs a dashboard session.“ \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`. Manche Kontorouten akzeptieren nur eine angemeldete Dashboard-Sitzung, niemals ein API-Token. Führen Sie diesen Schritt im Dashboard aus.
+
+## „This API token is limited to another team.“ \{#this-api-token-is-limited-to-another-team\}
+
+`403`. Das Token wurde für ein Team erstellt, und die Anfrage nennt ein Projekt oder eine Ressource eines anderen. Verwenden Sie ein Token dieses Teams.
+
+## „Permission denied by row-level security policy“ \{#permission-denied-by-row-level-security-policy\}
+
+`403`. Ein Schreibzugriff über die REST-API wurde von einer Richtlinie der Row Level Security abgelehnt: Die Zeile, die Sie einfügen oder ändern wollten, erfüllt für Ihre Rolle die Richtlinien der Tabelle nicht. Prüfen Sie die Richtlinien der Tabelle und unter welcher Rolle die Anfrage lief (`anon` mit dem anon-Schlüssel allein, `authenticated` mit einem Nutzer-Token). Siehe [Sicherheit und RLS](/docs/security).
+
+Ein durch eine Richtlinie blockierter Lesezugriff ist kein Fehler: Er gibt weniger Zeilen zurück, oft gar keine. Wenn ein anonymer Lesezugriff Zeilen zurückgibt, die Sie nicht erwartet haben, ist für die Tabelle keine Row Level Security aktiviert.
+
+## „permission denied for table …: the role has no privilege for this operation (a grant is missing)“ \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`. Die Rolle, unter der die Anfrage lief, hat auf die Tabelle überhaupt kein Recht, noch bevor eine Richtlinie betrachtet wird. Erteilen Sie der Rolle die Operation (zum Beispiel `GRANT SELECT ON posts TO anon`) oder verwenden Sie von Ihrem Server aus einen Server-Schlüssel.
+
+## „This project is deactivated. A team member can activate it again from the dashboard.“ \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+
+`423`, `code` `project_deactivated`. Ein Teammitglied hat das Projekt deaktiviert, daher werden Anfragen mit Schlüssel (REST, RPC, Anmeldung, Speicher, Echtzeit) und öffentliche oder signierte Speicher-URLs angehalten, und sie wecken es nicht auf. Ein Teammitglied aktiviert es im Dashboard wieder.
+
+## too_many_attempts \{#too-many-attempts\}
+
+`429` (manchmal `401` oder `403`, siehe unten), `code` `too_many_attempts`. Eine Anmelderoute für Endnutzer hat die Anfrage wegen wiederholter Fehlversuche abgelehnt. Die Meldung und der `Retry-After`-Header sagen, wie lange zu warten ist.
+
+- **Anmeldung.** Nach der im Projekt festgelegten Anzahl falscher Passwörter (10 bei neuen Projekten) ist das Konto eine Zeit lang gesperrt, und `POST /api/rest/v1/auth/signin` antwortet mit `429` `Too many failed sign-in attempts. Try again in N seconds.` mit `Retry-After` (standardmäßig 60 Sekunden), auch beim richtigen Passwort. Warten Sie und versuchen Sie es dann erneut. Die Limits werden unter **Anmeldung → Richtlinien** eingestellt; siehe [Passwortrichtlinie und Anmeldesperre](/docs/auth#password-policy).
+- **Einmalcodes.** Fünf falsche Codes für eine Adresse oder mehr als drei E-Mails zur Verifizierung, zum Zurücksetzen des Passworts oder mit Magic Link für eine Adresse (zwanzig von einer Client-IP) innerhalb einer Stunde werden mit `429` beantwortet. Die Mail-Limits zählen die Adresse, ob sie ein Konto hat oder nicht. Fordern Sie später einen neuen Code an. In der Supabase-kompatiblen API ist das Mail-Limit `429` mit `code: "over_email_send_rate_limit"`.
+- **Zweiter Faktor.** Eine Anmelde-Challenge mit zu vielen falschen Codes endet mit `401`; melden Sie sich erneut an, um eine neue zu erhalten. Mehr als 10 falsche Codes in 15 Minuten bei `mfa/disable` oder `mfa/recovery-codes` werden mit `403` beantwortet.
+
+## weak_password \{#weak-password\}
+
+`400`, `code` `weak_password`. `POST /api/rest/v1/auth/signup` hat das Passwort abgelehnt, weil es die Passwortrichtlinie des Projekts nicht erfüllt. (Ein Zurücksetzen des Passworts oder das Upgrade eines anonymen Nutzers mit einem Passwort unter der Mindestlänge ist ebenfalls `400`, mit der Meldung, aber ohne `code`.) Die Meldung nennt die verletzte Regel, zum Beispiel `Password must be at least 8 characters` oder `Password must contain at least 1 digit`. Bitten Sie den Nutzer um ein stärkeres Passwort; die Regeln (Mindestlänge, Großbuchstabe, Kleinbuchstabe, Ziffer, Sonderzeichen, Verlauf) werden unter **Anmeldung → Richtlinien** eingestellt und sind in [Passwortrichtlinie und Anmeldesperre](/docs/auth#password-policy) beschrieben. In der Supabase-kompatiblen API unter `/api/auth/v1` ist dieselbe Ablehnung `422` mit `code: "weak_password"`.
+
+## Verwandte Seiten \{#related-pages\}
+
+- [API-Referenz](/docs/api): Header, Schlüssel und alle Routen.
+- [Sicherheit und RLS](/docs/security): Schlüssel, Rollen und Richtlinien.
+- [Preise und Limits](/docs/pricing-and-limits): was beim Erreichen der einzelnen Tariflimits passiert.

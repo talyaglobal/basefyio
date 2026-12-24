@@ -1,0 +1,39 @@
+---
+title: "Funciones: eliminación de cuenta"
+heading: "Eliminación de cuenta"
+description: "Permite que los usuarios con sesión iniciada eliminen su propia cuenta desde tu aplicación con una función de basefyio: filas, archivos y la cuenta de inicio de sesión. Las tiendas de aplicaciones lo exigen a las aplicaciones que permiten registrarse."
+nav: "Eliminación de cuenta"
+icon: "shield"
+keywords: ["funciones","eliminar cuenta","borrar cuenta","app store","google play","gdpr","privacidad","registro"]
+appliesTo: "Hosted"
+---
+
+La App Store y Google Play exigen que una aplicación que permite crear una cuenta permita también eliminarla desde dentro de la aplicación. Aparte de las normas de las tiendas, muchas leyes de privacidad dan a las personas el derecho a que se borren sus datos. Una función puede hacer todo el trabajo en una sola llamada.
+
+## La función \{#the-function\}
+
+La plantilla elimina las filas de quien llama en las tablas que indiques, sus archivos en los buckets que indiques y, por último, su cuenta de inicio de sesión. El usuario se toma del token de acceso de quien llama y nunca del cuerpo de la petición, así que un usuario solo puede eliminarse a sí mismo.
+
+<FunctionTemplate id="account-deletion" />
+
+Define `ACCOUNT_TABLES` como pares `table:column`, donde la columna guarda el id del usuario, por ejemplo `todos:user_id,profiles:id`. Pon las tablas hijas antes que las padres cuando las claves foráneas exijan ese orden. `ACCOUNT_BUCKETS` indica los buckets cuya carpeta `<user id>/` pertenece al usuario. La función usa la clave de servicio para los borrados, porque las reglas a nivel de fila ocultarían filas que el usuario no puede ver pero que siguen siendo suyas.
+
+La función se despliega con `--auth user`: solo responde a un usuario con sesión iniciada. La cuenta de inicio de sesión se elimina **la última**, así que si falla un paso anterior el mismo usuario puede iniciar sesión y volver a intentarlo.
+
+## Llámala desde tu aplicación \{#call-it-from-your-app\}
+
+Llámala con un cuerpo vacío cuando el usuario confirme:
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+En Flutter la llamada es `bf.functions.invoke('account-deletion')` y en Swift `bf.functions.invoke("account-deletion")`; después, cierra la sesión del usuario en el dispositivo. Pide antes confirmación al usuario: la eliminación no se puede deshacer.
+
+## Antes de publicar \{#before-you-ship\}
+
+- Incluye todas las tablas que guarden datos de un usuario. Una tabla que olvides conserva sus filas.
+- Los datos que debes conservar por ley, como las facturas, no los cubre esta plantilla: elimina o anonimiza solo lo que tengas permitido.
+- Los datos fuera de basefyio, por ejemplo en tu proveedor de pagos, necesitan un paso que añadas tú a la función.
+- Pruébala primero con una cuenta desechable en una copia de tu proyecto.

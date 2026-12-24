@@ -1,0 +1,9 @@
+{
+  "term": "Chave estrangeira",
+  "definition": "Uma chave estrangeira é uma coluna (ou conjunto de colunas) que referencia a chave primária de outra tabela, garantindo a integridade referencial entre linhas relacionadas.",
+  "body.0": "As chaves estrangeiras expressam relacionamentos — um pedido pertence a um cliente, uma mensagem a uma conversa — e permitem que o banco de dados garanta que essas referências continuem válidas. Não é possível inserir um pedido para um cliente que não existe.",
+  "body.1": "Elas também permitem comportamentos em cascata, como excluir as linhas filhas quando a linha pai é removida, e documentam o modelo de dados diretamente no schema.",
+  "body.2": "A integridade relacional por meio de chaves estrangeiras é uma grande vantagem dos bancos de dados SQL sobre os repositórios sem schema, em que os relacionamentos precisam ser mantidos no código da aplicação.",
+  "seeAlso.0.label": "Backend para e-commerce",
+  "seeAlso.1.label": "Padrões de banco de dados multi-tenant"
+}

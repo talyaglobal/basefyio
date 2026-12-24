@@ -1,0 +1,101 @@
+---
+title: "फ़्लो"
+heading: "फ़्लो"
+description: "basefyio फ़्लो: एक नाम वाला ट्रिगर और क्रम से चलने वाली actions की सूची (log, HTTP रिक्वेस्ट), जो बैकग्राउंड में चलती हैं और हर चरण का नतीजा रिकॉर्ड होता है — डैशबोर्ड या REST API से।"
+nav: "फ़्लो"
+icon: "code"
+keywords: ["ऑटोमेशन","वर्कफ़्लो","ट्रिगर","actions","http रिक्वेस्ट","वेबहुक","runs","बैकग्राउंड जॉब"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**फ़्लो** एक नाम वाला **ट्रिगर** और क्रम से लगी **actions** की सूची है। फ़्लो ट्रिगर होने पर उसकी actions प्लेटफ़ॉर्म की बैकग्राउंड जॉब queue पर क्रम से चलती हैं, और हर run हर चरण के नतीजे के साथ रिकॉर्ड होता है। अपने ऐप में कुछ होने पर वेबहुक कॉल करने के लिए, या अपना worker चलाए बिना कोई रोज़मर्रा की कॉल ऑटोमेट करने के लिए फ़्लो इस्तेमाल करें।
+
+## अवधारणाएँ \{#concepts\}
+
+| शब्द | मतलब |
+| --- | --- |
+| **ट्रिगर** | `manual`, `webhook` या `schedule`। `manual` फ़्लो डैशबोर्ड के चलाएँ बटन या `trigger` route से चलता है। `webhook` फ़्लो को अपना URL `POST /api/webhooks/flows/:flowId` और एक सीक्रेट मिलता है, जो सेव करते समय एक ही बार दिखाया जाता है; हर कॉल में `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>` होना ज़रूरी है, और JSON बॉडी run का input बनती है। सर्वर की घड़ी से 300 सेकंड से ज़्यादा दूर का timestamp, या पहले से स्वीकार की गई रिक्वेस्ट का दोहराव, 401 से अस्वीकार होता है, इसलिए पकड़ी गई रिक्वेस्ट दोबारा नहीं चलाई जा सकती। पुराना `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` हेडर अब भी स्वीकार होता है पर deprecated है (उसके जवाब में `Deprecation` हेडर होता है)। `schedule` फ़्लो को UTC में 5-field cron expression (`trigger.cron`) चाहिए और उसे हर मिनट जाँचा जाता है। |
+| **Action** | एक चरण। `log` एक संदेश लिखता है; `http.request` एक URL कॉल करता है (`method`, `url`, वैकल्पिक `headers` और `body`); `sql.read` प्रोजेक्ट के डेटाबेस पर एक read-only `SELECT` चलाता है (`query`) और रो की गिनती व पहली रो बताता है। |
+| **Run** | एक बार का execution। इसमें उसका स्टेटस, दिया गया input और हर action के लिए एक `{ type, ok, status?, detail? }` नतीजा सेव होता है। |
+
+## डैशबोर्ड में \{#in-the-dashboard\}
+
+अपना प्रोजेक्ट खोलें और **फ़्लो** चुनें।
+
+- **नया फ़्लो** — उसे नाम दें, ट्रिगर चुनें, और एक या ज़्यादा actions जोड़ें (लॉग करने के लिए संदेश, या कॉल करने के लिए method और URL)।
+- **चलाएँ** — फ़्लो को अभी ट्रिगर करें। बंद किया हुआ फ़्लो नहीं चलाया जा सकता।
+- फ़्लो चालू या बंद करें, उसके हाल के run देखें, या उसे डिलीट करें।
+
+## परिभाषा \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` ज़रूरी है, और कम से कम एक action होनी चाहिए।
+- कोई action विफल हो तो run रुक जाता है — जब तक उस action में `continueOnError` सेट न हो।
+- `http.request` का URL दो बार जाँचा जाता है: फ़्लो सेव करते समय और चलते समय फिर से। loopback, private और link-local पते (जैसे `127.0.0.1` या `169.254.169.254`) और प्लेटफ़ॉर्म के अपने आंतरिक host अस्वीकार होते हैं, इसलिए फ़्लो से आंतरिक सेवाओं तक नहीं पहुँचा जा सकता। सेव करते समय जवाब `400` के साथ `url host is not allowed` होता है, या host नाम का कोई पता न हो तो `could not be resolved`।
+- कोड से फ़्लो चलाने के लिए नीचे वाला `trigger` route कॉल करें। कोई `/run` route नहीं है।
+
+## क्या चलता है, और क्या (अभी) नहीं \{#what-flows-do-not-do\}
+
+- **टेम्प्लेट वैल्यू।** log का `message`, `http.request` का URL (सिर्फ़ path और query, host कभी नहीं), उसकी header वैल्यू और बॉडी में `{{input.who}}` (run का input: वेबहुक बॉडी, या trigger route का `input`), `{{steps.0.status}}` (पिछले किसी चरण का `ok`, `status`, `detail` या `type`, गिनती 0 से), `{{run.id}}`, `{{flow.id}}` और `{{flow.name}}` इस्तेमाल हो सकते हैं। गायब वैल्यू खाली रहती है, object अपना JSON बन जाता है, और URL के अंदर वैल्यू URL-encode होती हैं। जो body string ठीक एक placeholder हो (`"{{input.order}}"`), वह वैल्यू का type बनाए रखती है। बाकी `{{…}}` टेक्स्ट जैसा लिखा है वैसा ही भेजा जाता है, और SQL क्वेरी कोई टेम्प्लेट वैल्यू नहीं लेतीं।
+- **Run का विवरण।** कोई फ़्लो खोलें, फिर *हाल के रन* के नीचे कोई रो: हर चरण दिखाता है कि वह पास हुआ या नहीं, उसका HTTP स्टेटस, उसका detail (लॉग किया संदेश, या SQL चरण की पढ़ी रो) और उसमें कितना समय लगा। हर run का अंत प्रोजेक्ट लॉग (`flow.run_finished`) में भी लिखा जाता है।
+- **input के साथ अभी चलाएँ।** डैशबोर्ड का चलाएँ बटन कोई input नहीं भेजता। उसके बगल का **इनपुट के साथ चलाएँ** बटन (`{ }`) एक वैकल्पिक JSON वैल्यू लेता है। कोड से, service key के साथ trigger route कॉल करें: `{ "input": { … } }` के साथ `POST /api/projects/:projectId/flows/:id/trigger`।
+- **दोबारा कोशिश और timeout।** विफल run (कोई action `continueOnError` के बिना विफल हो) को लगभग 3 सेकंड बाद, पहली action से, एक बार दोबारा चलाया जाता है; run अपना attempt नंबर दिखाता है। हर `http.request` 10 सेकंड तक, या आपके सेट किए `timeoutMs` (1000 से 30000) तक इंतज़ार करती है। redirect का पालन नहीं होता और 3xx जवाब से चरण विफल होता है। 1 MB से बड़े जवाब से चरण विफल होता है। run का विवरण हर जवाब के पहले 2000 कैरेक्टर टीम के हर सदस्य को दिखाता है; उसमें टोकन, पासवर्ड, key, cookie और सीक्रेट header वैल्यू छिपा दी जाती हैं, पर जिस सेवा का जवाब निजी रहना चाहिए उसे कॉल करने के लिए फ़्लो इस्तेमाल न करें। credential जैसे नाम वाले हेडर (`Authorization`, `apikey`, `Cookie`, जिनके नाम में `token`, `secret` या `key` हो) सेव होने के बाद `***` दिखते हैं।
+- **ट्रिगर और actions।** ट्रिगर `manual`, `webhook` और `schedule` हैं; डेटाबेस-बदलाव या प्रमाणीकरण-इवेंट वाला कोई ट्रिगर नहीं है। Actions `log`, `http.request` और `sql.read` (सिर्फ़ पढ़ने के लिए) हैं; लिखने या ईमेल भेजने की कोई action नहीं है। रो के बदलावों पर प्रतिक्रिया देने के लिए सर्वर से [रीयलटाइम](/docs/realtime) सब्सक्राइब करें और फ़्लो का वेबहुक कॉल करें।
+
+## REST API \{#rest-api\}
+
+सभी route `{{API_URL}}/api/projects/:projectId/flows` के नीचे हैं। इन्हें आपके प्रोजेक्ट की **service key** (`apikey` हेडर) या डैशबोर्ड सेशन चाहिए; anon key 403 से अस्वीकार होती है।
+
+| Method | Path | विवरण |
+| --- | --- | --- |
+| GET | `/` | फ़्लो की सूची |
+| POST | `/` | फ़्लो बनाएँ |
+| GET | `/:id` | एक फ़्लो |
+| PATCH | `/:id` | परिभाषा बदलें |
+| DELETE | `/:id` | डिलीट करें — `{ deleted: true }` लौटाता है |
+| POST | `/:id/enable` | चालू करें |
+| POST | `/:id/disable` | बंद करें |
+| POST | `/:id/trigger` | अभी चलाएँ। वैकल्पिक बॉडी `{ "input": … }`; `{ runId, status }` लौटाता है |
+| GET | `/:id/runs` | पिछले 50 run, सबसे नए पहले |
+
+### उदाहरण \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## एरर \{#errors\}
+
+- **400** — `name` गायब, अनजान ट्रिगर या action type, कोई action नहीं, बिना `url` की `http.request`, या बंद फ़्लो को ट्रिगर करना (`Flow is disabled`)।
+- **403** — anon key, या ऐसा कॉलर जो प्रोजेक्ट की टीम का सदस्य नहीं है।
+- **404** — `Flow not found`।

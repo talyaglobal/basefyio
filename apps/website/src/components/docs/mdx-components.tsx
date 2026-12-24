@@ -12,7 +12,8 @@ import { Tabs } from "@/ui/tabs";
 import { codeTabId, LANGUAGE_LABEL } from "@/lib/docs/code-tab";
 import { frameText } from "@/lib/i18n/text-language";
 import { docsPath, getDocsOrigin, getSiteUrl } from "@/lib/public-hosts";
-import { PLAN_LIMIT_HEADER, PLAN_LIMIT_ROWS } from "@/lib/docs/source";
+import { planLimitHeader, planLimitRows } from "@/lib/docs/plans";
+import type { DocsLanguage } from "@/lib/docs/source";
 import { FunctionTemplate } from "./function-template";
 import styles from "./docs.module.css";
 
@@ -124,6 +125,9 @@ function heading(Tag: "h2" | "h3") {
   };
 }
 
+const H2 = heading("h2");
+const H3 = heading("h3");
+
 /**
  * Links: docs pages stay on the docs host (no 308 hop), other site paths go to the apex when
  * the docs have a host of their own, anything else opens in place as a plain anchor.
@@ -156,12 +160,12 @@ function Status({ kind, plans }: { kind: "preview" | "opt-in" | "plan-bound"; pl
 }
 
 /** The plan table on Pricing & limits, from src/lib/content/plan-facts.json (checked by npm run plans:check). */
-function PlanLimitsTable() {
+function PlanLimitsTable({ locale, plans }: DocsLanguage) {
   return (
     <ProseTable>
       <thead>
         <tr>
-          {PLAN_LIMIT_HEADER.map((h, i) => (
+          {planLimitHeader(plans).map((h, i) => (
             <th key={i} scope="col">
               {h}
             </th>
@@ -169,7 +173,7 @@ function PlanLimitsTable() {
         </tr>
       </thead>
       <tbody>
-        {PLAN_LIMIT_ROWS.map(([label, ...cells]) => (
+        {planLimitRows(plans, locale).map(([label, ...cells]) => (
           <tr key={label}>
             <th scope="row" className="font-medium text-foreground">
               {label}
@@ -186,17 +190,18 @@ function PlanLimitsTable() {
   );
 }
 
-export const docsMdxComponents: MDXComponents = {
+/** `language` is the one of the page's text: the plan table and the notes of a template belong to it. */
+export const docsMdxComponents = (language: DocsLanguage): MDXComponents => ({
   a: A,
   pre: Pre,
   table: ProseTable,
-  h2: heading("h2"),
-  h3: heading("h3"),
+  h2: H2,
+  h3: H3,
   kbd: ({ children }) => <Kbd>{children}</Kbd>,
   Callout: DocsCallout,
   CodeTabs,
   Steps,
   Status,
-  PlanLimitsTable,
-  FunctionTemplate,
-};
+  PlanLimitsTable: () => <PlanLimitsTable {...language} />,
+  FunctionTemplate: ({ id }: { id: string }) => <FunctionTemplate id={id} locale={language.locale} />,
+});

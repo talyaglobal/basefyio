@@ -1,0 +1,23 @@
+{
+  "title": "Recuperação point-in-time para o banco de dados do seu app",
+  "description": "O que é recuperação point-in-time, por que um backup noturno não basta e como o basefyio faz backup dos bancos de dados dos projetos e volta no tempo os self-hosted.",
+  "answer": "A recuperação point-in-time (PITR) volta um banco de dados a um momento escolhido, de modo que uma migration ruim ou um DELETE acidental às 14:32 pode ser desfeito recuperando para 14:31. Um backup noturno sozinho só permite voltar à noite anterior. O basefyio faz backup de cada banco de dados de projeto todas as noites e mantém cada backup por 14 dias; no serviço hospedado, uma restauração vai para o snapshot noturno mais próximo. A restauração para um segundo exato está disponível em instalações self-hosted com Docker Compose.",
+  "sections.0.heading": "Backups versus PITR",
+  "sections.0.paragraphs.0": "Um backup noturno é um snapshot: restaurá-lo faz perder tudo o que aconteceu desde que ele foi tirado. A PITR mantém um arquivo contínuo das alterações entre os snapshots, para que você possa escolher o momento exato da recuperação, dentro da janela de recuperação.",
+  "sections.1.heading": "Como funciona no basefyio",
+  "sections.1.bullets.0": "Os backups base noturnos rodam automaticamente; não há nada para configurar. A página de backups do projeto os lista e mostra se o mais recente já foi comprovado como restaurável.",
+  "sections.1.bullets.1": "As alterações são arquivadas continuamente entre os backups base.",
+  "sections.1.bullets.2": "A restauração de um backup vai, por padrão, para um novo projeto, de modo que o original permanece intocado. Sobrescrever o projeto existente exige que você digite o nome dele primeiro.",
+  "sections.1.bullets.3": "Em uma instalação self-hosted, para a PITR você escolhe data e hora, incluindo os segundos, e digita RESTORE para confirmar. Um horário fora da janela de recuperação é sinalizado antes que qualquer coisa seja executada.",
+  "sections.1.bullets.4": "A gravação final no seu banco de dados é tudo ou nada: se uma restauração falhar ou ultrapassar o limite de tempo, ela é revertida.",
+  "sections.2.heading": "Limites que você precisa conhecer",
+  "sections.2.paragraphs.0": "As restaurações rodam em segundo plano, uma de cada vez em toda a plataforma. Pode haver uma restauração ativa por projeto, e um projeto pode iniciar até três por hora. Uma restauração geralmente leva vários minutos.",
+  "faqs.0.question": "O que é recuperação point-in-time?",
+  "faqs.0.answer": "É restaurar um banco de dados ao estado exato de um momento escolhido, usando um backup base mais as alterações arquivadas depois dele.",
+  "faqs.1.question": "Uma restauração sobrescreve meus dados em produção?",
+  "faqs.1.answer": "Não por padrão. A restauração vai, por padrão, para um novo projeto. Sobrescrever o projeto existente é possível, mas exige que você digite o nome dele primeiro.",
+  "faqs.2.question": "Posso disparar uma recuperação por código?",
+  "faqs.2.answer": "Sim, onde a recuperação exata está disponível (instalações self-hosted com Docker Compose). A API da plataforma expõe um endpoint de restauração que inicia um job e um segundo endpoint para consultar o andamento. Veja o formato da requisição na documentação de backups.",
+  "related.0.0": "Documentação de backups e PITR",
+  "related.1.0": "Por que um banco de dados por projeto"
+}

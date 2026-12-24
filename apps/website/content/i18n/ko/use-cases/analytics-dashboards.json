@@ -1,0 +1,19 @@
+{
+  "label": "분석 대시보드",
+  "title": "분석 대시보드를 위한 백엔드: 완전한 SQL의 힘",
+  "description": "basefyio 위에서 분석 대시보드를 만드세요. 완전한 SQL로 데이터를 집계하고, REST API로 지표를 노출하며, 역할과 행 수준 보안으로 접근을 제어합니다.",
+  "intro": "대시보드는 합계, group-by, 시간 구간, 조인 같은 집계로 돌아갑니다. basefyio는 이런 쿼리를 위한 완전한 SQL과 REST API, 접근 제어를 제공하므로 별도의 분석 백엔드 없이 지표를 출시할 수 있습니다.",
+  "benefits.0.title": "실제 SQL 집계",
+  "benefits.0.body": "SQL의 group-by, 윈도 함수, 날짜 구간화로 대시보드에 필요한 지표를 계산하세요.",
+  "benefits.1.title": "뷰를 엔드포인트로",
+  "benefits.1.body": "복잡한 지표를 SQL 뷰로 정의하고 REST API로 테이블처럼 읽으세요.",
+  "benefits.2.title": "범위가 제한된 접근",
+  "benefits.2.body": "행 수준 보안과 역할이 각 사용자나 테넌트가 자신의 분석 데이터만 보도록 보장합니다.",
+  "benefits.3.title": "데이터 소유권",
+  "benefits.3.body": "자체 인프라에 셀프 호스팅해 분석 데이터를 직접 통제하세요.",
+  "codeTitle": "뷰를 통한 일간 활성 사용자",
+  "faqs.0.question": "basefyio 위에 대시보드를 만들 수 있나요?",
+  "faqs.0.answer": "예. 완전한 SQL로 집계 쿼리와 뷰를 작성한 다음 REST API로 읽어 차트와 지표를 구성할 수 있습니다.",
+  "faqs.1.question": "복잡한 지표를 프런트엔드에 어떻게 노출하나요?",
+  "faqs.1.answer": "쿼리를 캡슐화한 SQL 뷰를 만들면 테이블처럼 REST API로 사용할 수 있으며, 접근은 행 수준 보안으로 제어됩니다."
+}

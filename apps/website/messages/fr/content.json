@@ -128,7 +128,13 @@
       "start": "Commencez par le cas d’usage le plus proche de votre produit, puis suivez ses liens vers les docs."
     },
     "usesLabel": "Utilise",
-    "uses": "Utilise :"
+    "uses": "Utilise :",
+    "capability": {
+      "database": "Base de données",
+      "auth": "Authentification",
+      "storage": "Stockage",
+      "restApi": "API REST"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "Les entrées montrent aussi comment la notion apparaît dans basefyio, avec les limites par défaut des offres lorsqu’elles s’appliquent.",
       "browse": "Parcourez la liste alphabétique ci-dessous, ou suivez les termes associés au bas de chaque entrée."
     }
-  }
+  },
+  "planLine": "Offre Free : {freePrice}, {freeProjects, plural, one {# projet} many {# projets} other {# projets}}, {freeMembers, plural, one {# membre de l’équipe} many {# membres de l’équipe} other {# membres de l’équipe}}, {freeDatabaseGb, number} GB de base de données, {freeStorageGb, number} GB de stockage de fichiers, {freeRequests, plural, one {# requête d’API} many {# requêtes d’API} other {# requêtes d’API}} par mois et {freeUsers, plural, one {# utilisateur actif mensuel} many {# utilisateurs actifs mensuels} other {# utilisateurs actifs mensuels}} ; les limites s’appliquent par organisation. Les offres payantes commencent à {proPrice} par mois (Pro, prix de lancement)."
 }

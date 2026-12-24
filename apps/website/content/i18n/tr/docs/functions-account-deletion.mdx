@@ -1,0 +1,39 @@
+---
+title: "Fonksiyonlar: hesap silme"
+heading: "Hesap silme"
+description: "Giriş yapmış kullanıcıların kendi hesaplarını bir basefyio Fonksiyonu ile uygulamanızın içinden silmesine izin verin: satırlar, dosyalar ve giriş hesabı. Uygulama mağazaları, kaydolma sunan uygulamalarda bunu zorunlu tutar."
+nav: "Hesap silme"
+icon: "shield"
+keywords: ["fonksiyonlar","hesap silme","hesabı sil","app store","google play","gdpr","kvkk","gizlilik","kaydolma"]
+appliesTo: "Hosted"
+---
+
+App Store ve Google Play, kullanıcıların hesap oluşturmasına izin veren bir uygulamanın onu uygulama içinden silmelerine de izin vermesini zorunlu tutar. Mağaza kurallarının yanı sıra birçok gizlilik yasası da kişilere verilerinin silinmesini isteme hakkı tanır. Bir fonksiyon bu işin tamamını tek bir çağrıda yapabilir.
+
+## Fonksiyon \{#the-function\}
+
+Şablon, çağıranın sizin listelediğiniz tablolardaki satırlarını, listelediğiniz bucket'lardaki dosyalarını ve son olarak giriş hesabını siler. Kullanıcı, istek gövdesinden değil her zaman çağıranın kendi access token'ından alınır; böylece bir kullanıcı yalnızca kendini silebilir.
+
+<FunctionTemplate id="account-deletion" />
+
+`ACCOUNT_TABLES` değerini `table:column` çiftleri olarak ayarlayın; sütun kullanıcının kimliğini tutar, örneğin `todos:user_id,profiles:id`. Yabancı anahtarlar bu sırayı gerektiriyorsa alt tabloları üst tablolardan önce yazın. `ACCOUNT_BUCKETS`, `<user id>/` klasörü kullanıcıya ait olan bucket'ları adlandırır. Fonksiyon silme işlemleri için servis anahtarı kullanır, çünkü satır düzeyindeki kurallar kullanıcının göremediği ama hâlâ kendisine ait olan satırları gizler.
+
+Fonksiyon `--auth user` ile deploy edilir: yalnızca giriş yapmış bir kullanıcıya yanıt verir. Giriş hesabı **en son** silinir; böylece ondan önceki bir adım başarısız olursa aynı kullanıcı giriş yapıp yeniden deneyebilir.
+
+## Uygulamanızdan çağırın \{#call-it-from-your-app\}
+
+Kullanıcı onayladığında boş bir gövdeyle çağırın:
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+Flutter'da çağrı `bf.functions.invoke('account-deletion')`, Swift'te ise `bf.functions.invoke("account-deletion")` biçimindedir; ardından kullanıcının oturumunu yerel olarak kapatın. Önce kullanıcıdan onay isteyin: silme işlemi geri alınamaz.
+
+## Yayınlamadan önce \{#before-you-ship\}
+
+- Kullanıcı verisi tutan her tabloyu listeleyin. Unuttuğunuz bir tablo satırlarını korur.
+- Faturalar gibi yasa gereği saklamanız gereken veriler bu şablonun kapsamında değildir: yalnızca silebileceklerinizi silin veya anonimleştirin.
+- basefyio dışındaki veriler, örneğin ödeme sağlayıcınızdakiler, fonksiyona sizin ekleyeceğiniz bir adım gerektirir.
+- Önce projenizin bir kopyasında, geçici bir hesapla test edin.

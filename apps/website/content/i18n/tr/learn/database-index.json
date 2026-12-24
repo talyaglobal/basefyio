@@ -1,0 +1,7 @@
+{
+  "term": "Veritabanı indeksi",
+  "definition": "Veritabanı indeksi, veritabanının tüm tabloyu taramadan satır bulmasını sağlayarak okumaları hızlandıran bir veri yapısıdır; bedeli ek depolama ve daha yavaş yazmalardır.",
+  "body.0": "İndeksler bir kitabın dizini gibi çalışır: veritabanı her sayfayı okumak yerine doğrudan eşleşen satırlara atlar. Büyük tablolarda hızlı filtreleme, sıralama ve join için vazgeçilmezdir.",
+  "body.1": "Yaygın indeks türleri arasında B-tree (varsayılan; eşitlik ve aralıklar için çok iyi), GIN (tam metin ve JSON için) ve satırların alt kümeleri için kısmi indeksler bulunur.",
+  "body.2": "İndeksler güvenlik ve performans için birlikte de önemlidir; örneğin satır düzeyinde güvenlik politikalarının başvurduğu sütunları indekslemek politika denetimlerini hızlı tutar."
+}

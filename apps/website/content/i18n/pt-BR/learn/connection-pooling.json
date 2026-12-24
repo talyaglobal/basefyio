@@ -1,0 +1,7 @@
+{
+  "term": "Pool de conexões",
+  "definition": "O pool de conexões reutiliza um conjunto de conexões abertas com o banco de dados em muitas requisições, evitando o custo de abrir uma nova conexão a cada vez e protegendo o banco de dados contra sobrecarga.",
+  "body.0": "Abrir uma conexão com o banco de dados é relativamente caro, e o banco tem um limite finito de conexões. Um pool mantém um número fixo de conexões abertas e as entrega às requisições conforme necessário.",
+  "body.1": "O pool é essencial para apps serverless e de alta concorrência, em que milhares de requisições de curta duração esgotariam as conexões do banco de dados.",
+  "body.2": "Os poolers de conexões ficam entre o app e o banco de dados, multiplexando muitas conexões de clientes em um número menor de conexões com o servidor."
+}

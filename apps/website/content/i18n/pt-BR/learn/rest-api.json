@@ -1,0 +1,10 @@
+{
+  "term": "API REST",
+  "definition": "Uma API REST é uma interface web que expõe recursos por HTTP usando métodos padrão (GET, POST, PUT, DELETE) e JSON, tornando os dados fáceis de ler, armazenar em cache e integrar.",
+  "body.0": "REST (Representational State Transfer) é um estilo de arquitetura para APIs. Os recursos — como usuários ou pedidos — são endereçados por URLs e manipulados com verbos HTTP. Como é apenas HTTP e JSON, toda linguagem e ferramenta já o entende.",
+  "body.1": "Uma vantagem importante do REST é o cache: as respostas GET são armazenadas em cache no navegador, na CDN e nos proxies sem trabalho extra. Isso torna as APIs REST rápidas e escaláveis para cargas com muita leitura.",
+  "body.2": "APIs REST modernas podem ser geradas diretamente a partir de um schema de banco de dados, acrescentando filtros, ordenação, paginação e incorporação de recursos relacionados sem controladores escritos à mão.",
+  "seeAlso.0.label": "API REST sobre o seu banco de dados, sem código repetitivo",
+  "seeAlso.1.label": "REST vs. GraphQL em 2026",
+  "seeAlso.2.label": "basefyio vs. Hasura"
+}

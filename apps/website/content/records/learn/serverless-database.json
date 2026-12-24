@@ -1,0 +1,9 @@
+{
+  "term": "Serverless Database",
+  "definition": "A serverless database scales compute automatically and can scale to zero when idle, billing for actual usage instead of a fixed always-on server.",
+  "body.0": "Serverless databases separate storage from compute and spin resources up or down based on load. When traffic stops, they can scale to zero, so you pay little or nothing while idle.",
+  "body.1": "This model suits spiky or unpredictable workloads and development environments. Features like instant branching let teams create isolated copies of a database for testing.",
+  "body.2": "Connection management matters more in serverless contexts, where many ephemeral functions connect at once — making connection pooling important.",
+  "seeAlso.0.label": "basefyio vs. Neon",
+  "seeAlso.1.label": "basefyio vs. Xata"
+}

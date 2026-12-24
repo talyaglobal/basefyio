@@ -1,0 +1,5 @@
+{
+  "MAIL_API_URL": "Endpoint pengiriman milik penyedia.",
+  "MAIL_API_KEY": "Key penyedia Anda, dikirim sebagai bearer token.",
+  "MAIL_FROM": "Pengirim, pada domain yang sudah Anda verifikasi di penyedia."
+}

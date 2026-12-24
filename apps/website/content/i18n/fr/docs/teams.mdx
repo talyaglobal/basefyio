@@ -1,0 +1,73 @@
+---
+title: "Membres de l’équipe et rôles"
+heading: "Membres de l’équipe et rôles"
+description: "Invitez des personnes dans votre organisation basefyio, annulez ou renvoyez des invitations et choisissez ce que les propriétaires, les Admins et les Membres peuvent faire avec le tableau des autorisations des rôles."
+nav: "Équipe et rôles"
+icon: "key"
+keywords: ["équipe","membres","inviter","invitation","rôles","propriétaire","admin","membre","autorisations","organisation","retirer un membre","transférer la propriété"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Les projets appartiennent à une **organisation** (présentée comme une équipe à certains endroits du tableau de bord). On la rejoint par invitation et on y détient l’un des trois rôles. Cette page concerne les personnes qui développent avec basefyio ; les utilisateurs finaux de votre application sont traités dans [Authentification](/docs/auth).
+
+## Rôles \{#roles\}
+
+| Rôle | Qui | Ce qu’il peut faire |
+| --- | --- | --- |
+| **Propriétaire** | La personne qui a créé l’organisation | Tout. Seul un propriétaire change les rôles et le tableau des autorisations, et un propriétaire ne peut pas être retiré (la propriété est transférée à la place). |
+| **Admin** | Toute personne promue par le propriétaire | Ce que permet le tableau des autorisations ci-dessous ; peut aussi retirer des Membres et afficher les identifiants de la base de données d’un projet. |
+| **Membre** | Le rôle par défaut d’une personne invitée | Ce que permet le tableau des autorisations ci-dessous. |
+
+## Inviter quelqu’un \{#invite-someone\}
+
+Ouvrez **Membres et rôles** dans le tableau de bord et cliquez sur **Inviter**. Saisissez une adresse e-mail.
+
+- Si l’adresse a un compte basefyio, l’invitation apparaît dans le tableau de bord de cette personne sous **Invitations en attente**, et un e-mail est envoyé. Elle choisit **Accepter** ou **Refuser**.
+- Sinon, elle reçoit un e-mail et voit l’invitation après s’être inscrite avec cette adresse.
+
+Une invitation est valable 7 jours. D’ici là, elle apparaît dans la liste des membres comme étant en attente, avec **Réinviter** (la renvoie et relance 7 nouveaux jours) et **Annuler l’invitation**. Une invitation expirée le signale et peut être renvoyée. Une adresse ne peut pas être invitée deux fois tant qu’une invitation est en attente, et une personne qui fait déjà partie de l’organisation ne peut pas être invitée. L’invitation est refusée quand l’organisation a atteint la limite de membres de son offre (voir [Tarifs et limites](/docs/pricing-and-limits#what-happens-at-a-limit)) ; la page affiche alors le nombre de membres par rapport à la limite. La limite est de {{FREE_MAX_MEMBERS}} membres sur l’offre Free, {{PRO_MAX_MEMBERS}} sur Pro et {{ENTERPRISE_MAX_MEMBERS}} sur Enterprise (sa limite de départ), et le refus indique « You have reached the maximum of {{FREE_MAX_MEMBERS}} team members on the Free plan. Please upgrade to invite more members. » Le propriétaire compte comme un membre.
+
+Un nouveau Membre arrive avec les autorisations du tableau ci-dessous. Le propriétaire change le rôle d’une personne depuis le menu du membre (**Admin** ou **Membre**) ; personne ne peut changer son propre rôle.
+
+Pour retirer une personne, utilisez **Retirer** à côté d’elle. Un Admin ne peut pas retirer un propriétaire ni un autre Admin.
+
+**Retirer un membre ne change pas les clés de votre projet.** La clé anon appartient au projet, pas à la personne : un ancien membre qui l’a déjà vue peut toujours l’utiliser, et elle continue de fonctionner jusqu’à ce que vous la renouveliez. Si cela compte, renouvelez la clé anon dans **Connexion → Clés API** après avoir retiré quelqu’un (les applications qui embarquent la clé ont alors besoin de la nouvelle). La clé service et les clés secrètes fonctionnent de la même façon, de même que les mots de passe des bases de données : renouvelez-les ou réinitialisez-les aussi quand la personne y avait accès. Un Membre peut **quitter** l’organisation de lui-même ; il perd l’accès à ses projets jusqu’à ce que quelqu’un l’invite à nouveau. Le propriétaire peut confier l’organisation à un autre membre avec **Transférer la propriété**, ce qui fait de l’ancien propriétaire un Membre.
+
+## Autorisations des rôles \{#role-permissions\}
+
+Le propriétaire voit un tableau **Autorisations des rôles** sous la liste des membres et active ou désactive chaque autorisation par rôle. Le propriétaire les a toujours toutes. Les valeurs ci-dessous sont celles avec lesquelles une nouvelle organisation démarre.
+
+| Autorisation | Admin | Membre |
+| --- | --- | --- |
+| Renommer l’organisation | oui | non |
+| Inviter et réinviter des membres, annuler des invitations | oui | non |
+| Retirer des membres | oui | non |
+| Gérer les intégrations | oui | non |
+| Créer des projets | oui | oui |
+| Supprimer des projets | oui | non |
+| Restaurer les projets supprimés | oui | non |
+| Déplacer des projets entre organisations | oui | non |
+| Réinitialiser le mot de passe de la base d’un projet | non | non |
+| Voir la facturation et les factures | oui | non |
+| Gérer les offres et les paiements | oui | non |
+
+Remarques :
+
+- Le renommage, l’invitation, le retrait et les intégrations sont toujours vérifiés par rapport au tableau.
+- Les lignes concernant les projets et la facturation sont appliquées selon le réglage `ORG_PERMISSIONS_ENFORCED` du serveur : `enforce` accorde et refuse selon le tableau ; `log` (la valeur par défaut quand le réglage n’est pas défini) accorde ce que le tableau promet et se contente d’écrire une ligne de journal là où il refuserait ; `off` conserve l’ancienne règle selon laquelle seuls le propriétaire et le créateur du projet peuvent le faire. La personne qui a créé un projet peut toujours le désactiver ou le supprimer.
+- L’affichage du mot de passe de la base, de la clé service et des chaînes de connexion d’un projet est ouvert aux propriétaires et aux Admins ; un Membre a besoin de l’autorisation *Réinitialiser le mot de passe de la base*.
+
+## API \{#api\}
+
+Les mêmes actions sont disponibles avec un token d’API de la plateforme disposant des autorisations `team:read` et `team:write` (voir [Tokens d’API](/docs/api-tokens)), sous `/api/teams` :
+
+| Méthode | Chemin | Description |
+| --- | --- | --- |
+| GET | `/:id/members` | Les membres et leurs rôles |
+| GET | `/:id/invites` | Les invitations en attente de réponse |
+| POST | `/:id/invites` | Inviter `{ usernameOrEmail }` (ou `{ email }`) ; les invités rejoignent comme `MEMBER`, `role` ne peut donc valoir que `MEMBER` ; `locale` est facultatif (un code de langue comme `en` ou `tr`) et demande l’e-mail d’invitation dans cette langue là où les langues d’e-mail sont activées ; les autres champs sont refusés avec `400` |
+| POST | `/:id/invites/:inviteId/reinvite` | Renvoyer une invitation |
+| DELETE | `/:id/invites/:inviteId` | Annuler une invitation |
+| PATCH | `/:id/members/:userId/role` | Définir le rôle d’un membre (`ADMIN` ou `MEMBER` ; propriétaire uniquement) |
+| DELETE | `/:id/members/:userId` | Retirer un membre |
+| GET | `/:id/role-permissions` | Le tableau des autorisations |

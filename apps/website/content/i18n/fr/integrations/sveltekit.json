@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SvelteKit : un backend pour les applications Svelte",
+  "description": "Utilisez basefyio avec SvelteKit pour la base de données, l’authentification et le stockage. Le SDK fonctionne dans les fonctions load, endpoints et composants.",
+  "intro": "SvelteKit couvre le routage et le rendu ; basefyio couvre le backend. Utilisez basefyio-js dans les fonctions load et les endpoints serveur pour récupérer et modifier des données.",
+  "setupTitle": "Créer le client",
+  "setupNote": "Utilisez des variables d’environnement PUBLIC_ avec la clé anon pour le code client/load. Gardez les clés de service dans des variables privées pour la logique réservée au serveur.",
+  "usageTitle": "Charger les données d’une route",
+  "benefits.0.title": "Fonctionne dans les fonctions load",
+  "benefits.0.body": "Récupérez des données pendant le SSR ou côté client avec le même appel au SDK.",
+  "benefits.1.title": "Pas de code répétitif côté backend",
+  "benefits.1.body": "Évitez d’écrire des endpoints pour l’accès de base aux données : interrogez la base directement.",
+  "benefits.2.title": "Authentification et stockage inclus",
+  "benefits.2.body": "bf.auth et bf.storage couvrent la connexion et l’envoi de fichiers dès le départ.",
+  "faqs.0.question": "Puis-je utiliser basefyio dans les endpoints serveur de SvelteKit ?",
+  "faqs.0.answer": "Oui. Créez un client côté serveur avec une clé de service dans +server.ts ou +page.server.ts pour les opérations de confiance, et un client public pour le navigateur.",
+  "faqs.1.question": "La sécurité au niveau des lignes s’applique-t-elle toujours ?",
+  "faqs.1.answer": "Oui. Avec la clé anon, chaque requête est contrainte par vos politiques de sécurité au niveau des lignes."
+}

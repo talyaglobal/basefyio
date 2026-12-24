@@ -1,0 +1,43 @@
+---
+title: "Fonctions : échange de code OAuth"
+heading: "Échange de code OAuth"
+description: "Échangez un code d’autorisation OAuth contre des tokens dans une Fonction basefyio, afin que le secret client reste sur le serveur. L’application se connecte avec PKCE et sa propre redirection."
+nav: "Échange de code OAuth"
+icon: "key"
+keywords: ["fonctions","oauth","pkce","code d’autorisation","échange de token","secret client","redirection","lien d’application","domaine personnalisé"]
+appliesTo: "Hosted"
+---
+
+Quand votre application a besoin du token d’accès d’un fournisseur, par exemple pour lire l’agenda d’un utilisateur, la connexion a lieu dans l’application et la dernière étape, l’échange du code d’autorisation contre des tokens, nécessite le secret client du fournisseur. Un secret client ne doit jamais être livré dans une application : cette étape s’exécute donc dans une fonction.
+
+Pour permettre aux utilisateurs de se connecter à votre application avec un fournisseur, utilisez les fournisseurs de connexion décrits dans [Authentification](/docs/auth). Ce guide sert à appeler l’API propre au fournisseur au nom d’un utilisateur.
+
+## Le déroulement \{#the-flow\}
+
+1. L’application lance la connexion chez le fournisseur dans le navigateur système, avec **PKCE** (un code challenge) et **sa propre redirection** : un lien d’application ou une page de votre site web.
+2. Le fournisseur redirige vers l’application avec un code d’autorisation.
+3. L’application envoie à la fonction le code, l’adresse de redirection utilisée et le vérificateur PKCE.
+4. La fonction ajoute le secret client, échange le code auprès du point de terminaison de token du fournisseur et répond avec le token d’accès. Le token de rafraîchissement reste sur le serveur.
+
+## La fonction \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+Définissez `OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID` et `OAUTH_CLIENT_SECRET` à partir des paramètres de l’application chez le fournisseur. La fonction est déployée avec `--auth user` : l’appelant doit être connecté à votre projet. Le corps est `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`, et la réponse est `{ "accessToken", "expiresIn", "scope" }`.
+
+`keepRefreshToken` est l’endroit où vous stockez le token de rafraîchissement du fournisseur pour l’appelant connecté, par exemple dans une table écrite avec la clé de service. Ne le journalisez jamais et ne l’envoyez jamais à l’application.
+
+## Pourquoi la fonction ne redirige pas \{#why-the-function-does-not-redirect\}
+
+Une fonction pourrait recevoir elle-même la redirection du fournisseur et rediriger à son tour vers votre application, mais sur l’hôte d’API partagé cela ne fonctionne pas : une fonction n’y peut rediriger que vers des chemins du même hôte, et elle ne peut pas définir de cookies. Une redirection vers un lien d’application nécessite un [domaine personnalisé](/docs/functions-compatibility#responses-on-the-shared-api-host) pour votre projet. Ce modèle évite le problème : l’application reçoit le code sur sa propre redirection et appelle la fonction avec.
+
+## Appelez-la depuis votre application \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` désigne votre propre code. En Flutter et en Swift, l’appel a la même forme : `bf.functions.invoke('oauth-exchange', body: {...})` et `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`. Si le fournisseur répond `invalid_grant`, la fonction répond 502 `exchange_failed` avec l’erreur du fournisseur dans `detail` ; recommencez la connexion depuis le début.

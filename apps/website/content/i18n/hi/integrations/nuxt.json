@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + Nuxt: Nuxt ऐप के लिए डेटाबेस बैकएंड",
+  "description": "डेटाबेस बैकएंड, auth और स्टोरेज के लिए basefyio को Nuxt 3 के साथ इस्तेमाल करें। basefyio-js SDK composables, server routes और plugins में काम करता है।",
+  "intro": "Nuxt, Vue के ऊपर rendering और routing संभालता है; basefyio सर्वर और क्लाइंट दोनों पर basefyio-js SDK से बैकएंड — डेटाबेस, auth और स्टोरेज — देता है।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "क्लाइंट इस्तेमाल के लिए anon key को runtimeConfig.public से दें। जिन server routes को बढ़ा हुआ ऐक्सेस चाहिए, उनके लिए private runtimeConfig से service key पढ़ें।",
+  "usageTitle": "component में डेटा लाएँ",
+  "benefits.0.title": "सर्वर और क्लाइंट",
+  "benefits.0.body": "एक ही सेटअप से composables, server routes (/server/api) और plugins में SDK इस्तेमाल करें।",
+  "benefits.1.title": "बैकएंड का boilerplate नहीं",
+  "benefits.1.body": "बुनियादी CRUD के लिए server routes लिखने के बजाय डेटाबेस को सीधे क्वेरी करें।",
+  "benefits.2.title": "auth और स्टोरेज शामिल",
+  "benefits.2.body": "bf.auth और bf.storage बिना किसी अतिरिक्त काम के साइन-इन और अपलोड कवर करते हैं।",
+  "faqs.0.question": "क्या basefyio Nuxt 3 server routes के साथ काम करता है?",
+  "faqs.0.answer": "हाँ। भरोसेमंद ऑपरेशन के लिए /server/api routes में service key वाला सर्वर-साइड क्लाइंट बनाएँ, और ब्राउज़र के लिए पब्लिक क्लाइंट।",
+  "faqs.1.question": "Nuxt में basefyio keys कहाँ रखें?",
+  "faqs.1.answer": "पब्लिक anon keys runtimeConfig.public में रखी जाती हैं; service keys private runtimeConfig में, जिन्हें सिर्फ़ server routes पढ़ते हैं।"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Recuperación point-in-time para la base de datos de tu app",
+  "description": "Qué es la recuperación point-in-time, por qué no basta una copia nocturna y cómo basefyio hace copias de las bases de datos de los proyectos y devuelve las autoalojadas a un momento anterior.",
+  "answer": "La recuperación point-in-time (PITR) devuelve una base de datos a un momento elegido, de modo que una migración defectuosa o un DELETE accidental a las 14:32 se puede deshacer recuperando hasta las 14:31. Una copia de seguridad nocturna por sí sola solo puede llevarte a la noche anterior. basefyio hace cada noche una copia de seguridad de la base de datos de cada proyecto y conserva cada copia 14 días; en el servicio alojado, una restauración llega a la instantánea nocturna más cercana. Restaurar a un segundo exacto está disponible en instalaciones autoalojadas con Docker Compose.",
+  "sections.0.heading": "Copias de seguridad frente a PITR",
+  "sections.0.paragraphs.0": "Una copia nocturna es una instantánea: al restaurarla se pierde todo lo ocurrido desde que se hizo. PITR mantiene un archivo continuo de los cambios entre instantáneas, así que puedes elegir el momento exacto al que recuperar, dentro de la ventana de recuperación.",
+  "sections.1.heading": "Cómo funciona en basefyio",
+  "sections.1.bullets.0": "Las copias base nocturnas se ejecutan automáticamente; no hay nada que configurar. La página de copias de seguridad del proyecto las enumera y muestra si se ha comprobado que la más reciente se puede restaurar.",
+  "sections.1.bullets.1": "Los cambios se archivan de forma continua entre las copias base.",
+  "sections.1.bullets.2": "La restauración de una copia crea por defecto un proyecto nuevo, así que el original queda intacto. Para sobrescribir el proyecto existente se te pide antes que escribas su nombre.",
+  "sections.1.bullets.3": "En una instalación autoalojada, para PITR eliges fecha y hora, segundos incluidos, y escribes RESTORE para confirmar. Una hora fuera de la ventana de recuperación se señala antes de que se ejecute nada.",
+  "sections.1.bullets.4": "La escritura final en tu base de datos es todo o nada: si una restauración falla o supera su límite de tiempo, se revierte.",
+  "sections.2.heading": "Límites que conviene conocer",
+  "sections.2.paragraphs.0": "Las restauraciones se ejecutan en segundo plano, de una en una en toda la plataforma. Solo puede haber una restauración activa por proyecto, y un proyecto puede iniciar como máximo tres por hora. Una restauración suele tardar varios minutos.",
+  "faqs.0.question": "¿Qué es la recuperación point-in-time?",
+  "faqs.0.answer": "Es restaurar una base de datos a su estado exacto en un momento elegido, usando una copia base y los cambios archivados posteriores.",
+  "faqs.1.question": "¿Una restauración sobrescribe mis datos en producción?",
+  "faqs.1.answer": "Por defecto, no. La restauración crea por defecto un proyecto nuevo. Sobrescribir el proyecto existente es posible, pero se te pide antes que escribas su nombre.",
+  "faqs.2.question": "¿Puedo lanzar una recuperación desde código?",
+  "faqs.2.answer": "Sí, donde la recuperación exacta está disponible (instalaciones autoalojadas con Docker Compose). La API de la plataforma ofrece un endpoint de restauración que inicia un trabajo y un segundo endpoint para consultar su progreso. Consulta el formato de la solicitud en la documentación de copias de seguridad.",
+  "related.0.0": "Documentación de copias de seguridad y PITR",
+  "related.1.0": "Por qué una base de datos por proyecto"
+}

@@ -1,0 +1,105 @@
+---
+title: "Fiyatlandırma ve limitler"
+heading: "Fiyatlandırma ve limitler"
+description: "Bir basefyio projesinin neler sunduğu ve ne kadara mal olduğu: plan limitleri, depolamanın nasıl faturalandırıldığı, işlem gücü, bölge, Enterprise ve her limitte ve her uygulama modunda ne olduğu."
+nav: "Fiyatlar ve limitler"
+icon: "book"
+keywords: ["fiyatlandırma","fiyat","plan","planlar","limitler","disk","depolama","gb","mb","sınırsız","ram","cpu","işlem gücü","bölge","konum","ip","host","faturalandırma","free","pro","enterprise","lansman","legacy","kota"]
+appliesTo: "Hosted"
+---
+
+Bir proje neler alır, ne kadara mal olur ve bir limitte ne olur. Önce iki kısa yanıt.
+
+- **Disk MB başına mı yoksa paket olarak mı faturalandırılır?** Paket olarak. Bir plan sabit aylık fiyatıyla ücretlendirilir. Veritabanı boyutu ve dosya depolama faturaya ölçülerek eklenmez: planın limitlerine kadar plan kapsamındadır.
+- **Sınırsız mı?** Hayır. Free ve Pro planlarının veritabanı boyutu ve dosya depolama için birer limiti vardır. **Enterprise** daha yüksek limitlerle başlar ve bunlardan fazlası için teklif verilir (aşağıya bakın).
+
+Aşağıdaki değerler 2026-11-23 itibarıyla barındırılan hizmetin rakamlarıdır. Panelin Faturalandırma sayfası ve herkese açık `GET /api/billing/plans` rotası yürürlükteki değerleri gösterir; farklıysa onlar doğrudur. Kendi sunucunuzdaki bir kurulum farklı varsayılanlarla başlar.
+
+## Plan başına limitler \{#limits-per-plan\}
+
+<PlanLimitsTable />
+
+**Lansman fiyatı.** Tablodaki Pro fiyatı lansman fiyatıdır; lansman fiyatlandırması sona erdiğinde {{PRO_REGULAR_PER_MONTH}} tutarındaki normal fiyat uygulanır. Fiyatlar sayfası lansman fiyatlandırmasının sürüp sürmediğini gösterir; bitiş tarihi herkese açık `GET /api/billing/launch-pricing` rotasındadır.
+
+**Enterprise** lansman fiyatıyla {{ENTERPRISE_FROM}} tutarından başlar (normal başlangıç fiyatı {{ENTERPRISE_REGULAR_FROM}}). Onu, tablodaki başlangıç limitleriyle, kaydolurken veya Faturalandırma sayfasından hemen seçebilirsiniz. Kullanımınız bunları aşarsa plan daha yüksek fiyatlanabilir: [bir değerlendirme isteyin](https://basefyio.com/enterprise), neler çalıştırdığınızı anlatın, farkı teklif edelim. Faturaya otomatik olarak hiçbir şey eklenmez. Pro'daki her şeyi ve öncelikli desteği içerir.
+
+**Limitler proje başına değil organizasyon başınadır**: veritabanı limiti organizasyonun tüm projelerinin boyutlarının toplamıyla, dosya depolama limiti ise tüm dosyalarıyla karşılaştırılır. Projenin Genel bakış sayfası iki rakamı da gösterir.
+
+**Embedding'ler.** Platformun anahtarıyla embedding hesaplamak (pgvector embedding'leri ve platformun kayıtlarınızın metninden hesapladığı Data Engine vektörleri) Pro ve Enterprise planlarında, proje başına UTC günü başına 1.000.000 token'a kadar dahildir. Projenin kendi embedding sağlayıcı anahtarıyla her planda limitsiz kullanılabilir.
+
+## Bir proje neler alır \{#what-a-project-gets\}
+
+- **Bölge** — barındırılan hizmet bugün tek bir varsayılan bölgede çalışır.
+- **İşlem gücü** — her proje, diğer projelerle birlikte platformun paylaşılan veritabanı sunucusunda çalışır. Sunucunun CPU ve belleğinden bir pay alır; onun için CPU veya RAM ayrılmaz, bu yüzden verilecek proje başına bir RAM rakamı yoktur. Ayrılmış boyutlar (belirtilmiş vCPU ve RAM ile Micro'dan XL'e) planlanmaktadır ancak hiçbir planda **henüz kullanılamaz**; Yeni proje penceresi onları devre dışı olarak listeler. Açıldıklarında Genel bakış sayfası container’ın boyutunu, vCPU ve RAM'ini gösterir.
+- **Bağlantı** — projenin Genel bakış ve Bağlantı sayfalarındaki sunucu ve port. Sunucu, sabit bir IP adresi değil, bağlantı havuzunun (PgBouncer; operatör değiştirmediyse port `6432`) DNS adıdır: adı kullanın, çünkü arkasındaki adres değişebilir.
+- **Limite göre veritabanı ve dosya depolama** — Genel bakış kartı bu projenin boyutunu, organizasyonun toplamını ve planın limitini gösterir. *Sınırsız* sözcüğü yalnızca üst sınırı olmayan bir plan için görünür.
+
+## Depolama nasıl faturalandırılır \{#how-storage-is-billed\}
+
+Bir plan, faturalandırma dönemi başına bir kez sabit aylık fiyatıyla ücretlendirilir. Veritabanı ve dosya depolama buna eklenmez. Faturalandırma ayrıca bir **Proje maliyetleri** tablosu gösterir: her projenin kullanımının standart oranlarla (saat başına işlem gücü, GB-ay başına depolama, GB başına giden trafik) ne tutacağının güncel bir **tahmini**. Bu bir bilgidir, fatura değildir ve içindeki hiçbir şey planın üstüne ayrıca tahsil edilmez. Standart oranlar `GET /api/billing/rates` adresinde ve ana sayfanın fiyatlandırma bölümünde herkese açıktır. Free planda plan $0 olduğu için bunların hiçbiri tahsil edilmez.
+
+## Bir limitte ne olur \{#what-happens-at-a-limit\}
+
+| Kaynak | Limitte |
+| --- | --- |
+| Projeler | Birini silene veya devre dışı bırakana ya da planı yükseltene kadar, proje oluşturma, içe aktarma, yeniden etkinleştirme, çöp kutusundan geri yükleme veya organizasyona başka bir proje taşıma `402` ile reddedilir. Etkin ve uyuyan projeler bir yer tutar; devre dışı bırakılmış projeler ve önizleme branch'leri tutmaz. |
+| Ekip üyeleri | Yeni bir üye davet etmek reddedilir. |
+| Dosya depolama | Organizasyonu limitinin üstüne çıkaracak bir yükleme, siz dosya silene veya planı yükseltene kadar reddedilir (HTTP `402`, `Quota Exceeded`). |
+| Veritabanı boyutu | Veritabanlarınızın aştığı bir limite sahip bir plana geçiş, veri silene kadar engellenir. Limitin üzerindeki büyüme aşağıdaki uygulama moduna bağlıdır. |
+| API istekleri, giden trafik, aylık etkin kullanıcılar, veritabanı boyutu | Her limitin aşağıdaki uygulama moduna bağlıdır. |
+
+### API istekleri, giden trafik, aylık etkin kullanıcılar ve veritabanı boyutu \{#api-requests-egress-monthly-active-users-and-database-size\}
+
+Bu dört limitin her birinin, operatör tarafından tüm platform için ayarlanan ve Faturalandırma sayfasında her rakamın yanında gösterilen bir uygulama modu vardır:
+
+- **warn** (bugünkü varsayılan): hiçbir şey reddedilmez. Kullanım sayılır ve limitle birlikte gösterilir; platform hangi organizasyonların reddedileceğini günlüğe yazar.
+- **enforce**: organizasyonun sahiplerine limitin **%80**'inde ve **%100**'ünde ayda bir kez e-posta gönderilir ve Faturalandırma sayfasında bir bildirim görünür. Limit artı **%10'luk ek pay** aşıldığında istek reddedilir (aşağıdaki tablo).
+- **off**: limit değerlendirilmez.
+
+| Limit (enforce, ek pay aşıldıktan sonra) | Neler reddedilir | Yanıt |
+| --- | --- | --- |
+| Aylık API istekleri | Sayaç ayın 1'inde (UTC) sıfırlanana veya planı yükseltene kadar bir proje adlandıran her istek. | `429`, ayın 1'ine kadar `Retry-After` |
+| Aylık bant genişliği (giden trafik) | Aynısı. | `429`, ayın 1'ine kadar `Retry-After` |
+| Aylık etkin kullanıcılar | Projelerinizin son kullanıcılarının **yeni kayıtları** (e-posta/parola ile kaydolma, anonim giriş). Mevcut kullanıcılar giriş yapmaya ve oturumlarını yenilemeye devam eder. | `402` |
+| Veritabanı boyutu | API üzerinden veri ekleyen yazmalar: `/rest/v1` ve koleksiyonlar üzerinden ekleme ve güncellemeler, tablo editörü, içe aktarmalar ve `INSERT`, `UPDATE`, `MERGE`, `CREATE`, `ALTER` veya `COPY` içeren SQL betikleri. Okuma, `DELETE`, `TRUNCATE`, `DROP` ve `VACUUM` çalışmaya devam eder; böylece her zaman yer açabilirsiniz. | `402` |
+
+Ret; `code: "plan_limit_exceeded"`, `resource`, `current` ve `limit` rakamları, bir `message` ve bir `upgradeUrl` içeren bir JSON'dur. Planı yükseltmek bir dakika içinde engeli kaldırır.
+
+Hiçbir modda asla reddedilmeyenler: sağlık kontrolleri, Faturalandırma ve ödeme rotaları (her zaman ödeme yapabilir ve planı yükseltebilirsiniz), panelin kendisi (yalnızca veri ekleyen yazmaları veritabanı boyutu limitine girer) ve proje giriş ile oturum yenileme rotaları. Boş bırakılan limitler ve hâlâ önceki aya ait olan aylık bir rakam hiçbir zaman uygulanmaz.
+
+Veritabanı boyutu limitinin durduramadığı şeyler: bağlantı havuzu (`db.basefyio.com:6432`) üzerinden doğrudan veritabanına yapılan bağlantılar API'den geçmez; bu yüzden bu yolla yapılan yazmalar reddedilmez; yine de her saat ölçülen boyuta sayılırlar. `/rest/v1/rpc` üzerinden çağrılan veritabanı fonksiyonları ve yazma yapan bir fonksiyonu çağıran bir `SELECT` de reddedilmez. Harici bir kimlik sağlayıcı (OAuth) üzerinden yapılan ilk girişler MAU limiti için kayıt sayılmaz.
+
+## Faturalandırma, yenilemeler ve vergiler \{#billing-renewals-and-taxes\}
+
+Ücretli planlar ABD doları cinsinden sabit fiyatla, planı yükselttiğiniz gün aylık olarak faturalandırılır (kısa bir
+ayda bulunmayan bir gün, o ayın son gününde yenilenir). Fiyatlara uygulanacak
+vergiler dahil değildir. Panelin **Faturalandırma** sayfasından istediğiniz zaman iptal edebilirsiniz; iptal, ödenmiş
+dönemin sonunda geçerli olur. Plan yükseltmeleri orantılı hesaplanır.
+
+Bir yenileme başarısız olursa her denemeden sonra organizasyon sahiplerine Faturalandırma
+bağlantısıyla e-posta göndeririz. Ek süre sonrasında ödemesi hâlâ başarısız olan bir hesap,
+fatura ödenene kadar askıya alınır.
+
+## Kullanım ne sıklıkla ölçülür \{#how-often-usage-is-measured\}
+
+| Rakam | Ölçüm |
+| --- | --- |
+| Veritabanı boyutu | Veritabanı motorunun bildirdiği veritabanı boyutundan, her proje için her saat. Saklanan değer bir saatten eskiyse Genel bakış sayfası da yeniden ölçer. |
+| Dosya depolama | Altı saatte bir ve bir içe aktarmadan hemen sonra. Yüklemeler son ölçülen toplama göre denetlenir; bu yüzden bir sonraki ölçümden önce bir limit biraz aşılabilir. |
+| API istekleri ve giden trafik | SDK'ların kullandığı her yoldan (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`; gerçek zamanlının mesaj başına limitleri [Gerçek zamanlı limitleri](/docs/realtime#limits) bölümündedir) API üzerinden bir proje adlandıran (API anahtarı veya `x-project-id`) her istek; giden trafik yalnızca yanıt baytlarıdır (yüklemeler ve diğer istek gövdeleri sayılmaz). Sürekli sayılır, birkaç saatte bir veritabanına yazılır; her ayın birinde (UTC) sıfırlanır. |
+| Aylık etkin kullanıcılar | Organizasyonun projelerinde takvim ayı (UTC) boyunca giriş yapan, bir oturumu yenileyen veya kullanıcı token'ıyla API'yi çağıran tekil son kullanıcılar; anonim girişler de sayılır. Her saat güncellenir; her ayın birinde sıfırlanır. |
+
+## Kullanım sayfası \{#usage-page\}
+
+Panel menüsündeki **Kullanım**, seçtiğiniz organizasyon için planınızın limitlerinin güncel kullanımını, limit başına bir gösterge olarak gösterir: Projeler, Ekip üyeleri, Depolama, Veritabanı boyutu, API istekleri (bu ay), Bant genişliği (bu ay) ve Aylık etkin kullanıcılar. Bir gösterge, güncel rakamı planın limitiyle birlikte, bir çubuk ve limite yakın veya limitteyseniz kullanılan payla birlikte bir **Planı yükselt** bağlantısı içerir. Rakamlar tek bir proje için değil tüm organizasyon içindir ve ikilik birimler kullanır (1 GB = 1.024 MB). Alt bilgi rakamların en son ne zaman ölçüldüğünü söyler; her birinin ne sıklıkla ölçüldüğü yukarıdaki tablodadır.
+
+Göstergelerin altında, limit başına bir satır, o limitin [uygulama moduna](#api-requests-egress-monthly-active-users-and-database-size) göre bugün limitte ne olacağını söyler:
+
+- *sayılır ve limitle birlikte gösterilir; şu an reddedilmez*: limit `warn` (veya `off`) modundadır. Kullanım gösterilir ve aştığınızda hiçbir şey reddedilmez.
+- *uygulanır. Sahiplere %80 ve %100'de e-posta gönderilir; limit artı %10'luk ek pay aşıldığında, …*: limit `enforce` modundadır; ardından neyin reddedildiği gelir (API istekleri ve giden trafik: sayaç ayın 1'inde, UTC, sıfırlanana kadar `429`; son kullanıcılarınızın yeni kayıtları: `402`; veri ekleyen yazmalar: `402`, okuma ve silme ise çalışmaya devam eder).
+
+Üst sınırı olmayan bir limitin göstergesi *Sınırsız* yazar ve onun için satır yazılmaz. Göstergelerin altındaki bir **Fonksiyonlar** kartı, Fonksiyonlar açık olan her proje için bu ay yapılan çağrıları planın limitiyle birlikte gösterir. **Planı yükselt**, Faturalandırma sayfasını açar. Rakamlar `GET /api/billing/usage?teamId=`, her limitin uygulama modu ise `GET /api/billing/limits?teamId=` rotasından gelir; ikisi de panel oturumu gerektirir.
+
+## API üzerinden \{#over-the-api\}
+
+`GET /api/projects/{id}/resources` (yalnızca panel oturumu) Genel bakış kartının gösterdiğini döndürür: `region`, `compute` (`mode`: `shared` veya `dedicated`; ayrılmış bir container için `vcpu` ve `memoryGb` ile), `plan`, `uncapped` ve her biri `projectBytes`, `organizationBytes`, `limitBytes` (`null` = üst sınır yok) ve `measuredAt` içeren `database` ile `storage`.

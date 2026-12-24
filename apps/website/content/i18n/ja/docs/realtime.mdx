@@ -1,0 +1,204 @@
+---
+title: "リアルタイム"
+heading: "リアルタイム"
+description: "basefyioのテーブルとコレクションで起きるINSERT/UPDATE/DELETEのイベントを、SDKまたは素のEventSourceでリアルタイムに購読します。"
+nav: "リアルタイム"
+icon: "radio"
+keywords: ["購読","ライブ","イベント","挿入","更新","削除","websocket","sse"]
+appliesTo: "Hosted and self-hosted"
+---
+
+データの変更をリアルタイムで購読できます。有効にしたテーブルやコレクションでのINSERT、UPDATE、DELETEは、発生した時点で接続中のクライアントに配信されます。ポーリングは不要です。
+
+## 1. テーブルごとにリアルタイムを有効化する \{#1-enable-realtime-per-table\}
+
+初期状態では何も配信されません。プロジェクトの**リアルタイム**ページ（左のメニュー）を開き、アプリで配信するテーブルやコレクションをオンにします。これは明示的なオプトインです。変更イベントには書き込まれた行が含まれるためです（「変更のペイロード」を参照）。行レベルセキュリティのあるテーブルでは、すべての購読者がそれぞれのロールとして確認されます。`anon`や`authenticated`の購読者は、SELECTポリシーが許可する変更だけを受け取ります。DELETEも同じように確認されます。削除された行は購読者ごとにテーブルのSELECTポリシーで評価され、その行を読めた購読者だけが、削除された行全体を含むイベントを受け取ります。serviceキーはすべての変更を受け取ります。行レベルセキュリティがあっても主キーがないテーブルは確認できないため、変更はserviceキーにしか届きません。行レベルセキュリティのないテーブルは、プロジェクトのAPIキーを持つすべての購読者に配信します。セルフホストでは、APIの`REALTIME_RLS_FILTER`設定で確認の対象を決めます（`all`はデフォルトで、anonキーを含むすべての購読者を確認します。`jwt`はアクセストークンを送る購読者だけを確認します。`off`は確認を無効にします）。SQLは「イベントが発生する条件」で説明する場合（`RETURNING`で終わる1回の書き込み）にのみ配信されます。プラットフォームの外から実行した生のSQLは、プロジェクトがデータベースログからイベントを読み取る設定でない限り配信されません。
+
+## 2. SDKで購読する \{#2-subscribe-with-the-sdk\}
+
+```ts
+import { createClient } from 'basefyio-js';
+
+const bf = createClient({ apiUrl, projectId, apiKey });
+
+const sub = bf.realtime.subscribe(
+  { table: 'orders', event: 'INSERT' },
+  (change) => {
+    console.log('new order:', change.new);
+  },
+);
+
+// NoSQL collections work the same way:
+bf.realtime.subscribe({ collection: 'messages' }, (change) => {
+  console.log(change.type, change.new ?? change.old);
+});
+
+// Stop listening:
+sub.unsubscribe();
+```
+
+`event`は変更の種類（`INSERT`、`UPDATE`、`DELETE`、またはすべてを表すデフォルトの`*`）で絞り込みます。`table`/`collection`を省略すると、有効なすべてのエンティティのイベントを受け取ります。SDKは指数バックオフで自動的に再接続し、バージョン2.14.1以降は取りこぼしたイベントも受け取ります（[チャンネル、警告、再開](#channels-warnings-and-resuming)を参照）。
+
+`filter`は購読をサーバー側で絞り込み、一致する行だけが送られます：`bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`。演算子は`eq`、`neq`、`in.(a,b)`です。複数のフィルターは配列で渡します（すべてに一致する必要があり、最大4つです）。通信上は、ストリームの繰り返し指定できるクエリパラメーター`filter`です。コレクションのドキュメントは`data`内のフィールドで照合されます。フィルター対象のカラムを含まない行のイベント（SQLの`DELETE … RETURNING id`のように`partial`が付くもの）は一致しないため、購読者がフィルターを使う場合は`RETURNING *`（SDKのデフォルト）で書き込んでください。フィルターはserviceキーを含むすべてのキーに適用されます。フィルターは絞り込むだけで、各購読者に何が見えるかは引き続き行レベルセキュリティが決めます。
+
+## 変更のペイロード \{#change-payload\}
+
+```text
+{
+  "eventId": "9b2f…",
+  "type": "UPDATE",            // INSERT | UPDATE | DELETE
+  "kind": "table",             // table | collection
+  "entity": "orders",
+  "new": { "id": 42, "status": "paid", … },   // null on DELETE
+  "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
+}
+```
+
+`UPDATE`の`old`には主キーだけが入り、以前の値は含まれません。`DELETE`では、書き込みが返した削除された行が入ります。REST、SDKのビルダー、テーブルエディター、コレクションへの書き込みは行全体を返します。SQLの書き込みは`RETURNING`で指定したカラムだけを返すため、`DELETE … RETURNING id`は`old: { "id": 7 }`を発行します。このとき、イベントは欠けているカラムを`partial`に列挙します。購読者に行全体が必要な場合は`RETURNING *`を使ってください。行レベルセキュリティのあるテーブルでは、`partial`が付いた`DELETE`はserviceキーにしか届きません。欠けた値についてはポリシーを判定できないためです。`*`と素のカラム名以外を含む`RETURNING`（式や、`RETURNING 7 AS id`のような別名）、`UPDATE … FROM`、`DELETE … USING`は何も発行しないため、イベントには常にテーブル自身の値が入ります。イベントは先行書き込みログから読み取るのではなく、プラットフォームが変更を書き込むときに発行するため、テーブルの`REPLICA IDENTITY`設定で内容は変わりません。REST APIで書き込んだ`bigint`の値はJSONの数値として届きますが、ダッシュボードのテーブルエディターで書き込んだ値は文字列（`"1001"`）で届くことがあるため、IDは`String(id)`で比較するか、パースしてください。
+
+## 素のEventSource（SDKなし） \{#plain-eventsource-no-sdk\}
+
+```ts
+const url = '{{API_URL}}/api/realtime/v1/stream'
+  + '?apikey=<anon-key>'
+  + '&channels=table:orders,collection:messages';
+
+const es = new EventSource(url);
+es.addEventListener('data_change', (e) => {
+  const change = JSON.parse(e.data);
+  console.log(change.type, change.entity, change.new);
+});
+```
+
+EventSourceはヘッダーを設定できないため、APIキーはクエリパラメーターとして送られます。そのため、ここではanonキーを使ってください。service-roleキーをクエリ文字列に指定すると拒否されます（401）。このキーは`apikey`ヘッダーでのみ送れますが、素のEventSourceではそれができません。接続を維持するために、25秒ごとに`ping`イベントが届きます。
+
+## ログインユーザー：ストリームチケットとトークンの期限 \{#signed-in-users-stream-tickets-and-token-expiry\}
+
+アクセストークンをURLに含めずに（URLはプロキシのログやブラウザーの履歴に残ります）ログインユーザーとして購読するには、先にトークンをチケットと交換します。
+
+```ts
+const { ticket } = await fetch('{{API_URL}}/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  '{{API_URL}}/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);
+```
+
+チケットは1回限りで、有効期間は60秒です。接続のたびに新しいチケットを取得してください。`?access_token=`も引き続き使えます。SDKは、EventSourceトランスポートではチケットを使い、fetchトランスポートではトークンをヘッダーで送ります。
+
+ユーザーのトークンで開いたストリームは、そのトークンの期限が切れると終了します。最後のフレームは`token_expired`で、再接続には新しいトークンが必要です（期限切れのトークンは`401`で拒否されます）。期限は`ready`フレームの`expiresAt`でわかります。SDKは、更新したトークンで自動的に再接続します。ログアウト（またはダッシュボードでのセッションの失効）でも、そのセッションの開いているストリームは約30秒以内に終了し、`reason`が`session_revoked`の`token_expired`フレームが送られます。
+
+## チャンネル、警告、再開 \{#channels-warnings-and-resuming\}
+
+- `channels`は`table:<name>`、`collection:<name>`、`broadcast:<name>`のいずれかである必要があります。それ以外は、誤った項目を示す`400`を返します。「すべてのテーブル」とは解釈されなくなりました。
+- リアルタイムが有効でない（または存在しない）テーブルやコレクションも受け付けます。`ready`イベントの`inactive`に列挙され、`warning`イベントが送られます。代わりに`404`を返すには`&strict=true`を追加します。
+- プロジェクトのData APIがオフの場合、`table:`または`collection:`のチャンネルを持つストリームや、`channels`のないストリームには、serviceキーを含むすべてのキーで、コード`DATA_API_DISABLED`の`403`が返ります。チャンネルがすべて`broadcast:`のストリームは引き続き動作します。
+- データの変更とブロードキャストにはSSEの`id:`が付きます。接続が切れた場合、ブラウザーのEventSourceは`Last-Event-ID`を付けて再接続し、取りこぼした分を受け取ります（約2分間、プロジェクトあたり最大500イベントを保持）。他のクライアントはクエリパラメーター`last_event_id`で送れます。IDが古すぎる場合は、コード`replay_gap`の`warning`が届くので、表示内容を読み込み直してください。
+- 再開は、`GET /api/realtime/v1/stream`（SDKが使うストリーム）のテーブルとコレクションのイベントにも、ブロードキャストメッセージにも、同じ時間枠内で適用されます。それ以上は何も保存されません。ブロードキャストは送りっぱなしで、誰も受信していない間に送られたメッセージは時間枠を過ぎると失われます。約2分以上経ってから、またはプロジェクトで500件より多い新しいイベントが発生した後に再接続したクライアントは、状態を読み込み直す必要があります。ダッシュボードの*ライブイベント*インスペクターは、再開に対応しない別のストリームを使います。
+
+## イベントが発生する条件 \{#what-triggers-events\}
+
+- REST APIでの書き込み（`POST/PATCH/DELETE /api/rest/v1/{table}`）
+- SDKでの書き込み（`bf.from(...)`の挿入、更新、upsert、削除）
+- ダッシュボードのテーブルエディターとコレクションのドキュメントの編集
+- コレクションへのREST書き込み（`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`）。挿入は、新しいドキュメントのIDを含む`{ count, ids }`を返します
+- SQL API（`bf.sql()`、SQLエディター）で送る、`RETURNING`で終わる単一の`INSERT`、`UPDATE`、`DELETE`。返される行ごとに1件のイベントになります
+
+デフォルトでは、イベントは先行書き込みログではなく、書き込みが返す行からAPI層で生成されます（下記のオプトインのデータベースログ方式で変わります）。`RETURNING`のないSQL（または素のカラム以外の`RETURNING`）、複数の文からなるスクリプト、`WITH … INSERT`、`public`スキーマ以外のテーブル（テーブルエディターでの書き込みを含む）、外部のSQLクライアント（psql、接続文字列を使うORM、トリガー）からの書き込みは配信**されません**。手書きの書き込みを購読者に届けるには`RETURNING *`を追加してください。データベースのトリガーや関数が書き込んだ行も配信されません。upsertは`upsert: true`付きの`INSERT`として通知されます。行がすでに存在する可能性があるため、追加せずに主キーで置き換えてください。
+
+### データベースログからのイベント（オプトイン） \{#events-from-the-database-log-opt-in\}
+
+プロジェクトは、代わりにデータベースの変更ログからイベントを読み取ることもでき、psql、ORM、トリガー、関数からの書き込みも配信されます。プロジェクトごとの設定でデフォルトはオフです。ダッシュボードの「リアルタイム」ページには、プランとサーバーが許可している場合にのみ表示されます。配信はベストエフォートで、欠落は通知されます。再起動や過負荷の際は、コード`stream_gap`または`changes_skipped`の`warning`イベントが送られるので、表示内容を読み込み直してください。再接続後にはイベントが複数回届くことがあるため、冪等に処理してください。
+
+```ts
+bf.realtime.subscribe(
+  { table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() },
+  (change) => refresh(change),
+);
+```
+
+「以前の値」はテーブルごとのスイッチで、UPDATEとDELETEの`old`に変更前の行全体を入れます。`REPLICA IDENTITY FULL`を設定するため、Postgresはそのテーブルの更新と削除のたびに変更前の行全体をログに書き込み、ログの量とI/Oが増えます。行レベルセキュリティのあるテーブルでのDELETEは、引き続きその行を読めた購読者にだけ届きます。セルフホスト版のPostgresは、オプトインしない限り`wal_level=replica`のままです（設定リファレンスを参照）。
+
+## プレゼンス \{#presence\}
+
+ストリームに`presence=<key>`を追加する（またはログインユーザーで`presence=auto`を指定するとユーザーのIDが使われます）と、ストリームの各チャンネルにメンバーとして参加します。`presence_meta`は他のメンバーに表示される最大1 KBのJSONオブジェクトです。キーは`^[A-Za-z0-9_.:@-]{1,128}$`に一致する必要があり、プレゼンスには`channels`の明示が必要です。チャンネルの全員が`presence`イベントを受け取ります。`join`と`leave`（`{ type, channel, key, meta, at }`）、そして参加した本人だけが`members`を含む`sync`を受け取ります。ハートビートが止まったメンバーは約90秒後に退出します。
+
+キーはクライアントが選ぶため、何の証明にもなりません。ログインユーザーは他のユーザーのIDを含むどんなキーも選べ、同じキーの2つの接続は1人のメンバーとして数えられます。ログイン済みのメンバーについては、サーバーが`meta`に`verified_user_id`を追加します（クライアントが送った同名の値は削除します）。ユーザーの識別には必ずこのフィールドを使い、キーは使わないでください。また、キーをユーザーの身元として表示しないでください。チャンネルのすべての受信者はプレゼンスのフレームを受け取ります。下記のチャンネルのアクセスルールでプレゼンスメンバーになれない受信者も同様です。全受信者に見せられないデータは`presence_meta`に入れないでください。
+
+### SDKでのプレゼンス \{#presence-sdk\}
+
+チャンネルオブジェクトはプレゼンスに参加し、メンバー一覧を管理します。`presenceKey`と`presenceMeta`はチャンネルの作成時に設定します。`'auto'`はログインユーザーのIDを使います。
+
+```ts
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => render(room.presenceState()))
+  .on('presence', { event: 'join' }, (e) => console.log('joined', e.key, e.meta))
+  .on('presence', { event: 'leave' }, (e) => console.log('left', e.key))
+await room.subscribe()
+
+room.presenceState()   // [{ key, meta?, lastSeen }]: the members on the channel right now
+
+// Join (or change the meta) after the channel is open, and leave again while staying subscribed
+await room.track({ status: 'typing' })
+await room.untrack()
+```
+
+`track(meta?)`はチャンネルのキー（または`'auto'`）でプレゼンスに参加し、ストリームがすでに開いていれば再接続します。`untrack()`はプレゼンスから退出しますが、チャンネルの購読は維持します。`presenceState()`は`sync`、`join`、`leave`の各イベントで最新に保たれます。キー、metaのサイズ、メンバーのルールは上記のとおりです。
+
+テーブルやコレクションも同じチャンネルで追跡できるため、1つの接続で1つの画面をまかなえます：`room.on('data_change', { table: 'orders', event: 'INSERT' }, cb)`。チャンネル名を指定せずにクライアントから1つのエンティティの行を追跡するには、`bf.tables.orders.on(filter, handler)`または`bf.db.users.on(filter, handler)`を使います（[コレクションとエンティティ](/docs/document-stores)を参照）。
+
+## ブロードキャスト \{#broadcast\}
+
+```http
+POST /api/realtime/v1/broadcast
+apikey: <anon-key>
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
+```
+
+`broadcast:room-1`のすべての購読者が、`broadcast`イベント`{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`を受け取ります。`sender.sub`はログインした送信者のユーザーIDです（anonキーの送信者には含まれません）。`from`を指定すると、自分の接続では受信しません。チャンネル名は`^[A-Za-z0-9_.:-]{1,128}$`、イベント名は`^[A-Za-z0-9_.:-]{1,64}$`に一致する必要があり、ペイロードは最大64 KBです（超えると`413`）。レート制限は送信者あたり毎分600件、プロジェクトあたり毎分6000件です（`429`）。何も保存されません。
+
+SDKでは：`bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`、続いて`await room.subscribe()`と`room.send({ event: 'cursor', payload })`を実行します。
+
+## 上限 \{#limits\}
+
+| 上限 | 値 | 超えた場合 |
+| --- | --- | --- |
+| ブロードキャストのペイロード | 64 KB（`payload`のJSON本体） | `413` |
+| ブロードキャストのチャンネル名／イベント名 | チャンネル`^[A-Za-z0-9_.:-]{1,128}$`、イベント`^[A-Za-z0-9_.:-]{1,64}$` | `400` |
+| 送信者あたりのブロードキャスト | 毎分600件（ログインユーザー、それ以外はクライアントのIP）。serviceキーには送信者ごとの上限はありません | `429` |
+| プロジェクトあたりのブロードキャスト | 毎分6000件 | `429` |
+| プレゼンスキー | `^[A-Za-z0-9_.:@-]{1,128}$` | `400` |
+| プレゼンスのmeta | JSONで1 KB | `400` |
+| チャンネルに一覧表示されるプレゼンスメンバー | `sync`イベントで1000人。それより大きいチャンネルでは、最初の1000人と`truncated: true`フラグが入ります | 残りは一覧に含まれません |
+| プレゼンスのタイムアウト | ハートビートが止まったメンバーは約90秒後に退出します | `leave`イベント |
+| リプレイの時間枠 | 約2分（120秒）、プロジェクトあたり最大500イベント | コード`replay_gap`の`warning` |
+| ストリームのハートビート | 25秒ごと | — |
+
+ブロードキャストのカウンターは最初の呼び出しから始まる1分間の枠なので、`429`は1分以内に解消します。ブロードキャストの`429`には`Retry-After`ヘッダーは付きません。プランのトラフィックによる拒否のように`Retry-After`（と`RateLimit-*`）が付く応答は、ブラウザーのコードから読み取れます。セルフホスト版のサーバーでは、ブロードキャスト、リプレイ、プレゼンスの値を環境変数で変更できます（`REALTIME_BROADCAST_MAX_BYTES`、`REALTIME_BROADCAST_RATE_PER_MIN`、`REALTIME_BROADCAST_PROJECT_RATE_PER_MIN`、`REALTIME_REPLAY_WINDOW_SEC`、`REALTIME_REPLAY_MAX_EVENTS`、`REALTIME_PRESENCE_TTL_SEC`）。リアルタイムのリクエストは、プランのAPIリクエスト数と送信トラフィックにも数えられます。[料金と上限](/docs/pricing-and-limits)を参照してください。
+
+## ダッシュボードのライブイベント \{#inspector\}
+
+プロジェクトの**リアルタイム**ページには**ライブイベント**パネルがあり、プロジェクトが配信する内容を発生と同時に表示します。有効なテーブルとコレクションのINSERT、UPDATE、DELETEイベントに加え、ブロードキャストとプレゼンスのイベントも表示されます。行を開くとペイロードを確認できます。**一時停止**は新しいイベントを保留し（待機中の件数がパネルに表示されます）、**再開**で表示します。**消去**は一覧を空にします。ページを開いている間は直近の100件を保持し、サーバーが再起動すると自動的に再接続します。
+
+パネルはservice roleとしてストリームを読むため、行レベルセキュリティに関係なくすべての行が表示されます。アプリの購読者は引き続きポリシーが許可するものだけを受け取るので、このパネルはイベントが生成されることの確認に使い、ユーザーに何が見えるかの確認には使わないでください。
+
+## チャンネルのアクセスルール \{#channel-access-rules\}
+
+「リアルタイム」ページの**チャンネルのアクセス**では、`broadcast:`チャンネルを受信できる人、そこにブロードキャストを送れる人、任意のチャンネルのプレゼンスメンバーになれる人を、チャンネル名ごとに決めます。対象は、serviceキー、ログインユーザー、anonキーのみの3つです。パターンはチャンネル名全体（`broadcast:private-*`、`table:orders`）を指定し、ワイルドカード`*`は3つまで使えます。正規表現ではなく、最初に一致したルールが適用されます。ルールは一致する名前の大文字・小文字のすべての組み合わせを対象にするため（`broadcast:private-*`は`broadcast:PRIVATE-X`にも適用されます）、チャンネル名の大文字・小文字を変えて回避することはできません。この機能はデフォルトでオフで、リアルタイムは従来どおり動作します。anonキーを持つ人は誰でもブロードキャストチャンネルの送受信ができるため、非公開のデータを流さないでください。ルールなしでオンにすると、安全な既定値が適用されます。受信は誰でもできますが、anonキーだけではブロードキャストの送信もプレゼンスメンバーになることもできません。サーバーはすべての参加とブロードキャストを確認し（コード`CHANNEL_FORBIDDEN`の`403`）、開いているストリームも30秒ごとに再確認します。テーブルとコレクションの行は、引き続き行レベルセキュリティで制御されます。API：`GET`と`PUT /api/projects/<id>/realtime-bindings/channel-access`。
+
+## Node.js \{#nodejs\}
+
+Nodeにはグローバルな`EventSource`がありません（Node 24でも同様です）。SDKはこれを検出して代わりに`fetch`でストリームを読むため、`bf.realtime.subscribe()`はNode 18以降でポリフィルなしで動作します。ポリフィルが必要なのは、上記の素のEventSourceを使う方法だけです（例：`eventsource`パッケージを`globalThis.EventSource`に割り当てます）。
+
+---
+
+クライアントAPIの全体は[SDKリファレンス](/docs/sdk)を参照してください。

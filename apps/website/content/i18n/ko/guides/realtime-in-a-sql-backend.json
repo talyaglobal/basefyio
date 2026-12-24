@@ -1,0 +1,21 @@
+{
+  "title": "SQL 우선 백엔드의 실시간 데이터",
+  "description": "SQL 백엔드에서 앱으로 실시간 INSERT, UPDATE, DELETE 이벤트를 푸시하는 방법과, 테이블에 실시간을 켜기 전에 결정할 것을 설명합니다.",
+  "answer": "SQL 우선 백엔드에서 실시간이란 앱이 폴링하는 대신 행이 삽입, 수정, 삭제될 때마다 이벤트를 받는다는 뜻입니다. basefyio에서는 테이블이나 컬렉션 단위로 실시간을 켠 다음 SDK나 일반 EventSource 연결로 구독합니다.",
+  "sections.0.heading": "무엇을 전달할지 결정하기",
+  "sections.0.paragraphs.0": "basefyio는 기본적으로 아무것도 브로드캐스트하지 않습니다. 프로젝트의 실시간 페이지에서 테이블이나 컬렉션별로 실시간을 활성화합니다. 이는 의도적인 명시적 옵트인입니다. 변경 이벤트는 행 데이터 전체를 담고 프로젝트 API 키를 가진 클라이언트에 전달되므로, 그래도 괜찮은 테이블만 활성화하세요.",
+  "sections.1.heading": "클라이언트에서 구독하기",
+  "sections.1.bullets.0": "SDK 사용: 테이블이나 컬렉션을 구독하고 이벤트 유형(INSERT, UPDATE, DELETE 또는 전체)으로 필터링합니다. SDK는 지수 백오프로 자동 재연결합니다.",
+  "sections.1.bullets.1": "SDK 없이: 실시간 스트림에 EventSource 연결을 엽니다. anon 키를 사용하세요. service 키를 쿼리 문자열에 넣으면 거부됩니다.",
+  "sections.1.bullets.2": "각 이벤트에는 유형, 엔터티, 새 행, 그리고 update와 delete의 경우 이전 값, 커밋 타임스탬프가 담깁니다.",
+  "sections.2.heading": "변경 이벤트 그 이상",
+  "sections.2.paragraphs.0": "같은 스트림에 채널에 누가 있는지 알려 주는 프레즌스와 클라이언트 간 브로드캐스트도 실리므로, 연결 하나로 실시간 데이터, 접속자 표시, 간단한 메시징을 처리할 수 있습니다.",
+  "faqs.0.question": "실시간은 모든 테이블에서 동작하나요?",
+  "faqs.0.answer": "활성화한 테이블과 컬렉션에서만 동작합니다. 기본적으로는 아무것도 브로드캐스트하지 않습니다.",
+  "faqs.1.question": "SDK가 필요한가요?",
+  "faqs.1.answer": "아니요. anon 키를 쿼리 매개변수로 사용해 일반 EventSource로 스트림을 받을 수 있습니다.",
+  "faqs.2.question": "폴링 방식인가요?",
+  "faqs.2.answer": "아니요. 변경이 발생하는 즉시 이벤트가 연결된 클라이언트에 푸시됩니다.",
+  "related.0.0": "실시간 문서",
+  "related.1.0": "JavaScript SDK"
+}

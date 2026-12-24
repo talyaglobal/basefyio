@@ -128,7 +128,13 @@
       "start": "Beginnen Sie mit dem Anwendungsfall, der Ihrem Produkt am nächsten ist, und folgen Sie dann den Links zur Doku."
     },
     "usesLabel": "Nutzt",
-    "uses": "Nutzt:"
+    "uses": "Nutzt:",
+    "capability": {
+      "database": "Datenbank",
+      "auth": "Anmeldung",
+      "storage": "Speicher",
+      "restApi": "REST-API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "Die Einträge zeigen auch, wie das Konzept in basefyio vorkommt, mit den Standard-Tariflimits, wo sie gelten.",
       "browse": "Stöbern Sie unten alphabetisch oder folgen Sie den verwandten Begriffen am Ende jedes Eintrags."
     }
-  }
+  },
+  "planLine": "Free-Tarif: {freePrice}, {freeProjects, plural, one {# Projekt} other {# Projekte}}, {freeMembers, plural, one {# Teammitglied} other {# Teammitglieder}}, {freeDatabaseGb, number} GB Datenbank, {freeStorageGb, number} GB Dateispeicher, {freeRequests, plural, one {# API-Anfrage} other {# API-Anfragen}} pro Monat und {freeUsers, plural, one {# monatlich aktiver Nutzer} other {# monatlich aktive Nutzer}}; die Limits gelten je Organisation. Bezahlte Tarife beginnen bei {proPrice} pro Monat (Pro, Einführungspreis)."
 }

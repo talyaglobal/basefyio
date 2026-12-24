@@ -1,0 +1,9 @@
+{
+  "term": "Çok kiracılılık (multi-tenancy)",
+  "definition": "Çok kiracılılık, tek bir uygulamanın birbirinden yalıtılmış birçok müşteriye (kiracıya) hizmet verdiği ve her kiracının verisini ayrı ve güvende tuttuğu bir mimaridir.",
+  "body.0": "Çok kiracılı SaaS, bir müşterinin başka birinin verisini asla göremeyeceğini garanti etmelidir. Başlıca desenler; satır düzeyinde güvenlikli paylaşılan şema, kiracı başına şema ve kiracı başına veritabanıdır; bunlar işletme kolaylığından ödün verip daha güçlü yalıtım sağlar.",
+  "body.1": "RLS’li paylaşılan şema, çok sayıda küçük kiracı için en ucuz ve en basit olanıdır. Kiracı başına veritabanı en güçlü yalıtımı, kiracı başına yedek veya veri konumunu daha yüksek işletme maliyetiyle sunar.",
+  "body.2": "Doğru seçim kiracı sayısına, yalıtım gereksinimlerine ve uyumluluk ihtiyaçlarına bağlıdır; ideali, baştan yazmadan geliştirebileceğiniz bir seçimdir.",
+  "seeAlso.0.label": "SaaS uygulamaları için backend",
+  "seeAlso.1.label": "Çok kiracılı veritabanı desenleri"
+}

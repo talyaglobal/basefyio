@@ -1,0 +1,210 @@
+---
+title: "函数快速入门"
+heading: "函数快速入门"
+description: "部署一个函数，并从 Web 应用、React Native 或 Expo、Flutter、iOS 和 Android 调用它：安装客户端、带请求体调用、处理三类错误并读取流式回答。"
+nav: "函数快速入门"
+icon: "terminal"
+keywords: ["函数","快速入门","invoke","流式","react native","expo","flutter","dart","swift","ios","kotlin","android","javascript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+部署一个小函数，然后从应用中调用它。服务器部分对所有平台都一样；在下面挑选你的客户端。
+
+## 1. 部署函数 \{#1-deploy-the-function\}
+
+`hello` 模板返回一句问候。先创建、部署并在终端中调用它，在接入应用之前确认它可用。
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+响应为 `{"message":"Hello, Ada!","function":"hello"}`。`hello` 函数使用 `key` 认证模式：每次调用都带项目的 anon 密钥，客户端库会替你发送。
+
+## 2. 从应用中调用 \{#2-call-it-from-your-app\}
+
+下面每个客户端做的事相同：带项目密钥调用 `/functions/v1/hello`，有用户登录时还带上该用户的令牌。它们都区分三类失败，方便代码分辨：
+
+| 类型 | 含义 |
+| --- | --- |
+| relay | 响应来自平台而非你的函数（例如 `function_not_found` 或 `rate_limited`）；带有 `code` |
+| http | 你的函数返回了非 2xx 状态；状态、响应头和响应体完整保留 |
+| transport | 没有响应：网络故障、超时或取消 |
+
+[故障排查页面](/docs/functions-troubleshooting)列出了中继错误代码。客户端从不重试调用，因为不能假定函数调用可以安全地重复。
+
+## Web \{#web\}
+
+安装 JavaScript 客户端：
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke` 在调用失败时从不抛出异常：它返回 `{ data, error, response }`。JSON 对象、数组、数字或布尔请求体以 JSON 发送，字符串以 `text/plain` 发送，`Uint8Array`、`ArrayBuffer` 或 `Blob` 以 `application/octet-stream` 发送。其他选项有 `method`（默认 `POST`）、`headers`、`query`、`signal` 和 `timeout`（默认 150 秒）。格式错误的函数名会在发出任何请求前抛出 `TypeError`。
+
+要在回答到达时逐步读取，请使用 `stream`。`hello` 函数一次性返回，因此只看到一个数据块；分段发送回答的函数（例如[流式 AI 回答](/docs/functions-ai-stream)）会交付很多块。
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data` 是 `Uint8Array` 的异步可迭代对象。对 `stream` 而言，`timeout` 只覆盖等待响应头的时间。被切断的流会在循环中抛出 `FunctionsTransportError`。
+
+## React Native 与 Expo \{#react-native-and-expo\}
+
+使用与 Web 相同的 JavaScript 客户端和相同的代码：
+
+```bash
+npm install basefyio-js
+```
+
+向 `createClient` 显式传入 `apiUrl`、`projectId` 和 `apiKey`（环境变量简写只适用于服务器）。然后完全按照上面的 Web 示例调用 `bf.functions.invoke`。
+
+`invoke` 在任何环境都可用。`stream` 取决于你的 React Native 或 Expo 版本提供的 `fetch`：它需要响应体为 `ReadableStream` 的 `fetch`。缺少时，`stream` 仍可用，但会在完整到达后把整个响应体作为一个数据块交付，因此不会提前显示任何内容。需要完整回答时用 `invoke`；需要逐段接收时，请在真机上用你的版本测试 `stream`。
+
+## Flutter \{#flutter\}
+
+从 pub.dev 添加 Dart 客户端（适用于所有 Flutter 平台，包括 Web）：
+
+```bash
+flutter pub add basefyio
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: '<anon-key>',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+与 JavaScript 客户端不同，`invoke` 在任何失败时都会抛出 `FunctionsException`。`body` 为 map 或 list 时以 JSON 发送，`String` 以 `text/plain` 发送，类型化字节数据以 `application/octet-stream` 发送。可以传入 `method`、`query`、`headers` 和 `timeout`（默认 150 秒）。
+
+要在回答到达时逐步读取，请使用 `invokeStream`：
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS \{#ios\}
+
+在 Xcode 中通过 File、Add Package Dependencies 添加 Swift 包（iOS 15 及以上），地址为 `https://github.com/talyaglobal/basefyio-swift`，然后把 `Basefyio` 库添加到你的 target。
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke` 在任何失败时抛出 `FunctionsError`。不带类型参数时，它返回带 `status`、`headers`、`data`、`text` 和 `value` 的 `FunctionResponse`。请求体为 `.json(Encodable)`、`.text(String)` 或 `.data(Data, contentType:)`。默认超时为 150 秒（用 `timeout:` 修改），取消任务即取消请求。
+
+要在回答到达时逐步读取，请使用 `stream`：
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## Android 与 Kotlin \{#android-and-kotlin\}
+
+从 Maven Central 添加 Kotlin 客户端：在模块依赖中写 `implementation("com.basefyio:basefyio-kotlin:0.1.0")`。它适用于 Android 和任何 JVM；详见 [Kotlin 客户端](/docs/kotlin)页面。
+
+```kotlin title="Hello.kt"
+import com.basefyio.*
+import kotlinx.serialization.Serializable
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> println("platform said ${e.code}: ${e.message}")
+        is FunctionsHttpException -> println("function answered ${e.status}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+请在协程中调用（`viewModelScope`、`lifecycleScope`）。`invoke` 在任何失败时抛出 `FunctionsException` 的子类；不带类型参数时返回带 `status`、`headers`、`data`、`text` 和 `value` 的 `FunctionResponse`。请求体为 `FunctionBody.json(...)`、`FunctionBody.text(...)` 或 `FunctionBody.bytes(bytes, contentType)`。默认超时为 150 秒（用 `timeout = 30.seconds` 修改），取消协程即取消请求。
+
+要在回答到达时逐步读取，请使用 `stream` 并收集它的 `chunks` flow：
+
+```kotlin
+bf.functions.stream("hello", body = FunctionBody.json(HelloRequest("Ada"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+## 后续步骤 \{#next-steps\}
+
+- 让用户登录并用 `--auth user` 部署，函数就能知道调用者是谁；客户端会自行发送已登录用户的令牌。
+- 从现成函数开始：参见[概述](/docs/functions#where-to-go-next)中列出的指南。
+- 用 `basefyio functions logs hello --follow` 查看调用日志，参见[可观测性](/docs/functions-observability)。
+- 让 AI 智能体通过 [MCP 服务器](/docs/mcp#functions)编写、部署、调用和调试函数：给它的令牌授予 `functions:read`，部署还需要 `functions:write` 和 `secrets:write`。

@@ -1,0 +1,124 @@
+---
+title: "Schnellstart"
+heading: "Schnellstart"
+description: "Schnellstart: in wenigen Minuten ein basefyio-Projekt erstellen, eine Tabelle anlegen und sie aus Ihrer App lesen und beschreiben."
+nav: "Schnellstart"
+icon: "book"
+keywords: ["erste Schritte","erstes Projekt","Projekt erstellen","Tutorial","Hello World"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Von null zu einer funktionierenden Datenbank-API in wenigen Minuten: Erstellen Sie ein Projekt, fügen Sie eine Tabelle hinzu und lesen und beschreiben Sie sie dann aus Ihrer App.
+
+## 1. Ein Projekt erstellen \{#1-create-a-project\}
+
+[Registrieren Sie sich]({{SIGNUP_URL}}) und wählen Sie dann im Dashboard **Neues Projekt**. Jedes Projekt bekommt eine eigene Datenbank, einen eigenen Auth-Realm, eigenen Speicher und eigene API-Schlüssel. Das Erstellen dauert meist 20 bis 60 Sekunden; der Dialog zeigt, was er gerade tut und wie lange er schon läuft, und öffnet dann das neue Projekt, das auch in Ihrer Projektliste erscheint.
+
+Das Formular fragt nach:
+
+- **Organisation** — wo das Projekt liegt; ihr Tarif steht neben dem Namen.
+- **GitHub** (optional) — verbinden Sie das GitHub-Konto der Organisation, um später ein Repository zu verknüpfen.
+- **Projektname** — 2–64 Zeichen.
+- **Größe der Rechenleistung** — *Shared* betreibt Ihre Datenbank auf einem gemeinsam genutzten Datenbankserver; dedizierte Größen reservieren CPU und Arbeitsspeicher für das Projekt, sofern Ihr Tarif und die Region das zulassen.
+- **Datenbankpasswort** — geben Sie eines ein oder klicken Sie auf *Erzeugen*; bleibt das Feld leer, wird eines für Sie erzeugt.
+- **Region** — die Standardregion (derzeit die einzige).
+- **Datenzugriff** — ob die Data API aktiv ist, ob neue Tabellen den API-Schlüsseln automatisch freigegeben werden und ob Row Level Security auf neuen Tabellen von Anfang an aktiv ist. Sie können das später in den Einstellungen ändern.
+- **Erweiterte Konfiguration** — eine optionale Beschreibung und der gewählte Datenbanktyp.
+
+## 2. Eine Tabelle und eine Richtlinie hinzufügen \{#2-add-a-table-and-a-policy\}
+
+Öffnen Sie in Ihrem Projekt den **SQL-Editor** und führen Sie das Folgende aus. Es erstellt die Tabelle, aktiviert Row Level Security, erlaubt allen, veröffentlichte Beiträge zu lesen, und fügt zwei Zeilen hinzu:
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+Der SQL-Editor läuft als Projekteigentümer, daher wird das `insert` nicht von der Richtlinie aufgehalten. Für die API-Schlüssel gilt sie: Sie sehen nur, was eine Richtlinie erlaubt.
+
+<Callout tone="note" label="Wenn die API mit einem Berechtigungsfehler antwortet">
+
+Prüfen Sie **Einstellungen → Datenzugriff**. **Neuen Tabellen automatisch API-Zugriff gewähren** muss beim Erstellen der Tabelle aktiv sein: Damit darf `anon` die Tabelle lesen und `authenticated` sie lesen und beschreiben, und Ihre Richtlinien entscheiden dann, welche Zeilen. Eine bereits vorhandene Tabelle behält die Berechtigungen, mit denen sie erstellt wurde; aktivieren Sie also die Einstellung und erstellen Sie die Tabelle neu. Row Level Security braucht keinen Schalter: Das `alter table` oben erledigt das für diese Tabelle.
+
+</Callout>
+
+## 3. Ihre Schlüssel holen \{#3-get-your-keys\}
+
+Die Seite **Verbindung** zeigt die Projekt-ID, den anon-Schlüssel (im Browser unbedenklich) und die Verbindungszeichenfolgen. Im Terminal schreiben `basefyio login` und `basefyio link --project-id <uuid>` sie für Sie in eine `.env` — siehe die Seite zur [CLI](/docs/cli).
+
+## 4. Daten lesen \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+Dieselbe Tabelle ist auch über reines HTTP erreichbar:
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+Beides liefert die Zeile `Hello`. Der Entwurf bleibt verborgen, weil die Richtlinie dem anon-Schlüssel nur veröffentlichte Beiträge zeigt. Ohne Richtlinie wäre die Antwort leer und nicht die ganze Tabelle.
+
+## 5. Daten schreiben \{#5-write-to-it\}
+
+Der anon-Schlüssel darf hier lesen, aber niemand ist angemeldet, also kann er nicht schreiben. Erlauben Sie angemeldeten Nutzern mit einer zweiten Richtlinie, Beiträge hinzuzufügen (führen Sie sie im SQL-Editor aus):
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+Melden Sie sich dann als einer der Nutzer Ihres Projekts an und fügen Sie mit demselben Client ein:
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+Erstellen Sie den Nutzer mit `bf.auth.signUp` (siehe [Anmeldung](/docs/auth)). Ein Nutzer, der seine E-Mail-Adresse nicht bestätigt hat, zählt für Ihre Daten so lange als `anon`, bis er das tut (siehe [E-Mail-Bestätigung](/docs/auth#email-verification)). Von einem Server aus können Sie auch mit dem Service-Schlüssel schreiben, der Row Level Security überspringt: Bringen Sie ihn niemals in einen Browser oder eine App (siehe [Sicherheit und RLS](/docs/security)).
+
+Sie verwenden eine andere Sprache? Der Abschnitt [Client-Bibliotheken](/docs/sdk#client-libraries) der SDK-Seite enthält den Installationsschritt und eine erste Abfrage für Python, Go, Dart / Flutter, Swift und Kotlin.
+
+Richtlinien, die Zeilen an den angemeldeten Nutzer binden (`user_id = auth.uid()`), finden Sie unter [Sicherheit und RLS](/docs/security).
+
+## Sprache des Dashboards \{#dashboard-language\}
+
+Das Dashboard gibt es in Englisch, Türkisch, Spanisch, Portugiesisch (Brasilien), Französisch, Deutsch, Russisch, vereinfachtem Chinesisch, Japanisch, Koreanisch, Hindi und Indonesisch. Wählen Sie eine Sprache über die Sprachschaltfläche in der Kopfzeile. Die Wahl wird auf diesem Gerät für basefyio.com, die Doku, die Statusseite und das Dashboard gemerkt; bis Sie wählen, richtet sich die Sprache nach Ihrem Browser und Standort.
+
+## Nächste Schritte \{#next-steps\}
+
+- [Anmeldung](/docs/auth) — eigene Nutzer registrieren und anmelden.
+- [Speicher](/docs/storage) — Buckets und Datei-Uploads.
+- [Echtzeit](/docs/realtime) — Einfügungen, Änderungen und Löschungen abonnieren.
+- [Backups und Point-in-Time-Wiederherstellung](/docs/backups) — wissen, wie man einen Fehler rückgängig macht.

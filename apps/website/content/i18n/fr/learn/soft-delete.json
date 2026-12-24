@@ -1,0 +1,7 @@
+{
+  "term": "Suppression logique",
+  "definition": "Une suppression logique marque une ligne comme supprimée (par exemple avec un horodatage deleted_at) au lieu de la retirer, afin que les données puissent être récupérées, auditées ou filtrées.",
+  "body.0": "Au lieu d’un DELETE destructif, une suppression logique définit un indicateur ou un horodatage. Les requêtes applicatives excluent alors les lignes « supprimées », tandis que les données restent disponibles pour la récupération et l’historique.",
+  "body.1": "Elle est utile pour l’annulation, les pistes d’audit et la conformité, mais ajoute de la complexité : chaque requête doit filtrer les lignes supprimées, et les contraintes d’unicité et le stockage doivent en tenir compte.",
+  "body.2": "La sécurité au niveau des lignes et les vues peuvent aider à garantir que les lignes « supprimées » restent masquées à l’accès normal tout en restant accessibles aux administrateurs."
+}

@@ -1,0 +1,9 @@
+{
+  "term": "Objektspeicher",
+  "definition": "Objektspeicher ist ein System, das Dateien (Bilder, Dokumente, Backups) als Objekte mit Metadaten speichert, meist über eine S3-kompatible API angesprochen und über signierte URLs ausgeliefert.",
+  "body.0": "Anders als ein klassisches Dateisystem verwaltet Objektspeicher Daten als einzelne Objekte in einem flachen Namensraum, jedes mit eindeutigem Schlüssel und Metadaten. Er skaliert auf riesige Dateimengen und ist der übliche Weg, wie Apps Uploads und Medien speichern.",
+  "body.1": "Die S3-API ist zur De-facto-Schnittstelle geworden, und mit S3-kompatiblen Servern betreiben Sie Objektspeicher mit denselben Client-Bibliotheken auf Ihrer eigenen Infrastruktur.",
+  "body.2": "Der Zugriff wird meist über signierte URLs gesteuert — zeitlich begrenzte Links, die temporären Zugriff auf ein privates Objekt geben, ohne Zugangsdaten preiszugeben.",
+  "seeAlso.0.label": "Backend für SaaS-Anwendungen",
+  "seeAlso.1.label": "Backend für KI-Anwendungen"
+}

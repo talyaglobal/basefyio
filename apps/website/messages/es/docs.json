@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "Páginas de {tab}",
-    "allPages": "Páginas de la documentación"
+    "allPages": "Páginas de la documentación",
+    "tabs": {
+      "guides": "Guías",
+      "reference": "Referencia",
+      "selfHosting": "Autoalojamiento"
+    },
+    "groups": {
+      "firstSteps": "Primeros pasos",
+      "database": "Base de datos",
+      "documents": "Documentos",
+      "auth": "Autenticación",
+      "storage": "Almacenamiento",
+      "realtime": "Tiempo real",
+      "aiAndVectors": "IA y vectores",
+      "flows": "Flujos",
+      "functions": "Funciones",
+      "functionsGuides": "Guías de funciones",
+      "platform": "Plataforma",
+      "security": "Seguridad",
+      "troubleshooting": "Solución de problemas",
+      "httpApi": "API HTTP",
+      "clientsAndTools": "Clientes y herramientas",
+      "selfHosting": "Autoalojamiento"
+    }
   },
   "drawer": {
     "open": "Páginas",
@@ -64,5 +87,32 @@
     "no": "No",
     "noSecrets": "Esta plantilla no necesita secretos.",
     "authMode": "Modo de autenticación: <code>{mode}</code>. Créala desde la plantilla, define los secretos obligatorios y despliega:"
+  },
+  "plans": {
+    "perMonth": "{price} al mes",
+    "enterprise": "Enterprise (límites iniciales)",
+    "rows": {
+      "price": "Precio al mes",
+      "projects": "Proyectos",
+      "databaseSize": "Tamaño de la base de datos",
+      "fileStorage": "Almacenamiento de archivos",
+      "members": "Miembros del equipo",
+      "bandwidth": "Ancho de banda (tráfico saliente) al mes",
+      "apiRequests": "Solicitudes de API al mes",
+      "activeUsers": "Usuarios activos al mes",
+      "backups": "Copias de seguridad diarias de la base de datos",
+      "support": "Soporte",
+      "compute": "Cómputo",
+      "embeddings": "Embeddings con la clave de la plataforma"
+    },
+    "values": {
+      "proPrice": "{price} (precio de lanzamiento; normal {regular})",
+      "enterprisePrice": "Desde {price} (precio de lanzamiento; precio inicial normal {regular})",
+      "noLimit": "Sin límite",
+      "included": "Incluido",
+      "priority": "Prioritario",
+      "shared": "Compartido",
+      "embeddings": "{tokens} tokens / proyecto / día"
+    }
   }
 }

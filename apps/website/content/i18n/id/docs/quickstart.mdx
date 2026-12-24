@@ -1,0 +1,124 @@
+---
+title: "Quickstart"
+heading: "Quickstart"
+description: "Quickstart: buat proyek basefyio, buat tabel, lalu baca dan tulis dari aplikasi Anda dalam beberapa menit."
+nav: "Quickstart"
+icon: "book"
+keywords: ["memulai","proyek pertama","buat proyek","tutorial","hello world"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Dari nol sampai API database yang berfungsi dalam beberapa menit: buat proyek, tambahkan tabel, lalu baca dan tulis dari aplikasi Anda.
+
+## 1. Buat proyek \{#1-create-a-project\}
+
+[Daftar]({{SIGNUP_URL}}), lalu pilih **Proyek Baru** di dashboard. Setiap proyek mendapat database, auth realm, penyimpanan, dan API key sendiri. Membuat proyek biasanya memakan waktu 20 sampai 60 detik; dialognya menampilkan apa yang sedang dikerjakan dan sudah berjalan berapa lama, lalu membuka proyek baru, yang juga muncul di daftar proyek Anda.
+
+Formulirnya meminta:
+
+- **Organisasi** — tempat proyek berada; paketnya ditampilkan di samping nama.
+- **GitHub** (opsional) — hubungkan akun GitHub organisasi untuk menautkan repositori nanti.
+- **Nama proyek** — 2–64 karakter.
+- **Ukuran komputasi** — *Shared* menjalankan database Anda di server database bersama; ukuran dedicated mencadangkan CPU dan memori untuk proyek bila paket dan wilayah Anda mengizinkannya.
+- **Kata sandi database** — ketik sendiri atau tekan *Buat*; bila dikosongkan, kata sandi dibuatkan untuk Anda.
+- **Wilayah** — wilayah default (satu-satunya saat ini).
+- **Akses data** — apakah Data API aktif, apakah tabel baru otomatis diberikan kepada API key, dan apakah tabel baru dimulai dengan row-level security aktif. Anda bisa mengubahnya nanti di Pengaturan.
+- **Konfigurasi lanjutan** — deskripsi opsional dan jenis database yang Anda pilih.
+
+## 2. Tambahkan tabel dan policy \{#2-add-a-table-and-a-policy\}
+
+Buka **Editor SQL** di proyek Anda dan jalankan ini. Perintah ini membuat tabel, mengaktifkan row-level security, mengizinkan semua orang membaca postingan yang sudah terbit, dan menambahkan dua baris:
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+Editor SQL berjalan sebagai pemilik proyek, sehingga `insert` tersebut tidak ditahan oleh policy. API key ditahan: key hanya melihat apa yang diizinkan policy.
+
+<Callout tone="note" label="Jika API menjawab dengan error izin">
+
+Periksa **Pengaturan → Akses data**. **Beri akses API ke tabel baru secara otomatis** harus aktif saat tabel dibuat: pengaturan itu mengizinkan `anon` membaca serta `authenticated` membaca dan menulis tabel, lalu policy Anda yang menentukan baris mana. Tabel yang sudah ada mempertahankan grant yang diberikan saat dibuat, jadi aktifkan pengaturan itu dan buat ulang tabelnya. Row-level security tidak memerlukan sakelar: `alter table` di atas sudah mengaktifkannya untuk tabel ini.
+
+</Callout>
+
+## 3. Ambil key Anda \{#3-get-your-keys\}
+
+Halaman **Koneksi** menampilkan ID proyek, anon key (aman di browser), dan connection string. Dari terminal, `basefyio login` dan `basefyio link --project-id <uuid>` menuliskannya ke `.env` untuk Anda — lihat halaman [CLI](/docs/cli).
+
+## 4. Membacanya \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+Tabel yang sama tersedia lewat HTTP biasa:
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+Keduanya mengembalikan baris `Hello`. Draf tetap tersembunyi, karena policy hanya mengizinkan anon key melihat postingan yang sudah terbit. Tanpa policy, jawabannya kosong, bukan seluruh tabel.
+
+## 5. Menulis ke tabel \{#5-write-to-it\}
+
+Anon key bisa membaca di sini, tetapi tidak ada yang login, sehingga tidak bisa menulis. Izinkan pengguna yang masuk menambahkan postingan dengan policy kedua (jalankan di Editor SQL):
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+Lalu masuk sebagai salah satu pengguna proyek Anda dan lakukan insert dengan client yang sama:
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+Buat penggunanya dengan `bf.auth.signUp` (lihat [Autentikasi](/docs/auth)). Pengguna yang belum mengonfirmasi alamat emailnya dihitung sebagai `anon` untuk data Anda sampai ia mengonfirmasi (lihat [Verifikasi email](/docs/auth#email-verification)). Dari server, Anda juga bisa menulis dengan service key, yang melewati row-level security: jangan pernah menaruhnya di browser atau aplikasi (lihat [Keamanan & RLS](/docs/security)).
+
+Memakai bahasa lain? Bagian [Pustaka klien](/docs/sdk#client-libraries) di halaman SDK berisi langkah instalasi dan query pertama untuk Python, Go, Dart / Flutter, Swift, dan Kotlin.
+
+Policy yang mengikat baris ke pengguna yang masuk (`user_id = auth.uid()`) ada di [Keamanan & RLS](/docs/security).
+
+## Bahasa dashboard \{#dashboard-language\}
+
+Dashboard tersedia dalam bahasa Inggris, Turki, Spanyol, Portugis (Brasil), Prancis, Jerman, Rusia, Tionghoa Sederhana, Jepang, Korea, Hindi, dan Indonesia. Pilih salah satunya lewat tombol bahasa di header. Pilihan itu diingat di perangkat ini di seluruh basefyio.com, docs, halaman status, dan dashboard; sebelum Anda memilih, bahasa mengikuti browser dan lokasi Anda.
+
+## Langkah berikutnya \{#next-steps\}
+
+- [Autentikasi](/docs/auth) — daftarkan dan masukkan pengguna Anda sendiri.
+- [Penyimpanan](/docs/storage) — bucket dan unggahan file.
+- [Waktu nyata](/docs/realtime) — berlangganan insert, update, dan delete.
+- [Backup & pemulihan point-in-time](/docs/backups) — ketahui cara membatalkan sebuah kesalahan.

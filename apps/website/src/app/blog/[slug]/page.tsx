@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs, sectionTrail } from "@/components/seo/breadcrumbs";
@@ -10,7 +10,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema } from "@/lib/seo/json-ld";
 import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { formatDate } from "@/lib/i18n/dates";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts, getAllSlugs, getPostBySlug } from "@/lib/content/blog";
 import { Container } from "@/ui/container";
@@ -26,7 +26,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
-  const post = getPostBySlug(params.slug);
+  const post = getPostBySlug(params.slug, (await getSiteLocale()).locale);
   if (!post) {
     const t = await getTranslations("content.meta");
     return { title: t("notFound"), robots: { index: false } };
@@ -47,18 +47,15 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 export default async function BlogPostPage(props: Params) {
   const params = await props.params;
-  const post = getPostBySlug(params.slug);
+  const post = getPostBySlug(params.slug, (await getSiteLocale()).locale);
   if (!post) notFound();
-  const body = await bodyLanguage(`/blog/${post.slug}`);
-  const [t, locale] = await Promise.all([
-    getTranslations("content.blog"),
-    getLocale(),
-  ]);
+  const [t, language, { locale }] = await Promise.all([getTranslations("content.blog"), recordLanguage(), getSiteLocale()]);
+  const body = language(`/blog/${post.slug}`);
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/blog/${post.slug}`;
   const trail = await sectionTrail(base, "blog");
-  const related = getAllPosts()
+  const related = getAllPosts(locale)
     .filter((p) => p.slug !== post.slug)
     .slice(0, 3);
 
@@ -115,7 +112,7 @@ export default async function BlogPostPage(props: Params) {
           <Block title={t("keepReading")}>
             <IndexList
               headingLevel={3}
-              items={related.map((r) => ({ href: `/blog/${r.slug}`, title: r.title, description: r.description, language: body }))}
+              items={related.map((r) => ({ href: `/blog/${r.slug}`, title: r.title, description: r.description, language: language(`/blog/${r.slug}`) }))}
             />
           </Block>
         )}

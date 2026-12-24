@@ -25,9 +25,10 @@ const nextConfig = {
   // Title, description, canonical and Open Graph tags are always in the first <head>. By default Next.js sends them
   // later, inside <body>, to every reader but the crawlers on its own list, which lacks Googlebot and the AI crawlers.
   htmlLimitedBots: /.*/,
-  // The docs pages, their Markdown twins and llms-full.txt read content/docs at request time.
+  // The docs pages, their Markdown twins and llms-full.txt read content/docs at request time. The translations
+  // (content/i18n) are read by every page with a long text; one route that names them puts them in the server's folder.
   outputFileTracingIncludes: {
-    '/docs/[[...slug]]': ['./content/docs/**/*'],
+    '/docs/[[...slug]]': ['./content/docs/**/*', './content/i18n/**/*'],
     '/api/docs-md/[slug]': ['./content/docs/**/*'],
     '/api/docs-search': ['./content/docs/**/*'],
     '/llms-full.txt': ['./content/docs/**/*'],

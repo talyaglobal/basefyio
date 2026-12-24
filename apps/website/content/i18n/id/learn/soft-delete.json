@@ -1,0 +1,7 @@
+{
+  "term": "Soft Delete",
+  "definition": "Soft delete menandai sebuah baris sebagai dihapus (misalnya dengan timestamp deleted_at) alih-alih membuangnya, sehingga data bisa dipulihkan, diaudit, atau disaring.",
+  "body.0": "Alih-alih DELETE yang destruktif, soft delete menetapkan sebuah flag atau timestamp. Query aplikasi kemudian mengecualikan baris yang 'dihapus', sementara datanya tetap ada untuk pemulihan dan riwayat.",
+  "body.1": "Soft delete berguna untuk undo, jejak audit, dan kepatuhan, tetapi menambah kerumitan: setiap query harus menyaring baris yang dihapus, dan constraint unik serta penyimpanan harus memperhitungkannya.",
+  "body.2": "Row-level security dan view bisa membantu memastikan baris yang 'dihapus' tetap tersembunyi dari akses biasa sambil tetap tersedia bagi admin."
+}

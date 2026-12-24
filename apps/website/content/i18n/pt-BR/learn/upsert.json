@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "Um upsert insere uma linha ou a atualiza se já existir uma linha com a mesma chave — uma única operação que significa “inserir ou atualizar”.",
+  "body.0": "Os upserts evitam o padrão sujeito a condições de corrida de verificar se a linha existe e depois inserir ou atualizar. O banco de dados faz isso de forma atômica em uma única instrução.",
+  "body.1": "Normalmente é um INSERT ... ON CONFLICT, em que você especifica a chave em conflito e o que atualizar. É ideal para sincronizar dados, contadores e gravações idempotentes.",
+  "body.2": "Muitos SDKs de cliente expõem o upsert diretamente, então você pode escrever “criar ou atualizar este registro” sem lógica de transação personalizada."
+}

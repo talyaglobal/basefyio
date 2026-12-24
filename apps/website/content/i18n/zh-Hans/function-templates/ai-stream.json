@@ -1,0 +1,5 @@
+{
+  "AI_API_URL": "你的模型提供商中以 server-sent events 流式返回的聊天端点。",
+  "AI_API_KEY": "你的提供商密钥，作为 bearer 令牌发送。",
+  "AI_MODEL": "可选：提供商要求的模型名称。"
+}

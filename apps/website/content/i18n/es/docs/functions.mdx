@@ -1,0 +1,182 @@
+---
+title: "Funciones"
+heading: "Funciones"
+description: "Las funciones de basefyio ejecutan tu propio TypeScript en el servidor junto a tu proyecto: webhooks, pagos, notificaciones push, tareas programadas y llamadas que necesitan una clave secreta. Modos de autenticación, secretos, versiones, logs, métricas, alertas y programaciones."
+nav: "Funciones: resumen"
+icon: "cloud"
+keywords: ["funciones","edge functions","serverless","typescript","deno","webhook","cron","programación","secretos","logs","métricas","alertas","versiones","revertir"]
+appliesTo: "Hosted"
+---
+
+Una función es un fragmento de TypeScript o JavaScript que se ejecuta en basefyio junto a tu proyecto y responde a llamadas HTTP en `/functions/v1/<name>`. Úsala para el código que no debe estar en tu aplicación: un webhook de tu proveedor de pagos, una notificación push, una llamada a un proveedor de modelos o de correo con una clave secreta, una limpieza programada.
+
+Las funciones se están abriendo proyecto a proyecto; donde estén activadas, se aplican los límites y las reglas de [Funciones: límites y uso aceptable](/docs/functions-acceptable-use). Todos los planes, incluido Free, incluyen las funciones hasta esos límites.
+
+## Vía rápida \{#quick-path\}
+
+Vincula tu proyecto una vez con `basefyio link` y después crea, despliega y llama a una función desde tu terminal.
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new` escribe `basefyio/functions/hello/index.ts`, `deploy` la sube como una versión nueva y la convierte en la activa, e `invoke` la llama con la clave anon de tu proyecto. La misma función queda entonces accesible desde tu aplicación; consulta el [inicio rápido](/docs/functions-quickstart) para los clientes web, React Native, Flutter, iOS y Android. La lista completa de comandos está en la [referencia de la CLI](/docs/cli).
+
+También puedes crear una función en el panel, a partir de una plantilla, y editarla, probarla y desplegarla allí.
+
+## Cómo es una función \{#what-a-function-looks-like\}
+
+Pon el código en un directorio con `index.ts` (o `index.js`, `index.mjs`, `index.tsx`, `index.jsx`) en su raíz. El manejador es un objeto con un método `fetch` o una llamada a `Deno.serve`:
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+También sirve una función `(req, info)` exportada por defecto. Una función que no exporta ningún manejador responde 500 `no_handler`; una que lanza un error responde 500 `function_error`, y el error va a sus logs. `console.log`, `info`, `warn`, `error` y `debug` se recogen como logs de la función. El contrato HTTP está en la [referencia de la API de funciones](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Dirección y llamadas \{#address-and-calls\}
+
+Cualquier método HTTP, subruta y cadena de consulta llegan a la función:
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+El cuerpo de la petición se lee entero, hasta 10 MB. La respuesta se transmite en streaming, así que funcionan los Server-Sent Events y los cuerpos por fragmentos. Normalmente tu aplicación llama a una función a través de una biblioteca cliente, que añade por ti la clave y el token del usuario que ha iniciado sesión.
+
+## Modos de autenticación \{#auth-modes\}
+
+Cada función tiene un modo de autenticación, que se define al crearla o desplegarla y se puede cambiar después.
+
+| Modo | La llamada debe llevar |
+| --- | --- |
+| `key` (predeterminado) | la cabecera `apikey` del proyecto: la clave anon o la clave de servicio |
+| `user` | la clave anon más el token de acceso del usuario que ha iniciado sesión como `Authorization: Bearer ...`, o la clave de servicio |
+| `public` | nada; la función decide quién puede llamarla (un webhook que comprueba una firma usa este modo) |
+
+Un token de sesión del panel o un token de API (`bf_pat_...`) nunca se acepta en la ruta de llamada ni se reenvía a tu código. Despliega con `--auth user` o `--auth public` para elegir el modo: `basefyio functions deploy <name> --auth user`.
+
+## Leer datos como quien llama \{#reading-data-as-the-caller\}
+
+Una función recibe tanto la clave anon como la clave de servicio. **La clave de servicio se salta la seguridad a nivel de fila**: una consulta hecha con ella devuelve todas las filas, sea quien sea quien haya llamado a la función. Cuando una función lea o escriba datos en nombre del usuario que la llamó, usa en su lugar el token de acceso de quien llama, para que tus políticas de seguridad a nivel de fila decidan qué puede ver ese usuario.
+
+`ctx.asUser(req)` te da exactamente eso: la dirección del proyecto, la clave anon y el token de quien llama, tomado de la cabecera `Authorization: Bearer ...` de la petición, listo para una biblioteca cliente.
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)` devuelve `{ url, projectId, apiKey, accessToken, headers, fetch }`. `headers` es `{ apikey, Authorization }`; pásalo a cualquier biblioteca cliente (con `@supabase/supabase-js`: `createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`).
+- `fetch(path, init)` llama a la API del proyecto con esas cabeceras, por ejemplo `caller.fetch('/api/rest/v1/todos?select=*')`. Solo llega a la API del propio proyecto, así que el token de quien llama nunca se envía a otro host.
+- Una llamada sin token, o con la clave anon como token, se ejecuta como **anon**, nunca como el rol de servicio. La API comprueba el token, así que uno falsificado no obtiene nada. Quien envió la clave de servicio conserva el rol de servicio que ya tiene (así se llama una programación).
+- Para exigir que quien llama haya iniciado sesión, despliega la función con `--auth user`.
+- En las formas `Deno.serve(handler)` y `(req) => Response`, que no reciben `ctx`, usa el global `basefyio.asUser(req)`.
+
+`ctx.asService()` (y `basefyio.asService()`) devuelve la misma forma con la clave de servicio. Úsala, o `BASEFYIO_SERVICE_ROLE_KEY`, solo para trabajo que no se haga en nombre de quien llama: un webhook de un proveedor de pagos, una limpieza programada, una tarea de administración. Nunca devuelvas sus resultados sin filtrar a quien llama.
+
+## Variables de entorno y secretos \{#environment-variables-and-secrets\}
+
+Una función ve los secretos del proyecto más estas variables, que un secreto no puede sustituir:
+
+| Variable | Valor |
+| --- | --- |
+| `BASEFYIO_URL` | la URL base de la API del proyecto |
+| `BASEFYIO_ANON_KEY` | la clave anon |
+| `BASEFYIO_SERVICE_ROLE_KEY` | la clave de servicio: solo en el servidor, nunca la devuelvas. **Se salta la seguridad a nivel de fila**; para leer datos en nombre de quien llama usa [`ctx.asUser(req)`](#reading-data-as-the-caller) |
+| `BASEFYIO_PROJECT_ID` | el id del proyecto |
+| `BASEFYIO_FUNCTION_NAME` | el nombre de la función |
+
+Define tus propios secretos con `basefyio functions secrets set NAME=value`, con `secrets import --env-file <path>` o en el panel. Los valores se guardan cifrados y no se vuelven a mostrar. Un cambio llega a la función en su siguiente llamada. Los nombres tienen de 1 a 64 caracteres de `A-Z`, `0-9` y `_`; los nombres que empiezan por `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_` o `SSL_CERT_`, y nombres como `PATH`, `HOME`, `TMPDIR` y `HTTP_PROXY`, están reservados. Un proyecto admite como máximo 100 secretos de hasta 32 KB cada uno.
+
+### API de secretos \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+Para leer se necesita el permiso `secrets:read` del token de API; para escribir y eliminar, `secrets:write` (una sesión del panel también sirve). `PUT` recibe un mapa o una lista y crea o sustituye todos los secretos en una sola transacción:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+La respuesta incluye `{ name, digest, createdAt, updatedAt }` para cada secreto del proyecto. Un valor se escribe una vez y nunca se vuelve a leer; `digest` es un resumen con clave que puedes comparar, no el valor. Una petición se rechaza con `400` por un nombre que no tenga de 1 a 64 caracteres de `A-Z`, `0-9` y `_` (sin empezar por un dígito), un nombre o prefijo reservado, un nombre enviado dos veces, un valor que no sea una cadena o que supere los 32 KB (32.768 bytes), o un proyecto que pasaría a tener más de 100 secretos. `DELETE` responde `{ "deleted": true }`, o `404` para un nombre desconocido.
+
+## Llamadas salientes y lista de tráfico saliente permitido \{#outbound-calls-and-the-egress-allow-list\}
+
+Una función llega a internet a través del proxy de tráfico saliente de la plataforma, solo por los puertos 80 y 443. Las direcciones privadas, de bucle local y de enlace local nunca son accesibles. De forma predeterminada se permite cualquier host público; puedes reducir la lista a los hosts que necesiten tus funciones (un nombre de host o `*.domain`, hasta 50 entradas) en la página Funciones del panel, o con la ruta de tráfico saliente de la API (más abajo). Una llamada a un host fuera de la lista falla; consulta [Solución de problemas](/docs/functions-troubleshooting#egress-host-not-allowed).
+
+### API de la lista de tráfico saliente permitido \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET` necesita el permiso `functions:read` y responde `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`; la lista predeterminada es `["*"]`, cualquier host público. `PUT` necesita `functions:write` y `secrets:write` y sustituye toda la lista:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+El cuerpo debe ser `{ "hosts": [...] }` con 50 entradas como máximo, cada una un nombre de host o un patrón `*.domain`, en minúsculas; `["*"]` vuelve a abrir la lista. Un cuerpo sin `hosts`, una entrada no válida o más de 50 entradas reciben un `400`. Donde el servidor ofrezca TCP a otros puertos, una entrada también puede ser un `host:port` exacto (20 como máximo, sin comodines, nunca un puerto de correo ni los puertos 80 y 443): `tcp.available` indica si lo ofrece y `tcp.ports` enumera los puertos. Un cambio llega a cada función en su siguiente llamada.
+
+## Versiones y reversión \{#versions-and-rollback\}
+
+Cada despliegue es una versión nueva e inmutable, numerada a partir de 1. Una versión compilada pasa a estar activa de inmediato, salvo que despliegues con `--no-activate`. Se conservan las 10 versiones más recientes. Para volver atrás, activa una anterior:
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+Una compilación que falla se guarda como versión fallida con su log de compilación, y la versión activa sigue sirviendo. Los despliegues están limitados a 60 por hora y proyecto.
+
+## Logs, métricas y alertas \{#logs-metrics-and-alerts\}
+
+Cada llamada se registra durante 14 días y sus líneas de log durante 7 días. El panel muestra el historial de llamadas, una pestaña «Métricas» con gráficas y los logs en directo; la CLI lee los mismos datos con `basefyio functions logs` y `basefyio functions stats`. Puedes recibir un aviso por correo o por webhook cuando suba la tasa de errores de una función, cuando falle una ejecución programada o cuando queden pocas llamadas del mes. Consulta [Observabilidad](/docs/functions-observability).
+
+## Programaciones \{#schedules\}
+
+Una programación llama a una función según un calendario cron, en la zona horaria que elijas, con reintentos opcionales y un botón «Ejecutar ahora». Una ejecución programada es una llamada normal que lleva la cabecera `x-bf-trigger: cron`, así que es fácil distinguirla de la de un cliente. Consulta [Tareas programadas](/docs/functions-scheduled-jobs).
+
+## Disparadores de eventos \{#event-triggers\}
+
+Un disparador ejecuta una función cuando ocurre algo en el proyecto: se inserta, actualiza o elimina una fila, se guarda o borra un archivo, o un usuario se registra, inicia sesión o se elimina. La entrega se pone en cola y se reintenta. Consulta [Disparadores de funciones](/docs/functions-triggers) para ver la lista de eventos, la carga útil y las reglas de reintento, y `basefyio functions triggers` en la [CLI](/docs/cli#functions).
+
+## Qué ver a continuación \{#where-to-go-next\}
+
+- [Inicio rápido](/docs/functions-quickstart): llama a una función desde una aplicación web, React Native, Flutter, iOS o Android.
+- Guías con funciones ya preparadas: [webhook de pago](/docs/functions-payment-webhook), [notificaciones push](/docs/functions-push-notifications), [respuesta de IA en streaming](/docs/functions-ai-stream), [intercambio de código OAuth](/docs/functions-oauth-exchange), [procesamiento de imágenes](/docs/functions-image-processing), [tareas programadas](/docs/functions-scheduled-jobs), [eliminación de cuenta](/docs/functions-account-deletion), [comprobación de compras en la aplicación](/docs/functions-in-app-purchases) y [envío de correo](/docs/functions-send-mail).
+- [Límites](/docs/functions-limits) y [uso aceptable](/docs/functions-acceptable-use).
+- [Compatibilidad](/docs/functions-compatibility): qué se ejecuta y qué no.
+- [Solución de problemas](/docs/functions-troubleshooting) y [códigos de error](/docs/functions-troubleshooting#relay-errors).

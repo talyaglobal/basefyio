@@ -1,13 +1,11 @@
 "use client";
 
 import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
-import { useRecordLanguage } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
 import { docsPath } from "@/lib/public-hosts";
-import { DOCS_TABS } from "@/lib/docs/tree";
 import { DocsMobileNav, type DocsDrawerText } from "./docs-mobile-nav";
 import { DocsSearch, type DocsSearchText } from "./docs-search";
-import { useDocsLocation } from "./docs-sidebar";
+import { useDocsTree } from "./docs-tree-context";
 
 export interface DocsBarText {
   sections: string;
@@ -23,8 +21,7 @@ export interface DocsBarText {
  * below sm the tabs move into that drawer and search takes the rest of the bar.
  */
 export function DocsBar({ changelogUrl, statusUrl, text }: { changelogUrl: string; statusUrl: string; text: DocsBarText }) {
-  const { tab } = useDocsLocation();
-  const language = useRecordLanguage();
+  const { tree, tab } = useDocsTree();
   const linkClass = "inline-flex h-12 items-center whitespace-nowrap border-b-2 px-1 text-body font-medium transition-colors duration-fast";
 
   return (
@@ -32,14 +29,13 @@ export function DocsBar({ changelogUrl, statusUrl, text }: { changelogUrl: strin
       <div className="mx-auto flex h-12 w-full max-w-[88rem] items-center gap-4 px-6">
         <DocsMobileNav text={text.drawer} />
         <nav aria-label={text.sections} className="hidden min-w-0 flex-1 items-center gap-5 overflow-x-auto sm:flex">
-          {DOCS_TABS.map((t) => {
+          {tree.map((t) => {
             const selected = t.id === tab.id;
             return (
               <LocaleLink
                 key={t.id}
                 href={docsPath(t.href)}
                 aria-current={selected ? "true" : undefined}
-                {...language("/docs")}
                 className={cx(
                   linkClass,
                   "focus-visible:outline-offset-[-2px]",

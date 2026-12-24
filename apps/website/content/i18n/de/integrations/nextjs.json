@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Next.js: Datenbank-Backend für Ihre App",
+  "description": "Nutzen Sie basefyio mit Next.js für Datenbank, Anmeldung, Speicher und REST-API. Funktioniert in Server Components, Route Handlers und im Client mit dem SDK basefyio-js.",
+  "intro": "Next.js übernimmt Frontend und Server-Rendering; basefyio gibt ihm ein Backend — Datenbank, Authentifizierung, Speicher und REST-API —, ohne dass Sie einen eigenen Server aufsetzen.",
+  "setupTitle": "Den Client erstellen",
+  "setupNote": "Verwenden Sie im Browser und in Server Components den öffentlichen anon-Schlüssel (durch Row Level Security begrenzt). Für vertrauenswürdigen reinen Servercode verwenden Sie stattdessen einen Service-Schlüssel aus einer nicht öffentlichen Umgebungsvariable.",
+  "usageTitle": "Daten in einer Server Component laden",
+  "benefits.0.title": "Bereit für Server und Client",
+  "benefits.0.body": "Das SDK läuft in Server Components, Route Handlers und im Browser, sodass Sie überall dasselbe Backend abfragen.",
+  "benefits.1.title": "Keine API-Schicht zu bauen",
+  "benefits.1.body": "Definieren Sie eine Tabelle und lesen Sie sie direkt — sparen Sie sich Next.js-API-Routen für einfaches CRUD.",
+  "benefits.2.title": "Anmeldung inklusive",
+  "benefits.2.body": "Ergänzen Sie die Anmeldung mit bf.auth und grenzen Sie Daten mit Row Level Security ein.",
+  "faqs.0.question": "Funktioniert basefyio mit dem App Router von Next.js?",
+  "faqs.0.answer": "Ja. Das SDK basefyio-js funktioniert in Server Components, Route Handlers und Client Components. Verwenden Sie im Client den öffentlichen anon-Schlüssel und einen Service-Schlüssel nur in reinem Servercode.",
+  "faqs.1.question": "Wo lege ich meine basefyio-Schlüssel in Next.js ab?",
+  "faqs.1.answer": "Öffentliche anon-Schlüssel gehören für den Client in NEXT_PUBLIC_-Umgebungsvariablen. Bewahren Sie Service-Schlüssel in nicht öffentlichen Umgebungsvariablen auf, auf die nur der Server zugreift."
+}

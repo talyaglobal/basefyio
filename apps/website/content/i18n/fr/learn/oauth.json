@@ -1,0 +1,9 @@
+{
+  "term": "OAuth",
+  "definition": "OAuth est un standard ouvert d’autorisation déléguée qui permet aux utilisateurs d’accorder à une application un accès limité à leurs comptes (par exemple « Se connecter avec Google ») sans partager leur mot de passe.",
+  "body.0": "OAuth 2.0 permet à un utilisateur d’autoriser une application à agir en son nom par l’intermédiaire d’un fournisseur d’identité. L’application reçoit un token plutôt que les identifiants de l’utilisateur, ce qui limite l’exposition.",
+  "body.1": "Il est à la base des parcours familiers « Se connecter avec Google/GitHub » et constitue l’ossature de la connexion sociale. Combiné à OpenID Connect, il transmet aussi l’identité, et pas seulement l’autorisation.",
+  "body.2": "Les backends intègrent généralement OAuth via un service d’authentification ou un fournisseur d’identité, puis émettent leur propre session ou JWT pour les appels d’API suivants.",
+  "seeAlso.0.label": "Backend pour les applications SaaS",
+  "seeAlso.1.label": "Utiliser basefyio avec React Native"
+}

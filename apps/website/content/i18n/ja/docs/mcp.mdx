@@ -1,0 +1,179 @@
+---
+title: "MCPサーバー"
+heading: "MCPサーバー"
+description: "Model Context ProtocolでAIエージェントをbasefyioに接続します。APIトークンの権限が、読み取りと変更の範囲を正確に決定します。"
+nav: "MCPサーバー"
+icon: "bot"
+keywords: ["Model Context Protocol","AIエージェント","LLM","Claude","Cursor","ツール","APIトークン","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyioはModel Context Protocol（MCP）サーバーを提供しているため、Claude CodeやCursorなどのAIエージェントがプロジェクトを操作できます：テーブルの一覧表示、行の読み取り、SQLの実行、マイグレーションの適用、プロジェクトのログの読み取り、このドキュメントの検索、ストレージの閲覧、関数のデプロイとデバッグです。エージェントはAPIトークンでサインインし、トークンの権限が、表示されるツールと、読み取りと書き込みを問わず各呼び出しでできることを決定します。
+
+## 1. トークンを作成する \{#1-create-a-token\}
+
+ダッシュボードで**アカウント → MCP**を開き、**読み取り専用**か**読み取りと書き込み**を選んで、**トークンを作成**を選びます。**アカウント → APIトークン**を開いて**トークンを作成**を選び、空のフォームから作ることもできます。このフォームでは、MCP（読み取り専用）カードの**プリセットを使う**ボタンで読み取り権限が入力されます。エージェントに必要な権限だけをオンにしてください。「**MCP（読み取り専用）**」プリセットは、チーム、プロジェクト、スキーマ、データ、SQL、ストレージ、認証ユーザー、関数、ログの読み取り権限を選択し、データを変更できるものは一切含みません。`secrets:read`は含まれないため、その権限を自分でオンにするまで`list_s3_keys`と`list_db_roles`は表示されません。関数をデプロイするには、`functions:write`と`secrets:write`を追加してください。トークンは一度だけ表示されるので、そのときにコピーしてください。
+
+## 2. 環境に設定する \{#2-put-it-in-your-environment\}
+
+コミットするファイルにトークンを含めないでください。プロジェクトの環境に保存し、クライアントがそこから読み取るようにします。
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Windowsでは、代わりに現在のセッションに設定してください（`export`と`${VAR}`はcmdでは動作しません）。
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+クライアントが設定内の`${BASEFYIO_MCP_TOKEN}`という文字列をそのまま保持する場合（cmdはそうなります）は、実際のトークンを自分でヘッダーに指定し、そのファイルをバージョン管理から除外してください。
+
+## 3. クライアントにサーバーを追加する \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### mcpServersで設定するクライアント \{#clients-configured-with-mcpservers\}
+
+たとえば、プロジェクトのルートの`.mcp.json`です。`${BASEFYIO_MCP_TOKEN}`プレースホルダーは、対応するクライアントが環境変数から埋めます。構文はお使いのクライアントのドキュメントを確認してください。
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### ローカルコマンドを起動するクライアント \{#clients-that-start-a-local-command\}
+
+Claude Desktopなど一部のクライアントは、MCPサーバーをコマンドとして起動し、ヘッダーを送れません。その場合は、npmパッケージの`basefyio-mcp`がクライアントとホスティング版サーバーの間でメッセージを中継します（Node.js 18.17以降）。
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+このファイルにはトークンそのものが含まれるため、バージョン管理から除外してください。セルフホスト版では、`BASEFYIO_MCP_URL`も`https://<your API host>/api/mcp`に設定してください。
+
+## ツールと、それぞれに必要な権限 \{#tools-and-the-permission-each-needs\}
+
+ツールは、トークンがその権限を持つ場合にのみエージェントのツール一覧に表示され、権限は呼び出しのたびに再確認されます。
+
+| ツール | 権限 | 内容 |
+| --- | --- | --- |
+| `list_teams` | `team:read` | 所属チーム、各チームでのロール、保有プロジェクト数 |
+| `list_projects` | `projects:read` | 1つのチーム、またはトークンが到達できるすべてのチームの稼働中のプロジェクト |
+| `get_project` | `projects:read` | 1つのプロジェクトの詳細。キーやパスワードは返しません |
+| `list_tables` | `schema:read` | テーブルとそのスキーマ、行数 |
+| `describe_table` | `schema:read` | テーブルのカラム、型、主キー、外部キー |
+| `select_rows` | `data:read` | 1ページ分の行（最大200件）。全文検索と並べ替えに対応 |
+| `insert_row` | `data:write` | 行を1件挿入し、保存された内容を返します |
+| `update_rows` | `data:write` | 条件に一致する行を更新し、最初の1件を返します |
+| `delete_row` | `data:write` | 条件に一致する最初の行を削除します |
+| `search_docs` | `projects:read` | このドキュメントで最もよく一致するセクションをリンク付きで返します |
+| `query_sql` | `sql:read` | 常にロールバックされる読み取り専用トランザクションで、読み取り専用の文を1つ実行します |
+| `run_sql` | `sql:run` | 書き込み、DDL、DROPを含む任意のSQLを、データベースのオーナーとして実行します |
+| `list_migrations` | `sql:read` | 適用済みとして記録されたマイグレーション（新しい順） |
+| `apply_migration` | `sql:run` | マイグレーションを実行し、1つのトランザクションで記録します。データを削除し得る場合は`confirm`を求めます |
+| `rollback_migration` | `sql:run` | マイグレーションを取り消すSQLを実行し、記録を削除します。常に`confirm`を求めます |
+| `list_buckets` | `storage:read` | プロジェクトのストレージバケット |
+| `list_objects` | `storage:read` | バケットの1階層分のフォルダー内容（最大1,000件） |
+| `create_bucket` | `storage:write` | バケットを作成します。publicがtrueでなければ非公開です |
+| `delete_bucket` | `storage:write` | バケットとその中のすべてのファイルを削除します |
+| `list_s3_keys` | `secrets:read` | S3エンドポイント、リージョン、バケット名、キー。シークレットは返しません |
+| `create_s3_key` | `secrets:write` | S3アクセスキーを作成します。シークレットはこの応答にのみ含まれます |
+| `revoke_s3_key` | `secrets:write` | S3アクセスキーを失効させ、次のリクエストから無効にします |
+| `list_db_roles` | `secrets:read` | プロジェクトの追加データベースロール。パスワードは返しません |
+| `create_db_role` | `secrets:write` | 追加データベースロールを作成します。パスワードはこの応答にのみ含まれます |
+| `reset_db_role_password` | `secrets:write` | ログインロールの新しい生成パスワード。この応答にのみ含まれます |
+| `drop_db_role` | `secrets:write` | 追加データベースロールを削除します。そのロールが所有するものはプロジェクトのオーナーに移ります |
+| `list_auth_users` | `auth:read` | プロジェクトの認証のエンドユーザー（1ページ100件） |
+| `get_project_logs` | `logs:read` | プロジェクトのアクティビティ履歴（新しい順）。テキスト、種類、日付で絞り込め、1ページ最大200件 |
+
+### マイグレーション \{#migrations\}
+
+マイグレーションツールと[CLI](/docs/cli)（`basefyio migration up`）は、プロジェクトのデータベースの`_bf_migrations`テーブルという1つの記録を共有します。エージェントが`20261222093000_add_orders.sql`を適用した場合、エージェントが同じ名前でSQLを`migrations`フォルダーに保存していれば、CLIはそのファイルを適用済みとみなします。
+
+- **全部成功か、何も残らないか。** SQLとその記録は1つのトランザクションで実行されます。文が失敗すると何も残りません。そのため`BEGIN`と`COMMIT`は拒否され、`CREATE INDEX CONCURRENTLY`のようにPostgreSQLがトランザクション内で許可しない文も拒否されます。
+- **一度だけ。** すでに記録されている名前は拒否されます。
+- **CLIのファイルはそのまま使えます。** `-- up`と`-- down`のセクションがある場合、`apply_migration`は前者だけを、`rollback_migration`は後者だけを実行します。サーバーは逆向きのSQLを保持しないため、ロールバックではそれを渡す必要があります。
+- **確認。** 何かをdropまたはtruncateするマイグレーション、すべての行を削除または更新するもの、`DO`ブロックを含むものは、エージェントが`confirm: true`を送るまで拒否されます。ロールバックは常にそうです。拒否の応答は、まずユーザーに確認するようエージェントに伝えます。これは事故を防ぐためのものです。`sql:run`を持つトークンは`run_sql`で同じSQLを実行できるため、その権限は信頼できるエージェントにだけ与えてください。
+
+読み取り専用トークン（`sql:run`のない`sql:read`）には、`list_migrations`だけが表示されます。
+
+### ログ \{#logs\}
+
+`get_project_logs`はプロジェクトのアクティビティ履歴を読み取ります。**ログ**ページと同じ項目です。関数の出力には`get_function_logs`を使ってください。PostgreSQLのサーバーログはMCPからは利用できません。
+
+### 関数 \{#functions\}
+
+これらのツールで、エージェントはプロジェクトの[関数](/docs/functions)を作成、デプロイ、呼び出し、デバッグできます。関数APIと同じルールに従います：プロジェクトで関数が有効であること、変更にはチームの認証情報の権限が必要であること、コードを配置したりserviceキーで実行させたりするツールには`secrets:write`も必要であること。2つの権限が必要なツールは、トークンが両方を持つ場合にのみ表示されます。
+
+| ツール | 権限 | 内容 |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | プロジェクトの関数：名前、認証モード、有効かどうか、有効なバージョン |
+| `get_function` | `functions:read` | 1つの関数と保存されたバージョン、最新のビルドログ |
+| `deploy_function` | `functions:write` + `secrets:write` | ソースファイルを新しいバージョンとしてデプロイします（最大200ファイル、2 MB）。初回のデプロイで関数が作成されます |
+| `activate_function_version` | `functions:write` + `secrets:write` | 保存されたバージョンを実行されるものにします。ロールバックの方法です |
+| `delete_function` | `functions:write` | 関数、そのスケジュール、すべてのバージョンを削除します |
+| `invoke_function` | `functions:write` | プロジェクトのanonキー（またはserviceキー。この場合は`secrets:read`も必要）で関数を呼び出します。応答の先頭32 KBを返します |
+| `get_function_logs` | `functions:read` | レベル、テキスト、時刻、呼び出しで絞ったログ行（最大200件） |
+| `get_function_metrics` | `functions:read` | 1h、24h、7d、14dにわたる呼び出し数、エラー、コールドスタート、実行時間 |
+| `list_function_invocations` | `functions:read` | 呼び出し履歴、または1回の呼び出しとそのログ行 |
+| `list_function_secrets` | `functions:read` + `secrets:read` | シークレットの名前とダイジェスト。値は返しません |
+| `set_function_secrets` | `functions:write` + `secrets:write` | シークレットの作成または置き換え。応答には名前とダイジェストのみが含まれます |
+| `unset_function_secret` | `functions:write` + `secrets:write` | シークレットを削除します |
+| `list_function_schedules` | `functions:read` | cronのスケジュールと、次回と前回の実行 |
+| `create_function_schedule` | `functions:write` + `secrets:write` | cronのスケジュールで関数を実行します |
+| `update_function_schedule` | `functions:write` + `secrets:write` | スケジュールのcron、タイムゾーン、ペイロード、再試行、オンオフを変更します |
+| `run_function_schedule` | `functions:write` + `secrets:write` | スケジュールを今すぐ1回実行します |
+| `delete_function_schedule` | `functions:write` | スケジュールを削除します |
+| `list_function_triggers` | `functions:read` | 関数のデータベース、ストレージ、認証のトリガー |
+| `add_function_trigger` | `functions:write` + `secrets:write` | データベース、ストレージ、認証のイベントで関数を呼び出します |
+| `remove_function_trigger` | `functions:write` | トリガーと、キューにあるそのイベントを削除します |
+| `list_function_events` | `functions:read` | トリガーと非同期呼び出しの配信（デッドレターを含む） |
+| `retry_function_events` | `functions:write` + `secrets:write` | 1件のイベント、またはすべてのdeadイベントを再実行します |
+
+デプロイは、パスと内容（バイナリーファイルは`base64`）の一覧としてファイルを受け取ります。パスは相対でなければなりません。絶対パス、`..`のセグメント、バックスラッシュは、何かが保存される前に拒否され、その後アップロードは他と同じように検査されます。大きな関数は[CLI](/docs/functions-quickstart)でデプロイしてください。
+
+`invoke_function`は、アプリとまったく同じように関数の公開経路を通ります。認証モード、月間の割り当て、レート制限が適用され、呼び出しは呼び出し履歴に残ります。認証情報やルーティングのヘッダー（`authorization`、`apikey`、`cookie`、`host`、`x-bf-*`、`x-forwarded-*`）は送れません。本文は最大256 KBで、応答に現れるプロジェクトキーは`[redacted project key]`に置き換えられます。
+
+## アクセスの適用方法 \{#how-access-is-enforced\}
+
+- **すべてのリクエストを改めて確認します。** サーバーはセッションを保持しません。失効または期限切れのトークンは、次のリクエストで拒否されます。
+- **呼び出しのたびにプロジェクトを確認します。** プロジェクトを指定するツールは、トークンの所有者がそのプロジェクトのチームのメンバーである場合にのみ実行されます。1つのチームに限定されたトークンは、他のチームのプロジェクトには到達できません。
+- **読み取り専用SQLはデータベースが強制します。** `query_sql`はSELECT、WITH、VALUES、TABLE、EXPLAINの文を1つ受け付け、読み取り専用トランザクションで実行してロールバックするため、関数の中に隠れた書き込みも失敗します。
+- **シークレットは返しません。** データベースのパスワード、プロジェクトキー、接続文字列を返すツールはなく、プロジェクトキーをローテーションしたり表示したり、プロジェクトを削除したりするツールもありません。`secrets:write`の下の例外は次のとおりです：`create_s3_key`は新しいキーのシークレットを一度だけ返し、`create_db_role`と`reset_db_role_password`はロールのパスワードを一度だけ返します（ダッシュボードと同じです）。監査ログには保存されません。関数のシークレットの値は書き込むだけで、読み戻されません。関数のツールは名前とダイジェストだけを返します。
+- **オーナー権限。** データとSQLのツールは、ダッシュボードと同じくプロジェクトのオーナーの権限で動作し、行レベルセキュリティによる絞り込みはありません。`run_sql`はテーブルをdropできます。SQLエディターを任せられるエージェントにだけ与えてください。
+- **上限。** トークンごとに1分あたり120リクエスト、1ページ最大200行で、100,000文字を超える応答は切り詰められ、その旨が示されます。
+- **監査。** すべてのツール呼び出しは、トークン、ツール、プロジェクト、結果とともに記録されます。引数は記録されません。
+
+## プロトコルの詳細 \{#protocol-details\}
+
+- エンドポイント：`POST {{API_URL}}/api/mcp`（Streamable HTTP、ステートレス、JSON応答）
+- `Accept: application/json, text/event-stream`を送ってください。応答は`Content-Length`を持つ通常のJSONで、イベントストリームにはなりません
+- 認証：`Authorization: Bearer bf_pat_...`。ダッシュボードセッションは受け付けません
+- トークンがない、失効している、期限切れの場合は`401`、MCPの権限がないトークンは`403`、拒否されたツール呼び出しは理由を示すエラー結果を返します

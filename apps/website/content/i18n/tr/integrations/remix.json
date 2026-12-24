@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Remix: loader ve action’lı veritabanı backend’i",
+  "description": "Veritabanı erişimi, kimlik doğrulama ve depolama için basefyio’yu Remix ile kullanın. basefyio-js SDK’sı sunucu tarafı veri erişimi için Remix loader ve action’larına uyar.",
+  "intro": "Remix’in loader ve action’ları backend çağrıları için doğal bir yerdir. Her istekte basefyio verisini okuyup değiştirmek için basefyio-js’i sunucu tarafında kullanın.",
+  "setupTitle": "Sunucu istemcisi oluşturun",
+  "setupNote": "Anahtarlar tarayıcıya hiç ulaşmasın diye istemciyi bir .server dosyasında tutun. Servis anahtarını yalnızca güvenilen işlemler için kullanın.",
+  "usageTitle": "Bir route’ta veri yükleyin",
+  "benefits.0.title": "Tasarım gereği sunucu tarafı",
+  "benefits.0.body": "Loader ve action’lar sunucuda çalışır; anahtarlar ve sorgular istemciden uzak kalır.",
+  "benefits.1.title": "Action’larla değişiklik",
+  "benefits.1.body": "Form gönderimlerinde basefyio verisi eklemek ve güncellemek için action’ları kullanın.",
+  "benefits.2.title": "Tam backend dahil",
+  "benefits.2.body": "Tek bir SDK’dan veritabanı, kimlik doğrulama ve depolama.",
+  "faqs.0.question": "Remix’te basefyio istemcisi nerede durmalı?",
+  "faqs.0.answer": "Tarayıcıya asla paketlenmesin diye bir .server dosyasında. Loader ve action’lar veri erişimi için onu içe aktarır.",
+  "faqs.1.question": "Remix’te kimlik doğrulamayı nasıl ele alırım?",
+  "faqs.1.answer": "bf.auth ile kimlik doğrulayın, oturumu bir Remix çerez oturumunda saklayın ve loader ile action’larda doğrulayın."
+}

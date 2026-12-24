@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + SolidJS：Solid 应用的后端",
+  "description": "将 basefyio 与 SolidJS 搭配，实现数据库访问、认证和存储。basefyio-js SDK 与 Solid 的 resource 和 signal 配合简洁。",
+  "intro": "SolidJS 提供细粒度响应性；basefyio 为它提供后端。用 createResource 和 basefyio-js SDK 加载数据。",
+  "setupTitle": "创建客户端",
+  "setupNote": "在浏览器中使用 anon 密钥；行级安全在数据库层面执行访问控制。",
+  "usageTitle": "用 resource 加载数据",
+  "benefits.0.title": "与 resource 配合",
+  "benefits.0.body": "createResource 与异步 SDK 调用天然契合，用于获取数据。",
+  "benefits.1.title": "内含完整后端",
+  "benefits.1.body": "数据库、认证和存储集于一个 SDK。",
+  "benefits.2.title": "标准 SQL",
+  "benefits.2.body": "真正的 SQL 和行级安全，可用 pg_dump 完全移植。",
+  "faqs.0.question": "basefyio-js 能在 SolidStart 中使用吗？",
+  "faqs.0.answer": "能。SolidStart 支持服务器端和客户端代码，SDK 在两端都能运行。客户端使用 anon 密钥，服务密钥只在服务器函数中使用。",
+  "faqs.1.question": "在 SolidJS 中如何处理认证？",
+  "faqs.1.answer": "把 bf.auth 封装在 context 或 store 中，并用 bf.auth.onAuthStateChange 让当前用户保持响应式。"
+}

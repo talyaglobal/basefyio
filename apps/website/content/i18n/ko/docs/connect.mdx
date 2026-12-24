@@ -1,0 +1,229 @@
+---
+title: "외부 데이터베이스 접속"
+heading: "외부 데이터베이스 접속"
+description: "pgAdmin, DBeaver, DataGrip, TablePlus 또는 터미널 같은 외부 도구에서 basefyio 프로젝트 데이터베이스에 접속합니다."
+nav: "연결"
+icon: "link"
+keywords: ["데이터베이스 url","postgres","psql","pgadmin","dbeaver","연결 문자열","직접 연결"]
+appliesTo: "Hosted and self-hosted"
+---
+
+모든 basefyio 프로젝트에는 표준 SQL 클라이언트로 접속할 수 있는 자체 데이터베이스가 포함됩니다. pgAdmin, DBeaver, DataGrip, TablePlus 또는 일반 `psql` 터미널을 사용하세요. 특정 업체에 종속되지 않습니다.
+
+## 연결 정보 찾기 \{#finding-your-connection-details\}
+
+[basefyio 대시보드]({{APP_URL}})에서 프로젝트를 열고 사이드바의 **연결**로 이동합니다. 다음 항목이 표시됩니다.
+
+| 항목 | 설명 |
+| --- | --- |
+| **Host** | 외부 데이터베이스 호스트 이름(예: `db.basefyio.com`) |
+| **Port** | 연결 풀러 포트(기본값 `6432`) |
+| **Database** | 프로젝트의 데이터베이스 이름 |
+| **User** | 프로젝트의 데이터베이스 사용자 이름 |
+| **Password** | 데이터베이스 비밀번호. **표시** 또는 **복사**를 클릭하기 전까지 가려집니다(연결 페이지에서 재설정 가능) |
+| **Connection URI** | 전체 연결 문자열. 같은 방식으로 가려지며, 그대로 복사해 붙여 넣습니다 |
+
+### 비밀번호와 키 표시 \{#revealing-the-password-and-keys\}
+
+데이터베이스 비밀번호, 읽기 전용 및 추가 역할의 비밀번호, 이를 담은 URI, service 키는 연결 페이지에서 가려져 있습니다. **표시**는 값을 보여주고 **복사**는 클립보드에 넣습니다. **ENV 복사**는 실제 값이 담긴 환경 변수 블록을 복사합니다. 대시보드, API, MCP 도구가 읽는 프로젝트 상세 정보에는 이러한 값이 절대 포함되지 않습니다.
+
+- 팀 소유자와 관리자가 표시할 수 있으며, *데이터베이스 비밀번호 재설정* 권한이 있는 역할도 가능합니다. 다른 멤버에게는 가려진 정보가 보입니다.
+- 값을 표시할 때마다 누가 했는지 프로젝트 활동 로그에 기록됩니다.
+- service 키는 애플리케이션이 처음 사용하기 전까지만 표시됩니다. 그 후에는 교체하거나 **API 키**에서 secret 키를 만드세요.
+- 연결 페이지의 **빠른 연결용 AI 프롬프트**에는 비밀번호나 service 키가 절대 포함되지 않습니다. 자리표시자가 담겨 있으므로, 어시스턴트에 붙여 넣어도 자격 증명이 전달되지 않습니다.
+- 스크립트에서는 대시보드 세션으로 `POST /api/projects/:id/secrets/reveal`을 호출하면 값을 반환하며, API 토큰은 거부됩니다. CLI의 `basefyio link`와 `basefyio status --show-keys`가 이를 사용합니다.
+
+## pgAdmin \{#pgadmin\}
+
+1. pgAdmin을 열고 **Servers** → **Register** → **Server**를 오른쪽 클릭합니다.
+2. **General** 탭에서 이름을 지정합니다(예: 프로젝트 이름).
+3. **Connection** 탭에 다음을 입력합니다.
+
+   - **Host:** 연결 페이지의 Host
+   - **Port:** `6432`
+   - **Maintenance database:** Database 이름
+   - **Username:** User
+   - **Password:** Password("Save password" 선택)
+4. **Save**를 클릭합니다.
+
+## DBeaver \{#dbeaver\}
+
+1. **New Database Connection**을 클릭합니다(또는 <kbd>Ctrl+Shift+N</kbd>).
+2. **PostgreSQL**을 선택하고 **Next**를 클릭합니다.
+3. 다음을 입력합니다.
+
+   - **Host:** Host 값
+   - **Port:** `6432`
+   - **Database:** Database 이름
+   - **Username:** User
+   - **Password:** Password
+4. **Test Connection**을 클릭해 확인한 다음 **Finish**를 클릭합니다.
+
+## DataGrip / TablePlus \{#datagrip-tableplus\}
+
+두 도구 모두 전체 연결 URI를 붙여 넣을 수 있습니다. 연결 페이지에서 **풀러 연결 URI**를 복사해 "URL" 또는 "Import from URL" 필드에 붙여 넣으세요.
+
+## 터미널(psql) \{#terminal-psql\}
+
+대시보드에서 연결 URI를 복사해 실행합니다.
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+URI를 연결 페이지의 실제 **풀러 연결 URI**로 바꾸세요.
+
+**TLS가 필수입니다.** 암호화 없는 `db.basefyio.com` 연결은 거부됩니다. 모든 연결 문자열에 `sslmode=require`를 추가하세요(이 페이지의 예시처럼). 호스트, 포트, 사용자, 비밀번호는 동일합니다. `require`는 연결을 암호화하지만 응답하는 상대가 누구인지는 확인하지 않습니다. 이것도 확인하려면 [서버 검증](#verify-full)의 설명대로 프로젝트의 CA를 사용하세요.
+
+## 서버 검증(verify-full) \{#verify-full\}
+
+각 프로젝트에는 해당 프로젝트만을 위해 만든 자체 인증 기관(CA)이 있습니다. 클라이언트는 CA를 사용해 중간의 누군가가 아닌 프로젝트의 데이터베이스와 통신하는지 확인합니다. 풀러가 암호화된 연결 안에서 비밀번호를 요청하기 때문에 이것이 중요합니다. 서버를 검증하지 않는 클라이언트는 응답하는 누구에게든 비밀번호를 넘겨줍니다.
+
+연결 페이지에는 **검증된 연결** 섹션이 있고(**Raw 편집기** 탭에는 이 섹션을 여는 버튼이 있는 안내가 있음), **설정 → 데이터베이스 TLS**에는 CA의 지문과 만료일이 표시됩니다. 프로젝트의 읽기 전용 역할과 추가 데이터베이스 사용자는 각자의 항목에서 동일한 검증 문자열을 받습니다. 이 모든 것은 프로젝트에 인증서가 생기고 검증 주소를 사용할 수 있게 되면 나타납니다. 그전까지 페이지는 이전과 같고 위의 연결 문자열은 그대로 작동합니다.
+
+1. **CA 인증서 다운로드**를 클릭합니다(또는 로그인 없이 스크립트로 가져옵니다).
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
+   ```
+
+2. 선택 사항: 페이지의 **SHA-256 지문**을 받은 사본과 비교합니다.
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. **검증된 연결** 섹션에서 문자열을 복사해 `sslmode=verify-full`과 `sslrootcert=basefyio-ca.crt`로 연결합니다.
+
+CA는 프로젝트 자체 주소 `<project-id>.db.basefyio.com`에만 유효하므로 다른 호스트를 보증할 수 없습니다. 서버 인증서는 같은 CA 아래에서 매년 자동으로 갱신되므로 다시 다운로드할 필요가 없습니다. 페이지의 문자열은 `db.basefyio.com`이 아니라 프로젝트 자체 주소를 사용합니다. 이전 문자열은 계속 작동합니다.
+
+### 검증할 수 있는 연결 \{#which-connections-can-be-verified\}
+
+호스팅 서비스에서는 두 연결 모두 각각 프로젝트 자체 주소에서 프로젝트의 CA로 검증할 수 있습니다. 포트 `6432`의 **풀러**와 포트 `5432`의 **직접 연결**입니다. **검증된 연결**에서 하나를 선택하세요.
+
+이전 주소 `db.basefyio.com:6432`는 계속 작동합니다. 이 주소는 모든 프로젝트가 공유하는 인증서 하나를 제시하므로 연결은 암호화되지만(`sslmode=require`) 프로젝트의 CA로 확인할 수는 없습니다. 풀러를 검증하려면 호스트를 프로젝트 주소로 바꾸고 `sslmode=verify-full`을 사용하세요. 포트, 사용자, 비밀번호, 데이터베이스는 그대로입니다.
+
+| | 풀러 | 직접 연결 |
+| --- | --- | --- |
+| 포트 | `6432` | `5432` |
+| 프로젝트의 CA로 검증 | 가능, 프로젝트 주소에서 | 가능 |
+| 연결 | 풀링, 트랜잭션 모드 | PostgreSQL에 바로 연결되는 세션 하나 |
+| 용도 | 애플리케이션 트래픽 | 마이그레이션, `LISTEN`/`NOTIFY`, 권고 잠금, 세션 수준 prepared statement |
+| 한도 | 플랜의 풀러 한도 | 프로젝트당 동시 세션 상한, 페이지에 표시 |
+
+애플리케이션 트래픽은 풀러에 두세요. 직접 세션은 프로젝트 하나가 데이터베이스 연결을 모두 써 버리지 않도록 제한됩니다. 연결 페이지에 프로젝트의 한도가 표시됩니다. 이 한도는 직접 연결을 받는 API 레플리카별로 계산되며, 플랫폼 전체의 직접 세션 상한도 적용되므로 보장이 아닌 최대치로 여기세요. 한도를 넘는 연결은 SQLSTATE `53300`(too many connections)으로 거부됩니다. 풀러에는 이런 상한이 없습니다. 직접 연결 선택지는 프로젝트에서 사용할 수 있을 때만 나타납니다. TLS를 사용하지 않는 연결이나 프로젝트 외부의 역할 또는 데이터베이스에 대한 연결은 거부됩니다.
+
+### 클라이언트 예시 \{#client-examples\}
+
+예시는 직접 연결을 사용합니다. 풀러는 포트만 다릅니다(`6432`). 문자열은 `DIRECT_URL`에서 읽으며, 실행을 시작하는 폴더에 `basefyio-ca.crt`가 있어야 합니다. `[YOUR-PASSWORD]`를 연결 페이지의 비밀번호로 바꾸세요.
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+**Prisma**에는 다른 형식의 문자열을 사용하세요. Prisma는 `sslmode=verify-full`을 주면 서버를 검증하지 않습니다. `sslcert`, `sslaccept=strict`와 함께 `sslmode=require`를 주면 검증합니다.
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+상대 `sslcert` 경로는 작업 디렉터리가 아니라 `schema.prisma`가 있는 폴더를 기준으로 읽습니다. 이는 `prisma migrate`와 런타임의 클라이언트 모두에 해당합니다(Prisma 5.22로 확인). 스키마 파일이 코드와 함께 배포되지 않을 수 있는 배포된 앱에서는 절대 경로를 사용해야 합니다.
+
+**JDBC**의 pgjdbc 드라이버는 URL에서 같은 두 매개변수를 받습니다(Java 21에서 pgjdbc 42.7로 확인).
+
+```text
+jdbc:postgresql://<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+사용자와 비밀번호는 드라이버 속성으로 전달하세요. `sslrootcert`는 전체 경로를 주지 않으면 작업 디렉터리에서 읽습니다. 다른 프로젝트의 CA와 잘못된 호스트 이름은 모두 거부됩니다.
+
+`channel_binding=require`(pgjdbc에서는 `channelBinding=require`)는 설정하지 마세요. 이 엔드포인트에서는 작동하지 않으며 기본값은 작동합니다.
+
+두 주소 모두 `sslnegotiation=direct`(psql 및 libpq 17 이상)와 `max_protocol_version=latest`(psql 및 libpq 18)도 받습니다. 두 옵션은 선택 사항입니다.
+
+## Prisma, Drizzle, ORM \{#prisma-drizzle-and-orms\}
+
+연결 페이지의 **Raw 편집기** 탭에 있는 연결 문자열을 사용하세요. 환경 변수 두 개가 제공됩니다.
+
+- `DATABASE_URL`: 연결 풀러(런타임 쿼리용)
+- `DIRECT_URL`: 마이그레이션과 스키마 푸시용 연결. 호스팅 서비스에서는 `DATABASE_URL`과 같은 풀러 주소이며, 검증된 연결이 이 두 변수를 바꾸지는 않습니다. 서버를 검증하는 풀러 또는 직접 연결 문자열은 [서버 검증](#verify-full)을 참고하세요.
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+Prisma 스키마에서는 다음과 같습니다.
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## 연결 풀링 \{#connection-pooling\}
+
+모든 외부 연결은 **트랜잭션 모드**로 실행되는 연결 풀러를 거칩니다. 즉:
+
+- 수천 개의 클라이언트 연결이 더 작은 데이터베이스 연결 집합에 다중화됩니다.
+- 각 트랜잭션은 지속되는 동안 전용 데이터베이스 연결을 받습니다.
+- 유휴 연결은 자동으로 풀에 반환됩니다.
+
+대부분의 용도(쿼리, ORM, GUI 도구)에서는 풀러가 투명하게 작동합니다. 세션 수준 기능(예: `LISTEN`/`NOTIFY`, 권고 잠금, 트랜잭션 이후에도 유지되어야 하는 `SET`, 트랜잭션에 걸친 prepared statement)은 풀러를 통해 사용할 수 없습니다. 연결 페이지의 **검증된 연결**에 **직접 연결** 선택지가 있으면 이런 용도에 사용하세요([서버 검증](#verify-full) 참고). 선택지가 없으면 변경 알림에는 [실시간](/docs/realtime)을, 스키마 변경에는 SQL 편집기를 사용하세요. 운영자가 직접 엔드포인트를 구성한 설치에서는 연결 페이지에 다음 항목이 표시됩니다: **직접 연결(풀러 없음)**.
+
+**세션 한도.** 릴리스 5.4.6 이후에 만든 프로젝트의 데이터베이스 사용자는 `statement_timeout = 60s`와 `idle_in_transaction_session_timeout = 5min`이 적용됩니다. 더 긴 구문은 취소되고, 열린 트랜잭션 안에서 유휴 상태로 남은 세션은 종료됩니다. 세션은 긴 마이그레이션 등을 위해 `SET statement_timeout = '5min'`(제한 없음은 `0`)으로 자체 한도를 높일 수 있습니다. 이전 프로젝트에는 이런 한도가 없습니다.
+
+## 비밀번호 관리 \{#password-management\}
+
+대시보드의 **연결** 페이지에서 데이터베이스 비밀번호를 재설정할 수 있습니다. 강력한 비밀번호를 생성하거나 직접 설정하세요. 재설정 후에는:
+
+- `.env` 파일과 연결된 모든 도구의 비밀번호를 업데이트하세요.
+- 이전 비밀번호를 사용하는 활성 연결은 끊어집니다.
+- 새 비밀번호는 즉시 적용됩니다.
+
+## 보안 \{#security\}
+
+- 데이터베이스 비밀번호를 버전 관리에 커밋하지 마세요.
+- 로컬 개발에는 `.env` 파일(`.gitignore`에 추가)을 사용하세요.
+- 프로덕션 배포에는 호스팅 플랫폼의 시크릿 관리 기능을 사용하세요.
+- 연결은 TLS를 사용해야 합니다(`sslmode=require`). 평문 연결은 거부됩니다.
+- 가능한 곳에서는 항상 프로젝트의 CA로 서버를 검증하세요(`sslmode=verify-full`). [서버 검증](#verify-full)을 참고하세요.
+
+---
+
+데이터베이스 클라이언트 없이 REST API로 접근하려면 [API 레퍼런스](/docs/api)를 참고하세요. SDK 연동은 [SDK 문서](/docs/sdk)를 참고하세요.

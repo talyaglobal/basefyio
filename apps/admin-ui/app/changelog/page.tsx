@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { ChangelogEntry } from '@/lib/changelog';
+import { changelogUrl, entryLanguage } from '@/lib/changelog-language';
 
 const PAGE_SIZE = 5;
 
@@ -40,19 +41,20 @@ export default function PublicChangelogPage() {
   const t = useTranslations('changelog.list');
   const tKind = useTranslations('changelog.kind');
   const format = useFormatter();
+  const locale = useLocale();
   // An entry carries a calendar date: read and written as UTC, so no time zone moves it.
   const written = (date: string, month: 'short' | 'long', day?: 'numeric') =>
     format.dateTime(new Date(`${date}T00:00:00Z`), { year: 'numeric', month, day, timeZone: 'UTC' });
 
   useEffect(() => {
-    fetch('/api/changelog')
+    fetch(changelogUrl(locale))
       .then((r) => r.json())
       .then((data) => {
         setEntries(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [locale]);
 
   const loadMore = useCallback(() => {
     setVisible((v) => Math.min(v + PAGE_SIZE, entries.length));
@@ -187,10 +189,10 @@ export default function PublicChangelogPage() {
                                   )}
                                   <span className="text-xs text-muted-foreground md:hidden">{dateStr}</span>
                                 </div>
-                                <h2 className="mt-3 text-base font-semibold leading-snug group-hover:text-primary transition-colors">
+                                <h2 className="mt-3 text-base font-semibold leading-snug group-hover:text-primary transition-colors" {...entryLanguage(e, locale)}>
                                   {e.title}
                                 </h2>
-                                <p className="mt-2 text-sm leading-relaxed text-muted-foreground line-clamp-2">
+                                <p className="mt-2 text-sm leading-relaxed text-muted-foreground line-clamp-2" {...entryLanguage(e, locale)}>
                                   {e.summary}
                                 </p>
                                 <span className="mt-3 inline-flex items-center text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">

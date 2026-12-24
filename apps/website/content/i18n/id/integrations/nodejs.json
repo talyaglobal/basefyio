@@ -1,0 +1,19 @@
+{
+  "category": "Runtime",
+  "title": "basefyio + Node.js: Akses Data Backend dari Server",
+  "description": "Gunakan basefyio dari Node.js untuk query database, autentikasi, dan penyimpanan. Ideal untuk logika sisi server, job latar belakang, dan skrip dengan SDK basefyio-js.",
+  "intro": "Dari Node.js Anda bisa menjalankan logika sisi server tepercaya terhadap basefyio — job latar belakang, webhook, skrip, dan API — memakai service key untuk akses penuh.",
+  "setupTitle": "Buat klien server",
+  "setupNote": "Di server Anda bisa memakai service key untuk operasi tepercaya yang melewati row-level security. Jangan pernah mengekspos service key ke browser.",
+  "usageTitle": "Jalankan query atau SQL mentah",
+  "benefits.0.title": "Akses server tepercaya",
+  "benefits.0.body": "Gunakan service key untuk job dan tugas admin yang perlu melewati row-level security.",
+  "benefits.1.title": "SQL mentah saat diperlukan",
+  "benefits.1.body": "Jalankan laporan dan query kompleks dengan bf.sql, selain query builder.",
+  "benefits.2.title": "SDK yang sama di mana saja",
+  "benefits.2.body": "Berbagi kode akses data antara server dan klien jika memang sesuai.",
+  "faqs.0.question": "Bisakah saya menjalankan job latar belakang terhadap basefyio?",
+  "faqs.0.answer": "Bisa. Gunakan proses Node.js dengan service key untuk menjalankan job terjadwal, memproses webhook, atau melakukan operasi admin.",
+  "faqs.1.question": "Kapan saya memakai service key dibanding anon key?",
+  "faqs.1.answer": "Gunakan service key hanya di server tepercaya untuk operasi yang harus melewati row-level security. Gunakan anon key untuk apa pun yang bisa dijangkau browser."
+}

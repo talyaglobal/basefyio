@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + Next.js: 앱을 위한 데이터베이스 백엔드",
+  "description": "Next.js에서 basefyio를 데이터베이스 백엔드, 인증, 스토리지, REST API로 사용하세요. basefyio-js SDK로 Server Components, Route Handlers, 클라이언트에서 동작합니다.",
+  "intro": "Next.js는 프런트엔드와 서버 렌더링을 맡고, basefyio는 자체 서버를 세우지 않고도 백엔드(데이터베이스, 인증, 스토리지, REST API)를 제공합니다.",
+  "setupTitle": "클라이언트 만들기",
+  "setupNote": "브라우저와 Server Components에서는 공개 anon 키(행 수준 보안으로 제한)를 사용하세요. 신뢰된 서버 전용 코드에서는 대신 비공개 환경 변수의 service 키를 사용하세요.",
+  "usageTitle": "Server Component에서 데이터 가져오기",
+  "benefits.0.title": "서버와 클라이언트 모두 지원",
+  "benefits.0.body": "SDK는 Server Components, Route Handlers, 브라우저에서 실행되므로 어디서나 같은 백엔드를 조회합니다.",
+  "benefits.1.title": "만들 API 계층이 없음",
+  "benefits.1.body": "테이블을 정의하고 바로 읽으세요. 기본 CRUD를 위해 Next.js API 라우트를 작성할 필요가 없습니다.",
+  "benefits.2.title": "인증 포함",
+  "benefits.2.body": "bf.auth로 로그인을 추가하고 행 수준 보안으로 데이터 범위를 제한하세요.",
+  "faqs.0.question": "basefyio는 Next.js App Router와 함께 동작하나요?",
+  "faqs.0.answer": "예. basefyio-js SDK는 Server Components, Route Handlers, Client Components에서 동작합니다. 클라이언트에서는 공개 anon 키를, service 키는 서버 전용 코드에서만 사용하세요.",
+  "faqs.1.question": "Next.js에서 basefyio 키는 어디에 두나요?",
+  "faqs.1.answer": "공개 anon 키는 클라이언트용 NEXT_PUBLIC_ 환경 변수에 둡니다. service 키는 서버에서만 접근하는 비공개 환경 변수에 두세요."
+}

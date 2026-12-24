@@ -1,0 +1,7 @@
+{
+  "term": "Chave de API",
+  "definition": "Uma chave de API é um token secreto que identifica e autoriza um cliente ao chamar uma API, controlando o acesso e, muitas vezes, os limites de taxa e as permissões.",
+  "body.0": "As chaves de API são uma forma simples de autenticar o acesso programático. O cliente inclui a chave em cada requisição, e o servidor a valida antes de entregar os dados.",
+  "body.1": "As chaves costumam ter escopo definido — uma chave “anon” pública para acesso no lado do cliente, restrita pela segurança em nível de linha, e uma chave service secreta para uso confiável no servidor, que ignora essas restrições.",
+  "body.2": "As chaves devem ficar fora do controle de versão, ser trocadas periodicamente e ser combinadas com controle de acesso no banco de dados, para que o alcance de uma chave vazada seja limitado."
+}

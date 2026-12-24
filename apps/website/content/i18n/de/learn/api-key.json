@@ -1,0 +1,7 @@
+{
+  "term": "API-Schlüssel",
+  "definition": "Ein API-Schlüssel ist ein geheimes Token, das einen Client beim Aufruf einer API identifiziert und autorisiert, den Zugriff steuert und oft Rate-Limits und Berechtigungen bestimmt.",
+  "body.0": "API-Schlüssel sind ein einfacher Weg, programmatischen Zugriff zu authentifizieren. Ein Client sendet den Schlüssel mit jeder Anfrage, und der Server prüft ihn, bevor er Daten ausliefert.",
+  "body.1": "Schlüssel haben oft einen Geltungsbereich — einen öffentlichen anon-Schlüssel für clientseitigen Zugriff, begrenzt durch Row Level Security, und einen geheimen Service-Schlüssel für vertrauenswürdige Server, der diese Einschränkungen umgeht.",
+  "body.2": "Schlüssel gehören nicht in die Versionsverwaltung, sollten regelmäßig rotiert und mit Zugriffskontrolle auf Datenbankebene kombiniert werden, damit ein geleakter Schlüssel nur begrenzten Schaden anrichtet."
+}

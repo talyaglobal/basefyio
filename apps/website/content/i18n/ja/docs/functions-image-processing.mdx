@@ -1,0 +1,35 @@
+---
+title: "関数：画像処理"
+heading: "画像処理"
+description: "basefyioの関数でアップロードされた写真からサムネイルを作り、バケットに保存します。プランごとのメモリとCPUの上限と、端末側でリサイズすべき場合。"
+nav: "画像処理"
+icon: "code"
+keywords: ["関数","画像","サムネイル","JPEG","リサイズ","ストレージ","メモリ","CPU"]
+appliesTo: "Hosted"
+---
+
+関数を使うと、アップロードされた写真をサムネイルに変換し、[ストレージ](/docs/storage)のバケットに保存できます。下のテンプレートはJPEG画像を扱い、JavaScriptだけを使うため、ネイティブライブラリーは不要です。
+
+## 関数 \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+JPEGのバイト列を本文に、32〜1024の幅をクエリに指定して呼び出します：`?width=512`。それ以外の指定がなければ、関数はサムネイルを`image/jpeg`の本文として返します。`&store=<bucket>/<path>.jpg`を追加すると、代わりにserviceキーを使ってサムネイルをバケットに保存し、応答は`{ stored, width, height, bytes }`になります。
+
+## メモリとCPU \{#memory-and-cpu\}
+
+写真のデコードにはメモリとCPUが必要で、どちらも呼び出しごとに上限があります。関数はFreeでは呼び出しごとに128 MBのメモリと1秒のCPU時間、有料プランでは256 MBと2秒を使えます（その他は[上限の表](/docs/functions-acceptable-use#limits-per-plan)を参照してください）。
+
+4メガピクセルの写真には、約100 MBのメモリと、Freeプランの呼び出しあたり1秒を超えるCPU時間が必要です。どちらかの上限を超えた呼び出しは、502 `function_crashed`で停止されます。大きな写真には有料プランを使うか、**まず端末側でリサイズしてください**。どのスマートフォンやブラウザーもアップロード前に画像を縮小でき、元の写真を送るより安く速く済みます。リクエストとレスポンスの本文は10 MBまでです。
+
+## アプリからの呼び出し \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+他のクライアントも同じ方法でバイト列を送ります：Dartでは型付きのバイトデータ、Swiftでは`.data(bytes, contentType: "image/jpeg")`です。[クイックスタート](/docs/functions-quickstart)を参照してください。

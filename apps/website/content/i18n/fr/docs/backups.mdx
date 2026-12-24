@@ -1,0 +1,81 @@
+---
+title: "Sauvegardes et PITR"
+heading: "Sauvegardes et restauration à un instant donné"
+description: "Sauvegardes et restauration à un instant donné : sauvegardes de base nocturnes, archivage continu des changements, et comment restaurer un projet ou le ramener à un moment précis."
+nav: "Sauvegardes et PITR"
+icon: "harddrive"
+keywords: ["sauvegarde","restauration","instant donné","pitr","récupération","wal","instantané","annuler"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio protège la base de données de chaque projet à deux niveaux : une sauvegarde nocturne à partir de laquelle vous pouvez restaurer, et la restauration à un instant donné (PITR), qui ramène la base de données à un moment de votre choix, de sorte qu’un `DELETE` accidentel à 14 h 32 peut être annulé en restaurant à 14 h 31.
+
+> **Service hébergé.** Les sauvegardes nocturnes des projets actifs s’exécutent automatiquement et sont conservées 14 jours. La restauration d’un projet à la seconde près depuis le tableau de bord n’est pas proposée aujourd’hui sur le service hébergé : le panneau Restauration à un instant donné refuse les nouvelles restaurations, et une restauration aboutit à l’instantané nocturne le plus proche. Si vous devez récupérer des données, écrivez à [support@basefyio.com](mailto:support@basefyio.com) et nous vous aiderons immédiatement. Les installations auto-hébergées offrent la restauration exacte décrite ci-dessous.
+
+## Fonctionnement \{#how-it-works\}
+
+- **Sauvegardes nocturnes** : effectuées automatiquement pour chaque projet, sans rien à configurer. La page de sauvegarde d’un projet les liste avec leur état, et indique notamment s’il a été prouvé que la plus récente peut être restaurée.
+- **Sauvegardes de base et archive des changements** : les sauvegardes de base s’exécutent chaque nuit et couvrent tout le cluster de bases de données ; elles ne peuvent donc pas être lancées projet par projet. Entre elles, les changements sont archivés en continu.
+- **Exports manuels** : un export que vous lancez depuis la page de sauvegarde est conservé 24 heures, puis supprimé automatiquement ; téléchargez-le avant. Un nouvel export ne supprime pas le précédent, mais un export de plus de 24 heures a déjà disparu. Télécharger un export expiré répond `410` avec un message qui l’indique.
+- **Conservation** : les sauvegardes nocturnes des projets et les sauvegardes des bases de documents sont conservées 14 jours, à compter du moment où la sauvegarde a été faite, et les copies plus anciennes sont supprimées selon le calendrier prévu. La sauvegarde la plus récente d’un projet qui existe encore est toujours conservée, quel que soit son âge, par exemple quand le projet est en pause. La page de sauvegarde indique quand chaque sauvegarde a été faite. Quand la restauration exacte est proposée (voir la note en haut de page), la fenêtre de restauration à un instant donné est de 7 jours. La fenêtre de restauration est affichée dans le tableau de bord avec son début, le point le plus ancien que la restauration exacte peut atteindre, le dernier moment restaurable et la durée de conservation en jours.
+
+## Restaurer une sauvegarde \{#restore-a-backup\}
+
+Ouvrez le projet et choisissez **Sauvegarde**, sélectionnez une sauvegarde et restaurez-la. Par défaut, la restauration crée un **nouveau projet** : l’original reste donc intact ; pour écraser le projet existant, il vous est d’abord demandé de saisir son nom.
+
+- **Les privilèges reviennent tels qu’ils étaient.** Les droits sur les tables et les colonnes, la sécurité au niveau des lignes et les politiques sont restaurés exactement ; une table que vous aviez gardée fermée à l’API reste fermée. Les droits sont reportés sur les rôles du projet qui restaure, et un droit accordé à un rôle extérieur au projet est ignoré. Les sauvegardes faites avant le 7 décembre 2026 ne contiennent aucun droit : leurs tables reçoivent les droits d’API par défaut du projet, et la restauration le signale.
+- **L’écrasement ramène le projet à l’état de la sauvegarde.** Une copie de la base de données actuelle est d’abord enregistrée dans les sauvegardes cloud (conservée 24 heures). Ensuite, les tables, les vues et les séquences absentes de la sauvegarde sont supprimées, puis la sauvegarde est rejouée.
+- **La restauration comme nouveau projet** reprend aussi les paramètres d’accès aux données et les interrupteurs temps réel du projet d’origine.
+- **Les utilisateurs reviennent tels qu’ils étaient**, quand la sauvegarde les contient : le même ID, de sorte que les colonnes `user_id` et les politiques correspondent toujours, les comptes bloqués restent bloqués, les adresses non confirmées restent non confirmées, le numéro de téléphone et les métadonnées sont conservés. Un ID utilisateur est unique sur toute la plateforme : quand vous restaurez comme nouveau projet alors que l’original existe encore, les utilisateurs reçoivent de nouveaux ID, et la restauration indique combien. Les sauvegardes faites avant le 23 décembre 2026 ne contiennent aucune métadonnée utilisateur.
+- **Non inclus :** les mots de passe des utilisateurs (ils se connectent après une réinitialisation du mot de passe), les flux, les webhooks et les secrets.
+
+## Restaurer à un instant donné \{#recover-to-a-point-in-time\}
+
+1. Ouvrez **Sauvegarde** et repérez le panneau *Restauration à un instant donné*.
+2. Choisissez la date et l’heure à restaurer. Le sélecteur inclut les secondes et la confirmation affiche votre fuseau horaire. Une heure hors de la fenêtre de restauration est signalée avant que quoi que ce soit ne s’exécute.
+3. Saisissez `RESTORE` pour confirmer, puis choisissez **Restaurer la base de données**.
+4. La boîte de dialogue suit la restauration étape par étape : attente d’un créneau, vérification des sauvegardes, téléchargement, relecture des changements, extraction de votre base de données, réécriture. Cela prend généralement plusieurs minutes. Vous pouvez fermer la boîte de dialogue ; la restauration continue et le panneau affiche son état, même après un rechargement.
+
+Les restaurations s’exécutent en arrière-plan, une à la fois sur toute la plateforme : une restauration ne ralentit donc jamais les autres bases de données. Une seule restauration par projet peut être active à la fois, et un projet peut en lancer jusqu’à trois par heure. L’écriture finale dans votre base de données est en tout ou rien : si elle échoue, ou si la restauration dépasse sa limite de temps, elle est annulée et vos données restent telles qu’elles étaient. Une restauration qui échoue en donne la raison dans la boîte de dialogue et dans le journal d’activité du projet.
+
+### Avec l’API \{#over-the-api\}
+
+Quand la restauration exacte n’est pas proposée (voir la note en haut de page), `POST /api/projects/{id}/pitr/restore` est refusé avec `503` et le panneau indique que la restauration exacte n’est pas disponible pour le moment. La suite de cette section décrit la route lorsque la restauration est activée.
+
+`POST /api/projects/{id}/pitr/restore` avec `{ "targetTime": "2026-11-20T14:31:00Z" }` répond `202` avec un job (`jobId`, `status`, `phase`, `message`). Interrogez `GET /api/projects/{id}/pitr/restore/{jobId}` jusqu’à ce que `status` soit `succeeded` ou `failed` ; `GET /api/projects/{id}/pitr/status` renvoie le job le plus récent. Une seconde restauration pendant qu’une autre est active répond `409` avec l’ID du job actif ; plus de trois par heure répondent `429`. Les tokens ont besoin de `backups:write` pour lancer une restauration et de `backups:read` pour lire son état. Quand la restauration à un instant donné n’est pas proposée (voir la note en haut de page), `POST /pitr/restore` répond `503` avec `Point-in-time recovery is paused by the platform team` ; `GET /pitr/status` continue de fonctionner. Rien n’est perdu : les sauvegardes nocturnes continuent, et une restauration depuis la page de sauvegarde aboutit à l’instantané nocturne le plus proche.
+
+La restauration exacte remonte jusqu’au début de l’archive continue. Pour une heure antérieure, la base de données est restaurée à l’instantané le plus proche, et le panneau l’indique. Un nouveau projet n’a aucune sauvegarde de base avant la première exécution nocturne : la restauration devient disponible après celle-ci.
+
+## Copies hors site \{#off-site-copies\}
+
+Une copie hors site est une seconde copie de vos sauvegardes dans un bucket compatible S3 situé ailleurs, pour que la perte de l’hôte n’entraîne pas la perte des sauvegardes. C’est un paramètre de la plateforme qui reste désactivé tant que l’opérateur n’a pas configuré un bucket et une clé de chiffrement ; la page **Sauvegarde** du projet indique si les copies sont activées et chiffrées, ainsi qu’une étiquette **Hors site** sur chaque sauvegarde qui a une copie.
+
+- **Ce qui est copié :** les archives nocturnes des projets, les sauvegardes de base et les segments du journal des changements du cluster, et les sauvegardes des bases de documents. Chacun est copié juste après sa création, et une réconciliation nocturne à 05:00 UTC copie ce qui a été manqué.
+- **Chiffrement :** les copies sont chiffrées en AES-256-GCM avant de quitter le serveur. Rien n’est envoyé sans chiffrement, sauf si l’opérateur l’autorise explicitement. Conservez la clé hors du serveur : sans elle, les copies sont illisibles.
+- **Conservation :** basefyio ne supprime jamais les copies ; c’est la règle de cycle de vie du bucket qui décide de leur durée de conservation.
+
+Auto-hébergement : définissez `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` et `BACKUP_S3_SECRET_KEY` sur l’API. La liste complète des variables, des exemples de bucket et la façon de déchiffrer une copie se trouvent dans [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md).
+
+## Une sauvegarde est-elle chiffrée ? \{#is-a-backup-encrypted\}
+
+Chaque entrée renvoyée par `GET /api/projects/{id}/backups` possède un indicateur `encrypted`. Il vaut `true` quand basefyio a lui-même chiffré ce fichier de sauvegarde (AES-256-GCM) avant de le stocker. C’est le cas des archives nocturnes sur les serveurs où l’opérateur a défini une clé de sauvegarde et activé le chiffrement local ; les exports manuels sont toujours des fichiers zip simples que vous téléchargez, `false` est donc normal pour eux. L’indicateur ne décrit pas le chiffrement du disque ou du stockage d’objets sous-jacent, et basefyio n’en rend pas compte. Les copies hors site relèvent d’un réglage distinct et sont chiffrées comme décrit ci-dessus.
+
+## Vérification de restauration \{#restore-verification\}
+
+Une sauvegarde que personne n’a restaurée n’est qu’un espoir : la plateforme en restaure donc une pour vous, tant que la vérification de restauration est activée pour la plateforme (voir **SKIPPED** ci-dessous). Chaque jour à 05:00 UTC, elle choisit les quatre projets qui n’ont pas été vérifiés depuis le plus longtemps, restaure l’archive nocturne la plus récente de chacun dans une base de données jetable, compare le nombre de lignes des tables avec celui enregistré au moment de la sauvegarde, supprime la base jetable et enregistre le résultat. Elle tourne sur les projets, quatre par exécution, de sorte que chaque projet ayant une sauvegarde récente est vérifié en quelques jours.
+
+- **PASSED** : aucune erreur de restauration, et toutes les tables et tous les nombres concordent.
+- **FAILED** : quelque chose ne concorde pas ; les détails listent les tables manquantes, les nombres qui diffèrent et les premières erreurs, et l’opérateur est alerté.
+- **SKIPPED** : la vérification n’a pas été exécutée : la plateforme n’a pas de rôle de rejeu restreint configuré (`BACKUP_VERIFY_REPLAY_USER` et `BACKUP_VERIFY_REPLAY_PASSWORD` ; sans lui, aucun exercice de restauration n’a lieu), il n’y a pas encore d’archive, l’archive dépasse le plafond de taille ou il n’y avait pas assez d’espace disque. `Verify now` répond alors `202` avec `{ "status": "SKIPPED", "message": "restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)" }`, et le panneau continue d’afficher *pas encore vérifiée pour ce projet*. Une vérification ignorée n’est pas un échec de votre sauvegarde, et elle ne prouve pas non plus que la sauvegarde peut être restaurée. Les installations auto-hébergées définissent ces deux variables sur l’API (voir [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md)).
+
+La page **Sauvegarde** affiche le dernier résultat et l’historique. Choisissez **Vérifier maintenant** pour lancer immédiatement la vérification de ce projet (la route de l’API est `POST /api/projects/{id}/backups/verify`, qui répond `202`).
+
+## Auto-hébergement : pilote de restauration Kubernetes \{#self-hosting-kubernetes-restore-driver\}
+
+Avec Docker Compose, la restauration à un instant donné utilise les sauvegardes de base et les journaux de changements archivés décrits ci-dessus ; `scripts/enable-pitr.sh` l’active. Un second pilote existe pour les installations qui exécutent la base de données sur Kubernetes avec CloudNativePG : il restaure un seul projet à une heure choisie sans toucher aux autres projets et enregistre d’abord une copie de retour arrière. Il est désactivé par défaut et s’active avec `PITR_CLUSTER_MODE=on` sur l’API ; les nouvelles restaurations peuvent aussi être refusées avec `PITR_RESTORE_ENABLED=false` (l’API répond `503`). Détails : [docs/ops/point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md).
+
+## Bonnes pratiques \{#good-practice\}
+
+- Exportez aussi ce qui compte pour vous : la page **Export** du projet produit une copie que vous détenez vous-même.
+- Essayez d’abord une migration risquée sur une [branche](/docs/branches).
+- La restauration ramène toute la base de données en arrière. Tout ce qui a été écrit après le moment choisi n’est pas dans le résultat.

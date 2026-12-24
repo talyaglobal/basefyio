@@ -1,0 +1,50 @@
+---
+title: "Fungsi: webhook pembayaran"
+heading: "Webhook pembayaran"
+description: "Terima dan verifikasi webhook dari penyedia pembayaran Anda di Fungsi basefyio: periksa tanda tangan HMAC pada body mentah, tolak peristiwa usang, tangani setiap peristiwa satu kali, dan jawab 2xx dengan cepat."
+nav: "Webhook pembayaran"
+icon: "code"
+keywords: ["fungsi","webhook","pembayaran","tanda tangan","hmac","idempotensi","publik","raw body"]
+appliesTo: "Hosted"
+---
+
+Penyedia pembayaran memberi tahu backend Anda apa yang terjadi (pembayaran berhasil, langganan berakhir) dengan mengirim request HTTP ke alamat yang Anda berikan. Fungsi adalah tempat yang baik untuk menerimanya: alamatnya stabil, ia dapat menjaga signing secret tetap di luar aplikasi Anda, dan ia dapat menulis ke database Anda dengan service key.
+
+## Fungsinya \{#the-function\}
+
+Templat di bawah memeriksa tanda tangan penyedia pada body request mentah, menolak peristiwa yang lebih lama dari lima menit atau bertanda tangan salah, lalu meneruskan peristiwa ke `handleEvent`, tempat logika Anda sendiri berada.
+
+<FunctionTemplate id="payment-webhook" />
+
+Fungsi di-deploy dengan `--auth public` karena penyedia tidak memiliki key proyek Anda. Tanda tangan itulah yang membuktikan panggilan asli, sehingga fungsi harus tetap memeriksanya.
+
+## Menyiapkannya \{#set-it-up\}
+
+1. Deploy fungsi dan catat alamatnya: `{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`. Fungsi publik dipanggil tanpa key, sehingga alamatnya harus membawa id proyek (id proyek ada di halaman pengaturan proyek).
+2. Di dashboard penyedia pembayaran Anda, tambahkan alamat itu sebagai endpoint webhook dan salin signing secret yang ditampilkan.
+3. Simpan secret-nya: `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. Perubahan sampai ke fungsi pada panggilan berikutnya.
+4. Kirim peristiwa uji dari penyedia dan baca hasilnya dengan `basefyio functions logs payment-webhook --follow`.
+
+Secara bawaan templat membaca tanda tangan dari header `x-signature`. Jika penyedia Anda memakai nama header lain, atur `WEBHOOK_SIGNATURE_HEADER`.
+
+## Cara kerja pemeriksaan \{#how-the-check-works\}
+
+- Fungsi membaca body **mentah** sebagai teks dan memverifikasi tanda tangan sebelum mem-parse JSON. Mem-parse lalu menserialisasi ulang mengubah byte-nya dan merusak tanda tangan.
+- Header tanda tangan berbentuk `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Header itu bisa membawa beberapa nilai `v1` selama penyedia merotasi secret-nya; fungsi menerima nilai mana pun yang cocok.
+- Perbandingan tidak berhenti pada karakter pertama yang berbeda, dan peristiwa yang timestamp-nya berselisih lebih dari lima menit dari jam fungsi ditolak sebagai usang.
+
+Ini skema yang umum. Baca dokumentasi penyedia Anda: jika cara mereka menandatangani berbeda, ubah `checkSignature` agar cocok dan pertahankan sisanya. [Webhook peringatan](/docs/functions-observability#alerts) milik basefyio sendiri memakai persis skema ini, sehingga fungsi yang sama dapat menerimanya.
+
+## Tangani setiap peristiwa satu kali \{#handle-each-event-once\}
+
+Penyedia mengulang sebuah peristiwa sampai mendapat jawaban 2xx, dan bahkan setelah itu pun bisa mengirim peristiwa yang sama dua kali. Buat `handleEvent` aman dijalankan dua kali untuk satu id peristiwa:
+
+- Simpan tabel peristiwa yang sudah diproses dengan id peristiwa di kolom yang memiliki **unique constraint**.
+- Di awal pekerjaan, sisipkan id-nya. Jika penyisipan gagal karena id sudah ada, peristiwa itu sudah ditangani: jawab 2xx dan jangan lakukan apa pun lagi.
+- Bila bisa, kerjakan dalam transaksi yang sama dengan penyisipan, sehingga crash tidak meninggalkan salah satunya setengah jalan.
+
+## Jawab dengan cepat \{#answer-fast\}
+
+Jawab dengan 2xx begitu peristiwa tersimpan. Jika pekerjaan sebenarnya lambat (mengirim email, memanggil layanan lain), catat peristiwanya, jawab, dan biarkan [job terjadwal](/docs/functions-scheduled-jobs) atau fungsi kedua memprosesnya. Sebuah panggilan dibatasi waktunya per paket (lihat [batas](/docs/functions-acceptable-use#limits-per-plan)), dan penyedia menganggap jawaban yang lambat sebagai kegagalan lalu mengulanginya.
+
+Jawaban 4xx dari fungsi Anda, seperti 400 dari templat untuk tanda tangan yang salah, adalah jawaban fungsi Anda dan bukan error platform. Penyedia mengulanginya seperti pada setiap jawaban non-2xx; lihat [Pemecahan masalah](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error).

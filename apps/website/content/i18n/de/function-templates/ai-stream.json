@@ -1,0 +1,5 @@
+{
+  "AI_API_URL": "Der Chat-Endpunkt Ihres Modellanbieters, der Server-Sent Events streamt.",
+  "AI_API_KEY": "Ihr Anbieterschlüssel, gesendet als Bearer-Token.",
+  "AI_MODEL": "Optional: der Modellname, den der Anbieter erwartet."
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Dados em tempo real em um backend que prioriza SQL",
+  "description": "Como enviar ao seu app eventos ao vivo de INSERT, UPDATE e DELETE de um backend SQL, e o que decidir antes de ativar o tempo real em uma tabela.",
+  "answer": "Em um backend que prioriza SQL, tempo real significa que o seu app recebe um evento sempre que uma linha é inserida, atualizada ou excluída, em vez de fazer polling. No basefyio, você ativa o tempo real por tabela ou coleção e depois assina com o SDK ou com uma simples conexão EventSource.",
+  "sections.0.heading": "Decida o que transmitir",
+  "sections.0.paragraphs.0": "Nada é transmitido por padrão no basefyio. Você ativa o tempo real em cada tabela ou coleção na página “Tempo real” do projeto. Essa ativação explícita é proposital: os eventos de alteração carregam os dados completos da linha e são entregues aos clientes que têm uma chave de API do projeto, então ative apenas tabelas em que isso seja aceitável.",
+  "sections.1.heading": "Assine a partir do cliente",
+  "sections.1.bullets.0": "Com o SDK: assine uma tabela ou coleção e filtre por tipo de evento (INSERT, UPDATE, DELETE ou todos). O SDK reconecta automaticamente com backoff exponencial.",
+  "sections.1.bullets.1": "Sem o SDK: abra uma conexão EventSource com o fluxo de tempo real. Use a chave anon; uma chave service é rejeitada na query string.",
+  "sections.1.bullets.2": "Cada evento traz um tipo, a entidade, a nova linha e, em atualizações e exclusões, os valores antigos, além de um timestamp de commit.",
+  "sections.2.heading": "Além dos eventos de alteração",
+  "sections.2.paragraphs.0": "O mesmo fluxo também transporta presença (quem está em um canal) e broadcast de cliente para cliente, então uma única conexão pode atender dados ao vivo, quem está online e mensagens simples.",
+  "faqs.0.question": "O tempo real funciona em todas as tabelas?",
+  "faqs.0.answer": "Somente nas tabelas e coleções que você ativar. Nada é transmitido por padrão.",
+  "faqs.1.question": "Preciso do SDK?",
+  "faqs.1.answer": "Não. O fluxo pode ser consumido com um simples EventSource, usando a chave anon como parâmetro de consulta.",
+  "faqs.2.question": "Isso é polling?",
+  "faqs.2.answer": "Não. Os eventos são enviados aos clientes conectados no momento em que a alteração acontece.",
+  "related.0.0": "Documentação de tempo real",
+  "related.1.0": "SDK JavaScript"
+}

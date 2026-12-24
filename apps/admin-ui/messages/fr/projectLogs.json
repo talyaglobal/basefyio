@@ -53,7 +53,11 @@
       "storage": "Stockage",
       "dataImport": "Import de données",
       "export": "Export",
-      "backup": "Sauvegarde"
+      "backup": "Sauvegarde",
+      "dataQuery": "Requête de données",
+      "migration": "Migration",
+      "customDomain": "Domaine personnalisé",
+      "agent": "Agent IA"
     }
   }
 }

@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "L’endpoint de token du fournisseur.",
+  "OAUTH_CLIENT_ID": "L’ID client issu des paramètres d’application du fournisseur.",
+  "OAUTH_CLIENT_SECRET": "Le secret client issu des paramètres d’application du fournisseur."
+}

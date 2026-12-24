@@ -1,0 +1,7 @@
+{
+  "term": "Primary Key",
+  "definition": "A primary key is a column (or set of columns) that uniquely identifies each row in a table, enforced by the database to be unique and non-null.",
+  "body.0": "Every well-designed table has a primary key so each row can be referenced unambiguously. The database rejects duplicate or null values in the key, guaranteeing identity.",
+  "body.1": "Keys are often surrogate (an auto-generated identity or UUID) or natural (a real-world unique value like an email). Surrogate keys are common because they're stable and compact.",
+  "body.2": "Primary keys are the targets that foreign keys reference, making them the backbone of relational integrity."
+}

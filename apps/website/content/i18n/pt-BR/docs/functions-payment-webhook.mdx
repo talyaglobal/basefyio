@@ -1,0 +1,50 @@
+---
+title: "Funções: webhook de pagamento"
+heading: "Pagamentos via webhook"
+description: "Receba e verifique webhooks do seu provedor de pagamentos em uma função do basefyio: confira a assinatura HMAC sobre o corpo bruto, recuse eventos antigos, trate cada evento uma única vez e responda 2xx rapidamente."
+nav: "Pagamentos via webhook"
+icon: "code"
+keywords: ["funções","webhook","pagamentos","assinatura","hmac","idempotência","público","corpo bruto"]
+appliesTo: "Hosted"
+---
+
+O seu provedor de pagamentos informa ao seu backend o que aconteceu (um pagamento foi aprovado, uma assinatura terminou) enviando uma requisição HTTP a um endereço que você fornece. Uma função é um bom lugar para recebê-la: ela tem um endereço estável, mantém o secret de assinatura fora do seu app e pode gravar no seu banco de dados com a chave de serviço.
+
+## A função \{#the-function\}
+
+O modelo abaixo confere a assinatura do provedor sobre o corpo bruto da requisição, recusa eventos com mais de cinco minutos ou com assinatura inválida e então entrega o evento a `handleEvent`, onde vai a sua própria lógica.
+
+<FunctionTemplate id="payment-webhook" />
+
+A função é publicada com `--auth public` porque o provedor não tem a chave do seu projeto. A assinatura é o que prova que a chamada é genuína, então a função precisa continuar a verificá-la.
+
+## Configure \{#set-it-up\}
+
+1. Faça o deploy da função e anote o endereço dela: `{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`. Uma função pública é chamada sem chave, então o endereço precisa conter o id do projeto (o id do projeto está na página de configurações do projeto).
+2. No painel do seu provedor de pagamentos, adicione esse endereço como endpoint de webhook e copie o secret de assinatura que ele mostrar.
+3. Guarde o secret: `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. A alteração chega à função na próxima chamada.
+4. Envie um evento de teste pelo provedor e leia o resultado com `basefyio functions logs payment-webhook --follow`.
+
+Por padrão, o modelo lê a assinatura do cabeçalho `x-signature`. Se o seu provedor usar outro nome de cabeçalho, defina `WEBHOOK_SIGNATURE_HEADER`.
+
+## Como a verificação funciona \{#how-the-check-works\}
+
+- Ela lê o corpo **bruto** como texto e verifica a assinatura antes de interpretar o JSON. Interpretar e serializar novamente altera os bytes e invalida a assinatura.
+- O cabeçalho de assinatura é `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Ele pode trazer vários valores `v1` enquanto o provedor troca o secret; a função aceita qualquer um que corresponda.
+- A comparação não para no primeiro caractere diferente, e um evento cujo timestamp difira mais de cinco minutos do relógio da função é recusado como antigo.
+
+Este é o esquema comum. Leia a documentação do seu provedor: se ele assinar de outra forma, ajuste `checkSignature` de acordo e mantenha o resto. Os próprios [webhooks de alerta](/docs/functions-observability#alerts) do basefyio usam exatamente esse esquema, então a mesma função pode recebê-los.
+
+## Trate cada evento uma única vez \{#handle-each-event-once\}
+
+Os provedores reenviam um evento até receberem uma resposta 2xx, e mesmo assim podem entregar o mesmo evento duas vezes. Faça com que `handleEvent` possa ser executado duas vezes com segurança para um mesmo id de evento:
+
+- Mantenha uma tabela de eventos processados com o id do evento em uma coluna com **restrição de unicidade**.
+- No início do trabalho, insira o id. Se a inserção falhar porque o id já existe, o evento já foi tratado: responda 2xx e não faça mais nada.
+- Sempre que possível, faça o trabalho na mesma transação da inserção, para que uma falha não deixe nenhuma das metades.
+
+## Responda rápido \{#answer-fast\}
+
+Responda com 2xx assim que o evento estiver armazenado. Se o trabalho de verdade for demorado (enviar e-mail, chamar outros serviços), registre o evento, responda e deixe um [job agendado](/docs/functions-scheduled-jobs) ou uma segunda função processá-lo. Uma chamada tem tempo limitado conforme o plano (veja os [limites](/docs/functions-acceptable-use#limits-per-plan)), e um provedor trata uma resposta lenta como falha e a reenvia.
+
+Uma resposta 4xx da sua função, como o 400 do modelo para uma assinatura inválida, é a resposta da sua função e não um erro da plataforma. Os provedores tentam de novo como em qualquer resposta que não seja 2xx; veja [Solução de problemas](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error).

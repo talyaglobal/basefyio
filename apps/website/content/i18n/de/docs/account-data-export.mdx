@@ -1,0 +1,44 @@
+---
+title: "Meine Daten herunterladen"
+heading: "Meine Daten herunterladen"
+description: "Eine Kopie der personenbezogenen Daten, die basefyio zu Ihrem Konto speichert, als ZIP mit JSON-Dateien: anfordern, Identität bestätigen, Inhalt und Verfügbarkeit."
+nav: "Meine Daten"
+icon: "shield"
+keywords: ["Datenexport","meine Daten herunterladen","DSGVO","KVKK","Datenübertragbarkeit","Auskunftsrecht","Kontodaten","Datenschutz"]
+appliesTo: "Hosted"
+---
+Sie können jederzeit eine Kopie der personenbezogenen Daten herunterladen, die basefyio zu Ihrem Konto speichert: **Konto → Meine Daten herunterladen**. Sie erhalten eine ZIP-Datei mit JSON-Dateien und einer README, die jede davon erklärt. Damit sind das Auskunftsrecht und die Datenübertragbarkeit (Art. 15 und 20 DSGVO) sowie Ihre Informationsrechte nach Art. 11 KVKK abgedeckt.
+
+## Einen Export anfordern \{#request-an-export\}
+
+1. Öffnen Sie im Dashboard **Konto** und wählen Sie **Meine Daten herunterladen**.
+2. Bestätigen Sie Ihre Identität. Mit einem basefyio-Passwort geben Sie das Passwort ein und, wenn die Zwei-Faktor-Authentifizierung aktiv ist, den Authenticator-Code. Wenn Sie sich mit Google oder GitHub anmelden, schickt basefyio einen 6-stelligen Code an die Adresse Ihres Kontos; er ist 10 Minuten gültig und funktioniert einmal.
+3. Das Archiv ist normalerweise kurz nach der Anforderung fertig. Sie erhalten eine E-Mail mit einem Link zur Kontoseite; die Datei wird nie an die E-Mail angehängt.
+4. Laden Sie es auf der Kontoseite herunter. Es bleibt 7 Tage verfügbar und wird dann gelöscht.
+
+Sie können alle 24 Stunden einen Export anfordern. Schlägt ein Export fehl, wird die Sperrfrist aufgehoben, sodass Sie es erneut versuchen können. Das Anfordern und Herunterladen eines Exports wird im Audit-Log Ihres Kontos festgehalten.
+
+## Was das Archiv enthält \{#what-is-in-the-archive\}
+
+| Datei | Inhalt |
+|---|---|
+| `README.txt` | Was jede Datei enthält und was ausgelassen wird. |
+| `profile.json` | ID, E-Mail-Adresse, Name, Rolle, Zeitpunkt der Registrierung und der letzten Anmeldung, Status der Zwei-Faktor-Authentifizierung, Einstellungen zu Benachrichtigungen und Produktneuigkeiten, geführte Touren. |
+| `consent.json` | Wann Sie die AGB und den Datenschutzhinweis akzeptiert haben (Zeitpunkt und Versionen), Ihre Werbeeinwilligung (wann und wo Sie sie erteilt haben) und ihr Widerruf, wann ein Konto deaktiviert wurde, und Einwilligungen zu Migrationen. |
+| `memberships.json` | Ihre Organisationen und Ihre Rolle in jeder davon. |
+| `billing.json` | Für Organisationen, deren Eigentümer Sie sind: Abonnement, Rechnungsbeträge und Zeiträume. Für Ihre persönliche Organisation: deren Rechnungsangaben. |
+| `api-tokens.json` | Name, Präfix, Scopes, Status, Erstellungs- und letzter Nutzungszeitpunkt sowie Ablauf der Token. |
+| `audit-log.json` | Aktionen, die Sie selbst ausgeführt haben (die neuesten 50.000): Zeitpunkt, Aktion, Ressource, Ergebnis, Anfragemethode, Pfad, Status, IP-Adresse und Browser. |
+| `feedback.json` | Feedback-Tickets und Kommentare, die Sie geschrieben haben. |
+
+## Was nie enthalten ist \{#what-is-never-included\}
+
+Passwörter, Authenticator-Geheimnisse, Token-Werte oder -Hashes, Service-Schlüssel, Kartendaten, personenbezogene Daten anderer (zum Beispiel anderer Mitglieder Ihrer Organisationen) und die Daten in Ihren Projekten. Projektdaten haben einen eigenen Export: Öffnen Sie das Projekt und nutzen Sie **Backup & Export**.
+
+## Die API verwenden \{#using-the-api\}
+
+Der Export ist nur aus einer Dashboard-Sitzung heraus verfügbar; persönliche API-Token werden abgelehnt. Die Routen sind `GET /api/auth/me/export`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id` und `GET /api/auth/me/export/:id/download`. Eine Export-ID gehört zu dem Konto, das den Export gestartet hat; jedes andere Konto erhält `404`, und ein Download nach 7 Tagen wird mit `410` beantwortet.
+
+## Fragen zu Ihren Daten \{#questions-about-your-data\}
+
+Um Daten zu berichtigen oder zu löschen oder um etwas anderes über den Umgang mit Ihren Daten zu fragen, schreiben Sie an [support@basefyio.com](mailto:support@basefyio.com). Siehe die [Datenschutzerklärung](/privacy) und den [KVKK-Hinweis](/kvkk).

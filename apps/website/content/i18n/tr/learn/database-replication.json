@@ -1,0 +1,7 @@
+{
+  "term": "Veritabanı replikasyonu",
+  "definition": "Veritabanı replikasyonu, veriyi birincil bir veritabanından bir veya daha çok replikaya kopyalar; erişilebilirliği, okuma ölçeklenebilirliğini ve felaketten kurtarmayı iyileştirir.",
+  "body.0": "Replikasyon, değişiklikleri birincilden replikalara akıtır. Okuma replikaları okuma trafiğini karşılar ve birincil arızalanırsa öne geçirilebilecek yedekler olarak durur.",
+  "body.1": "Eşzamanlı (yazma replikaları bekler; kalıcılık daha güçlü, gecikme daha yüksek) veya eşzamansız (daha hızlı, küçük bir gecikmeyle) olabilir. SQL veritabanları akış replikasyonunu yerel olarak destekler.",
+  "body.2": "Replikasyon yüksek erişilebilirliğin temelidir ve yedekler ile devralma planlamasıyla birlikte bir veritabanını güvenilir biçimde işletmenin temel parçasıdır."
+}

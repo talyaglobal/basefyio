@@ -1,0 +1,105 @@
+---
+title: "Harga & Batas"
+heading: "Harga & batas"
+description: "Apa yang didapat proyek basefyio dan berapa biayanya: batas paket, cara penyimpanan ditagih, komputasi, region, Enterprise, dan apa yang terjadi pada setiap batas serta setiap mode rollout."
+nav: "Harga & Batas"
+icon: "book"
+keywords: ["harga","biaya","paket","batas","disk","penyimpanan","gb","mb","tanpa batas","ram","cpu","komputasi","region","lokasi","ip","host","penagihan","free","pro","enterprise","peluncuran","legacy","kuota"]
+appliesTo: "Hosted"
+---
+
+Apa yang didapat sebuah proyek, berapa biayanya, dan apa yang terjadi saat mencapai batas. Dua jawaban singkat dulu.
+
+- **Apakah disk ditagih per MB, atau per paket?** Per paket. Sebuah paket ditagih dengan harga bulanan tetapnya. Ukuran database dan penyimpanan file tidak diukur ke dalam tagihan: keduanya sudah dicakup paket, hingga batas paket.
+- **Apakah tanpa batas?** Tidak. Free dan Pro masing-masing punya batas untuk ukuran database dan untuk penyimpanan file. **Enterprise** dimulai dengan batas yang lebih tinggi, dan di atas itu dibuatkan penawaran harga (lihat di bawah).
+
+Nilai di bawah adalah angka layanan hosted per 2026-11-23. Halaman Penagihan di dashboard dan route publik `GET /api/billing/plans` menampilkan yang berlaku, dan keduanya yang benar bila berbeda. Instalasi self-hosted dimulai dari nilai bawaan yang berbeda.
+
+## Batas per paket \{#limits-per-plan\}
+
+<PlanLimitsTable />
+
+**Harga peluncuran.** Harga Pro di tabel adalah harga peluncurannya; saat harga peluncuran berakhir, harga normal {{PRO_REGULAR_PER_MONTH}} berlaku. Halaman harga menunjukkan apakah harga peluncuran masih berjalan; tanggal berakhirnya ada di route publik `GET /api/billing/launch-pricing`.
+
+**Enterprise** mulai dari {{ENTERPRISE_FROM}} pada harga peluncuran (harga awal normal {{ENTERPRISE_REGULAR_FROM}}). Anda dapat memilihnya langsung, saat mendaftar atau di Penagihan, dengan batas awal pada tabel. Jika pemakaian Anda melampauinya, paket bisa dihargai lebih tinggi: [minta asesmen](https://basefyio.com/enterprise), beri tahu kami apa yang Anda jalankan, dan kami buatkan penawaran untuk selisihnya. Tidak ada yang ditambahkan ke tagihan secara otomatis. Paket ini mencakup semua yang ada di Pro dan dukungan prioritas.
+
+**Batas berlaku per organisasi**, bukan per proyek: batas database dibandingkan dengan jumlah ukuran semua proyek organisasi, dan batas penyimpanan file dengan semua file mereka. Ringkasan proyek menampilkan kedua angka tersebut.
+
+**Embedding.** Menghitung embedding dengan key milik platform (embedding pgvector, dan vektor Data Engine yang dihitung platform dari teks record Anda) sudah termasuk di Pro dan Enterprise, hingga 1.000.000 token per proyek per hari UTC. Dengan key penyedia embedding milik proyek sendiri, fitur ini tersedia di setiap paket, tanpa batas.
+
+## Apa yang didapat proyek \{#what-a-project-gets\}
+
+- **Region** — layanan hosted saat ini berjalan di satu region bawaan.
+- **Komputasi** — setiap proyek berjalan di server database bersama milik platform, bersama proyek lain. Proyek mendapat bagian CPU dan memori server; tidak ada CPU atau RAM yang dicadangkan untuknya, sehingga tidak ada angka RAM per proyek yang dapat disebutkan. Ukuran dedicated (Micro hingga XL, dengan vCPU dan RAM yang tertera) direncanakan tetapi **belum tersedia** di paket mana pun; dialog Proyek baru mencantumkannya sebagai nonaktif. Saat dibuka, Ringkasan menampilkan ukuran, vCPU, dan RAM kontainernya.
+- **Koneksi** — host dan port pada halaman Ringkasan dan Koneksi proyek. Host adalah nama DNS connection pooler (PgBouncer, port `6432` kecuali operator mengubahnya), bukan alamat IP tetap: gunakan nama itu, karena alamat di baliknya bisa berubah.
+- **Database dan penyimpanan file terhadap batas** — kartu Ringkasan menampilkan ukuran proyek ini, total organisasi, dan batas paket. Kata *Tak terbatas* hanya muncul untuk paket yang tidak memiliki batas.
+
+## Cara penyimpanan ditagih \{#how-storage-is-billed\}
+
+Paket ditagih sekali per periode penagihan dengan harga bulanan tetapnya. Penyimpanan database dan file tidak menambahnya. Penagihan juga menampilkan tabel **Biaya proyek**: **perkiraan** berjalan tentang berapa biaya pemakaian setiap proyek pada tarif standar (komputasi per jam, penyimpanan per GB-bulan, egress per GB). Ini informasi, bukan tagihan, dan tidak ada isinya yang ditagihkan di atas paket. Tarif standar bersifat publik di `GET /api/billing/rates` dan di bagian harga pada halaman beranda. Pada Free harga paketnya $0, sehingga tidak ada yang ditagih.
+
+## Apa yang terjadi saat batas tercapai \{#what-happens-at-a-limit\}
+
+| Sumber daya | Saat mencapai batas |
+| --- | --- |
+| Proyek | Membuat, mengimpor, mengaktifkan kembali, memulihkan dari sampah, atau memindahkan proyek lain ke organisasi ditolak dengan `402` sampai Anda menghapus atau menonaktifkan satu, atau upgrade. Proyek aktif dan tidur menempati satu slot; proyek nonaktif dan branch pratinjau tidak. |
+| Anggota tim | Mengundang anggota lain ditolak. |
+| Penyimpanan file | Unggahan yang akan membuat organisasi melampaui batasnya ditolak (HTTP `402`, `Quota Exceeded`) sampai Anda menghapus file atau upgrade. |
+| Ukuran database | Pindah ke paket yang batasnya dilampaui database Anda diblokir sampai Anda menghapus data. Pertumbuhan melewati batas mengikuti mode rollout di bawah. |
+| Request API, egress, pengguna aktif bulanan, ukuran database | Mengikuti mode rollout setiap batas, di bawah. |
+
+### Request API, egress, pengguna aktif bulanan, dan ukuran database \{#api-requests-egress-monthly-active-users-and-database-size\}
+
+Masing-masing dari empat batas ini memiliki mode rollout, ditetapkan operator untuk seluruh platform dan ditampilkan di halaman Penagihan di samping setiap angka:
+
+- **hanya memberi peringatan** (warn, bawaan saat ini): tidak ada yang ditolak. Pemakaian dihitung dan ditampilkan terhadap batas; platform mencatat organisasi mana yang akan ditolak.
+- **menerapkan batas** (enforce): pemilik organisasi dikirimi email sebulan sekali pada **80%** dan **100%** batas, dan Penagihan menampilkan pemberitahuan. Setelah melewati batas plus **toleransi 10%**, request ditolak (tabel di bawah).
+- **mati** (off): batas tidak dievaluasi.
+
+| Batas (diterapkan, melewati toleransi) | Apa yang ditolak | Jawaban |
+| --- | --- | --- |
+| Request API per bulan | Setiap request yang menyebut sebuah proyek, sampai penghitung direset pada tanggal 1 (UTC) atau Anda upgrade. | `429`, `Retry-After` sampai tanggal 1 |
+| Bandwidth (egress) per bulan | Sama. | `429`, `Retry-After` sampai tanggal 1 |
+| Pengguna aktif bulanan | **Pendaftaran baru** pengguna akhir proyek Anda (pendaftaran email/kata sandi, login anonim). Pengguna yang sudah ada tetap dapat login dan menyegarkan sesinya. | `402` |
+| Ukuran database | Penulisan yang menambah data lewat API: penyisipan dan pembaruan melalui `/rest/v1` dan koleksi, editor tabel, impor, serta skrip SQL dengan `INSERT`, `UPDATE`, `MERGE`, `CREATE`, `ALTER`, atau `COPY`. Membaca, `DELETE`, `TRUNCATE`, `DROP`, dan `VACUUM` tetap berfungsi, sehingga Anda selalu bisa membebaskan ruang. | `402` |
+
+Penolakan berupa JSON dengan `code: "plan_limit_exceeded"`, `resource`, angka `current` dan `limit`, sebuah `message`, dan `upgradeUrl`. Upgrade mencabutnya dalam satu menit.
+
+Tidak pernah ditolak, dalam mode apa pun: health check, route Penagihan dan pembayaran (Anda selalu dapat membayar dan upgrade), dashboard itu sendiri (hanya penulisannya yang menambah data yang tunduk pada batas ukuran database), serta route login proyek dan penyegaran sesi. Batas yang dibiarkan kosong, dan angka bulanan yang masih milik bulan sebelumnya tidak pernah diterapkan.
+
+Apa yang tidak dapat dihentikan batas ukuran database: koneksi langsung ke database lewat connection pooler (`db.basefyio.com:6432`) tidak melewati API, sehingga penulisan dengan cara itu tidak ditolak; data itu tetap dihitung dalam ukuran, yang diukur setiap jam. Fungsi database yang dipanggil lewat `/rest/v1/rpc` dan `SELECT` yang memanggil fungsi yang menulis juga tidak ditolak. Login pertama lewat penyedia identitas eksternal (OAuth) tidak dihitung sebagai pendaftaran untuk batas MAU.
+
+## Penagihan, perpanjangan, dan pajak \{#billing-renewals-and-taxes\}
+
+Paket berbayar ditagih bulanan dalam dolar AS dengan harga tetap, pada hari Anda upgrade (hari
+yang tidak ada di bulan yang pendek diperpanjang pada hari terakhirnya). Harga belum termasuk pajak
+yang berlaku. Anda dapat membatalkan kapan saja di halaman **Penagihan** pada dashboard; pembatalan berlaku pada
+akhir periode yang sudah dibayar. Upgrade dihitung secara pro rata.
+
+Jika perpanjangan gagal, kami mengirim email kepada pemilik organisasi setelah setiap percobaan dengan tautan ke
+Penagihan. Akun yang pembayarannya masih gagal setelah masa tenggang ditangguhkan sampai
+tagihan dibayar.
+
+## Seberapa sering pemakaian diukur \{#how-often-usage-is-measured\}
+
+| Angka | Diukur |
+| --- | --- |
+| Ukuran database | Dari ukuran database menurut engine database itu sendiri, setiap jam untuk setiap proyek. Ringkasan juga mengukur ulang bila nilai tersimpan lebih lama dari satu jam. |
+| Penyimpanan file | Setiap enam jam, dan tepat setelah impor. Unggahan diperiksa terhadap total terakhir yang diukur, sehingga batas bisa terlampaui sedikit sebelum pengukuran berikutnya. |
+| Request API dan egress | Setiap request yang menyebut proyek (API key-nya atau `x-project-id`) lewat API, pada setiap path yang dipakai SDK (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`; batas per pesan realtime ada di [Batas realtime](/docs/realtime#limits)); egress hanya byte response (unggahan dan body request lain tidak dihitung). Dihitung terus-menerus, ditulis ke database setiap beberapa jam; direset pada tanggal pertama setiap bulan (UTC). |
+| Pengguna aktif bulanan | Pengguna akhir unik dari proyek organisasi yang login, menyegarkan sesi, atau memanggil API dengan token pengguna mereka selama bulan kalender (UTC); login anonim juga dihitung. Diperbarui setiap jam; direset pada tanggal pertama setiap bulan. |
+
+## Halaman Pemakaian \{#usage-page\}
+
+**Pemakaian** di menu dashboard menampilkan pemakaian saat ini atas batas paket Anda untuk organisasi yang Anda pilih, satu meter per batas: Proyek, Anggota Tim, Penyimpanan, Ukuran Database, Request API (bulan ini), Bandwidth (bulan ini), dan Pengguna aktif bulanan. Sebuah meter menampilkan angka saat ini terhadap batas paket, sebuah bilah, dan tautan **Upgrade** beserta porsi yang terpakai saat Anda mendekati atau mencapai batas. Angkanya untuk seluruh organisasi, bukan untuk satu proyek, dan memakai satuan biner (1 GB = 1.024 MB). Bagian bawah menyebutkan kapan angka terakhir diukur; seberapa sering masing-masing diukur ada di tabel di atas.
+
+Di bawah meter, satu baris per batas menyatakan apa yang terjadi saat batas tercapai hari ini, mengikuti [mode rollout](#api-requests-egress-monthly-active-users-and-database-size) batas itu:
+
+- *dihitung dan ditampilkan terhadap batas; saat ini tidak ditolak*: batas berada dalam mode `warn` (atau `off`). Pemakaian ditampilkan, dan tidak ada yang ditolak saat Anda melewatinya.
+- *batas diterapkan. Pemilik dikirimi email pada 80% dan 100%; setelah melewati batas plus toleransi 10%, …*: batas berada dalam mode `enforce`, diikuti apa yang ditolak (request API dan egress: `429` sampai penghitung direset pada tanggal 1, UTC; pendaftaran baru pengguna akhir Anda: `402`; penulisan yang menambah data: `402`, sementara membaca dan menghapus tetap berfungsi).
+
+Meter untuk batas tanpa pagu menampilkan *Tanpa batas*, dan tidak ada baris yang ditulis untuknya. Kartu **Fungsi** di bawah meter menampilkan panggilan bulan ini per proyek yang mengaktifkan Fungsi, dibandingkan dengan paket. **Upgrade** membuka Penagihan. Angkanya berasal dari `GET /api/billing/usage?teamId=` dan mode rollout setiap batas dari `GET /api/billing/limits?teamId=`, keduanya dengan sesi dashboard.
+
+## Lewat API \{#over-the-api\}
+
+`GET /api/projects/{id}/resources` (hanya sesi dashboard) mengembalikan apa yang ditampilkan kartu Ringkasan: `region`, `compute` (`mode`: `shared` atau `dedicated`, dengan `vcpu` dan `memoryGb` untuk kontainer dedicated), `plan`, `uncapped`, serta `database` dan `storage`, masing-masing dengan `projectBytes`, `organizationBytes`, `limitBytes` (`null` = tanpa batas), dan `measuredAt`.

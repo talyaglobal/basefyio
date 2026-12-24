@@ -1,0 +1,131 @@
+---
+title: "Kotlin क्लाइंट"
+heading: "Android और JVM के लिए Kotlin क्लाइंट"
+description: "Android और JVM ऐप के लिए basefyio Kotlin क्लाइंट: Gradle से install करें, टेबल क्वेरी करें, यूज़र से साइन इन करवाएँ, स्टोरेज इस्तेमाल करें, और typed एरर व Flow के रूप में stream होते जवाब के साथ फ़ंक्शन कॉल करें।"
+nav: "Kotlin"
+icon: "code"
+keywords: ["kotlin","android","jvm","gradle","coroutines","flow","ktor","फ़ंक्शन","invoke","stream"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Kotlin क्लाइंट एक प्रोजेक्ट से बात करता है: वह यूज़र से साइन इन करवाता और उनका सेशन रखता है, टेबल पढ़ता और लिखता है, bound वैल्यू के साथ SQL चलाता है, स्टोरेज संभालता है और आपके फ़ंक्शन कॉल करता है। हर कॉल एक `suspend` फ़ंक्शन है, stream होने वाला जवाब एक `Flow` है, और JSON kotlinx.serialization से गुज़रता है। यह Android और किसी भी JVM (Java 8 और बाद) पर चलता है; source basefyio रिपॉज़िटरी में `packages/sdk-kotlin` है।
+
+## Install करें \{#install\}
+
+पैकेज Maven Central पर `com.basefyio:basefyio-kotlin` (वर्शन 0.1.0) के रूप में है। पक्का करें कि आपकी repositories में `mavenCentral()` है, फिर उसे module में जोड़ें:
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+Android पर manifest में `<uses-permission android:name="android.permission.INTERNET" />` जोड़ें और क्लाइंट को `viewModelScope` या `lifecycleScope` जैसे coroutine से कॉल करें। इसके बजाय source से बनाने के लिए `https://github.com/talyaglobal/basefyio` clone करें और `settings.gradle.kts` में `includeBuild("../basefyio/packages/sdk-kotlin")` जोड़ें (या `packages/sdk-kotlin` में `./gradlew publishToMavenLocal` चलाएँ और `mavenLocal()` इस्तेमाल करें)।
+
+## क्लाइंट बनाएँ \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+ऐप के लिए एक क्लाइंट बनाएँ और उसे रखें। प्रोजेक्ट key हर रिक्वेस्ट के `apikey` हेडर में जाती है; साइन-इन के बाद यूज़र का टोकन `Authorization: Bearer …` के रूप में जुड़ता है। `bf.close()` खुली stream रोकता है और अपना बनाया HTTP क्लाइंट बंद करता है।
+
+## टेबल \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+रो kotlinx.serialization के `JsonObject` के रूप में लौटती हैं; `decode<T>()` उन्हें आपकी class में बदलता है। एक read हर रिक्वेस्ट में अधिकतम 1000 रो लौटाती है, इसलिए `range` या `offset` से पेज बनाएँ। क्वेरी की गलतियाँ (अनजान filter operator, ऋणात्मक limit) कोई रिक्वेस्ट भेजे जाने से पहले `execute()` throw करता है।
+
+## यूज़र से साइन इन करवाएँ \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+एक्सपायर होने वाला टोकन इस्तेमाल से ठीक पहले रीफ़्रेश होता है, एक ही बार, भले कई कॉल को एक साथ चाहिए। सर्वर जिस refresh को अस्वीकार करे, वह सेशन खत्म करता है; नेटवर्क विफलता में सेशन बना रहता है ताकि आप दोबारा कोशिश कर सकें। `signUp` वैकल्पिक `firstName`, `lastName` और `captchaToken` लेता है।
+
+## स्टोरेज \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## फ़ंक्शन \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+विफल कॉल `FunctionsException` के तीन subclass में से एक throw करती है, इसलिए प्लेटफ़ॉर्म का जवाब कभी आपके फ़ंक्शन का अपना जवाब नहीं समझा जाता:
+
+| Exception | मतलब |
+| --- | --- |
+| `FunctionsRelayException` | जवाब प्लेटफ़ॉर्म ने दिया, आपके फ़ंक्शन ने नहीं; `code` relay कोड है ([समस्या निवारण पेज](/docs/functions-troubleshooting) के `function_not_found`, `rate_limited`, `team_capacity`, `function_timeout` और बाकी), और `RelayErrorCode` उनके नाम देता है |
+| `FunctionsHttpException` | आपके फ़ंक्शन ने गैर-2xx स्टेटस से जवाब दिया; `response` में उसका स्टेटस, हेडर और बॉडी होती है |
+| `FunctionsTransportException` | कोई जवाब नहीं: नेटवर्क विफलता या timeout |
+
+तीनों `BasefyioException` हैं, और `kind` (`RELAY`, `HTTP`, `TRANSPORT`) भी उन्हें अलग करता है। type argument के बिना `invoke` `status`, `headers`, `data`, `text`, `json()`, `decode<T>()` और `value` वाला `FunctionResponse` लौटाता है। बॉडी `FunctionBody.json(...)` (कोई `@Serializable` वैल्यू, `JsonElement`, या सादे map और list), `FunctionBody.text(...)` या `FunctionBody.bytes(bytes, contentType)` होती है। आप `method` (डिफ़ॉल्ट `POST`), `query`, `headers` और `timeout` (डिफ़ॉल्ट 150 सेकंड) दे सकते हैं। कोई अपने-आप दोबारा कोशिश नहीं होती।
+
+### Stream होने वाले जवाब \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+हेडर आते ही `stream` लौट आता है; उसका `timeout` सिर्फ़ उसी इंतज़ार पर लागू है। `chunks` एक `Flow<ByteArray>` है जो हर टुकड़ा आते ही देता है, और इसे एक ही बार collect किया जा सकता है। collect जल्दी रोकने या stream बंद करने से रिक्वेस्ट रुक जाती है। बीच में कटी बॉडी flow को `FunctionsTransportException` पर खत्म करती है, कभी पूरी मानकर नहीं। कॉल करने वाला coroutine रद्द करने से रिक्वेस्ट रद्द होती है और `CancellationException` throw होता है, जैसा किसी भी coroutine में।
+
+## HTTP इंजन \{#http-engine\}
+
+क्लाइंट OkHttp के साथ Ktor इस्तेमाल करता है, और engine पर अपना कोई request या socket timeout सेट नहीं करता, इसलिए लंबी कॉल या चुप stream बीच में नहीं कटती; फ़ंक्शन कॉल अपने timeout लगाती हैं। कोई और engine, proxy या अपने plugin इस्तेमाल करने के लिए `httpClient = HttpClient(...)` दें। आपका दिया क्लाइंट जैसा है वैसा इस्तेमाल होता है: उसे आपकी सबसे लंबी फ़ंक्शन कॉल से छोटे timeout न दें।
+
+## अभी शामिल नहीं \{#not-included-yet\}
+
+रीयलटाइम और passkey। इनके लिए [रीयलटाइम](/docs/realtime) और [प्रमाणीकरण](/docs/auth) डॉक्स के HTTP route इस्तेमाल करें।

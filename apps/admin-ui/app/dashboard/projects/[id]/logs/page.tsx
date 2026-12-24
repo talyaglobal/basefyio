@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
+import { useActivityText } from '@/lib/i18n/use-activity-text';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import type { Project, ProjectActivityItem } from '@/lib/types';
+import type { Project, ProjectActivityItem, TextCode } from '@/lib/types';
 import {
   loadStoredSupabaseImportLog,
   mergeSupabaseImportLogSources,
@@ -49,6 +50,8 @@ export default function ProjectLogsPage() {
   const router = useRouter();
   const t = useTranslations('projectLogs');
   const tErrors = useTranslations('errors');
+  // Only starts the download of the texts beside that of the rows; the timeline writes them.
+  useActivityText();
   // Read through a ref by the live subscription, so that a new translator does not subscribe again.
   const text = useRef(t);
   text.current = t;
@@ -174,12 +177,16 @@ export default function ProjectLogsPage() {
           title?: string;
           detail?: string | null;
           actorName?: string;
+          titleCode?: TextCode;
+          detailCode?: TextCode;
         };
         const newItem: ProjectActivityItem = {
           id: event.entityId,
           kind: payload.kind || 'unknown',
           title: payload.title || text.current('noTitle'),
           detail: payload.detail ?? null,
+          titleCode: payload.titleCode,
+          detailCode: payload.detailCode,
           metadata: null,
           createdAt: event.emittedAt,
           userId: event.actorUserId ?? null,

@@ -1,0 +1,19 @@
+{
+  "label": "Aplikasi AI",
+  "title": "Backend untuk Aplikasi AI — Database, Autentikasi, dan Penyimpanan untuk Aplikasi LLM",
+  "description": "Bangun aplikasi AI dan LLM di atas basefyio: simpan pengguna, percakapan, dan dokumen di database sendiri, kelola autentikasi dan unggahan file, dan sajikan semuanya lewat REST API.",
+  "intro": "Aplikasi AI tetap memerlukan backend biasa: akun pengguna, riwayat percakapan, dokumen yang diunggah, dan pelacakan pemakaian. basefyio menangani fondasi tersebut — database, autentikasi, penyimpanan, dan REST API — sehingga Anda bisa fokus pada model dan produk.",
+  "benefits.0.title": "Simpan obrolan dan riwayat",
+  "benefits.0.body": "Simpan percakapan, pesan, dan prompt di database relasional dengan struktur dan query yang cepat.",
+  "benefits.1.title": "Penyimpanan dokumen untuk RAG",
+  "benefits.1.body": "Unggah file sumber ke penyimpanan yang kompatibel dengan S3 dan lacak metadatanya di database untuk pipeline retrieval.",
+  "benefits.2.title": "Autentikasi pengguna dan kuota",
+  "benefits.2.body": "Autentikasi pengguna dan modelkan batas pemakaian di skema Anda, diterapkan dengan row-level security.",
+  "benefits.3.title": "SQL standar, bisa diperluas",
+  "benefits.3.body": "Karena ini database SQL asli, Anda bisa memakai ekstensi dan pola yang sudah didukung ekosistem.",
+  "codeTitle": "Simpan satu giliran percakapan",
+  "faqs.0.question": "Bisakah saya membangun backend chatbot atau aplikasi LLM di atas basefyio?",
+  "faqs.0.answer": "Bisa. Simpan pengguna, percakapan, pesan, dan dokumen di database Anda, tangani autentikasi dan unggahan file, dan sajikan semuanya lewat REST API sementara aplikasi Anda memanggil model.",
+  "faqs.1.question": "Apakah basefyio cocok untuk retrieval-augmented generation (RAG)?",
+  "faqs.1.answer": "Anda bisa menyimpan dokumen di penyimpanan objek dan metadatanya di database. Karena ini SQL standar, Anda bisa memakai ekosistem ekstensi dan perkakas yang lebih luas di sekitarnya."
+}

@@ -1,0 +1,301 @@
+---
+title: "Penyimpanan"
+heading: "Penyimpanan"
+description: "Penyimpanan basefyio: penyimpanan file yang kompatibel dengan S3 dengan bucket publik/privat, folder, unggah, unduh, signed URL, dan tautan publik — lewat SDK atau REST API."
+nav: "Penyimpanan"
+icon: "harddrive"
+keywords: ["file","bucket","unggah","unduh","folder","publik","signed url","s3","objek","avatar","aset"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Setiap proyek mendapat **penyimpanan objek yang kompatibel dengan S3**. Anda menata file ke dalam **bucket**, dan setiap bucket bisa **privat** (akses lewat aplikasi Anda / signed URL) atau **publik** (file disajikan langsung lewat URL permanen). Gunakan untuk avatar, unggahan, ekspor, aset statis, dan lainnya.
+
+## Konsep \{#concepts\}
+
+| Istilah | Arti |
+| --- | --- |
+| **Bucket** | Wadah tingkat teratas untuk file. Dibuat publik atau privat. |
+| **Objek** | Satu file, dialamati dengan path-nya (misalnya `user-123/avatar.png`). |
+| **Folder** | Prefix path. Tidak ada direktori sungguhan — `/` di path mengelompokkan file. `avatars/2026/pic.png` berada di folder `avatars/2026/`. |
+| **Bucket publik** | Objek bisa dibaca siapa pun di URL permanen, tanpa token. Cocok untuk aset. Isi bucket itu sendiri tidak didaftarkan: hanya orang yang memiliki URL sebuah file yang bisa membacanya. Halaman, SVG, XML, dan skrip disajikan sebagai unduhan, tidak pernah dijalankan di browser. |
+| **Bucket privat** | Objek memerlukan sesi aplikasi Anda atau *signed URL* berbatas waktu. |
+
+## Bucket \{#buckets\}
+
+Kelola bucket dengan `bf.storage`.
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets (service key or dashboard session)
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+Nama bucket 1–63 karakter: huruf kecil, angka, tanda hubung, garis bawah, titik, dan spasi, diawali dan diakhiri huruf atau angka. Nama yang hanya berbeda pada pemisah tersebut, seperti `user_files` dan `user-files`, dihitung sebagai nama yang sama.
+
+### Batas unggah \{#upload-limits\}
+
+Sebuah bucket bisa membatasi ukuran satu file (`fileSizeLimit`: byte, atau ukuran seperti `"5MB"` atau `"1.5 GB"`; 1 MB = 1024 KB) dan tipe media yang diterimanya (`allowedMimeTypes`: `image/png`,`image/*`, `*/*`). `null` menghapus batas. Setiap route unggah memeriksanya saat file tiba: unggahan SDK dan REST, signed upload URL, unggahan yang bisa dilanjutkan, dashboard, serta salin atau pindah ke bucket lain. File yang melebihi batas ditolak dengan `413`, tipe di luar daftar dengan `415`, dan pesannya menyebutkan bucket serta batasnya. File yang sudah ada di bucket tidak pernah diperiksa ulang saat Anda memperketat batas. Kuota penyimpanan paket Anda dan batas atas per unggahan tetap berlaku, jadi batas yang paling ketat yang menang. Body bucket dengan field yang tidak dikenal API ditolak dengan `400`. Di dashboard (Penyimpanan, bucket, Pengaturan) ukuran menerima desimal seperti `0.5` MB, dan nilai yang tidak bisa dipakai formulir ditampilkan di bawah isian. Batas yang tersimpan muncul di daftar bucket dan di tab pengaturan.
+
+Sebuah bucket milik proyek yang membuatnya, dan setiap route memeriksa hal itu sebelum membaca atau menulis apa pun. Bucket yang bukan milik proyek Anda menjawab persis seperti bucket yang tidak ada (`404 Bucket "name" not found`). Nama yang akan jatuh ke namespace penyimpanan proyek lain ditolak dengan 409; pilih nama lain.
+
+## Mengunggah file \{#uploading-files\}
+
+Batasi operasi ke sebuah bucket dengan `bf.storage.from(bucket)`. Path boleh berisi `/` untuk menaruh file di folder — folder induk dibuat secara implisit.
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> Satu request unggah menerima file hingga 500 MB secara default (instalasi self-hosted bisa mengubahnya dengan `STORAGE_MAX_UPLOAD_MB`); file yang lebih besar ditolak dengan 413. Untuk file lebih besar, gunakan `uploadResumable()`, yang mengirimnya per potongan dan melanjutkan dari potongan terakhir yang disimpan server setelah koneksi terputus. Untuk folder, lihat tindakan **Unggah folder** di dashboard di bawah.
+
+Endpoint protokol TUS (`/storage/v1/upload/resumable`) dan path S3 di bawah `/storage/v1/s3` tidak disediakan: gunakan `uploadResumable()` untuk unggahan yang bisa dilanjutkan, atau [access key S3](#s3-access-keys) terhadap host penyimpanan, yang menerima unggahan multipart S3.
+
+## Unggahan yang bisa dilanjutkan \{#resumable-uploads\}
+
+`uploadResumable()` membuka sesi unggah, mengirim file per potongan, dan menyelesaikan objeknya. Potongan yang gagal dicoba lagi setelah server ditanya berapa byte yang sudah dimilikinya, sehingga koneksi terputus hanya mengorbankan satu potongan, bukan seluruh file. Panggilan ini memerlukan pengguna yang masuk atau service key.
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+Untuk melanjutkan nanti, misalnya setelah halaman dimuat ulang, simpan id sesi dan berikan file yang sama lagi. Ukuran file harus persis sama dengan saat sesi dibuat; SDK menolak file yang berbeda dengan status 400.
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+[Batas unggah](#upload-limits) bucket diperiksa saat sesi dibuat, dengan ukuran dan tipe yang Anda nyatakan. Route HTTP-nya tercantum di [referensi penyimpanan](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads), di bagian Resumable uploads.
+
+## Aturan akses untuk bucket privat \{#access-rules\}
+
+Bucket privat bisa memiliki aturan akses yang mempersempit siapa yang boleh membaca, menghapus, atau menimpa file-nya dengan API key. `setBucketPolicy()` dan `removeBucketPolicy()` memerlukan **service key**, jadi panggil dari server Anda. Bucket harus privat: bucket publik bisa dibaca di alamat penyimpanannya apa pun isi aturannya, dan panggilan itu menjawab 400.
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | Efek |
+| --- | --- |
+| `public-read` | Key proyek apa pun yang valid boleh membaca. Ini perilaku bucket tanpa aturan; gunakan untuk membuka satu folder di dalam bucket yang lebih ketat. |
+| `authenticated-read` | Membaca memerlukan pengguna akhir yang masuk; anon key saja ditolak. Pengguna akhir mana pun yang masuk juga boleh menimpa, memindahkan, dan menghapus setiap file, termasuk file yang diunggah pengguna lain. |
+| `owner-write` | Membaca seperti `authenticated-read`; hanya pengguna yang mengunggah file yang boleh menimpa, memindahkan, atau menghapusnya. Gunakan untuk file yang boleh dilihat semua pengguna yang masuk tetapi hanya boleh diubah pengunggahnya. |
+| `owner-only` | Membaca, menghapus, dan menimpa dibatasi untuk pengguna yang mengunggah objek tersebut. |
+
+`pathPrefix` terpanjang yang cocok yang menang; prefix kosong berarti seluruh bucket. Service key dan anggota tim dashboard tidak pernah dibatasi. Bucket privat baru dimulai dengan aturan `owner-only`; bucket yang sudah ada mempertahankan aturan yang dimilikinya.
+
+## Menampilkan file & folder \{#listing-files-folders\}
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## Mengunduh file \{#downloading-files\}
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## Tautan publik & signed URL \{#public-links-signed-urls\}
+
+**Bucket publik** — objek disajikan langsung, tanpa token, di URL permanen:
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+Dari dashboard (tab **Penyimpanan**) Anda bisa menyalin tautan publik untuk seluruh bucket, folder mana pun, atau satu file — dan mengubah bucket menjadi publik/privat. Untuk bucket privat, buat **signed URL berbatas waktu** sebagai gantinya:
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> Tautan publik folder/bucket adalah *URL dasar* untuk objek-objeknya — menambahkan path file menghasilkan tautan yang berfungsi. Penyimpanan objek tidak memiliki daftar direktori anonim, jadi URL dasar saja tidak akan menampilkan isinya.
+
+## Transformasi gambar \{#image-transformations\}
+
+Tautan publik di atas menyajikan file persis seperti tersimpan: object store di baliknya mengabaikan parameter query, sehingga `?width=` atau `?format=webp` pada URL itu mengembalikan gambar asli. Pengubahan ukuran dan pengodean ulang dilakukan di route render milik API, yang berfungsi untuk setiap proyek dan selalu memerlukan key:
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### Tanpa key (storage API yang kompatibel dengan Supabase) \{#without-a-key-supabase-compatible-storage-api\}
+
+Route kedua menyajikan bucket publik tanpa key sama sekali. Route ini bagian dari storage API yang kompatibel dengan Supabase, yang **nonaktif secara default**: tidak ada sakelarnya di dashboard, dan hanya administrator platform yang bisa mengaktifkannya untuk sebuah proyek. Sebelum itu route menjawab *The Supabase-compatible API is not enabled for this project*. ID proyek menjadi bagian dari path; tanpa prefix `/api/p/<project-id>` jawabannya *Project reference missing*.
+
+```text
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`, `height`: piksel, masing-masing paling besar 4096.
+- `fit` (atau `resize` pada route storage v1): `cover` (default), `contain`, `fill`, `inside`, `outside`.
+- `format`: `jpeg`, `png`, `webp`, `avif`; tanpanya format sumber dipertahankan.
+- `quality`: 1–100 untuk format lossy.
+
+Sumbernya harus gambar (jika tidak, 415) berukuran paling besar 25 MB (413). Hasil render di-cache selama satu jam dan menjawab `304` untuk `If-None-Match` yang cocok. Parameter yang tidak valid menghasilkan `400` yang menyebutkannya, tidak pernah diam-diam mengembalikan gambar asli.
+
+## Caching file publik \{#caching-public-files\}
+
+Unduhan dari bucket **publik** membawa `Cache-Control: public, max-age=60, stale-while-revalidate=60` di basefyio cloud (300 secara default saat self-hosting; operator bisa mengubahnya), sebuah `ETag` dan `Last-Modified`, serta menjawab`304` untuk `If-None-Match` yang cocok. Bucket privat dan file apa pun yang dicakup aturan akses menjawab `private, no-cache`, sehingga cache di depannya tidak pernah menyajikannya kepada orang lain. File yang diganti masih bisa disajikan dari cache sampai `max-age`-nya berakhir, dan cache yang mematuhi `stale-while-revalidate` boleh menyajikan salinan lama selama sekian detik lagi sambil mengambil yang baru: hingga sekitar 120 detik di basefyio cloud (`max-age` 60 ditambah 60). Bila waktu cache diatur ke `0`, header-nya `public, max-age=0, must-revalidate` dan setiap pembacaan divalidasi ulang. Arahkan file Anda ke host cache dengan memberikan `cdnUrl` ke `createClient`: `getPublicUrl()` lalu mengembalikan tautan pada host tersebut.
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## Di dashboard \{#in-the-dashboard\}
+
+Tab **Penyimpanan** menambahkan alur kerja di luar SDK:
+
+- **Folder baru** — membuat folder kosong di lokasi saat ini.
+- **Unggah folder** — mengunggah seluruh folder lokal dengan mempertahankan strukturnya; bila file sudah ada, Anda diminta menimpa atau melewatinya.
+- **Tautan publik** — menyalin URL yang bisa dibagikan untuk bucket, folder, atau file publik.
+- Mengubah bucket antara **publik** dan **privat**.
+- **Pratinjau** — klik file untuk membukanya di penampil dengan tombol Unduh. Gambar, PDF, dan file teks memiliki pratinjau; tipe lain menyatakan tidak memilikinya.
+- **Daftar atau grid** — beralih di antara dua tampilan penjelajah file; pilihannya diingat di browser Anda.
+- **Pengaturan bucket** — mengatur batas ukuran (dengan satuan) dan tipe file yang diterima; daftar bucket menampilkan keduanya.
+
+## REST API \{#rest-api\}
+
+Semua route berada di bawah `{{API_URL}}/api/projects/:projectId/storage` dan memerlukan API key / sesi Anda.
+
+| Method | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/buckets` | Menampilkan daftar bucket. Service key dan anggota dashboard mendapat setiap bucket beserta `objectCount` dan `totalSize`; token pengguna akhir hanya mendapat bucket publik, tanpa jumlah atau ukuran |
+| POST | `/buckets` | Membuat bucket `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`. Bucket privat dimulai dengan aturan akses `owner-only` kecuali `accessRule` menyebut yang lain (`authenticated-read`, `public-read`, atau `default` untuk tanpa aturan) |
+| PATCH | `/buckets/:bucket` | Visibilitas dan batas unggah `{ public, fileSizeLimit, allowedMimeTypes }`; kirim minimal satu, field yang tidak dikenal menjawab 400 |
+| DELETE | `/buckets/:bucket` | Menghapus bucket |
+| GET | `/buckets/:bucket/public-url?path=` | URL publik (bucket publik) |
+| POST | `/buckets/:bucket/folders` | Membuat folder `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | Menampilkan objek/folder; opsional `limit` (1-1000), `offset`, `sortBy` (`name`, `size`, `lastModified`), `order` |
+| POST | `/buckets/:bucket/objects?path=` | Mengunggah (multipart `file`) |
+| POST | `/buckets/:bucket/objects/exists` | Mana dari `{ paths }` yang ada |
+| GET | `/buckets/:bucket/objects/download?path=` | Mengunduh file |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | Signed URL: `expiry` (atau `expiresIn`) 60 sampai 604800 detik (default 3600); 404 untuk objek yang tidak ada |
+| POST | `/buckets/:bucket/objects/move` | Memindahkan ke folder `{ sources, destFolder }`; 409 bila tujuan sudah ada, 404 bila sumber tidak ada |
+| POST | `/buckets/:bucket/objects/copy` | Menyalin satu objek `{ source, destination }` (404 sumber tidak ada, 409 tujuan sudah ada) |
+| POST | `/buckets/:bucket/objects/rename` | Mengganti nama satu objek `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | Menghapus `{ paths }`; jumlahnya adalah objek yang memang ada |
+
+Path objek tidak boleh kosong, berisi karakter NUL atau segmen `.`/`..` (backslash dihitung sebagai pemisah), atau lebih panjang dari 1024 byte; path objek baru tidak boleh berisi backslash. Setiap route di atas menjawab `400` dengan aturan ini untuk path yang melanggarnya.
+
+## Access key S3 \{#s3-access-keys\}
+
+Server yang sudah berbicara S3 (AWS SDK, `rclone`, alat backup) bisa menulis langsung ke bucket proyek Anda dengan **access key S3**: AWS Signature V4 standar, pengalamatan path-style, terhadap `https://storage.basefyio.com`. Setiap key hanya menjangkau bucket proyek ini, dengan nama persisnya. Bila server ini menyediakan key S3, buat dengan `basefyio storage create-key`, tool MCP `create_s3_key`, atau route REST di bawah. Mengelola key memerlukan izin credentials di tim Anda.
+
+- Secret ditampilkan **satu kali**, saat key dibuat. basefyio tidak menyimpan salinannya; bila hilang, cabut key itu dan buat yang baru.
+- Client S3 memakai **nama bucket fisik**, `bf-<project prefix>-<bucket>`; `basefyio storage status` menampilkan daftarnya.
+- Key bisa membaca, menulis, menampilkan daftar, dan menghapus objek. Key tidak bisa membuat atau menghapus bucket, mengubah visibilitas bucket, atau menampilkan daftar bucket lain; lakukan itu lewat API.
+- Mencabut key menghentikannya pada request berikutnya. Satu proyek bisa memiliki 5 key sekaligus.
+
+**Kredensial tingkat layanan.** Key berbicara langsung dengan object store, sehingga aturan akses penyimpanan, batas ukuran dan tipe file per bucket, pemeriksaan kuota unggah, dan aktivitas unggah tidak berlaku padanya (byte yang tersimpan tetap diukur untuk penagihan). Perlakukan seperti service key: hanya untuk server, tidak pernah di browser atau aplikasi seluler. Proyek yang mengotorisasi penyimpanan dengan policy database tidak bisa membuat key.
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| Method | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | Endpoint, region, path-style, nama bucket fisik; apakah key tersedia (`secrets:read`) |
+| GET | `/s3-keys` | Key: id, nama, access key id, empat karakter terakhir secret (`secrets:read`) |
+| POST | `/s3-keys` | Membuat `{ name }`; jawabannya berisi `secretAccessKey`, satu kali (`secrets:write`) |
+| DELETE | `/s3-keys/:keyId` | Mencabut (`secrets:write`) |

@@ -1,0 +1,9 @@
+{
+  "term": "OAuth",
+  "definition": "OAuth, kullanıcıların parola paylaşmadan bir uygulamaya hesaplarına sınırlı erişim vermesine (ör. 'Google ile giriş yap') izin veren, yetki devrine yönelik açık bir standarttır.",
+  "body.0": "OAuth 2.0, bir kullanıcının bir kimlik sağlayıcısı aracılığıyla bir uygulamayı kendi adına hareket etmesi için yetkilendirmesini sağlar. Uygulama kullanıcının kimlik bilgilerini değil bir token alır; böylece açığa çıkma riski sınırlanır.",
+  "body.1": "Tanıdık 'Google/GitHub ile giriş yap' akışlarını yürütür ve sosyal girişin temelidir. OpenID Connect ile birlikte yalnızca yetkilendirmeyi değil kimliği de iletir.",
+  "body.2": "Backend’ler genellikle OAuth'u bir kimlik doğrulama hizmeti veya kimlik sağlayıcısı üzerinden entegre eder, ardından sonraki API çağrıları için kendi oturumunu veya JWT’sini verir.",
+  "seeAlso.0.label": "SaaS uygulamaları için backend",
+  "seeAlso.1.label": "basefyio'yu React Native ile kullanın"
+}

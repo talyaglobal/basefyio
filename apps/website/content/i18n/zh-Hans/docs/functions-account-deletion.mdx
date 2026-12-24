@@ -1,0 +1,39 @@
+---
+title: "函数：账户删除"
+heading: "账户删除"
+description: "借助 basefyio 函数，让已登录用户在应用内删除自己的账户：数据行、文件和登录账户。对提供注册功能的应用，应用商店要求具备此功能。"
+nav: "账户删除"
+icon: "shield"
+keywords: ["函数","账户删除","删除账户","app store","google play","gdpr","隐私","注册"]
+appliesTo: "Hosted"
+---
+
+App Store 和 Google Play 要求允许用户创建账户的应用，同时允许用户在应用内删除账户。除商店规则外，许多隐私法律也赋予人们要求删除其数据的权利。一个函数就能在一次调用中完成全部工作。
+
+## 函数 \{#the-function\}
+
+该模板删除调用者在你列出的表中的数据行、在你列出的存储桶中的文件，最后删除其登录账户。用户身份取自调用者自己的访问令牌，绝不取自请求体，因此用户只能删除自己。
+
+<FunctionTemplate id="account-deletion" />
+
+把 `ACCOUNT_TABLES` 设置为若干 `table:column` 对，其中 column 保存用户的 id，例如 `todos:user_id,profiles:id`。当外键要求这个顺序时，子表要排在父表之前。`ACCOUNT_BUCKETS` 指定其 `<user id>/` 文件夹属于该用户的存储桶。函数使用服务密钥执行删除，因为行级规则会隐藏用户看不见但仍然拥有的行。
+
+函数以 `--auth user` 部署：只响应已登录用户。登录账户**最后**删除，因此如果之前某一步失败，同一用户可以登录后重试。
+
+## 从应用中调用 \{#call-it-from-your-app\}
+
+在用户确认后，用空请求体调用：
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+在 Flutter 中调用为 `bf.functions.invoke('account-deletion')`，在 Swift 中为 `bf.functions.invoke("account-deletion")`；之后在本地让用户退出登录。请先让用户确认：删除无法撤销。
+
+## 发布之前 \{#before-you-ship\}
+
+- 列出所有保存用户数据的表。遗漏的表会保留其数据行。
+- 法律要求必须保留的数据（例如发票）不在本模板范围内：只删除或匿名化你被允许处理的部分。
+- basefyio 之外的数据（例如支付提供商处的数据）需要你在函数中自行添加步骤。
+- 先在项目的副本中用一次性账户测试。

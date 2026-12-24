@@ -1,0 +1,7 @@
+{
+  "term": "Paginação",
+  "definition": "A paginação divide um grande conjunto de resultados em páginas menores, retornando uma fatia por vez para que APIs e interfaces continuem rápidas e econômicas em memória.",
+  "body.0": "Em vez de retornar milhares de linhas de uma vez, a paginação retorna uma página de tamanho limitado. As duas abordagens comuns são por deslocamento (limit/offset) e por cursor ou keyset (buscar as linhas depois de um valor conhecido).",
+  "body.1": "A paginação por offset é simples, mas fica mais lenta em páginas profundas e pode pular ou repetir linhas quando os dados mudam. A paginação por keyset é mais eficiente e estável em conjuntos de dados grandes e atualizados com frequência.",
+  "body.2": "Uma boa API REST expõe a paginação por parâmetros de consulta, para que os clientes controlem o tamanho e a posição da página sem endpoints personalizados."
+}

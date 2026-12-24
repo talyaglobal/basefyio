@@ -1,0 +1,19 @@
+{
+  "label": "Chat y mensajería",
+  "title": "Un backend para apps de chat y mensajería",
+  "description": "Crea aplicaciones de mensajería y chat con basefyio: guarda conversaciones y mensajes en su propia base de datos, autentica usuarios y sirve el historial con una API REST.",
+  "intro": "Las aplicaciones de mensajería necesitan un historial duradero y consultable y un control de acceso sólido. basefyio guarda conversaciones y mensajes en una base de datos relacional, autentica usuarios y expone el historial con una API REST que tu cliente lee directamente.",
+  "benefits.0.title": "Historial de mensajes duradero",
+  "benefits.0.body": "Guarda cada mensaje en la base de datos con índices para recuperarlo y paginarlo con rapidez.",
+  "benefits.1.title": "Acceso por conversación",
+  "benefits.1.body": "La seguridad a nivel de fila garantiza que los usuarios solo lean las conversaciones en las que participan.",
+  "benefits.2.title": "Integración REST sencilla",
+  "benefits.2.body": "Carga y envía mensajes con HTTP sin más desde web o móvil, con filtros y orden integrados.",
+  "benefits.3.title": "Crece con tus datos",
+  "benefits.3.body": "Gestiona un volumen creciente de mensajes con indexación, particionado y concurrencia en la base de datos.",
+  "codeTitle": "Cargar los mensajes de una conversación",
+  "faqs.0.question": "¿Puede basefyio sostener una app de chat?",
+  "faqs.0.answer": "Sí. El almacenamiento, la autenticación y el historial funcionan por REST, y el tiempo real envía cada INSERT, UPDATE y DELETE de las tablas que actives a los clientes suscritos, mediante el SDK o eventos enviados por el servidor, así que los mensajes nuevos llegan sin consultas periódicas. Las políticas de seguridad a nivel de fila deciden qué mensajes recibe cada suscriptor.",
+  "faqs.1.question": "¿Cómo mantengo privadas las conversaciones?",
+  "faqs.1.answer": "Usa políticas de seguridad a nivel de fila ligadas a la pertenencia a la conversación, para que la API solo devuelva los mensajes que un usuario puede ver."
+}

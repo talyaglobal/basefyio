@@ -1,0 +1,7 @@
+{
+  "term": "Paginasi",
+  "definition": "Paginasi memecah kumpulan hasil yang besar menjadi halaman-halaman lebih kecil, mengembalikan satu potongan setiap kali agar API dan UI tetap cepat dan hemat memori.",
+  "body.0": "Alih-alih mengembalikan ribuan baris sekaligus, paginasi mengembalikan halaman berbatas. Dua pendekatan yang umum adalah berbasis offset (limit/offset) dan berbasis cursor atau keyset (mengambil baris setelah nilai yang diketahui).",
+  "body.1": "Paginasi offset sederhana, tetapi makin lambat di halaman yang dalam dan bisa melewatkan atau mengulang baris saat data berubah. Paginasi keyset lebih efisien dan stabil untuk kumpulan data besar yang sering diperbarui.",
+  "body.2": "REST API yang baik menyediakan paginasi lewat parameter query, sehingga klien mengatur ukuran dan posisi halaman tanpa endpoint kustom."
+}

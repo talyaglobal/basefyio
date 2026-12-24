@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "Ödeme sağlayıcınızın bu endpoint için gösterdiği imzalama secret’ı.",
+  "WEBHOOK_SIGNATURE_HEADER": "İsteğe bağlı: imzayı taşıyan başlık (varsayılan x-signature)."
+}

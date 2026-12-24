@@ -1,0 +1,8 @@
+{
+  "term": "CORS",
+  "aka": "Cross-Origin Resource Sharing",
+  "definition": "CORS ist ein Sicherheitsmechanismus des Browsers, der über HTTP-Header steuert, ob eine Webseite eines Ursprungs eine API eines anderen Ursprungs aufrufen darf.",
+  "body.0": "Standardmäßig blockieren Browser aus Sicherheitsgründen Cross-Origin-Anfragen. Mit CORS kann ein Server dies erlauben, indem er Header wie Access-Control-Allow-Origin zurückgibt, die dem Browser sagen, welche Ursprünge, Methoden und Header zulässig sind.",
+  "body.1": "Liegen Frontend und API auf verschiedenen Domains, muss die API die richtigen CORS-Header senden, sonst schlagen Anfragen aus dem Browser fehl. Beachten Sie, dass CORS ein Schutz des Browsers ist — die API selbst sichert es nicht.",
+  "body.2": "Die eigentliche Zugriffskontrolle bleibt Aufgabe der Authentifizierung und von Datenbankrichtlinien wie Row Level Security; CORS regelt nur, von welchen Web-Ursprüngen der Browser den Aufruf zulässt."
+}

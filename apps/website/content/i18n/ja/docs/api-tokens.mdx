@@ -1,0 +1,79 @@
+---
+title: "APIトークン"
+heading: "APIトークン"
+description: "APIトークンを使って、スクリプトやエージェントからbasefyioのアカウントとプロジェクトを操作します。トークンを受け付けるルート、それぞれに必要な権限、トークンがチーム内に限定されるしくみを説明します。"
+nav: "APIトークン"
+icon: "key"
+keywords: ["bf_pat","個人アクセストークン","APIトークン","スコープ","権限","自動化","CI","管理API","チーム制限"]
+appliesTo: "Hosted and self-hosted"
+---
+
+APIトークン（`bf_pat_…`）を使うと、ダッシュボードにログインせずに、スクリプト、CIジョブ、AIエージェントがアカウントとプロジェクトを管理できます。各トークンは一連の権限（スコープ）と、任意で1つのチームを持ちます。権限で許可された操作を、そのチーム内でのみ実行でき、それ以外は何もできません。
+
+APIトークンは管理APIのためのものです。アプリケーション自体のデータ通信（行、ストレージ、SQL、認証）には、代わりにプロジェクトのキーを使います。[APIリファレンス](/docs/api)を参照してください。
+
+## トークンを作成する \{#create-a-token\}
+
+**アカウント → APIトークン**を開き、**トークンを作成**を選択します。名前を付け、必要な権限だけをオンにし、1つのチーム内に限定する場合はチームを選び、自動化に使う場合は有効期限を設定します。トークンは一度だけ表示されるので、そのときにコピーしてください。紛失したトークンは復元できないため、ローテーションします。
+
+## 使い方 \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## トークンが使える場所 \{#where-a-token-is-accepted\}
+
+読み取り（`GET`）にはその領域の`:read`権限が必要です。作成、変更、削除（`POST`、`PUT`、`PATCH`、`DELETE`）には`:write`権限が必要です。
+
+| 領域 | ルート | 権限 |
+| --- | --- | --- |
+| プロジェクト | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| プロジェクト設定 | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| 認証情報 | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| データベースオブジェクト | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| データのインポート | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| エクスポート、バックアップ、復旧 | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| アクティビティ | `/api/projects/:id/activity` | `logs:read` |
+| 埋め込み | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| リアルタイム | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| 連携 | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| チーム | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| 請求（読み取り専用） | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| 通知 | `/api/notifications` | `account:read · account:write` |
+| フィードバック | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### 常にダッシュボードのセッションが必要な操作 \{#always-a-dashboard-session\}
+
+次の操作は、権限にかかわらず、どのトークンにも`403`を返します。
+
+- APIトークンの作成、ローテーション、一覧表示、失効
+- ログイン、プロフィール、MFA、組織
+- 請求に関するすべての変更：チェックアウト、支払い方法、プラン変更、解約または再開
+- チームの作成、削除、脱退、所有権の譲渡、チームのセキュリティやロール権限の変更、招待への回答、別のチームへのプロジェクトの移動
+- ダッシュボードのアシスタント、検索、候補の提示
+
+プロジェクト自体のデータ（テーブル、行、ストレージ、SQL、フロー）のルートは、APIトークンではなくプロジェクトのキーを受け付けます。トークンでSQLやデータへのアクセスが必要なエージェントは、[MCPサーバー](/docs/mcp)を使えます。
+
+トークンのフォームには、引き続き**MCPのみ**と表示された`sql:read`と`storage:read`が含まれます。これらはMCPツールの`query_sql`、`list_migrations`、`list_buckets`、`list_objects`を使えるようにするだけで、それ以外の効果はありません。トークンでRESTのSQLルートやストレージルートを呼び出すと、`403 API tokens are not accepted on this route`が返ります。
+
+## アクセス制御のしくみ \{#how-access-is-enforced\}
+
+- **デフォルトは拒否。** ルートは、必要な権限を指定している場合にのみトークンを受け付けます。指定のないルートは`403`で拒否されるため、新しい機能が意図せずトークンで利用できるようになることはありません。
+- **チームの制限。** 1つのチーム向けに作成したトークンは、別のチームのプロジェクトやチームに対して`403` `This API token is limited to another team.`を受け取ります。複数のチームに所属していても、一覧には自分のチームのものだけが表示されます。
+- **自分の権限を超えない。** トークンは本人として動作します。自分がメンバーであるチームにのみアクセスでき、すべての操作にチーム内のロールが引き続き適用されます。
+
+## エラー \{#errors\}
+
+| ステータス | 意味 |
+| --- | --- |
+| `401` | トークンがない、無効、失効済み、または期限切れ |
+| `403` | トークンに権限がない（`API token is missing required scope(s): …`）、ルートにダッシュボードのセッションが必要、または対象が別のチームに属している |
+| `404` | プロジェクトやリソースが、トークンがアクセスできるチームにない |

@@ -1,0 +1,21 @@
+{
+  "title": "Recherche sémantique et RAG dans votre backend",
+  "description": "Comment ajouter la recherche sémantique et la recherche documentaire sur vos propres documents sans service vectoriel distinct, avec la base et le stockage de basefyio.",
+  "answer": "Vous pouvez ajouter la recherche sémantique en stockant le texte sous forme de vecteurs dans la base de données de votre projet et en cherchant par le sens plutôt que par mots-clés, et ajouter la recherche documentaire (retrieval) en indexant les fichiers déjà présents dans vos buckets de stockage. basefyio propose les deux, avec le choix du fournisseur d’embeddings par projet : vous n’avez donc pas besoin d’un service vectoriel distinct.",
+  "sections.0.heading": "Ce que vous obtenez",
+  "sections.0.bullets.0": "Recherche vectorielle dans la base du projet : activez-la depuis la page « IA / Embeddings » du tableau de bord, et les tables nécessaires sont créées pour vous.",
+  "sections.0.bullets.1": "Choix du fournisseur d’embeddings : choisissez le fournisseur et le modèle pour le projet, ou utilisez votre propre clé.",
+  "sections.0.bullets.2": "Recherche documentaire (retrieval) sur vos documents : les fichiers de vos buckets de stockage peuvent être indexés pour que votre application puisse les rechercher et les citer.",
+  "sections.0.bullets.3": "Une API REST : stockez du texte, puis cherchez par le sens avec la clé anon et le token d’un utilisateur connecté, ou avec la clé de service.",
+  "sections.0.bullets.4": "Transparence sur le flux des données : le tableau de bord indique où le texte est envoyé et la politique de conservation du fournisseur, pour que vous puissiez en informer vos utilisateurs.",
+  "sections.1.heading": "L’assistant du tableau de bord",
+  "sections.1.paragraphs.0": "Le tableau de bord comporte aussi un assistant IA avec les modes question, plan et agent, inclus à partir de l’offre Pro. En mode agent, les requêtes en lecture seule s’exécutent seules dans une transaction en lecture seule ; chaque instruction qui modifie les données ou le schéma vous est d’abord montrée et ne s’exécute qu’après votre approbation.",
+  "faqs.0.question": "Ai-je besoin d’une base de données vectorielle distincte ?",
+  "faqs.0.answer": "Pas avec basefyio. Les vecteurs sont stockés dans la base de données de votre projet, à côté du reste de vos données.",
+  "faqs.1.question": "Puis-je choisir le fournisseur d’embeddings ?",
+  "faqs.1.answer": "Oui. Le fournisseur et le modèle sont définis pour la plateforme et peuvent être remplacés par projet, y compris avec votre propre clé de fournisseur.",
+  "faqs.2.question": "L’assistant IA est-il dans l’offre gratuite ?",
+  "faqs.2.answer": "Non. L’assistant du tableau de bord fait partie de l’offre Pro et des offres supérieures. Les embeddings et la recherche documentaire sur vos propres documents ne sont pas concernés par cette restriction.",
+  "related.0.0": "Documentation IA et embeddings",
+  "related.1.0": "Documentation du stockage"
+}

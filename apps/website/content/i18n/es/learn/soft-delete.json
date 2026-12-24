@@ -1,0 +1,7 @@
+{
+  "term": "Borrado lógico (soft delete)",
+  "definition": "Un borrado lógico marca una fila como eliminada (por ejemplo, con una marca de tiempo deleted_at) en lugar de quitarla, de modo que los datos se pueden recuperar, auditar u ocultar con un filtro.",
+  "body.0": "En lugar de un DELETE destructivo, un borrado lógico fija un indicador o una marca de tiempo. Las consultas de la aplicación excluyen entonces las filas «eliminadas», mientras los datos se conservan para recuperación e historial.",
+  "body.1": "Es útil para deshacer, para registros de auditoría y para el cumplimiento, pero añade complejidad: todas las consultas deben filtrar las filas eliminadas, y las restricciones de unicidad y el almacenamiento deben tenerlas en cuenta.",
+  "body.2": "La seguridad a nivel de fila y las vistas pueden ayudar a que las filas «eliminadas» sigan ocultas para el acceso normal y disponibles para los administradores."
+}

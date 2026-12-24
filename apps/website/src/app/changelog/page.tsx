@@ -5,10 +5,9 @@ import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { PageHeader } from "@/components/page/parts";
 import { KIND_TONE, kindLabels } from "@/components/changelog/kind";
-import { getChangelog } from "@/lib/platform-data";
+import { getChangelog, releaseLanguage } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { formatDate } from "@/lib/i18n/dates";
-import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { Badge } from "@/ui/badge";
 import { Container } from "@/ui/container";
@@ -20,15 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ChangelogPage() {
-  const [reading, siteUrl] = await Promise.all([getChangelog(), getSiteUrlFromRequest()]);
+  const locale = await getLocale();
+  const [reading, siteUrl] = await Promise.all([getChangelog(locale), getSiteUrlFromRequest()]);
   const base = siteUrl.replace(/\/$/, "");
   const entries = reading?.entries ?? [];
-  const [t, crumbs, pages, locale, language] = await Promise.all([
+  const [t, crumbs, pages] = await Promise.all([
     getTranslations("content.changelog"),
     getTranslations("content.breadcrumbs"),
     getTranslations("shell.nav.items"),
-    getLocale(),
-    recordLanguage(),
   ]);
   const kinds = kindLabels(await getTranslations("content.changelog.kind"));
 
@@ -55,7 +53,7 @@ export default async function ChangelogPage() {
                     {e.kind ? <Badge tone={KIND_TONE[e.kind]}>{kinds[e.kind]}</Badge> : null}
                   </div>
                 </div>
-                <div className="min-w-0" {...language(`/changelog/${e.slug}`)}>
+                <div className="min-w-0" {...releaseLanguage(e, locale)}>
                   <h2 className="text-doc-h3 font-semibold text-foreground">
                     <Link href={`/changelog/${e.slug}`} variant="quiet" className="text-foreground">{e.title}</Link>
                   </h2>

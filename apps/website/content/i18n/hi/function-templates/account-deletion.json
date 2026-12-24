@@ -1,0 +1,4 @@
+{
+  "ACCOUNT_TABLES": "यूज़र id रखने वाले table:column जोड़े, जैसे todos:user_id,profiles:id।",
+  "ACCOUNT_BUCKETS": "वैकल्पिक: वे बकेट जिनका <user id>/ फ़ोल्डर यूज़र का है।"
+}

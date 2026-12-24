@@ -1,0 +1,19 @@
+{
+  "label": "Internal tools",
+  "title": "A Backend for Internal Tools — An API Over Your Data",
+  "description": "Power dashboards, admin panels, and internal tools with basefyio: its own database, a REST API generated from your tables, auth, and role-based access without building a backend.",
+  "intro": "Internal tools usually need the same thing: a database, an API over it, and access control. basefyio turns your database schema into a secured REST API, so you can focus on the tool's UI instead of plumbing.",
+  "benefits.0.title": "A CRUD API from your tables",
+  "benefits.0.body": "Define tables and get filtered, paginated endpoints — suited for admin panels and dashboards.",
+  "benefits.1.title": "Role-based access",
+  "benefits.1.body": "Use database roles and row-level security to give teams the right level of access to internal data.",
+  "benefits.2.title": "Real SQL for reporting",
+  "benefits.2.body": "Run ad-hoc queries, views, and aggregates directly in the database for the metrics your team needs.",
+  "benefits.3.title": "Self-host for compliance",
+  "benefits.3.body": "Keep internal data on your own infrastructure with a Docker Compose deployment.",
+  "codeTitle": "Query data for an admin dashboard",
+  "faqs.0.question": "Is basefyio good for admin panels and dashboards?",
+  "faqs.0.answer": "Yes. The REST API generated from your database is ideal for internal CRUD tools, and full SQL access makes reporting and aggregation straightforward.",
+  "faqs.1.question": "Can I restrict which team members see which data?",
+  "faqs.1.answer": "Yes. Combine authentication with database roles and row-level security to control access per team, per row."
+}

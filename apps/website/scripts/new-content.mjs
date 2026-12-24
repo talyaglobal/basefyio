@@ -127,7 +127,7 @@ function newComparison(competitor) {
     "src/lib/content/comparisons.ts:\n",
   );
   console.log(snippet);
-  console.log("\nIt will then be live at /compare/" + slug);
+  console.log("\nIt will then be live at /compare/" + slug + ", after npm run records:export");
 }
 
 function newUseCase(label) {
@@ -159,7 +159,7 @@ function newUseCase(label) {
     "src/lib/content/use-cases.ts:\n",
   );
   console.log(snippet);
-  console.log("\nIt will then be live at /use-cases/" + slug);
+  console.log("\nIt will then be live at /use-cases/" + slug + ", after npm run records:export");
 }
 
 function newTerm(term) {
@@ -183,7 +183,7 @@ function newTerm(term) {
     "src/lib/content/glossary.ts:\n",
   );
   console.log(snippet);
-  console.log("\nIt will then be live at /learn/" + slug);
+  console.log("\nIt will then be live at /learn/" + slug + ", after npm run records:export");
 }
 
 const [type, ...rest] = process.argv.slice(2);

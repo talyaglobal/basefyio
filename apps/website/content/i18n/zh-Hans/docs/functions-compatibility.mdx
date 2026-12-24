@@ -1,0 +1,62 @@
+---
+title: "函数：兼容性"
+heading: "函数：兼容性"
+description: "basefyio 函数中什么能运行、什么不能：Deno 2 运行时，npm、jsr 和 node 导入，deno.json、lockfile、静态文件与共享代码，以及函数做不到的事。"
+nav: "兼容性"
+icon: "code"
+keywords: ["函数","deno","运行时","npm","jsr","node","导入","deno.json","deno.lock","lockfile","http2","tcp","数据库驱动","websocket","兼容性"]
+appliesTo: "Hosted"
+---
+
+函数运行在 **Deno 2** 上：TypeScript 和 JavaScript，带标准 Web API（`fetch`、`Request`、`Response`、`crypto.subtle`、`URL`、流）以及沙箱允许的 Deno API。大多数为 `fetch` 风格处理器编写的服务器代码可以原样运行。本页说明哪些确实可用、哪些不可用。
+
+## 可用的功能 \{#what-works\}
+
+- **TypeScript 和 JavaScript** 入口文件：函数根目录下的 `index.ts`、`index.js`、`index.mjs`、`index.tsx` 或 `index.jsx`。JSX 会按你 `deno.json` 中的编译器选项编译。
+- **导入** `npm:` 和 `jsr:` 包（`import { z } from 'npm:zod@3'`）以及运行时提供的 `node:` 模块。包在**部署时**解析和打包，而不是每次调用时，因此调用无需等待安装。`https:` 导入只适用于构建环境能访问的包仓库（如 `deno.land` 和 `esm.sh`），不适用于任意主机；请优先使用 `npm:` 和 `jsr:`。`file:` URL 和绝对路径会被拒绝。
+- `deno.json` 或 `deno.jsonc` 中的 **import map**（允许注释和尾随逗号；两个文件不可同时存在）。只读取 import map（`imports`、`scopes`）、JSX 编译器选项和 `minimumDependencyAge`，其他键会被丢弃。带包仓库依赖的 `package.json` 也会读取。
+- **lockfile**：函数根目录中的 `deno.lock`（版本 4 或 5）以**冻结**方式使用。构建会安装它锁定的确切版本，当 lockfile 与你的导入不一致时以 `deno.lock does not match the function's imports` 失败。请在本机用 `deno install --entrypoint index.ts` 更新后重新部署，或删除该文件。lockfile 中只能出现包仓库。
+- **依赖版本年龄**：构建把 `minimumDependencyAge` 设为一天（`P1D`），除非你的 `deno.json` 要求更长（例如 `P3D`）。最近一天内发布的包版本不会被采用。不运行任何依赖生命周期脚本。
+- **静态文件**：函数中的每个非代码文件（JSON、文本、HTML、图片、`.wasm`）都随打包产物一起发布，且**只读**。用 `new URL('./file.json', import.meta.url)` 相对入口文件读取。
+- **共享代码**：把多个函数共用的代码放在 `functions/_shared/`，并以 `../_shared/<file>` 导入。`basefyio functions deploy` 会把它打包进归档，因此每次部署都带有自己的一份副本。导入只能访问函数自身的文件和 `_shared`，别无其他。
+- **处理器**：`export default { fetch(req, env, ctx) }`、默认导出的函数，或 `Deno.serve(handler)`。`Deno.serve` 会被接管：不会打开端口。
+- **流式**响应，包括 server-sent events。
+
+部署之前，可以用平台的引擎在本机运行函数：`basefyio functions serve`（需要安装 Deno 2）。
+
+## 不可用的功能 \{#what-does-not-work\}
+
+| 不可用 | 替代做法 |
+| --- | --- |
+| UDP 套接字，以及到项目未授权的主机和端口的 TCP | TCP 客户端和数据库驱动（Postgres、MySQL、Redis 客户端）经由出站代理并使用 TLS，无论以何种方式导入 `node:net`、`node:tls` 或 `node:http2`。80 和 443 以外的端口需要在服务器提供该功能时授予确切的 `host:port`。否则请通过 HTTPS 使用项目的 REST 和 SQL API，或使用 `basefyio-js`。 |
+| 子进程（`Deno.Command`、`child_process`） | 在代码中完成工作，或通过 HTTPS 调用某个服务。 |
+| FFI 和原生扩展 | 使用用 JavaScript 或 WebAssembly 编写的包。 |
+| `Deno.resolveDns` 及其他域名查询 | 沙箱内没有域名查询；对主机名执行 `fetch` 可行，因为平台的出站代理会解析它。 |
+| 私有、回环和链路本地地址 | 通过公网地址访问该服务。 |
+| 入站 WebSocket | 函数响应 HTTP 调用；实时功能请用[实时](/docs/realtime)。 |
+| 在代码旁写入文件 | 代码是只读的。工作目录是临时空间，两次调用之间可能被丢弃：不要在磁盘上保存状态。 |
+| SMTP 及其他邮件端口 | 使用邮件提供商的 HTTPS API，参见[发送邮件](/docs/functions-send-mail)。 |
+
+## 响应之后的工作 \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)` 让 promise 在响应发出后继续运行。它是**受限的**：函数进程随时可能被停止，调用之外的工作只有很小的 CPU 配额，调用的时间和 CPU 限额仍然适用。请只把它用于写日志之类尽力而为的短任务。任何必须完成的事情，要在响应之前做完，或者先记录下来，让[定时任务](/docs/functions-scheduled-jobs)或另一次调用来完成。
+
+## 调用之间的状态 \{#state-between-calls\}
+
+函数在两次调用之间会保持加载一段时间，一段时间没有调用后被卸载。模块级变量可能从一次调用保留到下一次，推送模板正是借此复用令牌，但不能依赖它：新的调用可能落到一个全新的进程上，而且一个函数可能同时在多个进程中运行。持久状态请保存在数据库中。
+
+## 共享 API 主机上的响应 \{#responses-on-the-shared-api-host\}
+
+在共享 API 主机上，函数不得能够冒充平台自身来源上的页面。因此：
+
+- 函数返回的 `Set-Cookie` 会被丢弃，请求中的 `Cookie` 头不会转发。
+- 浏览器会渲染或执行的响应类型（`text/html`、XHTML、SVG、XML、JavaScript、XSL）以 `text/plain` 提供。
+- 每个响应都带有 `Content-Security-Policy: sandbox; default-src 'none'` 和 `X-Content-Type-Options: nosniff`。
+- 作用于整个来源的响应头（`Strict-Transport-Security`、`Alt-Svc`、`Clear-Site-Data`、`Refresh`、`Link` 等）会被丢弃。
+- 只有当 `Location` 头是同一主机上的路径时才会保留，绝不指向其他站点。
+
+在项目的自定义域名上，`Set-Cookie` 和 `Cookie` 会原样通过。请从函数返回 JSON 或二进制数据；页面请从你自己的域名提供。
+
+## 环境 \{#environment\}
+
+Deno 版本为 2.x；当本地版本与平台不同时，`basefyio functions serve` 会发出警告。函数总是会收到的环境变量列在[概述](/docs/functions#environment-variables-and-secrets)中。

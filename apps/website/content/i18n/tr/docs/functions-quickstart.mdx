@@ -1,0 +1,210 @@
+---
+title: "Fonksiyonlar: hızlı başlangıç"
+heading: "Fonksiyonlar: hızlı başlangıç"
+description: "Bir fonksiyonu deploy edin ve web uygulamasından, React Native veya Expo, Flutter, iOS ve Android'den çağırın: istemciyi kurun, gövdeyle çağırın, üç tür hatayı ele alın ve akışlı yanıtı okuyun."
+nav: "Fonksiyonlar: başlangıç"
+icon: "terminal"
+keywords: ["fonksiyonlar","hızlı başlangıç","invoke","stream","react native","expo","flutter","dart","swift","ios","kotlin","android","javascript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+Küçük bir fonksiyonu deploy edin, ardından uygulamanızdan çağırın. Sunucu tarafı her platformda aynıdır; aşağıdan istemcinizi seçin.
+
+## 1. Fonksiyonu deploy edin \{#1-deploy-the-function\}
+
+`hello` şablonu bir selamlamayla yanıt verir. Uygulama işin içine girmeden çalıştığından emin olmak için önce onu oluşturun, deploy edin ve terminalden çağırın.
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+Yanıt `{"message":"Hello, Ada!","function":"hello"}` olur. `hello` fonksiyonu `key` auth modunu kullanır: her çağrı projenizin anon anahtarını taşır; istemci kütüphaneleri onu sizin için gönderir.
+
+## 2. Uygulamanızdan çağırın \{#2-call-it-from-your-app\}
+
+Aşağıdaki her istemci aynı şeyi yapar: `/functions/v1/hello` adresini proje anahtarınızla ve bir kullanıcı giriş yapmışsa o kullanıcının token'ıyla çağırır. Her biri üç hatayı ayırır; böylece kodunuz bunları ayırt edebilir:
+
+| Tür | Anlamı |
+| --- | --- |
+| relay | yanıtı fonksiyonunuz değil platform verdi (örneğin `function_not_found` veya `rate_limited`); bir `code` taşır |
+| http | fonksiyonunuz 2xx olmayan bir durumla yanıt verdi; durum, başlıklar ve gövde bozulmadan gelir |
+| transport | yanıt yok: ağ hatası, zaman aşımı veya iptal |
+
+[Sorun giderme sayfası](/docs/functions-troubleshooting) relay kodlarını listeler. İstemciler bir çağrıyı asla yeniden denemez, çünkü bir fonksiyon çağrısının tekrarlanmasının güvenli olduğu varsayılmaz.
+
+## Web \{#web\}
+
+JavaScript istemcisini kurun:
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke` başarısız bir çağrıda asla hata fırlatmaz: `{ data, error, response }` döndürür. JSON nesnesi, dizi, sayı veya boolean gövde JSON olarak, dizge `text/plain` olarak, `Uint8Array`, `ArrayBuffer` veya `Blob` ise `application/octet-stream` olarak gönderilir. Diğer seçenekler `method` (varsayılan `POST`), `headers`, `query`, `signal` ve `timeout`'tur (varsayılan 150 sn). Hatalı biçimlendirilmiş bir fonksiyon adı, herhangi bir istek yapılmadan `TypeError` fırlatır.
+
+Yanıtı geldikçe okumak için `stream` kullanın. `hello` fonksiyonu tek parça yanıt verir, bu yüzden tek bir parça görürsünüz; [akışlı yapay zekâ yanıtı](/docs/functions-ai-stream) gibi yanıtını parça parça gönderen bir fonksiyon birçok parça iletir.
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data`, `Uint8Array` öğelerinden oluşan bir async iterable'dır. `stream` için `timeout` yalnızca yanıt başlıklarının beklenmesini kapsar. Yarıda kesilen bir akış döngüden `FunctionsTransportError` fırlatır.
+
+## React Native ve Expo \{#react-native-and-expo\}
+
+Web'dekiyle aynı JavaScript istemcisini ve aynı kodu kullanın:
+
+```bash
+npm install basefyio-js
+```
+
+`createClient` fonksiyonuna `apiUrl`, `projectId` ve `apiKey` değerlerini açıkça verin (ortam değişkeni kısayolu sunucular içindir). Ardından `bf.functions.invoke` yöntemini yukarıdaki web örneğindeki gibi çağırın.
+
+`invoke` her yerde çalışır. `stream` ise React Native veya Expo sürümünüzün sağladığı `fetch`'e bağlıdır: yanıt gövdesi `ReadableStream` olan bir `fetch` gerekir. Bu yoksa `stream` yine çalışır, ancak gövdenin tamamını tümü geldikten sonra tek parça olarak iletir; yani erken hiçbir şey görünmez. Yanıtın tamamına ihtiyacınız varsa `invoke` kullanın; parçaların geldikçe görünmesi gerekiyorsa `stream`'i kendi sürümlerinizle gerçek bir cihazda test edin.
+
+## Flutter \{#flutter\}
+
+Dart istemcisini pub.dev'den ekleyin (web dahil her Flutter platformunda çalışır):
+
+```bash
+flutter pub add basefyio
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: '<anon-key>',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+JavaScript istemcisinden farklı olarak `invoke` her başarısızlıkta `FunctionsException` fırlatır. `body`; map veya liste için JSON olarak, `String` için `text/plain` olarak, türlü bayt verisi için `application/octet-stream` olarak gönderilir. `method`, `query`, `headers` ve `timeout` (varsayılan 150 sn) verebilirsiniz.
+
+Yanıtı geldikçe okumak için `invokeStream` kullanın:
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS \{#ios\}
+
+Swift paketini (iOS 15 ve sonrası) Xcode'da File, Add Package Dependencies menüsünden `https://github.com/talyaglobal/basefyio-swift` adresiyle ekleyin, ardından `Basefyio` kütüphanesini hedefinize ekleyin.
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke` her başarısızlıkta `FunctionsError` fırlatır. Tür argümanı olmadan `status`, `headers`, `data`, `text` ve `value` içeren bir `FunctionResponse` döndürür. Gövdeler `.json(Encodable)`, `.text(String)` veya `.data(Data, contentType:)` biçimindedir. Varsayılan zaman aşımı 150 sn'dir (değiştirmek için `timeout:`) ve görevi iptal etmek isteği iptal eder.
+
+Yanıtı geldikçe okumak için `stream` kullanın:
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## Android ve Kotlin \{#android-and-kotlin\}
+
+Kotlin istemcisini Maven Central'dan ekleyin: modülün bağımlılıklarına `implementation("com.basefyio:basefyio-kotlin:0.1.0")`. Android'de ve her JVM'de çalışır; ayrıntılar [Kotlin istemcisi](/docs/kotlin) sayfasındadır.
+
+```kotlin title="Hello.kt"
+import com.basefyio.*
+import kotlinx.serialization.Serializable
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> println("platform said ${e.code}: ${e.message}")
+        is FunctionsHttpException -> println("function answered ${e.status}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+Bir coroutine içinden çağırın (`viewModelScope`, `lifecycleScope`). `invoke` her başarısızlıkta bir `FunctionsException` alt sınıfı fırlatır; tür argümanı olmadan `status`, `headers`, `data`, `text` ve `value` içeren bir `FunctionResponse` döndürür. Gövdeler `FunctionBody.json(...)`, `FunctionBody.text(...)` veya `FunctionBody.bytes(bytes, contentType)` biçimindedir. Varsayılan zaman aşımı 150 sn'dir (değiştirmek için `timeout = 30.seconds`) ve coroutine'i iptal etmek isteği iptal eder.
+
+Yanıtı geldikçe okumak için `stream` kullanın ve `chunks` akışını toplayın:
+
+```kotlin
+bf.functions.stream("hello", body = FunctionBody.json(HelloRequest("Ada"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+## Sonraki adımlar \{#next-steps\}
+
+- Bir fonksiyonun kimin çağırdığını bilmesi için bir kullanıcının giriş yapmasını sağlayın ve `--auth user` ile deploy edin; istemciler giriş yapmış kullanıcının token'ını kendiliğinden gönderir.
+- Hazır bir fonksiyondan başlayın: [genel bakış](/docs/functions#where-to-go-next) sayfasında listelenen rehberlere bakın.
+- Bir çağrının günlüklerini `basefyio functions logs hello --follow` ile okuyun; bkz. [Gözlemlenebilirlik](/docs/functions-observability).
+- Bir yapay zekâ ajanının [MCP sunucusu](/docs/mcp#functions) üzerinden fonksiyon yazmasını, deploy etmesini, çağırmasını ve hata ayıklamasını sağlayın: token'ına `functions:read`, deploy için de `functions:write` ile `secrets:write` verin.

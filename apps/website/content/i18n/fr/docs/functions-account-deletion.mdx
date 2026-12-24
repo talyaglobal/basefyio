@@ -1,0 +1,39 @@
+---
+title: "Fonctions : suppression de compte"
+heading: "Suppression de compte"
+description: "Permettez aux utilisateurs connectés de supprimer leur propre compte depuis votre application avec une Fonction basefyio : lignes, fichiers et compte de connexion. Les magasins d’applications l’exigent pour les applications qui proposent l’inscription."
+nav: "Suppression de compte"
+icon: "shield"
+keywords: ["fonctions","suppression de compte","supprimer le compte","app store","google play","rgpd","confidentialité","inscription"]
+appliesTo: "Hosted"
+---
+
+L’App Store et Google Play exigent qu’une application permettant de créer un compte permette aussi de le supprimer depuis l’application. Outre les règles des magasins, de nombreuses lois sur la vie privée donnent aux personnes le droit de faire effacer leurs données. Une fonction peut accomplir tout le travail en un seul appel.
+
+## La fonction \{#the-function\}
+
+Le modèle supprime les lignes de l’appelant dans les tables que vous indiquez, ses fichiers dans les buckets que vous indiquez et enfin son compte de connexion. L’utilisateur est déterminé à partir du token d’accès de l’appelant lui-même et jamais à partir du corps de la requête : un utilisateur ne peut donc supprimer que lui-même.
+
+<FunctionTemplate id="account-deletion" />
+
+Définissez `ACCOUNT_TABLES` avec des paires `table:column`, où la colonne contient l’ID de l’utilisateur, par exemple `todos:user_id,profiles:id`. Indiquez les tables enfants avant les tables parentes quand les clés étrangères imposent cet ordre. `ACCOUNT_BUCKETS` nomme les buckets dont le dossier `<user id>/` appartient à l’utilisateur. La fonction utilise la clé de service pour les suppressions, car les règles au niveau des lignes masqueraient des lignes que l’utilisateur ne voit pas mais qui lui appartiennent.
+
+La fonction est déployée avec `--auth user` : elle ne répond qu’à un utilisateur connecté. Le compte de connexion est supprimé **en dernier** : si une étape antérieure échoue, le même utilisateur peut se connecter et réessayer.
+
+## Appelez-la depuis votre application \{#call-it-from-your-app\}
+
+Appelez-la avec un corps vide quand l’utilisateur confirme :
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+En Flutter, l’appel est `bf.functions.invoke('account-deletion')` et en Swift `bf.functions.invoke("account-deletion")` ; déconnectez ensuite l’utilisateur localement. Demandez d’abord à l’utilisateur de confirmer : la suppression est irréversible.
+
+## Avant la mise en production \{#before-you-ship\}
+
+- Indiquez toutes les tables qui contiennent les données d’un utilisateur. Une table oubliée conserve ses lignes.
+- Les données que la loi vous oblige à conserver, comme les factures, ne sont pas couvertes par ce modèle : ne supprimez ou n’anonymisez que ce qui vous est permis.
+- Les données situées hors de basefyio, par exemple chez votre prestataire de paiement, nécessitent une étape que vous ajoutez à la fonction.
+- Testez d’abord avec un compte jetable dans une copie de votre projet.

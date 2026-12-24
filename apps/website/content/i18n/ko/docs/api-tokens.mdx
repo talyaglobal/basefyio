@@ -1,0 +1,79 @@
+---
+title: "API 토큰"
+heading: "API 토큰"
+description: "API 토큰으로 스크립트와 에이전트에서 basefyio 계정과 프로젝트를 다루세요. 어떤 라우트가 토큰을 받는지, 각 라우트에 필요한 권한, 토큰이 팀 범위를 벗어나지 않는 방식을 설명합니다."
+nav: "API 토큰"
+icon: "key"
+keywords: ["bf_pat","개인 액세스 토큰","범위","권한","자동화","ci","관리 api","팀 제한"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API 토큰(`bf_pat_…`)을 사용하면 스크립트, CI 작업 또는 AI 에이전트가 대시보드에 로그인하지 않고 계정과 프로젝트를 관리할 수 있습니다. 각 토큰은 권한(범위)의 집합을 가지며, 선택적으로 팀을 지정합니다. 토큰은 그 팀 안에서 해당 권한이 허용하는 일만 할 수 있고, 그 외에는 아무것도 할 수 없습니다.
+
+API 토큰은 관리 API용입니다. 애플리케이션 자체의 데이터 트래픽(행, 스토리지, SQL, 인증)은 프로젝트의 키를 사용합니다. [API 레퍼런스](/docs/api)를 참고하세요.
+
+## 토큰 만들기 \{#create-a-token\}
+
+**계정 → API 토큰**을 열고 **토큰 만들기**를 선택합니다. 이름을 지정하고, 필요한 권한만 켜고, 한 팀 안에 머물러야 한다면 팀을 선택하고, 자동화용이라면 만료일을 설정하세요. 토큰은 한 번만 표시되므로 그때 복사하세요. 잃어버린 토큰은 복구할 수 없으며 교체해야 합니다.
+
+## 사용하기 \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## 토큰이 허용되는 곳 \{#where-a-token-is-accepted\}
+
+읽기(`GET`)에는 해당 영역의 `:read` 권한이, 생성, 변경, 삭제(`POST`, `PUT`, `PATCH`, `DELETE`)에는 `:write` 권한이 필요합니다.
+
+| 영역 | 라우트 | 권한 |
+| --- | --- | --- |
+| 프로젝트 | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| 프로젝트 설정 | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| 자격 증명 | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| 데이터베이스 객체 | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| 데이터 가져오기 | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| 내보내기, 백업, 복구 | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| 활동 | `/api/projects/:id/activity` | `logs:read` |
+| 임베딩 | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| 실시간 | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| 연동 | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| 팀 | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| 결제(읽기 전용) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| 알림 | `/api/notifications` | `account:read · account:write` |
+| 피드백 | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### 항상 대시보드 세션이 필요한 작업 \{#always-a-dashboard-session\}
+
+다음은 권한과 관계없이 어떤 토큰에도 `403`으로 응답합니다.
+
+- API 토큰 생성, 교체, 목록 조회, 폐기
+- 로그인, 프로필, MFA, 조직
+- 모든 결제 변경: 결제 진행, 결제 수단, 플랜 변경, 해지 또는 재개
+- 팀 생성, 삭제, 나가기, 소유권 이전, 팀의 보안 또는 역할 권한 변경, 초대에 대한 응답, 프로젝트를 다른 팀으로 이동
+- 대시보드 어시스턴트, 검색, 제안
+
+프로젝트 자체의 데이터(테이블, 행, 스토리지, SQL, 플로우) 라우트는 API 토큰이 아닌 프로젝트의 키를 받습니다. 토큰으로 SQL이나 데이터에 접근해야 하는 에이전트는 [MCP 서버](/docs/mcp)를 사용할 수 있습니다.
+
+토큰 양식에는 **MCP 전용**으로 표시된 `sql:read`와 `storage:read`가 여전히 나열됩니다. 이들은 MCP 도구 `query_sql`, `list_migrations`, `list_buckets`, `list_objects`만 사용할 수 있게 하며 그 외에는 아무것도 열지 않습니다. 토큰으로 REST SQL 또는 스토리지 라우트를 호출하면 `403 API tokens are not accepted on this route`로 응답합니다.
+
+## 접근이 제한되는 방식 \{#how-access-is-enforced\}
+
+- **기본적으로 닫힘.** 라우트는 필요한 권한을 명시한 경우에만 토큰을 받습니다. 그렇지 않은 라우트는 `403`으로 거부되므로, 새 기능이 실수로 토큰을 통해 접근 가능해지는 일은 없습니다.
+- **팀 제한.** 한 팀용으로 만든 토큰은 다른 팀의 프로젝트나 팀에서 `403` `This API token is limited to another team.`을 받으며, 여러 팀에 속해 있어도 목록에는 자기 팀만 표시됩니다.
+- **본인의 권한까지만.** 토큰은 사용자로서 작동합니다. 본인이 멤버인 팀에만 접근하며, 모든 작업에는 팀 역할이 그대로 적용됩니다.
+
+## 오류 \{#errors\}
+
+| 상태 | 의미 |
+| --- | --- |
+| `401` | 토큰이 없거나, 유효하지 않거나, 폐기 또는 만료됨 |
+| `403` | 토큰에 권한이 없거나(`API token is missing required scope(s): …`), 라우트에 대시보드 세션이 필요하거나, 대상이 다른 팀에 속함 |
+| `404` | 토큰이 접근할 수 있는 팀에 프로젝트나 리소스가 없음 |

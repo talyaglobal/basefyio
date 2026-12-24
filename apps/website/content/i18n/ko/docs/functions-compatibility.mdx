@@ -1,0 +1,62 @@
+---
+title: "함수: 호환성"
+heading: "함수: 호환성"
+description: "basefyio 함수에서 실행되는 것과 실행되지 않는 것: Deno 2 런타임, npm, jsr, node 가져오기, deno.json, lockfile, 정적 파일과 공유 코드, 그리고 함수가 할 수 없는 일을 설명합니다."
+nav: "호환성"
+icon: "code"
+keywords: ["함수","deno","런타임","npm","jsr","node","import","deno.json","deno.lock","lockfile","http2","tcp","데이터베이스 드라이버","websocket","호환성"]
+appliesTo: "Hosted"
+---
+
+함수는 **Deno 2**에서 실행됩니다. TypeScript와 JavaScript를 지원하며, 표준 웹 API(`fetch`, `Request`, `Response`, `crypto.subtle`, `URL`, 스트림)와 샌드박스가 허용하는 Deno API를 사용할 수 있습니다. `fetch` 방식 핸들러로 작성한 대부분의 서버 코드는 그대로 실행됩니다. 이 페이지에서는 무엇이 동작하고 무엇이 동작하지 않는지 정확히 설명합니다.
+
+## 동작하는 것 \{#what-works\}
+
+- **TypeScript와 JavaScript** 진입점: 함수 루트의 `index.ts`, `index.js`, `index.mjs`, `index.tsx` 또는 `index.jsx`. JSX는 `deno.json`의 컴파일러 옵션으로 컴파일됩니다.
+- `npm:` 및 `jsr:` 패키지(`import { z } from 'npm:zod@3'`)와 런타임이 제공하는 `node:` 모듈의 **가져오기**. 패키지는 호출할 때마다가 아니라 **배포할 때** 해석되고 번들되므로, 호출이 설치를 기다리지 않습니다. `https:` 가져오기는 빌드가 접근할 수 있는 패키지 레지스트리(`deno.land`, `esm.sh` 등)에서만 동작하며 임의의 호스트에서는 동작하지 않습니다. `npm:`과 `jsr:`를 우선 사용하세요. `file:` URL과 절대 경로는 거부됩니다.
+- `deno.json` 또는 `deno.jsonc`의 **import map**(주석과 후행 쉼표 허용, 두 파일 동시 사용 불가). import map(`imports`, `scopes`), JSX 컴파일러 옵션, `minimumDependencyAge`만 읽으며 다른 키는 버립니다. 레지스트리 의존성이 있는 `package.json`도 읽습니다.
+- **lockfile**: 함수 루트의 `deno.lock`(버전 4 또는 5)은 **고정(frozen)** 상태로 사용됩니다. 빌드는 거기에 고정된 버전을 그대로 설치하며, lockfile과 가져오기가 일치하지 않으면 `deno.lock does not match the function's imports`로 실패합니다. 로컬에서 `deno install --entrypoint index.ts`로 갱신해 다시 배포하거나 파일을 삭제하세요. lockfile에는 패키지 레지스트리만 지정할 수 있습니다.
+- **의존성 최소 경과 시간**: `deno.json`에서 더 긴 값(예: `P3D`)을 요청하지 않으면 빌드는 `minimumDependencyAge`를 하루(`P1D`)로 설정합니다. 최근 하루 안에 게시된 패키지 버전은 가져오지 않습니다. 의존성 라이프사이클 스크립트는 실행되지 않습니다.
+- **정적 파일**: 함수의 코드가 아닌 모든 파일(JSON, 텍스트, HTML, 이미지, `.wasm`)은 번들 옆에 **읽기 전용**으로 함께 배포됩니다. `new URL('./file.json', import.meta.url)`처럼 진입점 기준 상대 경로로 읽으세요.
+- **공유 코드**: 여러 함수가 함께 쓰는 코드는 `functions/_shared/`에 두고 `../_shared/<file>`로 가져오세요. `basefyio functions deploy`가 이를 아카이브에 포함하므로 배포마다 자체 사본을 가집니다. 가져오기는 함수 자체의 파일과 `_shared`에만 접근할 수 있습니다.
+- **핸들러**: `export default { fetch(req, env, ctx) }`, 기본 내보내기한 함수, 또는 `Deno.serve(handler)`. `Deno.serve`는 가로채므로 포트는 열리지 않습니다.
+- server-sent events를 포함한 **스트리밍** 응답.
+
+배포하기 전에 플랫폼 엔진으로 로컬에서 함수를 실행해 보세요. `basefyio functions serve`(Deno 2 설치 필요).
+
+## 동작하지 않는 것 \{#what-does-not-work\}
+
+| 사용할 수 없는 것 | 대신 할 일 |
+| --- | --- |
+| UDP 소켓, 그리고 프로젝트에 허용되지 않은 호스트와 포트로의 TCP | TCP 클라이언트와 데이터베이스 드라이버(Postgres, MySQL, Redis 클라이언트)는 `node:net`, `node:tls`, `node:http2` 중 어떤 방식으로 가져오든 TLS를 사용해 송신 프록시를 거칩니다. 80과 443 이외의 포트는 서버가 제공하는 경우 정확한 `host:port` 허용이 필요합니다. 그렇지 않으면 HTTPS로 프로젝트의 REST 및 SQL API를 사용하거나 `basefyio-js`를 사용하세요. |
+| 하위 프로세스(`Deno.Command`, `child_process`) | 코드에서 직접 처리하거나 HTTPS로 서비스를 호출하세요. |
+| FFI와 네이티브 애드온 | JavaScript 또는 WebAssembly로 작성된 패키지를 사용하세요. |
+| `Deno.resolveDns` 및 기타 이름 조회 | 샌드박스 안에서는 이름 조회를 할 수 없습니다. 호스트 이름에 대한 `fetch`는 플랫폼의 송신 프록시가 해석하므로 동작합니다. |
+| 사설, 루프백, 링크 로컬 주소 | 공개 주소로 서비스에 접속하세요. |
+| 인바운드 WebSocket | 함수는 HTTP 호출에 응답합니다. 실시간에는 [실시간](/docs/realtime)을 사용하세요. |
+| 코드 옆에 쓰기 | 코드는 읽기 전용입니다. 작업 디렉터리는 호출 사이에 삭제될 수 있는 임시 공간이므로 디스크에 상태를 두지 마세요. |
+| SMTP 및 기타 메일 포트 | 메일 제공업체의 HTTPS API를 사용하세요. [메일 보내기](/docs/functions-send-mail)를 참조하세요. |
+
+## 응답 이후의 작업 \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)`는 응답을 보낸 뒤에도 프로미스가 계속 실행되게 합니다. 여기에는 **제한**이 있습니다. 함수 프로세스는 언제든 중지될 수 있고, 호출 밖의 작업에 주어지는 CPU는 적으며, 호출의 시간과 CPU 한도가 여전히 적용됩니다. 로그 기록처럼 짧은 최선 노력(best-effort) 작업에 사용하세요. 반드시 실행되어야 하는 작업은 응답하기 전에 끝내거나, 기록해 두고 [예약 작업](/docs/functions-scheduled-jobs)이나 두 번째 호출이 처리하게 하세요.
+
+## 호출 사이의 상태 \{#state-between-calls\}
+
+함수는 호출 사이에 한동안 로드된 상태로 있다가, 호출이 없는 기간이 지나면 언로드됩니다. 모듈 수준의 변수는 다음 호출까지 남을 수 있으며 푸시 템플릿은 이를 이용해 토큰을 재사용하지만, 여기에 의존해서는 안 됩니다. 새 호출이 새 프로세스에 도달할 수 있고, 함수가 동시에 여러 프로세스에서 실행될 수도 있습니다. 지속해야 하는 상태는 데이터베이스에 두세요.
+
+## 공유 API 호스트의 응답 \{#responses-on-the-shared-api-host\}
+
+공유 API 호스트에서는 함수가 플랫폼 자체 오리진의 페이지처럼 동작해서는 안 됩니다. 따라서 다음과 같이 처리됩니다.
+
+- 함수의 `Set-Cookie`는 버려지며, `Cookie` 요청 헤더는 전달되지 않습니다.
+- 브라우저가 렌더링하거나 실행할 수 있는 타입(`text/html`, XHTML, SVG, XML, JavaScript, XSL)의 응답은 `text/plain`으로 제공됩니다.
+- 모든 응답에는 `Content-Security-Policy: sandbox; default-src 'none'`과 `X-Content-Type-Options: nosniff`가 포함됩니다.
+- 오리진 전체에 작용하는 헤더(`Strict-Transport-Security`, `Alt-Svc`, `Clear-Site-Data`, `Refresh`, `Link` 등)는 버려집니다.
+- `Location` 헤더는 같은 호스트의 경로일 때만 유지되며, 다른 사이트는 허용되지 않습니다.
+
+프로젝트의 커스텀 도메인에서는 `Set-Cookie`와 `Cookie`가 그대로 전달됩니다. 함수에서는 JSON이나 바이너리 데이터를 반환하고, 페이지는 자신의 도메인에서 제공하세요.
+
+## 환경 \{#environment\}
+
+Deno 버전은 2.x입니다. 로컬 버전이 플랫폼 버전과 다르면 `basefyio functions serve`가 경고합니다. 함수가 항상 받는 환경 변수는 [개요](/docs/functions#environment-variables-and-secrets)에 나열되어 있습니다.

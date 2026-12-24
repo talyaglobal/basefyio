@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + React: um backend para o seu app React",
+  "description": "Conecte um app React ao basefyio para acesso ao banco de dados, autenticação e armazenamento com o SDK basefyio-js — sem precisar de um backend próprio.",
+  "intro": "Dê um backend de verdade ao seu app React. Com o basefyio-js, você consulta o banco de dados, autentica usuários e armazena arquivos diretamente dos seus componentes.",
+  "setupTitle": "Crie um cliente compartilhado",
+  "setupNote": "Use sempre a chave anon, segura para o cliente, no navegador. As políticas de segurança em nível de linha decidem o que cada usuário pode ler ou gravar.",
+  "usageTitle": "Carregar dados em um componente",
+  "benefits.0.title": "Fale direto com o backend",
+  "benefits.0.body": "Consulte o banco de dados a partir dos componentes, com filtros, ordenação e paginação integrados.",
+  "benefits.1.title": "Estado de autenticação integrado",
+  "benefits.1.body": "Use bf.auth.onAuthStateChange para reagir a login e logout na sua interface.",
+  "benefits.2.title": "Protegido pelo banco de dados",
+  "benefits.2.body": "A segurança em nível de linha mantém a chave anon segura para ser enviada ao navegador.",
+  "faqs.0.question": "É seguro usar o basefyio no navegador?",
+  "faqs.0.answer": "Sim, com a chave anon e a segurança em nível de linha ativada. As políticas são executadas no banco de dados, então os usuários só leem ou gravam as linhas permitidas a eles.",
+  "faqs.1.question": "Posso criar um hook de autenticação próprio?",
+  "faqs.1.answer": "Sim. Envolva bf.auth.getUser e bf.auth.onAuthStateChange em um context do React para expor o usuário atual em todo o app."
+}

@@ -1,0 +1,35 @@
+---
+title: "函数：发送邮件"
+heading: "发送邮件"
+description: "从 basefyio 函数通过邮件提供商的 HTTPS API 发送事务性邮件。出站邮件端口是关闭的；HTTPS 才是正确途径。"
+nav: "发送邮件"
+icon: "cloud"
+keywords: ["函数","邮件","email","smtp","事务性邮件","https api","发件域名"]
+appliesTo: "Hosted"
+---
+
+函数可以发送邮件，但不能通过 SMTP：出站邮件端口（25、465、587）是关闭的，函数只能通过 80 和 443 端口访问互联网。请使用邮件提供商的 HTTPS API，每个服务应用的提供商都提供这类 API。
+
+## 函数 \{#the-function\}
+
+该模板用你的密钥作为 bearer 令牌，通过提供商的 HTTPS 端点发送一封邮件。
+
+<FunctionTemplate id="send-mail" />
+
+把 `MAIL_API_URL` 设置为提供商的发送端点，`MAIL_API_KEY` 设置为你的密钥，`MAIL_FROM` 设置为你已向提供商验证过的域名上的发件地址。请求体为 `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`；`subject` 以及 `text` 和 `html` 中至少一项为必填。
+
+大多数提供商接受这种 JSON 结构。如果你的提供商字段名不同，请修改函数中的 `message` 对象。如果你收窄过[出站允许列表](/docs/functions#outbound-calls-and-the-egress-allow-list)，请添加提供商的主机。
+
+## 谁可以调用 \{#who-may-call-it\}
+
+模板以 `key` 模式部署，因此任何持有项目 anon 密钥（它随应用一起发布）的人都能让它发邮件。为防止它被用来发送垃圾邮件，请用 `--auth user` 部署，限制它发送的内容（例如固定模板且只发给已登录用户自己的地址），或只从其他函数和定时任务用服务密钥调用它。不允许通过函数发送垃圾邮件，参见[可接受使用](/docs/functions-acceptable-use#acceptable-use)。
+
+## 从应用中调用 \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Flutter 和 iOS 客户端发送同样的请求体，参见[快速入门](/docs/functions-quickstart)。提供商的失败以 502 `provider_rejected` 返回，并带提供商的状态。

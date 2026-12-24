@@ -1,0 +1,8 @@
+{
+  "term": "CORS",
+  "aka": "跨源资源共享（Cross-Origin Resource Sharing）",
+  "definition": "CORS 是一种浏览器安全机制，通过 HTTP 头授予访问权限，控制某个源上的网页能否调用另一个源上的 API。",
+  "body.0": "出于安全考虑，浏览器默认阻止跨源请求。服务器可以返回 Access-Control-Allow-Origin 等响应头来选择放行，告诉浏览器允许哪些源、方法和请求头。",
+  "body.1": "当前端和 API 位于不同域名时，API 必须发送正确的 CORS 头，否则浏览器请求会失败。注意，CORS 是浏览器的保护机制，并不保护 API 本身。",
+  "body.2": "真正的访问控制仍要靠身份认证和行级安全等数据库策略；CORS 只决定浏览器允许哪些网页源发起调用。"
+}

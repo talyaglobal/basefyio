@@ -1,0 +1,37 @@
+---
+title: "Fonksiyonlar: uygulama içi satın alma doğrulama"
+heading: "Uygulama içi satın alma doğrulama"
+description: "Bir App Store veya Google Play satın almasını basefyio Fonksiyonu'ndan doğrulayın; böylece uygulamanız bir aboneliğin etkin olduğu konusunda kendi cihazına asla güvenmez."
+nav: "Satın alma doğrulama"
+icon: "shield"
+keywords: ["fonksiyonlar","uygulama içi satın alma","makbuz","abonelik","app store","google play","storekit","hak"]
+appliesTo: "Hosted"
+---
+
+Kullanıcının cihazındaki bir uygulama değiştirilebilir; bu yüzden bir satın almanın gerçek olup olmadığına o karar vermemelidir. Backend’iniz mağazaya kendisi sorar. Fonksiyon mağaza kimlik bilgilerini secret olarak tutar, mağazaya sorar ve satın almanın geçerli ve güncel olup olmadığını yanıtlar.
+
+## Fonksiyon \{#the-function\}
+
+Fonksiyon iOS'ta işlem kimliğiyle App Store Server API'sini kullanır. Android'de paket adı ve satın alma token'ı ile Google Play Developer API'sini kullanır; Android denetimi **abonelikleri** okur.
+
+<FunctionTemplate id="receipt-validation" />
+
+Yayınladığınız platformun secret'larını ayarlayın. iOS için: App Store Connect'ten bir In-App Purchase anahtarı (`APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`) ve uygulamanızın bundle kimliği; `APPSTORE_ENV`, `production` yapmadığınız sürece `sandbox`'tır. Android için: Play Console'a erişimi olan bir hizmet hesabı anahtar dosyası olan `PLAY_SERVICE_ACCOUNT`. Yalnızca bir platformun setine ihtiyacınız olduğu için hepsi yukarıda isteğe bağlı olarak işaretlenmiştir.
+
+Gövde `{ "platform": "ios", "transactionId": "..." }` veya `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }` biçimindedir. Yanıt `{ valid, productId, expiresAt }` olur. Satın alma etkinken (Android'de ek süre boyunca da) ve iptal edilmemişken `valid` true'dur. Mağazanın bilmediği bir satın alma `{ valid: false, reason }` yanıtını alır; ulaşılamayan veya çağrıyı reddeden bir mağaza 502 `store_rejected` yanıtına yol açar.
+
+Fonksiyon `--auth user` ile deploy edilir; bu yüzden yalnızca giriş yapmış bir kullanıcı sorabilir.
+
+## Yanıtı kullanın \{#use-the-answer\}
+
+Yanıtı yalnızca uygulamada göstermekle yetinmeyin. `valid` true olduğunda hakkı sunucuda kaydedin (bu fonksiyondan veya başka birinden servis anahtarıyla yazılan, kendi tablonuzdaki bir satır) ve veritabanı kurallarınız ile fonksiyonlarınızın onu okumasını sağlayın. Uygulama başladığında ve `expiresAt` geçtiğinde yeniden denetleyin. İade ve iptalleri gerçekleştiği anda öğrenmeniz gerekiyorsa mağazanın sunucu bildirimlerini de kullanın; bu şablon istek üzerine denetler.
+
+## Uygulamanızdan çağırın \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+Flutter'da `bf.functions.invoke('receipt-validation', body: {...})`; Swift'te `bf.functions.invoke("receipt-validation", body: .json(...))`. Bkz. [hızlı başlangıç](/docs/functions-quickstart).

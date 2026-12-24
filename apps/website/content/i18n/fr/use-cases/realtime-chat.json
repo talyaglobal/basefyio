@@ -1,0 +1,19 @@
+{
+  "label": "Discussion et messagerie",
+  "title": "Un backend pour les applications de discussion et de messagerie",
+  "description": "Créez des applications de messagerie avec basefyio : conversations et messages dans leur propre base, authentification des utilisateurs, historique via API REST.",
+  "intro": "Les applications de messagerie ont besoin d’un historique durable et interrogeable et d’un contrôle d’accès solide. basefyio stocke conversations et messages dans une base relationnelle, authentifie les utilisateurs et expose l’historique des messages via une API REST que votre client lit directement.",
+  "benefits.0.title": "Historique durable des messages",
+  "benefits.0.body": "Conservez chaque message dans la base, avec des index pour une récupération et une pagination rapides.",
+  "benefits.1.title": "Accès par conversation",
+  "benefits.1.body": "La sécurité au niveau des lignes garantit que les utilisateurs ne lisent que les conversations auxquelles ils participent.",
+  "benefits.2.title": "Intégration REST simple",
+  "benefits.2.body": "Chargez et envoyez des messages en HTTP simple depuis le web ou le mobile, avec filtrage et tri intégrés.",
+  "benefits.3.title": "Évolue avec vos données",
+  "benefits.3.body": "Absorbez un volume croissant de messages grâce à l’indexation, au partitionnement et à la concurrence de la base de données.",
+  "codeTitle": "Charger les messages d’une conversation",
+  "faqs.0.question": "basefyio peut-il alimenter une application de discussion ?",
+  "faqs.0.answer": "Oui. Le stockage, l’authentification et l’historique fonctionnent en REST, et le temps réel pousse chaque INSERT, UPDATE et DELETE des tables que vous activez vers les clients abonnés, via le SDK ou de simples server-sent events : les nouveaux messages arrivent sans interrogation en boucle. Les politiques de sécurité au niveau des lignes décident des messages que reçoit chaque abonné.",
+  "faqs.1.question": "Comment garder les conversations privées ?",
+  "faqs.1.answer": "Utilisez des politiques de sécurité au niveau des lignes liées à l’appartenance à la conversation, pour que l’API ne renvoie que les messages qu’un utilisateur a le droit de voir."
+}

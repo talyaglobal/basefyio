@@ -1,0 +1,301 @@
+---
+title: "Хранилище"
+heading: "Хранилище"
+description: "Хранилище basefyio: совместимое с S3 файловое хранилище с публичными и приватными бакетами, папками, загрузкой и скачиванием, подписанными URL и публичными ссылками — через SDK или REST API."
+nav: "Хранилище"
+icon: "harddrive"
+keywords: ["файлы","бакеты","загрузка","скачивание","папка","публичный","подписанный url","s3","объекты","аватары","ассеты"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Каждый проект получает **объектное хранилище, совместимое с S3**. Файлы распределяются по **бакетам**, и каждый бакет может быть **приватным** (доступ через ваше приложение или подписанные URL) или **публичным** (файлы отдаются напрямую по постоянному URL). Используйте его для аватаров, загрузок пользователей, экспортов, статических ресурсов и многого другого.
+
+## Основные понятия \{#concepts\}
+
+| Термин | Значение |
+| --- | --- |
+| **Бакет** | Контейнер верхнего уровня для файлов. Создаётся публичным или приватным. |
+| **Объект** | Отдельный файл, адресуемый по пути (например, `user-123/avatar.png`). |
+| **Папка** | Префикс пути. Настоящих каталогов нет — символ `/` в пути группирует файлы. `avatars/2026/pic.png` находится в папке `avatars/2026/`. |
+| **Публичный бакет** | Объекты может читать кто угодно по постоянному URL, без токена. Подходит для ассетов. Сам бакет не перечисляется: прочитать файл может только тот, у кого есть его URL. Страницы, SVG, XML и скрипты отдаются как скачиваемые файлы и никогда не выполняются в браузере. |
+| **Приватный бакет** | Для доступа к объектам нужна сессия вашего приложения или ограниченный по времени *подписанный URL*. |
+
+## Бакеты \{#buckets\}
+
+Управляйте бакетами через `bf.storage`.
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets (service key or dashboard session)
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+Имена бакетов — от 1 до 63 символов: строчные буквы, цифры, дефисы, подчёркивания, точки и пробелы; начинаются и заканчиваются буквой или цифрой. Имена, отличающиеся только этими разделителями, например `user_files` и `user-files`, считаются одним и тем же именем.
+
+### Лимиты загрузки \{#upload-limits\}
+
+Бакет может ограничивать размер одного файла (`fileSizeLimit`: в байтах или строкой вроде `"5MB"` или `"1.5 GB"`; 1 MB = 1024 KB) и принимаемые типы содержимого (`allowedMimeTypes`: `image/png`, `image/*`, `*/*`). `null` снимает ограничение. Каждый способ загрузки проверяет их при поступлении файла: загрузки через SDK и REST, подписанные URL для загрузки, возобновляемые загрузки, панель управления, а также копирование или перемещение в другой бакет. Файл сверх лимита отклоняется с `413`, тип не из списка — с `415`, а в сообщении указаны бакет и его лимит. Файлы, уже лежащие в бакете, при ужесточении лимита повторно не проверяются. Квота хранилища вашего тарифа и предельный размер одной загрузки продолжают действовать, поэтому выигрывает самое строгое ограничение. Тело запроса бакета с неизвестным API полем отклоняется с `400`. В панели управления («Хранилище», бакет, «Настройки») размер можно задать дробным числом, например `0.5` MB, а значение, которое форма не может принять, показывается под полем. Сохранённые лимиты видны в списке бакетов и на вкладке настроек.
+
+Бакет принадлежит проекту, который его создал, и каждый маршрут проверяет это, прежде чем что-либо читать или записывать. Бакет, не принадлежащий вашему проекту, отвечает так же, как несуществующий (`404 Bucket "name" not found`). Имя, которое попало бы в пространство имён хранилища другого проекта, отклоняется с 409; выберите другое имя.
+
+## Загрузка файлов \{#uploading-files\}
+
+Операции привязываются к бакету через `bf.storage.from(bucket)`. Путь может содержать `/`, чтобы поместить файл в папку, — родительские папки создаются неявно.
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> Один запрос загрузки по умолчанию принимает файлы до 500 MB (в самостоятельно размещённой установке это меняется через `STORAGE_MAX_UPLOAD_MB`); файл большего размера отклоняется с 413. Для больших файлов используйте `uploadResumable()`: он отправляет их частями и после обрыва соединения продолжает с последней части, сохранённой сервером. О папках см. действие панели управления **Загрузить папку** ниже.
+
+Эндпоинт протокола TUS (`/storage/v1/upload/resumable`) и путь S3 под `/storage/v1/s3` не предоставляются: для возобновляемых загрузок используйте `uploadResumable()` или [S3-ключ доступа](#s3-access-keys) к хосту хранилища, который принимает составные (multipart) загрузки S3.
+
+## Возобновляемые загрузки \{#resumable-uploads\}
+
+`uploadResumable()` открывает сессию загрузки, отправляет файл частями и завершает объект. Неудачная часть повторяется после того, как у сервера спросят, сколько байт у него уже есть, поэтому обрыв соединения стоит одной части, а не всего файла. Для этих вызовов нужен вошедший пользователь или сервисный ключ.
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+Чтобы продолжить позже, например после перезагрузки страницы, сохраните идентификатор сессии и передайте тот же файл снова. У файла должен быть ровно тот размер, с которым создавалась сессия; SDK отклоняет файл другого размера со статусом 400.
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+[Лимиты загрузки](#upload-limits) бакета проверяются при создании сессии — по размеру и типу, которые вы объявляете. HTTP-маршруты перечислены в [справочнике по хранилищу](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads), в разделе Resumable uploads.
+
+## Правила доступа к приватным бакетам \{#access-rules\}
+
+Приватный бакет может иметь правило доступа, сужающее круг тех, кто может читать, удалять или перезаписывать его файлы с API-ключом. Для `setBucketPolicy()` и `removeBucketPolicy()` нужен **Сервисный ключ**, поэтому вызывайте их со своего сервера. Бакет должен быть приватным: публичный бакет читается по своему адресу в хранилище, что бы ни говорило правило, и вызов отвечает 400.
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | Действие |
+| --- | --- |
+| `public-read` | Читать может любой действительный ключ проекта. Так ведёт себя бакет без правила; используйте этот режим, чтобы открыть одну папку внутри бакета с более строгим правилом. |
+| `authenticated-read` | Для чтения нужен вошедший конечный пользователь; один anon-ключ отклоняется. Любой вошедший конечный пользователь также может перезаписывать, перемещать и удалять каждый файл, включая загруженные другими пользователями. |
+| `owner-write` | Чтение как при `authenticated-read`; перезаписать, переместить или удалить файл может только пользователь, загрузивший его. Используйте для файлов, которые должны видеть все вошедшие пользователи, но менять — только загрузивший. |
+| `owner-only` | Чтение, удаление и перезапись доступны только пользователю, загрузившему объект. |
+
+Выигрывает самый длинный подходящий `pathPrefix`; пустой префикс означает весь бакет. Сервисный ключ и участники команды панели управления никогда не ограничиваются. Новый приватный бакет создаётся с правилом `owner-only`; существующие бакеты сохраняют свои правила.
+
+## Список файлов и папок \{#listing-files-folders\}
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## Скачивание файлов \{#downloading-files\}
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## Публичные ссылки и подписанные URL \{#public-links-signed-urls\}
+
+**Публичный бакет** — объекты отдаются напрямую, без токена, по постоянному URL:
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+В панели управления (вкладка **Хранилище**) можно скопировать публичную ссылку на весь бакет, любую папку или отдельный файл, а также переключать бакет между публичным и приватным. Для приватного бакета вместо этого сгенерируйте **подписанный URL с ограниченным сроком действия**:
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> Публичная ссылка на папку или бакет — это *базовый URL* для их объектов: добавьте путь к файлу, и получится рабочая ссылка. В объектном хранилище нет анонимного просмотра каталогов, поэтому один базовый URL не выведет содержимое.
+
+## Преобразование изображений \{#image-transformations\}
+
+Публичная ссылка выше отдаёт файл ровно в том виде, в каком он сохранён: объектное хранилище за ней игнорирует query-параметры, поэтому `?width=` или `?format=webp` на этом URL вернут исходное изображение. Изменение размера и перекодирование выполняет маршрут рендеринга API, который работает для каждого проекта и всегда требует ключ:
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### Без ключа (совместимый с Supabase API хранилища) \{#without-a-key-supabase-compatible-storage-api\}
+
+Второй маршрут отдаёт публичный бакет вообще без ключа. Он относится к API хранилища, совместимому с Supabase, который **по умолчанию выключен**: в панели управления для него нет переключателя, и включить его для проекта может только администратор платформы. До этого маршрут отвечает *The Supabase-compatible API is not enabled for this project*. Идентификатор проекта входит в путь; без префикса `/api/p/<project-id>` ответ будет *Project reference missing*.
+
+```text
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`, `height`: пиксели, не более 4096 каждый.
+- `fit` (или `resize` на маршруте storage v1): `cover` (по умолчанию), `contain`, `fill`, `inside`, `outside`.
+- `format`: `jpeg`, `png`, `webp`, `avif`; без него сохраняется формат исходника.
+- `quality`: 1–100 для форматов с потерями.
+
+Исходник должен быть изображением (иначе 415) размером не более 25 MB (413). Результат рендеринга кэшируется на час и отвечает `304` на совпадающий `If-None-Match`. Недопустимый параметр даёт `400` с его названием, а не молчаливую отдачу оригинала.
+
+## Кэширование публичных файлов \{#caching-public-files\}
+
+Скачивания из **публичного** бакета в облаке basefyio получают `Cache-Control: public, max-age=60, stale-while-revalidate=60` (на своём сервере по умолчанию 300; оператор может изменить), а также `ETag` и `Last-Modified`, и отвечают `304` на совпадающий `If-None-Match`. Приватные бакеты и любой файл, на который распространяется правило доступа, отвечают `private, no-cache`, поэтому кэш перед ними никогда не отдаст их кому-то другому. Заменённый файл может ещё отдаваться из кэша до окончания `max-age`, а кэш, учитывающий `stale-while-revalidate`, может отдавать старую копию ещё столько же секунд, пока получает новую: в облаке basefyio — примерно до 120 секунд (`max-age` 60 плюс 60). Если время кэширования равно `0`, заголовок будет `public, max-age=0, must-revalidate`, и каждое чтение перепроверяется. Чтобы направить файлы на кэширующий хост, передайте `cdnUrl` в `createClient`: тогда `getPublicUrl()` будет возвращать ссылки на этот хост.
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## В панели управления \{#in-the-dashboard\}
+
+Вкладка **Хранилище** добавляет действия помимо тех, что есть в SDK:
+
+- **Новая папка** — создать пустую папку в текущем расположении.
+- **Загрузить папку** — загрузить целую локальную папку с сохранением структуры; если файлы уже есть, вам предложат перезаписать или пропустить их.
+- **Публичная ссылка** — скопировать URL, которым можно поделиться, для публичного бакета, папки или файла.
+- Переключение бакета между **публичным** и **приватным**.
+- **Предпросмотр** — щёлкните по файлу, чтобы открыть его в просмотрщике с кнопкой «Скачать». Для изображений, PDF и текстовых файлов есть предпросмотр; для остальных типов сообщается, что его нет.
+- **Списком или сеткой** — переключение файлового браузера между двумя видами; выбор запоминается в вашем браузере.
+- **Настройки бакета** — задать лимит размера (с единицей) и принимаемые типы файлов; в списке бакетов показаны оба.
+
+## REST API \{#rest-api\}
+
+Все маршруты находятся под `{{API_URL}}/api/projects/:projectId/storage` и требуют вашего API-ключа или сессии.
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| GET | `/buckets` | Список бакетов. Сервисный ключ и участники панели управления получают все бакеты с `objectCount` и `totalSize`; с токеном конечного пользователя возвращаются только публичные бакеты, без количества и размера |
+| POST | `/buckets` | Создать бакет `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`. Приватный бакет создаётся с правилом доступа `owner-only`, если в `accessRule` не указано другое (`authenticated-read`, `public-read` или `default` — без правила) |
+| PATCH | `/buckets/:bucket` | Видимость и лимиты загрузки `{ public, fileSizeLimit, allowedMimeTypes }`; передайте хотя бы одно поле, неизвестные поля дают 400 |
+| DELETE | `/buckets/:bucket` | Удалить бакет |
+| GET | `/buckets/:bucket/public-url?path=` | Публичный URL (для публичных бакетов) |
+| POST | `/buckets/:bucket/folders` | Создать папку `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | Список объектов и папок; необязательные `limit` (1-1000), `offset`, `sortBy` (`name`, `size`, `lastModified`), `order` |
+| POST | `/buckets/:bucket/objects?path=` | Загрузить (multipart `file`) |
+| POST | `/buckets/:bucket/objects/exists` | Какие из `{ paths }` существуют |
+| GET | `/buckets/:bucket/objects/download?path=` | Скачать файл |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | Подписанный URL: `expiry` (или `expiresIn`) от 60 до 604800 секунд (по умолчанию 3600); 404, если объекта нет |
+| POST | `/buckets/:bucket/objects/move` | Переместить в папку `{ sources, destFolder }`; 409, если в назначении уже есть такой объект, 404, если источника нет |
+| POST | `/buckets/:bucket/objects/copy` | Скопировать один объект `{ source, destination }` (404 — нет источника, 409 — назначение уже существует) |
+| POST | `/buckets/:bucket/objects/rename` | Переименовать один объект `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | Удалить `{ paths }`; в ответе — количество существовавших объектов |
+
+Путь объекта не должен быть пустым, содержать символы NUL или сегменты `.`/`..` (обратная косая черта считается разделителем) и не должен быть длиннее 1024 байт; путь нового объекта не должен содержать обратных косых черт. Каждый маршрут выше отвечает `400` с этим правилом на путь, нарушающий его.
+
+## S3-ключи доступа \{#s3-access-keys\}
+
+Сервер, уже работающий с S3 (AWS SDK, `rclone`, инструмент бэкапа), может писать в бакеты вашего проекта напрямую с помощью **S3-ключа доступа**: стандартная AWS Signature V4, адресация в стиле path, к `https://storage.basefyio.com`. Каждый ключ обращается только к бакетам этого проекта, по точному имени. Если этот сервер предлагает S3-ключи, создайте ключ командой `basefyio storage create-key`, MCP-инструментом `create_s3_key` или через REST-маршрут ниже. Для управления ключами нужно право вашей команды на учётные данные.
+
+- Секрет показывается **один раз**, при создании ключа. basefyio не хранит копию; если он утерян, отзовите ключ и создайте новый.
+- S3-клиенты используют **физическое имя бакета** `bf-<project prefix>-<bucket>`; их перечисляет `basefyio storage status`.
+- Ключи читают, записывают, перечисляют и удаляют объекты. Они не могут создавать или удалять бакеты, менять видимость бакета или перечислять другие бакеты; делайте это через API.
+- Отозванный ключ перестаёт действовать со следующего запроса. У проекта может быть не более 5 ключей одновременно.
+
+**Учётные данные уровня сервиса.** Ключ обращается к объектному хранилищу напрямую, поэтому правила доступа к хранилищу, лимиты размера и типов файлов для бакета, проверка квоты загрузки и журнал загрузок к нему не применяются (сохранённые байты по-прежнему учитываются для оплаты). Обращайтесь с ним как с сервисным ключом: только на серверах, никогда в браузере или мобильном приложении. Проекты, которые авторизуют доступ к хранилищу политиками базы данных, не могут создавать ключи.
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | Эндпоинт, регион, path-style, физические имена бакетов; доступны ли ключи (`secrets:read`) |
+| GET | `/s3-keys` | Ключи: id, имя, идентификатор ключа доступа, последние четыре символа секрета (`secrets:read`) |
+| POST | `/s3-keys` | Создать `{ name }`; в ответе — `secretAccessKey`, один раз (`secrets:write`) |
+| DELETE | `/s3-keys/:keyId` | Отозвать (`secrets:write`) |

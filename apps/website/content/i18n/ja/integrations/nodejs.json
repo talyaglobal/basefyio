@@ -1,0 +1,19 @@
+{
+  "category": "ランタイム",
+  "title": "basefyio + Node.js：サーバーからのバックエンドのデータアクセス",
+  "description": "Node.jsからbasefyioを使い、データベースのクエリ、認証、ストレージを扱います。basefyio-js SDKによるサーバー側ロジック、バックグラウンドジョブ、スクリプトに最適です。",
+  "intro": "Node.jsからは、serviceキーによる全権限のアクセスで、basefyioに対する信頼できるサーバー側ロジック（バックグラウンドジョブ、Webhook、スクリプト、API）を実行できます。",
+  "setupTitle": "サーバー用クライアントを作成する",
+  "setupNote": "サーバーでは、行レベルセキュリティを回避する信頼できる操作にserviceキーを使えます。serviceキーは決してブラウザーに公開しないでください。",
+  "usageTitle": "クエリまたは生のSQLを実行する",
+  "benefits.0.title": "信頼できるサーバーアクセス",
+  "benefits.0.body": "行レベルセキュリティの回避が必要なジョブや管理作業にはserviceキーを使います。",
+  "benefits.1.title": "必要なときは生のSQL",
+  "benefits.1.body": "クエリビルダーに加えて、bf.sqlでレポートや複雑なクエリを実行します。",
+  "benefits.2.title": "どこでも同じSDK",
+  "benefits.2.body": "適切な場合は、サーバーとクライアントでデータアクセスのコードを共有できます。",
+  "faqs.0.question": "basefyioに対してバックグラウンドジョブを実行できますか？",
+  "faqs.0.answer": "はい。serviceキーを持つNode.jsプロセスで、定期ジョブの実行、Webhookの処理、管理操作を行えます。",
+  "faqs.1.question": "serviceキーとanonキーはいつ使い分けますか？",
+  "faqs.1.answer": "serviceキーは、行レベルセキュリティの回避が必要な操作に、信頼できるサーバーだけで使います。ブラウザーから到達できるものにはanonキーを使います。"
+}

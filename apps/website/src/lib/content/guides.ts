@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 import type { FaqItem } from "@/lib/seo/json-ld";
 import { ENTERPRISE, LAUNCH, PLAN, TEAM_MEMBER_LIMITS } from "@/lib/content/plan-facts";
 
@@ -8,8 +9,8 @@ import { ENTERPRISE, LAUNCH, PLAN, TEAM_MEMBER_LIMITS } from "@/lib/content/plan
  * re-checked. Public copy does not name basefyio's internal components or its
  * database engine (owner decision): it says "SQL database".
  *
- * /guides/best-backend-database-for-startups is a hand-built page and is
- * listed on the index through STATIC_GUIDES.
+ * /guides/best-backend-database-for-startups is a hand-built page: its
+ * words are in messages/en/startupGuide.json, and /guides lists it by name.
  */
 export type GuideTable = { headers: string[]; rows: string[][] };
 
@@ -39,16 +40,6 @@ export type Guide = {
 };
 
 const UPDATED = "2026-11-26";
-
-export const STATIC_GUIDES = [
-  {
-    slug: "best-backend-database-for-startups",
-    title: "Best database and backend for startups",
-    description:
-      "How to pick a database and backend platform for a startup, and who each option suits.",
-    updated: "2026-11-25",
-  },
-];
 
 export const GUIDES: Guide[] = [
   {
@@ -131,7 +122,7 @@ export const GUIDES: Guide[] = [
         heading: "What you gain",
         bullets: [
           "Isolation: there are no shared tables between projects, so a bad query or migration in one project cannot touch another.",
-          "Independent recovery: a project can be restored to a new project or rewound to a point in time without affecting any other.",
+          "Independent recovery: a project can be restored to a new project without affecting any other, and on self-hosted installations rewound to a point in time.",
           "Clear access: each project has its own credentials, and a read-only role for BI and reporting tools.",
           "Simpler compliance conversations: a customer's data lives in its own database.",
         ],
@@ -292,7 +283,7 @@ export const GUIDES: Guide[] = [
     slug: "point-in-time-recovery-for-app-databases",
     title: "Point-in-time recovery for your app's database",
     description:
-      "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio lets you rewind a project database to an exact moment.",
+      "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio backs up project databases and rewinds self-hosted ones.",
     updated: UPDATED,
     answer:
       "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly and keeps each backup for 14 days; on the hosted service a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations.",
@@ -546,7 +537,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Do I need a developer to use basefyio?",
         answer:
-          "Some technical skill helps. The dashboard has a SQL editor and an App Builder that turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
+          "Some technical skill helps. The dashboard has a SQL editor and Sheet to App, which turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
       },
       {
         question: "Is basefyio priced per user?",
@@ -664,7 +655,7 @@ export const GUIDES: Guide[] = [
       "Which database app to use for project tracking: ClickUp, Notion and Airtable for ready-made tracking, basefyio when you build your own on SQL.",
     updated: "2026-12-14",
     answer:
-      "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: the App Builder turns a spreadsheet into tables and the REST API connects them to your own interface.",
+      "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: Sheet to App turns a spreadsheet into tables and the REST API connects them to your own interface.",
     sections: [
       {
         heading: "Ready-made or build your own",
@@ -693,7 +684,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Building a tracker on basefyio",
         paragraphs: [
-          "Create a project, import a spreadsheet with the App Builder to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
+          "Create a project, import a spreadsheet with Sheet to App to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
         ],
       },
     ],
@@ -727,7 +718,7 @@ export const GUIDES: Guide[] = [
       { label: "Supabase pricing", url: "https://supabase.com/pricing" },
     ],
     related: [
-      ["App Builder and data engine docs", "/docs/data-engine"],
+      ["Sheet to App and data engine docs", "/docs/data-engine"],
       ["Row-level security and API keys", "/guides/row-level-security-and-api-keys"],
       ["Use cases", "/use-cases"],
       ["Pricing and limits", "/docs/pricing-and-limits"],

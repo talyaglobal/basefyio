@@ -1,0 +1,10 @@
+{
+  "term": "JSON Web Token",
+  "aka": "JWT",
+  "definition": "JSON Web Token (JWT) adalah token ringkas bertanda tangan yang membawa klaim (seperti identitas pengguna) secara aman antara klien dan server, umum dipakai untuk autentikasi stateless.",
+  "body.0": "JWT terdiri dari tiga bagian — header, payload, dan signature — yang di-encode dan digabung dengan titik. Payload memuat klaim seperti ID pengguna dan masa berlaku; signature memungkinkan server memverifikasi bahwa token tidak diubah.",
+  "body.1": "Karena token berdiri sendiri dan bertanda tangan, server bisa mengautentikasi request tanpa mencari di database, sehingga autentikasi menjadi stateless dan skalabel. Token sebaiknya berumur pendek dan dipasangkan dengan refresh token.",
+  "body.2": "JWT banyak dipakai dalam autentikasi API dan diterbitkan oleh sistem identitas setelah pengguna masuk lewat email atau OAuth.",
+  "seeAlso.0.label": "Backend untuk aplikasi SaaS",
+  "seeAlso.1.label": "Memakai basefyio dengan Next.js"
+}

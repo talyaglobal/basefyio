@@ -1,0 +1,152 @@
+---
+title: "फ़ंक्शन: मेट्रिक्स, लॉग और अलर्ट"
+heading: "फ़ंक्शन: मेट्रिक्स, लॉग और अलर्ट"
+description: "देखें कि आपके basefyio फ़ंक्शन कैसा चल रहे हैं: कॉल और एरर चार्ट, अवधि और cold start, खोजने लायक और लाइव लॉग, और एरर दर बढ़ने, शेड्यूल विफल होने या महीने की कॉल कम बचने पर ईमेल या signed वेबहुक से अलर्ट।"
+nav: "ऑब्ज़र्वेबिलिटी"
+icon: "radio"
+keywords: ["फ़ंक्शन","मेट्रिक्स","लॉग","live tail","अलर्ट","वेबहुक","एरर दर","p95","cold start","ऑब्ज़र्वेबिलिटी","मॉनिटरिंग","स्टेटस"]
+appliesTo: "Hosted"
+---
+
+तीन साधन बताते हैं कि आपके फ़ंक्शन कैसा काम कर रहे हैं: **मेट्रिक्स** (कितनी कॉल, कितनी विफल, कितनी तेज़), **लॉग** (आपके कोड ने क्या प्रिंट किया) और **अलर्ट** (जब किसी चीज़ पर ध्यान देना हो तो आपको संदेश)। डैशबोर्ड में फ़ंक्शन के पेज पर ओवरव्यू, मेट्रिक्स, कोड, टेस्ट, इनवोकेशन, लॉग, वर्शन, शेड्यूल, ट्रिगर और सीक्रेट टैब होते हैं, और फ़ंक्शन पेज पर अलर्ट कार्ड होता है।
+
+## मेट्रिक्स \{#metrics\}
+
+मेट्रिक्स टैब एक फ़ंक्शन के लिए पिछले एक घंटे, 24 घंटे, 7 दिन या 14 दिन की कॉल और एरर, मध्यिका (p50) और 95वें percentile (p95) अवधि, cold start और CPU समय दिखाता है। टर्मिनल से:
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range` `1h`, `24h`, `7d` या `14d` होता है (डिफ़ॉल्ट `24h`)। वही आँकड़े API से मिलते हैं:
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+इसके लिए scope `functions:read` चाहिए। जवाब में range, bucket का आकार, अवधि, एक total और एक series होती है:
+
+| Field | मतलब |
+| --- | --- |
+| `range`, `bucketSeconds`, `from`, `to` | माँगी गई range, एक bucket का आकार सेकंड में और कवर की गई अवधि |
+| `totals` | पूरी अवधि के आँकड़े |
+| `series` | हर bucket की एक एंट्री, उसके शुरू होने के समय `t` और वही आँकड़े; खाली bucket छोड़ दिए जाते हैं |
+
+bucket `1h` के लिए 1 मिनट, `24h` के लिए 15 मिनट, `7d` के लिए 2 घंटे और `14d` के लिए 4 घंटे के होते हैं। `totals` और हर bucket में आँकड़े (`serverErrors` सिर्फ़ `totals` में है):
+
+| आँकड़ा | मतलब |
+| --- | --- |
+| `calls` | की गई कॉल |
+| `errors` | वे कॉल जिनमें फ़ंक्शन विफल हुआ: स्टेटस `error`, `timeout` या `crashed`, जिसमें **आपके अपने कोड के 4xx जवाब भी शामिल हैं** |
+| `serverErrors` | `errors` का वह हिस्सा जो 5xx जवाब, timeout या crash है |
+| `rejected` | आपका कोड चलने से पहले अस्वीकार हुई कॉल (कोटा, रेट लिमिट, अनुपलब्ध runtime) |
+| `coldStarts` | वे कॉल जिन्हें फ़ंक्शन के लोड होने का इंतज़ार करना पड़ा |
+| `p50Ms`, `p95Ms` | मध्यिका और 95वें percentile अवधि, मिलीसेकंड में |
+| `avgCpuMs` | हर कॉल का औसत CPU समय, मिलीसेकंड में |
+
+आपके फ़ंक्शन की सेहत देखने के लिए `serverErrors` बेहतर आँकड़ा है, क्योंकि validation एरर जैसा 4xx जवाब आमतौर पर आपके कोड का तय डिज़ाइन के अनुसार काम करना होता है। मेट्रिक्स 14 दिन की कॉल हिस्ट्री से निकाले जाते हैं, इसलिए कोई अतिरिक्त लागत नहीं, और जवाब 30 सेकंड तक cache रहता है।
+
+## लॉग \{#logs\}
+
+फ़ंक्शन `console.log`, `info`, `warn`, `error` और `debug` से जो भी लिखता है, वह level के साथ इकट्ठा होता है। लाइनें 7 दिन रखी जाती हैं; एक प्रोजेक्ट रोज़ अधिकतम 1,00,000 लाइनें सेव करता है, और इससे आगे की लाइनें हटाकर गिनी जाती हैं। लाइन 10,000 कैरेक्टर पर काट दी जाती है, और लाइनें कॉल खत्म होने के थोड़ा बाद भी पहुँच सकती हैं।
+
+डैशबोर्ड के लॉग टैब में हर level के chip, एक सर्च बॉक्स और लाइव मोड है। टर्मिनल से:
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| Option | मतलब |
+| --- | --- |
+| `--follow`, `-f` | नई लाइनें आते ही प्रिंट करते रहें (`--tail` इसका alias है) |
+| `--level` | `debug`, `info`, `log`, `warn`, `error` की comma सूची |
+| `--search` | यह टेक्स्ट रखने वाली लाइनें, case-insensitive, अधिकतम 200 कैरेक्टर |
+| `--since` | सिर्फ़ किसी ISO समय के बाद की लाइनें, या `15m`, `2h` या `1d` जैसा पहले का समय |
+| `--invocation` | सिर्फ़ एक कॉल की लाइनें |
+| `--limit` | अधिकतम इतनी लाइनें |
+| `--json` | machine-readable आउटपुट |
+
+API route `GET /api/projects/:projectId/functions/:slug/logs` है, इन query parameter के साथ:
+
+| Parameter | मतलब |
+| --- | --- |
+| `limit` | 1 से 1,000, डिफ़ॉल्ट 200 |
+| `since` | ISO समय; डिफ़ॉल्ट पिछला एक घंटा |
+| `invocationId` | सिर्फ़ एक कॉल की लाइनें |
+| `level` | `debug,info,log,warn,error` की comma सूची |
+| `q` | खोजने का टेक्स्ट, अधिकतम 200 कैरेक्टर, case-insensitive substring |
+| `after` | live tail के लिए लॉग लाइन id |
+
+`after` के साथ जवाब में पिछले 15 मिनट की बड़ी id वाली लाइनें होती हैं, सबसे पुरानी पहले, ताकि क्लाइंट poll करके सिर्फ़ नया प्रिंट करे; इससे देर से पहुँची लाइनें भी मिल जाती हैं। जवाब में `nextAfter` होता है: लौटाई गई सबसे बड़ी id, या कुछ नया न हो तो आपकी भेजी `after`। अगले poll पर `nextAfter` को `after` के रूप में भेजें।
+
+## अलर्ट \{#alerts\}
+
+अलर्ट बताता है कि कब किसी चीज़ पर ध्यान देना है, ताकि आपको चार्ट पर नज़र न रखनी पड़े। हर प्रोजेक्ट में अलर्ट सेटिंग का एक सेट होता है। डैशबोर्ड में वे फ़ंक्शन पेज पर हैं; API यह है:
+
+| Method | Path | उद्देश्य |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | सेटिंग पढ़ें (scope `functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | उन्हें बदलें (scope `functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | नया वेबहुक signing secret बनाएँ और उसे एक बार लौटाएँ: `{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | टेस्ट अलर्ट भेजें: `{ emails, webhook: { status, error } or null }` |
+
+### किस पर अलर्ट हो सकता है \{#what-can-alert\}
+
+| अलर्ट | कब भेजा जाता है | सेटिंग |
+| --- | --- | --- |
+| एरर दर | हर 5 मिनट में, हर फ़ंक्शन के लिए, पिछले 15 मिनट के 5xx जवाब, timeout और crash को कॉल से भाग देकर; फ़ंक्शन के कम से कम `minCalls` कॉल के साथ सीमा पार करने पर **एक बार** भेजा जाता है, और ठीक होने पर एक बार और, उसके बाद यह फिर भेजा जा सकता है | `errorRate`: डिफ़ॉल्ट रूप से चालू, सीमा 10%, कम से कम 20 कॉल |
+| विफल शेड्यूल | शेड्यूल किया run जो आखिरी दोबारा कोशिश के बाद भी विफल रहा; हर शेड्यूल के लिए घंटे में अधिकतम एक अलर्ट | `failedSchedules`: डिफ़ॉल्ट रूप से चालू |
+| कोटा | आपकी महीने की कॉल 80% और 100% पर पहुँचें | `quota`: डिफ़ॉल्ट रूप से चालू |
+
+टीम के ओनर को कोटा ईमेल हमेशा मिलता है। `quota` स्विच उसमें अतिरिक्त पते और वेबहुक जोड़ता है।
+
+### सेटिंग \{#settings\}
+
+| सेटिंग | मतलब |
+| --- | --- |
+| `notifyOwners` | टीम के ओनर को अलर्ट भेजें (डिफ़ॉल्ट चालू) |
+| `emails` | अधिकतम 5 अतिरिक्त पते |
+| `webhookUrl` | पब्लिक host पर HTTPS पता जिस पर हर अलर्ट आता है |
+| `webhookSecretSet` | signing secret मौजूद है या नहीं (सीक्रेट खुद कभी वापस नहीं पढ़ा जाता) |
+| `errorRate.enabled`, `.thresholdPct`, `.minCalls` | एरर-दर अलर्ट: चालू या बंद, 1 से 100 प्रतिशत की सीमा, और 1 से 10,000 तक कॉल की न्यूनतम संख्या |
+| `failedSchedules` | विफल-शेड्यूल अलर्ट, चालू या बंद |
+| `quota` | अतिरिक्त पतों और वेबहुक के लिए कोटा अलर्ट, चालू या बंद |
+| `updatedAt` | सेटिंग आखिरी बार कब बदली |
+
+जो PUT पहली बार वेबहुक पता सेट करता या बदलता है, वह `webhookSecret` **एक ही बार** लौटाता है: उसे तभी सेव कर लें। नया पाने के लिए rotate-secret इस्तेमाल करें। 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL` और `INVALID_THRESHOLD` जवाब बताते हैं कि कौन सी सेटिंग अस्वीकार हुई। कोई वेबहुक पता सेट न हो तो rotate-secret 400 `NO_WEBHOOK` लौटाता है। पतों और वेबहुक पर टेस्ट अलर्ट भेजने के लिए test route इस्तेमाल करें: `emails` उन पतों की संख्या है जिन्हें ईमेल गया और `webhook` डिलीवरी का नतीजा। यह घंटे में 10 टेस्ट की अनुमति देता है; इससे ज़्यादा पर 429 `TOO_MANY_TESTS` मिलता है।
+
+### वेबहुक \{#the-webhook\}
+
+हर अलर्ट आपके वेबहुक पते पर JSON का `POST` होता है:
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type` इनमें से एक होता है: `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` या `test`। `function` फ़ंक्शन का नाम है, या अलर्ट किसी एक फ़ंक्शन का न हो तो `null`। `details` में अलर्ट के पीछे के आँकड़े होते हैं; सिर्फ़ वही field पढ़ें जिनकी ज़रूरत है, क्योंकि और जोड़े जा सकते हैं:
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`, `serverErrors`, `errorRatePct`, `thresholdPct`, `windowMinutes` |
+| `function.error_rate_resolved` | `calls`, `serverErrors`, `thresholdPct`, `windowMinutes` |
+| `function.schedule_failed` | `scheduleId`, `status`, `httpStatus`, `error`, `attempts` |
+| `function.quota` | `threshold` (80 या 100), `used`, `limit` |
+| `test` | कुछ नहीं |
+
+कॉल में `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` हेडर होता है, जो आपके signing secret से बनता है। कॉल पर भरोसा करने से पहले उसे जाँचें। [पेमेंट वेबहुक](/docs/functions-payment-webhook) टेम्प्लेट ठीक यही scheme जाँचता है, इसलिए आप अपने किसी फ़ंक्शन में अलर्ट पाने के लिए उसे जैसा है वैसा डिप्लॉय कर सकते हैं: signing secret को उसका `WEBHOOK_SIGNING_SECRET` और `x-basefyio-signature` को उसका `WEBHOOK_SIGNATURE_HEADER` सेट करें।
+
+वेबहुक का timeout 10 सेकंड है, redirect का पालन नहीं होता और विफल डिलीवरी की **दोबारा कोशिश नहीं होती**, इसलिए जल्दी 2xx लौटाएँ और दूसरे रास्ते के तौर पर ईमेल अलर्ट चालू रखें।
+
+## स्टेटस पेज \{#status-page\}
+
+जब सर्वर पर फ़ंक्शन चालू होते हैं, तो [स्टेटस पेज]({{STATUS_URL}}) पर **Functions** की एक लाइन दिखती है। इंसिडेंट होने पर उसे अपडेट किया जाता है; पब्लिक पेज पर कोई ऑटोमैटिक जाँच नहीं है।

@@ -1,0 +1,9 @@
+{
+  "term": "Automatisch erzeugte REST-API",
+  "definition": "Eine automatisch erzeugte REST-API macht aus einer Datenbank direkt eine RESTful API: Endpunkte entstehen aus Ihrem Schema, und der Zugriff wird über Datenbankberechtigungen durchgesetzt.",
+  "body.0": "Automatisch erzeugte APIs stellen Ihre Tabellen und Views ohne Zutun als REST-Endpunkte bereit. Abfragen, Filtern, Sortieren und Paginierung werden über die URL gesteuert, sodass Sie keine CRUD-Controller schreiben.",
+  "body.1": "Die Sicherheit bleibt in der Datenbank: Datenbankrollen und Richtlinien für Row Level Security bestimmen, was jede Anfrage lesen oder schreiben darf, statt Berechtigungsprüfungen über den Anwendungscode zu verstreuen.",
+  "body.2": "Dieses Muster reduziert den Backend-Boilerplate drastisch und hält Standard-SQL als einzige Quelle der Wahrheit für Daten und Zugriffskontrolle.",
+  "seeAlso.0.label": "REST-API auf Ihrer Datenbank ohne Boilerplate",
+  "seeAlso.1.label": "basefyio vs. Hasura"
+}

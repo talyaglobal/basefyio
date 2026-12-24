@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Remix: Backend Database dengan Loader dan Action",
+  "description": "Gunakan basefyio dengan Remix untuk akses database, autentikasi, dan penyimpanan. SDK basefyio-js cocok dengan loader dan action Remix untuk akses data di sisi server.",
+  "intro": "Loader dan action Remix adalah tempat alami untuk panggilan backend. Gunakan basefyio-js di sisi server untuk membaca dan mengubah data basefyio pada setiap request.",
+  "setupTitle": "Buat klien server",
+  "setupNote": "Simpan klien di file .server agar key tidak pernah sampai ke browser. Gunakan service key hanya untuk operasi tepercaya.",
+  "usageTitle": "Muat data di route",
+  "benefits.0.title": "Sisi server sejak rancangannya",
+  "benefits.0.body": "Loader dan action berjalan di server, menjauhkan key dan query dari klien.",
+  "benefits.1.title": "Mutasi lewat action",
+  "benefits.1.body": "Gunakan action untuk menyisipkan dan memperbarui data basefyio saat formulir dikirim.",
+  "benefits.2.title": "Backend lengkap sudah termasuk",
+  "benefits.2.body": "Database, autentikasi, dan penyimpanan dari satu SDK.",
+  "faqs.0.question": "Di mana klien basefyio sebaiknya berada di Remix?",
+  "faqs.0.answer": "Di file .server agar tidak pernah ikut ter-bundle ke browser. Loader dan action mengimpornya untuk akses data.",
+  "faqs.1.question": "Bagaimana cara menangani autentikasi di Remix?",
+  "faqs.1.answer": "Autentikasi dengan bf.auth dan simpan sesinya dalam cookie session Remix, lalu validasi di loader dan action."
+}

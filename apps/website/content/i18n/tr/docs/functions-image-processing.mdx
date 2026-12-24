@@ -1,0 +1,35 @@
+---
+title: "Fonksiyonlar: görsel işleme"
+heading: "Görsel işleme"
+description: "Bir basefyio Fonksiyonu'nda yüklenen fotoğraflardan küçük resim üretin ve bir bucket'ta saklayın. Plan başına bellek ve CPU limitleri ve ne zaman bunun yerine cihazda yeniden boyutlandırmanız gerektiği."
+nav: "Görsel işleme"
+icon: "code"
+keywords: ["fonksiyonlar","görsel","küçük resim","thumbnail","jpeg","yeniden boyutlandırma","depolama","bellek","cpu"]
+appliesTo: "Hosted"
+---
+
+Bir fonksiyon, yüklenen bir fotoğrafı küçük resme dönüştürüp bir [depolama](/docs/storage) bucket'ına kaydedebilir. Aşağıdaki şablon JPEG görselleriyle çalışır ve yalnızca JavaScript kullanır; bu yüzden yerel kütüphaneye ihtiyaç duymaz.
+
+## Fonksiyon \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+Gövde olarak JPEG baytları ve sorguda 32 ile 1024 arasında bir genişlikle çağırın: `?width=512`. Başka bir şey eklenmezse fonksiyon küçük resmi `image/jpeg` gövdesi olarak döndürür. Bunun yerine küçük resmi servis anahtarıyla bir bucket'a kaydetmek için `&store=<bucket>/<path>.jpg` ekleyin; yanıt o zaman `{ stored, width, height, bytes }` olur.
+
+## Bellek ve CPU \{#memory-and-cpu\}
+
+Bir fotoğrafın kodunu çözmek bellek ve CPU harcar ve ikisi de çağrı başına sınırlıdır: bir fonksiyonun çağrı başına Free planda 128 MB belleği ve 1 sn CPU süresi, ücretli planlarda 256 MB ve 2 sn'si vardır (gerisi [limit tablosunda](/docs/functions-acceptable-use#limits-per-plan)).
+
+4 megapiksellik bir fotoğraf yaklaşık 100 MB bellek ve Free planın çağrı başına 1 sn'sinden fazla CPU süresi gerektirir. Limitlerden birini aşan çağrı 502 `function_crashed` ile durdurulur. Büyük fotoğraflar için ücretli bir plan kullanın ya da **önce cihazda yeniden boyutlandırın**: her telefon ve tarayıcı bir görseli yüklemeden önce ölçekleyebilir; bu, tam fotoğrafı göndermekten daha ucuz ve hızlıdır. İstek ve yanıt gövdeleri 10 MB ile sınırlıdır.
+
+## Uygulamanızdan çağırın \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+Diğer istemciler baytları aynı şekilde gönderir: Dart'ta türlü bayt verisi, Swift'te `.data(bytes, contentType: "image/jpeg")`. Bkz. [hızlı başlangıç](/docs/functions-quickstart).

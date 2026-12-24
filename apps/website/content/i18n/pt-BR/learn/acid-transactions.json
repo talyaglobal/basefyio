@@ -1,0 +1,7 @@
+{
+  "term": "Transações ACID",
+  "definition": "As transações ACID garantem que um grupo de operações no banco de dados seja atômico, consistente, isolado e durável — assim, alterações relacionadas ou são todas concluídas ou falham todas juntas.",
+  "body.0": "ACID é o que torna os bancos de dados relacionais confiáveis. A atomicidade garante alterações do tipo tudo ou nada; a consistência mantém os dados válidos; o isolamento impede que transações simultâneas interfiram umas nas outras; a durabilidade sobrevive a falhas.",
+  "body.1": "As transações são essenciais para operações como o checkout, em que um pedido e seus itens precisam ser gravados juntos — uma garantia que os bancos de dados de documentos muitas vezes não conseguem oferecer.",
+  "body.2": "Os bancos de dados SQL oferecem conformidade ACID completa, por isso são confiáveis para cargas financeiras, de e-commerce e outras em que a correção é crítica."
+}

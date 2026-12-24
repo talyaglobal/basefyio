@@ -1,0 +1,7 @@
+{
+  "term": "Transactions ACID",
+  "definition": "Les transactions ACID garantissent qu’un groupe d’opérations sur la base de données est atomique, cohérent, isolé et durable : des modifications liées réussissent toutes ensemble ou échouent toutes ensemble.",
+  "body.0": "ACID est ce qui rend les bases de données relationnelles fiables. L’atomicité assure des modifications en tout ou rien ; la cohérence maintient les données valides ; l’isolation empêche les transactions concurrentes d’interférer ; la durabilité résiste aux pannes.",
+  "body.1": "Les transactions sont essentielles pour des opérations comme le paiement d’une commande, où la commande et ses lignes doivent être validées ensemble, une garantie que les bases de documents ne peuvent souvent pas offrir.",
+  "body.2": "Les bases de données SQL offrent une conformité ACID complète, c’est pourquoi on leur fait confiance pour les charges financières, l’e-commerce et d’autres cas où l’exactitude est critique."
+}

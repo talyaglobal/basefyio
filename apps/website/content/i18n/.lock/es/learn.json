@@ -1,0 +1,387 @@
+{
+ "acid-transactions": {
+  "source": "54da606a2592",
+  "translation": "aedeb076fbc8",
+  "parts": {
+   "term": "da98f0b5bb20",
+   "definition": "47c189ff5652",
+   "body.0": "9accd3eb7486",
+   "body.1": "b8270ceae9be",
+   "body.2": "ad7f37f38fb5"
+  }
+ },
+ "api-key": {
+  "source": "4d9dc8e96643",
+  "translation": "5bc7707e5732",
+  "parts": {
+   "term": "23189d55f697",
+   "definition": "c7dda7640919",
+   "body.0": "70a78c78ac57",
+   "body.1": "e2994024cfe4",
+   "body.2": "525b0451acb5"
+  }
+ },
+ "auto-generated-rest-api": {
+  "source": "8c09ecc8dce6",
+  "translation": "e7959dbe802b",
+  "parts": {
+   "term": "3061bb7a4711",
+   "definition": "6a703c1a298d",
+   "body.0": "1c76fe0ac90b",
+   "body.1": "3bc08cbd441a",
+   "body.2": "14a5ee52e1b5",
+   "seeAlso.0.label": "8037b10bf0a4",
+   "seeAlso.1.label": "fe21819dda27"
+  }
+ },
+ "backend-as-a-service": {
+  "source": "be14fd154176",
+  "translation": "24eb7905cb78",
+  "parts": {
+   "term": "7e1b3d44237d",
+   "aka": "260c52aa14f2",
+   "definition": "2549c201deba",
+   "body.0": "42f7e8569132",
+   "body.1": "1b8be4ddeea9",
+   "body.2": "32e72ab908fb",
+   "seeAlso.0.label": "2e79dcc8d128",
+   "seeAlso.1.label": "b50cb0b6eaef",
+   "seeAlso.2.label": "979e8f652c7b"
+  }
+ },
+ "connection-pooling": {
+  "source": "db93ff1dcfd1",
+  "translation": "d79cccc34e08",
+  "parts": {
+   "term": "ac810368f9c6",
+   "definition": "e4ff3f876722",
+   "body.0": "63e8cf44416a",
+   "body.1": "3cabe6f807b6",
+   "body.2": "45efa3973f98"
+  }
+ },
+ "cors": {
+  "source": "3b744fa8e005",
+  "translation": "616ff45bae91",
+  "parts": {
+   "term": "9b0d3cd241f0",
+   "aka": "4f5fc0e3aa00",
+   "definition": "4a1c761210c0",
+   "body.0": "71146c10480e",
+   "body.1": "49e78fa58156",
+   "body.2": "b428b54244c7"
+  }
+ },
+ "crud": {
+  "source": "c6535cb37d9c",
+  "translation": "fbcd0e7d63d7",
+  "parts": {
+   "term": "afec20c6d5bb",
+   "definition": "0d501ed525c8",
+   "body.0": "d5e809a582c4",
+   "body.1": "7e4e89fb302f",
+   "body.2": "50d8822a5390"
+  }
+ },
+ "database-index": {
+  "source": "9cc1385a26d8",
+  "translation": "930209a9e173",
+  "parts": {
+   "term": "72fc65f362a8",
+   "definition": "05edead676ab",
+   "body.0": "994e709e0428",
+   "body.1": "b2142310eb01",
+   "body.2": "455878e5103b"
+  }
+ },
+ "database-migration": {
+  "source": "4b2f4eea23f6",
+  "translation": "151ba01f9922",
+  "parts": {
+   "term": "edeafdf67444",
+   "definition": "98adc6993a69",
+   "body.0": "e2a994c49944",
+   "body.1": "7e0302c2449d",
+   "body.2": "45f7923e09c5"
+  }
+ },
+ "database-replication": {
+  "source": "cb054272027e",
+  "translation": "2f7b5170046d",
+  "parts": {
+   "term": "bdf217ae69ad",
+   "definition": "c3cd9ffa2631",
+   "body.0": "2cdcadf1f57a",
+   "body.1": "b879976b950c",
+   "body.2": "eba5848cfeb6"
+  }
+ },
+ "database-schema": {
+  "source": "969d9c060b50",
+  "translation": "df2525d700e5",
+  "parts": {
+   "term": "e0cf4b65be29",
+   "definition": "f00a5c370543",
+   "body.0": "ddaa23da9a37",
+   "body.1": "80faa58cf57f",
+   "body.2": "16cdfa86c2d2"
+  }
+ },
+ "database-view": {
+  "source": "4273f1d8dfd6",
+  "translation": "14a477dcd4e8",
+  "parts": {
+   "term": "4186ac78d089",
+   "definition": "fc0dce08b117",
+   "body.0": "3cac2581000d",
+   "body.1": "4af2826fff4d",
+   "body.2": "15f080413166"
+  }
+ },
+ "foreign-key": {
+  "source": "bd28a5d9a023",
+  "translation": "34c3fda54293",
+  "parts": {
+   "term": "43aaa008cb8b",
+   "definition": "81a2b094b967",
+   "body.0": "eeb82ef8a9ff",
+   "body.1": "d846bf541567",
+   "body.2": "a0acaa4ca83f",
+   "seeAlso.0.label": "f06382da2706",
+   "seeAlso.1.label": "cc20cfc30217"
+  }
+ },
+ "full-text-search": {
+  "source": "34523519f057",
+  "translation": "1da712851481",
+  "parts": {
+   "term": "3195be48d94a",
+   "definition": "58caabe7899d",
+   "body.0": "860060390402",
+   "body.1": "245318344db0",
+   "body.2": "094910fbba80",
+   "seeAlso.0.label": "40c107273f80",
+   "seeAlso.1.label": "72e82d3e2c70"
+  }
+ },
+ "graphql": {
+  "source": "0b9562272748",
+  "translation": "fc16062eb8c5",
+  "parts": {
+   "term": "ee27322554e4",
+   "definition": "a33f5056ed33",
+   "body.0": "c70d82618134",
+   "body.1": "0ba522a97f20",
+   "body.2": "ef4d1e48b107",
+   "seeAlso.0.label": "4dc74159a97c",
+   "seeAlso.1.label": "bc2190ea59b5",
+   "seeAlso.2.label": "fe21819dda27"
+  }
+ },
+ "jwt": {
+  "source": "9f023ed0fb90",
+  "translation": "c88d287feb74",
+  "parts": {
+   "term": "cfae3c9dd016",
+   "aka": "1e089e14b725",
+   "definition": "b15dd17654bd",
+   "body.0": "7a0cf4de1573",
+   "body.1": "3451dcb9e11c",
+   "body.2": "da5bd2b8467e",
+   "seeAlso.0.label": "2e79dcc8d128",
+   "seeAlso.1.label": "14739573f0ed"
+  }
+ },
+ "multi-tenancy": {
+  "source": "719ba46da1c5",
+  "translation": "1031828aea8b",
+  "parts": {
+   "term": "91d3baf4ccfb",
+   "definition": "d5ffe7055a18",
+   "body.0": "229823cdf749",
+   "body.1": "26342a5fa3a0",
+   "body.2": "de9ad13cabfa",
+   "seeAlso.0.label": "2e79dcc8d128",
+   "seeAlso.1.label": "cc20cfc30217"
+  }
+ },
+ "oauth": {
+  "source": "7d996a69ded7",
+  "translation": "4c52f468f3ef",
+  "parts": {
+   "term": "27f8943c6eba",
+   "definition": "cefda3aba827",
+   "body.0": "37c0dfe4a626",
+   "body.1": "246cda63afe3",
+   "body.2": "d8fb23fde339",
+   "seeAlso.0.label": "2e79dcc8d128",
+   "seeAlso.1.label": "6ba6e5576cd1"
+  }
+ },
+ "object-storage": {
+  "source": "c5a92547ee77",
+  "translation": "7ce539ca3df3",
+  "parts": {
+   "term": "ed7497d78ca5",
+   "definition": "6dc467e8eaa7",
+   "body.0": "85d1ef499060",
+   "body.1": "272b9c818dd4",
+   "body.2": "490082a1aa52",
+   "seeAlso.0.label": "2e79dcc8d128",
+   "seeAlso.1.label": "09bc234f9594"
+  }
+ },
+ "orm": {
+  "source": "2b21b0218210",
+  "translation": "fd54a64613c6",
+  "parts": {
+   "term": "046507f9416b",
+   "aka": "290836850eab",
+   "definition": "bec10ee23f5c",
+   "body.0": "a7a22234bc52",
+   "body.1": "57268c23de6a",
+   "body.2": "4b7fd988cb58"
+  }
+ },
+ "pagination": {
+  "source": "b43fdfcd0d1a",
+  "translation": "e9c75e1ad5da",
+  "parts": {
+   "term": "7b3f674b625e",
+   "definition": "f2707fbaf1ed",
+   "body.0": "d642a6141b03",
+   "body.1": "8bf8670e54e0",
+   "body.2": "bec83dc798cb"
+  }
+ },
+ "primary-key": {
+  "source": "3168e99dd676",
+  "translation": "a8d62b6deeb8",
+  "parts": {
+   "term": "92022c2f45b6",
+   "definition": "d834579128ea",
+   "body.0": "132ba0353a91",
+   "body.1": "2248c05930cf",
+   "body.2": "80800a78eda7"
+  }
+ },
+ "rate-limiting": {
+  "source": "a5789d4b4365",
+  "translation": "610e82e58d63",
+  "parts": {
+   "term": "74dea5e67162",
+   "definition": "44b792225faa",
+   "body.0": "7e4b9fa6c5e9",
+   "body.1": "973561ba4f10",
+   "body.2": "9f6521bcfc44"
+  }
+ },
+ "rest-api": {
+  "source": "f8741026657f",
+  "translation": "f87ec1d7bed3",
+  "parts": {
+   "term": "41a52587276c",
+   "definition": "452a96296ded",
+   "body.0": "3d7fb99eb2a9",
+   "body.1": "af3480d6d286",
+   "body.2": "3744191ea596",
+   "seeAlso.0.label": "8037b10bf0a4",
+   "seeAlso.1.label": "4dc74159a97c",
+   "seeAlso.2.label": "fe21819dda27"
+  }
+ },
+ "row-level-security": {
+  "source": "902f29368a5e",
+  "translation": "6840928ea19d",
+  "parts": {
+   "term": "80deed509ee4",
+   "aka": "9a6a6b5be846",
+   "definition": "5f089e0ff5e4",
+   "body.0": "5e005dcdc87e",
+   "body.1": "0de3d5ae7a7d",
+   "body.2": "5b2b95b54157",
+   "seeAlso.0.label": "2e79dcc8d128",
+   "seeAlso.1.label": "4661e76e354c"
+  }
+ },
+ "serverless-database": {
+  "source": "98755743d88d",
+  "translation": "b87484857b1a",
+  "parts": {
+   "term": "0c17319e0472",
+   "definition": "6c3031db1fc3",
+   "body.0": "cf72d85691d0",
+   "body.1": "42b4365d174e",
+   "body.2": "6681c67a57af",
+   "seeAlso.0.label": "6585bf9b1b34",
+   "seeAlso.1.label": "40c107273f80"
+  }
+ },
+ "soft-delete": {
+  "source": "a79f62a799d6",
+  "translation": "773747b85ab7",
+  "parts": {
+   "term": "d224169d7145",
+   "definition": "1ca87d68644d",
+   "body.0": "bd4a0b58e13a",
+   "body.1": "97c1770ecac8",
+   "body.2": "953d35b75d91"
+  }
+ },
+ "sql-injection": {
+  "source": "b2870c59e420",
+  "translation": "945f8f1341a9",
+  "parts": {
+   "term": "68b02e3193fd",
+   "definition": "b278861ce081",
+   "body.0": "d44f7a2b390b",
+   "body.1": "59555b8d0cd9",
+   "body.2": "d0578cc72b35"
+  }
+ },
+ "stored-procedure": {
+  "source": "31e45c921e7d",
+  "translation": "c1670629898d",
+  "parts": {
+   "term": "c3d80b4555b5",
+   "definition": "cee03d391023",
+   "body.0": "b953e9a61740",
+   "body.1": "56d9967ebc83",
+   "body.2": "2770965dcedc"
+  }
+ },
+ "upsert": {
+  "source": "aaa49666a47d",
+  "translation": "36a8e577976c",
+  "parts": {
+   "term": "b004ea09d383",
+   "definition": "a52001379260",
+   "body.0": "c12814fe0155",
+   "body.1": "b8554575cbf4",
+   "body.2": "e84e1ab73bb7"
+  }
+ },
+ "uuid": {
+  "source": "542411c2a4fb",
+  "translation": "6dcd324a9523",
+  "parts": {
+   "term": "2a898bc98aaf",
+   "aka": "d59e787557ab",
+   "definition": "a9a3b5eff7c4",
+   "body.0": "8b2fe0a65593",
+   "body.1": "27d19f2771cc",
+   "body.2": "c9b0f62cc243"
+  }
+ },
+ "webhook": {
+  "source": "5f5ce9587211",
+  "translation": "495f5e94e365",
+  "parts": {
+   "term": "4814f62c108d",
+   "definition": "c775eafe89a9",
+   "body.0": "05d120f092e6",
+   "body.1": "6ae518aac6aa",
+   "body.2": "e9943f1db793"
+  }
+ }
+}

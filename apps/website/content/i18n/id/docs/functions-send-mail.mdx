@@ -1,0 +1,35 @@
+---
+title: "Fungsi: mengirim email"
+heading: "Mengirim email"
+description: "Kirim email transaksional dari Fungsi basefyio lewat API HTTPS penyedia email Anda. Port email keluar ditutup; HTTPS adalah jalannya."
+nav: "Mengirim email"
+icon: "cloud"
+keywords: ["fungsi","email","mail","smtp","transaksional","api https","domain pengirim"]
+appliesTo: "Hosted"
+---
+
+Fungsi dapat mengirim email, tetapi tidak lewat SMTP: port email keluar (25, 465, 587) ditutup, dan fungsi menjangkau internet hanya pada port 80 dan 443. Gunakan API HTTPS penyedia email Anda, yang ditawarkan setiap penyedia yang melayani aplikasi.
+
+## Fungsinya \{#the-function\}
+
+Templat ini mengirim satu pesan lewat endpoint HTTPS penyedia dengan key Anda sebagai bearer token.
+
+<FunctionTemplate id="send-mail" />
+
+Atur `MAIL_API_URL` ke endpoint pengiriman penyedia Anda, `MAIL_API_KEY` ke key Anda, dan `MAIL_FROM` ke alamat pengirim pada domain yang sudah Anda verifikasi di penyedia. Body-nya `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`; `subject` dan setidaknya salah satu dari `text` dan `html` wajib ada.
+
+Sebagian besar penyedia menerima bentuk JSON ini. Jika penyedia Anda menamai isiannya berbeda, ubah objek `message` di fungsi. Jika Anda mempersempit [allow-list egress](/docs/functions#outbound-calls-and-the-egress-allow-list), tambahkan host penyedia.
+
+## Siapa yang boleh memanggilnya \{#who-may-call-it\}
+
+Templat di-deploy dalam mode `key`, sehingga siapa pun yang memegang anon key proyek, yang disertakan di dalam aplikasi Anda, bisa memintanya mengirim email. Agar tidak dipakai untuk mengirim spam, deploy dengan `--auth user`, batasi apa yang dikirimnya (misalnya templat tetap dan hanya ke alamat milik pengguna yang login), atau panggil hanya dari fungsi lain dan jadwal dengan service key. Mengirim spam lewat Fungsi tidak diperbolehkan, lihat [penggunaan yang diperbolehkan](/docs/functions-acceptable-use#acceptable-use).
+
+## Panggil dari aplikasi Anda \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Klien Flutter dan iOS mengirim body yang sama, lihat [quickstart](/docs/functions-quickstart). Kegagalan dari penyedia kembali sebagai 502 `provider_rejected` dengan status penyedia.

@@ -1,0 +1,425 @@
+---
+title: "Referensi API"
+heading: "Referensi API"
+description: "REST API basefyio: header autentikasi, query yang dibuat otomatis, penyimpanan, dan endpoint dengan cakupan proyek."
+nav: "Referensi API"
+icon: "server"
+keywords: ["rest","endpoint","http","rpc","query"]
+appliesTo: "Hosted and self-hosted"
+---
+
+REST API basefyio tersedia di `{{API_URL}}/api`. Semua endpoint dengan cakupan proyek memerlukan token JWT atau API key yang dikirim lewat header `apikey`.
+
+## Header autentikasi \{#authentication-headers\}
+
+| Header | Deskripsi |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | JWT platform dari login/pendaftaran |
+| `apikey: <anon-key \| service-key \| secret-key>` | API key proyek untuk SDK/endpoint publik |
+
+Anon key bersifat publik. Key server memiliki akses penuh dan hanya boleh berada di server Anda: service key (`bf_service_…`) dan sejumlah secret key (`bf_secret_…`), yang Anda buat, beri nama, dan cabut di **Koneksi → API Key**. Secret key ditampilkan sekali, saat dibuat; service key bisa ditampilkan di sana sampai sebuah aplikasi pertama kali memakainya, dan bisa dirotasi kapan saja. Anon key juga bisa dirotasi di sana; aplikasi yang menyertakannya kemudian memerlukan key baru. Key server hanya diterima di header `apikey`, tidak pernah di query string.
+
+## REST API publik (dibuat otomatis) \{#public-rest-api-auto-generated\}
+
+Endpoint ini memakai API key dan mengikuti antarmuka query yang dibuat otomatis. Path dasar: `/api/rest/v1`.
+
+### Memilih baris \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**Urutan NULL.** Tanpa `.nullsfirst` atau `.nullslast`, request basefyio-js atau basefyio-python menempatkan NULL di awal pada urutan naik dan di akhir pada urutan turun. Request bergaya PostgREST (supabase-js, postgrest-js) mengikuti PostgreSQL: NULL di akhir saat naik, di awal saat turun. Tambahkan `.nullsfirst` atau `.nullslast` agar keduanya memberi urutan yang sama, misalnya `order=price.desc.nullslast`. Di basefyio-js, kirim `{ nullsFirst: true }` atau `{ nullsFirst: false }` ke `order()`.
+
+### Format response \{#response-format\}
+
+URL yang sama menjawab dalam salah satu dari dua format. Bawaannya (basefyio-js, basefyio-python, `fetch` biasa) adalah `{ "data": [...], "count": N }` untuk pembacaan dan `{ "count": N }` untuk penulisan. Klien PostgREST mendapat array polos, `Content-Range`, petunjuk `Prefer`, dan error PostgREST; supabase-js dan postgrest-js dikenali dari header `X-Client-Info` dan `Accept-Profile`. Jika pembungkus fetch membuang header tersebut, sebutkan format sendiri:
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+Setiap response membawa `X-Basefyio-Dialect: postgrest` atau `platform` sehingga Anda bisa melihat format mana yang menjawab. Kolom bernama `compat` tetap memfilter seperti biasa (`?compat=eq.1`).
+
+**CSV.** Pembacaan tabel atau panggilan rpc dengan `Accept: text/csv` (postgrest-js `.csv()`) menjawab CSV: satu baris header berisi nama kolom, lalu satu baris per baris data (fungsi yang mengembalikan satu nilai menghasilkan satu kolom yang dinamai sesuai fungsinya). Insert dapat mengirim barisnya sebagai CSV dengan `Content-Type: text/csv`: baris pertama menamai kolom, isian kosong adalah string kosong, dan `NULL` adalah SQL null, seperti di PostgREST. Satu body CSV memuat paling banyak 10 MB, 100.000 baris, 1.600 kolom, dan 500.000 nilai (baris x kolom), dan satu nilai atau nama kolom paling banyak 1 MiB (1.048.576 karakter); body yang melewati batas baris, kolom, jumlah nilai, atau panjang nilai menjawab 400 (lebih dari 10 MB, 413), jadi pecah impor besar menjadi beberapa insert dan kirim nilai yang sangat besar dalam body JSON. Secara bawaan nilai ditulis persis seperti tersimpan, seperti PostgREST: nilai yang diawali `=`, `+`, `-`, atau `@` tidak di-escape, sehingga spreadsheet (Excel, LibreOffice, Google Sheets) bisa menjalankannya sebagai formula saat file dibuka. Jika tabel berisi teks yang bisa ditulis pengguna akhir, bersihkan nilai seperti itu sebelum membuka ekspor di spreadsheet (misalnya beri awalan tanda kutip tunggal `'`), atau impor file sebagai teks alih-alih membukanya langsung. Agar REST API yang melakukannya, aktifkan **Pengaturan → Perlindungan formula CSV** (atau `PATCH /api/projects/:id/rest-csv` dengan `{ "formulaGuard": true }`): jawaban CSV proyek kemudian menambahkan `'` di depan nilai teks yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return, sehingga program yang membaca CSV itu mendapat `'=x` padahal tabelnya berisi `=x`. Secara bawaan nonaktif. Ekspor CSV di dashboard (Editor Tabel, hasil SQL dan query, log proyek) melakukan ini untuk Anda: nilai teks yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return diberi `'` di depan, sedangkan angka biasa seperti `-5` ditulis apa adanya.
+
+### Menyisipkan baris \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### Upsert baris \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` menjawab tanpa body (201 untuk insert, 204 untuk update atau delete).`limit` dibatasi maksimal 1000, dan nilai yang bukan bilangan bulat menghasilkan 400.
+
+### Memperbarui baris \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### Menghapus baris \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### Request bersyarat (ETag) \{#conditional-requests-etag\}
+
+Setiap pembacaan dijawab dengan `ETag` yang bisa dibaca browser. Kirim kembali sebagai `If-None-Match` pada pembacaan berikutnya untuk URL yang sama dan, selama barisnya tidak berubah, Anda mendapat `304 Not Modified` tanpa body (`If-None-Match` dan `If-Modified-Since` diizinkan dalam request lintas origin; tidak ada `Last-Modified`, jadi `If-Modified-Since` sendiri tidak berpengaruh).
+
+Agar tidak menimpa perubahan orang lain, kirim ETag dari pembacaan Anda sebagai `If-Match` pada `PATCH` atau `DELETE` dengan filter yang sama. Jika barisnya sudah berubah sejak itu, jawabannya `412 Precondition Failed` dan tidak ada yang ditulis. Pemeriksaan membaca ulang baris tepat sebelum penulisan dan membandingkan tag secara lemah. Tanpa `If-Match` (atau dengan `If-Match: *`) penulisan berjalan seperti sebelumnya.
+
+### Memanggil fungsi database (rpc) \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` memanggil fungsi read-only dengan argumennya di query string; fungsi berjalan dalam transaksi read-only, dan fungsi yang menulis menjawab 405. Fungsi yang tidak dikenal menjawab 404 dengan kode `PGRST202`; argumen wajib yang hilang menjawab 400; fungsi `SECURITY DEFINER` yang dipanggil hanya dengan anon key menjawab 403. Dengan secret key, `GET /api/rest/v1/` mengembalikan deskripsi OpenAPI (Swagger 2.0) dari tabel, view, dan fungsi yang boleh dipanggil key tersebut (`/rpc/<name>`); anon key mendapat 403.
+
+### Mode native dan mode kompatibel PostgREST \{#native-mode-and-postgrest-compatible-mode\}
+
+REST API menjawab dalam salah satu dari dua format. Request dari supabase-js dan postgrest-js (keduanya mengirim `X-Client-Info`, `Accept-Profile`, atau media type `vnd.pgrst`) mendapat format kompatibel PostgREST; pemanggil lain, termasuk basefyio-js, mendapat format native. Tambahkan `X-Basefyio-Compat: postgrest` ke request HTTP mentah untuk memilih format kompatibel. Filter, pengurutan, paginasi, dan embed bekerja sama pada keduanya. Embed bisa menyebut tabel (`author:users(name)`), kolom foreign key (`author:author_id(name)`), atau constraint, dan `comments(count)` mengembalikan `[{ "count": n }]` alih-alih barisnya.
+
+- Body daftar: native `{ "data": [...], "count": n }`; kompatibel: array polos.
+- Jumlah baris: native mengembalikannya di body dan tidak mengirim `Content-Range`; kompatibel mengirim `Content-Range: 0-9/n` dengan `Prefer: count=exact` dan menjawab 206 untuk halaman parsial.
+- `rpc` yang mengembalikan skalar: native array baris (`[{ "add": 5 }]`); kompatibel nilai polos (`5`).
+- Tabel tidak dikenal: native 400 dengan kode `PGRST205`; kompatibel 404 `PGRST205`.
+- Fungsi tidak dikenal di `rpc`: 404 dengan kode `PGRST202` pada keduanya.
+- Error: native `{ statusCode, message, code?, timestamp }`; kompatibel `{ code, message, details, hint }`.
+
+### Skema selain public \{#schemas-other-than-public\}
+
+REST API melayani skema `public` secara bawaan. Pemilik atau admin proyek bisa mengekspos skema lain dengan `PATCH /api/projects/:id/rest-schemas` dan `{ "exposedSchemas": ["r6s"] }` (hanya sesi dashboard). Klien PostgREST atau supabase-js kemudian memilih satu per request: `Accept-Profile` untuk pembacaan, `Content-Profile` untuk penulisan dan rpc.
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+Tanpa header berarti `public`. Skema yang tidak diekspos menjawab 406 `PGRST106` dengan daftar skema yang diekspos. Mengekspos skema tidak memberikan hak apa pun: berikan sendiri `USAGE` pada skema itu dan privilege pada tabelnya kepada role API, dan row level security berlaku seperti di `public`. Skema sistem (`pg_*`, `information_schema`, `auth`, `storage`, `extensions`, …) tidak bisa diekspos. Event realtime hanya dikirim untuk tabel `public`.
+
+**Format nilai.** Secara bawaan `numeric` dikembalikan sebagai string dan `date` / `timestamp` / `timestamptz` sebagai string ISO dalam UTC. Aktifkan **Pengaturan → Format nilai REST** (atau `PATCH /api/projects/:id/rest-value-formats` dengan `{ "postgrestTypes": true }`) untuk mendapat format PostgREST: `numeric` sebagai angka JSON, `"2026-12-13"` untuk tanggal, dan `"2026-12-13T10:00:00+00:00"` untuk timestamptz. Secara bawaan nonaktif, jadi aplikasi yang ada tidak mengalami perubahan.
+
+## Endpoint autentikasi SDK \{#sdk-auth-endpoints\}
+
+Autentikasi pengguna proyek. Path dasar: `/api/rest/v1/auth`. Memerlukan header `apikey`.
+
+### Daftar \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Masuk \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Verifikasi email \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### Lupa kata sandi \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### Reset kata sandi \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### Magic link \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### Refresh token \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### Mengambil pengguna saat ini \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### Keluar \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### Pengguna anonim \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+Token pengguna anonim membawa klaim `is_anonymous`; baca dalam policy dengan `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)`.
+
+### Faktor kedua (MFA) \{#second-factor-mfa\}
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | Menyelesaikan proses masuk yang mengembalikan `mfaRequired`: `{ challengeId, code }` atau `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | Status faktor kedua pengguna |
+| POST | `/api/rest/v1/auth/mfa/enroll` | Mulai mendaftarkan aplikasi autentikator (mengembalikan `otpauthUrl`) |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | Mengonfirmasi kode pertama; mengembalikan kode pemulihan |
+| POST | `/api/rest/v1/auth/mfa/disable` | Menonaktifkan faktor (memerlukan kode) |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | Mengganti kode pemulihan |
+
+### Endpoint autentikasi lainnya \{#other-auth-endpoints\}
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | Meminta perubahan email |
+| POST | `/api/rest/v1/auth/change-email/verify` | Mengonfirmasi perubahan email |
+| POST | `/api/rest/v1/auth/reauth` | Meminta autentikasi ulang |
+| POST | `/api/rest/v1/auth/reauth/verify` | Memverifikasi OTP autentikasi ulang |
+| POST | `/api/rest/v1/auth/invite` | Mengundang pengguna (hanya service key) |
+
+## Manajemen proyek \{#project-management\}
+
+Memerlukan JWT platform. Path dasar: `/api/projects`.
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| POST | `/projects` | Membuat proyek (201 saat siap; dengan `?async=1` atau `"async": true`, 202 selama disiapkan) |
+| GET | `/projects?teamId=...` | Mendaftar proyek |
+| GET | `/projects/:id` | Mengambil detail proyek (tidak pernah kata sandi database atau service key) |
+| GET | `/projects/:id/provisioning` | Status dan langkah penyiapan dari pembuatan async |
+| POST | `/projects/:id/provisioning/retry` | Menyiapkan ulang proyek `FAILED` |
+| POST | `/projects/:id/secrets/reveal` | Menampilkan kredensial koneksi (sesi dashboard; pemilik, admin, izin kata sandi database; dicatat) |
+| DELETE | `/projects/:id` | Menghapus proyek |
+
+### Pembuatan async \{#async-create\}
+
+Tanpa flag tersebut, `POST /api/projects` menjawab saat proyek siap, seperti biasanya. Dengan `?async=1` (atau `"async": true` di body), nama, izin, batas paket, dan layanan identitas diperiksa lebih dulu, proyek disimpan dengan `status: "PROVISIONING"`, dan panggilan menjawab `202` dengan id proyek dan objek `provisioning` (`steps`: database, authentication, API; masing-masing `pending`, `running`,`done`, atau `failed`). Lakukan polling `GET /api/projects/:id/provisioning` tiap beberapa detik sampai `status` menjadi `ACTIVE`, atau `FAILED` dengan `error`. Penyiapan yang gagal menghapus semua yang sudah dibuat untuknya; coba lagi atau hapus proyeknya. Penyiapan yang masih berjalan setelah 10 menit ditandai `FAILED`. Proyek `PROVISIONING` dihitung dalam batas proyek paket, proyek`FAILED` tidak. Selama proyek disiapkan, route lainnya menjawab `409`(`PROJECT_PROVISIONING` atau `PROJECT_PROVISIONING_FAILED`). Ukuran komputasi dedicated selalu dibuat secara sinkron, jadi terima `201` maupun `202`.
+
+## Manajemen tabel \{#table-management\}
+
+Memerlukan JWT atau API key.
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | Mendaftar tabel |
+| POST | `/projects/:id/tables` | Membuat tabel |
+| PATCH | `/projects/:id/tables/:name` | Mengganti nama tabel |
+| DELETE | `/projects/:id/tables/:name` | Menghapus tabel |
+| GET | `/projects/:id/tables/:name/columns` | Mendaftar kolom |
+| POST | `/projects/:id/tables/:name/columns` | Menambah kolom |
+| PUT | `/projects/:id/tables/:name/columns/:col` | Mengedit kolom |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | Menghapus kolom |
+| GET | `/projects/:id/tables/:name/rows` | Mengambil baris |
+| POST | `/projects/:id/tables/:name/rows` | Menyisipkan baris |
+| PUT | `/projects/:id/tables/:name/rows` | Memperbarui baris (body berisi `pkWhere` + `data`) |
+| DELETE | `/projects/:id/tables/:name/rows` | Menghapus baris |
+| GET | `/projects/:id/tables/:name/foreign-keys` | Mendaftar FK |
+| POST | `/projects/:id/tables/:name/foreign-keys` | Menambah FK |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | Menghapus FK |
+
+### Mengimpor file CSV, Excel, atau JSON \{#importing-a-csv-excel-or-json-file\}
+
+Di dashboard, **Editor Tabel → Impor data** membuat tabel dari file atau menambahkan baris ke tabel yang sudah ada. Endpoint unggahnya adalah `POST /api/projects/:id/data-imports/inspect` (pratinjau dan kolom yang disimpulkan; menjawab `400 Missing file` tanpa file) dan `POST /api/projects/:id/data-imports/jobs` (memulai impor); keduanya memerlukan token pengguna atau personal access token dengan scope `data:write`.
+
+Nama kolom berupa ASCII. Setiap header diubah menjadi pengenal polos: huruf berdiakritik dilipat ke basis ASCII-nya (`şehir` menjadi `sehir`, `açıklama` menjadi `aciklama`), nama dijadikan huruf kecil, karakter lain menjadi `_`, angka di depan diberi awalan `_`, dan nama dipotong pada 63 byte. Nama kolom Unicode sengaja tidak didukung, sehingga nama yang sama berfungsi tanpa tanda kutip di SQL, filter REST, dan setiap SDK. Nama kolom tujuan di luar `a-z`, `0-9`, dan `_` dalam rencana impor dijawab dengan `400` ("not a valid column name"). Jika file memiliki kolom `id`, kolom itu menjadi primary key, jika tidak, `id` bernomor otomatis ditambahkan. Sebuah kolom ditandai nullable jika baris sampel memiliki sel kosong; kotak centang *Boleh kosong* pada tiap kolom di pratinjau menggantikannya.
+
+## Penyimpanan \{#storage\}
+
+Penyimpanan file yang kompatibel dengan S3. Memerlukan JWT atau API key.
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | Mendaftar bucket |
+| POST | `/projects/:id/storage/buckets` | Membuat bucket |
+| DELETE | `/projects/:id/storage/buckets/:name` | Menghapus bucket |
+| PATCH | `/projects/:id/storage/buckets/:name` | Mengalihkan status publik |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | Mendaftar objek |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | Mengunggah (multipart) |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | Mengunduh objek |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | Signed URL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | Menghapus objek |
+
+## Eksekusi SQL \{#sql-execution\}
+
+Satu `INSERT`, `UPDATE`, atau `DELETE` yang diakhiri `RETURNING` menerbitkan event realtime untuk setiap baris yang dikembalikan, dari klien mana pun termasuk editor SQL dashboard. Tanpa `RETURNING` (dan untuk skrip multi-pernyataan) tidak ada yang diterbitkan, jadi jangan sertakan jika ingin menulis tanpa event.
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### Ketika sebuah pernyataan ditolak \{#when-a-statement-is-refused\}
+
+Penjaga SQL memeriksa seluruh skrip sebelum apa pun dijalankan, dan menjawab `400` dengan pesan yang menyebut pola yang ditolak. Tidak ada bagian skrip yang dieksekusi. Kasus umum dan jalan keluarnya:
+
+| Ditolak | Lakukan sebagai gantinya |
+| --- | --- |
+| `CREATE EXTENSION` | Aktifkan extension di **Database → Extension** dan hapus baris itu. |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | **Pengaturan → Akses data** memberikan tabel baru kepada `anon` dan `authenticated`. Untuk grant Anda sendiri, jalankan migrasi lewat koneksi database langsung, tempat migrasi berjalan sebagai pemilik proyek. |
+| `SET ROLE service_role` | Gunakan `SET LOCAL ROLE service_role;` sebagai pernyataan pertama dalam eksekusi yang sama. Berakhir bersama eksekusi dan melewati row level security, sehingga bisa mengisi data awal pada tabel yang memaksakannya. |
+| `COPY` | Gunakan impor CSV di editor tabel, atau `\copy` dari psql lewat koneksi langsung. |
+| `CREATE TABLE`, `CREATE POLICY`, `CREATE VIEW`, dan pernyataan skema lainnya | Diizinkan untuk pemilik dashboard dan service key, ditolak untuk request yang hanya memakai anon key. |
+
+Dengan anon key saja, pernyataan yang menyebut fungsi `SECURITY DEFINER` menjawab `403`, sama seperti panggilan yang sama lewat `/rest/v1/rpc`: fungsi semacam itu berjalan sebagai pemiliknya, di luar row level security. Panggil dengan token pengguna yang sudah masuk atau service key, atau buka satu fungsi itu untuk `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;` lewat koneksi database langsung).
+
+Skrip berjalan sebagai satu transaksi: jika ada pernyataan yang gagal, tidak ada yang disimpan. Kirim `"separateStatements": true` (sakelar *Jalankan pernyataan satu per satu (lanjut walau ada error)* di editor SQL) untuk menjalankan tiap pernyataan sendiri; pernyataan yang gagal dilaporkan dan berikutnya tetap dijalankan, dan pernyataan yang ditolak penjaga SQL (`GRANT`, `REVOKE`, …) dilewati dan dicantumkan alih-alih menolak seluruh skrip. Sebuah pernyataan dihentikan setelah 30 detik. Daftar lengkap: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Kesehatan platform \{#platform-health\}
+
+`GET /api/health` bersifat publik, tidak memerlukan key, dan tidak dibatasi rate. Endpoint ini menjawab `200` baik platform sehat maupun tidak, jadi baca `status`:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` bernilai `ok` atau `degraded` (ada pemeriksaan yang gagal, atau email yang tidak bisa dikirim). `release` menyebut tahap rilis dan versi platform. Setiap pemeriksaan berupa satu kata: `ok`, `failing`, atau `skipped` (tidak dikonfigurasi), dan `email` juga bisa `unchecked` atau `not-configured`. Response selama shutdown menambahkan `draining: true`. Teks error, latensi, dan replika mana yang menjawab tidak ada dalam jawaban publik. `GET /api/health/ready` menjawab `200 {"ready":true}`, atau `503` selama database platform tidak menjawab atau proses sedang draining. Lihat [self-hosting](/docs/self-hosting#monitoring) dan [panduan kesehatan](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
+
+## Error yang perlu ditangani \{#errors-to-handle\}
+
+| Status | Arti | Yang harus dilakukan |
+| --- | --- | --- |
+| `400` | Validasi, pernyataan SQL yang ditolak, atau error Postgres di SQL Anda (pesannya berasal dari database). | Perbaiki request. |
+| `401` / `403` | Key atau token tidak ada atau salah, atau key yang tidak diizinkan melakukan ini. | Periksa key dan token pengguna. |
+| `413` / `415` | Unggahan penyimpanan melebihi batas ukuran bucket, atau tipenya tidak diizinkan. | Lihat [Penyimpanan](/docs/storage). |
+| `423` | Proyek **dinonaktifkan** (`code: "project_deactivated"`). URL REST, RPC, autentikasi, realtime, dan penyimpanan publik semuanya menolak, dan stream realtime yang terbuka ditutup. Request tidak membangunkannya. | Anggota tim mengaktifkannya kembali dari dashboard; dashboard tetap berfungsi sementara itu. |
+| `429` | Proyek sudah memakai laju request paketnya (`rate_limited`). | Coba lagi setelah `Retry-After` detik, dengan jitter. |
+| `503` | API mencapai batas konkurensi atau sedang dimulai ulang (`overloaded`). | Coba lagi request yang idempoten setelah `Retry-After`. |

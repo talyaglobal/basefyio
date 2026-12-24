@@ -16,7 +16,8 @@ import {
 import { buildMetadata } from "@/lib/seo/metadata";
 import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { formatDate } from "@/lib/i18n/dates";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
@@ -32,9 +33,15 @@ export function generateStaticParams() {
   return getGuideSlugs().map((slug) => ({ slug }));
 }
 
+/** The record in the reader's language, or in English while it has no translation. */
+async function find(slug: string) {
+  const record = getGuide(slug);
+  return record && localizeRecord("guides", record, (await getSiteLocale()).locale);
+}
+
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
-  const g = getGuide(params.slug);
+  const g = await find(params.slug);
   if (!g) {
     const meta = await getTranslations("content.meta");
     return { title: meta("notFound"), robots: { index: false } };
@@ -51,13 +58,14 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 export default async function GuidePage(props: Params) {
   const params = await props.params;
-  const g = getGuide(params.slug);
+  const g = await find(params.slug);
   if (!g) notFound();
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/guides/${g.slug}`;
 
-  const body = await bodyLanguage(`/guides/${g.slug}`);
+  const language = await recordLanguage();
+  const body = language(`/guides/${g.slug}`);
   const [t, shared, pages, locale, trail] = await Promise.all([
     getTranslations("content.guide"),
     getTranslations("content"),
@@ -186,8 +194,8 @@ export default async function GuidePage(props: Params) {
             {GUIDES.filter((o) => o.slug !== g.slug)
               .slice(0, 2)
               .map((o) => (
-                <li key={o.slug} {...body}>
-                  <Link href={`/guides/${o.slug}`}>{o.title}</Link>
+                <li key={o.slug} {...language(`/guides/${o.slug}`)}>
+                  <Link href={`/guides/${o.slug}`}>{localizeRecord("guides", o, locale).title}</Link>
                 </li>
               ))}
             <li>

@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "Apa itu basefyio",
-    "body": "basefyio adalah platform multi-tenant: satu instalasi mengelola banyak proyek, masing-masing terisolasi dari yang lain. Selain database, autentikasi, penyimpanan, dan REST API, platform ini mencakup event perubahan waktu nyata, alur otomatisasi, pencarian AI (embedding dan query RAG), App Builder yang mengubah spreadsheet menjadi tabel, dashboard dengan editor SQL, SDK JavaScript/TypeScript, dan alat command line. Produk ini tersedia untuk umum."
+    "body": "basefyio adalah platform multi-tenant: satu instalasi mengelola banyak proyek, masing-masing terisolasi dari yang lain. Selain database, autentikasi, penyimpanan, dan REST API, platform ini mencakup event perubahan waktu nyata, alur otomatisasi, pencarian AI (embedding dan query RAG), Sheet to App yang mengubah spreadsheet menjadi tabel, dashboard dengan editor SQL, SDK JavaScript/TypeScript, dan alat command line. Produk ini tersedia untuk umum."
   },
   "audience": {
     "title": "Untuk siapa",

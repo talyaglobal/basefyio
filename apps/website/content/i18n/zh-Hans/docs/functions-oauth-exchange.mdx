@@ -1,0 +1,43 @@
+---
+title: "函数：OAuth 授权码交换"
+heading: "OAuth 授权码交换"
+description: "在 basefyio 函数中用 OAuth 授权码换取令牌，让客户端密钥留在服务器上。应用使用 PKCE 和自己的重定向地址登录。"
+nav: "OAuth 授权码交换"
+icon: "key"
+keywords: ["函数","oauth","pkce","授权码","令牌交换","客户端密钥","重定向","应用链接","自定义域名"]
+appliesTo: "Hosted"
+---
+
+当应用需要某个提供商的访问令牌（例如读取用户的日历）时，登录在应用中进行，而最后一步——用授权码换取令牌——需要该提供商的客户端密钥。客户端密钥绝不能随应用发布，所以这一步在函数中运行。
+
+若要让用户用某个提供商登录你的应用，请使用[身份认证](/docs/auth)中介绍的登录提供商。本指南针对的是代表用户调用该提供商自身的 API。
+
+## 流程 \{#the-flow\}
+
+1. 应用在系统浏览器中向提供商发起登录，带 **PKCE**（code challenge）和**自己的重定向地址**：应用链接或你网站上的某个页面。
+2. 提供商带着授权码重定向回应用。
+3. 应用把授权码、所用的重定向地址和 PKCE verifier 发送给函数。
+4. 函数加上客户端密钥，在提供商的令牌端点交换授权码，并返回访问令牌。刷新令牌留在服务器上。
+
+## 函数 \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+根据提供商的应用设置填写 `OAUTH_TOKEN_URL`、`OAUTH_CLIENT_ID` 和 `OAUTH_CLIENT_SECRET`。函数以 `--auth user` 部署：调用者必须已登录你的项目。请求体为 `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`，响应为 `{ "accessToken", "expiresIn", "scope" }`。
+
+`keepRefreshToken` 是你为已登录调用者保存提供商刷新令牌的地方，例如用服务密钥写入某张表。绝不要记录它到日志，也绝不要发给应用。
+
+## 为什么函数不做重定向 \{#why-the-function-does-not-redirect\}
+
+函数本可以自己接收提供商的重定向再跳转到你的应用，但在共享 API 主机上行不通：那里的函数只能重定向到同一主机上的路径，也不能设置 Cookie。要重定向到应用链接，需要项目有[自定义域名](/docs/functions-compatibility#responses-on-the-shared-api-host)。本模板避开了这个问题：应用在自己的重定向地址上收到授权码，再带着它调用函数。
+
+## 从应用中调用 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` 代表你自己的代码。在 Flutter 和 Swift 中调用形式相同：`bf.functions.invoke('oauth-exchange', body: {...})` 和 `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`。如果提供商返回 `invalid_grant`，函数返回 502 `exchange_failed`，并在 `detail` 中带上提供商的错误；请重新开始登录。

@@ -1,0 +1,124 @@
+---
+title: "快速入门"
+heading: "快速入门"
+description: "快速入门：几分钟内创建一个 basefyio 项目、建一个表，并在你的应用中读写数据。"
+nav: "快速入门"
+icon: "book"
+keywords: ["入门","第一个项目","创建项目","教程","hello world"]
+appliesTo: "Hosted and self-hosted"
+---
+
+几分钟内从零得到一个可用的数据库 API：创建项目、添加表，然后在你的应用中读写数据。
+
+## 1. 创建项目 \{#1-create-a-project\}
+
+[注册]({{SIGNUP_URL}})，然后在控制台中选择**新建项目**。每个项目都有自己的数据库、认证域、存储和 API 密钥。创建通常需要 20 到 60 秒；对话框会显示当前正在做什么以及已运行多长时间，随后打开新项目，它也会出现在你的项目列表中。
+
+表单会要求填写：
+
+- **组织**——项目所属位置；名称旁会显示其套餐。
+- **GitHub**（可选）——连接组织的 GitHub 账户，以便以后关联代码仓库。
+- **项目名称**——2–64 个字符。
+- **计算资源规格**——*共享计算资源*让你的数据库运行在共享的数据库服务器上；专用规格在套餐和区域允许时为项目单独预留 CPU 和内存。
+- **数据库密码**——自行输入或点击*生成*；留空则会为你生成一个。
+- **区域**——默认区域（目前仅此一个）。
+- **数据访问**——Data API 是否开启、新表是否自动授予 API 密钥访问权限，以及新表是否默认启用行级安全。这些之后可以在“设置”中更改。
+- **高级配置**——可选的描述以及你选择的数据库类型。
+
+## 2. 添加表和策略 \{#2-add-a-table-and-a-policy\}
+
+在项目中打开 **SQL 编辑器**并运行以下语句。它会创建表、启用行级安全、允许所有人读取已发布的文章，并添加两行数据：
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+SQL 编辑器以项目所有者身份运行，因此 `insert` 不会被策略拦截。API 密钥则受限：它们只能看到策略允许的内容。
+
+<Callout tone="note" label="如果 API 返回权限错误">
+
+检查**设置 → 数据访问**。创建表时必须开启**自动向新表授予 API 访问权限**：它让 `anon` 可以读取该表，让 `authenticated` 可以读写该表，然后由你的策略决定是哪些行。已经存在的表保留创建时获得的授权，因此请开启该设置后重新创建表。行级安全无需开关：上面的 `alter table` 已为此表启用。
+
+</Callout>
+
+## 3. 获取密钥 \{#3-get-your-keys\}
+
+**连接**页面显示项目 ID、anon 密钥（可安全用于浏览器）和连接字符串。在终端中，`basefyio login` 和 `basefyio link --project-id <uuid>` 会为你把它们写入 `.env`——见 [CLI 参考](/docs/cli)页面。
+
+## 4. 读取数据 \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+同一个表也可以直接通过 HTTP 访问：
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+两者都会返回 `Hello` 这一行。草稿保持隐藏，因为策略只允许 anon 密钥看到已发布的文章。如果没有策略，返回结果会是空的，而不是整个表。
+
+## 5. 写入数据 \{#5-write-to-it\}
+
+这里 anon 密钥可以读取，但没有人登录，因此无法写入。用第二条策略让已登录用户添加文章（在 SQL 编辑器中运行）：
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+然后以项目中某个用户的身份登录，并用同一个客户端插入数据：
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+用 `bf.auth.signUp` 创建用户（见[身份认证](/docs/auth)）。尚未确认邮箱地址的用户，在确认之前对你的数据而言算作 `anon`（见[邮箱验证](/docs/auth#email-verification)）。在服务器端你也可以用服务密钥写入，它会跳过行级安全：切勿把它放进浏览器或应用中（见[安全与 RLS](/docs/security)）。
+
+使用其他语言？SDK 页面的[客户端库](/docs/sdk#client-libraries)部分提供了 Python、Go、Dart / Flutter、Swift 和 Kotlin 的安装步骤和第一个查询示例。
+
+将行与已登录用户绑定的策略（`user_id = auth.uid()`）见[安全与 RLS](/docs/security)。
+
+## 控制台语言 \{#dashboard-language\}
+
+控制台提供英语、土耳其语、西班牙语、葡萄牙语（巴西）、法语、德语、俄语、简体中文、日语、韩语、印地语和印度尼西亚语。用页眉中的语言按钮进行选择。该选择会在此设备上被 basefyio.com、文档、状态页和控制台共同记住；在你选择之前，语言依据你的浏览器和所在地区确定。
+
+## 后续步骤 \{#next-steps\}
+
+- [身份认证](/docs/auth)——让你自己的用户注册和登录。
+- [存储](/docs/storage)——存储桶与文件上传。
+- [实时](/docs/realtime)——订阅插入、更新和删除事件。
+- [备份与时间点恢复](/docs/backups)——了解如何撤销误操作。

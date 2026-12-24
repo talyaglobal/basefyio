@@ -1,0 +1,37 @@
+---
+title: "함수: 인앱 구매 확인"
+heading: "인앱 구매 확인"
+description: "basefyio 함수에서 App Store 또는 Google Play 구매를 확인하여, 구독이 활성 상태인지에 대해 앱이 자기 기기의 말을 믿지 않도록 합니다."
+nav: "인앱 구매 확인"
+icon: "shield"
+keywords: ["함수","인앱 구매","영수증","구독","app store","google play","storekit","이용 권한"]
+appliesTo: "Hosted"
+---
+
+사용자 기기의 앱은 변조될 수 있으므로, 구매가 진짜인지 앱이 판단해서는 안 됩니다. 백엔드가 스토어에 직접 물어봐야 합니다. 함수는 스토어 자격 증명을 시크릿으로 보관하고, 스토어에 조회한 뒤 구매가 유효하고 현재 진행 중인지 응답합니다.
+
+## 함수 \{#the-function\}
+
+iOS에서는 transaction id로 App Store Server API를 사용합니다. Android에서는 패키지 이름과 purchase token으로 Google Play Developer API를 사용하며, Android 확인은 **구독**을 읽습니다.
+
+<FunctionTemplate id="receipt-validation" />
+
+출시하는 플랫폼의 시크릿을 설정하세요. iOS: App Store Connect의 인앱 구매 키(`APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`)와 앱의 번들 ID. `APPSTORE_ENV`는 `production`으로 설정하지 않으면 `sandbox`입니다. Android: Play Console에 접근할 수 있는 서비스 계정 키 파일인 `PLAY_SERVICE_ACCOUNT`. 한 플랫폼의 값만 있으면 되므로 위에서는 모두 선택 사항으로 표시되어 있습니다.
+
+본문은 `{ "platform": "ios", "transactionId": "..." }` 또는 `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }`입니다. 응답은 `{ valid, productId, expiresAt }`입니다. `valid`는 구매가 활성 상태이고(Android에서는 유예 기간 중에도) 취소되지 않았을 때 true입니다. 스토어가 모르는 구매는 `{ valid: false, reason }`으로 응답하고, 스토어에 연결할 수 없거나 스토어가 호출을 거부하면 502 `store_rejected`로 응답합니다.
+
+함수는 `--auth user`로 배포되므로 로그인한 사용자만 조회할 수 있습니다.
+
+## 응답 활용하기 \{#use-the-answer\}
+
+응답을 앱에 보여 주는 것으로 끝내지 마세요. `valid`가 true이면 서버에 이용 권한을 기록하고(이 함수나 다른 함수에서 service 키로 직접 만든 테이블에 행을 작성), 데이터베이스 규칙과 함수가 이를 읽게 하세요. 앱이 시작할 때와 `expiresAt`이 지났을 때 다시 확인하세요. 환불과 취소를 발생 즉시 알아야 한다면 스토어의 서버 알림도 사용하세요. 이 템플릿은 요청받을 때 확인합니다.
+
+## 앱에서 호출하기 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+Flutter에서는 `bf.functions.invoke('receipt-validation', body: {...})`, Swift에서는 `bf.functions.invoke("receipt-validation", body: .json(...))`입니다. [함수 빠른 시작](/docs/functions-quickstart)을 참조하세요.

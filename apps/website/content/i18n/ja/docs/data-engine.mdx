@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine：ネストしたクエリ、バージョン管理、マルチテナント分離、レコードと一緒に保存するベクトルを備えた、スキーマ駆動のドキュメントストレージ。"
+nav: "Data Engine"
+icon: "database"
+keywords: ["NoSQL","ドキュメント","コレクション","JSON","テーブル","SQL"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**basefyio Data Engine**は、既存のデータベースと並んで動作する、ドキュメント向けのデータプレーンです。ネストしたオブジェクト、配列、バージョン管理、ソフトデリート、自動的なマルチテナント分離を備えた、柔軟なスキーマ駆動のドキュメントを保存できます。
+
+ドキュメントストアは運用者が選びます。**MongoDB**、**Couchbase**、**CouchDB**、またはプラットフォームのSQLデータベース内のJSONBテーブルです。いずれも同じインターフェースを実装しているため、どれが有効でもアプリケーションのコードは同じように動作します。一部の機能はストアに依存します（集計パイプラインとベクトルにはMongoDBが必要です）。`GET /api/v1/projects/:projectId/data-query/capabilities`で、有効なストアが何に対応しているかをアプリケーションに確認させられます。
+
+## コレクションとエンティティ、どちらを使うか \{#collections-or-entities\}
+
+プロジェクトには2つのドキュメントストアがあり、データは共有しません。**NoSQLコレクション**（`/api/rest/v1/collections`）は、プロジェクト専用のSQLデータベース内のJSONBテーブルです。ダッシュボードの*新規 → NoSQLコレクション*で作成し、行レベルセキュリティのもとでanonキーで利用できます。**Data Engineのエンティティ**（このページ）はドキュメントストアに保存され、宣言したフィールド一覧、バージョン、ソフトデリート、ベクトル検索を持ち、serviceキーが必要です。*新規 → エンティティ*で作成します。コレクションの名前はエンティティではないため、このAPIはコレクションに対して`404 Entity "…" is not registered`を返します。並べて比較した内容と、どちらを選ぶかは[コレクションとエンティティ](/docs/document-stores)を参照してください。
+
+## 主な機能 \{#key-features\}
+
+- **スキーマ駆動のドキュメント**：型付きのフィールドを持つエンティティを定義します。ドキュメントは書き込みのたびにスキーマに照らして検証されます。
+- **ネストしたデータ**：オブジェクト内のオブジェクト、オブジェクトの配列、繰り返しセクションを扱えます。平坦化は不要です。
+- **ドキュメントのバージョン管理**：すべてのドキュメントは`_version`と`_eventSequence`を持ちます。楽観的並行性制御です。PATCHやPUTで`If-Match: "<_version>"`を送ると、古いバージョンには`409`が返り、同じバージョンを送る複数の書き込みのうち成功するのは1つだけです。読み取りと書き込みは、バージョンを`ETag`として返します。
+- **ソフトデリート**：削除したドキュメントは保持されます。`?includeSoftDeleted=true`で一覧表示し、`POST /api/v1/projects/:projectId/data/:entity/:id/restore`で復元できます。
+- **マルチテナント分離**：すべてのクエリには、サーバー側で`_projectId`が挿入されます。プロジェクトAがプロジェクトBのデータを読むことはできません。
+- **イベントシステム**：書き込みのたびにアウトボックスイベント（`document.created`、`document.updated`、`document.deleted`）が生成されます。
+- **レコードと一緒のベクトル**：MongoDBでは、レコードがフィールドの隣にベクトル埋め込みを持てるため、エンティティを類似度で検索できます。[ベクトル](#vectors)を参照してください。
+- **プロバイダー非依存**：運用者は、環境変数1つでドキュメントストアを切り替えます。
+
+## ドキュメントのエンベロープ \{#document-envelope\}
+
+保存されるすべてのドキュメントには、次の予約フィールドが自動的に付きます。
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `_id` | string | ドキュメントの一意の識別子 |
+| `_entity` | string | エンティティの種類名 |
+| `_projectId` | string | 所有するプロジェクト（サーバー側で挿入され、上書き不可） |
+| `_schemaVersion` | number | このドキュメントが書き込まれたときのスキーマのバージョン |
+| `_version` | number | 楽観的並行性制御用のトークン（CAS） |
+| `_eventSequence` | number | ドキュメントごとの単調増加カウンター（オフライン同期用） |
+| `_status` | string | `active`、`draft`、`archived`、`deleted`、`pending_approval`のいずれか |
+| `_createdAt` | ISO 8601 | 作成日時 |
+| `_updatedAt` | ISO 8601 | 最終更新日時 |
+| `_createdBy` | string | ドキュメントを作成したユーザーID |
+| `_deletedAt` | ISO 8601 \| null | ソフトデリートの日時（有効な場合はnull） |
+
+ユーザーのスキーマでは、`_`で始まるフィールドは定義できません。システムはHTTP 422で拒否します。書き込むドキュメントの最上位のキーも同様です。上記のシステムフィールドは送信しても無視されるため（読み取ったドキュメントをそのまま書き戻せます）、`_deleted`のような`_`で始まるその他のキーはHTTP 422で拒否されます。
+
+## REST API \{#rest-api\}
+
+ベースパス：`{{API_URL}}/api/v1/projects/:projectId`
+
+認証には、プロジェクトの**serviceキー**（`apikey`ヘッダー）かダッシュボードのセッションを使います。anonキーは、ユーザートークンの有無にかかわらず、`GET /data-engine/health`を除くすべてのルートで`403`が返ります。エンティティには行レベルセキュリティがないため、バックエンドから呼び出してください。クライアント側からのアクセスには[コレクション](/docs/document-stores)を使います。これらのルートは、クライアントアドレスごとに1分あたり300リクエストというプラットフォームの上限を共有します（超えると`429`）。多数のレコードは、1件ずつではなく`POST /data/:entity/bulk`で書き込んでください。
+
+### エンティティの管理 \{#entity-management\}
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| `GET` | `/entities` | すべてのエンティティ定義を一覧表示 |
+| `POST` | `/entities` | エンティティ定義を作成 |
+| `GET` | `/entities/:entity` | フィールドと規則を含むエンティティ定義を取得 |
+| `PATCH` | `/entities/:entity` | `displayName`と`description`を変更 |
+| `POST` | `/entities/:entity/fields` | 任意のフィールドを追加（次のスキーマバージョン） |
+| `POST` | `/entities/:entity/rename` | エンティティの名前を変更：`{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | 空のエンティティを削除 |
+
+すべてのフィールド定義には`name`と`validationRules`（配列。規則がない場合は`[]`）が必要です。欠けている場合は、`fields[0].validationRules is required`のように対象を示す`400`が返ります。エンティティには`logicalName`と`displayName`も必要です。規則は`{ "type": "maxLength", "config": { "value": 5 } }`の形式で、種類は`required`、`minLength`、`maxLength`、`regex`（`config.pattern`）、`email`、`phone`、`minValue`、`maxValue`、`lookupExists`、`customExpression`です。未知の種類や`value`の欠落は、規則を示す`400`になります。2026年12月14日以降に作成されたエンティティでは、すべての書き込みが規則（`lookupExists`と`customExpression`を除く）に照らして検査され、違反する値にはフィールドを示す`400`が返ります。それより古いエンティティの規則は保存されますが、適用されません。ドキュメントが残っているエンティティの削除には`409`が返ります。先に`DELETE /data/:entity/:id?purge=true`で完全に削除してください。
+
+### ドキュメントのCRUD \{#document-crud\}
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | ドキュメントを作成 |
+| `GET` | `/data/:entity` | ドキュメントの一覧とクエリ（絞り込み、並び替え、ページ分割） |
+| `GET` | `/data/:entity/:id` | IDでドキュメントを取得 |
+| `PATCH` | `/data/:entity/:id` | 部分更新：最上位のフィールドのみをマージ（本文内のネストしたオブジェクトは、保存されているものを丸ごと置き換える） |
+| `PUT` | `/data/:entity/:id` | 全体の置き換え |
+| `DELETE` | `/data/:entity/:id` | ソフトデリート。`?purge=true`はドキュメントとそのベクトルを完全に削除（すべてのドキュメントを完全に削除すると、エンティティを削除できる） |
+
+フィルターはMongo形式の演算子を使います。`$eq`、`$ne`（`$neq`）、`$gt`、`$gte`、`$lt`、`$lte`、`$in`、`$nin`、`$contains`、`$containsAny`、`$exists`（真偽値）、`$regex`、`$iregex`、`$like`、`$ilike`を、`$and`、`$or`、`$not`で組み合わせます。未知の演算子は、その演算子を示す`400`になります。`sort`は配列形式か`{"field":-1}`（1、-1、`"asc"`、`"desc"`）で指定し、最大5フィールドです。一覧は`{ data, total, hasMore, nextCursor? }`を返します。形式が不正なフィルターやソートは`400`を返します。書き込みはエンティティのフィールド（必須フィールドとスカラーの型）に照らして検証されます。本文は1 MBまでのJSONオブジェクトで（超えると`413`）、配列は1000項目まで、ネストは8階層までです。
+
+### クエリパラメーター \{#query-parameters\}
+
+| パラメーター | 型 | 例 |
+| --- | --- | --- |
+| `filter` | JSON文字列 | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | JSON文字列 | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50`（1～1000。それ以外は`400`） |
+| `offset` | number | `0` |
+| `cursor` | string | 前のページの`nextCursor`（`offset`の代わりに使う） |
+
+## ベクトル \{#vectors\}
+
+MongoDBでは、業務用のドキュメントデータと一緒にベクトル埋め込みを保存できます。エンティティの各レコードはフィールドの隣に1つのベクトルを持ち、クエリベクトルやテキストクエリに最も近いレコードをエンティティから検索できます。ベクトルにはMongoDBプロバイダーが必要で、他のプロバイダーは`501 VECTOR_NOT_SUPPORTED`を返します。レコードのルートと同じく、serviceキー専用です。エンティティのベクトルは、次の2つのモードのいずれかで作られます。
+
+- **`platform`**：指定したフィールド（`sourcePaths`。`title`や`body.text`などのドットパス1～8個）のテキストから、プロジェクトの埋め込みモデルを使って、プラットフォームが各レコードのベクトルを計算します。作成、更新、置き換え、復元のたびに、リクエストの処理中ではなくバックグラウンドで計算します。対象フィールドのテキストが変わらない書き込みには費用がかかりません。`query`（テキスト）で検索します。
+- **`client`**：任意のモデルでベクトルを自分で計算して送ります。これらのエンティティでは、プラットフォームは埋め込みモデルを呼び出しません。
+
+**クライアントモードでのベクトルの送信**。ベクトルはレコードのフィールドではありません。挿入時の`_vector`のようなキーは通常のデータとして保存され、検索されることはありません。先にレコードを作成し、そのベクトルを`PUT /data/:entity/:id/vector`に書き込みます（または一度に最大100件を`POST /data/:entity/vectors`へ）。ベクトル設定で指定した次元数と正確に一致させてください。basefyio-jsでは`bf.data.collection('notes').setVector(id, vector)`と`.search({ vector, limit })`です。*ベクトルを自分で送る*を選ぶと、ダッシュボードのベクトルのダイアログに、そのエンティティ向けのこれらの呼び出しが表示されます。
+
+- **レコードと一緒に保存**：ベクトルは、レコードと同じドキュメント内のフィールドの隣に、単位長に正規化したfloat32値をパックした形式で保存されます。
+- **レコードの読み取りには含まれない**：`GET`、一覧、`PATCH`、`PUT`、集計の結果には含まれません。ベクトルを書き込んでも、レコードの`_version`（ETag）は変わりません。
+- **ソフトデリート**：削除されたレコードはベクトルを保持しますが、検索に一致することはありません。復元すると再び検索できます。
+- **オンにするまで無効**：ベクトル設定を行って初めて、エンティティはベクトルを保存します。それまでの書き込みと検索には`409`が返ります。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | ベクトルをオンにする：`{ "mode": "platform", "sourcePaths": ["title", "body"] }`または`{ "mode": "client", "dimensions": 1536 }`（1～2048）。`?purge=true`は先に既存のベクトルを削除（ベクトルがある状態でモードを切り替える場合に必要） |
+| `GET` | `/entities/:entity/vector-config` | エンティティのベクトル設定（platformモードでは`sourcePaths`と`modelTag`が追加） |
+| `DELETE` | `/entities/:entity/vector-config` | ベクトルをオフにする。ベクトルがある場合は`?purge=true`が必須で、ベクトルは削除される |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | platformモード：プロジェクトの現在のモデルですべてのレコードを再埋め込み（`202`。実行中は`409`） |
+| `PUT` | `/data/:entity/:id/vector` | レコードのベクトルを設定：`{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | 保存されている（単位長の）ベクトル |
+| `DELETE` | `/data/:entity/:id/vector` | レコードのベクトルを削除 |
+| `POST` | `/data/:entity/vectors` | 一度に最大100件：`{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | 最近傍のレコード：`{ vector \| query, filter?, limit?, threshold? }`（`vector`と`query`のどちらか一方のみ） |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter`は一覧のルートと同じ文法で、スコア計算の前に適用されます。`limit`は1～100（デフォルト10）、`threshold`は最大コサイン距離で0～2（デフォルト0.5）です。`_distance`はコサイン距離（0は同じ方向）、`_score`は`1 - _distance`です。
+
+検索は**厳密検索**です。クエリをすべての候補（フィルターに一致し、ベクトルを持つ、エンティティの有効なレコード）と比較します。1回の検索で比較するベクトルは、デフォルトで最大10,000件です。候補のレコードがそれより多い場合は、エンティティの一部から結果を返すのではなく、`422 VECTOR_SCAN_LIMIT`を返します。`filter`で絞り込んでください。次元数が違うベクトルは`400`です。
+
+**platformモードの規則**。テキストの`query`はplatformモードのエンティティでのみ使えます（clientモードのエンティティでは`400`です。自分のベクトルとプラットフォームのクエリが別のモデルから作られることになるためです）。プロジェクトの埋め込みモデルが変わっても、自動的には再埋め込みされません。`reembed`を呼び出して完了するまで、`vector-status`は`mismatch: true`を示し、テキスト検索は`409 VECTOR_MODEL_MISMATCH`を返します。`pending`はベクトルを待っているレコード数、`failed`は直近の埋め込みに失敗したレコード数です。プラットフォームのキーで埋め込みを計算するには**Proプラン以上**が必要で（それ以外は、platformモードを設定する時点で`403 EMBEDDING_PLAN_REQUIRED`）、**プロジェクトごとに1日1,000,000トークン**が上限です（`429 EMBEDDING_DAILY_LIMIT`）。自分のプロバイダーキーを使えば、どのプランでも上限なく利用できます。[プランと1日の上限](/docs/ai#plans-and-the-daily-limit)を参照してください。
+
+ドキュメントストアは、レコードとベクトルを含めて毎晩バックアップされ、各バックアップは14日間保管されます。復旧は依頼に応じて運用者が対応します。セルフサービスの復元やポイントインタイムリカバリはないため、復元されるのは、ある晩のバックアップの状態です。platformモードのベクトルは、`reembed`で再計算することもできます。
+
+### SDKでのベクトル \{#vectors-in-the-sdk\}
+
+すべてのベクトルのルートに、basefyio-jsのメソッドがあります。他のSDK呼び出しと同様に`{ data, error }`を返し、serviceキーが必要です。サーバー上でのみ使ってください。
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+レコードにベクトルがない場合、`getVector`は`404`を返します。一度に最大100件のベクトルを送るには、HTTPルート`POST /data/:entity/vectors`を使ってください。SDKにはそのためのメソッドはありません。
+
+### 一括挿入と一括削除 \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk`は、`{ "documents": [ ... ] }`（1～500個のオブジェクト）を1回のリクエストで受け付けます。まずすべてのドキュメントが検証されます。不正なものがあると、そのインデックスを示して、バッチ全体が`400`で拒否され、何も書き込まれません。書き込みが途中で失敗した場合は、`inserted`、`failedIndex`、`error`を含む`207`が返ります。
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete`は、`{ "ids": [ ... ], "purge": false }`（1～500個のID）を受け付けます。`purge`がない場合、レコードはソフトデリートされ、復元できます。`"purge": true`は完全に削除します。レコードのないIDは`notFound`で返り、バッチは失敗しません。応答は`{ deleted, purged, notFound }`です。
+
+### 射影と件数の取得 \{#projection-and-counting\}
+
+`GET /data/:entity`または`GET /data/:entity/:id`に`fields=name,address.city`を付けると、そのパスだけが返ります（最大50個。ネストしたフィールドはドットパス）。エンベロープのフィールド（`_id`、`_version`など）は常に返るため、射影したレコードも`If-Match`で更新できます。`GET /api/v1/projects/:projectId/data/:entity/count?filter=…`は、一致する有効なレコードについて`{ "count": n }`を返します。
+
+### エンティティの更新と削除 \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity`は`displayName`と`description`を変更します。論理名（APIのパス）とフィールド一覧はそのままです。`{ "name": "orders_2026" }`を指定した`POST /api/v1/projects/:projectId/entities/:entity/rename`は論理名を変更します。レコード（ソフトデリートされたものを含む）、ベクトル、フィールド、スキーマのバージョンも一緒に移り、APIのパスは`data/orders_2026`になります。そのため、以降は古い名前を使う呼び出しに`404`が返ります（呼び出し元と、エンティティ名を指定している保存済みのクエリを更新してください）。名前がすでに使われている場合、ベクトルの再埋め込みの実行中、またはストアに新しい名前のドキュメントが残っている場合は`409`、ドキュメントが100,000件を超えるエンティティは`422`を返します（代わりに新しいエンティティを作成し、一括挿入でレコードをコピーしてください）。`DATA_ENGINE_ENTITY_RENAME`が`on`でないインストール（デフォルト）では`403`を返します。名前の変更は、監査ログに`data.entity.renamed`として記録されます。`DELETE /api/v1/projects/:projectId/entities/:entity`は、空のエンティティには`204`、ドキュメントが残っている間（ソフトデリートされたものを含む）は`409`を返します。先に完全に削除してください。
+
+## SDKの使い方 \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()`は、`PUT /data/:entity/:id`に対応するSDKの呼び出しです。NoSQLコレクションでの同じ操作は、`updateById`や`deleteById`と並ぶ`bf.collection('posts').replaceById(id, doc)`です（[コレクションとエンティティ](/docs/document-stores)を参照）。
+
+## エンティティのスキーマシステム \{#entity-schema-system\}
+
+エンティティ定義は、ドキュメントストアではなくデータベースのメタデータに保存されます。各エンティティは型付きのフィールドを持ち、検証用のJSON Schemaにコンパイルされます。
+
+### フィールドの種類 \{#field-kinds\}
+
+| 種類 | 説明 | 例 |
+| --- | --- | --- |
+| `scalar` | 単純な値（テキスト、数値、真偽値、日付、メール、電話、URL） | `firstName: text` |
+| `object` | 子フィールドを持つネストしたオブジェクト | `address: { city, country }` |
+| `array` | 要素のスキーマを持つ配列 | `tags: [text]` |
+| `lookup` | 別のエンティティへの参照 | `doctorId → doctors` |
+| `media` | リッチメディア（URL、寸法、再生時間） | `avatar: media` |
+| `counter` | イベントで更新される数値カウンター | `views: counter` |
+| `attachment` | ファイル参照（url、mimeType、size） | `report: attachment` |
+
+### ネストしたデータの例 \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## ストレージプロバイダー \{#storage-providers\}
+
+| プロバイダー | 使う場面 | 設定 |
+| --- | --- | --- |
+| **MongoDB** | ドキュメント中心のワークロード。集計パイプラインとベクトルに対応する唯一のプロバイダー | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | 既存のCouchbaseクラスターでのドキュメントワークロード | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | CouchDBでのドキュメントワークロード（素のHTTP、ドライバー不要） | `DATA_ENGINE_PROVIDER=couchdb` |
+| **SQLデータベース** | 追加のインフラ不要：プラットフォームのデータベース内のJSONBテーブル | `DATA_ENGINE_PROVIDER=postgres` |
+| **無効** | Data Engineを完全に使わない（既存の機能には影響なし）。すべてのルートが503を返す | `DATA_ENGINE_PROVIDER=disabled` |
+
+## 設定 \{#configuration\}
+
+| 変数 | デフォルト | 説明 |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | プロバイダー：`mongodb`、`nosql`（Couchbase）、`couchdb`、`postgres`、`disabled` |
+| `NOSQL_CONNSTR` | — | ドキュメントストアの接続文字列 |
+| `NOSQL_USERNAME` | — | ストアの管理者ユーザー名 |
+| `NOSQL_PASSWORD` | — | ストアの管理者パスワード |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | 最上位のコンテナー名 |
+| `DATA_ENGINE_NAMESPACE` | `projects` | デフォルトの名前空間 |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | ドキュメントの最大サイズ（KB） |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | スキーマの最大ネスト深度 |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | フィールドごとの配列の最大項目数 |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | 1回の検索で比較するベクトルの最大数（超えると`422 VECTOR_SCAN_LIMIT`） |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | 1回のベクトル検索のサーバー側の時間制限 |
+
+## 管理ダッシュボード：データタブ \{#admin-dashboard-data-tab\}
+
+ダッシュボードの各プロジェクトの**データ**タブでは、次のことができます。
+
+- **エンティティサイドバー**：すべてのエンティティを閲覧し、AI生成のバッジを確認し、名前で検索
+- **ドキュメントブラウザー**：エンベロープのメタデータ（バージョン、ステータス、日時）を持つ、展開可能なJSONカード
+- **JSONフィルター**：JSON構文でドキュメントを絞り込み。例：`{"status":"active"}`
+- **挿入／編集／削除**：JSONエディターによる完全なCRUD
+- **エンティティを削除**：エンティティのヘッダーにあります。削除できるのは空のエンティティだけです（ドキュメントが残っている場合、APIは409を返します）
+- **APIパス**：ヘッダーに、エンティティのレコードのルート`/api/v1/projects/<project-id>/data/<entity>`が表示されます
+- **ページ分割**：サーバー側で、1ページ50ドキュメント
+- **エンジンのラベル**：読み取り専用の「basefyio Data Engine」バッジ

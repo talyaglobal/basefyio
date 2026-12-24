@@ -1,0 +1,425 @@
+---
+title: "Справочник API"
+heading: "Справочник API"
+description: "REST API basefyio: заголовки аутентификации, автоматически генерируемые запросы, хранилище и эндпоинты уровня проекта."
+nav: "Справочник API"
+icon: "server"
+keywords: ["rest","эндпоинты","http","rpc","запрос"]
+appliesTo: "Hosted and self-hosted"
+---
+
+REST API basefyio доступен по адресу `{{API_URL}}/api`. Всем эндпоинтам уровня проекта нужен либо JWT-токен, либо API-ключ в заголовке `apikey`.
+
+## Заголовки аутентификации \{#authentication-headers\}
+
+| Заголовок | Описание |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | JWT платформы из входа или регистрации |
+| `apikey: <anon-key \| service-key \| secret-key>` | API-ключ проекта для SDK и публичных эндпоинтов |
+
+anon-ключ публичный. Серверные ключи имеют полный доступ и должны находиться только на вашем сервере: сервисный ключ (`bf_service_…`) и любое число секретных ключей (`bf_secret_…`), которые вы создаёте, называете и отзываете в разделе **Подключение → API-ключи**. Секретный ключ показывается один раз, при создании; сервисный ключ можно посмотреть там же, пока приложение впервые им не воспользуется, и сменить в любой момент. anon-ключ тоже можно сменить там; приложениям, в которые он встроен, тогда понадобится новый. Серверные ключи принимаются только в заголовке `apikey` и никогда в строке запроса.
+
+## Публичный REST API (автоматически генерируемый) \{#public-rest-api-auto-generated\}
+
+Эти эндпоинты используют API-ключ и следуют автоматически генерируемому интерфейсу запросов. Базовый путь: `/api/rest/v1`.
+
+### Выборка строк \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**Где оказываются NULL при сортировке.** Без `.nullsfirst` или `.nullslast` запрос basefyio-js или basefyio-python ставит NULL первыми при сортировке по возрастанию и последними по убыванию. Запрос в стиле PostgREST (supabase-js, postgrest-js) следует PostgreSQL: NULL последними по возрастанию, первыми по убыванию. Добавьте `.nullsfirst` или `.nullslast`, чтобы получить одинаковый порядок в обоих, например `order=price.desc.nullslast`. В basefyio-js передайте `{ nullsFirst: true }` или `{ nullsFirst: false }` в `order()`.
+
+### Формат ответа \{#response-format\}
+
+Один и тот же URL отвечает в одном из двух форматов. По умолчанию (basefyio-js, basefyio-python, обычный `fetch`) это `{ "data": [...], "count": N }` для чтения и `{ "count": N }` для записи. Клиенты PostgREST получают «голые» массивы, `Content-Range`, подсказки `Prefer` и ошибки PostgREST; supabase-js и postgrest-js распознаются по заголовкам `X-Client-Info` и `Accept-Profile`. Если обёртка над fetch отбрасывает эти заголовки, назовите формат сами:
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+Каждый ответ содержит `X-Basefyio-Dialect: postgrest` или `platform`, чтобы было видно, какой формат ответил. Столбец с именем `compat` по-прежнему фильтруется как обычно (`?compat=eq.1`).
+
+**CSV.** Чтение таблицы или вызов rpc с `Accept: text/csv` (`.csv()` в postgrest-js) отвечает в CSV: строка заголовка с именами столбцов, затем по строке на каждую запись (функция, возвращающая одно значение, даёт один столбец с именем функции). Вставка может передавать строки в CSV с `Content-Type: text/csv`: первая строка называет столбцы, пустое поле — это пустая строка, а `NULL` — это SQL null, как в PostgREST. Одно CSV-тело вмещает не более 10 MB, 100 000 строк, 1 600 столбцов и 500 000 значений (строки x столбцы), а одно значение или имя столбца — не более 1 MiB (1 048 576 символов); тело, превышающее лимит строк, столбцов, числа значений или длины значения, получает ответ 400 (свыше 10 MB — 413), поэтому разбивайте большие импорты на несколько вставок и передавайте очень большие значения в JSON-теле. По умолчанию значения записываются точно так, как хранятся, как делает PostgREST: значение, начинающееся с `=`, `+`, `-` или `@`, не экранируется, поэтому табличный процессор (Excel, LibreOffice, Google Sheets) может выполнить его как формулу при открытии файла. Если в таблице есть текст, который могут писать конечные пользователи, обезвредьте такие значения перед открытием экспорта в табличном процессоре (например, добавьте перед ними одинарную кавычку `'`) или импортируйте файл как текст, а не открывайте напрямую. Чтобы это делал REST API, включите **Настройки → Защита CSV от формул** (или `PATCH /api/projects/:id/rest-csv` с `{ "formulaGuard": true }`): тогда CSV-ответы проекта ставят `'` перед текстовыми значениями, начинающимися с `=`, `+`, `-`, `@`, табуляции или возврата каретки, и программа, читающая такой CSV, получает `'=x` там, где в таблице `=x`. По умолчанию это выключено. CSV-экспорт из панели управления (редактор таблиц, результаты SQL и запросов, логи проекта) делает это за вас: текстовое значение, начинающееся с `=`, `+`, `-`, `@`, табуляции или возврата каретки, получает ведущий `'`, а обычные числа вроде `-5` записываются как есть.
+
+### Вставка строк \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### Upsert строк \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` отвечает без тела (201 для вставки, 204 для обновления или удаления). `limit` ограничен 1000, а значение, не являющееся целым числом, даёт 400.
+
+### Обновление строк \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### Удаление строк \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### Условные запросы (ETag) \{#conditional-requests-etag\}
+
+Каждое чтение отвечает с `ETag`, который может прочитать браузер. Отправьте его обратно как `If-None-Match` при следующем чтении того же URL, и, пока строки не изменились, вы получите `304 Not Modified` без тела (`If-None-Match` и `If-Modified-Since` разрешены в кросс-доменных запросах; `Last-Modified` нет, поэтому `If-Modified-Since` сам по себе не действует).
+
+Чтобы не перезаписать чужое изменение, отправьте ETag своего чтения как `If-Match` в `PATCH` или `DELETE` с тем же фильтром. Если с тех пор строки изменились, ответ будет `412 Precondition Failed`, и ничего не записывается. Проверка перечитывает строки непосредственно перед записью и сравнивает теги нестрого (weak). Без `If-Match` (или с `If-Match: *`) запись выполняется как раньше.
+
+### Вызов функции базы данных (rpc) \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` вызывает функцию только для чтения с аргументами в строке запроса; она выполняется в транзакции только для чтения, и функция, которая пишет, получает ответ 405. Неизвестная функция даёт ответ 404 с кодом `PGRST202`; отсутствующий обязательный аргумент — 400; функция `SECURITY DEFINER`, вызванная только с anon-ключом, — 403. С секретным ключом `GET /api/rest/v1/` возвращает описание OpenAPI (Swagger 2.0) таблиц, представлений и функций, которые этот ключ может вызывать (`/rpc/<name>`); anon-ключ получает 403.
+
+### Нативный режим и режим, совместимый с PostgREST \{#native-mode-and-postgrest-compatible-mode\}
+
+REST API отвечает в одном из двух форматов. Запросы от supabase-js и postgrest-js (они отправляют `X-Client-Info`, `Accept-Profile` или тип `vnd.pgrst`) получают формат, совместимый с PostgREST; все остальные, включая basefyio-js, получают нативный формат. Добавьте `X-Basefyio-Compat: postgrest` в обычный HTTP-запрос, чтобы выбрать совместимый формат. Фильтры, сортировка, постраничный вывод и вложения работают одинаково в обоих. Во вложении можно назвать таблицу (`author:users(name)`), столбец внешнего ключа (`author:author_id(name)`) или ограничение, а `comments(count)` возвращает `[{ "count": n }]` вместо строк.
+
+- Тело списка: нативный — `{ "data": [...], "count": n }`; совместимый — «голый» массив.
+- Число строк: нативный возвращает его в теле и не отправляет `Content-Range`; совместимый отправляет `Content-Range: 0-9/n` при `Prefer: count=exact` и отвечает 206 для неполной страницы.
+- `rpc`, возвращающий скаляр: нативный — массив строк (`[{ "add": 5 }]`); совместимый — само значение (`5`).
+- Неизвестная таблица: нативный — 400 с кодом `PGRST205`; совместимый — 404 `PGRST205`.
+- Неизвестная функция в `rpc`: 404 с кодом `PGRST202` в обоих.
+- Ошибки: нативный — `{ statusCode, message, code?, timestamp }`; совместимый — `{ code, message, details, hint }`.
+
+### Схемы кроме public \{#schemas-other-than-public\}
+
+По умолчанию REST API обслуживает схему `public`. Владелец или админ проекта может открыть больше схем через `PATCH /api/projects/:id/rest-schemas` с `{ "exposedSchemas": ["r6s"] }` (только из сессии панели управления). После этого клиент PostgREST или supabase-js выбирает одну из них для каждого запроса: `Accept-Profile` для чтения, `Content-Profile` для записи и rpc.
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+Отсутствие заголовка означает `public`. Неоткрытая схема отвечает 406 `PGRST106` со списком открытых. Открытие схемы не даёт никаких прав: выдайте ролям API `USAGE` на неё и права на её таблицы самостоятельно, а защита на уровне строк действует так же, как в `public`. Системные схемы (`pg_*`, `information_schema`, `auth`, `storage`, `extensions`, …) открыть нельзя. События реального времени отправляются только для таблиц `public`.
+
+**Форматы значений.** По умолчанию `numeric` возвращается строкой, а `date` / `timestamp` / `timestamptz` — строками ISO в UTC. Включите **Настройки → Форматы значений REST** (или `PATCH /api/projects/:id/rest-value-formats` с `{ "postgrestTypes": true }`), чтобы получать форматы PostgREST: `numeric` как JSON-число, `"2026-12-13"` для даты и `"2026-12-13T10:00:00+00:00"` для timestamptz. По умолчанию это выключено, поэтому существующие приложения не замечают изменений.
+
+## Эндпоинты аутентификации SDK \{#sdk-auth-endpoints\}
+
+Аутентификация пользователей проекта. Базовый путь: `/api/rest/v1/auth`. Требуется заголовок `apikey`.
+
+### Регистрация \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Вход \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Подтверждение e-mail \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### Забытый пароль \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### Сброс пароля \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### Magic link \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### Refresh-токен \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### Получить текущего пользователя \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### Выход \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### Анонимные пользователи \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+Токены анонимного пользователя содержат claim `is_anonymous`; читайте его в политике через `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)`.
+
+### Второй фактор (MFA) \{#second-factor-mfa\}
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | Завершить вход, вернувший `mfaRequired`: `{ challengeId, code }` или `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | Состояние второго фактора пользователя |
+| POST | `/api/rest/v1/auth/mfa/enroll` | Начать подключение приложения-аутентификатора (возвращает `otpauthUrl`) |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | Подтвердить первый код; возвращает коды восстановления |
+| POST | `/api/rest/v1/auth/mfa/disable` | Отключить второй фактор (нужен код) |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | Заменить коды восстановления |
+
+### Другие эндпоинты аутентификации \{#other-auth-endpoints\}
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | Запросить смену e-mail |
+| POST | `/api/rest/v1/auth/change-email/verify` | Подтвердить смену e-mail |
+| POST | `/api/rest/v1/auth/reauth` | Запросить повторную аутентификацию |
+| POST | `/api/rest/v1/auth/reauth/verify` | Проверить OTP повторной аутентификации |
+| POST | `/api/rest/v1/auth/invite` | Пригласить пользователя (только сервисный ключ) |
+
+## Управление проектами \{#project-management\}
+
+Требуется JWT платформы. Базовый путь: `/api/projects`.
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| POST | `/projects` | Создать проект (201, когда готов; с `?async=1` или `"async": true` — 202, пока он настраивается) |
+| GET | `/projects?teamId=...` | Список проектов |
+| GET | `/projects/:id` | Сведения о проекте (никогда не включают пароль базы данных или сервисный ключ) |
+| GET | `/projects/:id/provisioning` | Состояние и шаги настройки при асинхронном создании |
+| POST | `/projects/:id/provisioning/retry` | Повторно настроить проект в статусе `FAILED` |
+| POST | `/projects/:id/secrets/reveal` | Показать учётные данные подключения (сессия панели управления; владельцы, админы, право на пароль базы данных; записывается в журнал) |
+| DELETE | `/projects/:id` | Удалить проект |
+
+### Асинхронное создание \{#async-create\}
+
+Без этого флага `POST /api/projects` отвечает, когда проект готов, как и всегда. С `?async=1` (или `"async": true` в теле) сначала проверяются имя, права, лимит тарифа и служба идентификации, проект сохраняется со `status: "PROVISIONING"`, и вызов отвечает `202` с id проекта и объектом `provisioning` (`steps`: база данных, аутентификация, API; каждый `pending`, `running`, `done` или `failed`). Опрашивайте `GET /api/projects/:id/provisioning` каждые несколько секунд, пока `status` не станет `ACTIVE` или `FAILED` с `error`. Неудавшаяся настройка удаляет всё созданное для неё; повторите её или удалите проект. Настройка, всё ещё идущая спустя 10 минут, помечается `FAILED`. Проект в статусе `PROVISIONING` учитывается в лимите проектов тарифа, а проект в статусе `FAILED` — нет. Пока проект настраивается, остальные его маршруты отвечают `409` (`PROJECT_PROVISIONING` или `PROJECT_PROVISIONING_FAILED`). Выделенные размеры вычислений всегда создаются синхронно, поэтому принимайте и `201`, и `202`.
+
+## Управление таблицами \{#table-management\}
+
+Требуется JWT или API-ключ.
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | Список таблиц |
+| POST | `/projects/:id/tables` | Создать таблицу |
+| PATCH | `/projects/:id/tables/:name` | Переименовать таблицу |
+| DELETE | `/projects/:id/tables/:name` | Удалить таблицу |
+| GET | `/projects/:id/tables/:name/columns` | Список столбцов |
+| POST | `/projects/:id/tables/:name/columns` | Добавить столбец |
+| PUT | `/projects/:id/tables/:name/columns/:col` | Изменить столбец |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | Удалить столбец |
+| GET | `/projects/:id/tables/:name/rows` | Получить строки |
+| POST | `/projects/:id/tables/:name/rows` | Вставить строку |
+| PUT | `/projects/:id/tables/:name/rows` | Обновить строку (тело содержит `pkWhere` + `data`) |
+| DELETE | `/projects/:id/tables/:name/rows` | Удалить строку |
+| GET | `/projects/:id/tables/:name/foreign-keys` | Список FK |
+| POST | `/projects/:id/tables/:name/foreign-keys` | Добавить FK |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | Удалить FK |
+
+### Импорт файла CSV, Excel или JSON \{#importing-a-csv-excel-or-json-file\}
+
+В панели управления **Редактор таблиц → Импорт данных** создаёт таблицу из файла или добавляет строки в существующую. Эндпоинты загрузки: `POST /api/projects/:id/data-imports/inspect` (предпросмотр и выведенные столбцы; без файла отвечает `400 Missing file`) и `POST /api/projects/:id/data-imports/jobs` (запуск импорта); им нужен токен пользователя или персональный токен доступа с разрешением `data:write`.
+
+Имена столбцов — в ASCII. Каждый заголовок превращается в простой идентификатор: буквы с диакритикой сводятся к базовой ASCII-букве (`şehir` становится `sehir`, `açıklama` становится `aciklama`), имя приводится к нижнему регистру, любой другой символ становится `_`, перед начальной цифрой добавляется `_`, а имя обрезается до 63 байт. Unicode-имена столбцов намеренно не поддерживаются, чтобы одно и то же имя работало без кавычек в SQL, в REST-фильтрах и в любом SDK. Имя целевого столбца в плане импорта, содержащее символы вне `a-z`, `0-9` и `_`, получает ответ `400` ("not a valid column name"). Если в файле есть столбец `id`, он становится первичным ключом, иначе добавляется автонумеруемый `id`. Столбец помечается как допускающий NULL, если в выборке строк есть пустая ячейка; флажок *Может быть NULL* каждого столбца в предпросмотре это переопределяет.
+
+## Хранилище \{#storage\}
+
+Файловое хранилище, совместимое с S3. Требуется JWT или API-ключ.
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | Список бакетов |
+| POST | `/projects/:id/storage/buckets` | Создать бакет |
+| DELETE | `/projects/:id/storage/buckets/:name` | Удалить бакет |
+| PATCH | `/projects/:id/storage/buckets/:name` | Переключить публичность |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | Список объектов |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | Загрузка (multipart) |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | Скачать объект |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | Подписанный URL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | Удалить объекты |
+
+## Выполнение SQL \{#sql-execution\}
+
+Одиночный `INSERT`, `UPDATE` или `DELETE`, заканчивающийся на `RETURNING`, публикует событие реального времени для каждой возвращённой строки, от любого клиента, включая SQL-редактор панели управления. Без `RETURNING` (и для скриптов из нескольких инструкций) ничего не публикуется, поэтому не указывайте его, чтобы писать незаметно.
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### Когда инструкция отклоняется \{#when-a-statement-is-refused\}
+
+SQL-защита проверяет весь скрипт до выполнения чего-либо и отвечает `400` с сообщением, называющим отклонённый шаблон. Ничего из скрипта не выполняется. Частые случаи и что делать:
+
+| Отклоняется | Вместо этого |
+| --- | --- |
+| `CREATE EXTENSION` | Включите расширение в разделе **База данных → Расширения** и удалите эту строку. |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | **Настройки → Доступ к данным** выдаёт права на новые таблицы ролям `anon` и `authenticated`. Для собственных прав выполните миграцию через прямое подключение к базе данных, где она выполняется от имени владельца проекта. |
+| `SET ROLE service_role` | Используйте `SET LOCAL ROLE service_role;` первой инструкцией того же запуска. Она действует до конца запуска и обходит защиту на уровне строк, поэтому может наполнять таблицы, где эта защита принудительная. |
+| `COPY` | Используйте импорт CSV в редакторе таблиц или `\copy` из psql через прямое подключение. |
+| `CREATE TABLE`, `CREATE POLICY`, `CREATE VIEW` и другие инструкции изменения схемы | Разрешены владельцу панели управления и сервисному ключу, отклоняются для запроса только с anon-ключом. |
+
+Только с anon-ключом инструкция, называющая функцию `SECURITY DEFINER`, получает ответ `403`, как и такой же вызов через `/rest/v1/rpc`: такая функция выполняется от имени владельца, вне защиты на уровне строк. Вызывайте её с токеном вошедшего пользователя или сервисным ключом либо откройте эту одну функцию для `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;` через прямое подключение к базе данных).
+
+Скрипт выполняется как одна транзакция: если какая-либо инструкция не удалась, ничего из него не сохраняется. Отправьте `"separateStatements": true` (переключатель *Выполнять инструкции по отдельности (продолжать после ошибок)* в SQL-редакторе), чтобы каждая инструкция выполнялась отдельно: о неудачной сообщается, а следующая всё равно выполняется, а инструкция, отклонённая SQL-защитой (`GRANT`, `REVOKE`, …), пропускается и перечисляется вместо отклонения всего скрипта. Инструкция останавливается через 30 секунд. Полный список: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Состояние платформы \{#platform-health\}
+
+`GET /api/health` публичный, не требует ключа и не ограничен по частоте. Он отвечает `200` независимо от того, здорова ли платформа, поэтому читайте `status`:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` — это `ok` или `degraded` (неудачная проверка или письма, которые невозможно доставить). `release` называет стадию релиза и версию платформы. Каждая проверка — одно слово: `ok`, `failing` или `skipped` (не настроено), а `email` может также быть `unchecked` или `not-configured`. Ответ во время остановки добавляет `draining: true`. Тексты ошибок, задержки и то, какая реплика ответила, в публичный ответ не входят. `GET /api/health/ready` отвечает `200 {"ready":true}` или `503`, пока база данных платформы не отвечает или процесс завершает обслуживание. См. [свой сервер](/docs/self-hosting#monitoring) и [руководство по проверке состояния](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
+
+## Ошибки, которые нужно обрабатывать \{#errors-to-handle\}
+
+| Статус | Значение | Что делать |
+| --- | --- | --- |
+| `400` | Проверка данных, отклонённая SQL-инструкция или ошибка Postgres в вашем SQL (сообщение — от базы данных). | Исправьте запрос. |
+| `401` / `403` | Отсутствующий или неверный ключ или токен, или ключ, которому это не разрешено. | Проверьте ключ и токен пользователя. |
+| `413` / `415` | Загружаемый в хранилище файл превышает лимит размера бакета или его тип не разрешён. | См. [Хранилище](/docs/storage). |
+| `423` | Проект **деактивирован** (`code: "project_deactivated"`). REST, RPC, аутентификация, реальное время и публичные URL хранилища отклоняют запросы, а открытые потоки реального времени закрываются. Запросы его не пробуждают. | Участник команды активирует его из панели управления; панель управления тем временем продолжает работать. |
+| `429` | Проект исчерпал частоту запросов своего тарифа (`rate_limited`). | Повторите через `Retry-After` секунд с разбросом (jitter). |
+| `503` | API достиг предела одновременных запросов или перезапускается (`overloaded`). | Повторяйте идемпотентные запросы после `Retry-After`. |

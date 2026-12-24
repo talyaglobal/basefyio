@@ -1,0 +1,19 @@
+{
+  "label": "Apps de IA",
+  "title": "Um backend para aplicações de IA — banco de dados, autenticação e armazenamento para apps com LLM",
+  "description": "Crie aplicações de IA e LLM sobre o basefyio: guarde usuários, conversas e documentos em um banco de dados próprio, gerencie autenticação e upload de arquivos e sirva tudo por uma API REST.",
+  "intro": "Apps de IA ainda precisam de um backend comum: contas de usuário, histórico de conversas, documentos enviados e controle de uso. O basefyio cuida dessa base — banco de dados, autenticação, armazenamento e API REST — para você se concentrar no modelo e no produto.",
+  "benefits.0.title": "Guarde chats e histórico",
+  "benefits.0.body": "Mantenha conversas, mensagens e prompts em um banco de dados relacional, com estrutura e consultas rápidas.",
+  "benefits.1.title": "Armazenamento de documentos para RAG",
+  "benefits.1.body": "Envie arquivos de origem para um armazenamento compatível com S3 e registre os metadados no banco de dados para os pipelines de recuperação.",
+  "benefits.2.title": "Autenticação de usuários e cotas",
+  "benefits.2.body": "Autentique usuários e modele os limites de uso no seu schema, aplicados com segurança em nível de linha.",
+  "benefits.3.title": "SQL padrão e extensível",
+  "benefits.3.body": "Como é um banco de dados SQL de verdade, você pode adotar extensões e padrões que o ecossistema já oferece.",
+  "codeTitle": "Salvar um turno de conversa",
+  "faqs.0.question": "Posso criar o backend de um chatbot ou app com LLM no basefyio?",
+  "faqs.0.answer": "Sim. Guarde usuários, conversas, mensagens e documentos no seu banco de dados, cuide da autenticação e do upload de arquivos e sirva tudo pela API REST enquanto o seu app chama o modelo.",
+  "faqs.1.question": "O basefyio serve para geração aumentada por recuperação (RAG)?",
+  "faqs.1.answer": "Você pode guardar documentos no armazenamento de objetos e os metadados deles no banco de dados. Como é SQL padrão, você pode usar o amplo ecossistema de extensões e ferramentas ao redor dele."
+}

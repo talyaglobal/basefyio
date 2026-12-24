@@ -1,0 +1,19 @@
+{
+  "category": "モバイル",
+  "title": "basefyio + React Native：モバイルアプリのバックエンド",
+  "description": "React Nativeで、basefyio上にiOSとAndroidのアプリを構築します。basefyio-js SDKは、REST API経由でデータベースアクセス、認証、ストレージを提供します。",
+  "intro": "React Nativeアプリには、直接呼び出せるバックエンドが必要です。basefyio-jsはReact Nativeで動作し、データベースのクエリ、ユーザーの認証、ファイルのアップロードができます。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "Expoでは、anonキーにEXPO_PUBLIC_の環境変数を使います。行レベルセキュリティでユーザーのデータを保護し、モバイルクライアントには許可された行だけが見えるようにします。",
+  "usageTitle": "ログインしてデータを読み込む",
+  "benefits.0.title": "直接のサーバーレス呼び出し",
+  "benefits.0.body": "アプリは素のHTTP/JSONでバックエンドとやり取りします。画面ごとに保守するサーバーはありません。",
+  "benefits.1.title": "認証を組み込み",
+  "benefits.1.body": "bf.authでメール、OAuth、マジックリンクのログインができ、セッションも管理されます。",
+  "benefits.2.title": "署名付きURLのファイル",
+  "benefits.2.body": "メディアをS3互換ストレージにアップロードし、アクセス制御されたURLで配信します。",
+  "faqs.0.question": "basefyio-jsはReact NativeとExpoで動作しますか？",
+  "faqs.0.answer": "はい。fetchを使う標準的なJavaScript SDKなので、React NativeとExpoで動作します。anonキーには公開の環境変数を使います。",
+  "faqs.1.question": "モバイルのデータはどのように保護されますか？",
+  "faqs.1.answer": "認証と行レベルセキュリティにより、APIを直接呼び出しても、ログインしたユーザーがアクセスを許可された行だけが返ります。"
+}

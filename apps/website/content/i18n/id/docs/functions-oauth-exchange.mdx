@@ -1,0 +1,43 @@
+---
+title: "Fungsi: penukaran kode OAuth"
+heading: "Penukaran kode OAuth"
+description: "Tukarkan authorization code OAuth menjadi token di Fungsi basefyio, sehingga client secret tetap di server. Aplikasi login dengan PKCE dan redirect-nya sendiri."
+nav: "Penukaran kode OAuth"
+icon: "key"
+keywords: ["fungsi","oauth","pkce","authorization code","penukaran token","client secret","redirect","app link","custom domain"]
+appliesTo: "Hosted"
+---
+
+Saat aplikasi Anda memerlukan access token dari sebuah penyedia, misalnya untuk membaca kalender pengguna, proses login berjalan di aplikasi dan langkah terakhir, yaitu menukar authorization code menjadi token, memerlukan client secret penyedia. Client secret tidak boleh pernah disertakan di dalam aplikasi, sehingga langkah itu dijalankan di fungsi.
+
+Agar orang dapat login ke aplikasi Anda dengan sebuah penyedia, gunakan penyedia login yang dijelaskan di [Autentikasi](/docs/auth). Panduan ini untuk memanggil API milik penyedia atas nama pengguna.
+
+## Alurnya \{#the-flow\}
+
+1. Aplikasi memulai login di penyedia lewat browser sistem, dengan **PKCE** (code challenge) dan **redirect miliknya sendiri**: app link atau halaman situs web Anda.
+2. Penyedia mengalihkan kembali ke aplikasi dengan authorization code.
+3. Aplikasi mengirim code, alamat redirect yang dipakai, dan PKCE verifier ke fungsi.
+4. Fungsi menambahkan client secret, menukarkan code di token endpoint penyedia, dan menjawab dengan access token. Refresh token tetap di server.
+
+## Fungsinya \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+Atur `OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID`, dan `OAUTH_CLIENT_SECRET` dari pengaturan aplikasi di penyedia. Fungsi di-deploy dengan `--auth user`: pemanggil harus sudah login ke proyek Anda. Body-nya `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`, dan jawabannya `{ "accessToken", "expiresIn", "scope" }`.
+
+`keepRefreshToken` adalah tempat Anda menyimpan refresh token penyedia untuk pemanggil yang login, misalnya di tabel yang ditulis dengan service key. Jangan pernah mencatatnya ke log dan jangan pernah mengirimnya ke aplikasi.
+
+## Mengapa fungsi tidak melakukan redirect \{#why-the-function-does-not-redirect\}
+
+Fungsi bisa saja menerima redirect penyedia sendiri lalu mengalihkan lagi ke aplikasi Anda, tetapi di host API bersama hal itu tidak berfungsi: fungsi di sana hanya boleh mengalihkan ke path pada host yang sama, dan tidak dapat memasang cookie. Redirect ke app link memerlukan [custom domain](/docs/functions-compatibility#responses-on-the-shared-api-host) untuk proyek Anda. Templat ini menghindari masalah tersebut: aplikasi menerima code pada redirect miliknya sendiri lalu memanggil fungsi dengan code itu.
+
+## Panggil dari aplikasi Anda \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` mewakili kode Anda sendiri. Di Flutter dan Swift panggilannya berbentuk sama: `bf.functions.invoke('oauth-exchange', body: {...})` dan `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`. Jika penyedia menjawab `invalid_grant`, fungsi menjawab 502 `exchange_failed` dengan error penyedia di `detail`; mulai login dari awal.

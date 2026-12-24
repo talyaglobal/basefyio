@@ -219,7 +219,7 @@ try {
 }
 ```
 
-A `SECURITY DEFINER` function runs as its owner, outside row-level security, so it cannot be called with only the anon key: sign the user in, or call it from your server with the service key. To open one function to visitors who are not signed in (an invitation lookup before sign-up, say), revoke it from `PUBLIC` and grant it to `anon` over the direct database connection: `REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;` A new function carries default grants, so nothing opens without the revoke.
+A `SECURITY DEFINER` function runs as its owner, outside row-level security, so it cannot be called with only the anon key: sign the user in, or call it from your server with the service key. To open one function to visitors who are not signed in (an invitation lookup before sign-up, say), revoke it from `PUBLIC` and grant it to `anon` over the direct database connection: `REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;` A new function is executable by `PUBLIC` by default, and that default grant does not open it to the anon key: without the revoke, visitors are still refused.
 
 ## Authentication
 

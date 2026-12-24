@@ -1,0 +1,9 @@
+{
+  "term": "Clé étrangère",
+  "definition": "Une clé étrangère est une colonne (ou un ensemble de colonnes) qui référence la clé primaire d’une autre table et garantit l’intégrité référentielle entre des lignes liées.",
+  "body.0": "Les clés étrangères expriment des relations (une commande appartient à un client, un message à une conversation) et laissent la base garantir que ces références restent valides. Impossible d’insérer une commande pour un client qui n’existe pas.",
+  "body.1": "Elles permettent aussi des comportements en cascade, comme la suppression des lignes filles quand une ligne parente est supprimée, et documentent le modèle de données directement dans le schéma.",
+  "body.2": "L’intégrité relationnelle assurée par les clés étrangères est un avantage majeur des bases SQL sur les stockages sans schéma, où les relations doivent être maintenues dans le code applicatif.",
+  "seeAlso.0.label": "Backend pour l’e-commerce",
+  "seeAlso.1.label": "Modèles de base de données multi-tenant"
+}

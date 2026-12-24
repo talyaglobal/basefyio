@@ -1,0 +1,7 @@
+{
+  "term": "Stored Procedure",
+  "definition": "Stored procedure (atau fungsi) adalah logika yang disimpan dan dijalankan di dalam database, sehingga Anda bisa menjalankan operasi kompleks dekat dengan data dalam satu panggilan.",
+  "body.0": "Stored procedure dan fungsi membungkus logika multilangkah — validasi, perhitungan, beberapa penulisan — di server database. Keduanya berjalan dalam satu round trip dan bisa menerapkan invarian secara terpusat.",
+  "body.1": "Fungsi database bisa ditulis dalam SQL atau PL/pgSQL dan dipanggil dari query atau API. Fungsi ini berguna untuk operasi atomik dan logika yang harus selalu dijalankan apa pun kliennya.",
+  "body.2": "Jika dipakai dengan bijak, keduanya mengurangi lalu lintas jaringan yang berulang dan menjaga aturan penting tetap dekat dengan data; jika berlebihan, logika bisnis bisa tercecer, jadi keseimbangan adalah kuncinya."
+}

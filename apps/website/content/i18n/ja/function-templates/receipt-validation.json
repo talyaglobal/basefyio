@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS：App Store ConnectのIn-App Purchaseキー（.p8の内容）。",
+  "APPSTORE_KEY_ID": "iOS：キーID。",
+  "APPSTORE_ISSUER_ID": "iOS：発行者ID。",
+  "APPSTORE_BUNDLE_ID": "iOS：アプリのバンドルID。",
+  "APPSTORE_ENV": "iOS：productionまたはsandbox（既定はsandbox）。",
+  "PLAY_SERVICE_ACCOUNT": "Android：Play Consoleへのアクセス権を持つサービスアカウントキーファイル（JSON全体）。"
+}

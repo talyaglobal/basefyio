@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "Endpoint token milik penyedia.",
+  "OAUTH_CLIENT_ID": "Client id dari pengaturan aplikasi di penyedia.",
+  "OAUTH_CLIENT_SECRET": "Client secret dari pengaturan aplikasi di penyedia."
+}

@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + SolidJS: Solid 앱을 위한 백엔드",
+  "description": "SolidJS에서 basefyio로 데이터베이스 접근, 인증, 스토리지를 사용하세요. basefyio-js SDK는 Solid의 resource, signal과 깔끔하게 어울립니다.",
+  "intro": "SolidJS는 세밀한 반응성을, basefyio는 백엔드를 제공합니다. createResource와 basefyio-js SDK로 데이터를 불러오세요.",
+  "setupTitle": "클라이언트 만들기",
+  "setupNote": "브라우저에서는 anon 키를 사용하세요. 행 수준 보안이 데이터베이스에서 접근을 통제합니다.",
+  "usageTitle": "resource로 데이터 불러오기",
+  "benefits.0.title": "resource와 함께 동작",
+  "benefits.0.body": "createResource는 데이터 가져오기를 위한 비동기 SDK 호출과 자연스럽게 어울립니다.",
+  "benefits.1.title": "완전한 백엔드 포함",
+  "benefits.1.body": "SDK 하나에 데이터베이스, 인증, 스토리지.",
+  "benefits.2.title": "표준 SQL",
+  "benefits.2.body": "실제 SQL과 행 수준 보안, pg_dump로 완전한 이식이 가능합니다.",
+  "faqs.0.question": "basefyio-js는 SolidStart와 함께 동작하나요?",
+  "faqs.0.answer": "예. SolidStart는 서버와 클라이언트 코드를 지원하며 SDK는 양쪽에서 실행됩니다. 클라이언트에서는 anon 키를, service 키는 서버 함수에서만 사용하세요.",
+  "faqs.1.question": "SolidJS에서 인증은 어떻게 처리하나요?",
+  "faqs.1.answer": "bf.auth를 context나 store로 감싸고 bf.auth.onAuthStateChange로 현재 사용자를 반응형으로 유지하세요."
+}

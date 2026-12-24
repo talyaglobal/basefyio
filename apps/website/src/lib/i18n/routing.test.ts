@@ -17,7 +17,7 @@ type Over = Partial<RouteInput>;
 function route(url: string, over: Over = {}) {
   const [, host, pathname, search] = /^([^/]+)(\/[^?]*)(\?.*)?$/.exec(url) as RegExpExecArray;
   return decideRoute({
-    host, pathname, search: search ?? "", method: "GET", cookie: null, acceptLanguage: null, country: null, fetchDest: null, enabled: MANY, docsSections, mode: "prefixed", ...over,
+    host, pathname, search: search ?? "", method: "GET", cookie: null, acceptLanguage: null, country: null, fetchDest: null, enabled: MANY, docsSections, mode: "prefixed", translated: (_kind, _slug, locale) => locale === "en", ...over,
   });
 }
 /** One line per decision: "307 https://…", or "render <path> <locale> <source>", then the canonical and Vary. */
@@ -124,7 +124,7 @@ table("prefixed: order of selection: prefix, cookie, country, Accept-Language, E
 table("prefixed: prefixes on the three hosts", [
   ["docs.basefyio.com/", "307 https://docs.basefyio.com/tr vary", { acceptLanguage: "tr" }],
   ["docs.basefyio.com/auth", "307 https://docs.basefyio.com/tr/auth vary", { acceptLanguage: "tr" }],
-  // No docs page is translated yet: the canonical is the English page.
+  // Without a translation the canonical is the English page.
   ["docs.basefyio.com/tr", "render /docs tr prefix <https://docs.basefyio.com/>"],
   ["docs.basefyio.com/tr/auth", "render /docs/auth tr prefix <https://docs.basefyio.com/auth>"],
   ["docs.basefyio.com/tr", "render /docs tr prefix <https://docs.basefyio.com/tr>", { translated: () => true }],

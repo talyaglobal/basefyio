@@ -1,0 +1,5 @@
+{
+  "MAIL_API_URL": "The provider's send endpoint.",
+  "MAIL_API_KEY": "Your provider key, sent as a bearer token.",
+  "MAIL_FROM": "The sender, on a domain you verified with the provider."
+}

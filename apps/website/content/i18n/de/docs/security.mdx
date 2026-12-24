@@ -1,0 +1,255 @@
+---
+title: "Sicherheit und Row Level Security"
+heading: "Sicherheit und Row Level Security"
+description: "Das Sicherheitsmodell von basefyio: API-Schlüssel, JWT-Authentifizierung, Richtlinien für Row Level Security (RLS) und bewährte Vorgehensweisen."
+nav: "Sicherheit und RLS"
+icon: "shield"
+keywords: ["Row Level Security","Richtlinien","Authentifizierung","Berechtigungen","RLS","API-Schlüssel"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio verwendet ein mehrschichtiges Sicherheitsmodell: API-Schlüssel authentifizieren Anfragen, JWT-Token identifizieren Nutzer, und Richtlinien für Row Level Security (RLS) steuern den Datenzugriff auf Datenbankebene.
+
+## Ablauf der Authentifizierung \{#authentication-flow\}
+
+```text
+Client → API Key (apikey header) → Platform API
+  │
+  ├── Anonymous access (anon key, no JWT)
+  │   └── database role: anon
+  │
+  └── Authenticated access (anon key + JWT Bearer)
+      └── database role: authenticated
+          └── RLS policies filter rows based on auth.uid()
+
+Server → Service Key (apikey header)
+  └── database role: service_role (bypasses RLS)
+```
+
+## API-Schlüssel \{#api-keys\}
+
+| Schlüssel | Verwendung in | RLS | Zugriffsstufe |
+| --- | --- | --- | --- |
+| **Anon-Schlüssel** | Clientseitig (Browser, Mobilgerät) | Durchgesetzt | Nur Zeilen, die RLS-Richtlinien erlauben |
+| **Service-Schlüssel** | Nur serverseitig | Umgangen | Vollzugriff auf alle Daten |
+
+**Geben Sie Ihren Service-Schlüssel niemals in clientseitigem Code, öffentlichen Repositorys oder den DevTools des Browsers preis.**
+
+## Welches SQL der öffentliche anon-Schlüssel ausführen kann \{#anon-sql\}
+
+Der anon-Schlüssel wird mit Ihrer Webseite oder App ausgeliefert, behandeln Sie ihn also als allgemein bekannt. Neben der REST-API kann er SQL-Text an `POST /api/sql/execute` senden; `bf.sql()` und der Query Builder des SDK nutzen diese Route. **Was Ihre Daten dort schützt, sind Row Level Security und Ihre Berechtigungen, nicht der Schlüssel und nicht die Liste der erlaubten Anweisungen.** Bei einer Tabelle, die `anon` lesen darf und bei der Row Level Security ausgeschaltet ist, kann jeder jede Zeile lesen.
+
+Die Anweisung läuft in der eigenen Datenbank Ihres Projekts als Rolle `anon` oder, wenn die Anfrage zusätzlich ein gültiges Nutzer-Token enthält, als `authenticated`.
+
+| | Mit dem anon-Schlüssel, angemeldet oder nicht |
+| --- | --- |
+| **Erlaubte Anweisungen** | `SELECT`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `VALUES`, `TABLE` und `EXPLAIN`, auf das, was die Berechtigungen und Richtlinien der Rolle erlauben. Mit der automatischen Freigabe darf `anon` eine neue Tabelle nur lesen, und `authenticated` darf sie lesen und beschreiben. Eine Dokument-Collection gewährt beiden Lesen und Schreiben und beginnt mit aktiver Row Level Security, sodass allein Ihre Richtlinien entscheiden |
+| **Abgelehnt: Schema und Zugriff** | Alles, was mit einem anderen Wort beginnt: `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `COPY`, `DO`, `CALL`, `SET`, `RESET`, `BEGIN`, `COMMIT` und so weiter |
+| **Abgelehnt: jemand anderes werden** | Das Ändern der Rolle oder des angemeldeten Nutzers (`SET ROLE`, `SET LOCAL ROLE`, `set_config()`, `request.jwt.*`). `auth.uid()` stammt aus dem vom Server geprüften Token |
+| **Abgelehnt: Seitentüren** | Funktionen, die als Text übergebenes SQL ausführen (`query_to_xml()`, `ts_stat()`, `crosstab()`, `dblink()`), Serverdateien, Large Objects, `pg_sleep()` und `pg_settings` |
+| **Abgelehnt: `SECURITY DEFINER`-Funktionen** | Für `anon` erhält eine Anweisung, die eine solche Funktion nennt, `403`, sofern Sie die Funktion nicht absichtlich für `anon` geöffnet haben |
+| **Andere Projekte** | Ein Schlüssel funktioniert nur für sein eigenes Projekt; die ID eines anderen Projekts führt zu `403` |
+
+### Was der Schlüssel außer Ihren Zeilen sehen kann \{#what-the-key-can-see-besides-your-rows\}
+
+PostgreSQL lässt jede Rolle seine Systemkataloge lesen, und basefyio verbirgt sie nicht, weil gängige Treiber und Werkzeuge auf sie angewiesen sind. Wer Ihren anon-Schlüssel hat, kann deshalb auflisten:
+
+- **Die Struktur Ihrer eigenen Datenbank**: die Namen von Tabellen, Spalten und Funktionen, den Text Ihrer Richtlinien und den Quelltext von Funktionen und Views. Row Level Security gilt dafür nicht. Schreiben Sie niemals ein Passwort, einen API-Schlüssel oder ein anderes Geheimnis in eine Funktion, View, Richtlinie oder einen Kommentar.
+- **Die Namen von Datenbanken und Rollen im gemeinsam genutzten Cluster**: `pg_database` und `pg_roles` gehören dem gesamten PostgreSQL-Server, daher listen sie auch die Datenbanken und Rollen anderer Projekte und der Plattform auf, und Ihre erscheinen diesen. Projektdatenbanken haben erzeugte Namen (`kb_` und zufällige Zeichen) ohne den Namen des Projekts oder Kunden; eine zusätzliche Rolle, die Sie selbst benennen, zeigt den von Ihnen gewählten Namen.
+
+**Diese Namen geben keinen Zugriff auf Daten.** Eine Verbindung erreicht nur eine einzige Datenbank. Die Rollen eines Projekts dürfen sich mit der Datenbank dieses Projekts verbinden und mit keiner eines anderen Projekts und auch nicht mit den eigenen Datenbanken der Plattform; `dblink` und Foreign Server werden abgelehnt, und Passwort-Hashes (`pg_authid`, `pg_shadow`) lassen sich nicht lesen.
+
+### Checkliste \{#checklist\}
+
+1. Aktivieren Sie Row Level Security für jede Tabelle, die `anon` oder `authenticated` erreichen können, und schreiben Sie für jede Art des Zugriffs eine Richtlinie. Die [Empfehlungen](/docs/advisors) listen die Tabellen ohne sie auf.
+2. Schalten Sie **Neuen Tabellen automatisch API-Zugriff gewähren** unter den [Einstellungen zum Datenzugriff](#data-access) aus, wenn eine neue Tabelle geschlossen bleiben soll, bis Sie sie freigeben.
+3. Erstellen Sie Views mit `security_invoker = true`; ohne diese Option liest eine View an den Richtlinien ihrer Tabellen vorbei (siehe den Hinweis unter den [Einstellungen zum Datenzugriff](#data-access)).
+4. Testen Sie als Außenstehender: Senden Sie `SELECT * FROM your_table` nur mit dem anon-Schlüssel und prüfen Sie, was zurückkommt.
+5. Führen Sie alles, was mehr braucht, auf Ihrem Server aus, mit dem Service-Schlüssel oder einer direkten Datenbankverbindung.
+
+Jede Anweisung, die die Datenbank über diese Route erreicht, wird im SQL-Audit-Log des Projekts festgehalten. Die genauen Listen stehen in der [Referenz zur SQL-API](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## JWT-Token \{#jwt-tokens\}
+
+Meldet sich ein Nutzer an, stellt basefyio ein JWT aus, das seine Nutzer-ID, E-Mail-Adresse und Rollen enthält. Das JWT ist mit RS256 signiert und wird gegen den JWKS-Endpunkt des Auth-Realms des Projekts geprüft; wie Sie diese Token in einem anderen Dienst prüfen, steht unter [Token in einem anderen Dienst prüfen](/docs/auth#jwks). Die Claims stehen RLS-Richtlinien über Hilfsfunktionen zur Verfügung.
+
+| Funktion | Gibt zurück | Beispiel |
+| --- | --- | --- |
+| `auth.uid()` | ID des aktuellen Nutzers (aus `sub` im JWT) | `WHERE user_id = auth.uid()` |
+| `auth.jwt()` | Alle JWT-Claims als JSON | `WHERE auth.jwt()->>'email' = email` |
+| `auth.role()` | Name der aktuellen Rolle | `WHERE auth.role() = 'authenticated'` |
+| `auth.email()` | E-Mail-Adresse des aktuellen Nutzers | `WHERE owner_email = auth.email()` |
+
+## Row Level Security (RLS) \{#row-level-security-rls\}
+
+Jede Projektdatenbank enthält drei vorinstallierte Rollen, für die Sie Ihre RLS-Richtlinien schreiben. RLS selbst wird pro Tabelle eingeschaltet: für neue Tabellen mit dem Schalter **Row-Level Security für neue Tabellen aktivieren** unter **Einstellungen → Datenzugriff**, für jede andere Tabelle mit der Anweisung unter [RLS für eine Tabelle aktivieren](#enable-rls-on-a-table). Die Rollen sind:
+
+- `anon` — nicht authentifizierte Nutzer (öffentlicher Zugriff)
+- `authenticated` — angemeldete Nutzer (JWT geprüft)
+- `service_role` — serverseitiger Datenzugriff (liest und schreibt jede Zeile und umgeht jede RLS)
+
+Die API wechselt innerhalb einer Transaktion mit `SET LOCAL ROLE` automatisch zur richtigen Rolle, je nach Authentifizierungskontext der Anfrage.
+
+Alle drei sind **Daten**-Rollen: Sie besitzen Rechte an Tabellen und Funktionen, keine Rechte am Schema. Keine davon — `service_role` eingeschlossen — kann DDL wie `CREATE TABLE` oder `CREATE VIEW` ausführen, sodass ein Projektschlüssel Ihr Schema nicht ändern kann, selbst wenn er bekannt wird. Schemaänderungen sind Sache des Datenbankeigentümers; siehe [Schemamigrationen](/docs#schema-migrations).
+
+### RLS-Richtlinien schreiben \{#writing-rls-policies\}
+
+Erstellen Sie Richtlinien im SQL-Editor des Dashboards:
+
+```sql
+-- Users can only read their own data
+CREATE POLICY "Users read own data" ON profiles
+  FOR SELECT
+  TO authenticated
+  USING (user_id = auth.uid());
+
+-- Users can insert their own profile
+CREATE POLICY "Users insert own profile" ON profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+-- Users can update their own profile
+CREATE POLICY "Users update own data" ON profiles
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Public data readable by everyone
+CREATE POLICY "Public posts readable" ON posts
+  FOR SELECT
+  TO anon, authenticated
+  USING (published = true);
+
+-- Only authors can edit their posts
+CREATE POLICY "Authors edit own posts" ON posts
+  FOR UPDATE
+  TO authenticated
+  USING (author_id = auth.uid());
+```
+
+### RLS für eine Tabelle aktivieren \{#enable-rls-on-a-table\}
+
+```sql
+-- Enable RLS (required before policies take effect)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Force RLS for table owner too (recommended)
+ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
+```
+
+### Eine Tabelle mit FORCE ROW LEVEL SECURITY befüllen \{#seeding-forced-rls\}
+
+Eine erzwungene Tabelle wendet ihre Richtlinien auch auf den Eigentümer an, daher wird ein `INSERT` aus dem SQL-Editor abgelehnt. Beginnen Sie denselben Durchlauf mit `SET LOCAL ROLE service_role;`: Das umgeht RLS und endet mit dem Durchlauf. (`SET ROLE` ohne `LOCAL` wird abgelehnt.)
+
+```sql
+SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
+```
+
+## Einstellungen zum Datenzugriff \{#data-access\}
+
+**Einstellungen → Datenzugriff** hat drei Schalter, die festlegen, wie die Projektschlüssel Ihre Tabellen erreichen. Jeder wird einzeln gespeichert und gilt für Tabellen, die **ab dann** erstellt werden; bereits vorhandene Tabellen behalten ihre Berechtigungen und ihre Einstellung für Row Level Security.
+
+| Schalter | Wirkung |
+| --- | --- |
+| **Data API aktivieren** | Die Tabellen des Schemas `public` werden mit den Projektschlüsseln über REST bereitgestellt. Aus: Die REST-Endpunkte antworten mit `403`; Dashboard, SQL-Editor, Anmeldung und Speicher funktionieren weiter. |
+| **Neuen Tabellen automatisch API-Zugriff gewähren** | Eine neue Tabelle in `public` wird für `anon` (nur lesen) und `authenticated` (lesen und schreiben) freigegeben, ihre Sequenzen für `authenticated`, sodass die Schlüssel sie erreichen. Row Level Security entscheidet weiterhin, welche Zeilen. |
+| **Row-Level Security für neue Tabellen aktivieren** | Jede neue Tabelle in `public` beginnt mit aktiver Row Level Security, sodass keine Zeile über die Schlüssel lesbar ist, bis Sie eine Richtlinie hinzufügen. |
+
+Bei einem Projekt, das schon vor diesen Schaltern bestand, sind die Data API und die automatische Freigabe an und Row Level Security für neue Tabellen aus. Der Dialog **Neues Projekt** zeigt, mit welchen Werten ein neues Projekt auf Ihrem Server beginnt; basefyio empfiehlt, die automatische Freigabe auszuschalten und die Berechtigungen selbst zu verwalten. **Tabellen-Grants verschärfen** unterhalb der Schalter entzieht `anon` und `authenticated` auf vorhandenen und neuen Tabellen die Rechte, die nicht unter Row Level Security fallen (eine Tabelle leeren, References, Trigger); das Lesen und Schreiben von Zeilen funktioniert weiterhin.
+
+<Callout tone="warning" label="Views und die automatische Freigabe">
+
+Die automatische Freigabe ist ein Standardrecht auf neue *Tabellen und Views* von `public`, der Schalter für Row Level Security gilt aber nur für Tabellen. Eine View läuft mit den Rechten ihres Eigentümers; ohne `security_invoker = true` liest sie die Tabellen darunter also ohne deren Richtlinien. Ist die automatische Freigabe an, kann `anon` eine neue View ohne diese Option daher mit dem anon-Schlüssel lesen, und sie liefert Zeilen, die Ihre Richtlinien verbergen würden. Erstellen Sie Views mit der Option oder entziehen Sie sie den API-Rollen:
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker` braucht PostgreSQL 15 oder neuer. Die Seite [Empfehlungen](/docs/advisors) führt diese Prüfung (`security_definer_view`) und die Lösung für ältere Server auf.
+
+</Callout>
+
+Über die API nimmt `PATCH /api/projects/:id/data-access` `{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }` entgegen, und `POST /api/projects/:id/data-access/tighten` verschärft die Berechtigungen (eine Dashboard-Sitzung oder ein Token mit `settings:write`).
+
+## Checkliste: ein Schema aus Supabase importieren \{#importing-schemas\}
+
+- **`auth.uid()` gibt uuid zurück** in Projekten, die seit Dezember 2026 erstellt wurden, sodass `DEFAULT auth.uid()` und `user_id = auth.uid()` auf uuid-Spalten unverändert funktionieren. Ein älteres Projekt gibt Text zurück: `user_id = auth.uid()` auf einer uuid-Spalte scheitert dann mit `operator does not exist: uuid = text`. Solange noch nichts es verwendet, öffnen Sie Datenbank → Richtlinien und wählen Sie *Auf uuid umstellen*; andernfalls vergleichen Sie mit `user_id::text = auth.uid()`. Prüfen Sie es mit `select pg_typeof(auth.uid())`. Aus Supabase importierte Projekte haben bereits die uuid-Version. Eine Textspalte wird in beiden Fällen mit `owner_id = auth.uid()::text` verglichen.
+- **`auth.email()`**, `auth.jwt()` und `auth.role()` gibt es, und sie lesen das Token des angemeldeten Nutzers.
+- **Keine Tabelle `auth.users`.** Die Nutzer liegen im Auth-Dienst des Projekts, streichen Sie also `REFERENCES auth.users(id)` und behalten Sie `user_id uuid NOT NULL DEFAULT auth.uid()`. Bewahren Sie Namen oder E-Mail-Adressen, die Sie brauchen, in einer eigenen Tabelle `profiles` auf.
+- **`CREATE EXTENSION`**: Aktivieren Sie Erweiterungen unter Datenbank → Erweiterungen. Danach wird eine Zeile `CREATE EXTENSION IF NOT EXISTS` für dieselbe Erweiterung mit einem Hinweis übersprungen, sodass das Skript unverändert läuft; jede andere Form wird weiterhin abgelehnt.
+- **`GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES`** werden im SQL-Editor abgelehnt. Einstellungen → Datenzugriff gibt neue Tabellen für `anon` und `authenticated` frei; für eigene Berechtigungen führen Sie die Migration mit psql über die direkte Datenbankverbindung als Projekteigentümer aus.
+- **`SET ROLE service_role`**: Verwenden Sie `SET LOCAL ROLE service_role;` (siehe oben).
+- **Migrationsdateien**: *.sql-Datei öffnen* im SQL-Editor lädt eine Datei von bis zu 2 MB in einen neuen Tab. Sie wird erst ausgeführt, wenn Sie auf „Ausführen“ klicken, sodass Sie vorher die Korrekturen oben vornehmen können. Größere Dumps gehen über die direkte Datenbankverbindung mit psql.
+
+## Netzwerkzugriff für direkte Datenbankverbindungen \{#network-access\}
+
+Ein Projekt kann begrenzen, welche Adressen eine direkte Datenbankverbindung öffnen dürfen (der Host auf der Seite „Verbindung“, den `psql`, pgAdmin und ähnliche Werkzeuge nutzen). Verschlüsselung ist eine eigene Frage: Im gehosteten Dienst wird TLS für jedes Projekt immer erzwungen. Das Dashboard, die REST-API und der eigene Zugriff der Plattform werden durch diese Regeln nie blockiert.
+
+Öffnen Sie im Projekt **Einstellungen → Netzwerkzugriff**, schalten Sie **Nur gelistete Adressen erlauben** ein, geben Sie bis zu 50 IPv4- oder IPv6-Adressen oder -Bereiche ein (CIDR, eine pro Zeile) und speichern Sie. Eine leere Liste erlaubt jede Adresse. Das Speichern einer Liste, die Ihre eigene Adresse nicht enthält, verlangt zuerst eine Bestätigung. Dieselben Einstellungen gibt es über die API-Route `network-restrictions` des Projekts.
+
+- **TLS wird im gehosteten Dienst immer erzwungen.** Der Datenbank-Pooler lehnt unverschlüsselte Verbindungen für jedes Projekt ab (der Fehler besagt, dass eine verschlüsselte Verbindung erforderlich ist), daher zeigt die Karte **TLS: erzwungen** und es gibt keinen Schalter. Fügen Sie Ihrer Verbindungszeichenfolge `sslmode=require` hinzu. In einer selbst gehosteten Installation bleibt der Schalter **TLS verlangen** pro Projekt verfügbar, weil der Betreiber den Pooler in einem Modus betreiben kann, der Klartext annimmt.
+- **Die Adressliste ist standardmäßig aus.** Ein Projekt ohne Liste nimmt mit dem richtigen Passwort Verbindungen von überall an (über TLS).
+- **Gespeichert heißt nicht immer durchgesetzt.** Die Adressliste wirkt nur in einer Installation, in der der Plattformbetreiber das Datenbank-Gate eingeschaltet hat, das vor dem Connection Pooler die echte Client-Adresse liest. Bis dahin wird die Adressliste **nicht durchgesetzt**: Sie können sie speichern, aber sie blockiert niemanden. Die Einstellungskarte markiert den Schalter mit **Noch nicht durchgesetzt** und sagt, dass die Adressliste gespeichert, aber nicht angewendet wird oder dass sie Clients noch nicht unterscheiden kann. Verlassen Sie sich nicht auf sie als Sicherheitsmaßnahme; TLS ist der Schutz, der immer aktiv ist.
+- **Self-Hosting:** Die Einstellungen des Betreibers sind `PGBOUNCER_NETWORK_RESTRICTIONS` (die eigenen Regeln des Poolers, für Clients, die ihn direkt erreichen) und `PGBOUNCER_GATE_RULES` (das Gate). Einzelheiten: [docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md).
+
+Ein abgelehnter Client erhält einen üblichen SQL-Verbindungsfehler (`28000`), der die abgelehnte Adresse nennt.
+
+## Den Datenbankserver überprüfen \{#database-tls\}
+
+Verschlüsselung allein sagt einem Client nicht, wer am anderen Ende ist. Jedes Projekt hat seine eigene Zertifizierungsstelle (CA), die nur für dieses Projekt erstellt wird und nur für die eigene Datenbankadresse des Projekts gilt (`<project-id>.db.basefyio.com`). Mit ihr lehnt ein Client, der sich mit `sslmode=verify-full` verbindet, einen Server ab, der nicht die Datenbank Ihres Projekts ist, sodass jemand in der Mitte das Passwort nicht abgreifen kann, das der Pooler innerhalb der verschlüsselten Verbindung abfragt.
+
+- **Herunterladen:** Das CA-Zertifikat ist öffentlich. **CA-Zertifikat herunterladen** finden Sie auf der Seite „Verbindung“ und unter **Einstellungen → Datenbank-TLS**, und `GET /api/public/projects/<project-id>/database-ca.crt` liefert es ohne Anmeldung, für CI und Server. Der private Schlüssel der CA verlässt die Plattform nie.
+- **Fingerabdruck und Ablauf:** Die Karte „Datenbank-TLS“ zeigt den SHA-256-Fingerabdruck der CA, wann die CA endet und wann das Serverzertifikat endet. Das Serverzertifikat wird automatisch unter derselben CA erneuert, sodass Clients, die die CA haben, weiter funktionieren.
+- **Welche Verbindungen:** Im gehosteten Dienst lassen sich sowohl der Pooler (Port `6432`) als auch eine direkte Sitzung ohne Pooling zur Datenbank (Port `5432`) mit der CA des Projekts prüfen, und zwar unter der eigenen Adresse des Projekts. Die ältere gemeinsame Adresse `db.basefyio.com:6432` bleibt verschlüsselt, legt aber ein von allen Projekten gemeinsam genutztes Zertifikat vor und kann daher nicht geprüft werden. Direktverbindungen sind pro Projekt begrenzt (die Seite „Verbindung“ zeigt die Zahl; sie wird pro API-Replikat gezählt, und eine plattformweite Obergrenze gilt ebenfalls) und sind für Migrationen, `LISTEN`/`NOTIFY` und Advisory Locks gedacht.
+- **Erst sichtbar, wenn es bereit ist:** Die Karte, die Zeichenfolgen und der Download erscheinen erst, wenn Ihr Projekt sein Zertifikat hat und die geprüfte Adresse aktiv ist. Die älteren Verbindungszeichenfolgen funktionieren in jedem Fall weiter.
+- **Einstellungen im Client:** Die genaue Zeichenfolge für psql, node-postgres, postgres.js, Prisma, psycopg, pgx und JDBC steht unter [Externer Datenbankzugriff](/docs/connect#verify-full). Prisma braucht eine andere Form als die anderen, und bei postgres.js muss die CA als Option übergeben werden.
+
+## Eigene Domains \{#custom-domains\}
+
+Wo eine Installation die Funktion einschaltet, kann ein Projekt seine API unter einem eigenen Hostnamen bereitstellen, zum Beispiel `api.example.com`, mit eigenem TLS-Zertifikat. Sie ist **aus, bis der Plattformbetreiber sie aktiviert**: Ist sie aus, erscheint die Karte **Eigene Domains** nicht in den Projekteinstellungen, sodass sie im gehosteten Dienst oder in Ihrer Installation möglicherweise nicht verfügbar ist. Sie ist ein Add-on, das für Ihr Team aktiviert werden muss; bis dahin erklärt die Karte, wie Sie es anfragen.
+
+1. Fügen Sie den Hostnamen unter **Einstellungen → Eigene Domains** hinzu. Das Dashboard zeigt zwei DNS-Einträge: einen `CNAME` auf das genannte Ziel und einen `TXT`-Eintrag, der nachweist, dass Sie den Hostnamen kontrollieren.
+2. Legen Sie die Einträge an und wählen Sie **Prüfen**. Es wird kein Zertifikat angefordert, bevor beide Einträge gefunden sind.
+3. Sobald das Zertifikat ausgestellt ist, wird die Domain **Aktiv**. Der Status geht von der Prüfung über die Ausstellung zu aktiv oder zu fehlgeschlagen, wenn die Einträge nicht innerhalb von sieben Tagen gefunden werden (erneutes Prüfen startet die Wartezeit neu).
+
+Ein API-Schlüssel eines Projekts funktioniert nur auf der eigenen Domain dieses Projekts: Ein Schlüssel eines anderen Projekts wird mit `403` abgelehnt. Namen unter den eigenen Domains der Plattform können nicht beansprucht werden. Einstellungen des Betreibers und Schritte im Cluster: [docs/ops/custom-domains.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md).
+
+## Bewährte Vorgehensweisen \{#best-practices\}
+
+- **Aktivieren Sie RLS immer** auf Tabellen, die Nutzerdaten speichern. Ohne RLS kann die Rolle `anon` alles lesen.
+- **Verwenden Sie für Clients den anon-Schlüssel**. Der Service-Schlüssel gehört nur in serverseitigen Code (Backend-APIs, Cron-Jobs, Admin-Skripte).
+- **Testen Sie Richtlinien gründlich**. Prüfen Sie den Zugriff im SQL-Editor mit verschiedenen Rollen.
+- **Speichern Sie keine Geheimnisse** in der Datenbank. Verwenden Sie Umgebungsvariablen für API-Schlüssel, Token und Passwörter.
+- **Rotieren Sie kompromittierte Schlüssel** in den Projekteinstellungen. Erzeugen Sie den anon- oder Service-Schlüssel neu, wenn Sie ein Leck vermuten.
+- **Verwenden Sie HTTPS**. basefyio erzwingt HTTPS in der Produktion über Traefik mit automatischen Let's-Encrypt-Zertifikaten.
+
+## Zwei-Faktor-Authentifizierung für das Dashboard \{#dashboard-two-factor-authentication\}
+
+Die Zwei-Faktor-Authentifizierung ist optional, und jeder Nutzer entscheidet selbst für sein Konto. Aktivieren Sie unter „Konto“ eine Authenticator-App; die Anmeldung am Dashboard fragt dann nach dem Passwort den 6-stelligen Code ab. Sie können sie dort mit Ihrem Passwort und einem Code wieder ausschalten. Organisationen können sie für ihre Mitglieder nicht vorschreiben.
+
+## Sicherheit der Data Engine \{#data-engine-security\}
+
+Die Data Engine setzt die Mandantentrennung anders durch als RLS:
+
+- Jeder Abfrage wird serverseitig `_projectId` als verpflichtender Filter hinzugefügt
+- Aufrufer können diesen Filter weder weglassen noch überschreiben
+- Dokumente aus Projekt A sind für Projekt B unsichtbar, auch im gemeinsam genutzten Speicher
+- Die Data Engine verwendet dieselbe Authentifizierung mit JWT und API-Schlüssel wie die REST-API
+
+## Audit-Protokollierung \{#audit-logging\}
+
+basefyio protokolliert sicherheitsrelevante Ereignisse:
+
+- **SQL-Audit-Log** — jede ausgeführte SQL-Abfrage mit Nutzer, Dauer und Anzahl der Ergebnisse
+- **Aktivitätsprotokoll des Projekts** — Änderungen an Tabellen, Spalten und Zeilen, Änderungen der Auth-Konfiguration, Importe, Exporte
+- **Outbox der Data Engine** — jedes Ereignis zum Erstellen, Ändern oder Löschen eines Dokuments
+- **Root-Audit-Log** — Aktionen auf Plattformebene (Nutzerverwaltung, Teamänderungen, Abrechnung)

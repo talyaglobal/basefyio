@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + React: A Backend for Your React App",
+  "description": "Connect a React app to basefyio for database access, authentication, and storage via the basefyio-js SDK — no custom backend required.",
+  "intro": "Give your React app a real backend. With basefyio-js you query the database, authenticate users, and store files directly from your components.",
+  "setupTitle": "Create a shared client",
+  "setupNote": "Always use the client-safe anon key in the browser. Row-level security policies decide what each user can read or write.",
+  "usageTitle": "Load data in a component",
+  "benefits.0.title": "Talk to the backend directly",
+  "benefits.0.body": "Query your database from components with filtering, ordering, and pagination built in.",
+  "benefits.1.title": "Built-in auth state",
+  "benefits.1.body": "Use bf.auth.onAuthStateChange to react to sign-in and sign-out in your UI.",
+  "benefits.2.title": "Secured by the database",
+  "benefits.2.body": "Row-level security keeps the anon key safe to ship to the browser.",
+  "faqs.0.question": "Is it safe to use basefyio in the browser?",
+  "faqs.0.answer": "Yes, with the anon key and row-level security enabled. Policies run in the database, so users only ever read or write rows they're allowed to.",
+  "faqs.1.question": "Can I build a custom auth hook?",
+  "faqs.1.answer": "Yes. Wrap bf.auth.getUser and bf.auth.onAuthStateChange in a React context to expose the current user across your app."
+}

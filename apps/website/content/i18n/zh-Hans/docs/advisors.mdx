@@ -1,0 +1,65 @@
+---
+title: "优化建议"
+heading: "优化建议"
+description: "优化建议会扫描项目数据库中的安全和性能问题：没有行级安全的表、绕过行级安全的视图、缺失的索引和慢查询，每项都附带可复制的修复语句。"
+nav: "优化建议"
+icon: "shield"
+keywords: ["优化建议","lint","安全检查","性能","慢查询","pg_stat_statements","索引","rls 未启用","security definer","security invoker","视图","物化视图","重复索引","主键"]
+appliesTo: "Hosted and self-hosted"
+---
+
+优化建议读取项目数据库的系统目录，列出可能造成危害的地方：任何拿到你公开密钥的人都能修改的数据，以及将会变慢的表。在项目菜单中打开 **优化建议**。扫描不会修改任何内容；每条发现都附带修复语句，你可以复制后在 SQL 编辑器中自行运行。
+
+## 扫描如何工作 \{#how-a-scan-works\}
+
+- 每条规则都是一个只读的系统目录查询。只检查你自己的 schema；由平台或数据库引擎拥有的 schema 会被跳过，属于扩展的表也一样。
+- 每条规则最多报告 200 条发现。当某条规则达到该上限时，页面会注明（“200+”）：先修复列出的项目，再重新扫描。
+- 发现按规则分组、按严重程度排序，并可筛选。每一组可以一次性复制全部修复 SQL。
+- 结果按项目缓存 60 秒；选择 **刷新** 可重新扫描。
+- 严重程度分为 **错误**（任何拿到你公开密钥的人都能读取或修改数据）、**警告** 和 **信息**。
+
+## 安全规则 \{#security-rules\}
+
+| 规则 | 检查内容 | 严重程度 |
+| --- | --- | --- |
+| 行级安全未开启 | 没有行级安全的表。如果 `anon` 或 `authenticated` 可以在其中插入、更新或删除数据，该发现会指出谁能通过 API 修改数据。表上已有策略时也会说明：在开启行级安全之前，这些策略不会生效。 | 当其中某个角色可写时为错误，否则为警告 |
+| 行级安全已开启但没有任何策略 | 开启了行级安全但没有策略的表：Data API 不返回任何行，并拒绝所有写入。如果这是有意为之则没有问题。 | 信息 |
+| 视图绕过行级安全（`security_definer_view`） | 基于开启了行级安全的表、且未设置 `security_invoker = true` 的视图。该视图以其所有者的权限运行，因此表的策略不会应用于读取它的人。修复方法是 `ALTER VIEW … SET (security_invoker = true)`；在早于 PostgreSQL 15 的服务器上，修复方式改为从 API 角色收回该视图。 | 当 `anon` 可读时为错误，当 `authenticated` 可读时为警告，二者都尚不可读时为信息 |
+| 视图通过绕过行级安全的视图读取受行级安全保护的数据（`security_definer_view_chain`） | 视图通过另一个以所有者权限运行的视图读取开启了行级安全的表。外层视图即使以 `security_invoker = true` 创建，仍会显示所有行，因为内层视图跳过了策略。请在链上的每个视图上设置 `security_invoker = true`。 | 当 `anon` 可读时为错误，当 `authenticated` 可读时为警告，二者都尚不可读时为信息 |
+| 物化视图暴露了策略本应隐藏的行（`materialized_view_exposed`） | 直接或经由其他视图存储了开启行级安全的表中的行、且 `anon` 或 `authenticated` 可读的物化视图。物化视图没有策略，因此存储的每一行都会返回。修复方法是从 API 角色收回它；你的服务器仍可使用服务密钥读取。如果其中只有所有人都可以看到的汇总数据，可保持原样。 | 当 `anon` 可读时为错误，否则为警告 |
+| API 用户可读取扩展的表或视图（`extension_relation_exposed`） | 扩展在你的某个 schema 中创建的表或视图（例如安装在 `public` 中的 `pg_stat_statements`），且 `anon` 或 `authenticated` 可读，因此 Data API 会提供它。PostGIS 参考表不在其列。修复方法是撤销 API 角色的访问权限；安装扩展时使用 `WITH SCHEMA extensions` 可使其不进入 API。 | 当 `anon` 可读时为错误，否则为警告 |
+| 未固定 search_path 的 SECURITY DEFINER 函数 | 以所有者权限运行、却通过调用者的 `search_path` 查找名称的函数。 | 警告 |
+
+当脚本创建此类视图时，SQL 编辑器也会发出警告。请使用 `CREATE VIEW … WITH (security_invoker = true) AS …` 创建新视图。策略相关内容见[安全与 RLS](/docs/security)。
+
+## 性能规则 \{#performance-rules\}
+
+| 规则 | 检查内容 | 严重程度 |
+| --- | --- | --- |
+| 外键缺少索引 | 外键的列没有任何以它们开头的索引：被引用表中的联接和删除会扫描整张表。修复方法是 `CREATE INDEX`；在大型且繁忙的表上请以 `CREATE INDEX CONCURRENTLY` 运行。 | 警告 |
+| 未使用的索引 | 从未被任何查询使用过的非唯一索引。忽略以下情况：小于 1 MB 的表、支撑约束或外键的索引，以及统计信息不足 7 天的数据库。 | 信息 |
+| 重复索引（`duplicate_index`） | 与同一表上另一个索引的列、顺序、条件和方法都相同的索引：任何查询都不需要两者，而每次写入都要更新两个。保留的是主键、约束和唯一索引。 | 警告 |
+| 没有主键的表 | 无法逐行定位；表编辑器、实时更新和逻辑复制都需要键。 | 信息 |
+
+## 慢查询 \{#slow-queries\}
+
+优化建议页面上、位于发现列表下方的 **慢查询** 卡片，列出本项目数据库中平均运行时间最长的 20 条语句：调用次数、平均耗时、最大耗时和总耗时，以及返回行数。它读取 `pg_stat_statements`，因此需要该扩展：
+
+- 如果扩展尚未开启，页面会为你开启。你也可以在 **数据库 → 扩展** 下启用它。
+- 如果数据库服务器启动时未加载该库（`shared_preload_libraries`），扩展无法收集任何内容，页面会说明这一点。在自托管服务器上，请在该处添加它并重启数据库服务器。
+- 平台自身的语句（会话设置、系统目录读取、表编辑器和存储查找）会被隐藏，以免淹没你的查询；可通过开关显示它们。
+- 统计信息按数据库记录，并从扩展启用时开始累积，因此刚启用时列表较短，直到有流量进来。
+
+## 通过 API \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+发现的文本是英文。要以其他语言显示发现，请像控制台那样，用 `ruleId`、`entity` 和 `params`（文本中的名称和数字）生成你自己的文本；遇到不认识的规则时，使用 `title` 和 `detail`。
+
+两者都是只读的，需要控制台会话或带有 `schema:read` 权限范围的 API 令牌（见 [API 令牌](/docs/api-tokens)）。

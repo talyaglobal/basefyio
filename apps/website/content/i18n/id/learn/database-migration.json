@@ -1,0 +1,7 @@
+{
+  "term": "Migrasi Database",
+  "definition": "Migrasi database adalah perubahan skema database yang berversi dan bisa diulang (seperti menambah tabel atau kolom) yang memungkinkan tim mengembangkan skema dengan aman dari waktu ke waktu.",
+  "body.0": "Migrasi mencatat perubahan skema sebagai skrip berurutan yang disimpan di version control, sehingga setiap lingkungan — lokal, staging, produksi — bisa dibawa ke kondisi yang sama secara dapat direproduksi.",
+  "body.1": "Praktik migrasi yang baik mencakup membuat perubahan yang kompatibel ke belakang sebisa mungkin, menguji rollback, dan menjalankan migrasi sebagai bagian dari deployment.",
+  "body.2": "Karena migrasi adalah SQL terhadap database, migrasi tetap portabel dan transparan, bukan tersembunyi di balik abstraksi proprietary."
+}

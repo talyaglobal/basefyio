@@ -1,0 +1,19 @@
+{
+  "category": "Runtime",
+  "title": "basefyio + Node.js: Backend Data Access from the Server",
+  "description": "Use basefyio from Node.js for database queries, auth, and storage. Ideal for server-side logic, background jobs, and scripts with the basefyio-js SDK.",
+  "intro": "From Node.js you can run trusted server-side logic against basefyio — background jobs, webhooks, scripts, and APIs — using a service key for full access.",
+  "setupTitle": "Create a server client",
+  "setupNote": "On the server you can use a service key for trusted operations that bypass row-level security. Never expose a service key to the browser.",
+  "usageTitle": "Run a query or raw SQL",
+  "benefits.0.title": "Trusted server access",
+  "benefits.0.body": "Use a service key for jobs and admin tasks that need to bypass row-level security.",
+  "benefits.1.title": "Raw SQL when you need it",
+  "benefits.1.body": "Run reports and complex queries with bf.sql, in addition to the query builder.",
+  "benefits.2.title": "Same SDK everywhere",
+  "benefits.2.body": "Share data-access code between your server and client where appropriate.",
+  "faqs.0.question": "Can I run background jobs against basefyio?",
+  "faqs.0.answer": "Yes. Use a Node.js process with a service key to run scheduled jobs, process webhooks, or perform admin operations.",
+  "faqs.1.question": "When should I use a service key vs. the anon key?",
+  "faqs.1.answer": "Use the service key only on trusted servers for operations that must bypass row-level security. Use the anon key for anything reachable by the browser."
+}

@@ -1,0 +1,62 @@
+---
+title: "Fungsi: kompatibilitas"
+heading: "Fungsi: kompatibilitas"
+description: "Apa yang berjalan di Fungsi basefyio dan apa yang tidak: runtime Deno 2, impor npm, jsr, dan node, deno.json, lockfile, file statis dan kode bersama, serta hal yang tidak dapat dilakukan sebuah fungsi."
+nav: "Kompatibilitas"
+icon: "code"
+keywords: ["fungsi","deno","runtime","npm","jsr","node","impor","deno.json","deno.lock","lockfile","http2","tcp","driver database","websocket","kompatibilitas"]
+appliesTo: "Hosted"
+---
+
+Fungsi berjalan di **Deno 2**: TypeScript dan JavaScript, dengan API web standar (`fetch`, `Request`, `Response`, `crypto.subtle`, `URL`, stream) dan API Deno yang diizinkan sandbox. Sebagian besar kode server yang ditulis untuk handler bergaya `fetch` berjalan apa adanya. Halaman ini menyebutkan dengan tepat apa yang berfungsi dan apa yang tidak.
+
+## Apa yang berfungsi \{#what-works\}
+
+- Entrypoint **TypeScript dan JavaScript**: `index.ts`, `index.js`, `index.mjs`, `index.tsx`, atau `index.jsx` di akar fungsi. JSX dikompilasi dengan opsi compiler dari `deno.json` Anda.
+- **Impor** paket `npm:` dan `jsr:` (`import { z } from 'npm:zod@3'`) serta modul `node:` yang disediakan runtime. Paket di-resolve dan di-bundle **saat Anda deploy**, bukan pada setiap panggilan, sehingga panggilan tidak menunggu instalasi. Impor `https:` hanya berfungsi dari registry paket yang dapat dijangkau build (seperti `deno.land` dan `esm.sh`), bukan dari host sembarang; utamakan `npm:` dan `jsr:`. URL `file:` dan path absolut ditolak.
+- **Import map** di `deno.json` atau `deno.jsonc` (komentar dan koma di akhir diperbolehkan; tidak boleh kedua file sekaligus). Hanya import map (`imports`, `scopes`), opsi compiler JSX, dan `minimumDependencyAge` yang dibaca; key lain dibuang. `package.json` dengan dependensi registry juga dibaca.
+- **Lockfile**: `deno.lock` (versi 4 atau 5) di akar fungsi dipakai secara **frozen**. Build menginstal persis versi yang dipatoknya dan gagal dengan `deno.lock does not match the function's imports` bila lockfile dan impor Anda tidak cocok. Perbarui di mesin Anda dengan `deno install --entrypoint index.ts` lalu deploy lagi, atau hapus filenya. Lockfile hanya boleh menyebut registry paket.
+- **Usia dependensi**: build menetapkan `minimumDependencyAge` satu hari (`P1D`) kecuali `deno.json` Anda meminta lebih lama (misalnya `P3D`). Versi paket yang dipublikasikan dalam satu hari terakhir tidak diambil. Skrip lifecycle dependensi tidak dijalankan.
+- **File statis**: setiap file non-kode milik fungsi (JSON, teks, HTML, gambar, `.wasm`) dikirim di samping bundle, **hanya baca**. Baca relatif terhadap entrypoint dengan `new URL('./file.json', import.meta.url)`.
+- **Kode bersama**: letakkan kode yang dipakai beberapa fungsi di `functions/_shared/` dan impor sebagai `../_shared/<file>`. `basefyio functions deploy` mengemasnya ke dalam arsip, sehingga setiap deploy membawa salinannya sendiri. Impor boleh menjangkau file fungsi itu sendiri dan `_shared`, tidak yang lain.
+- **Handler**: `export default { fetch(req, env, ctx) }`, fungsi yang diekspor sebagai default, atau `Deno.serve(handler)`. `Deno.serve` ditangkap: tidak ada port yang dibuka.
+- Response **streaming**, termasuk server-sent events.
+
+Jalankan fungsi di mesin Anda dengan engine platform sebelum deploy: `basefyio functions serve` (memerlukan Deno 2 terinstal).
+
+## Apa yang tidak berfungsi \{#what-does-not-work\}
+
+| Tidak tersedia | Apa yang dilakukan sebagai gantinya |
+| --- | --- |
+| Socket UDP, dan TCP ke host dan port yang belum diberikan proyek | Klien TCP dan driver database (klien Postgres, MySQL, Redis) melewati proxy egress, dengan TLS, bagaimanapun `node:net`, `node:tls`, atau `node:http2` diimpor. Port selain 80 dan 443 memerlukan izin `host:port` persis bila server menawarkannya. Jika tidak, gunakan REST dan SQL API proyek lewat HTTPS, atau `basefyio-js`. |
+| Subproses (`Deno.Command`, `child_process`) | Kerjakan di dalam kode, atau panggil layanan lewat HTTPS. |
+| FFI dan addon native | Gunakan paket yang ditulis dalam JavaScript atau WebAssembly. |
+| `Deno.resolveDns` dan pencarian nama lainnya | Tidak ada pencarian nama di dalam sandbox; `fetch` ke nama host berfungsi, karena proxy egress platform yang me-resolve-nya. |
+| Alamat privat, loopback, dan link-local | Jangkau layanan lewat alamat publik. |
+| WebSocket masuk | Fungsi menjawab panggilan HTTP; untuk realtime gunakan [Waktu nyata](/docs/realtime). |
+| Menulis di samping kode Anda | Kode bersifat hanya baca. Direktori kerja adalah ruang sementara yang bisa dibuang di antara panggilan: jangan simpan state di disk. |
+| SMTP dan port email lainnya | Gunakan API HTTPS penyedia email Anda, lihat [Mengirim email](/docs/functions-send-mail). |
+
+## Pekerjaan setelah response \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)` membuat sebuah promise terus berjalan setelah response dikirim. Kemampuan ini **terbatas**: proses fungsi bisa dihentikan kapan saja, pekerjaan di luar panggilan mendapat jatah CPU yang kecil, dan batas waktu serta CPU panggilan tetap berlaku. Gunakan untuk pekerjaan singkat yang bersifat upaya terbaik, seperti menulis log. Untuk apa pun yang harus terjadi, selesaikan sebelum Anda menjawab, atau catat dan biarkan [job terjadwal](/docs/functions-scheduled-jobs) atau panggilan kedua yang mengerjakannya.
+
+## State di antara panggilan \{#state-between-calls\}
+
+Sebuah fungsi tetap termuat beberapa waktu di antara panggilan dan dibongkar setelah periode tanpa panggilan. Variabel di tingkat modul mungkin bertahan dari satu panggilan ke panggilan berikutnya, yang dimanfaatkan templat push untuk memakai ulang token, tetapi Anda tidak boleh mengandalkannya: panggilan baru bisa mengenai proses yang baru, dan sebuah fungsi bisa berjalan di lebih dari satu proses sekaligus. Simpan state yang harus bertahan di database Anda.
+
+## Response di host API bersama \{#responses-on-the-shared-api-host\}
+
+Di host API bersama, sebuah fungsi tidak boleh bisa bertindak sebagai halaman pada origin milik platform. Karena itu:
+
+- `Set-Cookie` dari fungsi dibuang, dan header request `Cookie` tidak diteruskan.
+- Response yang jenisnya akan dirender atau dijalankan browser (`text/html`, XHTML, SVG, XML, JavaScript, XSL) disajikan sebagai `text/plain`.
+- Setiap response membawa `Content-Security-Policy: sandbox; default-src 'none'` dan `X-Content-Type-Options: nosniff`.
+- Header yang berlaku untuk seluruh origin (`Strict-Transport-Security`, `Alt-Svc`, `Clear-Site-Data`, `Refresh`, `Link`, dan sejenisnya) dibuang.
+- Header `Location` dipertahankan hanya bila berupa path pada host yang sama, tidak pernah situs lain.
+
+Pada custom domain milik proyek, `Set-Cookie` dan `Cookie` diteruskan. Kembalikan data JSON atau biner dari fungsi; sajikan halaman dari domain Anda sendiri.
+
+## Lingkungan \{#environment\}
+
+Versi Deno-nya 2.x; `basefyio functions serve` memperingatkan bila versi lokal Anda berbeda dari versi platform. Environment variable yang selalu diterima fungsi tercantum di [ringkasan](/docs/functions#environment-variables-and-secrets).

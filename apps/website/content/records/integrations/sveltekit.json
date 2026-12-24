@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SvelteKit: Backend for Svelte Apps",
+  "description": "Use basefyio with SvelteKit for database access, auth, and storage. The basefyio-js SDK works in load functions, endpoints, and components.",
+  "intro": "SvelteKit covers routing and rendering; basefyio covers the backend. Use basefyio-js in load functions and server endpoints to fetch and mutate data.",
+  "setupTitle": "Create the client",
+  "setupNote": "Use PUBLIC_ env variables with the anon key for client/load code. Keep service keys in private env variables for server-only logic.",
+  "usageTitle": "Load data for a route",
+  "benefits.0.title": "Works in load functions",
+  "benefits.0.body": "Fetch data during SSR or on the client with the same SDK call.",
+  "benefits.1.title": "No backend boilerplate",
+  "benefits.1.body": "Skip writing endpoints for basic data access — query the database directly.",
+  "benefits.2.title": "Auth and storage included",
+  "benefits.2.body": "bf.auth and bf.storage cover sign-in and file uploads out of the box.",
+  "faqs.0.question": "Can I use basefyio in SvelteKit server endpoints?",
+  "faqs.0.answer": "Yes. Create a server-side client with a service key in +server.ts or +page.server.ts for trusted operations, and a public client for the browser.",
+  "faqs.1.question": "Does row-level security still apply?",
+  "faqs.1.answer": "Yes. With the anon key, every query is constrained by your row-level security policies."
+}

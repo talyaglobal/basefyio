@@ -45,7 +45,7 @@ basefyio gives you:
 - **Secure SQL execution** — validated, audited, timeout-bound query API
 - **AI-powered search** — embeddings, semantic search, and retrieval-augmented (RAG) queries
 - **Automation flows** — trigger-and-action workflows on a background job queue
-- **App Builder** — turn a spreadsheet into real database tables and a schema you can migrate
+- **Sheet to App** — turn a spreadsheet into real database tables and a schema you can migrate
 - **Billing & subscriptions** — plans, usage, and metered limits
 - **Import from Supabase** — migrate an existing Supabase project (schema, data, and users)
 - **Optional infrastructure provisioning** — provision compute through pluggable cloud providers

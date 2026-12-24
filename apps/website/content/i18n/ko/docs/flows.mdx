@@ -1,0 +1,101 @@
+---
+title: "플로우"
+heading: "플로우"
+description: "basefyio 플로우: 이름 있는 트리거와 순서가 있는 액션 목록(로그, HTTP 요청)으로 구성되며 백그라운드에서 실행되고 모든 단계의 결과가 기록됩니다. 대시보드나 REST API에서 사용합니다."
+nav: "플로우"
+icon: "code"
+keywords: ["자동화","워크플로","트리거","액션","http 요청","웹훅","실행 기록","백그라운드 작업"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**플로우**는 이름 있는 **트리거**와 순서가 있는 **액션** 목록입니다. 플로우가 트리거되면 액션이 플랫폼의 백그라운드 작업 큐에서 순서대로 실행되고, 모든 실행이 각 단계의 결과와 함께 기록됩니다. 앱에서 어떤 일이 일어난 뒤 웹훅을 호출하거나, 자체 워커를 운영하지 않고 정기적인 호출을 자동화할 때 플로우를 사용하세요.
+
+## 개념 \{#concepts\}
+
+| 용어 | 의미 |
+| --- | --- |
+| **트리거** | `manual`, `webhook` 또는 `schedule`입니다. `manual` 플로우는 대시보드의 실행 버튼이나 `trigger` 라우트로 실행합니다. `webhook` 플로우에는 자체 URL `POST /api/webhooks/flows/:flowId`와 저장할 때 한 번만 표시되는 시크릿이 주어집니다. 모든 호출에는 `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`가 있어야 하며, JSON 본문이 실행의 입력이 됩니다. 타임스탬프가 서버 시계와 300초 넘게 차이 나거나 이미 수락한 요청이 반복되면 401로 거부하므로, 가로챈 요청을 재전송할 수 없습니다. 이전의 `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` 헤더는 아직 허용되지만 지원 중단 예정입니다(응답에 `Deprecation` 헤더가 포함됩니다). `schedule` 플로우에는 UTC 기준 5개 필드의 cron 식(`trigger.cron`)이 필요하며 1분마다 확인합니다. |
+| **액션** | 하나의 단계입니다. `log`는 메시지를 기록하고, `http.request`는 URL을 호출합니다(`method`, `url`, 선택적 `headers`와 `body`). `sql.read`는 프로젝트 데이터베이스에서 읽기 전용 `SELECT` 하나를 실행하고(`query`) 행 수와 처음 몇 개의 행을 보고합니다. |
+| **실행** | 한 번의 수행입니다. 상태, 전달받은 입력, 액션마다 하나의 `{ type, ok, status?, detail? }` 결과를 저장합니다. |
+
+## 대시보드에서 \{#in-the-dashboard\}
+
+프로젝트를 열고 **플로우**를 선택하세요.
+
+- **새 플로우** — 이름을 지정하고 트리거를 고른 뒤 액션을 하나 이상 추가합니다(기록할 메시지, 또는 호출할 메서드와 URL).
+- **실행** — 지금 플로우를 트리거합니다. 비활성화된 플로우는 실행할 수 없습니다.
+- 플로우를 활성화하거나 비활성화하고, 최근 실행을 확인하거나, 삭제합니다.
+
+## 정의 \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name`은 필수이며 액션이 하나 이상 있어야 합니다.
+- 액션이 실패하면 실행이 중단됩니다. 단, 그 액션에 `continueOnError`가 설정되어 있으면 계속됩니다.
+- `http.request` URL은 플로우를 저장할 때와 실행할 때 두 번 검사합니다. 루프백, 사설 및 링크 로컬 주소(`127.0.0.1`이나 `169.254.169.254` 등)와 플랫폼 내부 호스트는 거부되므로, 플로우로 내부 서비스에 접근할 수 없습니다. 저장할 때의 응답은 `400`과 `url host is not allowed`이며, 호스트 이름에 주소가 없으면 `could not be resolved`입니다.
+- 코드에서 플로우를 실행하려면 아래의 `trigger` 라우트를 호출하세요. `/run` 라우트는 없습니다.
+
+## 실행되는 것과 (아직) 실행되지 않는 것 \{#what-flows-do-not-do\}
+
+- **템플릿 값.** 로그 `message`, `http.request` URL(경로와 쿼리만 가능하며 호스트는 불가), 그 헤더 값과 본문에는 `{{input.who}}`(실행의 입력: 웹훅 본문 또는 trigger 라우트의 `input`), `{{steps.0.status}}`(이전 단계의 `ok`, `status`, `detail` 또는 `type`, 0부터 셈), `{{run.id}}`, `{{flow.id}}`, `{{flow.name}}`을 사용할 수 있습니다. 값이 없으면 빈 값이 되고, 객체는 JSON이 되며, URL 안의 값은 URL 인코딩됩니다. 본문 문자열이 정확히 자리표시자 하나(`"{{input.order}}"`)이면 값의 타입이 유지됩니다. 그 밖의 `{{…}}` 텍스트는 적힌 그대로 전송되며, SQL 쿼리는 템플릿 값을 받지 않습니다.
+- **실행 상세.** 플로우를 열고 *최근 실행* 아래의 행을 열면 각 단계의 성공 여부, HTTP 상태, 상세 내용(기록한 메시지 또는 SQL 단계가 읽은 행), 소요 시간이 표시됩니다. 모든 실행의 종료는 프로젝트 로그에도 기록됩니다(`flow.run_finished`).
+- **입력과 함께 지금 실행.** 대시보드의 실행 버튼은 입력을 보내지 않습니다. 옆의 **입력과 함께 실행** 버튼(`{ }`)은 선택적 JSON 값을 받습니다. 코드에서는 service 키로 trigger 라우트를 호출하세요. `POST /api/projects/:projectId/flows/:id/trigger`와 `{ "input": { … } }`입니다.
+- **재시도와 시간 제한.** 실패한 실행(`continueOnError` 없이 액션이 실패)은 약 3초 후 첫 액션부터 한 번 재시도하며, 실행에 시도 번호가 표시됩니다. 각 `http.request`는 최대 10초, 또는 설정한 `timeoutMs`(1000~30000)까지 기다립니다. 리디렉션은 따라가지 않으며 3xx 응답은 단계 실패입니다. 1 MB보다 큰 응답은 단계 실패입니다. 실행 상세에는 각 응답의 처음 2000자가 팀의 모든 멤버에게 표시됩니다. 그 안의 토큰, 비밀번호, 키, 쿠키, 비밀 헤더 값은 가려지지만, 응답이 비공개로 유지되어야 하는 서비스를 호출하는 데 플로우를 사용하지 마세요. 자격 증명처럼 이름 붙은 헤더(`Authorization`, `apikey`, `Cookie`, `token`, `secret`, `key`가 들어간 모든 이름)는 저장 후 `***`로 표시됩니다.
+- **트리거와 액션.** 트리거는 `manual`, `webhook`, `schedule`이며 데이터베이스 변경이나 인증 이벤트 트리거는 없습니다. 액션은 `log`, `http.request`, `sql.read`(읽기 전용)이며 쓰기나 이메일 액션은 없습니다. 행 변경에 반응하려면 서버에서 [실시간](/docs/realtime)으로 구독하고 플로우의 웹훅을 호출하세요.
+
+## REST API \{#rest-api\}
+
+모든 라우트는 `{{API_URL}}/api/projects/:projectId/flows` 아래에 있습니다. 프로젝트의 **service 키**(`apikey` 헤더) 또는 대시보드 세션이 필요하며, anon 키는 403으로 거부됩니다.
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/` | 플로우 목록 |
+| POST | `/` | 플로우 생성 |
+| GET | `/:id` | 플로우 하나 조회 |
+| PATCH | `/:id` | 정의 교체 |
+| DELETE | `/:id` | 삭제 — `{ deleted: true }` 반환 |
+| POST | `/:id/enable` | 활성화 |
+| POST | `/:id/disable` | 비활성화 |
+| POST | `/:id/trigger` | 지금 실행. 선택적 본문 `{ "input": … }`, `{ runId, status }` 반환 |
+| GET | `/:id/runs` | 최근 실행 50개, 최신순 |
+
+### 예시 \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## 오류 \{#errors\}
+
+- **400** — `name` 누락, 알 수 없는 트리거 또는 액션 타입, 액션 없음, `url` 없는 `http.request`, 비활성화된 플로우 트리거(`Flow is disabled`).
+- **403** — anon 키, 또는 프로젝트 팀의 멤버가 아닌 호출자.
+- **404** — `Flow not found`.

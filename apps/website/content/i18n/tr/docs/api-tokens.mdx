@@ -1,0 +1,79 @@
+---
+title: "API token’ları"
+heading: "API token’ları"
+description: "basefyio hesabınızı ve projelerinizi betik ve ajanlardan API token'larıyla yönetin: hangi rotalar token kabul eder, her biri hangi izni ister ve token ekibinin içinde nasıl kalır."
+nav: "API token’ları"
+icon: "key"
+keywords: ["bf_pat","kişisel erişim token'ı","kapsamlar","izinler","otomasyon","ci","yönetim api","ekip kısıtlaması"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Bir API token'ı (`bf_pat_…`), bir betiğin, CI işinin veya yapay zekâ ajanının panele giriş yapmadan hesabınızı ve projelerinizi yönetmesini sağlar. Her token bir izin kümesine (kapsamlar) ve isteğe bağlı olarak bir ekibe sahiptir: o izinlerin verdiğini o ekibin içinde yapabilir, fazlasını yapamaz.
+
+API token'ları yönetim API'si içindir. Uygulamanızın kendi veri trafiği (satırlar, depolama, SQL, kimlik doğrulama) ise projenin anahtarlarını kullanır; [API başvurusu](/docs/api) sayfasına bakın.
+
+## Token oluşturma \{#create-a-token\}
+
+**Hesap → API token’ları** sayfasını açın ve **Token oluştur** seçeneğini seçin. Ona bir ad verin, yalnızca ihtiyaç duyduğu izinleri açın, tek bir ekibin içinde kalması gerekiyorsa bir ekip seçin ve otomasyon için bir bitiş tarihi belirleyin. Token yalnızca bir kez gösterilir; o anda kopyalayın. Kaybedilen token'lar kurtarılmaz, yenilenir.
+
+## Kullanma \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## Token nerede kabul edilir \{#where-a-token-is-accepted\}
+
+Okuma (`GET`) ilgili alanın `:read` iznini; oluşturma, değiştirme ve silme (`POST`, `PUT`, `PATCH`, `DELETE`) ise `:write` iznini gerektirir.
+
+| Alan | Rotalar | İzinler |
+| --- | --- | --- |
+| Projeler | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| Proje ayarları | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| Kimlik bilgileri | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| Veritabanı nesneleri | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| Veri içe aktarma | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| Dışa aktarımlar, yedekler, kurtarma | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| Etkinlik | `/api/projects/:id/activity` | `logs:read` |
+| Embedding'ler | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| Gerçek zamanlı | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| Entegrasyonlar | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| Ekipler | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| Faturalandırma (salt okunur) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| Bildirimler | `/api/notifications` | `account:read · account:write` |
+| Geri bildirim | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### Her zaman panel oturumu gerektirenler \{#always-a-dashboard-session\}
+
+Bunlar, izinleri ne olursa olsun her token'a `403` yanıtı verir:
+
+- API token'ı oluşturma, yenileme, listeleme veya iptal etme
+- giriş, profil, MFA ve organizasyonlar
+- her faturalandırma değişikliği: ödeme, ödeme yöntemleri, plan değişiklikleri, iptal veya sürdürme
+- ekip oluşturma, silme veya ekipten ayrılma, sahipliği devretme, bir ekibin güvenlik veya rol izinlerini değiştirme, bir daveti yanıtlama ve bir projeyi başka bir ekibe taşıma
+- panel asistanı, arama ve öneriler
+
+Projenin kendi verilerine ait rotalar (tablolar, satırlar, depolama, SQL, akışlar) bir API token'ı değil, projenin anahtarlarını alır. Token ile SQL veya veri erişimine ihtiyaç duyan bir ajan [MCP sunucusunu](/docs/mcp) kullanabilir.
+
+Token formunda hâlâ **Yalnızca MCP** olarak işaretli `sql:read` ve `storage:read` listelenir: bunlar `query_sql`, `list_migrations`, `list_buckets` ve `list_objects` MCP araçlarını açar, başka hiçbir şeyi değil. REST SQL veya depolama rotalarını bir token ile çağırmak `403 API tokens are not accepted on this route` yanıtını döndürür.
+
+## Erişim nasıl uygulanır \{#how-access-is-enforced\}
+
+- **Varsayılan olarak kapalı.** Bir rota yalnızca gereken izni adıyla belirttiğinde token kabul eder. Belirtmeyen her rota `403` ile reddedilir; böylece yeni bir özellik kazara token ile erişilebilir hale gelmez.
+- **Ekip kısıtlaması.** Tek bir ekip için oluşturulan token, birden fazla ekibe üye olsanız bile başka bir ekibin herhangi bir projesinde veya ekibinde `403` `This API token is limited to another team.` alır ve listeler yalnızca kendi ekibini gösterir.
+- **Haklarınız kadar, fazlası değil.** Token sizin adınıza hareket eder: yalnızca üyesi olduğunuz ekiplere erişir ve ekipteki rolünüz her işlemde geçerliliğini korur.
+
+## Hatalar \{#errors\}
+
+| Durum | Anlamı |
+| --- | --- |
+| `401` | Token eksik, geçersiz, iptal edilmiş veya süresi dolmuş |
+| `403` | Token'da izin yok (`API token is missing required scope(s): …`), rota panel oturumu gerektiriyor veya hedef başka bir ekibe ait |
+| `404` | Proje veya kaynak, token'ın erişebildiği bir ekipte değil |

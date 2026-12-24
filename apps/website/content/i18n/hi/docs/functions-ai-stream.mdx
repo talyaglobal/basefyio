@@ -1,0 +1,75 @@
+---
+title: "फ़ंक्शन: stream किया AI जवाब"
+heading: "Stream किया AI जवाब"
+description: "अपनी सीक्रेट key के साथ basefyio फ़ंक्शन से किसी model API को कॉल करें और जवाब बनते-बनते अपने वेब, Flutter, iOS या Android ऐप तक stream करें। key ऐप तक कभी नहीं पहुँचती।"
+nav: "Stream किया AI जवाब"
+icon: "bot"
+keywords: ["फ़ंक्शन","ai","llm","stream","sse","server-sent events","model","चैट","सीक्रेट key"]
+appliesTo: "Hosted"
+---
+
+model प्रोवाइडर की key ऐप में नहीं रहनी चाहिए: कोई भी उसे निकालकर आपका बजट खर्च कर सकता है। फ़ंक्शन key को सीक्रेट के रूप में रखता है, यूज़र का prompt लेता है, प्रोवाइडर को कॉल करता है और जवाब को टुकड़ा-टुकड़ा stream करता है, ताकि ऐप पहले शब्द तुरंत दिखा सके।
+
+## फ़ंक्शन \{#the-function\}
+
+यह टेम्प्लेट प्रोवाइडर की stream को बिना छेड़े आगे भेजता है: हर chunk प्रोवाइडर के भेजते ही ऐप तक पहुँचता है। जब ऐप चला जाए, तो फ़ंक्शन प्रोवाइडर वाली कॉल भी रोक देता है, इसलिए जिन टोकन को कोई नहीं पढ़ता उनका पैसा देना बंद हो जाता है।
+
+<FunctionTemplate id="ai-stream" />
+
+`AI_API_URL` को अपने प्रोवाइडर के server-sent events stream करने वाले chat एंडपॉइंट पर और `AI_API_KEY` को अपनी key पर सेट करें। `AI_MODEL` वैकल्पिक है। कॉल की बॉडी `{ "prompt": "..." }` होती है जिसमें अधिकतम 8,000 कैरेक्टर हों। फ़ंक्शन `--auth user` के साथ डिप्लॉय होता है, इसलिए सिर्फ़ साइन इन किए यूज़र आपका model बजट खर्च कर सकते हैं; क्लाइंट लाइब्रेरी साइन इन किए यूज़र का टोकन आपके लिए भेजती हैं।
+
+अगर आपने [egress allow-list](/docs/functions#outbound-calls-and-the-egress-allow-list) सीमित की है, तो प्रोवाइडर का host उसमें जोड़ें।
+
+## Stream के लिए अहम लिमिट \{#limits-that-matter-for-a-stream\}
+
+- **हर प्लान की wall clock लिमिट पूरी stream, बॉडी समेत, पर लागू होती है**: Free पर 30 सेकंड और पेड प्लान पर 150 सेकंड। लिमिट पर अब भी खुली stream काट दी जाती है। जवाब को इसके भीतर रखें, जैसे model से सीमित लंबाई माँगकर।
+- खुली stream अपने पूरे जीवन तक चल रही कॉल गिनी जाती है। एक प्रोजेक्ट Free पर एक साथ 2, Pro पर 10 और Enterprise पर 30 कॉल चला सकता है (डिफ़ॉल्ट रूप से); इससे ज़्यादा को 429 `rate_limited` मिलता है।
+- memory और CPU हर कॉल के हिसाब से हैं और छोटे हैं: टेम्प्लेट जवाब को memory में नहीं रखता।
+
+पूरी टेबल के लिए [लिमिट](/docs/functions-acceptable-use#limits-per-plan) देखें।
+
+## अपने ऐप में stream पढ़ें \{#read-the-stream-in-your-app\}
+
+जवाब वैसे ही आता है जैसे प्रोवाइडर भेजता है, आमतौर पर server-sent events (`data: ...` लाइनें)। उन्हें अपने प्रोवाइडर के डॉक्यूमेंटेशन के अनुसार parse करें।
+
+वेब या React Native में:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Flutter में:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+Swift में:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+Kotlin में:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` आपका अपना कोड है जो स्क्रीन पर टेक्स्ट जोड़ता है। समय लिमिट या कनेक्शन टूटने से बीच में कटी stream transport एरर पर खत्म होती है और कभी पूरे जवाब जैसी नहीं दिखती। React Native पर `stream` को ऐसा `fetch` चाहिए जो अपनी बॉडी stream करे; जहाँ ऐसा नहीं होता, पूरा जवाब एक ही chunk में आता है ([क्विकस्टार्ट](/docs/functions-quickstart#react-native-and-expo) देखें)।
+
+पहली byte से पहले की विफलता, जैसे अस्वीकृत कॉल या प्रोवाइडर का key ठुकराना, stream शुरू होने से पहले एक सामान्य एरर के रूप में लौटती है: प्रोवाइडर के मना करने पर टेम्प्लेट 502 `upstream_error` लौटाता है।

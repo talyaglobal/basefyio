@@ -1,0 +1,35 @@
+---
+title: "함수: 메일 보내기"
+heading: "메일 보내기"
+description: "basefyio 함수에서 메일 제공업체의 HTTPS API를 통해 트랜잭션 메일을 보냅니다. 아웃바운드 메일 포트는 닫혀 있으며 HTTPS를 사용합니다."
+nav: "메일 보내기"
+icon: "cloud"
+keywords: ["함수","이메일","메일","smtp","트랜잭션 메일","https api","발신 도메인"]
+appliesTo: "Hosted"
+---
+
+함수는 메일을 보낼 수 있지만 SMTP로는 보낼 수 없습니다. 아웃바운드 메일 포트(25, 465, 587)는 닫혀 있고, 함수는 80과 443 포트로만 인터넷에 접속합니다. 애플리케이션에 서비스를 제공하는 모든 업체가 제공하는 메일 제공업체의 HTTPS API를 사용하세요.
+
+## 함수 \{#the-function\}
+
+이 템플릿은 키를 bearer 토큰으로 사용해 제공업체의 HTTPS 엔드포인트로 메시지 하나를 보냅니다.
+
+<FunctionTemplate id="send-mail" />
+
+`MAIL_API_URL`에는 제공업체의 발송 엔드포인트를, `MAIL_API_KEY`에는 키를, `MAIL_FROM`에는 제공업체에서 인증한 도메인의 발신 주소를 설정하세요. 본문은 `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`이며, `subject`와 `text`, `html` 중 하나 이상이 필수입니다.
+
+대부분의 제공업체는 이 JSON 형식을 받습니다. 사용하는 업체의 필드 이름이 다르면 함수의 `message` 객체를 바꾸세요. [송신 허용 목록](/docs/functions#outbound-calls-and-the-egress-allow-list)을 좁혀 두었다면 제공업체의 호스트를 추가하세요.
+
+## 호출할 수 있는 대상 \{#who-may-call-it\}
+
+템플릿은 `key` 모드로 배포되므로, 앱에 포함되어 배포되는 프로젝트의 anon 키를 가진 사람은 누구나 메일 발송을 요청할 수 있습니다. 스팸 발송에 악용되지 않게 하려면 `--auth user`로 배포하고 보낼 내용을 제한하거나(예: 고정된 템플릿을 로그인한 사용자 본인의 주소로만), 다른 함수와 예약에서 service 키로만 호출하세요. 함수를 통한 스팸 발송은 허용되지 않습니다. [허용 사용 정책](/docs/functions-acceptable-use#acceptable-use)을 참조하세요.
+
+## 앱에서 호출하기 \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Flutter와 iOS 클라이언트도 같은 본문을 보냅니다. [함수 빠른 시작](/docs/functions-quickstart)을 참조하세요. 제공업체의 실패는 제공업체의 상태와 함께 502 `provider_rejected`로 돌아옵니다.

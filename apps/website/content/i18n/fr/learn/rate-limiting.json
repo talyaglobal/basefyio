@@ -1,0 +1,7 @@
+{
+  "term": "Limitation de débit",
+  "definition": "La limitation de débit restreint le nombre de requêtes qu’un client peut adresser à une API pendant une période donnée, pour protéger le backend contre les abus, la surcharge et les coûts incontrôlés.",
+  "body.0": "Un limiteur de débit compte les requêtes par client (par clé d’API, IP ou utilisateur) et rejette ou retarde celles au-delà d’un seuil, souvent avec une réponse 429 Too Many Requests.",
+  "body.1": "Les algorithmes courants comprennent les fenêtres fixes, les fenêtres glissantes et les seaux à jetons (token bucket). Les limites protègent les ressources partagées, assurent l’équité entre clients et contiennent l’impact des appelants défaillants ou malveillants.",
+  "body.2": "La limitation de débit complète l’authentification et le contrôle d’accès : les clés identifient les appelants, les politiques décident de ce qu’ils peuvent toucher et les limites plafonnent la fréquence de leurs demandes."
+}

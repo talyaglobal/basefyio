@@ -1,0 +1,19 @@
+{
+  "label": "Apps móviles",
+  "title": "Un backend para apps móviles: API REST, auth y almacenamiento",
+  "description": "Impulsa tu app iOS, Android o React Native con basefyio: base de datos propia, autenticación, archivos y una API REST a la que el SDK llama directamente. Sin código de servidor que mantener.",
+  "intro": "Las aplicaciones móviles necesitan un backend, pero no quieres operar servidores para cada endpoint. basefyio expone tus datos con una API REST segura que tu aplicación llama directamente, con autenticación y almacenamiento de archivos incluidos.",
+  "benefits.0.title": "Habla directamente con tus datos",
+  "benefits.0.body": "El SDK consulta tu base de datos por REST con filtros, orden e inclusión de tablas relacionadas: no hay endpoints a medida que desplegar para cada pantalla.",
+  "benefits.1.title": "Autenticación integrada",
+  "benefits.1.body": "Inicia la sesión de los usuarios con correo u OAuth y delimita sus datos con seguridad a nivel de fila, para que el cliente solo vea lo que debe.",
+  "benefits.2.title": "Archivos con URL firmadas",
+  "benefits.2.body": "Sube avatares y contenido multimedia a un almacenamiento compatible con S3 y sírvelos con URL de acceso controlado.",
+  "benefits.3.title": "REST apta para uso sin conexión",
+  "benefits.3.body": "HTTP y JSON estándar facilitan almacenar en caché, reintentar y sincronizar desde cualquier framework móvil.",
+  "codeTitle": "Obtener los datos de un usuario desde la app",
+  "faqs.0.question": "¿basefyio funciona con React Native y Flutter?",
+  "faqs.0.answer": "Sí. La API REST es HTTP/JSON sin más, así que cualquier framework móvil puede llamarla. El SDK basefyio-js funciona en entornos JavaScript y TypeScript, incluido React Native.",
+  "faqs.1.question": "¿Cómo protejo los datos a los que accede un cliente móvil?",
+  "faqs.1.answer": "Usa autenticación y seguridad a nivel de fila. Las políticas se ejecutan en la base de datos, así que incluso las llamadas directas a la API solo devuelven las filas que el usuario con sesión iniciada puede ver."
+}

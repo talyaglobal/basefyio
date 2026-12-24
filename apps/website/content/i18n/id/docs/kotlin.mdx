@@ -1,0 +1,131 @@
+---
+title: "Klien Kotlin"
+heading: "Klien Kotlin untuk Android dan JVM"
+description: "Klien Kotlin basefyio untuk aplikasi Android dan JVM: instal dengan Gradle, query tabel, login-kan pengguna, pakai penyimpanan, dan panggil Fungsi dengan error bertipe serta jawaban yang dialirkan sebagai Flow."
+nav: "Kotlin"
+icon: "code"
+keywords: ["kotlin","android","jvm","gradle","coroutines","flow","ktor","fungsi","invoke","stream"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Klien Kotlin berbicara dengan satu proyek: ia me-login-kan pengguna dan menjaga sesinya, membaca dan menulis tabel, menjalankan SQL dengan nilai terikat, mengelola penyimpanan, dan memanggil Fungsi Anda. Setiap panggilan adalah fungsi `suspend`, jawaban yang dialirkan adalah `Flow`, dan JSON diproses lewat kotlinx.serialization. Ia berjalan di Android dan di JVM apa pun (Java 8 ke atas); sumbernya ada di `packages/sdk-kotlin` pada repositori basefyio.
+
+## Instal \{#install\}
+
+Paketnya ada di Maven Central sebagai `com.basefyio:basefyio-kotlin` (versi 0.1.0). Pastikan `mavenCentral()` ada di repositori Anda, lalu tambahkan ke modul:
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+Di Android, tambahkan `<uses-permission android:name="android.permission.INTERNET" />` ke manifest dan panggil klien dari sebuah coroutine seperti `viewModelScope` atau `lifecycleScope`. Untuk membangun klien dari sumbernya, klon `https://github.com/talyaglobal/basefyio` dan tambahkan `includeBuild("../basefyio/packages/sdk-kotlin")` ke `settings.gradle.kts` (atau jalankan `./gradlew publishToMavenLocal` di `packages/sdk-kotlin` dan gunakan `mavenLocal()`).
+
+## Membuat klien \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+Buat satu klien untuk aplikasi dan pertahankan. Key proyek dikirim di header `apikey` pada setiap request; setelah login, token pengguna ditambahkan sebagai `Authorization: Bearer …`. `bf.close()` menghentikan stream yang terbuka dan menutup klien HTTP yang dibuatnya.
+
+## Tabel \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+Baris kembali sebagai `JsonObject` kotlinx.serialization; `decode<T>()` mengubahnya menjadi class Anda. Sebuah pembacaan mengembalikan paling banyak 1000 baris per request, jadi lakukan paginasi dengan `range` atau `offset`. Kesalahan dalam query (operator filter yang tidak dikenal, limit negatif) dilempar oleh `execute()` sebelum request apa pun dikirim.
+
+## Login pengguna \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+Token yang hampir kedaluwarsa disegarkan tepat sebelum dipakai, satu kali saja meskipun beberapa panggilan memerlukannya sekaligus. Penyegaran yang ditolak server mengakhiri sesi; kegagalan jaringan mempertahankannya sehingga Anda dapat mencoba lagi. `signUp` menerima `firstName`, `lastName`, dan `captchaToken` yang opsional.
+
+## Penyimpanan \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## Fungsi \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+Panggilan yang gagal melempar salah satu dari tiga subclass `FunctionsException`, sehingga jawaban platform tidak pernah dikira jawaban fungsi Anda sendiri:
+
+| Exception | Arti |
+| --- | --- |
+| `FunctionsRelayException` | yang menjawab platform, bukan fungsi Anda; `code` adalah kode relay (`function_not_found`, `rate_limited`, `team_capacity`, `function_timeout`, dan lainnya di [halaman pemecahan masalah](/docs/functions-troubleshooting)), dan `RelayErrorCode` menamainya |
+| `FunctionsHttpException` | fungsi Anda menjawab dengan status non-2xx; `response` menyimpan status, header, dan body-nya |
+| `FunctionsTransportException` | tidak ada jawaban: kegagalan jaringan atau timeout |
+
+Ketiganya adalah `BasefyioException`, dan `kind` (`RELAY`, `HTTP`, `TRANSPORT`) juga membedakannya. Tanpa argumen tipe, `invoke` mengembalikan `FunctionResponse` dengan `status`, `headers`, `data`, `text`, `json()`, `decode<T>()`, dan `value`. Body berupa `FunctionBody.json(...)` (nilai `@Serializable`, `JsonElement`, atau map dan list biasa), `FunctionBody.text(...)`, atau `FunctionBody.bytes(bytes, contentType)`. Anda dapat meneruskan `method` (bawaan `POST`), `query`, `headers`, dan `timeout` (bawaan 150 dtk). Tidak ada percobaan ulang otomatis.
+
+### Jawaban yang dialirkan \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+`stream` kembali begitu header tiba; `timeout`-nya hanya mencakup penantian itu. `chunks` adalah `Flow<ByteArray>` yang mengirim setiap potongan saat tiba, dan hanya dapat dikumpulkan satu kali. Menghentikan pengumpulan lebih awal atau menutup stream akan menghentikan request. Body yang terputus mengakhiri flow dengan `FunctionsTransportException`, tidak pernah seolah-olah lengkap. Membatalkan coroutine yang membuat panggilan akan membatalkan request dan melempar `CancellationException`, seperti pada coroutine mana pun.
+
+## Engine HTTP \{#http-engine\}
+
+Klien memakai Ktor dengan OkHttp, dan tidak menetapkan timeout request atau socket sendiri pada engine, sehingga panggilan panjang atau stream yang sunyi tidak diputus; panggilan Fungsi menerapkan timeout-nya sendiri. Untuk memakai engine lain, proxy, atau plugin Anda sendiri, teruskan `httpClient = HttpClient(...)`. Klien yang Anda teruskan dipakai apa adanya: beri timeout yang tidak lebih pendek dari panggilan fungsi terpanjang Anda.
+
+## Belum tersedia \{#not-included-yet\}
+
+Realtime dan passkey. Untuk keduanya, gunakan route HTTP di dokumentasi [Waktu nyata](/docs/realtime) dan [Autentikasi](/docs/auth).

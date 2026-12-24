@@ -1,0 +1,75 @@
+---
+title: "Fonksiyonlar: akışlı yapay zekâ yanıtı"
+heading: "Akışlı yapay zekâ yanıtı"
+description: "Gizli anahtarınızla bir basefyio Fonksiyonu'ndan model API'sini çağırın ve yanıtı üretildikçe web, Flutter, iOS veya Android uygulamanıza akış olarak gönderin. Anahtar uygulamaya asla ulaşmaz."
+nav: "Akışlı yapay zekâ yanıtı"
+icon: "bot"
+keywords: ["fonksiyonlar","yapay zekâ","llm","stream","sse","server-sent events","model","sohbet","gizli anahtar"]
+appliesTo: "Hosted"
+---
+
+Model sağlayıcısının anahtarı bir uygulamada durmamalıdır: herkes onu alıp bütçenizi harcayabilir. Fonksiyon anahtarı secret olarak tutar, kullanıcının istemini alır, sağlayıcıyı çağırır ve yanıtı parça parça geri akıtır; böylece uygulama ilk sözcükleri hemen gösterebilir.
+
+## Fonksiyon \{#the-function\}
+
+Şablon, sağlayıcının akışını dokunmadan geçirir: her parça, sağlayıcı gönderir göndermez uygulamaya ulaşır. Uygulama ayrıldığında fonksiyon sağlayıcı çağrısını da durdurur; böylece kimsenin okumadığı token'lar için ödeme yapmayı bırakırsınız.
+
+<FunctionTemplate id="ai-stream" />
+
+`AI_API_URL` değerini sağlayıcınızın server-sent events akışı yapan sohbet endpoint’ine, `AI_API_KEY` değerini de anahtarınıza ayarlayın. `AI_MODEL` isteğe bağlıdır. Çağrı gövdesi en fazla 8.000 karakterle `{ "prompt": "..." }` biçimindedir. Fonksiyon `--auth user` ile deploy edilir; bu yüzden model bütçenizi yalnızca giriş yapmış kullanıcılar harcayabilir. İstemci kütüphaneleri giriş yapmış kullanıcının token'ını sizin için gönderir.
+
+Çıkış izin listenizi daralttıysanız sağlayıcının sunucusunu [çıkış izin listenize](/docs/functions#outbound-calls-and-the-egress-allow-list) ekleyin.
+
+## Akış için önemli limitler \{#limits-that-matter-for-a-stream\}
+
+- **Plan başına gerçek süre limiti, gövde dahil tüm akışı kapsar**: Free planda 30 sn, ücretli planlarda 150 sn. Limitte hâlâ açık olan akış kesilir. Yanıtları bu süre içinde tutun; örneğin modelden sınırlı uzunlukta yanıt isteyin.
+- Açık bir akış, ömrü boyunca süren bir çağrı olarak sayılır. Bir proje aynı anda Free planda 2, Pro planda 10, Enterprise planda (varsayılan olarak) 30 çağrı çalıştırabilir; fazlası 429 `rate_limited` alır.
+- Bellek ve CPU çağrı başınadır ve küçüktür: şablon yanıtı bellekte tutmaz.
+
+Tam tablo için [limitler](/docs/functions-acceptable-use#limits-per-plan) bölümüne bakın.
+
+## Akışı uygulamanızda okuyun \{#read-the-stream-in-your-app\}
+
+Yanıt sağlayıcının gönderdiği biçimde gelir; genellikle server-sent events (`data: ...` satırları) olarak. Onları sağlayıcınızın belgelediği şekilde ayrıştırın.
+
+Web'de veya React Native'de:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Flutter'da:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+Swift'te:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+Kotlin'de:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render`, metni ekrana ekleyen kendi kodunuzu temsil eder. Süre limiti veya kopan bir bağlantı yüzünden yarıda kesilen bir akış, bir aktarım hatasıyla biter ve asla tamamlanmış bir yanıt gibi görünmez. React Native'de `stream`, gövdesini akıtan bir `fetch` gerektirir; bunun olmadığı yerde yanıtın tamamı tek parça halinde gelir (bkz. [hızlı başlangıç](/docs/functions-quickstart#react-native-and-expo)).
+
+İlk bayttan önceki bir hata (reddedilen bir çağrı veya sağlayıcının anahtarı reddetmesi gibi) akış başlamadan sıradan bir hata olarak döner: sağlayıcı reddettiğinde şablon 502 `upstream_error` yanıtı verir.

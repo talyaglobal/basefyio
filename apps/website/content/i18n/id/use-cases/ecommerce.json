@@ -1,0 +1,19 @@
+{
+  "label": "E-commerce",
+  "title": "Backend untuk E-commerce — Produk, Pesanan, dan Autentikasi",
+  "description": "Bangun backend toko online dengan basefyio: produk dan pesanan relasional, integritas transaksi, autentikasi pelanggan, dan REST API untuk etalase Anda.",
+  "intro": "E-commerce pada dasarnya relasional — produk, varian, keranjang, pesanan, dan pelanggan saling merujuk. basefyio memberi Anda database relasional dengan transaksi dan constraint, sehingga katalog dan checkout tetap konsisten, plus autentikasi dan API untuk etalase.",
+  "benefits.0.title": "Checkout transaksional",
+  "benefits.0.body": "Gunakan transaksi database sehingga pesanan dan item di dalamnya di-commit semua atau di-rollback semua — tanpa keranjang yang tertulis setengah.",
+  "benefits.1.title": "Katalog relasional",
+  "benefits.1.body": "Modelkan produk, varian, kategori, dan inventaris dengan foreign key dan constraint asli, bukan dokumen denormalisasi yang rapuh.",
+  "benefits.2.title": "Akun pelanggan bawaan",
+  "benefits.2.body": "Login email dan OAuth untuk pembeli, dengan row-level security sehingga pelanggan hanya melihat pesanan mereka sendiri.",
+  "benefits.3.title": "Query etalase yang cepat",
+  "benefits.3.body": "Filter, urutkan, dan paginasikan katalog lewat REST API, dan sertakan data terkait seperti varian dalam satu request.",
+  "codeTitle": "Buat pesanan secara atomik",
+  "faqs.0.question": "Apakah basefyio bisa menangani inventaris dan pesanan secara konsisten?",
+  "faqs.0.answer": "Bisa. Transaksi database dan constraint menjaga pesanan, item pesanan, dan inventaris tetap konsisten, sesuatu yang sulit dijamin di database dokumen.",
+  "faqs.1.question": "Bagaimana agar pelanggan hanya melihat pesanan mereka sendiri?",
+  "faqs.1.answer": "Aktifkan row-level security dan tulis policy yang berpatokan pada pelanggan yang terautentikasi, sehingga REST API hanya pernah mengembalikan pesanan pelanggan tersebut."
+}

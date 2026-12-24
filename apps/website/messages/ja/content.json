@@ -128,7 +128,13 @@
       "start": "自分のプロダクトに最も近いユースケースから読み始め、そこからドキュメントへのリンクをたどってください。"
     },
     "usesLabel": "使用する機能",
-    "uses": "使用機能："
+    "uses": "使用機能：",
+    "capability": {
+      "database": "データベース",
+      "auth": "認証",
+      "storage": "ストレージ",
+      "restApi": "REST API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "各項目では、その概念がbasefyioでどう現れるかも示し、該当する場合はプランのデフォルト上限を記載します。",
       "browse": "下の一覧をアルファベット順にたどるか、各項目の末尾にある関連用語をご覧ください。"
     }
-  }
+  },
+  "planLine": "Freeプラン：{freePrice}、プロジェクト{freeProjects, plural, other {#件}}、チームメンバー{freeMembers, plural, other {#人}}、データベース{freeDatabaseGb, number} GB、ファイルストレージ{freeStorageGb, number} GB、APIリクエストは月{freeRequests, plural, other {#件}}、月間アクティブユーザー{freeUsers, plural, other {#人}}。上限は組織ごとに適用されます。有料プランは月額{proPrice}から（Pro、ローンチ特別価格）。"
 }

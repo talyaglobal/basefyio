@@ -1,0 +1,79 @@
+---
+title: "API-токены"
+heading: "API-токены"
+description: "Управляйте своим аккаунтом basefyio и проектами из скриптов и агентов с помощью API-токенов: какие маршруты принимают токен, какое разрешение нужно каждому и как токен остаётся в пределах своей команды."
+nav: "API-токены"
+icon: "key"
+keywords: ["bf_pat","персональный токен доступа","разрешения","scopes","автоматизация","ci","api управления","ограничение команды"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API-токен (`bf_pat_…`) позволяет скрипту, задаче CI или ИИ-агенту управлять вашим аккаунтом и проектами без входа в панель управления. У каждого токена есть набор разрешений (scopes) и, при желании, команда: он может делать то, что позволяют эти разрешения, внутри этой команды — и ничего больше.
+
+API-токены предназначены для API управления. Трафик данных самого приложения (строки, хранилище, SQL, аутентификация) использует ключи проекта; см. [Справочник API](/docs/api).
+
+## Создание токена \{#create-a-token\}
+
+Откройте **Аккаунт → API-токены** и выберите **Создать токен**. Дайте токену название, включите только нужные разрешения, выберите команду, если он должен оставаться в её пределах, и задайте срок действия для автоматизации. Токен показывается один раз — сразу скопируйте его. Потерянные токены не восстанавливаются, а перевыпускаются.
+
+## Использование \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## Где принимается токен \{#where-a-token-is-accepted\}
+
+Для чтения (`GET`) нужно разрешение `:read` соответствующей области; для создания, изменения и удаления (`POST`, `PUT`, `PATCH`, `DELETE`) — разрешение `:write`.
+
+| Область | Маршруты | Разрешения |
+| --- | --- | --- |
+| Проекты | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| Настройки проекта | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| Учётные данные | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| Объекты базы данных | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| Импорт данных | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| Экспорт, бэкапы, восстановление | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| Активность | `/api/projects/:id/activity` | `logs:read` |
+| Эмбеддинги | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| Реальное время | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| Интеграции | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| Команды | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| Оплата (только чтение) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| Уведомления | `/api/notifications` | `account:read · account:write` |
+| Отзывы | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### Только сессия панели управления \{#always-a-dashboard-session\}
+
+Это отвечает `403` на любой токен, какими бы ни были его разрешения:
+
+- создание, перевыпуск, перечисление и отзыв API-токенов
+- вход, профиль, MFA и организации
+- любые изменения оплаты: оформление заказа, способы оплаты, смена тарифа, отмена или возобновление
+- создание, удаление и выход из команды, передача владения, изменение настроек безопасности или прав ролей команды, ответ на приглашение и перенос проекта в другую команду
+- ассистент панели управления, поиск и подсказки
+
+Маршруты к собственным данным проекта (таблицы, строки, хранилище, SQL, потоки) принимают ключи проекта, а не API-токен. Агент, которому нужен доступ к SQL или данным по токену, может использовать [MCP-сервер](/docs/mcp).
+
+В форме токена всё ещё перечислены `sql:read` и `storage:read` с пометкой **Только MCP**: они открывают MCP-инструменты `query_sql`, `list_migrations`, `list_buckets` и `list_objects` и ничего больше. Вызов REST-маршрутов SQL или хранилища с токеном возвращает `403 API tokens are not accepted on this route`.
+
+## Как обеспечивается доступ \{#how-access-is-enforced\}
+
+- **По умолчанию закрыто.** Маршрут принимает токен, только если в нём указано нужное разрешение. Любой маршрут, где этого нет, отклоняется с `403`, поэтому новая функция никогда не станет случайно доступна по токену.
+- **Ограничение команды.** Токен, созданный для одной команды, получает `403` `This API token is limited to another team.` для любого проекта или команды другой команды, а списки показывают только его команду, даже если вы состоите в нескольких.
+- **Ваши права и не больше.** Токен действует от вашего имени: он достаёт только до команд, участником которых вы являетесь, и ваша роль в команде по-прежнему применяется к каждому действию.
+
+## Ошибки \{#errors\}
+
+| Статус | Значение |
+| --- | --- |
+| `401` | Отсутствующий, недействительный, отозванный или истёкший токен |
+| `403` | У токена нет разрешения (`API token is missing required scope(s): …`), маршрут требует сессии панели управления или цель принадлежит другой команде |
+| `404` | Проект или ресурс не принадлежит команде, доступной этому токену |

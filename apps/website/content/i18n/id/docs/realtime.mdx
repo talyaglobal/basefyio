@@ -1,0 +1,204 @@
+---
+title: "Waktu nyata"
+heading: "Waktu nyata"
+description: "Berlangganan event INSERT/UPDATE/DELETE secara langsung pada tabel dan koleksi basefyio Anda dengan SDK atau EventSource biasa."
+nav: "Waktu nyata"
+icon: "radio"
+keywords: ["waktu nyata","berlangganan","event langsung","insert","update","delete","websocket","sse"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Berlangganan perubahan data secara langsung — setiap INSERT, UPDATE, dan DELETE pada tabel atau koleksi yang diaktifkan dikirim ke client yang tersambung begitu terjadi. Tanpa polling.
+
+## 1. Aktifkan waktu nyata per tabel \{#1-enable-realtime-per-table\}
+
+Secara default tidak ada yang disiarkan. Buka halaman **Waktu nyata** proyek Anda (menu kiri) dan nyalakan tabel atau koleksi yang harus disiarkan aplikasi Anda. Ini opt-in eksplisit: event perubahan membawa baris yang ditulis (lihat Payload perubahan). Pada tabel dengan row-level security, setiap subscriber diperiksa dengan role-nya sendiri: subscriber `anon` atau `authenticated` hanya menerima perubahan yang diizinkan policy SELECT-nya. DELETE diperiksa dengan cara yang sama: baris yang dihapus dievaluasi terhadap policy SELECT tabel untuk setiap subscriber, dan hanya subscriber yang bisa membacanya yang menerima event tersebut, beserta seluruh baris yang dihapus. Service key menerima setiap perubahan. Tabel dengan row-level security tetapi tanpa primary key tidak bisa diperiksa, sehingga perubahannya hanya sampai ke service key. Tabel tanpa row-level security disiarkan ke setiap subscriber yang memegang API key proyek. Self-hosting: pengaturan `REALTIME_RLS_FILTER` pada API menentukan siapa yang diperiksa (`all`, default, memeriksa setiap subscriber termasuk anon key; `jwt` hanya memeriksa subscriber yang mengirim access token; `off` mematikan pemeriksaan). SQL hanya disiarkan seperti dijelaskan di Apa yang memicu event (satu penulisan yang diakhiri `RETURNING`); SQL mentah dari luar platform tidak disiarkan kecuali proyek membaca event-nya dari log database.
+
+## 2. Berlangganan dengan SDK \{#2-subscribe-with-the-sdk\}
+
+```ts
+import { createClient } from 'basefyio-js';
+
+const bf = createClient({ apiUrl, projectId, apiKey });
+
+const sub = bf.realtime.subscribe(
+  { table: 'orders', event: 'INSERT' },
+  (change) => {
+    console.log('new order:', change.new);
+  },
+);
+
+// NoSQL collections work the same way:
+bf.realtime.subscribe({ collection: 'messages' }, (change) => {
+  console.log(change.type, change.new ?? change.old);
+});
+
+// Stop listening:
+sub.unsubscribe();
+```
+
+`event` memfilter menurut jenis perubahan (`INSERT`, `UPDATE`, `DELETE`, atau `*` untuk semua — default). Hilangkan `table`/`collection` untuk menerima event dari setiap entitas yang diaktifkan. SDK tersambung ulang secara otomatis dengan exponential backoff dan, mulai versi 2.14.1, kemudian menerima event yang terlewat (lihat [Channel, peringatan, dan melanjutkan](#channels-warnings-and-resuming)).
+
+`filter` mempersempit langganan di sisi server, sehingga hanya baris yang cocok yang dikirim: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operatornya adalah `eq`, `neq`, dan `in.(a,b)`; kirim array untuk beberapa filter (semua harus cocok, paling banyak empat). Pada level protokol, ini adalah parameter query `filter` pada stream yang bisa diulang. Dokumen koleksi dicocokkan pada field di dalam `data`. Event yang barisnya tidak membawa kolom yang difilter (yang ditandai `partial`, seperti `DELETE … RETURNING id` lewat SQL) tidak cocok, jadi tulislah dengan `RETURNING *` (default SDK) bila subscriber memakai filter. Filter berlaku untuk setiap key, termasuk service key. Filter hanya mempersempit: row-level security tetap menentukan apa yang boleh dilihat setiap subscriber.
+
+## Payload perubahan \{#change-payload\}
+
+```text
+{
+  "eventId": "9b2f…",
+  "type": "UPDATE",            // INSERT | UPDATE | DELETE
+  "kind": "table",             // table | collection
+  "entity": "orders",
+  "new": { "id": 42, "status": "paid", … },   // null on DELETE
+  "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
+}
+```
+
+`old` pada `UPDATE` hanya membawa primary key, tidak pernah nilai sebelumnya; pada `DELETE`, isinya adalah baris yang dihapus sebagaimana dikembalikan oleh penulisan itu. Penulisan lewat REST, SDK builder, Editor Tabel, dan koleksi mengembalikan seluruh baris. Penulisan SQL hanya mengembalikan kolom yang disebut `RETURNING`-nya, sehingga `DELETE … RETURNING id` menerbitkan `old: { "id": 7 }`; event itu lalu mencantumkan kolom yang tidak dimilikinya di `partial`. Gunakan `RETURNING *` bila subscriber memerlukan seluruh baris. Pada tabel dengan row-level security, `DELETE` yang ditandai `partial` hanya sampai ke service key: policy-nya tidak bisa dinilai pada nilai yang hilang. Daftar `RETURNING` yang berisi apa pun selain `*` dan nama kolom biasa (ekspresi, alias seperti `RETURNING 7 AS id`), `UPDATE … FROM`, dan `DELETE … USING` tidak menerbitkan apa pun, sehingga event selalu membawa nilai milik tabel itu sendiri. Event diterbitkan oleh platform saat menulis perubahan, bukan dibaca dari write-ahead log, sehingga pengaturan `REPLICA IDENTITY` pada tabel tidak mengubahnya. Nilai `bigint` yang ditulis lewat REST API tiba sebagai angka JSON; nilai yang ditulis di Editor Tabel pada dashboard bisa tiba sebagai string (`"1001"`), jadi bandingkan id dengan `String(id)` atau parse terlebih dahulu.
+
+## EventSource biasa (tanpa SDK) \{#plain-eventsource-no-sdk\}
+
+```ts
+const url = '{{API_URL}}/api/realtime/v1/stream'
+  + '?apikey=<anon-key>'
+  + '&channels=table:orders,collection:messages';
+
+const es = new EventSource(url);
+es.addEventListener('data_change', (e) => {
+  const change = JSON.parse(e.data);
+  console.log(change.type, change.entity, change.new);
+});
+```
+
+API key dikirim sebagai parameter query karena EventSource tidak bisa mengatur header, jadi gunakan anon key di sini: key service-role ditolak di query string (401) dan hanya bisa dikirim di header `apikey`, yang tidak bisa dilakukan EventSource biasa. Event `ping` tiba setiap 25 detik untuk menjaga koneksi tetap hidup.
+
+## Pengguna yang masuk: tiket stream dan kedaluwarsa token \{#signed-in-users-stream-tickets-and-token-expiry\}
+
+Untuk berlangganan sebagai pengguna yang masuk tanpa menaruh access token di URL (URL berakhir di log proxy dan riwayat browser), tukarkan dulu token itu dengan tiket:
+
+```ts
+const { ticket } = await fetch('{{API_URL}}/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  '{{API_URL}}/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);
+```
+
+Sebuah tiket berlaku satu kali dan hanya selama 60 detik; ambil yang baru untuk setiap koneksi. `?access_token=` masih berfungsi. SDK memakai tiket pada transport EventSource-nya dan mengirim token sebagai header pada transport fetch-nya.
+
+Stream yang dibuka dengan token pengguna berakhir saat token itu kedaluwarsa: frame terakhirnya adalah `token_expired`, dan tersambung ulang memerlukan token baru (token kedaluwarsa ditolak dengan `401`). Frame `ready` memberi tahu kapan, sebagai `expiresAt`. SDK tersambung ulang dengan token yang diperbarui secara otomatis. Logout (atau mencabut sesi di dashboard) juga mengakhiri stream sesi yang masih terbuka, dalam waktu sekitar 30 detik, dengan frame `token_expired` yang `reason`-nya `session_revoked`.
+
+## Channel, peringatan, dan melanjutkan \{#channels-warnings-and-resuming\}
+
+- `channels` harus berupa `table:<name>`, `collection:<name>`, atau `broadcast:<name>`. Selain itu mengembalikan `400` yang menyebutkan entri yang salah; entri itu tidak lagi dibaca sebagai "semua tabel".
+- Tabel atau koleksi yang waktu nyatanya tidak diaktifkan (atau tidak ada) tetap diterima: event `ready` mencantumkannya di bawah `inactive` dan event `warning` dikirim. Tambahkan `&strict=true` agar mendapat `404`.
+- Ketika Data API proyek dimatikan, stream dengan channel `table:` atau `collection:`, atau tanpa `channels`, mengembalikan `403` dengan kode `DATA_API_DISABLED` untuk setiap key, termasuk service key. Stream yang semua channel-nya channel `broadcast:` tetap berfungsi.
+- Perubahan data dan broadcast membawa `id:` SSE. Setelah koneksi terputus, EventSource di browser tersambung ulang dengan `Last-Event-ID` dan menerima apa yang terlewat (disimpan sekitar dua menit, hingga 500 event per proyek); client lain bisa mengirim `last_event_id` sebagai parameter query. Bila id-nya terlalu lama, Anda mendapat `warning` dengan kode `replay_gap`: muat ulang apa yang Anda tampilkan.
+- Melanjutkan mencakup event tabel dan koleksi maupun pesan broadcast, pada `GET /api/realtime/v1/stream` (stream yang dipakai SDK), dalam jendela waktu yang sama. Tidak ada yang disimpan di luar itu: broadcast bersifat kirim lalu lupakan, pesan yang dikirim saat tidak ada yang mendengarkan hilang begitu jendela itu lewat, dan client yang tersambung ulang setelah lebih dari sekitar dua menit, atau setelah 500 event yang lebih baru di proyek, harus memuat ulang state-nya. Inspektur *Event langsung* di dashboard memakai stream terpisah yang tidak bisa dilanjutkan.
+
+## Apa yang memicu event \{#what-triggers-events\}
+
+- Penulisan lewat REST API (`POST/PATCH/DELETE /api/rest/v1/{table}`)
+- Penulisan lewat SDK (insert, update, upsert, dan delete dengan `bf.from(...)`)
+- Edit di editor tabel dan dokumen koleksi pada dashboard
+- Penulisan REST pada koleksi (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); insert menjawab `{ count, ids }` dengan id dokumen baru
+- Satu `INSERT`, `UPDATE`, atau `DELETE` yang dikirim lewat SQL API (`bf.sql()`, editor SQL) dan diakhiri `RETURNING`: satu event per baris yang dikembalikan
+
+Secara default, event dihasilkan di lapisan API dari baris yang dikembalikan penulisan, bukan dari write-ahead log (sumber log database yang opt-in di bawah mengubah hal ini). SQL tanpa `RETURNING` (atau dengan `RETURNING` yang bukan kolom biasa), skrip multi-pernyataan, `WITH … INSERT`, tabel di luar skema `public` (termasuk penulisan lewat Editor Tabel), dan penulisan dari client SQL eksternal (psql, ORM lewat connection string, trigger) **tidak** disiarkan. Tambahkan `RETURNING *` pada penulisan buatan tangan yang harus sampai ke subscriber. Baris yang ditulis oleh trigger atau fungsi database juga tidak disiarkan. Upsert dilaporkan sebagai `INSERT` dengan `upsert: true`: barisnya mungkin sudah ada, jadi ganti berdasarkan primary key, jangan ditambahkan.
+
+### Event dari log database (opt-in) \{#events-from-the-database-log-opt-in\}
+
+Sebuah proyek bisa membaca event-nya dari log perubahan database, sehingga penulisan dari psql, ORM, trigger, dan fungsi juga terkirim. Fitur ini nonaktif secara default, per proyek, dan hanya muncul di halaman Waktu nyata pada dashboard bila paket Anda dan server mengizinkannya. Pengiriman bersifat best effort dengan celah yang diumumkan: restart atau kelebihan beban mengirim event `warning` dengan kode `stream_gap` atau `changes_skipped`, dan Anda perlu memuat ulang apa yang Anda tampilkan. Setelah tersambung ulang, sebuah event bisa tiba lebih dari sekali, jadi tangani event secara idempoten.
+
+```ts
+bf.realtime.subscribe(
+  { table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() },
+  (change) => refresh(change),
+);
+```
+
+"Nilai sebelumnya" adalah sakelar per tabel yang memasukkan seluruh baris lama ke `old` pada UPDATE dan DELETE. Sakelar ini mengatur `REPLICA IDENTITY FULL`, sehingga Postgres menulis baris lama secara penuh ke log-nya untuk setiap update dan delete pada tabel itu: volume log dan I/O bertambah. DELETE pada tabel dengan row level security tetap hanya sampai ke subscriber yang bisa membaca barisnya. Postgres self-hosted mempertahankan `wal_level=replica` kecuali Anda melakukan opt-in (lihat referensi konfigurasi).
+
+## Presence \{#presence\}
+
+Tambahkan `presence=<key>` ke stream (atau `presence=auto` dengan pengguna yang masuk, yang memakai id pengguna) untuk bergabung sebagai anggota di setiap channel pada stream; `presence_meta` adalah objek JSON berukuran paling besar 1 KB yang ditampilkan kepada yang lain. Key harus cocok dengan `^[A-Za-z0-9_.:@-]{1,128}$` dan presence memerlukan `channels` yang eksplisit. Semua yang ada di channel menerima event `presence`: `join` dan `leave` (`{ type, channel, key, meta, at }`), dan hanya yang baru bergabung menerima `sync` berisi `members`. Anggota yang heartbeat-nya berhenti akan keluar setelah sekitar 90 detik.
+
+Key dipilih oleh client, jadi tidak membuktikan apa pun: pengguna yang masuk bisa memilih key apa saja, termasuk id pengguna lain, dan dua koneksi dengan satu key dihitung sebagai satu anggota. Untuk anggota yang masuk, server menambahkan `verified_user_id` ke `meta`-nya (dan membuang yang dikirim sendiri oleh client): kenali pengguna lewat field itu, jangan pernah lewat key, dan jangan pernah menampilkan key sebagai identitas pengguna. Setiap pendengar sebuah channel menerima frame presence-nya, termasuk pendengar yang mungkin tidak boleh menjadi anggota presence menurut aturan akses channel di bawah; jangan menaruh data di `presence_meta` yang tidak boleh dilihat semua pendengar.
+
+### Presence dengan SDK \{#presence-sdk\}
+
+Objek channel bergabung ke presence dan menyimpan daftar anggota untuk Anda. `presenceKey` dan `presenceMeta` diatur saat channel dibuat; `'auto'` memakai id pengguna yang masuk.
+
+```ts
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => render(room.presenceState()))
+  .on('presence', { event: 'join' }, (e) => console.log('joined', e.key, e.meta))
+  .on('presence', { event: 'leave' }, (e) => console.log('left', e.key))
+await room.subscribe()
+
+room.presenceState()   // [{ key, meta?, lastSeen }]: the members on the channel right now
+
+// Join (or change the meta) after the channel is open, and leave again while staying subscribed
+await room.track({ status: 'typing' })
+await room.untrack()
+```
+
+`track(meta?)` bergabung ke presence dengan key channel (atau `'auto'`) dan menyambungkan ulang stream bila sudah terbuka; `untrack()` keluar dari presence tetapi channel tetap dilanggan. `presenceState()` selalu diperbarui dari event `sync`, `join`, dan `leave`. Aturan key, ukuran meta, dan anggota sama seperti di atas.
+
+Tabel atau koleksi juga bisa diikuti pada channel yang sama, sehingga satu koneksi melayani satu layar: `room.on('data_change', { table: 'orders', event: 'INSERT' }, cb)`. Untuk mengikuti baris satu entitas dari client tanpa menyebut channel, gunakan `bf.tables.orders.on(filter, handler)` atau `bf.db.users.on(filter, handler)` (lihat [Koleksi vs Entitas](/docs/document-stores)).
+
+## Broadcast \{#broadcast\}
+
+```http
+POST /api/realtime/v1/broadcast
+apikey: <anon-key>
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
+```
+
+Setiap subscriber `broadcast:room-1` menerima event `broadcast` `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` adalah id pengguna pengirim yang masuk (tidak ada untuk pengirim dengan anon key). `from` mencegah koneksi Anda sendiri menerimanya. Nama channel harus cocok dengan `^[A-Za-z0-9_.:-]{1,128}$`, nama event dengan `^[A-Za-z0-9_.:-]{1,64}$`, dan payload paling besar 64 KB (`413` bila melebihi). Batas laju: 600 per menit per pengirim, 6000 per menit per proyek (`429`). Tidak ada yang disimpan.
+
+Dengan SDK: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, lalu `await room.subscribe()` dan `room.send({ event: 'cursor', payload })`.
+
+## Batas \{#limits\}
+
+| Batas | Nilai | Bila terlampaui |
+| --- | --- | --- |
+| Payload broadcast | 64 KB (body JSON dari `payload`) | `413` |
+| Nama channel / event broadcast | channel `^[A-Za-z0-9_.:-]{1,128}$`, event `^[A-Za-z0-9_.:-]{1,64}$` | `400` |
+| Broadcast per pengirim | 600 per menit (pengguna yang masuk, jika tidak ada maka IP client); service key tidak dibatasi per pengirim | `429` |
+| Broadcast per proyek | 6000 per menit | `429` |
+| Key presence | `^[A-Za-z0-9_.:@-]{1,128}$` | `400` |
+| Meta presence | 1 KB JSON | `400` |
+| Anggota presence yang dicantumkan pada channel | 1000 dalam event `sync`; pada channel yang lebih besar, event membawa 1000 pertama dan flag `truncated: true` | sisanya tidak dicantumkan |
+| Timeout presence | anggota yang heartbeat-nya berhenti akan keluar setelah sekitar 90 detik | event `leave` |
+| Jendela replay | sekitar 2 menit (120 dtk) dan paling banyak 500 event per proyek | `warning` dengan kode `replay_gap` |
+| Heartbeat stream | setiap 25 detik | tidak ada |
+
+Penghitung broadcast berupa jendela satu menit yang dimulai pada panggilan pertama, sehingga `429` hilang dalam satu menit; `429` untuk broadcast tidak membawa header `Retry-After`. Jawaban yang membawa `Retry-After` (dan `RateLimit-*`), seperti penolakan trafik karena paket, bisa dibaca dari kode browser. Server self-hosted bisa mengubah nilai broadcast, replay, dan presence dengan variabel lingkungan (`REALTIME_BROADCAST_MAX_BYTES`, `REALTIME_BROADCAST_RATE_PER_MIN`, `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN`, `REALTIME_REPLAY_WINDOW_SEC`, `REALTIME_REPLAY_MAX_EVENTS`, `REALTIME_PRESENCE_TTL_SEC`). Request waktu nyata juga dihitung dalam request API dan egress paket; lihat [Harga & batas](/docs/pricing-and-limits).
+
+## Event langsung di dashboard \{#inspector\}
+
+Halaman **Waktu nyata** pada sebuah proyek memiliki panel **Event langsung** yang menampilkan apa yang disiarkan proyek Anda, saat itu juga: event INSERT, UPDATE, dan DELETE dari tabel dan koleksi yang diaktifkan, ditambah event broadcast dan presence. Buka sebuah baris untuk melihat payload-nya. **Jeda** menahan event baru (panel memberi tahu berapa yang menunggu) dan **Lanjutkan** menampilkannya; **Bersihkan** mengosongkan daftar. Panel menyimpan 100 event terakhir selama halaman terbuka, dan tersambung ulang sendiri saat server di-restart.
+
+Panel membaca stream sebagai service role, sehingga menampilkan setiap baris terlepas dari row-level security. Subscriber aplikasi Anda tetap hanya menerima apa yang diizinkan policy mereka, jadi gunakan panel untuk memeriksa bahwa event dihasilkan, bukan untuk memeriksa apa yang akan dilihat seorang pengguna.
+
+## Aturan akses channel \{#channel-access-rules\}
+
+Di halaman Waktu nyata, **Akses channel** menentukan berdasarkan nama channel siapa yang boleh mendengarkan channel `broadcast:`, mengirim broadcast ke sana, dan menjadi anggota presence pada channel apa pun: service key, pengguna yang masuk, atau anon key saja. Pola menyebut nama channel secara utuh (`broadcast:private-*`, `table:orders`) dengan paling banyak tiga wildcard `*`; pola bukan regular expression, dan aturan pertama yang cocok yang menentukan. Sebuah aturan mencakup semua variasi huruf besar dan kecil dari nama yang dicocokkannya (`broadcast:private-*` juga menentukan untuk `broadcast:PRIVATE-X`), sehingga mengubah huruf besar-kecil nama channel tidak bisa mengakalinya. Fitur ini nonaktif secara default dan waktu nyata bekerja seperti sebelumnya: siapa pun yang memegang anon key bisa mengirim ke dan mendengarkan channel broadcast, jadi jangan menaruh data privat di sana. Bila diaktifkan tanpa aturan, default yang aman berlaku: siapa pun boleh mendengarkan, sedangkan anon key saja tidak boleh mengirim broadcast maupun menjadi anggota presence. Server memeriksa setiap join dan setiap broadcast (`403` dengan kode `CHANNEL_FORBIDDEN`) dan memeriksa ulang stream yang terbuka setiap 30 detik. Baris tabel dan koleksi tetap diatur oleh row-level security. API: `GET` dan `PUT /api/projects/<id>/realtime-bindings/channel-access`.
+
+## Node.js \{#nodejs\}
+
+Node tidak memiliki `EventSource` global (bahkan Node 24 pun tidak). SDK mendeteksi hal ini dan membaca stream dengan `fetch`, sehingga `bf.realtime.subscribe()` berfungsi di Node 18+ tanpa polyfill. Hanya cara EventSource biasa di atas yang memerlukannya (misalnya paket `eventsource` yang dipasang ke `globalThis.EventSource`).
+
+---
+
+Lihat [referensi SDK](/docs/sdk) untuk API client selengkapnya.

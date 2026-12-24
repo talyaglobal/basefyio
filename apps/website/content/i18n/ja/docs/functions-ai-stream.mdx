@@ -1,0 +1,75 @@
+---
+title: "関数：ストリーミングAI回答"
+heading: "ストリーミングAI回答"
+description: "basefyioの関数からシークレットキーを使ってモデルAPIを呼び出し、生成される回答をWeb、Flutter、iOS、Androidのアプリにストリーミングします。キーがアプリに渡ることはありません。"
+nav: "ストリーミングAI回答"
+icon: "bot"
+keywords: ["関数","AI","LLM","ストリーミング","SSE","server-sent events","モデル","チャット","シークレットキー"]
+appliesTo: "Hosted"
+---
+
+モデルプロバイダーのキーをアプリに置いてはいけません。誰でも取り出して、予算を使い込めるためです。関数はキーをシークレットとして保持し、ユーザーのプロンプトを受け取り、プロバイダーを呼び出して回答を少しずつストリーミングで返すため、アプリは最初の言葉をすぐに表示できます。
+
+## 関数 \{#the-function\}
+
+このテンプレートは、プロバイダーのストリームを手を加えずにそのまま通します。各チャンクは、プロバイダーが送るとすぐにアプリに届きます。アプリが離脱すると関数はプロバイダーの呼び出しも停止するため、誰も読まないトークンに支払い続けることはありません。
+
+<FunctionTemplate id="ai-stream" />
+
+`AI_API_URL`にはserver-sent eventsをストリーミングするプロバイダーのチャットエンドポイントを、`AI_API_KEY`にはキーを設定します。`AI_MODEL`は任意です。呼び出しの本文は`{ "prompt": "..." }`で、最大8,000文字です。関数は`--auth user`でデプロイするため、モデルの予算を使えるのはログインユーザーだけです。クライアントライブラリがログインユーザーのトークンを自動で送ります。
+
+[送信許可リスト](/docs/functions#outbound-calls-and-the-egress-allow-list)を絞り込んでいる場合は、プロバイダーのホストを追加してください。
+
+## ストリームで重要な上限 \{#limits-that-matter-for-a-stream\}
+
+- **プランごとの実時間は、本文を含むストリーム全体が対象です**：Freeは30秒、有料プランは150秒です。上限の時点でまだ開いているストリームは切断されます。たとえばモデルに長さの上限を指定して、回答がこの時間内に収まるようにしてください。
+- 開いているストリームは、その間ずっと実行中の呼び出しとして数えられます。1つのプロジェクトが同時に実行できる呼び出しは、Freeで2件、Proで10件、Enterpriseで30件（既定）です。それを超えると429 `rate_limited`になります。
+- メモリとCPUは呼び出しごとで、消費はわずかです。このテンプレートは回答をメモリに保持しません。
+
+表全体は[上限](/docs/functions-acceptable-use#limits-per-plan)を参照してください。
+
+## アプリでストリームを読み取る \{#read-the-stream-in-your-app\}
+
+回答はプロバイダーが送る形のまま届きます。通常はserver-sent events（`data: ...`の行）です。プロバイダーのドキュメントに従って解析してください。
+
+WebまたはReact Nativeでは次のようにします。
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Flutterの場合：
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+Swiftの場合：
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+Kotlinの場合：
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render`は、テキストを画面に追加するご自身のコードを表します。時間の上限や接続の切断で途中で打ち切られたストリームは、トランスポートエラーで終了し、完了した回答のように見えることはありません。React Nativeでは、`stream`には本文をストリーミングする`fetch`が必要です。ない場合は、回答全体が1つのチャンクで届きます（[クイックスタート](/docs/functions-quickstart#react-native-and-expo)を参照）。
+
+呼び出しの拒否やプロバイダーによるキーの拒否など、最初の1バイトより前の失敗は、ストリーム開始前の通常のエラーとして返ります。プロバイダーが拒否した場合、このテンプレートは502 `upstream_error`を返します。

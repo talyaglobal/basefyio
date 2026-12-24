@@ -1,0 +1,101 @@
+---
+title: "Flujos"
+heading: "Flujos"
+description: "Flujos de basefyio: un disparador con nombre más una lista ordenada de acciones (registro, petición HTTP), ejecutada en segundo plano y con el resultado de cada paso guardado, desde el panel o la API REST."
+nav: "Flujos"
+icon: "code"
+keywords: ["automatización","flujo de trabajo","disparador","acciones","petición http","webhook","ejecuciones","tareas en segundo plano"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Un **flujo** es un **disparador** con nombre más una lista ordenada de **acciones**. Cuando se dispara el flujo, sus acciones se ejecutan en orden en la cola de tareas en segundo plano de la plataforma, y cada ejecución se registra con el resultado de cada paso. Usa los flujos para llamar a un webhook cuando ocurra algo en tu aplicación, o para automatizar una llamada rutinaria sin mantener tu propio worker.
+
+## Conceptos \{#concepts\}
+
+| Término | Significado |
+| --- | --- |
+| **Disparador** | `manual`, `webhook` o `schedule`. Un flujo `manual` se ejecuta con el botón «Ejecutar» del panel o con la ruta `trigger`. Un flujo `webhook` tiene su propia URL, `POST /api/webhooks/flows/:flowId`, y un secreto que se muestra una sola vez al guardarlo; cada llamada debe llevar `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`, y el cuerpo JSON pasa a ser la entrada de la ejecución. Una marca de tiempo que se desvíe más de 300 segundos del reloj del servidor, o la repetición de una petición ya aceptada, se rechaza con 401, así que una petición capturada no se puede reenviar. La antigua cabecera `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` todavía se acepta, pero está obsoleta (sus respuestas llevan una cabecera `Deprecation`). Un flujo `schedule` necesita una expresión cron de 5 campos en UTC (`trigger.cron`) y se comprueba cada minuto. |
+| **Acción** | Un paso. `log` escribe un mensaje; `http.request` llama a una URL (`method`, `url`, y `headers` y `body` opcionales); `sql.read` ejecuta un `SELECT` de solo lectura en la base de datos del proyecto (`query`) e informa del número de filas y de las primeras filas. |
+| **Ejecución** | Una vez que se ejecuta el flujo. Guarda su estado, la entrada que recibió y un resultado `{ type, ok, status?, detail? }` por acción. |
+
+## En el panel \{#in-the-dashboard\}
+
+Abre tu proyecto y elige **Flujos**.
+
+- **Nuevo flujo**: ponle nombre, elige un disparador y añade una o varias acciones (un mensaje que registrar, o un método y una URL a los que llamar).
+- **Ejecutar**: dispara un flujo ahora. Un flujo desactivado no se puede ejecutar.
+- Activa o desactiva un flujo, revisa sus ejecuciones recientes o elimínalo.
+
+## Definición \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` es obligatorio y debe haber al menos una acción.
+- Si una acción falla, la ejecución se detiene, salvo que esa acción tenga `continueOnError`.
+- La URL de un `http.request` se comprueba dos veces: al guardar el flujo y de nuevo al ejecutarlo. Se rechazan las direcciones de bucle local, privadas y de enlace local (como `127.0.0.1` o `169.254.169.254`) y los hosts internos de la propia plataforma, así que un flujo no se puede usar para llegar a servicios internos. Al guardar, la respuesta es `400` con `url host is not allowed`, o `could not be resolved` cuando el nombre de host no tiene dirección.
+- Para ejecutar un flujo desde código, llama a la ruta `trigger` de más abajo. No existe ninguna ruta `/run`.
+
+## Qué se ejecuta y qué no (todavía) \{#what-flows-do-not-do\}
+
+- **Valores de plantilla.** El `message` de un registro, la URL de un `http.request` (solo la ruta y la consulta, nunca el host), sus valores de cabecera y su cuerpo pueden usar `{{input.who}}` (la entrada de la ejecución: el cuerpo del webhook o el `input` de la ruta trigger), `{{steps.0.status}}` (el `ok`, `status`, `detail` o `type` de un paso anterior, contando desde 0), `{{run.id}}`, `{{flow.id}}` y `{{flow.name}}`. Un valor ausente queda vacío, un objeto se convierte en su JSON y los valores se codifican como URL dentro de una URL. Una cadena del cuerpo que sea exactamente un marcador (`"{{input.order}}"`) conserva el tipo del valor. Cualquier otro texto `{{…}}` se envía tal cual, y las consultas SQL no admiten valores de plantilla.
+- **Detalles de ejecución.** Abre un flujo y luego una fila en *Ejecuciones recientes*: cada paso muestra si tuvo éxito, su estado HTTP, su detalle (el mensaje registrado o las filas que leyó un paso SQL) y cuánto tardó. El final de cada ejecución también se escribe en el log del proyecto (`flow.run_finished`).
+- **Ejecutar ahora con una entrada.** El botón «Ejecutar» del panel no envía ninguna entrada. El botón **Ejecutar con entrada** (`{ }`) de al lado admite un valor JSON opcional. Desde código, llama a la ruta trigger con la clave de servicio: `POST /api/projects/:projectId/flows/:id/trigger` con `{ "input": { … } }`.
+- **Reintentos y tiempos de espera.** Una ejecución que falla (una acción falla sin `continueOnError`) se reintenta una vez, desde la primera acción, tras unos 3 segundos; la ejecución muestra su número de intento. Cada `http.request` espera hasta 10 segundos, o el `timeoutMs` que definas (de 1000 a 30000). No se siguen las redirecciones y una respuesta 3xx hace fallar el paso. Una respuesta de más de 1 MB hace fallar el paso. El detalle de la ejecución muestra a todos los miembros del equipo los primeros 2000 caracteres de cada respuesta; los tokens, contraseñas, claves, cookies y valores de cabeceras secretas que contenga se ocultan, pero no uses un flujo para llamar a un servicio cuya respuesta deba permanecer privada. Las cabeceras con nombre de credencial (`Authorization`, `apikey`, `Cookie`, cualquiera que contenga `token`, `secret` o `key`) se muestran como `***` una vez guardadas.
+- **Disparadores y acciones.** Los disparadores son `manual`, `webhook` y `schedule`; no hay disparador de cambios en la base de datos ni de eventos de autenticación. Las acciones son `log`, `http.request` y `sql.read` (solo lectura); no hay acción de escritura ni de correo. Para reaccionar a cambios en las filas, suscríbete con [Tiempo real](/docs/realtime) desde un servidor y llama al webhook del flujo.
+
+## API REST \{#rest-api\}
+
+Todas las rutas están bajo `{{API_URL}}/api/projects/:projectId/flows`. Necesitan la **clave de servicio** de tu proyecto (cabecera `apikey`) o una sesión del panel; la clave anon se rechaza con 403.
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/` | Listar flujos |
+| POST | `/` | Crear un flujo |
+| GET | `/:id` | Un flujo |
+| PATCH | `/:id` | Sustituir la definición |
+| DELETE | `/:id` | Eliminar; devuelve `{ deleted: true }` |
+| POST | `/:id/enable` | Activar |
+| POST | `/:id/disable` | Desactivar |
+| POST | `/:id/trigger` | Ejecutar ahora. Cuerpo opcional `{ "input": … }`; devuelve `{ runId, status }` |
+| GET | `/:id/runs` | Las últimas 50 ejecuciones, las más recientes primero |
+
+### Ejemplo \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Errores \{#errors\}
+
+- **400**: falta `name`, un tipo de disparador o de acción desconocido, no hay acciones, un `http.request` sin `url`, o se intentó disparar un flujo desactivado (`Flow is disabled`).
+- **403**: la clave anon, o alguien que no es miembro del equipo del proyecto.
+- **404**: `Flow not found`.

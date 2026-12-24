@@ -1,0 +1,9 @@
+{
+  "term": "Volltextsuche",
+  "definition": "Die Volltextsuche findet Dokumente zu Anfragen in natürlicher Sprache, indem sie Wörter und ihre Formen indexiert und Treffer nach Relevanz statt nach exakter Übereinstimmung ordnet.",
+  "body.0": "Anders als eine einfache LIKE-Abfrage versteht die Volltextsuche Wortgrenzen, Stammformen (findet „run“ und „running“) und Relevanzranking. So liefern Suchfelder schnell nützliche Ergebnisse über große Textspalten.",
+  "body.1": "Die Datenbank hinter einem basefyio-Projekt hat eine eingebaute Volltextsuche mit den Typen tsvector und tsquery und GIN-Indizes, sodass Sie für viele Anwendungsfälle ohne separaten Suchdienst eine Suche über Ihre Daten ergänzen können.",
+  "body.2": "Für sehr suchintensive Produkte kann eine eigene Suchmaschine sinnvoll sein, aber die eingebaute Volltextsuche deckt ein breites Spektrum ohne zusätzliche Infrastruktur ab.",
+  "seeAlso.0.label": "basefyio vs. Xata",
+  "seeAlso.1.label": "Backend für Analyse-Dashboards"
+}

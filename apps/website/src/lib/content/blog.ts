@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { translatedPage } from "@/lib/i18n/translated-text";
 import { DEFAULT_AUTHOR } from "@/lib/seo/site";
 
 const BLOG_DIR = path.join(process.cwd(), "src/content/blog");
@@ -63,20 +64,28 @@ function parse(file: string): BlogPost {
   } as BlogPost & { draft: boolean };
 }
 
-/** All published posts, newest first. Drafts are excluded in production. */
-export function getAllPosts(): BlogPostMeta[] {
+/** The post as `locale` shows it; a post without a translation stays English. */
+function inLocale<T extends BlogPostMeta>(post: T, locale: string): T {
+  const page = translatedPage("blog", post.slug, locale);
+  if (!page) return post;
+  const { title, description, tags } = page.data as Partial<BlogFrontmatter>;
+  return { ...post, title: title ?? post.title, description: description ?? post.description, tags: tags ?? post.tags, ...("content" in post ? { content: page.content } : {}) };
+}
+
+/** All published posts, newest first, in `locale` where they are translated. Drafts are excluded in production. */
+export function getAllPosts(locale = "en"): BlogPostMeta[] {
   const includeDrafts = process.env.NODE_ENV !== "production";
   return listFiles()
     .map(parse)
     .filter((p) => includeDrafts || !(p as BlogPost & { draft?: boolean }).draft)
     .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .map(({ content: _content, ...meta }) => meta);
+    .map(({ content: _content, ...meta }) => inLocale(meta, locale));
 }
 
-export function getPostBySlug(slug: string): BlogPost | null {
+export function getPostBySlug(slug: string, locale = "en"): BlogPost | null {
   const file = `${slug}.mdx`;
   if (!listFiles().includes(file)) return null;
-  return parse(file);
+  return inLocale(parse(file), locale);
 }
 
 export function getAllSlugs(): string[] {

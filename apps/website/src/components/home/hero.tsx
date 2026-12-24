@@ -8,7 +8,7 @@ import { cappedCount } from "@/lib/plan-count";
 import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { GITHUB_URL } from "@/components/site/nav";
 import { statusUrl } from "@/lib/public-hosts";
-import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
+import { formatPlanBytes, formatPlanCount, formatPlanPrice, releaseLanguage, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
 import type { PublicStatus } from "@/lib/status-types";
 import { Button } from "@/ui/button";
@@ -135,7 +135,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             <span className="inline-flex h-5 shrink-0 items-center rounded-[6px] bg-brand-subtle px-1.5 text-caption tabular-nums text-brand-text">
               v{padVersion(release.version)}
             </span>
-            <span className="min-w-0 truncate">{release.title}</span>
+            <span className="min-w-0 truncate" {...releaseLanguage(release, await getLocale())}>{release.title}</span>
             <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} className="shrink-0" />
           </LocaleLink>
         ) : null}

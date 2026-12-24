@@ -2,8 +2,8 @@ import manifest from "./manifest.json";
 
 /*
  * The docs tree, read from the generated manifest (scripts/docs-manifest.mjs builds it from
- * content/docs). Pure data, no file access: the middleware (edge runtime), client components
- * and the sitemap all import it.
+ * content/docs), in English. Pure data, no file access: the middleware and the sitemap import it. The browser
+ * gets the smaller tree of nav.ts, in the reader's language.
  */
 
 export type DocsAppliesTo = "Hosted" | "Self-hosted" | "Hosted and self-hosted";
@@ -59,6 +59,11 @@ export const DOCS_TABS: DocsTab[] = manifest.tabs.map((tab) => {
   }));
   return { id: tab.id, label: tab.label, groups, href: groups[0].pages[0].href };
 });
+
+/** The key of a tab or a group in the `docs.tree` messages: "AI and vectors" is `aiAndVectors`. */
+export function treeKey(title: string): string {
+  return title.toLowerCase().replace(/[-\s]+(\w)/g, (_m, letter: string) => letter.toUpperCase());
+}
 
 /** Every page in tree order. */
 export const DOCS_PAGES: DocsPage[] = DOCS_TABS.flatMap((t) => t.groups.flatMap((g) => g.pages));

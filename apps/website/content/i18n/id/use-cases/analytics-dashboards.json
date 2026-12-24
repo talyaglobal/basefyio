@@ -1,0 +1,19 @@
+{
+  "label": "Dashboard analitik",
+  "title": "Backend untuk Dashboard Analitik — Kekuatan SQL Penuh",
+  "description": "Bangun dashboard analitik di atas basefyio: agregasikan data dengan SQL penuh, buka metrik lewat REST API, dan kendalikan akses dengan role dan row-level security.",
+  "intro": "Dashboard hidup dari agregasi — penjumlahan, group-by, pengelompokan waktu, dan join. basefyio memberi Anda SQL penuh untuk query tersebut plus REST API dan kontrol akses, sehingga Anda bisa merilis metrik tanpa menyiapkan backend analitik terpisah.",
+  "benefits.0.title": "Agregasi SQL asli",
+  "benefits.0.body": "Gunakan group-by, window function, dan pengelompokan tanggal di SQL untuk menghitung metrik yang dibutuhkan dashboard Anda.",
+  "benefits.1.title": "View sebagai endpoint",
+  "benefits.1.body": "Definisikan view SQL untuk metrik kompleks dan baca lewat REST API seperti tabel biasa.",
+  "benefits.2.title": "Akses terbatas",
+  "benefits.2.body": "Row-level security dan role memastikan setiap pengguna atau tenant hanya melihat analitik miliknya.",
+  "benefits.3.title": "Data Anda milik Anda",
+  "benefits.3.body": "Self-host di infrastruktur Anda dan pertahankan data analitik di bawah kendali Anda.",
+  "codeTitle": "Pengguna aktif harian lewat view",
+  "faqs.0.question": "Bisakah saya membangun dashboard di atas basefyio?",
+  "faqs.0.answer": "Bisa. SQL penuh berarti Anda bisa menulis query agregasi dan view, lalu membacanya lewat REST API untuk mengisi grafik dan metrik.",
+  "faqs.1.question": "Bagaimana cara membuka metrik kompleks ke frontend?",
+  "faqs.1.answer": "Buat view SQL yang membungkus query tersebut, dan view itu tersedia lewat REST API sama seperti tabel, dengan akses yang dikendalikan row-level security."
+}

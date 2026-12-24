@@ -1,0 +1,101 @@
+---
+title: "Alur"
+heading: "Alur"
+description: "Alur basefyio: pemicu bernama ditambah daftar tindakan berurutan (log, request HTTP), dijalankan di latar belakang dengan hasil yang tercatat untuk setiap langkah — dari dashboard atau REST API."
+nav: "Alur"
+icon: "code"
+keywords: ["otomatisasi","alur kerja","pemicu","tindakan","request http","webhook","eksekusi","job latar belakang"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Sebuah **alur** adalah **pemicu** bernama ditambah daftar **tindakan** berurutan. Saat alur dipicu, tindakannya dijalankan berurutan di antrean job latar belakang platform, dan setiap eksekusi dicatat beserta hasil tiap langkah. Gunakan alur untuk memanggil webhook setelah sesuatu terjadi di aplikasi Anda, atau untuk mengotomatiskan panggilan rutin tanpa menjalankan worker sendiri.
+
+## Konsep \{#concepts\}
+
+| Istilah | Arti |
+| --- | --- |
+| **Pemicu** | `manual`, `webhook`, atau `schedule`. Alur `manual` dijalankan lewat tombol Jalankan di dashboard atau route `trigger`. Alur `webhook` mendapat URL sendiri, `POST /api/webhooks/flows/:flowId`, dan secret yang ditampilkan satu kali saat alur disimpan; setiap panggilan harus membawa `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`, dan body JSON menjadi input eksekusi. Timestamp yang berselisih lebih dari 300 detik dari jam server, atau pengulangan request yang sudah diterima, ditolak dengan 401, sehingga request yang tertangkap tidak dapat diputar ulang. Header lama `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` masih diterima tetapi sudah usang (jawabannya membawa header `Deprecation`). Alur `schedule` memerlukan ekspresi cron 5 isian dalam UTC (`trigger.cron`) dan diperiksa setiap menit. |
+| **Tindakan** | Sebuah langkah. `log` menulis pesan; `http.request` memanggil URL (`method`, `url`, serta `headers` dan `body` opsional); `sql.read` menjalankan satu `SELECT` hanya baca pada database proyek (`query`) dan melaporkan jumlah baris serta baris-baris pertama. |
+| **Eksekusi** | Satu kali jalan. Menyimpan status, input yang diberikan, dan satu hasil `{ type, ok, status?, detail? }` per tindakan. |
+
+## Di dashboard \{#in-the-dashboard\}
+
+Buka proyek Anda dan pilih **Alur**.
+
+- **Alur baru** — beri nama, pilih pemicu, dan tambahkan satu atau beberapa tindakan (pesan untuk dicatat, atau metode dan URL untuk dipanggil).
+- **Jalankan** — picu alur sekarang. Alur yang nonaktif tidak dapat dijalankan.
+- Aktifkan atau nonaktifkan alur, tinjau eksekusi terbarunya, atau hapus.
+
+## Definisi \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` wajib diisi, dan harus ada setidaknya satu tindakan.
+- Jika sebuah tindakan gagal, eksekusi berhenti — kecuali tindakan itu mengatur `continueOnError`.
+- URL `http.request` diperiksa dua kali: saat Anda menyimpan alur dan sekali lagi saat dijalankan. Alamat loopback, privat, dan link-local (seperti `127.0.0.1` atau `169.254.169.254`) serta host internal milik platform ditolak, sehingga alur tidak dapat dipakai untuk menjangkau layanan internal. Saat menyimpan, jawabannya `400` dengan `url host is not allowed`, atau `could not be resolved` bila nama host tidak memiliki alamat.
+- Untuk menjalankan alur dari kode, panggil route `trigger` di bawah. Tidak ada route `/run`.
+
+## Apa yang dijalankan, dan apa yang tidak (belum) \{#what-flows-do-not-do\}
+
+- **Nilai templat.** `message` pada log, URL `http.request` (hanya path dan query, tidak pernah host), nilai header, dan body-nya boleh memakai `{{input.who}}` (input eksekusi: body webhook, atau `input` pada route trigger), `{{steps.0.status}}` (`ok`, `status`, `detail`, atau `type` dari langkah sebelumnya, dihitung dari 0), `{{run.id}}`, `{{flow.id}}`, dan `{{flow.name}}`. Nilai yang tidak ada menjadi kosong, objek menjadi JSON-nya, dan nilai di dalam URL di-encode URL. String body yang isinya tepat satu placeholder (`"{{input.order}}"`) mempertahankan tipe nilainya. Teks `{{…}}` lain dikirim apa adanya, dan query SQL tidak menerima nilai templat.
+- **Detail eksekusi.** Buka sebuah alur, lalu sebuah baris di bawah *Eksekusi terbaru*: setiap langkah menampilkan apakah berhasil, status HTTP-nya, detailnya (pesan yang dicatat, atau baris yang dibaca langkah SQL), dan lamanya. Akhir setiap eksekusi juga ditulis ke log proyek (`flow.run_finished`).
+- **Jalankan sekarang dengan input.** Tombol Jalankan di dashboard tidak mengirim input. Tombol **Jalankan dengan input** (`{ }`) di sebelahnya menerima nilai JSON opsional. Dari kode, panggil route trigger dengan service key: `POST /api/projects/:projectId/flows/:id/trigger` dengan `{ "input": { … } }`.
+- **Percobaan ulang dan timeout.** Eksekusi yang gagal (sebuah tindakan gagal tanpa `continueOnError`) dicoba ulang satu kali, dari tindakan pertama, setelah sekitar 3 detik; eksekusi menampilkan nomor percobaannya. Setiap `http.request` menunggu hingga 10 detik, atau sebesar `timeoutMs` yang Anda tetapkan (1000 hingga 30000). Redirect tidak diikuti dan jawaban 3xx membuat langkah gagal. Response yang lebih besar dari 1 MB membuat langkah gagal. Detail eksekusi menampilkan 2000 karakter pertama dari setiap response kepada semua anggota tim; token, kata sandi, key, cookie, dan nilai header rahasia di dalamnya disamarkan, tetapi jangan gunakan alur untuk memanggil layanan yang jawabannya harus tetap privat. Header yang namanya seperti kredensial (`Authorization`, `apikey`, `Cookie`, apa pun yang mengandung `token`, `secret`, atau `key`) ditampilkan sebagai `***` setelah disimpan.
+- **Pemicu dan tindakan.** Pemicu yang tersedia adalah `manual`, `webhook`, dan `schedule`; tidak ada pemicu perubahan database atau peristiwa autentikasi. Tindakan yang tersedia adalah `log`, `http.request`, dan `sql.read` (hanya baca); tidak ada tindakan tulis atau email. Untuk bereaksi terhadap perubahan baris, berlanggananlah lewat [Waktu nyata](/docs/realtime) dari sebuah server dan panggil webhook alur.
+
+## REST API \{#rest-api\}
+
+Semua route berada di bawah `{{API_URL}}/api/projects/:projectId/flows`. Route tersebut memerlukan **service key** proyek Anda (header `apikey`) atau sesi dashboard; anon key ditolak dengan 403.
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/` | Daftar alur |
+| POST | `/` | Buat alur |
+| GET | `/:id` | Satu alur |
+| PATCH | `/:id` | Ganti definisinya |
+| DELETE | `/:id` | Hapus — mengembalikan `{ deleted: true }` |
+| POST | `/:id/enable` | Aktifkan |
+| POST | `/:id/disable` | Nonaktifkan |
+| POST | `/:id/trigger` | Jalankan sekarang. Body opsional `{ "input": … }`; mengembalikan `{ runId, status }` |
+| GET | `/:id/runs` | 50 eksekusi terakhir, terbaru di atas |
+
+### Contoh \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Error \{#errors\}
+
+- **400** — `name` tidak ada, jenis pemicu atau tindakan tidak dikenal, tidak ada tindakan, `http.request` tanpa `url`, atau memicu alur yang nonaktif (`Flow is disabled`).
+- **403** — anon key, atau pemanggil yang bukan anggota tim proyek.
+- **404** — `Flow not found`.

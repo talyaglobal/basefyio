@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS: ключ In-App Purchase (содержимое .p8) из App Store Connect.",
+  "APPSTORE_KEY_ID": "iOS: идентификатор ключа.",
+  "APPSTORE_ISSUER_ID": "iOS: идентификатор издателя (issuer id).",
+  "APPSTORE_BUNDLE_ID": "iOS: bundle id вашего приложения.",
+  "APPSTORE_ENV": "iOS: production или sandbox (по умолчанию sandbox).",
+  "PLAY_SERVICE_ACCOUNT": "Android: файл ключа сервисного аккаунта с доступом к Play Console (весь JSON)."
+}

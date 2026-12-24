@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + Next.js: आपके ऐप के लिए डेटाबेस बैकएंड",
+  "description": "डेटाबेस बैकएंड, auth, स्टोरेज और REST API के लिए basefyio को Next.js के साथ इस्तेमाल करें। basefyio-js SDK से Server Components, Route Handlers और क्लाइंट में काम करता है।",
+  "intro": "Next.js फ़्रंट एंड और server rendering संभालता है; basefyio उसे बैकएंड देता है — डेटाबेस, ऑथेंटिकेशन, स्टोरेज और REST API — अपना सर्वर खड़ा किए बिना।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "ब्राउज़र और Server Components में पब्लिक anon key (रो-लेवल सिक्योरिटी से नियंत्रित) इस्तेमाल करें। भरोसेमंद server-only कोड के लिए उसकी जगह non-public env variable की service key लें।",
+  "usageTitle": "Server Component में डेटा लाएँ",
+  "benefits.0.title": "सर्वर और क्लाइंट दोनों के लिए तैयार",
+  "benefits.0.body": "SDK Server Components, Route Handlers और ब्राउज़र में चलता है, इसलिए आप हर जगह एक ही बैकएंड क्वेरी करते हैं।",
+  "benefits.1.title": "API परत बनाने की ज़रूरत नहीं",
+  "benefits.1.body": "टेबल बनाएँ और सीधे पढ़ें — बुनियादी CRUD के लिए Next.js API routes लिखना छोड़ें।",
+  "benefits.2.title": "auth शामिल",
+  "benefits.2.body": "bf.auth से साइन-इन जोड़ें और रो-लेवल सिक्योरिटी से डेटा का दायरा तय करें।",
+  "faqs.0.question": "क्या basefyio Next.js App Router के साथ काम करता है?",
+  "faqs.0.answer": "हाँ। basefyio-js SDK Server Components, Route Handlers और Client Components में काम करता है। क्लाइंट पर पब्लिक anon key और service key सिर्फ़ server-only कोड में इस्तेमाल करें।",
+  "faqs.1.question": "Next.js में अपनी basefyio keys कहाँ रखूँ?",
+  "faqs.1.answer": "पब्लिक anon keys क्लाइंट इस्तेमाल के लिए NEXT_PUBLIC_ environment variables में रखी जाती हैं। service keys non-public env variables में रखें और सिर्फ़ सर्वर पर पढ़ें।"
+}

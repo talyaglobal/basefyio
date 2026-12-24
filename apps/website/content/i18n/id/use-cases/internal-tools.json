@@ -1,0 +1,19 @@
+{
+  "label": "Alat internal",
+  "title": "Backend untuk Alat Internal — API di Atas Data Anda",
+  "description": "Jalankan dashboard, panel admin, dan alat internal dengan basefyio: database sendiri, REST API yang dibuat dari tabel Anda, autentikasi, dan akses berbasis peran tanpa membangun backend.",
+  "intro": "Alat internal biasanya memerlukan hal yang sama: database, API di atasnya, dan kontrol akses. basefyio mengubah skema database Anda menjadi REST API yang aman, sehingga Anda bisa fokus pada UI alat, bukan infrastrukturnya.",
+  "benefits.0.title": "API CRUD dari tabel Anda",
+  "benefits.0.body": "Definisikan tabel dan dapatkan endpoint dengan filter dan paginasi — cocok untuk panel admin dan dashboard.",
+  "benefits.1.title": "Akses berbasis peran",
+  "benefits.1.body": "Gunakan role database dan row-level security untuk memberi tim tingkat akses yang tepat ke data internal.",
+  "benefits.2.title": "SQL asli untuk pelaporan",
+  "benefits.2.body": "Jalankan query ad-hoc, view, dan agregat langsung di database untuk metrik yang dibutuhkan tim Anda.",
+  "benefits.3.title": "Self-host untuk kepatuhan",
+  "benefits.3.body": "Simpan data internal di infrastruktur sendiri dengan deployment Docker Compose.",
+  "codeTitle": "Query data untuk dashboard admin",
+  "faqs.0.question": "Apakah basefyio cocok untuk panel admin dan dashboard?",
+  "faqs.0.answer": "Ya. REST API yang dibuat dari database Anda ideal untuk alat CRUD internal, dan akses SQL penuh membuat pelaporan dan agregasi menjadi mudah.",
+  "faqs.1.question": "Bisakah saya membatasi anggota tim mana melihat data mana?",
+  "faqs.1.answer": "Bisa. Padukan autentikasi dengan role database dan row-level security untuk mengendalikan akses per tim, per baris."
+}

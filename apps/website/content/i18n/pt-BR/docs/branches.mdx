@@ -1,0 +1,68 @@
+---
+title: "Branches"
+heading: "Branches"
+description: "Branches do basefyio: projetos de preview descartáveis criados a partir do schema de um projeto (e, opcionalmente, dos dados), para testar uma migration ou um recurso sem tocar no original."
+nav: "Branches"
+icon: "database"
+keywords: ["branch de preview","staging","cópia","schema","migration","pull request","ambiente"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Uma **branch de preview** é um projeto separado, com o próprio banco de dados, realm de autenticação e chaves de API, criado a partir do schema de outro projeto (e, opcionalmente, dos dados). Teste ali uma migration ou um recurso; o projeto original nunca é tocado. As branches são feitas para serem descartáveis: um pull request, uma cópia de staging, um experimento.
+
+## O que uma branch copia \{#what-a-branch-copies\}
+
+| Modo | Copia |
+| --- | --- |
+| **Somente schema** (padrão) | Tabelas, views, funções e políticas, sem linhas. Rápido em qualquer tamanho. |
+| **Schema e dados** | Tudo acima, mais todas as linhas no momento em que você a cria. Recusado quando o banco de dados é maior que o limite de cópia completa (2 GB por padrão); nesse caso, crie a branch somente com o schema. |
+
+**Não são copiados:** usuários de autenticação, arquivos do armazenamento, fluxos e configurações de tempo real. Uma branch começa com um realm de autenticação vazio e buckets vazios, e recebe chaves de API próprias.
+
+## No painel \{#in-the-dashboard\}
+
+Abra o seu projeto e escolha **Branches**.
+
+- **Nova branch**: informe um nome como `pr-42` ou `staging` e escolha *Somente schema* ou *Schema e dados*. A branch aparece na lista enquanto é preenchida e mostra `pending`, `ready`, `partial` ou `failed`. As extensões do projeto pai (por exemplo, `vector`) são instaladas na branch antes da cópia. `partial` significa que a branch existe, mas alguns objetos não foram copiados; a mensagem os nomeia. Uma falha mostra o motivo.
+- Abra uma branch como qualquer outro projeto, com tabelas, chaves e dados de conexão próprios.
+- **Diferenças**: compara o schema da branch com o do projeto pai, somente leitura. Ele lista, por categoria (tabelas, colunas, constraints, índices, views, funções, triggers, políticas, enums, extensões), o que existe só na branch, o que existe só no pai e o que está definido de forma diferente, com a definição de cada um para que você possa levar uma mudança à mão. Nada é aplicado. Cada lista mostra no máximo 200 entradas e avisa quando outras ficaram de fora. A branch precisa estar ativa e com a cópia concluída.
+- **Redefinir a partir do pai**: descarta as mudanças da branch e copia o projeto pai de novo, com o mesmo nome e modo de cópia. Digite o nome da branch para confirmar. A branch antiga vai para a lixeira e pode ser restaurada por 24 horas, e a nova branch tem id, endereço e chaves de API próprios. O pai é apenas lido. Uma branch que ainda está sendo criada não pode ser redefinida.
+- **Tentar de novo**: aparece em uma branch cuja configuração falhou; configura-a novamente com o mesmo nome.
+- **Excluir**: move a branch para a lixeira, como qualquer projeto. Ela é apagada definitivamente após 24 horas, e o nome fica livre de novo imediatamente.
+
+## Regras e limites \{#rules-and-limits\}
+
+- Os nomes têm de 2 a 40 caracteres: letras minúsculas, dígitos e hifens, começando e terminando com uma letra ou um dígito. Um nome é único por projeto pai.
+- Só é possível criar branches de um **projeto SQL ativo**. Projetos NoSQL, projetos em um banco de dados dedicado e projetos que não estão ativos são recusados.
+- As branches têm um único nível: não é possível criar uma branch de outra branch; crie novas branches a partir do projeto pai.
+- Até **3 branches ativas por projeto** por padrão; exclua uma para criar outra.
+- As branches fazem parte dos direitos do seu plano; a criação é recusada se o plano não as incluir.
+- **Não há merge.** Uma branch é uma cópia para experimentar; para levar uma mudança de volta, execute a mesma migration no projeto pai.
+
+## API REST \{#rest-api\}
+
+As rotas ficam em `{{API_URL}}/api/projects/:projectId/branches`, em que `:projectId` é o projeto **pai**. Elas precisam de uma sessão do painel ou de um token de API da plataforma com o escopo `projects:read` (listar) ou `projects:write` (criar, excluir).
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| GET | `/` | Lista as branches (nome, status, modo de dados, status de sincronização e erro, data de criação) |
+| POST | `/` | Cria `{ name, dataMode? }`; `dataMode` é `"schema"` (padrão) ou `"full"` |
+| GET | `/:branchId/schema-diff` | Compara o schema da branch com o do pai: `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Redefine a partir do pai: `{ confirm }` precisa repetir o nome da branch (`projects:write`); a resposta é a nova branch mais `previousBranchId` |
+| POST | `/:branchId/retry` | Configura novamente uma branch cuja configuração falhou (`projects:write`) |
+| DELETE | `/:branchId` | Move a branch para a lixeira |
+
+### Exemplo \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+A criação responde assim que o banco de dados e a autenticação da própria branch estão configurados, o que normalmente leva de 20 a 60 segundos, com o novo projeto e os detalhes de `previewBranch`; a cópia do schema (e dos dados) continua em segundo plano, então consulte a lista até que o status de sincronização seja `ready`. Se a requisição expirar, a branch ainda pode ser criada: liste as branches antes de tentar de novo.

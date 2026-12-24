@@ -338,7 +338,7 @@ function ReleaseCard({ text, release, date }: { text: DesktopNavText; release: S
         <span className="flex items-baseline gap-2">
           <code className="text-body-sm font-medium text-brand-text">v{release.version}</code>
         </span>
-        <span className="line-clamp-2 text-body font-medium text-foreground">{release.title}</span>
+        <span className="line-clamp-2 text-body font-medium text-foreground" {...release.titleLanguage}>{release.title}</span>
         <span className="mt-0.5 inline-flex items-center gap-1 text-body-sm text-muted-foreground group-hover:text-brand-text">
           {text.readChangelog}
           <ArrowRight aria-hidden="true" size={13} strokeWidth={1.75} />

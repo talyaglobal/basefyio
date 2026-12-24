@@ -1,0 +1,19 @@
+{
+  "category": "Environnement d’exécution",
+  "title": "basefyio + Express : accès aux données backend dans les API Node.js",
+  "description": "Utilisez basefyio depuis un serveur Express pour les requêtes, l’authentification et le stockage. Idéal pour les API sur mesure, les webhooks et la logique serveur.",
+  "intro": "Vous exploitez une API Express ? Utilisez basefyio-js côté serveur pour lire et écrire votre base, avec une clé de service pour les opérations de confiance qui contournent la sécurité au niveau des lignes.",
+  "setupTitle": "Créer un client serveur",
+  "setupNote": "Gardez la clé de service uniquement sur le serveur. Utilisez-la pour les opérations de confiance ; pour tout ce qui est accessible au navigateur, utilisez la clé anon avec la sécurité au niveau des lignes.",
+  "usageTitle": "L’utiliser dans un gestionnaire de route",
+  "benefits.0.title": "Accès serveur de confiance",
+  "benefits.0.body": "Utilisez une clé de service pour les opérations qui doivent contourner la sécurité au niveau des lignes.",
+  "benefits.1.title": "Ajouter une surface d’API sur mesure",
+  "benefits.1.body": "Exposez vos propres endpoints avec Express pendant que basefyio gère la couche de données.",
+  "benefits.2.title": "SQL brut disponible",
+  "benefits.2.body": "Utilisez bf.sql pour les rapports et les requêtes complexes au-delà du constructeur de requêtes.",
+  "faqs.0.question": "Puis-je construire une API REST sur mesure au-dessus de basefyio avec Express ?",
+  "faqs.0.answer": "Oui. Utilisez Express pour les endpoints et la logique métier spécifiques, et basefyio-js avec une clé de service pour l’accès aux données.",
+  "faqs.1.question": "Faut-il utiliser la clé anon ou la clé de service dans Express ?",
+  "faqs.1.answer": "Utilisez la clé de service pour les opérations serveur de confiance. Si vous transmettez des requêtes au nom d’utilisateurs finaux, préférez la clé anon afin que la sécurité au niveau des lignes continue de s’appliquer."
+}

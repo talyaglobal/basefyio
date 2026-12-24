@@ -1,0 +1,39 @@
+---
+title: "Fungsi: penghapusan akun"
+heading: "Penghapusan akun"
+description: "Biarkan pengguna yang sudah login menghapus akunnya sendiri dari dalam aplikasi Anda dengan Fungsi basefyio: baris, file, dan akun login. App store mewajibkannya untuk aplikasi yang menawarkan pendaftaran."
+nav: "Penghapusan akun"
+icon: "shield"
+keywords: ["fungsi","penghapusan akun","hapus akun","app store","google play","gdpr","privasi","pendaftaran"]
+appliesTo: "Hosted"
+---
+
+App Store dan Google Play mewajibkan aplikasi yang memungkinkan orang membuat akun juga memungkinkan mereka menghapusnya dari dalam aplikasi. Terlepas dari aturan toko, banyak undang-undang privasi memberi orang hak agar datanya dihapus. Sebuah fungsi dapat mengerjakan seluruh tugas itu dalam satu panggilan.
+
+## Fungsinya \{#the-function\}
+
+Templat ini menghapus baris milik pemanggil di tabel yang Anda cantumkan, file mereka di bucket yang Anda cantumkan, dan terakhir akun login mereka. Pengguna diambil dari access token milik pemanggil sendiri dan tidak pernah dari body request, sehingga pengguna hanya dapat menghapus dirinya sendiri.
+
+<FunctionTemplate id="account-deletion" />
+
+Atur `ACCOUNT_TABLES` dengan pasangan `table:column`, dengan kolom yang menyimpan id pengguna, misalnya `todos:user_id,profiles:id`. Cantumkan tabel anak sebelum tabel induk bila foreign key memerlukan urutan itu. `ACCOUNT_BUCKETS` menyebut bucket yang folder `<user id>/`-nya milik pengguna. Fungsi ini memakai service key untuk penghapusan, karena aturan tingkat baris akan menyembunyikan baris yang tidak dapat dilihat pengguna tetapi tetap miliknya.
+
+Fungsi di-deploy dengan `--auth user`: hanya menjawab pengguna yang sudah login. Akun login dihapus **paling akhir**, sehingga bila ada langkah sebelumnya yang gagal, pengguna yang sama dapat login dan mencoba lagi.
+
+## Panggil dari aplikasi Anda \{#call-it-from-your-app\}
+
+Panggil dengan body kosong saat pengguna mengonfirmasi:
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+Di Flutter panggilannya `bf.functions.invoke('account-deletion')` dan di Swift `bf.functions.invoke("account-deletion")`; setelah itu keluarkan pengguna dari sesi secara lokal. Minta pengguna mengonfirmasi terlebih dahulu: penghapusan ini tidak dapat dibatalkan.
+
+## Sebelum Anda merilis \{#before-you-ship\}
+
+- Cantumkan setiap tabel yang menyimpan data pengguna. Tabel yang Anda lupakan tetap menyimpan barisnya.
+- Data yang wajib Anda simpan menurut hukum, seperti tagihan, tidak dicakup templat ini: hapus atau anonimkan hanya yang boleh Anda hapus.
+- Data di luar basefyio, misalnya di penyedia pembayaran Anda, memerlukan langkah yang Anda tambahkan ke fungsi.
+- Uji dulu dengan akun percobaan pada salinan proyek Anda.

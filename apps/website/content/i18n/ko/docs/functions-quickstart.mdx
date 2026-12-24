@@ -1,0 +1,210 @@
+---
+title: "함수 빠른 시작"
+heading: "함수 빠른 시작"
+description: "함수를 배포하고 웹 앱, React Native 또는 Expo, Flutter, iOS, Android에서 호출합니다. 클라이언트를 설치하고, 본문과 함께 호출하고, 세 가지 오류를 처리하고, 스트리밍 응답을 읽습니다."
+nav: "함수 빠른 시작"
+icon: "terminal"
+keywords: ["함수","빠른 시작","invoke","스트리밍","react native","expo","flutter","dart","swift","ios","kotlin","android","javascript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+작은 함수 하나를 배포한 뒤 앱에서 호출해 보세요. 서버 쪽은 모든 플랫폼에서 같습니다. 아래에서 클라이언트를 고르세요.
+
+## 1. 함수 배포하기 \{#1-deploy-the-function\}
+
+`hello` 템플릿은 인사말로 응답합니다. 먼저 터미널에서 만들고, 배포하고, 호출해 보세요. 그래야 앱이 관여하기 전에 동작을 확인할 수 있습니다.
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+응답은 `{"message":"Hello, Ada!","function":"hello"}`입니다. `hello` 함수는 `key` 인증 모드를 사용합니다. 모든 호출에 프로젝트의 anon 키가 담기며, 클라이언트 라이브러리가 자동으로 보냅니다.
+
+## 2. 앱에서 호출하기 \{#2-call-it-from-your-app\}
+
+아래의 모든 클라이언트는 같은 일을 합니다. 프로젝트 키와, 사용자가 로그인해 있으면 그 사용자의 토큰을 담아 `/functions/v1/hello`를 호출합니다. 각 클라이언트는 실패를 세 가지로 구분하므로 코드에서 가려낼 수 있습니다.
+
+| 종류 | 의미 |
+| --- | --- |
+| relay | 함수가 아니라 플랫폼이 응답함(예: `function_not_found` 또는 `rate_limited`). `code`가 있습니다 |
+| http | 함수가 2xx가 아닌 상태로 응답함. 상태, 헤더, 본문이 그대로 유지됩니다 |
+| transport | 응답 없음: 네트워크 실패, 시간 초과 또는 취소 |
+
+릴레이 코드는 [문제 해결 페이지](/docs/functions-troubleshooting)에 나열되어 있습니다. 함수 호출은 반복해도 안전하다고 가정할 수 없으므로 클라이언트는 호출을 재시도하지 않습니다.
+
+## 웹 \{#web\}
+
+JavaScript 클라이언트를 설치하세요.
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke`는 호출이 실패해도 예외를 던지지 않고 `{ data, error, response }`를 반환합니다. 본문이 JSON 객체, 배열, 숫자 또는 불리언이면 JSON으로, 문자열이면 `text/plain`으로, `Uint8Array`, `ArrayBuffer`, `Blob`이면 `application/octet-stream`으로 전송됩니다. 그 밖의 옵션은 `method`(기본값 `POST`), `headers`, `query`, `signal`, `timeout`(기본값 150초)입니다. 함수 이름의 형식이 잘못되면 요청 전에 `TypeError`가 발생합니다.
+
+응답이 도착하는 대로 읽으려면 `stream`을 사용하세요. `hello` 함수는 한 번에 응답하므로 청크가 하나 보입니다. [AI 답변 스트리밍](/docs/functions-ai-stream)처럼 응답을 조각으로 보내는 함수는 여러 청크를 전달합니다.
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data`는 `Uint8Array`의 비동기 이터러블입니다. `stream`에서 `timeout`은 응답 헤더를 기다리는 시간에만 적용됩니다. 중간에 끊긴 스트림은 루프에서 `FunctionsTransportError`를 던집니다.
+
+## React Native와 Expo \{#react-native-and-expo\}
+
+웹과 같은 JavaScript 클라이언트와 같은 코드를 사용하세요.
+
+```bash
+npm install basefyio-js
+```
+
+`createClient`에 `apiUrl`, `projectId`, `apiKey`를 명시적으로 전달하세요(환경 변수 단축 방식은 서버용입니다). 그런 다음 위의 웹 예시와 똑같이 `bf.functions.invoke`를 호출하세요.
+
+`invoke`는 어디에서나 동작합니다. `stream`은 사용하는 React Native 또는 Expo 버전이 제공하는 `fetch`에 달려 있습니다. 응답 본문이 `ReadableStream`인 `fetch`가 필요합니다. 없는 환경에서도 `stream`은 동작하지만, 본문 전체가 도착한 뒤 한 청크로 전달하므로 아무것도 먼저 나타나지 않습니다. 응답 전체가 필요하면 `invoke`를 사용하고, 도착하는 대로 조각이 필요하면 사용하는 버전으로 실제 기기에서 `stream`을 테스트하세요.
+
+## Flutter \{#flutter\}
+
+pub.dev에서 Dart 클라이언트를 추가하세요(웹을 포함한 모든 Flutter 플랫폼에서 동작합니다).
+
+```bash
+flutter pub add basefyio
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: '<anon-key>',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+JavaScript 클라이언트와 달리 `invoke`는 실패하면 `FunctionsException`을 던집니다. `body`는 map이나 list이면 JSON으로, `String`이면 `text/plain`으로, 타입이 지정된 바이트 데이터이면 `application/octet-stream`으로 전송됩니다. `method`, `query`, `headers`, `timeout`(기본값 150초)을 전달할 수 있습니다.
+
+응답이 도착하는 대로 읽으려면 `invokeStream`을 사용하세요.
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS \{#ios\}
+
+Xcode의 File, Add Package Dependencies에서 주소 `https://github.com/talyaglobal/basefyio-swift`로 Swift 패키지(iOS 15 이상)를 추가한 다음, `Basefyio` 라이브러리를 타깃에 추가하세요.
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke`는 실패하면 `FunctionsError`를 던집니다. 타입 인수가 없으면 `status`, `headers`, `data`, `text`, `value`를 가진 `FunctionResponse`를 반환합니다. 본문은 `.json(Encodable)`, `.text(String)` 또는 `.data(Data, contentType:)`입니다. 기본 제한 시간은 150초이며(`timeout:`으로 변경), 태스크를 취소하면 요청도 취소됩니다.
+
+응답이 도착하는 대로 읽으려면 `stream`을 사용하세요.
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## Android와 Kotlin \{#android-and-kotlin\}
+
+Maven Central에서 Kotlin 클라이언트를 추가하세요. 모듈의 의존성에 `implementation("com.basefyio:basefyio-kotlin:0.1.0")`를 넣으면 됩니다. Android와 모든 JVM에서 동작합니다. 자세한 내용은 [Kotlin 클라이언트](/docs/kotlin) 페이지를 참조하세요.
+
+```kotlin title="Hello.kt"
+import com.basefyio.*
+import kotlinx.serialization.Serializable
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> println("platform said ${e.code}: ${e.message}")
+        is FunctionsHttpException -> println("function answered ${e.status}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+코루틴(`viewModelScope`, `lifecycleScope`)에서 호출하세요. `invoke`는 실패하면 `FunctionsException`의 하위 클래스를 던집니다. 타입 인수가 없으면 `status`, `headers`, `data`, `text`, `value`를 가진 `FunctionResponse`를 반환합니다. 본문은 `FunctionBody.json(...)`, `FunctionBody.text(...)` 또는 `FunctionBody.bytes(bytes, contentType)`입니다. 기본 제한 시간은 150초이며(`timeout = 30.seconds`로 변경), 코루틴을 취소하면 요청도 취소됩니다.
+
+응답이 도착하는 대로 읽으려면 `stream`을 사용하고 `chunks` 플로우를 수집하세요.
+
+```kotlin
+bf.functions.stream("hello", body = FunctionBody.json(HelloRequest("Ada"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+## 다음 단계 \{#next-steps\}
+
+- 사용자를 로그인시키고 `--auth user`로 배포하면 함수가 누가 호출하는지 알 수 있습니다. 클라이언트는 로그인한 사용자의 토큰을 자동으로 보냅니다.
+- 바로 쓸 수 있는 함수부터 시작하세요. [개요](/docs/functions#where-to-go-next)에 나열된 가이드를 참조하세요.
+- `basefyio functions logs hello --follow`로 호출의 로그를 읽으세요. [관찰 가능성](/docs/functions-observability)을 참조하세요.
+- [MCP 서버](/docs/mcp#functions)를 통해 AI 에이전트가 함수를 작성, 배포, 호출, 디버깅하게 하세요. 토큰에 `functions:read`를 부여하고, 배포하려면 `functions:write`와 `secrets:write`를 부여하세요.

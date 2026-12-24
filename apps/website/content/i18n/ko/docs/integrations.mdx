@@ -1,0 +1,122 @@
+---
+title: "연동"
+heading: "연동"
+description: "basefyio 연동: 프로젝트를 GitHub, Vercel, Buildfyio에 연결하고, 커밋과 배포를 확인하고, 프로젝트의 환경 변수를 Vercel 또는 Buildfyio에 동기화합니다."
+nav: "연동"
+icon: "link"
+keywords: ["github","마이그레이션","supabase/migrations","vercel","배포","커밋","환경 변수","환경 변수 동기화","저장소"]
+appliesTo: "Hosted and self-hosted"
+---
+
+프로젝트를 출시에 사용하는 도구에 연결하세요. 현재 **GitHub**, **Vercel**, **Buildfyio**의 세 제공업체를 지원합니다. 각 연결은 하나의 프로젝트에 속하며, GitHub, Vercel, Buildfyio는 **팀** 전체에 한 번 연결해 여러 프로젝트에서 재사용할 수도 있습니다.
+
+## 제공업체 \{#providers\}
+
+| 제공업체 | 제공되는 것 |
+| --- | --- |
+| **GitHub** | 저장소와 브랜치를 프로젝트에 연결한 뒤, 대시보드에서 최근 커밋과 브랜치를 보고 폴더 하나의 SQL 마이그레이션 파일을 적용합니다. |
+| **Vercel** | Vercel 프로젝트를 연결하고, 배포를 확인하고, 클릭 한 번으로 **basefyio 환경 변수를 동기화**합니다. |
+| **Buildfyio** | API 토큰으로 Buildfyio 프로젝트를 연결하고, 배포를 확인하고, 클릭 한 번으로 **basefyio 환경 변수를 동기화**합니다. |
+
+## 대시보드에서 \{#in-the-dashboard\}
+
+프로젝트를 열고 **연동**을 선택하세요.
+
+- **GitHub** — 팀의 GitHub 연결을 사용하거나 토큰을 제공하고, 저장소를 선택한 다음 브랜치를 고르세요(기본값 `main`). **연결 해제**는 연결을 제거합니다.
+- **Vercel** — 팀의 Vercel 연결을 사용하거나 토큰을 제공한 다음 Vercel 프로젝트를 선택하세요. **환경 변수 저장**은 아래 변수를 해당 프로젝트에 보냅니다. **연결 해제**는 연결을 제거합니다.
+- **Buildfyio** — Buildfyio API 토큰(Buildfyio의 **Settings → API tokens**에서 `read`와 `env:write` 권한으로 생성)을 붙여 넣고 **프로젝트 불러오기**를 누른 뒤 워크스페이스와 프로젝트를 고르고 **프로젝트 연결**을 누르세요. 팀에 Buildfyio 연결이 있고 프로젝트에 자체 토큰이 없으면 카드에 **팀의 Buildfyio 연결 사용 중**이 표시되고 프로젝트 목록이 바로 나타납니다. **대신 프로젝트 API 토큰 사용**을 선택하면 프로젝트 전용 토큰으로 전환되며, 이 토큰은 항상 팀 연결보다 우선합니다. 토큰은 암호화되어 저장되며 다시 표시되지 않습니다. **환경 변수 동기화**는 아래 변수를 보내고, **변경**은 저장된 토큰으로 프로젝트를 전환하며, **연결 해제**는 연결과 토큰을 제거합니다.
+- **팀 연결** — 팀은 GitHub(OAuth 또는 개인 액세스 토큰), Vercel, Buildfyio를 한 번 연결할 수 있으며, 그러면 각 프로젝트가 자체 토큰 대신 팀 연결을 선택합니다. 연결은 조직의 **멤버** 페이지의 **연동**에 있으며, 프로젝트의 연동 페이지에서 그곳으로 연결됩니다. 연동을 관리할 수 있는 멤버(기본적으로 소유자와 관리자)만 연결하거나 해제할 수 있습니다. 팀의 Buildfyio 연결을 해제하면 그 연결을 사용하던 프로젝트의 연결이 끊기며, 자체 Buildfyio 토큰이 있는 프로젝트는 영향을 받지 않습니다. GitHub 화면에서 **Cancel**을 누르면 “연결이 취소되었습니다” 안내와 함께 돌아오며 아무것도 변경되지 않습니다.
+- **Buildfyio 연결** — 팀의 Buildfyio 카드에서 **Buildfyio 연결**을 누르면 Buildfyio로 이동해 로그인하고 워크스페이스를 고른 뒤 승인합니다. 연결된 상태로 돌아오며 카드에 계정과 **OAuth로 연결됨**이 표시됩니다. basefyio는 `read`, `env:read`, `env:write` 권한만 요청합니다(워크스페이스, 프로젝트, 배포, 환경 변수 동기화이며 배포를 실행하는 권한은 없습니다). 액세스 토큰은 수명이 짧고 basefyio가 자동으로 갱신합니다. 두 토큰 모두 암호화되어 저장되며 표시되지 않습니다. 연결을 끝내려면 **Buildfyio 연결 해제**를 누르거나(basefyio가 Buildfyio에서도 폐기합니다) Buildfyio의 **Settings → API tokens**에서 폐기하세요. 그러면 카드에 **다시 연결 필요**가 표시되며, 30일 동안 사용하지 않아도 마찬가지입니다. **대신 API 토큰 사용**은 토큰 붙여 넣기 방식을 유지합니다(토큰은 Buildfyio에서 확인한 뒤 암호화해 저장하며 다시 표시되지 않습니다). Buildfyio 로그인이 설정되지 않은 서버에서는 이 방식만 사용할 수 있습니다.
+
+### Vercel과 Buildfyio에 동기화되는 변수 \{#variables-synced-to-vercel-and-buildfyio\}
+
+| 변수 | 값 |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | 프로젝트의 API 기본 URL |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | anon 키 |
+| `BASEFYIO_SERVICE_ROLE_KEY` | service 키 — 서버 측에만 두세요 |
+| `DATABASE_URL` | 풀링된 데이터베이스 연결 문자열 |
+| `DIRECT_URL` | 마이그레이션용 연결 문자열. 호스팅 서비스에서는 같은 풀러 주소입니다 |
+| `PROJECT_ID` | 프로젝트 ID |
+
+같은 이름의 기존 변수는 갱신되며, 응답에 생성 및 갱신된 개수가 보고됩니다. service 키와 두 데이터베이스 URL은 프로젝트의 자격 증명을 볼 수 있는 멤버(소유자, 관리자, 자격 증명 권한이 있는 역할. API 토큰에는 `secrets:read` 범위도 필요)만 동기화합니다. 그 밖의 사용자는 나머지 세 변수를 동기화하며, 응답의 `skipped`에 제외된 변수가 나열됩니다. Buildfyio에서는 각 변수가 production, preview, development 대상에 기록되며, service 키와 두 데이터베이스 URL은 비밀 변수로 저장됩니다.
+
+## 저장소의 마이그레이션 \{#repo-migrations\}
+
+GitHub 저장소를 연결하면 같은 **연동** 페이지에 **이 저장소의 마이그레이션**이 표시됩니다. 연결된 브랜치의 폴더 하나에 있는 `.sql` 파일을 읽고, 선택한 파일을 프로젝트 데이터베이스에 실행합니다. **자동으로 실행되는 것은 없습니다.** 저장소에 푸시해도 데이터베이스는 바뀌지 않으며, 모든 실행은 직접 시작합니다.
+
+1. 폴더를 입력하고(기본값 `supabase/migrations`) **파일 나열**을 누르세요. `.sql` 파일은 이름순으로 나열되며, 대부분의 도구가 사용하는 타임스탬프 순서와 같습니다(`20240101120000_create_todos.sql`). 이미 적용된 파일에는 실행 시점이 표시되며, 이후 저장소에서 파일이 바뀌었으면 목록에 알려 줍니다.
+2. 실행할 파일을 선택하고 **드라이 런**을 누르세요. 파일은 **롤백되는** 트랜잭션에서 순서대로 실행되므로, 어떤 구문이 실패할지 확인할 수 있고 아무것도 남지 않습니다. 정확히 이 선택에 대한 드라이 런이 통과하기 전까지 **적용**은 비활성화됩니다.
+3. **적용**을 누르세요. 선택 항목을 한 번 더 드라이 런한 뒤, 각 파일이 **이름순으로** 각각의 트랜잭션에서 실행됩니다. 첫 번째 실패에서 실행이 중단됩니다. 그 이전 파일은 적용된 상태로 남고, 실패한 파일과 나머지는 실행되지 않은 것으로 보고됩니다.
+4. 실행된 모든 파일은 프로젝트에 **기록**됩니다(파일 경로, 파일의 Git 커밋, 체크섬, 실행자, 시각). 다시 선택할 수 없으므로, 폴더를 두 번째로 적용하면 새 파일만 제공됩니다.
+
+스키마를 이미 `supabase/migrations`에 보관하는 프로젝트의 실제 예시입니다.
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+저장소를 연결하고 **파일 나열**을 누른 다음(기본 폴더가 이미 `supabase/migrations`입니다), 세 파일을 모두 선택하고 **드라이 런**을 누르세요. 통과하면 **적용**을 누르세요. 세 파일이 그 순서로 실행되고 적용됨으로 표시됩니다. 다음 주에 네 번째 파일 `20240210100000_add_tags.sql`이 병합되면, **파일 나열**에 “미적용 1개”가 표시됩니다. 선택하고 드라이 런한 뒤 적용하세요. `db/migrations` 같은 다른 폴더도 사용할 수 있습니다.
+
+알아 두면 좋은 점:
+
+- SQL은 대시보드의 SQL 편집기와 같은 보호 장치를 거치며, 프로젝트의 활동 로그에 나타납니다. 편집기가 거부하는 구문(예: 역할에 대한 `GRANT` 또는 `REVOKE`)은 여기서도 거부됩니다. 그런 구문은 직접 데이터베이스 연결로 따로 실행하세요.
+- 실행당 한도: 파일 100개, 파일당 2 MB, 선택 항목 전체 8 MB. 더 큰 묶음은 나누어 적용하세요.
+- 폴더 이름에는 문자, 숫자, `.`, `-`, `_`, `/`만 사용할 수 있습니다.
+- 드라이 런은 롤백되는 트랜잭션 안에서 스크립트를 데이터베이스에 실행하므로, 적용과 같은 권한이 필요합니다.
+- 팀의 GitHub 토큰이 여전히 유효해야 합니다. 목록이 오류를 응답하면 먼저 GitHub를 다시 연결하세요.
+
+## REST API \{#rest-api\}
+
+라우트는 `{{API_URL}}/api/projects/:projectId/integrations` 아래에 있으며 대시보드 세션이 필요합니다.
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| PUT | `/github` | `{ owner, repo, branch?, token? \| useTeamToken, teamId? }`로 연결 |
+| GET | `/github` | 연결 상태 |
+| DELETE | `/github` | 연결 해제 |
+| GET | `/github/repos` | 토큰의 저장소 목록(토큰은 `x-provider-token` 헤더) |
+| GET | `/github/commits` | 연결된 저장소의 최근 커밋 |
+| GET | `/github/branches` | 연결된 저장소의 브랜치 |
+| GET | `/github/migrations` | 폴더의 `.sql` 파일(`?path=`, 기본값 `supabase/migrations`)을 이름순으로, 각 파일의 `applied`와 `pending` 개수 포함 |
+| POST | `/github/migrations/dry-run` | `{ path?, files: [name, ...] }`의 드라이 런(롤백됨) |
+| POST | `/github/migrations/apply` | `{ path?, files: [name, ...] }`를 이름순으로 적용. 먼저 선택 전체를 드라이 런하고 첫 실패에서 중단 |
+| PUT | `/vercel` | `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }`로 연결 |
+| GET | `/vercel` | 연결 상태 |
+| DELETE | `/vercel` | 연결 해제 |
+| GET | `/vercel/projects` | Vercel 프로젝트 목록(토큰은 `x-provider-token` 헤더, 선택적 `?teamId=`) |
+| GET | `/vercel/deployments` | 최근 배포 |
+| POST | `/vercel/sync-env` | 위 변수를 연결된 Vercel 프로젝트에 전송 |
+| PUT | `/buildfyio` | `{ orgId, projectId, token? }`로 연결(`token`이 없으면 프로젝트에 저장된 토큰, 없으면 팀의 Buildfyio 연결 사용) |
+| GET | `/buildfyio` | 연결 상태(토큰은 포함하지 않음) |
+| DELETE | `/buildfyio` | 연결을 해제하고 저장된 토큰 삭제 |
+| GET | `/buildfyio/projects` | 토큰이 접근하는 워크스페이스와 프로젝트(`?orgId=`. 토큰은 `X-Buildfyio-Token` 헤더, 없으면 저장된 토큰, 그것도 없으면 팀 연결) |
+| GET | `/buildfyio/deployments` | 최근 배포 |
+| POST | `/buildfyio/sync-env` | 위 변수를 연결된 Buildfyio 프로젝트에 전송 |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## 참고 사항 \{#notes\}
+
+- 연결하려면 저장소 또는 Vercel 프로젝트에 접근할 수 있는 토큰이나, 이미 그런 토큰이 있는 팀 연결이 필요합니다.
+- 프로젝트를 Vercel이나 Buildfyio에 연결하거나 해제하려면 **연동 관리** 권한이 필요합니다(기본적으로 소유자와 관리자).
+- 팀의 GitHub, Vercel 또는 Buildfyio 연결은 **연결**을 누른 사람이 완료합니다. 제공업체 화면을 거친 뒤 대시보드로 돌아오면 자신의 세션으로 연결이 완료됩니다.
+- 동기화하면 **service 키**가 Vercel 또는 Buildfyio에 기록됩니다. service 키를 맡길 수 있는 프로젝트만 연결하세요.
+- 연동은 대시보드 세션에서 관리하며, 프로젝트 API 키로는 사용할 수 없습니다.

@@ -1,0 +1,4 @@
+{
+  "ACCOUNT_TABLES": "Pasangan table:column yang menyimpan id pengguna, misalnya todos:user_id,profiles:id.",
+  "ACCOUNT_BUCKETS": "Opsional: bucket yang folder <user id>/ di dalamnya milik pengguna."
+}

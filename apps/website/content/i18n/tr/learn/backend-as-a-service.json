@@ -1,0 +1,11 @@
+{
+  "term": "Backend-as-a-Service",
+  "aka": "BaaS",
+  "definition": "Backend-as-a-service (BaaS), hazır backend yapı taşları (veritabanı, kimlik doğrulama, depolama ve API) sunan bir platformdur; böylece geliştiriciler bunları sıfırdan kurup işletmek zorunda kalmaz.",
+  "body.0": "Backend-as-a-service, bir backend ayağa kaldırmanın ayırt edici olmayan işini ortadan kaldırır. Veritabanını, kimlik doğrulama sistemini, dosya depolamayı ve API katmanını kendiniz bağlamak yerine, BaaS bunları yapılandırıp çağırdığınız yönetilen hizmetler olarak sunar.",
+  "body.1": "Tipik BaaS özellikleri arasında barındırılan bir veritabanı, kullanıcı kimlik doğrulaması (e-posta ve OAuth), dosyalar için nesne depolama ve otomatik oluşturulan bir API bulunur. Birçoğu sunucusuz fonksiyonlar, gerçek zamanlı güncellemeler ve bir yönetim paneli de sunar.",
+  "body.2": "BaaS en çok, backend ayırt edici olmayan bir iş olduğunda değerlidir; çoğu uygulama aynı hesap, veri ve depolama altyapısına ihtiyaç duyar. SQL veritabanları gibi standart teknolojiler üzerine kuran ekipler ayrıca taşınabilirliği korur ve bağımlılıktan kaçınır.",
+  "seeAlso.0.label": "SaaS uygulamaları için backend",
+  "seeAlso.1.label": "Backend’i kendiniz yapmak mı, satın almak mı",
+  "seeAlso.2.label": "basefyio ve Supabase"
+}

@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "An upsert inserts a row, or updates it if a row with the same key already exists — a single operation that means 'insert or update'.",
+  "body.0": "Upserts avoid the race-prone pattern of checking for a row and then inserting or updating. The database does it atomically in one statement.",
+  "body.1": "This is typically INSERT ... ON CONFLICT, where you specify the conflicting key and what to update. It's ideal for syncing data, counters, and idempotent writes.",
+  "body.2": "Many client SDKs expose upsert directly, so you can write 'create or update this record' without custom transaction logic."
+}
