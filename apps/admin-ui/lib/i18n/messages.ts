@@ -22,7 +22,11 @@ import consoleReliability from '../../messages/en/consoleReliability.json';
 import consoleStorage from '../../messages/en/consoleStorage.json';
 import consoleTechdocs from '../../messages/en/consoleTechdocs.json';
 import consoleTests from '../../messages/en/consoleTests.json';
+import consoleCosts from '../../messages/en/consoleCosts.json';
+import consoleDecks from '../../messages/en/consoleDecks.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
+import consolePricing from '../../messages/en/consolePricing.json';
+import consoleQuickbooks from '../../messages/en/consoleQuickbooks.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
@@ -102,7 +106,11 @@ const ENGLISH = {
   consoleStorage,
   consoleTechdocs,
   consoleTests,
+  consoleCosts,
+  consoleDecks,
   consoleGuide,
+  consolePricing,
+  consoleQuickbooks,
   contextHelp,
   dataAccess,
   database,

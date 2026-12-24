@@ -6,5 +6,5 @@ import { consoleMetadata } from '@/lib/console-metadata';
 export const metadata = consoleMetadata('/console/costs');
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <SegmentMessages namespaces={['consoleCostsPage']}>{children}</SegmentMessages>;
+  return <SegmentMessages namespaces={['consoleCostsPage', 'consoleCosts']}>{children}</SegmentMessages>;
 }

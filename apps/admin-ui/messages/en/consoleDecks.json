@@ -1,0 +1,65 @@
+{
+  "investor": {
+    "title": "Investor presentation",
+    "description": "Confidential. Amber values are owner inputs still to be filled in. Export to PowerPoint, Word or PDF.",
+    "emptyHint": "No investor deck saved yet. Use Edit source to load the seed file (docs/internal/decks/investor.json in the operator's checkout)."
+  },
+  "product": {
+    "title": "Product presentation",
+    "description": "What basefyio is and does, for customers and partners. Export to PowerPoint, Word or PDF."
+  },
+  "page": {
+    "loadFailed": "Failed to load the deck",
+    "saved": "Deck saved",
+    "resetDialog": {
+      "title": "Reset to the built-in deck?",
+      "description": "The saved version is replaced by the built-in deck that ships with the console. This cannot be undone.",
+      "confirm": "Reset"
+    },
+    "wasReset": "Back to the built-in deck",
+    "resetFailed": "Reset failed",
+    "editSource": "Edit source",
+    "resetToBuiltIn": "Reset to built-in",
+    "refresh": "Refresh",
+    "invalidShowingBuiltIn": "The saved deck does not parse; showing the built-in deck instead.",
+    "invalidShowingNothing": "The saved deck does not parse; showing nothing instead.",
+    "showingBuiltIn": "Showing the built-in deck. Edit source to save your own version.",
+    "empty": "No deck saved yet."
+  },
+  "editor": {
+    "saveFailed": "Save failed",
+    "title": "Edit deck source",
+    "description": "The deck as JSON. Paste it or load a file; it is checked as you type and saved for root users only.",
+    "loadFile": "Load a .json file",
+    "valid": "Valid: {slides, plural, one {{slides} slides} other {{slides} slides}}.",
+    "validWithGaps": "Valid: {slides, plural, one {{slides} slides} other {{slides} slides}}, {gaps, plural, one {{gaps} owner input} other {{gaps} owner inputs}} open.",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save"
+  },
+  "viewer": {
+    "noFullscreen": "Fullscreen is not available in this browser",
+    "exported": "Saved {name}",
+    "exportFailed": "Export failed: {message}",
+    "unknownError": "unknown error",
+    "version": "Version {version} · facts checked {date}",
+    "openInputs": "{count, plural, one {{count} owner input open} other {{count} owner inputs open}}",
+    "hideNotes": "Hide notes",
+    "notes": "Notes",
+    "present": "Present",
+    "export": "Export",
+    "downloadAs": "Download as",
+    "slide": "Slide {number}: {title}",
+    "previous": "Previous",
+    "next": "Next",
+    "speakerNotes": "Speaker notes",
+    "noNotes": "No notes for this slide.",
+    "keys": "Arrow keys move between slides, F presents fullscreen, N shows the notes."
+  },
+  "managementDoc": {
+    "loadFailed": "Failed to load",
+    "back": "Console",
+    "refresh": "Refresh",
+    "empty": "{doc, select, gamification {Gamification plan is empty.} go_to_market {Go-To-Market plan is empty.} marketing_strategy {Marketing Strategy plan is empty.} other {{title} plan is empty.}}"
+  }
+}

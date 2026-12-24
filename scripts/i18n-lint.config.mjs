@@ -198,6 +198,9 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/tour/tour-provider.tsx', 'apps/admin-ui/components/tour/tour-button.tsx', 'apps/admin-ui/lib/tours/runner.ts', 'apps/admin-ui/lib/tours/text.ts', 'apps/admin-ui/components/export-progress-toast.tsx', 'apps/admin-ui/lib/progress-toast.ts', 'apps/admin-ui/components/project-activity-timeline.tsx', 'apps/admin-ui/components/db-tls-notice.tsx',
   // Operator console: reliability, functions, storage, tests, techdocs and costs pages.
   'apps/admin-ui/app/console/reliability/**', 'apps/admin-ui/app/console/functions/**', 'apps/admin-ui/app/console/storage/**', 'apps/admin-ui/app/console/tests/**', 'apps/admin-ui/app/console/techdocs/**', 'apps/admin-ui/app/console/costs/**',
+  // Console: infrastructure costs, QuickBooks, launch pricing, management documents, presentation viewer.
+  'apps/admin-ui/components/infra-costs-tab.tsx', 'apps/admin-ui/components/quickbooks-tab.tsx', 'apps/admin-ui/components/launch-pricing-card.tsx', 'apps/admin-ui/components/management-doc-page.tsx',
+  'apps/admin-ui/components/console/deck/**', 'apps/admin-ui/app/console/investor-presentation/**', 'apps/admin-ui/app/console/product-presentation/**',
   // The dashboard's proxy routes: their sentences are shown by code.
   'apps/admin-ui/app/api/proxy/**',
 ];
