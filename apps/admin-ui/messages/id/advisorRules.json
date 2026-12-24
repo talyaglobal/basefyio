@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {Row level security nonaktif} other {Akses tulis publik tanpa row level security}}",
+    "detail": "{writers, select, both {Row level security nonaktif pada {entity} dan role anon serta authenticated dapat menyisipkan, mengubah, atau menghapus barisnya. Siapa pun yang memegang key publik (anon) proyek dapat mengubah tabel ini lewat data API.} anon {Row level security nonaktif pada {entity} dan role anon dapat menyisipkan, mengubah, atau menghapus barisnya. Siapa pun yang memegang key publik (anon) proyek dapat mengubah tabel ini lewat data API.} authenticated {Row level security nonaktif pada {entity} dan role authenticated dapat menyisipkan, mengubah, atau menghapus barisnya. Pengguna mana pun yang sudah login (role authenticated) dapat mengubah tabel ini lewat data API; key publik (anon) hanya dapat membacanya.} other {Row level security nonaktif pada {entity}, sehingga setiap role yang punya grant atasnya melihat semua baris. Aktifkan dan tambahkan kebijakan sebelum membuka tabel ini lewat data API.}}{policies, plural, =0 {} other { Tabel ini punya # kebijakan, tetapi tidak diterapkan sampai row level security diaktifkan.}}",
+    "hint": "Dengan RLS aktif dan tanpa kebijakan, hanya pemilik tabel yang dapat membaca tabel. Tambahkan kebijakan per role dan perintah."
+  },
+  "rls_enabled_no_policy": {
+    "title": "Row level security aktif tetapi tidak ada kebijakan",
+    "detail": "{entity} mengaktifkan row level security tanpa kebijakan, sehingga data API tidak mengembalikan baris dan menolak setiap penulisan untuk anon dan authenticated. Jika itu memang disengaja, tidak ada yang perlu diubah.",
+    "hint": "Kebijakan ditambahkan per perintah (SELECT, INSERT, UPDATE, DELETE) dan role. Halaman Database menampilkannya per tabel."
+  },
+  "unindexed_foreign_key": {
+    "title": "Foreign key tanpa indeks",
+    "detail": "Foreign key {constraint} pada {entity} ({columns}) tidak punya indeks yang diawali kolomnya. Join atasnya serta setiap penghapusan atau pembaruan key di tabel yang dirujuk memindai seluruh {table}.",
+    "hint": "Pada tabel besar dan sibuk, jalankan sebagai CREATE INDEX CONCURRENTLY (di luar transaksi) agar penulisan tidak terblokir selama indeks dibuat."
+  },
+  "security_definer_search_path": {
+    "title": "Fungsi SECURITY DEFINER tanpa search_path tetap",
+    "detail": "{entity} berjalan dengan hak pemiliknya, tetapi mencari nama lewat search_path pemanggil. Pemanggil yang bisa membuat objek di skema pada path itu dapat membuatnya menjalankan kode mereka dengan hak tersebut.",
+    "hint": "Sertakan setiap skema yang dipakai isi fungsi tanpa menyebut nama lengkap, dan letakkan pg_temp paling akhir."
+  },
+  "unused_index": {
+    "title": "Indeks tidak terpakai",
+    "detail": "{entity} pada {table} ({indexBytes}) belum dipakai query apa pun sejak {since}. Indeks ini tetap memakan disk dan memperlambat setiap penulisan ke {table}.",
+    "hint": "Pastikan dulu tidak ada tugas yang jarang berjalan (laporan bulanan, replika) yang bergantung padanya; statistik hanya menghitung database ini."
+  },
+  "no_primary_key": {
+    "title": "Tabel tanpa primary key",
+    "detail": "{entity} tidak punya primary key. Baris tidak bisa dirujuk satu per satu: editor tabel, pembaruan realtime, dan logical replication memerlukannya.",
+    "hint": "Menambahkan key menulis ulang atau memindai tabel; pada tabel besar, lakukan saat jam sepi."
+  },
+  "security_definer_view": {
+    "title": "View melewati row level security",
+    "detail": "{tableCount, plural, other {{entity} membaca {tables}, yang memakai row level security, tetapi view berjalan dengan hak pemiliknya, sehingga kebijakan tidak diterapkan pada siapa pun yang membacanya.}} {readers, select, both {Siapa pun yang memegang key publik (anon) proyek dapat membaca semua barisnya lewat data API.} anon {Siapa pun yang memegang key publik (anon) proyek dapat membaca semua barisnya lewat data API.} authenticated {Pengguna mana pun yang sudah login (role authenticated) dapat membaca semua barisnya lewat data API.} other {Role API belum dapat membacanya saat ini, tetapi begitu anon atau authenticated diberi SELECT atasnya (secara manual, atau oleh “Beri akses API ke tabel baru secara otomatis” saat view dibuat ulang), setiap baris dapat dibaca lewat data API.}}",
+    "hint": "Dengan security_invoker = true, view memeriksa hak akses dan kebijakan sebagai pembaca, sehingga kebijakan tabel berlaku. Buat view baru sebagai CREATE VIEW … WITH (security_invoker = true) AS …"
+  },
+  "security_definer_view_chain": {
+    "title": "View membaca data ber-row level security lewat view yang melewatinya",
+    "detail": "{viewCount, plural, other {{entity} membaca {views}, yang berjalan dengan hak pemiliknya atas tabel dengan row level security, sehingga kebijakan tidak diterapkan pada siapa pun yang membaca {entity}, meskipun dibuat dengan security_invoker = true.}} {readers, select, both {Siapa pun yang memegang key publik (anon) proyek dapat membaca semua barisnya lewat data API.} anon {Siapa pun yang memegang key publik (anon) proyek dapat membaca semua barisnya lewat data API.} authenticated {Pengguna mana pun yang sudah login (role authenticated) dapat membaca semua barisnya lewat data API.} other {Role API belum dapat membacanya saat ini, tetapi begitu anon atau authenticated diberi SELECT atasnya, setiap baris dapat dibaca lewat data API.}}",
+    "hint": "Setiap view dalam rantai memerlukan security_invoker = true; memperbaiki view terluar saja tidak menerapkan kebijakan tabel."
+  },
+  "extension_relation_exposed": {
+    "title": "Tabel atau view extension dapat dibaca pengguna API",
+    "detail": "{entity} milik extension {extension} dan {readers, select, both {anon dan authenticated} anon {anon} authenticated {authenticated} other {role API}} boleh membacanya, sehingga disajikan data API seperti salah satu tabel Anda. Objek extension tidak memiliki row level security.",
+    "hint": "{owned, select, no {Proyek baru mendapat objek ini dalam keadaan tertutup bagi role API; proyek yang sudah ada ditutup oleh platform.} other {Simpan extension di skema extensions jika bisa: CREATE EXTENSION … WITH SCHEMA extensions. Skema itu tidak disajikan oleh data API.}}",
+    "fix": "{target} dimiliki platform, bukan role database Anda, sehingga REVOKE dari sini tidak mengubah apa pun.\nLaporkan ke dukungan; platform yang akan menutupnya."
+  },
+  "security_definer_exposed": {
+    "title": "Fungsi SECURITY DEFINER dapat dipanggil pengguna API",
+    "detail": "{entity} berjalan dengan hak pemiliknya, yang melewati row level security, dan {callers, select, both {anon serta authenticated} anon {anon} authenticated {authenticated} other {role API}} boleh mengeksekusinya. {callers, select, anon {API menolak panggilan dengan key publik (anon) ke fungsi SECURITY DEFINER, tetapi grant tersebut tetap membolehkan role anon menjalankannya.} other {Pengguna aplikasi Anda mana pun yang sudah login dapat memanggilnya lewat /rpc. Jika fungsi ini hanya boleh dijalankan dari server Anda, cabut izinnya (revoke); jika pengguna memang boleh memanggilnya, pastikan fungsi memeriksa auth.uid() sendiri.}}",
+    "hint": "Fungsi baru secara default dapat dieksekusi anon dan authenticated. Untuk mengubahnya bagi fungsi yang Anda buat mulai sekarang: {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "Materialized view menampilkan baris yang disembunyikan kebijakan",
+    "detail": "{tableCount, plural, other {{entity} menyimpan baris dari {tables}, yang memakai row level security.}} Materialized view tidak punya kebijakan sendiri, sehingga setiap baris yang tersimpan dikembalikan ke siapa pun yang membacanya. {readers, select, both {Siapa pun yang memegang key publik (anon) proyek dapat membacanya lewat data API.} anon {Siapa pun yang memegang key publik (anon) proyek dapat membacanya lewat data API.} other {Pengguna mana pun yang sudah login (role authenticated) dapat membacanya lewat data API.}}",
+    "hint": "Server Anda tetap dapat membacanya dengan service key. Jika isinya hanya total yang boleh dilihat semua orang, Anda bisa membiarkannya. Untuk menampilkan baris milik pengguna sendiri, bacalah lewat fungsi yang memfilter dengan auth.uid()."
+  },
+  "duplicate_index": {
+    "title": "Indeks duplikat",
+    "detail": "{entity} ({indexBytes}) mencakup kolom {table} yang sama dengan {keep}, dalam urutan yang sama. Tidak ada query yang membutuhkan keduanya, dan setiap penulisan ke {table} memperbarui masing-masing.",
+    "hint": "{keep} tetap ada dan melayani query yang sama. Pada tabel sibuk, gunakan DROP INDEX CONCURRENTLY (di luar transaksi)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Bucket privat tanpa aturan akses",
+    "detail": "Bucket privat “{bucket}” tidak punya aturan akses, sehingga pengguna aplikasi Anda mana pun yang sudah login dapat melihat daftar, mengunggah, menimpa, dan menghapus semua file di dalamnya, termasuk file pengguna lain. Pilih aturan: “Hanya pemilik” membatasi setiap file pada pengguna yang mengunggahnya; “Pengguna masuk membaca, pemilik menulis” membolehkan semua pengguna yang login membaca, tetapi hanya pengunggah yang bisa mengubah atau menghapus file; “Hanya pengguna yang masuk” mempertahankan akses bersama (pengguna mana pun yang login juga dapat mengubah atau menghapus file apa pun), tetapi menolak key publik.",
+    "hint": "Aturan berlaku bagi pemanggil dengan API key; service key dan anggota dashboard tidak pernah dibatasi.",
+    "fix": "Bukan SQL: atur aturannya di Penyimpanan → {bucket} → pengaturan, atau dengan service key:\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "Perlindungan brute-force nonaktif",
+    "detail": "Login yang gagal tidak pernah mengunci akun, sehingga siapa pun dapat terus menebak kata sandi pengguna. Dengan perlindungan aktif, akun dikunci sementara setelah gagal berulang dan sampai saat itu login menjawab 429 dengan Retry-After.",
+    "hint": "Proyek baru dimulai dengan perlindungan aktif (10 kegagalan, lalu penguncian yang bertambah dari 60 dtk hingga 15 mnt).",
+    "fix": "Bukan SQL: aktifkan di Autentikasi → Kebijakan → Perlindungan brute-force."
+  }
+}

@@ -277,7 +277,7 @@ export const SERVER_TEXTS: readonly (readonly [code: string, text: string])[] = 
   ['RESTORE_PSQL_COMMANDS', '{count#} psql command line(s) in database/dump.sql were not run: a restore replays SQL statements only.'],
   ['RESTORE_NO_GRANTS', "This backup was taken before table privileges were included in backups: restored tables received the project's default API grants. Check Settings → Data access and your table grants."],
   ['RESTORE_NO_DUMP', 'database/dump.sql not found in archive, database restore skipped.'],
-  ['RESTORE_USERS_WITHOUT_PASSWORDS', '{count#} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Send password reset).'],
+  ['RESTORE_USERS_WITHOUT_PASSWORDS', '{count#} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Reset password).'],
   ['RESTORE_NOT_INCLUDED', 'Flows, webhooks and secrets are not part of a backup; recreate them in the restored project.'],
   ['RESTORE_REALTIME', 'Realtime settings could not be restored; enable realtime on your tables again.'],
   ['RESTORE_BUCKET_OUTSIDE', 'Storage bucket skipped: "{bucket}" resolves outside the archive'],

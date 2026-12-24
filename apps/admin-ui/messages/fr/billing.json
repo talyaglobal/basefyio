@@ -3,6 +3,7 @@
   "description": "Gérez votre abonnement, votre utilisation et vos factures",
   "reload": "Recharger la facturation",
   "viewOnly": "Vous pouvez consulter la facturation de cette équipe. Seul le propriétaire de l’équipe peut modifier les paramètres de paiement ou de facturation.",
+  "noAccess": "Votre rôle ne permet pas de consulter la facturation de cette organisation. Un propriétaire peut activer l’autorisation de consulter la facturation pour votre rôle.",
   "availability": "Disponibilité de la plateforme ce mois-ci : <value>{percent} %</value> · <link>page d’état</link>",
   "loadFailed": {
     "message": "Une partie de vos informations de facturation n’a pas pu être chargée : l’offre ou la carte affichée ici peut être incomplète.",
@@ -276,6 +277,38 @@
     "confirm": "Passer à {plan}",
     "payAndConfirm": "Payer {amount} et passer à {plan}",
     "working": "En cours…",
+    "step": {
+      "pay": "Payer les factures impayées",
+      "limits": "Respecter les limites de l’offre {plan}",
+      "switch": "Passer à {plan}"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "Aucun montant impayé.",
+      "CARD_NEEDED": "Ajoutez une carte pour payer le solde impayé.",
+      "CHARGED_FIRST": "{amount} est d’abord débité de votre carte par défaut.",
+      "REDUCE_FIRST": "Réduisez d’abord ceci :",
+      "USAGE_FITS": "Votre consommation tient dans l’offre {plan}.",
+      "AFTER_PERIOD": "Votre offre reste {currentPlan} jusqu’au {date}, puis passe à {plan}. Les jours restants ne sont pas remboursés.",
+      "RIGHT_AWAY": "Votre offre passe à {plan} immédiatement."
+    },
+    "limit": {
+      "projects": "Projets",
+      "members": "Membres de l’équipe",
+      "storage": "Stockage de fichiers",
+      "database": "Taille de la base",
+      "api_requests": "Requêtes API ce mois-ci",
+      "bandwidth": "Bande passante ce mois-ci",
+      "mau": "Utilisateurs actifs mensuels"
+    },
+    "limitHint": {
+      "projects": "Supprimez ou désactivez des projets jusqu’à respecter la limite.",
+      "members": "Retirez des membres de l’organisation jusqu’à respecter la limite.",
+      "storage": "Supprimez des fichiers de vos buckets de stockage jusqu’à respecter la limite.",
+      "database": "Supprimez des données des bases de vos projets jusqu’à respecter la limite.",
+      "api_requests": "Remis à zéro chaque mois. Les requêtes au-delà de la limite sont refusées après le changement.",
+      "bandwidth": "Remis à zéro chaque mois. Le trafic au-delà de la limite est refusé après le changement.",
+      "mau": "Remis à zéro chaque mois. Les connexions au-delà de la limite peuvent être refusées après le changement."
+    },
     "checkFailed": "Impossible de vérifier le passage à {plan}",
     "failed": "Impossible de passer à {plan}"
   },
@@ -300,6 +333,5 @@
     "move": "Passer à {plan}",
     "scheduling": "Planification…",
     "failed": "Impossible de changer d’offre"
-  },
-  "noAccess": "Votre rôle ne permet pas de consulter la facturation de cette organisation. Un propriétaire peut activer l’autorisation de consulter la facturation pour votre rôle."
+  }
 }

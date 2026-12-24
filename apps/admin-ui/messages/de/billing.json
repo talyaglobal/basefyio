@@ -3,6 +3,7 @@
   "description": "Verwalten Sie Abonnement, Nutzung und Rechnungen",
   "reload": "Abrechnung neu laden",
   "viewOnly": "Sie können die Abrechnung dieses Teams ansehen. Nur der Eigentümer des Teams kann Zahlungs- oder Abrechnungseinstellungen ändern.",
+  "noAccess": "Mit Ihrer Rolle können Sie die Abrechnung dieser Organisation nicht ansehen. Ein Eigentümer kann die Berechtigung zum Ansehen der Abrechnung für Ihre Rolle einschalten.",
   "availability": "Verfügbarkeit der Plattform in diesem Monat: <value>{percent} %</value> · <link>Statusseite</link>",
   "loadFailed": {
     "message": "Ein Teil Ihrer Abrechnungsdaten konnte nicht geladen werden, daher sind der hier angezeigte Tarif oder die Karte möglicherweise unvollständig.",
@@ -276,6 +277,38 @@
     "confirm": "Zu {plan} wechseln",
     "payAndConfirm": "{amount} bezahlen und zu {plan} wechseln",
     "working": "Wird ausgeführt …",
+    "step": {
+      "pay": "Offene Rechnungen bezahlen",
+      "limits": "Die Limits des {plan}-Tarifs einhalten",
+      "switch": "Zu {plan} wechseln"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "Nichts ist offen.",
+      "CARD_NEEDED": "Fügen Sie eine Karte hinzu, um den offenen Betrag zu bezahlen.",
+      "CHARGED_FIRST": "Zuerst werden {amount} von Ihrer Standardkarte abgebucht.",
+      "REDUCE_FIRST": "Verringern Sie zuerst Folgendes:",
+      "USAGE_FITS": "Ihre Nutzung passt in den {plan}-Tarif.",
+      "AFTER_PERIOD": "Ihr Tarif bleibt bis {date} {currentPlan} und wechselt dann zu {plan}. Die restlichen Tage werden nicht erstattet.",
+      "RIGHT_AWAY": "Ihr Tarif wechselt sofort zu {plan}."
+    },
+    "limit": {
+      "projects": "Projekte",
+      "members": "Teammitglieder",
+      "storage": "Dateispeicher",
+      "database": "Datenbankgröße",
+      "api_requests": "API-Anfragen in diesem Monat",
+      "bandwidth": "Bandbreite in diesem Monat",
+      "mau": "Monatlich aktive Nutzer"
+    },
+    "limitHint": {
+      "projects": "Löschen oder deaktivieren Sie Projekte, bis Sie innerhalb des Limits liegen.",
+      "members": "Entfernen Sie Mitglieder aus der Organisation, bis Sie innerhalb des Limits liegen.",
+      "storage": "Löschen Sie Dateien aus Ihren Speicher-Buckets, bis Sie innerhalb des Limits liegen.",
+      "database": "Löschen Sie Daten aus Ihren Projektdatenbanken, bis Sie innerhalb des Limits liegen.",
+      "api_requests": "Wird monatlich zurückgesetzt. Anfragen über dem Limit werden nach dem Wechsel abgelehnt.",
+      "bandwidth": "Wird monatlich zurückgesetzt. Traffic über dem Limit wird nach dem Wechsel abgelehnt.",
+      "mau": "Wird monatlich zurückgesetzt. Anmeldungen über dem Limit können nach dem Wechsel abgelehnt werden."
+    },
     "checkFailed": "Der Wechsel zu {plan} konnte nicht geprüft werden",
     "failed": "Wechsel zu {plan} nicht möglich"
   },
@@ -300,6 +333,5 @@
     "move": "Zu {plan} wechseln",
     "scheduling": "Wird geplant …",
     "failed": "Der Tarif konnte nicht geändert werden"
-  },
-  "noAccess": "Mit Ihrer Rolle können Sie die Abrechnung dieser Organisation nicht ansehen. Ein Eigentümer kann die Berechtigung zum Ansehen der Abrechnung für Ihre Rolle einschalten."
+  }
 }

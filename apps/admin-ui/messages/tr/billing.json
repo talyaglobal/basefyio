@@ -3,6 +3,7 @@
   "description": "Aboneliğinizi, kullanımınızı ve faturalarınızı yönetin",
   "reload": "Faturalandırmayı yeniden yükle",
   "viewOnly": "Bu ekibin faturalandırmasını görüntüleyebilirsiniz. Ödeme veya faturalandırma ayarlarını yalnızca ekip sahibi değiştirebilir.",
+  "noAccess": "Rolünüz bu organizasyonun faturalandırmasını görüntüleyemez. Ekip sahibi, rolünüz için faturalandırmayı görüntüleme iznini açabilir.",
   "availability": "Bu ayki platform erişilebilirliği: <value>%{percent}</value> · <link>durum sayfası</link>",
   "loadFailed": {
     "message": "Faturalandırma bilgilerinizin bir kısmı yüklenemedi; burada görünen plan veya kart eksik olabilir.",
@@ -276,6 +277,38 @@
     "confirm": "{plan} planına geç",
     "payAndConfirm": "{amount} öde ve {plan} planına geç",
     "working": "İşleniyor…",
+    "step": {
+      "pay": "Ödenmemiş faturaları ödeyin",
+      "limits": "{plan} planı limitlerine uyun",
+      "switch": "{plan} planına geçin"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "Ödenmemiş borç yok.",
+      "CARD_NEEDED": "Ödenmemiş bakiyeyi ödemek için bir kart ekleyin.",
+      "CHARGED_FIRST": "Önce varsayılan kartınızdan {amount} tahsil edilir.",
+      "REDUCE_FIRST": "Önce şunları azaltın:",
+      "USAGE_FITS": "Kullanımınız {plan} planına sığıyor.",
+      "AFTER_PERIOD": "Planınız {date} tarihine kadar {currentPlan} olarak kalır, ardından {plan} planına geçer. Kalan günlerin ücreti iade edilmez.",
+      "RIGHT_AWAY": "Planınız hemen {plan} planına geçer."
+    },
+    "limit": {
+      "projects": "Projeler",
+      "members": "Ekip üyeleri",
+      "storage": "Dosya depolama",
+      "database": "Veritabanı boyutu",
+      "api_requests": "Bu ayki API istekleri",
+      "bandwidth": "Bu ayki bant genişliği",
+      "mau": "Aylık aktif kullanıcılar"
+    },
+    "limitHint": {
+      "projects": "Limitin altına inene kadar projeleri silin veya devre dışı bırakın.",
+      "members": "Limitin altına inene kadar organizasyondan üye çıkarın.",
+      "storage": "Limitin altına inene kadar depolama bucket’larınızdaki dosyaları silin.",
+      "database": "Limitin altına inene kadar proje veritabanlarınızdaki verileri silin.",
+      "api_requests": "Her ay sıfırlanır. Geçişten sonra limiti aşan istekler reddedilir.",
+      "bandwidth": "Her ay sıfırlanır. Geçişten sonra limiti aşan trafik reddedilir.",
+      "mau": "Her ay sıfırlanır. Geçişten sonra limiti aşan girişler reddedilebilir."
+    },
     "checkFailed": "{plan} planına geçiş kontrol edilemedi",
     "failed": "{plan} planına geçilemedi"
   },
@@ -300,6 +333,5 @@
     "move": "{plan} planına geç",
     "scheduling": "Planlanıyor…",
     "failed": "Plan değiştirilemedi"
-  },
-  "noAccess": "Rolünüz bu organizasyonun faturalandırmasını görüntüleyemez. Ekip sahibi, rolünüz için faturalandırmayı görüntüleme iznini açabilir."
+  }
 }

@@ -44,6 +44,14 @@
   "row": {
     "show": "Mostrar detalhes de custo de {name}",
     "hide": "Ocultar detalhes de custo de {name}",
-    "compute": "Computação {tier}"
+    "compute": "Computação {tier}",
+    "line": {
+      "compute": "Computação",
+      "database": "Armazenamento do banco de dados",
+      "storage": "Armazenamento de arquivos",
+      "egress": "Tráfego de saída",
+      "api_requests": "Requisições à API"
+    },
+    "computeHours": "{tier} · {hours, number} h"
   }
 }

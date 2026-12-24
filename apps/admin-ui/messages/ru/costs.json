@@ -44,6 +44,14 @@
   "row": {
     "show": "Показать подробности расходов для {name}",
     "hide": "Скрыть подробности расходов для {name}",
-    "compute": "Вычисления {tier}"
+    "compute": "Вычисления {tier}",
+    "line": {
+      "compute": "Вычисления",
+      "database": "Хранение базы данных",
+      "storage": "Хранилище файлов",
+      "egress": "Исходящий трафик",
+      "api_requests": "Запросы API"
+    },
+    "computeHours": "{tier} · {hours, number} ч"
   }
 }

@@ -14,6 +14,7 @@
   "filterLabel": "Saring temuan",
   "noCategoryIssues": "{category, select, security {Tidak ada masalah keamanan.} other {Tidak ada masalah performa.}}",
   "skipped": "Beberapa pemeriksaan tidak bisa dijalankan: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (waktu habis)} other {{check} ({reason})}}",
   "category": {
     "security": "Keamanan",
     "performance": "Performa"
@@ -62,6 +63,7 @@
     "runInEditor": "Jalankan di editor SQL",
     "sqlCopied": "SQL disalin",
     "copy": "Salin",
+    "unavailable": "{reason, select, not_preloaded {Server database tidak memuat pg_stat_statements. Tambahkan ke shared_preload_libraries dan mulai ulang Postgres, lalu aktifkan extension-nya.} not_installed {Aktifkan pg_stat_statements di Database > Extension (atau jalankan: {sql} sebagai admin), lalu muat ulang.} other {{hint}}}",
     "empty": "Belum ada pernyataan tercatat. Jalankan beberapa query lalu segarkan.",
     "avg": "rata-rata {time}",
     "max": "maks {time}",

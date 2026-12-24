@@ -14,6 +14,7 @@
   "filterLabel": "筛选发现项",
   "noCategoryIssues": "{category, select, security {未发现安全问题。} other {未发现性能问题。}}",
   "skipped": "部分检查无法运行：{checks}。",
+  "skippedCheck": "{code, select, TIMED_OUT {{check}（超时）} other {{check}（{reason}）}}",
   "category": {
     "security": "安全",
     "performance": "性能"
@@ -62,6 +63,7 @@
     "runInEditor": "在 SQL 编辑器中运行",
     "sqlCopied": "SQL 已复制",
     "copy": "复制",
+    "unavailable": "{reason, select, not_preloaded {数据库服务器未加载 pg_stat_statements。请将它添加到 shared_preload_libraries 并重启 Postgres，然后启用该扩展。} not_installed {请在 数据库 > 扩展 中启用 pg_stat_statements（或以管理员身份运行：{sql}），然后重新加载。} other {{hint}}}",
     "empty": "尚未记录任何语句。运行一些查询后刷新。",
     "avg": "平均 {time}",
     "max": "最长 {time}",

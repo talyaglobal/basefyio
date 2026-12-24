@@ -3,6 +3,7 @@
   "description": "Gestiona tu suscripción, el uso y las facturas",
   "reload": "Recargar facturación",
   "viewOnly": "Puedes ver la facturación de este equipo. Solo el propietario del equipo puede cambiar los ajustes de pago o facturación.",
+  "noAccess": "Tu rol no puede ver la facturación de esta organización. Un propietario puede activar el permiso para ver la facturación en tu rol.",
   "availability": "Disponibilidad de la plataforma este mes: <value>{percent} %</value> · <link>página de estado</link>",
   "loadFailed": {
     "message": "No se pudo cargar parte de tu información de facturación, así que el plan o la tarjeta que se muestran aquí pueden estar incompletos.",
@@ -276,6 +277,38 @@
     "confirm": "Cambiar a {plan}",
     "payAndConfirm": "Pagar {amount} y cambiar a {plan}",
     "working": "Procesando…",
+    "step": {
+      "pay": "Paga las facturas pendientes",
+      "limits": "Ajústate a los límites del plan {plan}",
+      "switch": "Cambia a {plan}"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "No hay nada pendiente.",
+      "CARD_NEEDED": "Añade una tarjeta para pagar el saldo pendiente.",
+      "CHARGED_FIRST": "Primero se cobra {amount} en tu tarjeta predeterminada.",
+      "REDUCE_FIRST": "Reduce primero lo siguiente:",
+      "USAGE_FITS": "Tu uso cabe en el plan {plan}.",
+      "AFTER_PERIOD": "Tu plan sigue siendo {currentPlan} hasta {date} y después pasa a {plan}. Los días restantes no se reembolsan.",
+      "RIGHT_AWAY": "Tu plan pasa a {plan} de inmediato."
+    },
+    "limit": {
+      "projects": "Proyectos",
+      "members": "Miembros del equipo",
+      "storage": "Almacenamiento de archivos",
+      "database": "Tamaño de la base de datos",
+      "api_requests": "Solicitudes a la API este mes",
+      "bandwidth": "Ancho de banda este mes",
+      "mau": "Usuarios activos al mes"
+    },
+    "limitHint": {
+      "projects": "Elimina o desactiva proyectos hasta estar dentro del límite.",
+      "members": "Quita miembros de la organización hasta estar dentro del límite.",
+      "storage": "Elimina archivos de tus buckets de almacenamiento hasta estar dentro del límite.",
+      "database": "Elimina datos de las bases de datos de tus proyectos hasta estar dentro del límite.",
+      "api_requests": "Se restablece cada mes. Las solicitudes que superen el límite se rechazarán después del cambio.",
+      "bandwidth": "Se restablece cada mes. El tráfico que supere el límite se rechazará después del cambio.",
+      "mau": "Se restablece cada mes. Los inicios de sesión que superen el límite pueden rechazarse después del cambio."
+    },
     "checkFailed": "No se pudo comprobar el cambio a {plan}",
     "failed": "No se pudo cambiar a {plan}"
   },
@@ -300,6 +333,5 @@
     "move": "Cambiar a {plan}",
     "scheduling": "Programando…",
     "failed": "No se pudo cambiar el plan"
-  },
-  "noAccess": "Tu rol no puede ver la facturación de esta organización. Un propietario puede activar el permiso para ver la facturación en tu rol."
+  }
 }

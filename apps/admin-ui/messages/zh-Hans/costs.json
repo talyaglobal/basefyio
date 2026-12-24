@@ -44,6 +44,14 @@
   "row": {
     "show": "显示 {name} 的费用详情",
     "hide": "隐藏 {name} 的费用详情",
-    "compute": "{tier} 计算资源"
+    "compute": "{tier} 计算资源",
+    "line": {
+      "compute": "计算资源",
+      "database": "数据库存储",
+      "storage": "文件存储",
+      "egress": "出站流量",
+      "api_requests": "API 请求"
+    },
+    "computeHours": "{tier} · {hours, number} 小时"
   }
 }

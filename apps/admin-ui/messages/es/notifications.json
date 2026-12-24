@@ -1,0 +1,69 @@
+{
+  "someone": "Alguien",
+  "unnamedFeedback": "un feedback",
+  "unnamedProject": "un proyecto",
+  "unnamedRole": "un puesto",
+  "projectField": {
+    "name": "nombre",
+    "description": "descripción",
+    "folder": "carpeta",
+    "tags": "etiquetas"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "Nuevo feedback enviado",
+    "message": "{actor} envió «{title}».",
+    "messageWithEmail": "{actor} ({email}) envió «{title}»."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "Estado del feedback actualizado",
+    "message": "{actor} marcó «{title}» como {status, select, OPEN {abierto} IN_PROGRESS {en curso} AWAITING_REPLY {esperando respuesta} DONE {hecho} CLOSED {cerrado} other {actualizado}}."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Feedback actualizado",
+    "message": "{actor} actualizó «{title}»."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Actualización sobre tus comentarios",
+    "message": "«{title}»: {changes}",
+    "autoClosed": "Este elemento se cerró automáticamente 3 días después de marcarse como hecho. Responde para reabrirlo.",
+    "commented": "{actor} ha comentado.",
+    "statusChanged": "El estado ha cambiado de {from, select, OPEN {abierto} IN_PROGRESS {en curso} AWAITING_REPLY {esperando respuesta} DONE {hecho} CLOSED {cerrado} other {otro estado}} a {to, select, OPEN {abierto} IN_PROGRESS {en curso} AWAITING_REPLY {esperando respuesta} DONE {hecho} CLOSED {cerrado} other {otro estado}}.",
+    "replyNeeded": "Necesitamos tu respuesta para continuar.",
+    "edited": "{actor} ha editado el título o la descripción."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Feedback eliminado",
+    "message": "{actor} eliminó «{title}»."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "Nuevo comentario de feedback",
+    "message": "{actor} comentó en «{title}».",
+    "messageWithComment": "{actor} en «{title}»: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "Nueva solicitud de empleo",
+    "message": "Ha llegado una nueva solicitud para «{role}».",
+    "messageWithReference": "Ha llegado una nueva solicitud para «{role}» ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "Nuevo proyecto creado",
+    "message": "{actor} creó «{name}»."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Proyecto actualizado",
+    "message": "{actor} actualizó «{name}».",
+    "messageWithChanges": "{actor} actualizó «{name}» ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Proyecto eliminado",
+    "message": "{actor} movió «{name}» a la papelera."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Proyecto restaurado",
+    "message": "{actor} restauró «{name}»."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Se eliminará un proyecto de la papelera",
+    "message": "«{name}» se eliminará de forma permanente en unas {hours, plural, one {# hora} many {# de horas} other {# horas}}. Restáuralo desde la papelera para conservarlo."
+  }
+}

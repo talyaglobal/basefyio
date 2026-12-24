@@ -1,0 +1,69 @@
+{
+  "someone": "Birisi",
+  "unnamedFeedback": "bir geri bildirim",
+  "unnamedProject": "bir proje",
+  "unnamedRole": "bir pozisyon",
+  "projectField": {
+    "name": "ad",
+    "description": "açıklama",
+    "folder": "klasör",
+    "tags": "etiketler"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "Yeni geri bildirim gönderildi",
+    "message": "{actor}, “{title}” başlıklı geri bildirimi gönderdi.",
+    "messageWithEmail": "{actor} ({email}), “{title}” başlıklı geri bildirimi gönderdi."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "Geri bildirim durumu güncellendi",
+    "message": "{actor}, “{title}” kaydını {status, select, OPEN {“Açık”} IN_PROGRESS {“Devam ediyor”} AWAITING_REPLY {“Yanıt bekleniyor”} DONE {“Tamamlandı”} CLOSED {“Kapalı”} other {güncellendi}} olarak işaretledi."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Geri bildirim güncellendi",
+    "message": "{actor}, “{title}” kaydını güncelledi."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Geri bildiriminizde gelişme var",
+    "message": "“{title}”: {changes}",
+    "autoClosed": "Bu kayıt, tamamlandı olarak işaretlendikten 3 gün sonra otomatik olarak kapatıldı. Yeniden açmak için yanıt yazın.",
+    "commented": "{actor} yorum yazdı.",
+    "statusChanged": "Durum değişti: {from, select, OPEN {açık} IN_PROGRESS {üzerinde çalışılıyor} AWAITING_REPLY {yanıt bekleniyor} DONE {tamamlandı} CLOSED {kapatıldı} other {başka bir durum}} → {to, select, OPEN {açık} IN_PROGRESS {üzerinde çalışılıyor} AWAITING_REPLY {yanıt bekleniyor} DONE {tamamlandı} CLOSED {kapatıldı} other {başka bir durum}}.",
+    "replyNeeded": "Devam edebilmemiz için yanıtınıza ihtiyacımız var.",
+    "edited": "{actor} başlığı veya açıklamayı düzenledi."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Geri bildirim silindi",
+    "message": "{actor}, “{title}” kaydını sildi."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "Yeni geri bildirim yorumu",
+    "message": "{actor}, “{title}” kaydına yorum yazdı.",
+    "messageWithComment": "{actor} – “{title}”: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "Yeni iş başvurusu",
+    "message": "“{role}” için yeni bir başvuru geldi.",
+    "messageWithReference": "“{role}” için yeni bir başvuru geldi ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "Yeni proje oluşturuldu",
+    "message": "{actor}, “{name}” projesini oluşturdu."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Proje güncellendi",
+    "message": "{actor}, “{name}” projesini güncelledi.",
+    "messageWithChanges": "{actor}, “{name}” projesini güncelledi ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Proje silindi",
+    "message": "{actor}, “{name}” projesini çöp kutusuna taşıdı."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Proje geri yüklendi",
+    "message": "{actor}, “{name}” projesini geri yükledi."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Çöp kutusundaki proje silinecek",
+    "message": "“{name}” yaklaşık {hours, plural, one {# saat} other {# saat}} içinde kalıcı olarak silinecek. Saklamak için çöp kutusundan geri yükleyin."
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "someone": "Jemand",
+  "unnamedFeedback": "ein Feedback",
+  "unnamedProject": "ein Projekt",
+  "unnamedRole": "eine Stelle",
+  "projectField": {
+    "name": "Name",
+    "description": "Beschreibung",
+    "folder": "Ordner",
+    "tags": "Tags"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "Neues Feedback eingereicht",
+    "message": "{actor} hat „{title}“ eingereicht.",
+    "messageWithEmail": "{actor} ({email}) hat „{title}“ eingereicht."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "Feedback-Status geändert",
+    "message": "{actor} hat „{title}“ als {status, select, OPEN {„offen“} IN_PROGRESS {„in Bearbeitung“} AWAITING_REPLY {„wartet auf Antwort“} DONE {„erledigt“} CLOSED {„geschlossen“} other {„aktualisiert“}} markiert."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Feedback aktualisiert",
+    "message": "{actor} hat „{title}“ aktualisiert."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Neues zu Ihrem Feedback",
+    "message": "„{title}“: {changes}",
+    "autoClosed": "Dieser Eintrag wurde 3 Tage, nachdem er als erledigt markiert wurde, automatisch geschlossen. Antworten Sie, um ihn wieder zu öffnen.",
+    "commented": "{actor} hat kommentiert.",
+    "statusChanged": "Status geändert von {from, select, OPEN {„offen“} IN_PROGRESS {„in Bearbeitung“} AWAITING_REPLY {„wartet auf Antwort“} DONE {„erledigt“} CLOSED {„geschlossen“} other {einem anderen Status}} zu {to, select, OPEN {„offen“} IN_PROGRESS {„in Bearbeitung“} AWAITING_REPLY {„wartet auf Antwort“} DONE {„erledigt“} CLOSED {„geschlossen“} other {einem anderen Status}}.",
+    "replyNeeded": "Wir brauchen Ihre Antwort, um weiterzumachen.",
+    "edited": "{actor} hat den Titel oder die Beschreibung bearbeitet."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Feedback gelöscht",
+    "message": "{actor} hat „{title}“ gelöscht."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "Neuer Feedback-Kommentar",
+    "message": "{actor} hat „{title}“ kommentiert.",
+    "messageWithComment": "{actor} zu „{title}“: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "Neue Bewerbung",
+    "message": "Eine neue Bewerbung für „{role}“ ist eingegangen.",
+    "messageWithReference": "Eine neue Bewerbung für „{role}“ ist eingegangen ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "Neues Projekt erstellt",
+    "message": "{actor} hat „{name}“ erstellt."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Projekt aktualisiert",
+    "message": "{actor} hat „{name}“ aktualisiert.",
+    "messageWithChanges": "{actor} hat „{name}“ aktualisiert ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Projekt gelöscht",
+    "message": "{actor} hat „{name}“ in den Papierkorb verschoben."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Projekt wiederhergestellt",
+    "message": "{actor} hat „{name}“ wiederhergestellt."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Projekt im Papierkorb wird gelöscht",
+    "message": "„{name}“ wird in etwa {hours, plural, one {# Stunde} other {# Stunden}} endgültig gelöscht. Stellen Sie es aus dem Papierkorb wieder her, um es zu behalten."
+  }
+}

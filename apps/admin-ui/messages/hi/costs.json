@@ -44,6 +44,14 @@
   "row": {
     "show": "{name} की लागत का ब्योरा दिखाएँ",
     "hide": "{name} की लागत का ब्योरा छिपाएँ",
-    "compute": "{tier} कंप्यूट"
+    "compute": "{tier} कंप्यूट",
+    "line": {
+      "compute": "कंप्यूट",
+      "database": "डेटाबेस स्टोरेज",
+      "storage": "फ़ाइल स्टोरेज",
+      "egress": "Egress",
+      "api_requests": "API रिक्वेस्ट"
+    },
+    "computeHours": "{tier} · {hours, number} घंटे"
   }
 }

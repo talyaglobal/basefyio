@@ -44,6 +44,14 @@
   "row": {
     "show": "{name}의 비용 상세 보기",
     "hide": "{name}의 비용 상세 숨기기",
-    "compute": "{tier} 컴퓨트"
+    "compute": "{tier} 컴퓨트",
+    "line": {
+      "compute": "컴퓨트",
+      "database": "데이터베이스 스토리지",
+      "storage": "파일 스토리지",
+      "egress": "송신 트래픽",
+      "api_requests": "API 요청"
+    },
+    "computeHours": "{tier} · {hours, number}시간"
   }
 }

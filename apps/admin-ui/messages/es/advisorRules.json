@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {La seguridad a nivel de fila está desactivada} other {Acceso público de escritura sin seguridad a nivel de fila}}",
+    "detail": "{writers, select, both {La seguridad a nivel de fila está desactivada en {entity} y los roles anon y authenticated pueden insertar, actualizar o eliminar sus filas. Cualquiera que tenga la clave pública (anon) del proyecto puede modificar esta tabla a través de la API de datos.} anon {La seguridad a nivel de fila está desactivada en {entity} y el rol anon puede insertar, actualizar o eliminar sus filas. Cualquiera que tenga la clave pública (anon) del proyecto puede modificar esta tabla a través de la API de datos.} authenticated {La seguridad a nivel de fila está desactivada en {entity} y el rol authenticated puede insertar, actualizar o eliminar sus filas. Cualquier usuario con sesión iniciada (el rol authenticated) puede modificar esta tabla a través de la API de datos; la clave pública (anon) solo puede leerla.} other {La seguridad a nivel de fila está desactivada en {entity}, así que todo rol con permisos sobre ella ve todas las filas. Actívala y añade políticas antes de exponer la tabla a través de la API de datos.}}{policies, plural, =0 {} one { Tiene # política, pero no se aplica hasta que se active la seguridad a nivel de fila.} many { Tiene # de políticas, pero no se aplican hasta que se active la seguridad a nivel de fila.} other { Tiene # políticas, pero no se aplican hasta que se active la seguridad a nivel de fila.}}",
+    "hint": "Con RLS activado y sin políticas, solo el propietario de la tabla puede leerla. Añade una política por rol y comando."
+  },
+  "rls_enabled_no_policy": {
+    "title": "La seguridad a nivel de fila está activada, pero no hay ninguna política",
+    "detail": "{entity} tiene la seguridad a nivel de fila activada y ninguna política, así que la API de datos no devuelve filas y rechaza toda escritura para anon y authenticated. Si es lo que quieres, no hay que cambiar nada.",
+    "hint": "Las políticas se añaden por comando (SELECT, INSERT, UPDATE, DELETE) y rol. La página Base de datos las muestra por tabla."
+  },
+  "unindexed_foreign_key": {
+    "title": "Clave foránea sin índice",
+    "detail": "La clave foránea {constraint} de {entity} ({columns}) no tiene ningún índice que empiece por sus columnas. Los JOIN sobre ella y cada eliminación o actualización de clave en la tabla referenciada recorren toda la tabla {table}.",
+    "hint": "En una tabla grande y con mucha actividad, ejecútalo como CREATE INDEX CONCURRENTLY (fuera de una transacción) para que las escrituras no se bloqueen mientras se crea."
+  },
+  "security_definer_search_path": {
+    "title": "Función SECURITY DEFINER sin un search_path fijo",
+    "detail": "{entity} se ejecuta con los permisos de su propietario, pero resuelve los nombres con el search_path de quien la llama. Quien la llame y pueda crear objetos en un esquema de esa ruta puede hacer que ejecute su código con esos permisos.",
+    "hint": "Incluye todos los esquemas que el cuerpo de la función usa sin calificar los nombres y deja pg_temp al final."
+  },
+  "unused_index": {
+    "title": "Índice sin usar",
+    "detail": "Ninguna consulta ha usado {entity} de {table} ({indexBytes}) desde {since}. Aun así ocupa disco y ralentiza cada escritura en {table}.",
+    "hint": "Comprueba antes que ninguna tarea poco frecuente (un informe mensual, una réplica) dependa de él; las estadísticas solo cuentan esta base de datos."
+  },
+  "no_primary_key": {
+    "title": "Tabla sin clave primaria",
+    "detail": "{entity} no tiene clave primaria. No se puede identificar cada fila por separado: el editor de tablas, las actualizaciones en tiempo real y la replicación lógica la necesitan.",
+    "hint": "Añadir una clave reescribe o recorre la tabla; en una tabla grande hazlo en una hora de poca actividad."
+  },
+  "security_definer_view": {
+    "title": "La vista omite la seguridad a nivel de fila",
+    "detail": "{tableCount, plural, one {{entity} lee {tables}, que tiene seguridad a nivel de fila, pero la vista se ejecuta con los permisos de su propietario, así que las políticas no se aplican a quien la lee.} many {{entity} lee {tables}, que tienen seguridad a nivel de fila, pero la vista se ejecuta con los permisos de su propietario, así que las políticas no se aplican a quien la lee.} other {{entity} lee {tables}, que tienen seguridad a nivel de fila, pero la vista se ejecuta con los permisos de su propietario, así que las políticas no se aplican a quien la lee.}} {readers, select, both {Cualquiera que tenga la clave pública (anon) del proyecto puede leer todas sus filas a través de la API de datos.} anon {Cualquiera que tenga la clave pública (anon) del proyecto puede leer todas sus filas a través de la API de datos.} authenticated {Cualquier usuario con sesión iniciada (el rol authenticated) puede leer todas sus filas a través de la API de datos.} other {Hoy los roles de la API no pueden leerla, pero en cuanto se conceda SELECT sobre ella a anon o authenticated (a mano, o mediante «Conceder acceso de API a las tablas nuevas automáticamente» al volver a crearla), todas las filas se podrán leer a través de la API de datos.}}",
+    "hint": "Con security_invoker = true la vista comprueba los permisos y las políticas como quien la lee, así que se aplican las políticas de las tablas. Crea las vistas nuevas como CREATE VIEW … WITH (security_invoker = true) AS …"
+  },
+  "security_definer_view_chain": {
+    "title": "La vista lee datos con seguridad a nivel de fila a través de una vista que la omite",
+    "detail": "{viewCount, plural, one {{entity} lee {views}, que se ejecuta con los permisos del propietario sobre una tabla con seguridad a nivel de fila, así que las políticas no se aplican a quien lee {entity}, aunque se haya creado con security_invoker = true.} many {{entity} lee {views}, que se ejecutan con los permisos del propietario sobre una tabla con seguridad a nivel de fila, así que las políticas no se aplican a quien lee {entity}, aunque se haya creado con security_invoker = true.} other {{entity} lee {views}, que se ejecutan con los permisos del propietario sobre una tabla con seguridad a nivel de fila, así que las políticas no se aplican a quien lee {entity}, aunque se haya creado con security_invoker = true.}} {readers, select, both {Cualquiera que tenga la clave pública (anon) del proyecto puede leer todas sus filas a través de la API de datos.} anon {Cualquiera que tenga la clave pública (anon) del proyecto puede leer todas sus filas a través de la API de datos.} authenticated {Cualquier usuario con sesión iniciada (el rol authenticated) puede leer todas sus filas a través de la API de datos.} other {Hoy los roles de la API no pueden leerla, pero en cuanto se conceda SELECT sobre ella a anon o authenticated, todas las filas se podrán leer a través de la API de datos.}}",
+    "hint": "Todas las vistas de la cadena necesitan security_invoker = true; corregir solo la vista exterior no aplica las políticas de la tabla."
+  },
+  "extension_relation_exposed": {
+    "title": "Tabla o vista de una extensión legible por usuarios de la API",
+    "detail": "{entity} pertenece a la extensión {extension} y {readers, select, both {anon y authenticated pueden} anon {anon puede} authenticated {authenticated puede} other {los roles de la API pueden}} leerla, así que la API de datos la sirve como una de tus tablas. Los objetos de extensiones no tienen seguridad a nivel de fila.",
+    "hint": "{owned, select, no {Los proyectos nuevos reciben estos objetos cerrados a los roles de la API; en un proyecto existente los cierra la plataforma.} other {Mantén la extensión en el esquema extensions siempre que puedas: CREATE EXTENSION … WITH SCHEMA extensions. La API de datos no sirve ese esquema.}}",
+    "fix": "{target} pertenece a la plataforma, no a tu rol de base de datos, así que un REVOKE desde aquí no cambia nada.\nComunícalo a soporte; la plataforma lo cierra."
+  },
+  "security_definer_exposed": {
+    "title": "Función SECURITY DEFINER que pueden llamar los usuarios de la API",
+    "detail": "{entity} se ejecuta con los permisos de su propietario, que omiten la seguridad a nivel de fila, y {callers, select, both {anon y authenticated pueden} anon {anon puede} authenticated {authenticated puede} other {los roles de la API pueden}} ejecutarla. {callers, select, anon {La API rechaza las llamadas con la clave pública (anon) a funciones SECURITY DEFINER, pero el permiso sigue dejando que el rol anon la ejecute.} other {Cualquier usuario de tu app con sesión iniciada puede llamarla mediante /rpc. Si solo debe ejecutarse desde tu servidor, revoca el permiso; si los usuarios deben llamarla, asegúrate de que ella misma compruebe auth.uid().}}",
+    "hint": "Por defecto, anon y authenticated pueden ejecutar las funciones nuevas. Para cambiarlo en las funciones que crees a partir de ahora: {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "Una vista materializada muestra filas que las políticas ocultan",
+    "detail": "{tableCount, plural, one {{entity} almacena filas de {tables}, que tiene seguridad a nivel de fila.} many {{entity} almacena filas de {tables}, que tienen seguridad a nivel de fila.} other {{entity} almacena filas de {tables}, que tienen seguridad a nivel de fila.}} Una vista materializada no tiene políticas propias, así que todas las filas almacenadas se devuelven a quien la lea. {readers, select, both {Cualquiera que tenga la clave pública (anon) del proyecto puede leerla a través de la API de datos.} anon {Cualquiera que tenga la clave pública (anon) del proyecto puede leerla a través de la API de datos.} other {Cualquier usuario con sesión iniciada (el rol authenticated) puede leerla a través de la API de datos.}}",
+    "hint": "Tu servidor puede seguir leyéndola con la clave de servicio. Si solo contiene totales que todos pueden ver, puedes dejarla como está. Para mostrar a cada usuario sus propias filas, léela mediante una función que filtre por auth.uid()."
+  },
+  "duplicate_index": {
+    "title": "Índice duplicado",
+    "detail": "{entity} ({indexBytes}) cubre las mismas columnas de {table} que {keep}, en el mismo orden. Ninguna consulta necesita ambos y cada escritura en {table} actualiza los dos.",
+    "hint": "{keep} se queda y sirve las mismas consultas. En una tabla con mucha actividad usa DROP INDEX CONCURRENTLY (fuera de una transacción)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Bucket privado sin regla de acceso",
+    "detail": "El bucket privado «{bucket}» no tiene regla de acceso, así que cualquier usuario de tu app con sesión iniciada puede listar, subir, sobrescribir y eliminar todos sus archivos, incluidos los de otros usuarios. Elige una regla: «Solo el propietario» limita cada archivo al usuario que lo subió; «Leen los usuarios, escribe el propietario» permite leer a todo usuario con sesión iniciada, pero solo quien subió un archivo puede modificarlo o eliminarlo; «Solo usuarios con sesión iniciada» mantiene el acceso compartido (cualquier usuario con sesión iniciada también puede modificar o eliminar cualquier archivo), pero rechaza la clave pública.",
+    "hint": "Las reglas se aplican a quienes llaman con clave de API; la clave de servicio y los miembros del panel nunca tienen restricciones.",
+    "fix": "No es SQL: define la regla en Almacenamiento → {bucket} → Ajustes, o con la clave de servicio:\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "La protección contra fuerza bruta está desactivada",
+    "detail": "Los inicios de sesión fallidos nunca bloquean una cuenta, así que cualquiera puede seguir probando la contraseña de un usuario. Con la protección activada, una cuenta se bloquea durante un tiempo tras varios fallos y el inicio de sesión responde 429 con Retry-After hasta entonces.",
+    "hint": "Los proyectos nuevos la traen activada (10 fallos y después un bloqueo que crece desde 60 s hasta 15 min).",
+    "fix": "No es SQL: actívala en Autenticación → Políticas → Protección contra fuerza bruta."
+  }
+}
