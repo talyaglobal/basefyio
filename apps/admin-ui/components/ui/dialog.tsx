@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils';
  * Exported so a static specimen (/_md) can render the same surface.
  */
 export const dialogSurfaceClass = 'gap-4 border bg-md-surface-container-low p-6 text-md-on-surface shadow-float sm:rounded-lg';
-export const dialogTitleClass = 'text-title font-semibold';
-export const dialogDescriptionClass = 'text-sm text-md-on-surface-variant';
+export const dialogTitleClass = 'break-words text-title font-semibold';
+export const dialogDescriptionClass = 'break-words text-sm text-md-on-surface-variant';
 export const dialogCloseClass =
   'md-state absolute right-2.5 top-2.5 inline-flex h-control-sm w-control-sm items-center justify-center rounded-sm text-md-on-surface-variant ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none';
 
@@ -62,7 +62,7 @@ const DialogContent = React.forwardRef<
       }}
       className={cn(
         dialogSurfaceClass,
-        'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto translate-x-[-50%] translate-y-[-50%] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] ease-md-decelerate',
+        'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-1rem)] w-full grid-cols-[minmax(0,1fr)] max-w-lg overflow-y-auto translate-x-[-50%] translate-y-[-50%] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] ease-md-decelerate',
         className,
       )}
       {...props}
