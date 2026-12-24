@@ -9,6 +9,7 @@ import type { BackupHealth, BackupVerification } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 function fmt(ts: string | null | undefined) {
   return ts ? formatDateTime(ts) : '—';
@@ -76,6 +77,7 @@ export function ProjectBackupHealthPanel({
 }) {
   const t = useTranslations('backups.health');
   const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts();
   const [verifying, setVerifying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const alive = useRef(true);
@@ -106,9 +108,9 @@ export function ProjectBackupHealthPanel({
         const row = h?.verification.latest;
         if (row && row.status !== 'RUNNING') {
           if (row.status === 'PASSED') toast.success(t('passed'));
-          else if (row.status === 'FAILED') toast.error(t('failed', { reason: row.error ?? t('seeDetails') }));
+          else if (row.status === 'FAILED') toast.error(t('failed', { reason: row.error ? serverTexts.text(row.error, row.errorCode) : t('seeDetails') }));
           else if (row.notConfigured) toast.warning(t('notConfiguredText'));
-          else toast.message(t('skipped', { reason: row.error ?? '' }));
+          else toast.message(t('skipped', { reason: row.error ? serverTexts.text(row.error, row.errorCode) : '' }));
           break;
         }
       }
@@ -159,7 +161,7 @@ export function ProjectBackupHealthPanel({
           ) : offsite?.misconfigured ? (
             <>
               <p className="font-medium text-warning-text">{t('offsiteMisconfigured')}</p>
-              <p className="text-xs text-muted-foreground">{offsite.reason}</p>
+              <p className="text-xs text-muted-foreground">{offsite.reason && serverTexts.text(offsite.reason, offsite.reasonCode)}</p>
             </>
           ) : (
             <>
@@ -236,7 +238,7 @@ export function ProjectBackupHealthPanel({
             )}
             {latest.error && latest.status !== 'PASSED' && (
               <span className="sm:col-span-2 text-warning-text">
-                {latest.notConfigured ? t('notConfiguredText') : latest.error}
+                {latest.notConfigured ? t('notConfiguredText') : serverTexts.text(latest.error, latest.errorCode)}
               </span>
             )}
           </div>

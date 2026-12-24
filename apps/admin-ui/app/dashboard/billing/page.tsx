@@ -35,6 +35,7 @@ import { formatDate, formatDateTime, formatNumber, uiLocale } from '@/lib/format
 import { errorText } from '@/lib/i18n/error-text';
 import { stripeElementLocale } from '@/lib/i18n/stripe-locale';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
+import { downgradeStepText, planLimitText } from '@/lib/i18n/billing-text';
 import { PLAN_NAME } from '@/lib/plan-display';
 import { ENTERPRISE_CONTACT_HREF } from '@/lib/plan-resources';
 import { formatFixed, formatUsageSize } from '@/lib/billing-format';
@@ -418,6 +419,7 @@ export default function BillingPage() {
 function OrganizationBillingPage() {
   const locale = useLocale();
   const t = useTranslations('billing');
+  const tDowngrade = useTranslations('billing.downgrade');
   const tErrors = useTranslations('errors');
   // For effects and for answers that come long after a click: `t` in their dependencies would run them again.
   const text = useRef({ t, tErrors });
@@ -993,7 +995,9 @@ function OrganizationBillingPage() {
     const key = invoiceStatusKey(status);
     return key ? t(`invoiceStatus.${key}`) : status;
   };
-  const overLimit = ({ label, unit, current, limit, hint }: PlanLimitFinding) => {
+  const overLimit = (finding: PlanLimitFinding) => {
+    const { unit, current, limit } = finding;
+    const { label, hint } = planLimitText(finding, tDowngrade);
     const amount = (n: string) => (unit === 'bytes' ? formatUsageSize(n) : formatNumber(Number(n)));
     return t('downgrade.overLimit', { resource: label, current: amount(current), limit: amount(limit), hint });
   };
@@ -1976,7 +1980,7 @@ function OrganizationBillingPage() {
           {!loadingDowngrade && downgradePreview && (
             <div className="space-y-4 text-sm">
               <ol className="space-y-3">
-                {downgradePreview.steps.map((step, i) => (
+                {downgradePreview.steps.map((step) => ({ step, text: downgradeStepText(step, downgradePreview, tDowngrade) })).map(({ step, text }, i) => (
                   <li key={step.key} className="flex gap-3">
                     {step.status === 'done' ? (
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
@@ -1986,8 +1990,8 @@ function OrganizationBillingPage() {
                       <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
                     <div>
-                      <p className="font-medium text-foreground">{i + 1}. {step.title}</p>
-                      <p className="text-muted-foreground">{step.detail}</p>
+                      <p className="font-medium text-foreground">{i + 1}. {text.title}</p>
+                      <p className="text-muted-foreground">{text.detail}</p>
                       {step.key === 'limits' && downgradePreview.limits.blockers.length > 0 && (
                         <ul className="mt-1 list-disc pl-5 text-destructive">
                           {downgradePreview.limits.blockers.map((b) => (

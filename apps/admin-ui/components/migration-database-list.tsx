@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { formatBytes } from '@/lib/firestore-migration';
 import { databaseNoun, supportsBatch, isDocumentBatch, type DatabaseChoice } from '@/lib/migration-databases';
 import { batchSizeText, pickedDatabases } from '@/lib/migration-batch';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Entries above this count get a filter box. */
 const FILTER_FROM = 12;
@@ -54,6 +55,7 @@ export function MigrationDatabaseList({
 }) {
   const t = useTranslations('migration.databaseList');
   const tSize = useTranslations('migration');
+  const serverTexts = useServerTexts();
   const noun = databaseNoun(choice.source);
   const sizeText = (bytes: number | null) => (bytes != null ? formatBytes(bytes) : t('sizeUnknown'));
   const groupName = `migration-${choice.source}-database-${useId()}`;
@@ -138,7 +140,7 @@ export function MigrationDatabaseList({
       d.name
     );
 
-  const otherWarnings = choice.warnings;
+  const otherWarnings = serverTexts.report(choice).warnings;
   return (
     <div className="space-y-2" aria-live="polite">
       {choice.databases.length === 0 && !choice.allowAll ? (

@@ -35,6 +35,7 @@ import {
 } from './backups/backup-crypto';
 import { RedisService } from '../redis/redis.service';
 import { acquireRestoreLease, restoreLeaseKey } from './restore-lease';
+import { withJobTextCodes } from '../../common/text-codes/text-codes';
 
 const EXPORT_BUCKET = 'bf-platform-exports';
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -167,14 +168,14 @@ export class ProjectExportService {
     // Manual exports are deleted 24 hours after they were made (hourly sweep), while the
     // job record can outlive the file for a while: say whether the file can still be downloaded.
     const fileAvailable = result?.bucket && result?.objectKey ? await this.exportFileExists(result) : false;
-    return {
+    return withJobTextCodes({
       id: job.id,
       state,
       progress: job.progress,
       result,
       fileAvailable,
       failedReason: state === 'failed' ? job.failedReason : undefined,
-    };
+    });
   }
 
   private async exportFileExists(result: ExportJobResult): Promise<boolean> {

@@ -72,6 +72,7 @@ import type {
   DataImportValueFormat,
   TableInfo,
 } from '@/lib/types';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const TYPE_OPTIONS: DataImportColumnType[] = [
   'text',
@@ -130,6 +131,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
   const t = useTranslations('importData');
   const tPlan = useTranslations('importData.plan');
   const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts(open);
   // The effects that load and follow read these through a ref: a change of language must not run them again.
   const text = useRef({ t, tErrors });
   text.current = { t, tErrors };
@@ -633,7 +635,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         {step === 'running' && (
           <RunningStep
             percent={percent}
-            detail={progress?.detail || t('running.starting')}
+            detail={(progress?.detail && serverTexts.text(progress.detail, progress.detailCode)) || t('running.starting')}
             rowsRead={rowsRead}
             rowsInserted={rowsInserted}
             rowsUpdated={rowsUpdated}
@@ -894,7 +896,7 @@ function ConfigureStep(props: {
   }, [props.targetMode, props.existingColumns, props.mappings]);
 
   const fileHasId = props.mappings.some((m) => m.include && targetName(m.target, props.targetMode) === 'id');
-  const warnings = props.inspect.warnings ?? [];
+  const warnings = useServerTexts().report(props.inspect).warnings ?? [];
 
   function updateMapping(idx: number, patch: Partial<MappingRow>) {
     props.setMappings((prev) => {
@@ -1373,7 +1375,7 @@ function DoneStep(props: {
   const tErrors = useTranslations('errors');
   const [downloading, setDownloading] = useState(false);
   const failed = !!props.error;
-  const r = props.result;
+  const r = useServerTexts().report(props.result);
   const rowsSkipped = r?.rowsSkippedConflict ?? 0;
   const durationMs = r?.durationMs ?? 0;
   const written = props.rowsInserted + props.rowsUpdated;

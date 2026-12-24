@@ -1636,7 +1636,10 @@ export class BillingService implements OnModuleInit {
     return `${f.label}: ${fmt(f.current)} of ${fmt(f.limit)}`;
   }
 
-  /** The three steps of a move to Free, with what blocks each, for the confirmation dialog. */
+  /**
+   * The three steps of a move to Free, with what blocks each, for the confirmation dialog. `detailCode` and `params`
+   * say what `detail` says, for the dashboard's own text; the limits are named by their `resource`.
+   */
   async previewDowngrade(teamId: string, userId: string) {
     await this.assertTeamOwner(teamId, userId);
     const { sub, freePlan, outstanding, limits, card, scheduled } = await this.downgradeContext(teamId);
@@ -1668,6 +1671,8 @@ export class BillingService implements OnModuleInit {
               : needsCard
                 ? 'Add a card to pay the outstanding balance.'
                 : `${(outstanding.total / 100).toFixed(2)} USD is charged to your default card first.`,
+          detailCode: outstanding.total === 0 ? 'NOTHING_OUTSTANDING' : needsCard ? 'CARD_NEEDED' : 'CHARGED_FIRST',
+          params: { amountCents: outstanding.total },
         },
         {
           key: 'limits',
@@ -1676,6 +1681,8 @@ export class BillingService implements OnModuleInit {
           detail: limits.blockers.length
             ? `Reduce first: ${limits.blockers.map((b) => this.describeLimit(b)).join('; ')}.`
             : 'Your usage fits the Free plan.',
+          detailCode: limits.blockers.length ? 'REDUCE_FIRST' : 'USAGE_FITS',
+          params: { plan: freePlan.displayName },
         },
         {
           key: 'switch',
@@ -1684,6 +1691,12 @@ export class BillingService implements OnModuleInit {
           detail: effectiveAt
             ? `Your plan stays ${sub.plan.displayName} until ${effectiveAt.toISOString().slice(0, 10)}, then moves to Free. The remaining days are not refunded.`
             : 'Your plan moves to Free right away.',
+          detailCode: effectiveAt ? 'AFTER_PERIOD' : 'RIGHT_AWAY',
+          params: {
+            plan: freePlan.displayName,
+            currentPlan: sub.plan.displayName,
+            ...(effectiveAt ? { effectiveAt: effectiveAt.toISOString() } : {}),
+          },
         },
       ],
     };

@@ -20,6 +20,7 @@ import { DomainKind, validateHostname, verificationRecordName, verificationRecor
 import { ManifestOptions, objectName, renderManifestText } from './manifests';
 import { CUSTOM_DOMAIN_PLAN_MESSAGE, customDomainEntitlement } from './plan-gate';
 import { DomainProvisioner, KubernetesProvisioner, ManualProvisioner } from './provisioner';
+import { textCode, type TextCode } from '../../common/text-codes/text-codes';
 
 export interface CustomDomainConfig {
   enabled: boolean;
@@ -60,6 +61,8 @@ export interface CustomDomainView {
   lastCheck: { txt: boolean; route: boolean; detail?: string } | null;
   lastCheckedAt: string | null;
   lastError: string | null;
+  /** What `lastError` says, for the dashboard's own text; null for the message of another program. */
+  lastErrorCode: TextCode | null;
   verifiedAt: string | null;
   activatedAt: string | null;
   createdAt: string;
@@ -562,6 +565,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       lastCheck: (r.lastCheck as any) ?? null,
       lastCheckedAt: r.lastCheckedAt?.toISOString() ?? null,
       lastError: r.lastError,
+      lastErrorCode: textCode(r.lastError),
       verifiedAt: r.verifiedAt?.toISOString() ?? null,
       activatedAt: r.activatedAt?.toISOString() ?? null,
       createdAt: r.createdAt.toISOString(),

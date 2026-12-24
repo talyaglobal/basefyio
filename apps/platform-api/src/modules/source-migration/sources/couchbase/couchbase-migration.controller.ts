@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../../../api-tokens/scopes.guard';
 import { Scopes } from '../../../api-tokens/scopes.decorator';
@@ -6,6 +6,7 @@ import { CurrentUser, type JwtPayload } from '../../../../common/decorators/curr
 import { CouchbaseMigrationService } from './couchbase-migration.service';
 import { StartCouchbaseDto, ValidateCouchbaseDto } from './couchbase-migration.dto';
 import { CouchbaseEnabledGuard } from './couchbase-enabled.guard';
+import { TextCodesInterceptor } from '../../../../common/text-codes/text-codes.interceptor';
 
 /**
  * Copy a Couchbase bucket into a new project's document collections. Off unless MIGRATION_SOURCE_COUCHBASE is on:
@@ -15,6 +16,7 @@ import { CouchbaseEnabledGuard } from './couchbase-enabled.guard';
 @Controller('projects/migrate')
 // The switch first: while the source is off its routes answer 404 to everyone, signed in or not.
 @UseGuards(CouchbaseEnabledGuard, JwtOrPlatformTokenGuard, ScopesGuard)
+@UseInterceptors(TextCodesInterceptor)
 export class CouchbaseMigrationController {
   constructor(private readonly couchbase: CouchbaseMigrationService) {}
 

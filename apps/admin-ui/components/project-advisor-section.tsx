@@ -39,6 +39,7 @@ function ago(iso: string, t: Translator<'advisorSection.ago'>): string {
 }
 import { api } from '@/lib/api';
 import { userTableSnapshot } from '@/lib/user-tables';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 type AdvisorCategory = 'SECURITY' | 'PERFORMANCE' | 'DATABASE' | 'AUTH' | 'INTEGRATIONS';
 
@@ -83,6 +84,8 @@ export function buildAdvisorItems(
   importLog: ProjectSupabaseImportLog | null,
   basePath: string,
   t: Translator<'advisorSection.items'>,
+  /** A line of the import log in the language of the interface. */
+  shown: (line: string) => string = (line) => line,
 ): AdvisorItem[] {
   const items: AdvisorItem[] = [];
 
@@ -132,8 +135,9 @@ export function buildAdvisorItems(
   if (importLog?.warnings?.length) {
     importLog.warnings.slice(0, 6).forEach((w, i) => {
       const cat = classifyWarning(w);
+      const line = shown(w);
       const short =
-        w.length > 140 ? `${w.slice(0, 137)}…` : w;
+        line.length > 140 ? `${line.slice(0, 137)}…` : line;
       items.push({
         id: `warn-${i}-${w.slice(0, 24)}`,
         category: cat,
@@ -213,6 +217,7 @@ export function ProjectAdvisorSection({
   const format = useFormatter();
   const tItems = useTranslations('advisorSection.items');
   const tAgo = useTranslations('advisorSection.ago');
+  const serverTexts = useServerTexts(!!importLog?.warnings?.length);
   const [liveGh, setLiveGh] = useState<GitHubIntegration | null>(null);
   const [liveVc, setLiveVc] = useState<VercelIntegration | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null | undefined>(undefined);
@@ -257,8 +262,9 @@ export function ProjectAdvisorSection({
         importLog,
         `/dashboard/projects/${project.id}`,
         tItems,
+        (line) => serverTexts.line(line, importLog?.textCodes),
       ),
-    [project, importLog, gh, vc, tItems],
+    [project, importLog, gh, vc, tItems, serverTexts],
   );
 
   return (

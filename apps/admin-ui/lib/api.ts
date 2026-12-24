@@ -531,7 +531,7 @@ export interface DowngradePreview {
   limits: { blockers: PlanLimitFinding[]; warnings: PlanLimitFinding[] };
   effectiveAt: string | null;
   canProceed: boolean;
-  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string }>;
+  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string; detailCode?: string; params?: Record<string, string | number> }>;
 }
 
 /**

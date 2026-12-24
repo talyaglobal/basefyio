@@ -4,6 +4,7 @@ import { customerPlanLabel } from '@/lib/plan-label';
 import { useMemo, useState } from 'react';
 import { projectStatusLabel } from '@/lib/utils';
 import { formatBytes } from '@/lib/format';
+import { costLineText } from '@/lib/i18n/billing-text';
 import { formatUsd } from '@/lib/format-usd';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -46,6 +47,7 @@ function ProjectRow({
   onToggle: () => void;
 }) {
   const t = useTranslations('costs.row');
+  const tCosts = useTranslations('costs');
   const Chevron = expanded ? ChevronDown : ChevronRight;
   return (
     <>
@@ -81,11 +83,11 @@ function ProjectRow({
         <td className="py-2.5 text-right tabular-nums text-muted-foreground">{formatUsd(project.projectedUsd)}</td>
       </tr>
       {expanded &&
-        project.lines.map((line) => (
+        project.lines.map((line) => ({ line, text: costLineText(line, project, tCosts) })).map(({ line, text }) => (
           <tr key={line.key} className="border-b border-dashed last:border-solid text-muted-foreground">
             <td className="py-1.5 pl-9 pr-3">
-              <span className="text-foreground/80">{line.label}</span>
-              <span className="ml-2 text-xs">{line.detail}</span>
+              <span className="text-foreground/80">{text.label}</span>
+              <span className="ml-2 text-xs">{text.detail}</span>
             </td>
             <td className="py-1.5 pr-3 text-right tabular-nums">{formatUsd(line.amountUsd)}</td>
             <td className="py-1.5 text-right tabular-nums">{formatUsd(line.projectedUsd)}</td>

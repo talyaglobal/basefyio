@@ -2,6 +2,8 @@
   "finding.applyDescription": "{sql} is one SQL statement.",
   "finding.setRuleTitle": "{rule} is the name of an access rule, {bucket} a storage bucket.",
   "group.shownOf": "How many findings match the filter, of how many there are.",
+  "skippedCheck": "One check in the list of 'Some checks could not run': its name and, in brackets, why.",
+  "slow.unavailable": "shared_preload_libraries and pg_stat_statements are names of PostgreSQL; {sql} is one SQL statement, {hint} the server's own text.",
   "slow.since": "Follows 'Read <time>' on one line.",
   "slow.hidden": "Follows 'Read <time>' on one line.",
   "slow.avg": "Average run time of a statement."

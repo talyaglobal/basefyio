@@ -2,6 +2,7 @@ import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
 import advisorSection from '../../messages/en/advisorSection.json';
+import advisorRules from '../../messages/en/advisorRules.json';
 import advisors from '../../messages/en/advisors.json';
 import apiExplorer from '../../messages/en/apiExplorer.json';
 import apiTokens from '../../messages/en/apiTokens.json';
@@ -56,6 +57,7 @@ import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
 import realtime from '../../messages/en/realtime.json';
 import rlsPolicies from '../../messages/en/rlsPolicies.json';
+import serverTexts from '../../messages/en/serverTexts.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
@@ -76,6 +78,7 @@ import usageMeter from '../../messages/en/usageMeter.json';
 const ENGLISH = {
   account,
   advisorSection,
+  advisorRules,
   advisors,
   apiExplorer,
   apiTokens,
@@ -130,6 +133,7 @@ const ENGLISH = {
   projectsSetup,
   realtime,
   rlsPolicies,
+  serverTexts,
   shell,
   storage,
   sqlWorkbench,

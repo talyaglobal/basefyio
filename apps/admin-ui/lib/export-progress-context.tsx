@@ -111,7 +111,7 @@ export function ExportProgressProvider({ children }: { children: ReactNode }) {
         ended({
           state: 'completed',
           status: 'completed',
-          progress: { step: 'completed', detail: 'Export completed', percent: 100 },
+          progress: { step: 'completed', detail: 'Export completed', detailCode: { code: 'EXPORT_DONE' }, percent: 100 },
           result: (result as ExportJobResult | undefined) ?? undefined,
           error: undefined,
         });

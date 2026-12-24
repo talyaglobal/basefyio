@@ -1,0 +1,17 @@
+{
+  "rls_disabled.detail": "The second sentence part starts with a space: it follows the first on one line. anon and authenticated are role names.",
+  "rls_disabled.hint": "RLS is row-level security.",
+  "unindexed_foreign_key.hint": "'it' is the suggested statement shown above the text. CREATE INDEX CONCURRENTLY is SQL.",
+  "security_definer_search_path.title": "SECURITY DEFINER, search_path and the other names of SQL stay as they are.",
+  "security_definer_search_path.detail": "SECURITY DEFINER, search_path and the other names of SQL stay as they are.",
+  "unused_index.detail": "{indexBytes} is a size such as '8 MB', {since} a date and time. {entity} is an index, {table} its table.",
+  "security_definer_view.detail": "\"Grant API access to new tables automatically\" is a setting in Project settings: use the name it has there. {tables} is a list of table names.",
+  "security_definer_view.hint": "security_invoker = true and the CREATE VIEW statement are SQL.",
+  "extension_relation_exposed.hint": "The CREATE EXTENSION statement is SQL; extensions is the name of a schema.",
+  "extension_relation_exposed.fix": "Shown as a comment in a block of SQL, one comment per line: keep the line break.",
+  "security_definer_exposed.hint": "{sql} is one SQL statement.",
+  "private_bucket_no_rule.detail": "Owner only, Signed-in read, owner write and Signed-in users only are the names of access rules: use the words of advisors.storageRule.",
+  "private_bucket_no_rule.fix": "Shown as a comment in a block of SQL, one comment per line: keep the line break. {request} is an HTTP request.",
+  "auth_brute_force_disabled.detail": "429 is an HTTP status, Retry-After an HTTP header.",
+  "auth_brute_force_disabled.fix": "Shown as a comment in a block of SQL. Authentication, Policies and Brute-force protection are names on the screen: use the words they have there."
+}

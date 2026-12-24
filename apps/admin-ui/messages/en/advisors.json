@@ -14,6 +14,7 @@
   "filterLabel": "Filter findings",
   "noCategoryIssues": "{category, select, security {No security issues found.} other {No performance issues found.}}",
   "skipped": "Some checks could not run: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (timed out)} other {{check} ({reason})}}",
   "category": {
     "security": "Security",
     "performance": "Performance"
@@ -62,6 +63,7 @@
     "runInEditor": "Run in the SQL editor",
     "sqlCopied": "SQL copied",
     "copy": "Copy",
+    "unavailable": "{reason, select, not_preloaded {The database server does not load pg_stat_statements. Add it to shared_preload_libraries and restart Postgres, then enable the extension.} not_installed {Enable pg_stat_statements under Database > Extensions (or run: {sql} as an admin), then reload.} other {{hint}}}",
     "empty": "No statements recorded yet. Run some queries and refresh.",
     "avg": "avg {time}",
     "max": "max {time}",

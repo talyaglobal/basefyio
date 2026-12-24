@@ -259,6 +259,15 @@ toast.error(errorText(err, tErrors, { fallback: t('error.failed') }));
 - **Sign-in pages** call `errorText(authRefusal(err), …)` and compare `authRefusal(err).code` (`lib/i18n/auth-refusal.ts`). It also understands an API from before the error codes, by its sentences: the table marked `LEGACY_SERVER_TEXT`, to be deleted once every running API sends codes. A new code needs no entry there. Of a validation answer with several messages the first is shown.
 - The sentences `lib/api.ts` writes itself (no connection, timeout) are listed in `error-text.ts`; a test compares the two.
 
+### Texts of the API that are no error
+
+The API keeps its English text and adds what it says as `code` and `params`; the dashboard writes its own text and falls back to the English one.
+
+- **Advisor findings**: `advisorRules.json`, by `ruleId` (`lib/i18n/advisor-text.ts`). A new rule needs `params` in `advisor-rules.ts` and an entry here; `i18n-advisor-text.test.ts` compares every variant with the API's English, letter for letter.
+- **Lines of imports, migrations, restores, exports, backup checks and custom domains**: `serverTexts.json`, by code (`useServerTexts()`). The API finds the code from the finished line (`apps/platform-api/src/common/text-codes/texts.ts`), so stored logs have one too. A new or changed line goes into `texts.ts` and the catalog; `texts.spec.ts` reads the services and fails on a line without a code. The catalog is large and rarely needed: it is no segment namespace but downloaded by the first component that shows such a line.
+- Translate where a line is shown, on a copy (`serverTexts.report(progress)`). What is stored, sent back or read by code stays English.
+- A param that is a name ending in `Bytes` is formatted as a size, an ISO date as a date (`lib/i18n/server-values.ts`).
+
 ### Never in a catalog
 
 Code, SQL, commands, table, column and role names, file names, URLs, e-mail addresses (sample ones too), `123456` and `********`, language names, plan names and other text from the API, and `basefyio` on its own. Inside a sentence the product is always `basefyio`. Where the lint counts one of these, opt out with the reason, on a line of its own above.

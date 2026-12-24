@@ -437,6 +437,17 @@ describe('BackupOffsiteService', () => {
     expect((await svc.reconcileNow('u1')).message).toMatch(/disabled/);
   });
 
+  it('healthForProject says what is wrong with the setup, with a code', async () => {
+    setEnv({ BACKUP_S3_ENDPOINT: 'https://x' });
+    const { prisma, storage } = fakes();
+    const health = await new BackupOffsiteService(prisma as any, storage as any).healthForProject('p1');
+    expect(health).toMatchObject({
+      misconfigured: true,
+      reason: expect.stringContaining('must all be set'),
+      reasonCode: { code: 'OFFSITE_SETTINGS_MISSING' },
+    });
+  });
+
   it('healthForProject exposes the recorded copies keyed by local object', async () => {
     setEnv({ ...S3, BACKUP_ENC_KEY: KEY_HEX });
     const { prisma, storage } = fakes();

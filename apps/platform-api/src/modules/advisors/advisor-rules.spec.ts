@@ -69,7 +69,7 @@ describe('AdvisorsService storage findings (#320)', () => {
       { listPolicies: jest.fn().mockResolvedValue([]) } as any,
     );
     const r = await svc.withStorageFindings('p1', 'u1', empty);
-    expect(r.skippedRules).toEqual([{ ruleId: 'private_bucket_no_rule', reason: 'store down' }]);
+    expect(r.skippedRules).toEqual([{ ruleId: 'private_bucket_no_rule', reason: 'store down', code: 'FAILED' }]);
   });
 });
 
@@ -294,7 +294,7 @@ describe('auth_brute_force_disabled (#439)', () => {
     } as any);
     const r2 = await down.withAuthFindings('p1', empty);
     expect(r2.findings).toEqual([]);
-    expect(r2.skippedRules).toEqual([{ ruleId: 'auth_brute_force_disabled', reason: 'kc down' }]);
+    expect(r2.skippedRules).toEqual([{ ruleId: 'auth_brute_force_disabled', reason: 'kc down', code: 'FAILED' }]);
   });
 });
 
@@ -412,5 +412,41 @@ describe('security_definer_view_chain (#608)', () => {
   it('follows views through views and skips views that are already reported by the direct rule', () => {
     expect(securityDefinerViewChainRule.sql).toContain('WITH RECURSIVE');
     expect(securityDefinerViewChainRule.sql).toContain('WHERE v.oid NOT IN (SELECT oid FROM definer)');
+  });
+});
+
+describe('params: what a finding says, for the text of the dashboard', () => {
+  const one = (rule: { map(rows: any[]): { params: object }[] }, row: object) => rule.map([{ schema: 'public', ...row }])[0].params;
+
+  it('says who may write, and how many policies are not applied', () => {
+    expect(one(rlsDisabledRule, { table: 't', writers: ['anon', 'authenticated'], policies: 2 })).toEqual({ writers: 'both', policies: 2 });
+    expect(one(rlsDisabledRule, { table: 't', writers: '{authenticated}', policies: 0 })).toEqual({ writers: 'authenticated', policies: 0 });
+    expect(one(rlsDisabledRule, { table: 't', writers: [], policies: 0 })).toEqual({ writers: 'none', policies: 0 });
+  });
+
+  it('sends plain values: names, numbers, bytes and ISO dates', () => {
+    expect(one(unindexedForeignKeyRule, { table: 't', constraint: 'fk', columns: ['a', 'b'] })).toEqual({ constraint: 'fk', table: 't', columns: 'a, b' });
+    expect(one(unusedIndexRule, { table: 't', index: 'i', index_bytes: '8192', stats_since: new Date('2026-12-01T10:00:00Z') })).toEqual({
+      table: 't',
+      indexBytes: 8192,
+      since: '2026-12-01T10:00:00.000Z',
+    });
+    expect(one(unusedIndexRule, { table: 't', index: 'i', index_bytes: 1, stats_since: null })).toEqual({ table: 't', indexBytes: 1 });
+    expect(one(securityDefinerViewRule, { view: 'v', rls_tables: ['public.a', 'public.b'], readers: ['anon'] })).toEqual({
+      tables: 'public.a, public.b',
+      tableCount: 2,
+      readers: 'anon',
+    });
+    expect(one(securityDefinerExposedRule, { name: 'f', args: '', callers: ['authenticated'] })).toEqual({
+      callers: 'authenticated',
+      sql: 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;',
+    });
+  });
+
+  it('sends the request of a bucket rule', () => {
+    expect(privateBucketFindings([{ name: 'files', public: false }], [])[0].params).toEqual({
+      bucket: 'files',
+      request: 'PUT /api/projects/:projectId/storage/buckets/files/policy {"mode":"owner-only"}',
+    });
   });
 });
