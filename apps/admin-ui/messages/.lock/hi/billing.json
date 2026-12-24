@@ -245,7 +245,7 @@
   ],
   "checkout.success": [
     "f1211201a55f",
-    "523c24ddbe18"
+    "2cf451eea41f"
   ],
   "currentPlan.cancel": [
     "882e0c8305ed",
@@ -253,7 +253,7 @@
   ],
   "currentPlan.canceling": [
     "37b4fbc5e2db",
-    "b74cfc7e19e8"
+    "b2d832d91eb8"
   ],
   "currentPlan.dailyBackups": [
     "d1f648f9e5ea",
@@ -289,15 +289,15 @@
   ],
   "currentPlan.resumeFailed": [
     "f09819f0878d",
-    "24fcce031fff"
+    "03b23cf0bf9d"
   ],
   "currentPlan.resumed": [
     "94c7a0051ec3",
-    "6df84c6d0493"
+    "96db191e9e9c"
   ],
   "currentPlan.resuming": [
     "4414358c3ee7",
-    "7fb8cdfc8a38"
+    "c56e683836eb"
   ],
   "currentPlan.title": [
     "5d85632008c5",
@@ -305,7 +305,7 @@
   ],
   "description": [
     "a0bb50a8848e",
-    "cc20c82dd9c1"
+    "47be711ea1c5"
   ],
   "details.addressPlaceholder": [
     "948595bd0490",
@@ -439,9 +439,65 @@
     "309e5b1f7b55",
     "288d3d7b3326"
   ],
+  "downgrade.limit.api_requests": [
+    "c2446b4e1a52",
+    "4770111fed0d"
+  ],
+  "downgrade.limit.bandwidth": [
+    "f57797a56180",
+    "9510a5454170"
+  ],
+  "downgrade.limit.database": [
+    "9632a7120a14",
+    "7ae42e07f067"
+  ],
+  "downgrade.limit.mau": [
+    "0f29d6a6fa91",
+    "de009caf1461"
+  ],
+  "downgrade.limit.members": [
+    "74156382383b",
+    "eeb62b594754"
+  ],
+  "downgrade.limit.projects": [
+    "04e2a9728af7",
+    "aaa3121ca69f"
+  ],
+  "downgrade.limit.storage": [
+    "879ebfba113e",
+    "6af17fc891fe"
+  ],
+  "downgrade.limitHint.api_requests": [
+    "56dc736a9f41",
+    "b82ea5486a2c"
+  ],
+  "downgrade.limitHint.bandwidth": [
+    "383ce68ca113",
+    "7df993074434"
+  ],
+  "downgrade.limitHint.database": [
+    "c0ee2bfc3bf8",
+    "766c812608ae"
+  ],
+  "downgrade.limitHint.mau": [
+    "9d7c737d6a6f",
+    "5ac0313a3121"
+  ],
+  "downgrade.limitHint.members": [
+    "a75ba0598866",
+    "4d212feaed7a"
+  ],
+  "downgrade.limitHint.projects": [
+    "b93f9f659c38",
+    "697fb6b288f7"
+  ],
+  "downgrade.limitHint.storage": [
+    "a2a02526bee8",
+    "97e35f8a1d89"
+  ],
   "downgrade.overLimit": [
     "bdf8c8989c03",
-    "d33ade3157c7"
+    "6945d5663de6"
   ],
   "downgrade.payAndConfirm": [
     "2a4bd01cab8b",
@@ -450,6 +506,46 @@
   "downgrade.scheduled": [
     "15eaf6d22d9b",
     "f39c678eb49b"
+  ],
+  "downgrade.step.limits": [
+    "5a96a68d54d4",
+    "e89a4544d75b"
+  ],
+  "downgrade.step.pay": [
+    "3d2ebbc332f6",
+    "2589235b136a"
+  ],
+  "downgrade.step.switch": [
+    "4e3823d4f9e6",
+    "f7a840369af2"
+  ],
+  "downgrade.stepDetail.AFTER_PERIOD": [
+    "529e64aa4dcf",
+    "eb6615615ccc"
+  ],
+  "downgrade.stepDetail.CARD_NEEDED": [
+    "c62eb784b7e0",
+    "986e9f95ede0"
+  ],
+  "downgrade.stepDetail.CHARGED_FIRST": [
+    "d4eeeb6c4e0b",
+    "1036217225de"
+  ],
+  "downgrade.stepDetail.NOTHING_OUTSTANDING": [
+    "4cfb9570e613",
+    "9e4cc7d10d75"
+  ],
+  "downgrade.stepDetail.REDUCE_FIRST": [
+    "ab543667fb3b",
+    "5f0213416ede"
+  ],
+  "downgrade.stepDetail.RIGHT_AWAY": [
+    "9868a551e4f3",
+    "40f7b5952489"
+  ],
+  "downgrade.stepDetail.USAGE_FITS": [
+    "c51b98a4dccc",
+    "be9bd7adf217"
   ],
   "downgrade.title": [
     "71461361e700",

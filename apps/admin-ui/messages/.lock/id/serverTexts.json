@@ -1,0 +1,1522 @@
+{
+  "APPWRITE_FEATURES_NOT_MIGRATED": [
+    "2bce9c210a9b",
+    "665f64d61a12"
+  ],
+  "APPWRITE_KEY_SCOPES": [
+    "ed44792a96c8",
+    "fca75959ecaa"
+  ],
+  "APPWRITE_PERMISSIONS_NOT_MIGRATED": [
+    "ee9e036565c8",
+    "ab7b22611dd9"
+  ],
+  "APPWRITE_STATUS": [
+    "9ec570cad845",
+    "74223489dbf9"
+  ],
+  "APPWRITE_TYPE_AS_JSONB": [
+    "e5357b15f4f2",
+    "5b34c7e6d902"
+  ],
+  "AUTH_BANNED": [
+    "26adb4bf9747",
+    "7dbeeb60653a"
+  ],
+  "AUTH_FOREIGN_KEYS_LEFT_OUT": [
+    "718a4e0c9812",
+    "254a0e601045"
+  ],
+  "AUTH_HASH_FORMAT": [
+    "0d37e9502139",
+    "1b8acaf79219"
+  ],
+  "AUTH_ID_CLASHES": [
+    "4dbcd2c0140e",
+    "2f1f30321297"
+  ],
+  "AUTH_IMPORT_FAILED": [
+    "230e3cb36cee",
+    "002446a1c707"
+  ],
+  "AUTH_NO_USERS": [
+    "6823e3bd13c5",
+    "2e375704a247"
+  ],
+  "AUTH_PAGE_FAILED": [
+    "54db4621c65b",
+    "2a64cd033898"
+  ],
+  "AUTH_PASSWORDS_FAILED": [
+    "9cd70fc1d83f",
+    "4e3b09bf1435"
+  ],
+  "AUTH_PASSWORDS_NEED_PASSWORD": [
+    "123813bb342d",
+    "93e2cd4a0546"
+  ],
+  "AUTH_PASSWORDS_UNREADABLE": [
+    "6a4fb744c426",
+    "d8774543f258"
+  ],
+  "AUTH_SKIPPED_DELETED": [
+    "bc183261de2b",
+    "97606288f6bc"
+  ],
+  "AUTH_SKIPPED_EXISTING": [
+    "e62b384aa6dc",
+    "868b0b160eb7"
+  ],
+  "AUTH_SKIPPED_NO_EMAIL": [
+    "cab7bc9df465",
+    "476040ac89f9"
+  ],
+  "AUTH_USER_NOT_IMPORTED": [
+    "92cb5d2bbd7d",
+    "33ab2fe4b12f"
+  ],
+  "BSON_TYPE_LEFT_OUT": [
+    "0ab23a28c019",
+    "30e78bc76878"
+  ],
+  "BUCKET_FILES_MISSING": [
+    "343309fbafb4",
+    "bb92ecf41ee0"
+  ],
+  "BUCKET_IMPORT_FAILED": [
+    "f5968197d4e0",
+    "54fb4c5ba858"
+  ],
+  "BUCKET_NOT_COMPARED": [
+    "d4c8ebca8535",
+    "387a3b4e5108"
+  ],
+  "BUCKET_NOT_SYNCED": [
+    "975b852fc3ed",
+    "d03c7678115c"
+  ],
+  "BUCKET_OBJECTS_FAILED": [
+    "093d444807e2",
+    "d6a74e422116"
+  ],
+  "BUCKET_OBJECTS_MISSING": [
+    "c6a998338b20",
+    "fae45a072ee1"
+  ],
+  "CASE_INSENSITIVE_TEXT": [
+    "f6e2da4cae63",
+    "3102d5157609"
+  ],
+  "CELL_BIGINT": [
+    "56d38ed2f920",
+    "27e8fe8d3b6e"
+  ],
+  "CELL_BOOLEAN": [
+    "43834a81fd57",
+    "a28085df3963"
+  ],
+  "CELL_DATE": [
+    "9006efd40dc3",
+    "b61ce789d9b8"
+  ],
+  "CELL_INTEGER": [
+    "320607bb033a",
+    "27a7e66a6230"
+  ],
+  "CELL_IN_COLUMN": [
+    "e87ca50c4e63",
+    "e87ca50c4e63"
+  ],
+  "CELL_JSON": [
+    "0d2b45241c24",
+    "58f1dfba2895"
+  ],
+  "CELL_NULL": [
+    "ea07f92ca19d",
+    "b5622ab0002e"
+  ],
+  "CELL_NUMBER": [
+    "72b50426dc4d",
+    "1cfa222ebd01"
+  ],
+  "CELL_TIMESTAMP": [
+    "1fbaa5e11dbd",
+    "1c0ea554f4f6"
+  ],
+  "CELL_UUID": [
+    "3d01f1bf1fbd",
+    "ac4e8101e26c"
+  ],
+  "CERTIFICATE_NOT_VERIFIED": [
+    "b6bb40bf353e",
+    "955d46fe926d"
+  ],
+  "CHECKS_NOT_MIGRATED": [
+    "ae71e6f6e4c9",
+    "6a9c556b038c"
+  ],
+  "CLR_TYPE_AS_BYTES": [
+    "870d14b5a887",
+    "46447b8c0c2f"
+  ],
+  "COLLECTIONS_NOT_COPIED": [
+    "8d74414d13c4",
+    "423405f14a9a"
+  ],
+  "COLLECTIONS_NOT_READABLE": [
+    "a4175a958443",
+    "97a41a090a7e"
+  ],
+  "COLLECTION_NAME_TAKEN": [
+    "d4827d537960",
+    "1a8521915120"
+  ],
+  "COLLECTION_NAME_TAKEN_RENAME": [
+    "4aaf5d64f64e",
+    "d8ed41b08623"
+  ],
+  "COLLECTION_NOT_CREATED": [
+    "ca8e287771ee",
+    "2181303366ae"
+  ],
+  "COLUMN_NAME_TOO_LONG": [
+    "af3cb191cbff",
+    "77db1e99285b"
+  ],
+  "COPY_RECONNECTED": [
+    "7683e1bdcfb7",
+    "11b556a2d326"
+  ],
+  "COPY_REFUSED": [
+    "d6bbec870f3e",
+    "1d1f47055907"
+  ],
+  "COPY_SOURCE_STOPPED": [
+    "a87f6c69f297",
+    "aaf32ed1c429"
+  ],
+  "COPY_SQLSERVER_ERROR": [
+    "73bfe8747fa2",
+    "68c84b5237d3"
+  ],
+  "COUCHBASE_FEATURES_NOT_MIGRATED": [
+    "8d0fd7a92eca",
+    "ffb1b054006e"
+  ],
+  "COUCHBASE_FUNCTIONS_NOT_MIGRATED": [
+    "f74f1be3397d",
+    "3249eda94e45"
+  ],
+  "COUCHBASE_INDEXES_NOT_MIGRATED": [
+    "a4a0f264557d",
+    "8941fafb2783"
+  ],
+  "COUCHBASE_NEEDS_INDEX": [
+    "ebc484593da1",
+    "e88f091d03b8"
+  ],
+  "COUCHBASE_NOTHING_READABLE": [
+    "16656d60946d",
+    "f8a79cae63a7"
+  ],
+  "COUCHBASE_WRITE_ACCESS": [
+    "7e3ca067faa2",
+    "9d8a4ce352ec"
+  ],
+  "DATABASES_LIMITED": [
+    "05a38628b82f",
+    "99ac4a737ed5"
+  ],
+  "DATABASE_IMPORT_FAILED": [
+    "0a42866055f8",
+    "4a5945d5bad5"
+  ],
+  "DEFERRED_STATEMENTS_FAILED": [
+    "f5628d208b05",
+    "24f3f31dcde3"
+  ],
+  "DOCUMENT_ARRAY_LIMIT": [
+    "5d91709d8aeb",
+    "84b519c33bc0"
+  ],
+  "DOCUMENT_DEPTH_LIMIT": [
+    "f2669c7fb0c7",
+    "1e99ecb23025"
+  ],
+  "DOCUMENT_FIELD_NAME": [
+    "0f1be2062a6a",
+    "49238dddbedd"
+  ],
+  "DOCUMENT_FIELD_REPLACED": [
+    "b896797e0d3b",
+    "71fa1a52df13"
+  ],
+  "DOCUMENT_ID_FIELD_LOST": [
+    "78d3bd8d706d",
+    "7d3cc8e0b11c"
+  ],
+  "DOCUMENT_NUL": [
+    "43222bb8f8c8",
+    "6e935cc010d8"
+  ],
+  "DOCUMENT_REFUSED": [
+    "54320aafd4ef",
+    "4bc158b7d2c4"
+  ],
+  "DOCUMENT_SIZE_LIMIT": [
+    "9eba4926c5a5",
+    "82c44aa61206"
+  ],
+  "DOCUMENT_TOO_LARGE_TO_READ": [
+    "ad2f7a9ed457",
+    "ef2067c92db3"
+  ],
+  "DOCUMENT_TOO_LARGE_TO_STORE": [
+    "8bea63e3d5c1",
+    "660e09f9c4b8"
+  ],
+  "DOCUMENT_WITHOUT_ID": [
+    "292218071afb",
+    "829e55ff2c47"
+  ],
+  "DOMAIN_CERTIFICATE_NOT_REQUESTED": [
+    "2f86ea5e419d",
+    "b4d105297b47"
+  ],
+  "DOMAIN_CERTIFICATE_REFUSED": [
+    "4a30fe9f7055",
+    "f9cea67d0740"
+  ],
+  "DOMAIN_CNAME_MISSING": [
+    "52fe98540c11",
+    "d0287670b8b9"
+  ],
+  "DOMAIN_CNAME_WRONG": [
+    "01c553008a24",
+    "234643479c12"
+  ],
+  "DOMAIN_RECORDS_TIMED_OUT": [
+    "350f35213e65",
+    "da61b350148b"
+  ],
+  "DOMAIN_TXT_AND_CNAME_MISSING": [
+    "83da35345714",
+    "74a5f4623fff"
+  ],
+  "DOMAIN_TXT_MISSING": [
+    "5c57bb62b9b7",
+    "7d870240c461"
+  ],
+  "DOMAIN_TXT_MISSING_CNAME_WRONG": [
+    "dd9bd78cd3b3",
+    "88dc3bbdc3ea"
+  ],
+  "DRILL_ALREADY_RUNNING": [
+    "c84b36a2e791",
+    "7e6e0f2363eb"
+  ],
+  "DRILL_ARCHIVE_TOO_LARGE": [
+    "c937f99ed588",
+    "ffe05f761538"
+  ],
+  "DRILL_DISK_LIMIT": [
+    "b99e2e122cb9",
+    "b677f557f6bf"
+  ],
+  "DRILL_NOT_CONFIGURED": [
+    "c06dc4e2a2c0",
+    "7d20152683ea"
+  ],
+  "DRILL_NOT_CONFIGURED_REASON": [
+    "2a7eac6967ce",
+    "086a7a23fd73"
+  ],
+  "DRILL_NOT_POSTGRES": [
+    "1f8c12227b65",
+    "2de71f6a1026"
+  ],
+  "DRILL_NO_BACKUP": [
+    "1b8787df1caf",
+    "80c84c645dd1"
+  ],
+  "DRILL_NO_DUMP": [
+    "cdb5a3acb246",
+    "e17e9f3bb879"
+  ],
+  "DRILL_NO_SPACE": [
+    "7980217abbff",
+    "c85f5898bee3"
+  ],
+  "DRILL_PROJECT_GONE": [
+    "ea2bf32ea057",
+    "e3c8bda71afe"
+  ],
+  "DRILL_RESULT": [
+    "e4575322e062",
+    "f1eff0b17be7"
+  ],
+  "DRILL_TIMED_OUT": [
+    "ea6f740e934b",
+    "505ad6cec664"
+  ],
+  "DUPLICATE_FIELDS": [
+    "d21ebab658ec",
+    "c35daff7f217"
+  ],
+  "EVENT_TRIGGERS_NOT_MIGRATED": [
+    "c29d0a127257",
+    "7137aa33f089"
+  ],
+  "EXPORT_AUTH": [
+    "c1634feb7058",
+    "49e62463332c"
+  ],
+  "EXPORT_DATABASE": [
+    "6c2bae98aaf0",
+    "68328485be55"
+  ],
+  "EXPORT_DONE": [
+    "bf8a06d45ef1",
+    "9eaf0c3898d7"
+  ],
+  "EXPORT_METADATA": [
+    "1e3ab4fa949e",
+    "8228d083e517"
+  ],
+  "EXPORT_PACKAGING": [
+    "cf7a0278e742",
+    "766587e36d4e"
+  ],
+  "EXPORT_STORAGE": [
+    "c005a5b57a11",
+    "0ec369a70a92"
+  ],
+  "EXTENSIONS_NEED_ADMIN": [
+    "c3d7d9b50fee",
+    "4d20c913d9c0"
+  ],
+  "EXTENSION_NOT_AVAILABLE": [
+    "6786b639cd39",
+    "431369389771"
+  ],
+  "EXTENSION_PROBLEM": [
+    "828dfb195c23",
+    "828dfb195c23"
+  ],
+  "FIELD_NAME_TOO_LONG": [
+    "bd073a2f1a85",
+    "dc2480be8d6b"
+  ],
+  "FILE_COLUMN_MISSING": [
+    "abf075a22814",
+    "13e68b2659b0"
+  ],
+  "FILE_HEADER_ONLY": [
+    "085dda8e4942",
+    "3cfd7695faf5"
+  ],
+  "FILE_MANY_UNREADABLE": [
+    "dcedc61766b6",
+    "3627aa0fb833"
+  ],
+  "FILE_NOT_UTF8": [
+    "46a2c1c2e0ff",
+    "bcbd96e63456"
+  ],
+  "FILE_NO_ROWS": [
+    "9caf91457da4",
+    "9704e79f78f5"
+  ],
+  "FILE_NO_ROWS_IMPORTED": [
+    "99a6782f0745",
+    "2302a1c0ff32"
+  ],
+  "FILE_ROWS_FAILED": [
+    "b32d6db14add",
+    "2d180ce1040a"
+  ],
+  "FILE_UNREADABLE": [
+    "63cdff452322",
+    "d92a2df7f233"
+  ],
+  "FIRESTORE_COLLECTIONS_LIMIT": [
+    "09005486932b",
+    "fdc5aa08339d"
+  ],
+  "FIRESTORE_ID_FIELD": [
+    "8128a3c3311c",
+    "82cf04e0b601"
+  ],
+  "FIRESTORE_LISTING_LIMIT": [
+    "a427e930451d",
+    "fecacd1ba732"
+  ],
+  "FIRESTORE_LISTING_LIMIT_AT_LEAST": [
+    "a86d2d632913",
+    "3a82c6a67d4c"
+  ],
+  "FIRESTORE_REALTIME_ON": [
+    "3c3b40019fb3",
+    "08c110421185"
+  ],
+  "FIRESTORE_ROLE_UNKNOWN": [
+    "86c4efe7ccc0",
+    "ed732dab2808"
+  ],
+  "FIRESTORE_RULES_NOT_MIGRATED": [
+    "978793475027",
+    "e62ddf6fb77c"
+  ],
+  "FIRESTORE_SAMPLE_BUDGET": [
+    "49a059d1fb75",
+    "79ffd451de15"
+  ],
+  "FIRESTORE_SUBCOLLECTION_PROBES": [
+    "b1f40594be64",
+    "934a8f730e74"
+  ],
+  "FIRESTORE_TOO_DEEP": [
+    "39aa55659bec",
+    "80ebede20b8c"
+  ],
+  "FIRESTORE_TYPE_LEFT_OUT": [
+    "9d776996ffbc",
+    "7c1bbe94c6da"
+  ],
+  "FIRESTORE_UNSAMPLED_PARENTS": [
+    "ff6a26d1a1d6",
+    "1925168d745a"
+  ],
+  "FOREIGN_KEYS_TABLE_NOT_SELECTED": [
+    "4ca19b40b2ec",
+    "79413dbb600b"
+  ],
+  "FOREIGN_KEYS_UNREAD": [
+    "ec0fee26f5f5",
+    "51f18a708ce4"
+  ],
+  "FOREIGN_TABLES_NOT_MIGRATED": [
+    "1c04338b036a",
+    "7b36423c11f2"
+  ],
+  "FULLTEXT_INDEXES_ADD_OWN": [
+    "97f5ac6e61ee",
+    "208b2cc977f7"
+  ],
+  "FULLTEXT_INDEXES_NOT_MIGRATED": [
+    "9a9173bb8288",
+    "5a36d96e1dec"
+  ],
+  "FUNCTION_LANGUAGE": [
+    "f255c3aa6434",
+    "4fb373b18c3c"
+  ],
+  "FUNCTION_LANGUAGE_ANY": [
+    "a15362f209c9",
+    "02874aaf806a"
+  ],
+  "HIERARCHYID_AS_TEXT": [
+    "294f5a57cc65",
+    "90b038cc0809"
+  ],
+  "ID_FIELD_MOVED": [
+    "bd15bbcd174f",
+    "cd016542bcbc"
+  ],
+  "INDEXES_LIMIT": [
+    "f3afb5d3ce89",
+    "23da2290aa8c"
+  ],
+  "INDEX_ATTRIBUTE_NOT_COPIED": [
+    "3242ea8ac2b9",
+    "88d34fd561e3"
+  ],
+  "INDEX_EXPRESSION": [
+    "fec2cf0c1b1b",
+    "41095f9047a7"
+  ],
+  "INDEX_NOCASE": [
+    "cdf42c244d8e",
+    "a5d4f94cc677"
+  ],
+  "INDEX_NOT_CREATED": [
+    "950451a5a9a5",
+    "21605ebae51f"
+  ],
+  "INDEX_NOT_PLAIN": [
+    "7a0bea3f9e7b",
+    "96c0162a97cf"
+  ],
+  "INDEX_NO_ATTRIBUTES": [
+    "675698838171",
+    "ca6c3d554d3b"
+  ],
+  "INDEX_PARTIAL": [
+    "7071638b5255",
+    "54eb0b874a87"
+  ],
+  "INDEX_REFUSED": [
+    "bc6c438acbc9",
+    "38816d54369a"
+  ],
+  "INDEX_TOOK_TOO_LONG": [
+    "5690c93ff1b7",
+    "e9fb2063f7aa"
+  ],
+  "INDEX_TYPE_NOT_MIGRATED": [
+    "70ed6ef8d6f8",
+    "816e13275d2b"
+  ],
+  "INVALID_DATES": [
+    "5c0c58b1595b",
+    "8e7078f9f4a2"
+  ],
+  "KEY_COLUMNS_MISSING": [
+    "43f48b7767a5",
+    "e64ccf4f9f67"
+  ],
+  "KEY_COLUMN_MISSING": [
+    "b440478aca1e",
+    "c3ecebd55688"
+  ],
+  "KEY_DUPLICATES": [
+    "f6017d3a1c85",
+    "57a6ae82f05d"
+  ],
+  "KEY_NOT_AT_SOURCE": [
+    "9a4d4a776ac1",
+    "90315398c151"
+  ],
+  "KEY_NOT_UNIQUE": [
+    "fb5a8536d6ef",
+    "f5c072444868"
+  ],
+  "KEY_NULLS": [
+    "431c59a4757a",
+    "14dad46011fe"
+  ],
+  "KEY_OUT_OF_TIME": [
+    "fc940716efaf",
+    "5ca8989d3a01"
+  ],
+  "KEY_REFUSED": [
+    "18067d1221e4",
+    "f74a04a7b276"
+  ],
+  "KEY_TABLE_BUSY": [
+    "79db035df852",
+    "010b5c41d32c"
+  ],
+  "KEY_TIMED_OUT": [
+    "102991f210c9",
+    "92d931708c85"
+  ],
+  "LARGE_OBJECTS_NOT_MIGRATED": [
+    "6604ad7aaac5",
+    "a5db706e0650"
+  ],
+  "LONG_NUMBERS_AS_TEXT": [
+    "117b381f78e4",
+    "80bbc88d1c60"
+  ],
+  "MATERIALIZED_VIEW_NOT_POPULATED": [
+    "c12845ec0680",
+    "97847c63c60a"
+  ],
+  "MONGODB_GRIDFS_NOT_MIGRATED": [
+    "d024b9dba3d6",
+    "ff13de18564b"
+  ],
+  "MONGODB_TIMESERIES_NOT_MIGRATED": [
+    "68fa22cbcc57",
+    "04a7d73d0b73"
+  ],
+  "MONGODB_USERS_NOT_LISTED": [
+    "da953e347d05",
+    "0ac13b97f49e"
+  ],
+  "MONGODB_USERS_NOT_MIGRATED": [
+    "0e8f01121098",
+    "86c6093f95db"
+  ],
+  "MONGODB_USERS_NOT_MIGRATED_MANY": [
+    "5782f32718c4",
+    "322b2c980539"
+  ],
+  "MONGODB_VIEWS_NOT_MIGRATED": [
+    "8eec757aeec2",
+    "011f6f3671ce"
+  ],
+  "MONGODB_WRITE_ACCESS": [
+    "6187d568527c",
+    "2c97ba86023a"
+  ],
+  "MYSQL_TYPE_AS_TEXT": [
+    "dd4ee722a28b",
+    "79ba01912a88"
+  ],
+  "NAME_TOO_LONG": [
+    "41ee88b00f81",
+    "5e926bd2b917"
+  ],
+  "NON_TRANSACTIONAL_TABLES": [
+    "1762e74b57df",
+    "0a99091d7e0b"
+  ],
+  "NOT_COPIED": [
+    "9e6625170062",
+    "3f1446f0e5f7"
+  ],
+  "NOT_COPIED_BY_CHOICE": [
+    "161feac90388",
+    "e928fad0cd21"
+  ],
+  "NOT_SELECTED": [
+    "d8c74e7bb6ff",
+    "4de4816c0523"
+  ],
+  "NO_COPYABLE_FIELDS": [
+    "61a553f60e4e",
+    "eb3edf1bbbe8"
+  ],
+  "NO_READABLE_COLUMNS": [
+    "b5cc2480776a",
+    "272f0c37d774"
+  ],
+  "NO_ROWS_EMPTY": [
+    "1bdaca62d5f4",
+    "7e86454435d7"
+  ],
+  "NO_ROWS_RLS": [
+    "c29b5df01452",
+    "12fc92037a0f"
+  ],
+  "NO_ROWS_UNREADABLE": [
+    "4c34186cfaca",
+    "ba5116c12eff"
+  ],
+  "NO_ROWS_UNREADABLE_RLS": [
+    "dbbebde9de57",
+    "7b926d852a6f"
+  ],
+  "NUMBERS_AS_TEXT": [
+    "9c103bce91d7",
+    "6247e82a5b6b"
+  ],
+  "OBJECT_OVER_PLAN": [
+    "6c0167ed7f23",
+    "230d1c9492b3"
+  ],
+  "OBJECT_PLAN_UNREAD": [
+    "dac7f95360f9",
+    "20c8cea96f5a"
+  ],
+  "OBJECT_SOURCE_SILENT": [
+    "c34c117a8280",
+    "6ad3912587de"
+  ],
+  "OBJECT_SOURCE_SLOW": [
+    "abd835efe0dc",
+    "6403aaaaa868"
+  ],
+  "OBJECT_TOO_LARGE": [
+    "f4f53c8d1b68",
+    "69ea5fa1ac5f"
+  ],
+  "OFFSITE_ENDPOINT_INVALID": [
+    "a0faaebd7859",
+    "c42d4e12292f"
+  ],
+  "OFFSITE_KEY_MISSING": [
+    "96dea9e0a952",
+    "497da4a862c3"
+  ],
+  "OFFSITE_SETTINGS_MISSING": [
+    "9426b8e055a1",
+    "6971f1ab047e"
+  ],
+  "ONLY_PUBLIC_SCHEMA": [
+    "4c5ac1c7ad9f",
+    "a26b2644dac0"
+  ],
+  "OTHER_SCHEMA_ERROR": [
+    "71c3d4d64726",
+    "9c29aab011a2"
+  ],
+  "OTHER_SCHEMA_INSERT_FAILED": [
+    "30f7deebab55",
+    "6c1f3b3f3e32"
+  ],
+  "OTHER_SCHEMA_NOT_IMPORTED": [
+    "a0f6eb20e88b",
+    "b6c631b88646"
+  ],
+  "OTHER_SCHEMA_PAGE_FAILED": [
+    "3d4b2128643b",
+    "274d10b93434"
+  ],
+  "PLAN_STORAGE_LIMIT": [
+    "4d7d8184390c",
+    "fd1992ea9c6a"
+  ],
+  "POCKETBASE_AUTH_COLLECTION": [
+    "2ede73482f39",
+    "2a2bb4ea247e"
+  ],
+  "POCKETBASE_FEATURES_NOT_MIGRATED": [
+    "f9dc57380c64",
+    "da2ecf8c7cbb"
+  ],
+  "POCKETBASE_FILES_NOT_COPIED": [
+    "f0690d1f3970",
+    "f95628489c24"
+  ],
+  "POCKETBASE_NAME_NOT_READABLE": [
+    "5a6b79c95648",
+    "6eb0cf39300a"
+  ],
+  "POCKETBASE_RULES_NOT_MIGRATED": [
+    "e77a64439e24",
+    "e649b653c2a9"
+  ],
+  "POCKETBASE_SYSTEM_COLLECTIONS": [
+    "7dfc69bd60df",
+    "0982d13d01ab"
+  ],
+  "POCKETBASE_TYPE_AS_JSONB": [
+    "d25eba82a387",
+    "c2d30a4fdb74"
+  ],
+  "POCKETBASE_VIEWS_NOT_MIGRATED": [
+    "92b292558f5f",
+    "d86ce813b3ec"
+  ],
+  "POCKETBASE_WRITE_ACCESS": [
+    "790969a80e6c",
+    "a616501194a2"
+  ],
+  "POLICY_ROLES_MISSING": [
+    "7fadede31143",
+    "0305070dca36"
+  ],
+  "POOLED_CONNECTION": [
+    "aa74aaa6e57d",
+    "c2b7659d23b7"
+  ],
+  "PRIMARY_KEYS_NOT_REPAIRED": [
+    "8388783aebcb",
+    "4530c23cbbbf"
+  ],
+  "PRIMARY_KEY_NOT_ADDED": [
+    "b687f8ff4c8a",
+    "0f814ead1219"
+  ],
+  "PROGRESS_BYTES_READ": [
+    "ccee69bfa0be",
+    "626624da0c39"
+  ],
+  "PROGRESS_CHECKING_BOOLEANS": [
+    "b0aa9ce6b3a2",
+    "a888c853cd26"
+  ],
+  "PROGRESS_CHECKING_USERS": [
+    "08b5f0ce8b8f",
+    "313ed9f74b69"
+  ],
+  "PROGRESS_COLLECTION_OF": [
+    "a54278818dba",
+    "d52987fbbe8f"
+  ],
+  "PROGRESS_COMPARING_ROWS": [
+    "82f1e0c795c2",
+    "fefbe305c6bc"
+  ],
+  "PROGRESS_COMPARING_STORAGE": [
+    "42f868821d2c",
+    "88b77d8076c0"
+  ],
+  "PROGRESS_COMPARING_TABLE": [
+    "eb60e53df548",
+    "5086d7a2c843"
+  ],
+  "PROGRESS_COMPARING_TABLES": [
+    "9d3f0a1653b2",
+    "87c656934381"
+  ],
+  "PROGRESS_CONNECTING_FIRESTORE": [
+    "762ddc97c744",
+    "12dd4322f766"
+  ],
+  "PROGRESS_CONNECTING_PROJECT": [
+    "27ddc4e43b1c",
+    "162ca90818dc"
+  ],
+  "PROGRESS_CONNECTING_SOURCE": [
+    "86da581f23fc",
+    "007e2ef120ac"
+  ],
+  "PROGRESS_CONNECTING_SUPABASE": [
+    "c03e090ac8d5",
+    "986411f6657c"
+  ],
+  "PROGRESS_CONNECTING_SUPABASE_DB": [
+    "443aee09c255",
+    "f965a71b99e6"
+  ],
+  "PROGRESS_COPYING_BUCKET": [
+    "98c66a13dd76",
+    "dc231127bfc2"
+  ],
+  "PROGRESS_COPYING_SCHEMA": [
+    "b35a9502b2ba",
+    "012fb362d1a4"
+  ],
+  "PROGRESS_CREATING_TABLE": [
+    "f90d238411f2",
+    "d072cfcd6d21"
+  ],
+  "PROGRESS_CREATING_TABLES": [
+    "68286144154c",
+    "7f663552fdd7"
+  ],
+  "PROGRESS_DOCUMENTS_COPIED": [
+    "5eab70f461b7",
+    "64a8b2981185"
+  ],
+  "PROGRESS_FETCHING_SCHEMA": [
+    "4dd6b8147f9a",
+    "d8caa1604a28"
+  ],
+  "PROGRESS_FILE_ROWS": [
+    "2654890905d5",
+    "227634c95f87"
+  ],
+  "PROGRESS_FINISHING_SCHEMA": [
+    "92a9e2cbd863",
+    "00857ec25836"
+  ],
+  "PROGRESS_IMPORTING_FILES": [
+    "1f2f8ce1efcf",
+    "c6a7080920c5"
+  ],
+  "PROGRESS_IMPORTING_TABLE": [
+    "308bca757926",
+    "112595ee6338"
+  ],
+  "PROGRESS_IMPORTING_USERS": [
+    "615c568df817",
+    "de794e8b2eb4"
+  ],
+  "PROGRESS_IMPORTING_USERS_COUNT": [
+    "53ff25891e49",
+    "502e9895beff"
+  ],
+  "PROGRESS_IMPORT_CANCELLED": [
+    "d71af6839ae9",
+    "5e2f00d3defa"
+  ],
+  "PROGRESS_IMPORT_DONE": [
+    "a9c747fe220f",
+    "e9cce141339a"
+  ],
+  "PROGRESS_INSERTED": [
+    "5e3cbe93e039",
+    "483238239070"
+  ],
+  "PROGRESS_INSERTED_UPDATED": [
+    "bfe6d464a1bb",
+    "07af3a1d7a18"
+  ],
+  "PROGRESS_MIGRATION_CANCELLED": [
+    "d6bfc794f6ea",
+    "71d69121e2d5"
+  ],
+  "PROGRESS_MIGRATION_DONE": [
+    "a903eee3da32",
+    "74d91c796f20"
+  ],
+  "PROGRESS_MISSING_FILES": [
+    "af3cf9ed53a2",
+    "fcd95ea09904"
+  ],
+  "PROGRESS_NOT_VERIFIED": [
+    "9c32bbe5689c",
+    "0884e9a0425e"
+  ],
+  "PROGRESS_PARENTS_WALKED": [
+    "0f716f667913",
+    "05c35f169c93"
+  ],
+  "PROGRESS_PREPARING_PROJECT": [
+    "f82c9bd475b4",
+    "ae1417252c46"
+  ],
+  "PROGRESS_PREPARING_WRITES": [
+    "3e65ee40b447",
+    "53cce9275c07"
+  ],
+  "PROGRESS_PRIMARY_KEYS": [
+    "6ea938507c45",
+    "b69fb1adde4a"
+  ],
+  "PROGRESS_READING_SCHEMA": [
+    "aa322115684f",
+    "f36373d49307"
+  ],
+  "PROGRESS_REALTIME": [
+    "5bc50c52c2c6",
+    "1f87ed3b39cc"
+  ],
+  "PROGRESS_RESTORING_KEYS": [
+    "03bd191ebf9f",
+    "4e4894d37ff3"
+  ],
+  "PROGRESS_RESTORING_TRIGGERS": [
+    "866035cc481e",
+    "b301aa410bbb"
+  ],
+  "PROGRESS_RETRYING_TABLE": [
+    "a2684a6e9116",
+    "a9ce7c96dc81"
+  ],
+  "PROGRESS_SCHEMA_APPLIED": [
+    "85815c768ba8",
+    "f521c211b940"
+  ],
+  "PROGRESS_SCHEMA_APPLIED_SKIPPED": [
+    "f0e3de953f4d",
+    "ed83e45f4f9b"
+  ],
+  "PROGRESS_SEQUENCES": [
+    "9cce9728f12e",
+    "1caa20442f75"
+  ],
+  "PROGRESS_STARTING_DATABASE": [
+    "6ccc796fbcb9",
+    "e5ccae92159e"
+  ],
+  "PROGRESS_STORAGE_DONE": [
+    "0a39e6bbe29c",
+    "6de96c52a7a6"
+  ],
+  "PROGRESS_STREAMING_FILE": [
+    "c85ccd12c3ec",
+    "b0408301326e"
+  ],
+  "PROGRESS_STREAMING_FORMAT": [
+    "fe9d1674fb24",
+    "1a9bd08bf1b8"
+  ],
+  "PROGRESS_SYNC_DONE": [
+    "30a86142a253",
+    "ead8719b6f89"
+  ],
+  "PROGRESS_TABLES_ROWS": [
+    "9d26eb9c45b3",
+    "b49f19bd33db"
+  ],
+  "PROGRESS_TABLE_IMPORTED": [
+    "298a3e0d07ea",
+    "d0a958f1ac3f"
+  ],
+  "PROGRESS_TABLE_OF": [
+    "aac4db80ffd1",
+    "bb53423294af"
+  ],
+  "PROGRESS_TRYING_TABLE": [
+    "8a8de2976654",
+    "ec8679136e17"
+  ],
+  "PROGRESS_USERS_IMPORTED": [
+    "3a5341365012",
+    "fcd01dd89187"
+  ],
+  "PROGRESS_VERIFIED": [
+    "8a1f775333df",
+    "28375b8be779"
+  ],
+  "PROGRESS_VERIFYING": [
+    "2ec1ac7d45e8",
+    "6ba57f8b7ea3"
+  ],
+  "PROGRESS_VERIFYING_DATA": [
+    "2e1a1763cd3c",
+    "12e63e319436"
+  ],
+  "PUBLICATIONS_NOT_MIGRATED": [
+    "3acb0b454300",
+    "b000943a6d6f"
+  ],
+  "REALTIME_NOT_ON": [
+    "48630c43f48a",
+    "200776137213"
+  ],
+  "REASON_BEYOND_FIRST": [
+    "0ffdb10e2b20",
+    "a1fac987330c"
+  ],
+  "REASON_SKIPPED": [
+    "ed84dcfe20b3",
+    "a89851c81228"
+  ],
+  "RECONCILIATION_EXTRA": [
+    "77b1e78f44eb",
+    "167484b1df18"
+  ],
+  "RECONCILIATION_MISSING": [
+    "bd74722b685d",
+    "9e56df761921"
+  ],
+  "RECONCILIATION_MORE": [
+    "52209dc8c0c0",
+    "8f3b48e3b44c"
+  ],
+  "REFUSED_BY_PROJECT": [
+    "4cd4b760a7a5",
+    "a2dda24b9350"
+  ],
+  "RELATIONSHIP_LIST_AS_TEXT": [
+    "b19bb99e904e",
+    "115846f3a715"
+  ],
+  "RELATION_LIST_AS_TEXT": [
+    "77fcf2a5fbde",
+    "a06dad0ef487"
+  ],
+  "RELATION_TARGET_NOT_MIGRATED": [
+    "51a536ea7248",
+    "eaf09beaa71a"
+  ],
+  "RESTORE_BUCKET_LIMITS": [
+    "c33db673517a",
+    "d73448fe3a26"
+  ],
+  "RESTORE_BUCKET_OUTSIDE": [
+    "9084c6983da4",
+    "d8a546540cea"
+  ],
+  "RESTORE_BUCKET_SKIPPED": [
+    "7958a80355b2",
+    "d6fb5c10368e"
+  ],
+  "RESTORE_EXTENSION_UNAVAILABLE": [
+    "b53906ab7feb",
+    "b597ebd81e22"
+  ],
+  "RESTORE_NOT_INCLUDED": [
+    "a62a9b651b19",
+    "6e7810c11c37"
+  ],
+  "RESTORE_NO_DUMP": [
+    "e035c4b1432f",
+    "7cf7190ca8d8"
+  ],
+  "RESTORE_NO_GRANTS": [
+    "55d33c3069dd",
+    "d5645c7026bb"
+  ],
+  "RESTORE_OBJECT_REFUSED": [
+    "ddc642d74879",
+    "a273238e6d81"
+  ],
+  "RESTORE_OBJECT_SKIPPED": [
+    "d34fb8707669",
+    "03959a9b4e8a"
+  ],
+  "RESTORE_PSQL_COMMANDS": [
+    "49122bffc38f",
+    "e5278824f506"
+  ],
+  "RESTORE_REALTIME": [
+    "bebb2551ceab",
+    "f852b100bbae"
+  ],
+  "RESTORE_TABLES_FAILED": [
+    "393921204268",
+    "fcf25256fc25"
+  ],
+  "RESTORE_USERS_WITHOUT_PASSWORDS": [
+    "c4ad40e9a0d6",
+    "950e5a5114b8"
+  ],
+  "ROLES_NOT_MIGRATED": [
+    "ec3e46470d8b",
+    "fdfef1ba9183"
+  ],
+  "ROUTINES_NOT_MIGRATED": [
+    "5379c9774ca3",
+    "835b429a55f5"
+  ],
+  "ROWS_HIDDEN_BY_RLS": [
+    "64820b01280e",
+    "e4f3792d3b4b"
+  ],
+  "ROWS_TOO_LARGE": [
+    "3fafef04f15f",
+    "a332062471e4"
+  ],
+  "ROW_REJECTED": [
+    "f1263b5db76f",
+    "60d8e1220ee0"
+  ],
+  "SAMPLE_FIELD_NAMES": [
+    "7248e2842d05",
+    "f55c00bd2a12"
+  ],
+  "SAMPLE_INTEGERS_AS_TEXT": [
+    "9581d0884812",
+    "4e775a0d6a28"
+  ],
+  "SAMPLE_LONG_NUMBERS_AS_TEXT": [
+    "380a04b92f8d",
+    "7a3e086d2f3c"
+  ],
+  "SAMPLE_NOT_JSON": [
+    "28af5022018b",
+    "725fdbc3d60a"
+  ],
+  "SAMPLE_NUMBERS_AS_TEXT": [
+    "b98c80cef63d",
+    "6a90dd1fea7f"
+  ],
+  "SAMPLE_OVER_LIMITS": [
+    "fa5858cf9ab8",
+    "85caf69c2068"
+  ],
+  "SAMPLE_TYPES_LEFT_OUT": [
+    "83cba1a090ee",
+    "c119959791d4"
+  ],
+  "SCHEDULED_EVENTS_NOT_MIGRATED": [
+    "6c01dfa84121",
+    "ab7b228b7adb"
+  ],
+  "SCHEMA_KEPT": [
+    "8fc80c364502",
+    "6cc9baa5033a"
+  ],
+  "SCHEMA_NOT_COPIED": [
+    "7b70bcce75e7",
+    "7ae47c3b57bb"
+  ],
+  "SCHEMA_STATEMENTS_FAILED": [
+    "64518bc9f92f",
+    "270acc07e019"
+  ],
+  "SCHEMA_STATEMENTS_LEFT_OUT": [
+    "bb36fce294dd",
+    "6425ac74c0df"
+  ],
+  "SELECTED_COLLECTIONS_GONE": [
+    "8030188c31db",
+    "06650bc0a7ef"
+  ],
+  "SELECTED_TABLES_GONE": [
+    "0dc85f338719",
+    "9447577e9f22"
+  ],
+  "SELECTED_TABLES_NOT_FOUND": [
+    "162cee591b36",
+    "66d7431bc5b7"
+  ],
+  "SEQUENCES_NOT_MIGRATED": [
+    "3d680efe7762",
+    "61490476129a"
+  ],
+  "SOURCE_ENCODING": [
+    "42bb625ea90c",
+    "966528d7ba02"
+  ],
+  "SOURCE_NEWER": [
+    "3208803dc60d",
+    "048c4892e4a8"
+  ],
+  "SOURCE_NO_SNAPSHOT": [
+    "5918476fc1c8",
+    "39566f40bf21"
+  ],
+  "SOURCE_TOO_LARGE_COLLECTIONS": [
+    "e87899dd8eb0",
+    "1d69e844d854"
+  ],
+  "SOURCE_TOO_LARGE_TABLES": [
+    "b1ac15851235",
+    "18546d1c7dcb"
+  ],
+  "SOURCE_UNREACHABLE": [
+    "5705547729b5",
+    "7bff6675d4ec"
+  ],
+  "SOURCE_UNREACHABLE_PASSWORD": [
+    "2f07d36c7423",
+    "9b6ffde8d653"
+  ],
+  "SOURCE_UNREACHABLE_REASON": [
+    "00971b3fdbfd",
+    "6da843274e55"
+  ],
+  "SPATIAL_AS_WKT": [
+    "2c18d866d3cd",
+    "2a9b7cd406b2"
+  ],
+  "SPATIAL_AS_WKT_NO_SRID": [
+    "5a5c8e131290",
+    "2029f8716899"
+  ],
+  "SQLSERVER_MEMORY_TABLES": [
+    "02a0002679b7",
+    "bc9581478f0f"
+  ],
+  "SQLSERVER_NO_SNAPSHOT_LOCKS": [
+    "3052c88c406a",
+    "2209095283d3"
+  ],
+  "SQLSERVER_NO_SNAPSHOT_VERSIONS": [
+    "69e330fef379",
+    "09a9c4799cff"
+  ],
+  "SQLSERVER_TABLES_RENAMED": [
+    "cde81da48ddb",
+    "756ff435c759"
+  ],
+  "SQLSERVER_TYPE_AS_TEXT": [
+    "a0873f28c477",
+    "8bb991c964d9"
+  ],
+  "SQL_VARIANT_AS_TEXT": [
+    "4cdb1bf14189",
+    "9b729a2375c1"
+  ],
+  "STORAGE_BUCKET_NAME_IN_USE": [
+    "96055c4681af",
+    "982d84674d9b"
+  ],
+  "STORAGE_FILE_OVER_BUCKET_LIMIT": [
+    "47a6d6b59267",
+    "bacf9167753b"
+  ],
+  "STORAGE_FILE_TYPE_NOT_ALLOWED": [
+    "d72fa819f0bd",
+    "fd277e4404b1"
+  ],
+  "STORAGE_IMPORT_FAILED": [
+    "04c39209ea4c",
+    "f2a7637fbb46"
+  ],
+  "STORAGE_OBJECT_FAILED": [
+    "8f5a6e143868",
+    "e5caafa48311"
+  ],
+  "STORAGE_OBJECT_SKIPPED": [
+    "7b3a24eb3df1",
+    "f25edc5d876a"
+  ],
+  "STORAGE_POLICIES_FAILED": [
+    "958036bda916",
+    "5f1e4f2e6bd1"
+  ],
+  "STORAGE_POLICIES_NOT_COPIED": [
+    "6f09e1e4b728",
+    "8c37e1d52caa"
+  ],
+  "STORAGE_POLICIES_NOT_SWITCHED": [
+    "8e1f1e3e361e",
+    "f4e2714db9fb"
+  ],
+  "STORAGE_POLICIES_NO_CATALOG": [
+    "07c7aef83a33",
+    "88fa510349bc"
+  ],
+  "SYNONYMS_NOT_MIGRATED": [
+    "f2f25ee65d4b",
+    "5b2e7104351e"
+  ],
+  "TABLES_NOT_COPIED": [
+    "8c878f7bf876",
+    "b45354ef108b"
+  ],
+  "TABLES_WITHOUT_KEY": [
+    "cba7d8f969aa",
+    "55cbd6fc1c83"
+  ],
+  "TABLE_ERROR": [
+    "af6001d1154c",
+    "6717fbefaf09"
+  ],
+  "TABLE_NAME_TAKEN": [
+    "3c17ef7ed0d4",
+    "a66529226351"
+  ],
+  "TABLE_NOT_SYNCED": [
+    "3f523fe27c0c",
+    "c743e7e6ac68"
+  ],
+  "TABLE_NO_ROWS": [
+    "86da23c78eaa",
+    "7a54f5c24f94"
+  ],
+  "TABLE_SOURCE_STOPPED": [
+    "fbc0ff5ef877",
+    "f6d31e6e7f5f"
+  ],
+  "TABLE_WITHOUT_ITS_KEY": [
+    "adb60034f77f",
+    "7404701130e1"
+  ],
+  "TINYINT_AS_SMALLINT": [
+    "e66dd5faba11",
+    "a19095c53360"
+  ],
+  "TOO_MANY_COLUMNS": [
+    "2522d3046307",
+    "a1d29f2b46e4"
+  ],
+  "TOO_MANY_FIELDS": [
+    "797d37843509",
+    "fe4c2ef3c61c"
+  ],
+  "TRIGGERS_NOT_MIGRATED": [
+    "a2f3448bf318",
+    "306e22c52b9b"
+  ],
+  "UPDATE_TIME_NOT_KEPT": [
+    "0577025cee91",
+    "066835f0866f"
+  ],
+  "USER_TYPES_NOT_MIGRATED": [
+    "e6499e56c52f",
+    "cc247b74c457"
+  ],
+  "VALUE_BINARY": [
+    "01f37c322271",
+    "4dec6b6cf62c"
+  ],
+  "VALUE_BIT": [
+    "62dba828a8fa",
+    "aa8b5705d949"
+  ],
+  "VALUE_BOOLEAN": [
+    "b89a121519fc",
+    "0babe16a7d36"
+  ],
+  "VALUE_DATE": [
+    "b5e804768c37",
+    "aa80aecda6e8"
+  ],
+  "VALUE_DATETIME": [
+    "0e2d60685c5e",
+    "cd2fc95cf0d9"
+  ],
+  "VALUE_DATETIMEOFFSET": [
+    "c609b6ccb818",
+    "c0bbd760c8eb"
+  ],
+  "VALUE_FLOAT": [
+    "c804c6d53578",
+    "045612de009c"
+  ],
+  "VALUE_INTEGER": [
+    "8a09651866ae",
+    "09d35194aae2"
+  ],
+  "VALUE_JSON_TOO_DEEP": [
+    "845896dc7a3b",
+    "41c7eb3b9015"
+  ],
+  "VALUE_NOT_LIST": [
+    "ecb2e5306b92",
+    "10c157fbb3b4"
+  ],
+  "VALUE_NOT_TEXT": [
+    "6d4de7a7294a",
+    "8148f2c3a68c"
+  ],
+  "VALUE_NOT_UNICODE": [
+    "23d4cf05edbc",
+    "f28ed3d2bdc1"
+  ],
+  "VALUE_NOT_UTF8": [
+    "35702972c47e",
+    "d06d30b9ccde"
+  ],
+  "VALUE_NUL": [
+    "33b1ab74fdae",
+    "f3411f4866e3"
+  ],
+  "VALUE_NUMBER": [
+    "05de431c5f4c",
+    "62ffd6c4ccf5"
+  ],
+  "VALUE_NUMERIC": [
+    "99a900108644",
+    "751f43c6ac35"
+  ],
+  "VALUE_RECORD": [
+    "8eaa505ccc0f",
+    "8069c8ae2d42"
+  ],
+  "VALUE_RELATIONSHIP": [
+    "f088ddf2c01a",
+    "03bd80fe634b"
+  ],
+  "VALUE_ROW_COLUMNS": [
+    "db8e9698ed52",
+    "107731756636"
+  ],
+  "VALUE_TEXT": [
+    "6c038cb9a481",
+    "e5384e3630f8"
+  ],
+  "VALUE_TIME": [
+    "46f435aaf6c0",
+    "41b6663bce42"
+  ],
+  "VALUE_TINYINT_BOOLEAN": [
+    "11421b283bec",
+    "341e11afabf1"
+  ],
+  "VALUE_UUID": [
+    "a659f9113cb2",
+    "2bb0ffa2a7af"
+  ],
+  "VERIFY_FAILED": [
+    "39fb30699631",
+    "fe28a205cbc8"
+  ],
+  "VERIFY_NOT_RUN": [
+    "234af34110bb",
+    "a066a22629c6"
+  ],
+  "VERIFY_OBJECTS_DIFFER": [
+    "ee3548688929",
+    "96a8a7ded399"
+  ],
+  "VERIFY_ROWS_DIFFER": [
+    "0fe255855ffa",
+    "ebf74eb2e1ea"
+  ],
+  "VERIFY_STORAGE_NOT_COUNTED": [
+    "d8bfe4ff0d15",
+    "9701b0f4a9f4"
+  ],
+  "VERIFY_TABLES_EMPTY": [
+    "451cccd0bd8d",
+    "c33340495a69"
+  ],
+  "VERIFY_TABLE_NOT_COUNTED": [
+    "aee0f628b96e",
+    "fb490f63365f"
+  ],
+  "VIEWS_NOT_MIGRATED": [
+    "7fc8587271ae",
+    "6038c6359426"
+  ],
+  "WRITE_ACCESS": [
+    "aadba949687c",
+    "06e076150949"
+  ],
+  "ZERO_DATES": [
+    "d5a12ad055b3",
+    "aa63be963b0e"
+  ]
+}

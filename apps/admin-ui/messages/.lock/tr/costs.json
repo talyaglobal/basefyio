@@ -87,9 +87,33 @@
     "138c9bebab3b",
     "096449adfce1"
   ],
+  "row.computeHours": [
+    "977451c0f534",
+    "4b5452710cb7"
+  ],
   "row.hide": [
     "a3b622c90ef3",
     "e5b3177710dc"
+  ],
+  "row.line.api_requests": [
+    "746fd95d29f2",
+    "9217a60f227a"
+  ],
+  "row.line.compute": [
+    "cedc516df056",
+    "95115c22bc5c"
+  ],
+  "row.line.database": [
+    "7a33337a4674",
+    "84f6e98ba146"
+  ],
+  "row.line.egress": [
+    "66a3afae1562",
+    "1c1bb636cbc5"
+  ],
+  "row.line.storage": [
+    "879ebfba113e",
+    "76d0524de7a3"
   ],
   "row.show": [
     "afb43cfe6367",

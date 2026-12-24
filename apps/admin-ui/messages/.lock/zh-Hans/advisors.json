@@ -139,6 +139,10 @@
     "a31a1c3fea28",
     "01cce06934e6"
   ],
+  "skippedCheck": [
+    "8954f4512214",
+    "308cbc50ca2f"
+  ],
   "slow.avg": [
     "4b19f7976a4a",
     "e7a01f1ecaad"
@@ -218,6 +222,10 @@
   "slow.total": [
     "c80391cc6cee",
     "1b86b46bddd9"
+  ],
+  "slow.unavailable": [
+    "e9ae21bdf55d",
+    "9801cb2bffae"
   ],
   "storageRule.authenticated-read": [
     "7bf42dad7038",

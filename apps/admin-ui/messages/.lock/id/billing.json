@@ -439,6 +439,62 @@
     "309e5b1f7b55",
     "3355af121594"
   ],
+  "downgrade.limit.api_requests": [
+    "c2446b4e1a52",
+    "61cb72530054"
+  ],
+  "downgrade.limit.bandwidth": [
+    "f57797a56180",
+    "7a8e2c529c57"
+  ],
+  "downgrade.limit.database": [
+    "9632a7120a14",
+    "f1a00721a0c9"
+  ],
+  "downgrade.limit.mau": [
+    "0f29d6a6fa91",
+    "be851c71549b"
+  ],
+  "downgrade.limit.members": [
+    "74156382383b",
+    "8118e9e1c522"
+  ],
+  "downgrade.limit.projects": [
+    "04e2a9728af7",
+    "3fcad0af0ccc"
+  ],
+  "downgrade.limit.storage": [
+    "879ebfba113e",
+    "aac7a2a5360f"
+  ],
+  "downgrade.limitHint.api_requests": [
+    "56dc736a9f41",
+    "016c43afe8e0"
+  ],
+  "downgrade.limitHint.bandwidth": [
+    "383ce68ca113",
+    "a3c34d297063"
+  ],
+  "downgrade.limitHint.database": [
+    "c0ee2bfc3bf8",
+    "7b048820da10"
+  ],
+  "downgrade.limitHint.mau": [
+    "9d7c737d6a6f",
+    "b09b81245a26"
+  ],
+  "downgrade.limitHint.members": [
+    "a75ba0598866",
+    "5bc25d364709"
+  ],
+  "downgrade.limitHint.projects": [
+    "b93f9f659c38",
+    "5f52014150e1"
+  ],
+  "downgrade.limitHint.storage": [
+    "a2a02526bee8",
+    "eefabe91aa57"
+  ],
   "downgrade.overLimit": [
     "bdf8c8989c03",
     "ca5ea58a1b35"
@@ -450,6 +506,46 @@
   "downgrade.scheduled": [
     "15eaf6d22d9b",
     "6aa014a31f0b"
+  ],
+  "downgrade.step.limits": [
+    "5a96a68d54d4",
+    "90a8ceecde35"
+  ],
+  "downgrade.step.pay": [
+    "3d2ebbc332f6",
+    "4eb0bb190f24"
+  ],
+  "downgrade.step.switch": [
+    "4e3823d4f9e6",
+    "3c9a1822c542"
+  ],
+  "downgrade.stepDetail.AFTER_PERIOD": [
+    "529e64aa4dcf",
+    "42cbe92b8b9f"
+  ],
+  "downgrade.stepDetail.CARD_NEEDED": [
+    "c62eb784b7e0",
+    "726ebb8a2aac"
+  ],
+  "downgrade.stepDetail.CHARGED_FIRST": [
+    "d4eeeb6c4e0b",
+    "af24e64a4e6f"
+  ],
+  "downgrade.stepDetail.NOTHING_OUTSTANDING": [
+    "4cfb9570e613",
+    "d8ef8ec10ff1"
+  ],
+  "downgrade.stepDetail.REDUCE_FIRST": [
+    "ab543667fb3b",
+    "cddef632962b"
+  ],
+  "downgrade.stepDetail.RIGHT_AWAY": [
+    "9868a551e4f3",
+    "b4f48010d9a0"
+  ],
+  "downgrade.stepDetail.USAGE_FITS": [
+    "c51b98a4dccc",
+    "344a3ac0fa3e"
   ],
   "downgrade.title": [
     "71461361e700",
