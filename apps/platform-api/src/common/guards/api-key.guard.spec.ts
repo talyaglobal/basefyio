@@ -1,4 +1,5 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { projectDeactivated, projectActivating } from '../project-hold';
 import { ApiKeyGuard } from './api-key.guard';
 
 function makeCtx(headers: Record<string, unknown>) {
@@ -473,20 +474,79 @@ describe('ApiKeyGuard — a sleeping project wakes on the first request', () => 
     expect(h.activity).toHaveLength(1);
   });
 
-  it('still refuses a deactivated project rather than waking it', async () => {
+  it('still refuses a legacy DEACTIVATED project rather than waking it', async () => {
     const h = guardFor({ ...SLEEPING, status: 'DEACTIVATED' });
     await expect(h.g.canActivate(ctx())).rejects.toThrow(/Invalid API key/);
     expect(h.updates).toEqual([]);
   });
 
-  it('refuses a project a team member deactivated with 423 and does not wake it (#314)', async () => {
-    const h = guardFor({ ...SLEEPING, deactivatedAt: new Date() });
-    await expect(h.g.canActivate(ctx())).rejects.toMatchObject({ status: 423 });
-    expect(h.updates).toEqual([]);
-    expect(h.realms.enabled).toEqual([]);
+  describe('and one a team member deactivated does too', () => {
+    const HELD = { ...SLEEPING, deactivatedAt: new Date() };
+    /** The guard around a wake service that answers `outcome`; what it does itself is in project-wake.service.spec.ts. */
+    function held(outcome: 'open' | 'gone' | Error) {
+      const wake = { ensureOpen: jest.fn(async () => { if (outcome instanceof Error) throw outcome; return outcome; }) };
+      const g = new ApiKeyGuard(prismaWith(HELD), config, reflectorFor(), undefined, undefined, undefined, undefined, undefined, undefined, wake as any);
+      const call = (over: Record<string, unknown> = {}) => {
+        const { context, req } = makeCtx({ apikey: 'anon-key' });
+        Object.assign(req, over);
+        return { run: () => g.canActivate(context), req };
+      };
+      return { g, wake, call };
+    }
+
+    it('admits the request once the project is open', async () => {
+      const { wake, call } = held('open');
+      const { run, req } = call();
+      await expect(run()).resolves.toBe(true);
+      expect(wake.ensureOpen).toHaveBeenCalledWith(HELD, 'key');
+      expect(req.apiKeyPayload).toMatchObject({ projectId: 'p1' });
+      expect(req.projectStayedClosed).toBeUndefined();
+    });
+
+    it('answers why it stays closed, and marks the request so it is not billed', async () => {
+      const { run, req } = held(projectDeactivated('plan_limit')).call();
+      await expect(run()).rejects.toMatchObject({ status: 423 });
+      expect(req.projectStayedClosed).toBe(true);
+    });
+
+    it('says when to come back while it is being opened', async () => {
+      const setHeader = jest.fn();
+      const { run } = held(projectActivating()).call({ res: { setHeader } });
+      await expect(run()).rejects.toMatchObject({ status: 503 });
+      expect(setHeader).toHaveBeenCalledWith('Retry-After', '5');
+    });
+
+    it('a project that is gone by now is an unknown key', async () => {
+      await expect(held('gone').call().run()).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it.each([
+      ['the service key in the URL', { headers: {}, query: { apikey: 'service-key' } }],
+      ['a key used against another project', { params: { projectId: 'p2' } }],
+      ['another project named in the header', { headers: { apikey: 'anon-key', 'x-project-id': 'p2' } }],
+    ])('is not opened by %s', async (_, over) => {
+      const { wake, call } = held('open');
+      await expect(call(over).run()).rejects.toMatchObject({ status: expect.any(Number) });
+      expect(wake.ensureOpen).not.toHaveBeenCalled();
+    });
+
+    it('is not opened by a key on the domain of another project', async () => {
+      const wake = { ensureOpen: jest.fn() };
+      const domains = { projectForHost: async () => 'p2' };
+      const g = new ApiKeyGuard(prismaWith(HELD), config, reflectorFor(), undefined, undefined, undefined, domains as any, undefined, undefined, wake as any);
+      await expect(g.canActivate(makeCtx({ apikey: 'anon-key', host: 'x.example.com' }).context)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(wake.ensureOpen).not.toHaveBeenCalled();
+    });
+
+    it('is open before the user token is checked: that needs its sign-in', async () => {
+      const { g, wake, call } = held('open');
+      const verify = jest.spyOn(g as any, 'verifyProjectJwt').mockResolvedValue({ sub: 'u' });
+      await call({ headers: { apikey: 'anon-key', authorization: 'Bearer a.b.c' } }).run();
+      expect(wake.ensureOpen.mock.invocationCallOrder[0]).toBeLessThan(verify.mock.invocationCallOrder[0]);
+    });
   });
 
-  it('the wake never matches a held project (#314)', async () => {
+  it('the wake of a sleeping project never matches a deactivated one (#314)', async () => {
     const h = guardFor({ ...SLEEPING });
     await h.g.canActivate(ctx());
     expect(h.updates[0].where).toEqual({ id: 'p1', status: 'PAUSED', deactivatedAt: null });

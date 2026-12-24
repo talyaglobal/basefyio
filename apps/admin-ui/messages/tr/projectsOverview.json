@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Devre dışı",
-        "hint": "API, giriş, depolama ve gerçek zamanlı hizmetleri, bir ekip üyesi yeniden etkinleştirene kadar 423 döndürür; istekler projeyi etkinleştirmez. Hiçbir şey asla silinmez."
+        "hint": "API, giriş, depolama ve gerçek zamanlı hizmetleri bir sonraki isteğe kadar kapalıdır; planınızda boş bir proje hakkı varsa bu istek projeyi yeniden etkinleştirir. Hiçbir şey asla silinmez."
       },
       "DELETE": {
         "label": "Sil",
@@ -78,7 +78,7 @@
     "applying": "Uygulanıyor…",
     "continueToDelete": "Silmeye devam et",
     "activated": "Proje yeniden etkin",
-    "deactivated": "Proje devre dışı bırakıldı. Bir ekip üyesi etkinleştirene kadar API’si 423 döndürür.",
+    "deactivated": "Proje devre dışı bırakıldı. Projeye gelen ilk istek onu yeniden etkinleştirir.",
     "failed": "Proje durumu değiştirilemedi"
   },
   "moveToTeam": {

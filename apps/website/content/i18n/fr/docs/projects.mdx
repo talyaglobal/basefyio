@@ -1,7 +1,7 @@
 ---
 title: "Projets : dossiers, tags, désactivation et corbeille"
 heading: "Projets : dossiers, tags, désactivation et corbeille"
-description: "Organisez vos projets basefyio avec des dossiers et des tags, mettez-en un en pause sans rien supprimer (désactivation, réponse 423), restaurez un projet supprimé depuis la corbeille et transformez une feuille de calcul en tables avec Sheet to App."
+description: "Organisez vos projets basefyio avec des dossiers et des tags, mettez-en un en pause sans rien supprimer (désactivation ; la prochaine requête le rouvre), restaurez un projet supprimé depuis la corbeille et transformez une feuille de calcul en tables avec Sheet to App."
 nav: "Projets"
 icon: "book"
 keywords: ["projets","dossiers","tags","corbeille","restaurer","désactiver","activer","423","project_deactivated","sheet to app","blueprint","excel","csv"]
@@ -32,11 +32,22 @@ Avec un token d’API de la plateforme (`settings:read` et `settings:write`, voi
 
 La désactivation met un projet en pause sans rien supprimer : **Désactiver** dans le menu du projet, ou sélectionnez plusieurs projets dans la liste. Un projet désactivé :
 
-- répond à chaque requête portant ses clés avec `423` et `code: "project_deactivated"` (REST, RPC, authentification, stockage, temps réel), et les requêtes ne le réveillent pas. Voir [Erreurs](/docs/errors). Le tableau de bord continue de fonctionner ;
 - conserve toutes ses données et n’est **jamais purgé** ;
-- libère sa place dans l’offre : il ne compte donc plus dans la limite de projets.
+- libère sa place dans l’offre : il ne compte donc plus dans la limite de projets ;
+- ferme la connexion des utilisateurs et met fin aux connexions temps réel ouvertes. Le tableau de bord continue de fonctionner ;
+- est **réactivé par la prochaine requête** qui porte l’une de ses clés d’API (REST, RPC, authentification, stockage, temps réel, fonctions), ou qui ouvre l’un de ses fichiers publics ou une URL signée valide. Cette requête reçoit sa réponse comme d’habitude et, dès lors, le projet compte à nouveau dans la limite de projets. L’activité du projet et une notification indiquent qu’une requête l’a activé.
 
-Retrouvez-les sous **Désactivés** dans la liste des projets et cliquez sur **Activer** pour en remettre un en service. L’activation vérifie à nouveau la limite de projets de l’offre et est refusée avec `402` quand l’organisation est pleine. Les mêmes actions via l’API sont `POST /api/projects/:id/deactivate` et `POST /api/projects/:id/reactivate`, avec l’autorisation `projects:write`. Seuls le propriétaire de l’organisation, le créateur du projet ou un rôle autorisé à supprimer des projets peuvent désactiver un projet.
+Un projet dont le site web, l’application ou le service envoie encore des requêtes est donc de nouveau actif en quelques secondes. Une clé invalide, un fichier inconnu, une URL signée expirée, une planification et votre propre travail dans le tableau de bord ne l’activent pas.
+
+**La limite de projets de l’offre s’applique toujours.** Si l’organisation utilise déjà tous les projets compris dans son offre, le projet reste fermé et les requêtes reçoivent `423` et `code: "project_deactivated"` ; voir [Erreurs](/docs/errors#project-deactivated).
+
+**Pour garder un projet fermé**, choisissez l’une de ces solutions :
+
+- arrêtez le site web, l’application ou le service qui envoie les requêtes ;
+- donnez de nouvelles clés au projet dans **Connexion au projet → Clés d’API** (renouvelez la clé anon et la clé de service, révoquez les clés secrètes) : les requêtes avec les anciennes clés reçoivent alors `401`. Ses fichiers publics et les URL signées encore valides peuvent malgré tout l’activer ;
+- placez-le dans [la corbeille](#trash). Aucune requête n’ouvre un projet qui est dans la corbeille, mais il est définitivement supprimé après 24 heures.
+
+Pour en activer un vous-même, retrouvez-le sous **Désactivés** dans la liste des projets et cliquez sur **Activer**. La limite de projets de l’offre est vérifiée là aussi, et l’action est refusée avec `402` quand l’organisation est pleine. Les mêmes actions via l’API sont `POST /api/projects/:id/deactivate` et `POST /api/projects/:id/reactivate`, avec l’autorisation `projects:write`. Seuls le propriétaire de l’organisation, le créateur du projet ou un rôle autorisé à supprimer des projets peuvent désactiver un projet.
 
 ## La corbeille \{#trash\}
 

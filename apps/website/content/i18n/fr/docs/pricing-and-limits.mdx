@@ -42,7 +42,7 @@ Une offre est facturée une fois par période de facturation à son prix mensuel
 
 | Ressource | À la limite |
 | --- | --- |
-| Projets | La création, l’import, la réactivation, la restauration depuis la corbeille ou le déplacement d’un autre projet vers l’organisation est refusé avec `402` jusqu’à ce que vous en supprimiez ou désactiviez un, ou changiez d’offre. Les projets actifs et en veille occupent une place ; les projets désactivés et les branches de prévisualisation n’en occupent pas. |
+| Projets | La création, l’import, la réactivation, la restauration depuis la corbeille ou le déplacement d’un autre projet vers l’organisation est refusé avec `402` jusqu’à ce que vous en supprimiez ou désactiviez un, ou changiez d’offre. Les projets actifs et en veille occupent une place ; les projets désactivés et les branches de prévisualisation n’en occupent pas. Une requête qui atteint un projet désactivé l’active, et il occupe à nouveau une place ; sans place libre, elle est refusée avec `423` et le projet reste fermé. |
 | Membres de l’équipe | L’invitation d’un membre supplémentaire est refusée. |
 | Stockage de fichiers | Un envoi qui ferait dépasser la limite à l’organisation est refusé (HTTP `402`, `Quota Exceeded`) jusqu’à ce que vous supprimiez des fichiers ou changiez d’offre. |
 | Taille de la base de données | Le passage à une offre dont vos bases de données dépassent la limite est bloqué jusqu’à ce que vous supprimiez des données. La croissance au-delà de la limite suit le mode de déploiement progressif ci-dessous. |

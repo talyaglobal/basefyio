@@ -50,13 +50,13 @@
       },
       "tips": {
         "1": "Un proyecto eliminado se puede restaurar desde la papelera durante 24 horas.",
-        "2": "Desactivar es reversible y no elimina nada; las solicitudes responden 423 hasta que vuelvas a activar el proyecto.",
+        "2": "Desactivar es reversible y no elimina nada; la siguiente solicitud al proyecto lo vuelve a activar.",
         "3": "Ordena por tamaño de BD para encontrar los proyectos que más espacio usan."
       },
       "details": {
         "1": "Aquí organizas y gestionas los proyectos en conjunto. El trabajo dentro de un proyecto (tablas, almacenamiento, autenticación) se hace en las páginas del proyecto que se abren al seleccionarlo.",
         "2": "Eliminar mueve un proyecto a la papelera. Deja de responder al instante y se elimina de forma permanente a las 24 horas, junto con su base de datos y los ajustes de inicio de sesión. Solo el propietario del equipo, un admin o quien creó el proyecto puede restaurarlo o eliminarlo para siempre.",
-        "3": "Desactivar hace que el proyecto deje de responder a las solicitudes y cierra el inicio de sesión, pero cada byte de datos permanece. Actívalo de nuevo aquí o desde su insignia de estado."
+        "3": "Desactivar hace que el proyecto deje de responder a las solicitudes y cierra el inicio de sesión, pero cada byte de datos permanece. La siguiente solicitud que reciba lo vuelve a activar; también puedes hacerlo aquí o desde su insignia de estado."
       }
     },
     "blueprints": {
@@ -147,7 +147,7 @@
       },
       "details": {
         "1": "El resumen es la página de inicio de un proyecto. Úsalo para confirmar que está activo, ver cuánto de su plan usa y copiar los valores que una app necesita para conectarse.",
-        "2": "El cambio de estado se aplica al instante. Los proyectos desactivados responden 423 para la API, el inicio de sesión, el almacenamiento y el tiempo real hasta que alguien los active; no se elimina nada. «Eliminar» mueve el proyecto a la papelera después de que escribas su nombre.",
+        "2": "El cambio de estado se aplica al instante. Un proyecto desactivado sigue cerrado hasta que la siguiente solicitud o un miembro del equipo lo vuelva a activar; no se elimina nada. «Eliminar» mueve el proyecto a la papelera después de que escribas su nombre.",
         "3": "La barra lateral izquierda lleva a todas las herramientas del proyecto: datos, SQL, almacenamiento, autenticación, funciones y ajustes."
       }
     },

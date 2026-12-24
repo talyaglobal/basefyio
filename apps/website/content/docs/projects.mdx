@@ -1,7 +1,7 @@
 ---
 title: "Projects: folders, tags, deactivation and the trash"
 heading: "Projects: folders, tags, deactivation and the trash"
-description: "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate, answers 423), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App."
+description: "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate; the next request opens it again), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App."
 nav: "Projects"
 icon: "book"
 keywords: ["projects","folders","tags","trash","restore","deactivate","activate","423","project_deactivated","sheet to app","blueprint","excel","csv"]
@@ -32,11 +32,22 @@ With a platform API token (`settings:read` and `settings:write`, see [API Tokens
 
 Deactivating pauses a project without deleting anything: **Deactivate** in the project's menu, or select several projects in the list. A deactivated project:
 
-- answers every request that carries its keys with `423` and `code: "project_deactivated"` (REST, RPC, auth, storage, realtime), and requests do not wake it. See [Errors](/docs/errors). The dashboard keeps working;
 - keeps all its data, and is **never purged**;
-- gives its plan slot back, so it does not count against the project limit.
+- gives its plan slot back, so it does not count toward the project limit;
+- closes sign-in and ends open realtime connections. The dashboard keeps working;
+- is **activated again by the next request** that carries one of its API keys (REST, RPC, auth, storage, realtime, functions), or that opens one of its public files or a valid signed URL. That request is answered as usual, and from then on the project counts toward the project limit again. The project's activity and a notification say that a request activated it.
 
-Find them under **Deactivated** in the Projects list and press **Activate** to bring one back. Activating checks the plan's project limit again and is refused with `402` when the organization is full. The same actions over the API are `POST /api/projects/:id/deactivate` and `POST /api/projects/:id/reactivate`, with the `projects:write` permission. Only the organization's Owner, the project's creator, or a role that may delete projects can deactivate a project.
+So a project whose website, app or service still sends requests is active again within seconds. An invalid key, an unknown file, an expired signed URL, a schedule and your own work in the dashboard do not activate it.
+
+**The plan's project limit still applies.** When the organization already uses every project its plan includes, the project stays closed and requests are answered with `423` and `code: "project_deactivated"`; see [Errors](/docs/errors#project-deactivated).
+
+**To keep a project closed**, do one of these:
+
+- stop the website, app or service that sends the requests;
+- give the project new keys under **Connection → API Keys** (rotate the anon key and the service key, revoke the secret keys), so requests with the old keys get `401`. Its public files and signed URLs that are still valid can activate it even then;
+- move it to [the trash](#trash). No request opens a project in the trash, but it is deleted for good after 24 hours.
+
+To activate one yourself, find it under **Deactivated** in the Projects list and press **Activate**. That checks the plan's project limit too and is refused with `402` when the organization is full. The same actions over the API are `POST /api/projects/:id/deactivate` and `POST /api/projects/:id/reactivate`, with the `projects:write` permission. Only the organization's Owner, the project's creator, or a role that may delete projects can deactivate a project.
 
 ## The trash \{#trash\}
 

@@ -42,7 +42,7 @@ Um plano é cobrado uma vez por período de faturamento pelo preço mensal fixo.
 
 | Recurso | No limite |
 | --- | --- |
-| Projetos | Criar, importar, reativar, restaurar da lixeira ou mover outro projeto para a organização é recusado com `402` até você excluir ou desativar um, ou subir de plano. Projetos ativos e em repouso ocupam uma vaga; projetos desativados e branches de preview, não. |
+| Projetos | Criar, importar, reativar, restaurar da lixeira ou mover outro projeto para a organização é recusado com `402` até você excluir ou desativar um, ou subir de plano. Projetos ativos e em repouso ocupam uma vaga; projetos desativados e branches de preview, não. Uma requisição que chega a um projeto desativado o ativa, e ele volta a ocupar uma vaga; sem vaga livre, ela é recusada com `423` e o projeto continua fechado. |
 | Membros da equipe | Convidar mais um membro é recusado. |
 | Armazenamento de arquivos | Um upload que faria a organização ultrapassar o limite é recusado (HTTP `402`, `Quota Exceeded`) até você excluir arquivos ou subir de plano. |
 | Tamanho do banco de dados | A mudança para um plano cujo limite os seus bancos de dados ultrapassam é bloqueada até você excluir dados. O crescimento além do limite segue o modo de liberação abaixo. |

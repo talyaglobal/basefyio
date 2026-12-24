@@ -54,6 +54,11 @@
     "message": "{actor} memperbarui “{name}”.",
     "messageWithChanges": "{actor} memperbarui “{name}” ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Proyek diaktifkan oleh sebuah request",
+    "message": "“{name}” sebelumnya nonaktif. Ada request yang masuk, sehingga proyek ini aktif kembali.",
+    "messageWithSlots": "“{name}” sebelumnya nonaktif. Ada request yang masuk, sehingga proyek ini aktif kembali dan dihitung dalam batas proyek: {used, number} dari {max, plural, other {# proyek}}."
+  },
   "PROJECT_DELETED": {
     "title": "Proyek dihapus",
     "message": "{actor} memindahkan “{name}” ke Sampah."

@@ -50,13 +50,13 @@
       },
       "tips": {
         "1": "Silinen bir proje 24 saat içinde çöp kutusundan geri yüklenebilir.",
-        "2": "Devre dışı bırakma geri alınabilir ve hiçbir şeyi silmez; proje yeniden etkinleştirilene kadar istekler 423 döndürür.",
+        "2": "Devre dışı bırakma geri alınabilir ve hiçbir şeyi silmez; projeye gelen ilk istek onu yeniden etkinleştirir.",
         "3": "En çok yer kaplayan projeleri bulmak için DB boyutuna göre sıralayın."
       },
       "details": {
         "1": "Projeleri bir bütün olarak düzenleyip yönettiğiniz yer burasıdır. Bir projenin içindeki işler (tablolar, depolama, kimlik doğrulama) projeyi seçtiğinizde açılan sayfalarda yapılır.",
         "2": "Silmek, projeyi çöp kutusuna taşır. Proje hemen yanıt vermeyi durdurur ve 24 saat sonra veritabanı ve giriş ayarlarıyla birlikte kalıcı olarak kaldırılır. Yalnızca ekip sahibi, bir yönetici veya projeyi oluşturan kişi geri yükleyebilir ya da kalıcı olarak silebilir.",
-        "3": "Devre dışı bırakmak, projenin isteklere yanıt vermesini durdurur ve girişi kapatır; verilerin her baytı yerinde kalır. Buradan veya durum rozetinden yeniden etkinleştirin."
+        "3": "Devre dışı bırakmak, projenin isteklere yanıt vermesini durdurur ve girişi kapatır; verilerin her baytı yerinde kalır. Projeye gelen ilk istek onu yeniden etkinleştirir; bunu buradan veya durum rozetinden siz de yapabilirsiniz."
       }
     },
     "blueprints": {
@@ -147,7 +147,7 @@
       },
       "details": {
         "1": "Genel bakış bir projenin ana sayfasıdır. Projenin etkin olduğunu doğrulamak, planının ne kadarını kullandığını görmek ve bir uygulamanın bağlanmak için ihtiyaç duyduğu değerleri kopyalamak için kullanın.",
-        "2": "Durum değişikliği hemen uygulanır. Devre dışı projeler, biri etkinleştirene kadar API, giriş, depolama ve gerçek zamanlı hizmetler için 423 döndürür; hiçbir şey silinmez. “Sil”, adını yazdıktan sonra projeyi çöp kutusuna taşır.",
+        "2": "Durum değişikliği hemen uygulanır. Devre dışı bir proje, bir sonraki istek veya bir ekip üyesi onu yeniden etkinleştirene kadar kapalı kalır; hiçbir şey silinmez. “Sil”, adını yazdıktan sonra projeyi çöp kutusuna taşır.",
         "3": "Soldaki kenar çubuğu projenin tüm araçlarına götürür: veri, SQL, depolama, kimlik doğrulama, fonksiyonlar ve ayarlar."
       }
     },

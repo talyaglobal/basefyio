@@ -156,13 +156,48 @@ Choosing another paid plan, moving to Free or `resume` replaces or undoes the sc
 ## Usage and project costs agree
 
 `usage` and `project-costs` read the same figures. File storage and database size on `usage` are
-the sum of the billable (active or paused) projects that `project-costs` lists, so a project moved
-to the trash or deactivated stops counting toward them at once; the upload quota uses the same
+the sum of the billable (`ACTIVE` or `PAUSED`) projects that `project-costs` lists: a sleeping or
+deactivated project still holds its database and files, so they keep counting. A project moved
+to the trash stops counting toward them at once; the upload quota uses the same
 sum, and every stored upload is added to it straight away (the six-hourly measurement then
 replaces it with the measured total). API requests and traffic are counted per organization:
 `project-costs` returns `reconciliation` with the `usage` figures (`team`), the listed projects
-(`rows`), projects in the trash or deactivated (`inactive`) and the rest (`other`: projects
+(`rows`), projects in the trash or in the legacy status `DEACTIVATED` (`inactive`) and the rest (`other`: projects
 permanently deleted or moved to another organization), so `rows + inactive + other = team`.
+
+## What counts in each project state
+
+A project a team member deactivated is `PAUSED` with `deactivatedAt` set; one the idle sweep put to
+sleep is `PAUSED` without it. `DEACTIVATED` is a status from before that, no longer given.
+
+| Counted | `ACTIVE` | Sleeping | Deactivated by a person | Legacy `DEACTIVATED` | Trash (`DELETED`) |
+|---|---|---|---|---|---|
+| Plan slot, `team_usage.projectCount` | yes | yes | no | no | no |
+| Database size and file storage | yes | yes | yes (the data is kept) | no | no |
+| API requests and egress | every keyed request | the request that wakes it, and those after | the request that opens it, and those after; a refused request is not counted | none is answered | none is answered |
+| Monthly active users | users seen this month | the same | the same: closing removes nobody from the month | the same | no |
+| Function calls | yes | yes, the call that wakes it too | yes, the call that opens it too; schedules are skipped | no | no |
+| Compute hours in `project-costs` | yes | only the hours it was open | only the hours it was open | not listed | not listed |
+
+- Preview branches never take a plan slot. Their requests, storage and database size count for the
+  organization like those of any project.
+- `project-costs` is an estimate and is never charged. Closed hours are read from the project's
+  activity log, so opening and closing a project several times in a period counts only the open time.
+- What the payment provider charges is the plan price. It does not depend on how many projects are
+  open, so neither deactivating nor opening a project changes an invoice or is prorated.
+- A dedicated instance is kept while a project is deactivated and hibernated only in the trash.
+
+When a request opens a deactivated project, the slot is taken in the same transaction as the status
+change, under a lock per organization, so two projects opening at once cannot pass the limit. The
+usage row is recalculated right after, once per opening, by the call `reactivate` makes. If that
+fails it is repeated after 2, 15 and 60 seconds and at the latest by the six-hourly measurement;
+the request is answered either way. The organization sees it as an activity entry, a bell
+notification with the project count, and a team event that reloads open Projects and Billing pages.
+
+An organization over its request or egress limit in `enforce` mode gets `429` before a project is
+opened. A `PAST_DUE` invoice does not keep a project closed; a suspended organization does
+(`423`, `details.reason` `organization_suspended`). While a move to a cheaper plan is scheduled, the
+limit of the current plan applies until the change takes effect.
 
 ## Launch pricing
 

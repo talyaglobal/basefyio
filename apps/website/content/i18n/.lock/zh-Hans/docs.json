@@ -71,8 +71,8 @@
   }
  },
  "api": {
-  "source": "2c4734966c74",
-  "translation": "ebd1b66069d7",
+  "source": "0fbf4fc3923a",
+  "translation": "22a0a84a4805",
   "parts": {
    "front matter: title": "303633f705cc",
    "front matter: heading": "303633f705cc",
@@ -114,7 +114,7 @@
    "#sql-execution": "31f12e34c277",
    "#when-a-statement-is-refused": "a16867cd353d",
    "#platform-health": "3d27449fe49e",
-   "#errors-to-handle": "f7c63a238c92"
+   "#errors-to-handle": "3c11178b6f89"
   }
  },
  "auth": {
@@ -320,8 +320,8 @@
   }
  },
  "errors": {
-  "source": "9c9529e6b800",
-  "translation": "956581dcc666",
+  "source": "7f806ec69611",
+  "translation": "f5eb111e1e91",
   "parts": {
    "front matter: title": "bacec65bd047",
    "front matter: heading": "bacec65bd047",
@@ -330,7 +330,7 @@
    "front matter: keywords": "8f4a58333cbf",
    "#start": "2eea8b0c0a88",
    "#the-error-body": "8756d68dd636",
-   "#status-codes": "82daa5b015b2",
+   "#status-codes": "2d726e2dce9f",
    "#missing-apikey": "0d0d2c747f75",
    "#invalid-api-key": "ccc4307d03c2",
    "#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string": "46627be31a08",
@@ -343,7 +343,8 @@
    "#this-api-token-is-limited-to-another-team": "54d6070ab9f7",
    "#permission-denied-by-row-level-security-policy": "3e22eec87ede",
    "#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing": "884107f30fae",
-   "#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard": "bd8a0229836a",
+   "#project-deactivated": "b0e939730f0e",
+   "#project-activating": "755b2f1c559b",
    "#too-many-attempts": "ad2c8fa2ce29",
    "#weak-password": "6fbd7ead9f30",
    "#related-pages": "61e3390aa7f4"
@@ -770,8 +771,8 @@
   }
  },
  "pricing-and-limits": {
-  "source": "c38d43fedc73",
-  "translation": "f97188a168a8",
+  "source": "bbafc9a20e9b",
+  "translation": "72b4fb44999c",
   "parts": {
    "front matter: title": "ab6c35ee300d",
    "front matter: heading": "bc018a3cf3d8",
@@ -782,7 +783,7 @@
    "#limits-per-plan": "8b80b584f423",
    "#what-a-project-gets": "0672ab69a0c9",
    "#how-storage-is-billed": "5b6918a6a095",
-   "#what-happens-at-a-limit": "8f3be49c05c1",
+   "#what-happens-at-a-limit": "4f4b39f2801c",
    "#api-requests-egress-monthly-active-users-and-database-size": "fa4972a14cee",
    "#billing-renewals-and-taxes": "a7a97b8608fc",
    "#how-often-usage-is-measured": "8a8c29a06b93",
@@ -791,17 +792,17 @@
   }
  },
  "projects": {
-  "source": "9603b6fd846c",
-  "translation": "cbb3dfd49d90",
+  "source": "52bcd2e2df5f",
+  "translation": "fc24db6087fc",
   "parts": {
    "front matter: title": "388aa19bc195",
    "front matter: heading": "388aa19bc195",
-   "front matter: description": "ae5332f6b80d",
+   "front matter: description": "9a3f36945cc2",
    "front matter: nav": "316fbb8b57fc",
    "front matter: keywords": "87243d8311bb",
    "#start": "5cf21c6bd4eb",
    "#folders-tags": "ec2bc66fcb83",
-   "#deactivate": "6c9cd47708f2",
+   "#deactivate": "38528002aa07",
    "#trash": "d164b3c58dc9",
    "#sheet-to-app": "c134111f1647"
   }

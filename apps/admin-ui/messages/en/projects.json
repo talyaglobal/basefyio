@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "Deactivate Project",
     "lead": "Deactivate:",
-    "text": "The project stops answering requests (REST, sign-in, storage and realtime answer 423) and open realtime connections close, but <strong>nothing is deleted — ever</strong>. Activate it anytime from this list or its status badge; requests do not activate it.",
+    "text": "The project stops answering requests (REST, sign-in, storage and realtime) and open realtime connections close, but <strong>nothing is deleted — ever</strong>. <strong>The next request activates it again</strong> if your plan has a free project slot: a website, app or service that still uses the project brings it back within seconds, and it counts toward your project limit again. To keep it closed, stop that traffic or move the project to the trash.",
     "confirm": "Deactivate",
     "deactivating": "Deactivating…"
   },
   "bulkDeactivate": {
     "title": "{count, plural, one {Deactivate # project} other {Deactivate # projects}}",
     "lead": "{count, plural, one {Deactivate # selected project.} other {Deactivate # selected projects.}}",
-    "text": "They stop answering requests and close sign-in, with <strong>all their data kept — nothing is ever deleted</strong>. Activate any of them later from this list or its status badge.",
+    "text": "They stop answering requests and close sign-in, with <strong>all their data kept — nothing is ever deleted</strong>. The next request to one of them activates it again if your plan has a free project slot, and it counts toward your project limit again.",
     "confirm": "Deactivate {count, number}"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "Failed to restore project",
     "permanentlyDeleted": "Project permanently deleted",
     "permanentDeleteFailed": "Failed to delete project",
-    "deactivated": "Project deactivated. Its API answers 423 until a team member activates it.",
+    "deactivated": "Project deactivated. The next request to it activates it again.",
     "deactivateFailed": "Failed to deactivate project",
     "activated": "Project activated",
     "activateFailed": "Failed to reactivate project",

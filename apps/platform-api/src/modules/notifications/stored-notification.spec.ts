@@ -45,7 +45,9 @@ describe('readStoredNotification', () => {
   });
 
   it('covers every kind', () => {
-    expect(new Set(ROWS.map((r) => r.kind))).toEqual(new Set(NOTIFICATION_KINDS));
+    // Newer than the kind column: every row of it was stored with its kind.
+    const later = ['PROJECT_OPENED_BY_REQUEST'];
+    expect(new Set(ROWS.map((r) => r.kind))).toEqual(new Set(NOTIFICATION_KINDS.filter((k) => !later.includes(k))));
   });
 
   it('leaves out the words that stand for a missing name', () => {

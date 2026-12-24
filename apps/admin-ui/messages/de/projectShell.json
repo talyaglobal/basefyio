@@ -49,7 +49,7 @@
   "allProjects": "Alle Projekte",
   "wake": {
     "title": "Dieses Projekt ist deaktiviert",
-    "byMember": "Ein Teammitglied hat „{name}“ deaktiviert. API, Anmeldung, Speicher und Echtzeit antworten erst wieder, wenn das Projekt aktiviert wird. Nichts wurde gelöscht. Möchten Sie es jetzt aktivieren?",
+    "byMember": "Ein Teammitglied hat „{name}“ deaktiviert. Nichts wurde gelöscht. Die nächste Anfrage an das Projekt aktiviert es wieder. Möchten Sie es jetzt aktivieren?",
     "idle": "„{name}“ hatte eine Zeit lang keine Anfragen und wurde deshalb deaktiviert. Nichts wurde gelöscht. Möchten Sie es jetzt aktivieren?",
     "confirm": "Ja, aktivieren",
     "cancel": "Nein, nicht jetzt",
@@ -57,7 +57,7 @@
     "failed": "Projekt konnte nicht aktiviert werden"
   },
   "paused": {
-    "notice": "<strong>Dieses Projekt ist deaktiviert.</strong> API, Anmeldung, Speicher und Echtzeit antworten nicht. Teammitglieder können es weiterhin hier öffnen und SQL im Dashboard ausführen.",
+    "notice": "<strong>Dieses Projekt ist deaktiviert.</strong> Die nächste Anfrage an API, Anmeldung, Speicher oder Echtzeit aktiviert es wieder, wenn in Ihrem Tarif ein Projektplatz frei ist. Teammitglieder können es weiterhin hier öffnen und SQL im Dashboard ausführen.",
     "activate": "Aktivieren",
     "activating": "Wird aktiviert …"
   },

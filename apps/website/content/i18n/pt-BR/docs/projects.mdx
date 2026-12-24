@@ -1,7 +1,7 @@
 ---
 title: "Projetos: pastas, tags, desativação e lixeira"
 heading: "Projetos: pastas, tags, desativação e lixeira"
-description: "Organize projetos do basefyio com pastas e tags, pause um deles sem excluir nada (desativado, responde 423), restaure um projeto excluído a partir da lixeira e transforme uma planilha em tabelas com o Sheet to App."
+description: "Organize projetos do basefyio com pastas e tags, pause um deles sem excluir nada (desativar; a próxima requisição o reabre), restaure um projeto excluído a partir da lixeira e transforme uma planilha em tabelas com o Sheet to App."
 nav: "Projetos"
 icon: "book"
 keywords: ["projetos","pastas","tags","lixeira","restaurar","desativar","ativar","423","project_deactivated","sheet to app","blueprint","excel","csv"]
@@ -32,11 +32,22 @@ Com um token de API da plataforma (`settings:read` e `settings:write`, veja [Tok
 
 Desativar pausa um projeto sem excluir nada: **Desativar** no menu do projeto, ou selecione vários projetos na lista. Um projeto desativado:
 
-- responde a toda requisição que leva as chaves dele com `423` e `code: "project_deactivated"` (REST, RPC, auth, armazenamento, tempo real), e as requisições não o reativam. Veja [Erros](/docs/errors). O painel continua funcionando;
 - mantém todos os dados e **nunca é eliminado**;
-- devolve a vaga do plano, portanto não conta para o limite de projetos.
+- devolve a vaga do plano, portanto não conta para o limite de projetos;
+- fecha o login e encerra as conexões em tempo real abertas. O painel continua funcionando;
+- é **ativado novamente pela próxima requisição** que leva uma das chaves de API dele (REST, RPC, autenticação, armazenamento, tempo real, funções), ou que abre um dos arquivos públicos dele ou uma URL assinada válida. Essa requisição é respondida normalmente e, a partir daí, o projeto volta a contar para o limite de projetos. A atividade do projeto e uma notificação informam que uma requisição o ativou.
 
-Encontre-os em **Desativados** na lista de Projetos e clique em **Ativar** para trazer um deles de volta. A ativação verifica novamente o limite de projetos do plano e é recusada com `402` quando a organização está cheia. As mesmas ações pela API são `POST /api/projects/:id/deactivate` e `POST /api/projects/:id/reactivate`, com a permissão `projects:write`. Somente o Proprietário da organização, o criador do projeto ou uma função que possa excluir projetos pode desativar um projeto.
+Assim, um projeto cujo site, app ou serviço ainda envia requisições volta a ficar ativo em segundos. Uma chave inválida, um arquivo que não existe, uma URL assinada expirada, um agendamento e o seu próprio trabalho no painel não o ativam.
+
+**O limite de projetos do plano continua valendo.** Quando a organização já usa todos os projetos incluídos no plano, o projeto continua fechado e as requisições são respondidas com `423` e `code: "project_deactivated"`; veja [Erros](/docs/errors#project-deactivated).
+
+**Para manter um projeto fechado**, faça uma destas coisas:
+
+- pare o site, app ou serviço que envia as requisições;
+- dê novas chaves ao projeto em **Conexão → Chaves de API** (rotacione a chave anon e a chave de serviço, revogue as chaves secretas), para que as requisições com as chaves antigas recebam `401`. Mesmo assim, os arquivos públicos dele e as URLs assinadas ainda válidas podem ativá-lo;
+- mova-o para [a lixeira](#trash). Nenhuma requisição abre um projeto que está na lixeira, mas ele é excluído definitivamente após 24 horas.
+
+Para ativar um deles por conta própria, encontre-o em **Desativados** na lista de Projetos e clique em **Ativar**. Isso também verifica o limite de projetos do plano e é recusado com `402` quando a organização está cheia. As mesmas ações pela API são `POST /api/projects/:id/deactivate` e `POST /api/projects/:id/reactivate`, com a permissão `projects:write`. Somente o Proprietário da organização, o criador do projeto ou uma função que possa excluir projetos pode desativar um projeto.
 
 ## A lixeira \{#trash\}
 

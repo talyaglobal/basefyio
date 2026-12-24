@@ -143,7 +143,7 @@
         "3": "Veja o uso de recursos e os limites do plano."
       },
       "tips": {
-        "1": "Projetos desativados mantêm todos os dados, mas param de atender requisições de API até serem ativados novamente."
+        "1": "Projetos desativados mantêm todos os dados. A próxima requisição a um deles o ativa novamente se o seu plano tiver uma vaga de projeto livre."
       }
     }
   }

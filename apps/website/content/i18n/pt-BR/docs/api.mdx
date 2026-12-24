@@ -420,6 +420,6 @@ Um script é executado como uma única transação: se alguma instrução falhar
 | `400` | Validação, um comando SQL recusado ou um erro do Postgres no seu SQL (a mensagem é a do banco de dados). | Corrija a requisição. |
 | `401` / `403` | Chave ou token ausente ou errado, ou uma chave sem permissão para isso. | Verifique a chave e o token do usuário. |
 | `413` / `415` | Um upload no armazenamento passa do limite de tamanho do bucket, ou o tipo não é permitido. | Veja [Armazenamento](/docs/storage). |
-| `423` | O projeto está **desativado** (`code: "project_deactivated"`). REST, RPC, autenticação, tempo real e URLs públicas de armazenamento recusam tudo, e os streams de tempo real abertos são fechados. As requisições não o reativam. | Um membro da equipe o reativa pelo painel; o painel continua funcionando enquanto isso. |
+| `423` | O projeto está **desativado** e esta requisição não conseguiu ativá-lo (`code: "project_deactivated"`), geralmente porque o plano não tem uma vaga de projeto livre; `details.reason` diz o motivo. | Veja [Erros](/docs/errors#project-deactivated). O painel continua funcionando enquanto isso. |
 | `429` | O projeto atingiu a taxa de requisições do plano (`rate_limited`). | Tente de novo após `Retry-After` segundos, com jitter. |
-| `503` | A API está no limite de concorrência ou reiniciando (`overloaded`). | Repita requisições idempotentes após `Retry-After`. |
+| `503` | A API está no limite de concorrência ou reiniciando (`overloaded`), ou um projeto desativado está sendo ativado neste momento (`project_activating`). | Repita requisições idempotentes após `Retry-After`. |

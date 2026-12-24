@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "Desactivar proyecto",
     "lead": "Desactivar:",
-    "text": "El proyecto deja de responder a las solicitudes (REST, inicio de sesión, almacenamiento y tiempo real responden 423) y se cierran las conexiones en tiempo real abiertas, pero <strong>nunca se elimina nada</strong>. Actívalo cuando quieras desde esta lista o su insignia de estado; las solicitudes no lo activan.",
+    "text": "El proyecto deja de responder a las solicitudes (REST, inicio de sesión, almacenamiento y tiempo real) y se cierran las conexiones en tiempo real abiertas, pero <strong>nunca se elimina nada</strong>. <strong>La siguiente solicitud lo vuelve a activar</strong> si tu plan tiene una plaza de proyecto libre: un sitio web, una app o un servicio que todavía lo use lo reabre en segundos, y vuelve a contar para tu límite de proyectos. Para mantenerlo cerrado, detén ese tráfico o mueve el proyecto a la papelera.",
     "confirm": "Desactivar",
     "deactivating": "Desactivando…"
   },
   "bulkDeactivate": {
     "title": "{count, plural, one {Desactivar # proyecto} many {Desactivar # de proyectos} other {Desactivar # proyectos}}",
     "lead": "{count, plural, one {Desactivar # proyecto seleccionado.} many {Desactivar # de proyectos seleccionados.} other {Desactivar # proyectos seleccionados.}}",
-    "text": "Dejan de responder a las solicitudes y cierran el inicio de sesión, pero <strong>conservan todos sus datos: nunca se elimina nada</strong>. Activa cualquiera de ellos más adelante desde esta lista o su insignia de estado.",
+    "text": "Dejan de responder a las solicitudes y cierran el inicio de sesión, pero <strong>conservan todos sus datos: nunca se elimina nada</strong>. La siguiente solicitud a uno de ellos lo vuelve a activar si tu plan tiene una plaza de proyecto libre, y vuelve a contar para tu límite de proyectos.",
     "confirm": "Desactivar {count, number}"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "No se pudo restaurar el proyecto",
     "permanentlyDeleted": "Proyecto eliminado de forma permanente",
     "permanentDeleteFailed": "No se pudo eliminar el proyecto",
-    "deactivated": "Proyecto desactivado. Su API responde 423 hasta que un miembro del equipo lo active.",
+    "deactivated": "Proyecto desactivado. La siguiente solicitud que reciba lo vuelve a activar.",
     "deactivateFailed": "No se pudo desactivar el proyecto",
     "activated": "Proyecto activado",
     "activateFailed": "No se pudo reactivar el proyecto",

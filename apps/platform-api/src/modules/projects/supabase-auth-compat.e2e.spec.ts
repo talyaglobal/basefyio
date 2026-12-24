@@ -43,6 +43,7 @@ import { ImportedPasswordService } from './imported-password.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
 import { ProjectCaptchaService } from './project-captcha.service';
+import { ProjectWakeService } from '../../common/project-wake/project-wake.service';
 import { SupabaseAuthOpenController } from './supabase-auth-open.controller';
 import { ProjectOAuthCallbackController } from './project-oauth-callback.controller';
 import { totpCode, totpStep } from '../../common/crypto/totp';
@@ -428,6 +429,7 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
         ProjectSdkAuthService,
         ProjectJwtVerifier,
         ProjectMfaService,
+        ProjectWakeService,
         { provide: PrismaService, useValue: prisma },
         { provide: KeycloakAdminService, useValue: keycloak },
         { provide: EmailService, useValue: email },

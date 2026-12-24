@@ -420,6 +420,6 @@ Ein Skript läuft als eine Transaktion: Schlägt eine Anweisung fehl, bleibt nic
 | `400` | Validierung, eine abgelehnte SQL-Anweisung oder ein Postgres-Fehler in Ihrem SQL (die Meldung stammt von der Datenbank). | Korrigieren Sie die Anfrage. |
 | `401` / `403` | Fehlender oder falscher Schlüssel oder Token, oder ein Schlüssel, der dies nicht darf. | Prüfen Sie den Schlüssel und das Token des Nutzers. |
 | `413` / `415` | Ein Speicher-Upload überschreitet die Größengrenze des Buckets, oder sein Typ ist nicht erlaubt. | Siehe [Speicher](/docs/storage). |
-| `423` | Das Projekt ist **deaktiviert** (`code: "project_deactivated"`). REST, RPC, Anmeldung, Echtzeit und öffentliche Speicher-URLs lehnen alle ab, und offene Echtzeit-Streams werden geschlossen. Anfragen wecken es nicht. | Ein Teammitglied aktiviert es im Dashboard wieder; das Dashboard funktioniert in der Zwischenzeit weiter. |
+| `423` | Das Projekt ist **deaktiviert**, und diese Anfrage konnte es nicht aktivieren (`code: "project_deactivated"`), meist weil im Tarif kein Projektplatz frei ist; `details.reason` nennt den Grund. | Siehe [Fehler](/docs/errors#project-deactivated). Das Dashboard funktioniert in der Zwischenzeit weiter. |
 | `429` | Das Projekt hat die Anfragerate seines Tarifs ausgeschöpft (`rate_limited`). | Nach `Retry-After` Sekunden erneut versuchen, mit Jitter. |
-| `503` | Die API ist an ihrer Parallelitätsgrenze oder wird neu gestartet (`overloaded`). | Idempotente Anfragen nach `Retry-After` wiederholen. |
+| `503` | Die API ist an ihrer Parallelitätsgrenze oder wird neu gestartet (`overloaded`), oder ein deaktiviertes Projekt wird gerade aktiviert (`project_activating`). | Idempotente Anfragen nach `Retry-After` wiederholen. |

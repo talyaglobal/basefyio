@@ -420,6 +420,6 @@ Bir betik tek bir transaction olarak çalışır: herhangi bir ifade başarısı
 | `400` | Doğrulama, reddedilen bir SQL ifadesi veya SQL'inizdeki bir Postgres hatası (mesaj veritabanınındır). | İsteği düzeltin. |
 | `401` / `403` | Eksik veya yanlış anahtar ya da token veya bunu yapmasına izin verilmeyen bir anahtar. | Anahtarı ve kullanıcının token'ını kontrol edin. |
 | `413` / `415` | Bir depolama yüklemesi bucket'ın boyut limitini aşıyor veya türüne izin verilmiyor. | [Depolama](/docs/storage) sayfasına bakın. |
-| `423` | Proje **devre dışı** (`code: "project_deactivated"`). REST, RPC, kimlik doğrulama, gerçek zamanlı ve herkese açık depolama URL'lerinin hepsi reddeder, açık gerçek zamanlı akışlar kapatılır. İstekler projeyi uyandırmaz. | Bir ekip üyesi onu panelden yeniden etkinleştirir; panel bu sırada çalışmaya devam eder. |
+| `423` | Proje **devre dışı** ve bu istek onu etkinleştiremedi (`code: "project_deactivated"`); çoğunlukla planda boş proje yeri olmadığı için. Nedenini `details.reason` söyler. | Bkz. [Hatalar](/docs/errors#project-deactivated). Panel bu sırada çalışmaya devam eder. |
 | `429` | Proje, planının istek hızını kullandı (`rate_limited`). | `Retry-After` saniye sonra, jitter ekleyerek yeniden deneyin. |
-| `503` | API eşzamanlılık limitinde veya yeniden başlıyor (`overloaded`). | Idempotent istekleri `Retry-After` sonrasında yeniden deneyin. |
+| `503` | API eşzamanlılık limitinde veya yeniden başlıyor (`overloaded`) ya da devre dışı bir proje tam o sırada etkinleştiriliyor (`project_activating`). | Idempotent istekleri `Retry-After` sonrasında yeniden deneyin. |

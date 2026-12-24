@@ -392,10 +392,12 @@ function cannot set these headers; any it sends are dropped.
 | 404 | `function_not_found` | no such function, it is disabled, or it has no active version |
 | 413 | `payload_too_large` | the request body is over the plan's cap |
 | 429 | `rate_limited` | too many calls in flight for the project, the gateway is saturated, or a `public` function's per-address limit was passed (with `Retry-After`) |
+| 423 | `project_deactivated` | the project is deactivated and this request could not activate it (see [errors.md](./errors.md)) |
 | 429 | `quota_exceeded` | the month's call quota is used |
 | 429 | `team_capacity` | the team's projects already use their share of function sandboxes or build slots; retry shortly |
 | 502 | `function_crashed` | the function failed to start, died, or ran past its memory or CPU limit |
 | 502 | `response_too_large` | the function's response is larger than the plan's body cap |
+| 503 | `project_activating` | the request is activating a deactivated project that is not ready yet; retry after `Retry-After` |
 | 503 | `runtime_unavailable` | the runtime is not reachable; retry shortly |
 | 504 | `function_timeout` | the call ran past its wall-clock limit |
 

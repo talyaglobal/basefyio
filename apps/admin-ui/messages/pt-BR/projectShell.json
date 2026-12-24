@@ -49,7 +49,7 @@
   "allProjects": "Todos os projetos",
   "wake": {
     "title": "Este projeto está desativado",
-    "byMember": "Um membro da equipe desativou “{name}”. A API, o login, o armazenamento e o tempo real dele não respondem até que seja ativado. Nada foi excluído. Quer ativar agora?",
+    "byMember": "Um membro da equipe desativou “{name}”. Nada foi excluído. A próxima requisição que o projeto receber o ativa novamente. Quer ativar agora?",
     "idle": "“{name}” ficou um tempo sem requisições, por isso foi desativado. Nada foi excluído. Quer ativar agora?",
     "confirm": "Sim, ativar",
     "cancel": "Não, agora não",
@@ -57,7 +57,7 @@
     "failed": "Não foi possível ativar o projeto"
   },
   "paused": {
-    "notice": "<strong>Este projeto está desativado.</strong> A API, o login, o armazenamento e o tempo real não respondem. Membros da equipe ainda podem abri-lo aqui e executar SQL pelo painel.",
+    "notice": "<strong>Este projeto está desativado.</strong> A próxima requisição à API, ao login, ao armazenamento ou ao tempo real o ativa novamente se o seu plano tiver uma vaga de projeto livre. Membros da equipe ainda podem abri-lo aqui e executar SQL pelo painel.",
     "activate": "Ativar",
     "activating": "Ativando…"
   },

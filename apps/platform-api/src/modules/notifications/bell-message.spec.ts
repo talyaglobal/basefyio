@@ -18,6 +18,17 @@ describe('bellMessage: kind and params beside the English text', () => {
     expect(bell('project', 'updated', { actorName: null }).params).toEqual({});
   });
 
+  it('a project a request opened: the members hear of it only when somebody had deactivated it', () => {
+    const opened = { name: 'Shop', status: 'ACTIVE', byRequest: true };
+    expect(bell('project', 'updated', opened)).toBeNull();
+    expect(bell('project', 'updated', { ...opened, wasDeactivated: true, used: 3, max: 3 })).toMatchObject({
+      kind: 'PROJECT_OPENED_BY_REQUEST',
+      params: { name: 'Shop', used: 3, max: 3 },
+      message: expect.stringContaining('3 of 3 projects'),
+    });
+    expect(bell('project', 'updated', { ...opened, wasDeactivated: true }).params).toEqual({ name: 'Shop' });
+  });
+
   it('gives no kind to a reporter notice whose change is not known', () => {
     const row = bell('feedback', 'reporter_notified', { title: 'T', summary: 'Done.' });
     expect(row.message).toBe('"T": Done.');

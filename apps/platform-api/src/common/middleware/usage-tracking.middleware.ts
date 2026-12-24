@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UsageService } from '../../modules/billing/usage.service';
 import { PlanEnforcementService } from '../../modules/billing/plan-enforcement.service';
 import { hashSecretKey, isSecretKey } from '../utils/secret-keys';
+import type { MaybeRefusedRequest } from '../project-wake/closed-project-answer';
 import { pathProjectOf } from './supabase-paths.middleware';
 
 /**
@@ -48,6 +49,8 @@ interface ResolvedOwner {
   teamId: string;
   /** Known whenever the request named a project (header or API key). */
   projectId: string | null;
+  /** The project is asleep or deactivated: the request may open it, or be refused and not be counted. */
+  closed?: boolean;
 }
 
 /**
@@ -66,6 +69,7 @@ export class UsageTrackingMiddleware implements NestMiddleware {
   private readonly logger = new Logger(UsageTrackingMiddleware.name);
 
   private static readonly CACHE_TTL_MS = 60 * 1000; // a moved project counts for its new team, a revoked key for nobody, within a minute
+  private static readonly CLOSED_TTL_MS = 5 * 1000;
   private static readonly MAX_CACHE_SIZE = 500;
   private static readonly EVICTION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
   private static readonly TSMART_FEED_PREFIX = '/api/integrations/tsmart/';
@@ -127,13 +131,24 @@ export class UsageTrackingMiddleware implements NestMiddleware {
         }
       }
 
-      this.usage.trackApiRequest(teamId, projectId).catch(() => {});
-
       const usageService = this.usage;
       let responseSize = 0;
 
+      // A request that reaches a closed project is counted when its answer starts: once, if the project
+      // opened for it, and not at all if it stayed closed (ensureOpenForRequest marks the request).
+      let counted = false;
+      const refused = () => (req as MaybeRefusedRequest).projectStayedClosed === true;
+      const count = () => {
+        if (counted || refused()) return;
+        counted = true;
+        usageService.trackApiRequest(teamId, projectId).catch(() => {});
+      };
+      if (!owner.closed) count();
+      else res.once?.('close', count);
+
       const originalWrite = res.write;
       (res as any).write = function (chunk: any, ...args: any[]) {
+        count();
         if (chunk) {
           responseSize +=
             typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length;
@@ -143,6 +158,7 @@ export class UsageTrackingMiddleware implements NestMiddleware {
 
       const originalEnd = res.end;
       (res as any).end = function (chunk: any, ...args: any[]) {
+        count();
         if (chunk) {
           responseSize +=
             typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length;
@@ -150,7 +166,7 @@ export class UsageTrackingMiddleware implements NestMiddleware {
 
         // Egress is what leaves the platform: response bytes only. Request
         // bodies (uploads, inserts) are ingress and are not billed (#179).
-        if (responseSize > 0) {
+        if (responseSize > 0 && !refused()) {
           usageService.trackBandwidth(teamId, responseSize, projectId).catch(() => {});
         }
 
@@ -191,13 +207,9 @@ export class UsageTrackingMiddleware implements NestMiddleware {
     try {
       const project = await this.prisma.project.findUnique({
         where: { id: projectId },
-        select: { id: true, teamId: true },
+        select: { id: true, teamId: true, status: true },
       });
-      if (project) {
-        const owner = { teamId: project.teamId, projectId: project.id };
-        this.setCacheEntry(cacheKey, owner);
-        return owner;
-      }
+      if (project) return this.remember(cacheKey, project);
     } catch {
       this.logger.debug(`Failed to resolve owner for project ${projectId}`);
     }
@@ -218,26 +230,28 @@ export class UsageTrackingMiddleware implements NestMiddleware {
       const project = isSecretKey(apiKey)
         ? (
             await this.prisma.projectSecretKey.findFirst({
-              where: { keyHash: hashSecretKey(apiKey), revokedAt: null, project: { status: 'ACTIVE' } },
-              select: { project: { select: { id: true, teamId: true } } },
+              where: { keyHash: hashSecretKey(apiKey), revokedAt: null, project: { status: { in: ['ACTIVE', 'PAUSED'] } } },
+              select: { project: { select: { id: true, teamId: true, status: true } } },
             })
           )?.project ?? null
         : await this.prisma.project.findFirst({
             where: {
               OR: [{ anonKey: apiKey }, { serviceKey: apiKey }],
-              status: 'ACTIVE',
+              status: { in: ['ACTIVE', 'PAUSED'] },
             },
-            select: { id: true, teamId: true },
+            select: { id: true, teamId: true, status: true },
           });
-      if (project) {
-        const owner = { teamId: project.teamId, projectId: project.id };
-        this.setCacheEntry(cacheKey, owner);
-        return owner;
-      }
+      if (project) return this.remember(cacheKey, project);
     } catch {
       this.logger.debug('Failed to resolve owner by API key');
     }
     return null;
+  }
+
+  private remember(key: string, project: { id: string; teamId: string; status?: string }): ResolvedOwner {
+    const owner: ResolvedOwner = { teamId: project.teamId, projectId: project.id, ...(project.status === 'PAUSED' ? { closed: true } : {}) };
+    this.setCacheEntry(key, owner);
+    return owner;
   }
 
   private setCacheEntry(key: string, owner: ResolvedOwner) {
@@ -248,7 +262,8 @@ export class UsageTrackingMiddleware implements NestMiddleware {
     }
     this.ownerCache.set(key, {
       owner,
-      expiresAt: Date.now() + UsageTrackingMiddleware.CACHE_TTL_MS,
+      // A closed project may open any second.
+      expiresAt: Date.now() + (owner.closed ? UsageTrackingMiddleware.CLOSED_TTL_MS : UsageTrackingMiddleware.CACHE_TTL_MS),
     });
   }
 }

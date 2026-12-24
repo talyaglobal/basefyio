@@ -1,7 +1,7 @@
 ---
 title: "Projekte: Ordner, Tags, Deaktivierung und der Papierkorb"
 heading: "Projekte: Ordner, Tags, Deaktivierung und der Papierkorb"
-description: "basefyio-Projekte mit Ordnern und Tags organisieren, eines pausieren, ohne etwas zu löschen (deaktivieren, antwortet mit 423), ein gelöschtes Projekt aus dem Papierkorb wiederherstellen und mit Sheet to App aus einer Tabellenkalkulation Tabellen machen."
+description: "basefyio-Projekte mit Ordnern und Tags organisieren, eines pausieren, ohne etwas zu löschen (deaktivieren; die nächste Anfrage öffnet es wieder), ein gelöschtes Projekt aus dem Papierkorb wiederherstellen und mit Sheet to App aus einer Tabellenkalkulation Tabellen machen."
 nav: "Projekte"
 icon: "book"
 keywords: ["Projekte","Ordner","Tags","Papierkorb","wiederherstellen","deaktivieren","aktivieren","423","project_deactivated","Sheet to App","Blueprint","Excel","CSV"]
@@ -32,11 +32,22 @@ Mit einem Plattform-API-Token (`settings:read` und `settings:write`, siehe [API-
 
 Deaktivieren pausiert ein Projekt, ohne etwas zu löschen: **Deaktivieren** im Menü des Projekts, oder wählen Sie mehrere Projekte in der Liste aus. Ein deaktiviertes Projekt:
 
-- beantwortet jede Anfrage, die seine Schlüssel mitführt, mit `423` und `code: "project_deactivated"` (REST, RPC, Anmeldung, Speicher, Echtzeit), und Anfragen wecken es nicht auf. Siehe [Fehler](/docs/errors). Das Dashboard funktioniert weiter;
 - behält alle seine Daten und wird **niemals endgültig entfernt**;
-- gibt seinen Platz im Tarif wieder frei und zählt damit nicht gegen das Projektlimit.
+- gibt seinen Platz im Tarif wieder frei und zählt damit nicht zum Projektlimit;
+- schließt die Anmeldung und beendet offene Echtzeit-Verbindungen. Das Dashboard funktioniert weiter;
+- wird **von der nächsten Anfrage wieder aktiviert**, die einen seiner API-Schlüssel mitführt (REST, RPC, Anmeldung, Speicher, Echtzeit, Funktionen) oder eine seiner öffentlichen Dateien oder eine gültige signierte URL öffnet. Diese Anfrage wird wie gewohnt beantwortet, und von da an zählt das Projekt wieder zum Projektlimit. Die Aktivität des Projekts und eine Benachrichtigung zeigen, dass eine Anfrage es aktiviert hat.
 
-Sie finden solche Projekte in der Projektliste unter **Deaktiviert**; mit **Aktivieren** holen Sie eines zurück. Beim Aktivieren wird das Projektlimit des Tarifs erneut geprüft, und die Aktion wird mit `402` abgelehnt, wenn die Organisation voll ist. Dieselben Aktionen gibt es über die API als `POST /api/projects/:id/deactivate` und `POST /api/projects/:id/reactivate`, mit der Berechtigung `projects:write`. Nur der Eigentümer der Organisation, der Ersteller des Projekts oder eine Rolle, die Projekte löschen darf, kann ein Projekt deaktivieren.
+Ein Projekt, dessen Website, App oder Dienst noch Anfragen sendet, ist also innerhalb von Sekunden wieder aktiv. Ein ungültiger Schlüssel, eine unbekannte Datei, eine abgelaufene signierte URL, ein Zeitplan und Ihre eigene Arbeit im Dashboard aktivieren es nicht.
+
+**Das Projektlimit des Tarifs gilt weiterhin.** Nutzt die Organisation bereits alle Projekte, die ihr Tarif enthält, bleibt das Projekt geschlossen, und Anfragen werden mit `423` und `code: "project_deactivated"` beantwortet; siehe [Fehler](/docs/errors#project-deactivated).
+
+**Damit ein Projekt geschlossen bleibt**, gehen Sie auf eine dieser Arten vor:
+
+- stoppen Sie die Website, die App oder den Dienst, von dem die Anfragen kommen;
+- geben Sie dem Projekt unter **Verbindung → API-Schlüssel** neue Schlüssel (anon-Schlüssel und Service-Schlüssel rotieren, geheime Schlüssel widerrufen), sodass Anfragen mit den alten Schlüsseln `401` erhalten. Seine öffentlichen Dateien und noch gültige signierte URLs können es auch dann aktivieren;
+- verschieben Sie es in [den Papierkorb](#trash). Keine Anfrage öffnet ein Projekt im Papierkorb, das Projekt wird aber nach 24 Stunden endgültig gelöscht.
+
+Um eines selbst zu aktivieren, suchen Sie es in der Projektliste unter **Deaktiviert** und klicken Sie auf **Aktivieren**. Auch dabei wird das Projektlimit des Tarifs geprüft, und die Aktion wird mit `402` abgelehnt, wenn die Organisation voll ist. Dieselben Aktionen gibt es über die API als `POST /api/projects/:id/deactivate` und `POST /api/projects/:id/reactivate`, mit der Berechtigung `projects:write`. Nur der Eigentümer der Organisation, der Ersteller des Projekts oder eine Rolle, die Projekte löschen darf, kann ein Projekt deaktivieren.
 
 ## Der Papierkorb \{#trash\}
 

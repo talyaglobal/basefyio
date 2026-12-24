@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "Nonaktifkan Proyek",
     "lead": "Nonaktifkan:",
-    "text": "Proyek berhenti merespons request (REST, login, penyimpanan, dan realtime menjawab 423) dan koneksi realtime yang terbuka ditutup, tetapi <strong>tidak ada yang dihapus — kapan pun</strong>. Aktifkan kapan saja dari daftar ini atau lencana statusnya; request tidak mengaktifkannya.",
+    "text": "Proyek berhenti merespons request (REST, login, penyimpanan, dan realtime) dan koneksi realtime yang terbuka ditutup, tetapi <strong>tidak ada yang dihapus — kapan pun</strong>. <strong>Request berikutnya mengaktifkannya lagi</strong> jika paket Anda punya slot proyek kosong: situs web, aplikasi, atau layanan yang masih memakai proyek ini membukanya lagi dalam hitungan detik, dan proyek kembali dihitung dalam batas proyek Anda. Agar tetap tertutup, hentikan trafik itu atau pindahkan proyek ke Sampah.",
     "confirm": "Nonaktifkan",
     "deactivating": "Menonaktifkan…"
   },
   "bulkDeactivate": {
     "title": "{count, plural, other {Nonaktifkan # proyek}}",
     "lead": "{count, plural, other {Nonaktifkan # proyek yang dipilih.}}",
-    "text": "Proyek-proyek ini berhenti merespons request dan menutup login, dengan <strong>semua datanya tetap tersimpan — tidak ada yang pernah dihapus</strong>. Aktifkan salah satunya nanti dari daftar ini atau lencana statusnya.",
+    "text": "Proyek-proyek ini berhenti merespons request dan menutup login, dengan <strong>semua datanya tetap tersimpan — tidak ada yang pernah dihapus</strong>. Request berikutnya ke salah satunya mengaktifkannya lagi jika paket Anda punya slot proyek kosong, dan proyek itu kembali dihitung dalam batas proyek Anda.",
     "confirm": "Nonaktifkan {count, number}"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "Gagal memulihkan proyek",
     "permanentlyDeleted": "Proyek dihapus permanen",
     "permanentDeleteFailed": "Gagal menghapus proyek",
-    "deactivated": "Proyek dinonaktifkan. API-nya menjawab 423 sampai anggota tim mengaktifkannya.",
+    "deactivated": "Proyek dinonaktifkan. Request berikutnya ke proyek ini mengaktifkannya lagi.",
     "deactivateFailed": "Gagal menonaktifkan proyek",
     "activated": "Proyek diaktifkan",
     "activateFailed": "Gagal mengaktifkan kembali proyek",

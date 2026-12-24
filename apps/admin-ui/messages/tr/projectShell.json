@@ -49,7 +49,7 @@
   "allProjects": "Tüm projeler",
   "wake": {
     "title": "Bu proje devre dışı",
-    "byMember": "Bir ekip üyesi “{name}” projesini devre dışı bıraktı. Etkinleştirilene kadar API, giriş, depolama ve gerçek zamanlı hizmetleri yanıt vermez. Hiçbir şey silinmedi. Şimdi etkinleştirmek ister misiniz?",
+    "byMember": "Bir ekip üyesi “{name}” projesini devre dışı bıraktı. Hiçbir şey silinmedi. Projeye gelen ilk istek onu yeniden etkinleştirir. Şimdi etkinleştirmek ister misiniz?",
     "idle": "“{name}” projesi bir süredir istek almadığı için devre dışı bırakıldı. Hiçbir şey silinmedi. Şimdi etkinleştirmek ister misiniz?",
     "confirm": "Evet, etkinleştir",
     "cancel": "Hayır, şimdi değil",
@@ -57,7 +57,7 @@
     "failed": "Proje etkinleştirilemedi"
   },
   "paused": {
-    "notice": "<strong>Bu proje devre dışı.</strong> API, giriş, depolama ve gerçek zamanlı hizmetleri yanıt vermiyor. Ekip üyeleri projeyi buradan açıp panelden SQL çalıştırabilir.",
+    "notice": "<strong>Bu proje devre dışı.</strong> Planınızda boş bir proje hakkı varsa API, giriş, depolama veya gerçek zamanlı hizmetlerine gelen ilk istek projeyi yeniden etkinleştirir. Ekip üyeleri projeyi yine buradan açıp panelden SQL çalıştırabilir.",
     "activate": "Etkinleştir",
     "activating": "Etkinleştiriliyor…"
   },

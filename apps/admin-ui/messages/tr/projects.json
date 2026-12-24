@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "Projeyi devre dışı bırak",
     "lead": "Devre dışı bırakılacak:",
-    "text": "Proje isteklere yanıt vermeyi durdurur (REST, giriş, depolama ve gerçek zamanlı istekler 423 döndürür) ve açık gerçek zamanlı bağlantılar kapanır, ancak <strong>hiçbir şey asla silinmez</strong>. İstediğiniz zaman bu listeden veya durum rozetinden etkinleştirin; istekler projeyi etkinleştirmez.",
+    "text": "Proje isteklere yanıt vermeyi durdurur (REST, giriş, depolama ve gerçek zamanlı) ve açık gerçek zamanlı bağlantılar kapanır, ancak <strong>hiçbir şey asla silinmez</strong>. Planınızda boş bir proje hakkı varsa <strong>gelen ilk istek projeyi yeniden etkinleştirir</strong>: projeyi hâlâ kullanan bir web sitesi, uygulama veya servis onu saniyeler içinde geri açar ve proje yeniden proje limitinizden sayılır. Kapalı kalması için bu trafiği durdurun veya projeyi çöp kutusuna taşıyın.",
     "confirm": "Devre dışı bırak",
     "deactivating": "Devre dışı bırakılıyor…"
   },
   "bulkDeactivate": {
     "title": "{count, plural, one {# projeyi devre dışı bırak} other {# projeyi devre dışı bırak}}",
     "lead": "{count, plural, one {Seçili # proje devre dışı bırakılacak.} other {Seçili # proje devre dışı bırakılacak.}}",
-    "text": "İsteklere yanıt vermeyi durdurur ve girişi kapatırlar; <strong>tüm verileri korunur, hiçbir şey asla silinmez</strong>. İstediğiniz zaman bu listeden veya durum rozetinden etkinleştirebilirsiniz.",
+    "text": "İsteklere yanıt vermeyi durdurur ve girişi kapatırlar; <strong>tüm verileri korunur, hiçbir şey asla silinmez</strong>. Planınızda boş bir proje hakkı varsa birine gelen ilk istek onu yeniden etkinleştirir ve proje yeniden proje limitinizden sayılır.",
     "confirm": "{count, number} projeyi devre dışı bırak"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "Proje geri yüklenemedi",
     "permanentlyDeleted": "Proje kalıcı olarak silindi",
     "permanentDeleteFailed": "Proje silinemedi",
-    "deactivated": "Proje devre dışı bırakıldı. Bir ekip üyesi etkinleştirene kadar API’si 423 döndürür.",
+    "deactivated": "Proje devre dışı bırakıldı. Projeye gelen ilk istek onu yeniden etkinleştirir.",
     "deactivateFailed": "Proje devre dışı bırakılamadı",
     "activated": "Proje etkinleştirildi",
     "activateFailed": "Proje yeniden etkinleştirilemedi",

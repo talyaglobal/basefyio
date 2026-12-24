@@ -37,10 +37,10 @@ Toutes les erreurs renvoyées par l’API sont du JSON de même forme : un seul
 | `404` | L’élément nommé n’existe pas pour cet appelant (projet, bucket, objet, table). |
 | `409` | Conflit avec des données existantes, par exemple une valeur unique déjà prise. |
 | `413` | Le corps JSON dépasse 10 MB (`code` `payload_too_large`). |
-| `423` | Le projet est désactivé (`code` `project_deactivated`). |
+| `423` | Le projet est désactivé et cette requête n’a pas pu l’activer (`code` `project_deactivated`). |
 | `429` | Une limite de débit (`code` `rate_limited`, avec `Retry-After`), ou trop de connexions ou de codes en échec (`code` `too_many_attempts`). |
 | `500` | Une défaillance inattendue de notre côté. |
-| `503` | Une dépendance est indisponible ou l’API a atteint sa limite de requêtes simultanées (`code` `overloaded`, avec `Retry-After`). |
+| `503` | Une dépendance est indisponible, l’API a atteint sa limite de requêtes simultanées (`code` `overloaded`) ou un projet désactivé est en cours d’activation (`code` `project_activating`). Les deux derniers cas sont accompagnés de `Retry-After`. |
 
 Un corps envoyé avec `Content-Type: application/json` qui n’est pas du JSON valide reçoit la réponse `400` avec `"code": "invalid_json"` et le message `Request body is not valid JSON`, avant l’exécution de toute route. Chaque réponse d’erreur porte les en-têtes CORS : un navigateur voit donc l’état et le corps au lieu d’une erreur réseau.
 
@@ -94,9 +94,21 @@ Une lecture bloquée par une politique n’est pas une erreur : elle renvoie mo
 
 `403`. Le rôle sous lequel la requête s’est exécutée n’a aucun privilège sur la table, avant même qu’une politique soit examinée. Accordez l’opération au rôle (par exemple `GRANT SELECT ON posts TO anon`), ou utilisez une clé serveur depuis votre serveur.
 
-## « This project is deactivated. A team member can activate it again from the dashboard. » \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## « This project is deactivated, and this request could not activate it » \{#project-deactivated\}
 
-`423`, `code` `project_deactivated`. Un membre de l’équipe a désactivé le projet : les requêtes avec clé (REST, RPC, auth, storage, realtime) et les URL de stockage publiques ou signées sont bloquées, et elles ne le réveillent pas. Un membre de l’équipe le réactive depuis le tableau de bord.
+`423`, `code` `project_deactivated`. Un membre de l’équipe a désactivé le projet. Normalement, la prochaine requête avec l’une de ses clés, ou vers l’un de ses fichiers publics ou l’une de ses URL signées, le réactive et reçoit sa réponse. Celle-ci n’a pas pu le faire, et `details.reason` dit pourquoi :
+
+| `details.reason` | Pourquoi | Que faire |
+| --- | --- | --- |
+| `plan_limit` | L’organisation utilise déjà tous les projets compris dans son offre. | Désactivez ou supprimez un autre projet, ou changez d’offre. La prochaine requête active alors celui-ci. |
+| `organization_suspended` | L’organisation est suspendue, par exemple à cause d’une facture impayée. | Le propriétaire ouvre **Facturation** dans le tableau de bord. |
+| `sign_in_missing` | La connexion des utilisateurs du projet doit être remise en place. | Un membre de l’équipe clique sur **Activer** dans le tableau de bord. |
+
+Après un refus, les requêtes vers ce projet reçoivent la même réponse pendant 30 secondes au plus avant une nouvelle vérification. Voir [Désactiver un projet](/docs/projects#deactivate).
+
+## « This project is being activated and is not ready yet » \{#project-activating\}
+
+`503`, `code` `project_activating`. Une requête a atteint un projet désactivé et est en train de l’activer, mais il n’est pas encore prêt. Répétez la requête après le nombre de secondes indiqué par `Retry-After`.
 
 ## too_many_attempts \{#too-many-attempts\}
 

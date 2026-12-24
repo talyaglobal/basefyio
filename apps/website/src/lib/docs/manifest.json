@@ -539,7 +539,7 @@
         "mining"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-24"
     },
     "functions-troubleshooting": {
       "title": "Functions: troubleshooting and error codes",
@@ -562,7 +562,7 @@
         "logs"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-24"
     },
     "functions-payment-webhook": {
       "title": "Functions: payment webhook",
@@ -766,7 +766,7 @@
     "projects": {
       "title": "Projects: folders, tags, deactivation and the trash",
       "heading": "Projects: folders, tags, deactivation and the trash",
-      "description": "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate, answers 423), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App.",
+      "description": "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate; the next request opens it again), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App.",
       "nav": "Projects",
       "icon": "book",
       "keywords": [
@@ -785,7 +785,7 @@
         "csv"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-24"
     },
     "teams": {
       "title": "Team members and roles",

@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Desactivado",
-        "hint": "Su API, inicio de sesión, almacenamiento y tiempo real responden 423 hasta que un miembro del equipo lo active de nuevo; las solicitudes no lo activan. Nunca se elimina nada."
+        "hint": "Su API, inicio de sesión, almacenamiento y tiempo real quedan cerrados hasta la siguiente solicitud, que lo vuelve a activar si tu plan tiene una plaza de proyecto libre. Nunca se elimina nada."
       },
       "DELETE": {
         "label": "Eliminar",
@@ -78,7 +78,7 @@
     "applying": "Aplicando…",
     "continueToDelete": "Continuar para eliminar",
     "activated": "El proyecto vuelve a estar activo",
-    "deactivated": "Proyecto desactivado. Su API responde 423 hasta que un miembro del equipo lo active.",
+    "deactivated": "Proyecto desactivado. La siguiente solicitud que reciba lo vuelve a activar.",
     "failed": "No se pudo cambiar el estado del proyecto"
   },
   "moveToTeam": {

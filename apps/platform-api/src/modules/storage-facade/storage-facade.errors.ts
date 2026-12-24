@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { ProjectActivatingException, ProjectDeactivatedException } from '../../common/project-hold';
 import { SUPABASE_COMPAT_DISABLED } from '../../common/guards/supabase-compat.guard';
 
 /**
@@ -122,6 +123,10 @@ export function toStorageError(exception: unknown): { status: number; body: Stor
   if (exception instanceof HttpException) {
     const status = exception.getStatus();
     const message = messageOf(exception);
+    // The project stays closed or is not ready yet: the code names it, as on every other route.
+    if (exception instanceof ProjectDeactivatedException || exception instanceof ProjectActivatingException) {
+      return { status, body: { statusCode: String(status), error: (exception.getResponse() as { code: string }).code, message } };
+    }
     if (status >= 500) {
       return { status, body: { statusCode: String(status), error: 'InternalError', message } };
     }

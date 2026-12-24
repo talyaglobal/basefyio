@@ -37,10 +37,10 @@ API 返回的每个错误都是同一结构的 JSON，因此应用里的一个�
 | `404` | 对该调用者而言，所指的对象不存在（项目、存储桶、对象、表）。 |
 | `409` | 与现有数据冲突，例如某个唯一值已被占用。 |
 | `413` | JSON 请求体超过 10 MB（`code` 为 `payload_too_large`）。 |
-| `423` | 项目已停用（`code` 为 `project_deactivated`）。 |
+| `423` | 项目已停用，且此请求未能启用它（`code` 为 `project_deactivated`）。 |
 | `429` | 触发速率限制（`code` 为 `rate_limited`，带 `Retry-After`），或登录、验证码失败次数过多（`code` 为 `too_many_attempts`）。 |
 | `500` | 我们这一侧发生意外故障。 |
-| `503` | 某个依赖不可用，或 API 已达到并发限额（`code` 为 `overloaded`，带 `Retry-After`）。 |
+| `503` | 某个依赖不可用，API 已达到并发限额（`code` 为 `overloaded`），或某个已停用的项目正在启用（`code` 为 `project_activating`）。后两种情况带 `Retry-After`。 |
 
 以 `Content-Type: application/json` 发送但并非有效 JSON 的请求体，会在任何路由运行之前得到 `400` 响应，带 `"code": "invalid_json"` 和消息 `Request body is not valid JSON`。每个错误响应都带有 CORS 响应头，因此浏览器看到的是状态码和响应体，而不是网络错误。
 
@@ -94,9 +94,21 @@ API 返回的每个错误都是同一结构的 JSON，因此应用里的一个�
 
 `403`。请求所用的角色对该表根本没有任何权限，这发生在检查任何策略之前。请把相应操作授予该角色（例如 `GRANT SELECT ON posts TO anon`），或从你的服务器使用服务端密钥。
 
-## This project is deactivated. A team member can activate it again from the dashboard.（项目已停用） \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## This project is deactivated, and this request could not activate it（项目已停用） \{#project-deactivated\}
 
-`423`，`code` 为 `project_deactivated`。某位团队成员停用了该项目，因此带密钥的请求（REST、RPC、认证、存储、实时）以及公开或签名的存储 URL 都会被暂停处理，并且这些请求不会唤醒项目。团队成员可以在控制台中重新启用它。
+`423`，`code` 为 `project_deactivated`。某位团队成员停用了该项目。通常，下一个使用其任一密钥的请求，或访问其某个公开文件或签名 URL 的请求，会重新启用项目并得到响应。此请求未能做到，`details.reason` 会说明原因：
+
+| `details.reason` | 原因 | 处理方法 |
+| --- | --- | --- |
+| `plan_limit` | 组织已用完套餐包含的所有项目。 | 停用或删除另一个项目，或升级套餐。之后的下一个请求会启用此项目。 |
+| `organization_suspended` | 组织已被暂停，例如因为有未支付的账单。 | 所有者在控制台中打开**计费**。 |
+| `sign_in_missing` | 需要重新设置项目的登录。 | 团队成员在控制台中点击**启用**。 |
+
+被拒绝后，在重新检查之前的最多 30 秒内，发往此项目的请求会得到相同的响应。参见[停用项目](/docs/projects#deactivate)。
+
+## This project is being activated and is not ready yet（项目正在启用） \{#project-activating\}
+
+`503`，`code` 为 `project_activating`。某个请求到达了已停用的项目并正在启用它，但项目尚未就绪。请在 `Retry-After` 指定的秒数后重试该请求。
 
 ## too_many_attempts（失败次数过多） \{#too-many-attempts\}
 

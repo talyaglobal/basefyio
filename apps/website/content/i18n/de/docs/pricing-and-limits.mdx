@@ -42,7 +42,7 @@ Ein Tarif wird einmal pro Abrechnungszeitraum zu seinem pauschalen monatlichen P
 
 | Ressource | Beim Limit |
 | --- | --- |
-| Projekte | Das Erstellen, Importieren, Reaktivieren, Wiederherstellen aus dem Papierkorb oder Verschieben eines weiteren Projekts in die Organisation wird mit `402` abgelehnt, bis Sie eines löschen oder deaktivieren oder upgraden. Aktive und schlafende Projekte belegen einen Platz; deaktivierte Projekte und Vorschau-Branches nicht. |
+| Projekte | Das Erstellen, Importieren, Reaktivieren, Wiederherstellen aus dem Papierkorb oder Verschieben eines weiteren Projekts in die Organisation wird mit `402` abgelehnt, bis Sie eines löschen oder deaktivieren oder upgraden. Aktive und schlafende Projekte belegen einen Platz; deaktivierte Projekte und Vorschau-Branches nicht. Eine Anfrage an ein deaktiviertes Projekt aktiviert es, und es belegt wieder einen Platz; ist kein Platz frei, wird sie mit `423` abgelehnt und das Projekt bleibt geschlossen. |
 | Teammitglieder | Das Einladen eines weiteren Mitglieds wird abgelehnt. |
 | Dateispeicher | Ein Upload, der die Organisation über ihr Limit bringen würde, wird abgelehnt (HTTP `402`, `Quota Exceeded`), bis Sie Dateien löschen oder upgraden. |
 | Datenbankgröße | Ein Wechsel in einen Tarif, dessen Limit Ihre Datenbanken überschreiten, ist blockiert, bis Sie Daten löschen. Wachstum über das Limit hinaus folgt dem unten beschriebenen Rollout-Modus. |
