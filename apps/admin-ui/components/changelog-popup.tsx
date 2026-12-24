@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X, Sparkles } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useImportProgress } from '@/lib/import-progress-context';
 import type { ChangelogKind } from '@/lib/changelog';
+import { entryLanguage } from '@/lib/changelog-language';
 import { fetchLatestChangelog } from '@/lib/latest-changelog';
 
 const DISMISSED_KEY = 'basefyio_changelog_popup_dismissed';
@@ -18,6 +19,7 @@ interface LatestEntry {
   version?: string;
   kind: ChangelogKind;
   summary: string;
+  lang?: string;
 }
 
 const KIND_COLORS: Record<ChangelogKind, string> = {
@@ -29,6 +31,7 @@ const KIND_COLORS: Record<ChangelogKind, string> = {
 
 export function ChangelogPopup() {
   const t = useTranslations('shell.changelog');
+  const locale = useLocale();
   const [entry, setEntry] = useState<LatestEntry | null>(null);
   const [visible, setVisible] = useState(false);
   const { activeImport } = useImportProgress();
@@ -112,11 +115,11 @@ export function ChangelogPopup() {
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-sm font-medium text-foreground leading-snug line-clamp-2">
+            <p className="mt-1.5 text-sm font-medium text-foreground leading-snug line-clamp-2" {...entryLanguage(entry, locale)}>
               {entry.title}
             </p>
             {entry.summary && (
-              <p className="mt-1 hidden text-xs text-muted-foreground leading-relaxed line-clamp-2 sm:block">
+              <p className="mt-1 hidden text-xs text-muted-foreground leading-relaxed line-clamp-2 sm:block" {...entryLanguage(entry, locale)}>
                 {entry.summary}
               </p>
             )}

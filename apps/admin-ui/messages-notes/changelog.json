@@ -3,5 +3,6 @@
   "kind": "What kind of change a release brings. Small label.",
   "list.readMore": "Appears on a card under the pointer. The arrow points forward in the reading direction.",
   "article.older": "Link to the release before this one.",
-  "article.newer": "Link to the release after this one."
+  "article.newer": "Link to the release after this one.",
+  "article.englishOnly": "One line above a release note that has no translation. The website has the same line (content.json, englishOnly): use the same words."
 }
