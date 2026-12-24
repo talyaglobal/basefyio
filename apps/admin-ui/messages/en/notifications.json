@@ -1,0 +1,69 @@
+{
+  "someone": "Someone",
+  "unnamedFeedback": "a feedback",
+  "unnamedProject": "a project",
+  "unnamedRole": "a role",
+  "projectField": {
+    "name": "name",
+    "description": "description",
+    "folder": "folder",
+    "tags": "tags"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "New feedback submitted",
+    "message": "{actor} submitted \"{title}\".",
+    "messageWithEmail": "{actor} ({email}) submitted \"{title}\"."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "Feedback status updated",
+    "message": "{actor} marked \"{title}\" as {status, select, OPEN {open} IN_PROGRESS {in progress} AWAITING_REPLY {awaiting reply} DONE {done} CLOSED {closed} other {updated}}."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Feedback updated",
+    "message": "{actor} updated \"{title}\"."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Update on your feedback",
+    "message": "\"{title}\": {changes}",
+    "autoClosed": "This item was closed automatically 3 days after it was marked done. Reply to reopen it.",
+    "commented": "{actor} commented.",
+    "statusChanged": "Status changed from {from, select, OPEN {open} IN_PROGRESS {in progress} AWAITING_REPLY {awaiting reply} DONE {done} CLOSED {closed} other {another status}} to {to, select, OPEN {open} IN_PROGRESS {in progress} AWAITING_REPLY {awaiting reply} DONE {done} CLOSED {closed} other {another status}}.",
+    "replyNeeded": "We need your reply to go on.",
+    "edited": "{actor} edited the title or description."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Feedback deleted",
+    "message": "{actor} deleted \"{title}\"."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "New feedback comment",
+    "message": "{actor} commented on \"{title}\".",
+    "messageWithComment": "{actor} on \"{title}\": {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "New job application",
+    "message": "A new application for \"{role}\" arrived.",
+    "messageWithReference": "A new application for \"{role}\" arrived ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "New project created",
+    "message": "{actor} created \"{name}\"."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Project updated",
+    "message": "{actor} updated \"{name}\".",
+    "messageWithChanges": "{actor} updated \"{name}\" ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Project deleted",
+    "message": "{actor} moved \"{name}\" to trash."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Project restored",
+    "message": "{actor} restored \"{name}\"."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Project in the trash will be deleted",
+    "message": "\"{name}\" will be deleted permanently in about {hours, plural, one {# hour} other {# hours}}. Restore it from the trash to keep it."
+  }
+}
