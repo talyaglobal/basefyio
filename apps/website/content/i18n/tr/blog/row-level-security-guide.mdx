@@ -1,0 +1,78 @@
+---
+title: "Satır düzeyinde güvenlik: Pratik bir rehber"
+description: "Satır düzeyinde güvenliğin (RLS) nasıl çalıştığını, ne zaman kullanılacağını ve veritabanı katmanında kiracı ve kullanıcı bazlı erişimi uygulayan politikaların nasıl yazılacağını öğrenin."
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "güvenlik", "RLS", "çok kiracılılık"]
+---
+
+Erişim kontrolü hatalarının çoğu aynı yerden çıkar: uygulama koduna dağılmış
+izin kontrolleri; tek bir eksik `if` başka bir kullanıcının verisini sızdırır.
+Satır düzeyinde güvenlik (RLS) bu kontrolleri veritabanına taşır; orada, sorguyu
+hangi istemci çalıştırırsa çalıştırsın, her sorguda uygulanırlar.
+
+## Satır düzeyinde güvenlik ne yapar
+
+RLS, bir tabloya **politikalar** bağlamanızı sağlar. Politika, belirli bir
+kullanıcının hangi satırları görebileceğine veya değiştirebileceğine karar veren
+bir SQL ifadesidir. Etkinleştirildiğinde veritabanı onu her `select`, `insert`,
+`update` ve `delete` işlemine otomatik olarak uygular.
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+Artık `select * from documents` gibi bir sorgu yalnızca geçerli kullanıcının
+satırlarını döndürür; uygulama filtrelemeyi unutsa bile.
+
+## Okuma ve yazma politikaları
+
+`using`, mevcut satırlardan hangilerinin **görünür** olacağını belirler
+(select/update/delete için). `with check` ise hangi satırların **yazılabileceğini**
+belirler (insert/update için):
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+Bu ikisini ayırmak, bir kullanıcının “sahibi” başkası olan bir satır eklemesini
+engeller.
+
+## Kiracı yalıtımı
+
+SaaS’ta en yaygın kalıp, bir `org_id` sütunu üzerinden kiracı yalıtımıdır:
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+Bu tek politika, kiracıların organizasyonlar arası okuma yapmasını engellemek
+üzere tasarlanmıştır; bunu umut değil, veritabanı uygular. Kalıbın tamamı için
+[SaaS uygulamaları için backend](/use-cases/saas-applications) kullanım alanına
+bakın.
+
+## Sık düşülen tuzaklar
+
+- **`enable row level security` komutunu unutmak.** Tabloda RLS açılmadan
+  politikalar uygulanmaz.
+- **Tablo sahipleri RLS’yi atlar.** Uygulamanızı tablonun sahibi olmayan bir
+  rolle çalıştırın veya `force row level security` kullanın.
+- **Performans.** Politika ifadeleri satır satır çalışır; başvurdukları sütunlara
+  indeks ekleyin (ör. `owner_id`, `org_id`).
+
+## Bu neden önemli
+
+Erişim kontrolü veritabanında olduğunda her giriş noktası onu devralır: REST
+API’niz, SQL konsolu, arka plan işi. basefyio’nun
+[otomatik oluşturulan REST API’si](/blog/rest-api-without-boilerplate) tam olarak
+bu sayede güvende kalır: API politikalarınıza otomatik olarak uyar.
+
+Kuralı bir kez, doğru yerde tanımlayın; her yerde yeniden kontrol etmeyi bırakın.

@@ -1,0 +1,146 @@
+---
+title: "Yang bisa Anda lakukan dengan basefyio sekarang: dari v1.2.1 ke v5.3.0"
+description: "Rangkuman apa saja yang dirilis sejak v1.2.1: realtime, Alur, server MCP untuk agen AI, data dokumen dan pencarian vektor, alat database dan autentikasi yang lebih lengkap, dan lainnya."
+date: "2026-12-10"
+author: "basefyio Team"
+tags: ["catatan rilis", "kabar produk", "SQL", "realtime", "AI"]
+---
+
+Tulisan rilis terakhir kami membahas [v1.2.1](/blog/basefyio-v1-2-1-release-notes).
+basefyio sekarang berada di v5.3.0. Alih-alih menelusuri setiap versi, tulisan ini
+mengelompokkan perubahan berdasarkan apa yang bisa Anda lakukan hari ini. Riwayat
+lengkapnya ada di Changelog di dalam dashboard.
+
+## Bekerja langsung dengan database Anda
+
+Anda bisa menghubungkan pgAdmin, DBeaver, DataGrip, TablePlus, atau `psql` ke
+proyek Anda lewat connection pooler, dengan detail yang ada di halaman Koneksi.
+
+Di dalam dashboard, bagian Database mengelola indeks, trigger, fungsi, dan
+extension, termasuk `vector` dan PostGIS. Fungsi yang Anda tulis bisa dipanggil
+lewat HTTP dan melalui `rpc()` di SDK. Editor SQL punya pembatalan, pemformatan,
+riwayat query, dan query tersimpan.
+
+Ketika aplikasi membutuhkan lebih dari satu login, Anda bisa membuat role database
+tambahan dengan kata sandi dan timeout masing-masing. **Saran** memindai database
+untuk mencari tabel tanpa row level security, foreign key tanpa indeks, indeks yang
+tidak terpakai, dan masalah serupa, lalu menampilkan perbaikan yang bisa Anda
+salin. Fitur ini juga menampilkan statement yang lambat setelah
+`pg_stat_statements` diaktifkan.
+
+Branch pratinjau kini menawarkan diff skema hanya-baca terhadap branch induk dan
+reset dari induk. Jika Anda menyimpan migrasi di repositori GitHub yang terhubung,
+Anda bisa menampilkan daftarnya, melakukan uji coba yang di-rollback, dan
+menerapkan file yang Anda pilih. Tidak ada yang berjalan sendiri.
+
+## Membangun di atas data API yang lebih lengkap
+
+REST API mendukung upsert, response `return=minimal`, penyisipan massal dalam
+jumlah besar, dan opsi untuk melewati penghitungan jumlah baris yang persis.
+Pemilik dan admin bisa mengekspos skema selain `public` lewat API.
+
+Untuk data berbentuk dokumen ada koleksi dan Data Engine, keduanya dengan filter,
+operasi massal, serta ekspor dan impor JSON. Data Engine juga memungkinkan Anda
+memulihkan dokumen yang dihapus secara soft delete dan memakai optimistic
+concurrency dengan `If-Match`.
+
+Record Data Engine kini juga bisa membawa vektor. Kirim vektor Anda sendiri, atau
+biarkan basefyio menghitungnya dari field teks yang Anda pilih, lalu cari dengan
+bahasa sehari-hari. Perhitungan dengan key milik platform sudah termasuk mulai dari
+paket Pro; sebagai gantinya Anda bisa memakai key penyedia embedding Anda sendiri.
+Pencariannya eksak, dan query yang akan memindai lebih dari 10.000 vektor ditolak,
+jadi persempit dengan filter.
+
+## Bereaksi terhadap perubahan dan mengotomatiskan pekerjaan
+
+Waktu nyata mengirim event insert, update, dan delete untuk tabel dan koleksi yang
+Anda aktifkan:
+
+```ts
+const sub = bf.realtime.subscribe(
+  { table: "orders", event: "INSERT" },
+  (change) => console.log("new order:", change.new),
+);
+```
+
+Subscriber diperiksa terhadap row level security, stream yang terputus bisa
+dilanjutkan dan memutar ulang event terbaru, dan halaman Waktu nyata memiliki
+inspektur event langsung. Penulisan yang dilakukan di editor SQL tidak disiarkan.
+
+**Alur** menjalankan aksi di latar belakang, seperti request HTTP keluar. Jalankan
+secara manual, dengan jadwal cron, atau dari webhook bertanda tangan. Aksi bisa
+memakai nilai seperti `{{input.x}}` dan status langkah sebelumnya, setiap aksi HTTP
+bisa menetapkan timeout sendiri, dan setiap eksekusi menunjukkan apa yang dilakukan
+tiap langkah.
+
+## Mengelola pengguna Anda
+
+Bagian Autentikasi kini menjadi konsol lengkap: detail pengguna, sesi aktif yang
+bisa Anda cabut, pendaftaran autentikasi multifaktor, aturan penguncian, dan
+kebijakan kata sandi. Login dengan Google dan GitHub bisa mengembalikan orang
+langsung ke aplikasi Anda. Jika Anda lebih suka mengirim email autentikasi sendiri,
+Anda bisa mematikan pengiriman email platform untuk sebuah proyek.
+
+Beberapa fitur bersifat opt-in dan mati sampai Anda menyalakannya: passkey,
+perlindungan bot dengan Cloudflare Turnstile atau hCaptcha, refresh token sekali
+pakai, dan tabel `auth.users` yang selalu disinkronkan dengan pengguna Anda untuk
+foreign key dan trigger pendaftaran.
+
+## Menangani file
+
+Penyimpanan memiliki pratinjau file, tampilan grid, progres upload yang bisa
+dibatalkan, serta batas ukuran dan jenis file per bucket. API menambahkan salin dan
+ganti nama, dan `basefyio-js` bisa membuat signed URL upload sehingga orang tanpa
+key dapat mengunggah satu objek tertentu. Unduhan dari bucket publik mengirim header
+cache yang bisa dimanfaatkan CDN atau browser.
+
+## Menghubungkan agen AI dan skrip
+
+basefyio menjalankan [server MCP](/docs/mcp) di
+`https://api.basefyio.com/api/mcp`. Claude Code, Cursor, dan klien MCP lainnya
+terhubung dengan API token bercakupan terbatas, dan izin token itu menentukan alat
+apa saja yang didapat agen. Izin SQL hanya-baca ditegakkan oleh database itu
+sendiri.
+
+Token bercakupan yang sama berlaku untuk skrip, dan Anda bisa membuat secret key
+bernama per server atau job CI lalu mencabutnya satu per satu. Anon key dan service
+key bisa dirotasi.
+
+Asisten di dashboard membaca skema asli Anda, memeriksa SQL yang disarankannya
+sebelum Anda menjalankannya, dan bertanya dulu sebelum mengubah apa pun dalam mode
+Agen. Asisten sudah termasuk mulai dari paket Pro, atau Anda bisa menambahkan key
+OpenAI, Google Gemini, atau Anthropic Claude milik sendiri ke proyek pada paket apa
+pun.
+
+## Gunakan bahasa pemrograman Anda
+
+Selain klien TypeScript dan Python, kini ada library Go, Dart (termasuk Flutter),
+dan Swift di repositori. Tiga yang baru mencakup autentikasi, query, dan
+penyimpanan; realtime dan passkey belum tersedia di sana. `bf login` bisa memberi
+CLI sesi berumur panjang tersendiri, sehingga logout dari dashboard membiarkan CLI
+tetap login (akun dengan aplikasi autentikator tetap memakai sesi bersama).
+Aplikasi starter Next.js di `examples/nextjs-starter` memperlihatkan login, row
+level security, upload file, dan penyegaran langsung sekaligus.
+
+## Mengelola tim dan proyek Anda
+
+Tim kini menjadi organisasi dengan izin per peran. Log proyek bisa dicari, disaring,
+dan diekspor sebagai CSV, log audit mencatat apa yang berubah, dan Penagihan merinci
+pemakaian per proyek. Database di-backup setiap hari, backup disimpan selama 14
+hari, dan Anda bisa mengunduhnya. Tersedia [halaman status](https://status.basefyio.com)
+dan situs dokumentasi di [docs.basefyio.com](https://docs.basefyio.com).
+
+Pindah dari Supabase? Impor membawa skema dan pengguna Anda, yang tetap memakai id
+lamanya. Berikan kata sandi database sumber dan kata sandi mereka juga tetap
+berlaku.
+
+Menjalankan basefyio sendiri? Satu installer memungkinkan Anda memilih rilis dan
+komponen, melakukan upgrade dengan backup terlebih dahulu, rollback, dan mematikan
+AI hosted sepenuhnya. Lihat [dokumentasi self-hosting](/docs/self-hosting).
+
+## Mulai dari sini
+
+Baru mengenal basefyio? Ikuti
+[panduan memulai](/blog/getting-started-with-basefyio). Sudah membangun dengannya?
+Buka Saran di proyek Anda yang paling sibuk, lalu coba server MCP dengan token
+hanya-baca.

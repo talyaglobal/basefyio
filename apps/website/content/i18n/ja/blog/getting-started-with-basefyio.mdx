@@ -1,0 +1,79 @@
+---
+title: "basefyio入門：はじめてのSQLバックエンド"
+description: "basefyioで、ホスティング版のSQLデータベース、認証、ストレージ、自動生成のREST APIを立ち上げます。ゼロから最初のクエリまでを順を追って解説します。"
+date: "2026-05-12"
+author: "basefyio Team"
+tags: ["入門", "SQL", "REST API", "チュートリアル"]
+---
+
+バックエンドを作るには、プロダクトのコードを1行も書かないうちに、データベース、認証レイヤー、ファイルストレージ、APIをつなぎ合わせる必要があるのが普通です。basefyioなら、その準備が数分で終わります。このガイドでは、空のプロジェクトから最初の認証付きクエリまでを進めます。
+
+## 最初から使えるもの
+
+basefyioのすべてのプロジェクトには、次のものが付属します。
+
+- 専用の**SQLデータベース**：共有スキーマではなく、本物のデータベースです。
+- 組み込みの認証機能による**認証**（メールとOAuth）。
+- ファイル用の**S3互換オブジェクトストレージ**。
+- フィルタリング、並べ替え、ページネーションに対応した**自動生成のREST API**。
+
+## 1. CLIをインストールする
+
+```bash
+npm install -g basefyio-cli
+basefyio login
+```
+
+CLIはアカウントに対して認証を行います。以後、プロジェクトの作成、マイグレーションの実行、SQLコンソールの起動を最も手早く行える手段になります。
+
+## 2. プロジェクトを作成する
+
+```bash
+basefyio projects create my-app
+```
+
+内部では、`my-app`専用のデータベースと認証レルムが用意されます。ほかのプロジェクトと共有されるものはありません。
+
+## 3. テーブルを定義する
+
+SQLエディター（`basefyio sql my-app`）を開き、テーブルを作成します。
+
+```sql
+create table todos (
+  id bigint generated always as identity primary key,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+```
+
+テーブルができた瞬間から、RESTでクエリできます。追加のデプロイ作業は不要です。
+
+## 4. アプリからクエリする
+
+SDKをインストールして、データを読み取ります。
+
+```ts
+import { createClient } from "basefyio-js";
+
+const bf = createClient({
+  projectId: process.env.BASEFYIO_PROJECT_ID!,
+  apiKey: process.env.BASEFYIO_ANON_KEY!,
+});
+
+const { data, error } = await bf
+  .from("todos")
+  .select("*")
+  .eq("done", false)
+  .order("created_at", { ascending: false });
+```
+
+これで、完全に動くバックエンドができました。本物のデータベース、型付きのクライアント、そして自分で作る必要がなかったAPIです。
+
+## 次に読むもの
+
+- 各ユーザーが自分の行だけを見られるように、[認証](/docs/sdk)を追加する。
+- フィルタリング、ページネーション、関連テーブルの埋め込みについては、[REST APIリファレンス](/docs/api)を読む。
+- basefyioと[バックエンドの自作](/blog/build-vs-buy-backend)を比較する。
+
+配管工事ではなく、プロダクトを届けましょう。

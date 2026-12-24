@@ -1,0 +1,78 @@
+---
+title: "定型コードを書かずにREST APIを構築する方法"
+description: "CRUDコントローラーの手書きはもう不要です。自動生成のREST APIが、データベーススキーマを本番で使えるエンドポイントにすぐ変える仕組みを解説します。"
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "バックエンド"]
+---
+
+ほとんどのREST APIは80%が定型コードです。テーブルごとのコントローラー、同じ一覧・作成・更新・削除のハンドラー、ページネーション、フィルタリング、バリデーションが何度もコピーされます。データベースはすでにスキーマを知っています。なぜ同じことを2回記述するのでしょうか。
+
+## 定型コードの問題
+
+手書きの典型的なエンドポイントは、次のようになります。
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+これがすべてのテーブルとすべてのフィルターの組み合わせの分だけ増えます。繰り返しが多く、ミスが起きやすく、データベースとのずれも生じます。
+
+## スキーマからAPIを生成する
+
+basefyioでは、スキーマ*そのもの*がAPIです。テーブルを定義すると、フィルタリング、並べ替え、ページネーションを備えたRESTですぐに利用できます。
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+同じクエリをSDKで書くと次のとおりです。
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+`author:authors(name)`に注目してください。関連テーブルは1回のリクエストに埋め込まれます。N+1クエリも、独自の結合用エンドポイントも不要です。
+
+## 追加の作業なしで使えるフィルター演算子
+
+| 演算子 | 意味               | 例                       |
+| -------- | ------------------ | ------------------------ |
+| `eq`     | 等しい             | `status=eq.published`    |
+| `gt`     | より大きい         | `views=gt.1000`          |
+| `like`   | パターンマッチ     | `title=like.*basefyio*`  |
+| `in`     | リストに含まれる   | `id=in.(1,2,3)`          |
+| `is`     | nullの判定         | `deleted_at=is.null`     |
+
+## セキュリティは引き続きデータベースにある
+
+自動生成は、開けっ放しという意味ではありません。誰が何を見られるかは行レベルセキュリティのポリシーが決め、データベース自体がそれを強制します。
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+APIはポリシーに自動的に従います。コントローラーのあちこちに権限チェックが散らばることはありません。
+
+## まとめ
+
+手書きのCRUDは保守の負担です。データベースのスキーマとポリシーを唯一の信頼できる情報源にし、RESTレイヤーはそこから生成させましょう。あなたはプロダクトの機能を書き、配管はひとりでにできあがります。
+
+[REST APIリファレンス](/docs/api)の全文を読むか、basefyioと[Supabaseの比較](/compare/basefyio-vs-supabase)をご覧ください。

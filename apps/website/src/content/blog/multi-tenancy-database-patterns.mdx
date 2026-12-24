@@ -19,7 +19,7 @@ isolates them.
 ```sql
 create policy "tenant isolation"
   on invoices for select
-  using (org_id = auth.org_id());
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
 ```
 
 - **Pros:** Simplest to operate, cheapest, easy cross-tenant analytics.

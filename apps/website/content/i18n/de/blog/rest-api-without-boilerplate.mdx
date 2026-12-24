@@ -1,0 +1,91 @@
+---
+title: "Eine REST-API ohne Boilerplate bauen"
+description: "Schluss mit handgeschriebenen CRUD-Controllern. Erfahren Sie, wie eine automatisch erzeugte REST-API aus Ihrem Datenbankschema sofort einen produktiven Endpunkt macht."
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "Backend"]
+---
+
+Die meisten REST-APIs bestehen zu 80 % aus Boilerplate: ein Controller pro
+Tabelle, dieselben Handler für Auflisten, Anlegen, Ändern und Löschen, dazu
+Paginierung, Filtern und Validierung, immer wieder kopiert. Ihre Datenbank kennt
+Ihr Schema bereits – warum also zweimal beschreiben?
+
+## Das Boilerplate-Problem
+
+Ein typischer handgeschriebener Endpunkt sieht so aus:
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+Multiplizieren Sie das mit jeder Tabelle und jeder Filterkombination. Es ist
+eintönig, fehleranfällig und läuft mit der Zeit nicht mehr synchron mit der
+Datenbank.
+
+## Die API aus dem Schema erzeugen
+
+Bei basefyio *ist* das Schema die API. Definieren Sie eine Tabelle, und sie ist
+sofort über REST verfügbar, mit eingebautem Filtern, Sortieren und Paginieren:
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+Dieselbe Abfrage über das SDK:
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+Beachten Sie `author:authors(name)` – verknüpfte Tabellen werden in einer
+einzigen Anfrage eingebettet, ohne N+1-Abfragen und ohne eigenen Join-Endpunkt.
+
+## Filteroperatoren, die Sie gratis bekommen
+
+| Operator | Bedeutung          | Beispiel                 |
+| -------- | ------------------ | ------------------------ |
+| `eq`     | gleich             | `status=eq.published`    |
+| `gt`     | größer als         | `views=gt.1000`          |
+| `like`   | Mustervergleich    | `title=like.*basefyio*`  |
+| `in`     | in Liste           | `id=in.(1,2,3)`          |
+| `is`     | Null-Prüfung       | `deleted_at=is.null`     |
+
+## Die Sicherheit bleibt in der Datenbank
+
+Automatisch erzeugt heißt nicht offen für alle. Richtlinien für Row Level
+Security entscheiden, wer was sieht, und die Datenbank selbst setzt sie durch:
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+Die API hält sich automatisch an die Richtlinie – keine über Controller
+verstreuten Berechtigungsprüfungen.
+
+## Fazit
+
+Handgeschriebenes CRUD ist eine dauerhafte Wartungslast. Machen Sie Schema und
+Richtlinien Ihrer Datenbank zur einzigen Quelle der Wahrheit und lassen Sie die
+REST-Schicht daraus erzeugen. Sie schreiben Produktfunktionen; der Unterbau
+entsteht von selbst.
+
+Lesen Sie die vollständige [REST-API-Referenz](/docs/api) oder sehen Sie, wie
+basefyio im [Vergleich zu Supabase](/compare/basefyio-vs-supabase) abschneidet.

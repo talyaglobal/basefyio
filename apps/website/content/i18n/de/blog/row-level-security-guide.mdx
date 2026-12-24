@@ -1,0 +1,81 @@
+---
+title: "Row Level Security: ein Leitfaden für die Praxis"
+description: "Wie Row Level Security (RLS) funktioniert, wann man sie einsetzt und wie man Richtlinien schreibt, die Zugriffe pro Mandant und Nutzer in der Datenbank durchsetzen."
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "Sicherheit", "RLS", "Mandantenfähigkeit"]
+---
+
+Die meisten Fehler in der Zugriffskontrolle haben dieselbe Ursache:
+Berechtigungsprüfungen, die über den Anwendungscode verstreut sind, wo ein
+einziges fehlendes `if` die Daten eines anderen Nutzers preisgibt. Row Level
+Security (RLS) verlegt diese Prüfungen in die Datenbank, wo sie bei jeder Abfrage
+durchgesetzt werden, egal welcher Client sie ausführt.
+
+## Was Row Level Security macht
+
+Mit RLS können Sie einer Tabelle **Richtlinien** zuordnen. Eine Richtlinie ist
+ein SQL-Ausdruck, der festlegt, welche Zeilen ein bestimmter Nutzer sehen oder
+ändern darf. Ist RLS aktiviert, wendet die Datenbank sie automatisch auf jedes
+`select`, `insert`, `update` und `delete` an.
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+Eine Abfrage wie `select * from documents` liefert jetzt immer nur die Zeilen des
+aktuellen Nutzers – selbst wenn die Anwendung das Filtern vergisst.
+
+## Lese- und Schreibrichtlinien
+
+`using` steuert, welche vorhandenen Zeilen **sichtbar** sind (für
+select/update/delete). `with check` steuert, welche Zeilen **geschrieben** werden
+dürfen (für insert/update):
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+Diese Trennung verhindert, dass ein Nutzer eine Zeile einfügt, die jemand anderem
+„gehört“.
+
+## Mandantentrennung
+
+Bei SaaS ist das häufigste Muster die Trennung der Mandanten über eine Spalte
+`org_id`:
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+Diese eine Richtlinie soll verhindern, dass Mandanten über Organisationsgrenzen
+hinweg lesen – durchgesetzt von der Datenbank, nicht von der Hoffnung. Das
+vollständige Muster finden Sie im Anwendungsfall
+[Backend für SaaS-Anwendungen](/use-cases/saas-applications).
+
+## Häufige Stolperfallen
+
+- **`enable row level security` vergessen.** Richtlinien greifen erst, wenn RLS
+  für die Tabelle eingeschaltet ist.
+- **Tabelleneigentümer umgehen RLS.** Lassen Sie Ihre App unter einer Rolle
+  laufen, die nicht Eigentümer ist, oder verwenden Sie `force row level security`.
+- **Performance.** Richtlinienausdrücke werden pro Zeile ausgeführt – indizieren
+  Sie die verwendeten Spalten (z. B. `owner_id`, `org_id`).
+
+## Warum das wichtig ist
+
+Liegt die Zugriffskontrolle in der Datenbank, erbt sie jeder Zugang: Ihre
+REST-API, die SQL-Konsole, ein Hintergrundjob. Genau so bleibt die
+[automatisch erzeugte REST-API](/blog/rest-api-without-boilerplate) von basefyio
+sicher – sie hält sich automatisch an Ihre Richtlinien.
+
+Definieren Sie die Regel einmal an der richtigen Stelle und hören Sie auf, sie
+überall erneut zu prüfen.

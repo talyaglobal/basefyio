@@ -1,0 +1,58 @@
+---
+title: "basefyio v1.2.1: 더 빨라진 CLI, 더 안정적인 프로젝트 생성"
+description: "v1.2.1은 CLI 시작 속도를 크게 높이고, 인증 realm 생성에 재시도 로직을 추가했으며, 문제가 생겼을 때 더 나은 오류 메시지를 보여줍니다."
+date: "2026-06-02"
+author: "basefyio Team"
+tags: ["릴리스 노트", "CLI", "안정성", "성능"]
+---
+
+릴리스를 거듭할 때마다 개발 경험은 조금씩 더 매끄러워져야 합니다. v1.2.1은 **속도**와 **복원력**, 두 가지에 집중합니다. CLI는 더 빨리 시작되고, 인증 서비스에 일시적인 문제가 생겨도 프로젝트 생성이 아무 알림 없이 실패하는 일이 없어졌습니다.
+
+## 변경 사항
+
+### CLI가 거의 즉시 시작됩니다
+
+이전에는 어떤 `bf` 명령을 실행하든 Inquirer, pg, Ora, Boxen, Axios 등 전체 의존성 트리를 먼저 불러왔습니다. 명령에 그중 일부만 필요해도 마찬가지였습니다. 그래서 화면에 무언가 나타나기까지 눈에 띄는 지연이 있었습니다.
+
+**개선한 내용:**
+
+- `index.ts`의 모든 명령 핸들러를 지연 로딩 방식의 `await import()`로 바꿨습니다. 시작할 때는 `commander`와 Node 내장 모듈만 불러옵니다.
+- 번들러(tsup)에서 **코드 분할**을 켰습니다. 이제 각 명령은 하나의 거대한 파일이 아니라 별도의 청크(약 2~11 KB)입니다.
+- `basefyio login` 안의 무거운 import를 병렬화했습니다. 브라우저 열기, UI 라이브러리(Ora/Boxen) 불러오기, API 클라이언트 생성이 모두 `Promise.all`로 동시에 진행됩니다.
+
+그 결과 `basefyio --help`는 80 ms 이내에 실행됩니다. 작업이 필요할 때만 일어나므로 모든 명령이 더 빠릿하게 느껴집니다.
+
+### 프로젝트 생성이 더 안정적입니다
+
+`"Failed to provision authentication realm"` 오류는 플랫폼에서 가장 답답한 오류 중 하나였습니다. 무엇이 잘못되었는지 아무 정보도 주지 않았고, 주인 없는 데이터베이스 리소스를 남기는 경우도 많았습니다.
+
+**개선한 내용:**
+
+- **지수 백오프 재시도.** 인증 서비스 호출(`ensureAuth`, `createRealm`, `createClients`)은 이제 1 s → 2 s → 4 s 간격으로 최대 3번 재시도합니다. 일시적인 실패(네트워크 오류, 5xx)만 재시도하며, 4xx 오류는 재시도해도 해결되지 않으므로 즉시 실패합니다.
+- **사전 상태 확인.** 데이터베이스나 realm을 만들기 전에 API가 인증 서비스에 연결할 수 있는지 확인합니다. 서비스가 중단되어 있으면 요청은 명확한 메시지와 함께 바로 실패합니다. 데이터베이스가 만들어지지 않으므로 정리해야 할 주인 없는 리소스도 남지 않습니다.
+- **조치할 수 있는 오류 메시지.** 두루뭉술했던 `"Failed to provision authentication realm"` 메시지에 이제 근본 원인이 함께 표시됩니다.
+
+  ```
+  Failed to provision authentication realm: connect ECONNREFUSED 127.0.0.1:8080
+  ```
+
+  운영자는 문제가 네트워크 문제인지, 잘못된 자격 증명인지, 인증 서비스 중단인지 바로 알 수 있습니다.
+
+## 업그레이드
+
+셀프 호스팅 중이라면 최신 이미지를 받아 다시 배포하세요.
+
+```bash
+docker compose -f docker-compose.prod.yml pull platform-api admin-ui website
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
+```
+
+CLI의 경우:
+
+```bash
+npm install -g basefyio-cli@latest
+```
+
+---
+
+질문이나 의견이 있으신가요? [GitHub](https://github.com/talyaglobal/basefyio/issues)에 이슈를 등록하거나 support@basefyio.com으로 연락해 주세요.

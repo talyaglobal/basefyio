@@ -1,0 +1,75 @@
+---
+title: "Modèles multi-locataires : schéma partagé ou base de données par locataire"
+description: "Comparez les principaux modèles multi-locataires (schéma partagé avec sécurité au niveau des lignes ou base de données par locataire) et choisissez celui qui convient à votre SaaS."
+date: "2026-05-16"
+author: "basefyio Team"
+tags: ["multi-locataire", "SQL", "SaaS", "architecture"]
+---
+
+Tout SaaS doit répondre tôt à une question d’architecture : comment séparer les
+données de ses locataires ? Une mauvaise réponse vous expose plus tard à des
+fuites de données, à des problèmes de voisins bruyants ou à des migrations
+pénibles. Il existe trois modèles courants ; voici comment ils se comparent.
+
+## 1. Schéma partagé et sécurité au niveau des lignes
+
+Tous les locataires partagent les mêmes tables ; une colonne `org_id` et la
+sécurité au niveau des lignes les isolent.
+
+```sql
+create policy "tenant isolation"
+  on invoices for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+- **Avantages :** le plus simple à exploiter, le moins cher, analyses inter-locataires faciles.
+- **Inconvénients :** l’isolation dépend de politiques correctes ; un seul chemin
+  de requête défaillant constitue un risque ; les voisins bruyants partagent les
+  ressources.
+- **Idéal pour :** la plupart des SaaS en phase de démarrage, avec de nombreux petits locataires.
+
+Consultez le [guide RLS](/blog/row-level-security-guide) pour l’appliquer en
+toute sécurité.
+
+## 2. Un schéma par locataire
+
+Chaque locataire dispose de son propre schéma dans une base partagée.
+
+- **Avantages :** séparation logique plus forte ; personnalisation possible par locataire.
+- **Inconvénients :** prolifération des schémas ; les migrations doivent
+  s’exécuter sur de nombreux schémas ; connexions et outillage plus complexes.
+- **Idéal pour :** un nombre modéré de locataires qui ont besoin d’une isolation
+  plus forte qu’avec un schéma partagé.
+
+## 3. Une base de données par locataire
+
+Chaque locataire dispose de sa propre base.
+
+- **Avantages :** isolation la plus forte ; sauvegardes, montée en charge et même
+  localisation des données par locataire ; aucun risque de fuite entre
+  locataires par une requête.
+- **Inconvénients :** la charge d’exploitation la plus lourde quand les
+  locataires sont très nombreux ; les rapports inter-locataires sont plus
+  difficiles.
+- **Idéal pour :** des locataires moins nombreux, plus gros ou soumis à des
+  exigences de conformité, et les plateformes conçues autour de l’isolation dès
+  le départ.
+
+## Comment choisir
+
+| Priorité | Privilégiez |
+| --- | --- |
+| Coût minimal, nombreux petits locataires | Schéma partagé + RLS |
+| Isolation renforcée, échelle modérée | Un schéma par locataire |
+| Isolation maximale / conformité | Une base de données par locataire |
+
+De nombreuses plateformes combinent ces modèles : par exemple, une base de
+données propre à chaque projet et, à l’intérieur, la sécurité au niveau des
+lignes pour les règles par utilisateur. C’est le modèle de basefyio : chaque
+projet a sa propre base, et vous y appliquez toujours la RLS. C’est pourquoi le
+[backend pour les applications SaaS](/use-cases/saas-applications) démarre isolé
+par défaut.
+
+Choisissez le modèle qui correspond aujourd’hui à votre nombre de locataires et à
+vos besoins d’isolation, et préférez-en un que vous pourrez faire évoluer sans
+tout réécrire.

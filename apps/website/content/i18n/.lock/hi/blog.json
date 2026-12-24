@@ -1,0 +1,152 @@
+{
+ "basefyio-v1-2-1-release-notes": {
+  "source": "a911bb2955c3",
+  "translation": "c6e9631eeec0",
+  "parts": {
+   "front matter: title": "e24f344291c2",
+   "front matter: description": "34074ca8e3df",
+   "front matter: tags": "3ac1be8d50d2",
+   "#start": "a96ae08671d2",
+   "what-changed": "00afaed120cf",
+   "cli-startup-is-now-near-instant": "2072426578c1",
+   "project-creation-is-more-resilient": "ed2b87a8d5e3",
+   "upgrade": "b3a7ada59f19"
+  }
+ },
+ "build-vs-buy-backend": {
+  "source": "9d540fd0975a",
+  "translation": "dedb84c2e80c",
+  "parts": {
+   "front matter: title": "63f81bd03350",
+   "front matter: description": "13a97bf10ce6",
+   "front matter: tags": "96d32f235ee0",
+   "#start": "1d14c52b5817",
+   "the-real-cost-of-just-build-it": "3b4505b8f11c",
+   "when-building-your-own-makes-sense": "27348edaec3e",
+   "when-a-baas-wins": "2df6101ec091",
+   "a-simple-decision-rule": "69bb34438d6c",
+   "next-steps": "228e8f6cdd52"
+  }
+ },
+ "choosing-a-backend-for-your-ai-app": {
+  "source": "f0f926756117",
+  "translation": "dbb2dc81f46a",
+  "parts": {
+   "front matter: title": "a812bdc75f20",
+   "front matter: description": "a88f356b0a0c",
+   "front matter: tags": "0ff931cb7650",
+   "#start": "ec122c8ee373",
+   "what-an-ai-app-actually-needs-from-a-backend": "08f71ce5d88c",
+   "relational-data-fits-ai-apps-better-than-youd-think": "00e1e5683828",
+   "checklist-for-choosing": "f333fc17713c",
+   "where-basefyio-fits": "dbf2c02a7796"
+  }
+ },
+ "getting-started-with-basefyio": {
+  "source": "6715beb85c9d",
+  "translation": "ce06cc6f5610",
+  "parts": {
+   "front matter: title": "b604e3601d14",
+   "front matter: description": "7400899bb74b",
+   "front matter: tags": "9fc8ec5f3cf0",
+   "#start": "e8b6ea5fb699",
+   "what-you-get-out-of-the-box": "8f812cc20465",
+   "1-install-the-cli": "3bb3de9e71ac",
+   "2-create-a-project": "a3f9b31b805c",
+   "3-define-a-table": "12f4d3db9209",
+   "4-query-from-your-app": "5dd49670c496",
+   "where-to-go-next": "56cf3e9af59d"
+  }
+ },
+ "multi-tenancy-database-patterns": {
+  "source": "6441c8334b6a",
+  "translation": "6dac21015a21",
+  "parts": {
+   "front matter: title": "b292d2211c6f",
+   "front matter: description": "644e6e5d42ec",
+   "front matter: tags": "9964a5fc00ca",
+   "#start": "c1521354a266",
+   "1-shared-schema-row-level-security": "839796d8f3c4",
+   "2-schema-per-tenant": "f531467012c4",
+   "3-database-per-tenant": "47e4ff7765c5",
+   "how-to-choose": "5e340cda1132"
+  }
+ },
+ "rest-api-without-boilerplate": {
+  "source": "80e165d03ed4",
+  "translation": "56b83f708ce7",
+  "parts": {
+   "front matter: title": "9fabcebf3766",
+   "front matter: description": "7f7a7c9a4853",
+   "front matter: tags": "324312fedfbc",
+   "#start": "296b5151662f",
+   "the-boilerplate-problem": "8aec39a52bd2",
+   "generate-the-api-from-the-schema": "395bc63f72f4",
+   "filtering-operators-you-get-for-free": "285f9ad19832",
+   "security-still-lives-in-the-database": "5923c5720d2a",
+   "the-takeaway": "9894f638bc2a"
+  }
+ },
+ "rest-vs-graphql-backend-2026": {
+  "source": "fa60f8949af7",
+  "translation": "2a734ac4300c",
+  "parts": {
+   "front matter: title": "2ef6547140e8",
+   "front matter: description": "961f28ff963a",
+   "front matter: tags": "5d2e2f73277d",
+   "#start": "22ba5e9b5d94",
+   "where-graphql-shines": "32e1600053c6",
+   "where-rest-shines": "693285012aad",
+   "auto-generated-rest-removes-the-boilerplate": "7f7f2fa2b1cd",
+   "a-simple-way-to-decide": "c70a9300299c"
+  }
+ },
+ "row-level-security-guide": {
+  "source": "27b5e5c80034",
+  "translation": "dc7e641ffffd",
+  "parts": {
+   "front matter: title": "b39af506b84c",
+   "front matter: description": "32deb2e82f0e",
+   "front matter: tags": "f6a741760095",
+   "#start": "171fe8f57d53",
+   "what-row-level-security-does": "9bcfff3efdaa",
+   "read-vs-write-policies": "4e153bb5dc19",
+   "multi-tenant-isolation": "389d1b6a5bd8",
+   "common-pitfalls": "5a796a21fda7",
+   "why-this-matters": "b391b669dd85"
+  }
+ },
+ "self-hosting-backend-with-docker": {
+  "source": "12127025c054",
+  "translation": "580d62e6747a",
+  "parts": {
+   "front matter: title": "edeaa2db7f65",
+   "front matter: description": "b3813fc83af0",
+   "front matter: tags": "7c9b1f2e65eb",
+   "#start": "1eb997467825",
+   "why-teams-self-host": "766d3ba9973c",
+   "what-a-self-hosted-backend-stack-looks-like": "8167fb6abf8d",
+   "trade-offs-to-plan-for": "9464b2571e02",
+   "a-portable-middle-ground": "d01e14469f27"
+  }
+ },
+ "whats-new-in-basefyio-5-3": {
+  "source": "0e5738bdc2b1",
+  "translation": "b4e3c4919ddc",
+  "parts": {
+   "front matter: title": "f6a9015ac6a9",
+   "front matter: description": "4bb317a06806",
+   "front matter: tags": "1dbb4748d50f",
+   "#start": "8e8039c4a7e5",
+   "work-with-your-database-directly": "f23a7d3c7c13",
+   "build-on-a-fuller-data-api": "4b85fa12b622",
+   "react-to-changes-and-automate-work": "8b09c4c6ab24",
+   "manage-your-users": "49d9c8e71d17",
+   "handle-files": "8e5b18920862",
+   "connect-ai-agents-and-scripts": "08dffbdffbbb",
+   "use-your-language": "97969a8f1f56",
+   "run-your-team-and-your-projects": "d2292b706478",
+   "start-here": "ccbd4bd30333"
+  }
+ }
+}

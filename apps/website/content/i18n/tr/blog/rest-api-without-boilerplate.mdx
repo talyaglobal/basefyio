@@ -1,0 +1,90 @@
+---
+title: "Basmakalıp kod yazmadan REST API nasıl kurulur"
+description: "CRUD controller’larını elle yazmayı bırakın. Otomatik oluşturulan bir REST API’nin veritabanı şemanızı anında canlıda kullanılabilir bir endpoint’e nasıl dönüştürdüğünü öğrenin."
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "backend"]
+---
+
+Çoğu REST API’nin %80’i basmakalıp koddur: her tablo için bir controller, aynı
+listeleme/oluşturma/güncelleme/silme işleyicileri, tekrar tekrar kopyalanan
+sayfalama, filtreleme ve doğrulama. Veritabanınız şemanızı zaten biliyor; neden
+onu iki kez tarif edesiniz?
+
+## Basmakalıp kod sorunu
+
+Elle yazılmış tipik bir endpoint şöyle görünür:
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+Bunu her tablo ve her filtre kombinasyonuyla çarpın. Tekrarlıdır, hataya açıktır
+ve zamanla veritabanıyla uyumunu yitirir.
+
+## API’yi şemadan üretin
+
+basefyio’da şema API’nin *ta kendisidir*. Bir tablo tanımlayın; filtreleme,
+sıralama ve sayfalama yerleşik olarak hemen REST üzerinden kullanılabilir olsun:
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+Aynı sorgu SDK ile:
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+`author:authors(name)` kısmına dikkat edin: ilişkili tablolar tek bir istekte
+gömülü gelir; ne N+1 sorgusu ne de özel bir join endpoint’i gerekir.
+
+## Hazır gelen filtre operatörleri
+
+| Operatör | Anlamı            | Örnek                    |
+| -------- | ----------------- | ------------------------ |
+| `eq`     | eşittir           | `status=eq.published`    |
+| `gt`     | büyüktür          | `views=gt.1000`          |
+| `like`   | desen eşleştirme  | `title=like.*basefyio*`  |
+| `in`     | listede           | `id=in.(1,2,3)`          |
+| `is`     | null kontrolü     | `deleted_at=is.null`     |
+
+## Güvenlik yine veritabanında
+
+Otomatik oluşturulması, herkese açık olduğu anlamına gelmez. Kimin neyi
+göreceğine satır düzeyinde güvenlik politikaları karar verir ve bunu
+veritabanının kendisi uygular:
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+API politikaya otomatik olarak uyar; controller’lara dağılmış izin kontrolleri
+yoktur.
+
+## Özet
+
+Elle yazılmış CRUD bir bakım yüküdür. Tek doğruluk kaynağı veritabanınızın
+şeması ve politikaları olsun; REST katmanı da onlardan üretilsin. Siz ürün
+özelliklerini yazın, tesisat kendini yazsın.
+
+[REST API referansının](/docs/api) tamamını okuyun veya basefyio’nun
+[Supabase ile karşılaştırmasına](/compare/basefyio-vs-supabase) bakın.

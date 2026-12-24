@@ -1,0 +1,66 @@
+---
+title: "Alojar tu backend en tus propios servidores con Docker: lo que debes saber"
+description: "Por qué y cómo los equipos alojan su propio backend con Docker Compose (residencia de datos, control de costes y sin dependencia de un proveedor) y las contrapartidas que conviene prever."
+date: "2026-05-21"
+author: "basefyio Team"
+tags: ["autoalojamiento", "Docker", "SQL", "DevOps"]
+---
+
+Los backends gestionados son cómodos hasta que un requisito de cumplimiento, una
+factura inesperada o una limitación del proveedor te obligan a actuar. Con el
+autoalojamiento, la pila se ejecuta en tu propia infraestructura, y con Docker
+Compose da mucho menos trabajo que antes.
+
+## Por qué los equipos alojan su propio backend
+
+- **Residencia de datos y cumplimiento.** Hay datos que legalmente no pueden salir
+  de tu infraestructura o región.
+- **Control de costes.** La tarificación por uso puede dispararse; el coste de un
+  hardware predecible, no.
+- **Sin dependencia de un proveedor.** Con una base de datos SQL estándar, los
+  datos son tuyos y puedes moverlos con `pg_dump` en cualquier momento.
+- **Aislamiento de red.** Mantén el backend dentro de una red privada, sin ningún
+  endpoint público de base de datos.
+
+## Cómo es una pila de backend autoalojada
+
+Un backend completo es más que una base de datos. Alojarlo tú mismo suele implicar
+ejecutar, como mínimo:
+
+- **La base de datos**: tus datos.
+- **Un servicio de autenticación**: sesiones, OAuth, flujos de contraseña.
+- **Almacenamiento de objetos**: compatible con S3 (p. ej., MinIO), para archivos.
+- **La capa de API**: lo que convierte la base de datos en endpoints.
+
+Lo difícil es conectar todo eso a mano. Una plataforma que lo entrega como una
+sola pila de Docker Compose elimina la mayor parte del trabajo:
+
+```bash
+docker compose up -d
+```
+
+Con ese único comando, basefyio levanta juntos la base de datos, la
+autenticación, el almacenamiento y la API: los mismos componentes que de otro modo
+tendrías que ensamblar tú.
+
+## Contrapartidas que conviene prever
+
+El autoalojamiento no está libre de responsabilidades:
+
+- **Copias de seguridad.** Programa las restauraciones con `pg_dump`/`pg_basebackup` y pruébalas.
+- **Actualizaciones.** Los cambios de versión y las migraciones corren de tu cuenta.
+- **Monitorización.** Los logs, las métricas, el disco y el tiempo de actividad ahora son cosa tuya.
+- **Seguridad.** Aplica parches al host, restringe el acceso a la red y rota los secretos.
+
+La regla general: aloja tú mismo cuando el control y la portabilidad pesen más que
+la carga operativa, y elige una pila que reduzca esa carga al mínimo.
+
+## Un punto intermedio portable
+
+Como basefyio usa una base de datos SQL estándar, la decisión no es definitiva.
+Puedes empezar con autoalojamiento y conservar la portabilidad, o moverte entre
+entornos sin reescribir tu aplicación. Esa portabilidad es la misma razón por la
+que evita la
+[dependencia de un proveedor en comparación con AWS Amplify](/compare/basefyio-vs-aws-amplify).
+
+Sé dueño de tu backend sin cargar con un segundo trabajo a jornada completa.

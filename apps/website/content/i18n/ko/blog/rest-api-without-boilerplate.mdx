@@ -1,0 +1,78 @@
+---
+title: "상용구 코드 없이 REST API를 만드는 방법"
+description: "CRUD 컨트롤러를 직접 작성하는 일은 그만두세요. 자동 생성 REST API가 데이터베이스 스키마를 즉시 프로덕션 엔드포인트로 바꾸는 방법을 알아봅니다."
+date: "2026-05-15"
+author: "basefyio Team"
+tags: ["REST API", "SQL", "백엔드"]
+---
+
+대부분의 REST API는 80%가 상용구 코드입니다. 테이블마다 컨트롤러를 두고, 똑같은 목록/생성/수정/삭제 핸들러와 페이지네이션, 필터링, 유효성 검사를 계속 복사합니다. 데이터베이스는 이미 스키마를 알고 있는데, 왜 두 번 기술해야 할까요?
+
+## 상용구 코드의 문제
+
+손으로 작성한 전형적인 엔드포인트는 다음과 같습니다.
+
+```ts
+app.get("/articles", async (req, res) => {
+  const { status, limit = 20, offset = 0 } = req.query;
+  const rows = await db.query(
+    "select * from articles where status = $1 limit $2 offset $3",
+    [status, limit, offset],
+  );
+  res.json(rows);
+});
+```
+
+여기에 모든 테이블과 모든 필터 조합을 곱해 보세요. 반복적이고, 오류가 나기 쉬우며, 데이터베이스와 점점 어긋납니다.
+
+## 스키마에서 API 생성하기
+
+basefyio에서는 스키마가 *곧* API입니다. 테이블을 정의하면 필터링, 정렬, 페이지네이션이 내장된 REST로 바로 사용할 수 있습니다.
+
+```bash
+# Filter, order, and paginate — all from the query string
+GET /articles?status=eq.published&order=created_at.desc&limit=20
+```
+
+SDK로 같은 쿼리를 작성하면 다음과 같습니다.
+
+```ts
+const { data } = await bf
+  .from("articles")
+  .select("id, title, author:authors(name)")
+  .eq("status", "published")
+  .order("created_at", { ascending: false })
+  .range(0, 19);
+```
+
+`author:authors(name)` 부분을 보세요. 관련 테이블이 요청 한 번에 함께 포함되므로 N+1 쿼리도, 별도의 조인 엔드포인트도 필요 없습니다.
+
+## 기본으로 제공되는 필터 연산자
+
+| 연산자 | 의미               | 예시                     |
+| -------- | ------------------ | ------------------------ |
+| `eq`     | 같음               | `status=eq.published`    |
+| `gt`     | 보다 큼            | `views=gt.1000`          |
+| `like`   | 패턴 일치          | `title=like.*basefyio*`  |
+| `in`     | 목록에 포함        | `id=in.(1,2,3)`          |
+| `is`     | null 확인          | `deleted_at=is.null`     |
+
+## 보안은 여전히 데이터베이스에 있습니다
+
+자동 생성이 무방비를 뜻하지는 않습니다. 누가 무엇을 볼 수 있는지는 행 수준 보안 정책이 결정하며, 데이터베이스가 직접 적용합니다.
+
+```sql
+alter table articles enable row level security;
+
+create policy "authors read own drafts"
+  on articles for select
+  using (auth.uid() = author_id or status = 'published');
+```
+
+API는 정책을 자동으로 따릅니다. 컨트롤러 곳곳에 권한 검사를 흩어 놓을 필요가 없습니다.
+
+## 핵심 정리
+
+손으로 작성한 CRUD는 유지보수 부담입니다. 데이터베이스의 스키마와 정책을 단일 진실 공급원으로 삼고, REST 계층은 거기에서 생성되게 하세요. 여러분은 제품 기능을 작성하고, 배관 작업은 저절로 작성됩니다.
+
+[REST API 레퍼런스](/docs/api) 전체를 읽거나, basefyio를 [Supabase와 비교](/compare/basefyio-vs-supabase)한 내용을 확인해 보세요.

@@ -1,0 +1,59 @@
+---
+title: "行级安全：实用指南"
+description: "了解行级安全（RLS）的工作原理、适用场景，以及如何编写策略，在数据库层强制执行多租户和按用户的访问控制。"
+date: "2026-05-19"
+author: "basefyio Team"
+tags: ["SQL", "安全", "RLS", "多租户"]
+---
+
+大多数访问控制漏洞都源于同一处：权限检查分散在应用代码各处，漏掉一个 `if` 就会泄露其他用户的数据。行级安全（RLS）把这些检查移到数据库中，无论由哪个客户端执行，每条查询都会受到约束。
+
+## 行级安全做什么
+
+RLS 让你可以为表附加**策略**。策略是一个 SQL 表达式，用来决定某个用户能看到或修改哪些行。启用后，数据库会自动把它应用到每一次 `select`、`insert`、`update` 和 `delete`。
+
+```sql
+alter table documents enable row level security;
+
+create policy "owners can read their documents"
+  on documents for select
+  using (owner_id = auth.uid());
+```
+
+现在，像 `select * from documents` 这样的查询只会返回当前用户的行，即使应用忘了过滤也一样。
+
+## 读策略与写策略
+
+`using` 控制哪些现有行**可见**（用于 select/update/delete）。`with check` 控制哪些行可以被**写入**（用于 insert/update）：
+
+```sql
+create policy "owners can insert their own documents"
+  on documents for insert
+  with check (owner_id = auth.uid());
+```
+
+把两者分开，可以防止用户插入一条“归别人所有”的行。
+
+## 多租户隔离
+
+对 SaaS 来说，最常见的模式是按 `org_id` 列做租户隔离：
+
+```sql
+create policy "members read their org's rows"
+  on projects for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+这一条策略的设计目的是防止租户跨组织读取数据，由数据库强制执行，而不是靠侥幸。完整模式请参见[面向 SaaS 应用的后端](/use-cases/saas-applications)应用场景。
+
+## 常见陷阱
+
+- **忘记执行 `enable row level security`**：在表上开启 RLS 之前，策略不会生效。
+- **表的所有者会绕过 RLS**：让应用以非所有者角色运行，或使用 `force row level security`。
+- **性能**：策略表达式逐行执行，请为它引用的列（如 `owner_id`、`org_id`）建立索引。
+
+## 为什么这很重要
+
+当访问控制位于数据库中时，每个入口都会继承它：你的 REST API、SQL 控制台、后台任务。basefyio 的[自动生成 REST API](/blog/rest-api-without-boilerplate) 正是这样保持安全的：API 会自动遵守你的策略。
+
+在正确的地方把规则定义一次，不必再到处重复检查。

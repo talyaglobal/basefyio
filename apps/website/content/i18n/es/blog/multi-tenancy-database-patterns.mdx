@@ -1,0 +1,71 @@
+---
+title: "Patrones de multitenencia en bases de datos: esquema compartido o una base de datos por tenant"
+description: "Compara los principales patrones de multitenencia (esquema compartido con seguridad a nivel de fila frente a una base de datos por tenant) y cómo elegir para tu SaaS."
+date: "2026-05-16"
+author: "basefyio Team"
+tags: ["multitenencia", "SQL", "SaaS", "arquitectura"]
+---
+
+Todo SaaS tiene que responder pronto a una pregunta de arquitectura: ¿cómo
+mantienes separados los datos de cada tenant? Si te equivocas, te esperan fugas de
+datos, problemas de vecinos ruidosos o migraciones dolorosas más adelante. Hay
+tres patrones habituales; así se comparan.
+
+## 1. Esquema compartido con seguridad a nivel de fila
+
+Todos los tenants comparten las mismas tablas; una columna `org_id` junto con la
+seguridad a nivel de fila los aísla.
+
+```sql
+create policy "tenant isolation"
+  on invoices for select
+  using (org_id in (select org_id from org_members where user_id = auth.uid()));
+```
+
+- **Ventajas:** el más sencillo de operar, el más barato y con analítica entre tenants fácil.
+- **Desventajas:** el aislamiento depende de que las políticas sean correctas; una sola
+  ruta de consulta mal hecha es un riesgo; los vecinos ruidosos comparten recursos.
+- **Ideal para:** la mayoría de los SaaS en fase inicial con muchos tenants pequeños.
+
+Consulta la [guía de RLS](/blog/row-level-security-guide) para saber cómo
+aplicarlo de forma segura.
+
+## 2. Un esquema por tenant
+
+Cada tenant tiene su propio esquema dentro de una base de datos compartida.
+
+- **Ventajas:** separación lógica más fuerte; es posible personalizar por tenant.
+- **Desventajas:** proliferación de esquemas; las migraciones deben ejecutarse en
+  muchos esquemas; complejidad de conexiones y herramientas.
+- **Ideal para:** un número moderado de tenants que necesitan más aislamiento que
+  un esquema compartido.
+
+## 3. Una base de datos por tenant
+
+Cada tenant tiene su propia base de datos.
+
+- **Ventajas:** el aislamiento más fuerte; copias de seguridad, escalado e incluso
+  residencia de datos por tenant; sin riesgo de fuga entre tenants por una consulta.
+- **Desventajas:** la mayor carga operativa cuando hay muchísimos tenants; los
+  informes entre tenants son más difíciles.
+- **Ideal para:** tenants menos numerosos, más grandes o sensibles al
+  cumplimiento, y para plataformas diseñadas desde el principio en torno al
+  aislamiento.
+
+## Cómo elegir
+
+| Prioridad | Inclínate por |
+| --- | --- |
+| El menor coste, muchos tenants pequeños | Esquema compartido + RLS |
+| Más aislamiento, escala moderada | Un esquema por tenant |
+| Máximo aislamiento / cumplimiento | Una base de datos por tenant |
+
+Muchas plataformas combinan estos patrones: por ejemplo, una base de datos propia
+por proyecto más seguridad a nivel de fila dentro de ella para las reglas por
+usuario. Ese es el modelo que usa basefyio: cada proyecto tiene su propia base de
+datos y tú sigues aplicando RLS dentro de ella. Por eso el
+[backend para aplicaciones SaaS](/use-cases/saas-applications) parte aislado por
+defecto.
+
+Elige el patrón que encaje hoy con tu número de tenants y tus necesidades de
+aislamiento, y prefiere uno que puedas hacer evolucionar sin reescribirlo todo.

@@ -1,0 +1,87 @@
+---
+title: "Memulai dengan basefyio: backend SQL pertama Anda"
+description: "Siapkan database SQL hosted, autentikasi, penyimpanan, dan REST API yang dibuat otomatis dengan basefyio. Panduan langkah demi langkah dari nol sampai query pertama."
+date: "2026-05-12"
+author: "basefyio Team"
+tags: ["memulai", "SQL", "REST API", "tutorial"]
+---
+
+Membangun backend biasanya berarti merangkai database, lapisan autentikasi,
+penyimpanan file, dan API, bahkan sebelum Anda menulis satu baris kode produk.
+basefyio memangkas persiapan itu menjadi beberapa menit. Panduan ini membawa Anda
+dari proyek kosong hingga query terautentikasi pertama.
+
+## Yang langsung Anda dapatkan
+
+Setiap proyek basefyio dilengkapi:
+
+- **Database SQL** sendiri: bukan skema bersama, melainkan database sungguhan.
+- **Autentikasi** yang didukung sistem bawaan (email + OAuth).
+- **Penyimpanan objek yang kompatibel dengan S3** untuk file.
+- **REST API yang dibuat otomatis** dengan penyaringan, pengurutan, dan paginasi.
+
+## 1. Instal CLI
+
+```bash
+npm install -g basefyio-cli
+basefyio login
+```
+
+CLI melakukan autentikasi ke akun Anda dan menjadi cara tercepat untuk membuat
+proyek, menjalankan migrasi, dan membuka konsol SQL.
+
+## 2. Buat proyek
+
+```bash
+basefyio projects create my-app
+```
+
+Di balik layar, perintah ini menyiapkan database dan realm autentikasi yang
+dikhususkan untuk `my-app`. Tidak ada yang dibagi dengan proyek Anda yang lain.
+
+## 3. Definisikan tabel
+
+Buka editor SQL (`basefyio sql my-app`) dan buat tabel:
+
+```sql
+create table todos (
+  id bigint generated always as identity primary key,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+```
+
+Begitu tabel ada, tabel itu bisa di-query lewat REST, tanpa langkah deploy
+tambahan.
+
+## 4. Query dari aplikasi Anda
+
+Instal SDK dan baca data Anda:
+
+```ts
+import { createClient } from "basefyio-js";
+
+const bf = createClient({
+  projectId: process.env.BASEFYIO_PROJECT_ID!,
+  apiKey: process.env.BASEFYIO_ANON_KEY!,
+});
+
+const { data, error } = await bf
+  .from("todos")
+  .select("*")
+  .eq("done", false)
+  .order("created_at", { ascending: false });
+```
+
+Itu sudah backend yang berfungsi penuh: database sungguhan, klien bertipe, dan API
+yang tidak perlu Anda bangun.
+
+## Langkah selanjutnya
+
+- Tambahkan [autentikasi](/docs/sdk) agar setiap pengguna hanya melihat baris miliknya sendiri.
+- Baca [referensi REST API](/docs/api) untuk penyaringan, paginasi, dan
+  penyertaan tabel terkait.
+- Bandingkan basefyio dengan [membangun backend sendiri](/blog/build-vs-buy-backend).
+
+Rilis produknya, bukan urusan pipanya.

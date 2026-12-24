@@ -1,0 +1,86 @@
+---
+title: "basefyio’ya başlarken: İlk SQL backend’iniz"
+description: "basefyio ile barındırılan bir SQL veritabanı, kimlik doğrulama, depolama ve otomatik oluşturulan bir REST API ayağa kaldırın. Sıfırdan ilk sorguya adım adım rehber."
+date: "2026-05-12"
+author: "basefyio Team"
+tags: ["başlangıç", "SQL", "REST API", "eğitim"]
+---
+
+Bir backend kurmak çoğu zaman, tek satır ürün kodu yazmadan önce veritabanını,
+kimlik doğrulama katmanını, dosya depolamayı ve API’yi birbirine bağlamak demektir.
+basefyio bu hazırlığı birkaç dakikaya indirir. Bu rehber sizi boş bir projeden
+kimliği doğrulanmış ilk sorgunuza götürür.
+
+## Hazır olarak neler gelir
+
+Her basefyio projesi şunlarla gelir:
+
+- Kendi **SQL veritabanı**: paylaşılan bir şema değil, gerçek bir veritabanı.
+- Yerleşik sisteme dayanan **kimlik doğrulama** (e-posta + OAuth).
+- Dosyalar için **S3 uyumlu nesne depolama**.
+- Filtreleme, sıralama ve sayfalama destekli, **otomatik oluşturulan bir REST API**.
+
+## 1. CLI’yi kurun
+
+```bash
+npm install -g basefyio-cli
+basefyio login
+```
+
+CLI hesabınızla oturum açar; proje oluşturmanın, migration çalıştırmanın ve
+SQL konsolu açmanın en hızlı yolu haline gelir.
+
+## 2. Proje oluşturun
+
+```bash
+basefyio projects create my-app
+```
+
+Arka planda `my-app` için ayrılmış bir veritabanı ve bir kimlik doğrulama
+realm’i hazırlanır. Diğer projelerinizle hiçbir şey paylaşılmaz.
+
+## 3. Tablo tanımlayın
+
+SQL editörünü açın (`basefyio sql my-app`) ve bir tablo oluşturun:
+
+```sql
+create table todos (
+  id bigint generated always as identity primary key,
+  title text not null,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+```
+
+Tablo oluştuğu anda REST üzerinden sorgulanabilir; ek bir deploy adımı yoktur.
+
+## 4. Uygulamanızdan sorgulayın
+
+SDK’yı kurun ve verinizi okuyun:
+
+```ts
+import { createClient } from "basefyio-js";
+
+const bf = createClient({
+  projectId: process.env.BASEFYIO_PROJECT_ID!,
+  apiKey: process.env.BASEFYIO_ANON_KEY!,
+});
+
+const { data, error } = await bf
+  .from("todos")
+  .select("*")
+  .eq("done", false)
+  .order("created_at", { ascending: false });
+```
+
+Tam çalışan bir backend elinizde: gerçek bir veritabanı, tipli bir istemci ve
+hiç yazmak zorunda kalmadığınız bir API.
+
+## Sırada ne var
+
+- Her kullanıcı yalnızca kendi satırlarını görsün diye [kimlik doğrulama](/docs/sdk) ekleyin.
+- Filtreleme, sayfalama ve ilişkili tabloları gömme için
+  [REST API referansını](/docs/api) okuyun.
+- basefyio’yu [kendi backend’inizi yazmakla](/blog/build-vs-buy-backend) karşılaştırın.
+
+Siz ürünü yayınlayın, tesisatla uğraşmayın.

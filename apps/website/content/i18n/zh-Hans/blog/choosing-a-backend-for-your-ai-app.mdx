@@ -1,0 +1,46 @@
+---
+title: "如何为你的 AI 应用选择后端"
+description: "AI 应用同样需要一个普通的后端：用户、对话历史、文档存储和用量限额。本文介绍如何选一个不会拖慢你的后端。"
+date: "2026-05-20"
+author: "basefyio Team"
+tags: ["AI", "后端", "LLM", "架构"]
+---
+
+人们很容易把时间全花在提示词和模型上，忘了 AI 产品的底层仍然是一个普通应用。用户要登录，对话要保存，文档要上传，用量要有限额。你为这个基础选择什么后端，决定了模型之外的一切能多快交付。
+
+## AI 应用对后端的实际需求
+
+抛开模型，大多数 AI 应用需要：
+
+1. **账户**：身份认证和用户资料。
+2. **历史记录**：对话、消息、提示词和输出。
+3. **文档**：用于检索增强生成（RAG）的文件上传，以及查找这些文件所需的元数据。
+4. **限额与计费数据**：用量计数器、套餐、配额。
+5. **API**：让你的应用和后台任务进程能读写上述所有内容。
+
+这些都不是 AI 特有的，而是每个应用都需要的同一套后端。这意味着你不该从零开始搭建。
+
+## 关系型数据比你想象的更适合 AI 应用
+
+对话属于用户，消息属于对话，文档属于工作空间。这就是关系型数据，关系型数据库可以用外键和快速查询把它清晰地建模，远胜过把所有东西塞进文档、再在代码里重建关系。
+
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references conversations(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+## 选型清单
+
+- **是否包含认证、存储和 API？** 如果没有，就得自己开发。
+- **是否是标准 SQL？** 标准 SQL 让你保持可移植性，并能在需求增长时采用生态中的扩展。
+- **能否自托管？** 对数据敏感的工作负载很有用。
+- **访问控制是否在数据库层？** 行级安全让用户数据彼此隔离，参见 [RLS 指南](/blog/row-level-security-guide)。
+
+## basefyio 的定位
+
+basefyio 提供模型之外的全部基础：SQL 数据库、身份认证、兼容 S3 的存储和 REST API。剩下要做的，只有真正属于你自己的那部分。请查看[面向 AI 应用的后端](/use-cases/ai-applications)应用场景，或在决定之前比较一下[自建与购买的取舍](/blog/build-vs-buy-backend)。

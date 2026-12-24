@@ -1,0 +1,62 @@
+---
+title: "Cómo elegir un backend para tu aplicación de IA"
+description: "Las aplicaciones de IA siguen necesitando un backend normal: usuarios, historial de conversaciones, almacenamiento de documentos y límites de uso. Así puedes elegir uno que no te frene."
+date: "2026-05-20"
+author: "basefyio Team"
+tags: ["IA", "backend", "LLM", "arquitectura"]
+---
+
+Es fácil dedicar todo el tiempo a los prompts y los modelos y olvidar que, por
+debajo, un producto de IA sigue siendo una aplicación normal. Los usuarios inician
+sesión. Las conversaciones se guardan. Se suben documentos. El uso necesita
+límites. El backend que elijas como base decide lo rápido que puedes construir
+todo lo que rodea al modelo.
+
+## Lo que una aplicación de IA necesita realmente de un backend
+
+Quita el modelo y la mayoría de las aplicaciones de IA necesitan:
+
+1. **Cuentas**: autenticación y perfiles de usuario.
+2. **Historial**: conversaciones, mensajes, prompts y respuestas.
+3. **Documentos**: subida de archivos para la recuperación (RAG) y los metadatos para encontrarlos.
+4. **Límites y datos de facturación**: contadores de uso, planes, cuotas.
+5. **Una API**: para que tu aplicación y los procesos en segundo plano puedan leer y escribir todo lo anterior.
+
+Nada de eso es específico de la IA. Es el mismo backend que necesita cualquier
+aplicación, así que no deberías construirlo desde cero.
+
+## Los datos relacionales encajan en las aplicaciones de IA mejor de lo que crees
+
+Las conversaciones pertenecen a usuarios. Los mensajes pertenecen a
+conversaciones. Los documentos pertenecen a espacios de trabajo. Son datos
+relacionales, y una base de datos relacional los modela con limpieza mediante
+claves foráneas y consultas rápidas: mucho mejor que meterlo todo en documentos y
+reconstruir las relaciones en el código.
+
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  conversation_id bigint references conversations(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+## Lista de comprobación para elegir
+
+- **¿Incluye autenticación, almacenamiento y una API?** Si no, tendrás que construirlos.
+- **¿Es SQL estándar?** El SQL estándar mantiene la portabilidad y te permite
+  adoptar extensiones del ecosistema a medida que crecen tus necesidades.
+- **¿Puedes alojarlo en tus propios servidores?** Útil para cargas con datos sensibles.
+- **¿El control de acceso está en la base de datos?** La seguridad a nivel de fila
+  mantiene aislados los datos de cada usuario; consulta la [guía de RLS](/blog/row-level-security-guide).
+
+## Dónde encaja basefyio
+
+basefyio te da toda la base que no es el modelo (una base de datos SQL,
+autenticación, almacenamiento compatible con S3 y una API REST), de modo que lo
+único que queda por construir es la parte que de verdad es tuya. Consulta el caso
+de uso de [backend para aplicaciones de IA](/use-cases/ai-applications) o compara
+[las ventajas y desventajas de construir o comprar](/blog/build-vs-buy-backend)
+antes de decidir.
