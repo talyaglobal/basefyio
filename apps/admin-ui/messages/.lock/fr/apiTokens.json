@@ -53,7 +53,7 @@
   ],
   "form.createTitle": [
     "0079cecd8d36",
-    "abf7265b426d"
+    "fede401a20a5"
   ],
   "form.disableAll": [
     "6cb2279dbfe7",
@@ -65,7 +65,7 @@
   ],
   "form.editTitle": [
     "3c47a50425f1",
-    "2b40ad110d84"
+    "67f2bb92854d"
   ],
   "form.enableAll": [
     "06f08e7c2f8a",
@@ -113,7 +113,7 @@
   ],
   "form.mcpOnlyHint": [
     "d60242a6ac88",
-    "50c009f0bbb2"
+    "06007ac4ce46"
   ],
   "form.name": [
     "2e4186244bbd",
@@ -245,7 +245,7 @@
   ],
   "list.empty": [
     "144cc2b9b427",
-    "53a7094f77e2"
+    "dc7111efa491"
   ],
   "list.expired": [
     "424a2551d356",
@@ -265,7 +265,7 @@
   ],
   "list.loadFailed": [
     "0445fb59cd29",
-    "e72f01a6cbe4"
+    "a455be9d9b46"
   ],
   "list.never": [
     "6300ef800bb8",
@@ -353,7 +353,7 @@
   ],
   "list.title": [
     "674d6510aabb",
-    "f6d9f8f2874f"
+    "2799816a4cf1"
   ],
   "secret.copy": [
     "d35b4ef7c618",
@@ -373,7 +373,7 @@
   ],
   "secret.title": [
     "77bf20caa910",
-    "5d6823b4e626"
+    "e58b293be76d"
   ],
   "secret.warning": [
     "33209143cbc8",

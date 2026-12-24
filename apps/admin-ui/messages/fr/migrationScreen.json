@@ -51,7 +51,7 @@
     "mariadb": "MariaDB, ou le serveur MySQL ou MariaDB derrière phpMyAdmin : tables, clés et index",
     "mssql": "SQL Server 2016 ou plus récent, ou Azure SQL Database : tables, clés et index",
     "pocketbase": "URL du serveur et identifiants d’un superutilisateur : collections, relations et index",
-    "appwrite": "Endpoint, ID de projet et clé API : collections de base de données, relations et index"
+    "appwrite": "Endpoint, ID de projet et clé d’API : collections de base de données, relations et index"
   },
   "connection": {
     "tables": "{known, select, yes {Connexion réussie. <b>{version}</b>, {size}, {count, plural, one {<b>{count}</b> table} many {<b>{count}</b> de tables} other {<b>{count}</b> tables}}.} other {Connexion réussie. <b>{version}</b>, {count, plural, one {<b>{count}</b> table} many {<b>{count}</b> de tables} other {<b>{count}</b> tables}}.}}",
@@ -158,12 +158,12 @@
     "appwriteEndpointForm": "Saisissez l’endpoint sous la forme https://host/v1, sans identifiants, requête ni #fragment.",
     "appwriteProject": "Saisissez l’ID de projet.",
     "appwriteProjectForm": "L’ID de projet comporte au plus 36 lettres, chiffres, \".\", \"-\" ou \"_\".",
-    "appwriteKey": "Saisissez une clé API du projet.",
+    "appwriteKey": "Saisissez une clé d’API du projet.",
     "appwriteDatabaseForm": "L’ID de base comporte au plus 36 lettres, chiffres, \".\", \"-\" ou \"_\".",
     "pocketbaseUrl": "Saisissez l’URL PocketBase.",
     "pocketbaseHttps": "L’URL PocketBase doit utiliser https://.",
     "pocketbaseUrlForm": "Saisissez l’URL PocketBase sous la forme https://host, sans identifiants, requête ni #fragment.",
-    "pocketbaseToken": "Saisissez le token API.",
+    "pocketbaseToken": "Saisissez le token d’API.",
     "pocketbaseLogin": "Saisissez l’e-mail et le mot de passe du superutilisateur."
   },
   "blockers": {

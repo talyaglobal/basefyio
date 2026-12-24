@@ -68,24 +68,24 @@
     "clearSearch": "टेबल खोज साफ़ करें",
     "filter": "डेटा प्रकार से फ़िल्टर करें",
     "all": "सब",
-    "entities": "Entity",
+    "entities": "एंटिटी",
     "noMatch": "\"{search}\" से कोई आइटम मेल नहीं खाता।",
     "noneOfType": "इस प्रकार का अभी कोई आइटम नहीं।",
     "resize": "आकार बदलने के लिए खींचें",
     "sqlTable": "SQL टेबल",
     "collection": "NoSQL कलेक्शन",
-    "entity": "Data Engine entity",
+    "entity": "Data Engine एंटिटी",
     "entityBadge": "ENTITY",
     "select": "साइडबार से कोई आइटम चुनें"
   },
   "menu": {
     "table": "टेबल विकल्प",
     "collection": "कलेक्शन विकल्प",
-    "entity": "Entity विकल्प",
+    "entity": "एंटिटी विकल्प",
     "optionsFor": "{name} के विकल्प",
     "vectors": "Vectors",
-    "renameEntity": "entity का नाम बदलें",
-    "deleteEntity": "entity हटाएँ",
+    "renameEntity": "एंटिटी का नाम बदलें",
+    "deleteEntity": "एंटिटी हटाएँ",
     "useSqlEditor": "इस टेबल को SQL एडिटर में बदलें",
     "editColumns": "कॉलम बदलें",
     "renameTable": "टेबल का नाम बदलें",
@@ -95,7 +95,7 @@
   },
   "start": {
     "title": "अभी कोई डेटा ऑब्जेक्ट नहीं",
-    "description": "शुरू करने के लिए SQL टेबल, NoSQL कलेक्शन या Data Engine entity बनाएँ।",
+    "description": "शुरू करने के लिए SQL टेबल, NoSQL कलेक्शन या Data Engine एंटिटी बनाएँ।",
     "create": "नया बनाएँ"
   },
   "tabs": {
@@ -229,12 +229,12 @@
     "done": "टेबल \"{from}\" का नाम \"{to}\" हुआ"
   },
   "renameEntity": {
-    "title": "entity का नाम बदलें",
+    "title": "एंटिटी का नाम बदलें",
     "description": "<entity>{name}</entity> का नाम बदलें। उसके डॉक्यूमेंट, vectors और फ़ील्ड साथ रहते हैं; API पाथ नए नाम पर बदलता है, इसलिए पुराना नाम इस्तेमाल करने वाली कॉल अपडेट करनी होंगी।",
-    "required": "Entity का नाम ज़रूरी है",
-    "tooLong": "Entity नाम अधिकतम {max} अक्षर का हो सकता है",
-    "taken": "\"{name}\" नाम की entity पहले से है",
-    "done": "Entity \"{from}\" का नाम \"{to}\" हुआ"
+    "required": "एंटिटी का नाम ज़रूरी है",
+    "tooLong": "एंटिटी नाम अधिकतम {max} अक्षर का हो सकता है",
+    "taken": "\"{name}\" नाम की एंटिटी पहले से है",
+    "done": "एंटिटी \"{from}\" का नाम \"{to}\" हुआ"
   },
   "dbError": {
     "syntax": "{place, select, column {\"{value}\" \"{column}\" के लिए मान्य नहीं है।} other {\"{value}\" मान्य नहीं है।}} {expected, select, timestamp {तारीख और समय लिखें, जैसे 2026-12-31 14:30।} date {तारीख लिखें, जैसे 2026-12-31।} time {समय लिखें, जैसे 14:30।} wholeNumber {पूर्ण संख्या लिखें।} number {संख्या लिखें।} boolean {true या false लिखें।} uuid {UUID लिखें, जैसे 123e4567-e89b-12d3-a456-426614174000।} json {मान्य JSON लिखें, जैसे {json}।} other {मान्य {type} लिखें।}}",

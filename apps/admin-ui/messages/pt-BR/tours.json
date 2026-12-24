@@ -445,7 +445,7 @@
         "text": "Uma olhada no status, na última importação, nos serviços vinculados e nos dados."
       },
       "project-overview-advisor": {
-        "title": "Recomendação",
+        "title": "Recomendações",
         "text": "Sugere os próximos passos e aponta o que vale corrigir neste projeto."
       },
       "project-overview-database": {
@@ -814,7 +814,7 @@
     "project-backup": {
       "project-backup-pitr": {
         "title": "Recuperação point-in-time",
-        "text": "Volte o banco de dados a um momento escolhido dentro da janela de recuperação."
+        "text": "Volta o banco de dados a um momento exato, em plataformas que mantêm um registro contínuo de alterações."
       },
       "project-backup-health": {
         "title": "Saúde dos backups",

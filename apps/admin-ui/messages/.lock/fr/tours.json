@@ -457,7 +457,7 @@
   ],
   "steps.overview.overview-create-first.text": [
     "daee9bd55ebd",
-    "4f87844e4a01"
+    "51e3e5730650"
   ],
   "steps.overview.overview-create-first.title": [
     "f0d3645a3474",
@@ -640,8 +640,8 @@
     "aa1d87ded8e4"
   ],
   "steps.project-backup.project-backup-pitr.text": [
-    "d8fb3ad5bb02",
-    "800031a4ae02"
+    "1b7d4ee231ba",
+    "efb5ed9d3f0a"
   ],
   "steps.project-backup.project-backup-pitr.title": [
     "e7e5ba46b9f2",
@@ -709,7 +709,7 @@
   ],
   "steps.project-connect.project-connect-api-keys.title": [
     "c08f17eb9e11",
-    "b2af93f82822"
+    "38dcb8cd851c"
   ],
   "steps.project-connect.project-connect-copy.text": [
     "a0c932c777e7",
@@ -805,7 +805,7 @@
   ],
   "steps.project-embeddings.project-embeddings-api-key.title": [
     "16f0ee47f993",
-    "aae29063af05"
+    "a0165ac1442e"
   ],
   "steps.project-embeddings.project-embeddings-api-reference.text": [
     "ce40dcc97909",
@@ -957,7 +957,7 @@
   ],
   "steps.project-overview.project-overview-advisor.title": [
     "28da8c1f9ede",
-    "c07c456b2431"
+    "2584a86e30e4"
   ],
   "steps.project-overview.project-overview-anon-key.text": [
     "0060b28ec29e",
@@ -1033,7 +1033,7 @@
   ],
   "steps.project-settings.project-settings-data-access.text": [
     "956844ca9219",
-    "03a9ec9a8af4"
+    "56b25f5e18cf"
   ],
   "steps.project-settings.project-settings-data-access.title": [
     "0ea0a94581f6",
@@ -1085,7 +1085,7 @@
   ],
   "steps.project-shell.project-shell-api-keys.title": [
     "c08f17eb9e11",
-    "b2af93f82822"
+    "38dcb8cd851c"
   ],
   "steps.project-shell.project-shell-nav-auth.text": [
     "c2d0dddeaa67",
@@ -1101,7 +1101,7 @@
   ],
   "steps.project-shell.project-shell-nav-connect.title": [
     "639a40e82b9a",
-    "61d695041034"
+    "8b6625e9633f"
   ],
   "steps.project-shell.project-shell-nav-logs.text": [
     "3a60a0d39831",
@@ -1497,7 +1497,7 @@
   ],
   "steps.shell.shell-sidebar.text": [
     "8021fee33211",
-    "623615a1e580"
+    "47deb8f7a825"
   ],
   "steps.shell.shell-sidebar.title": [
     "3db65f8c2a7d",

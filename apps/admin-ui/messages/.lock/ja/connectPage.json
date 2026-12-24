@@ -49,7 +49,7 @@
   ],
   "apiKeys.inUse": [
     "dd3c7d02da30",
-    "173737d6f610"
+    "93236b6712f8"
   ],
   "apiKeys.keyCopied": [
     "ade215da08b5",
@@ -77,7 +77,7 @@
   ],
   "apiKeys.new": [
     "128da3be89ef",
-    "20e23d2b6ad6"
+    "5f7c5ac74e33"
   ],
   "apiKeys.newServiceKey": [
     "3807677e4fce",
@@ -85,7 +85,7 @@
   ],
   "apiKeys.none": [
     "3472c9702bd1",
-    "f8e1d28c4a8a"
+    "75e473cb512d"
   ],
   "apiKeys.retry": [
     "d8b8392e2c54",
@@ -113,7 +113,7 @@
   ],
   "apiKeys.revokeTitle": [
     "f011193d9b0a",
-    "36e33a25b040"
+    "6646686ea3fd"
   ],
   "apiKeys.revoked": [
     "697393c778b5",
@@ -133,7 +133,7 @@
   ],
   "apiKeys.rotateServiceText": [
     "0873f4a8cafc",
-    "5036aa1217ee"
+    "763c3cd7841d"
   ],
   "apiKeys.rotateServiceTitle": [
     "90e6f9844e4e",
@@ -145,11 +145,11 @@
   ],
   "apiKeys.secretKeyTitle": [
     "34896f670e50",
-    "e196a84b2aa9"
+    "074fd906c593"
   ],
   "apiKeys.secretKeys": [
     "d1512a94eb34",
-    "896dfb899217"
+    "16d81ecbd9d0"
   ],
   "apiKeys.secretKeysText": [
     "b3c4d0380608",
@@ -209,7 +209,7 @@
   ],
   "copiedNoServiceKey": [
     "6d6c48c99c5c",
-    "43feec8a0cc1"
+    "561dc7c45af7"
   ],
   "copiedPlaceholders": [
     "28530180e76f",

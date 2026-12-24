@@ -333,20 +333,20 @@
     },
     "projectBackup": {
       "title": "Backup & Export",
-      "summary": "Die Datenbank auf einen früheren Zeitpunkt zurücksetzen, Backups prüfen und eine vollständige Kopie des Projekts herunterladen.",
+      "summary": "Backups prüfen, ein früheres wiederherstellen und eine vollständige Kopie des Projekts herunterladen.",
       "items": {
-        "1": "Point-in-Time-Wiederherstellung auf jeden Zeitpunkt im Aufbewahrungsfenster",
+        "1": "Ein nächtliches Backup wiederherstellen oder einen genauen Zeitpunkt, sofern die Plattform das anbietet",
         "2": "Zustand der Backups mit einer Wiederherstellungsprüfung auf Knopfdruck",
         "3": "Export: Datenbank, Anmeldenutzer, Speicherdateien und Projektkonfiguration in einem Archiv",
         "4": "Cloud-Backups zum Herunterladen, Löschen oder Wiederherstellen"
       },
       "tips": {
-        "1": "Vor einer Point-in-Time- oder überschreibenden Wiederherstellung wird eine Kopie der aktuellen Datenbank gespeichert.",
+        "1": "Bevor eine Wiederherstellung die aktuelle Datenbank überschreibt, wird eine Kopie gespeichert.",
         "2": "Stellen Sie als neues Projekt wieder her, um alte Daten zu prüfen, ohne das Live-Projekt anzutasten.",
         "3": "Führen Sie nach großen Änderungen „Jetzt prüfen“ aus, um zu bestätigen, dass sich das neueste Backup wiederherstellen lässt."
       },
       "details": {
-        "1": "Diese Seite schützt das Projekt vor Fehlern und Datenverlust. Die Point-in-Time-Wiederherstellung setzt die Datenbank auf den gewählten Zeitpunkt zurück, nachdem Sie zur Bestätigung RESTORE eingegeben haben.",
+        "1": "Diese Seite schützt das Projekt vor Fehlern und Datenverlust. Die Datenbank wird jede Nacht gesichert, und Sie können eines dieser Backups aus der Liste wiederherstellen. Die Wiederherstellung auf einen genauen Zeitpunkt gibt es nur auf Plattformen, die ein fortlaufendes Änderungsprotokoll führen.",
         "2": "„Jetzt prüfen“ stellt das neueste Backup in einer Wegwerf-Datenbank wieder her, vergleicht die Tabellen und verwirft die Kopie; Ihr Projekt bleibt unberührt.",
         "3": "Beim Wiederherstellen über das aktuelle Projekt wird der Projektname abgefragt. Als neues Projekt wiederhergestellt, zählt es zum Projektlimit Ihres Tarifs."
       }

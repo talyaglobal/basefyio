@@ -67,6 +67,7 @@ Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints
 - use case → ユースケース
 - integration, guide, glossary → 連携, ガイド, 用語集
 - AI, coding agent → AI, コーディングエージェント
+- secret key, service key → シークレットキー, serviceキー; feedback button (action) → フィードバックを送る
 - e-mail, link → メール, リンク
 - min, h, s (time) → 分, 時間, 秒
 - Free plan → Freeプラン; free tier → 無料枠

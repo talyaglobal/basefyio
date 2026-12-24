@@ -333,20 +333,20 @@
     },
     "projectBackup": {
       "title": "Copias y exportación",
-      "summary": "Recupera la base de datos a un momento anterior, comprueba las copias y descarga una copia completa del proyecto.",
+      "summary": "Comprueba las copias, restaura una anterior y descarga una copia completa del proyecto.",
       "items": {
-        "1": "Recuperación a un punto en el tiempo, a cualquier momento de la ventana de retención",
+        "1": "Restaurar una copia nocturna, o un momento exacto si la plataforma lo ofrece",
         "2": "Estado de las copias, con una prueba de restauración que puedes ejecutar ahora",
         "3": "Exportación: base de datos, usuarios auth, archivos de Almacenamiento y configuración del proyecto en un solo archivo",
         "4": "Copias en la nube para descargar, eliminar o restaurar"
       },
       "tips": {
-        "1": "Antes de una recuperación o de una restauración que sobrescriba se guarda una copia de la base de datos actual.",
+        "1": "Antes de que una restauración sobrescriba la base de datos actual, se guarda una copia.",
         "2": "Restaura como proyecto nuevo para revisar datos antiguos sin tocar el proyecto en producción.",
         "3": "Ejecuta «Verificar ahora» después de cambios grandes para confirmar que la copia más reciente se restaura."
       },
       "details": {
-        "1": "Esta página protege el proyecto frente a errores y pérdida de datos. La recuperación a un punto en el tiempo rebobina la base de datos al instante que elijas, después de que escribas RESTORE para confirmar.",
+        "1": "Esta página protege el proyecto frente a errores y pérdida de datos. La base de datos se copia cada noche y puedes restaurar una de esas copias desde la lista. La recuperación a un momento exacto solo se ofrece en plataformas que mantienen un registro continuo de cambios.",
         "2": "«Verificar ahora» restaura la copia más reciente en una base de datos desechable, compara las tablas y elimina la copia; tu proyecto no se toca.",
         "3": "Restaurar sobre el proyecto actual pide el nombre del proyecto. Restaurar como proyecto nuevo cuenta para el límite de proyectos de tu plan."
       }

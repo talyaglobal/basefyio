@@ -661,11 +661,11 @@
   ],
   "list.entities": [
     "7fdb3ccec0e0",
-    "2ed3bb60c9af"
+    "5c2067092154"
   ],
   "list.entity": [
     "560750ca8b1d",
-    "4ac77e14e1a8"
+    "c38eac4c40ea"
   ],
   "list.entityBadge": [
     "e577f183b8e8",
@@ -729,7 +729,7 @@
   ],
   "menu.deleteEntity": [
     "9543df3f2d15",
-    "62bbdd86d0ff"
+    "238a1211e8b0"
   ],
   "menu.deleteTable": [
     "c34051351939",
@@ -741,7 +741,7 @@
   ],
   "menu.entity": [
     "6d104599eba4",
-    "da7756cd7160"
+    "1eb848db0ffb"
   ],
   "menu.optionsFor": [
     "79baf5743cef",
@@ -753,7 +753,7 @@
   ],
   "menu.renameEntity": [
     "0e25b574ca83",
-    "5d90d3c2bcb7"
+    "d09d9bc75848"
   ],
   "menu.renameTable": [
     "e546dfe69202",
@@ -841,23 +841,23 @@
   ],
   "renameEntity.done": [
     "aa3463a60903",
-    "4f3864a11a4f"
+    "a9b8032fecb6"
   ],
   "renameEntity.required": [
     "cf487610410c",
-    "2eb842588961"
+    "0d4e8eac868f"
   ],
   "renameEntity.taken": [
     "771a46491436",
-    "0312a3540bac"
+    "6ac0b6fcd61f"
   ],
   "renameEntity.title": [
     "0e25b574ca83",
-    "5d90d3c2bcb7"
+    "d09d9bc75848"
   ],
   "renameEntity.tooLong": [
     "37e2ba4ee2bb",
-    "a0f5e776491c"
+    "527aa59958c8"
   ],
   "renameTable.description": [
     "ca79d33fcb2a",
@@ -901,7 +901,7 @@
   ],
   "start.description": [
     "e247a7194738",
-    "d8853ee51748"
+    "428e748b325d"
   ],
   "start.title": [
     "6129b1d5a722",

@@ -122,7 +122,7 @@
     "disclosure": "提供商、模型和数据区域",
     "keys": "你的 API 密钥",
     "anonKey": "anon 密钥",
-    "serviceKey": "service 密钥",
+    "serviceKey": "服务密钥",
     "copyAnon": "复制 anon 密钥",
     "serviceNote": "请使用<strong>连接 → API 密钥</strong>中的机密密钥；此处不显示服务端密钥。",
     "quickStart": "快速开始",

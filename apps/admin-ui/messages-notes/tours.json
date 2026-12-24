@@ -1,5 +1,7 @@
 {
   "ui": "Buttons and words of the small card of the guided tour. “Account settings” is a page of the dashboard.",
   "ui.progress": "Position of a step, e.g. 3 of 8.",
-  "steps": "Generated from lib/tours/definitions. “title” is the visible label of the control it points at (use the same translation), at most 40 characters; “text” is one short sentence, at most 140 characters."
+  "steps": "Generated from lib/tours/definitions. “title” is the visible label of the control it points at (use the same translation), at most 40 characters; “text” is one short sentence, at most 140 characters.",
+  "steps.project-overview.project-overview-advisor.title": "The name of the section, as in the menu (projectShell nav.advisors).",
+  "steps.project-shell.project-shell-nav-logs.title": "The name of the menu entry (projectShell nav.logs)."
 }

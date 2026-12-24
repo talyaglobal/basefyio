@@ -445,7 +445,7 @@
         "text": "状態、直近のインポート、連携サービス、データの概況をひと目で確認します。"
       },
       "project-overview-advisor": {
-        "title": "アドバイザー",
+        "title": "改善提案",
         "text": "次の手順を提案し、このプロジェクトで直すとよい点を指摘します。"
       },
       "project-overview-database": {
@@ -750,7 +750,7 @@
       },
       "project-connect-api-keys": {
         "title": "APIキー",
-        "text": "ここでキーをコピーします。管理者はキーの差し替えやsecretキーの追加もできます。"
+        "text": "ここでキーをコピーします。管理者はキーの差し替えやシークレットキーの追加もできます。"
       }
     },
     "project-integrations": {
@@ -814,7 +814,7 @@
     "project-backup": {
       "project-backup-pitr": {
         "title": "ポイントインタイムリカバリ",
-        "text": "復旧可能な期間内の任意の時点にデータベースを戻します。"
+        "text": "変更ログを継続的に保存しているプラットフォームで、データベースを特定の時点に戻します。"
       },
       "project-backup-health": {
         "title": "バックアップの状態",

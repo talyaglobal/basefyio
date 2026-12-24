@@ -261,9 +261,12 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
             <History className="h-4 w-4 text-muted-foreground" />
             {t('title')}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('intro')}
-          </p>
+          {/* It says what recovery can do: wrong until the answer is here, and where recovery is not offered. */}
+          {!loading && mode !== 'unavailable' && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t('intro')}
+            </p>
+          )}
         </div>
       </div>
 
