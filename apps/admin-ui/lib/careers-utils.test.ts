@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   applicationsEmptyHint,
-  applicationStatusLabel,
   applicationStatusTone,
   buildApplicationsQuery,
   formatFileSize,
@@ -11,20 +10,19 @@ import {
   isRetentionDue,
   isValidSlug,
   missingFieldsFromDetails,
-  publishHint,
+  joinList,
   missingForPublish,
   postingStatusTone,
   retentionDaysLeft,
-  retentionLabel,
+  retentionDaysUntilDue,
   slugFromTitle,
   totalCount,
 } from './careers-utils';
 
 const NOW = new Date('2026-12-15T12:00:00Z').getTime();
 
-describe('careers labels and tones', () => {
-  it('labels and tones statuses', () => {
-    expect(applicationStatusLabel('INTERVIEW')).toBe('Interview');
+describe('careers tones', () => {
+  it('tones statuses', () => {
     expect(applicationStatusTone('HIRED')).toBe('success');
     expect(applicationStatusTone('REJECTED')).toBe('danger');
     expect(postingStatusTone('PUBLISHED')).toBe('success');
@@ -37,9 +35,9 @@ describe('retention', () => {
     expect(retentionDaysLeft('2027-01-14T12:00:00Z', NOW)).toBe(30);
     expect(isRetentionDue('2026-12-15T11:59:00Z', NOW)).toBe(true);
     expect(isRetentionDue('2026-12-16T00:00:00Z', NOW)).toBe(false);
-    expect(retentionLabel('2026-12-10T00:00:00Z', NOW)).toBe('Due now');
-    expect(retentionLabel('2026-12-16T00:00:00Z', NOW)).toBe('In 1 day');
-    expect(retentionLabel('2027-01-14T12:00:00Z', NOW)).toBe('In 30 days');
+    expect(retentionDaysUntilDue('2026-12-10T00:00:00Z', NOW)).toBeNull();
+    expect(retentionDaysUntilDue('2026-12-16T00:00:00Z', NOW)).toBe(1);
+    expect(retentionDaysUntilDue('2027-01-14T12:00:00Z', NOW)).toBe(30);
   });
   it('treats an invalid date as not due', () => {
     expect(isRetentionDue('nope', NOW)).toBe(false);
@@ -125,28 +123,25 @@ describe('dates and links', () => {
   });
 });
 
-describe('publish hint', () => {
-  it('words the missing fields', () => {
-    expect(publishHint(undefined)).toBe('');
-    expect(publishHint([])).toBe('');
-    expect(publishHint(['location'])).toBe('Add a location before publishing.');
-    expect(publishHint(['location', 'about', 'requirements'])).toBe('Add a location, an about text and the requirements before publishing.');
+describe('lists', () => {
+  it('joins them as English wrote them before', () => {
+    expect(joinList(['a location'], 'en')).toBe('a location');
+    expect(joinList(['a location', 'the title'], 'en')).toBe('a location and the title');
+    expect(joinList(['a location', 'an about text', 'the requirements'], 'en')).toBe('a location, an about text and the requirements');
   });
 });
 
 describe('applicationsEmptyHint', () => {
   it('says to publish a posting when none is published, whatever the switch', () => {
-    expect(applicationsEmptyHint({ accepting: true, publishedPostings: 0 })).toMatch(/No posting is published/);
-    expect(applicationsEmptyHint({ accepting: false, publishedPostings: 0 })).toMatch(/Publish a posting, then turn on/);
+    expect(applicationsEmptyHint({ accepting: true, publishedPostings: 0 })).toBe('nothingPublished');
+    expect(applicationsEmptyHint({ accepting: false, publishedPostings: 0 })).toBe('nothingPublishedAndOff');
   });
 
   it('only asks to turn the switch on when a posting is already published', () => {
-    const hint = applicationsEmptyHint({ accepting: false, publishedPostings: 2 });
-    expect(hint).toMatch(/switched off/);
-    expect(hint).not.toMatch(/Publish a posting/);
+    expect(applicationsEmptyHint({ accepting: false, publishedPostings: 2 })).toBe('off');
   });
 
   it('is the plain waiting message when applying is possible', () => {
-    expect(applicationsEmptyHint({ accepting: true, publishedPostings: 1 })).toMatch(/appear here as soon as someone applies/);
+    expect(applicationsEmptyHint({ accepting: true, publishedPostings: 1 })).toBe('waiting');
   });
 });

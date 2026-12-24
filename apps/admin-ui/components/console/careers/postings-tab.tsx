@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 import { Briefcase, Pencil, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { JobPostingListItem } from '@/lib/careers-types';
-import { employmentTypeLabel, publishHint, workModeLabel } from '@/lib/careers-utils';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner, ErrorState, th, thRight, td, tdRight } from '@/components/console/ui';
 import { timeAgo, formatDateTime } from '@/components/console/format';
-import { PostingStatusBadge } from './shared';
+import { PostingStatusBadge, useCareersText } from './shared';
 import { PostingEditor } from './posting-editor';
 
 export function PostingsTab({
@@ -25,6 +25,8 @@ export function PostingsTab({
   onRetry: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('consoleCareers.postings');
+  const text = useCareersText();
   // `null` closed, 'new' a blank editor, otherwise the id being edited.
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -32,11 +34,11 @@ export function PostingsTab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Drafts are never public. A posting goes live on the careers page when you publish it.
+          {t('intro')}
         </p>
         <Button size="sm" onClick={() => setEditing('new')}>
           <Plus aria-hidden />
-          New posting
+          {t('new')}
         </Button>
       </div>
 
@@ -47,33 +49,33 @@ export function PostingsTab({
       ) : !postings || postings.length === 0 ? (
         <EmptyState
           icon={Briefcase}
-          title="No postings yet"
-          description="Create a posting, fill in the role text, then publish it. Applications are only accepted for published postings."
+          title={t('noneTitle')}
+          description={t('noneDescription')}
         >
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus aria-hidden />
-            New posting
+            {t('new')}
           </Button>
         </EmptyState>
       ) : (
-        <DataTable caption="Job postings">
+        <DataTable caption={t('tableCaption')}>
           <thead className="border-b bg-muted/50">
             <tr>
-              <th className={th}>Posting</th>
-              <th className={th}>Team</th>
-              <th className={th}>Status</th>
-              <th className={thRight}>Applications</th>
-              <th className={thRight}>New</th>
-              <th className={th}>Updated</th>
+              <th className={th}>{t('columns.posting')}</th>
+              <th className={th}>{t('columns.team')}</th>
+              <th className={th}>{t('columns.status')}</th>
+              <th className={thRight}>{t('columns.applications')}</th>
+              <th className={thRight}>{t('columns.new')}</th>
+              <th className={th}>{t('columns.updated')}</th>
               <th className={th}>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('columns.actions')}</span>
               </th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {postings.map((p) => {
-              const hint = p.status === 'DRAFT' ? publishHint(p.missingForPublish) : '';
-              const meta = [employmentTypeLabel(p.employmentType), workModeLabel(p.workMode), p.location]
+              const hint = p.status === 'DRAFT' ? text.publishHint(p.missingForPublish) : '';
+              const meta = [text.employmentType(p.employmentType), text.workMode(p.workMode), p.location]
                 .filter(Boolean)
                 .join(' · ');
               return (
@@ -93,9 +95,9 @@ export function PostingsTab({
                     {timeAgo(p.updatedAt)}
                   </td>
                   <td className={`${td} text-right`}>
-                    <Button variant="outline" size="sm" onClick={() => setEditing(p.id)} aria-label={`Edit ${p.title}`}>
+                    <Button variant="outline" size="sm" onClick={() => setEditing(p.id)} aria-label={t('editLabel', { title: p.title })}>
                       <Pencil aria-hidden />
-                      Edit
+                      {t('edit')}
                     </Button>
                   </td>
                 </tr>

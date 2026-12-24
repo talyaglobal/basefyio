@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "Projects",
+    "description": "{total, plural, one {{shown} of {total} projects · our cost over customer price, projected to month end · buckets measured {ago}} other {{shown} of {total} projects · our cost over customer price, projected to month end · buckets measured {ago}}}",
+    "descriptionEmpty": "Every project on the platform",
+    "loadFailed": "Could not load projects",
+    "csv": "CSV",
+    "refresh": "Refresh",
+    "searchPlaceholder": "Project, team or owner",
+    "filter": {
+      "ALL": "All",
+      "ACTIVE": "Active",
+      "PAUSED": "Deactivated",
+      "DELETED": "Deleted"
+    },
+    "columns": {
+      "project": "Project",
+      "teamOwner": "Team · owner",
+      "plan": "Plan",
+      "database": "Database",
+      "files": "Files",
+      "total": "Total",
+      "buckets": "Buckets",
+      "apiRequests": "API req",
+      "egress": "Egress",
+      "costPrice": "Cost · price"
+    },
+    "loadingDeleted": "Loading the deleted projects…",
+    "deletedFailed": "The deleted projects could not be loaded.",
+    "noMatch": "No projects match.",
+    "totalRow": "{count, plural, one {Total · {count} projects} other {Total · {count} projects}}"
+  },
+  "detail": {
+    "loadFailed": "Could not load the project",
+    "back": "Projects",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · created {date}} other {{slug} · {team} · created {date}}}",
+    "remeasure": "Re-measure",
+    "footprint": "Footprint",
+    "footprintHint": "{database} database · {files} files",
+    "fileStorage": "File storage",
+    "fileStorageHint": "{buckets} buckets · {objects} objects",
+    "ourCost": "Our cost, month",
+    "costSoFar": "{amount} so far · {tier}",
+    "notBillable": "Not billable in this state",
+    "priced": "Priced, month",
+    "teamPays": "Team pays {amount} on {plan}",
+    "noSubscription": "No subscription",
+    "breakdown": {
+      "title": "Cost breakdown",
+      "description": "Calendar month, projected linearly to month end",
+      "line": "Line",
+      "usage": "Usage",
+      "soFar": "Our cost so far",
+      "projected": "Our cost, projected",
+      "priced": "Priced, projected",
+      "total": "Total"
+    },
+    "buckets": {
+      "title": "Buckets",
+      "live": "Measured live just now",
+      "fromPass": "From the storage pass {ago}",
+      "notMeasured": "Not measured yet",
+      "none": "This project has no buckets.",
+      "bucket": "Bucket",
+      "objects": "Objects",
+      "size": "Size",
+      "public": "Public",
+      "private": "Private"
+    },
+    "tables": {
+      "title": "Largest tables",
+      "description": "Database {name} · {size} · measured {ago}",
+      "readFailed": "Could not read table sizes: {error}",
+      "none": "No tables yet.",
+      "table": "Table",
+      "rows": "Rows (est.)",
+      "indexes": "Indexes",
+      "total": "Total"
+    },
+    "team": {
+      "title": "Team",
+      "description": "{count, plural, one {{team} · {count} projects} other {{team} · {count} projects}}",
+      "plan": "Plan: {plan}",
+      "planRenews": "Plan: {plan} · renews {date}",
+      "noPlan": "none"
+    },
+    "role": {
+      "owner": "owner",
+      "admin": "admin",
+      "member": "member"
+    },
+    "planStatus": {
+      "active": "active",
+      "past_due": "past_due",
+      "canceled": "canceled",
+      "trialing": "trialing"
+    },
+    "setup": {
+      "title": "Setup",
+      "dataModel": "Data model",
+      "origin": "Origin",
+      "compute": "Compute",
+      "shared": "Shared",
+      "sharedTier": "Shared · {tier}",
+      "apiRequests": "API requests",
+      "egress": "Egress",
+      "thisMonth": "{value} this month",
+      "deactivated": "Deactivated",
+      "deleted": "Deleted"
+    },
+    "databaseType": {
+      "relational": "relational",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "manual",
+      "branch": "branch"
+    },
+    "history": {
+      "title": "Monthly history",
+      "description": "Closed months from the usage ledger",
+      "none": "No closed months yet.",
+      "month": "Month",
+      "database": "DB",
+      "files": "Files",
+      "api": "API"
+    },
+    "activity": {
+      "title": "Activity",
+      "description": "Who did what, newest first (kept while the project is in the trash)",
+      "none": "No activity recorded.",
+      "when": "When",
+      "who": "Who",
+      "what": "What"
+    }
+  }
+}

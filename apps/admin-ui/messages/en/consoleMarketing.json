@@ -1,0 +1,105 @@
+{
+  "title": "Marketing Agency",
+  "intro": "A brief goes in, Claude writes the post, fal.ai renders the image and the video, ElevenLabs voices the script, and Pubbler distributes it. Every step is reviewed before the next one runs.",
+  "back": "Console",
+  "refresh": "Refresh",
+  "pipeline": {
+    "copy": "Copy · Claude",
+    "visuals": "Visuals · fal.ai",
+    "voice": "Voice · ElevenLabs",
+    "publish": "Publish · Pubbler",
+    "connected": "Connected",
+    "set": "Set {env}"
+  },
+  "status": {
+    "DRAFT": "draft",
+    "GENERATING": "generating",
+    "READY": "ready",
+    "PUBLISHING": "publishing",
+    "PUBLISHED": "published",
+    "FAILED": "failed"
+  },
+  "asset": {
+    "renderedImage": "Rendered image",
+    "kind": {
+      "IMAGE": "image",
+      "VIDEO": "video",
+      "AUDIO": "audio"
+    },
+    "selected": "Selected",
+    "use": "Use this"
+  },
+  "form": {
+    "title": "New campaign",
+    "name": "Campaign name",
+    "optional": "Optional",
+    "channel": "Channel",
+    "briefLabel": "Campaign brief",
+    "briefPlaceholder": "What should this post say? e.g. Announce that Postgres branching is live, aimed at backend developers evaluating us this week.",
+    "language": "Language",
+    "tone": "Tone",
+    "pubblerChannel": "Pubbler channel",
+    "pickChannel": "Pick a Pubbler channel",
+    "noChannels": "No channels loaded",
+    "submit": "Write the campaign",
+    "copyOff": "Copy writing is off: ANTHROPIC_API_KEY is not set on the server."
+  },
+  "campaigns": {
+    "title": "Campaigns",
+    "none": "Nothing yet.",
+    "summary": "{count, plural, one {{channel} · {count} asset} other {{channel} · {count} assets}}",
+    "pick": "Pick a campaign, or write a new one."
+  },
+  "detail": {
+    "deleteLabel": "Delete campaign",
+    "noCopy": "No copy yet.",
+    "rewrite": "Rewrite copy",
+    "renderImage": "Render image",
+    "renderVideo": "Render video",
+    "recordVoiceover": "Record voiceover",
+    "voiceLabel": "Voiceover voice",
+    "defaultVoice": "Default voice",
+    "imagePrompt": "Image prompt",
+    "videoPrompt": "Video prompt",
+    "voiceover": "Voiceover"
+  },
+  "publish": {
+    "title": "Publish",
+    "explanation": "A draft lands in Pubbler for review and is never posted on its own. Publishing now posts to the connected account immediately.",
+    "postType": "Instagram post type",
+    "feedPost": "Feed post",
+    "story": "Story",
+    "sendDraft": "Send draft to Pubbler",
+    "now": "Publish now",
+    "posted": "Pubbler post {id} · {mode}",
+    "mode": {
+      "draft": "draft",
+      "now": "now",
+      "schedule": "schedule"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Publish now",
+    "publishDescription": "This posts to the connected account immediately. There is no undo from here — the post has to be removed in Pubbler or on the platform itself.",
+    "publishConfirm": "Publish now",
+    "deleteTitle": "Delete campaign",
+    "deleteDescription": "Delete \"{name}\" and everything rendered for it?",
+    "deleteConfirm": "Delete"
+  },
+  "toast": {
+    "channelsFailed": "Could not read the Pubbler channel list",
+    "loadFailed": "Could not load the marketing agency",
+    "stepFailed": "That step failed",
+    "briefFirst": "Write a brief first",
+    "written": "Campaign written",
+    "draftCreated": "Draft created in Pubbler",
+    "published": "Published",
+    "deleted": "Campaign deleted",
+    "deleteFailed": "Could not delete the campaign",
+    "rewritten": "Copy rewritten",
+    "imageRendered": "Image rendered",
+    "videoRendered": "Video rendered",
+    "voiceRecorded": "Voiceover recorded",
+    "selectionUpdated": "Selection updated"
+  }
+}

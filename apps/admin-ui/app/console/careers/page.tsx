@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { CareersSummary, JobPostingListItem } from '@/lib/careers-types';
@@ -12,11 +14,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { ApplicationsTab } from '@/components/console/careers/applications-tab';
 import { PostingsTab } from '@/components/console/careers/postings-tab';
-import { errorMessage } from '@/components/console/careers/shared';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').replace(/\/+$/, '');
 
 export default function CareersPage() {
+  const t = useTranslations('consoleCareers.page');
+  const tErrors = useTranslations('errors');
   const [summary, setSummary] = useState<CareersSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [postings, setPostings] = useState<JobPostingListItem[] | null>(null);
@@ -33,7 +36,7 @@ export default function CareersPage() {
       // The sidebar badge follows the same number.
       window.dispatchEvent(new CustomEvent('careers:new-count', { detail: s.newApplications }));
     } catch (err) {
-      setSummaryError(errorMessage(err, 'Could not load the careers summary'));
+      setSummaryError(errorText(err, tErrors, { fallback: t('summaryFailed') }));
     }
   }, []);
 
@@ -43,7 +46,7 @@ export default function CareersPage() {
       setPostings(await api.careers.postings());
       setPostingsError(null);
     } catch (err) {
-      setPostingsError(errorMessage(err, 'Could not load the postings'));
+      setPostingsError(errorText(err, tErrors, { fallback: t('postingsFailed') }));
     } finally {
       setPostingsLoading(false);
     }
@@ -57,20 +60,19 @@ export default function CareersPage() {
   async function toggleAccepting(next: boolean) {
     if (next) {
       const ok = await confirmDialog({
-        title: 'Accept applications',
-        description:
-          'The public careers form starts taking applications, and the CVs and personal details people send are stored until you delete them.',
-        confirmText: 'Turn on',
+        title: t('turnOnDialog.title'),
+        description: t('turnOnDialog.description'),
+        confirmText: t('turnOnDialog.confirm'),
       });
       if (!ok) return;
     }
     setToggling(true);
     try {
       await api.careers.setAccepting(next);
-      toast.success(next ? 'Now accepting applications' : 'Applications are switched off');
+      toast.success(next ? t('nowAccepting') : t('switchedOff'));
       await loadSummary();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not change the setting'));
+      toast.error(errorText(err, tErrors, { fallback: t('settingFailed') }));
     } finally {
       setToggling(false);
     }
@@ -81,25 +83,25 @@ export default function CareersPage() {
   return (
     <div>
       <PageHeader
-        title="Careers"
-        description="Postings and applications. With the switch off, the public form refuses applications."
+        title={t('title')}
+        description={t('description')}
         actions={
           <div className="flex flex-wrap items-center justify-end gap-3">
             <div className="flex items-center gap-2">
               <Switch
                 id="careers-accepting"
-                aria-label="Accepting applications"
+                aria-label={t('accepting')}
                 checked={accepting}
                 disabled={!summary || toggling}
                 onCheckedChange={(v) => void toggleAccepting(v)}
               />
               <label htmlFor="careers-accepting" className="text-sm font-medium">
-                Accepting applications
+                {t('accepting')}
               </label>
             </div>
             <Button variant="outline" size="sm" asChild>
               <a href={`${SITE_URL}/careers`} target="_blank" rel="noopener noreferrer">
-                View public page
+                {t('viewPublic')}
                 <ExternalLink aria-hidden />
               </a>
             </Button>
@@ -117,13 +119,13 @@ export default function CareersPage() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-5">
             <TabsTrigger value="applications">
-              Applications
+              {t('tabApplications')}
               {summary.newApplications > 0 && (
-                <span className="ml-1.5 tabular-nums text-brand-text">{summary.newApplications} new</span>
+                <span className="ml-1.5 tabular-nums text-brand-text">{t('newCount', { count: summary.newApplications })}</span>
               )}
             </TabsTrigger>
             <TabsTrigger value="postings">
-              Postings
+              {t('tabPostings')}
               <span className="ml-1.5 tabular-nums text-muted-foreground">{postings?.length ?? ''}</span>
             </TabsTrigger>
           </TabsList>

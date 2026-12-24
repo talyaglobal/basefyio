@@ -21,16 +21,6 @@ export const APPLICATION_STATUSES: JobApplicationStatus[] = [
   'WITHDRAWN',
 ];
 
-const APPLICATION_LABEL: Record<JobApplicationStatus, string> = {
-  NEW: 'New',
-  REVIEWING: 'Reviewing',
-  INTERVIEW: 'Interview',
-  OFFER: 'Offer',
-  HIRED: 'Hired',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-};
-
 const APPLICATION_TONE: Record<JobApplicationStatus, CareersTone> = {
   NEW: 'brand',
   REVIEWING: 'info',
@@ -41,45 +31,22 @@ const APPLICATION_TONE: Record<JobApplicationStatus, CareersTone> = {
   WITHDRAWN: 'neutral',
 };
 
-export function applicationStatusLabel(s: JobApplicationStatus): string {
-  return APPLICATION_LABEL[s] ?? s;
-}
-
 export function applicationStatusTone(s: JobApplicationStatus): CareersTone {
   return APPLICATION_TONE[s] ?? 'neutral';
 }
 
-const POSTING_LABEL: Record<JobPostingStatus, string> = { DRAFT: 'Draft', PUBLISHED: 'Published', CLOSED: 'Closed' };
-const POSTING_TONE: Record<JobPostingStatus, CareersTone> = { DRAFT: 'neutral', PUBLISHED: 'success', CLOSED: 'danger' };
+export const POSTING_STATUSES: JobPostingStatus[] = ['DRAFT', 'PUBLISHED', 'CLOSED'];
 
-export function postingStatusLabel(s: JobPostingStatus): string {
-  return POSTING_LABEL[s] ?? s;
-}
+const POSTING_TONE: Record<JobPostingStatus, CareersTone> = { DRAFT: 'neutral', PUBLISHED: 'success', CLOSED: 'danger' };
 
 export function postingStatusTone(s: JobPostingStatus): CareersTone {
   return POSTING_TONE[s] ?? 'neutral';
 }
 
-export const EMPLOYMENT_TYPES: Array<{ value: JobEmploymentType; label: string }> = [
-  { value: 'FULL_TIME', label: 'Full-time' },
-  { value: 'PART_TIME', label: 'Part-time' },
-  { value: 'CONTRACT', label: 'Contract' },
-  { value: 'INTERNSHIP', label: 'Internship' },
-];
+// The words for these values are in messages/en/consoleCareers.json (components/console/careers/shared.tsx).
+export const EMPLOYMENT_TYPES: JobEmploymentType[] = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP'];
 
-export const WORK_MODES: Array<{ value: JobWorkMode; label: string }> = [
-  { value: 'REMOTE', label: 'Remote' },
-  { value: 'HYBRID', label: 'Hybrid' },
-  { value: 'ONSITE', label: 'On-site' },
-];
-
-export function employmentTypeLabel(v: JobEmploymentType): string {
-  return EMPLOYMENT_TYPES.find((e) => e.value === v)?.label ?? v;
-}
-
-export function workModeLabel(v: JobWorkMode | null): string {
-  return v ? (WORK_MODES.find((e) => e.value === v)?.label ?? v) : '';
-}
+export const WORK_MODES: JobWorkMode[] = ['REMOTE', 'HYBRID', 'ONSITE'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -95,11 +62,9 @@ export function isRetentionDue(retainUntil: string, now: number = Date.now()): b
   return !Number.isNaN(t) && t <= now;
 }
 
-/** "Due", "Due in 1 day", "Due in 45 days". */
-export function retentionLabel(retainUntil: string, now: number = Date.now()): string {
-  if (isRetentionDue(retainUntil, now)) return 'Due now';
-  const d = retentionDaysLeft(retainUntil, now);
-  return d === 1 ? 'In 1 day' : `In ${d} days`;
+/** Days left until the retention date, or `null` once it is due. */
+export function retentionDaysUntilDue(retainUntil: string, now: number = Date.now()): number | null {
+  return isRetentionDue(retainUntil, now) ? null : retentionDaysLeft(retainUntil, now);
 }
 
 /** URL slug from a title: lower-case ASCII, hyphen separated, at most 120 characters (the column limit). */
@@ -145,27 +110,29 @@ export function formatFileSize(bytes: number | null | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** What is wrong with a field that publishing needs; a key of `fieldError` in the consoleCareers catalog. */
+export type PublishProblem = 'required' | 'location';
+
 /** Field names a failed publish names: the API answers `details: { missing: string[] }`. */
-export function missingFieldsFromDetails(details: unknown): Record<string, string> {
-  const out: Record<string, string> = {};
+export function missingFieldsFromDetails(details: unknown): Record<string, PublishProblem> {
+  const out: Record<string, PublishProblem> = {};
   const missing = (details as { missing?: unknown } | null | undefined)?.missing;
   if (Array.isArray(missing)) {
     missing.forEach((name) => {
       if (typeof name === 'string' && name) {
-        out[name] = name === 'location' ? 'Add a location, or set the work mode to Remote' : 'Required to publish';
+        out[name] = name === 'location' ? 'location' : 'required';
       }
     });
   }
   return out;
 }
 
-/** Hint line for a draft: "Add a location before publishing." */
-export function publishHint(missing: string[] | undefined): string {
-  if (!missing || missing.length === 0) return '';
-  const label = (f: string) => (f === 'about' ? 'an about text' : f === 'location' ? 'a location' : f === 'workMode' ? 'a work mode' : `the ${f}`);
-  const names = missing.map(label);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
-  return `Add ${list} before publishing.`;
+/**
+ * "a, b and c" in the reader's language. English uses the British list style, which has no comma
+ * before "and", as this page has always written it.
+ */
+export function joinList(items: string[], locale: string): string {
+  return new Intl.ListFormat(locale === 'en' ? 'en-GB' : locale, { type: 'conjunction' }).format(items);
 }
 
 /** Publish needs these; mirrors the API rule so the editor can warn before the request. */
@@ -178,16 +145,16 @@ export function missingForPublish(p: {
   about: string;
   responsibilities: string;
   requirements: string;
-}): Record<string, string> {
-  const out: Record<string, string> = {};
+}): Record<string, PublishProblem> {
+  const out: Record<string, PublishProblem> = {};
   const need = (k: keyof typeof p, v: string | null) => {
-    if (!v || !v.trim()) out[k] = 'Required to publish';
+    if (!v || !v.trim()) out[k] = 'required';
   };
   need('title', p.title);
   need('summary', p.summary);
   need('team', p.team);
   if (!(p.location && p.location.trim()) && p.workMode !== 'REMOTE') {
-    out.location = 'Add a location, or set the work mode to Remote';
+    out.location = 'location';
   }
   need('about', p.about);
   need('responsibilities', p.responsibilities);
@@ -222,18 +189,15 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
 
 /**
  * What the empty Applications list should say, from the two facts that decide whether anyone can
- * apply: is any posting published, and is "Accepting applications" on.
+ * apply: is any posting published, and is "Accepting applications" on. A key of `emptyHint` in the
+ * consoleCareers catalog.
  */
-export function applicationsEmptyHint(summary: Pick<CareersSummary, 'accepting' | 'publishedPostings'>): string {
+export function applicationsEmptyHint(
+  summary: Pick<CareersSummary, 'accepting' | 'publishedPostings'>,
+): 'nothingPublished' | 'nothingPublishedAndOff' | 'off' | 'waiting' {
   const published = summary.publishedPostings > 0;
-  if (!published && summary.accepting) {
-    return 'No posting is published, so there is nothing to apply to. Publish a posting in the Postings tab.';
-  }
-  if (!published) {
-    return 'No posting is published and applications are switched off. Publish a posting, then turn on "Accepting applications" above.';
-  }
-  if (!summary.accepting) {
-    return 'Applications are switched off, so visitors cannot apply yet. Turn on "Accepting applications" above.';
-  }
-  return 'New applications appear here as soon as someone applies, and in the notification bell.';
+  if (!published && summary.accepting) return 'nothingPublished';
+  if (!published) return 'nothingPublishedAndOff';
+  if (!summary.accepting) return 'off';
+  return 'waiting';
 }
