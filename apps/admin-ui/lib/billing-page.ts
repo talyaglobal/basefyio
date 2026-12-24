@@ -14,3 +14,11 @@ export function billingAccountForm(account: Partial<Record<string, unknown>> | n
 export function billingIncomplete(results: ReadonlyArray<{ status: 'fulfilled' | 'rejected' }>, needed: readonly number[]): boolean {
   return needed.some((i) => results[i]?.status === 'rejected');
 }
+
+/**
+ * Whether the server refused this read because the role may not see the organization's billing
+ * (403, canViewBilling off). The page then says so instead of showing "No Plan" and a card form (#633).
+ */
+export function billingForbidden(result: PromiseSettledResult<unknown> | undefined): boolean {
+  return result?.status === 'rejected' && (result.reason as { status?: number } | null)?.status === 403;
+}

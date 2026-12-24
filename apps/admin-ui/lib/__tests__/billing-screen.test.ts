@@ -170,6 +170,16 @@ describe('the plan and its alerts', () => {
     expect(textOf(await page())).toContain('Failed payment attempts: 3/3Retry with saved cardUpdate Payment Method & Retry');
   });
 
+  it('tells a role that may not view billing so, with no plan and no card form (#633)', async () => {
+    const refused = async () => { throw Object.assign(new Error('refused'), { status: 403 }); };
+    answer({ subscription: refused, usage: refused, invoices: refused, account: refused, paymentMethod: refused, projectCosts: refused, paymentMethods: refused, limits: refused });
+    const text = textOf(await page());
+    expect(text).toContain('Your role cannot view billing for this organization.');
+    expect(text).not.toContain('Add card');
+    expect(text).not.toContain('No Plan');
+    expect(text).not.toContain('could not be loaded');
+  });
+
   it('names the plan and the date of a scheduled move', async () => {
     answer({ subscription: { id: 's', status: 'ACTIVE', plan: pro, cancelAtPeriodEnd: true, currentPeriodEnd: '2027-01-15T12:00:00Z' } });
     expect(textOf(await page())).toContain('Moves to Free on Jan 15, 2027Resume Subscription');
