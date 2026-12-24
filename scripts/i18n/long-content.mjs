@@ -17,7 +17,7 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const REGISTRY = readJson(path.join(REPO, 'packages/i18n/data/locales.json'));
 const LOCALES = REGISTRY.locales.map((l) => l.code).filter((l) => l !== 'en');
 
-/** Entries of the changelog and the blog are translated from this day on (owner, 2026-12-23); older ones stay English. */
+/** Changelog entries are translated from this day on (owner, 2026-12-23); older ones stay English. Every blog post is translated. */
 export const TRANSLATED_FROM = '2026-12-23';
 
 const SITE = 'apps/website/content/i18n';
@@ -30,7 +30,7 @@ const record = { app: 'website', format: 'record', ext: '.json', ids: false, bas
  */
 export const KINDS = {
   docs: { app: 'website', format: 'markdown', ext: '.mdx', source: 'apps/website/content/docs', base: SITE, ids: true, translate: ['title', 'heading', 'description', 'nav', 'keywords'] },
-  blog: { app: 'website', format: 'markdown', ext: '.mdx', source: 'apps/website/src/content/blog', base: SITE, ids: false, dated: true, translate: ['title', 'description', 'tags'] },
+  blog: { app: 'website', format: 'markdown', ext: '.mdx', source: 'apps/website/src/content/blog', base: SITE, ids: false, translate: ['title', 'description', 'tags'] },
   changelog: { app: 'admin-ui', format: 'markdown', ext: '.md', source: 'apps/admin-ui/content/changelog', base: CHANGELOG, flat: true, ids: false, dated: true, translate: ['title', 'summary'] },
   compare: { ...record, source: 'apps/website/content/records/compare' },
   guides: { ...record, source: 'apps/website/content/records/guides' },
