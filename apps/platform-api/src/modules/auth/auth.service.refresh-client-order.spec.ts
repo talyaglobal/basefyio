@@ -68,3 +68,39 @@ describe('AuthService.refresh client order', () => {
     await expect(svc.refresh(jwt({ azp: 'admin-cli' }))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
+
+describe('AuthService.refresh with a token that names no subject (Keycloak 26 lightweight tokens)', () => {
+  const answer = (access: object, refresh: string) => of({ data: { access_token: jwt(access), refresh_token: refresh, expires_in: 300 } });
+  const setup = (posts: Array<() => unknown>) => {
+    const sent: string[] = [];
+    const http = {
+      post: jest.fn((_url: string, body: string) => {
+        sent.push(new URLSearchParams(body).get('refresh_token') as string);
+        return posts[sent.length - 1]();
+      }),
+    };
+    const keycloak = { getPlatformOAuthClientId: () => 'kolaybase-platform', ensureFullSignInTokens: jest.fn(async () => undefined) };
+    const svc: AuthService = new (AuthService as any)(config, http, keycloak, {}, {}, {}, {}, {}, {});
+    (svc as any).touchLastLogin = jest.fn();
+    return { svc, sent, keycloak };
+  };
+  const token = jwt({ azp: 'admin-cli' });
+
+  it('repairs the client and answers with a full token', async () => {
+    const { svc, sent, keycloak } = setup([() => answer({ exp: 1 }, 'r2'), () => answer({ exp: 1, sub: 'u1' }, 'r3')]);
+    await expect(svc.refresh(token)).resolves.toMatchObject({ accessToken: jwt({ exp: 1, sub: 'u1' }), refreshToken: 'r3' });
+    expect(keycloak.ensureFullSignInTokens).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual([token, 'r2']);
+  });
+
+  it('does not touch the client for a full token', async () => {
+    const { svc, keycloak } = setup([() => answer({ exp: 1, sub: 'u1' }, 'r2')]);
+    await svc.refresh(token);
+    expect(keycloak.ensureFullSignInTokens).not.toHaveBeenCalled();
+  });
+
+  it('keeps what Keycloak sent when the repair fails', async () => {
+    const { svc } = setup([() => answer({ exp: 1 }, 'r2'), () => throwError(() => new Error('down'))]);
+    await expect(svc.refresh(token)).resolves.toMatchObject({ refreshToken: 'r2' });
+  });
+});

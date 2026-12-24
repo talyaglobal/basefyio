@@ -158,7 +158,7 @@ Postgres. See [image pinning](../ops/image-pinning.md).
 | `KEYCLOAK_ADMIN_USER` | `admin` | yes / yes (required) | Master-realm administrator the API uses to create a realm per project. Also the first dashboard login of a fresh install. |
 | `KEYCLOAK_ADMIN_PASSWORD` | `admin` | yes / yes (required) | Its password. |
 | `KEYCLOAK_ADMIN_CLIENT_ID` | `admin-cli` | fixed / fixed | Client used for that admin login. |
-| `KEYCLOAK_HEALTH_URL` | unset (`<KEYCLOAK_URL>/health/ready`) | yes / yes | Readiness URL the health check probes. Keycloak 25 and newer answer on the management port: `http://keycloak:9000/health/ready` (set by `deploy/compose/keycloak-26.yml`). |
+| `KEYCLOAK_HEALTH_URL` | unset (`<KEYCLOAK_URL>/health/ready`, then port 9000 of the same host when that answers 404) | yes / yes | Readiness URL the health check probes. Keycloak 25 and newer answer on the management port: `http://keycloak:9000/health/ready` (set by `deploy/compose/keycloak-26.yml`). Without it both ports are tried, so the check stays right through an upgrade. |
 | `KEYCLOAK_TIMEOUT_AUTH_MS` | `8000` | no / no | Longest wait for Keycloak on sign-in paths (token, refresh, userinfo, logout). A call that gets no answer by then fails with 503 `auth_service_unavailable` and `Retry-After`. |
 | `KEYCLOAK_TIMEOUT_ADMIN_MS` | `10000` | no / no | The same for Keycloak admin API calls (realms, clients, users). |
 | `KEYCLOAK_TIMEOUT_LONG_ADMIN_MS` | `60000` | no / no | The same for realm creation, realm deletion and the partial import of users. |
