@@ -34,8 +34,8 @@ const NAMES_IN_ALERT = 12;
 /** Fewer in the title: the console's alert bar shows it on one line. */
 const NAMES_IN_TITLE = 3;
 
-const AUTO_BACKUP_FAILED = 'Daily auto-backup failed';
-const AUTO_BACKUP_DONE = 'Daily auto-backup completed';
+export const AUTO_BACKUP_FAILED = 'Daily auto-backup failed';
+export const AUTO_BACKUP_DONE = 'Daily auto-backup completed';
 
 /**
  * Only the one question this service asks of Keycloak. Taking it as an

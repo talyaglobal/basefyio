@@ -137,6 +137,13 @@ sign-ups for the MAU limit.
 | API requests and egress | Every request that names a project (its API key or `x-project-id`) through the API, on every path the SDKs use (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`); egress is the response bytes only (uploads and other request bodies are not counted). Counted continuously, written to the database every few hours; reset on the first of each month (UTC). |
 | Monthly active users | Distinct end users of the organization's projects who signed in, refreshed a session or called the API with their user token during the calendar month (UTC); anonymous sign-ins count too. Updated every hour; reset on the first of each month. |
 
+## Usage over time
+
+The dashboard's Overview and the page of a project draw usage per UTC day (7, 30 or 90 days) or per month (12 months):
+requests, traffic (egress), database size, file storage and Functions calls. The days of a month add up to the project's
+month. Daily figures are kept for 13 months; days before the first one are left out, never estimated. Members whose role
+includes billing see it. Endpoints and fields: [billing-api.md](billing-api.md), "Usage over time".
+
 ## Over the API
 
 `GET /api/projects/:id/resources` (dashboard session only) returns what the Overview card

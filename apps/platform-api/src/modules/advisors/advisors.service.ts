@@ -4,7 +4,9 @@ import { ProjectDatabaseService } from '../projects/project-database.service';
 import { StorageService } from '../storage/storage.service';
 import { StorageAccessService } from '../storage/storage-access.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
+import { LAST_SCAN_TTL_SECONDS, lastAdvisorScanKey, type LastAdvisorScan } from './last-scan';
 import {
   ADVISOR_RULES,
   AUTH_BRUTE_FORCE_DISABLED,
@@ -55,6 +57,7 @@ export class AdvisorsService {
     @Optional() private readonly storageAccess?: StorageAccessService,
     @Optional() private readonly prisma?: PrismaService,
     @Optional() private readonly keycloak?: KeycloakAdminService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   /** Platform-side check (#439): sign-in without brute-force protection. Never fails the scan. */
@@ -121,6 +124,8 @@ export class AdvisorsService {
       report = await this.withAuthFindings(projectId, report);
       this.cache.set(key, { at: Date.now(), report });
       this.evictStale();
+      const last: LastAdvisorScan = { at: report.generatedAt, errors: report.counts.error };
+      void this.redis?.set(lastAdvisorScanKey(projectId), JSON.stringify(last), LAST_SCAN_TTL_SECONDS).catch(() => undefined);
       if (report.skippedRules.length) {
         this.logger.warn(
           `Advisors on project ${projectId} skipped ${report.skippedRules.map((s) => s.ruleId).join(', ')}`,

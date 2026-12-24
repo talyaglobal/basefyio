@@ -21,6 +21,8 @@ customer contract.
 | GET | `/api/billing/rates` | public | the standard usage rates: compute tiers per hour, storage per GB-month, egress per GB, API requests per million |
 | GET | `/api/billing/subscription` | session | `?teamId=` — the team's current plan and subscription state |
 | GET | `/api/billing/usage` | session | `?teamId=` — projects, database size, storage, API requests against the plan's limits |
+| GET | `/api/billing/usage-history` | session, or a token with `billing:read` | `?teamId=` (or `all`) or `?projectId=`, `&range=7d\|30d\|90d\|12m` — usage per day or month (see Usage over time below) |
+| GET | `/api/billing/plan-usage` | session, or a token with `billing:read` | `?teamId=` (or `all`) — what is used of each plan limit, per organization, and `resetsAt` |
 | GET | `/api/billing/project-costs` | session | `?teamId=` — the cost report per project |
 | GET | `/api/billing/invoices` | session | `?teamId=` — invoice list |
 | GET | `/api/billing/invoices/:invoiceId/pdf` | session | `?teamId=&type=` — the invoice PDF |
@@ -164,6 +166,36 @@ replaces it with the measured total). API requests and traffic are counted per o
 (`rows`), projects in the trash or deactivated (`inactive`) and the rest (`other`: projects
 permanently deleted or moved to another organization), so `rows + inactive + other = team`.
 
+## Usage over time
+
+`GET /api/billing/usage-history` serves the usage chart of the dashboard's Overview and of a project.
+
+- `teamId` is one organization or `all` for every one of the caller's; `projectId` instead asks for one project.
+  Without a `range` the API answers with `30d` when there are at least seven days of daily figures (or no closed
+  month), else with `12m`.
+- `periods` are the first days of each period (`YYYY-MM-DD`, UTC), oldest first; the last one is still running and
+  includes what is counted but not written to the database yet. `unit` is `day` or `month`.
+- `metrics` holds `requests`, `traffic` (bytes), `database`, `storage` (bytes) and `functions` (calls). Each has
+  `values` (one per period, `null` where nothing is known, never an estimate), `total` (the sum; for a size its latest
+  value), `month` (the running calendar month), `change` against the period before (`null` unless that period has figures
+  for every day; whole days only), and, for organizations, `projects` (the top five with their own `values`) and
+  `other` (all the rest).
+- `dailySince` is the first day with daily figures. Days before it are `null`. `12m` reads the monthly records of
+  billing, plus the running month.
+- A role without `canViewBilling` gets `403`; for `all` such organizations are left out and counted in
+  `hiddenOrganizations`. A project the caller is no member of answers `404`.
+
+The daily figures are rows of `project_usage_days` (one per project and UTC day, kept 13 months). Requests and traffic are
+written in the same transaction that adds them to the month's counters, so the days of a month add up to the project's
+month and a failed write is repeated, never lost or doubled. Sizes are copied every hour from the values billing holds.
+When a project moves, its earlier days stay with the organization it was in, and the day of the
+move counts for the new one. Purging a project deletes its rows.
+
+The Overview's other lists are `GET /api/overview/attention?teamId=` (scope `projects:read`: last backups, imports and
+set-ups that failed, errors of the last advisor scan, projects in the trash with the time they are deleted) and
+`GET /api/overview/activity?teamId=&limit=` (scope `logs:read`: the newest changes across the projects). Both take an
+organization or `all`.
+
 ## Launch pricing
 
 `GET /api/billing/launch-pricing` needs no session or key and answers `Cache-Control: public, max-age=60`:
@@ -218,5 +250,5 @@ curl -s "https://api.basefyio.com/api/billing/usage?teamId=$TEAM_ID" -H "Authori
 | 409 | another card change for the team is in progress |
 | 500 | Stripe is not configured on this installation (`STRIPE_SECRET_KEY` unset); the payment routes need it |
 
-Source: `apps/platform-api/src/modules/billing/billing.controller.ts`, `billing.service.ts`,
+Source: `apps/platform-api/src/modules/billing/billing.controller.ts`, `billing.service.ts`, `usage-history.service.ts`, `usage-days.ts`,
 `usage.service.ts`, `project-costs.service.ts`, `launch-pricing.controller.ts`, `launch-pricing.service.ts`.

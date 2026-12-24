@@ -25,13 +25,16 @@ import { PlanEnforcementService } from './plan-enforcement.service';
 import { PlanGateInterceptor } from './plan-gate.interceptor';
 import { PlanUsageAlertsService } from './plan-usage-alerts.service';
 import { PlanLimitsController } from './plan-limits.controller';
+import { UsageDaysService } from './usage-days.service';
+import { UsageHistoryController } from './usage-history.controller';
+import { UsageHistoryService } from './usage-history.service';
 import { LaunchPricingController } from './launch-pricing.controller';
 import { LaunchPricingAdminController } from './launch-pricing-admin.controller';
 import { LaunchPricingService } from './launch-pricing.service';
 
 @Module({
   imports: [PrismaModule, ObservabilityModule, QueueModule, RedisModule, EmailModule, QuickbooksModule],
-  controllers: [BillingController, PlanLimitsController, LaunchPricingController, LaunchPricingAdminController],
+  controllers: [BillingController, PlanLimitsController, UsageHistoryController, LaunchPricingController, LaunchPricingAdminController],
   providers: [
     BillingService,
     PayPalService,
@@ -39,6 +42,8 @@ import { LaunchPricingService } from './launch-pricing.service';
     // Provided here, not imported: PlatformAlertsModule imports AuthModule, which imports this module.
     PlatformAlertsService,
     UsageService,
+    UsageDaysService,
+    UsageHistoryService,
     QuotaService,
     ProjectCostService,
     BillingScheduler,

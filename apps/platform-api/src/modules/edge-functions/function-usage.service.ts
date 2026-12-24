@@ -2,12 +2,17 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { addDays, dayDate, functionUsageKey, utcDay } from '../billing/usage-days';
 import { FunctionLimits } from './function-limits';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 
 export function usageMonth(now = new Date()): string {
   return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
 }
+
+/** A day's counter outlives it long enough for the pass below to write it even after an outage of two days. */
+const DAY_TTL_SECONDS = 4 * 86_400;
+const DAYS_WRITTEN = 3;
 
 /**
  * Metering of Functions (plan 3.5, Stage 3): calls and compute milliseconds per project and month in the
@@ -18,6 +23,9 @@ export function usageMonth(now = new Date()): string {
  * (`function_invocations_month`, `function_compute_ms_month`) as absolute values: idempotent, so two
  * replicas or a repeated run never double-count, and no existing usage counter or billing pass is touched.
  * No invoice line and no Stripe change (D6).
+ *
+ * Next to the month's counter the same call moves one of the UTC day (`fn:usage:<project>:<YYYYMMDD>:inv`), which
+ * the pass writes to `project_usage_days` for the usage charts, again as an absolute value.
  */
 @Injectable()
 export class FunctionUsageService {
@@ -30,7 +38,11 @@ export class FunctionUsageService {
   ) {}
 
   private key(projectId: string, kind: 'inv' | 'ms', month = usageMonth()): string {
-    return `fn:usage:${projectId}:${month}:${kind}`;
+    return functionUsageKey(projectId, month, kind);
+  }
+
+  private dayKey(projectId: string, day: string): string {
+    return functionUsageKey(projectId, day.replace(/-/g, ''), 'inv');
   }
 
   /** Count one call and say whether it is within the month's quota. A Redis failure admits the call. */
@@ -39,8 +51,11 @@ export class FunctionUsageService {
     try {
       const d = this.redis.durable();
       const k = this.key(projectId, 'inv');
-      const n = await d.incr(k);
+      const dk = this.dayKey(projectId, utcDay());
+      // Sent together: the day costs the call no round trip of its own.
+      const [n, today] = await Promise.all([d.incr(k), d.incr(dk)]);
       if (n === 1) await d.expire(k, 40 * 86_400);
+      if (today === 1) await d.expire(dk, DAY_TTL_SECONDS);
       return n <= limits.invocationsMonth;
     } catch (err) {
       this.logger.warn(`Function quota not checked for ${projectId}: ${(err as Error)?.message ?? err}`);
@@ -84,6 +99,7 @@ export class FunctionUsageService {
   @Cron('*/10 * * * *')
   async flush(now = new Date()): Promise<number> {
     if (!this.gates.serverEnabled() || !this.redis) return 0;
+    await this.writeDays(now);
     const month = usageMonth(now);
     // SCAN, not KEYS: the durable Redis also holds rate limits and deploy slots (LOW-5).
     const keys = await this.redis.durable().scan(`fn:usage:*:${month}:inv`);
@@ -111,5 +127,34 @@ export class FunctionUsageService {
       });
     }
     return written;
+  }
+
+  /** Copy the calls of today and the two days before it into the day rows. Never fails the monthly pass. */
+  private async writeDays(now: Date): Promise<void> {
+    try {
+      const d = this.redis!.durable();
+      for (let back = 0; back < DAYS_WRITTEN; back++) {
+        const day = addDays(utcDay(now), -back);
+        const ids = (await d.scan(this.dayKey('*', day))).map((k) => k.split(':')[2]).filter(Boolean);
+        if (ids.length === 0) continue;
+        const [counts, projects] = await Promise.all([
+          d.mget(...ids.map((id) => this.dayKey(id, day))),
+          this.prisma.project.findMany({ where: { id: { in: ids } }, select: { id: true, teamId: true } }),
+        ]);
+        const teamOf = new Map(projects.map((p) => [p.id, p.teamId]));
+        for (const [i, projectId] of ids.entries()) {
+          const teamId = teamOf.get(projectId);
+          if (!teamId || counts[i] === null) continue;
+          const functionInvocations = BigInt(counts[i]);
+          await this.prisma.projectUsageDay.upsert({
+            where: { projectId_date: { projectId, date: dayDate(day) } },
+            update: { functionInvocations },
+            create: { projectId, date: dayDate(day), teamId, functionInvocations },
+          });
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Daily function calls not written: ${(err as Error)?.message ?? err}`);
+    }
   }
 }

@@ -7,6 +7,7 @@ import { RedisService } from '../redis/redis.service';
 import { MauTracker, mauMonth, previousMauMonth } from './mau-tracker.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { type DayCounts, dayField, parseDayCounters, splitByMonth, sumDays, utcDay, writeUsageDays } from './usage-days';
 
 /** Counters outlive a month so a late reset never loses the tail of a period. */
 const COUNTER_TTL_SECONDS = 35 * 24 * 60 * 60;
@@ -60,6 +61,21 @@ export class UsageService {
   }
 
   /**
+   * A project's counts since the last flush, one field per UTC day and kind (`2026-12-24:api`), so that the
+   * flush knows which day a request belongs to however late it runs. It replaces the two plain keys above,
+   * which are still read and emptied: the previous version writes them while both run during a release.
+   */
+  private projectDaysKey(projectId: string): string {
+    return `usage:days:project:${projectId}`;
+  }
+
+  private async countProjectDay(projectId: string, kind: 'api' | 'bw', by: number, day: string = utcDay()): Promise<void> {
+    const key = this.projectDaysKey(projectId);
+    await this.counters.hincrby(key, dayField(day, kind), by);
+    await this.counters.expire(key, COUNTER_TTL_SECONDS);
+  }
+
+  /**
    * Count one API request against the team and, when the request could be
    * attributed to a project, against that project too — the per-project
    * counter feeds the cost breakdown under Billing.
@@ -68,22 +84,14 @@ export class UsageService {
     const key = this.apiRequestsKey(teamId);
     await this.counters.incr(key);
     await this.counters.expire(key, COUNTER_TTL_SECONDS);
-    if (projectId) {
-      const pkey = this.projectApiRequestsKey(projectId);
-      await this.counters.incr(pkey);
-      await this.counters.expire(pkey, COUNTER_TTL_SECONDS);
-    }
+    if (projectId) await this.countProjectDay(projectId, 'api', 1);
   }
 
   async trackBandwidth(teamId: string, bytes: number, projectId?: string | null): Promise<void> {
     const key = this.bandwidthKey(teamId);
     await this.counters.incrby(key, bytes);
     await this.counters.expire(key, COUNTER_TTL_SECONDS);
-    if (projectId) {
-      const pkey = this.projectBandwidthKey(projectId);
-      await this.counters.incrby(pkey, bytes);
-      await this.counters.expire(pkey, COUNTER_TTL_SECONDS);
-    }
+    if (projectId) await this.countProjectDay(projectId, 'bw', bytes);
   }
 
   async getTeamUsage(teamId: string) {
@@ -156,11 +164,12 @@ export class UsageService {
     if (projectIds.length === 0) return out;
     try {
       const keys = projectIds.flatMap((id) => [this.projectApiRequestsKey(id), this.projectBandwidthKey(id)]);
-      const values = await this.counters.mget(...keys);
+      const [values, days] = await Promise.all([this.counters.mget(...keys), this.pendingProjectDays(projectIds)]);
       projectIds.forEach((id, i) => {
+        const pending = sumDays(days.get(id) ?? new Map());
         out.set(id, {
-          apiRequests: parseInt(values[i * 2] || '0', 10),
-          bandwidthBytes: Number(values[i * 2 + 1] || '0'),
+          apiRequests: parseInt(values[i * 2] || '0', 10) + pending.api,
+          bandwidthBytes: Number(values[i * 2 + 1] || '0') + Number(pending.bw),
         });
       });
     } catch (err: any) {
@@ -168,6 +177,21 @@ export class UsageService {
       this.logger.debug(`Live project counters unavailable: ${err.message}`);
     }
     return out;
+  }
+
+  /** The same counters per UTC day; a project with nothing pending has an empty map. */
+  async pendingProjectDays(projectIds: string[]): Promise<Map<string, DayCounts>> {
+    const hashes = await this.counters.hashes(projectIds.map((id) => this.projectDaysKey(id)));
+    return new Map(projectIds.map((id, i) => [id, parseDayCounters(hashes[i])]));
+  }
+
+  /** What each organization has used since its last flush (the counters getTeamUsage adds). */
+  async getLiveTeamCounters(teamIds: string[]): Promise<Map<string, { apiRequests: number; bandwidthBytes: number }>> {
+    if (teamIds.length === 0) return new Map();
+    const values = await this.counters.mget(...teamIds.flatMap((id) => [this.apiRequestsKey(id), this.bandwidthKey(id)]));
+    return new Map(
+      teamIds.map((id, i) => [id, { apiRequests: parseInt(values[i * 2] || '0', 10), bandwidthBytes: Number(values[i * 2 + 1] || '0') }]),
+    );
   }
 
   /**
@@ -222,37 +246,72 @@ export class UsageService {
       select: { id: true, teamId: true },
     });
     for (const p of projects) {
-      const [api, bw] = await Promise.all([
+      const [api, bw, hash] = await Promise.all([
         this.counters.getdel(this.projectApiRequestsKey(p.id)),
         this.counters.getdel(this.projectBandwidthKey(p.id)),
+        this.counters.takeHash(this.projectDaysKey(p.id)),
       ]);
-      const apiCount = parseInt(api || '0', 10);
-      const bwBytes = BigInt(bw || '0');
-      if (apiCount === 0 && bwBytes === BigInt(0)) continue;
+      const undated = { api: parseInt(api || '0', 10), bw: BigInt(bw || '0') };
+      const days = parseDayCounters(hash);
+      if (undated.api === 0 && undated.bw === BigInt(0) && days.size === 0) continue;
       try {
-        await this.prisma.projectUsage.upsert({
-          where: { projectId: p.id },
-          update: {
-            apiRequestsMonth: { increment: apiCount },
-            bandwidthMonth: { increment: bwBytes },
-            lastCalculatedAt: new Date(),
-            // Only set where a request was actually counted — this is what the
-            // idle sweep reads to decide a project is no longer in use.
-            ...(apiCount > 0 ? { lastRequestAt: new Date() } : {}),
-          },
-          create: {
-            projectId: p.id,
-            teamId: p.teamId,
-            apiRequestsMonth: apiCount,
-            bandwidthMonth: bwBytes,
-            ...(apiCount > 0 ? { lastRequestAt: new Date() } : {}),
-          },
-        });
+        const later = await this.addToProjectMonth(p, undated, days);
+        await this.restoreProjectDays(p.id, later);
       } catch (err) {
         // Taken out of Redis for this write: put them back so the next flush counts them.
-        await this.restoreCounters(this.projectApiRequestsKey(p.id), this.projectBandwidthKey(p.id), apiCount, bwBytes);
+        await this.restoreCounters(this.projectApiRequestsKey(p.id), this.projectBandwidthKey(p.id), undated.api, undated.bw);
+        await this.restoreProjectDays(p.id, days);
         throw err;
       }
+    }
+  }
+
+  /**
+   * Add counts to a project's month and to its days, in one transaction: both or neither.
+   *
+   * @returns the counts of a later month than the row is in, which wait until that month is closed
+   */
+  private addToProjectMonth(p: { id: string; teamId: string }, undated: { api: number; bw: bigint }, days: DayCounts): Promise<DayCounts> {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.projectUsage.findUnique({ where: { projectId: p.id }, select: { periodStart: true } });
+      const { due, later } = splitByMonth(days, monthStartUtc(row?.periodStart ?? new Date()));
+      const dated = sumDays(due);
+      const api = undated.api + dated.api;
+      const bw = undated.bw + dated.bw;
+      // Only set where a request was actually counted — this is what the
+      // idle sweep reads to decide a project is no longer in use.
+      const seen = undated.api + sumDays(days).api > 0 ? { lastRequestAt: new Date() } : {};
+      const update = {
+        apiRequestsMonth: { increment: api },
+        bandwidthMonth: { increment: bw },
+        lastCalculatedAt: new Date(),
+        ...seen,
+      };
+      if (row) {
+        // Only the month that was read: closing it meanwhile matches nothing, and the counts go back.
+        const { count } = await tx.projectUsage.updateMany({ where: { projectId: p.id, periodStart: row.periodStart }, data: update });
+        if (count === 0) throw new Error(`the month of project ${p.id} was closed during the flush`);
+      } else {
+        await tx.projectUsage.upsert({
+          where: { projectId: p.id },
+          update,
+          create: { projectId: p.id, teamId: p.teamId, apiRequestsMonth: api, bandwidthMonth: bw, ...seen },
+        });
+      }
+      await writeUsageDays(tx, { projectId: p.id, teamId: p.teamId }, due);
+      return later;
+    });
+  }
+
+  /** Add counts back to a project's days in Redis; with `sign` -1 take them out. */
+  private async restoreProjectDays(projectId: string, days: DayCounts, sign: 1 | -1 = 1): Promise<void> {
+    try {
+      for (const [day, count] of days) {
+        if (count.api !== 0) await this.countProjectDay(projectId, 'api', sign * count.api, day);
+        if (count.bw !== BigInt(0)) await this.countProjectDay(projectId, 'bw', sign * Number(count.bw), day);
+      }
+    } catch (err: any) {
+      this.logger.error(`Could not ${sign === 1 ? 'restore' : 'reduce'} the daily counters of project ${projectId}: ${err?.message ?? err}`);
     }
   }
 
@@ -438,7 +497,9 @@ export class UsageService {
 
   /** Runs the monthly reset when a usage row still belongs to an earlier month. */
   async catchUpMonthlyReset(now: Date = new Date()): Promise<boolean> {
-    const stale = await this.prisma.teamUsage.count({ where: { periodStart: { lt: monthStartUtc(now) } } });
+    const where = { periodStart: { lt: monthStartUtc(now) } };
+    const [teams, projects] = await Promise.all([this.prisma.teamUsage.count({ where }), this.prisma.projectUsage.count({ where })]);
+    const stale = teams + projects;
     if (stale === 0) return false;
     this.logger.warn(`${stale} usage row(s) still in an earlier month: running the monthly reset now`);
     await this.resetMonthlyCounters(now);
@@ -583,7 +644,7 @@ export class UsageService {
 
   /** Close one project's month; the same guarantees as closeTeamMonth. */
   private async closeProjectMonth(
-    first: { projectId: string; teamId: string; apiRequestsMonth: number; bandwidthMonth: bigint; storageBytes: bigint; dbSizeBytes: bigint },
+    first: { projectId: string; teamId: string; apiRequestsMonth: number; bandwidthMonth: bigint; storageBytes: bigint; dbSizeBytes: bigint; periodStart: Date },
     periodStart: Date,
     periodEnd: Date,
     now: Date,
@@ -592,9 +653,13 @@ export class UsageService {
     let pu = first;
     for (let attempt = 0; attempt < MONTH_CLOSE_ATTEMPTS; attempt++) {
       const pending = await this.readCounters(keys.api, keys.bw);
+      // The days of the closing month only; those of the new one stay for the next flush.
+      const waiting = (await this.pendingProjectDays([pu.projectId])).get(pu.projectId) ?? new Map();
+      const closing: DayCounts = new Map([...waiting].filter(([day]) => day < utcDay(periodEnd)));
+      const dated = sumDays(closing);
       const records = [
-        { metric: 'api_requests', value: BigInt(pu.apiRequestsMonth + pending.api) },
-        { metric: 'bandwidth', value: pu.bandwidthMonth + pending.bw },
+        { metric: 'api_requests', value: BigInt(pu.apiRequestsMonth + pending.api + dated.api) },
+        { metric: 'bandwidth', value: pu.bandwidthMonth + pending.bw + dated.bw },
         { metric: 'storage_bytes', value: pu.storageBytes },
         { metric: 'db_size_bytes', value: pu.dbSizeBytes },
       ];
@@ -619,10 +684,12 @@ export class UsageService {
             periodEnd,
           })),
         });
+        await writeUsageDays(tx, pu, splitByMonth(closing, monthStartUtc(pu.periodStart)).due);
         return true;
       });
       if (closed) {
         await this.subtractCounters(keys.api, keys.bw, pending);
+        await this.restoreProjectDays(pu.projectId, closing, -1);
         return true;
       }
       const fresh = await this.prisma.projectUsage.findUnique({ where: { projectId: pu.projectId } });

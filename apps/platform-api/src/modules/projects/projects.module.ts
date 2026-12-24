@@ -65,6 +65,8 @@ import { InfrastructureModule } from '../infrastructure/infrastructure.module';
 import { StorageModule } from '../storage/storage.module';
 import { FoldersController, TagsController } from './folders-tags.controller';
 import { FoldersTagsService } from './folders-tags.service';
+import { ProjectOverviewController } from './project-overview.controller';
+import { ProjectOverviewService } from './project-overview.service';
 import { ProjectActivityModule } from './project-activity.module';
 import { ProjectExportService } from './project-export.service';
 import { ProjectPitrService } from './project-pitr.service';
@@ -128,6 +130,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     TagsController,
     ProjectBackupsController,
     ProjectBranchesController,
+    ProjectOverviewController,
   ],
   providers: [
     // #331: a project still being set up (or whose setup failed) answers 409 on its routes.
@@ -184,6 +187,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     BackupVerificationService,
     ProjectBranchService,
     ProjectAuthUsersService,
+    ProjectOverviewService,
   ],
   exports: [ProjectsService, ProjectDataService, CollectionService, ProjectDatabaseService, ProjectSleepService],
 })

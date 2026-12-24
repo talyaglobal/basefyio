@@ -59,3 +59,35 @@ d('claim and release', () => {
     expect(await redis.get(key)).toBeNull();
   });
 });
+
+d('hashes of counters', () => {
+  const service = new RedisService({ get: () => url } as any);
+  const key = `hash-test:${Date.now()}`;
+  beforeAll(() => service.onModuleInit());
+  afterAll(async () => {
+    await service.durable().del(key);
+    await service.durable().del(`${key}:b`);
+    service.onApplicationShutdown();
+  });
+
+  it('counts fields, reads several hashes in order, and takes one away in a single step', async () => {
+    const redis = service.durable();
+    expect(await redis.hincrby(key, '2026-12-24:api', 2)).toBe(2);
+    expect(await redis.hincrby(key, '2026-12-24:api', 3)).toBe(5);
+    await redis.hincrby(`${key}:b`, 'x', 1);
+    expect(await redis.hashes([`${key}:b`, `${key}:none`, key])).toEqual([{ x: '1' }, {}, { '2026-12-24:api': '5' }]);
+    expect(await redis.takeHash(key)).toEqual({ '2026-12-24:api': '5' });
+    expect(await redis.takeHash(key)).toEqual({});
+  });
+
+  it('loses and doubles nothing when it is taken while counting goes on', async () => {
+    const redis = service.durable();
+    const taken: Record<string, string>[] = [];
+    await Promise.all([
+      ...Array.from({ length: 200 }, () => redis.hincrby(key, 'n', 1)),
+      ...Array.from({ length: 20 }, () => redis.takeHash(key).then((h) => taken.push(h))),
+    ]);
+    taken.push(await redis.takeHash(key));
+    expect(taken.reduce((sum, h) => sum + Number(h.n ?? 0), 0)).toBe(200);
+  });
+});

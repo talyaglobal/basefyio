@@ -15,6 +15,11 @@ export interface DurableCommands {
   /** Every key matching the pattern, walked with SCAN (never blocks the server like KEYS). */
   scan(pattern: string): Promise<string[]>;
   getdel(key: string): Promise<string | null>;
+  hincrby(key: string, field: string, value: number): Promise<number>;
+  /** The whole hash, removed in the same step; empty when there is none. */
+  takeHash(key: string): Promise<Record<string, string>>;
+  /** Many hashes in one round trip, in the order of the keys. */
+  hashes(keys: string[]): Promise<Record<string, string>[]>;
   /** Sets the key whether or not it exists, and says in the same step whether it is new. */
   claim(key: string, value: string, ttlSeconds: number): Promise<boolean>;
   /** Deletes the key only while it holds this value. */
@@ -121,6 +126,24 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
         return [...found];
       },
       getdel: (key) => RedisService.getdelOn(c(), key),
+      hincrby: (key, field, value) => c().hincrby(key, field, value),
+      takeHash: async (key) => {
+        const res = await c().multi().hgetall(key).del(key).exec();
+        const [err, hash] = res?.[0] ?? [new Error('the transaction was aborted'), null];
+        if (err) throw err;
+        return (hash ?? {}) as Record<string, string>;
+      },
+      hashes: async (keys) => {
+        if (keys.length === 0) return [];
+        const pipe = c().pipeline();
+        for (const key of keys) pipe.hgetall(key);
+        const res = (await pipe.exec()) ?? [];
+        return keys.map((_, i) => {
+          const [err, hash] = res[i] ?? [new Error('no answer'), null];
+          if (err) throw err;
+          return (hash ?? {}) as Record<string, string>;
+        });
+      },
       claim: async (key, value, ttlSeconds) => Number(await c().eval(CLAIM_KEY, 1, key, value, String(ttlSeconds))) === 0,
       release: async (key, value) => {
         await c().eval(RELEASE_KEY, 1, key, value);
