@@ -224,6 +224,10 @@ normal path (plan storage limit, bucket rules, catalog). basefyio-js: `createSig
 { upsert })` and `uploadToSignedUrl(path, token, file)`. See also
 [storage-v1-api.md](storage-v1-api.md).
 
+This route belongs to the Supabase-compatible API: it answers only while that switch is on for the
+project (off by default), and otherwise says so (`The Supabase-compatible API is not enabled for
+this project`). The key must also be allowed to write the object; the anon key alone is not.
+
 ## Resumable uploads
 
 For large files, upload in chunks that survive a dropped connection. Base path

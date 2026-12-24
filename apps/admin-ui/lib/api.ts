@@ -1,3 +1,4 @@
+import { UPLOAD_CHUNK_BYTES } from './upload-limits';
 import { providerTokenHeader } from './provider-token';
 import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
@@ -3938,7 +3939,7 @@ export const api = {
       const sessions = `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/upload-sessions`;
       const session = await request<Session>(sessions, {
         method: 'POST',
-        body: JSON.stringify({ path, size: file.size, contentType: file.type || undefined }),
+        body: JSON.stringify({ path, size: file.size, contentType: file.type || undefined, chunkSize: UPLOAD_CHUNK_BYTES }),
       });
       const report = (uploaded: number) =>
         onProgress?.({ uploaded, total: file.size, percent: file.size === 0 ? 100 : Math.floor((uploaded / file.size) * 100) });

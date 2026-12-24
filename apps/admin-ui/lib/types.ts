@@ -194,6 +194,8 @@ export interface ProjectProvisioning {
 export interface Project {
   /** Single-project read: whether this user may deactivate or delete it (absent on older API). */
   canManage?: boolean;
+  /** Single-project read: whether this user may rename, describe or export it (absent on older API). */
+  canAdminister?: boolean;
   id: string;
   name: string;
   slug: string;

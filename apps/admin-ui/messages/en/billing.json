@@ -3,6 +3,7 @@
   "description": "Manage your subscription, usage, and invoices",
   "reload": "Reload billing",
   "viewOnly": "You can view billing for this team. Only the team owner can change payment or billing settings.",
+  "noAccess": "Your role cannot view billing for this organization. An owner can turn on the billing view permission for your role.",
   "availability": "Platform availability this month: <value>{percent} %</value> · <link>status page</link>",
   "loadFailed": {
     "message": "Part of your billing information could not be loaded, so the plan or card shown here may be incomplete.",

@@ -140,4 +140,23 @@ describe('project administrator actions (#634, #635)', () => {
       expect(queue.add).toHaveBeenCalled();
     });
   });
+
+  describe('GET /projects/:id says who may rename, describe and export', () => {
+    async function canAdminister(role: string, userId: string) {
+      const svc = buildProjects(role);
+      svc.prisma.project.findFirst = jest.fn(async () => ({ ...ROW, status: 'ACTIVE' }));
+      svc.prisma.projectActivityLog = { findFirst: jest.fn(async () => null) };
+      svc.config = { get: () => undefined };
+      return (await svc.findOne('p1', userId)).canAdminister;
+    }
+
+    it('follows the switch: everyone while off, project administrators while enforced', async () => {
+      delete process.env.PROJECT_ADMIN_ACTIONS_ENFORCED;
+      expect(await canAdminister('MEMBER', 'someone')).toBe(true);
+      process.env.PROJECT_ADMIN_ACTIONS_ENFORCED = 'enforce';
+      expect(await canAdminister('MEMBER', 'someone')).toBe(false);
+      expect(await canAdminister('MEMBER', 'creator')).toBe(true);
+      expect(await canAdminister('ADMIN', 'someone')).toBe(true);
+    });
+  });
 });
