@@ -100,6 +100,20 @@ Unter den Anzeigen sagt je Limit eine Zeile, was beim Erreichen heute passiert, 
 
 Eine Anzeige für ein Limit ohne Obergrenze sagt *Unbegrenzt*, und dafür wird keine Zeile geschrieben. Eine Karte **Funktionen** unter den Anzeigen zeigt je Projekt mit aktiven Funktionen die in diesem Monat getätigten Aufrufe im Verhältnis zum Tarif. **Upgraden** öffnet „Abrechnung“. Die Werte kommen von `GET /api/billing/usage?teamId=` und der Rollout-Modus jedes Limits von `GET /api/billing/limits?teamId=`, beide mit einer Dashboard-Sitzung.
 
+## Nutzung im Zeitverlauf \{#usage-over-time\}
+
+Die **Übersicht** im Dashboard zeigt die Nutzung über 7, 30 oder 90 Tage oder 12 Monate, für eine Organisation oder für alle Ihre Organisationen: Anfragen, Traffic (Egress), Datenbankgröße, Dateispeicher und, wo sie genutzt werden, Funktionsaufrufe. Die Seite eines Projekts zeigt dasselbe Diagramm für dieses Projekt.
+
+- **Tage sind UTC-Tage.** Die Werte sind dieselben, die für die Tariflimits gelten: Die Tage eines Monats ergeben zusammen, was das Projekt in diesem Monat genutzt hat. Der laufende Tag ist enthalten und heller dargestellt.
+- **Größen werden nicht addiert.** Datenbankgröße und Dateispeicher zeigen die letzte Messung jedes Tages.
+- **Wie weit zurück.** Tageswerte werden 13 Monate aufbewahrt. Tage vor der ersten Aufzeichnung fehlen und werden nie geschätzt; das Diagramm nennt, seit wann es Werte hat. Frühere Monate stehen unter **12 Monate** und stammen aus den monatlichen Aufzeichnungen.
+- **Vergleich mit dem Zeitraum davor.** Der Prozentwert erscheint nur, wenn der Zeitraum davor Werte für jeden Tag hat. Der laufende Tag fließt nicht in den Vergleich ein.
+- **Wer sie sieht.** Mitglieder, deren Rolle die Abrechnung umfasst. Andere sehen die Übersicht ohne die Abschnitte zu Nutzung und Tarif.
+
+Wird ein Projekt endgültig gelöscht, werden auch seine Tageswerte entfernt. Die monatlichen Aufzeichnungen der Organisation bleiben erhalten.
+
 ## Über die API \{#over-the-api\}
 
 `GET /api/projects/{id}/resources` (nur Dashboard-Sitzung) gibt zurück, was die Karte in der Übersicht zeigt: `region`, `compute` (`mode`: `shared` oder `dedicated`, mit `vcpu` und `memoryGb` bei einem dedizierten Container), `plan`, `uncapped` sowie `database` und `storage`, jeweils mit `projectBytes`, `organizationBytes`, `limitBytes` (`null` = keine Obergrenze) und `measuredAt`.
+
+`GET /api/billing/usage-history?teamId=&range=` liefert das Diagramm: `teamId` ist eine Organisation oder `all` (oder übergeben Sie stattdessen `projectId`), `range` ist `7d`, `30d`, `90d` oder `12m`. `GET /api/billing/plan-usage?teamId=` liefert, wie viel von jedem Limit genutzt ist. Beide akzeptieren eine Dashboard-Sitzung oder ein Token mit `billing:read`.

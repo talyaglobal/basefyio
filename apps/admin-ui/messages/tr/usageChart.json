@@ -1,0 +1,39 @@
+{
+  "title": "Kullanım",
+  "perDay": "Günlük (UTC)",
+  "perMonth": "Aylık (UTC)",
+  "loading": "Kullanım yükleniyor",
+  "rangeLabel": "Dönem",
+  "range": {
+    "7d": "7 gün",
+    "30d": "30 gün",
+    "90d": "90 gün",
+    "12m": "12 ay"
+  },
+  "metricLabel": "Gösterilecek değer",
+  "metric": {
+    "requests": "İstekler",
+    "traffic": "Trafik",
+    "database": "Veritabanı",
+    "storage": "Depolama",
+    "functions": "Fonksiyonlar"
+  },
+  "month": "Bu ay {value}",
+  "latest": "Son ölçülen boyut",
+  "unknown": "Henüz ölçülmedi",
+  "compared": "{period} dönemine göre {change}. Bugün dahil değildir.",
+  "comparedMonths": "{period} dönemine göre {change}. İçinde bulunulan ay dahil değildir.",
+  "comparedSize": "{date} ölçümüne göre {change}.",
+  "since": "Günlük değerler {date} tarihinden beri tutuluyor.",
+  "few": "{unit, select, month {Grafik, en az {count} aylık veri olunca görünür.} other {Grafik, en az {count} günlük veri olunca görünür.}}",
+  "none": "Bu dönemde kullanım yok.",
+  "hidden": "{org, select, organization {{count, plural, one {# organizasyon dahil değil, çünkü oradaki rolünüz kullanımı göstermiyor.} other {# organizasyon dahil değil, çünkü oradaki rolünüz kullanımı göstermiyor.}}} other {{count, plural, one {# ekip dahil değil, çünkü oradaki rolünüz kullanımı göstermiyor.} other {# ekip dahil değil, çünkü oradaki rolünüz kullanımı göstermiyor.}}}}",
+  "soFar": "{date}, şu ana kadar",
+  "others": "Diğer projeler",
+  "asTable": "Tablo olarak göster",
+  "asChart": "Grafik olarak göster",
+  "day": "Gün (UTC)",
+  "monthColumn": "Ay (UTC)",
+  "failed": "Kullanım yüklenemedi.",
+  "retry": "Tekrar dene"
+}

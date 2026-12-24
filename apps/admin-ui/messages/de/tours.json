@@ -144,6 +144,10 @@
         "title": "Kennzahlen",
         "text": "Jede Karte zeigt eine Anzahl; wählen Sie eine für die zugehörige Seite."
       },
+      "overview-usage": {
+        "title": "Nutzung",
+        "text": "Anfragen, Traffic und Größen im Zeitverlauf: Wählen Sie einen Wert, um ihn im Diagramm zu sehen."
+      },
       "overview-recent": {
         "title": "Neueste Projekte",
         "text": "Zuletzt aktualisierte Projekte für schnellen Zugriff."

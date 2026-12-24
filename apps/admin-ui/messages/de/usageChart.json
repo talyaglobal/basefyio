@@ -1,0 +1,39 @@
+{
+  "title": "Nutzung",
+  "perDay": "Pro Tag (UTC)",
+  "perMonth": "Pro Monat (UTC)",
+  "loading": "Nutzung wird geladen",
+  "rangeLabel": "Zeitraum",
+  "range": {
+    "7d": "7 Tage",
+    "30d": "30 Tage",
+    "90d": "90 Tage",
+    "12m": "12 Monate"
+  },
+  "metricLabel": "Angezeigter Wert",
+  "metric": {
+    "requests": "Anfragen",
+    "traffic": "Traffic",
+    "database": "Datenbank",
+    "storage": "Speicher",
+    "functions": "Funktionen"
+  },
+  "month": "{value} diesen Monat",
+  "latest": "Zuletzt gemessen",
+  "unknown": "Noch nicht gemessen",
+  "compared": "{change} gegenüber dem Zeitraum {period}. Der heutige Tag zählt nicht mit.",
+  "comparedMonths": "{change} gegenüber dem Zeitraum {period}. Der laufende Monat zählt nicht mit.",
+  "comparedSize": "{change} seit {date}.",
+  "since": "Tageswerte gibt es seit dem {date}.",
+  "few": "{unit, select, month {Das Diagramm erscheint, sobald Werte für {count} Monate vorliegen.} other {Das Diagramm erscheint, sobald Werte für {count} Tage vorliegen.}}",
+  "none": "Keine Nutzung in diesem Zeitraum.",
+  "hidden": "{org, select, organization {{count, plural, one {# Organisation ist nicht enthalten, weil Ihre Rolle dort keinen Einblick in die Nutzung gibt.} other {# Organisationen sind nicht enthalten, weil Ihre Rolle dort keinen Einblick in die Nutzung gibt.}}} other {{count, plural, one {# Team ist nicht enthalten, weil Ihre Rolle dort keinen Einblick in die Nutzung gibt.} other {# Teams sind nicht enthalten, weil Ihre Rolle dort keinen Einblick in die Nutzung gibt.}}}}",
+  "soFar": "{date}, bisher",
+  "others": "Andere Projekte",
+  "asTable": "Als Tabelle anzeigen",
+  "asChart": "Als Diagramm anzeigen",
+  "day": "Tag (UTC)",
+  "monthColumn": "Monat (UTC)",
+  "failed": "Die Nutzung konnte nicht geladen werden.",
+  "retry": "Erneut versuchen"
+}

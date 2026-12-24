@@ -41,6 +41,56 @@
       "none": "Aucun projet le mois dernier"
     }
   },
+  "listFailed": "Vos projets n’ont pas pu être chargés.",
+  "retry": "Réessayer",
+  "attention": {
+    "title": "À traiter",
+    "loading": "Vérification de vos projets",
+    "none": "Rien ne demande votre attention.",
+    "failed": "Cette vérification n’a pas pu être chargée.",
+    "setup_failed": "La mise en place de <b>{project}</b> a échoué",
+    "backup_failed": "La dernière sauvegarde automatique de <b>{project}</b> a échoué",
+    "backup_check_failed": "La dernière sauvegarde de <b>{project}</b> n’a pas passé la vérification",
+    "import_failed": "Le dernier import dans <b>{project}</b> a échoué",
+    "advisor_errors": "La page Conseils a trouvé {count, plural, one {# erreur} many {# d’erreurs} other {# erreurs}} dans <b>{project}</b>",
+    "trash": "<b>{project}</b> est dans la corbeille et sera supprimé définitivement",
+    "nearLimit": "{metric} : <b>{name}</b> a utilisé {percent} % de la limite",
+    "atLimit": "{metric} : <b>{name}</b> a atteint la limite",
+    "all": "Tout afficher ({count})",
+    "fewer": "Afficher moins",
+    "listed": "Les {shown} premiers éléments sur {count} sont affichés."
+  },
+  "plan": {
+    "title": "Utilisation de l’offre",
+    "loading": "Chargement des limites de l’offre",
+    "ofPlan": "Ce mois-ci, par rapport aux limites de l’offre {plan}",
+    "ofPlans": "{org, select, organization {La limite la plus proche de chaque organisation, ce mois-ci} other {La limite la plus proche de chaque équipe, ce mois-ci}}",
+    "noLimit": "Aucune limite",
+    "resets": "Les compteurs mensuels repartent de zéro le {date} (UTC).",
+    "billing": "Facturation",
+    "usage": "Toutes les limites",
+    "failed": "Les limites de l’offre n’ont pas pu être chargées.",
+    "all": "Tout afficher ({count})",
+    "fewer": "Afficher moins",
+    "metric": {
+      "api_requests": "Requêtes API",
+      "bandwidth": "Bande passante",
+      "database": "Taille de la base",
+      "storage": "Stockage de fichiers",
+      "mau": "Utilisateurs actifs mensuels"
+    }
+  },
+  "busiest": {
+    "title": "Projets les plus actifs",
+    "largest": "Projets les plus volumineux"
+  },
+  "activity": {
+    "title": "Activité récente",
+    "description": "Modifications dans vos projets",
+    "loading": "Chargement de l’activité récente",
+    "none": "Aucune modification ces 30 derniers jours.",
+    "failed": "L’activité récente n’a pas pu être chargée."
+  },
   "creation": {
     "title": "Création de projets",
     "description": "6 derniers mois",

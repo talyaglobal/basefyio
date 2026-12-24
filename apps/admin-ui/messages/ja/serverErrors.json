@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "このプロジェクトでは関数が有効になっていません。",
   "FUNCTIONS_PLAN_REQUIRED": "このチームのプランには関数が含まれていません。",
   "INVALID_RANGE": "rangeは1h、24h、7d、14dのいずれかにしてください。",
+  "USAGE_RANGE_INVALID": "rangeには7d、30d、90d、12mのいずれかを指定してください。",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "qは{max, number}文字までです",
   "FUNCTION_MEMBER_REQUIRED": "ログインしているチームメンバーである必要があります。",
   "FUNCTION_ROLE": "お使いのロールでは、このプロジェクトの関数やシークレットを変更できません（「データベースパスワードの再設定」権限が必要です）。",

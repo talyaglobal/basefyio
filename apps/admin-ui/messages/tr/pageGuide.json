@@ -21,20 +21,23 @@
       "summary": "Projelerinizin ve ekip etkinliğinin özeti; ilgilenilmesi gereken yerlere kısayollarla.",
       "items": {
         "1": "Proje, etkin proje, ekip üyesi ve bu ay oluşturulan proje toplamları",
-        "2": "Son 6 ayın “Proje oluşturma” grafiği ve “Duruma göre” grafiği",
-        "3": "Son güncellemeye göre sıralı “Son projeler”",
-        "4": "Tüm ekiplerinizdeki projeleri bulan bir arama kutusu",
-        "5": "“Yeni proje” ve “Sheet to App” düğmeleri"
+        "2": "“İlgilenmeniz gerekenler”: başarısız yedekler, içe aktarmalar ve kurulumlar, Öneriler bölümündeki hatalar, %80 ve üzerindeki plan limitleri, silinmek üzere olan projeler",
+        "3": "7, 30 veya 90 günlük ya da 12 aylık kullanım: istekler, trafik, veritabanı, depolama ve fonksiyon çağrıları, en yoğun projelerinizle birlikte",
+        "4": "Her plan limitinin bu ayki kullanımı ve projelerinizdeki son değişiklikler",
+        "5": "“Son projeler”, son 6 ayın “Proje oluşturma” grafiği ve “Duruma göre” grafiği",
+        "6": "Tüm ekiplerinizdeki projeler için bir arama kutusu, “Yeni proje” ve “Sheet to App” düğmeleri"
       },
       "tips": {
         "1": "Her istatistik kartı bir bağlantıdır: eşleşen projeleri görmek için açın.",
         "2": "Proje listesini o duruma göre filtrelenmiş açmak için “Duruma göre” grafiğindeki bir çubuğa tıklayın.",
-        "3": "Tek bir ekip ile tümü arasında geçiş yapmak için ekip menüsünü kullanın."
+        "3": "Tek bir ekip ile tümü arasında geçiş yapmak için ekip menüsünü kullanın.",
+        "4": "Grafikte görmek için kullanım grafiğinin üstündeki bir değeri seçin; hangi projelerden geldiğini görmek için bir çubuğun üzerine gelin."
       },
       "details": {
-        "1": "Genel bakış, girişten sonraki ilk sayfadır. İki soruyu hızlıca yanıtlar: kaç projeniz var ve hangi durumdalar, son zamanlarda ne değişti.",
+        "1": "Genel bakış, girişten sonraki ilk sayfadır. Üç soruyu hızlıca yanıtlar: ilgilenmeniz gereken bir şey var mı, projelerinizin kullanımı ne kadar, son zamanlarda ne değişti.",
         "2": "Sayılar sayfanın üstündeki menüde seçilen ekibe göre değişir. “Tüm ekipler” seçiliyken üyesi olduğunuz bütün ekipler toplanır.",
-        "3": "Bu sayfadaki hiçbir şey veriyi değiştirmez. “Yeni proje” proje oluşturma penceresini açar; diğer her şey ayrıntıların bulunduğu sayfaya götürür."
+        "3": "Bu sayfadaki hiçbir şey veriyi değiştirmez. “Yeni proje” proje oluşturma penceresini açar; diğer her şey ayrıntıların bulunduğu sayfaya götürür.",
+        "4": "Kullanım UTC günlerine göre sayılır. Günlük değerler tutulmaya başlamadan önceki günler grafikte yer almaz; kapanmış aylar “12 ay” altındadır. Faturalandırmaya erişimi olmayan bir rol, sayfayı kullanım ve plan bölümleri olmadan görür."
       }
     },
     "projects": {
@@ -138,7 +141,8 @@
         "2": "Son yedek, son içe aktarma, bağlı entegrasyonlar ve veri özeti",
         "3": "Kaynaklar: plan, bölge, işlem gücü, veritabanı boyutu ve dosya depolama",
         "4": "Her biri kopyalama düğmeli veritabanı host’u, auth realm ve anon anahtarı",
-        "5": "Sıradaki faydalı adım için Öneriler bölümündeki ipuçları"
+        "5": "Sıradaki faydalı adım için Öneriler bölümündeki ipuçları",
+        "6": "Bu projenin 7, 30 veya 90 günlük ya da 12 aylık kullanımı"
       },
       "tips": {
         "1": "Yeniden adlandırmak için proje adına tıklayın.",

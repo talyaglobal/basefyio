@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "इस प्रोजेक्ट के लिए फ़ंक्शन चालू नहीं हैं।",
   "FUNCTIONS_PLAN_REQUIRED": "इस टीम के प्लान में फ़ंक्शन शामिल नहीं हैं।",
   "INVALID_RANGE": "range 1h, 24h, 7d या 14d होनी चाहिए।",
+  "USAGE_RANGE_INVALID": "range 7d, 30d, 90d या 12m होना चाहिए।",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q ज़्यादा से ज़्यादा {max, number} कैरेक्टर का हो सकता है",
   "FUNCTION_MEMBER_REQUIRED": "साइन इन किए हुए टीम सदस्य का होना ज़रूरी है।",
   "FUNCTION_ROLE": "आपका रोल इस प्रोजेक्ट के फ़ंक्शन या सीक्रेट नहीं बदल सकता (इसके लिए “डेटाबेस पासवर्ड रीसेट करना” अनुमति चाहिए)।",

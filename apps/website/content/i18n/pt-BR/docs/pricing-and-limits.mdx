@@ -100,6 +100,20 @@ Abaixo dos medidores, uma linha por limite diz o que acontece no limite hoje, co
 
 Um medidor de um limite sem teto mostra *Ilimitado*, e nenhuma linha é escrita para ele. Um cartão **Funções** abaixo dos medidores mostra as chamadas feitas neste mês por cada projeto com as Funções ativadas, em relação ao plano. **Subir de plano** abre o Faturamento. Os números vêm de `GET /api/billing/usage?teamId=` e o modo de liberação de cada limite de `GET /api/billing/limits?teamId=`, ambos com uma sessão do painel.
 
+## Uso ao longo do tempo \{#usage-over-time\}
+
+A **Visão geral** do painel mostra o uso em 7, 30 ou 90 dias ou 12 meses, de uma organização ou de todas as suas: requisições, tráfego (de saída), tamanho do banco de dados, armazenamento de arquivos e, onde são usadas, chamadas de funções. A página de um projeto mostra o mesmo gráfico para esse projeto.
+
+- **Os dias são dias UTC.** Os números são os mesmos que valem para os limites do plano: os dias de um mês somam o que o projeto usou naquele mês. O dia em andamento é incluído e aparece mais claro.
+- **Os tamanhos não são somados.** O tamanho do banco de dados e o armazenamento de arquivos mostram a última medição de cada dia.
+- **Até onde vai.** Os dados diários são mantidos por 13 meses. Os dias anteriores ao primeiro registro ficam de fora, nunca são estimados, e o gráfico informa desde quando há dados. Os meses anteriores estão em **12 meses**, a partir dos registros mensais.
+- **Comparação com o período anterior.** A porcentagem só aparece quando o período anterior tem dados de todos os dias. O dia em andamento não entra na comparação.
+- **Quem vê.** Membros cuja função inclui o faturamento. Os demais veem a Visão geral sem as seções de uso e de plano.
+
+Excluir definitivamente um projeto remove os dados diários dele. Os registros mensais da organização permanecem.
+
 ## Pela API \{#over-the-api\}
 
 `GET /api/projects/{id}/resources` (somente com sessão do painel) retorna o que o cartão da Visão geral mostra: `region`, `compute` (`mode`: `shared` ou `dedicated`, com `vcpu` e `memoryGb` para um contêiner dedicado), `plan`, `uncapped`, e `database` e `storage`, cada um com `projectBytes`, `organizationBytes`, `limitBytes` (`null` = sem teto) e `measuredAt`.
+
+`GET /api/billing/usage-history?teamId=&range=` retorna o gráfico: `teamId` é uma organização ou `all` (ou passe `projectId` no lugar) e `range` é `7d`, `30d`, `90d` ou `12m`. `GET /api/billing/plan-usage?teamId=` retorna quanto foi usado de cada limite. Ambos aceitam uma sessão do painel ou um token com `billing:read`.

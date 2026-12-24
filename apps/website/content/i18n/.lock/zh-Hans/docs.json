@@ -770,8 +770,8 @@
   }
  },
  "pricing-and-limits": {
-  "source": "c38d43fedc73",
-  "translation": "f97188a168a8",
+  "source": "d70266104259",
+  "translation": "3231828ceda3",
   "parts": {
    "front matter: title": "ab6c35ee300d",
    "front matter: heading": "bc018a3cf3d8",
@@ -787,7 +787,8 @@
    "#billing-renewals-and-taxes": "a7a97b8608fc",
    "#how-often-usage-is-measured": "8a8c29a06b93",
    "#usage-page": "8d1d529c3b35",
-   "#over-the-api": "786f455fb20f"
+   "#usage-over-time": "becc13bb964e",
+   "#over-the-api": "3f009ba635af"
   }
  },
  "projects": {

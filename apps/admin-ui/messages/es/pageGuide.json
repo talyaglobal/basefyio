@@ -21,20 +21,23 @@
       "summary": "Un resumen de tus proyectos y de la actividad del equipo, con atajos a lo que necesita atención.",
       "items": {
         "1": "Totales de proyectos, proyectos activos, miembros del equipo y proyectos creados este mes",
-        "2": "Gráfico «Creación de proyectos» de los últimos 6 meses y gráfico «Por estado»",
-        "3": "«Proyectos recientes», ordenados por última actualización",
-        "4": "Un cuadro de búsqueda que encuentra proyectos en todos tus equipos",
-        "5": "Los botones «Nuevo proyecto» y «Sheet to App»"
+        "2": "«Requiere atención»: copias de seguridad, importaciones y configuraciones fallidas, errores de Asesores, límites del plan al 80 % o más y proyectos a punto de eliminarse",
+        "3": "Uso en 7, 30 o 90 días o 12 meses: solicitudes, tráfico, base de datos, almacenamiento y llamadas a funciones, además de tus proyectos con más actividad",
+        "4": "El uso de cada límite del plan este mes y los últimos cambios en tus proyectos",
+        "5": "«Proyectos recientes», el gráfico «Creación de proyectos» de los últimos 6 meses y el gráfico «Por estado»",
+        "6": "Un cuadro de búsqueda para los proyectos de todos tus equipos y los botones «Nuevo proyecto» y «Sheet to App»"
       },
       "tips": {
         "1": "Cada tarjeta de estadísticas es un enlace: ábrela para ver los proyectos correspondientes.",
         "2": "Haz clic en una barra del gráfico «Por estado» para abrir la lista de proyectos filtrada por ese estado.",
-        "3": "Usa el menú de equipo para alternar entre un equipo y todos."
+        "3": "Usa el menú de equipo para alternar entre un equipo y todos.",
+        "4": "Selecciona un dato encima del gráfico de uso para verlo en él; señala una barra para ver de qué proyectos viene."
       },
       "details": {
-        "1": "Resumen es la primera página tras iniciar sesión. Responde rápido a dos preguntas: cuántos proyectos tienes y en qué estado, y qué ha cambiado recientemente.",
+        "1": "Resumen es la primera página tras iniciar sesión. Responde rápido a tres preguntas: si algo requiere tu atención, cuánto usan tus proyectos y qué ha cambiado recientemente.",
         "2": "Las cifras siguen el equipo elegido en el menú de la parte superior de la página. Con «Todos los equipos» seleccionado, suman todos los equipos a los que perteneces.",
-        "3": "Nada en esta página modifica datos. «Nuevo proyecto» abre el diálogo de creación; todo lo demás lleva a la página con los detalles."
+        "3": "Nada en esta página modifica datos. «Nuevo proyecto» abre el diálogo de creación; todo lo demás lleva a la página con los detalles.",
+        "4": "El uso se cuenta en días UTC. Los días anteriores al registro de datos diarios no aparecen en el gráfico; los meses cerrados están en «12 meses». Un rol sin acceso a la facturación ve la página sin las secciones de uso y plan."
       }
     },
     "projects": {
@@ -138,7 +141,8 @@
         "2": "Última copia, última importación, integraciones vinculadas y una instantánea de los datos",
         "3": "Recursos: plan, región, cómputo, tamaño de la base de datos y almacenamiento de archivos",
         "4": "Host de la base de datos, realm de auth y clave anon, cada uno con botón de copiar",
-        "5": "Sugerencias de Asesores para el siguiente paso útil"
+        "5": "Sugerencias de Asesores para el siguiente paso útil",
+        "6": "Uso de este proyecto en 7, 30 o 90 días o 12 meses"
       },
       "tips": {
         "1": "Haz clic en el nombre del proyecto para cambiarlo.",

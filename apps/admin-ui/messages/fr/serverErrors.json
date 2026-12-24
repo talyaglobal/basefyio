@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "Les fonctions ne sont pas activées pour ce projet.",
   "FUNCTIONS_PLAN_REQUIRED": "Les fonctions ne sont pas incluses dans l’offre de cette équipe.",
   "INVALID_RANGE": "range doit valoir 1h, 24h, 7d ou 14d.",
+  "USAGE_RANGE_INVALID": "range doit valoir 7d, 30d, 90d ou 12m.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q contient au maximum {max, number} caractères",
   "FUNCTION_MEMBER_REQUIRED": "Un membre de l’équipe connecté est requis.",
   "FUNCTION_ROLE": "Votre rôle ne permet pas de modifier les fonctions ni les secrets de ce projet (l’autorisation « Réinitialiser le mot de passe de la base » est requise).",

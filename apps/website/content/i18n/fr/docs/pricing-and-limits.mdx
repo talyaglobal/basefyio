@@ -101,6 +101,20 @@ Sous les jauges, une ligne par limite indique ce qui se passe aujourd’hui à l
 
 Une jauge d’une limite sans plafond indique *Illimité*, et aucune ligne n’est écrite pour elle. Une carte **Fonctions** sous les jauges montre, pour chaque projet où les Fonctions sont activées, les appels effectués ce mois-ci par rapport à l’offre. **Changer d’offre** ouvre la page « Facturation ». Les chiffres viennent de `GET /api/billing/usage?teamId=` et le mode de déploiement progressif de chaque limite de `GET /api/billing/limits?teamId=`, tous deux avec une session du tableau de bord.
 
+## Utilisation au fil du temps \{#usage-over-time\}
+
+La **Vue d’ensemble** du tableau de bord trace l’utilisation sur 7, 30 ou 90 jours ou 12 mois, pour une organisation ou pour toutes les vôtres : requêtes, trafic (sortant), taille de la base, stockage de fichiers et, là où elles sont utilisées, appels de fonctions. La page d’un projet affiche le même graphique pour ce projet.
+
+- **Les jours sont des jours UTC.** Les chiffres sont ceux qui sont comparés aux limites de l’offre : la somme des jours d’un mois donne ce que le projet a utilisé ce mois-là. La journée en cours est incluse et tracée dans un ton plus clair.
+- **Les tailles ne s’additionnent pas.** La taille de la base et le stockage de fichiers indiquent la dernière mesure de chaque jour.
+- **Jusqu’où remontent les données.** Les chiffres quotidiens sont conservés 13 mois. Les jours antérieurs au premier enregistrement sont omis, jamais estimés, et le graphique indique depuis quand il dispose de chiffres. Les mois antérieurs se trouvent sous **12 mois**, d’après les relevés mensuels.
+- **Comparaison avec la période précédente.** Le pourcentage n’apparaît que si la période précédente a des chiffres pour chaque jour. La journée en cours n’entre pas dans la comparaison.
+- **Qui la voit.** Les membres dont le rôle inclut la facturation. Les autres voient la « Vue d’ensemble » sans les sections d’utilisation et d’offre.
+
+Supprimer définitivement un projet efface ses chiffres quotidiens. Les relevés mensuels de l’organisation sont conservés.
+
 ## Via l’API \{#over-the-api\}
 
 `GET /api/projects/{id}/resources` (session du tableau de bord uniquement) renvoie ce qu’affiche la carte de la « Vue d’ensemble » : `region`, `compute` (`mode` : `shared` ou `dedicated`, avec `vcpu` et `memoryGb` pour un conteneur dédié), `plan`, `uncapped`, ainsi que `database` et `storage`, chacun avec `projectBytes`, `organizationBytes`, `limitBytes` (`null` = pas de plafond) et `measuredAt`.
+
+`GET /api/billing/usage-history?teamId=&range=` renvoie le graphique : `teamId` est une organisation ou `all` (ou passez `projectId` à la place), et `range` vaut `7d`, `30d`, `90d` ou `12m`. `GET /api/billing/plan-usage?teamId=` renvoie la part utilisée de chaque limite. Les deux acceptent une session du tableau de bord ou un token avec `billing:read`.

@@ -21,20 +21,23 @@
       "summary": "Um resumo dos seus projetos e da atividade da equipe, com atalhos para o que precisa de atenção.",
       "items": {
         "1": "Totais de projetos, projetos ativos, membros da equipe e projetos criados neste mês",
-        "2": "Gráfico “Criação de projetos” dos últimos 6 meses e gráfico “Por status”",
-        "3": "“Projetos recentes”, ordenados pela última atualização",
-        "4": "Uma caixa de busca que encontra projetos em todas as suas equipes",
-        "5": "Botões “Novo projeto” e “Sheet to App”"
+        "2": "“Requer atenção”: backups, importações e configurações que falharam, erros das Recomendações, limites do plano em 80% ou mais e projetos prestes a ser excluídos",
+        "3": "Uso em 7, 30 ou 90 dias ou 12 meses: requisições, tráfego, banco de dados, armazenamento e chamadas de funções, com seus projetos mais ativos",
+        "4": "O uso de cada limite do plano neste mês e as últimas mudanças nos seus projetos",
+        "5": "“Projetos recentes”, o gráfico “Criação de projetos” dos últimos 6 meses e o gráfico “Por status”",
+        "6": "Uma caixa de busca para os projetos de todas as suas equipes e os botões “Novo projeto” e “Sheet to App”"
       },
       "tips": {
         "1": "Cada cartão de estatística é um link: abra para ver os projetos correspondentes.",
         "2": "Clique em uma barra do gráfico “Por status” para abrir a lista de projetos filtrada por aquele status.",
-        "3": "Use o menu de equipes para alternar entre uma equipe e todas."
+        "3": "Use o menu de equipes para alternar entre uma equipe e todas.",
+        "4": "Selecione um dado acima do gráfico de uso para exibi-lo; aponte para uma barra para ver de quais projetos ele veio."
       },
       "details": {
-        "1": "Visão geral é a primeira página depois do login. Ela responde rapidamente a duas perguntas: quantos projetos você tem e em que estado, e o que mudou recentemente.",
+        "1": "Visão geral é a primeira página depois do login. Ela responde rapidamente a três perguntas: se algo requer sua atenção, quanto seus projetos usam e o que mudou recentemente.",
         "2": "Os números seguem a equipe escolhida no menu no topo da página. Com “Todas as equipes” selecionado, somam todas as equipes das quais você participa.",
-        "3": "Nada nesta página altera dados. “Novo projeto” abre a janela de criação; todo o resto leva à página com os detalhes."
+        "3": "Nada nesta página altera dados. “Novo projeto” abre a janela de criação; todo o resto leva à página com os detalhes.",
+        "4": "O uso é contado em dias UTC. Os dias anteriores ao registro de dados diários ficam fora do gráfico; os meses fechados estão em “12 meses”. Uma função sem acesso ao faturamento vê a página sem as seções de uso e de plano."
       }
     },
     "projects": {
@@ -138,7 +141,8 @@
         "2": "Último backup, última importação, integrações vinculadas e um retrato dos dados",
         "3": "Recursos: plano, região, computação, tamanho do banco de dados e armazenamento de arquivos",
         "4": "Host do banco de dados, realm de auth e chave anon, cada um com botão de copiar",
-        "5": "Sugestões de Recomendações para o próximo passo útil"
+        "5": "Sugestões de Recomendações para o próximo passo útil",
+        "6": "Uso deste projeto em 7, 30 ou 90 dias ou 12 meses"
       },
       "tips": {
         "1": "Clique no nome do projeto para renomeá-lo.",

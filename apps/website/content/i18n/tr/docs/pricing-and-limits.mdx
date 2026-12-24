@@ -100,6 +100,20 @@ Göstergelerin altında, limit başına bir satır, o limitin [uygulama moduna](
 
 Üst sınırı olmayan bir limitin göstergesi *Sınırsız* yazar ve onun için satır yazılmaz. Göstergelerin altındaki bir **Fonksiyonlar** kartı, Fonksiyonlar açık olan her proje için bu ay yapılan çağrıları planın limitiyle birlikte gösterir. **Planı yükselt**, Faturalandırma sayfasını açar. Rakamlar `GET /api/billing/usage?teamId=`, her limitin uygulama modu ise `GET /api/billing/limits?teamId=` rotasından gelir; ikisi de panel oturumu gerektirir.
 
+## Zaman içinde kullanım \{#usage-over-time\}
+
+Panelin **Genel bakış** sayfası 7, 30 veya 90 günlük ya da 12 aylık kullanımı bir organizasyon ya da organizasyonlarınızın tümü için çizer: istekler, trafik (giden), veritabanı boyutu, dosya depolama ve kullanıldığı yerlerde fonksiyon çağrıları. Bir projenin sayfası aynı grafiği o proje için gösterir.
+
+- **Günler UTC günleridir.** Değerler, plan limitleriyle karşılaştırılan değerlerdir: bir ayın günleri toplandığında projenin o ay kullandığı miktarı verir. İçinde bulunulan gün de dahildir ve daha açık çizilir.
+- **Boyutlar toplanmaz.** Veritabanı boyutu ve dosya depolama her günün son ölçümünü gösterir.
+- **Ne kadar geriye gider.** Günlük değerler 13 ay saklanır. İlk kaydedildikleri tarihten önceki günler gösterilmez, asla tahmin edilmez; grafik değerlerin hangi tarihten beri bulunduğunu yazar. Daha önceki aylar, aylık kayıtlardan alınarak **12 ay** altında gösterilir.
+- **Önceki dönemle karşılaştırma.** Yüzde, yalnızca önceki dönemin her günü için değer varsa görünür. İçinde bulunulan gün karşılaştırmaya girmez.
+- **Kimler görür.** Rolü faturalandırmayı kapsayan üyeler. Diğerleri Genel bakış sayfasını kullanım ve plan bölümleri olmadan görür.
+
+Bir projeyi kalıcı olarak silmek günlük değerlerini de siler. Organizasyonun aylık kayıtları kalır.
+
 ## API üzerinden \{#over-the-api\}
 
 `GET /api/projects/{id}/resources` (yalnızca panel oturumu) Genel bakış kartının gösterdiğini döndürür: `region`, `compute` (`mode`: `shared` veya `dedicated`; ayrılmış bir container için `vcpu` ve `memoryGb` ile), `plan`, `uncapped` ve her biri `projectBytes`, `organizationBytes`, `limitBytes` (`null` = üst sınır yok) ve `measuredAt` içeren `database` ile `storage`.
+
+`GET /api/billing/usage-history?teamId=&range=` grafiği döndürür: `teamId` bir organizasyondur veya `all` değeridir (ya da onun yerine `projectId` gönderin), `range` ise `7d`, `30d`, `90d` veya `12m` olur. `GET /api/billing/plan-usage?teamId=` her limitin ne kadarının kullanıldığını döndürür. İkisi de panel oturumu veya `billing:read` yetkili bir token kabul eder.

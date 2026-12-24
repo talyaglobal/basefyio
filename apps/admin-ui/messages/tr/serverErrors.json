@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "Bu projede fonksiyonlar etkin değil.",
   "FUNCTIONS_PLAN_REQUIRED": "Bu ekibin planı fonksiyonları içermiyor.",
   "INVALID_RANGE": "range 1h, 24h, 7d veya 14d olmalı.",
+  "USAGE_RANGE_INVALID": "range 7d, 30d, 90d veya 12m olmalıdır.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q en fazla {max, number} karakter olabilir",
   "FUNCTION_MEMBER_REQUIRED": "Giriş yapmış bir ekip üyesi gerekli.",
   "FUNCTION_ROLE": "Rolünüz bu projenin fonksiyonlarını veya secret’larını değiştiremez (“Veritabanı parolasını sıfırlama” izni gerekir).",

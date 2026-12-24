@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "此项目未启用函数。",
   "FUNCTIONS_PLAN_REQUIRED": "此团队的套餐不包含函数。",
   "INVALID_RANGE": "range 必须是 1h、24h、7d 或 14d。",
+  "USAGE_RANGE_INVALID": "range 必须为 7d、30d、90d 或 12m。",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q 最多 {max, number} 个字符",
   "FUNCTION_MEMBER_REQUIRED": "需要已登录的团队成员。",
   "FUNCTION_ROLE": "你的角色无法更改此项目的函数或密钥（需要“重置数据库密码”权限）。",

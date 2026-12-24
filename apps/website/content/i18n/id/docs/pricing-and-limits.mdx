@@ -100,6 +100,20 @@ Di bawah meter, satu baris per batas menyatakan apa yang terjadi saat batas terc
 
 Meter untuk batas tanpa pagu menampilkan *Tanpa batas*, dan tidak ada baris yang ditulis untuknya. Kartu **Fungsi** di bawah meter menampilkan panggilan bulan ini per proyek yang mengaktifkan Fungsi, dibandingkan dengan paket. **Upgrade** membuka Penagihan. Angkanya berasal dari `GET /api/billing/usage?teamId=` dan mode rollout setiap batas dari `GET /api/billing/limits?teamId=`, keduanya dengan sesi dashboard.
 
+## Pemakaian dari waktu ke waktu \{#usage-over-time\}
+
+**Ringkasan** di dashboard menampilkan grafik pemakaian selama 7, 30, atau 90 hari atau 12 bulan, untuk satu organisasi atau semua organisasi Anda: request, trafik (egress), ukuran database, penyimpanan file, dan, jika dipakai, panggilan fungsi. Halaman sebuah proyek menampilkan grafik yang sama untuk proyek itu.
+
+- **Hari dihitung menurut UTC.** Angkanya sama dengan yang dipakai untuk batas paket: jika angka harian dalam satu bulan dijumlahkan, hasilnya sama dengan pemakaian proyek pada bulan itu. Hari yang sedang berjalan ikut disertakan dan ditampilkan dengan warna lebih muda.
+- **Ukuran tidak dijumlahkan.** Ukuran database dan penyimpanan file menampilkan pengukuran terakhir setiap hari.
+- **Seberapa jauh ke belakang.** Angka harian disimpan selama 13 bulan. Hari-hari sebelum pencatatan pertama tidak ditampilkan dan tidak pernah diperkirakan, dan grafik menyebutkan sejak kapan datanya ada. Bulan-bulan sebelumnya ada di **12 bulan**, dari catatan bulanan.
+- **Dibandingkan dengan periode sebelumnya.** Persentase hanya muncul jika periode sebelumnya punya angka untuk setiap hari. Hari yang sedang berjalan tidak masuk dalam perbandingan.
+- **Siapa yang bisa melihat.** Anggota yang perannya mencakup penagihan. Yang lain melihat Ringkasan tanpa bagian pemakaian dan paket.
+
+Menghapus proyek secara permanen juga menghapus angka hariannya. Catatan bulanan organisasi tetap ada.
+
 ## Lewat API \{#over-the-api\}
 
 `GET /api/projects/{id}/resources` (hanya sesi dashboard) mengembalikan apa yang ditampilkan kartu Ringkasan: `region`, `compute` (`mode`: `shared` atau `dedicated`, dengan `vcpu` dan `memoryGb` untuk kontainer dedicated), `plan`, `uncapped`, serta `database` dan `storage`, masing-masing dengan `projectBytes`, `organizationBytes`, `limitBytes` (`null` = tanpa batas), dan `measuredAt`.
+
+`GET /api/billing/usage-history?teamId=&range=` mengembalikan grafiknya: `teamId` adalah sebuah organisasi atau `all` (atau kirim `projectId` sebagai gantinya), dan `range` adalah `7d`, `30d`, `90d`, atau `12m`. `GET /api/billing/plan-usage?teamId=` mengembalikan pemakaian dari setiap batas. Keduanya menerima sesi dashboard atau token dengan `billing:read`.

@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "Las funciones no están activadas en este proyecto.",
   "FUNCTIONS_PLAN_REQUIRED": "El plan de este equipo no incluye funciones.",
   "INVALID_RANGE": "range debe ser 1h, 24h, 7d o 14d.",
+  "USAGE_RANGE_INVALID": "range debe ser 7d, 30d, 90d o 12m.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q admite como máximo {max, number} caracteres",
   "FUNCTION_MEMBER_REQUIRED": "Se requiere un miembro del equipo con la sesión iniciada.",
   "FUNCTION_ROLE": "Tu rol no puede cambiar las funciones ni los secretos de este proyecto (requiere el permiso «Restablecer la contraseña de la base de datos»).",

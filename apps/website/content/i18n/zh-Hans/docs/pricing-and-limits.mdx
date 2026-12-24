@@ -95,6 +95,20 @@ appliesTo: "Hosted"
 
 没有上限的限额，其计量条显示 *无限制*，且不为它写说明行。计量条下方的 **函数** 卡片按套餐显示每个已启用函数的项目本月的调用次数。**升级** 打开计费页面。数值来自 `GET /api/billing/usage?teamId=`，各限额的执行模式来自 `GET /api/billing/limits?teamId=`，两者都需要控制台会话。
 
+## 随时间变化的用量 \{#usage-over-time\}
+
+控制台的**概览**页面以图表显示 7、30、90 天或 12 个月的用量，可查看单个组织或你的所有组织：请求、流量（出站）、数据库大小、文件存储，以及（在使用的情况下）函数调用。项目页面会显示该项目的同样图表。
+
+- **日期按 UTC 计算。** 这些数据就是套餐限额所依据的数据：一个月中各天相加，等于该项目当月的用量。当天也包含在内，以较浅的颜色显示。
+- **大小不会累加。** 数据库大小和文件存储显示每天最后一次测量的结果。
+- **可以查看多久以前。** 每日数据保留 13 个月。首次记录之前的日期不会显示，也绝不会估算；图表会注明数据从何时开始。更早的月份来自月度记录，可在 **12 个月**下查看。
+- **与上一时间段比较。** 仅当上一时间段每天都有数据时才显示百分比。当天不参与比较。
+- **谁可以查看。** 角色包含计费权限的成员。其他成员看到的概览不含用量和套餐部分。
+
+永久删除项目会同时移除其每日数据。组织的月度记录会保留。
+
 ## 通过 API \{#over-the-api\}
 
 `GET /api/projects/{id}/resources`（仅限控制台会话）返回概览卡片显示的内容：`region`、`compute`（`mode`：`shared` 或 `dedicated`，专用容器带 `vcpu` 和 `memoryGb`）、`plan`、`uncapped`，以及 `database` 和 `storage`，各带 `projectBytes`、`organizationBytes`、`limitBytes`（`null` = 无上限）和 `measuredAt`。
+
+`GET /api/billing/usage-history?teamId=&range=` 返回图表数据：`teamId` 为某个组织或 `all`（也可以改为传入 `projectId`），`range` 为 `7d`、`30d`、`90d` 或 `12m`。`GET /api/billing/plan-usage?teamId=` 返回每项限额的已用量。两者都接受控制台会话或具有 `billing:read` 的令牌。

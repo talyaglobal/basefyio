@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "Funktionen sind für dieses Projekt nicht aktiviert.",
   "FUNCTIONS_PLAN_REQUIRED": "Funktionen sind im Tarif dieses Teams nicht enthalten.",
   "INVALID_RANGE": "range muss 1h, 24h, 7d oder 14d sein.",
+  "USAGE_RANGE_INVALID": "range muss 7d, 30d, 90d oder 12m sein.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q darf höchstens {max, number} Zeichen lang sein",
   "FUNCTION_MEMBER_REQUIRED": "Ein angemeldetes Teammitglied ist erforderlich.",
   "FUNCTION_ROLE": "Ihre Rolle kann die Funktionen oder Secrets dieses Projekts nicht ändern (dafür ist die Berechtigung „Datenbankpasswort zurücksetzen“ nötig).",

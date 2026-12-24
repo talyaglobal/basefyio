@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "이 프로젝트에서는 함수가 활성화되어 있지 않습니다.",
   "FUNCTIONS_PLAN_REQUIRED": "이 팀의 플랜에는 함수가 포함되어 있지 않습니다.",
   "INVALID_RANGE": "range는 1h, 24h, 7d, 14d 중 하나여야 합니다.",
+  "USAGE_RANGE_INVALID": "range는 7d, 30d, 90d 또는 12m이어야 합니다.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q는 최대 {max, number}자입니다",
   "FUNCTION_MEMBER_REQUIRED": "로그인한 팀 멤버가 필요합니다.",
   "FUNCTION_ROLE": "회원님의 역할로는 이 프로젝트의 함수나 시크릿을 변경할 수 없습니다(“데이터베이스 비밀번호 재설정” 권한이 필요합니다).",

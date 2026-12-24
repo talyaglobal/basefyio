@@ -144,6 +144,10 @@
         "title": "Angka utama",
         "text": "Tiap kartu menampilkan jumlah; pilih satu untuk membuka halaman terkait."
       },
+      "overview-usage": {
+        "title": "Pemakaian",
+        "text": "Request, trafik, dan ukuran dari waktu ke waktu: pilih angka untuk menampilkannya di grafik."
+      },
       "overview-recent": {
         "title": "Proyek Terbaru",
         "text": "Proyek yang terakhir diperbarui tercantum di sini untuk akses cepat."

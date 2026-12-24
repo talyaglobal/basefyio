@@ -144,6 +144,10 @@
         "title": "Temel sayılar",
         "text": "Her kart bir sayı gösterir; ilgili sayfayı açmak için birini seçin."
       },
+      "overview-usage": {
+        "title": "Kullanım",
+        "text": "İstekler, trafik ve boyutlar zaman içinde: grafikte görmek için bir değer seçin."
+      },
       "overview-recent": {
         "title": "Son projeler",
         "text": "Hızlı erişim için en son güncellenen projeleriniz burada listelenir."

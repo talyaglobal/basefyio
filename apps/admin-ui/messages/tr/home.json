@@ -41,6 +41,56 @@
       "none": "Geçen ay proje yok"
     }
   },
+  "listFailed": "Projeleriniz yüklenemedi.",
+  "retry": "Tekrar dene",
+  "attention": {
+    "title": "İlgilenmeniz gerekenler",
+    "loading": "Projeleriniz kontrol ediliyor",
+    "none": "İlgilenmeniz gereken bir şey yok.",
+    "failed": "Bu kontrol yüklenemedi.",
+    "setup_failed": "<b>{project}</b> projesinin kurulumu başarısız oldu",
+    "backup_failed": "<b>{project}</b> projesinin son otomatik yedeği başarısız oldu",
+    "backup_check_failed": "<b>{project}</b> projesinin son yedeği kontrolden geçemedi",
+    "import_failed": "<b>{project}</b> projesine yapılan son içe aktarma başarısız oldu",
+    "advisor_errors": "Öneriler, <b>{project}</b> projesinde {count, plural, one {# hata} other {# hata}} buldu",
+    "trash": "<b>{project}</b> çöp kutusunda ve kalıcı olarak silinecek",
+    "nearLimit": "{metric}: <b>{name}</b> limitin %{percent} kadarını kullandı",
+    "atLimit": "{metric}: <b>{name}</b> limite ulaştı",
+    "all": "Tümünü göster ({count})",
+    "fewer": "Daha az göster",
+    "listed": "{count} kayıttan ilk {shown} tanesi listeleniyor."
+  },
+  "plan": {
+    "title": "Plan kullanımı",
+    "loading": "Plan limitleri yükleniyor",
+    "ofPlan": "Bu ay, {plan} planının limitlerine göre",
+    "ofPlans": "{org, select, organization {Her organizasyonun bu ay en çok yaklaştığı limit} other {Her ekibin bu ay en çok yaklaştığı limit}}",
+    "noLimit": "Limit yok",
+    "resets": "Aylık sayaçlar {date} tarihinde (UTC) sıfırlanır.",
+    "billing": "Faturalandırma",
+    "usage": "Tüm limitler",
+    "failed": "Plan limitleri yüklenemedi.",
+    "all": "Tümünü göster ({count})",
+    "fewer": "Daha az göster",
+    "metric": {
+      "api_requests": "API istekleri",
+      "bandwidth": "Bant genişliği",
+      "database": "Veritabanı boyutu",
+      "storage": "Dosya depolama",
+      "mau": "Aylık etkin kullanıcılar"
+    }
+  },
+  "busiest": {
+    "title": "En yoğun projeler",
+    "largest": "En büyük projeler"
+  },
+  "activity": {
+    "title": "Son etkinlikler",
+    "description": "Projelerinizdeki değişiklikler",
+    "loading": "Son etkinlikler yükleniyor",
+    "none": "Son 30 günde değişiklik yok.",
+    "failed": "Son etkinlikler yüklenemedi."
+  },
   "creation": {
     "title": "Proje oluşturma",
     "description": "Son 6 ay",

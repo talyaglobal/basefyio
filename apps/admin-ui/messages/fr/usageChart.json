@@ -1,0 +1,39 @@
+{
+  "title": "Utilisation",
+  "perDay": "Par jour (UTC)",
+  "perMonth": "Par mois (UTC)",
+  "loading": "Chargement de l’utilisation",
+  "rangeLabel": "Période",
+  "range": {
+    "7d": "7 jours",
+    "30d": "30 jours",
+    "90d": "90 jours",
+    "12m": "12 mois"
+  },
+  "metricLabel": "Donnée à afficher",
+  "metric": {
+    "requests": "Requêtes",
+    "traffic": "Trafic",
+    "database": "Base de données",
+    "storage": "Stockage",
+    "functions": "Fonctions"
+  },
+  "month": "{value} ce mois-ci",
+  "latest": "Dernière taille",
+  "unknown": "Pas encore mesuré",
+  "compared": "{change} par rapport à la période {period}. La journée en cours n’est pas comptée.",
+  "comparedMonths": "{change} par rapport à la période {period}. Le mois en cours n’est pas compté.",
+  "comparedSize": "{change} par rapport à la taille précédente ({date}).",
+  "since": "Les chiffres quotidiens sont conservés depuis le {date}.",
+  "few": "{unit, select, month {Le graphique apparaît dès qu’il y a {count} mois de données.} other {Le graphique apparaît dès qu’il y a {count} jours de données.}}",
+  "none": "Aucune utilisation sur cette période.",
+  "hidden": "{org, select, organization {{count, plural, one {# organisation n’est pas incluse, car votre rôle n’y donne pas accès à l’utilisation.} many {# d’organisations ne sont pas incluses, car votre rôle n’y donne pas accès à l’utilisation.} other {# organisations ne sont pas incluses, car votre rôle n’y donne pas accès à l’utilisation.}}} other {{count, plural, one {# équipe n’est pas incluse, car votre rôle n’y donne pas accès à l’utilisation.} many {# d’équipes ne sont pas incluses, car votre rôle n’y donne pas accès à l’utilisation.} other {# équipes ne sont pas incluses, car votre rôle n’y donne pas accès à l’utilisation.}}}}",
+  "soFar": "{date}, jusqu’à présent",
+  "others": "Autres projets",
+  "asTable": "Afficher en tableau",
+  "asChart": "Afficher en graphique",
+  "day": "Jour (UTC)",
+  "monthColumn": "Mois (UTC)",
+  "failed": "L’utilisation n’a pas pu être chargée.",
+  "retry": "Réessayer"
+}

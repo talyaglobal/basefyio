@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "Fungsi tidak diaktifkan untuk proyek ini.",
   "FUNCTIONS_PLAN_REQUIRED": "Fungsi tidak termasuk dalam paket tim ini.",
   "INVALID_RANGE": "range harus 1h, 24h, 7d, atau 14d.",
+  "USAGE_RANGE_INVALID": "range harus 7d, 30d, 90d, atau 12m.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q paling banyak {max, number} karakter",
   "FUNCTION_MEMBER_REQUIRED": "Diperlukan anggota tim yang sudah login.",
   "FUNCTION_ROLE": "Peran Anda tidak dapat mengubah fungsi atau secret proyek ini (memerlukan izin “Mereset kata sandi database”).",

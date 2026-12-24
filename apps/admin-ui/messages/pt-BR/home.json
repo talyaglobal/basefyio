@@ -41,6 +41,56 @@
       "none": "Nenhum projeto no mês passado"
     }
   },
+  "listFailed": "Não foi possível carregar seus projetos.",
+  "retry": "Tentar de novo",
+  "attention": {
+    "title": "Requer atenção",
+    "loading": "Verificando seus projetos",
+    "none": "Nada requer sua atenção.",
+    "failed": "Não foi possível carregar esta verificação.",
+    "setup_failed": "A configuração de <b>{project}</b> falhou",
+    "backup_failed": "O último backup automático de <b>{project}</b> falhou",
+    "backup_check_failed": "O último backup de <b>{project}</b> não passou na verificação",
+    "import_failed": "A última importação para <b>{project}</b> falhou",
+    "advisor_errors": "As Recomendações encontraram {count, plural, one {# erro} many {# de erros} other {# erros}} em <b>{project}</b>",
+    "trash": "<b>{project}</b> está na lixeira e será excluído definitivamente",
+    "nearLimit": "{metric}: <b>{name}</b> usou {percent}% do limite",
+    "atLimit": "{metric}: <b>{name}</b> atingiu o limite",
+    "all": "Mostrar tudo ({count})",
+    "fewer": "Mostrar menos",
+    "listed": "Os primeiros {shown} de {count} estão na lista."
+  },
+  "plan": {
+    "title": "Uso do plano",
+    "loading": "Carregando os limites do plano",
+    "ofPlan": "Neste mês, em relação aos limites do plano {plan}",
+    "ofPlans": "{org, select, organization {O limite mais próximo de cada organização neste mês} other {O limite mais próximo de cada equipe neste mês}}",
+    "noLimit": "Sem limites",
+    "resets": "Os contadores mensais voltam a zero em {date} (UTC).",
+    "billing": "Faturamento",
+    "usage": "Todos os limites",
+    "failed": "Não foi possível carregar os limites do plano.",
+    "all": "Mostrar tudo ({count})",
+    "fewer": "Mostrar menos",
+    "metric": {
+      "api_requests": "Requisições de API",
+      "bandwidth": "Banda",
+      "database": "Tamanho do banco de dados",
+      "storage": "Espaço para arquivos",
+      "mau": "Usuários ativos por mês"
+    }
+  },
+  "busiest": {
+    "title": "Projetos mais ativos",
+    "largest": "Maiores projetos"
+  },
+  "activity": {
+    "title": "Atividade recente",
+    "description": "Mudanças nos seus projetos",
+    "loading": "Carregando a atividade recente",
+    "none": "Nenhuma mudança nos últimos 30 dias.",
+    "failed": "Não foi possível carregar a atividade recente."
+  },
   "creation": {
     "title": "Criação de projetos",
     "description": "Últimos 6 meses",

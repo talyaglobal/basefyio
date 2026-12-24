@@ -41,6 +41,56 @@
       "none": "上月无项目"
     }
   },
+  "listFailed": "未能加载你的项目。",
+  "retry": "重试",
+  "attention": {
+    "title": "需要关注",
+    "loading": "正在检查你的项目",
+    "none": "没有需要你关注的事项。",
+    "failed": "未能加载此项检查。",
+    "setup_failed": "<b>{project}</b> 设置失败",
+    "backup_failed": "<b>{project}</b> 最近一次自动备份失败",
+    "backup_check_failed": "<b>{project}</b> 最近一次备份未通过检查",
+    "import_failed": "<b>{project}</b> 最近一次导入失败",
+    "advisor_errors": "优化建议在 <b>{project}</b> 中发现 {count, plural, other {# 个错误}}",
+    "trash": "<b>{project}</b> 在回收站中，将被永久删除",
+    "nearLimit": "{metric}：<b>{name}</b> 已使用限额的 {percent}%",
+    "atLimit": "{metric}：<b>{name}</b> 已达到限额",
+    "all": "显示全部（{count}）",
+    "fewer": "收起",
+    "listed": "共 {count} 项，仅列出前 {shown} 项。"
+  },
+  "plan": {
+    "title": "套餐用量",
+    "loading": "正在加载套餐限额",
+    "ofPlan": "本月用量与 {plan} 套餐限额对比",
+    "ofPlans": "{org, select, organization {本月各组织最接近用满的限额} other {本月各团队最接近用满的限额}}",
+    "noLimit": "无限额",
+    "resets": "月度计数器将于 {date}（UTC）重置。",
+    "billing": "计费",
+    "usage": "全部限额",
+    "failed": "未能加载套餐限额。",
+    "all": "显示全部（{count}）",
+    "fewer": "收起",
+    "metric": {
+      "api_requests": "API 请求",
+      "bandwidth": "带宽",
+      "database": "数据库大小",
+      "storage": "文件存储",
+      "mau": "月活跃用户"
+    }
+  },
+  "busiest": {
+    "title": "最活跃的项目",
+    "largest": "最大的项目"
+  },
+  "activity": {
+    "title": "最近活动",
+    "description": "你的项目中的变更",
+    "loading": "正在加载最近活动",
+    "none": "最近 30 天没有变更。",
+    "failed": "未能加载最近活动。"
+  },
   "creation": {
     "title": "项目创建",
     "description": "最近 6 个月",
