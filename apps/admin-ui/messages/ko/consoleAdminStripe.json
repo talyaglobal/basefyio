@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Stripe 데이터를 가져오지 못했습니다",
+  "title": "Stripe 개요",
+  "intro": "basefyio 조직에 한한 청구 매출, 구독, 결제 및 청구서입니다. 여기의 MRR은 Stripe가 실제 청구하는 금액이며, 개요는 플랜의 정가를 표시합니다.",
+  "otherProducts": "{count, plural, other {이 Stripe 계정의 구독 {count}건은 어느 basefyio 조직에도 속하지 않아 제외됩니다.}}",
+  "unavailable": "Stripe를 사용할 수 없습니다",
+  "notConfigured": "Stripe가 설정되지 않았습니다.",
+  "summary": {
+    "net": "순매출",
+    "gross": "총매출",
+    "fees": "Stripe 수수료",
+    "mrr": "MRR",
+    "active": "활성 구독",
+    "pastDue": "연체",
+    "canceled": "취소됨",
+    "customers": "고객"
+  },
+  "chart": {
+    "title": "월간 매출",
+    "gross": "총매출",
+    "net": "순액",
+    "fees": "수수료"
+  },
+  "subscriptions": {
+    "title": "활성 구독({count})",
+    "perMonth": "{amount}/월",
+    "canceling": "해지 예정"
+  },
+  "column": {
+    "organization": "조직",
+    "customer": "고객",
+    "plan": "플랜",
+    "amount": "금액",
+    "status": "상태",
+    "periodEnd": "기간 종료일",
+    "date": "날짜",
+    "description": "설명",
+    "invoice": "청구서",
+    "actions": "작업"
+  },
+  "charges": {
+    "title": "최근 결제",
+    "refunded": "{amount} 환불됨"
+  },
+  "invoices": {
+    "title": "최근 청구서",
+    "view": "보기"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "title": "Testes",
+  "description": "Verificações planejadas por sprint e todas as execuções de teste registradas. Atualiza a cada 30 segundos.",
+  "refresh": "Atualizar",
+  "loadFailed": "Não foi possível carregar os resultados dos testes",
+  "status": {
+    "passed": "Aprovado",
+    "fixed": "Corrigido",
+    "failed": "Falhou",
+    "running": "Em execução",
+    "blocked": "Bloqueado",
+    "planned": "Planejado"
+  },
+  "stats": {
+    "lastRun": "Última execução",
+    "noneYet": "Nenhuma ainda",
+    "skipped": "{count, plural, one {# teste ignorado} many {# de testes ignorados} other {# testes ignorados}}",
+    "version": "Versão {version}",
+    "plannedDone": "Verificações planejadas feitas",
+    "sprints": "{count, plural, one {# sprint} many {# de sprints} other {# sprints}}"
+  },
+  "runs": {
+    "title": "Execuções",
+    "description": "Mais recentes primeiro. Abra uma execução para ver as suítes e as falhas.",
+    "empty": "Nenhuma execução registrada ainda.",
+    "caption": "Execuções de teste",
+    "loadFailed": "Não foi possível carregar esta execução"
+  },
+  "columns": {
+    "run": "Execução",
+    "result": "Resultado",
+    "where": "Onde",
+    "passed": "Aprovados",
+    "failed": "Falhas",
+    "skipped": "Ignorados",
+    "took": "Duração",
+    "started": "Início",
+    "check": "Verificação",
+    "area": "Área",
+    "proves": "O que comprova",
+    "status": "Status"
+  },
+  "sprint": {
+    "progress": "{done} de {total} concluídas",
+    "progressFailed": "{done} de {total} concluídas, {failed} com falha"
+  },
+  "suiteSummary": "{passed, plural, one {# aprovado} many {# de aprovados} other {# aprovados}}, {failed, plural, one {# com falha} many {# com falha} other {# com falha}}, {skipped, plural, one {# ignorado} many {# de ignorados} other {# ignorados}} · {duration}",
+  "flaky": "Passou na segunda tentativa: {name}",
+  "duration": {
+    "seconds": "{seconds}s",
+    "minutes": "{minutes}min {seconds}s"
+  }
+}

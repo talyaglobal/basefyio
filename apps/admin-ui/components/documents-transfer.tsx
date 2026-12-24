@@ -59,7 +59,7 @@ export function DocumentsTransfer({
       const { imported, error } = await importChunks(docs, insertMany, {
         atDocument: (position, message) => t('atDocument', { position: String(position), error: message }),
         documentNumber: (position) => t('documentNumber', { position: String(position) }),
-      });
+      }, (err) => errorText(err, tErrors));
       if (error) toast.error(t('stopped', { imported: String(imported), total: String(docs.length), error }), { duration: 15_000 });
       else toast.success(t('imported', { count: imported, shown: String(imported) }));
       if (imported) onImported();

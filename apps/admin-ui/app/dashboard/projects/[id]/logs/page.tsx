@@ -136,7 +136,7 @@ export default function ProjectLogsPage() {
         if (!cancelled) {
           // Gone or not ours: back to the list. Anything else may pass, so stay and offer another try.
           if (err?.status === 403 || err?.status === 404) {
-            toast.error(err.message);
+            toast.error(errorText(err, tErrors));
             router.push('/dashboard/projects');
           } else setLoadError({ failure: err });
         }
@@ -147,7 +147,7 @@ export default function ProjectLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, router, attempt]);
+  }, [id, router, attempt, tErrors]);
 
   // Live updates: subscribe to the project channel and prepend new activity
   // events as they happen. We only mutate the list on page 1 — on deeper
@@ -218,7 +218,7 @@ export default function ProjectLogsPage() {
         topRef.current?.scrollIntoView({ block: 'start' });
       })
       .catch((err) => {
-        if (!cancelled) toast.error(err.message);
+        if (!cancelled) toast.error(errorText(err, tErrors));
       })
       .finally(() => {
         if (!cancelled) setActivityLoading(false);

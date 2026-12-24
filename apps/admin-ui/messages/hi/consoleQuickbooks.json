@@ -1,0 +1,85 @@
+{
+  "loadFailed": "QuickBooks लोड नहीं हो सका",
+  "connected": "QuickBooks कनेक्ट हुआ",
+  "connectionFailed": "QuickBooks कनेक्शन विफल: {reason}",
+  "startFailed": "कनेक्शन शुरू नहीं हो सका",
+  "disconnectDialog": {
+    "title": "QuickBooks डिस्कनेक्ट करें",
+    "description": "दोबारा कनेक्ट करने तक नई बिक्री के Sales Receipt नहीं बनेंगे। मौजूदा रसीदें QuickBooks में बनी रहेंगी।",
+    "confirm": "डिस्कनेक्ट करें"
+  },
+  "disconnected": "डिस्कनेक्ट हुआ",
+  "retryDialog": {
+    "title": "इस सिंक की फिर कोशिश करें",
+    "description": "इससे इनवॉइस {invoice} ({amount}) का एक Sales Receipt QuickBooks को भेजा जाता है। अगर इस इनवॉइस की रसीद पहले से है, तो कुछ नया नहीं बनता।",
+    "confirm": "सिंक फिर आज़माएँ"
+  },
+  "receiptCreated": "Sales Receipt बनाया गया",
+  "alreadyInQuickbooks": "QuickBooks में पहले से है, कुछ नया नहीं बनाया गया",
+  "retryFailed": "दोबारा कोशिश विफल",
+  "testDialog": {
+    "title": "टेस्ट रसीद बनाएँ",
+    "description": "इससे जुड़ी हुई QuickBooks कंपनी में असली Sales Receipt बनता है।",
+    "confirm": "टेस्ट रसीद बनाएँ"
+  },
+  "testCreated": "टेस्ट Sales Receipt बनाया गया (#{number})",
+  "testFailed": "टेस्ट विफल",
+  "notConfigured": "QuickBooks कॉन्फ़िगर नहीं है",
+  "notConfiguredHint": "API पर QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI सेट करें, फिर कनेक्ट करें।",
+  "redirecting": "रीडायरेक्ट हो रहा है…",
+  "connect": "QuickBooks कनेक्ट करें",
+  "connectedTo": "<b>{company}</b> से कनेक्टेड",
+  "connectedToYours": "<b>आपकी कंपनी</b> से कनेक्टेड",
+  "since": "{date} से",
+  "creating": "बन रहा है…",
+  "runTest": "टेस्ट रसीद चलाएँ",
+  "refresh": "रीफ़्रेश करें",
+  "reconnect": "दोबारा कनेक्ट करें",
+  "disconnect": "डिस्कनेक्ट करें",
+  "stats": {
+    "inQuickbooks": "QuickBooks में",
+    "deleted": "QB में डिलीट किए गए",
+    "failed": "विफल",
+    "total": "कुल सिंक की गई राशि"
+  },
+  "autoCreate": "हर बिक्री पर Sales Receipt बनाएँ",
+  "autoCreateHint": "बंद होने पर कोई दस्तावेज़ QuickBooks में नहीं भेजा जाता। आखिरी सिंक: {date}",
+  "autoCreateLabel": "QuickBooks रिकॉर्ड अपने-आप बनाएँ",
+  "receiptsTitle": "QuickBooks में Sales Receipt",
+  "shown": "{count, plural, one {{count} दिख रही है} other {{count} दिख रही हैं}}",
+  "liveUnavailableReason": "QuickBooks का लाइव डेटा पढ़ा नहीं जा सका: {error}।",
+  "liveUnavailable": "QuickBooks का लाइव डेटा पढ़ा नहीं जा सका।",
+  "noReceipts": "QuickBooks में अभी कोई Sales Receipt नहीं। “टेस्ट रसीद चलाएँ” इस्तेमाल करें या अगली भुगतान वाली बिक्री का इंतज़ार करें।",
+  "columns": {
+    "date": "तारीख",
+    "docNumber": "दस्तावेज़ #",
+    "customer": "ग्राहक",
+    "amount": "राशि",
+    "note": "नोट",
+    "when": "कब",
+    "invoice": "इनवॉइस",
+    "status": "स्टेटस",
+    "receipt": "रसीद"
+  },
+  "openInQuickbooks": "QuickBooks में खोलें ↗",
+  "suspect": {
+    "title": "{count, plural, one {संदिग्ध पुराना सिंक: # ({amount})} other {संदिग्ध पुराने सिंक: # ({amount})}}",
+    "description": "ये सफल के रूप में दर्ज हुए, पर इनकी कोई QuickBooks रसीद id नहीं है, इसलिए रसीद नहीं बनी। यह सूची सिर्फ़ पढ़ने के लिए है; कुछ भी अपने-आप दोबारा नहीं भेजा जाता। हर इनवॉइस QuickBooks में जाँचें और ज़रूरत हो तो हाथ से दर्ज करें।",
+    "latest": "{count, plural, one {सबसे नया # सिंक दिख रहा है।} other {सबसे नए # सिंक दिख रहे हैं।}}",
+    "receiptElsewhere": "किसी और लॉग रो में इस इनवॉइस की रसीद है",
+    "noReceipt": "कोई रसीद दर्ज नहीं"
+  },
+  "invoiceId": "इनवॉइस id",
+  "intuitId": "Intuit id",
+  "activity": "सिंक गतिविधि (basefyio → QuickBooks)",
+  "noActivity": "अभी कोई सिंक गतिविधि नहीं।",
+  "status": {
+    "success": "सफल",
+    "deleted": "QuickBooks में डिलीट",
+    "failed": "विफल"
+  },
+  "noReason": "कोई कारण दर्ज नहीं",
+  "retrying": "दोबारा कोशिश हो रही है…",
+  "retry": "फिर कोशिश करें",
+  "intro": "हर सफल, भुगतान की गई बिक्री पर QuickBooks में एक <b>Sales Receipt</b> बनता है (पहले से चुकाए गए चार्ज के लिए सही US-अकाउंटिंग दस्तावेज़)। नीचे का लाइव डेटा सीधे QuickBooks से लिया जाता है।"
+}

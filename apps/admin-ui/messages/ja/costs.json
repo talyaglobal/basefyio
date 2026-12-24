@@ -44,6 +44,14 @@
   "row": {
     "show": "{name}の費用の詳細を表示",
     "hide": "{name}の費用の詳細を非表示",
-    "compute": "{tier}コンピュート"
+    "compute": "{tier}コンピュート",
+    "line": {
+      "compute": "コンピュート",
+      "database": "データベースストレージ",
+      "storage": "ファイルストレージ",
+      "egress": "送信トラフィック",
+      "api_requests": "APIリクエスト"
+    },
+    "computeHours": "{tier} · {hours, number}時間"
   }
 }

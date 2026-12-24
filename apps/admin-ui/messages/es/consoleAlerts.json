@@ -8,9 +8,9 @@
     "reopen": "No se pudo reabrir la alerta"
   },
   "indicator": {
-    "open": "{count, plural, one {Alertas ROOT: # abierta} many {Alertas ROOT: # de abiertas} other {Alertas ROOT: # abiertas}}",
-    "noneOpen": "Alertas ROOT: ninguna abierta",
-    "title": "Alertas ROOT",
+    "open": "{count, plural, one {Alertas Root: # abierta} many {Alertas Root: # de abiertas} other {Alertas Root: # abiertas}}",
+    "noneOpen": "Alertas Root: ninguna abierta",
+    "title": "Alertas Root",
     "counts": "{open, plural, one {# abierta} many {# de abiertas} other {# abiertas}} · {unread, plural, one {# sin leer} many {# de sin leer} other {# sin leer}}",
     "none": "No hay alertas abiertas.",
     "unread": "Sin leer:",
@@ -18,8 +18,8 @@
     "all": "Todas las alertas"
   },
   "panel": {
-    "title": "Alertas ROOT",
-    "titleUnread": "Alertas ROOT (sin leer)",
+    "title": "Alertas Root",
+    "titleUnread": "Alertas Root (sin leer)",
     "markAllReadDone": "Cerrar las leídas",
     "markAllReadDoneHint": "Marcar como hechas todas las alertas leídas que siguen abiertas",
     "refresh": "Actualizar",
@@ -35,18 +35,18 @@
       "all": "No hay alertas."
     },
     "loading": "Cargando alertas…",
-    "loadFailed": "No se pudieron cargar las alertas root",
+    "loadFailed": "No se pudieron cargar las alertas Root",
     "actor": "Actor:",
     "target": "Objetivo:",
     "resolved": "Hecha",
     "resolvedBy": "Hecha por {name}",
     "details": "Detalles",
-    "done": "Hecha",
+    "done": "Marcar hecha",
     "bulkDone": "{count, plural, one {# alerta marcada como hecha} many {# de alertas marcadas como hechas} other {# alertas marcadas como hechas}}",
     "bulkFailed": "No se pudieron marcar las alertas leídas como hechas"
   },
   "details": {
-    "title": "Detalles de la alerta ROOT",
+    "title": "Detalles de la alerta Root",
     "description": "Contexto completo del aviso o error, incluido el registro de auditoría relacionado.",
     "loadFailed": "No se pudieron cargar los detalles de la alerta",
     "kind": "Tipo:",

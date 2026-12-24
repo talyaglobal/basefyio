@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateDataStructureDto, DataStructureKindDto } from './dto/create-data-structure.dto';
+import { coded } from '../../common/errors/coded';
 
 // Public shape returned to clients. jsonBackend is intentionally omitted.
 export interface DataStructureView {
@@ -31,11 +32,11 @@ export class DataStructuresService {
       where: { id: projectId },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this project\'s team');
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', 'Not a member of this project\'s team'));
   }
 
   async list(projectId: string): Promise<DataStructureView[]> {
@@ -66,7 +67,7 @@ export class DataStructuresService {
     const existing = await this.prisma.dataStructure.findUnique({
       where: { projectId_name: { projectId, name } },
     });
-    if (existing) throw new ConflictException(`A structure named "${name}" already exists in this project`);
+    if (existing) throw new ConflictException(coded('STRUCTURE_NAME_TAKEN', `A structure named "${name}" already exists in this project`, { name }));
 
     // Internally pick the JSON backend. Never accepted from the client.
     const jsonBackend = dto.kind === DataStructureKindDto.JSON ? 'mongodb' : null;

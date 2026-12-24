@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Impossible de récupérer les données Stripe",
+  "title": "Aperçu Stripe",
+  "intro": "Revenus facturés, abonnements, débits et factures des seules organisations basefyio. Ici, le MRR correspond à ce que Stripe facture ; la « Vue d’ensemble » affiche le tarif catalogue des offres.",
+  "otherProducts": "{count, plural, one {{count} abonnement de ce compte Stripe n’appartient à aucune organisation basefyio et n’est pas pris en compte.} many {{count} abonnements de ce compte Stripe n’appartiennent à aucune organisation basefyio et ne sont pas pris en compte.} other {{count} abonnements de ce compte Stripe n’appartiennent à aucune organisation basefyio et ne sont pas pris en compte.}}",
+  "unavailable": "Stripe indisponible",
+  "notConfigured": "Stripe n’est pas configuré.",
+  "summary": {
+    "net": "Revenu net",
+    "gross": "Brut",
+    "fees": "Frais Stripe",
+    "mrr": "MRR",
+    "active": "Abos actifs",
+    "pastDue": "En retard",
+    "canceled": "Résiliés",
+    "customers": "Clients"
+  },
+  "chart": {
+    "title": "Revenu mensuel",
+    "gross": "Brut",
+    "net": "Net",
+    "fees": "Frais"
+  },
+  "subscriptions": {
+    "title": "Abonnements actifs ({count})",
+    "perMonth": "{amount}/mois",
+    "canceling": "résiliation prévue"
+  },
+  "column": {
+    "organization": "Organisation",
+    "customer": "Client",
+    "plan": "Offre",
+    "amount": "Montant",
+    "status": "Statut",
+    "periodEnd": "Fin de période",
+    "date": "Date",
+    "description": "Description",
+    "invoice": "Facture",
+    "actions": "Actions"
+  },
+  "charges": {
+    "title": "Débits récents",
+    "refunded": "{amount} remboursés"
+  },
+  "invoices": {
+    "title": "Factures récentes",
+    "view": "Voir"
+  }
+}

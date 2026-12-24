@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useImportProgress } from '@/lib/import-progress-context';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import {
   Database,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
 export function ImportProgressToast() {
   const t = useTranslations('common.importToast');
   const { activeImport, dismiss, modalShowingImport, setModalShowingImport, onReopenModal } = useImportProgress();
+  const serverTexts = useServerTexts(!!activeImport);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [minimized, setMinimized] = useState(false);
 
@@ -149,7 +151,7 @@ export function ImportProgressToast() {
             <>
               <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
                 <p className="text-xs text-muted-foreground truncate transition-opacity duration-500">
-                  {activeImport.detail}
+                  {serverTexts.text(activeImport.detail, activeImport.detailCode)}
                 </p>
                 {activeImport.strategy && (
                   <span
@@ -204,7 +206,7 @@ export function ImportProgressToast() {
                     className="mt-1 max-h-32 space-y-1 overflow-y-auto text-xs text-warning-text"
                     aria-label={t('warningsLabel')}
                   >
-                    {activeImport.result.warnings.map((line, i) => (
+                    {serverTexts.report(activeImport.result).warnings.map((line, i) => (
                       <li key={i} className="flex gap-1.5 break-words border-b border-warning-border pb-1 last:border-0">
                         <span className="shrink-0 font-mono text-xs opacity-70">
                           {i + 1}.

@@ -22,7 +22,9 @@ Every error the API returns is JSON of the same shape, so one handler in your ap
 
 - `message` is a string, or a list of strings when the request body failed validation (`"property foo should not exist"`, one entry per failing rule).
 - Some errors add a stable `code` next to the message (for example `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). When it is there, branch on `code`, not on the English text.
-- Some add `details` with structured information, and a `429` or `503` that knows when to retry sends a `Retry-After` header.
+- The management routes the dashboard uses (projects, tables, teams, billing) add an upper-case `code` such as `TABLE_NOT_FOUND` to most refusals, with the variable parts of the sentence in `details`. The message itself stays the same.
+- A request body that failed validation lists its broken rules in `details.fields`, each with the `field`, usually a `code` such as `FIELD_TOO_BIG`, and the limit in `params`.
+- Some add `details` with other structured information, and a `429` or `503` that knows when to retry sends a `Retry-After` header.
 - Anything that is not a deliberate error is logged on the server and answered as `500` with the message `Internal server error` and nothing else: no stack trace, no database error.
 
 ## Status codes

@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Не удалось получить данные Stripe",
+  "title": "Обзор Stripe",
+  "intro": "Выставленная выручка, подписки, списания и счета только по организациям basefyio. MRR здесь — это то, что выставляет Stripe; в «Обзоре» показана цена тарифов по прайсу.",
+  "otherProducts": "{count, plural, one {{count} подписка в этом аккаунте Stripe не относится ни к одной организации basefyio и не учитывается.} few {{count} подписки в этом аккаунте Stripe не относятся ни к одной организации basefyio и не учитываются.} many {{count} подписок в этом аккаунте Stripe не относятся ни к одной организации basefyio и не учитываются.} other {{count} подписки в этом аккаунте Stripe не относятся ни к одной организации basefyio и не учитываются.}}",
+  "unavailable": "Stripe недоступен",
+  "notConfigured": "Stripe не настроен.",
+  "summary": {
+    "net": "Чистая выручка",
+    "gross": "Валовая",
+    "fees": "Комиссии Stripe",
+    "mrr": "MRR",
+    "active": "Активные подписки",
+    "pastDue": "Просрочено",
+    "canceled": "Отменено",
+    "customers": "Клиенты"
+  },
+  "chart": {
+    "title": "Выручка по месяцам",
+    "gross": "Валовая",
+    "net": "Чистая",
+    "fees": "Комиссии"
+  },
+  "subscriptions": {
+    "title": "Активные подписки ({count})",
+    "perMonth": "{amount}/мес.",
+    "canceling": "отменяется"
+  },
+  "column": {
+    "organization": "Организация",
+    "customer": "Клиент",
+    "plan": "Тариф",
+    "amount": "Сумма",
+    "status": "Статус",
+    "periodEnd": "Конец периода",
+    "date": "Дата",
+    "description": "Описание",
+    "invoice": "Счёт",
+    "actions": "Действия"
+  },
+  "charges": {
+    "title": "Последние списания",
+    "refunded": "возвращено {amount}"
+  },
+  "invoices": {
+    "title": "Последние счета",
+    "view": "Открыть"
+  }
+}

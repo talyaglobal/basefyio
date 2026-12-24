@@ -55,6 +55,7 @@ import {
   recordEndedPlatformSessions,
 } from '../../common/auth/platform-session-revocation';
 import { sessionIdOf } from '../../common/auth/session-revocation';
+import { coded } from '../../common/errors/coded';
 
 /** Marks a stored password reset token that is a digest, not the token itself. */
 const RESET_DIGEST_PREFIX = 'sha256:';
@@ -523,7 +524,7 @@ return 0
   }> {
     const normalizedEmail = this.normalizeEmail(email ?? '');
     if (!normalizedEmail) {
-      throw new BadRequestException('Email is required');
+      throw new BadRequestException(coded('EMAIL_REQUIRED', 'Email is required'));
     }
 
     // A read: asking whether a challenge is due must not create rows for any address sent here.
@@ -710,7 +711,7 @@ return 0
       if (status === 409) {
         throw new ConflictException(authError.accountExists());
       }
-      throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
+      throw new InternalServerErrorException(coded('ACCOUNT_CREATE_FAILED', `Failed to create account: ${err.message}`, { reason: err.message }));
     }
 
     let user: { id: string };
@@ -734,7 +735,7 @@ return 0
       if (err?.code === 'P2002') {
         throw new ConflictException(authError.accountExists());
       }
-      throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
+      throw new InternalServerErrorException(coded('ACCOUNT_CREATE_FAILED', `Failed to create account: ${err.message}`, { reason: err.message }));
     }
 
     const displayName = data.firstName || data.email.split('@')[0];
@@ -1153,7 +1154,7 @@ return 0
     return new ForbiddenException({
       code: 'MFA_ENROLLMENT_REQUIRED',
       message: `${teams} requires two-factor authentication. Set up an authenticator app to continue.`,
-      details: { enrollUrl, requiredBy: state.requiredBy },
+      details: { teams, enrollUrl, requiredBy: state.requiredBy },
     });
   }
 
@@ -1226,6 +1227,7 @@ return 0
         message: user?.mfaEnrolledAt
           ? 'Your current password or authenticator code is incorrect.'
           : 'Your current password is incorrect.',
+        details: { factor: user?.mfaEnrolledAt ? 'password_or_code' : 'password' },
       });
     }
   }
@@ -1278,7 +1280,7 @@ return 0
       await this.keycloak.resetPlatformUserPassword(userId, newPassword, email);
       await this.keycloak.clearPlatformUserForcePasswordChange(userId, email);
     } catch (err: any) {
-      throw new InternalServerErrorException(`Failed to change password: ${err.message}`);
+      throw new InternalServerErrorException(coded('PASSWORD_CHANGE_FAILED', `Failed to change password: ${err.message}`, { reason: err.message }));
     }
 
     // Every other session ends, the CLI's included; the one that asked stays when it can.
@@ -1305,7 +1307,7 @@ return 0
       await this.keycloak.clearPlatformUserForcePasswordChange(userId, user?.email);
     } catch (err: any) {
       throw new InternalServerErrorException(
-        `Failed to complete forced password change: ${err.message}`,
+        coded('FORCED_PASSWORD_CHANGE_FAILED', `Failed to complete forced password change: ${err.message}`, { reason: err.message }),
       );
     }
 
@@ -1377,7 +1379,7 @@ return 0
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
-      throw new ServiceUnavailableException('We could not sign you out of all devices. Please try again.');
+      throw new ServiceUnavailableException(coded('SIGN_OUT_ALL_FAILED', 'We could not sign you out of all devices. Please try again.'));
     }
     return { message: 'Signed out of all devices' };
   }
@@ -1923,7 +1925,7 @@ return 0
     // browser session: it must never sign anyone in (the controller routes the
     // hop to continueAfterSsoReset before this point).
     if (isKeycloakSsoResetState(state)) {
-      throw new InternalServerErrorException('OAuth authentication failed');
+      throw new InternalServerErrorException(coded('OAUTH_FAILED', 'OAuth authentication failed'));
     }
 
     // The CLI's own offline session: the prompt=none round trip from /cli-authorize
@@ -2010,7 +2012,7 @@ return 0
       };
     } catch (err: any) {
       rethrowIfKeycloakDown(err);
-      throw new InternalServerErrorException('OAuth authentication failed');
+      throw new InternalServerErrorException(coded('OAUTH_FAILED', 'OAuth authentication failed'));
     }
   }
 
@@ -2084,7 +2086,7 @@ return 0
         };
       } catch (fallbackErr) {
         rethrowIfKeycloakDown(fallbackErr);
-        throw new UnauthorizedException('Invalid or expired refresh token');
+        throw new UnauthorizedException(coded('REFRESH_TOKEN_INVALID', 'Invalid or expired refresh token'));
       }
     }
   }
@@ -2188,7 +2190,7 @@ return 0
       }
     }
     if (keycloakUnavailable && !recorded.size) {
-      throw new ServiceUnavailableException('We could not sign you out right now. Please try again.');
+      throw new ServiceUnavailableException(coded('SIGN_OUT_FAILED', 'We could not sign you out right now. Please try again.'));
     }
 
     return { message: 'Logged out', logoutUrl: this.browserLogoutUrl(postLogoutRedirectUri, idToken) };
@@ -2476,7 +2478,7 @@ return 0
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new BadRequestException('User not found');
+    if (!user) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     if (user.avatarUrl?.startsWith('data:')) user.avatarUrl = await this.moveInlineAvatar(userId, user.avatarUrl);
     let authProvider: 'local' | 'google' | 'github' = 'local';
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
@@ -2592,7 +2594,7 @@ return 0
         });
         if (existing) {
           throw new ConflictException(
-            `GitHub account "${data.githubUsername}" is already linked to another user`,
+            coded('GITHUB_ACCOUNT_LINKED_ELSEWHERE', `GitHub account "${data.githubUsername}" is already linked to another user`, { username: data.githubUsername }),
           );
         }
       }
@@ -2657,12 +2659,12 @@ return 0
     if (!file?.buffer) throw new BadRequestException('Attach the image as the "file" field');
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.mimetype)) {
-      throw new BadRequestException('Only JPEG, PNG, WebP, or GIF images are allowed');
+      throw new BadRequestException(coded('AVATAR_TYPE_NOT_ALLOWED', 'Only JPEG, PNG, WebP, or GIF images are allowed'));
     }
 
     const maxSize = 5 * 1024 * 1024; // 5 MB
     if (file.size > maxSize) {
-      throw new BadRequestException('Image must be smaller than 5 MB');
+      throw new BadRequestException(coded('AVATAR_TOO_LARGE', 'Image must be smaller than 5 MB'));
     }
 
     const ext = file.originalname.split('.').pop()?.toLowerCase() || 'jpg';
@@ -2700,12 +2702,12 @@ return 0
     if (!v) return null;
     if (v.startsWith('data:')) {
       const img = parseInlineImage(v);
-      if (!img) throw new BadRequestException('Only JPEG, PNG, WebP, or GIF images are allowed');
-      if (img.buffer.length > 5 * 1024 * 1024) throw new BadRequestException('Image must be smaller than 5 MB');
+      if (!img) throw new BadRequestException(coded('AVATAR_TYPE_NOT_ALLOWED', 'Only JPEG, PNG, WebP, or GIF images are allowed'));
+      if (img.buffer.length > 5 * 1024 * 1024) throw new BadRequestException(coded('AVATAR_TOO_LARGE', 'Image must be smaller than 5 MB'));
       return this.storeAvatar(userId, img.buffer, img.mimetype, img.ext);
     }
     if (!/^https?:\/\//i.test(v) || v.length > 2048) {
-      throw new BadRequestException('avatarUrl must be an http(s) URL');
+      throw new BadRequestException(coded('AVATAR_URL_INVALID', 'avatarUrl must be an http(s) URL'));
     }
     return v;
   }
@@ -2815,7 +2817,7 @@ return 0
       where: { id: targetUserId },
       select: { email: true },
     });
-    if (!target) throw new NotFoundException('User not found');
+    if (!target) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
 
     // updateMany is a no-op (not an error) when the user never had a security
     // row, so this is safe whether or not they were actually locked.
@@ -2849,7 +2851,7 @@ return 0
       this.prisma.user.findUnique({ where: { id: currentUserId }, select: { id: true, role: true } }),
       this.prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true, role: true } }),
     ]);
-    if (!actor) throw new ForbiddenException('Not allowed');
+    if (!actor) throw new ForbiddenException(coded('ACTION_NOT_ALLOWED', 'Not allowed'));
     if (actor.role === 'ROOT') return;
     if (requestedRole === 'ROOT') {
       throw new ForbiddenException('Only a ROOT user can grant the ROOT role');
@@ -2896,7 +2898,7 @@ return 0
       select: { id: true, email: true },
     });
     if (!target) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
     await this.keycloak.setPlatformUserAuthProviderOverrideById(
       targetUserId,
@@ -2917,7 +2919,7 @@ return 0
     forceChangeOnFirstLogin: boolean,
   ) {
     if (!newPassword || newPassword.trim().length === 0) {
-      throw new BadRequestException('Password is required');
+      throw new BadRequestException(coded('PASSWORD_REQUIRED', 'Password is required'));
     }
     this.ensureStrongPassword(newPassword);
     await this.assertManagementRank(currentUserId, targetUserId);
@@ -2926,12 +2928,12 @@ return 0
       select: { id: true, email: true },
     });
     if (!target) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
     const methods = await this.keycloak.getPlatformUserSignInMethodsById(targetUserId);
     if (methods.signOnMethod !== 'local') {
       throw new BadRequestException(
-        `Password reset is disabled for ${methods.signOnMethod} sign-up users.`,
+        coded('PASSWORD_RESET_NOT_AVAILABLE', `Password reset is disabled for ${methods.signOnMethod} sign-up users.`, { provider: methods.signOnMethod }),
       );
     }
 
@@ -3044,14 +3046,14 @@ return 0
       },
     });
     if (!team) {
-      throw new BadRequestException('Team not found');
+      throw new BadRequestException(coded('TEAM_NOT_FOUND', 'Team not found'));
     }
     if (team.personalForUserId) {
-      throw new BadRequestException('Personal teams cannot be deleted');
+      throw new BadRequestException(coded('PERSONAL_TEAM_NOT_DELETABLE', 'Personal teams cannot be deleted'));
     }
     if (team._count.projects > 0) {
       throw new BadRequestException(
-        'Team cannot be deleted while it still has projects',
+        coded('TEAM_HAS_PROJECTS', 'Team cannot be deleted while it still has projects'),
       );
     }
 
@@ -3081,7 +3083,7 @@ return 0
       select: { id: true, email: true },
     });
     if (!target) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
     // The platform row first when deactivating, so the user's API tokens stop at once even if
     // the Keycloak call fails; when activating, Keycloak first, so a failure leaves them refused.
@@ -3184,7 +3186,7 @@ return 0
       select: { role: true },
     });
     if (!user) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
 
     if (user.role === 'ROOT') {

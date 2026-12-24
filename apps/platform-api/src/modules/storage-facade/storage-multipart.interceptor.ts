@@ -12,6 +12,7 @@ import { createWriteStream } from 'fs';
 import { join } from 'path';
 import { Observable } from 'rxjs';
 import { SPOOL_SUFFIX, removeSpooled, uploadSpoolDir } from '../storage/upload-spool';
+import { coded } from '../../common/errors/coded';
 
 /** The shape the controllers read, matching what multer puts on `req.files`. */
 export interface SpooledUpload {
@@ -102,7 +103,7 @@ export async function parseMultipartUpload(req: Request, maxBytes: number): Prom
         stream.unpipe(out);
         out.destroy();
         const mb = Math.floor(maxBytes / (1024 * 1024));
-        fail(new PayloadTooLargeException(`File exceeds the upload limit of ${mb} MB`));
+        fail(new PayloadTooLargeException(coded('STORAGE_FILE_TOO_LARGE', `File exceeds the upload limit of ${mb} MB`, { max: mb })));
       });
       stream.once('error', (err: Error) => fail(err));
       stream.pipe(out);

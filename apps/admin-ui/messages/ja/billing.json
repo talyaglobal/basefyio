@@ -3,6 +3,7 @@
   "description": "サブスクリプション、使用量、請求書を管理します",
   "reload": "請求情報を再読み込み",
   "viewOnly": "このチームの請求情報は閲覧できます。支払いと請求の設定を変更できるのはチームのオーナーだけです。",
+  "noAccess": "現在のロールでは、この組織の請求情報を閲覧できません。オーナーは、このロールに請求情報の閲覧権限を付与できます。",
   "availability": "今月のプラットフォーム稼働率：<value>{percent} %</value> · <link>ステータスページ</link>",
   "loadFailed": {
     "message": "請求情報の一部を読み込めなかったため、ここに表示されるプランやカードが不完全な可能性があります。",
@@ -267,7 +268,8 @@
   "downgrade": {
     "title": "{plan}プランに移行",
     "description": "次の順の3ステップです。自動で削除されるものはありません。",
-    "overLimit": "{resource}：{limit}中{current}。{hint}",
+    "overLimit": "{resource}：{current}（上限{limit}）。{hint}",
+    "limitUsed": "{resource}：{current}（上限{limit}）",
     "aboveLimits": "今月はすでに{plan}の上限を超えています（移行は妨げられません）：",
     "droppedUpgrade": "支払いに失敗したアップグレードは取り消され、請求されません。",
     "scheduled": "{plan}への移行はすでに予定されています。",
@@ -276,6 +278,38 @@
     "confirm": "{plan}に移行",
     "payAndConfirm": "{amount}を支払って{plan}に移行",
     "working": "処理中…",
+    "step": {
+      "pay": "未払いの請求書を支払う",
+      "limits": "{plan}プランの上限内に収める",
+      "switch": "{plan}に切り替える"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "未払いはありません。",
+      "CARD_NEEDED": "未払い残高を支払うにはカードを追加してください。",
+      "CHARGED_FIRST": "まず{amount}が既定のカードに請求されます。",
+      "REDUCE_FIRST": "先に次の項目を減らしてください：",
+      "USAGE_FITS": "現在の使用量は{plan}プランの範囲内です。",
+      "AFTER_PERIOD": "プランは{date}まで{currentPlan}のままで、その後{plan}に移行します。残りの日数分は返金されません。",
+      "RIGHT_AWAY": "プランはすぐに{plan}に移行します。"
+    },
+    "limit": {
+      "projects": "プロジェクト",
+      "members": "チームメンバー",
+      "storage": "ファイルストレージ",
+      "database": "データベースサイズ",
+      "api_requests": "今月のAPIリクエスト",
+      "bandwidth": "今月の帯域幅",
+      "mau": "月間アクティブユーザー"
+    },
+    "limitHint": {
+      "projects": "上限内に収まるまで、プロジェクトを削除または無効化してください。",
+      "members": "上限内に収まるまで、組織からメンバーを削除してください。",
+      "storage": "上限内に収まるまで、ストレージバケットからファイルを削除してください。",
+      "database": "上限内に収まるまで、プロジェクトのデータベースからデータを削除してください。",
+      "api_requests": "毎月リセットされます。移行後、上限を超えるリクエストは拒否されます。",
+      "bandwidth": "毎月リセットされます。移行後、上限を超えるトラフィックは拒否されます。",
+      "mau": "毎月リセットされます。移行後、上限を超えるログインは拒否される場合があります。"
+    },
     "checkFailed": "{plan}への移行を確認できませんでした",
     "failed": "{plan}に移行できませんでした"
   },
@@ -300,6 +334,5 @@
     "move": "{plan}に移行",
     "scheduling": "予約中…",
     "failed": "プランを変更できませんでした"
-  },
-  "noAccess": "現在のロールでは、この組織の請求情報を閲覧できません。オーナーは、このロールに請求情報の閲覧権限を付与できます。"
+  }
 }

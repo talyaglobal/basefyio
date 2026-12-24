@@ -2,6 +2,7 @@ import { ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common
 import { AuthGuard } from '@nestjs/passport';
 import { isPlatformToken } from '../../modules/api-tokens/platform-token.util';
 import { isKeycloakUnavailable } from '../auth/keycloak-resilience';
+import { coded } from '../errors/coded';
 
 /** The `Bearer …` value of the request, or ''. */
 export function bearerOf(req: { headers?: Record<string, unknown> }): string {
@@ -18,7 +19,7 @@ export function bearerOf(req: { headers?: Record<string, unknown> }): string {
 export class JwtAuthGuard extends AuthGuard('jwt') {
   canActivate(context: ExecutionContext) {
     if (isPlatformToken(bearerOf(context.switchToHttp().getRequest()))) {
-      throw new ForbiddenException('API tokens are not accepted on this route; it needs a dashboard session.');
+      throw new ForbiddenException(coded('API_TOKEN_ROUTE_NOT_ALLOWED', 'API tokens are not accepted on this route; it needs a dashboard session.'));
     }
     return super.canActivate(context);
   }

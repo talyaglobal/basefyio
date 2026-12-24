@@ -9,6 +9,8 @@ describe('bell: new job application', () => {
     });
     expect(msg).toEqual({
       type: 'job_application',
+      kind: 'JOB_APPLICATION_CREATED',
+      params: { role: 'Backend Engineer', reference: 'BF-ABC123' },
       title: 'New job application',
       message: 'A new application for "Backend Engineer" arrived (BF-ABC123).',
       href: '/console/careers?application=a1',

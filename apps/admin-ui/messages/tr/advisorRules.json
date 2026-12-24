@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {Satır düzeyinde güvenlik kapalı} other {Satır düzeyinde güvenlik olmadan herkese yazma erişimi}}",
+    "detail": "{writers, select, both {{entity} üzerinde satır düzeyinde güvenlik kapalı ve anon ile authenticated rolleri satırlarını ekleyebilir, güncelleyebilir veya silebilir. Projenin public (anon) anahtarına sahip herkes bu tabloyu veri API’si üzerinden değiştirebilir.} anon {{entity} üzerinde satır düzeyinde güvenlik kapalı ve anon rolü satırlarını ekleyebilir, güncelleyebilir veya silebilir. Projenin public (anon) anahtarına sahip herkes bu tabloyu veri API’si üzerinden değiştirebilir.} authenticated {{entity} üzerinde satır düzeyinde güvenlik kapalı ve authenticated rolü satırlarını ekleyebilir, güncelleyebilir veya silebilir. Giriş yapmış her kullanıcı (authenticated rolü) bu tabloyu veri API’si üzerinden değiştirebilir; public (anon) anahtarı tabloyu yalnızca okuyabilir.} other {{entity} üzerinde satır düzeyinde güvenlik kapalı; bu nedenle üzerinde yetkisi olan her rol tüm satırları görür. Tabloyu veri API’sine açmadan önce güvenliği açın ve politika ekleyin.}}{policies, plural, =0 {} one { # politikası var, ancak satır düzeyinde güvenlik açılana kadar uygulanmaz.} other { # politikası var, ancak satır düzeyinde güvenlik açılana kadar uygulanmaz.}}",
+    "hint": "RLS açıkken ve politika yokken tabloyu yalnızca tablo sahibi okuyabilir. Her rol ve komut için bir politika ekleyin."
+  },
+  "rls_enabled_no_policy": {
+    "title": "Satır düzeyinde güvenlik açık ama hiç politika yok",
+    "detail": "{entity} üzerinde satır düzeyinde güvenlik açık ve hiç politika yok; bu nedenle veri API’si anon ve authenticated için hiç satır döndürmez ve her yazmayı reddeder. Amaçlanan buysa değiştirmeniz gereken bir şey yok.",
+    "hint": "Politikalar komut (SELECT, INSERT, UPDATE, DELETE) ve rol bazında eklenir. Veritabanı sayfası bunları tablo tablo listeler."
+  },
+  "unindexed_foreign_key": {
+    "title": "İndeksi olmayan yabancı anahtar",
+    "detail": "{entity} üzerindeki {constraint} yabancı anahtarının ({columns}) sütunlarıyla başlayan bir indeksi yok. Bu anahtar üzerinden yapılan JOIN’ler ve başvurulan tablodaki her silme veya anahtar güncellemesi {table} tablosunun tamamını tarar.",
+    "hint": "Büyük ve yoğun bir tabloda, oluşturulurken yazmalar engellenmesin diye bunu CREATE INDEX CONCURRENTLY olarak (transaction dışında) çalıştırın."
+  },
+  "security_definer_search_path": {
+    "title": "Sabit search_path tanımlanmamış SECURITY DEFINER fonksiyonu",
+    "detail": "{entity} sahibinin yetkileriyle çalışır ama adları çağıranın search_path ayarına göre çözümler. Bu yoldaki bir şemada nesne oluşturabilen bir çağıran, fonksiyona kendi kodunu bu yetkilerle çalıştırtabilir.",
+    "hint": "Fonksiyon gövdesinin ad nitelemeden kullandığı her şemayı ekleyin ve pg_temp’i en sonda tutun."
+  },
+  "unused_index": {
+    "title": "Kullanılmayan indeks",
+    "detail": "{table} tablosundaki {entity} ({indexBytes}), {since} tarihinden beri hiçbir sorgu tarafından kullanılmadı. Yine de diskte yer kaplar ve {table} tablosuna yapılan her yazmayı yavaşlatır.",
+    "hint": "Önce nadiren çalışan bir işin (aylık rapor, replika) buna ihtiyaç duymadığını kontrol edin; istatistikler yalnızca bu veritabanını sayar."
+  },
+  "no_primary_key": {
+    "title": "Birincil anahtarı olmayan tablo",
+    "detail": "{entity} tablosunun birincil anahtarı yok. Satırlara tek tek erişilemez: tablo editörü, gerçek zamanlı güncellemeler ve mantıksal replikasyon bir birincil anahtar gerektirir.",
+    "hint": "Anahtar eklemek tabloyu yeniden yazar veya tarar; büyük bir tabloda bunu yoğun olmayan bir saatte yapın."
+  },
+  "security_definer_view": {
+    "title": "Görünüm satır düzeyinde güvenliği atlıyor",
+    "detail": "{tableCount, plural, one {{entity}, satır düzeyinde güvenliği olan {tables} tablosunu okuyor; ancak görünüm sahibinin yetkileriyle çalıştığı için politikalar onu okuyana uygulanmıyor.} other {{entity}, satır düzeyinde güvenliği olan {tables} tablolarını okuyor; ancak görünüm sahibinin yetkileriyle çalıştığı için politikalar onu okuyana uygulanmıyor.}} {readers, select, both {Projenin public (anon) anahtarına sahip herkes görünümün her satırını veri API’si üzerinden okuyabilir.} anon {Projenin public (anon) anahtarına sahip herkes görünümün her satırını veri API’si üzerinden okuyabilir.} authenticated {Giriş yapmış her kullanıcı (authenticated rolü) görünümün her satırını veri API’si üzerinden okuyabilir.} other {API rolleri bugün onu okuyamıyor; ancak anon veya authenticated rolüne görünümde SELECT yetkisi verildiği anda (elle ya da görünüm yeniden oluşturulurken “Yeni tablolara API erişimini otomatik ver” ayarıyla) her satır veri API’si üzerinden okunabilir olur.}}",
+    "hint": "security_invoker = true ile görünüm, yetkileri ve politikaları okuyan kişiye göre denetler; böylece tabloların politikaları uygulanır. Yeni görünümleri CREATE VIEW … WITH (security_invoker = true) AS … biçiminde oluşturun."
+  },
+  "security_definer_view_chain": {
+    "title": "Görünüm, satır düzeyinde güvenliği atlayan bir görünüm üzerinden okuyor",
+    "detail": "{viewCount, plural, one {{entity}, {views} görünümünü okuyor. Bu görünüm, satır düzeyinde güvenliği olan bir tablo üzerinde sahibinin yetkileriyle çalışıyor; bu nedenle {entity} security_invoker = true ile oluşturulmuş olsa bile politikalar onu okuyana uygulanmıyor.} other {{entity}, {views} görünümlerini okuyor. Bu görünümler, satır düzeyinde güvenliği olan bir tablo üzerinde sahibinin yetkileriyle çalışıyor; bu nedenle {entity} security_invoker = true ile oluşturulmuş olsa bile politikalar onu okuyana uygulanmıyor.}} {readers, select, both {Projenin public (anon) anahtarına sahip herkes her satırını veri API’si üzerinden okuyabilir.} anon {Projenin public (anon) anahtarına sahip herkes her satırını veri API’si üzerinden okuyabilir.} authenticated {Giriş yapmış her kullanıcı (authenticated rolü) her satırını veri API’si üzerinden okuyabilir.} other {API rolleri bugün onu okuyamıyor; ancak anon veya authenticated rolüne üzerinde SELECT yetkisi verildiği anda her satır veri API’si üzerinden okunabilir olur.}}",
+    "hint": "Zincirdeki her görünümde security_invoker = true gerekir; yalnızca dıştaki görünümü düzeltmek tablonun politikalarını uygulatmaz."
+  },
+  "extension_relation_exposed": {
+    "title": "API kullanıcılarının okuyabildiği eklenti tablosu veya görünümü",
+    "detail": "{entity}, {extension} eklentisine ait ve {readers, select, both {anon ile authenticated} anon {anon} authenticated {authenticated} other {API rolleri}} onu okuyabiliyor; bu nedenle tablolarınız gibi veri API’si tarafından sunuluyor. Eklenti nesnelerinde satır düzeyinde güvenlik bulunmaz.",
+    "hint": "{owned, select, no {Yeni projeler bu nesneleri API rollerine kapalı olarak alır; mevcut projelerde platform kapatır.} other {Mümkün olan yerde eklentiyi extensions şemasında tutun: CREATE EXTENSION … WITH SCHEMA extensions. Bu şema veri API’si tarafından sunulmaz.}}",
+    "fix": "{target} platforma ait, veritabanı rolünüze değil; bu yüzden buradan çalıştırılan bir REVOKE hiçbir şeyi değiştirmez.\nDesteğe bildirin; platform kapatır."
+  },
+  "security_definer_exposed": {
+    "title": "API kullanıcılarının çağırabildiği SECURITY DEFINER fonksiyonu",
+    "detail": "{entity}, satır düzeyinde güvenliği atlayan sahibinin yetkileriyle çalışır ve {callers, select, both {anon ile authenticated} anon {anon} authenticated {authenticated} other {API rolleri}} onu çalıştırabilir. {callers, select, anon {API, public (anon) anahtarıyla SECURITY DEFINER fonksiyonlarına yapılan çağrıları reddeder, ancak verilen yetki anon rolünün fonksiyonu çalıştırmasına yine de izin verir.} other {Uygulamanızın giriş yapmış herhangi bir kullanıcısı onu /rpc üzerinden çağırabilir. Yalnızca sunucunuzdan çalışması gerekiyorsa yetkiyi geri alın; kullanıcıların çağırması gerekiyorsa fonksiyonun auth.uid() değerini kendisinin denetlediğinden emin olun.}}",
+    "hint": "Yeni fonksiyonları anon ve authenticated varsayılan olarak çalıştırabilir. Bundan sonra oluşturacağınız fonksiyonlarda bunu değiştirmek için: {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "Materialized view, politikaların gizlediği satırları gösteriyor",
+    "detail": "{tableCount, plural, one {{entity}, satır düzeyinde güvenliği olan {tables} tablosunun satırlarını saklıyor.} other {{entity}, satır düzeyinde güvenliği olan {tables} tablolarının satırlarını saklıyor.}} Materialized view’ın kendi politikası yoktur; bu nedenle saklanan her satır onu okuyan herkese döndürülür. {readers, select, both {Projenin public (anon) anahtarına sahip herkes onu veri API’si üzerinden okuyabilir.} anon {Projenin public (anon) anahtarına sahip herkes onu veri API’si üzerinden okuyabilir.} other {Giriş yapmış her kullanıcı (authenticated rolü) onu veri API’si üzerinden okuyabilir.}}",
+    "hint": "Sunucunuz onu servis anahtarıyla okumaya devam edebilir. Yalnızca herkesin görebileceği toplamları içeriyorsa olduğu gibi bırakabilirsiniz. Kullanıcılara kendi satırlarını göstermek için auth.uid() ile filtreleyen bir fonksiyon üzerinden okuyun."
+  },
+  "duplicate_index": {
+    "title": "Yinelenen indeks",
+    "detail": "{entity} ({indexBytes}), {table} tablosunda {keep} ile aynı sütunları aynı sırayla kapsıyor. Hiçbir sorgu ikisine birden ihtiyaç duymaz ve {table} tablosuna yapılan her yazma ikisini de günceller.",
+    "hint": "{keep} kalır ve aynı sorgulara hizmet eder. Yoğun bir tabloda DROP INDEX CONCURRENTLY kullanın (transaction dışında)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Erişim kuralı olmayan özel bucket",
+    "detail": "“{bucket}” adlı özel bucket’ın erişim kuralı yok; bu nedenle uygulamanızın giriş yapmış herhangi bir kullanıcısı, diğer kullanıcıların dosyaları dahil içindeki her dosyayı listeleyebilir, yükleyebilir, üzerine yazabilir ve silebilir. Bir kural seçin: “Yalnızca sahibi” her dosyayı onu yükleyen kullanıcıyla sınırlar; “Giriş yapan okur, sahibi yazar” giriş yapmış her kullanıcının okumasına izin verir ama dosyayı yalnızca yükleyen değiştirebilir veya silebilir; “Yalnızca giriş yapmış kullanıcılar” paylaşımlı erişimi korur (giriş yapmış herhangi bir kullanıcı herhangi bir dosyayı değiştirebilir veya silebilir) ancak public anahtarı reddeder.",
+    "hint": "Kurallar API anahtarıyla çağıranlara uygulanır; servis anahtarı ve panel üyeleri hiçbir zaman kısıtlanmaz.",
+    "fix": "SQL değil: kuralı Depolama → {bucket} → Ayarlar altında veya servis anahtarıyla ayarlayın:\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "Kaba kuvvet koruması kapalı",
+    "detail": "Başarısız girişler hiçbir hesabı kilitlemiyor; bu nedenle herkes bir kullanıcının parolasını tahmin etmeyi sürdürebilir. Koruma açıkken art arda başarısız denemelerden sonra hesap bir süre kilitlenir ve o süre dolana kadar giriş isteği Retry-After ile 429 yanıtı alır.",
+    "hint": "Yeni projelerde açık olarak başlar (10 başarısız denemeden sonra 60 sn’den 15 dk’ya kadar uzayan bir kilit).",
+    "fix": "SQL değil: Kimlik doğrulama → Politikalar → Kaba kuvvet koruması altından açın."
+  }
+}

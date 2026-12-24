@@ -2,6 +2,7 @@ import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
 import advisorSection from '../../messages/en/advisorSection.json';
+import advisorRules from '../../messages/en/advisorRules.json';
 import advisors from '../../messages/en/advisors.json';
 import apiExplorer from '../../messages/en/apiExplorer.json';
 import apiTokens from '../../messages/en/apiTokens.json';
@@ -15,8 +16,34 @@ import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import connectPage from '../../messages/en/connectPage.json';
+import consoleAdmin from '../../messages/en/consoleAdmin.json';
+import consoleAdminAudit from '../../messages/en/consoleAdminAudit.json';
+import consoleAdminOrganizations from '../../messages/en/consoleAdminOrganizations.json';
+import consoleAdminPermissions from '../../messages/en/consoleAdminPermissions.json';
+import consoleAdminPlans from '../../messages/en/consoleAdminPlans.json';
+import consoleAdminReports from '../../messages/en/consoleAdminReports.json';
+import consoleAdminStripe from '../../messages/en/consoleAdminStripe.json';
+import consoleAdminTraffic from '../../messages/en/consoleAdminTraffic.json';
+import consoleAdminUsers from '../../messages/en/consoleAdminUsers.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
+import consoleCostsPage from '../../messages/en/consoleCostsPage.json';
+import consoleFunctions from '../../messages/en/consoleFunctions.json';
+import consoleReliability from '../../messages/en/consoleReliability.json';
+import consoleStorage from '../../messages/en/consoleStorage.json';
+import consoleTechdocs from '../../messages/en/consoleTechdocs.json';
+import consoleTests from '../../messages/en/consoleTests.json';
+import consoleCosts from '../../messages/en/consoleCosts.json';
+import consoleDecks from '../../messages/en/consoleDecks.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
+import consolePricing from '../../messages/en/consolePricing.json';
+import consoleQuickbooks from '../../messages/en/consoleQuickbooks.json';
+import consoleCapacity from '../../messages/en/consoleCapacity.json';
+import consoleHome from '../../messages/en/consoleHome.json';
+import consoleShell from '../../messages/en/consoleShell.json';
+import consoleCareers from '../../messages/en/consoleCareers.json';
+import consoleMarketing from '../../messages/en/consoleMarketing.json';
+import consoleProjects from '../../messages/en/consoleProjects.json';
+import consoleSeo from '../../messages/en/consoleSeo.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
@@ -42,6 +69,7 @@ import migration from '../../messages/en/migration.json';
 import migrationConsole from '../../messages/en/migrationConsole.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
 import migrationScreen from '../../messages/en/migrationScreen.json';
+import notifications from '../../messages/en/notifications.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -56,6 +84,8 @@ import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
 import realtime from '../../messages/en/realtime.json';
 import rlsPolicies from '../../messages/en/rlsPolicies.json';
+import serverErrors from '../../messages/en/serverErrors.json';
+import serverTexts from '../../messages/en/serverTexts.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
@@ -76,6 +106,7 @@ import usageMeter from '../../messages/en/usageMeter.json';
 const ENGLISH = {
   account,
   advisorSection,
+  advisorRules,
   advisors,
   apiExplorer,
   apiTokens,
@@ -89,8 +120,34 @@ const ENGLISH = {
   changelog,
   common,
   connectPage,
+  consoleAdmin,
+  consoleAdminAudit,
+  consoleAdminOrganizations,
+  consoleAdminPermissions,
+  consoleAdminPlans,
+  consoleAdminReports,
+  consoleAdminStripe,
+  consoleAdminTraffic,
+  consoleAdminUsers,
   consoleAlerts,
+  consoleCostsPage,
+  consoleFunctions,
+  consoleReliability,
+  consoleStorage,
+  consoleTechdocs,
+  consoleTests,
+  consoleCosts,
+  consoleDecks,
   consoleGuide,
+  consolePricing,
+  consoleQuickbooks,
+  consoleCapacity,
+  consoleHome,
+  consoleShell,
+  consoleCareers,
+  consoleMarketing,
+  consoleProjects,
+  consoleSeo,
   contextHelp,
   dataAccess,
   database,
@@ -116,6 +173,7 @@ const ENGLISH = {
   migrationConsole,
   migrationRepo,
   migrationScreen,
+  notifications,
   org,
   organizations,
   pageGuide,
@@ -130,6 +188,8 @@ const ENGLISH = {
   projectsSetup,
   realtime,
   rlsPolicies,
+  serverErrors,
+  serverTexts,
   shell,
   storage,
   sqlWorkbench,
@@ -151,7 +211,7 @@ export type Namespace = keyof AppMessages;
  * What the root layout gives to every page. Everything else belongs to a segment
  * (components/segment-messages.tsx) or comes with a component that opens later (components/on-demand.tsx).
  */
-export const ROOT_NAMESPACES = ['common', 'errors'] as const satisfies readonly Namespace[];
+export const ROOT_NAMESPACES = ['common', 'errors', 'notifications'] as const satisfies readonly Namespace[];
 
 async function loadNamespace(locale: AnyLocaleCode, namespace: string): Promise<unknown> {
   try {

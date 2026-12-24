@@ -1,0 +1,25 @@
+{
+  "title": "Tarifs de lancement",
+  "description": "Tant que la date de fin est future, la page tarifs du site affiche les prix de lancement avec le prix normal à côté. Ensuite, les cartes affichent les prix normaux. Le prix de l’offre Pro lui-même (ce que Stripe débite) se modifie sur l’offre, pas ici.",
+  "chargedPrices": "Les prix facturés des offres Enterprise et Pro se définissent dans l’onglet « Offres tarifaires » ; à la fin du lancement, remplacez-les-y par les prix normaux.",
+  "loadFailedTitle": "Échec du chargement.",
+  "loadFailed": "Impossible de charger les tarifs de lancement.",
+  "nowWithEnd": "Actuellement : {state, select, launch {les prix de lancement sont affichés} other {les prix normaux sont affichés}} (fin : {end} UTC).",
+  "nowWithoutEnd": "Actuellement : {state, select, launch {les prix de lancement sont affichés} other {les prix normaux sont affichés}} (sans date de fin).",
+  "endDate": "Date de fin (UTC)",
+  "noEndDate": "Sans date de fin",
+  "price": {
+    "proRegularUsd": "Prix normal Pro (USD/mois)",
+    "enterpriseLaunchFromUsd": "Prix de lancement Enterprise à partir de (USD/mois)",
+    "enterpriseRegularFromUsd": "Prix normal Enterprise à partir de (USD/mois)"
+  },
+  "endMissing": "Saisissez une date et une heure (UTC), ou cochez « Sans date de fin ».",
+  "endInFuture": "La date de fin doit être future.",
+  "priceRange": "Saisissez un nombre entier de USD entre 1 et {max}.",
+  "notSavedTitle": "Non enregistré.",
+  "saveFailed": "Impossible d’enregistrer les tarifs de lancement.",
+  "savedTitle": "Enregistré.",
+  "saved": "Le site reflète la modification en deux minutes environ.",
+  "saving": "Enregistrement...",
+  "save": "Enregistrer les tarifs"
+}

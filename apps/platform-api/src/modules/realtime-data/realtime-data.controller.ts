@@ -62,6 +62,7 @@ import {
   parseChannelAccessInput,
 } from './realtime-channel-access';
 import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
+import { coded } from '../../common/errors/coded';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -312,7 +313,7 @@ export class RealtimeDataStreamController {
   @UseGuards(ApiKeyGuard)
   async ticket(@Req() req: Request) {
     const payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
-    if (!payload) throw new UnauthorizedException('Invalid API key');
+    if (!payload) throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
     if (!this.tickets) throw new BadRequestException('Stream tickets are not available');
     return this.tickets.issue(payload);
   }
@@ -353,7 +354,7 @@ export class RealtimeDataStreamController {
     @Res() res: Response,
   ) {
     let payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
-    if (!payload) throw new UnauthorizedException('Invalid API key');
+    if (!payload) throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
 
     const query = (req.query ?? {}) as Record<string, unknown>;
     if (query.ticket !== undefined) {
@@ -441,7 +442,7 @@ export class RealtimeDataStreamController {
   @UseGuards(ApiKeyGuard)
   async broadcast(@Body() body: BroadcastInput, @Req() req: Request) {
     const payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
-    if (!payload) throw new UnauthorizedException('Invalid API key');
+    if (!payload) throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
     return this.broadcastService.broadcastFromClient(payload, body ?? {}, clientIpOf(req), channelAccessOf(req));
   }
 }
@@ -481,11 +482,11 @@ export class RealtimeBindingsController {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { teamId: true },
     });
-    if (!project) throw new ForbiddenException('Project not found');
+    if (!project) throw new ForbiddenException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
   }
 
   @Get()
@@ -627,7 +628,7 @@ export class RealtimeBindingsController {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { modules: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const stored = (project.modules as Record<string, unknown> | null)?.[CHANNEL_ACCESS_MODULE_KEY];
     return channelAccessView(channelAccessFromStored(stored));
   }
@@ -655,7 +656,7 @@ export class RealtimeBindingsController {
       JSON.stringify(stored),
       projectId,
     );
-    if (n !== 1) throw new NotFoundException('Project not found');
+    if (n !== 1) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     // A raw write passes the cache's Prisma hook by: drop the project's keys here.
     this.keyCache?.invalidateProject(projectId);
     return channelAccessView(settings);
@@ -673,25 +674,25 @@ export class RealtimeBindingsController {
     if (body?.source !== 'api' && body?.source !== 'database_log') {
       throw new BadRequestException('source must be "api" or "database_log"');
     }
-    if (!this.walGates || !this.entitlement) throw new ForbiddenException('Realtime from the database log is not available');
+    if (!this.walGates || !this.entitlement) throw new ForbiddenException(coded('REALTIME_LOG_NOT_AVAILABLE', 'Realtime from the database log is not available'));
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
       select: { id: true, modules: true, dbHost: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const want = body.source === 'database_log';
     const have = walSwitchOnModules(project.modules);
     if (want && !have) {
       const blocked = await this.walGates.platformBlockedBy();
-      if (blocked) throw new ForbiddenException('Realtime from the database log is not available on this server');
+      if (blocked) throw new ForbiddenException(coded('REALTIME_LOG_NOT_ON_SERVER', 'Realtime from the database log is not available on this server'));
       if (!(await this.entitlement.can(projectId, EntitlementKey.REALTIME_WAL))) {
-        throw new ForbiddenException('Realtime from the database log is not included in this plan');
+        throw new ForbiddenException(coded('REALTIME_LOG_PLAN_REQUIRED', 'Realtime from the database log is not included in this plan'));
       }
       const max = this.walDecoder?.maxStreams() ?? Number(this.config?.get<number>('realtimeWal.maxStreams') ?? 4);
       const taken = await this.prisma.project.count({
         where: { status: 'ACTIVE', dbHost: project.dbHost, id: { not: projectId }, modules: { path: ['realtime_wal'], equals: true } },
       });
-      if (taken >= max) throw new ConflictException('All database-log streams are in use; try again later or stay on the API source');
+      if (taken >= max) throw new ConflictException(coded('REALTIME_LOG_STREAMS_FULL', 'All database-log streams are in use; try again later or stay on the API source'));
     }
     if (want !== have) {
       const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
@@ -733,17 +734,17 @@ export class RealtimeBindingsController {
     try {
       await this.walPublications!.setPreviousValues(dbName, schema, entity, body.enabled);
     } catch (err: any) {
-      throw new ConflictException(`Could not change previous values on ${entity}: ${err?.message ?? err}`);
+      throw new ConflictException(coded('REALTIME_PREVIOUS_VALUES_FAILED', `Could not change previous values on ${entity}: ${err?.message ?? err}`, { entity, reason: String(err?.message ?? err) }));
     }
     return { entity, kind, enabled: body.enabled };
   }
 
   private async walDatabase(projectId: string): Promise<string> {
-    if (!this.walGates || !this.walPublications) throw new ForbiddenException('Realtime from the database log is not available');
+    if (!this.walGates || !this.walPublications) throw new ForbiddenException(coded('REALTIME_LOG_NOT_AVAILABLE', 'Realtime from the database log is not available'));
     const cap = await this.walGates.evaluate(projectId);
-    if (!cap.available) throw new ForbiddenException('Realtime from the database log is not available for this project');
+    if (!cap.available) throw new ForbiddenException(coded('REALTIME_LOG_NOT_FOR_PROJECT', 'Realtime from the database log is not available for this project'));
     const p = await this.prisma.project.findFirst({ where: { id: projectId, status: 'ACTIVE' }, select: { dbName: true } });
-    if (!p) throw new NotFoundException('Project not found');
+    if (!p) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return p.dbName;
   }
 
@@ -796,7 +797,7 @@ export class RealtimeApiController {
 
   private payload(req: Request): ApiKeyPayload {
     const p = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
-    if (!p) throw new UnauthorizedException('Invalid API key');
+    if (!p) throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
     return p;
   }
 

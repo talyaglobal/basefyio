@@ -36,6 +36,8 @@ export interface PlanRefusal {
     current: string;
     limit: string | null;
     upgradeUrl: string;
+    /** The figures of `message`, for the dashboard's own wording. */
+    details: { metric: EnforcedMetric; used: string; limit: string; plan: string; url: string };
   };
 }
 
@@ -214,6 +216,7 @@ export class PlanEnforcementService {
       current: m.current,
       limit: m.limit,
       upgradeUrl: url,
+      details: { metric: m.metric, used: current, limit, plan, url },
     };
     switch (m.metric) {
       case 'api_requests':

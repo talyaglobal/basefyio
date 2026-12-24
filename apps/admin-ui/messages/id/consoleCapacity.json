@@ -1,0 +1,125 @@
+{
+  "title": "Kapasitas",
+  "description": "Seberapa banyak yang dipikul platform, berapa lagi yang muat dengan profil pemakaian hari ini, dan apa yang akan terjadi dengan platform lain.",
+  "loadFailed": "Tidak dapat memuat data kapasitas",
+  "warning": {
+    "seed": "Belum diukur: nilai seed",
+    "incomplete": "Pengukuran belum lengkap",
+    "samplerOff": "Sampler mati (CAPACITY_SAMPLER_ENABLED). Angka di bawah adalah seed dari survei manual terakhir, bukan hasil pengukuran.",
+    "stale": "Tidak ada sampel dalam 3 menit terakhir; leader mungkin sedang restart.",
+    "filling": "Sampel kurang dari 24 jam: profil per proyek masih seed; angkanya makin pasti seiring hari terisi.",
+    "noBenchmark": "Belum ada benchmark: batas atas throughput API adalah nilai sementara yang konservatif ({rps} req/s per replika)."
+  },
+  "stats": {
+    "projectsServed": "Proyek dilayani",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (tidak dihapus, termasuk preview)",
+    "documentProjects": "{count, plural, other {# proyek dengan database dokumen}}",
+    "sampled": "diambil {when}",
+    "organizations": "Organisasi",
+    "organizationsHint": "Semua organisasi · {paying} membayar (paket berbayar, ACTIVE, TRIALING, atau PAST_DUE) · diambil {when}",
+    "maxProjects": "Maks. proyek pada profil hari ini",
+    "allAwake": "{count} jika semua aktif",
+    "headroom": "Ruang tersisa",
+    "headroomValue": "{count, plural, other {{projects} proyek}}",
+    "headroomHint": "{estimate, select, yes {perkiraan tanpa pengukuran · } other {}}{percent}% · penghambat: {resource}"
+  },
+  "meta": {
+    "data": "Data {when}",
+    "confidence": "Keyakinan model {percent}% dari batas atas terukur",
+    "benchmark": "Benchmark {detail}",
+    "benchmarkNone": "Benchmark tidak ada",
+    "hostView": "Tampilan host: {source}"
+  },
+  "utilization": {
+    "title": "Utilisasi",
+    "description": "Nilai saat ini terhadap batas atas; tanda menunjukkan target. Porsi tiap proyek aktif adalah biaya unit terukur.",
+    "resource": "Resource",
+    "now": "Kini",
+    "utilization": "Utilisasi",
+    "perProject": "Per proyek aktif",
+    "day": "24 jam",
+    "ceiling": "batas {value}",
+    "assumed": "(diasumsikan)",
+    "percentTarget": "{percent}% · target {target}%",
+    "fullAt": "penuh pada ~{count}",
+    "last24h": "{resource}, 24 jam terakhir",
+    "noHistory": "belum ada riwayat"
+  },
+  "services": {
+    "host": "Host",
+    "memory": "{used} / {total} MB · load {load}",
+    "notRead": "tidak terbaca",
+    "postgresHint": "{active} aktif · {idle} idle · cache {cache}%",
+    "pooler": "Pooler",
+    "pools": "{count, plural, other {{count} pool}}",
+    "poolerHint": "{clients} klien · {servers} koneksi server",
+    "redisHint": "{keyCount, plural, other {{keys} key}} · {evicted} dikeluarkan"
+  },
+  "recommendations": {
+    "title": "Saran",
+    "description": "Dihasilkan dari model; masing-masing menyebut resource dan langkah berikutnya."
+  },
+  "benchmarks": {
+    "title": "Benchmark",
+    "description": "Run uji beban yang diunggah runner k6; run rest-read hijau terbaru menentukan batas atas throughput.",
+    "when": "Waktu",
+    "scenario": "Skenario",
+    "target": "Target",
+    "errors": "Error",
+    "empty": "Belum ada run. Lihat tools/loadtest di repositori."
+  },
+  "simulation": {
+    "title": "Simulasi",
+    "description": "Geser input; setiap bilah dihitung ulang dari baseline terukur dan biaya per proyek. Resource yang jenuh adalah yang habis lebih dulu.",
+    "save": "Simpan skenario",
+    "dialog": {
+      "title": "Simpan skenario",
+      "description": "Nama singkat; akan muncul sebagai chip lain kali.",
+      "confirm": "Simpan"
+    },
+    "saved": "Skenario disimpan",
+    "saveFailed": "Tidak dapat menyimpan",
+    "failed": "Simulasi gagal",
+    "savedScenario": "Skenario tersimpan",
+    "presets": {
+      "today": "Hari ini",
+      "everyone_awake": "Semua aktif",
+      "customers_100": "100 pelanggan",
+      "customers_500": "500 pelanggan",
+      "customers_1000": "1.000 pelanggan",
+      "customers_5000": "5.000 pelanggan"
+    },
+    "fields": {
+      "projects": "Proyek",
+      "awakeShare": "Porsi aktif",
+      "rpsPerProject": "Request / dtk per proyek aktif",
+      "dbConnectionsPerProject": "Koneksi DB per proyek aktif",
+      "dbGbPerProject": "GB database per proyek",
+      "storageGbPerProject": "GB penyimpanan per proyek",
+      "sseClientsPerProject": "Klien realtime per proyek aktif",
+      "apiReplicas": "Replika API"
+    },
+    "numberField": "{label} (angka)",
+    "pgOverride": "Postgres max_connections (timpa, kosong = terukur)",
+    "fits": "Muat dalam semua target",
+    "over": "Melebihi target",
+    "first": "pertama",
+    "fullAt": "{projects, plural, other {penuh pada ~{count} proyek}}"
+  },
+  "trend": {
+    "title": "Ruang tumbuh",
+    "description": "Kapasitas pada porsi aktif hari ini dibandingkan proyek yang dilayani. Selisihnya adalah ruang tumbuh; garis turun saat batas resource atau biaya per proyek berubah.",
+    "chart": "Grafik",
+    "table": "Tabel",
+    "empty": "Model disimpan tiap jam; tren muncul setelah beberapa jam pengambilan sampel.",
+    "when": "Waktu",
+    "projects": "Proyek",
+    "capacity": "Kapasitas",
+    "capacityAllAwake": "Kapasitas, semua aktif",
+    "legend": "Legenda",
+    "legendCapacity": "Kapasitas pada porsi aktif hari ini"
+  },
+  "units": {
+    "cores": "{value} core"
+  }
+}

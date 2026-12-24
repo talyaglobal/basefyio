@@ -1,3 +1,5 @@
+import { coded, type CodedError } from '../../../common/errors/coded';
+
 /**
  * Which schemas the REST data API serves for a project (#264).
  *
@@ -65,18 +67,22 @@ const RESERVED_SCHEMAS: ReadonlySet<string> = new Set([
 const RESERVED_PREFIXES = ['pg_', '_', 'basefyio', 'kolaybase', 'supabase_'];
 
 /** Why a schema name cannot be exposed, or null when it can. */
-export function exposedSchemaProblem(name: string): string | null {
+export function exposedSchemaProblem(name: string): CodedError | null {
   if (typeof name !== 'string' || !SCHEMA_IDENT.test(name)) {
-    return `"${String(name).slice(0, 80)}" is not a valid schema name. Use letters, digits and underscores, starting with a letter or underscore (at most 63 characters).`;
+    return coded('REST_SCHEMA_NAME_INVALID', `"${String(name).slice(0, 80)}" is not a valid schema name. Use letters, digits and underscores, starting with a letter or underscore (at most 63 characters).`, { schema: String(name).slice(0, 80) });
   }
   const lower = name.toLowerCase();
   if (RESERVED_SCHEMAS.has(lower) || RESERVED_PREFIXES.some((p) => lower.startsWith(p))) {
-    return `"${name}" is a system or platform schema and cannot be exposed through the REST API.`;
+    return coded('REST_SCHEMA_RESERVED', `"${name}" is a system or platform schema and cannot be exposed through the REST API.`, { schema: name });
   }
   return null;
 }
 
-export class ExposedSchemasError extends Error {}
+export class ExposedSchemasError extends Error {
+  constructor(readonly refusal: CodedError) {
+    super(refusal.message);
+  }
+}
 
 /**
  * Validate the setting as sent by the dashboard. Returns the list to store:
@@ -85,12 +91,12 @@ export class ExposedSchemasError extends Error {}
  */
 export function validateExposedSchemas(input: unknown): string[] {
   if (!Array.isArray(input)) {
-    throw new ExposedSchemasError('exposedSchemas must be an array of schema names.');
+    throw new ExposedSchemasError(coded('REST_SCHEMAS_NOT_A_LIST', 'exposedSchemas must be an array of schema names.'));
   }
   const out: string[] = [];
   for (const raw of input) {
     if (typeof raw !== 'string') {
-      throw new ExposedSchemasError('exposedSchemas must be an array of schema names.');
+      throw new ExposedSchemasError(coded('REST_SCHEMAS_NOT_A_LIST', 'exposedSchemas must be an array of schema names.'));
     }
     const name = raw.trim();
     if (name === DEFAULT_PROFILE) continue;
@@ -99,7 +105,7 @@ export function validateExposedSchemas(input: unknown): string[] {
     if (!out.includes(name)) out.push(name);
   }
   if (out.length > MAX_EXPOSED_SCHEMAS) {
-    throw new ExposedSchemasError(`At most ${MAX_EXPOSED_SCHEMAS} extra schemas can be exposed.`);
+    throw new ExposedSchemasError(coded('REST_SCHEMAS_LIMIT', `At most ${MAX_EXPOSED_SCHEMAS} extra schemas can be exposed.`, { max: MAX_EXPOSED_SCHEMAS }));
   }
   return out;
 }

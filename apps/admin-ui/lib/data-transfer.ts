@@ -114,6 +114,7 @@ export async function importChunks(
   docs: Doc[],
   send: (chunk: Doc[]) => Promise<ChunkResult>,
   words: PlaceWords = ENGLISH_PLACE,
+  say: (err: unknown) => string = (err) => String((err as Error | null)?.message ?? err),
 ): Promise<{ imported: number; error?: string }> {
   let imported = 0;
   let before = 0;
@@ -122,9 +123,9 @@ export async function importChunks(
       const res = await send(chunk);
       imported += res.inserted;
       if (res.error) return { imported, error: words.atDocument(before + res.inserted + 1, res.error) };
-    } catch (err: any) {
+    } catch (err) {
       // The bulk route names a bad document by its place in the request; name it by its place in the file.
-      const message = String(err?.message ?? err).replace(
+      const message = say(err).replace(
         /documents\[(\d+)\]/,
         (_m, i) => words.documentNumber(before + Number(i) + 1),
       );

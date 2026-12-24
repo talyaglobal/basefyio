@@ -1,4 +1,5 @@
 import type { Job, Queue } from 'bullmq';
+import { withJobTextCodes } from '../../../common/text-codes/text-codes';
 
 /**
  * Queue-side pieces every migration job shares, lifted out of the Supabase import unchanged (stage 0): the boot
@@ -136,13 +137,13 @@ export async function readJobStatus(
   if (!(await mayRead(job.data as MigrationJobOwner, userId))) return null;
 
   const state = await job.getState();
-  return {
+  return withJobTextCodes({
     id: job.id,
     state,
     progress: job.progress,
     result: state === 'completed' ? job.returnvalue : undefined,
     failedReason: state === 'failed' ? job.failedReason : undefined,
-  };
+  });
 }
 
 /**

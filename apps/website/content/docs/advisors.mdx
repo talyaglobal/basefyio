@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+The texts of a finding are English. To show findings in another language, build your own text from `ruleId`, `entity` and `params` (the names and numbers in the text), as the dashboard does, and fall back to `title` and `detail` for a rule you do not know.
+
 Both are read-only and need a dashboard session or an API token with the `schema:read` scope (see [API tokens](/docs/api-tokens)).

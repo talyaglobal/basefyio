@@ -30,12 +30,14 @@ import {
   timeZoneOptions,
   type FunctionSchedule,
 } from '@/lib/functions';
+import { errorText } from '@/lib/i18n/error-text';
 
 /** Cron schedules of one function, read in the schedule's time zone; a run is skipped while the previous one is still running. */
 export function SchedulesTab({ projectId, slug }: { projectId: string; slug: string }) {
   const t = useTranslations('functions.schedules');
+  const tErrors = useTranslations('errors');
   const [items, setItems] = useState<FunctionSchedule[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ failure: unknown } | null>(null);
   const [cron, setCron] = useState('');
   const [payload, setPayload] = useState('');
   const [timezone, setTimezone] = useState('UTC');
@@ -51,7 +53,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
     try {
       setItems(await api.functions.schedules.list(projectId, slug));
     } catch (e: any) {
-      setError(e?.message || '');
+      setError({ failure: e });
       setItems((prev) => prev ?? []);
     }
   }, [projectId, slug]);
@@ -91,7 +93,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       setTouched(false);
       await load();
     } catch (err: any) {
-      toast.error(err?.message || t('addFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('addFailed') }));
     } finally {
       setSaving(false);
     }
@@ -102,7 +104,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       const next = await api.functions.schedules.update(projectId, slug, s.id, { enabled });
       setItems((prev) => prev?.map((x) => (x.id === s.id ? next : x)) ?? prev);
     } catch (err: any) {
-      toast.error(err?.message || t('updateFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('updateFailed') }));
     }
   }
 
@@ -116,7 +118,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       reloadTimer.current = setTimeout(() => void load(), 3000);
     } catch (err: any) {
       if (err?.status === 409 || err?.code === 'SCHEDULE_RUNNING') toast.error(t('stillRunning'));
-      else toast.error(err?.message || t('runFailed'));
+      else toast.error(errorText(err, tErrors, { fallback: t('runFailed') }));
     } finally {
       setRunning(null);
     }
@@ -135,7 +137,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       toast.success(t('deleted'));
       await load();
     } catch (err: any) {
-      toast.error(err?.message || t('deleteFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     }
   }
 
@@ -146,7 +148,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       </p>
       {error !== null && (
         <Alert variant="danger" title={t('loadFailed')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>}>
-          {error || t('loadFailed')}
+          {errorText(error.failure, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       )}
       <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start" autoComplete="off">

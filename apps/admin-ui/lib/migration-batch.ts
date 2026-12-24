@@ -12,7 +12,7 @@
  */
 import type { Translator } from '@/lib/i18n/translator';
 import type { ConsoleTranslator } from './migration-console';
-import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal } from './types';
+import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal, NotMigratedEntry } from './types';
 import {
   chooseDatabaseBlocker,
   databaseNoun,
@@ -177,6 +177,8 @@ export function documentBatchProposal(
   check: DocumentSourceCheck,
   t: ConsoleTranslator,
   noun: BatchNoun = 'database',
+  /** The reason of an entry in the language of the interface. */
+  reasonOf: (entry: NotMigratedEntry) => string = (entry) => entry.reason,
 ): DocumentBatchProposal {
   const { collections, proposal } = check;
   const layout = (): DocumentBatchProposal => ({ ok: false, reason: t('batch.reviewLayout', { noun }) });
@@ -184,7 +186,7 @@ export function documentBatchProposal(
   if (leftOut.length > 0) {
     const first = leftOut[0];
     const where = first.name || first.ids?.slice(0, 3).join(', ') || '';
-    const what = `${where ? `${where}: ` : ''}${first.reason.replace(/\.$/, '')}`;
+    const what = `${where ? `${where}: ` : ''}${reasonOf(first).replace(/\.$/, '')}`;
     return { ok: false, reason: t('batch.reviewLeftOut', { noun, what }) };
   }
   const listed = new Set(collections.map((c) => c.unit));
@@ -304,6 +306,8 @@ export interface BatchDeps {
   redact(text: string): string;
   /** The words of the notes and errors an entry keeps. */
   t: ConsoleTranslator;
+  /** What the person reads of a refused request (default: the server's own words). */
+  say?: (err: unknown) => string;
   /** What an entry is called in the notes (default "database"; Couchbase: "bucket"). */
   noun?: BatchNoun;
   /** What a database holds (default "tables"; MongoDB and Couchbase: "collections"). */
@@ -353,7 +357,7 @@ async function withRetry<T>(fn: () => Promise<T>, deps: BatchDeps, onWait: (note
       if (delay == null) throw err;
       onWait(
         deps.t('batch.waiting', {
-          message: deps.redact(messageOf(err) || deps.t('batch.refused')),
+          message: deps.redact((deps.say ?? messageOf)(err) || deps.t('batch.refused')),
           seconds: Math.round(delay / 1000),
         }),
       );
@@ -405,7 +409,7 @@ export async function runMigrationBatch(initial: BatchState, deps: BatchDeps): P
       else set(i, { status: 'cancelled', note: t('batch.cancelled') });
     } catch (err) {
       if (deps.stopped()) set(i, { status: 'cancelled', note: t('batch.notStarted') });
-      else set(i, { status: 'failed', note: undefined, error: deps.redact(messageOf(err) || t('batch.refused')) });
+      else set(i, { status: 'failed', note: undefined, error: deps.redact((deps.say ?? messageOf)(err) || t('batch.refused')) });
     }
   }
   state = { ...state, finished: true };

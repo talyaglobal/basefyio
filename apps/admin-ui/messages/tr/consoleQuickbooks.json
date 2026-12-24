@@ -1,0 +1,85 @@
+{
+  "loadFailed": "QuickBooks yüklenemedi",
+  "connected": "QuickBooks bağlandı",
+  "connectionFailed": "QuickBooks bağlantısı başarısız: {reason}",
+  "startFailed": "Bağlantı başlatılamadı",
+  "disconnectDialog": {
+    "title": "QuickBooks bağlantısını kes",
+    "description": "Yeniden bağlanana kadar yeni satışlar için Sales Receipt oluşturulmaz. Mevcut makbuzlar QuickBooks’ta kalır.",
+    "confirm": "Bağlantıyı kes"
+  },
+  "disconnected": "Bağlantı kesildi",
+  "retryDialog": {
+    "title": "Bu eşitlemeyi yeniden dene",
+    "description": "{invoice} faturası ({amount}) için QuickBooks’a bir Sales Receipt gönderilir. Bu faturanın makbuzu zaten varsa yeni bir şey oluşturulmaz.",
+    "confirm": "Eşitlemeyi yeniden dene"
+  },
+  "receiptCreated": "Sales Receipt oluşturuldu",
+  "alreadyInQuickbooks": "QuickBooks’ta zaten var, yeni bir şey oluşturulmadı",
+  "retryFailed": "Yeniden deneme başarısız",
+  "testDialog": {
+    "title": "Test makbuzu oluştur",
+    "description": "Bağlı QuickBooks şirketinde gerçek bir Sales Receipt oluşturulur.",
+    "confirm": "Test makbuzu oluştur"
+  },
+  "testCreated": "Test Sales Receipt’i oluşturuldu (#{number})",
+  "testFailed": "Test başarısız",
+  "notConfigured": "QuickBooks yapılandırılmamış",
+  "notConfiguredHint": "API’de QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI ayarlayın, ardından bağlanın.",
+  "redirecting": "Yönlendiriliyor…",
+  "connect": "QuickBooks’a bağlan",
+  "connectedTo": "Bağlı: <b>{company}</b>",
+  "connectedToYours": "Bağlı: <b>şirketiniz</b>",
+  "since": "{date} tarihinden beri",
+  "creating": "Oluşturuluyor…",
+  "runTest": "Test makbuzu çalıştır",
+  "refresh": "Yenile",
+  "reconnect": "Yeniden bağlan",
+  "disconnect": "Bağlantıyı kes",
+  "stats": {
+    "inQuickbooks": "QuickBooks’ta",
+    "deleted": "QB’de silinen",
+    "failed": "Başarısız",
+    "total": "Eşitlenen toplam tutar"
+  },
+  "autoCreate": "Her satışta Sales Receipt oluştur",
+  "autoCreateHint": "Kapalıyken QuickBooks’a belge gönderilmez. Son eşitleme: {date}",
+  "autoCreateLabel": "QuickBooks kayıtlarını otomatik oluştur",
+  "receiptsTitle": "QuickBooks’taki Sales Receipt’ler",
+  "shown": "{count, plural, one {{count} tane gösteriliyor} other {{count} tane gösteriliyor}}",
+  "liveUnavailableReason": "Canlı QuickBooks verileri okunamadı: {error}.",
+  "liveUnavailable": "Canlı QuickBooks verileri okunamadı.",
+  "noReceipts": "QuickBooks’ta henüz Sales Receipt yok. “Test makbuzu çalıştır”ı kullanın veya bir sonraki ödemeli satışı bekleyin.",
+  "columns": {
+    "date": "Tarih",
+    "docNumber": "Belge no",
+    "customer": "Müşteri",
+    "amount": "Tutar",
+    "note": "Not",
+    "when": "Zaman",
+    "invoice": "Fatura",
+    "status": "Durum",
+    "receipt": "Makbuz"
+  },
+  "openInQuickbooks": "QuickBooks’ta aç ↗",
+  "suspect": {
+    "title": "{count, plural, one {Şüpheli geçmiş eşitleme: # ({amount})} other {Şüpheli geçmiş eşitlemeler: # ({amount})}}",
+    "description": "Bunlar başarılı olarak kaydedilmiş ancak QuickBooks makbuz kimliği yok, yani makbuz oluşturulmamış. Bu liste salt okunurdur; hiçbir şey otomatik yeniden gönderilmez. Her faturayı QuickBooks’ta kontrol edin ve gerekirse elle kaydedin.",
+    "latest": "{count, plural, one {En son # eşitleme gösteriliyor.} other {En son # eşitleme gösteriliyor.}}",
+    "receiptElsewhere": "Başka bir günlük satırında bu faturanın makbuzu var",
+    "noReceipt": "Kayıtlı makbuz yok"
+  },
+  "invoiceId": "Fatura kimliği",
+  "intuitId": "Intuit kimliği",
+  "activity": "Eşitleme etkinliği (basefyio → QuickBooks)",
+  "noActivity": "Henüz eşitleme etkinliği yok.",
+  "status": {
+    "success": "başarılı",
+    "deleted": "QuickBooks’ta silindi",
+    "failed": "başarısız"
+  },
+  "noReason": "Neden kaydedilmedi",
+  "retrying": "Yeniden deneniyor…",
+  "retry": "Tekrar dene",
+  "intro": "Başarılı her ödemeli satış için QuickBooks’ta bir <b>Sales Receipt</b> oluşturulur (ödemesi zaten alınmış bir tahsilat için ABD muhasebesinde doğru belge). Aşağıdaki canlı veriler doğrudan QuickBooks’tan çekilir."
+}

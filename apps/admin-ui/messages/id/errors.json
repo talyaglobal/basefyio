@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "Gagal terhubung ke inspektor waktu nyata",
   "IMPORT_STREAM_FAILED": "Gagal terhubung ke stream job impor",
   "REALTIME_STREAM_FAILED": "Gagal terhubung ke stream waktu nyata",
-  "PROXY_FAILURE": "Proxy gagal meneruskan ke platform-api: {detail}"
+  "PROXY_FAILURE": "Proxy gagal meneruskan ke platform-api: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Tidak terautentikasi",
+  "SEO_AUDIT_FORBIDDEN": "Akses ditolak",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Tidak dapat memverifikasi sesi",
+  "SEO_AUDIT_FAILED": "Audit gagal"
 }

@@ -8,9 +8,9 @@
     "reopen": "アラートを再オープンできませんでした"
   },
   "indicator": {
-    "open": "{count, plural, other {ROOTアラート：未対応#件}}",
-    "noneOpen": "ROOTアラート：未対応なし",
-    "title": "ROOTアラート",
+    "open": "{count, plural, other {Rootアラート：未対応#件}}",
+    "noneOpen": "Rootアラート：未対応なし",
+    "title": "Rootアラート",
     "counts": "{open, plural, other {未対応#件}}・{unread, plural, other {未読#件}}",
     "none": "未対応のアラートはありません。",
     "unread": "未読：",
@@ -18,8 +18,8 @@
     "all": "すべてのアラート"
   },
   "panel": {
-    "title": "ROOTアラート",
-    "titleUnread": "ROOTアラート（未読）",
+    "title": "Rootアラート",
+    "titleUnread": "Rootアラート（未読）",
     "markAllReadDone": "既読分を対応済みに",
     "markAllReadDoneHint": "既読で未対応のアラートをすべて対応済みにします",
     "refresh": "更新",
@@ -35,18 +35,18 @@
       "all": "アラートはありません。"
     },
     "loading": "アラートを読み込み中…",
-    "loadFailed": "ROOTアラートを読み込めませんでした",
+    "loadFailed": "Rootアラートを読み込めませんでした",
     "actor": "実行者：",
     "target": "対象：",
     "resolved": "対応済み",
     "resolvedBy": "{name}が対応",
     "details": "詳細",
-    "done": "対応済み",
+    "done": "対応済みにする",
     "bulkDone": "{count, plural, other {#件のアラートを対応済みにしました}}",
     "bulkFailed": "既読のアラートを対応済みにできませんでした"
   },
   "details": {
-    "title": "ROOTアラートの詳細",
+    "title": "Rootアラートの詳細",
     "description": "関連する監査証跡を含む、警告／エラーの全コンテキストです。",
     "loadFailed": "アラートの詳細を読み込めませんでした",
     "kind": "種類：",

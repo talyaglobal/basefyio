@@ -13,6 +13,7 @@ import { open, readdir, stat, unlink } from 'fs/promises';
 import { diskStorage } from 'multer';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Uploads are written to a disk spool and streamed to the object store from
@@ -173,7 +174,7 @@ export class ContentLengthGuard implements CanActivate {
     const declared = Number(request?.headers?.['content-length']);
     if (Number.isFinite(declared) && declared > this.maxBytes + MULTIPART_OVERHEAD_BYTES) {
       const mb = Math.floor(this.maxBytes / (1024 * 1024));
-      throw new PayloadTooLargeException(`File exceeds the upload limit of ${mb} MB`);
+      throw new PayloadTooLargeException(coded('STORAGE_FILE_TOO_LARGE', `File exceeds the upload limit of ${mb} MB`, { max: mb }));
     }
     return true;
   }

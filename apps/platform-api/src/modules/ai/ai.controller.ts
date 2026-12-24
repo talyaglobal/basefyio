@@ -10,6 +10,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { isLocale } from '@basefyio/i18n';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
@@ -37,8 +38,9 @@ function readChatBody(body: ChatBody | undefined): { message: string; history: C
         (m): m is ChatMessage => !!m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string',
       )
     : [];
-  const context = body?.context && typeof body.context === 'object' ? body.context : {};
-  return { message, history, context };
+  const { locale, ...context }: AiContext = body?.context && typeof body.context === 'object' ? body.context : {};
+  // Only a language of the interface reaches the prompt; anything else is as if nothing was sent.
+  return { message, history, context: isLocale(locale) ? { ...context, locale } : context };
 }
 
 @Controller('ai')

@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Gauge } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import { formatDate } from '@/lib/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import type { CapacityBenchmarkRun, CapacityHistoryPoint, CapacityOverview, SimulationInput } from '@/lib/capacity-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
-import { formatCount, formatDate, timeAgo } from '@/components/console/format';
+import { formatCount } from '@/components/console/format';
 import { cn } from '@/lib/utils';
-import { CapacityMeter, Sparkline, fmtUnit, utilizationTone } from '@/components/console/capacity/meters';
+import { CapacityMeter, Sparkline, useFmtUnit, utilizationTone } from '@/components/console/capacity/meters';
 import { SimulationPanel } from '@/components/console/capacity/simulation-panel';
 import { TrendChart } from '@/components/console/capacity/trend-chart';
 
@@ -18,6 +21,9 @@ function headroomTone(pct: number | null): 'default' | 'good' | 'bad' {
 }
 
 export default function CapacityPage() {
+  const fmtUnit = useFmtUnit();
+  const t = useTranslations('consoleCapacity');
+  const timeAgo = useTimeAgo();
   const [data, setData] = useState<CapacityOverview | null>(null);
   const [history, setHistory] = useState<CapacityHistoryPoint[]>([]);
   const [benchmarks, setBenchmarks] = useState<CapacityBenchmarkRun[]>([]);
@@ -39,15 +45,15 @@ export default function CapacityPage() {
       setBenchmarks(runs);
       setScenarios(saved);
     } catch (err: any) {
-      setError(err?.message || 'Could not load the capacity data');
+      setError(err?.message || t('loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
-    const t = setInterval(
+    const timer = setInterval(
       () =>
         void api.capacity
           .overview()
@@ -55,25 +61,25 @@ export default function CapacityPage() {
             setData(next);
             setError(null);
           })
-          .catch((err: any) => setError(err?.message || 'Could not load the capacity data')),
+          .catch((err: any) => setError(err?.message || t('loadFailed'))),
       30_000,
     );
-    return () => clearInterval(t);
-  }, [load]);
+    return () => clearInterval(timer);
+  }, [load, t]);
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
   if (!data) return <Spinner />;
 
   const m = data.model;
-  const t = data.metrics?.tenancy;
+  const tenancy = data.metrics?.tenancy;
   const bottleneck = m?.perResource.find((r) => r.key === m.bottleneck);
 
   return (
     <div>
       <PageHeader
-        title="Capacity"
-        description="How much the platform carries, how much more fits at today's usage profile, and what a different platform would do."
+        title={t('title')}
+        description={t('description')}
       />
 
       <RefreshFailed message={error} onRetry={() => void load()} />
@@ -81,40 +87,54 @@ export default function CapacityPage() {
       {(!data.enabled || data.seedValues || !data.fresh) && (
         <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           <div className="flex items-center gap-2 font-medium">
-            <AlertTriangle className="h-4 w-4 text-amber-600" /> {data.seedValues ? 'Unmeasured: seed values' : 'Measurement is incomplete'}
+            <AlertTriangle className="h-4 w-4 text-amber-600" /> {data.seedValues ? t('warning.seed') : t('warning.incomplete')}
           </div>
           <ul className="mt-1 list-disc pl-6 text-xs text-muted-foreground">
-            {!data.enabled && <li>The sampler is off (CAPACITY_SAMPLER_ENABLED). The numbers below are seeds from the last manual survey, not measurements.</li>}
-            {data.enabled && !data.fresh && <li>No sample in the last 3 minutes; the leader may be restarting.</li>}
-            {data.seedValues && data.enabled && <li>Fewer than 24 hours of samples: the per-project profile is still the seed; the figures firm up as the day fills.</li>}
-            {!data.benchmark.measured && <li>No benchmark yet: the API throughput ceiling is a conservative placeholder ({data.benchmark.rpsPerReplica} req/s per replica).</li>}
+            {!data.enabled && <li>{t('warning.samplerOff')}</li>}
+            {data.enabled && !data.fresh && <li>{t('warning.stale')}</li>}
+            {data.seedValues && data.enabled && <li>{t('warning.filling')}</li>}
+            {!data.benchmark.measured && <li>{t('warning.noBenchmark', { rps: data.benchmark.rpsPerReplica })}</li>}
           </ul>
         </div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Projects served"
+          label={t('stats.projectsServed')}
           value={m ? formatCount(m.currentProjects) : '—'}
-          hint={m ? `ACTIVE ${m.awakeProjects} · PAUSED + DEACTIVATED ${m.asleepProjects} (not deleted, previews included)${t ? ` · ${t.projects.nosql} document` : ''} · sampled ${data.sampledAt ? timeAgo(data.sampledAt) : 'never'}` : undefined}
+          hint={
+            m
+              ? [
+                  t('stats.awake', { active: m.awakeProjects, asleep: m.asleepProjects }),
+                  tenancy ? t('stats.documentProjects', { count: tenancy.projects.nosql }) : null,
+                  t('stats.sampled', { when: timeAgo(data.sampledAt) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : undefined
+          }
           icon={Gauge}
         />
         <StatCard
-          label="Organizations"
-          value={t ? formatCount(t.organizations) : '—'}
-          hint={t ? `All teams · ${t.payingOrganizations} paying (priced plan, ACTIVE, TRIALING or PAST_DUE) · sampled ${data.sampledAt ? timeAgo(data.sampledAt) : 'never'}` : undefined}
+          label={t('stats.organizations')}
+          value={tenancy ? formatCount(tenancy.organizations) : '—'}
+          hint={tenancy ? t('stats.organizationsHint', { paying: tenancy.payingOrganizations, when: timeAgo(data.sampledAt) }) : undefined}
         />
         <StatCard
-          label="Max projects at today's profile"
+          label={t('stats.maxProjects')}
           value={m?.maxProjects !== null && m ? formatCount(m.maxProjects) : '—'}
-          hint={m?.maxProjectsAllAwake !== null && m ? `${formatCount(m.maxProjectsAllAwake)} if everyone woke` : undefined}
+          hint={m?.maxProjectsAllAwake !== null && m ? t('stats.allAwake', { count: formatCount(m.maxProjectsAllAwake) }) : undefined}
         />
         <StatCard
-          label="Headroom"
-          value={m?.headroomProjects !== null && m ? `${formatCount(m.headroomProjects)} projects` : '—'}
+          label={t('stats.headroom')}
+          value={m?.headroomProjects !== null && m ? t('stats.headroomValue', { count: m.headroomProjects ?? 0, projects: formatCount(m.headroomProjects) }) : '—'}
           hint={
             m
-              ? `${!data.enabled || data.seedValues ? 'unmeasured estimate · ' : ''}${m.headroomPct ?? '—'} % · bottleneck: ${bottleneck?.label ?? '—'}`
+              ? t('stats.headroomHint', {
+                  estimate: !data.enabled || data.seedValues ? 'yes' : 'no',
+                  percent: m.headroomPct ?? '—',
+                  resource: bottleneck?.label ?? '—',
+                })
               : undefined
           }
           // Seed values are a survey, not a measurement: never paint them as an alarm (#305).
@@ -123,24 +143,27 @@ export default function CapacityPage() {
       </div>
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>Data {data.sampledAt ? timeAgo(data.sampledAt) : 'never'}</span>
-        <span>Model confidence {m ? Math.round(m.confidence * 100) : 0} % of ceilings measured</span>
+        <span>{t('meta.data', { when: timeAgo(data.sampledAt) })}</span>
+        <span>{t('meta.confidence', { percent: m ? Math.round(m.confidence * 100) : 0 })}</span>
         <span>
-          Benchmark{' '}
-          {data.benchmark.latest ? `${data.benchmark.latest.scenario} ${data.benchmark.latest.finishedAt ? timeAgo(data.benchmark.latest.finishedAt) : ''}` : 'none'}
+          {data.benchmark.latest
+            ? t('meta.benchmark', {
+                detail: `${data.benchmark.latest.scenario} ${data.benchmark.latest.finishedAt ? timeAgo(data.benchmark.latest.finishedAt) : ''}`,
+              })
+            : t('meta.benchmarkNone')}
         </span>
-        {data.metrics?.host && <span>Host view: {data.metrics.host.source}</span>}
+        {data.metrics?.host && <span>{t('meta.hostView', { source: data.metrics.host.source })}</span>}
       </div>
 
-      <Panel className="mt-4" title="Utilization" description="Current against the ceiling; the tick is the target. Each awake project's share is the measured unit cost." flush>
+      <Panel className="mt-4" title={t('utilization.title')} description={t('utilization.description')} flush>
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40">
             <tr>
-              <th className={th}>Resource</th>
-              <th className={th}>Now</th>
-              <th className={cn(th, 'w-[40%]')}>Utilization</th>
-              <th className={th}>Per awake project</th>
-              <th className={th}>24 h</th>
+              <th className={th}>{t('utilization.resource')}</th>
+              <th className={th}>{t('utilization.now')}</th>
+              <th className={cn(th, 'w-[40%]')}>{t('utilization.utilization')}</th>
+              <th className={th}>{t('utilization.perProject')}</th>
+              <th className={th}>{t('utilization.day')}</th>
             </tr>
           </thead>
           <tbody>
@@ -151,14 +174,14 @@ export default function CapacityPage() {
                   <td className={td}>
                     <div className="font-medium">{r.label}</div>
                     <div className="text-xs text-muted-foreground">
-                      ceiling {fmtUnit(r.ceiling, r.unit)}
-                      {!r.measured && <span className="ml-1 text-amber-600">(assumed)</span>}
+                      {t('utilization.ceiling', { value: fmtUnit(r.ceiling, r.unit) })}
+                      {!r.measured && <span className="ml-1 text-amber-600">{t('utilization.assumed')}</span>}
                     </div>
                   </td>
                   <td className={cn(td, 'tabular-nums')}>
                     {fmtUnit(r.current, r.unit)}
                     <div className={cn('text-xs', tone === 'critical' ? 'text-red-600' : tone === 'warning' ? 'text-amber-600' : 'text-muted-foreground')}>
-                      {Math.round(r.utilization * 100)} % · target {Math.round(r.target * 100)} %
+                      {t('utilization.percentTarget', { percent: Math.round(r.utilization * 100), target: Math.round(r.target * 100) })}
                     </div>
                   </td>
                   <td className={td}>
@@ -166,10 +189,10 @@ export default function CapacityPage() {
                   </td>
                   <td className={cn(td, 'tabular-nums text-muted-foreground')}>
                     {r.perProject > 0 ? `≈ ${fmtUnit(r.perProject, r.unit)}` : '—'}
-                    {r.maxProjects !== null && <div className="text-xs">full at ~{formatCount(r.maxProjects)}</div>}
+                    {r.maxProjects !== null && <div className="text-xs">{t('utilization.fullAt', { count: formatCount(r.maxProjects) })}</div>}
                   </td>
                   <td className={td}>
-                    <Sparkline points={data.sparklines[r.key] ?? []} max={r.ceiling} label={`${r.label}, last 24 hours`} />
+                    <Sparkline points={data.sparklines[r.key] ?? []} max={r.ceiling} label={t('utilization.last24h', { resource: r.label })} />
                   </td>
                 </tr>
               );
@@ -181,28 +204,44 @@ export default function CapacityPage() {
       {data.metrics && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            label="Host"
+            label={t('services.host')}
             value={data.metrics.host?.cpuPct !== null && data.metrics.host ? `${data.metrics.host.cpuPct} % CPU` : '—'}
-            hint={data.metrics.host ? `${data.metrics.host.memUsedMb} / ${data.metrics.host.memTotalMb} MB · load ${data.metrics.host.load1}` : 'not read'}
+            hint={
+              data.metrics.host
+                ? t('services.memory', { used: data.metrics.host.memUsedMb, total: data.metrics.host.memTotalMb, load: data.metrics.host.load1 })
+                : t('services.notRead')
+            }
           />
           <StatCard
             label="Postgres"
             value={data.metrics.postgres ? `${data.metrics.postgres.connections} / ${data.metrics.postgres.maxConnections}` : '—'}
             hint={
               data.metrics.postgres
-                ? `${data.metrics.postgres.byState.active ?? 0} active · ${data.metrics.postgres.byState.idle ?? 0} idle · cache ${data.metrics.postgres.cacheHitPct ?? '—'} %`
-                : 'not read'
+                ? t('services.postgresHint', {
+                    active: data.metrics.postgres.byState.active ?? 0,
+                    idle: data.metrics.postgres.byState.idle ?? 0,
+                    cache: data.metrics.postgres.cacheHitPct ?? '—',
+                  })
+                : t('services.notRead')
             }
           />
           <StatCard
-            label="Pooler"
-            value={data.metrics.pgbouncer ? `${data.metrics.pgbouncer.pools} pools` : '—'}
-            hint={data.metrics.pgbouncer ? `${data.metrics.pgbouncer.clientConns} clients · ${data.metrics.pgbouncer.serverConns} server connections` : 'not read'}
+            label={t('services.pooler')}
+            value={data.metrics.pgbouncer ? t('services.pools', { count: data.metrics.pgbouncer.pools }) : '—'}
+            hint={
+              data.metrics.pgbouncer
+                ? t('services.poolerHint', { clients: data.metrics.pgbouncer.clientConns, servers: data.metrics.pgbouncer.serverConns })
+                : t('services.notRead')
+            }
           />
           <StatCard
-            label="Redis"
+            label="Redis" // i18n-lint-disable-line -- product name
             value={data.metrics.redis ? `${data.metrics.redis.usedMb} MB` : '—'}
-            hint={data.metrics.redis ? `${formatCount(data.metrics.redis.keys)} keys · ${data.metrics.redis.evictedKeys} evicted` : 'not read'}
+            hint={
+              data.metrics.redis
+                ? t('services.redisHint', { keyCount: data.metrics.redis.keys, keys: formatCount(data.metrics.redis.keys), evicted: data.metrics.redis.evictedKeys })
+                : t('services.notRead')
+            }
             tone={data.metrics.redis && data.metrics.redis.evictedKeys > 0 ? 'bad' : 'default'}
           />
         </div>
@@ -217,30 +256,30 @@ export default function CapacityPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title="Recommendations" description="Generated from the model; each one names the resource and the next step.">
+        <Panel title={t('recommendations.title')} description={t('recommendations.description')}>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             {data.recommendations.map((r, i) => (
               <li key={i}>{r}</li>
             ))}
           </ol>
         </Panel>
-        <Panel title="Benchmarks" description="Load-test runs uploaded by the k6 runner; the latest green rest-read run sets the throughput ceiling." flush>
+        <Panel title={t('benchmarks.title')} description={t('benchmarks.description')} flush>
           <table className="w-full whitespace-nowrap text-sm">
             <thead className="border-b bg-muted/40">
               <tr>
-                <th className={th}>When</th>
-                <th className={th}>Scenario</th>
-                <th className={th}>Target</th>
+                <th className={th}>{t('benchmarks.when')}</th>
+                <th className={th}>{t('benchmarks.scenario')}</th>
+                <th className={th}>{t('benchmarks.target')}</th>
                 <th className={th}>req/s</th>
                 <th className={th}>p95</th>
-                <th className={th}>Errors</th>
+                <th className={th}>{t('benchmarks.errors')}</th>
               </tr>
             </thead>
             <tbody>
               {benchmarks.length === 0 ? (
                 <tr>
                   <td className={td} colSpan={6}>
-                    <span className="text-muted-foreground">No runs yet. See tools/loadtest in the repository.</span>
+                    <span className="text-muted-foreground">{t('benchmarks.empty')}</span>
                   </td>
                 </tr>
               ) : (

@@ -1,0 +1,70 @@
+{
+  "title": "이메일 보고서",
+  "intro": "{email} 주소로 보내는 자동 이메일 요약을 설정합니다",
+  "content": {
+    "saved": "보고서 내용이 저장되었습니다",
+    "title": "보고서 내용",
+    "newUsers": {
+      "label": "신규 사용자",
+      "description": "해당 기간의 사용자 가입"
+    },
+    "newProjects": {
+      "label": "신규 프로젝트",
+      "description": "해당 기간에 생성된 프로젝트"
+    },
+    "deletedProjects": {
+      "label": "삭제된 프로젝트",
+      "description": "해당 기간에 삭제된 프로젝트"
+    },
+    "newTeams": {
+      "label": "신규 조직",
+      "description": "해당 기간에 생성된 조직"
+    },
+    "deletedTeams": {
+      "label": "삭제된 조직",
+      "description": "해당 기간에 삭제된 조직"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Google Search Console 요약"
+    },
+    "analytics": {
+      "label": "분석",
+      "description": "Google Analytics(GA4) 요약"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "매출, 구독, 청구 개요"
+    }
+  },
+  "updateFailed": "업데이트하지 못했습니다",
+  "schedule": {
+    "title": "일정",
+    "hint": "체크박스를 선택하는 즉시 저장됩니다. 보고서는 서버의 {variable}에 설정된 주소로 발송됩니다.",
+    "none": "사용 중인 일정이 없습니다. 보고서를 받으려면 하나 이상 켜세요.",
+    "daily": {
+      "label": "매일",
+      "description": "매일 {time}",
+      "enabled": "일간 보고서가 켜졌습니다",
+      "disabled": "일간 보고서가 꺼졌습니다"
+    },
+    "weekly": {
+      "label": "매주",
+      "description": "매주 금요일 {time}",
+      "enabled": "주간 보고서가 켜졌습니다",
+      "disabled": "주간 보고서가 꺼졌습니다"
+    },
+    "monthly": {
+      "label": "매월",
+      "description": "매월 마지막 날 {time}",
+      "enabled": "월간 보고서가 켜졌습니다",
+      "disabled": "월간 보고서가 꺼졌습니다"
+    },
+    "yearly": {
+      "label": "매년",
+      "description": "매년 12월 31일 {time}",
+      "enabled": "연간 보고서가 켜졌습니다",
+      "disabled": "연간 보고서가 꺼졌습니다"
+    }
+  }
+}

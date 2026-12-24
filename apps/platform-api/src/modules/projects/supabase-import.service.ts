@@ -166,6 +166,7 @@ import {
   sourceTablesFromOpenApi,
   type SourceTableInfo,
 } from './migration-table-selection.util';
+import { coded } from '../../common/errors/coded';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -763,7 +764,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // measure against a project that does not exist yet.
     if (mode === 'sync' && !existingProjectId) {
       throw new BadRequestException(
-        'Syncing updates an existing project. Run a full import first.',
+        coded('SOURCE_SYNC_NOT_IMPORTED', 'Syncing updates an existing project. Run a full import first.'),
       );
     }
 
@@ -774,7 +775,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       );
       if (existing.teamId !== teamId) {
         throw new ForbiddenException(
-          'Project does not belong to the selected team',
+          coded('IMPORT_PROJECT_OTHER_TEAM', 'Project does not belong to the selected team'),
         );
       }
       preserveProjectOnCancel = true;
@@ -941,19 +942,19 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       ref = SupabaseImportService.supabaseRefFromUrl(supabaseUrl);
       if (!ref) {
         throw new BadRequestException(
-          'A database password can only be used with a project URL of the form https://<project-ref>.supabase.co',
+          coded('SOURCE_PASSWORD_NEEDS_PROJECT_URL', 'A database password can only be used with a project URL of the form https://<project-ref>.supabase.co'),
         );
       }
       const claim = SupabaseImportService.supabaseRefClaim(serviceRoleKey);
       if (claim !== undefined && claim !== ref) {
-        throw new BadRequestException('The service role key belongs to a different project than the URL');
+        throw new BadRequestException(coded('SOURCE_KEY_OTHER_PROJECT', 'The service role key belongs to a different project than the URL'));
       }
       await this.assertPasswordCheckBudget(userId);
     }
     try {
       await this.assertPublicSourceUrl(supabaseUrl);
     } catch {
-      throw new BadRequestException('The Supabase URL must be a public http(s) address');
+      throw new BadRequestException(coded('SOURCE_URL_NOT_PUBLIC', 'The Supabase URL must be a public http(s) address'));
     }
     const baseUrl = supabaseUrl.replace(/\/+$/, '');
     const headers = {
@@ -1053,7 +1054,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // the project (owner, creator, canDeleteProjects, the rule remove() applies), may cancel.
     const starter = (job.data as ImportJobData).userId;
     if (!(project as { canManage?: boolean }).canManage && !(starter && starter === userId)) {
-      throw new ForbiddenException('Only the person who started this import, or someone who may delete the project, can cancel it');
+      throw new ForbiddenException(coded('IMPORT_CANCEL_ROLE', 'Only the person who started this import, or someone who may delete the project, can cancel it'));
     }
 
     // Only an import still in progress can be cancelled. A finished one (completed or failed,
@@ -1061,7 +1062,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // import already ran. Delete the project instead if it is not wanted.
     const stateBefore = await job.getState();
     if (stateBefore !== 'waiting' && stateBefore !== 'delayed' && stateBefore !== 'active') {
-      throw new ConflictException('This import has already finished, so there is nothing to cancel. Delete the project if you do not want it.');
+      throw new ConflictException(coded('IMPORT_ALREADY_FINISHED', 'This import has already finished, so there is nothing to cancel. Delete the project if you do not want it.'));
     }
 
     await this.markJobCancelled(String(jobId));
@@ -1353,7 +1354,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         }
       } catch (err: any) {
         if (!sourcePool) {
-          throw new BadRequestException(`Could not read the source schema: ${err.message}`);
+          throw new BadRequestException(coded('SOURCE_SCHEMA_UNREADABLE', `Could not read the source schema: ${err.message}`, { reason: err.message }));
         }
         this.logger.warn(`Schema description unavailable, using the catalogue alone: ${err.message}`);
       }
@@ -1465,14 +1466,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     if (!pwd || !ref) {
       throw new BadRequestException(
-        'Syncing needs the source database password: rows are matched by primary key over a direct connection, which the API key alone cannot open.',
+        coded('SOURCE_SYNC_NEEDS_PASSWORD', 'Syncing needs the source database password: rows are matched by primary key over a direct connection, which the API key alone cannot open.'),
       );
     }
 
     const sourcePool = await this.openSupabaseSourcePool(ref, pwd);
     if (!sourcePool) {
       throw new BadRequestException(
-        'Could not reach the source database. Check the database password and that the project is running.',
+        coded('SOURCE_DATABASE_UNREACHABLE', 'Could not reach the source database. Check the database password and that the project is running.'),
       );
     }
 
@@ -2092,7 +2093,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // nothing from every protected table.
     if (key.startsWith('sb_publishable_')) {
       throw new BadRequestException(
-        'This is the publishable (public) API key. Use a secret key (sb_secret_…), or the legacy service_role key, from Supabase → Settings → API.',
+        coded('SOURCE_KEY_IS_PUBLIC', 'This is the publishable (public) API key. Use a secret key (sb_secret_…), or the legacy service_role key, from Supabase → Settings → API.'),
       );
     }
     if (key.startsWith('sb_secret_')) return;
@@ -2108,11 +2109,15 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         // paste was wrong, the project was wrong, or a browser password
         // manager refilled the field.
         throw new BadRequestException(
-          `The key received has role "anon"` +
-            (payload.ref ? ` and belongs to Supabase project "${payload.ref}"` : '') +
-            ` (ends "…${key.slice(-6)}"). The public key cannot read RLS-protected tables. ` +
-            'Copy the service_role secret from Supabase → Settings → API, and re-check the field with the eye icon — ' +
-            'both keys start with "eyJ", and a saved browser password can replace what you pasted.',
+          coded(
+            'SOURCE_ANON_KEY',
+            `The key received has role "anon"` +
+              (payload.ref ? ` and belongs to Supabase project "${payload.ref}"` : '') +
+              ` (ends "…${key.slice(-6)}"). The public key cannot read RLS-protected tables. ` +
+              'Copy the service_role secret from Supabase → Settings → API, and re-check the field with the eye icon — ' +
+              'both keys start with "eyJ", and a saved browser password can replace what you pasted.',
+            { project: payload.ref || 'unknown', ending: key.slice(-6) },
+          ),
         );
       }
       if (payload.role && payload.role !== 'service_role') {
@@ -2144,11 +2149,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const status = err.response?.status;
       if (status === 401 || status === 403) {
         throw new BadRequestException(
-          'Invalid Supabase credentials. Make sure you are using the service_role key.',
+          coded('SOURCE_CREDENTIALS_INVALID', 'Invalid Supabase credentials. Make sure you are using the service_role key.'),
         );
       }
       throw new BadRequestException(
-        `Cannot connect to the Supabase project (${status ?? 'no answer'})`,
+        status
+          ? coded('SOURCE_STATUS', `Cannot connect to the Supabase project (${status})`, { httpStatus: status })
+          : coded('SOURCE_NO_ANSWER', 'Cannot connect to the Supabase project (no answer)'),
       );
     }
   }
@@ -2293,7 +2300,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    */
   private async assertPasswordCheckBudget(userId: string | undefined): Promise<void> {
     if (!userId) {
-      throw new ForbiddenException('A database password can only be checked by a signed-in user');
+      throw new ForbiddenException(coded('SOURCE_PASSWORD_CHECK_MEMBER_ONLY', 'A database password can only be checked by a signed-in user'));
     }
     const window = String(SupabaseImportService.PASSWORD_CHECK_WINDOW_S);
     const count = async (key: string): Promise<number> => {
@@ -2302,12 +2309,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         return Number(await this.redis.getClient().eval(COUNT_HIT, 1, key, window));
       } catch {
         throw new ServiceUnavailableException(
-          'The database password cannot be checked right now. Try again shortly.',
+          coded('SOURCE_PASSWORD_CHECK_UNAVAILABLE', 'The database password cannot be checked right now. Try again shortly.'),
         );
       }
     };
     const limited = () =>
-      new HttpException(SupabaseImportService.PASSWORD_CHECK_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+      new HttpException(coded('SOURCE_PASSWORD_CHECK_LIMITED', SupabaseImportService.PASSWORD_CHECK_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
 
     if ((await count(`rl:supabase-pw-check:user:${userId}`)) > SupabaseImportService.PASSWORD_CHECK_USER_MAX) {
       throw limited();

@@ -3,6 +3,7 @@
   "description": "Kelola langganan, pemakaian, dan tagihan Anda",
   "reload": "Muat ulang penagihan",
   "viewOnly": "Anda bisa melihat penagihan tim ini. Hanya pemilik tim yang bisa mengubah pengaturan pembayaran atau penagihan.",
+  "noAccess": "Peran Anda tidak bisa melihat penagihan organisasi ini. Pemilik bisa mengaktifkan izin melihat penagihan untuk peran Anda.",
   "availability": "Ketersediaan platform bulan ini: <value>{percent}%</value> · <link>halaman status</link>",
   "loadFailed": {
     "message": "Sebagian informasi penagihan Anda tidak dapat dimuat, jadi paket atau kartu yang tampil di sini mungkin tidak lengkap.",
@@ -268,6 +269,7 @@
     "title": "Pindah ke paket {plan}",
     "description": "Tiga langkah, sesuai urutan ini. Tidak ada yang dihapus untuk Anda.",
     "overLimit": "{resource}: {current} dari {limit}. {hint}",
+    "limitUsed": "{resource}: {current} dari {limit}",
     "aboveLimits": "Bulan ini sudah di atas batas {plan} (ini tidak menghalangi perpindahan):",
     "droppedUpgrade": "Upgrade yang pembayarannya gagal dibatalkan dan tidak ditagihkan.",
     "scheduled": "Perpindahan Anda ke {plan} sudah dijadwalkan.",
@@ -276,6 +278,38 @@
     "confirm": "Pindah ke {plan}",
     "payAndConfirm": "Bayar {amount} dan pindah ke {plan}",
     "working": "Memproses…",
+    "step": {
+      "pay": "Bayar tagihan yang terutang",
+      "limits": "Sesuaikan dengan batas paket {plan}",
+      "switch": "Pindah ke {plan}"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "Tidak ada yang terutang.",
+      "CARD_NEEDED": "Tambahkan kartu untuk membayar saldo terutang.",
+      "CHARGED_FIRST": "{amount} ditagihkan ke kartu default Anda lebih dulu.",
+      "REDUCE_FIRST": "Kurangi ini lebih dulu:",
+      "USAGE_FITS": "Pemakaian Anda muat dalam paket {plan}.",
+      "AFTER_PERIOD": "Paket Anda tetap {currentPlan} sampai {date}, lalu pindah ke {plan}. Sisa hari tidak dikembalikan uangnya.",
+      "RIGHT_AWAY": "Paket Anda langsung pindah ke {plan}."
+    },
+    "limit": {
+      "projects": "Proyek",
+      "members": "Anggota tim",
+      "storage": "Penyimpanan file",
+      "database": "Ukuran database",
+      "api_requests": "Request API bulan ini",
+      "bandwidth": "Bandwidth bulan ini",
+      "mau": "Pengguna aktif bulanan"
+    },
+    "limitHint": {
+      "projects": "Hapus atau nonaktifkan proyek sampai Anda berada dalam batas.",
+      "members": "Keluarkan anggota dari organisasi sampai Anda berada dalam batas.",
+      "storage": "Hapus file dari bucket penyimpanan Anda sampai berada dalam batas.",
+      "database": "Hapus data dari database proyek Anda sampai berada dalam batas.",
+      "api_requests": "Direset tiap bulan. Request di atas batas ditolak setelah perpindahan.",
+      "bandwidth": "Direset tiap bulan. Trafik di atas batas ditolak setelah perpindahan.",
+      "mau": "Direset tiap bulan. Login di atas batas mungkin ditolak setelah perpindahan."
+    },
     "checkFailed": "Tidak dapat memeriksa perpindahan ke {plan}",
     "failed": "Tidak dapat pindah ke {plan}"
   },
@@ -300,6 +334,5 @@
     "move": "Pindah ke {plan}",
     "scheduling": "Menjadwalkan…",
     "failed": "Tidak dapat mengubah paket"
-  },
-  "noAccess": "Peran Anda tidak bisa melihat penagihan organisasi ini. Pemilik bisa mengaktifkan izin melihat penagihan untuk peran Anda."
+  }
 }

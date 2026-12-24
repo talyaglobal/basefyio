@@ -14,6 +14,7 @@
   "filterLabel": "Фильтр замечаний",
   "noCategoryIssues": "{category, select, security {Проблем безопасности не найдено.} other {Проблем производительности не найдено.}}",
   "skipped": "Некоторые проверки не удалось выполнить: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (превышено время ожидания)} other {{check} ({reason})}}",
   "category": {
     "security": "Безопасность",
     "performance": "Производительность"
@@ -26,7 +27,7 @@
   "storageRule": {
     "owner-only": "Только владелец",
     "authenticated-read": "Только вошедшие пользователи",
-    "owner-write": "Чтение после входа, запись владельцу"
+    "owner-write": "Чтение для вошедших, запись владельцу"
   },
   "finding": {
     "applyTitle": "Применить это исправление?",
@@ -62,6 +63,7 @@
     "runInEditor": "Выполнить в редакторе SQL",
     "sqlCopied": "SQL скопирован",
     "copy": "Копировать",
+    "unavailable": "{reason, select, not_preloaded {Сервер базы данных не загружает pg_stat_statements. Добавьте его в shared_preload_libraries и перезапустите Postgres, затем включите расширение.} not_installed {Включите pg_stat_statements в разделе База данных > Расширения (или выполните от имени администратора: {sql}), затем перезагрузите страницу.} other {{hint}}}",
     "empty": "Запросы ещё не записаны. Выполните несколько запросов и обновите.",
     "avg": "средн. {time}",
     "max": "макс. {time}",

@@ -1,4 +1,4 @@
-import { findForbiddenSqlPattern } from './sql-guard';
+import { findForbiddenSqlPattern, findNonReadStatement, nonReadKind } from './sql-guard';
 
 describe('findForbiddenSqlPattern', () => {
   it('allows ordinary SELECT / DML for any caller', () => {
@@ -543,5 +543,14 @@ describe('findForbiddenSqlPattern — a CR ends a -- comment, as in Postgres', (
   it('still lets a public key run a statement followed by a CR comment', () => {
     expect(findForbiddenSqlPattern('SELECT * FROM notes -- note\r', 'anon')).toBeNull();
     expect(findForbiddenSqlPattern("SELECT '--\r SET ROLE x' FROM notes", 'anon')).toBeNull();
+  });
+});
+
+describe('nonReadKind', () => {
+  it('tells our own phrases from a keyword of the query', () => {
+    const kind = (sql: string) => nonReadKind(findNonReadStatement(sql) as string);
+    expect(kind('SELECT 1; SELECT 2')).toBe('many');
+    expect(kind('-- nothing')).toBe('none');
+    expect(kind('DELETE FROM t')).toBe('keyword');
   });
 });

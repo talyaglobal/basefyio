@@ -1,0 +1,378 @@
+{
+  "description": [
+    "dfa725fc4b79",
+    "9bf7d8ce7147"
+  ],
+  "disk.alertAt": [
+    "3137251be750",
+    "a266ee1d5a1c"
+  ],
+  "disk.everyHours": [
+    "08faf1b9f56f",
+    "64e9608f4917"
+  ],
+  "disk.filling": [
+    "dbac3b98be21",
+    "9445ddba4845"
+  ],
+  "disk.fills": [
+    "01affc8a7042",
+    "ed37053a22cb"
+  ],
+  "disk.free": [
+    "9be87dc62289",
+    "891ce105ea51"
+  ],
+  "disk.guard": [
+    "097da8a57c5d",
+    "0b81b0351a2c"
+  ],
+  "disk.guardWithBreakdown": [
+    "d4e8c34dfa0a",
+    "94c1ab67429b"
+  ],
+  "disk.loading": [
+    "ba3bbbe10d8b",
+    "6dc96d99ab72"
+  ],
+  "disk.measuredLive": [
+    "5ac094ec7413",
+    "01872ff9ea31"
+  ],
+  "disk.notMeasured": [
+    "040f7884d3b5",
+    "b0c32eaeec90"
+  ],
+  "disk.objectStorageMinio": [
+    "64c5ca784c65",
+    "dd817ac781df"
+  ],
+  "disk.objectStorageS3": [
+    "0607deacaa1a",
+    "af0c598539ca"
+  ],
+  "disk.other.hint": [
+    "e179b468b343",
+    "c7ca16cea14b"
+  ],
+  "disk.other.hintDocker": [
+    "3bb2b36d0b78",
+    "bd0318dae03a"
+  ],
+  "disk.other.label": [
+    "cd6c5f59d15c",
+    "f13156650ea4"
+  ],
+  "disk.overLine": [
+    "4955992abfca",
+    "1ec614e8d1e5"
+  ],
+  "disk.pending": [
+    "26b8b0c0c0ce",
+    "bee4cf631bda"
+  ],
+  "disk.readFailed": [
+    "02efff03ed75",
+    "3bb09a1721d4"
+  ],
+  "disk.reading": [
+    "5c5e8bad3d1e",
+    "b45360993452"
+  ],
+  "disk.refresh": [
+    "0e9161011702",
+    "3055a035f0eb"
+  ],
+  "disk.title": [
+    "e5c7d2ca668c",
+    "99fdbaa052a6"
+  ],
+  "disk.unreadable": [
+    "5f7c9c161573",
+    "082a54f8a550"
+  ],
+  "disk.unreadableNoDocker": [
+    "7899c22a792f",
+    "c9a532a03394"
+  ],
+  "disk.used": [
+    "86be292e903c",
+    "bd2f4b10ea81"
+  ],
+  "fileStorage.bucketsLink": [
+    "9b5cc8b75975",
+    "115b64ca84bb"
+  ],
+  "fileStorage.categories.backups": [
+    "015133932501",
+    "0326b45dee43"
+  ],
+  "fileStorage.categories.deleted_project": [
+    "29be3538d380",
+    "682bf43b5cc0"
+  ],
+  "fileStorage.categories.orphan": [
+    "4c0949fab1ec",
+    "bcf6fdd6fe74"
+  ],
+  "fileStorage.categories.platform": [
+    "b63208886142",
+    "2ca94e92253d"
+  ],
+  "fileStorage.categories.project": [
+    "6de5b2c78ce3",
+    "2499e0b62464"
+  ],
+  "fileStorage.empty": [
+    "a8c0c74d4409",
+    "927228204e1e"
+  ],
+  "fileStorage.measured": [
+    "914b097192a3",
+    "94233a0b1778"
+  ],
+  "fileStorage.notMeasured": [
+    "baf7f6c7bd2d",
+    "b0c32eaeec90"
+  ],
+  "fileStorage.reclaimable": [
+    "2e85fa30d1ff",
+    "52a0b52d51f8"
+  ],
+  "fileStorage.title": [
+    "f50b93f00e38",
+    "c5387deb58ab"
+  ],
+  "growth.description": [
+    "0332e0cc6aca",
+    "33eaaa083171"
+  ],
+  "growth.newProjects": [
+    "d4b91d59c393",
+    "a582ee597220"
+  ],
+  "growth.newUsers": [
+    "bdbdb86464d4",
+    "4e82f481814c"
+  ],
+  "growth.title": [
+    "66b06e996553",
+    "aa6dcdf6888c"
+  ],
+  "internalLine": [
+    "7412c68c399b",
+    "edb88dcef88f"
+  ],
+  "loadFailed": [
+    "0578b95e025d",
+    "a76b933bec53"
+  ],
+  "planDialog.description": [
+    "dfb39be3175c",
+    "bb1a8d1f0dd9"
+  ],
+  "planDialog.footprint": [
+    "161e54977dc2",
+    "1ec0f3c7726a"
+  ],
+  "planDialog.lapsed": [
+    "cb30e6877cac",
+    "c08dc89b2595"
+  ],
+  "planDialog.lapsedHint": [
+    "b6f994dbd1ef",
+    "c11da651af5c"
+  ],
+  "planDialog.members": [
+    "1044a4c056d0",
+    "3857b0fa5dfd"
+  ],
+  "planDialog.ourCost": [
+    "3b0ca0a91d95",
+    "f3f11d0c8ef7"
+  ],
+  "planDialog.owner": [
+    "4b1b8aa3608a",
+    "1829389479e4"
+  ],
+  "planDialog.projects": [
+    "04e2a9728af7",
+    "61bc332bf3a6"
+  ],
+  "planDialog.renews": [
+    "8fc6e0e16f6e",
+    "6c53bb863461"
+  ],
+  "planDialog.showProjects": [
+    "2a0c0c9eaadd",
+    "ad230648a638"
+  ],
+  "planDialog.since": [
+    "17b3539cebe2",
+    "130cd07616f9"
+  ],
+  "planDialog.status": [
+    "920e413c7d41",
+    "bc30238ae718"
+  ],
+  "planDialog.team": [
+    "d764d42592fc",
+    "f3dfb97cc88b"
+  ],
+  "planDialog.title": [
+    "b3642931f3ea",
+    "cc6e78c93d63"
+  ],
+  "plans.description": [
+    "063f740cfcea",
+    "bea0f24e8c46"
+  ],
+  "plans.paying": [
+    "422bda9e9fd6",
+    "1c7d329f60fa"
+  ],
+  "plans.plan": [
+    "fa8ed0bdabdd",
+    "778312efae84"
+  ],
+  "plans.price": [
+    "93c91c851e7a",
+    "855e4ca05bf2"
+  ],
+  "plans.revenue": [
+    "4f882faa2c05",
+    "a63618cfc076"
+  ],
+  "plans.teams": [
+    "2730183d6b77",
+    "f3dfb97cc88b"
+  ],
+  "plans.title": [
+    "7d5526d7fe51",
+    "dcc3a793d26b"
+  ],
+  "refresh": [
+    "0e9161011702",
+    "3055a035f0eb"
+  ],
+  "stats.bill.hint": [
+    "b1eb480d91b3",
+    "a48633520418"
+  ],
+  "stats.bill.label": [
+    "d29a09cc9f66",
+    "0b099c2e6434"
+  ],
+  "stats.databases.hint": [
+    "0075267aaa93",
+    "0155c0aae022"
+  ],
+  "stats.databases.label": [
+    "61d2afe23499",
+    "24be0ba6677a"
+  ],
+  "stats.margin.hint": [
+    "6966bc208cb7",
+    "d3ee26376b64"
+  ],
+  "stats.margin.label": [
+    "e5f8994bb227",
+    "997679fe808f"
+  ],
+  "stats.mrr.billedNote": [
+    "45783f3bfecb",
+    "faf1a00654a5"
+  ],
+  "stats.mrr.hint": [
+    "849f58dc8bec",
+    "da80f2eb111b"
+  ],
+  "stats.mrr.label": [
+    "ea2a021c6e15",
+    "681b6e01ca8b"
+  ],
+  "stats.mrr.pastDue": [
+    "896069565d7f",
+    "5e786b2694c3"
+  ],
+  "stats.mrr.pastDueWithAmount": [
+    "37f16895c558",
+    "548d9359f39a"
+  ],
+  "stats.priced.hint": [
+    "98f0e456c318",
+    "73fbbe415243"
+  ],
+  "stats.priced.label": [
+    "5d61b0e0c21b",
+    "10fe70c73e20"
+  ],
+  "stats.projects.hint": [
+    "89845ba02104",
+    "fca948b026a2"
+  ],
+  "stats.projects.label": [
+    "75c162162d5d",
+    "7cbdc3e3ed4c"
+  ],
+  "stats.storage.hint": [
+    "e4c4d0db1b72",
+    "f70edbe4835b"
+  ],
+  "stats.storage.label": [
+    "879ebfba113e",
+    "8770eb7d9822"
+  ],
+  "stats.users.hint": [
+    "928fe4e44189",
+    "170525932e20"
+  ],
+  "stats.users.label": [
+    "6b0cc904d081",
+    "11f06de567b8"
+  ],
+  "title": [
+    "d4b1ea5708dd",
+    "aaaf449bd4ea"
+  ],
+  "top.costDescription": [
+    "6c3514eb4637",
+    "e1073fb4f3a4"
+  ],
+  "top.costTitle": [
+    "0f9fb2d900a9",
+    "29be2041738f"
+  ],
+  "top.database": [
+    "fa7fe67124e9",
+    "24be0ba6677a"
+  ],
+  "top.empty": [
+    "501d2036346a",
+    "20379ba4e71e"
+  ],
+  "top.ourCost": [
+    "3b0ca0a91d95",
+    "f3f11d0c8ef7"
+  ],
+  "top.priced": [
+    "f421282996a4",
+    "25455eb60295"
+  ],
+  "top.project": [
+    "985959785319",
+    "61bc332bf3a6"
+  ],
+  "top.sizeDescription": [
+    "3a309d624a39",
+    "d5c83ea4ed0c"
+  ],
+  "top.sizeTitle": [
+    "7db2105a6505",
+    "3b813b243c5c"
+  ],
+  "top.total": [
+    "c9b3c38247f7",
+    "01fc1c55333c"
+  ]
+}

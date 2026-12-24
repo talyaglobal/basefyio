@@ -1,0 +1,278 @@
+{
+  "activity": [
+    "9cfaa0a879c7",
+    "21bcbe96deb6"
+  ],
+  "alreadyInQuickbooks": [
+    "ca3ef3abe0c8",
+    "6a29a66fa49a"
+  ],
+  "autoCreate": [
+    "000092fa60a1",
+    "216b553c747b"
+  ],
+  "autoCreateHint": [
+    "29e8b9a4b798",
+    "a81726e0c0be"
+  ],
+  "autoCreateLabel": [
+    "2c9ab1f0cdc9",
+    "6e981715e423"
+  ],
+  "columns.amount": [
+    "49e96d7cdf58",
+    "b2f530c46991"
+  ],
+  "columns.customer": [
+    "bf3763383aaf",
+    "f851d9a83ab0"
+  ],
+  "columns.date": [
+    "99c40ab40592",
+    "cec3a9b89b2e"
+  ],
+  "columns.docNumber": [
+    "2442c4eb5475",
+    "93f86e95d072"
+  ],
+  "columns.invoice": [
+    "b832002da297",
+    "ea0c2f891d70"
+  ],
+  "columns.note": [
+    "d8da2c49df39",
+    "5d90df4a40f1"
+  ],
+  "columns.receipt": [
+    "dad5a9692313",
+    "44fca1a985b3"
+  ],
+  "columns.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "columns.when": [
+    "cf9c7aa24a26",
+    "9f8f7fa3a50f"
+  ],
+  "connect": [
+    "1cc096bc310c",
+    "cd426fc51354"
+  ],
+  "connected": [
+    "f8f3830617cc",
+    "f25439e82ddd"
+  ],
+  "connectedTo": [
+    "bff7ac4c3a7a",
+    "2da075e72482"
+  ],
+  "connectedToYours": [
+    "e4532d92c17e",
+    "a092fc250a48"
+  ],
+  "connectionFailed": [
+    "28197cfc27b4",
+    "ea717da58da3"
+  ],
+  "creating": [
+    "c79ed9492e3c",
+    "c2bfeb573530"
+  ],
+  "disconnect": [
+    "acfc5be785a9",
+    "89130f77b7fa"
+  ],
+  "disconnectDialog.confirm": [
+    "acfc5be785a9",
+    "89130f77b7fa"
+  ],
+  "disconnectDialog.description": [
+    "1ca50953a2ab",
+    "5a3a7cc5654f"
+  ],
+  "disconnectDialog.title": [
+    "b2d7bbb68468",
+    "ce302b8ad084"
+  ],
+  "disconnected": [
+    "04dfac3671b4",
+    "879b012449c1"
+  ],
+  "intro": [
+    "e90a7a2bbfa3",
+    "16c1d64a431d"
+  ],
+  "intuitId": [
+    "3bfc228f32a0",
+    "59eb2e00ab8f"
+  ],
+  "invoiceId": [
+    "99094d3e1902",
+    "12702170ec76"
+  ],
+  "liveUnavailable": [
+    "00be8aca7e93",
+    "d3244f70b3aa"
+  ],
+  "liveUnavailableReason": [
+    "ccca9cb33217",
+    "bd9dcda7ae01"
+  ],
+  "loadFailed": [
+    "fe2c9e8f463c",
+    "ff53c6bad054"
+  ],
+  "noActivity": [
+    "59e932629265",
+    "7146bc3dcae9"
+  ],
+  "noReason": [
+    "7c9bfc79b454",
+    "45bc65284218"
+  ],
+  "noReceipts": [
+    "693ae32990a7",
+    "9b1b184209e8"
+  ],
+  "notConfigured": [
+    "5952c3100088",
+    "d4b1a1464c74"
+  ],
+  "notConfiguredHint": [
+    "3fbd19599e09",
+    "67e61cd83c89"
+  ],
+  "openInQuickbooks": [
+    "8a4236d9f8d4",
+    "ef40a8beab14"
+  ],
+  "receiptCreated": [
+    "c8ca66cd663b",
+    "d6fdb3c4fafd"
+  ],
+  "receiptsTitle": [
+    "10e474c88d17",
+    "6ee3e3e5425e"
+  ],
+  "reconnect": [
+    "bf8a9eab9e7e",
+    "ce410cef7259"
+  ],
+  "redirecting": [
+    "0d83b98bebfb",
+    "f6d25eb97691"
+  ],
+  "refresh": [
+    "0e9161011702",
+    "dafb59613e12"
+  ],
+  "retry": [
+    "942087cc2d41",
+    "91a7a94f2143"
+  ],
+  "retryDialog.confirm": [
+    "b6d7d34f682d",
+    "6468718ee63d"
+  ],
+  "retryDialog.description": [
+    "3fc1975df887",
+    "ecaf30b53b42"
+  ],
+  "retryDialog.title": [
+    "0cf7123e5790",
+    "62fd07f88ce7"
+  ],
+  "retryFailed": [
+    "2630f6505062",
+    "e748dbd1465a"
+  ],
+  "retrying": [
+    "a16c8b1c9595",
+    "d3a4ca2e6ad1"
+  ],
+  "runTest": [
+    "c72b162fc401",
+    "d9ab8bad132a"
+  ],
+  "shown": [
+    "e21c85e2a6c9",
+    "cfea6013fa64"
+  ],
+  "since": [
+    "5d9267d05d52",
+    "238f388006d9"
+  ],
+  "startFailed": [
+    "7d36845dff19",
+    "c36cc5cf9ff9"
+  ],
+  "stats.deleted": [
+    "4c27de65a2ce",
+    "c8baa546acaa"
+  ],
+  "stats.failed": [
+    "031a8f0f659d",
+    "15bc0ced3192"
+  ],
+  "stats.inQuickbooks": [
+    "62c77c376420",
+    "2bfb57665298"
+  ],
+  "stats.total": [
+    "b1a6a8e4cd08",
+    "864ec9ff36d0"
+  ],
+  "status.deleted": [
+    "930bb3d26bdb",
+    "df2b6965d596"
+  ],
+  "status.failed": [
+    "5d28a90f4498",
+    "365a43015bce"
+  ],
+  "status.success": [
+    "aee408847d35",
+    "192e53ac9189"
+  ],
+  "suspect.description": [
+    "75f00ad12dc7",
+    "7bb8365a8163"
+  ],
+  "suspect.latest": [
+    "28477baac2c5",
+    "6642a5239d4f"
+  ],
+  "suspect.noReceipt": [
+    "0ab4b43b3fb0",
+    "e307b34231dd"
+  ],
+  "suspect.receiptElsewhere": [
+    "139ea524a765",
+    "56d6e9ba39e2"
+  ],
+  "suspect.title": [
+    "3fdfa9699d94",
+    "1f0d082bb1b6"
+  ],
+  "testCreated": [
+    "0b9d9d8b4973",
+    "1fcaf1214345"
+  ],
+  "testDialog.confirm": [
+    "ac5b27b489a5",
+    "b47345338a5c"
+  ],
+  "testDialog.description": [
+    "deccdf365609",
+    "d1a959bb2418"
+  ],
+  "testDialog.title": [
+    "8fae24a7e0fb",
+    "3ff0e8d2c2d4"
+  ],
+  "testFailed": [
+    "58726e5dd993",
+    "f28139d2f3b9"
+  ]
+}

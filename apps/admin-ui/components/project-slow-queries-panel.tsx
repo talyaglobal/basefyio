@@ -98,7 +98,7 @@ export function ProjectSlowQueriesPanel({ projectId }: { projectId: string }) {
         <p className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">{errorText(error.failure, tErrors, { fallback: t('loadFailed') })}</p>
       ) : report && !report.available ? (
         <div className="space-y-3 rounded-lg border p-4 text-sm">
-          <p className="text-muted-foreground">{report.hint}</p>
+          <p className="text-muted-foreground">{t('unavailable', { reason: report.reason, hint: report.hint, sql: ENABLE_SQL })}</p>
           {report.reason === 'not_installed' && (
             <div className="rounded-md border bg-muted/40">
               <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5">

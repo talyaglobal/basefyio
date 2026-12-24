@@ -1,0 +1,105 @@
+{
+  "title": "Marketing-Agentur",
+  "intro": "Ein Briefing geht hinein, Claude schreibt den Beitrag, fal.ai rendert Bild und Video, ElevenLabs vertont das Skript, und Pubbler verteilt ihn. Jeder Schritt wird geprüft, bevor der nächste läuft.",
+  "back": "Konsole",
+  "refresh": "Aktualisieren",
+  "pipeline": {
+    "copy": "Text · Claude",
+    "visuals": "Bildmaterial · fal.ai",
+    "voice": "Stimme · ElevenLabs",
+    "publish": "Veröffentlichen · Pubbler",
+    "connected": "Verbunden",
+    "set": "{env} setzen"
+  },
+  "status": {
+    "DRAFT": "Entwurf",
+    "GENERATING": "wird erzeugt",
+    "READY": "bereit",
+    "PUBLISHING": "wird veröffentlicht",
+    "PUBLISHED": "veröffentlicht",
+    "FAILED": "fehlgeschlagen"
+  },
+  "asset": {
+    "renderedImage": "Gerendertes Bild",
+    "kind": {
+      "IMAGE": "Bild",
+      "VIDEO": "Video",
+      "AUDIO": "Audio"
+    },
+    "selected": "Ausgewählt",
+    "use": "Verwenden"
+  },
+  "form": {
+    "title": "Neue Kampagne",
+    "name": "Kampagnenname",
+    "optional": "Optional",
+    "channel": "Kanal",
+    "briefLabel": "Kampagnenbriefing",
+    "briefPlaceholder": "Was soll der Beitrag sagen? z. B. Ankündigen, dass Postgres-Branching live ist, gerichtet an Backend-Entwickler, die uns diese Woche prüfen.",
+    "language": "Sprache",
+    "tone": "Tonalität",
+    "pubblerChannel": "Pubbler-Kanal",
+    "pickChannel": "Pubbler-Kanal wählen",
+    "noChannels": "Keine Kanäle geladen",
+    "submit": "Kampagne schreiben",
+    "copyOff": "Texterstellung ist aus: ANTHROPIC_API_KEY ist auf dem Server nicht gesetzt."
+  },
+  "campaigns": {
+    "title": "Kampagnen",
+    "none": "Noch nichts.",
+    "summary": "{count, plural, one {{channel} · {count} Asset} other {{channel} · {count} Assets}}",
+    "pick": "Wählen Sie eine Kampagne oder schreiben Sie eine neue."
+  },
+  "detail": {
+    "deleteLabel": "Kampagne löschen",
+    "noCopy": "Noch kein Text.",
+    "rewrite": "Text neu schreiben",
+    "renderImage": "Bild rendern",
+    "renderVideo": "Video rendern",
+    "recordVoiceover": "Voiceover aufnehmen",
+    "voiceLabel": "Stimme für das Voiceover",
+    "defaultVoice": "Standardstimme",
+    "imagePrompt": "Bild-Prompt",
+    "videoPrompt": "Video-Prompt",
+    "voiceover": "Voiceover"
+  },
+  "publish": {
+    "title": "Veröffentlichen",
+    "explanation": "Ein Entwurf landet zur Prüfung in Pubbler und wird nie von selbst gepostet. „Jetzt veröffentlichen“ postet sofort auf dem verbundenen Konto.",
+    "postType": "Instagram-Beitragstyp",
+    "feedPost": "Feed-Beitrag",
+    "story": "Story",
+    "sendDraft": "Entwurf an Pubbler senden",
+    "now": "Jetzt veröffentlichen",
+    "posted": "Pubbler-Beitrag {id} · {mode}",
+    "mode": {
+      "draft": "Entwurf",
+      "now": "sofort",
+      "schedule": "geplant"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Jetzt veröffentlichen",
+    "publishDescription": "Damit wird sofort auf dem verbundenen Konto gepostet. Von hier aus lässt sich das nicht rückgängig machen — der Beitrag muss in Pubbler oder auf der Plattform selbst entfernt werden.",
+    "publishConfirm": "Jetzt veröffentlichen",
+    "deleteTitle": "Kampagne löschen",
+    "deleteDescription": "„{name}“ und alles dafür Gerenderte löschen?",
+    "deleteConfirm": "Löschen"
+  },
+  "toast": {
+    "channelsFailed": "Pubbler-Kanalliste konnte nicht gelesen werden",
+    "loadFailed": "Marketing-Agentur konnte nicht geladen werden",
+    "stepFailed": "Dieser Schritt ist fehlgeschlagen",
+    "briefFirst": "Schreiben Sie zuerst ein Briefing",
+    "written": "Kampagne geschrieben",
+    "draftCreated": "Entwurf in Pubbler erstellt",
+    "published": "Veröffentlicht",
+    "deleted": "Kampagne gelöscht",
+    "deleteFailed": "Kampagne konnte nicht gelöscht werden",
+    "rewritten": "Text neu geschrieben",
+    "imageRendered": "Bild gerendert",
+    "videoRendered": "Video gerendert",
+    "voiceRecorded": "Voiceover aufgenommen",
+    "selectionUpdated": "Auswahl aktualisiert"
+  }
+}

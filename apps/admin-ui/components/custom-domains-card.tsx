@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const STATUS: Record<CustomDomainStatus, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
   pending_dns: 'warning',
@@ -48,6 +49,7 @@ function statusHelp(d: CustomDomain, overview: CustomDomainsOverview, t: Transla
 export function CustomDomainsCard({ projectId }: { projectId: string }) {
   const t = useTranslations('projectSettings.customDomains');
   const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts();
   const [overview, setOverview] = useState<CustomDomainsOverview | null>(null);
   const [hostname, setHostname] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
     try {
       const next = await api.customDomains.verify(projectId, d.id);
       replace(next);
-      if (next.status === d.status && next.lastError) toast.message(next.lastError);
+      if (next.status === d.status && next.lastError) toast.message(serverTexts.text(next.lastError, next.lastErrorCode));
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: t('checkFailed') }));
     } finally {
@@ -174,7 +176,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
                 </div>
                 <p className="text-sm text-muted-foreground">{statusHelp(d, overview, t)}</p>
                 {d.lastError && d.status !== 'active' && (
-                  <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">{d.lastError}</p>
+                  <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">{serverTexts.text(d.lastError, d.lastErrorCode)}</p>
                 )}
                 {d.records.length > 0 && d.status !== 'active' && (
                   <div className="overflow-x-auto">

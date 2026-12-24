@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {Row-level security is off} other {Public write access without row-level security}}",
+    "detail": "{writers, select, both {Row-level security is off on {entity} and the anon and authenticated roles may insert, update or delete its rows. Anyone holding the project's public (anon) key can change this table through the data API.} anon {Row-level security is off on {entity} and the anon role may insert, update or delete its rows. Anyone holding the project's public (anon) key can change this table through the data API.} authenticated {Row-level security is off on {entity} and the authenticated role may insert, update or delete its rows. Any signed-in user (the authenticated role) can change this table through the data API; the public (anon) key can only read it.} other {Row-level security is off on {entity}, so every role with a grant on it sees every row. Turn it on and add policies before exposing the table through the data API.}}{policies, plural, =0 {} one { It has # policy, but it is not applied until row-level security is turned on.} other { It has # policies, but they are not applied until row-level security is turned on.}}",
+    "hint": "With RLS on and no policy, only the table owner can read the table. Add a policy per role and command."
+  },
+  "rls_enabled_no_policy": {
+    "title": "Row-level security is on but no policy exists",
+    "detail": "{entity} has row-level security on and no policy, so the data API returns no rows and refuses every write for anon and authenticated. If that is intended, nothing needs to change.",
+    "hint": "Policies are added per command (SELECT, INSERT, UPDATE, DELETE) and role. The Database page lists them per table."
+  },
+  "unindexed_foreign_key": {
+    "title": "Foreign key without an index",
+    "detail": "The foreign key {constraint} on {entity} ({columns}) has no index starting with its columns. Joins on it and every delete or key update in the referenced table scan the whole of {table}.",
+    "hint": "On a large, busy table run it as CREATE INDEX CONCURRENTLY (outside a transaction) so writes are not blocked while it builds."
+  },
+  "security_definer_search_path": {
+    "title": "SECURITY DEFINER function without a fixed search_path",
+    "detail": "{entity} runs with its owner's rights but resolves names through the caller's search_path. A caller who can create objects in a schema on that path can make it run their code with those rights.",
+    "hint": "Include every schema the function body uses without qualifying names, and keep pg_temp last."
+  },
+  "unused_index": {
+    "title": "Unused index",
+    "detail": "{entity} on {table} ({indexBytes}) has not been used by any query since {since}. It still costs disk and slows every write to {table}.",
+    "hint": "Check first that no rare job (a monthly report, a replica) relies on it; statistics count this database only."
+  },
+  "no_primary_key": {
+    "title": "Table without a primary key",
+    "detail": "{entity} has no primary key. Rows cannot be addressed one by one: the table editor, realtime updates and logical replication need one.",
+    "hint": "Adding a key rewrites or scans the table; on a large table do it in a quiet hour."
+  },
+  "security_definer_view": {
+    "title": "View bypasses row-level security",
+    "detail": "{tableCount, plural, one {{entity} reads {tables}, which has row-level security, but the view runs with its owner's rights, so the policies are not applied to whoever reads it.} other {{entity} reads {tables}, which have row-level security, but the view runs with its owner's rights, so the policies are not applied to whoever reads it.}} {readers, select, both {Anyone holding the project's public (anon) key can read every row of it through the data API.} anon {Anyone holding the project's public (anon) key can read every row of it through the data API.} authenticated {Any signed-in user (the authenticated role) can read every row of it through the data API.} other {The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it (by hand, or by \"Grant API access to new tables automatically\" when it is recreated) every row is readable through the data API.}}",
+    "hint": "With security_invoker = true the view checks privileges and policies as the reader, so the tables' policies apply. Create new views as CREATE VIEW … WITH (security_invoker = true) AS …"
+  },
+  "security_definer_view_chain": {
+    "title": "View reads row-level security through a view that bypasses it",
+    "detail": "{viewCount, plural, one {{entity} reads {views}, which runs with the owner's rights over a table that has row-level security, so the policies are not applied to whoever reads {entity}, even if it was created with security_invoker = true.} other {{entity} reads {views}, which run with the owner's rights over a table that has row-level security, so the policies are not applied to whoever reads {entity}, even if it was created with security_invoker = true.}} {readers, select, both {Anyone holding the project's public (anon) key can read every row of it through the data API.} anon {Anyone holding the project's public (anon) key can read every row of it through the data API.} authenticated {Any signed-in user (the authenticated role) can read every row of it through the data API.} other {The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it every row is readable through the data API.}}",
+    "hint": "Every view in the chain needs security_invoker = true; fixing only the outer view does not apply the table's policies."
+  },
+  "extension_relation_exposed": {
+    "title": "Extension table or view readable by API users",
+    "detail": "{entity} belongs to the {extension} extension and {readers, select, both {anon and authenticated} anon {anon} authenticated {authenticated} other {the API roles}} may read it, so it is served by the data API like one of your tables. Extension objects carry no row-level security.",
+    "hint": "{owned, select, no {New projects get these objects closed to the API roles; an existing project is closed by the platform.} other {Keep the extension in the extensions schema where you can: CREATE EXTENSION … WITH SCHEMA extensions. That schema is not served by the data API.}}",
+    "fix": "{target} is owned by the platform, not by your database role, so a REVOKE from here changes nothing.\nReport it to support; the platform closes it."
+  },
+  "security_definer_exposed": {
+    "title": "SECURITY DEFINER function callable by API users",
+    "detail": "{entity} runs with its owner's rights, which bypass row-level security, and {callers, select, both {anon and authenticated} anon {anon} authenticated {authenticated} other {the API roles}} may execute it. {callers, select, anon {The API refuses calls with the public (anon) key to SECURITY DEFINER functions, but the grant still lets the anon role run it.} other {Any signed-in user of your app can call it through /rpc. If it should only run from your server, revoke it; if users should call it, make sure it checks auth.uid() itself.}}",
+    "hint": "New functions are executable by anon and authenticated by default. To change that for functions you create from now on: {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "Materialized view shows rows that policies hide",
+    "detail": "{tableCount, plural, one {{entity} stores rows of {tables}, which has row-level security.} other {{entity} stores rows of {tables}, which have row-level security.}} A materialized view has no policies of its own, so every stored row is returned to whoever reads it. {readers, select, both {Anyone holding the project's public (anon) key can read it through the data API.} anon {Anyone holding the project's public (anon) key can read it through the data API.} other {Any signed-in user (the authenticated role) can read it through the data API.}}",
+    "hint": "Your server can still read it with the service key. If it only holds totals that everyone may see, you can leave it as it is. To show users their own rows, read it through a function that filters by auth.uid()."
+  },
+  "duplicate_index": {
+    "title": "Duplicate index",
+    "detail": "{entity} ({indexBytes}) covers the same columns of {table} as {keep}, in the same order. No query needs both, and every write to {table} updates each of them.",
+    "hint": "{keep} stays and serves the same queries. On a busy table use DROP INDEX CONCURRENTLY (outside a transaction)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Private bucket without an access rule",
+    "detail": "The private bucket \"{bucket}\" has no access rule, so any signed-in user of your app can list, upload, overwrite and delete every file in it, including other users' files. Pick a rule: Owner only limits each file to the user who uploaded it; Signed-in read, owner write lets every signed-in user read but only the uploader change or delete a file; Signed-in users only keeps shared access (any signed-in user may also change or delete any file) but refuses the public key.",
+    "hint": "Rules apply to API-key callers; the service key and dashboard members are never restricted.",
+    "fix": "Not SQL: set the rule in Storage → {bucket} → settings, or with the service key:\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "Brute-force protection is off",
+    "detail": "Failed sign-ins never lock an account, so anyone can keep guessing a user's password. With the protection on, an account is locked for a while after repeated failures and sign-in answers 429 with Retry-After until then.",
+    "hint": "New projects start with it on (10 failures, then a lock that grows from 60 s up to 15 min).",
+    "fix": "Not SQL: turn it on in Authentication → Policies → Brute-force protection."
+  }
+}

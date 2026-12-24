@@ -29,6 +29,7 @@ import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { getTemplate } from '@/lib/function-templates';
 import type { DeployResult, EdgeFunction } from '@/lib/functions';
 import { TemplatePicker } from './template-picker';
+import { errorText } from '@/lib/i18n/error-text';
 
 interface EditorFile {
   path: string;
@@ -56,11 +57,12 @@ function baselineOf(files: EditorFile[]): Baseline {
 export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: EdgeFunction; onDeployed: () => void }) {
   const t = useTranslations('functions.code');
   const tPath = useTranslations('functions.code.path');
+  const tErrors = useTranslations('errors');
   // Read through a ref where the source is loaded: a change of language must not load it again.
   const text = useRef(t);
   text.current = t;
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ failure: unknown } | null>(null);
   const [files, setFiles] = useState<EditorFile[]>([]);
   const [baseline, setBaseline] = useState<Baseline>(new Map());
   const [selected, setSelected] = useState('index.ts');
@@ -71,7 +73,7 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
   const [deploying, setDeploying] = useState(false);
   const [activate, setActivate] = useState(true);
   const [result, setResult] = useState<DeployResult | null>(null);
-  const [deployError, setDeployError] = useState<string | null>(null);
+  const [deployError, setDeployError] = useState<{ failure: unknown } | null>(null);
   /** The files as they were opened (a version or a template): anything else on screen was typed here. */
   const [opened, setOpened] = useState<Baseline>(new Map());
   const [openVersion, setOpenVersion] = useState<number | null>(null);
@@ -122,7 +124,7 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
         setPathForm(null);
       }
     } catch (e: any) {
-      if (newest()) setLoadError(e?.message || '');
+      if (newest()) setLoadError({ failure: e });
     } finally {
       if (newest()) setLoading(false);
     }
@@ -234,7 +236,7 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
       }
       onDeployed();
     } catch (e: any) {
-      setDeployError(e?.message || '');
+      setDeployError({ failure: e });
     } finally {
       setDeploying(false);
     }
@@ -289,7 +291,7 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
   if (loadError !== null) {
     return (
       <Alert variant="danger" title={t('loadFailed')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>}>
-        {loadError || t('loadFailed')}
+        {errorText(loadError.failure, tErrors, { fallback: t('loadFailed') })}
       </Alert>
     );
   }
@@ -397,7 +399,7 @@ export function CodeTab({ projectId, fn, onDeployed }: { projectId: string; fn: 
       <div aria-live="polite" className="flex flex-col gap-3">
         {deployError !== null && (
           <Alert variant="danger" title={t('deployFailed')}>
-            {deployError || t('deployFailed')}
+            {errorText(deployError.failure, tErrors, { fallback: t('deployFailed') })}
           </Alert>
         )}
         {result && (

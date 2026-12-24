@@ -5,6 +5,7 @@ import { BetaBadge } from '@/components/beta-badge';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   BookOpen,
   Activity,
@@ -42,44 +43,64 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CONSOLE_TITLES } from '@/lib/console-titles';
 import { isRejectedSession, retryWithBackoff } from '@/lib/retry-with-backoff';
+import { useLocaleProfileSync } from '@/lib/i18n/use-language';
 import { ConsoleTitleSync } from '@/components/console/title-sync';
 
-type NavItem = { href: string; label: string; icon: ElementType; exact?: boolean; badge?: 'careers' };
+type NavKey =
+  | 'overview'
+  | 'projects'
+  | 'storage'
+  | 'costs'
+  | 'manage'
+  | 'reliability'
+  | 'capacity'
+  | 'functions'
+  | 'tests'
+  | 'techdocs'
+  | 'marketingStrategy'
+  | 'goToMarket'
+  | 'productPresentation'
+  | 'investorPresentation'
+  | 'seo'
+  | 'marketingAgency'
+  | 'gamification'
+  | 'careers';
+type NavItem = { href: string; key: NavKey; icon: ElementType; exact?: boolean; badge?: 'careers' };
 
-const NAV: Array<{ group: string; items: NavItem[] }> = [
+// The keys are the texts in consoleShell.nav, which the tab titles read too (lib/console-titles).
+const NAV: Array<{ group: 'platform' | 'operations' | 'growth'; items: NavItem[] }> = [
   {
-    group: 'Platform',
+    group: 'platform',
     items: [
-      { href: '/console', label: CONSOLE_TITLES['/console'], icon: LayoutDashboard, exact: true },
-      { href: '/console/projects', label: CONSOLE_TITLES['/console/projects'], icon: Box },
-      { href: '/console/storage', label: CONSOLE_TITLES['/console/storage'], icon: HardDrive },
-      { href: '/console/costs', label: CONSOLE_TITLES['/console/costs'], icon: Wallet },
+      { href: '/console', key: 'overview', icon: LayoutDashboard, exact: true },
+      { href: '/console/projects', key: 'projects', icon: Box },
+      { href: '/console/storage', key: 'storage', icon: HardDrive },
+      { href: '/console/costs', key: 'costs', icon: Wallet },
     ],
   },
   {
-    group: 'Operations',
+    group: 'operations',
     items: [
-      { href: '/console/manage', label: CONSOLE_TITLES['/console/manage'], icon: ShieldCheck },
-      { href: '/console/reliability', label: CONSOLE_TITLES['/console/reliability'], icon: Activity },
-      { href: '/console/capacity', label: CONSOLE_TITLES['/console/capacity'], icon: Gauge },
-      { href: '/console/functions', label: CONSOLE_TITLES['/console/functions'], icon: Zap },
-      { href: '/console/tests', label: CONSOLE_TITLES['/console/tests'], icon: FlaskConical },
-      { href: '/console/techdocs', label: CONSOLE_TITLES['/console/techdocs'], icon: BookOpen },
+      { href: '/console/manage', key: 'manage', icon: ShieldCheck },
+      { href: '/console/reliability', key: 'reliability', icon: Activity },
+      { href: '/console/capacity', key: 'capacity', icon: Gauge },
+      { href: '/console/functions', key: 'functions', icon: Zap },
+      { href: '/console/tests', key: 'tests', icon: FlaskConical },
+      { href: '/console/techdocs', key: 'techdocs', icon: BookOpen },
     ],
   },
   {
-    group: 'Growth',
+    group: 'growth',
     items: [
-      { href: '/console/marketing-strategy', label: CONSOLE_TITLES['/console/marketing-strategy'], icon: TrendingUp },
-      { href: '/console/go-to-market', label: CONSOLE_TITLES['/console/go-to-market'], icon: Rocket },
-      { href: '/console/product-presentation', label: CONSOLE_TITLES['/console/product-presentation'], icon: Presentation },
-      { href: '/console/investor-presentation', label: CONSOLE_TITLES['/console/investor-presentation'], icon: HandCoins },
-      { href: '/console/seo', label: CONSOLE_TITLES['/console/seo'], icon: Search },
-      { href: '/console/marketing-agency', label: CONSOLE_TITLES['/console/marketing-agency'], icon: Megaphone },
-      { href: '/console/gamification', label: CONSOLE_TITLES['/console/gamification'], icon: Trophy },
-      { href: '/console/careers', label: CONSOLE_TITLES['/console/careers'], icon: Briefcase, badge: 'careers' },
+      { href: '/console/marketing-strategy', key: 'marketingStrategy', icon: TrendingUp },
+      { href: '/console/go-to-market', key: 'goToMarket', icon: Rocket },
+      { href: '/console/product-presentation', key: 'productPresentation', icon: Presentation },
+      { href: '/console/investor-presentation', key: 'investorPresentation', icon: HandCoins },
+      { href: '/console/seo', key: 'seo', icon: Search },
+      { href: '/console/marketing-agency', key: 'marketingAgency', icon: Megaphone },
+      { href: '/console/gamification', key: 'gamification', icon: Trophy },
+      { href: '/console/careers', key: 'careers', icon: Briefcase, badge: 'careers' },
     ],
   },
 ];
@@ -93,6 +114,7 @@ function appUrl(path: string): string {
 
 /** The client shell of the console: session check, sidebar, profile context. The server layout wraps it. */
 export function ConsoleShell({ children }: { children: ReactNode }) {
+  const t = useTranslations('consoleShell');
   const router = useRouter();
   const pathname = usePathname() ?? '/console';
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -101,6 +123,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   // A newer load (Retry, remount) makes an older one stop touching state.
   const loadRun = useRef(0);
+
+  // The console follows the account's language and the last choice, as the dashboard does.
+  useLocaleProfileSync(profile);
 
   const loadProfile = useCallback(async () => {
     const run = ++loadRun.current;
@@ -116,7 +141,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (!result.ok) {
       if (result.stopped === 'exhausted') {
         const message = result.error instanceof Error ? result.error.message : '';
-        setLoadError(message || 'The console could not load your profile.');
+        // Empty stands for the general sentence, translated where it is drawn.
+        setLoadError(message);
       }
       return;
     }
@@ -198,24 +224,24 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <ConsoleTitleSync />
         </Suspense>
-        {loadError ? (
+        {loadError !== null ? (
           <div role="alert" className="max-w-sm px-6 text-center">
-            <p className="text-sm font-medium">The console could not load.</p>
-            <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Your session is still signed in.</p>
+            <p className="text-sm font-medium">{t('load.failed')}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{loadError || t('load.profileFailed')}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t('load.stillSignedIn')}</p>
             <div className="mt-4 flex items-center justify-center gap-3">
               <Button type="button" size="sm" onClick={() => void loadProfile()}>
-                Retry
+                {t('load.retry')}
               </Button>
               <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">
-                Sign in again
+                {t('load.signInAgain')}
               </Link>
             </div>
           </div>
         ) : (
           <div
             role="status"
-            aria-label="Loading the console"
+            aria-label={t('load.loading')}
             className="h-6 w-6 animate-spin rounded-full border-2 border-muted border-t-foreground"
           />
         )}
@@ -240,7 +266,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 basefyio
                 <BetaBadge tone="dark" />
               </div>
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400">Admin</div>
+              <div className="text-[11px] uppercase tracking-wider text-zinc-400">{t('brandSubtitle')}</div>
             </div>
           </div>
 
@@ -248,7 +274,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             {NAV.map((section) => (
               <div key={section.group}>
                 <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                  {section.group}
+                  {t(`nav.groups.${section.group}`)}
                 </div>
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
@@ -263,11 +289,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         )}
                       >
                         <item.icon className="h-4 w-4 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        <span className="min-w-0 flex-1 truncate">{t(`nav.${item.key}`)}</span>
                         {item.badge === 'careers' && newApplications > 0 && (
                           <span
                             className="shrink-0 rounded bg-white/15 px-1.5 text-caption tabular-nums text-white"
-                            aria-label={`${newApplications} new applications`}
+                            aria-label={t('newApplications', { count: newApplications })}
                           >
                             {newApplications > 99 ? '99+' : newApplications}
                           </span>
@@ -289,7 +315,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white"
             >
               <ExternalLink className="h-4 w-4" />
-              Open the app
+              {t('openApp')}
             </a>
             <ThemeToggle withLabel className="text-zinc-300 hover:bg-white/5 hover:text-white" />
             <LanguageSwitcher
@@ -301,7 +327,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-white/5 hover:text-white"
             >
               <LogOut className="h-4 w-4" />
-              Sign out
+              {t('signOut')}
             </button>
           </div>
         </aside>

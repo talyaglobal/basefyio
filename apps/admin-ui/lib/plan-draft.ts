@@ -97,7 +97,7 @@ export function planChanges(plan: ManagementPlan, draft: PlanDraft): { changes: 
   }
   for (const [key, name] of [
     ['maxProjects', 'projects'],
-    ['maxTeamMembers', 'team members'],
+    ['maxTeamMembers', 'organization members'],
     ['maxApiRequests', 'API requests'],
   ] as const) {
     if (draft[key] === base[key]) continue;

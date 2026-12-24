@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "Der Audit-Log-Dienst war nicht erreichbar.",
+    "title": "Audit-Logs",
+    "summary": "{count, plural, one {# Eintrag} other {# Einträge}} · Seite {page, number} von {pages, number}{loading, select, yes { · wird geladen…} other {}}",
+    "summaryAbout": "{count, plural, one {etwa # Eintrag} other {etwa # Einträge}} · Seite {page, number} von {pages, number}+{loading, select, yes { · wird geladen…} other {}}",
+    "notLoaded": "Nicht geladen",
+    "window": "{count, plural, one {Durchsucht wird der letzte {count} Tag. Wählen Sie ein Startdatum, um weiter zurück zu suchen.} other {Durchsucht werden die letzten {count} Tage. Wählen Sie ein Startdatum, um weiter zurück zu suchen.}}",
+    "search": "Aktion, Akteur, Ressource, Trace-ID suchen...",
+    "from": "Von",
+    "fromDate": "Startdatum",
+    "to": "Bis",
+    "toDate": "Enddatum",
+    "severityFilter": "Filter nach Schweregrad",
+    "severity": {
+      "ALL": "Schweregrad: Alle",
+      "LOW": "Schweregrad: Niedrig",
+      "MEDIUM": "Schweregrad: Mittel",
+      "HIGH": "Schweregrad: Hoch",
+      "CRITICAL": "Schweregrad: Kritisch"
+    },
+    "resultFilter": "Filter nach Ergebnis",
+    "result": {
+      "ALL": "Ergebnis: Alle",
+      "SUCCESS": "Ergebnis: Erfolg",
+      "FAILED": "Ergebnis: Fehlgeschlagen"
+    },
+    "clear": "Filter löschen",
+    "timeZoneHint": "Anzeige in der Zeitzone Ihres Browsers",
+    "column": {
+      "time": "Zeit <zone>({timeZone})</zone>",
+      "severity": "Schweregrad",
+      "result": "Ergebnis",
+      "action": "Aktion",
+      "actor": "Akteur",
+      "resource": "Ressource",
+      "trace": "Trace-ID"
+    },
+    "localTime": "Ortszeit",
+    "failed": "Audit-Logs konnten nicht geladen werden: {reason}",
+    "rangeInvalid": "Das Datum „Von“ liegt nach dem Datum „Bis“.",
+    "empty": "Keine passenden Audit-Einträge.",
+    "success": "ERFOLG",
+    "failure": "FEHLER",
+    "openDetails": "{action} — für Details klicken",
+    "actorId": "Akteur-ID",
+    "resourceId": "Ressourcen-ID",
+    "traceId": "Trace-ID",
+    "range": "{from, number}–{to, number} von {total, number}"
+  },
+  "deletions": {
+    "title": "Gründe für Projektlöschungen",
+    "intro": "{count, plural, one {Letztes {count} Ereignis. Ein gelöschtes Projekt bleibt 24 Stunden im Papierkorb und wird dann endgültig entfernt; beide Ereignisse werden aufgeführt, und dauerhaft gelöschte Projekte bleiben in dieser Liste.} other {Letzte {count} Ereignisse. Ein gelöschtes Projekt bleibt 24 Stunden im Papierkorb und wird dann endgültig entfernt; beide Ereignisse werden aufgeführt, und dauerhaft gelöschte Projekte bleiben in dieser Liste.}}",
+    "column": {
+      "by": "Von",
+      "organization": "Organisation",
+      "project": "Projekt",
+      "event": "Ereignis",
+      "reason": "Grund",
+      "details": "Details",
+      "status": "Status",
+      "time": "Zeit"
+    },
+    "empty": "Noch keine Einträge zu Gründen für Projektlöschungen.",
+    "system": "System (Löschung nach 24 Std.)",
+    "previewBranch": "Preview-Branch",
+    "event": {
+      "permanent": "Dauerhaft gelöscht",
+      "restored": "Wiederhergestellt",
+      "trashed": "In den Papierkorb verschoben"
+    },
+    "status": {
+      "trashed": "Im Papierkorb (24 Std.)",
+      "restored": "Wiederhergestellt",
+      "permanent": "Dauerhaft gelöscht"
+    },
+    "noReason": "Kein Grund angegeben"
+  },
+  "entry": {
+    "title": "Audit-Aktion",
+    "who": "Wer:",
+    "when": "Wann:",
+    "organization": "Organisation:",
+    "project": "Projekt:",
+    "resource": "Ressource:",
+    "trace": "Trace:",
+    "http": "HTTP:",
+    "latency": "Latenz:",
+    "metadata": "Zusätzliche Metadaten",
+    "logId": "Log-ID: {id}"
+  }
+}

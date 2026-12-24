@@ -8,6 +8,7 @@ import {
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
+import { coded } from '../../common/errors/coded';
 
 /** Keycloak's credential type for a passkey registered through the passwordless policy. */
 export const PASSKEY_CREDENTIAL_TYPE = 'webauthn-passwordless';
@@ -57,7 +58,7 @@ export class ProjectPasskeyService {
   ): Promise<void> {
     if (typeof value !== 'boolean') throw new BadRequestException('passkeyEnabled must be a boolean');
     const realm = project.keycloakRealm;
-    if (!realm) throw new BadRequestException('This project has no sign-in realm yet');
+    if (!realm) throw new BadRequestException(coded('PASSKEY_REALM_MISSING', 'This project has no sign-in realm yet'));
     try {
       if (value) await this.keycloak.enablePasskeys(realm, project.name || 'basefyio');
       else await this.keycloak.disablePasskeys(realm);
@@ -65,7 +66,11 @@ export class ProjectPasskeyService {
       const reason = err?.response?.data?.errorMessage || err?.response?.data?.error || err?.message || String(err);
       this.logger.error(`Passkeys could not be turned ${value ? 'on' : 'off'} for realm "${realm}": ${reason}`);
       throw new ServiceUnavailableException(
-        `Passkeys could not be turned ${value ? 'on' : 'off'}: the sign-in service refused the change (${String(reason).slice(0, 200)}). Nothing was saved; try again.`,
+        coded(
+          'PASSKEYS_CHANGE_FAILED',
+          `Passkeys could not be turned ${value ? 'on' : 'off'}: the sign-in service refused the change (${String(reason).slice(0, 200)}). Nothing was saved; try again.`,
+          { state: value ? 'on' : 'off', reason: String(reason).slice(0, 200) },
+        ),
       );
     }
   }
@@ -111,7 +116,7 @@ export class ProjectPasskeyService {
     const project = await this.sdkAuth.getProject(projectId);
     const creds = await this.keycloak.getUserCredentials(project.keycloakRealm, userId);
     const match = creds.find((c) => c.id === credentialId && c.type === PASSKEY_CREDENTIAL_TYPE);
-    if (!match) throw new NotFoundException('Passkey not found');
+    if (!match) throw new NotFoundException(coded('PASSKEY_NOT_FOUND', 'Passkey not found'));
     await this.keycloak.removeUserCredential(project.keycloakRealm, userId, credentialId);
     return { removed: true, id: credentialId };
   }

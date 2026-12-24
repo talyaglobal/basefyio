@@ -1,0 +1,262 @@
+{
+  "editor.cancel": [
+    "19766ed6ccb2",
+    "8fbe9b75cbdf"
+  ],
+  "editor.description": [
+    "0f202cb1e0c2",
+    "36cf8e93375d"
+  ],
+  "editor.loadFile": [
+    "6eca30a5e6fa",
+    "a5bf7c884c3d"
+  ],
+  "editor.save": [
+    "1509f561f241",
+    "b4d30cae5289"
+  ],
+  "editor.saveFailed": [
+    "53ad6f999b1f",
+    "6d1e3f7c5f12"
+  ],
+  "editor.saving": [
+    "dc85af8f2b1d",
+    "04e5a0ba0154"
+  ],
+  "editor.title": [
+    "78de477dec20",
+    "a5ebb80b69e8"
+  ],
+  "editor.valid": [
+    "0e6d8a4b2fc1",
+    "32bc720d0467"
+  ],
+  "editor.validWithGaps": [
+    "b8264b1bd123",
+    "42e53225525e"
+  ],
+  "invalid.cells": [
+    "70d971d2fb53",
+    "5dfa846c8115"
+  ],
+  "invalid.dateFormat": [
+    "13c30a91c82d",
+    "940531f3a2df"
+  ],
+  "invalid.duplicateId": [
+    "c289506e9665",
+    "8ec899e26d6f"
+  ],
+  "invalid.idFormat": [
+    "d45c5edd4b89",
+    "ca1fd5a8df8b"
+  ],
+  "invalid.needs": [
+    "bc5887fab451",
+    "ec98db46eb82"
+  ],
+  "invalid.notJson": [
+    "f5f25fa15870",
+    "65d7a023d0d8"
+  ],
+  "invalid.option": [
+    "bdec3b03479e",
+    "eec3ba6d4430"
+  ],
+  "invalid.other": [
+    "c9bbbe834722",
+    "98cc717bfd1f"
+  ],
+  "invalid.pattern": [
+    "1acbbe2c34bd",
+    "bd8d962d815f"
+  ],
+  "invalid.slide": [
+    "d0fd5fe8fa71",
+    "59c618822fd1"
+  ],
+  "invalid.titleMissing": [
+    "d87b8cf61dcc",
+    "10d64b874ba6"
+  ],
+  "invalid.tooBig": [
+    "cf653ea533f4",
+    "659c6e006da7"
+  ],
+  "invalid.tooSmall": [
+    "878b97aebaca",
+    "0348d3b0dec8"
+  ],
+  "invalid.type": [
+    "a4ed0c07e111",
+    "531962283b48"
+  ],
+  "invalid.unknownKeys": [
+    "bed30c5372dd",
+    "d430d907449d"
+  ],
+  "invalid.value": [
+    "f7b7faa1c02f",
+    "9333b2d9443a"
+  ],
+  "investor.description": [
+    "5aab44641db3",
+    "a673344400a9"
+  ],
+  "investor.emptyHint": [
+    "033936d08ccd",
+    "51d1235e1374"
+  ],
+  "investor.title": [
+    "ba4a43ddabed",
+    "5ec16f663b93"
+  ],
+  "managementDoc.back": [
+    "29a40861bafe",
+    "a58f47dbc474"
+  ],
+  "managementDoc.empty": [
+    "348293150203",
+    "2f8e90709334"
+  ],
+  "managementDoc.loadFailed": [
+    "3d2301d732a7",
+    "209cd070147d"
+  ],
+  "managementDoc.refresh": [
+    "0e9161011702",
+    "603e460bf59c"
+  ],
+  "page.editSource": [
+    "4314a9413ab7",
+    "329338a611b3"
+  ],
+  "page.empty": [
+    "2dc4d66f191f",
+    "00817def6a96"
+  ],
+  "page.invalidShowingBuiltIn": [
+    "37cdb909e5ab",
+    "c1b3ebb91aa2"
+  ],
+  "page.invalidShowingNothing": [
+    "038edaa9a1cf",
+    "768c632dc01f"
+  ],
+  "page.loadFailed": [
+    "300106fd687a",
+    "5c857c9a2e14"
+  ],
+  "page.refresh": [
+    "0e9161011702",
+    "603e460bf59c"
+  ],
+  "page.resetDialog.confirm": [
+    "daee7606b339",
+    "407f871778d3"
+  ],
+  "page.resetDialog.description": [
+    "37720ea6a604",
+    "c883da1b55ee"
+  ],
+  "page.resetDialog.title": [
+    "c553086f7d18",
+    "33bfe3992812"
+  ],
+  "page.resetFailed": [
+    "089cb45b70a0",
+    "aad08b8e0dc8"
+  ],
+  "page.resetToBuiltIn": [
+    "62869a36e4b3",
+    "4361a0c58380"
+  ],
+  "page.saved": [
+    "ad008cda8690",
+    "7d461343faaa"
+  ],
+  "page.showingBuiltIn": [
+    "96995b590cf5",
+    "ef365a617166"
+  ],
+  "page.wasReset": [
+    "8acb483d2b30",
+    "52b50335cb30"
+  ],
+  "product.description": [
+    "2d06df7c14c2",
+    "c1889d2987ba"
+  ],
+  "product.title": [
+    "1deabff1589a",
+    "2850bf551345"
+  ],
+  "viewer.downloadAs": [
+    "6efe87ef903d",
+    "ed36878d9768"
+  ],
+  "viewer.export": [
+    "3664895579f0",
+    "d2ab5a1bb639"
+  ],
+  "viewer.exportFailed": [
+    "b3b55ed08acd",
+    "ec28902acac8"
+  ],
+  "viewer.exported": [
+    "c62da13cab2a",
+    "d4613d58516c"
+  ],
+  "viewer.hideNotes": [
+    "2a30cc417c0b",
+    "2f02b706defa"
+  ],
+  "viewer.keys": [
+    "e281c2fc3836",
+    "57b209e88105"
+  ],
+  "viewer.next": [
+    "1ff57a29d7c9",
+    "dc9450d2c273"
+  ],
+  "viewer.noFullscreen": [
+    "863a1585e470",
+    "393dbf736469"
+  ],
+  "viewer.noNotes": [
+    "fd05871fc4e3",
+    "aeb07d88808a"
+  ],
+  "viewer.notes": [
+    "8a7525b1492f",
+    "04a18b51cdc2"
+  ],
+  "viewer.openInputs": [
+    "1db2900daacb",
+    "8383222125bc"
+  ],
+  "viewer.present": [
+    "43f9b89c0b9d",
+    "594c95a9cf88"
+  ],
+  "viewer.previous": [
+    "a57b08a480b8",
+    "1a9fb1f3cf8e"
+  ],
+  "viewer.slide": [
+    "52fd2034a52b",
+    "c0124417c252"
+  ],
+  "viewer.speakerNotes": [
+    "29e0947258cc",
+    "30977bad2c49"
+  ],
+  "viewer.unknownError": [
+    "3e4443e52275",
+    "6546d8cfdf62"
+  ],
+  "viewer.version": [
+    "29c1bd99b47c",
+    "bd07dfa89cf8"
+  ]
+}

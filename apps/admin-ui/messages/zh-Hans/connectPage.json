@@ -272,7 +272,7 @@
     "none": "还没有 secret 密钥。",
     "createdLastUsed": "创建于 {createdState, select, never {从未} other {{created}}} · 上次使用 {usedState, select, never {从未} other {{used}}}",
     "revokeLabel": "撤销 {name}",
-    "needsPermission": "轮换和创建密钥需要团队的凭据权限。",
+    "needsPermission": "轮换和创建密钥需要“重置数据库密码”权限。",
     "nameHint": "按使用场景命名，例如“生产服务器”。",
     "keyName": "密钥名称",
     "cancel": "取消",

@@ -17,7 +17,7 @@
     "started": "Exportação iniciada",
     "startFailed": "Falha ao iniciar a exportação",
     "projectFallback": "Projeto {id}",
-    "needsRole": "Para exportar um projeto inteiro, é preciso ter o papel de Proprietário ou Admin, ou ter criado o projeto."
+    "needsRole": "Para exportar um projeto inteiro, é preciso ter a função Proprietário ou Admin, ou ter criado o projeto."
   },
   "queue": {
     "title": "Fila de exportação ativa",

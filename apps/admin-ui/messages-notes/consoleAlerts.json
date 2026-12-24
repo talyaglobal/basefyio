@@ -1,5 +1,5 @@
 {
-  "indicator": "Alerts for the operators of the platform. “ROOT” is the name of a role: not translated.",
+  "indicator": "Alerts for the operators of the platform. “Root” is the name of a role: not translated.",
   "indicator.unread": "Read by screen readers before the title of an alert.",
   "panel.status": "Tabs. A number in brackets can follow.",
   "panel.resolved": "The alert was taken care of. A date can follow.",

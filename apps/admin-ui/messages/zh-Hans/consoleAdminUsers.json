@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "导出项目认证用户（CSV）",
+    "busy": "正在导出…",
+    "partial": "{count, plural, other {有 {count} 个项目无法读取，文件中缺少这些项目}}",
+    "failed": "导出失败"
+  },
+  "password": {
+    "required": "请输入密码",
+    "done": "已重置 {email} 的密码",
+    "sessionsKept": "无法结束其会话。请让对方在账户页面使用“退出所有设备”。",
+    "failed": "重置密码失败",
+    "external": "此用户通过 {provider} 注册，无法重置密码。",
+    "reset": "重置密码",
+    "title": "重置用户密码",
+    "placeholder": "输入新密码",
+    "copy": "复制密码",
+    "nothingToCopy": "没有可复制的密码",
+    "copied": "密码已复制",
+    "copyFailed": "无法复制密码",
+    "generate": "生成密码",
+    "unknownSignIn": "目前无法确定此用户的登录方式，因此无法重置密码。"
+  },
+  "title": "用户",
+  "search": "按邮箱或姓名搜索…",
+  "searchLabel": "搜索用户",
+  "pager": "第 {page, number} / {pages, number} 页",
+  "pagerTotal": "第 {page, number} / {pages, number} 页 · 共 {total, number} 个",
+  "signInUnavailable": "{count, plural, other {目前无法读取 {count} 个用户的登录方式，显示为“未知”。请重新加载页面重试。}}",
+  "column": {
+    "name": "姓名",
+    "email": "邮箱",
+    "signIn": "登录方式",
+    "organizations": "组织",
+    "package": "套餐",
+    "created": "创建时间",
+    "role": "角色",
+    "status": "状态",
+    "password": "密码"
+  },
+  "loadFailed": "无法加载用户。请重新加载页面重试。",
+  "empty": "没有用户。",
+  "noMatch": "没有与“{search}”匹配的用户。",
+  "signIn": {
+    "unknownHint": "Keycloak 未及时返回此用户的信息。",
+    "unknown": "未知",
+    "password": "密码"
+  },
+  "package": {
+    "label": "{email} 的套餐",
+    "confirmTitle": "更改套餐",
+    "confirm": "更改套餐",
+    "confirmDescription": "将 {email} 移到 {plan} 套餐？限额和计费立即变更。",
+    "updated": "{email} 的套餐已更新",
+    "failed": "更新套餐失败",
+    "select": "选择套餐"
+  },
+  "role": {
+    "label": "{email} 的角色",
+    "confirmTitle": "更改角色",
+    "confirm": "更改角色",
+    "confirmDescription": "将 {email} 的角色从 {from} 改为 {to}？",
+    "updated": "角色已更新为 {role}",
+    "failed": "更新角色失败"
+  },
+  "status": {
+    "unknown": "未知",
+    "inactive": "已停用",
+    "active": "已启用",
+    "activateTitle": "启用用户",
+    "deactivateTitle": "停用用户",
+    "activateDescription": "允许 {email} 重新登录？",
+    "deactivateDescription": "停用 {email}？对方将无法再登录。",
+    "activate": "启用",
+    "deactivate": "停用",
+    "activated": "已启用 {email}",
+    "deactivated": "已停用 {email}",
+    "failed": "更新用户状态失败"
+  },
+  "lock": {
+    "hint": "因登录失败次数过多，账户已锁定至 {time}",
+    "locked": "已锁定",
+    "unlocked": "已解锁 {email}",
+    "failed": "解锁用户失败",
+    "unlocking": "正在解锁…",
+    "unlock": "解锁"
+  }
+}

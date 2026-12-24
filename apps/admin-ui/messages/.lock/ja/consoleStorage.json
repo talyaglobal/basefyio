@@ -1,0 +1,138 @@
+{
+  "allBuckets": [
+    "2a5828a56a4b",
+    "f483ba165756"
+  ],
+  "category.backups.hint": [
+    "725745ec4d08",
+    "95e01b07abaa"
+  ],
+  "category.backups.label": [
+    "3334fee2c77f",
+    "b8e489d00015"
+  ],
+  "category.deleted_project.hint": [
+    "d7ff46551f3b",
+    "b43a55ffcc82"
+  ],
+  "category.deleted_project.label": [
+    "29be3538d380",
+    "682bf43b5cc0"
+  ],
+  "category.orphan.hint": [
+    "78c9681806b1",
+    "5fae52215fdd"
+  ],
+  "category.orphan.label": [
+    "4339bb439318",
+    "0c1d01bc7d09"
+  ],
+  "category.platform.hint": [
+    "ba1bfa62a27b",
+    "cb44f8874db5"
+  ],
+  "category.platform.label": [
+    "c78ffe195710",
+    "4bf4082c3f31"
+  ],
+  "category.project.hint": [
+    "64d56962608f",
+    "2499e0b62464"
+  ],
+  "category.project.label": [
+    "c7f2681a1a5c",
+    "870370a4cff1"
+  ],
+  "columns.bucket": [
+    "c83b65791b5b",
+    "115b64ca84bb"
+  ],
+  "columns.created": [
+    "d70b9e24bca2",
+    "d7044340acfd"
+  ],
+  "columns.objects": [
+    "de5236ee1561",
+    "a312c68b0116"
+  ],
+  "columns.owner": [
+    "4b1b8aa3608a",
+    "43a7f4b4c5c8"
+  ],
+  "columns.size": [
+    "1af851907331",
+    "4c14fd476de3"
+  ],
+  "empty": [
+    "f30b90d8f2cd",
+    "a61f48077b03"
+  ],
+  "listSummary": [
+    "601d2de9cf15",
+    "a40162362127"
+  ],
+  "loadFailed": [
+    "6d3dee147f76",
+    "a77c1aabdac9"
+  ],
+  "measureFailed": [
+    "2cbaea389374",
+    "f12cda9d0f41"
+  ],
+  "measureNow": [
+    "056de2f74fac",
+    "186b33c91e0e"
+  ],
+  "measureRunning": [
+    "0f553bd728a1",
+    "4a658b6c09b1"
+  ],
+  "measureStarted": [
+    "ffd8e2940d80",
+    "3b49265bb3b3"
+  ],
+  "measuring": [
+    "a1f421df5e50",
+    "cf9179d7697d"
+  ],
+  "noMatchFilter": [
+    "54946402da88",
+    "e0848dce3160"
+  ],
+  "noMatchQuery": [
+    "ea4e281c8b3e",
+    "cad3d9cb5c6b"
+  ],
+  "noOwningProject": [
+    "4c0949fab1ec",
+    "bcf6fdd6fe74"
+  ],
+  "notMeasured": [
+    "aa0db0ecff9e",
+    "9a90cff554e9"
+  ],
+  "searchLabel": [
+    "6230212ad364",
+    "68a4244d392f"
+  ],
+  "searchPlaceholder": [
+    "0111d0a4cc28",
+    "ace5a2b78466"
+  ],
+  "showAll": [
+    "2150d8df37e4",
+    "c600793bec9b"
+  ],
+  "showMore": [
+    "dd0c60324456",
+    "a86037864362"
+  ],
+  "summary": [
+    "1e362e99a1e0",
+    "8f25f9df97c1"
+  ],
+  "title": [
+    "a69c4dece144",
+    "c1135567f800"
+  ]
+}

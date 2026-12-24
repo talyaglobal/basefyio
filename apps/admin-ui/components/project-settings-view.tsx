@@ -1027,7 +1027,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         setSaving(false);
         const ok = await confirmDialog({
           title: t('lockoutTitle'),
-          description: err.message,
+          description: errorText(err, tErrors),
           confirmText: t('saveAnyway'),
           destructive: true,
         });

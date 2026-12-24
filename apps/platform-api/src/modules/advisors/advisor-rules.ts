@@ -21,6 +21,12 @@ export interface AdvisorFinding {
   category: AdvisorCategory;
   title: string;
   detail: string;
+  /**
+   * The values `title`, `detail`, `docsHint` and a comment-only `fixSql` hold besides `entity`, so that the dashboard
+   * can write the finding in its own language (by `ruleId`, from messages/<locale>/advisorRules.json). A name ending
+   * in `Bytes` is a size, `since` an ISO date. An API contract with the dashboard: add names, do not rename them.
+   */
+  params: Record<string, string | number>;
   /** `schema.table`, `schema.function(args)` or `schema.index`, unquoted, for display. */
   entity: string;
   fixSql: string;
@@ -41,6 +47,9 @@ export interface AdvisorFinding {
  */
 export const PRIVATE_BUCKET_NO_RULE = 'private_bucket_no_rule';
 
+const bucketRuleRequest = (bucket: string) =>
+  `PUT /api/projects/:projectId/storage/buckets/${bucket}/policy {"mode":"owner-only"}`;
+
 export function privateBucketFindings(
   buckets: readonly { name: string; public: boolean }[],
   rules: readonly { bucket: string }[],
@@ -60,10 +69,11 @@ export function privateBucketFindings(
         'file to the user who uploaded it; Signed-in read, owner write lets every signed-in user read but only the ' +
         "uploader change or delete a file; Signed-in users only keeps shared access (any signed-in user may also change " +
         "or delete any file) but refuses the public key.",
+      params: { bucket: b.name, request: bucketRuleRequest(b.name) },
       entity: `storage.${b.name}`,
       fixSql:
         `-- Not SQL: set the rule in Storage → ${b.name} → settings, or with the service key:\n` +
-        `-- PUT /api/projects/:projectId/storage/buckets/${b.name}/policy {"mode":"owner-only"}`,
+        `-- ${bucketRuleRequest(b.name)}`,
       docsHint: 'Rules apply to API-key callers; the service key and dashboard members are never restricted.',
       action: { kind: 'storage_policy' as const, bucket: b.name, choices: ['owner-only', 'owner-write', 'authenticated-read'] },
     }));
@@ -194,6 +204,19 @@ function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Which of the two API roles a list holds, as one word for `params`. */
+function rolesParam(roles: readonly string[]): 'both' | 'anon' | 'authenticated' | 'none' {
+  const anon = roles.includes('anon');
+  const signedIn = roles.includes('authenticated');
+  return anon && signedIn ? 'both' : anon ? 'anon' : signedIn ? 'authenticated' : 'none';
+}
+
+/** A date as an ISO param; left out when the database gave none, and the dashboard then shows the English text. */
+function isoDate(name: string, value: string): Record<string, string> {
+  const at = new Date(value);
+  return value && !Number.isNaN(at.getTime()) ? { [name]: at.toISOString() } : {};
+}
+
 /** Leading columns of index `i` (1-based int2[]) as a set equal to constraint `con`'s columns. */
 function indexCoversFk(indexAlias: string, conAlias: string): string {
   const lead = `(string_to_array(${indexAlias}.indkey::text, ' ')::int2[])[1:cardinality(${conAlias}.conkey)]`;
@@ -247,6 +270,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'security',
         title: writers.length ? 'Public write access without row-level security' : 'Row-level security is off',
         detail: detail + unused,
+        params: { writers: rolesParam(writers), policies },
         entity: `${schema}.${table}`,
         fixSql:
           `ALTER TABLE ${target} ENABLE ROW LEVEL SECURITY;\n` +
@@ -286,6 +310,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'security',
         title: 'Row-level security is on but no policy exists',
         detail: `${schema}.${table} has row-level security on and no policy, so the data API returns no rows and refuses every write for anon and authenticated. If that is intended, nothing needs to change.`,
+        params: {},
         entity: `${schema}.${table}`,
         fixSql:
           `-- Adjust the condition to the rows each role may see:\n` +
@@ -329,6 +354,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'performance',
         title: 'Foreign key without an index',
         detail: `The foreign key ${constraint} on ${schema}.${table} (${columns.join(', ')}) has no index starting with its columns. Joins on it and every delete or key update in the referenced table scan the whole of ${table}.`,
+        params: { constraint, table, columns: columns.join(', ') },
         entity: `${schema}.${table}`,
         fixSql: `CREATE INDEX IF NOT EXISTS ${quoteIdent(indexName)} ON ${qualified(schema, table)} (${columns
           .map(quoteIdent)
@@ -366,6 +392,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'security',
         title: 'SECURITY DEFINER function without a fixed search_path',
         detail: `${schema}.${name}(${args}) runs with its owner's rights but resolves names through the caller's search_path. A caller who can create objects in a schema on that path can make it run their code with those rights.`,
+        params: {},
         entity: `${schema}.${name}(${args})`,
         fixSql: `ALTER FUNCTION ${qualified(schema, name)}(${args}) SET search_path = ${quoteIdent(schema)}, pg_temp;`,
         docsHint: 'Include every schema the function body uses without qualifying names, and keep pg_temp last.',
@@ -417,6 +444,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         detail: `${schema}.${index} on ${table} (${formatBytes(bytes)}) has not been used by any query since ${
           since || 'statistics began'
         }. It still costs disk and slows every write to ${table}.`,
+        params: { table, indexBytes: bytes, ...isoDate('since', since) },
         entity: `${schema}.${index}`,
         fixSql: `DROP INDEX IF EXISTS ${qualified(schema, index)};`,
         docsHint: 'Check first that no rare job (a monthly report, a replica) relies on it; statistics count this database only.',
@@ -454,6 +482,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'performance',
         title: 'Table without a primary key',
         detail: `${schema}.${table} has no primary key. Rows cannot be addressed one by one: the table editor, realtime updates and logical replication need one.`,
+        params: {},
         entity: `${schema}.${table}`,
         fixSql: hasId
           ? `-- Fails if id has duplicates or nulls:\nALTER TABLE ${target} ADD PRIMARY KEY (id);`
@@ -525,6 +554,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
               ? 'Any signed-in user (the authenticated role) can read every row of it through the data API.'
               : 'The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it ' +
                 '(by hand, or by "Grant API access to new tables automatically" when it is recreated) every row is readable through the data API.'),
+        params: { tables: tables.join(', '), tableCount: tables.length, readers: rolesParam(readers) },
         entity: `${schema}.${view}`,
         fixSql: supportsInvoker
           ? `ALTER VIEW ${target} SET (security_invoker = true);`
@@ -618,6 +648,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
             : signedIn
               ? 'Any signed-in user (the authenticated role) can read every row of it through the data API.'
               : 'The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it every row is readable through the data API.'),
+        params: { views: inner.join(', '), viewCount: inner.length, readers: rolesParam(readers) },
         entity: `${schema}.${view}`,
         fixSql: supportsInvoker
           ? inner.map((n) => `ALTER VIEW ${quote(n)} SET (security_invoker = true);`).join('\n')
@@ -677,6 +708,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         detail:
           `${schema}.${name} belongs to the ${extension} extension and ${who} may read it, so it is served by the data API ` +
           `like one of your tables. Extension objects carry no row-level security.`,
+        params: { extension, readers: rolesParam(readers), owned: owned ? 'yes' : 'no', target },
         entity: `${schema}.${name}`,
         fixSql: owned
           ? `REVOKE SELECT ON ${target} FROM PUBLIC, anon, authenticated;`
@@ -723,6 +755,8 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
       const args = str(r.args);
       const callers = strArray(r.callers).filter(Boolean);
       const signedIn = callers.includes('authenticated');
+      const defaultPrivileges =
+        `ALTER DEFAULT PRIVILEGES IN SCHEMA ${quoteIdent(schema)} REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;`;
       const who = callers.length > 1 ? 'anon and authenticated' : callers[0] || 'the API roles';
       return {
         id: `security_definer_exposed:${schema}.${name}(${args})`,
@@ -736,13 +770,14 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
             ? 'Any signed-in user of your app can call it through /rpc. If it should only run from your server, revoke it; ' +
               'if users should call it, make sure it checks auth.uid() itself.'
             : "The API refuses calls with the public (anon) key to SECURITY DEFINER functions, but the grant still lets the anon role run it."),
+        params: { callers: rolesParam(callers), sql: defaultPrivileges },
         entity: `${schema}.${name}(${args})`,
         fixSql:
           `REVOKE EXECUTE ON FUNCTION ${qualified(schema, name)}(${args}) FROM PUBLIC, anon, authenticated;\n` +
           `GRANT EXECUTE ON FUNCTION ${qualified(schema, name)}(${args}) TO service_role;`,
         docsHint:
           'New functions are executable by anon and authenticated by default. To change that for functions you create from now on: ' +
-          `ALTER DEFAULT PRIVILEGES IN SCHEMA ${quoteIdent(schema)} REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;`,
+          defaultPrivileges,
       } satisfies AdvisorFinding;
     });
   },
@@ -766,6 +801,7 @@ export function authPolicyFindings(policies: { bruteForceProtected: boolean } | 
       detail:
         'Failed sign-ins never lock an account, so anyone can keep guessing a user\'s password. ' +
         'With the protection on, an account is locked for a while after repeated failures and sign-in answers 429 with Retry-After until then.',
+      params: {},
       entity: 'auth.policies',
       fixSql: '-- Not SQL: turn it on in Authentication → Policies → Brute-force protection.',
       docsHint: 'New projects start with it on (10 failures, then a lock that grows from 60 s up to 15 min).',
@@ -830,6 +866,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
           (anon
             ? "Anyone holding the project's public (anon) key can read it through the data API."
             : 'Any signed-in user (the authenticated role) can read it through the data API.'),
+        params: { tables: tables.join(', '), tableCount: tables.length, readers: rolesParam(strArray(r.readers)) },
         entity: `${schema}.${view}`,
         fixSql: `REVOKE SELECT ON ${qualified(schema, view)} FROM PUBLIC, anon, authenticated;`,
         docsHint:
@@ -893,6 +930,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         detail:
           `${schema}.${index} (${formatBytes(num(r.index_bytes))}) covers the same columns of ${table} as ${keep}, in the same order. ` +
           `No query needs both, and every write to ${table} updates each of them.`,
+        params: { table, keep, indexBytes: num(r.index_bytes) },
         entity: `${schema}.${index}`,
         fixSql: `DROP INDEX IF EXISTS ${qualified(schema, index)};`,
         docsHint: `${keep} stays and serves the same queries. On a busy table use DROP INDEX CONCURRENTLY (outside a transaction).`,

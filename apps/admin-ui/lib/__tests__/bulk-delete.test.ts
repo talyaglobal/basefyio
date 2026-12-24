@@ -13,7 +13,7 @@ describe('deleting several rows', () => {
     expect(await deleteEach([1, 2, 3], remove)).toEqual({
       deleted: 1,
       failed: 2,
-      reason: 'violates foreign key constraint 1',
+      reason: new Error('violates foreign key constraint 1'),
     });
     expect(remove).toHaveBeenCalledTimes(3);
   });

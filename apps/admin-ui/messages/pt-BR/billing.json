@@ -3,6 +3,7 @@
   "description": "Gerencie sua assinatura, o uso e as faturas",
   "reload": "Recarregar faturamento",
   "viewOnly": "Você pode ver o faturamento desta equipe. Só o proprietário da equipe pode alterar o pagamento ou o faturamento.",
+  "noAccess": "Sua função não pode ver o faturamento desta organização. Um proprietário pode ativar a permissão de ver o faturamento para a sua função.",
   "availability": "Disponibilidade da plataforma neste mês: <value>{percent}%</value> · <link>página de status</link>",
   "loadFailed": {
     "message": "Parte das suas informações de faturamento não pôde ser carregada, então o plano ou o cartão exibido aqui pode estar incompleto.",
@@ -45,7 +46,7 @@
     "notCharged": "O pagamento com Payfyio não foi concluído. Você não foi cobrado.",
     "received": "Pagamento recebido",
     "stillVerifying": "Seu pagamento ainda está sendo verificado. Atualize esta página em alguns minutos.",
-    "loadFailed": "Não foi possível carregar o checkout da Payfyio. Tente de novo.",
+    "loadFailed": "Não foi possível carregar o checkout do Payfyio. Tente de novo.",
     "startFailed": "Não foi possível iniciar o pagamento com Payfyio"
   },
   "currentPlan": {
@@ -268,6 +269,7 @@
     "title": "Mudar para o plano {plan}",
     "description": "Três passos, nesta ordem. Nada é excluído por você.",
     "overLimit": "{resource}: {current} de {limit}. {hint}",
+    "limitUsed": "{resource}: {current} de {limit}",
     "aboveLimits": "Este mês já está acima dos limites do {plan} (isso não impede a mudança):",
     "droppedUpgrade": "A mudança de plano cujo pagamento falhou é cancelada e não é cobrada.",
     "scheduled": "Sua mudança para {plan} já está agendada.",
@@ -276,6 +278,38 @@
     "confirm": "Mudar para {plan}",
     "payAndConfirm": "Pagar {amount} e mudar para {plan}",
     "working": "Processando…",
+    "step": {
+      "pay": "Pague as faturas pendentes",
+      "limits": "Fique dentro dos limites do plano {plan}",
+      "switch": "Mude para o {plan}"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "Não há nada pendente.",
+      "CARD_NEEDED": "Adicione um cartão para pagar o saldo pendente.",
+      "CHARGED_FIRST": "Primeiro, {amount} será cobrado no seu cartão padrão.",
+      "REDUCE_FIRST": "Reduza primeiro o seguinte:",
+      "USAGE_FITS": "Seu uso cabe no plano {plan}.",
+      "AFTER_PERIOD": "Seu plano continua sendo {currentPlan} até {date} e depois passa para {plan}. Os dias restantes não são reembolsados.",
+      "RIGHT_AWAY": "Seu plano passa para {plan} imediatamente."
+    },
+    "limit": {
+      "projects": "Projetos",
+      "members": "Membros da equipe",
+      "storage": "Espaço para arquivos",
+      "database": "Tamanho do banco de dados",
+      "api_requests": "Requisições à API neste mês",
+      "bandwidth": "Banda neste mês",
+      "mau": "Usuários ativos por mês"
+    },
+    "limitHint": {
+      "projects": "Exclua ou desative projetos até ficar dentro do limite.",
+      "members": "Remova membros da organização até ficar dentro do limite.",
+      "storage": "Exclua arquivos dos seus buckets de armazenamento até ficar dentro do limite.",
+      "database": "Exclua dados dos bancos de dados dos seus projetos até ficar dentro do limite.",
+      "api_requests": "É zerado todo mês. Requisições acima do limite serão recusadas após a mudança.",
+      "bandwidth": "É zerado todo mês. Tráfego acima do limite será recusado após a mudança.",
+      "mau": "É zerado todo mês. Logins acima do limite podem ser recusados após a mudança."
+    },
     "checkFailed": "Não foi possível verificar a mudança para {plan}",
     "failed": "Não foi possível mudar para {plan}"
   },
@@ -300,6 +334,5 @@
     "move": "Mudar para {plan}",
     "scheduling": "Agendando…",
     "failed": "Não foi possível mudar o plano"
-  },
-  "noAccess": "Seu papel não pode ver o faturamento desta organização. Um proprietário pode ativar a permissão de ver o faturamento para o seu papel."
+  }
 }

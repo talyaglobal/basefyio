@@ -44,6 +44,14 @@
   "row": {
     "show": "{name} için maliyet ayrıntılarını göster",
     "hide": "{name} için maliyet ayrıntılarını gizle",
-    "compute": "{tier} işlem gücü"
+    "compute": "{tier} işlem gücü",
+    "line": {
+      "compute": "İşlem gücü",
+      "database": "Veritabanı depolaması",
+      "storage": "Dosya depolama",
+      "egress": "Giden trafik",
+      "api_requests": "API istekleri"
+    },
+    "computeHours": "{tier} · {hours, number} sa"
   }
 }

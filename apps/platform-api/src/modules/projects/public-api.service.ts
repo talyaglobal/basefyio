@@ -37,6 +37,7 @@ import { postgrestTypeParsers } from './postgrest/value-format';
 import { OPENAPI_COLUMNS_SQL, OPENAPI_FUNCTIONS_SQL, OpenApiColumn, OpenApiFunction } from './postgrest/openapi';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { projectDbPassword } from '../../common/pg/project-password';
+import { coded } from '../../common/errors/coded';
 
 /**
  * A bigint (int8) arrives as a number while it is a safe integer, as it already
@@ -975,7 +976,7 @@ export class PublicApiService {
 
     return this.withRls(projectId, ctx, async (client) => {
       const setCols = Object.keys(body);
-      if (!setCols.length) throw new BadRequestException('No data to update');
+      if (!setCols.length) throw new BadRequestException(coded('TABLE_NOTHING_TO_UPDATE', 'No data to update'));
 
       const run = async (force: boolean) => {
         const schema = await this.schemaCache.get(projectId, client, force, ctx.schema);
@@ -1248,7 +1249,7 @@ export class PublicApiService {
 
   private validateTableName(name: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
   }
 
@@ -1284,7 +1285,7 @@ export class PublicApiService {
     });
 
     if (!project) {
-      throw new ForbiddenException('Project not found or inactive');
+      throw new ForbiddenException(coded('PROJECT_NOT_ACTIVE', 'Project not found or inactive'));
     }
 
     const pool = new Pool({

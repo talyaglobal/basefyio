@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "Projekte",
+    "description": "{total, plural, one {{shown} von {total} Projekt · unsere Kosten im Verhältnis zum Kundenpreis, bis Monatsende hochgerechnet · Buckets gemessen {ago}} other {{shown} von {total} Projekten · unsere Kosten im Verhältnis zum Kundenpreis, bis Monatsende hochgerechnet · Buckets gemessen {ago}}}",
+    "descriptionEmpty": "Alle Projekte der Plattform",
+    "loadFailed": "Projekte konnten nicht geladen werden",
+    "csv": "CSV",
+    "refresh": "Aktualisieren",
+    "searchPlaceholder": "Projekt, Organisation oder Eigentümer",
+    "filter": {
+      "ALL": "Alle",
+      "ACTIVE": "Aktiv",
+      "PAUSED": "Deaktiviert",
+      "DELETED": "Gelöscht"
+    },
+    "columns": {
+      "project": "Projekt",
+      "teamOwner": "Organisation · Eigentümer",
+      "plan": "Tarif",
+      "database": "Datenbank",
+      "files": "Dateien",
+      "total": "Gesamt",
+      "buckets": "Buckets",
+      "apiRequests": "API-Anfr.",
+      "egress": "Egress",
+      "costPrice": "Kosten · Preis"
+    },
+    "loadingDeleted": "Gelöschte Projekte werden geladen…",
+    "deletedFailed": "Die gelöschten Projekte konnten nicht geladen werden.",
+    "noMatch": "Keine passenden Projekte.",
+    "totalRow": "{count, plural, one {Gesamt · {count} Projekt} other {Gesamt · {count} Projekte}}"
+  },
+  "detail": {
+    "loadFailed": "Projekt konnte nicht geladen werden",
+    "back": "Projekte",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · erstellt {date}} other {{slug} · {team} · erstellt {date}}}",
+    "remeasure": "Neu messen",
+    "footprint": "Speicherbedarf",
+    "footprintHint": "{database} Datenbank · {files} Dateien",
+    "fileStorage": "Dateispeicher",
+    "fileStorageHint": "{buckets, plural, one {{buckets} Bucket} other {{buckets} Buckets}} · {objectCount, plural, one {{objects} Objekt} other {{objects} Objekte}}",
+    "ourCost": "Unsere Kosten, Monat",
+    "costSoFar": "{amount} bisher · {tier}",
+    "notBillable": "In diesem Zustand nicht abrechenbar",
+    "priced": "Zum Preis, Monat",
+    "teamPays": "Organisation zahlt {amount} im Tarif {plan}",
+    "noSubscription": "Kein Abonnement",
+    "breakdown": {
+      "title": "Kostenaufschlüsselung",
+      "description": "Kalendermonat, linear bis Monatsende hochgerechnet",
+      "line": "Posten",
+      "usage": "Nutzung",
+      "soFar": "Unsere Kosten bisher",
+      "projected": "Unsere Kosten, Prognose",
+      "priced": "Zum Preis, Prognose",
+      "total": "Gesamt"
+    },
+    "buckets": {
+      "title": "Buckets",
+      "live": "Gerade eben live gemessen",
+      "fromPass": "Aus dem Speicherdurchlauf {ago}",
+      "notMeasured": "Noch nicht gemessen",
+      "none": "Dieses Projekt hat keine Buckets.",
+      "bucket": "Bucket",
+      "objects": "Objekte",
+      "size": "Größe",
+      "public": "Öffentlich",
+      "private": "Privat"
+    },
+    "tables": {
+      "title": "Größte Tabellen",
+      "description": "Datenbank {name} · {size} · gemessen {ago}",
+      "readFailed": "Tabellengrößen konnten nicht gelesen werden: {error}",
+      "none": "Noch keine Tabellen.",
+      "table": "Tabelle",
+      "rows": "Zeilen (ca.)",
+      "indexes": "Indizes",
+      "total": "Gesamt"
+    },
+    "team": {
+      "title": "Organisation",
+      "description": "{count, plural, one {{team} · {count} Projekt} other {{team} · {count} Projekte}}",
+      "plan": "Tarif: {plan}",
+      "planRenews": "Tarif: {plan} · verlängert {date}",
+      "noPlan": "keiner"
+    },
+    "role": {
+      "owner": "Eigentümer",
+      "admin": "Admin",
+      "member": "Mitglied"
+    },
+    "planStatus": {
+      "active": "aktiv",
+      "past_due": "überfällig",
+      "canceled": "gekündigt",
+      "trialing": "Testphase"
+    },
+    "setup": {
+      "title": "Einrichtung",
+      "dataModel": "Datenmodell",
+      "origin": "Herkunft",
+      "compute": "Compute",
+      "shared": "Geteilt",
+      "sharedTier": "Geteilt · {tier}",
+      "apiRequests": "API-Anfragen",
+      "egress": "Egress",
+      "thisMonth": "{value} diesen Monat",
+      "deactivated": "Deaktiviert",
+      "deleted": "Gelöscht"
+    },
+    "databaseType": {
+      "relational": "relational",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "manuell",
+      "branch": "Branch"
+    },
+    "history": {
+      "title": "Monatsverlauf",
+      "description": "Abgeschlossene Monate aus dem Nutzungsjournal",
+      "none": "Noch keine abgeschlossenen Monate.",
+      "month": "Monat",
+      "database": "DB",
+      "files": "Dateien",
+      "api": "API"
+    },
+    "activity": {
+      "title": "Aktivität",
+      "description": "Wer was getan hat, neueste zuerst (bleibt erhalten, solange das Projekt im Papierkorb ist)",
+      "none": "Keine Aktivität aufgezeichnet.",
+      "when": "Wann",
+      "who": "Wer",
+      "what": "Was"
+    }
+  }
+}

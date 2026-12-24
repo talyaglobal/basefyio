@@ -3,6 +3,7 @@
   "description": "管理订阅、用量和账单",
   "reload": "重新加载计费信息",
   "viewOnly": "你可以查看此团队的计费信息。只有团队所有者可以更改付款或计费设置。",
+  "noAccess": "你的角色无法查看此组织的计费信息。所有者可以为你的角色开启查看计费的权限。",
   "availability": "本月平台可用性：<value>{percent} %</value> · <link>状态页</link>",
   "loadFailed": {
     "message": "部分计费信息无法加载，因此此处显示的套餐或银行卡可能不完整。",
@@ -268,6 +269,7 @@
     "title": "改为 {plan} 套餐",
     "description": "按以下顺序分三步。不会替你删除任何内容。",
     "overLimit": "{resource}：{current} / {limit}。{hint}",
+    "limitUsed": "{resource}：{current} / {limit}",
     "aboveLimits": "本月用量已超过 {plan} 限额（这不会阻止切换）：",
     "droppedUpgrade": "付款失败的升级订单已取消，不会扣款。",
     "scheduled": "切换到 {plan} 已排期。",
@@ -276,6 +278,38 @@
     "confirm": "改为 {plan}",
     "payAndConfirm": "支付 {amount} 并改为 {plan}",
     "working": "处理中…",
+    "step": {
+      "pay": "支付未结账单",
+      "limits": "符合 {plan} 套餐限额",
+      "switch": "切换到 {plan}"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "没有未结款项。",
+      "CARD_NEEDED": "添加银行卡以支付未付余额。",
+      "CHARGED_FIRST": "将先从你的默认卡扣款 {amount}。",
+      "REDUCE_FIRST": "请先减少以下项目：",
+      "USAGE_FITS": "你的用量符合 {plan} 套餐。",
+      "AFTER_PERIOD": "你的套餐在 {date} 之前仍为 {currentPlan}，之后改为 {plan}。剩余天数不予退款。",
+      "RIGHT_AWAY": "你的套餐将立即改为 {plan}。"
+    },
+    "limit": {
+      "projects": "项目",
+      "members": "团队成员",
+      "storage": "文件存储",
+      "database": "数据库大小",
+      "api_requests": "本月 API 请求数",
+      "bandwidth": "本月带宽",
+      "mau": "月活跃用户"
+    },
+    "limitHint": {
+      "projects": "删除或停用项目，直到不超过限额。",
+      "members": "从组织中移除成员，直到不超过限额。",
+      "storage": "从存储桶中删除文件，直到不超过限额。",
+      "database": "从项目数据库中删除数据，直到不超过限额。",
+      "api_requests": "每月重置。切换后，超出限额的请求会被拒绝。",
+      "bandwidth": "每月重置。切换后，超出限额的流量会被拒绝。",
+      "mau": "每月重置。切换后，超出限额的登录可能会被拒绝。"
+    },
     "checkFailed": "无法检查能否切换到 {plan}",
     "failed": "无法改为 {plan}"
   },
@@ -300,6 +334,5 @@
     "move": "改为 {plan}",
     "scheduling": "正在排期…",
     "failed": "无法更改套餐"
-  },
-  "noAccess": "你的角色无法查看此组织的计费信息。所有者可以为你的角色开启查看计费的权限。"
+  }
 }

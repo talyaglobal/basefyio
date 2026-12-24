@@ -55,6 +55,14 @@ export class UpdateRestSchemasDto {
   exposedSchemas!: string[];
 }
 
+const DB_PASSWORD_LENGTH = 'dbPassword must be 12 to 128 characters without spaces';
+const DB_PASSWORD_MIX = 'dbPassword must contain letters and digits';
+/** One context for both `@Matches`: class-validator merges the contexts of a property (see auth-errors.ts). */
+const DB_PASSWORD_CONTEXT = {
+  code: 'DB_PASSWORD_FORMAT',
+  detailsByMessage: { [DB_PASSWORD_LENGTH]: { rule: 'length' }, [DB_PASSWORD_MIX]: { rule: 'letters_and_digits' } },
+};
+
 /**
  * Everything the dashboard and the CLI send to create a project. The class
  * is the whole contract: the global pipe whitelists these fields and rejects
@@ -87,8 +95,8 @@ export class CreateProjectDto {
    */
   @IsOptional()
   @IsString()
-  @Matches(/^$|^\S{12,128}$/, { message: 'dbPassword must be 12 to 128 characters without spaces' })
-  @Matches(/^$|^(?=.*[A-Za-z])(?=.*[0-9])/, { message: 'dbPassword must contain letters and digits' })
+  @Matches(/^$|^\S{12,128}$/, { message: DB_PASSWORD_LENGTH, context: DB_PASSWORD_CONTEXT })
+  @Matches(/^$|^(?=.*[A-Za-z])(?=.*[0-9])/, { message: DB_PASSWORD_MIX, context: DB_PASSWORD_CONTEXT })
   dbPassword?: string;
 
   /** `shared` (default) or a dedicated size; the server refuses a size the plan or region cannot place. */

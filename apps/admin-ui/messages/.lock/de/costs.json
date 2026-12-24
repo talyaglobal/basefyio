@@ -87,9 +87,33 @@
     "138c9bebab3b",
     "4eb1b02a4885"
   ],
+  "row.computeHours": [
+    "977451c0f534",
+    "6b15ee94c733"
+  ],
   "row.hide": [
     "a3b622c90ef3",
     "c40b36527d18"
+  ],
+  "row.line.api_requests": [
+    "746fd95d29f2",
+    "a88392e474dc"
+  ],
+  "row.line.compute": [
+    "cedc516df056",
+    "89bcc2c57466"
+  ],
+  "row.line.database": [
+    "7a33337a4674",
+    "958da2ffca11"
+  ],
+  "row.line.egress": [
+    "66a3afae1562",
+    "66a3afae1562"
+  ],
+  "row.line.storage": [
+    "879ebfba113e",
+    "96e9a2528e84"
   ],
   "row.show": [
     "afb43cfe6367",
@@ -117,7 +141,7 @@
   ],
   "sortBy": [
     "c9129025bd3f",
-    "188ca34adc8e"
+    "59ff9eb120be"
   ],
   "storage": [
     "0a84b9c19293",

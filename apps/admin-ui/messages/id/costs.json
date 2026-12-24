@@ -44,6 +44,14 @@
   "row": {
     "show": "Tampilkan detail biaya {name}",
     "hide": "Sembunyikan detail biaya {name}",
-    "compute": "Komputasi {tier}"
+    "compute": "Komputasi {tier}",
+    "line": {
+      "compute": "Komputasi",
+      "database": "Penyimpanan database",
+      "storage": "Penyimpanan file",
+      "egress": "Egress",
+      "api_requests": "Request API"
+    },
+    "computeHours": "{tier} · {hours, number} jam"
   }
 }

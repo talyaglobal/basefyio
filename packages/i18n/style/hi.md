@@ -66,7 +66,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - delete, permanently → डिलीट, हमेशा के लिए; trash → ट्रैश; deactivate, activate → डीऐक्टिवेट, ऐक्टिवेट; freeze → फ़्रीज़
 - subscribe, unsubscribe → सब्सक्राइब, अनसब्सक्राइब; product news → प्रोडक्ट की खबरें
 - e-mail greeting → नमस्ते {name},; small print "why you get this" → "आपको यह ईमेल इसलिए मिल रहा है क्योंकि …"; e-mails have no closing line
-- on-screen labels of dashboard screens that are still English (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) stay English, with a Hindi gloss where it helps; buttons of translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in the catalog
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/hi/`
 - overview (page, tab) → ओवरव्यू; settings → सेटिंग; workspace → वर्कस्पेस
 - owner, admin, member, user → ओनर, एडमिन, सदस्य, यूज़र; role, permission → रोल, अनुमति; ownership → ओनरशिप
 - provider (sign-in, AI), folder, tag, alert → प्रोवाइडर, फ़ोल्डर, टैग, अलर्ट; notification → सूचना
@@ -75,4 +75,4 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - save changes, edit, apply, undo (cannot be undone) → बदलाव सेव करें, एडिट करें, लागू करें, "इसे पहले जैसा नहीं किया जा सकता"
 - move to trash, delete forever → ट्रैश में भेजें, हमेशा के लिए डिलीट करें
 - page guide, guided tour → पेज गाइड, गाइडेड टूर; collection, entity (data) → कलेक्शन, एंटिटी
-- buttons, tabs and menu entries of screens that are still English are quoted in English inside translated help text; those of translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in the catalog
+- destination (of a move, a migration) → डेस्टिनेशन; target → लक्ष्य; policy, policies → पॉलिसी

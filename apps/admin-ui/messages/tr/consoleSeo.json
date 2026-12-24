@@ -1,0 +1,33 @@
+{
+  "title": "SEO yöneticisi",
+  "intro": "Canlı siteyi bir tarayıcı botun gördüğü gibi denetler; Search Console veya ücretli araştırma hesabı gerekmez. Tıklama ve gösterim verileri için <link>Kullanıcılar ve faturalandırma → Search Console</link> sayfasına bakın.",
+  "back": "Konsol",
+  "run": "Denetimi çalıştır",
+  "none": "Bu oturumda denetim çalıştırılmadı. Canlı siteyi kontrol etmek için “Denetimi çalıştır”ı kullanın.",
+  "failed": "Denetim başarısız",
+  "failedStatus": "Denetim başarısız ({status})",
+  "incomplete": "Eksik çalışma",
+  "serving": "Sunuluyor",
+  "sitemapUrls": "Site haritası URL’leri",
+  "pagesSampled": "Örneklenen sayfa",
+  "checked": "{date} tarihinde denetlendi",
+  "slowest": "en yavaş sayfa {ms} ms",
+  "noFindings": "Bulgu yok. Denetimin dışarıdan yapabildiği tüm kontroller geçti.",
+  "openPage": "Sayfayı aç",
+  "severity": {
+    "high": "Yüksek",
+    "medium": "Orta",
+    "low": "Düşük"
+  },
+  "severityCount": {
+    "high": "{count, plural, one {# yüksek} other {# yüksek}}",
+    "medium": "{count, plural, one {# orta} other {# orta}}",
+    "low": "{count, plural, one {# düşük} other {# düşük}}"
+  },
+  "category": {
+    "crawlability": "Taranabilirlik",
+    "on-page": "Sayfa içi",
+    "geo": "Yapay zekâ araması (GEO)",
+    "performance": "Performans"
+  }
+}

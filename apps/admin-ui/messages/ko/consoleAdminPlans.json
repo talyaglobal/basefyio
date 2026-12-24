@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}: 표시 이름이 비어 있습니다",
+    "price": "{plan}: 월 가격을 입력하세요. 무료 플랜은 0입니다",
+    "projects": "{plan}: 프로젝트 한도는 정수여야 합니다. 무제한은 비워 두세요",
+    "members": "{plan}: 조직 멤버 한도는 정수여야 합니다. 무제한은 비워 두세요",
+    "apiRequests": "{plan}: API 요청 한도는 정수여야 합니다. 무제한은 비워 두세요",
+    "storage": "{plan}: 스토리지 한도는 숫자여야 합니다. 무제한은 비워 두세요",
+    "database": "{plan}: 데이터베이스 크기 한도는 숫자여야 합니다. 무제한은 비워 두세요",
+    "bandwidth": "{plan}: 대역폭 한도는 숫자여야 합니다. 무제한은 비워 두세요"
+  },
+  "saved": "플랜 변경 사항이 저장되었습니다",
+  "saveFailed": "플랜 변경 사항을 저장하지 못했습니다",
+  "new": {
+    "incomplete": "플랜 이름과 표시 이름이 필요합니다",
+    "priceMissing": "월 가격을 입력하세요. 무료 플랜은 0입니다",
+    "created": "새 플랜이 생성되었습니다",
+    "failed": "플랜을 만들지 못했습니다",
+    "name": "plan-name (예: enterprise)",
+    "displayName": "표시 이름",
+    "price": "월 USD",
+    "creating": "만드는 중...",
+    "add": "새 플랜 추가"
+  },
+  "title": "요금제",
+  "intro": "행을 편집한 후 “변경 사항 저장”을 누르세요. 한도를 비워 두면 무제한입니다.",
+  "save": "변경 사항 저장",
+  "noChanges": "변경 사항 없음",
+  "column": {
+    "name": "플랜 이름",
+    "price": "월 가격(USD)",
+    "projects": "프로젝트",
+    "storage": "스토리지(MB/GB)",
+    "database": "DB 크기(MB/GB)",
+    "members": "조직 멤버",
+    "apiRequests": "월 API 요청",
+    "bandwidth": "대역폭(MB/GB)",
+    "public": "공개",
+    "delete": "삭제"
+  },
+  "field": {
+    "displayName": "{plan}: 표시 이름",
+    "price": "{plan}: 월 가격(USD)",
+    "projects": "{plan}: 프로젝트",
+    "storage": "{plan}: 스토리지",
+    "storageUnit": "{plan}: 스토리지 단위",
+    "database": "{plan}: DB 크기",
+    "databaseUnit": "{plan}: DB 크기 단위",
+    "members": "{plan}: 조직 멤버",
+    "apiRequests": "{plan}: 월 API 요청",
+    "bandwidth": "{plan}: 대역폭",
+    "bandwidthUnit": "{plan}: 대역폭 단위",
+    "public": "{plan}: 공개"
+  },
+  "unlimited": "무제한",
+  "public": {
+    "yes": "예",
+    "no": "아니요"
+  },
+  "delete": {
+    "inUse": "{count, plural, other {이 플랜을 사용하는 조직이 {count}개 있습니다. 먼저 다른 플랜으로 옮기세요.}}",
+    "title": "플랜 삭제",
+    "confirm": "플랜 삭제",
+    "description": "‘{plan}’ 플랜을 삭제할까요? 되돌릴 수 없습니다.",
+    "done": "{plan} 삭제됨.",
+    "failed": "플랜을 삭제하지 못했습니다",
+    "button": "삭제"
+  }
+}

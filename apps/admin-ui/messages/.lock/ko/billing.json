@@ -439,9 +439,69 @@
     "309e5b1f7b55",
     "ad9583bea54e"
   ],
+  "downgrade.limit.api_requests": [
+    "c2446b4e1a52",
+    "a2929f6a5688"
+  ],
+  "downgrade.limit.bandwidth": [
+    "f57797a56180",
+    "c7db539479f6"
+  ],
+  "downgrade.limit.database": [
+    "9632a7120a14",
+    "13eb563daeeb"
+  ],
+  "downgrade.limit.mau": [
+    "0f29d6a6fa91",
+    "f97790d8a058"
+  ],
+  "downgrade.limit.members": [
+    "74156382383b",
+    "37b937b2a650"
+  ],
+  "downgrade.limit.projects": [
+    "04e2a9728af7",
+    "f05481bea1dd"
+  ],
+  "downgrade.limit.storage": [
+    "879ebfba113e",
+    "4c24bd06dd8a"
+  ],
+  "downgrade.limitHint.api_requests": [
+    "56dc736a9f41",
+    "99a7274f7c22"
+  ],
+  "downgrade.limitHint.bandwidth": [
+    "383ce68ca113",
+    "449aa3cfffa3"
+  ],
+  "downgrade.limitHint.database": [
+    "c0ee2bfc3bf8",
+    "3fdcc9546733"
+  ],
+  "downgrade.limitHint.mau": [
+    "9d7c737d6a6f",
+    "46f0581f641e"
+  ],
+  "downgrade.limitHint.members": [
+    "a75ba0598866",
+    "b6dd624f5848"
+  ],
+  "downgrade.limitHint.projects": [
+    "b93f9f659c38",
+    "1e32008f43df"
+  ],
+  "downgrade.limitHint.storage": [
+    "a2a02526bee8",
+    "8889a0afe8af"
+  ],
+  "downgrade.limitUsed": [
+    "6728aad0012c",
+    "f622002fa9a3"
+  ],
   "downgrade.overLimit": [
     "bdf8c8989c03",
-    "c7006a0f44c5"
+    "a26490e2cc90"
   ],
   "downgrade.payAndConfirm": [
     "2a4bd01cab8b",
@@ -450,6 +510,46 @@
   "downgrade.scheduled": [
     "15eaf6d22d9b",
     "a5f039a6b254"
+  ],
+  "downgrade.step.limits": [
+    "5a96a68d54d4",
+    "a6ed637602a9"
+  ],
+  "downgrade.step.pay": [
+    "3d2ebbc332f6",
+    "c796899ff6e1"
+  ],
+  "downgrade.step.switch": [
+    "4e3823d4f9e6",
+    "f04c84428ff5"
+  ],
+  "downgrade.stepDetail.AFTER_PERIOD": [
+    "529e64aa4dcf",
+    "b94764d0f854"
+  ],
+  "downgrade.stepDetail.CARD_NEEDED": [
+    "c62eb784b7e0",
+    "ddac1777599e"
+  ],
+  "downgrade.stepDetail.CHARGED_FIRST": [
+    "d4eeeb6c4e0b",
+    "f90e5eca0f67"
+  ],
+  "downgrade.stepDetail.NOTHING_OUTSTANDING": [
+    "4cfb9570e613",
+    "c5afa4db873a"
+  ],
+  "downgrade.stepDetail.REDUCE_FIRST": [
+    "ab543667fb3b",
+    "48ca5930fa0e"
+  ],
+  "downgrade.stepDetail.RIGHT_AWAY": [
+    "9868a551e4f3",
+    "aa1a61f3261a"
+  ],
+  "downgrade.stepDetail.USAGE_FITS": [
+    "c51b98a4dccc",
+    "9aba432daaa5"
   ],
   "downgrade.title": [
     "71461361e700",
@@ -905,11 +1005,11 @@
   ],
   "student.verifyFailed": [
     "f0f2383f8af8",
-    "1fc91a0efe1c"
+    "885e9d9a2244"
   ],
   "student.verifying": [
     "63bbd08c916b",
-    "1b706dccc9f8"
+    "0a3613604aff"
   ],
   "suspended.attempts": [
     "3ce5f7843133",

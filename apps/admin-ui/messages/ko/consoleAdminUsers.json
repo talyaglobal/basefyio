@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "프로젝트 인증 사용자 내보내기(CSV)",
+    "busy": "내보내는 중...",
+    "partial": "{count, plural, other {프로젝트 {count}개를 읽을 수 없어 파일에서 빠졌습니다}}",
+    "failed": "내보내기 실패"
+  },
+  "password": {
+    "required": "비밀번호를 입력하세요",
+    "done": "{email} 계정의 비밀번호를 재설정했습니다",
+    "sessionsKept": "해당 사용자의 세션을 종료할 수 없었습니다. 계정 페이지에서 “모든 기기에서 로그아웃”을 사용하도록 요청하세요.",
+    "failed": "비밀번호를 재설정하지 못했습니다",
+    "external": "이 사용자는 {provider} 계정으로 가입했으므로 비밀번호 재설정을 사용할 수 없습니다.",
+    "reset": "비밀번호 재설정",
+    "title": "사용자 비밀번호 재설정",
+    "placeholder": "새 비밀번호를 입력하세요",
+    "copy": "비밀번호 복사",
+    "nothingToCopy": "복사할 비밀번호가 없습니다",
+    "copied": "비밀번호를 복사했습니다",
+    "copyFailed": "비밀번호를 복사할 수 없습니다",
+    "generate": "비밀번호 생성",
+    "unknownSignIn": "이 사용자의 로그인 방식을 지금 확인할 수 없어 비밀번호 재설정을 사용할 수 없습니다."
+  },
+  "title": "사용자",
+  "search": "이메일 또는 이름 검색…",
+  "searchLabel": "사용자 검색",
+  "pager": "{page, number} / {pages, number} 페이지",
+  "pagerTotal": "{page, number} / {pages, number} 페이지 · 총 {total, number}명",
+  "signInUnavailable": "{count, plural, other {사용자 {count}명의 로그인 상태를 지금 읽을 수 없어 ‘알 수 없음’으로 표시됩니다. 페이지를 새로고침해 다시 시도하세요.}}",
+  "column": {
+    "name": "이름",
+    "email": "이메일",
+    "signIn": "로그인 방식",
+    "organizations": "조직",
+    "package": "플랜",
+    "created": "생성일",
+    "role": "역할",
+    "status": "상태",
+    "password": "비밀번호"
+  },
+  "loadFailed": "사용자를 불러올 수 없습니다. 페이지를 새로고침해 다시 시도하세요.",
+  "empty": "사용자가 없습니다.",
+  "noMatch": "일치하는 사용자가 없습니다: “{search}”",
+  "signIn": {
+    "unknownHint": "이 사용자에 대해 Keycloak이 제때 응답하지 않았습니다.",
+    "unknown": "알 수 없음",
+    "password": "비밀번호"
+  },
+  "package": {
+    "label": "{email}의 플랜",
+    "confirmTitle": "플랜 변경",
+    "confirm": "플랜 변경",
+    "confirmDescription": "{email} 계정의 플랜을 변경할까요? 새 플랜: {plan}. 한도와 결제가 즉시 변경됩니다.",
+    "updated": "{email} 계정의 플랜이 업데이트되었습니다",
+    "failed": "플랜을 업데이트하지 못했습니다",
+    "select": "플랜 선택"
+  },
+  "role": {
+    "label": "{email}의 역할",
+    "confirmTitle": "역할 변경",
+    "confirm": "역할 변경",
+    "confirmDescription": "{email} 계정의 역할을 변경할까요? {from} → {to}",
+    "updated": "역할이 업데이트되었습니다: {role}",
+    "failed": "역할을 업데이트하지 못했습니다"
+  },
+  "status": {
+    "unknown": "알 수 없음",
+    "inactive": "비활성",
+    "active": "활성",
+    "activateTitle": "사용자 활성화",
+    "deactivateTitle": "사용자 비활성화",
+    "activateDescription": "{email} 사용자가 다시 로그인할 수 있게 할까요?",
+    "deactivateDescription": "{email} 계정을 비활성화할까요? 더 이상 로그인할 수 없게 됩니다.",
+    "activate": "활성화",
+    "deactivate": "비활성화",
+    "activated": "{email} 활성화됨",
+    "deactivated": "{email} 비활성화됨",
+    "failed": "사용자 상태를 업데이트하지 못했습니다"
+  },
+  "lock": {
+    "hint": "로그인 실패가 너무 많아 {time}까지 잠겼습니다",
+    "locked": "잠김",
+    "unlocked": "{email} 잠금 해제됨",
+    "failed": "사용자 잠금을 해제하지 못했습니다",
+    "unlocking": "잠금 해제 중…",
+    "unlock": "잠금 해제"
+  }
+}

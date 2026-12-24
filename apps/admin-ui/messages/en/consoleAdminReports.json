@@ -1,0 +1,70 @@
+{
+  "title": "Email Reports",
+  "intro": "Configure automated email summaries sent to {email}",
+  "content": {
+    "saved": "Report content saved",
+    "title": "Report Content",
+    "newUsers": {
+      "label": "New Users",
+      "description": "User signups in the period"
+    },
+    "newProjects": {
+      "label": "New Projects",
+      "description": "Projects created in the period"
+    },
+    "deletedProjects": {
+      "label": "Deleted Projects",
+      "description": "Projects deleted in the period"
+    },
+    "newTeams": {
+      "label": "New Organizations",
+      "description": "Organizations created in the period"
+    },
+    "deletedTeams": {
+      "label": "Deleted Organizations",
+      "description": "Organizations deleted in the period"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Google Search Console summary"
+    },
+    "analytics": {
+      "label": "Analytics",
+      "description": "Google Analytics (GA4) summary"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Revenue, subscriptions, charges overview"
+    }
+  },
+  "updateFailed": "Failed to update",
+  "schedule": {
+    "title": "Schedule",
+    "hint": "Changes save as soon as you tick a box. Reports go to the address set in {variable} on the server.",
+    "none": "No schedule enabled. Enable at least one to receive reports.",
+    "daily": {
+      "label": "Daily",
+      "description": "Every day at {time}",
+      "enabled": "Daily report enabled",
+      "disabled": "Daily report disabled"
+    },
+    "weekly": {
+      "label": "Weekly",
+      "description": "Every Friday at {time}",
+      "enabled": "Weekly report enabled",
+      "disabled": "Weekly report disabled"
+    },
+    "monthly": {
+      "label": "Monthly",
+      "description": "Last day of every month at {time}",
+      "enabled": "Monthly report enabled",
+      "disabled": "Monthly report disabled"
+    },
+    "yearly": {
+      "label": "Yearly",
+      "description": "December 31st at {time}",
+      "enabled": "Yearly report enabled",
+      "disabled": "Yearly report disabled"
+    }
+  }
+}

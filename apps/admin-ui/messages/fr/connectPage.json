@@ -272,7 +272,7 @@
     "none": "Aucune clé secrète pour l’instant.",
     "createdLastUsed": "Création : {createdState, select, never {jamais} other {{created}}} · dernière utilisation : {usedState, select, never {jamais} other {{used}}}",
     "revokeLabel": "Révoquer {name}",
-    "needsPermission": "Renouveler ou créer des clés nécessite l’autorisation de l’équipe sur les identifiants.",
+    "needsPermission": "Renouveler ou créer des clés nécessite l’autorisation « Réinitialiser le mot de passe de la base ».",
     "nameHint": "Nommez-la d’après son lieu d’utilisation, par exemple « serveur de production ».",
     "keyName": "Nom de la clé",
     "cancel": "Annuler",

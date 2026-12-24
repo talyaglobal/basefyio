@@ -1,0 +1,69 @@
+{
+  "someone": "Кто-то",
+  "unnamedFeedback": "отзыв",
+  "unnamedProject": "проект",
+  "unnamedRole": "вакансия",
+  "projectField": {
+    "name": "название",
+    "description": "описание",
+    "folder": "папка",
+    "tags": "теги"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "Отправлен новый отзыв",
+    "message": "{actor}: отправлен отзыв «{title}».",
+    "messageWithEmail": "{actor} ({email}): отправлен отзыв «{title}»."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "Статус отзыва изменён",
+    "message": "{actor}: статус «{title}» изменён на «{status, select, OPEN {открыт} IN_PROGRESS {в работе} AWAITING_REPLY {ждёт ответа} DONE {готов} CLOSED {закрыт} other {обновлён}}»."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Отзыв обновлён",
+    "message": "{actor}: обновлён отзыв «{title}»."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Новости по вашему отзыву",
+    "message": "«{title}»: {changes}",
+    "autoClosed": "Этот отзыв был автоматически закрыт через 3 дня после отметки «Готов». Ответьте, чтобы открыть его снова.",
+    "commented": "{actor}: новый комментарий.",
+    "statusChanged": "Статус изменён с «{from, select, OPEN {открыт} IN_PROGRESS {в работе} AWAITING_REPLY {ждёт ответа} DONE {готов} CLOSED {закрыт} other {другой статус}}» на «{to, select, OPEN {открыт} IN_PROGRESS {в работе} AWAITING_REPLY {ждёт ответа} DONE {готов} CLOSED {закрыт} other {другой статус}}».",
+    "replyNeeded": "Чтобы продолжить, нам нужен ваш ответ.",
+    "edited": "{actor}: изменено название или описание."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Отзыв удалён",
+    "message": "{actor}: удалён отзыв «{title}»."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "Новый комментарий к отзыву",
+    "message": "{actor}: новый комментарий к «{title}».",
+    "messageWithComment": "{actor} о «{title}»: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "Новый отклик на вакансию",
+    "message": "Получен новый отклик на вакансию «{role}».",
+    "messageWithReference": "Получен новый отклик на вакансию «{role}» ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "Создан новый проект",
+    "message": "{actor}: создан проект «{name}»."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Проект обновлён",
+    "message": "{actor}: обновлён проект «{name}».",
+    "messageWithChanges": "{actor}: обновлён проект «{name}» ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Проект удалён",
+    "message": "{actor}: проект «{name}» перемещён в корзину."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Проект восстановлен",
+    "message": "{actor}: проект «{name}» восстановлен."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Проект из корзины будет удалён",
+    "message": "Проект «{name}» будет удалён безвозвратно примерно через {hours, plural, one {# час} few {# часа} many {# часов} other {# часа}}. Чтобы сохранить его, восстановите из корзины."
+  }
+}

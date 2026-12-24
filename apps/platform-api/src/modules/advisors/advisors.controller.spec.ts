@@ -53,7 +53,7 @@ describe('runRules', () => {
     answers.set(rlsDisabledRule.sql, timeout);
     const client = fakeClient(answers);
     const report = await runRules(client as any, ADVISOR_RULES);
-    expect(report.skippedRules).toEqual([{ ruleId: 'rls_disabled', reason: 'timed out' }]);
+    expect(report.skippedRules).toEqual([{ ruleId: 'rls_disabled', reason: 'timed out', code: 'TIMED_OUT' }]);
     expect(report.findings.map((f) => f.ruleId)).toEqual(['unindexed_foreign_key']);
     expect(client.calls).toContain('ROLLBACK TO SAVEPOINT advisor_rule');
   });

@@ -1,8 +1,8 @@
 export interface BulkDeleteResult {
   deleted: number;
   failed: number;
-  /** Why the first refused row was refused. */
-  reason: string | null;
+  /** Why the first refused row was refused: what the request answered. */
+  reason: unknown;
 }
 
 /** Deletes one by one and goes on after a refusal. A row somebody else already deleted is not a failure. */
@@ -16,7 +16,7 @@ export async function deleteEach<T>(items: T[], remove: (item: T) => Promise<unk
       const message = String((err as Error)?.message ?? '');
       if (/not found/i.test(message)) continue;
       result.failed++;
-      result.reason ??= message;
+      result.reason ??= err;
     }
   }
   return result;

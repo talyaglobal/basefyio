@@ -5,12 +5,7 @@ export interface InternalCounts {
   payingSubscriptions?: number;
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
-/** "Internal (excluded from KPIs): ..." or null when nothing is marked internal. */
-export function internalLine(internal: InternalCounts | null | undefined): string | null {
-  if (!internal || (internal.teams <= 0 && internal.projects <= 0)) return null;
-  const parts = [plural(internal.teams, 'organization'), plural(internal.projects, 'project')];
-  if ((internal.payingSubscriptions ?? 0) > 0) parts.push(plural(internal.payingSubscriptions!, 'priced subscription'));
-  return `Internal (excluded from KPIs): ${parts.join(' · ')}`;
+/** Whether anything is marked internal, so that the overview says what its KPIs leave out. */
+export function hasInternal(internal: InternalCounts | null | undefined): boolean {
+  return !!internal && (internal.teams > 0 || internal.projects > 0);
 }

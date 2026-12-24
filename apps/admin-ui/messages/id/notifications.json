@@ -1,0 +1,69 @@
+{
+  "someone": "Seseorang",
+  "unnamedFeedback": "sebuah masukan",
+  "unnamedProject": "sebuah proyek",
+  "unnamedRole": "sebuah posisi",
+  "projectField": {
+    "name": "nama",
+    "description": "deskripsi",
+    "folder": "folder",
+    "tags": "tag"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "Masukan baru dikirim",
+    "message": "{actor} mengirim “{title}”.",
+    "messageWithEmail": "{actor} ({email}) mengirim “{title}”."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "Status masukan diperbarui",
+    "message": "{actor} menandai “{title}” sebagai {status, select, OPEN {Terbuka} IN_PROGRESS {Dikerjakan} AWAITING_REPLY {Menunggu balasan} DONE {Selesai} CLOSED {Ditutup} other {diperbarui}}."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Masukan diperbarui",
+    "message": "{actor} memperbarui “{title}”."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Pembaruan masukan Anda",
+    "message": "“{title}”: {changes}",
+    "autoClosed": "Item ini ditutup otomatis 3 hari setelah ditandai selesai. Balas untuk membukanya kembali.",
+    "commented": "{actor} menambahkan komentar.",
+    "statusChanged": "Status berubah dari {from, select, OPEN {terbuka} IN_PROGRESS {sedang dikerjakan} AWAITING_REPLY {menunggu balasan} DONE {selesai} CLOSED {ditutup} other {status lain}} menjadi {to, select, OPEN {terbuka} IN_PROGRESS {sedang dikerjakan} AWAITING_REPLY {menunggu balasan} DONE {selesai} CLOSED {ditutup} other {status lain}}.",
+    "replyNeeded": "Kami memerlukan balasan Anda untuk melanjutkan.",
+    "edited": "{actor} mengubah judul atau deskripsi."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Masukan dihapus",
+    "message": "{actor} menghapus “{title}”."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "Komentar masukan baru",
+    "message": "{actor} mengomentari “{title}”.",
+    "messageWithComment": "{actor} di “{title}”: {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "Lamaran kerja baru",
+    "message": "Lamaran baru untuk “{role}” telah masuk.",
+    "messageWithReference": "Lamaran baru untuk “{role}” telah masuk ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "Proyek baru dibuat",
+    "message": "{actor} membuat “{name}”."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Proyek diperbarui",
+    "message": "{actor} memperbarui “{name}”.",
+    "messageWithChanges": "{actor} memperbarui “{name}” ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Proyek dihapus",
+    "message": "{actor} memindahkan “{name}” ke Sampah."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Proyek dipulihkan",
+    "message": "{actor} memulihkan “{name}”."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Proyek di Sampah akan dihapus",
+    "message": "“{name}” akan dihapus permanen dalam sekitar {hours, plural, other {# jam}}. Pulihkan dari Sampah untuk mempertahankannya."
+  }
+}

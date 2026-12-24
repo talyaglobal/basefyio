@@ -272,7 +272,7 @@
     "none": "No secret keys yet.",
     "createdLastUsed": "Created {createdState, select, never {never} other {{created}}} · last used {usedState, select, never {never} other {{used}}}",
     "revokeLabel": "Revoke {name}",
-    "needsPermission": "Rotating and creating keys needs the team's credentials permission.",
+    "needsPermission": "Rotating and creating keys needs the \"Reset database password\" permission.",
     "nameHint": "Name it after where it will be used, e.g. “production server”.",
     "keyName": "Key name",
     "cancel": "Cancel",

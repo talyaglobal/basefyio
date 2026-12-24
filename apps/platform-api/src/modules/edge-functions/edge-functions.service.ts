@@ -37,6 +37,7 @@ import { DEPLOY_SLOT_TTL_MS, DeployGuard } from './deploy-guard';
 import { FunctionLimitsService } from './function-limits';
 import { auditFunctions } from './functions-audit';
 import { FunctionCorsOptions, FunctionRateLimitOptions, invokeOptionsOf, parseCorsOptions, parseRateLimitOptions, parseRedirectSchemes } from './function-invoke-options';
+import { coded } from '../../common/errors/coded';
 
 export interface EdgeFunctionView {
   id: string;
@@ -114,10 +115,10 @@ export function validateSlug(raw: unknown): string {
   const slug = typeof raw === 'string' ? raw.trim() : '';
   if (!FUNCTION_SLUG_RE.test(slug)) {
     throw new BadRequestException(
-      'A function name must be 1 to 63 characters: lower-case letters, digits, "-" and "_", starting with a letter or digit.',
+      coded('FUNCTION_NAME_INVALID', 'A function name must be 1 to 63 characters: lower-case letters, digits, "-" and "_", starting with a letter or digit.'),
     );
   }
-  if (RESERVED_FUNCTION_SLUGS.has(slug)) throw new BadRequestException(`"${slug}" is a reserved name.`);
+  if (RESERVED_FUNCTION_SLUGS.has(slug)) throw new BadRequestException(coded('FUNCTION_NAME_RESERVED', `"${slug}" is a reserved name.`, { name: slug }));
   return slug;
 }
 
@@ -130,7 +131,7 @@ function validateAuthMode(raw: unknown, fallback: FunctionAuthMode): FunctionAut
 function validateName(raw: unknown, fallback: string): string {
   if (raw === undefined || raw === null) return fallback;
   if (typeof raw !== 'string' || !raw.trim() || raw.trim().length > 120) {
-    throw new BadRequestException('name must be 1 to 120 characters.');
+    throw new BadRequestException(coded('FUNCTION_DISPLAY_NAME_INVALID', 'name must be 1 to 120 characters.'));
   }
   return raw.trim();
 }
@@ -178,7 +179,7 @@ export class EdgeFunctionsService {
 
   private async findLive(projectId: string, slug: string): Promise<FunctionRow> {
     const fn = (await this.prisma.edgeFunction.findFirst({ where: { projectId, slug, deletedAt: null } })) as FunctionRow | null;
-    if (!fn) throw new NotFoundException('Function not found');
+    if (!fn) throw new NotFoundException(coded('FUNCTION_NOT_FOUND', 'Function not found'));
     return fn;
   }
 
@@ -251,19 +252,19 @@ export class EdgeFunctionsService {
       where: { projectId_slug: { projectId, slug } },
     })) as FunctionRow | null;
     if (existing && !existing.deletedAt) {
-      if (conflictIfExists) throw new ConflictException(`A function named "${slug}" already exists.`);
+      if (conflictIfExists) throw new ConflictException(coded('FUNCTION_NAME_TAKEN', `A function named "${slug}" already exists.`, { name: slug }));
       return existing;
     }
     const count = await this.prisma.edgeFunction.count({ where: { projectId, deletedAt: null } });
     if (count >= MAX_FUNCTIONS_PER_PROJECT) {
-      throw new BadRequestException(`A project can have at most ${MAX_FUNCTIONS_PER_PROJECT} functions.`);
+      throw new BadRequestException(coded('FUNCTION_LIMIT', `A project can have at most ${MAX_FUNCTIONS_PER_PROJECT} functions.`, { max: MAX_FUNCTIONS_PER_PROJECT }));
     }
     const planMax = this.limits ? (await this.limits.forProject(projectId)).functions : MAX_FUNCTIONS_PER_PROJECT;
     if (count >= planMax) {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'FUNCTIONS_PLAN_LIMIT',
-        message: `This plan allows ${planMax} functions per project. Delete one or upgrade the plan.`,
+        message: `This plan allows ${planMax} functions per project. Delete one or upgrade the plan.`, details: { max: planMax },
       });
     }
     const name = validateName(input.name, slug);
@@ -281,7 +282,7 @@ export class EdgeFunctionsService {
       })) as FunctionRow;
     } catch (err: any) {
       if (err?.code === 'P2002') {
-        if (conflictIfExists) throw new ConflictException(`A function named "${slug}" already exists.`);
+        if (conflictIfExists) throw new ConflictException(coded('FUNCTION_NAME_TAKEN', `A function named "${slug}" already exists.`, { name: slug }));
         return this.findLive(projectId, slug);
       }
       throw err;
@@ -324,7 +325,7 @@ export class EdgeFunctionsService {
       };
       const mode = (data.authMode as string | undefined) ?? fn.authMode;
       if (next.rateLimit && body.rateLimit !== undefined && mode !== 'public') {
-        throw new BadRequestException('rateLimit applies to public functions only (authMode "public"): a key already identifies the caller.');
+        throw new BadRequestException(coded('FUNCTION_RATE_LIMIT_PUBLIC_ONLY', 'rateLimit applies to public functions only (authMode "public"): a key already identifies the caller.'));
       }
       data.invokeOptions =
         next.cors || next.rateLimit || next.redirectSchemes
@@ -417,7 +418,7 @@ export class EdgeFunctionsService {
         {
           statusCode: 413,
           code: ARTEFACT_QUOTA_CODE,
-          message: `The project's functions already store ${used} bytes of code; the limit is ${MAX_PROJECT_ARTEFACT_BYTES}. Delete unused functions or versions first.`,
+          message: `The project's functions already store ${used} bytes of code; the limit is ${MAX_PROJECT_ARTEFACT_BYTES}. Delete unused functions or versions first.`, details: { used, max: MAX_PROJECT_ARTEFACT_BYTES },
         },
         413,
       );
@@ -449,9 +450,9 @@ export class EdgeFunctionsService {
     const version = (await this.prisma.edgeFunctionVersion.findFirst({
       where: { functionId: fn.id, projectId, number },
     })) as VersionRow | null;
-    if (!version) throw new NotFoundException('Version not found');
+    if (!version) throw new NotFoundException(coded('FUNCTION_VERSION_NOT_FOUND', 'Version not found'));
     if (version.status !== VERSION_STATUS.READY) {
-      throw new ConflictException(`Version ${number} is ${version.status}; only a READY version can be activated.`);
+      throw new ConflictException(coded('FUNCTION_VERSION_NOT_READY', `Version ${number} is ${version.status}; only a READY version can be activated.`, { version: number, status: version.status }));
     }
     const updated = (await this.prisma.edgeFunction.update({
       where: { id: fn.id },
@@ -518,7 +519,7 @@ export class EdgeFunctionsService {
     } catch (err: any) {
       this.logger.error(`Function artefact upload failed for project ${projectId}: ${err?.message ?? err}`);
       await undoNewFunction();
-      throw new ServiceUnavailableException('The upload could not be stored. Nothing was deployed; try again.');
+      throw new ServiceUnavailableException(coded('FUNCTION_UPLOAD_FAILED', 'The upload could not be stored. Nothing was deployed; try again.'));
     }
 
     let version: VersionRow | null = null;
@@ -553,7 +554,7 @@ export class EdgeFunctionsService {
     if (!version) {
       await this.storage.removePlatformObject(FUNCTIONS_BUCKET, sourceKey).catch(() => undefined);
       await undoNewFunction();
-      throw new ConflictException('Another deploy of this function is in progress; try again.');
+      throw new ConflictException(coded('FUNCTION_DEPLOY_RUNNING', 'Another deploy of this function is in progress; try again.'));
     }
 
     // The team and account bound the build's slots at the router; without them the build does not start (fail closed).

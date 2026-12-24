@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import type { JobEmploymentType, JobPosting, JobPostingInput, JobWorkMode } from '@/lib/careers-types';
 import {
@@ -13,8 +15,8 @@ import {
   isoToDateInput,
   missingFieldsFromDetails,
   missingForPublish,
-  publishHint,
   slugFromTitle,
+  type PublishProblem,
 } from '@/lib/careers-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner, ErrorState } from '@/components/console/ui';
-import { PostingStatusBadge, errorMessage } from './shared';
+import { PostingStatusBadge, useCareersText } from './shared';
 
 interface Form {
   slug: string;
@@ -105,8 +107,6 @@ function toInput(f: Form): JobPostingInput {
   };
 }
 
-const MARKDOWN_HINT = 'Markdown: ## headings, - lists, **bold**, [links](https://example.com).';
-
 function Field({
   id,
   label,
@@ -147,6 +147,10 @@ export function PostingEditor({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('consoleCareers.editor');
+  const tProblem = useTranslations('consoleCareers.fieldError');
+  const tErrors = useTranslations('errors');
+  const text = useCareersText();
   const [posting, setPosting] = useState<JobPosting | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -167,7 +171,7 @@ export function PostingEditor({
       setForm(toForm(p));
       setSlugTouched(true);
     } catch (err) {
-      setLoadError(errorMessage(err, 'Could not load this posting'));
+      setLoadError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     } finally {
       setLoading(false);
     }
@@ -195,21 +199,24 @@ export function PostingEditor({
     });
   };
 
+  const problemTexts = (problems: Record<string, PublishProblem>): Record<string, string> =>
+    Object.fromEntries(Object.entries(problems).map(([field, problem]) => [field, tProblem(problem)]));
+
   /** Server-side field errors are shown inline; returns true when any were mapped. */
   function showFieldErrors(err: unknown): boolean {
     const mapped = missingFieldsFromDetails((err as { details?: unknown })?.details);
     if (Object.keys(mapped).length === 0) return false;
-    setErrors(mapped);
+    setErrors(problemTexts(mapped));
     return true;
   }
 
   function localProblems(): Record<string, string> {
     const out: Record<string, string> = {};
-    if (!form.title.trim()) out.title = 'Add a title';
-    if (!form.team.trim()) out.team = 'Add a team';
-    if (!form.summary.trim()) out.summary = 'Add a one-line summary';
-    if (form.slug && !isValidSlug(form.slug)) out.slug = 'Use lower-case letters, numbers and single hyphens';
-    if (!isNew && !form.slug) out.slug = 'Add a slug';
+    if (!form.title.trim()) out.title = t('addTitle');
+    if (!form.team.trim()) out.team = t('addTeam');
+    if (!form.summary.trim()) out.summary = t('addSummary');
+    if (form.slug && !isValidSlug(form.slug)) out.slug = t('badSlug');
+    if (!isNew && !form.slug) out.slug = t('addSlug');
     return out;
   }
 
@@ -219,7 +226,7 @@ export function PostingEditor({
     const local = localProblems();
     if (Object.keys(local).length) {
       setErrors(local);
-      toast.error('Fix the highlighted fields first');
+      toast.error(t('fixFirst'));
       return null;
     }
     try {
@@ -233,8 +240,8 @@ export function PostingEditor({
       onChanged();
       return saved;
     } catch (err) {
-      if (!showFieldErrors(err)) toast.error(errorMessage(err, 'Could not save the posting'));
-      else toast.error(errorMessage(err, 'Fix the highlighted fields'));
+      if (!showFieldErrors(err)) toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
+      else toast.error(errorText(err, tErrors, { fallback: t('fix') }));
       return null;
     }
   }
@@ -245,18 +252,16 @@ export function PostingEditor({
     const saved = await save();
     setBusy(null);
     if (saved) {
-      toast.success(wasNew ? 'Posting created as a draft' : 'Posting saved');
+      toast.success(wasNew ? t('createdDraft') : t('saved'));
       if (wasNew) onClose();
     }
   }
 
   async function onPublish() {
     const ok = await confirmDialog({
-      title: 'Publish posting',
-      description: `"${form.title || 'This posting'}" goes live on the public careers page right away${
-        posting ? '' : ' once it is saved'
-      }. Visitors can apply only while "Accepting applications" is on.`,
-      confirmText: 'Publish',
+      title: t('publishDialog.title'),
+      description: t('publishDialog.description', { title: form.title || t('thisPosting'), saved: posting ? 'yes' : 'no' }),
+      confirmText: t('publishDialog.confirm'),
     });
     if (!ok) return;
     setBusy('publish');
@@ -267,13 +272,13 @@ export function PostingEditor({
         await api.careers.publishPosting(saved.id);
       } catch (err) {
         const mapped = missingFieldsFromDetails((err as { details?: unknown })?.details);
-        setErrors(mapped);
-        toast.error(errorMessage(err, 'The posting is not ready to publish'));
+        setErrors(problemTexts(mapped));
+        toast.error(errorText(err, tErrors, { fallback: t('notReady') }));
         await load(saved.id);
-        setErrors(mapped);
+        setErrors(problemTexts(mapped));
         return;
       }
-      toast.success('Posting published');
+      toast.success(t('published'));
       onChanged();
       onClose();
     } finally {
@@ -284,20 +289,20 @@ export function PostingEditor({
   async function onClosePosting() {
     if (!posting) return;
     const ok = await confirmDialog({
-      title: 'Close posting',
-      description: 'The posting disappears from the public careers page and stops taking applications. You can reopen it later.',
-      confirmText: 'Close posting',
+      title: t('closeDialog.title'),
+      description: t('closeDialog.description'),
+      confirmText: t('closeDialog.confirm'),
       destructive: true,
     });
     if (!ok) return;
     setBusy('close');
     try {
       await api.careers.closePosting(posting.id);
-      toast.success('Posting closed');
+      toast.success(t('closed'));
       onChanged();
       onClose();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not close the posting'));
+      toast.error(errorText(err, tErrors, { fallback: t('closeFailed') }));
     } finally {
       setBusy(null);
     }
@@ -306,19 +311,19 @@ export function PostingEditor({
   async function onReopen() {
     if (!posting) return;
     const ok = await confirmDialog({
-      title: 'Reopen posting',
-      description: 'The posting goes live again on the public careers page.',
-      confirmText: 'Reopen',
+      title: t('reopenDialog.title'),
+      description: t('reopenDialog.description'),
+      confirmText: t('reopenDialog.confirm'),
     });
     if (!ok) return;
     setBusy('reopen');
     try {
       await api.careers.reopenPosting(posting.id);
-      toast.success('Posting reopened');
+      toast.success(t('reopened'));
       onChanged();
       onClose();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not reopen the posting'));
+      toast.error(errorText(err, tErrors, { fallback: t('reopenFailed') }));
     } finally {
       setBusy(null);
     }
@@ -327,20 +332,20 @@ export function PostingEditor({
   async function onDelete() {
     if (!posting) return;
     const ok = await confirmDialog({
-      title: 'Delete posting',
-      description: `"${posting.title}" is removed from the careers page. Its applications are kept and still show the role title.`,
-      confirmText: 'Delete posting',
+      title: t('deleteDialog.title'),
+      description: t('deleteDialog.description', { title: posting.title }),
+      confirmText: t('deleteDialog.confirm'),
       destructive: true,
     });
     if (!ok) return;
     setBusy('delete');
     try {
       await api.careers.deletePosting(posting.id);
-      toast.success('Posting deleted');
+      toast.success(t('deleted'));
       onChanged();
       onClose();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not delete the posting'));
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     } finally {
       setBusy(null);
     }
@@ -353,8 +358,8 @@ export function PostingEditor({
   const status = posting?.status;
   const ready = !loading && !loadError;
 
-  const textArea = (key: keyof Form, label: string, rows: number, optional = false) => (
-    <Field id={`posting-${key}`} label={optional ? `${label} (optional)` : label} error={errors[key]} hint={MARKDOWN_HINT}>
+  const textArea = (key: keyof Form, label: string, rows: number) => (
+    <Field id={`posting-${key}`} label={label} error={errors[key]} hint={t('markdownHint')}>
       <Textarea
         id={`posting-${key}`}
         rows={rows}
@@ -371,17 +376,17 @@ export function PostingEditor({
       <DialogContent className="max-h-[94dvh] w-[95vw] max-w-3xl" aria-describedby="posting-editor-desc">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2 pr-6">
-            <DialogTitle>{isNew ? 'New posting' : posting ? posting.title : 'Posting'}</DialogTitle>
+            <DialogTitle>{isNew ? t('newTitle') : posting ? posting.title : t('untitled')}</DialogTitle>
             {status && <PostingStatusBadge status={status} />}
           </div>
           <DialogDescription id="posting-editor-desc">
             {isNew
-              ? 'Saved as a draft. Publish it when the role text is complete.'
+              ? t('stateNew')
               : status === 'PUBLISHED'
-                ? 'Live on the careers page. Saving updates the public page.'
+                ? t('statePublished')
                 : status === 'CLOSED'
-                  ? 'Closed: not shown publicly. Reopen it to take applications again.'
-                  : 'A draft is never public.'}
+                  ? t('stateClosed')
+                  : t('stateDraft')}
           </DialogDescription>
         </DialogHeader>
 
@@ -393,18 +398,18 @@ export function PostingEditor({
           <div className="space-y-4">
             {Object.keys(errors).length > 0 && (
               <div role="alert" className="rounded-md border border-danger-border bg-danger-subtle px-3 py-2 text-sm text-danger-text">
-                Fix these fields: {Object.keys(errors).join(', ')}.
+                {t('fixFields', { fields: Object.keys(errors).join(', ') })}
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="posting-title" label="Title" error={errors.title}>
+              <Field id="posting-title" label={t('fields.title')} error={errors.title}>
                 <Input id="posting-title" value={form.title} maxLength={160} onChange={(e) => set('title', e.target.value)} aria-invalid={!!errors.title} />
               </Field>
               <Field
                 id="posting-slug"
-                label="Slug"
+                label={t('fields.slug')}
                 error={errors.slug}
-                hint={slugEditable ? 'Used in the public URL. Generated from the title until you edit it.' : 'Fixed once a posting has been published.'}
+                hint={slugEditable ? t('fields.slugHintEditable') : t('fields.slugHintFixed')}
               >
                 <Input
                   id="posting-slug"
@@ -418,54 +423,54 @@ export function PostingEditor({
                   aria-invalid={!!errors.slug}
                 />
               </Field>
-              <Field id="posting-team" label="Team" error={errors.team}>
+              <Field id="posting-team" label={t('fields.team')} error={errors.team}>
                 <Input id="posting-team" value={form.team} maxLength={80} onChange={(e) => set('team', e.target.value)} aria-invalid={!!errors.team} />
               </Field>
-              <Field id="posting-location" label="Location" error={errors.location} hint="Required unless the work mode is Remote.">
+              <Field id="posting-location" label={t('fields.location')} error={errors.location} hint={t('fields.locationHint')}>
                 <Input id="posting-location" value={form.location} maxLength={160} onChange={(e) => set('location', e.target.value)} aria-invalid={!!errors.location} />
               </Field>
-              <Field id="posting-workMode" label="Work mode" error={errors.workMode}>
+              <Field id="posting-workMode" label={t('fields.workMode')} error={errors.workMode}>
                 <Select value={form.workMode || 'none'} onValueChange={(v) => set('workMode', v === 'none' ? '' : (v as JobWorkMode))}>
                   <SelectTrigger id="posting-workMode">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Not set</SelectItem>
+                    <SelectItem value="none">{t('fields.notSet')}</SelectItem>
                     {WORK_MODES.map((m) => (
-                      <SelectItem key={m.value} value={m.value}>
-                        {m.label}
+                      <SelectItem key={m} value={m}>
+                        {text.workMode(m)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
-              <Field id="posting-employmentType" label="Employment type">
+              <Field id="posting-employmentType" label={t('fields.employmentType')}>
                 <Select value={form.employmentType} onValueChange={(v) => set('employmentType', v as JobEmploymentType)}>
                   <SelectTrigger id="posting-employmentType">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {EMPLOYMENT_TYPES.map((m) => (
-                      <SelectItem key={m.value} value={m.value}>
-                        {m.label}
+                      <SelectItem key={m} value={m}>
+                        {text.employmentType(m)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
-              <Field id="posting-compensation" label="Compensation (optional)" error={errors.compensation} hint="Shown publicly as written.">
+              <Field id="posting-compensation" label={t('fields.compensation')} error={errors.compensation} hint={t('fields.compensationHint')}>
                 <Input id="posting-compensation" value={form.compensation} maxLength={200} onChange={(e) => set('compensation', e.target.value)} />
               </Field>
-              <Field id="posting-closesAt" label="Closes on (optional)" error={errors.closesAt} hint="Hidden from the public page after this date.">
+              <Field id="posting-closesAt" label={t('fields.closesAt')} error={errors.closesAt} hint={t('fields.closesAtHint')}>
                 <DateInput id="posting-closesAt" value={form.closesAt} onChange={(v) => set('closesAt', v)} />
               </Field>
             </div>
 
             <Field
               id="posting-summary"
-              label="Summary"
+              label={t('fields.summary')}
               error={errors.summary}
-              hint={`One or two sentences shown in the list and in search results. ${form.summary.length}/300`}
+              hint={t('fields.summaryHint', { count: form.summary.length })}
             >
               <Textarea
                 id="posting-summary"
@@ -477,21 +482,21 @@ export function PostingEditor({
                 aria-describedby={errors.summary ? 'posting-summary-error' : 'posting-summary-hint'}
               />
             </Field>
-            {textArea('about', 'About the role', 5)}
-            {textArea('responsibilities', 'Responsibilities', 5)}
-            {textArea('requirements', 'Requirements', 5)}
-            {textArea('niceToHave', 'Nice to have', 3, true)}
-            {textArea('offer', 'What we offer', 3, true)}
+            {textArea('about', t('fields.about'), 5)}
+            {textArea('responsibilities', t('fields.responsibilities'), 5)}
+            {textArea('requirements', t('fields.requirements'), 5)}
+            {textArea('niceToHave', t('fields.niceToHave'), 3)}
+            {textArea('offer', t('fields.offer'), 3)}
 
             <div className="max-w-40">
-              <Field id="posting-sortOrder" label="Sort order" hint="Lower numbers come first.">
+              <Field id="posting-sortOrder" label={t('fields.sortOrder')} hint={t('fields.sortOrderHint')}>
                 <Input id="posting-sortOrder" type="number" inputMode="numeric" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} />
               </Field>
             </div>
 
             {needsList.length > 0 && status !== 'PUBLISHED' && status !== 'CLOSED' && (
               <p className="text-xs text-muted-foreground">
-                {publishHint(needsList)}
+                {text.publishHint(needsList)}
               </p>
             )}
 
@@ -499,26 +504,26 @@ export function PostingEditor({
               {posting && (
                 <Button variant="destructive-outline" size="sm" loading={busy === 'delete'} disabled={!!busy && busy !== 'delete'} onClick={() => void onDelete()}>
                   <Trash2 aria-hidden />
-                  Delete
+                  {t('delete')}
                 </Button>
               )}
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 {status === 'PUBLISHED' && (
                   <Button variant="outline" loading={busy === 'close'} disabled={!!busy && busy !== 'close'} onClick={() => void onClosePosting()}>
-                    Close posting
+                    {t('closePosting')}
                   </Button>
                 )}
                 {status === 'CLOSED' && (
                   <Button variant="outline" loading={busy === 'reopen'} disabled={!!busy && busy !== 'reopen'} onClick={() => void onReopen()}>
-                    Reopen
+                    {t('reopen')}
                   </Button>
                 )}
                 <Button variant="secondary" loading={busy === 'save'} disabled={!ready || (!!busy && busy !== 'save')} onClick={() => void onSave()}>
-                  {isNew ? 'Create draft' : 'Save'}
+                  {isNew ? t('createDraft') : t('save')}
                 </Button>
                 {(isNew || status === 'DRAFT') && (
                   <Button loading={busy === 'publish'} disabled={!ready || (!!busy && busy !== 'publish')} onClick={() => void onPublish()}>
-                    Publish
+                    {t('publish')}
                   </Button>
                 )}
               </div>

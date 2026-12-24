@@ -21,6 +21,7 @@ Do not touch what happens around the text: the 401 and refresh logic, Stripe key
 | Text | Namespace | Reaches the browser |
 | --- | --- | --- |
 | header, menus, bell, banners, tab titles | `shell` | every dashboard page (`app/dashboard/layout.tsx`) |
+| the notifications the bell lists, by the `kind` the API stores | `notifications` | every page: the provider sits in the root layout |
 | the frame of a project | `projectShell` | pages of a project (`app/dashboard/projects/[id]/layout.tsx`) |
 | organization kinds, roles, the chooser | `organizations` | the pages that show them: a four-line `layout.tsx` beside each |
 | `components/ui/*`, theme button, error and not-found screens | `common` | every page: keep it small |

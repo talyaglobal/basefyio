@@ -1,0 +1,105 @@
+{
+  "title": "マーケティング代行",
+  "intro": "ブリーフを入力すると、Claudeが投稿文を書き、fal.aiが画像と動画を生成し、ElevenLabsが台本を読み上げ、Pubblerが配信します。各ステップは確認してから次に進みます。",
+  "back": "コンソール",
+  "refresh": "更新",
+  "pipeline": {
+    "copy": "コピー・Claude",
+    "visuals": "ビジュアル・fal.ai",
+    "voice": "音声・ElevenLabs",
+    "publish": "公開・Pubbler",
+    "connected": "接続済み",
+    "set": "{env}を設定"
+  },
+  "status": {
+    "DRAFT": "下書き",
+    "GENERATING": "生成中",
+    "READY": "準備完了",
+    "PUBLISHING": "公開中",
+    "PUBLISHED": "公開済み",
+    "FAILED": "失敗"
+  },
+  "asset": {
+    "renderedImage": "生成された画像",
+    "kind": {
+      "IMAGE": "画像",
+      "VIDEO": "動画",
+      "AUDIO": "音声"
+    },
+    "selected": "選択中",
+    "use": "これを使う"
+  },
+  "form": {
+    "title": "新規キャンペーン",
+    "name": "キャンペーン名",
+    "optional": "任意",
+    "channel": "チャネル",
+    "briefLabel": "キャンペーンのブリーフ",
+    "briefPlaceholder": "この投稿で何を伝えますか？例：Postgresのブランチ機能の公開を、今週当社を検討中のバックエンド開発者向けに告知する。",
+    "language": "言語",
+    "tone": "トーン",
+    "pubblerChannel": "Pubblerのチャネル",
+    "pickChannel": "Pubblerのチャネルを選択",
+    "noChannels": "チャネルが読み込まれていません",
+    "submit": "キャンペーンを作成",
+    "copyOff": "コピー作成はオフです：サーバーにANTHROPIC_API_KEYが設定されていません。"
+  },
+  "campaigns": {
+    "title": "キャンペーン",
+    "none": "まだありません。",
+    "summary": "{count, plural, other {{channel}・素材{count}点}}",
+    "pick": "キャンペーンを選ぶか、新しく作成してください。"
+  },
+  "detail": {
+    "deleteLabel": "キャンペーンを削除",
+    "noCopy": "コピーはまだありません。",
+    "rewrite": "コピーを書き直す",
+    "renderImage": "画像を生成",
+    "renderVideo": "動画を生成",
+    "recordVoiceover": "ナレーションを収録",
+    "voiceLabel": "ナレーションの声",
+    "defaultVoice": "既定の声",
+    "imagePrompt": "画像プロンプト",
+    "videoPrompt": "動画プロンプト",
+    "voiceover": "ナレーション"
+  },
+  "publish": {
+    "title": "公開",
+    "explanation": "下書きは確認用にPubblerに送られ、自動で投稿されることはありません。「今すぐ公開」を押すと、連携アカウントにすぐ投稿されます。",
+    "postType": "Instagramの投稿タイプ",
+    "feedPost": "フィード投稿",
+    "story": "ストーリーズ",
+    "sendDraft": "Pubblerに下書きを送信",
+    "now": "今すぐ公開",
+    "posted": "Pubblerの投稿 {id}・{mode}",
+    "mode": {
+      "draft": "下書き",
+      "now": "即時",
+      "schedule": "予約"
+    }
+  },
+  "dialog": {
+    "publishTitle": "今すぐ公開",
+    "publishDescription": "連携アカウントにすぐ投稿します。ここからは元に戻せません。投稿はPubblerまたは各プラットフォームで削除する必要があります。",
+    "publishConfirm": "今すぐ公開",
+    "deleteTitle": "キャンペーンの削除",
+    "deleteDescription": "「{name}」と、生成したすべての素材を削除しますか？",
+    "deleteConfirm": "削除"
+  },
+  "toast": {
+    "channelsFailed": "Pubblerのチャネル一覧を読み取れませんでした",
+    "loadFailed": "マーケティング代行を読み込めませんでした",
+    "stepFailed": "このステップは失敗しました",
+    "briefFirst": "先にブリーフを入力してください",
+    "written": "キャンペーンを作成しました",
+    "draftCreated": "Pubblerに下書きを作成しました",
+    "published": "公開しました",
+    "deleted": "キャンペーンを削除しました",
+    "deleteFailed": "キャンペーンを削除できませんでした",
+    "rewritten": "コピーを書き直しました",
+    "imageRendered": "画像を生成しました",
+    "videoRendered": "動画を生成しました",
+    "voiceRecorded": "ナレーションを収録しました",
+    "selectionUpdated": "選択を更新しました"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "title": "टेस्ट",
+  "description": "स्प्रिंट के हिसाब से योजनाबद्ध जाँचें और दर्ज हर टेस्ट रन। हर 30 सेकंड में रीफ़्रेश होता है।",
+  "refresh": "रीफ़्रेश करें",
+  "loadFailed": "टेस्ट नतीजे लोड नहीं हो सके",
+  "status": {
+    "passed": "पास",
+    "fixed": "ठीक किया गया",
+    "failed": "विफल",
+    "running": "चल रहा है",
+    "blocked": "ब्लॉक",
+    "planned": "योजनाबद्ध"
+  },
+  "stats": {
+    "lastRun": "आखिरी रन",
+    "noneYet": "अभी कोई नहीं",
+    "skipped": "{count, plural, one {# टेस्ट छोड़ा गया} other {# टेस्ट छोड़े गए}}",
+    "version": "वर्शन {version}",
+    "plannedDone": "पूरी हुई योजनाबद्ध जाँचें",
+    "sprints": "{count, plural, one {# स्प्रिंट} other {# स्प्रिंट}}"
+  },
+  "runs": {
+    "title": "रन",
+    "description": "सबसे नए पहले। किसी रन के सूट और विफलताएँ देखने के लिए उसे खोलें।",
+    "empty": "अभी कोई रन दर्ज नहीं हुआ।",
+    "caption": "टेस्ट रन",
+    "loadFailed": "यह रन लोड नहीं हो सका"
+  },
+  "columns": {
+    "run": "रन",
+    "result": "नतीजा",
+    "where": "कहाँ",
+    "passed": "पास",
+    "failed": "विफल",
+    "skipped": "छोड़े गए",
+    "took": "समय लगा",
+    "started": "शुरू हुआ",
+    "check": "जाँच",
+    "area": "क्षेत्र",
+    "proves": "यह क्या साबित करता है",
+    "status": "स्टेटस"
+  },
+  "sprint": {
+    "progress": "{total} में से {done} पूरे",
+    "progressFailed": "{total} में से {done} पूरे, {failed} विफल"
+  },
+  "suiteSummary": "{passed, plural, one {# पास} other {# पास}}, {failed, plural, one {# विफल} other {# विफल}}, {skipped, plural, one {# छोड़ा गया} other {# छोड़े गए}} · {duration}",
+  "flaky": "दूसरी कोशिश में पास: {name}",
+  "duration": {
+    "seconds": "{seconds} सेकंड",
+    "minutes": "{minutes} मिनट {seconds} सेकंड"
+  }
+}

@@ -89,4 +89,4 @@ Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints
 - guided tour, page guide → ガイドツアー, ページガイド; blueprint → ブループリント; advisor (card) → アドバイザー
 - transfer ownership, leave (a team) → 所有権の譲渡, 脱退; compute, region → コンピュート, リージョン
 - token secret, roll, scope → シークレット, ローテーション, スコープ; agent → エージェント
-- dashboard labels: on screens that are not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) buttons, tabs and fields keep the English label (Run, Create Token, Save Settings); on translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) they are named by their translated label, exactly as in the catalog; menu entries and page names are translated
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/ja/`

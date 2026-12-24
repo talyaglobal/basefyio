@@ -1,0 +1,105 @@
+{
+  "title": "营销代理",
+  "intro": "输入创意简报后，Claude 撰写帖子，fal.ai 生成图片和视频，ElevenLabs 为脚本配音，Pubbler 负责分发。每一步都经过审核后才执行下一步。",
+  "back": "管理控制台",
+  "refresh": "刷新",
+  "pipeline": {
+    "copy": "文案 · Claude",
+    "visuals": "视觉 · fal.ai",
+    "voice": "配音 · ElevenLabs",
+    "publish": "发布 · Pubbler",
+    "connected": "已连接",
+    "set": "请设置 {env}"
+  },
+  "status": {
+    "DRAFT": "草稿",
+    "GENERATING": "生成中",
+    "READY": "就绪",
+    "PUBLISHING": "发布中",
+    "PUBLISHED": "已发布",
+    "FAILED": "失败"
+  },
+  "asset": {
+    "renderedImage": "生成的图片",
+    "kind": {
+      "IMAGE": "图片",
+      "VIDEO": "视频",
+      "AUDIO": "音频"
+    },
+    "selected": "已选用",
+    "use": "选用此项"
+  },
+  "form": {
+    "title": "新建营销活动",
+    "name": "活动名称",
+    "optional": "选填",
+    "channel": "渠道",
+    "briefLabel": "活动简报",
+    "briefPlaceholder": "这条帖子要表达什么？例如：宣布 Postgres 分支功能已上线，面向本周正在评估我们的后端开发者。",
+    "language": "语言",
+    "tone": "语气",
+    "pubblerChannel": "Pubbler 渠道",
+    "pickChannel": "选择 Pubbler 渠道",
+    "noChannels": "未加载到渠道",
+    "submit": "撰写营销活动",
+    "copyOff": "文案撰写已关闭：服务器上未设置 ANTHROPIC_API_KEY。"
+  },
+  "campaigns": {
+    "title": "营销活动",
+    "none": "暂无内容。",
+    "summary": "{count, plural, other {{channel} · {count} 个素材}}",
+    "pick": "选择一个活动，或新建一个。"
+  },
+  "detail": {
+    "deleteLabel": "删除营销活动",
+    "noCopy": "还没有文案。",
+    "rewrite": "重写文案",
+    "renderImage": "生成图片",
+    "renderVideo": "生成视频",
+    "recordVoiceover": "录制配音",
+    "voiceLabel": "配音音色",
+    "defaultVoice": "默认音色",
+    "imagePrompt": "图片提示词",
+    "videoPrompt": "视频提示词",
+    "voiceover": "配音"
+  },
+  "publish": {
+    "title": "发布",
+    "explanation": "草稿会进入 Pubbler 等待审核，绝不会自行发布。“立即发布”会马上发到已连接的账户。",
+    "postType": "Instagram 帖子类型",
+    "feedPost": "动态帖子",
+    "story": "快拍",
+    "sendDraft": "发送草稿到 Pubbler",
+    "now": "立即发布",
+    "posted": "Pubbler 帖子 {id} · {mode}",
+    "mode": {
+      "draft": "草稿",
+      "now": "立即",
+      "schedule": "定时"
+    }
+  },
+  "dialog": {
+    "publishTitle": "立即发布",
+    "publishDescription": "这会立即发布到已连接的账户。此处无法撤销——只能在 Pubbler 或平台上删除该帖子。",
+    "publishConfirm": "立即发布",
+    "deleteTitle": "删除营销活动",
+    "deleteDescription": "删除“{name}”及其生成的全部内容？",
+    "deleteConfirm": "删除"
+  },
+  "toast": {
+    "channelsFailed": "无法读取 Pubbler 渠道列表",
+    "loadFailed": "无法加载营销代理",
+    "stepFailed": "该步骤失败",
+    "briefFirst": "请先撰写简报",
+    "written": "营销活动已撰写",
+    "draftCreated": "已在 Pubbler 中创建草稿",
+    "published": "已发布",
+    "deleted": "营销活动已删除",
+    "deleteFailed": "无法删除营销活动",
+    "rewritten": "文案已重写",
+    "imageRendered": "图片已生成",
+    "videoRendered": "视频已生成",
+    "voiceRecorded": "配音已录制",
+    "selectionUpdated": "选择已更新"
+  }
+}

@@ -7,6 +7,7 @@ import billing from '../../messages/en/billing.json';
 import common from '../../messages/en/common.json';
 import errors from '../../messages/en/errors.json';
 import usageMeter from '../../messages/en/usageMeter.json';
+import { serverErrorLoader } from '@/lib/i18n/server-errors';
 
 installTinyDom();
 
@@ -365,6 +366,26 @@ describe('changing the plan', () => {
     expect(world.toasts).toEqual(['success: Plan changed to Scale']);
   });
 
+  it.each([['Downgrade to Free', 'Move to Free'], ['Upgrade', 'Confirm Upgrade']])('%s: a refusal over the limits names them, also from an API that only writes them', async (button, confirm) => {
+    const limits = [{ resource: 'projects', label: 'Projects', unit: 'count', current: '1234', limit: '5', hint: 'H' }];
+    const code = button === 'Upgrade' ? 'over_plan_limits' : 'over_free_limits';
+    const refusals = [{ plan: 'Scale', limits }, { plan: 'Scale' }].map((details) => Object.assign(new Error('SERVER SENTENCE'), { status: 400, code, details }));
+    const refuse = async () => { throw refusals.shift(); };
+    answer({
+      previewDowngrade: { currency: 'usd', canProceed: true, outstanding: { total: 0, droppedUpgrade: 0 }, steps: [], limits: { blockers: [], warnings: [] } },
+      previewPlanChange: { currentPlan: pro, targetPlan: scale, currency: 'usd', dueNow: 0, subtotal: 0, total: 0, prorationCredit: 0, nextPaymentAt: null, lines: [] },
+      downgrade: refuse, changePlan: refuse,
+    });
+    const file = await import('../../messages/en/serverErrors.json');
+    await serverErrorLoader('en', async () => file as never)();
+    const root = await page();
+    await press(root, button);
+    await press(dialog(root), confirm);
+    await press(dialog(root), confirm);
+    const plan = button === 'Upgrade' ? 'Scale' : 'Free plan';
+    expect(world.toasts).toEqual([`error: Reduce your usage to the ${plan} limits first. Projects: 1,234 of 5.`, 'error: SERVER SENTENCE']);
+  });
+
   it('lists what stands in the way of Free', async () => {
     answer({
       previewDowngrade: {
@@ -379,7 +400,7 @@ describe('changing the plan', () => {
     const root = await page();
     await press(root, 'Downgrade to Free');
     expect(textOf(dialog(root))).toBe(
-      'Move to the Free plan | Three steps, in this order. Nothing is deleted for you.1. PayOwed.2. FitToo big.Database size: 5.0 GB of 1.0 GB. Delete data.' +
+      'Move to the Free plan | Three steps, in this order. Nothing is deleted for you.1. Pay outstanding invoicesOwed.2. Fit within the Free plan limitsToo big.Database size: 5.0 GB of 1.0 GB. Delete data.' +
         'This month is already above the Free limits (this does not block the move):API requests: 60,000 of 50,000. Resets monthly.' +
         'The upgrade whose payment failed is cancelled and not charged.Your move to Free is already scheduled.Add a cardKeep my planPay $20.00 and move to Free',
     );

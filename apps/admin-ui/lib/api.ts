@@ -4,8 +4,10 @@ import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
+import { refusalTextsReady } from './refusal-texts';
 import { retryTransientRead } from './transient-read';
 import { createSseParser } from './sse-parser';
+import { aiChatBody } from './ai-chat-request';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
@@ -423,24 +425,25 @@ async function refusedError(path: string, res: Response): Promise<Error & { code
   err.details = body.details;
   err.code = body.code || body.message;
   err.status = res.status;
-  if (res.status === 402) notifyPlanLimit(path, err.message);
+  await refusalTextsReady();
+  if (res.status === 402) notifyPlanLimit(path, err);
   return err;
 }
 
-// This module has no translator: the root layout hands the two texts over (components/plan-limit-text.tsx).
-let planLimitText = { fallback: 'Your plan limit is reached.', upgrade: 'Upgrade' };
+// This module has no translator: components/server-error-texts.tsx hands the texts over.
+let planLimitText = { upgrade: 'Upgrade', say: (err: Error) => err.message || 'Your plan limit is reached.' };
 export function setPlanLimitText(text: typeof planLimitText): void {
   planLimitText = text;
 }
 
 /** Plan limit reached (HTTP 402): one toast with a way to the plans, whichever screen made the call. */
-function notifyPlanLimit(path: string, message: string): void {
+function notifyPlanLimit(path: string, err: Error): void {
   if (typeof window === 'undefined') return;
   // Billing calls answer 402 for a payment problem on a page that already shows it.
   if (path.startsWith('/billing')) return;
-  toast.error(message || planLimitText.fallback, {
+  toast.error(planLimitText.say(err), {
     // The same message shows once, however many requests are refused at the same time.
-    id: `plan-limit:${message}`,
+    id: `plan-limit:${err.message}`,
     action: { label: planLimitText.upgrade, onClick: () => window.location.assign('/dashboard/billing#plans') },
   });
 }
@@ -532,7 +535,7 @@ export interface DowngradePreview {
   limits: { blockers: PlanLimitFinding[]; warnings: PlanLimitFinding[] };
   effectiveAt: string | null;
   canProceed: boolean;
-  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string }>;
+  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string; detailCode?: string; params?: Record<string, string | number> }>;
 }
 
 /**
@@ -744,14 +747,23 @@ function openJobEventStream(
   return handle;
 }
 
+type RefusedBody = { message?: string | string[]; code?: unknown; details?: unknown };
+type RefusedError = Error & { status?: number; code?: string; details?: unknown };
+
 /** Error from a failed proxy response, using the server's message when there is one. */
-export async function responseError(res: Response, fallback: string): Promise<Error & { status?: number; code?: string }> {
-  const body = (await res.json().catch(() => ({}))) as { message?: string | string[]; code?: unknown };
+export async function responseError(res: Response, fallback: string): Promise<RefusedError> {
+  return bodyError((await res.json().catch(() => ({}))) as RefusedBody, res.status, fallback);
+}
+
+/** The same for a body that was read already. */
+async function bodyError(body: RefusedBody, status: number, fallback: string): Promise<RefusedError> {
   const message = Array.isArray(body.message) ? body.message.join(' ') : body.message;
-  const err = new Error(message || `${fallback}: ${res.status}`) as Error & { status?: number; code?: string };
-  err.status = res.status;
-  // The machine-readable code a handler attached (e.g. AI_PLAN_REQUIRED), as request() keeps it.
+  const err = new Error(message || `${fallback}: ${status}`) as RefusedError;
+  err.status = status;
+  // The machine-readable code a handler attached (e.g. AI_PLAN_REQUIRED) and its values, as request() keeps them.
   if (typeof body.code === 'string') err.code = body.code;
+  if (body.details) err.details = body.details;
+  await refusalTextsReady();
   return err;
 }
 
@@ -786,6 +798,9 @@ export type ApiNotification = {
   type: string;
   title: string;
   message: string;
+  /** What it says as data, for lib/i18n/notification-text.ts; null on older rows, missing from an older API. */
+  kind?: string | null;
+  params?: Record<string, unknown> | null;
   href: string | null;
   readAt: string | null;
   createdAt: string;
@@ -1074,8 +1089,7 @@ export const api = {
     async downloadAccountExport(id: string): Promise<{ blob: Blob; filename: string }> {
       const res = await authorizedFetch(`/api/proxy/auth/me/export/${encodeURIComponent(id)}/download`);
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(body.message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
       return { blob: await res.blob(), filename: dispositionFilename(res, 'basefyio-account-data.zip') };
     },
@@ -1087,8 +1101,7 @@ export const api = {
         body: formData,
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as any).message || `Upload failed: ${res.status}`);
+        throw await responseError(res, 'Upload failed');
       }
       return res.json();
     },
@@ -2084,8 +2097,7 @@ export const api = {
       const res = await authorizedFetch(`/api/proxy/projects/${projectId}/export/jobs/${jobId}/download`);
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
 
       const contentDisposition = res.headers.get('content-disposition') || '';
@@ -2102,8 +2114,7 @@ export const api = {
       const qs = new URLSearchParams({ objectKey, kind });
       const res = await authorizedFetch(`/api/proxy/projects/${projectId}/backups/download?${qs.toString()}`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
       const cd = res.headers.get('content-disposition') || '';
       const filename = cd.match(/filename="?([^";]+)"?/i)?.[1] || objectKey.split('/').pop() || 'backup.zip';
@@ -3655,7 +3666,7 @@ export const api = {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error((body as { message?: string }).message || `Upload failed (${res.status})`);
+        throw await bodyError(body as RefusedBody, res.status, 'Upload failed');
       }
       return body as { url: string; mimeType: string; kind: 'image' | 'video' };
     },
@@ -3850,7 +3861,7 @@ export const api = {
           if (fresh) answer = await send(fresh);
         }
         if (answer.status >= 200 && answer.status < 300) return answer.body;
-        throw new Error(answer.body.message || `Upload failed: ${answer.status}`);
+        throw await bodyError(answer.body, answer.status, 'Upload failed');
       }
 
       const res = await authorizedFetch(url, {
@@ -3859,8 +3870,7 @@ export const api = {
       });
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || `Upload failed: ${res.status}`);
+        throw await responseError(res, 'Upload failed');
       }
 
       return res.json();
@@ -3986,8 +3996,7 @@ export const api = {
             if (typeof err?.status === 'number' && err.status < 500) throw err;
           }
         } else {
-          const body = await res.json().catch(() => ({} as { message?: string }));
-          throw new Error(body.message || `Upload failed: ${res.status}`);
+          throw await responseError(res, 'Upload failed');
         }
         report(offset);
       }
@@ -4097,7 +4106,7 @@ export const api = {
     ) {
       return request<{ reply: string }>('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ message, history, context }),
+        body: aiChatBody(message, history, context),
       });
     },
     /**
@@ -4129,7 +4138,7 @@ export const api = {
         res = await authorizedFetch('/api/proxy/ai/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-          body: JSON.stringify({ message, history, context }),
+          body: aiChatBody(message, history, context),
           signal: opts.signal,
         });
       } catch (err) {
@@ -4750,8 +4759,7 @@ export const api = {
     async authUsersCsv(): Promise<{ blob: Blob; filename: string; errors: number }> {
       const res = await authorizedFetch('/api/proxy/admin/console/auth-users?format=csv');
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Export failed: ${res.status}`);
+        throw await responseError(res, 'Export failed');
       }
       return {
         blob: await res.blob(),
@@ -4917,8 +4925,7 @@ export const api = {
       const url = `/api/proxy/admin/careers/applications/${encodeURIComponent(id)}/cv`;
       const res = await authorizedFetch(url);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
       const header = res.headers.get('content-disposition') ?? '';
       const star = header.match(/filename\*=UTF-8''([^;]+)/i)?.[1];

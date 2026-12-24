@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
+import consoleTests from '../messages/en/consoleTests.json';
 import { formatDuration, groupBySprint, type TestCaseRow } from './test-lab';
 
 const row = (id: string, sprint: string, status: string) => ({ id, sprint, status }) as TestCaseRow;
@@ -15,6 +17,7 @@ describe('groupBySprint', () => {
 
 describe('formatDuration', () => {
   it('reads as seconds, then minutes', () => {
-    expect([formatDuration(-5), formatDuration(4400), formatDuration(92_000)]).toEqual(['0s', '4s', '1m 32s']);
+    const t = createTranslator({ locale: 'en', messages: { consoleTests }, namespace: 'consoleTests.duration' });
+    expect([formatDuration(-5, t), formatDuration(4400, t), formatDuration(92_000, t)]).toEqual(['0s', '4s', '1m 32s']);
   });
 });

@@ -322,7 +322,7 @@ describe('moving to the Free plan', () => {
 
   it('blocks when the outstanding invoice cannot be paid, and the plan does not change', async () => {
     const { service, sub, prisma } = setup({ invoices: [openInvoice], chargeFails: true });
-    expect(await codeOf(service.downgradeToFree('t1', 'u1'))).toMatchObject({ code: 'payment_failed' });
+    expect(await codeOf(service.downgradeToFree('t1', 'u1'))).toMatchObject({ code: 'payment_failed', details: { status: expect.any(String), reason: expect.any(String) } });
     expect(sub.planId).toBe('pl-pro');
     expect(sub.cancelAtPeriodEnd).toBe(false);
     expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
@@ -334,6 +334,8 @@ describe('moving to the Free plan', () => {
     expect(err.code).toBe('over_free_limits');
     expect(err.blockers.map((b: any) => b.resource)).toEqual(['projects', 'members', 'storage']);
     expect(err.message).toMatch(/Projects: 8 of 5/);
+    expect(err).toMatchObject({ status: 400, details: { limits: err.blockers } }); // only `details` reaches the dashboard
+    expect(err.details.limits[2]).toMatchObject({ resource: 'storage', unit: 'bytes', current: String(3 * GB), limit: String(2 * GB) });
     expect(sub.planId).toBe('pl-pro');
     expect(processor.cancelSubscription).not.toHaveBeenCalled();
   });
@@ -403,6 +405,21 @@ describe('moving to the Free plan', () => {
     expect(p.steps.map((s: any) => [s.key, s.status])).toEqual([['pay', 'pending'], ['limits', 'blocked'], ['switch', 'pending']]);
     expect(p.outstanding.total).toBe(2000);
     expect(p.canProceed).toBe(false);
+    // What each sentence says, for the text of the dashboard; the English sentence stays.
+    expect(p.steps.map((s: any) => [s.detailCode, s.params])).toEqual([
+      ['CHARGED_FIRST', { amountCents: 2000 }],
+      ['REDUCE_FIRST', { plan: 'Free' }],
+      ['AFTER_PERIOD', { plan: 'Free', currentPlan: 'Pro', effectiveAt: p.effectiveAt }],
+    ]);
+    expect(p.steps[0].detail).toBe('20.00 USD is charged to your default card first.');
+  });
+
+  it('the preview says when nothing is owed, a card is missing and the move is immediate', async () => {
+    const codes = async (opts: object) =>
+      (await setup(opts).service.previewDowngrade('t1', 'u1')).steps.map((s: any) => s.detailCode);
+    expect(await codes({})).toEqual(['NOTHING_OUTSTANDING', 'USAGE_FITS', 'AFTER_PERIOD']);
+    expect((await codes({ invoices: [openInvoice], cards: [] }))[0]).toBe('CARD_NEEDED');
+    expect((await codes({ plan: 'legacy', cards: [] }))[2]).toBe('RIGHT_AWAY');
   });
 
   it('the cancel route goes through the same checks', async () => {
@@ -470,6 +487,19 @@ describe('moving to a cheaper paid plan (Business -> Pro)', () => {
     expect(settings.has('billing_scheduled_plan:t1')).toBe(false);
   });
 
+  it('refuses a plan the usage does not fit, names the limits and schedules nothing', async () => {
+    const { service, sub, settings, processor } = setup({ plan: 'business', projects: 12 });
+    PLANS.pro.maxProjects = 10;
+    const err = await codeOf(service.changePlan('t1', 'u1', 'pro')).finally(() => delete PLANS.pro.maxProjects);
+    expect(err).toMatchObject({
+      status: 400, code: 'over_plan_limits', message: 'Reduce your usage to the Pro limits first. Projects: 12 of 10.',
+      details: { plan: 'Pro', limits: [{ resource: 'projects', unit: 'count', current: '12', limit: '10' }] },
+    });
+    expect(sub.planId).toBe('pl-biz');
+    expect(settings.size).toBe(0);
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+  });
+
   it('replaces a scheduled move to Free', async () => {
     const { service, sub, settings } = setup({ plan: 'business', sub: { cancelAtPeriodEnd: true }, marker: true });
     await service.changePlan('t1', 'u1', 'pro');
@@ -525,5 +555,30 @@ describe('moving to a cheaper paid plan (Business -> Pro)', () => {
     expect(calls).toContain('charge:2000:plan_upgrade');
     expect(sub.planId).toBe('pl-pro');
     expect(settings.has('billing_scheduled_plan:t1')).toBe(false);
+  });
+});
+
+describe('the parts of a billing refusal a page needs to say it in another language', () => {
+  it('names the plan that needs the last card', async () => {
+    const { service } = setup({ plan: 'pro', cards: ['pm_a'] });
+    expect(await codeOf(service.removePaymentMethod('t1', 'u1', 'pm_a'))).toMatchObject({
+      code: 'last_card_required',
+      details: { reason: 'plan_needs_card', plan: expect.any(String) },
+    });
+  });
+
+  it.each([
+    [null, 'not_found', 'Invoice not found for this team'],
+    [{ teamId: 't1', status: 'paid', amountDue: 5, amountPaid: 5 }, 'status', 'Invoice is not payable'],
+    [{ teamId: 't1', status: 'open', amountDue: 5, amountPaid: 5 }, 'nothing_outstanding', 'Invoice has nothing outstanding'],
+    [{ teamId: 't1', status: 'open', amountDue: 5, amountPaid: 0, stripeInvoiceId: 'in_1' }, 'stripe', 'This invoice is collected through Stripe and cannot be paid with another method'],
+  ])('says why an invoice cannot be paid (%#)', (invoice, reason, message) => {
+    const { service } = setup({});
+    expect(service.payableInvoiceError(invoice, 't1')).toEqual({ reason, message });
+  });
+
+  it('gives a payable invoice no reason', () => {
+    const { service } = setup({});
+    expect(service.payableInvoiceError({ teamId: 't1', status: 'open', amountDue: 5, amountPaid: 0 }, 't1')).toBeNull();
   });
 });

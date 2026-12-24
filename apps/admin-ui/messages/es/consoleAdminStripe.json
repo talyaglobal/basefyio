@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "No se pudieron obtener los datos de Stripe",
+  "title": "Resumen de Stripe",
+  "intro": "Ingresos facturados, suscripciones, cargos y facturas solo de las organizaciones de basefyio. El MRR de aquí es lo que factura Stripe; el Resumen muestra el precio de lista de los planes.",
+  "otherProducts": "{count, plural, one {{count} suscripción de esta cuenta de Stripe no pertenece a ninguna organización de basefyio y se omite.} many {{count} de suscripciones de esta cuenta de Stripe no pertenecen a ninguna organización de basefyio y se omiten.} other {{count} suscripciones de esta cuenta de Stripe no pertenecen a ninguna organización de basefyio y se omiten.}}",
+  "unavailable": "Stripe no está disponible",
+  "notConfigured": "Stripe no está configurado.",
+  "summary": {
+    "net": "Ingresos netos",
+    "gross": "Bruto",
+    "fees": "Comisiones Stripe",
+    "mrr": "MRR",
+    "active": "Suscr. activas",
+    "pastDue": "Atrasadas",
+    "canceled": "Canceladas",
+    "customers": "Clientes"
+  },
+  "chart": {
+    "title": "Ingresos mensuales",
+    "gross": "Bruto",
+    "net": "Neto",
+    "fees": "Comisiones"
+  },
+  "subscriptions": {
+    "title": "Suscripciones activas ({count})",
+    "perMonth": "{amount}/mes",
+    "canceling": "cancelándose"
+  },
+  "column": {
+    "organization": "Organización",
+    "customer": "Cliente",
+    "plan": "Plan",
+    "amount": "Importe",
+    "status": "Estado",
+    "periodEnd": "Fin del periodo",
+    "date": "Fecha",
+    "description": "Descripción",
+    "invoice": "Factura",
+    "actions": "Acciones"
+  },
+  "charges": {
+    "title": "Cargos recientes",
+    "refunded": "reembolsado {amount}"
+  },
+  "invoices": {
+    "title": "Facturas recientes",
+    "view": "Ver"
+  }
+}

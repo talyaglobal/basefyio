@@ -20,17 +20,17 @@
       "default": "Standard: keine Regel",
       "public-read": "Jeder Schlüssel darf lesen (explizit)",
       "authenticated-read": "Nur angemeldete Nutzer",
-      "owner-write": "Angemeldet lesen, Besitzer schreibt",
-      "owner-only": "Nur Besitzer"
+      "owner-write": "Angemeldet lesen, Eigentümer schreibt",
+      "owner-only": "Nur Eigentümer"
     },
     "help": {
-      "default": "Keine Regel: Jeder angemeldete Nutzer Ihrer App kann in einem privaten Bucket Dateien auflisten, lesen und hochladen sowie Dateien überschreiben oder löschen, die kein anderer Nutzer hochgeladen hat. Der öffentliche Schlüssel allein wird abgelehnt. Neue private Buckets beginnen stattdessen mit „Nur Besitzer“.",
+      "default": "Keine Regel: Jeder angemeldete Nutzer Ihrer App kann in einem privaten Bucket Dateien auflisten, lesen und hochladen sowie Dateien überschreiben oder löschen, die kein anderer Nutzer hochgeladen hat. Der öffentliche Schlüssel allein wird abgelehnt. Neue private Buckets beginnen stattdessen mit „Nur Eigentümer“.",
       "public-read": "Wie der Standard, ausdrücklich angegeben.",
-      "authenticated-read": "Zum Lesen braucht es einen angemeldeten Nutzer Ihrer App; der öffentliche Schlüssel allein wird abgelehnt. Jeder angemeldete Nutzer kann außerdem jede Datei überschreiben und löschen, auch die anderer Nutzer. Um das auf den jeweiligen Uploader zu beschränken, wählen Sie „Angemeldet lesen, Besitzer schreibt“.",
+      "authenticated-read": "Zum Lesen braucht es einen angemeldeten Nutzer Ihrer App; der öffentliche Schlüssel allein wird abgelehnt. Jeder angemeldete Nutzer kann außerdem jede Datei überschreiben und löschen, auch die anderer Nutzer. Um das auf den jeweiligen Uploader zu beschränken, wählen Sie „Angemeldet lesen, Eigentümer schreibt“.",
       "owner-write": "Jeder angemeldete Nutzer Ihrer App kann jede Datei auflisten und lesen; nur wer sie hochgeladen hat, kann sie überschreiben, verschieben oder löschen. Der öffentliche Schlüssel allein wird abgelehnt.",
       "owner-only": "Dateien kann nur der angemeldete Nutzer lesen und löschen, der sie hochgeladen hat."
     },
-    "ownerRecommended": "Nur Besitzer (empfohlen)",
+    "ownerRecommended": "Nur Eigentümer (empfohlen)",
     "defaultOption": "Standard: Jeder angemeldete Nutzer darf auflisten und schreiben"
   },
   "list": {
@@ -83,7 +83,7 @@
     "publicNote": "Alle Dateien in diesem Bucket sind öffentlich lesbar. Speichern Sie keine sensiblen Daten.",
     "ruleTitle": "Zugriffsregel für API-Schlüssel",
     "rulesPrivate": "Zugriffsregeln gelten für private Buckets. Ein öffentlicher Bucket ist über seine direkte Speicher-URL ohnehin lesbar.",
-    "ownerNote": "Vor dieser Regel hochgeladene Dateien haben keinen Besitzer und bleiben für API-Schlüssel-Aufrufe unerreichbar, bis sie erneut hochgeladen werden. Der Service-Schlüssel und Teammitglieder behalten vollen Zugriff.",
+    "ownerNote": "Vor dieser Regel hochgeladene Dateien haben keinen Eigentümer und bleiben für API-Schlüssel-Aufrufe unerreichbar, bis sie erneut hochgeladen werden. Der Service-Schlüssel und Teammitglieder behalten vollen Zugriff.",
     "danger": "Gefahrenbereich",
     "dangerHint": "Diesen Bucket und alle Dateien dauerhaft löschen."
   },

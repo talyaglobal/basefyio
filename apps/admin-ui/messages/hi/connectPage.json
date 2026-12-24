@@ -272,7 +272,7 @@
     "none": "अभी कोई secret key नहीं।",
     "createdLastUsed": "बनाई गई {createdState, select, never {कभी नहीं} other {{created}}} · आख़िरी इस्तेमाल {usedState, select, never {कभी नहीं} other {{used}}}",
     "revokeLabel": "{name} रद्द करें",
-    "needsPermission": "keys रोटेट करने और बनाने के लिए टीम की क्रेडेंशियल अनुमति चाहिए।",
+    "needsPermission": "keys रोटेट करने और बनाने के लिए “डेटाबेस पासवर्ड रीसेट करना” अनुमति चाहिए।",
     "nameHint": "नाम उस जगह के हिसाब से रखें जहाँ इस्तेमाल होगी, जैसे “production server”।",
     "keyName": "key का नाम",
     "cancel": "रद्द करें",

@@ -23,7 +23,7 @@
     "million": "{price}/Mio."
   },
   "noProjects": "Keine aktiven Projekte in diesem Abrechnungszeitraum.",
-  "sortBy": "Sortieren nach",
+  "sortBy": "Sortierung",
   "sort": {
     "cost": "Höchste Kosten bisher",
     "projected": "Höchste Prognose",
@@ -44,6 +44,14 @@
   "row": {
     "show": "Kostendetails für {name} anzeigen",
     "hide": "Kostendetails für {name} ausblenden",
-    "compute": "Rechenleistung {tier}"
+    "compute": "Rechenleistung {tier}",
+    "line": {
+      "compute": "Rechenleistung",
+      "database": "Datenbankspeicher",
+      "storage": "Dateispeicher",
+      "egress": "Egress",
+      "api_requests": "API-Anfragen"
+    },
+    "computeHours": "{tier} · {hours, number} Std."
   }
 }

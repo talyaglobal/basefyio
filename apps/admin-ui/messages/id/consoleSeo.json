@@ -1,0 +1,33 @@
+{
+  "title": "Pengelola SEO",
+  "intro": "Mengaudit situs live seperti cara crawler melihatnya — tanpa perlu Search Console atau akun riset berbayar. Untuk data klik dan tayangan, lihat <link>Pengguna & penagihan → Search Console</link>.",
+  "back": "Konsol",
+  "run": "Jalankan audit",
+  "none": "Belum ada audit yang dijalankan pada sesi ini. Gunakan “Jalankan audit” untuk memeriksa situs live.",
+  "failed": "Audit gagal",
+  "failedStatus": "Audit gagal ({status})",
+  "incomplete": "Run tidak lengkap",
+  "serving": "Disajikan",
+  "sitemapUrls": "URL sitemap",
+  "pagesSampled": "Halaman disampel",
+  "checked": "diperiksa {date}",
+  "slowest": "halaman terlambat {ms} ms",
+  "noFindings": "Tidak ada temuan. Semua pemeriksaan yang bisa dilakukan audit dari luar lolos.",
+  "openPage": "Buka halaman",
+  "severity": {
+    "high": "Tinggi",
+    "medium": "Sedang",
+    "low": "Rendah"
+  },
+  "severityCount": {
+    "high": "{count, plural, other {# tinggi}}",
+    "medium": "{count, plural, other {# sedang}}",
+    "low": "{count, plural, other {# rendah}}"
+  },
+  "category": {
+    "crawlability": "Keterjangkauan crawl",
+    "on-page": "On-page",
+    "geo": "Pencarian AI (GEO)",
+    "performance": "Performa"
+  }
+}

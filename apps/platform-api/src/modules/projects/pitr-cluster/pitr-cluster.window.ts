@@ -1,3 +1,4 @@
+import { coded, type CodedError } from '../../../common/errors/coded';
 /**
  * What the barman archive of the whole server can recover to.
  *
@@ -125,15 +126,15 @@ export function computeClusterWindow(input: {
 }
 
 /** Why a target cannot be restored, or null when it can. */
-export function targetOutsideWindow(window: ClusterWindow, target: Date): string | null {
+export function targetOutsideWindow(window: ClusterWindow, target: Date): CodedError | null {
   if (!window.earliest || !window.latest) {
-    return 'The platform has no completed base backup yet, so there is nothing to recover from.';
+    return coded('PITR_NO_PLATFORM_BACKUP', 'The platform has no completed base backup yet, so there is nothing to recover from.');
   }
   if (target.getTime() <= new Date(window.earliest).getTime()) {
-    return `That time is before the earliest recoverable moment (${window.earliest}).`;
+    return coded('PITR_TARGET_TOO_EARLY', `That time is before the earliest recoverable moment (${window.earliest}).`, { earliest: window.earliest });
   }
   if (target.getTime() > new Date(window.latest).getTime()) {
-    return `That time is after the latest archived change (${window.latest}). Try again in a few minutes or pick an earlier time.`;
+    return coded('PITR_TARGET_TOO_LATE', `That time is after the latest archived change (${window.latest}). Try again in a few minutes or pick an earlier time.`, { latest: window.latest });
   }
   return null;
 }

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { DataTable } from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 
 type Source = FunctionTrigger['source'];
 const EVENT_TONE: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
@@ -38,10 +39,11 @@ function targetOf(trigger: FunctionTrigger): { kind: 'table' | 'bucket' | 'bucke
  */
 export function TriggersTab({ projectId, slug }: { projectId: string; slug: string }) {
   const t = useTranslations('functions.triggers');
+  const tErrors = useTranslations('errors');
   const [triggers, setTriggers] = useState<FunctionTrigger[] | null>(null);
   const [events, setEvents] = useState<FunctionEventItem[] | null>(null);
   const [off, setOff] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ failure: unknown } | null>(null);
   const [source, setSource] = useState<Source>('database');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -58,7 +60,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       setEvents(e);
     } catch (err: any) {
       if (err?.status === 404) setOff(true);
-      else setError(err?.message || '');
+      else setError({ failure: err });
       setTriggers((prev) => prev ?? []);
       setEvents((prev) => prev ?? []);
     }
@@ -93,7 +95,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       setName('');
       await load();
     } catch (err: any) {
-      toast.error(err?.message || t('addFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('addFailed') }));
     } finally {
       setSaving(false);
     }
@@ -104,7 +106,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       const next = await functionTriggersApi.update(projectId, slug, trigger.id, { enabled });
       setTriggers((prev) => prev?.map((x) => (x.id === trigger.id ? { ...x, ...next } : x)) ?? prev);
     } catch (err: any) {
-      toast.error(err?.message || t('updateFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('updateFailed') }));
     }
   }
 
@@ -121,7 +123,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       toast.success(t('deleted'));
       await load();
     } catch (err: any) {
-      toast.error(err?.message || t('deleteFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     }
   }
 
@@ -131,7 +133,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       toast.success(r.retried ? t('queued', { count: r.retried }) : t('nothingToRun'));
       await load();
     } catch (err: any) {
-      toast.error(err?.message || t('runFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('runFailed') }));
     }
   }
 
@@ -157,7 +159,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       </p>
       {error !== null && (
         <Alert variant="danger" title={t('loadFailed')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>}>
-          {error || t('loadFailed')}
+          {errorText(error.failure, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       )}
       <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[12rem_1fr_auto] sm:items-end" autoComplete="off">

@@ -1,6 +1,7 @@
 import { BadRequestException, PayloadTooLargeException, UnprocessableEntityException } from '@nestjs/common';
 import { RESERVED_FIELDS } from '@basefyio/data-engine';
 import { PatternTimeoutError, testPattern } from './pattern-test';
+import { coded, codedBody } from '../../common/errors/coded';
 
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;
 export const MAX_ARRAY_ITEMS = 1000;
@@ -43,49 +44,66 @@ function matches(path: string, pattern: string, value: string): boolean | null {
   } catch (err) {
     if (err instanceof PatternTimeoutError) {
       throw new BadRequestException(
-        `The pattern of "${path}" took too long to check this value. Simplify the pattern: repeated groups such as (a+)+ are slow.`,
+        coded('DOCUMENT_PATTERN_TOO_SLOW', `The pattern of "${path}" took too long to check this value. Simplify the pattern: repeated groups such as (a+)+ are slow.`, { field: path }),
       );
     }
     throw err;
   }
 }
 
+/** One broken rule: the English sentence, and what a page needs to say it in the reader's language (`details.fields`). */
+interface Problem {
+  text: string;
+  field: string;
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+function refusal(problems: Problem[]) {
+  const errors = problems.map((p) => p.text);
+  const fields = problems.map(({ field, code, params }) => ({ field, code, ...(params ? { params } : {}) }));
+  return { errors, reason: errors.join('; '), fields };
+}
+
 /** Errors of one value against its field's rules; rules that do not fit the value's type are skipped. */
-function checkRules(path: string, v: unknown, rules: Rule[] | undefined, errors: string[]): void {
+function checkRules(path: string, v: unknown, rules: Rule[] | undefined, errors: Problem[]): void {
   if (!Array.isArray(rules)) return;
   for (const rule of rules) {
     const c = (rule?.config ?? {}) as Record<string, unknown>;
     const n = typeof c.value === 'number' ? c.value : NaN;
-    let failed: string | null = null;
+    let failed: Omit<Problem, 'field'> | null = null;
     switch (rule?.type) {
       case 'minLength':
-        if (typeof v === 'string' && [...v].length < n) failed = `"${path}" must be at least ${n} characters`;
+        if (typeof v === 'string' && [...v].length < n) failed = { text: `"${path}" must be at least ${n} characters`, code: 'FIELD_TOO_SHORT', params: { min: n } };
         break;
       case 'maxLength':
-        if (typeof v === 'string' && [...v].length > n) failed = `"${path}" must be at most ${n} characters`;
+        if (typeof v === 'string' && [...v].length > n) failed = { text: `"${path}" must be at most ${n} characters`, code: 'FIELD_TOO_LONG', params: { max: n } };
         break;
       case 'minValue':
-        if (typeof v === 'number' && v < n) failed = `"${path}" must be at least ${n}`;
+        if (typeof v === 'number' && v < n) failed = { text: `"${path}" must be at least ${n}`, code: 'FIELD_TOO_SMALL', params: { min: n } };
         break;
       case 'maxValue':
-        if (typeof v === 'number' && v > n) failed = `"${path}" must be at most ${n}`;
+        if (typeof v === 'number' && v > n) failed = { text: `"${path}" must be at most ${n}`, code: 'FIELD_TOO_BIG', params: { max: n } };
         break;
       case 'regex':
         if (typeof v === 'string' && typeof c.pattern === 'string') {
-          if (matches(path, c.pattern, v) === false) failed = `"${path}" does not match the required pattern`;
+          if (matches(path, c.pattern, v) === false) failed = { text: `"${path}" does not match the required pattern`, code: 'FIELD_FORMAT' };
         }
         break;
       case 'email':
-        if (typeof v === 'string' && (v.length > MAX_EMAIL_LENGTH || !EMAIL_RE.test(v))) failed = `"${path}" must be an email address`;
+        if (typeof v === 'string' && (v.length > MAX_EMAIL_LENGTH || !EMAIL_RE.test(v))) failed = { text: `"${path}" must be an email address`, code: 'FIELD_NOT_EMAIL' };
         break;
       case 'phone':
         if (typeof v === 'string') {
           const own = typeof c.pattern === 'string' ? matches(path, c.pattern, v) : null;
-          if (!(own ?? PHONE_RE.test(v))) failed = `"${path}" must be a phone number`;
+          if (!(own ?? PHONE_RE.test(v))) failed = { text: `"${path}" must be a phone number`, code: 'FIELD_NOT_PHONE' };
         }
         break;
     }
-    if (failed) errors.push(typeof rule.errorMessage === 'string' && rule.errorMessage.trim() ? `"${path}": ${rule.errorMessage}` : failed);
+    if (!failed) continue;
+    // The project's own words for a broken rule are shown as they were written.
+    const message = typeof rule.errorMessage === 'string' && rule.errorMessage.trim() ? rule.errorMessage : null;
+    errors.push(message ? { text: `"${path}": ${message}`, field: path, code: 'FIELD_RULE', params: { message } } : { ...failed, field: path });
   }
 }
 
@@ -102,11 +120,11 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 function checkShape(value: unknown, depth: number): void {
   if (depth > MAX_NESTING_DEPTH) {
-    throw new BadRequestException(`Document nesting exceeds ${MAX_NESTING_DEPTH} levels`);
+    throw new BadRequestException(coded('DOCUMENT_TOO_DEEP', `Document nesting exceeds ${MAX_NESTING_DEPTH} levels`, { max: MAX_NESTING_DEPTH }));
   }
   if (Array.isArray(value)) {
     if (value.length > MAX_ARRAY_ITEMS) {
-      throw new BadRequestException(`Arrays are limited to ${MAX_ARRAY_ITEMS} items`);
+      throw new BadRequestException(coded('DOCUMENT_ARRAY_TOO_LONG', `Arrays are limited to ${MAX_ARRAY_ITEMS} items`, { max: MAX_ARRAY_ITEMS }));
     }
     for (const v of value) checkShape(v, depth + 1);
   } else if (isObject(value)) {
@@ -160,7 +178,7 @@ function checkFields(
   fields: Field[],
   partial: boolean,
   prefix: string,
-  errors: string[],
+  errors: Problem[],
   rules = false,
 ): void {
   const required = (f: Field) => !!f.required || (rules && demandedByRule(f));
@@ -173,22 +191,22 @@ function checkFields(
     }
     if (v === undefined || v === null) {
       if (required(f) && !partial && f.kind !== 'computed' && f.kind !== 'counter' && f.kind !== 'viewerState') {
-        errors.push(`"${path}" is required`);
+        errors.push({ text: `"${path}" is required`, field: path, code: 'FIELD_REQUIRED' });
       }
-      if (v === null && required(f) && partial) errors.push(`"${path}" is required and cannot be null`);
+      if (v === null && required(f) && partial) errors.push({ text: `"${path}" is required and cannot be null`, field: path, code: 'FIELD_REQUIRED' });
       continue;
     }
     if (rules) checkRules(path, v, f.validationRules, errors);
     if (f.kind === 'scalar' || (!f.kind && f.type)) {
-      if (STRING_TYPES.has(f.type ?? '') && typeof v !== 'string') errors.push(`"${path}" must be a string`);
-      else if (NUMBER_TYPES.has(f.type ?? '') && (typeof v !== 'number' || !Number.isFinite(v))) errors.push(`"${path}" must be a number`);
-      else if (f.type === 'boolean' && typeof v !== 'boolean') errors.push(`"${path}" must be a boolean`);
-      else if (f.type === 'multiLookup' && !Array.isArray(v)) errors.push(`"${path}" must be an array`);
+      if (STRING_TYPES.has(f.type ?? '') && typeof v !== 'string') errors.push({ text: `"${path}" must be a string`, field: path, code: 'FIELD_NOT_TEXT' });
+      else if (NUMBER_TYPES.has(f.type ?? '') && (typeof v !== 'number' || !Number.isFinite(v))) errors.push({ text: `"${path}" must be a number`, field: path, code: 'FIELD_NOT_NUMBER' });
+      else if (f.type === 'boolean' && typeof v !== 'boolean') errors.push({ text: `"${path}" must be a boolean`, field: path, code: 'FIELD_NOT_BOOLEAN' });
+      else if (f.type === 'multiLookup' && !Array.isArray(v)) errors.push({ text: `"${path}" must be an array`, field: path, code: 'FIELD_NOT_LIST' });
     } else if (f.kind === 'object') {
-      if (!isObject(v)) errors.push(`"${path}" must be an object`);
+      if (!isObject(v)) errors.push({ text: `"${path}" must be an object`, field: path, code: 'FIELD_NOT_OBJECT' });
       else if (f.children?.length) checkFields(v, f.children, partial, path, errors, rules);
     } else if (f.kind === 'array') {
-      if (!Array.isArray(v)) errors.push(`"${path}" must be an array`);
+      if (!Array.isArray(v)) errors.push({ text: `"${path}" must be an array`, field: path, code: 'FIELD_NOT_LIST' });
     }
   }
 }
@@ -207,8 +225,10 @@ export function stripSystemFields(body: Record<string, unknown>): Record<string,
     else if (!RESERVED_FIELDS.has(key)) refused.push(key);
   }
   if (refused.length) {
-    const errors = refused.map((k) => `"${k}" is not allowed: fields starting with "_" are reserved for the system`);
-    throw new UnprocessableEntityException({ message: `Validation failed: ${errors.join('; ')}`, errors });
+    const { errors, reason, fields } = refusal(
+      refused.map((k) => ({ text: `"${k}" is not allowed: fields starting with "_" are reserved for the system`, field: k, code: 'FIELD_RESERVED' })),
+    );
+    throw new UnprocessableEntityException(codedBody(coded('DOCUMENT_NOT_VALID', `Validation failed: ${reason}`, { reason, fields }), { errors }));
   }
   return out;
 }
@@ -231,14 +251,15 @@ export function validateDocument(
   }
   const body = stripSystemFields(input);
   if (Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_DOCUMENT_BYTES) {
-    throw new PayloadTooLargeException(`Document exceeds the ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB limit`);
+    throw new PayloadTooLargeException(coded('DOCUMENT_TOO_LARGE', `Document exceeds the ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB limit`, { max: MAX_DOCUMENT_BYTES / 1024 / 1024 }));
   }
   checkShape(body, 1);
   if (Array.isArray(fields) && fields.length) {
-    const errors: string[] = [];
-    checkFields(body, fields as Field[], !!opts.partial, '', errors, !!opts.enforceRules);
-    if (errors.length) {
-      throw new BadRequestException({ message: `Validation failed: ${errors.join('; ')}`, errors });
+    const problems: Problem[] = [];
+    checkFields(body, fields as Field[], !!opts.partial, '', problems, !!opts.enforceRules);
+    if (problems.length) {
+      const { errors, reason, fields: broken } = refusal(problems);
+      throw new BadRequestException(codedBody(coded('DOCUMENT_NOT_VALID', `Validation failed: ${reason}`, { reason, fields: broken }), { errors }));
     }
   }
   return body;

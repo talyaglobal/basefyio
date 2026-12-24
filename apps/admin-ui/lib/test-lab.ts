@@ -1,3 +1,5 @@
+import type { Translator } from '@/lib/i18n/translator';
+
 /** Root console Tests page: GET /admin/console/tests and /admin/console/tests/runs/:id. */
 export type TestCaseStatus = 'planned' | 'running' | 'passed' | 'failed' | 'fixed' | 'blocked';
 
@@ -74,7 +76,7 @@ export function groupBySprint(cases: TestCaseRow[]): SprintProgress[] {
   return [...map.values()];
 }
 
-export function formatDuration(ms: number): string {
+export function formatDuration(ms: number, t: Translator<'consoleTests.duration'>): string {
   const s = Math.max(0, Math.round(ms / 1000));
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+  return s < 60 ? t('seconds', { seconds: String(s) }) : t('minutes', { minutes: String(Math.floor(s / 60)), seconds: String(s % 60) });
 }

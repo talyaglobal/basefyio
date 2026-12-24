@@ -22,6 +22,8 @@ describe('QuotaService: team members', () => {
     const { quota } = quotaWith(3, 3, 1);
     await expect(quota.assertCanInviteMember('t1')).rejects.toMatchObject({ status: 402, resource: 'team_members' });
     await expect(quota.assertCanJoinTeam('t1')).rejects.toMatchObject({ status: 402, resource: 'team_members' });
+    const refusal = await quota.assertCanInviteMember('t1').catch((e) => e.getResponse());
+    expect(refusal).toMatchObject({ code: expect.stringMatching(/^[A-Z_]+$/), message: expect.stringContaining('3'), details: expect.objectContaining({ plan: 'Free' }) });
   });
 
   it('counts nothing on a plan without a member limit', async () => {

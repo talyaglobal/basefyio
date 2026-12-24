@@ -1,0 +1,33 @@
+{
+  "title": "SEO 管理",
+  "intro": "像爬虫一样审计线上网站，无需 Search Console 或付费调研账户。点击和展示数据见<link>用户与计费 → Search Console</link>。",
+  "back": "管理控制台",
+  "run": "运行审计",
+  "none": "本次会话尚未运行审计。使用“运行审计”检查线上网站。",
+  "failed": "审计失败",
+  "failedStatus": "审计失败（{status}）",
+  "incomplete": "运行不完整",
+  "serving": "正常提供",
+  "sitemapUrls": "站点地图网址数",
+  "pagesSampled": "抽样页面数",
+  "checked": "检查于 {date}",
+  "slowest": "最慢页面 {ms} ms",
+  "noFindings": "没有发现问题。审计能从外部执行的检查全部通过。",
+  "openPage": "打开页面",
+  "severity": {
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
+  "severityCount": {
+    "high": "{count, plural, other {高 #}}",
+    "medium": "{count, plural, other {中 #}}",
+    "low": "{count, plural, other {低 #}}"
+  },
+  "category": {
+    "crawlability": "可抓取性",
+    "on-page": "页面内",
+    "geo": "AI 搜索（GEO）",
+    "performance": "性能"
+  }
+}

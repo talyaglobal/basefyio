@@ -25,6 +25,19 @@ describe('role prefix rules', () => {
     expect(() => assertRolePrefix('Cockpit3')).toThrow(BadRequestException);
   });
 
+  it('names the broken rule by an id, for the sentence of the dashboard', () => {
+    const details = (value: unknown) => {
+      try {
+        assertRolePrefix(value);
+      } catch (e: any) {
+        return e.getResponse().details;
+      }
+    };
+    expect(details('')).toEqual({ problem: 'required', prefix: '' });
+    expect(details('Cockpit3')).toEqual({ problem: 'format', prefix: 'Cockpit3' });
+    expect(details('postgres')).toEqual({ problem: 'reserved', prefix: 'postgres' });
+  });
+
   it('refuses the reserved names and starts', () => {
     for (const bad of ['anon', 'authenticated', 'kolaybase', 'postgres', 'pg', 'service_role']) {
       expect(rolePrefixProblem(bad)).not.toBeNull();

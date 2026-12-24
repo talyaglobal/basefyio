@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Stripe डेटा नहीं लाया जा सका",
+  "title": "Stripe ओवरव्यू",
+  "intro": "सिर्फ़ basefyio ऑर्गनाइज़ेशन की बिल की गई आय, सब्सक्रिप्शन, चार्ज और इनवॉइस। यहाँ MRR वह है जो Stripe बिल करता है; ओवरव्यू प्लान की सूची कीमत दिखाता है।",
+  "otherProducts": "{count, plural, one {इस Stripe अकाउंट का {count} सब्सक्रिप्शन किसी basefyio ऑर्गनाइज़ेशन का नहीं है और छोड़ दिया गया है।} other {इस Stripe अकाउंट के {count} सब्सक्रिप्शन किसी basefyio ऑर्गनाइज़ेशन के नहीं हैं और छोड़ दिए गए हैं।}}",
+  "unavailable": "Stripe उपलब्ध नहीं है",
+  "notConfigured": "Stripe कॉन्फ़िगर नहीं है।",
+  "summary": {
+    "net": "शुद्ध आय",
+    "gross": "सकल",
+    "fees": "Stripe शुल्क",
+    "mrr": "MRR",
+    "active": "ऐक्टिव सब्स",
+    "pastDue": "बकाया",
+    "canceled": "रद्द",
+    "customers": "ग्राहक"
+  },
+  "chart": {
+    "title": "मासिक आय",
+    "gross": "सकल",
+    "net": "शुद्ध",
+    "fees": "शुल्क"
+  },
+  "subscriptions": {
+    "title": "ऐक्टिव सब्सक्रिप्शन ({count})",
+    "perMonth": "{amount}/माह",
+    "canceling": "रद्द हो रहा है"
+  },
+  "column": {
+    "organization": "ऑर्गनाइज़ेशन",
+    "customer": "ग्राहक",
+    "plan": "प्लान",
+    "amount": "राशि",
+    "status": "स्टेटस",
+    "periodEnd": "अवधि समाप्ति",
+    "date": "तारीख",
+    "description": "विवरण",
+    "invoice": "इनवॉइस",
+    "actions": "कार्रवाइयाँ"
+  },
+  "charges": {
+    "title": "हाल के चार्ज",
+    "refunded": "{amount} रिफ़ंड किया गया"
+  },
+  "invoices": {
+    "title": "हाल के इनवॉइस",
+    "view": "देखें"
+  }
+}

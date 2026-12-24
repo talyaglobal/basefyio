@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Copy, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import { FormSelect } from '@/components/ui/form-select';
+import { errorText } from '@/lib/i18n/error-text';
 
 // ── helpers ────────────────────────────────────────────────
 
@@ -248,6 +249,7 @@ function FilterReference({ columns }: { columns: ColumnInfo[] }) {
 
 export default function ApiExplorerPage() {
   const t = useTranslations('apiExplorer');
+  const tErrors = useTranslations('errors');
   const tCopy = useTranslations('common.copy');
   const copyLabelled = (text: string, label: string) => void copyText(text, tCopy('done', { label }));
   const { id: projectId } = useParams<{ id: string }>();
@@ -271,9 +273,9 @@ export default function ApiExplorerPage() {
         setConn(c);
         if (pub.length > 0) setSelected(pub[0].name);
       })
-      .catch((err) => toast.error(err.message))
+      .catch((err) => toast.error(errorText(err, tErrors)))
       .finally(() => setLoading(false));
-  }, [projectId]);
+  }, [projectId, tErrors]);
 
   useEffect(() => {
     if (!selected) return;

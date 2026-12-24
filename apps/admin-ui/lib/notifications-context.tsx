@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { api, type ApiNotification } from '@/lib/api';
+import { notificationText } from '@/lib/i18n/notification-text';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { getAccessToken, parseJwt } from '@/lib/auth';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
@@ -15,6 +17,8 @@ export type AppNotification = {
   type: AppNotificationType;
   title: string;
   message: string;
+  kind?: string | null;
+  params?: Record<string, unknown> | null;
   createdAt: number;
   href?: string;
   read: boolean;
@@ -61,6 +65,8 @@ function fromApi(n: ApiNotification): AppNotification {
     type: n.type as AppNotificationType,
     title: n.title,
     message: n.message,
+    kind: n.kind,
+    params: n.params,
     href: n.href ?? undefined,
     createdAt: new Date(n.createdAt).getTime(),
     read: !!n.readAt,
@@ -112,6 +118,18 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     void api.notifications.clear().catch(() => {});
   }, []);
 
+  // The list keeps what the API sent; its text is written when shown, so it follows a change of language.
+  const t = useTranslations('notifications');
+  const format = useFormatter();
+  const written = useCallback(
+    (n: AppNotification): AppNotification => ({
+      ...n,
+      ...notificationText(n, { t: t as unknown as (key: string) => string, list: (items) => format.list(items, { type: 'unit' }) }),
+    }),
+    [t, format],
+  );
+  const shown = useMemo(() => notifications.map(written), [notifications, written]);
+
   const showBrowserNotification = useCallback(
     (n: AppNotification) => {
       if (
@@ -123,8 +141,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const browserNotification = new Notification(n.title, {
-          body: n.message,
+        const { title, message } = written(n);
+        const browserNotification = new Notification(title, {
+          body: message,
           tag: `basefyio-${n.type}-${n.href ?? ''}`,
         });
         // Opening the browser notification is a real read.
@@ -137,7 +156,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         // Ignore browser notification errors; in-app feed still works.
       }
     },
-    [browserNotificationsEnabled, markRead],
+    [browserNotificationsEnabled, markRead, written],
   );
 
   // The API stores every bell notification when it is emitted; the browser only reads the list.
@@ -228,7 +247,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   return (
     <NotificationsContext.Provider
       value={{
-        notifications,
+        notifications: shown,
         unreadCount,
         permission,
         browserNotificationsEnabled,

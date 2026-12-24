@@ -16,6 +16,7 @@ import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { exactValueTypes } from '../../common/pg/exact-values';
 import { databaseCallFailed } from '../../common/pg/database-unavailable';
 import { escapeLike } from '../../common/utils/escape-like';
+import { coded } from '../../common/errors/coded';
 
 export interface TableInfo {
   name: string;
@@ -72,7 +73,7 @@ export function rowAddressMatch(address: unknown, qualified: string, from: numbe
       values: [full[1], full[2], full[3]],
     };
   }
-  if (!/^\(\d+,\d+\)$/.test(text)) throw new BadRequestException('Invalid row address');
+  if (!/^\(\d+,\d+\)$/.test(text)) throw new BadRequestException(coded('TABLE_ROW_ADDRESS_INVALID', 'Invalid row address'));
   // A page loaded before addresses named their table: good for the table itself, never for its partitions.
   return { sql: `tableoid = '${qualified}'::regclass AND ctid = $${from}::tid`, values: [text] };
 }
@@ -98,8 +99,8 @@ const EXACT_COUNT_MS = 8_000;
 const rowNotFound = (match: Record<string, unknown>) =>
   new NotFoundException(
     match._bf_ctid != null
-      ? 'Row not found: it was changed or removed after this page was loaded. Reload the table and try again.'
-      : 'Row not found',
+      ? coded('TABLE_ROW_GONE', 'Row not found: it was changed or removed after this page was loaded. Reload the table and try again.')
+      : coded('TABLE_ROW_NOT_FOUND', 'Row not found'),
   );
 
 @Injectable()
@@ -123,13 +124,13 @@ export class ProjectDataService {
       // effect of a read.
       where: { id: projectId, status: { in: ['ACTIVE', 'PAUSED'] } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new NotFoundException('Project not found');
+      if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
 
     const statementTimeoutMs =
@@ -617,16 +618,16 @@ export class ProjectDataService {
     columns: { name: string; type: string; nullable: boolean; isPrimary: boolean; isUnique?: boolean; defaultValue?: string }[],
   ) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
     // PostgreSQL cuts an identifier to 63 bytes without saying so: the table was
     // created under a shorter name than the one the caller then asked for.
     if (Buffer.byteLength(tableName) > 63) {
-      throw new BadRequestException('Table name must be at most 63 characters');
+      throw new BadRequestException(coded('TABLE_NAME_TOO_LONG', 'Table name must be at most 63 characters'));
     }
 
     if (!columns.length) {
-      throw new BadRequestException('At least one column is required');
+      throw new BadRequestException(coded('TABLE_COLUMNS_REQUIRED', 'At least one column is required'));
     }
 
     const ALLOWED_TYPES = [
@@ -644,13 +645,13 @@ export class ProjectDataService {
 
     const colDefs = columns.map((col) => {
       if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(col.name)) {
-        throw new BadRequestException(`Invalid column name: ${col.name}`);
+        throw new BadRequestException(coded('TABLE_COLUMN_NAME_INVALID', `Invalid column name: ${col.name}`, { column: col.name }));
       }
       if (Buffer.byteLength(col.name) > 63) {
-        throw new BadRequestException(`Column name must be at most 63 characters: ${col.name.slice(0, 20)}…`);
+        throw new BadRequestException(coded('TABLE_COLUMN_NAME_TOO_LONG', `Column name must be at most 63 characters: ${col.name.slice(0, 20)}…`, { column: col.name.slice(0, 20) }));
       }
       if (!ALLOWED_TYPES.includes(col.type)) {
-        throw new BadRequestException(`Unsupported column type: ${col.type}`);
+        throw new BadRequestException(coded('TABLE_COLUMN_TYPE_UNSUPPORTED', `Unsupported column type: ${col.type}`, { type: col.type }));
       }
 
       let def = `"${col.name}" ${col.type}`;
@@ -679,7 +680,7 @@ export class ProjectDataService {
 
     try {
       const clash = await tableNameClash(client, tableName);
-      if (clash) throw new ConflictException(clash);
+      if (clash) throw new ConflictException(coded('TABLE_NAME_USED_BY_COLLECTION', clash, { name: tableName }));
       await client.query(sql);
       return { message: `Table "${tableName}" created`, sql };
     } catch (err: any) {
@@ -693,7 +694,7 @@ export class ProjectDataService {
 
   async dropTable(projectId: string, ownerId: string | undefined, tableName: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
 
     const { pool } = await this.getProjectPool(projectId, ownerId);
@@ -704,7 +705,7 @@ export class ProjectDataService {
       return { message: `Table "${tableName}" dropped` };
     } catch (err: any) {
       // It used to answer "dropped" for a table that is not there, or is in another schema.
-      if (err?.code === '42P01') throw new NotFoundException(`Table "${tableName}" not found`);
+      if (err?.code === '42P01') throw new NotFoundException(coded('TABLE_NOT_FOUND', `Table "${tableName}" not found`, { table: tableName }));
       throw databaseCallFailed('Failed to drop table', err, true);
     } finally {
       client.release();
@@ -716,7 +717,7 @@ export class ProjectDataService {
     this.validateTableName(tableName);
     this.validateTableName(newName);
     if (Buffer.byteLength(newName) > 63) {
-      throw new BadRequestException('Table name must be at most 63 characters');
+      throw new BadRequestException(coded('TABLE_NAME_TOO_LONG', 'Table name must be at most 63 characters'));
     }
     if (newName === tableName) return { message: `Table "${tableName}" unchanged` };
 
@@ -726,8 +727,8 @@ export class ProjectDataService {
       await client.query(`ALTER TABLE "${tableName}" RENAME TO "${newName}"`);
       return { message: `Table "${tableName}" renamed to "${newName}"` };
     } catch (err: any) {
-      if (err?.code === '42P07') throw new BadRequestException(`A table named "${newName}" already exists`);
-      if (err?.code === '42P01') throw new BadRequestException(`Table "${tableName}" does not exist`);
+      if (err?.code === '42P07') throw new BadRequestException(coded('TABLE_EXISTS', `A table named "${newName}" already exists`, { table: newName }));
+      if (err?.code === '42P01') throw new BadRequestException(coded('TABLE_DOES_NOT_EXIST', `Table "${tableName}" does not exist`, { table: tableName }));
       throw databaseCallFailed('Failed to rename table', err, true);
     } finally {
       client.release();
@@ -749,7 +750,7 @@ export class ProjectDataService {
       const schema = await this.resolveSchema(client, tableName, schemaName);
       const qualified = `"${schema}"."${tableName}"`;
       const keys = Object.keys(data).filter((k) => k !== ROW_ADDRESS_COLUMN && data[k] !== undefined && data[k] !== '');
-      if (!keys.length) throw new BadRequestException('No data provided');
+      if (!keys.length) throw new BadRequestException(coded('TABLE_NO_DATA', 'No data provided'));
       for (const k of keys) this.validateColumnName(k);
 
       const cols = keys.map((k) => `"${k}"`).join(', ');
@@ -796,7 +797,7 @@ export class ProjectDataService {
       const qualified = `"${schema}"."${tableName}"`;
       // The row address only identifies a row (in pkWhere); it is never a value to write.
       const setCols = Object.keys(data).filter((k) => k !== ROW_ADDRESS_COLUMN);
-      if (!setCols.length) throw new BadRequestException('No data to update');
+      if (!setCols.length) throw new BadRequestException(coded('TABLE_NOTHING_TO_UPDATE', 'No data to update'));
       for (const k of setCols) this.validateColumnName(k);
 
       let paramIdx = 1;
@@ -810,7 +811,7 @@ export class ProjectDataService {
       // on its own and numbers them from $1.
       if (pkWhere._bf_ctid == null) {
         const whereCols = Object.keys(pkWhere);
-        if (!whereCols.length) throw new BadRequestException('No primary key provided');
+        if (!whereCols.length) throw new BadRequestException(coded('TABLE_PRIMARY_KEY_MISSING', 'No primary key provided'));
         for (const k of whereCols) this.validateColumnName(k);
       }
       const buildWhere = (from: number) =>
@@ -840,7 +841,7 @@ export class ProjectDataService {
           const exists = await client.query(`SELECT 1 FROM ${qualified} WHERE ${buildWhere(1).sql} LIMIT 1`, whereValues);
           if (exists.rowCount) {
             throw new ConflictException(
-              'This row was changed by someone else since you opened it. Reload the row and apply your edit again.',
+              coded('TABLE_ROW_CHANGED', 'This row was changed by someone else since you opened it. Reload the row and apply your edit again.'),
             );
           }
         }
@@ -883,7 +884,7 @@ export class ProjectDataService {
         result = await client.query(`DELETE FROM ${qualified} WHERE ${sql} RETURNING *`, values);
       } else {
         const whereCols = Object.keys(pkWhere);
-        if (!whereCols.length) throw new BadRequestException('No row identifier provided');
+        if (!whereCols.length) throw new BadRequestException(coded('TABLE_ROW_IDENTIFIER_MISSING', 'No row identifier provided'));
         for (const k of whereCols) this.validateColumnName(k);
         const { sql, values } = columnMatch(pkWhere, 1);
 
@@ -930,13 +931,13 @@ export class ProjectDataService {
     batchesRun?: number;
   }> {
     if (!Array.isArray(keyColumns) || keyColumns.length === 0) {
-      throw new BadRequestException('Provide at least one key column');
+      throw new BadRequestException(coded('TABLE_KEY_COLUMN_REQUIRED', 'Provide at least one key column'));
     }
     if (keyColumns.length > 24) {
-      throw new BadRequestException('At most 24 key columns');
+      throw new BadRequestException(coded('TABLE_KEY_COLUMN_LIMIT', 'At most 24 key columns'));
     }
     if (new Set(keyColumns).size !== keyColumns.length) {
-      throw new BadRequestException('Duplicate column names in key set');
+      throw new BadRequestException(coded('TABLE_KEY_COLUMN_DUPLICATE', 'Duplicate column names in key set'));
     }
     for (const c of keyColumns) {
       this.validateColumnName(c);
@@ -1086,17 +1087,17 @@ export class ProjectDataService {
 
     if (schemaName !== undefined && schemaName !== null && schemaName !== '') {
       if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schemaName)) {
-        throw new BadRequestException('Invalid schema name');
+        throw new BadRequestException(coded('TABLE_SCHEMA_INVALID', 'Invalid schema name'));
       }
       if (['pg_catalog', 'information_schema'].includes(schemaName)) {
-        throw new BadRequestException('System schemas are not addressable');
+        throw new BadRequestException(coded('TABLE_SCHEMA_RESERVED', 'System schemas are not addressable'));
       }
       const exists = await client.query(
         `SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname = $1 AND tablename = $2`,
         [schemaName, tableName],
       );
       if (exists.rowCount === 0) {
-        throw new NotFoundException(`Table "${schemaName}"."${tableName}" not found`);
+        throw new NotFoundException(coded('TABLE_NOT_FOUND_IN_SCHEMA', `Table "${schemaName}"."${tableName}" not found`, { schema: schemaName, table: tableName }));
       }
       return schemaName;
     }
@@ -1108,13 +1109,13 @@ export class ProjectDataService {
       [tableName],
     );
     if (lookup.rowCount === 0) {
-      throw new NotFoundException(`Table "${tableName}" not found`);
+      throw new NotFoundException(coded('TABLE_NOT_FOUND', `Table "${tableName}" not found`, { table: tableName }));
     }
     if ((lookup.rowCount ?? 0) > 1) {
       const schemas = lookup.rows.map((r) => r.schemaname).join(', ');
       throw new BadRequestException(
-        `Table "${tableName}" exists in multiple schemas (${schemas}). ` +
-          `Pass ?schema= to disambiguate.`,
+        coded('TABLE_AMBIGUOUS', `Table "${tableName}" exists in multiple schemas (${schemas}). ` +
+          `Pass ?schema= to disambiguate.`, { table: tableName, schemas }),
       );
     }
     return lookup.rows[0].schemaname;
@@ -1122,13 +1123,13 @@ export class ProjectDataService {
 
   private validateTableName(name: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
   }
 
   private validateColumnName(name: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new BadRequestException(`Invalid column name: ${name}`);
+      throw new BadRequestException(coded('TABLE_COLUMN_NAME_INVALID', `Invalid column name: ${name}`, { column: name }));
     }
   }
 
@@ -1144,7 +1145,7 @@ export class ProjectDataService {
       'bytea',
     ];
     if (!ALLOWED_TYPES.includes(type)) {
-      throw new BadRequestException(`Unsupported column type: ${type}`);
+      throw new BadRequestException(coded('TABLE_COLUMN_TYPE_UNSUPPORTED', `Unsupported column type: ${type}`, { type }));
     }
   }
 

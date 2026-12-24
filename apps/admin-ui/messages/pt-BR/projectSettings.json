@@ -79,7 +79,7 @@
     "name": "Nome do projeto",
     "description": "Descrição",
     "optional": "Opcional",
-    "needsRole": "Para alterar o nome ou a descrição, é preciso ter o papel de Proprietário ou Admin, ou ter criado o projeto."
+    "needsRole": "Para alterar o nome ou a descrição, é preciso ter a função Proprietário ou Admin, ou ter criado o projeto."
   },
   "organization": {
     "title": "Organização",

@@ -141,6 +141,6 @@
     "root": "Root: <code>{first}</code> atau <code>{second}</code>",
     "operators": "<code>{method}</code> — operator: <code>{operators}</code> dan logika <code>{logical}</code>",
     "either": "<code>{first}</code> atau <code>{second}</code>",
-    "dotted": "Gunakan path bertitik untuk isian bersarang: <code>{example}</code>"
+    "dotted": "Gunakan path bertitik untuk field bersarang: <code>{example}</code>"
   }
 }

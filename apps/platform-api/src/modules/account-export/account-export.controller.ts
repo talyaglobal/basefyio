@@ -16,12 +16,12 @@ export class RequestAccountExportDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^\d{6,8}$/, { message: 'code must be the 6 to 8 digit code from your authenticator' })
+  @Matches(/^\d{6,8}$/, { message: 'code must be the 6 to 8 digit code from your authenticator', context: { code: 'AUTHENTICATOR_CODE_FORMAT' } })
   code?: string;
 
   @IsOptional()
   @IsString()
-  @Matches(/^\d{6}$/, { message: 'emailCode must be the 6 digit code from the e-mail' })
+  @Matches(/^\d{6}$/, { message: 'emailCode must be the 6 digit code from the e-mail', context: { code: 'EMAIL_CODE_FORMAT' } })
   emailCode?: string;
 }
 

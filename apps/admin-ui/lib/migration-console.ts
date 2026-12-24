@@ -63,9 +63,21 @@ export function redactSecrets(text: string, secrets: readonly (string | null | u
 export const SOURCE_CONNECT_FAILED =
   'Could not connect to the server. Check the address, that it accepts connections from basefyio, and its certificate.';
 
-/** True for that one failure: the screen then adds the certificate line. The text compared is the server's. */
+/** True for the server's own text of that one failure. A translated text never matches: ask `sourceFailureOf`. */
 export function isConnectFailure(message: string | null | undefined): boolean {
   return typeof message === 'string' && message.includes(SOURCE_CONNECT_FAILED);
+}
+
+/** A failed connection test or start: the text the form shows, and whether it is that one failure. */
+export interface SourceFailure {
+  text: string;
+  connect: boolean;
+}
+
+/** `text` is what the person reads, in their language; what failed is decided from the error (its text for an API without codes). */
+export function sourceFailureOf(err: unknown, text: string): SourceFailure {
+  const { code, message } = (err ?? {}) as { code?: unknown; message?: unknown };
+  return { text, connect: code === 'SOURCE_CONNECT_FAILED' || (typeof message === 'string' && isConnectFailure(message)) };
 }
 
 /** The host of a source URL, never its path, query or credentials. */

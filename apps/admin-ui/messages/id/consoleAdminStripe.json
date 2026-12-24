@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Gagal mengambil data Stripe",
+  "title": "Ringkasan Stripe",
+  "intro": "Pendapatan yang ditagih, langganan, charge, dan tagihan hanya untuk organisasi basefyio. MRR di sini adalah yang ditagih Stripe; Ringkasan menampilkan harga daftar paket.",
+  "otherProducts": "{count, plural, other {{count} langganan di akun Stripe ini bukan milik organisasi basefyio mana pun dan tidak disertakan.}}",
+  "unavailable": "Stripe tidak tersedia",
+  "notConfigured": "Stripe belum dikonfigurasi.",
+  "summary": {
+    "net": "Pendapatan Bersih",
+    "gross": "Kotor",
+    "fees": "Biaya Stripe",
+    "mrr": "MRR",
+    "active": "Langganan Aktif",
+    "pastDue": "Menunggak",
+    "canceled": "Dibatalkan",
+    "customers": "Pelanggan"
+  },
+  "chart": {
+    "title": "Pendapatan Bulanan",
+    "gross": "Kotor",
+    "net": "Bersih",
+    "fees": "Biaya"
+  },
+  "subscriptions": {
+    "title": "Langganan Aktif ({count})",
+    "perMonth": "{amount}/bln",
+    "canceling": "akan berakhir"
+  },
+  "column": {
+    "organization": "Organisasi",
+    "customer": "Pelanggan",
+    "plan": "Paket",
+    "amount": "Jumlah",
+    "status": "Status",
+    "periodEnd": "Akhir Periode",
+    "date": "Tanggal",
+    "description": "Deskripsi",
+    "invoice": "Tagihan",
+    "actions": "Tindakan"
+  },
+  "charges": {
+    "title": "Charge Terbaru",
+    "refunded": "dikembalikan {amount}"
+  },
+  "invoices": {
+    "title": "Tagihan Terbaru",
+    "view": "Lihat"
+  }
+}

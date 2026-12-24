@@ -35,6 +35,8 @@ import {
 } from './backups/backup-crypto';
 import { RedisService } from '../redis/redis.service';
 import { acquireRestoreLease, restoreLeaseKey } from './restore-lease';
+import { coded } from '../../common/errors/coded';
+import { withJobTextCodes } from '../../common/text-codes/text-codes';
 
 const EXPORT_BUCKET = 'bf-platform-exports';
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -88,7 +90,7 @@ export class ProjectExportService {
       select: { id: true, slug: true, status: true },
     });
     if (!project || project.status === 'DELETED') {
-      throw new NotFoundException('Project not found');
+      throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
 
     const loaded = await this.projectsService.findOne(projectId, userId);
@@ -97,13 +99,14 @@ export class ProjectExportService {
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: loaded.teamId, userId } },
     });
-    if (!membership) throw new ForbiddenException('Not a member of this team');
+    if (!membership) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     await requireProjectAdmin(this.prisma, this.logger, {
       teamId: loaded.teamId,
       userId,
       role: membership.role,
       createdBy: (loaded as { createdBy?: string | null }).createdBy ?? null,
       action: 'Exporting a whole project',
+      actionId: 'export',
     });
 
     // Some production Redis/BullMQ setups can keep a queue paused after restarts.
@@ -159,7 +162,7 @@ export class ProjectExportService {
 
     const data = job.data as ExportJobData;
     if (data.projectId !== projectId) {
-      throw new ForbiddenException('Export job does not belong to this project');
+      throw new ForbiddenException(coded('EXPORT_OTHER_PROJECT', 'Export job does not belong to this project'));
     }
 
     const state = await job.getState();
@@ -167,14 +170,14 @@ export class ProjectExportService {
     // Manual exports are deleted 24 hours after they were made (hourly sweep), while the
     // job record can outlive the file for a while: say whether the file can still be downloaded.
     const fileAvailable = result?.bucket && result?.objectKey ? await this.exportFileExists(result) : false;
-    return {
+    return withJobTextCodes({
       id: job.id,
       state,
       progress: job.progress,
       result,
       fileAvailable,
       failedReason: state === 'failed' ? job.failedReason : undefined,
-    };
+    });
   }
 
   private async exportFileExists(result: ExportJobResult): Promise<boolean> {
@@ -191,23 +194,23 @@ export class ProjectExportService {
     const job = await this.exportQueue.getJob(jobId);
     if (!job) {
       throw new NotFoundException(
-        'Export job not found. Manual exports are kept for 24 hours and then removed; start a new export.',
+        coded('EXPORT_NOT_FOUND', 'Export job not found. Manual exports are kept for 24 hours and then removed; start a new export.'),
       );
     }
 
     const data = job.data as ExportJobData;
     if (data.projectId !== projectId) {
-      throw new ForbiddenException('Export job does not belong to this project');
+      throw new ForbiddenException(coded('EXPORT_OTHER_PROJECT', 'Export job does not belong to this project'));
     }
 
     const state = await job.getState();
     if (state !== 'completed') {
-      throw new ForbiddenException('Export is not completed yet');
+      throw new ForbiddenException(coded('EXPORT_NOT_COMPLETED', 'Export is not completed yet'));
     }
 
     const result = job.returnvalue as ExportJobResult | undefined;
     if (!result?.bucket || !result?.objectKey) {
-      throw new NotFoundException('Export file not found');
+      throw new NotFoundException(coded('EXPORT_FILE_NOT_FOUND', 'Export file not found'));
     }
 
     let file: Awaited<ReturnType<StorageService['getPlatformObject']>>;
@@ -217,11 +220,11 @@ export class ProjectExportService {
       if (isMissingObject(err)) {
         // The job record outlives the file: the hourly sweep removes manual exports after 24 hours.
         throw new GoneException(
-          'This export file has expired. Manual exports are kept for 24 hours and then removed; start a new export.',
+          coded('EXPORT_EXPIRED', 'This export file has expired. Manual exports are kept for 24 hours and then removed; start a new export.'),
         );
       }
       this.logger.error(`Export download failed for job ${jobId}: ${(err as Error)?.message}`);
-      throw new ServiceUnavailableException('The export file cannot be read right now. Please try again shortly.');
+      throw new ServiceUnavailableException(coded('ACCOUNT_EXPORT_UNREADABLE', 'The export file cannot be read right now. Please try again shortly.'));
     }
     return {
       ...file,
@@ -282,17 +285,17 @@ export class ProjectExportService {
     await this.projectsService.findOne(projectId, userId);
     const key = objectKey?.trim();
     if (!key?.startsWith(`${projectId}/`) || key.includes('..')) {
-      throw new ForbiddenException('Backup does not belong to this project');
+      throw new ForbiddenException(coded('BACKUP_OTHER_PROJECT', 'Backup does not belong to this project'));
     }
     const bucket = kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;
     const file = await this.storage.getPlatformObject(bucket, key).catch(() => {
-      throw new NotFoundException('Backup not found');
+      throw new NotFoundException(coded('BACKUP_NOT_FOUND', 'Backup not found'));
     });
     let stream: Readable = file.stream;
     let size: number | undefined = file.stat?.size;
     if (key.endsWith(ENCRYPTED_SUFFIX)) {
       const secret = getBackupKey();
-      if (!secret) throw new BadRequestException('This backup is encrypted and cannot be decrypted right now. Please contact support.');
+      if (!secret) throw new BadRequestException(coded('BACKUP_ENCRYPTED', 'This backup is encrypted and cannot be decrypted right now. Please contact support.'));
       const decrypt = createDecryptStream(secret);
       file.stream.on('error', (err) => decrypt.destroy(err));
       decrypt.once('close', () => file.stream.destroy());
@@ -312,7 +315,7 @@ export class ProjectExportService {
     const project = await this.projectsService.findOne(projectId, userId);
     const key = objectKey?.trim();
     if (!key?.startsWith(`${projectId}/`) || key.includes('..')) {
-      throw new ForbiddenException('Backup does not belong to this project');
+      throw new ForbiddenException(coded('BACKUP_OTHER_PROJECT', 'Backup does not belong to this project'));
     }
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
@@ -322,10 +325,10 @@ export class ProjectExportService {
       (membership.role !== 'OWNER' &&
         !(await grantedByRole(this.prisma, project.teamId, membership.role, 'canDeleteProjects')))
     ) {
-      throw new ForbiddenException('Only members who may delete projects can delete backups');
+      throw new ForbiddenException(coded('BACKUP_DELETE_ROLE', 'Only members who may delete projects can delete backups'));
     }
     const exists = (await this.storage.listPlatformObjects(EXPORT_BUCKET, key)).some((o) => o.name === key);
-    if (!exists) throw new NotFoundException('Backup not found');
+    if (!exists) throw new NotFoundException(coded('BACKUP_NOT_FOUND', 'Backup not found'));
     await this.storage.removePlatformObject(EXPORT_BUCKET, key);
     await this.activity.append(projectId, {
       userId,
@@ -351,7 +354,7 @@ export class ProjectExportService {
     await this.projectsService.findOne(projectId, userId);
     const objectKey = body.objectKey?.trim();
     if (!objectKey?.startsWith(`${projectId}/`) || objectKey.includes('..')) {
-      throw new ForbiddenException('Backup does not belong to this project');
+      throw new ForbiddenException(coded('BACKUP_OTHER_PROJECT', 'Backup does not belong to this project'));
     }
     const bucket = body.kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;
     // The target project is authorised (the same check the import runs) before its restore lock is
@@ -371,8 +374,8 @@ export class ProjectExportService {
     const busy = () =>
       new ConflictException(
         body.existingProjectId?.trim()
-          ? 'A restore into this project is already running. Wait for it to finish before starting another one.'
-          : 'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.',
+          ? coded('RESTORE_INTO_PROJECT_RUNNING', 'A restore into this project is already running. Wait for it to finish before starting another one.')
+          : coded('BACKUP_RESTORE_RUNNING', 'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.'),
       );
     if (this.restoresRunning.has(runKey)) throw busy();
     this.restoresRunning.add(runKey);
@@ -404,7 +407,7 @@ export class ProjectExportService {
       const key = getBackupKey();
       if (!key) {
         throw new BadRequestException(
-          'This backup is encrypted and cannot be decrypted right now. Please contact support.',
+          coded('BACKUP_ENCRYPTED', 'This backup is encrypted and cannot be decrypted right now. Please contact support.'),
         );
       }
       const decrypt = createDecryptStream(key);

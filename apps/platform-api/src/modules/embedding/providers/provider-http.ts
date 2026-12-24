@@ -9,6 +9,7 @@ import {
   kindForStatus,
 } from './embedding-provider';
 import { isPrivateHost } from './provider-registry';
+import { coded } from '../../../common/errors/coded';
 
 /**
  * Retry policy for transient failures (HTTP 429 and 5xx). Honors `Retry-After`
@@ -230,17 +231,17 @@ export function validateProjectBaseUrl(baseUrl: string, allowPrivate: boolean): 
   try {
     url = new URL(baseUrl);
   } catch {
-    throw new BadRequestException('baseUrl must be an absolute http(s) URL');
+    throw new BadRequestException(coded('EMBEDDING_BASE_URL_INVALID', 'baseUrl must be an absolute http(s) URL'));
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new BadRequestException('baseUrl must be an absolute http(s) URL');
+    throw new BadRequestException(coded('EMBEDDING_BASE_URL_INVALID', 'baseUrl must be an absolute http(s) URL'));
   }
   if (url.username || url.password) {
-    throw new BadRequestException('baseUrl must not carry credentials; use the API key field');
+    throw new BadRequestException(coded('EMBEDDING_BASE_URL_CREDENTIALS', 'baseUrl must not carry credentials; use the API key field'));
   }
   if (!allowPrivate && (url.protocol !== 'https:' || isPrivateHost(baseUrl))) {
     throw new BadRequestException(
-      'Private and plain-http endpoints are not allowed. Use a public https URL.',
+      coded('EMBEDDING_BASE_URL_PRIVATE', 'Private and plain-http endpoints are not allowed. Use a public https URL.'),
     );
   }
 }

@@ -12,7 +12,7 @@
  */
 import type { Translator } from '@/lib/i18n/translator';
 import { certificateLine, type ConsoleEntry, type ConsoleTranslator } from './migration-console';
-import type { DatabaseListResult, ListedDatabase } from './types';
+import type { DatabaseListResult, ListedDatabase, TextCodes } from './types';
 
 /** The sources whose server can list its databases. PocketBase has one database; Firestore and Supabase have none to pick. */
 export type DatabaseListSource = 'postgres' | 'mysql' | 'mssql' | 'mongodb' | 'couchbase' | 'appwrite';
@@ -25,6 +25,7 @@ export interface DatabaseChoice {
   moreDatabases: boolean;
   databaseLimit: number;
   warnings: string[];
+  textCodes?: TextCodes;
   /** The database picked from the list; null while the list waits for a choice (Appwrite: all databases). */
   picked: string | null;
   /** The databases ticked for a run over several (every listing source but Appwrite); see lib/migration-batch.ts. */
@@ -98,6 +99,7 @@ export function listChoice(source: DatabaseListSource, result: DatabaseListResul
     moreDatabases: result.moreDatabases === true,
     databaseLimit: limit,
     warnings: Array.isArray(result.warnings) ? result.warnings.filter((w) => typeof w === 'string') : [],
+    ...(result.textCodes ? { textCodes: result.textCodes } : {}),
     picked: null,
     pickedMany: [],
     allowAll: false,

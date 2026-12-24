@@ -11,7 +11,7 @@ import { ImportFileError, readDocument, type DocumentRequest } from './file-pars
 export type DocumentMessage =
   | { kind: 'ready'; headers: string[]; total: number; encoding?: string }
   | { kind: 'rows'; rows: unknown[][] }
-  | { kind: 'error'; message: string; fileProblem: boolean };
+  | { kind: 'error'; message: string; code?: string; details?: Record<string, unknown>; fileProblem: boolean };
 
 const send = (m: DocumentMessage) => void process.send!(m);
 
@@ -37,4 +37,10 @@ async function main(): Promise<void> {
 }
 
 process.on('disconnect', () => process.exit(0)); // the API is gone, nobody reads the answer
-main().catch((err) => send({ kind: 'error', message: err?.message ?? String(err), fileProblem: err instanceof ImportFileError }));
+main().catch((err) =>
+  send(
+    err instanceof ImportFileError
+      ? { kind: 'error', message: err.message, code: err.refusal.code, details: err.refusal.details, fileProblem: true }
+      : { kind: 'error', message: err?.message ?? String(err), fileProblem: false },
+  ),
+);

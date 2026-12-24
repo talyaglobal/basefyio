@@ -100,8 +100,8 @@
   "save": "Änderungen speichern",
   "transfer": {
     "confirmTitle": "Projekt in ein anderes Team verschieben",
-    "confirmText": "Dieses Projekt nach \"{team}\" verschieben? Teammitglieder dort erhalten Zugriff; nur der aktuelle Teambesitzer darf das.",
-    "confirmNoName": "Dieses Projekt in „das ausgewählte Team“ verschieben? Teammitglieder dort erhalten Zugriff; nur der aktuelle Teambesitzer darf das.",
+    "confirmText": "Dieses Projekt nach \"{team}\" verschieben? Teammitglieder dort erhalten Zugriff; nur der aktuelle Team-Eigentümer darf das.",
+    "confirmNoName": "Dieses Projekt in „das ausgewählte Team“ verschieben? Teammitglieder dort erhalten Zugriff; nur der aktuelle Team-Eigentümer darf das.",
     "confirm": "Projekt verschieben",
     "moved": "Projekt in das neue Team verschoben",
     "failed": "Projekt konnte nicht verschoben werden",

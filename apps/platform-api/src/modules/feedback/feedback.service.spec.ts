@@ -100,7 +100,7 @@ describe('awaiting reply', () => {
   it('lets only staff set it', async () => {
     const { service } = make({ id: 'f', userId: 'rep', deletedAt: null, status: 'OPEN' });
     (service as any).prisma.user.findUnique.mockResolvedValue({ role: 'USER' });
-    await expect(service.updateStatus('rep', 'f', 'AWAITING_REPLY' as any)).rejects.toThrow(/only mark your own feedback/);
+    await expect(service.updateStatus('rep', 'f', 'AWAITING_REPLY' as any)).rejects.toThrow(/Only the basefyio team can set another status/);
   });
 
   it('lists lastCommentByUserId with each row', async () => {

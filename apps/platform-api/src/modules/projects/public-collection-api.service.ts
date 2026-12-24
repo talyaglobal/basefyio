@@ -23,6 +23,7 @@ import { mapRestError } from './pg-error.util';
 import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { projectDbPassword } from '../../common/pg/project-password';
+import { coded } from '../../common/errors/coded';
 
 const NOSQL_SCHEMA = 'nosql';
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -87,7 +88,7 @@ export function assertDocumentBodies(body: unknown): Record<string, unknown>[] {
   }
   for (const d of docs) {
     if (d === null || typeof d !== 'object' || Array.isArray(d)) {
-      throw new BadRequestException('Each document must be a JSON object');
+      throw new BadRequestException(coded('COLLECTION_DOCUMENT_NOT_OBJECT', 'Each document must be a JSON object'));
     }
   }
   return docs as Record<string, unknown>[];
@@ -239,7 +240,7 @@ export class PublicCollectionApiService {
       where: { id: projectId, status: 'ACTIVE' },
       select: { dbHost: true, dbPort: true, dbUser: true, dbPassword: true, dbName: true },
     });
-    if (!project) throw new ForbiddenException('Project not found or inactive');
+    if (!project) throw new ForbiddenException(coded('PROJECT_NOT_ACTIVE', 'Project not found or inactive'));
 
     const pool = new Pool({
       host: project.dbHost,
@@ -376,7 +377,7 @@ export class PublicCollectionApiService {
 
   /** A malformed id cannot exist: 404, not the Postgres uuid parse error. */
   private assertDocumentId(docId: string): void {
-    if (!UUID_RE.test(docId)) throw new NotFoundException(`Document "${docId}" not found`);
+    if (!UUID_RE.test(docId)) throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
   }
 
   async findDocuments(
@@ -508,7 +509,7 @@ export class PublicCollectionApiService {
         [docId],
       );
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
       return result.rows[0];
     });
@@ -538,7 +539,7 @@ export class PublicCollectionApiService {
         returnRepresentation,
       );
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
       return { rows: result.rows, rowCount: result.rowCount, ...(result.returned ? {} : { readBack: [docId] }) };
     });
@@ -570,7 +571,7 @@ export class PublicCollectionApiService {
         returnRepresentation,
       );
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
       return { rows: result.rows, rowCount: result.rowCount, ...(result.returned ? {} : { readBack: [docId] }) };
     });
@@ -596,7 +597,7 @@ export class PublicCollectionApiService {
         returnRepresentation,
       );
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
       return { rows: result.rows, rowCount: result.rowCount, ...(result.returned ? {} : { readBack: [docId] }) };
     });

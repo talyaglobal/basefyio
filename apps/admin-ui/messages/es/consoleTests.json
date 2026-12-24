@@ -1,0 +1,53 @@
+{
+  "title": "Pruebas",
+  "description": "Comprobaciones planificadas por sprint y todas las ejecuciones de pruebas registradas. Se actualiza cada 30 segundos.",
+  "refresh": "Actualizar",
+  "loadFailed": "No se pudieron cargar los resultados de las pruebas",
+  "status": {
+    "passed": "Superada",
+    "fixed": "Corregida",
+    "failed": "Fallida",
+    "running": "En curso",
+    "blocked": "Bloqueada",
+    "planned": "Planificada"
+  },
+  "stats": {
+    "lastRun": "Última ejecución",
+    "noneYet": "Ninguna todavía",
+    "skipped": "{count, plural, one {# prueba omitida} many {# de pruebas omitidas} other {# pruebas omitidas}}",
+    "version": "Versión {version}",
+    "plannedDone": "Comprobaciones planificadas hechas",
+    "sprints": "{count, plural, one {# sprint} many {# de sprints} other {# sprints}}"
+  },
+  "runs": {
+    "title": "Ejecuciones",
+    "description": "Las más recientes primero. Abre una ejecución para ver sus suites y fallos.",
+    "empty": "Todavía no se ha registrado ninguna ejecución.",
+    "caption": "Ejecuciones de pruebas",
+    "loadFailed": "No se pudo cargar esta ejecución"
+  },
+  "columns": {
+    "run": "Ejecución",
+    "result": "Resultado",
+    "where": "Dónde",
+    "passed": "Superadas",
+    "failed": "Fallidas",
+    "skipped": "Omitidas",
+    "took": "Duración",
+    "started": "Inicio",
+    "check": "Comprobación",
+    "area": "Área",
+    "proves": "Qué demuestra",
+    "status": "Estado"
+  },
+  "sprint": {
+    "progress": "{done} de {total} hechas",
+    "progressFailed": "{done} de {total} hechas, {failed} fallidas"
+  },
+  "suiteSummary": "{passed, plural, one {# superada} many {# de superadas} other {# superadas}}, {failed, plural, one {# fallida} many {# de fallidas} other {# fallidas}}, {skipped, plural, one {# omitida} many {# de omitidas} other {# omitidas}} · {duration}",
+  "flaky": "Superada al segundo intento: {name}",
+  "duration": {
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} min {seconds} s"
+  }
+}

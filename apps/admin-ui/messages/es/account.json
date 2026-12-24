@@ -100,8 +100,8 @@
   "password": {
     "title": "Cambiar contraseña",
     "forced": "Un administrador ha restablecido tu contraseña. Debes definir una nueva para continuar.",
-    "rulesWithCurrent": "Introduce tu contraseña actual y define una nueva (mínimo 8 caracteres, con mayúscula, minúscula, número y carácter especial).",
-    "rules": "Define una contraseña nueva (mínimo 8 caracteres, con mayúscula, minúscula, número y carácter especial).",
+    "rulesWithCurrent": "Introduce tu contraseña actual y define una nueva (mínimo 8 caracteres, con mayúscula, minúscula, número y signo de puntuación).",
+    "rules": "Define una contraseña nueva (mínimo 8 caracteres, con mayúscula, minúscula, número y signo de puntuación).",
     "current": "Contraseña actual",
     "currentPlaceholder": "Introduce la contraseña actual",
     "showCurrent": "Mostrar la contraseña actual",
@@ -109,7 +109,7 @@
     "totp": "Código de autenticación",
     "totpPlaceholder": "Código de 6 dígitos",
     "new": "Contraseña nueva",
-    "newPlaceholder": "Mín. 8 caracteres + mayúscula, minúscula, número y especial",
+    "newPlaceholder": "Mín. 8 caracteres + mayúscula, minúscula, número y signo de puntuación",
     "showNew": "Mostrar la contraseña nueva",
     "hideNew": "Ocultar la contraseña nueva",
     "confirm": "Confirmar contraseña nueva",
@@ -121,7 +121,7 @@
     "external": "En esta cuenta se inicia sesión con {provider}. El cambio de contraseña está desactivado.",
     "enterCurrent": "Introduce tu contraseña actual",
     "enterTotp": "Introduce el código de tu app de autenticación",
-    "tooShort": "La contraseña debe tener al menos 8 caracteres e incluir mayúscula, minúscula, número y carácter especial.",
+    "tooShort": "La contraseña debe tener al menos 8 caracteres e incluir mayúscula, minúscula, número y signo de puntuación.",
     "changed": "Contraseña cambiada",
     "changedAll": "Contraseña cambiada. Se ha cerrado la sesión en tus demás dispositivos.",
     "failed": "No se pudo cambiar la contraseña"

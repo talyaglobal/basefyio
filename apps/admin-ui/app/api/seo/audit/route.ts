@@ -16,7 +16,7 @@ export const maxDuration = 60;
 async function requireRoot(request: NextRequest): Promise<NextResponse | null> {
   const auth = request.headers.get('authorization');
   if (!auth?.startsWith('Bearer ')) {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ message: 'Unauthorized', code: 'SEO_AUDIT_UNAUTHORIZED' }, { status: 401 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
   try {
     const res = await fetch(`${BACKEND_URL}/api/auth/profile`, {
@@ -24,15 +24,15 @@ async function requireRoot(request: NextRequest): Promise<NextResponse | null> {
       cache: 'no-store',
     });
     if (!res.ok) {
-      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ message: 'Unauthorized', code: 'SEO_AUDIT_UNAUTHORIZED' }, { status: 401 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
     }
     const profile = (await res.json()) as { role?: string };
     if (profile.role !== 'ROOT') {
-      return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ message: 'Forbidden', code: 'SEO_AUDIT_FORBIDDEN' }, { status: 403 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
     }
     return null;
   } catch {
-    return NextResponse.json({ message: 'Could not verify session' }, { status: 503 });
+    return NextResponse.json({ message: 'Could not verify session', code: 'SEO_AUDIT_SESSION_UNVERIFIED' }, { status: 503 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 }
 
@@ -44,9 +44,8 @@ export async function GET(request: NextRequest) {
     const result = await runSeoAudit(SITE_URL);
     return NextResponse.json(result);
   } catch (err) {
-    return NextResponse.json(
-      { message: err instanceof Error ? err.message : 'Audit failed' },
-      { status: 500 },
-    );
+    // The audit's own sentence has no code: it is shown as it is.
+    if (err instanceof Error) return NextResponse.json({ message: err.message }, { status: 500 });
+    return NextResponse.json({ message: 'Audit failed', code: 'SEO_AUDIT_FAILED' }, { status: 500 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 }

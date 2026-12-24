@@ -1,0 +1,18 @@
+{
+  "title": "Functions is the product feature (serverless functions); name it as the dashboard's Functions page does.",
+  "severity": "Badge: how serious an abuse signal is.",
+  "decision": "Badge: whether the egress proxy let the outbound connection through (verbs).",
+  "stats.open": "State of the kill switch: calls are let through.",
+  "stats.closed": "State of the kill switch: calls are blocked.",
+  "stats.inflight": "Calls running at this moment on this server instance.",
+  "suspend.action": "Button (verb).",
+  "suspend.doneLater": "A sweep is a periodic cleanup job.",
+  "lift.action": "Button (verb): end the suspension.",
+  "newProjects.onDescription": "GA: general availability. The script path stays.",
+  "signals.platform": "Shown when a signal belongs to no project or account.",
+  "consumers.compute": "Column (noun): compute time used.",
+  "consumers.freeShare": "After a plan name, in brackets: counts against the shared Free allowance.",
+  "egress.title": "Egress: outbound network connections made by functions.",
+  "egress.host": "Network host name.",
+  "egress.noToken": "A connection that carried no project token."
+}

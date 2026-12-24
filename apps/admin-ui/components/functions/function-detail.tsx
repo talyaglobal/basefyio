@@ -26,6 +26,7 @@ import { VersionsTab } from './versions-tab';
 import { SchedulesTab } from './schedules-tab';
 import { TriggersTab } from './triggers-tab';
 import { SecretsPanel } from './secrets-panel';
+import { errorText } from '@/lib/i18n/error-text';
 
 export function FunctionDetail({ projectId, slug }: { projectId: string; slug: string }) {
   const capability = useFunctionsCapability(projectId);
@@ -37,8 +38,9 @@ export function FunctionDetail({ projectId, slug }: { projectId: string; slug: s
 function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
   const router = useRouter();
   const t = useTranslations('functions.detail');
+  const tErrors = useTranslations('errors');
   const [fn, setFn] = useState<EdgeFunction | null>(null);
-  const [error, setError] = useState<{ status?: number; message: string } | null>(null);
+  const [error, setError] = useState<{ status?: number; failure: unknown } | null>(null);
   const [tab, setTab] = useState('overview');
   const [deleting, setDeleting] = useState(false);
   // Once opened, the editor stays mounted: looking at Logs or Secrets must not throw unsaved code away.
@@ -49,7 +51,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
       setFn(await api.functions.get(projectId, slug));
       setError(null);
     } catch (e: any) {
-      setError({ status: e?.status, message: e?.message || '' });
+      setError({ status: e?.status, failure: e });
     }
   }, [projectId, slug]);
 
@@ -74,7 +76,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
       toast.success(t('deleted', { slug }));
       router.push(listHref);
     } catch (e: any) {
-      toast.error(e?.message || t('deleteFailed'));
+      toast.error(errorText(e, tErrors, { fallback: t('deleteFailed') }));
       setDeleting(false);
     }
   }
@@ -88,7 +90,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           title={error.status === 404 ? t('notFound') : t('loadFailed')}
           action={error.status === 404 ? undefined : <Button size="sm" variant="outline" onClick={() => void reload()}>{t('retry')}</Button>}
         >
-          {error.status === 404 ? t('maybeDeleted') : error.message || t('loadFailed')}
+          {error.status === 404 ? t('maybeDeleted') : errorText(error.failure, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       </div>
     );

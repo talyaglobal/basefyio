@@ -272,7 +272,7 @@
     "none": "Noch keine geheimen Schlüssel.",
     "createdLastUsed": "Erstellt: {createdState, select, never {nie} other {{created}}} · zuletzt verwendet: {usedState, select, never {nie} other {{used}}}",
     "revokeLabel": "{name} widerrufen",
-    "needsPermission": "Zum Rotieren und Erstellen von Schlüsseln ist die Team-Berechtigung für Zugangsdaten nötig.",
+    "needsPermission": "Zum Rotieren und Erstellen von Schlüsseln ist die Berechtigung „Datenbankpasswort zurücksetzen“ nötig.",
     "nameHint": "Benennen Sie ihn nach seinem Einsatzort, z. B. „Produktionsserver“.",
     "keyName": "Schlüsselname",
     "cancel": "Abbrechen",

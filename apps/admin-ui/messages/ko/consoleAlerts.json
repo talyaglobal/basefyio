@@ -8,9 +8,9 @@
     "reopen": "경고를 다시 열지 못했습니다"
   },
   "indicator": {
-    "open": "{count, plural, other {ROOT 경고: 미처리 #건}}",
-    "noneOpen": "ROOT 경고: 미처리 없음",
-    "title": "ROOT 경고",
+    "open": "{count, plural, other {Root 경고: 미처리 #건}}",
+    "noneOpen": "Root 경고: 미처리 없음",
+    "title": "Root 경고",
     "counts": "{open, plural, other {미처리 #건}} · {unread, plural, other {읽지 않음 #건}}",
     "none": "미처리 경고가 없습니다.",
     "unread": "읽지 않음:",
@@ -18,8 +18,8 @@
     "all": "모든 경고"
   },
   "panel": {
-    "title": "ROOT 경고",
-    "titleUnread": "ROOT 경고(읽지 않음)",
+    "title": "Root 경고",
+    "titleUnread": "Root 경고(읽지 않음)",
     "markAllReadDone": "읽은 항목 완료 처리",
     "markAllReadDoneHint": "읽었지만 아직 미처리인 경고를 모두 완료로 표시",
     "refresh": "새로고침",
@@ -35,18 +35,18 @@
       "all": "경고가 없습니다."
     },
     "loading": "경고를 불러오는 중…",
-    "loadFailed": "ROOT 경고를 불러오지 못했습니다",
+    "loadFailed": "Root 경고를 불러오지 못했습니다",
     "actor": "수행자:",
     "target": "대상:",
     "resolved": "완료",
     "resolvedBy": "{name}님이 완료",
     "details": "세부 정보",
-    "done": "완료",
+    "done": "완료로 표시",
     "bulkDone": "{count, plural, other {경고 #건을 완료로 표시했습니다}}",
     "bulkFailed": "읽은 경고를 완료로 표시하지 못했습니다"
   },
   "details": {
-    "title": "ROOT 경고 세부 정보",
+    "title": "Root 경고 세부 정보",
     "description": "관련 감사 추적을 포함한 전체 경고/오류 컨텍스트입니다.",
     "loadFailed": "경고 세부 정보를 불러오지 못했습니다",
     "kind": "종류:",

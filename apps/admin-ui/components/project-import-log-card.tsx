@@ -23,6 +23,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 // Opened from the row counts: its code and its texts come when it is first opened.
 const RepairPrimaryKeysDialog = onDemand({
@@ -89,6 +90,7 @@ export function ProjectImportLogCard({
   className,
   onRepaired,
 }: ProjectImportLogCardProps) {
+  const serverTexts = useServerTexts();
   const t = useTranslations('importReport.card');
   const hasIssues =
     importLog.warnings.length > 0 ||
@@ -101,7 +103,7 @@ export function ProjectImportLogCard({
   const showSync =
     !!sync?.tables?.length &&
     (!importLog.tables?.length || (sync.completedAt ?? '') > (importLog.completedAt ?? ''));
-  const reconciliation = showSync ? sync!.tables! : importLog.tables ?? [];
+  const reconciliation = serverTexts.report(showSync ? sync! : importLog).tables ?? [];
   const [repairOpen, setRepairOpen] = useState(false);
 
   /** Dedicated logs page: cap height to viewport; embedded overview: compact scroll. */
@@ -291,7 +293,7 @@ export function ProjectImportLogCard({
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                     <span className="min-w-0 max-w-full break-words leading-relaxed [overflow-wrap:anywhere]">
-                      {line}
+                      {serverTexts.line(line, importLog.textCodes)}
                     </span>
                     <AiFixButton
                       className="self-start sm:shrink-0"

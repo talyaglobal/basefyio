@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,11 +12,15 @@ import {
   redactSecrets,
   resultLines,
   schemaPlanLines,
+  sourceFailureOf,
   sourceHost,
   validationLines,
   type ProgressCursor,
 } from '../migration-console';
 import { normalizeImportProgressData } from '../types';
+import { errorText } from '../i18n/error-text';
+import { serverErrorLoader } from '../i18n/server-errors';
+import errors from '../../messages/en/errors.json';
 import migrationConsole from '../../messages/en/migrationConsole.json';
 import migrationScreen from '../../messages/en/migrationScreen.json';
 
@@ -204,5 +210,39 @@ describe('isConnectFailure', () => {
     expect(isConnectFailure('Could not connect')).toBe(false);
     expect(isConnectFailure('')).toBe(false);
     expect(isConnectFailure(undefined)).toBe(false);
+  });
+});
+
+describe('sourceFailureOf', () => {
+  const FAILED = 'Could not connect to the server. Check the address, that it accepts connections from basefyio, and its certificate.';
+  const tErrors = createTranslator({ locale: 'en', messages: { errors }, namespace: 'errors' });
+  const refused = (message: string, code?: string) => Object.assign(new Error(message), { status: 400, code: code ?? message });
+
+  it.each(['tr', 'es', 'pt-BR', 'fr', 'de', 'ru', 'zh-Hans', 'ja', 'ko', 'hi', 'id'] as const)('knows the failure behind its translated text (%s)', async (locale) => {
+    const load = serverErrorLoader(locale);
+    await load();
+    const err = refused(FAILED, 'SOURCE_CONNECT_FAILED');
+    const text = errorText(err, tErrors);
+    expect(text).not.toBe(FAILED);
+    expect(isConnectFailure(text)).toBe(false);
+    expect(sourceFailureOf(err, text)).toEqual({ text, connect: true });
+    load.stop();
+  });
+
+  it('knows it from an API without codes and from a failed job, and no other failure', () => {
+    expect(sourceFailureOf(refused(`Validation failed: ${FAILED}`), 'x').connect).toBe(true);
+    expect(sourceFailureOf({ message: FAILED }, FAILED)).toEqual({ text: FAILED, connect: true });
+    expect(sourceFailureOf(refused('The server refused the user name or password.', 'SOURCE_LOGIN_REFUSED'), 'x').connect).toBe(false);
+    for (const err of [undefined, null, 'text', {}]) expect(sourceFailureOf(err, 'x')).toEqual({ text: 'x', connect: false });
+  });
+
+  it('is what the dialog of all seven sources stores and asks', () => {
+    const dialog = readFileSync(join(__dirname, '../../components/create-project-dialog.tsx'), 'utf8');
+    expect(dialog).not.toContain('isConnectFailure');
+    const stored = dialog.match(/setSourceFailure\((?!null\)).*/g) ?? [];
+    expect(stored.filter((s) => s.startsWith('setSourceFailure(sourceFailureOf(err, message))'))).toHaveLength(14);
+    expect(stored.filter((s) => s.startsWith('setSourceFailure(sourceFailureOf({ message: error }, message))'))).toHaveLength(7);
+    expect(stored).toHaveLength(21);
+    expect(dialog.match(/\{sourceFailure\?\.connect && \(/g)).toHaveLength(7);
   });
 });

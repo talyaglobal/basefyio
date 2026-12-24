@@ -58,6 +58,7 @@ import {
   rethrowIfKeycloakDown,
   withKeycloakDeadline,
 } from '../../common/auth/keycloak-resilience';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Ports a project's own mail server may use (SEC-1218-38): the standard mail ports and any
@@ -224,7 +225,7 @@ export class ProjectSdkAuthService {
     const cfg = await this.authConfig.getOrCreate(projectId);
 
     if (!cfg.allowSignup) {
-      throw new ForbiddenException('Self-signup is disabled for this project');
+      throw new ForbiddenException(coded('SELF_SIGNUP_DISABLED', 'Self-signup is disabled for this project'));
     }
 
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, data.email);
@@ -1012,7 +1013,7 @@ export class ProjectSdkAuthService {
   private async completeMagicLink(data: { userId: string; realmName: string }) {
     const { userId, realmName } = data;
     const user = await this.keycloak.getRealmUserById(realmName, userId);
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
 
     if (!user.emailVerified) {
       await this.dropUnprovenPassword(realmName, userId);
@@ -1376,7 +1377,7 @@ export class ProjectSdkAuthService {
   async inviteUser(projectId: string, email: string) {
     const project = await this.getProject(projectId);
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
-    if (existing) throw new ConflictException('User already exists in this project');
+    if (existing) throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
 
     const otp = await this.freshCode('invite_user', projectId);
     const tokenData = JSON.stringify({ email, realmName: project.keycloakRealm, projectId });
@@ -1924,7 +1925,7 @@ export class ProjectSdkAuthService {
     } catch (err) {
       // No answer (or a 5xx) from Keycloak is not a verdict on the token: 503, never a 401 and never a user.
       rethrowIfKeycloakDown(err);
-      throw new UnauthorizedException('Invalid or expired access token');
+      throw new UnauthorizedException(coded('ACCESS_TOKEN_INVALID', 'Invalid or expired access token'));
     }
   }
 
@@ -2200,7 +2201,7 @@ export class ProjectSdkAuthService {
       }
       // A 5xx is not a verdict on the refresh token either: never end the session on it.
       rethrowIfKeycloakDown(err);
-      throw new UnauthorizedException('Invalid or expired refresh token');
+      throw new UnauthorizedException(coded('REFRESH_TOKEN_INVALID', 'Invalid or expired refresh token'));
     }
   }
 
@@ -2234,7 +2235,7 @@ export class ProjectSdkAuthService {
       where: { id: projectId, status: 'ACTIVE' },
       select: { id: true, name: true, keycloakRealm: true, anonKey: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project;
   }
 

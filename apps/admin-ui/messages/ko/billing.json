@@ -3,6 +3,7 @@
   "description": "구독, 사용량, 청구서를 관리합니다",
   "reload": "결제 정보 다시 불러오기",
   "viewOnly": "이 팀의 결제 정보를 볼 수 있습니다. 결제 설정은 팀 소유자만 변경할 수 있습니다.",
+  "noAccess": "현재 역할로는 이 조직의 결제 정보를 볼 수 없습니다. 소유자가 이 역할에 결제 정보 보기 권한을 켤 수 있습니다.",
   "availability": "이번 달 플랫폼 가용성: <value>{percent} %</value> · <link>상태 페이지</link>",
   "loadFailed": {
     "message": "결제 정보 일부를 불러오지 못해 여기 표시된 플랜이나 카드가 불완전할 수 있습니다.",
@@ -197,11 +198,11 @@
     "sending": "보내는 중…",
     "enterCode": "<address>{email}</address>(으)로 보낸 6자리 코드를 입력하세요.",
     "verify": "인증",
-    "verifying": "검증 중…",
+    "verifying": "인증 중…",
     "otherEmail": "다른 이메일 사용",
     "invalidEmail": "올바른 이메일 주소를 입력하세요.",
     "sendFailed": "코드를 보낼 수 없습니다",
-    "verifyFailed": "검증 실패"
+    "verifyFailed": "인증 실패"
   },
   "invoices": {
     "title": "청구서",
@@ -267,7 +268,8 @@
   "downgrade": {
     "title": "{plan} 플랜으로 변경",
     "description": "다음 순서의 세 단계입니다. 자동으로 삭제되는 항목은 없습니다.",
-    "overLimit": "{resource}: {limit} 중 {current}. {hint}",
+    "overLimit": "{resource}: 현재 {current} / 한도 {limit}. {hint}",
+    "limitUsed": "{resource}: 현재 {current} / 한도 {limit}",
     "aboveLimits": "이번 달은 이미 {plan} 한도를 넘었습니다(변경은 가능합니다):",
     "droppedUpgrade": "결제에 실패한 업그레이드는 취소되며 청구되지 않습니다.",
     "scheduled": "{plan}(으)로의 변경이 이미 예약되어 있습니다.",
@@ -276,6 +278,38 @@
     "confirm": "{plan}(으)로 변경",
     "payAndConfirm": "{amount} 결제 후 {plan}(으)로 변경",
     "working": "처리 중…",
+    "step": {
+      "pay": "미납 청구서 결제",
+      "limits": "{plan} 플랜 한도 맞추기",
+      "switch": "{plan}(으)로 전환"
+    },
+    "stepDetail": {
+      "NOTHING_OUTSTANDING": "미납 금액이 없습니다.",
+      "CARD_NEEDED": "미납 잔액을 결제하려면 카드를 추가하세요.",
+      "CHARGED_FIRST": "먼저 {amount}이(가) 기본 카드로 청구됩니다.",
+      "REDUCE_FIRST": "먼저 다음 항목을 줄이세요:",
+      "USAGE_FITS": "현재 사용량은 {plan} 플랜에 맞습니다.",
+      "AFTER_PERIOD": "{date}까지는 {currentPlan} 플랜이 유지되고 이후 {plan} 플랜으로 변경됩니다. 남은 기간은 환불되지 않습니다.",
+      "RIGHT_AWAY": "플랜이 즉시 {plan}(으)로 변경됩니다."
+    },
+    "limit": {
+      "projects": "프로젝트",
+      "members": "팀 멤버",
+      "storage": "파일 스토리지",
+      "database": "데이터베이스 크기",
+      "api_requests": "이번 달 API 요청",
+      "bandwidth": "이번 달 대역폭",
+      "mau": "월간 활성 사용자"
+    },
+    "limitHint": {
+      "projects": "한도 이내가 될 때까지 프로젝트를 삭제하거나 비활성화하세요.",
+      "members": "한도 이내가 될 때까지 조직에서 멤버를 제거하세요.",
+      "storage": "한도 이내가 될 때까지 스토리지 버킷에서 파일을 삭제하세요.",
+      "database": "한도 이내가 될 때까지 프로젝트 데이터베이스에서 데이터를 삭제하세요.",
+      "api_requests": "매월 초기화됩니다. 변경 후에는 한도를 넘는 요청이 거부됩니다.",
+      "bandwidth": "매월 초기화됩니다. 변경 후에는 한도를 넘는 트래픽이 거부됩니다.",
+      "mau": "매월 초기화됩니다. 변경 후에는 한도를 넘는 로그인이 거부될 수 있습니다."
+    },
     "checkFailed": "{plan}(으)로의 변경을 확인할 수 없습니다",
     "failed": "{plan}(으)로 변경할 수 없습니다"
   },
@@ -300,6 +334,5 @@
     "move": "{plan}(으)로 변경",
     "scheduling": "예약 중…",
     "failed": "플랜을 변경할 수 없습니다"
-  },
-  "noAccess": "현재 역할로는 이 조직의 결제 정보를 볼 수 없습니다. 소유자가 이 역할에 결제 정보 보기 권한을 켤 수 있습니다."
+  }
 }

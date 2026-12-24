@@ -1,0 +1,125 @@
+{
+  "title": "Мощность",
+  "description": "Какую нагрузку несёт платформа, сколько ещё поместится при сегодняшнем профиле использования и что дала бы другая платформа.",
+  "loadFailed": "Не удалось загрузить данные о мощности",
+  "warning": {
+    "seed": "Не измерено: исходные значения",
+    "incomplete": "Измерения неполные",
+    "samplerOff": "Сэмплер выключен (CAPACITY_SAMPLER_ENABLED). Цифры ниже — исходные значения из последнего ручного обследования, а не измерения.",
+    "stale": "За последние 3 минуты нет замеров; возможно, лидер перезапускается.",
+    "filling": "Замеров меньше чем за 24 часа: профиль на проект пока исходный; цифры уточнятся по мере накопления за сутки.",
+    "noBenchmark": "Бенчмарка ещё нет: потолок пропускной способности API — осторожная заглушка ({rps} req/s на реплику)."
+  },
+  "stats": {
+    "projectsServed": "Обслуживаемые проекты",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (без удалённых, включая preview)",
+    "documentProjects": "{count, plural, one {# проект с документной базой} few {# проекта с документной базой} many {# проектов с документной базой} other {# проекта с документной базой}}",
+    "sampled": "замер {when}",
+    "organizations": "Организации",
+    "organizationsHint": "Все организации · платящих: {paying} (платный тариф, ACTIVE, TRIALING или PAST_DUE) · замер {when}",
+    "maxProjects": "Макс. проектов при сегодняшнем профиле",
+    "allAwake": "{count}, если проснутся все",
+    "headroom": "Запас",
+    "headroomValue": "{count, plural, one {{projects} проект} few {{projects} проекта} many {{projects} проектов} other {{projects} проекта}}",
+    "headroomHint": "{estimate, select, yes {неизмеренная оценка · } other {}}{percent} % · узкое место: {resource}"
+  },
+  "meta": {
+    "data": "Данные {when}",
+    "confidence": "Достоверность модели: измерено {percent} % потолков",
+    "benchmark": "Бенчмарк {detail}",
+    "benchmarkNone": "Бенчмарка нет",
+    "hostView": "Вид хоста: {source}"
+  },
+  "utilization": {
+    "title": "Загрузка",
+    "description": "Текущее значение относительно потолка; отметка — целевое значение. Доля каждого активного проекта — измеренная удельная стоимость.",
+    "resource": "Ресурс",
+    "now": "Сейчас",
+    "utilization": "Загрузка",
+    "perProject": "На активный проект",
+    "day": "24 ч",
+    "ceiling": "потолок {value}",
+    "assumed": "(предположение)",
+    "percentTarget": "{percent} % · цель {target} %",
+    "fullAt": "заполнится при ~{count}",
+    "last24h": "{resource}, последние 24 часа",
+    "noHistory": "истории пока нет"
+  },
+  "services": {
+    "host": "Хост",
+    "memory": "{used} / {total} MB · нагрузка {load}",
+    "notRead": "не прочитано",
+    "postgresHint": "{active} активных · {idle} простаивающих · кэш {cache} %",
+    "pooler": "Пулер",
+    "pools": "{count, plural, one {{count} пул} few {{count} пула} many {{count} пулов} other {{count} пула}}",
+    "poolerHint": "клиентов: {clients} · серверных соединений: {servers}",
+    "redisHint": "{keyCount, plural, one {{keys} ключ} few {{keys} ключа} many {{keys} ключей} other {{keys} ключа}} · вытеснено: {evicted}"
+  },
+  "recommendations": {
+    "title": "Рекомендации",
+    "description": "Формируются по модели; в каждой указаны ресурс и следующий шаг."
+  },
+  "benchmarks": {
+    "title": "Бенчмарки",
+    "description": "Нагрузочные прогоны, загруженные k6-раннером; последний успешный прогон rest-read задаёт потолок пропускной способности.",
+    "when": "Когда",
+    "scenario": "Сценарий",
+    "target": "Цель",
+    "errors": "Ошибки",
+    "empty": "Прогонов пока нет. См. tools/loadtest в репозитории."
+  },
+  "simulation": {
+    "title": "Симуляция",
+    "description": "Меняйте входные значения: каждая полоса пересчитывается по измеренной базе и стоимости на проект. Насыщающийся ресурс — тот, что закончится первым.",
+    "save": "Сохранить сценарий",
+    "dialog": {
+      "title": "Сохранить сценарий",
+      "description": "Короткое название; в следующий раз оно появится в виде кнопки.",
+      "confirm": "Сохранить"
+    },
+    "saved": "Сценарий сохранён",
+    "saveFailed": "Не удалось сохранить",
+    "failed": "Ошибка симуляции",
+    "savedScenario": "Сохранённый сценарий",
+    "presets": {
+      "today": "Сегодня",
+      "everyone_awake": "Все активны",
+      "customers_100": "100 клиентов",
+      "customers_500": "500 клиентов",
+      "customers_1000": "1 000 клиентов",
+      "customers_5000": "5 000 клиентов"
+    },
+    "fields": {
+      "projects": "Проекты",
+      "awakeShare": "Доля активных",
+      "rpsPerProject": "Запросов в с на активный проект",
+      "dbConnectionsPerProject": "Соединений с БД на активный проект",
+      "dbGbPerProject": "GB базы на проект",
+      "storageGbPerProject": "GB хранилища на проект",
+      "sseClientsPerProject": "Realtime-клиентов на активный проект",
+      "apiReplicas": "Реплики API"
+    },
+    "numberField": "{label} (число)",
+    "pgOverride": "Postgres max_connections (переопределить, пусто = измеренное)",
+    "fits": "Укладывается во все цели",
+    "over": "Выше цели",
+    "first": "первым",
+    "fullAt": "заполнится при ~{projects, plural, one {{count} проекте} few {{count} проектах} many {{count} проектах} other {{count} проекта}}"
+  },
+  "trend": {
+    "title": "Запас роста",
+    "description": "Мощность при сегодняшней доле активных по сравнению с числом обслуживаемых проектов. Разрыв — это запас роста; линия опускается, когда меняется потолок ресурса или стоимость на проект.",
+    "chart": "График",
+    "table": "Таблица",
+    "empty": "Модель сохраняется раз в час; тренд появится после нескольких часов замеров.",
+    "when": "Когда",
+    "projects": "Проекты",
+    "capacity": "Мощность",
+    "capacityAllAwake": "Мощность, все активны",
+    "legend": "Легенда",
+    "legendCapacity": "Мощность при сегодняшней доле активных"
+  },
+  "units": {
+    "cores": "{value} ядер"
+  }
+}

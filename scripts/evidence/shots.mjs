@@ -200,6 +200,56 @@ async function followLocale(context, locale) {
   });
 }
 
+/**
+ * The bell shows no unread number: what the demo account was told lately is not part of the product's
+ * picture, and it changes from one language's run to the next. The list reaches the page empty; nothing is marked read.
+ */
+async function quietBell(context) {
+  await context.route(/\/notifications(\?.*)?$/, async (route) => {
+    const request = route.request();
+    if (request.method() !== 'GET' || !['fetch', 'xhr'].includes(request.resourceType())) return route.continue();
+    const response = await route.fetch();
+    return response.ok() ? route.fulfill({ response, json: { items: [], unreadCount: 0 } }) : route.fulfill({ response });
+  });
+}
+
+/** What the dashboard draws while it is still loading: spinners, skeletons, a page marked busy. */
+const LOADING = '.animate-spin, .animate-pulse, [aria-busy="true"], div[aria-hidden="true"].bg-muted.rounded-xs';
+
+/** The page's own requests that have not ended. An event stream never ends and is not counted. */
+function trackRequests(page) {
+  const pending = new Set();
+  page.on('request', (r) => { if (['fetch', 'xhr'].includes(r.resourceType())) pending.add(r); });
+  page.on('requestfinished', (r) => pending.delete(r));
+  page.on('requestfailed', (r) => pending.delete(r));
+  page.on('response', (r) => { if ((r.headers()['content-type'] ?? '').includes('text/event-stream')) pending.delete(r.request()); });
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) pending.clear(); });
+  return pending;
+}
+
+/**
+ * Waits until the page has finished loading: nothing in flight and nothing on screen that says it is
+ * loading, for two seconds in a row. A fixed pause would publish a spinner whenever the link is slow.
+ */
+async function settled(page, pending, timeout = 90_000) {
+  const end = Date.now() + timeout;
+  let quietSince = 0;
+  while (Date.now() < end) {
+    const busy = pending.size > 0 || (await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top < window.innerHeight && getComputedStyle(el).visibility !== 'hidden';
+    }), LOADING));
+    if (busy) quietSince = 0;
+    else if (!quietSince) quietSince = Date.now();
+    else if (Date.now() - quietSince >= 2000) return;
+    await sleep(250);
+  }
+  throw new Error('the page was still loading');
+}
+
+/** The same clock everywhere a capture runs, so dates read alike on a laptop and in CI. */
+const TIME_ZONE = 'UTC';
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -257,23 +307,37 @@ async function main() {
   const refused = [];
   for (const locale of locales) {
     for (const theme of values.themes.split(',').map((t) => t.trim())) {
-      const ctx = await browser.newContext({ baseURL, viewport: VIEWPORT, deviceScaleFactor: SCALE, colorScheme: theme, locale: 'en-US', storageState: state });
+      const ctx = await browser.newContext({ baseURL, viewport: VIEWPORT, deviceScaleFactor: SCALE, colorScheme: theme, locale: 'en-US', timezoneId: TIME_ZONE, storageState: state });
       await ctx.addCookies([{ name: 'bf_locale', value: locale, url: baseURL }]);
       await followLocale(ctx, locale);
+      await quietBell(ctx);
       await ctx.addInitScript(quiet);
       await ctx.addInitScript((t) => { try { window.localStorage.setItem('theme', t); } catch { /* ignore */ } }, theme);
       const page = await ctx.newPage();
+      page.setDefaultNavigationTimeout(90_000);
+      const pending = trackRequests(page);
       for (const r of ROUTES) {
         if (values.only && !values.only.split(',').includes(r.name)) continue;
         const label = `${locale} ${r.name} ${theme}`;
         await page.setViewportSize(r.viewport ?? VIEWPORT);
-        await page.goto(`/dashboard/projects/${projectId}${r.path}`, { waitUntil: 'load' });
-        await sleep(5000);
-        await closeSidePanels(page);
-        if (r.prepare) await r.prepare(page);
-        await page.mouse.move(VIEWPORT.width - 2, VIEWPORT.height - 2);
-        await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
-        await sleep(400);
+        // A slow link fails a page, not the run: each page gets three goes.
+        let failure = '';
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            await page.goto(`/dashboard/projects/${projectId}${r.path}`, { waitUntil: 'load' });
+            await settled(page, pending);
+            await closeSidePanels(page);
+            if (r.prepare) await r.prepare(page);
+            await page.mouse.move(VIEWPORT.width - 2, VIEWPORT.height - 2);
+            await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
+            await settled(page, pending);
+            failure = '';
+            break;
+          } catch (e) {
+            failure = String(e?.message ?? e).split('\n')[0];
+          }
+        }
+        if (failure) { refused.push(`${label}: ${failure}`); continue; }
         const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
         if (isDark !== (theme === 'dark')) { refused.push(`${label}: the page did not switch theme`); continue; }
         const lang = await page.evaluate(() => document.documentElement.lang);
@@ -287,7 +351,7 @@ async function main() {
           if (process.env.SHOTS_DEBUG) console.error((await page.evaluate(textsInClip, clip)).filter((t) => t.length > 24).map((t) => `  long text: ${t.slice(0, 80)}`).join('\n'));
           continue;
         }
-        const raw = await page.screenshot({ type: 'png', clip });
+        const raw = await page.screenshot({ type: 'png', clip, animations: 'disabled' });
         kinds = await scan();
         if (kinds.length) { refused.push(`${label}: the page changed during capture and shows ${kinds.join(', ')}`); continue; }
         const file = shotFile(locale, r.name, theme);

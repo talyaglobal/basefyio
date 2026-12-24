@@ -123,18 +123,19 @@ import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
   appendConsoleLines,
   cutReferenceLines,
-  isConnectFailure,
   pickedTablesLine,
   progressEventLines,
   queueStateLine,
   redactSecrets,
   resultLines,
   schemaPlanLines,
+  sourceFailureOf,
   sourceHost,
   validationLines,
   type ConsoleEntry,
   type ConsoleLine,
   type ProgressCursor,
+  type SourceFailure,
 } from '@/lib/migration-console';
 import {
   cutReferences,
@@ -257,6 +258,7 @@ import {
   appwriteValidationLines,
   type AppwriteForm,
 } from '@/lib/appwrite-migration';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { AppwriteConnectionForm } from '@/components/appwrite-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { AppwriteLogo, CouchbaseLogo, FirestoreLogo, MariaDbLogo, MongoDbLogo, MySqlLogo, PocketBaseLogo, PostgreSqlLogo, SqlServerLogo } from '@/components/migration-source-logos';
@@ -498,6 +500,7 @@ export function CreateProjectDialog({
   const tProblems = useTranslations('migrationScreen.problems');
   const tBlockers = useTranslations('migrationScreen.blockers');
   const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts(open);
   const { teams, profile } = useDashboard();
   const [view, setView] = useState<DialogView>('db-type');
   // Where the project lands: the active team unless the person picks another here.
@@ -783,7 +786,7 @@ export function CreateProjectDialog({
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
   /** The last PostgreSQL or MongoDB connection answer that failed, shown under the form with its static certificate line. */
-  const [sourceFailure, setSourceFailure] = useState('');
+  const [sourceFailure, setSourceFailure] = useState<SourceFailure | null>(null);
   /** The console. Lines are redacted when they are added; nothing here is persisted. */
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   const consoleIdRef = useRef(0);
@@ -854,12 +857,12 @@ export function CreateProjectDialog({
 
   /** One progress event (local stream or the shared tracker), written only where it says something new. */
   const logProgress = useCallback(
-    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'strategy' | 'error'>) => {
-      const { lines, cursor } = progressEventLines(event, progressCursorRef.current, tLog);
+    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'detailCode' | 'strategy' | 'error'>) => {
+      const { lines, cursor } = progressEventLines(serverTexts.progress(event), progressCursorRef.current, tLog);
       progressCursorRef.current = cursor;
       log(lines);
     },
-    [log, tLog],
+    [log, tLog, serverTexts],
   );
 
   /** Drop the source credentials from this dialog (finished run, minimised run, close). */
@@ -890,7 +893,7 @@ export function CreateProjectDialog({
   function invalidatePostgres() {
     invalidateSource();
     setPgSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the PostgreSQL connection; whatever was tested no longer applies. */
@@ -905,7 +908,7 @@ export function CreateProjectDialog({
   function invalidateMysql() {
     invalidateSource();
     setMysqlSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the MySQL connection; whatever was tested no longer applies. */
@@ -920,7 +923,7 @@ export function CreateProjectDialog({
   function invalidateMssql() {
     invalidateSource();
     setMssqlSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the SQL Server connection; whatever was tested no longer applies. */
@@ -935,7 +938,7 @@ export function CreateProjectDialog({
   function invalidatePocketbase() {
     invalidateSource();
     setPocketbaseSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the PocketBase connection; whatever was tested no longer applies. */
@@ -948,7 +951,7 @@ export function CreateProjectDialog({
   function invalidateAppwrite() {
     invalidateSource();
     setAppwriteSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the Appwrite connection; whatever was tested no longer applies. */
@@ -962,7 +965,7 @@ export function CreateProjectDialog({
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateMongo() {
     dropSourceTest();
-    setSourceFailure('');
+    setSourceFailure(null);
     setMongoSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -979,7 +982,7 @@ export function CreateProjectDialog({
   /** The Couchbase connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateCouchbase() {
     dropSourceTest();
-    setSourceFailure('');
+    setSourceFailure(null);
     setCouchbaseSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1256,22 +1259,22 @@ export function CreateProjectDialog({
       const progress = normalizeImportProgressData(activeImport.result);
       log(
         migrationSource === 'firestore'
-          ? firestoreResultLines(progress, tLog)
+          ? firestoreResultLines(serverTexts.report(progress), tLog)
           : isMongo
-            ? mongoResultLines(progress, tLog)
+            ? mongoResultLines(serverTexts.report(progress), tLog)
             : isCouchbase
-              ? couchbaseResultLines(progress, tLog)
+              ? couchbaseResultLines(serverTexts.report(progress), tLog)
               : isPostgres
-              ? postgresResultLines(progress, tLog)
+              ? postgresResultLines(serverTexts.report(progress), tLog)
               : isMysql
-                ? mysqlResultLines(progress, tLog)
+                ? mysqlResultLines(serverTexts.report(progress), tLog)
                 : isMssql
-                  ? mssqlResultLines(progress, tLog)
+                  ? mssqlResultLines(serverTexts.report(progress), tLog)
                   : isPocketbase
-                    ? pocketbaseResultLines(progress, tLog)
+                    ? pocketbaseResultLines(serverTexts.report(progress), tLog)
                     : isAppwrite
-                      ? appwriteResultLines(progress, tLog)
-                      : resultLines(progress, tLog, { sync: reimportMode === 'sync' }),
+                      ? appwriteResultLines(serverTexts.report(progress), tLog)
+                      : resultLines(serverTexts.report(progress), tLog, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -1289,7 +1292,7 @@ export function CreateProjectDialog({
     }
 
     if (activeImport.status !== 'running') return;
-    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, strategy: activeImport.strategy });
+    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, detailCode: activeImport.detailCode, strategy: activeImport.strategy });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     view,
@@ -1465,7 +1468,7 @@ export function CreateProjectDialog({
   /** A test without a database answered the server's databases: show them to pick one. */
   function showDatabaseList(source: DatabaseListSource, product: string, result: DatabaseListResult) {
     setDbChoice(listChoice(source, result));
-    log(databaseListLines(result, { product, source }, tLog));
+    log(databaseListLines(serverTexts.report(result), { product, source }, tLog));
     const count = result.databases.length;
     const found = { noun: databaseNoun(source), count, shown: `${count}${result.moreDatabases ? '+' : ''}` };
     if (count === 0) toast.warning(t('toast.noDatabases', { noun: found.noun }));
@@ -1591,14 +1594,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(postgresValidationLines(result, tLog));
+      log(postgresValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1632,14 +1635,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mysqlValidationLines(result, tLog));
+      log(mysqlValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1673,14 +1676,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mssqlValidationLines(result, tLog));
+      log(mssqlValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1709,14 +1712,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(pocketbaseValidationLines(result, tLog));
+      log(pocketbaseValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1748,14 +1751,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(appwriteValidationLines(result, tLog));
+      log(appwriteValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.tableCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1786,14 +1789,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mongoValidationLines(result, tLog));
+      log(mongoValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.collectionCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -1824,14 +1827,14 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.bucket) setImportName(result.bucket.slice(0, 64));
-      log(couchbaseValidationLines(result, tLog));
+      log(couchbaseValidationLines(serverTexts.report(result), tLog));
       toast.success(t('toast.foundCollections', { count: result.collectionCount }));
     } catch (err: any) {
       if (!isCurrent()) return;
       const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
       log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
       if (isCurrent()) setValidating(false);
     }
@@ -2127,7 +2130,7 @@ export function CreateProjectDialog({
             } catch {}
           }
 
-          log(resultLines(progress, tLog, { sync: reimportMode === 'sync' }));
+          log(resultLines(serverTexts.report(progress), tLog, { sync: reimportMode === 'sync' }));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2225,7 +2228,7 @@ export function CreateProjectDialog({
     batchStopRef.current = false;
     dismissedDuringImportRef.current = false;
     reimportJobRef.current = false;
-    setSourceFailure('');
+    setSourceFailure(null);
     setLastRunFailed(false);
     setImportResult(null);
     setImportProjectId(null);
@@ -2247,14 +2250,14 @@ export function CreateProjectDialog({
     let projectId = '';
     const resultLinesOf = (p: ImportProgressData) =>
       source === 'postgres'
-        ? postgresResultLines(p, tLog)
+        ? postgresResultLines(serverTexts.report(p), tLog)
         : source === 'mysql'
-          ? mysqlResultLines(p, tLog)
+          ? mysqlResultLines(serverTexts.report(p), tLog)
           : source === 'mssql'
-            ? mssqlResultLines(p, tLog)
+            ? mssqlResultLines(serverTexts.report(p), tLog)
             : source === 'mongodb'
-              ? mongoResultLines(p, tLog)
-              : couchbaseResultLines(p, tLog);
+              ? mongoResultLines(serverTexts.report(p), tLog)
+              : couchbaseResultLines(serverTexts.report(p), tLog);
     // MongoDB and Couchbase: the proposal each validate answered, approved for every collection, until its start.
     const proposals = new Map<string, Extract<DocumentBatchProposal, { ok: true }> & { version?: string }>();
 
@@ -2277,10 +2280,11 @@ export function CreateProjectDialog({
           }),
         },
       ];
-      if (r.writeWarning) lines.push({ level: 'warn', text: r.writeWarning });
-      for (const w of r.warnings) lines.push({ level: 'warn', text: w });
-      lines.push(...notMigratedLines(r.proposal.notMigrated, tLog));
-      const picked = documentBatchProposal(r, tLog, noun);
+      const shown = serverTexts.report(r);
+      if (shown.writeWarning) lines.push({ level: 'warn', text: shown.writeWarning });
+      for (const w of shown.warnings) lines.push({ level: 'warn', text: w });
+      lines.push(...notMigratedLines(shown.proposal.notMigrated, tLog));
+      const picked = documentBatchProposal(r, tLog, noun, (e) => serverTexts.line(e.reason, r.textCodes));
       if (!picked.ok) {
         log([...lines, { level: 'error', text: picked.reason }]);
         return { tables: r.collections.length, problem: picked.reason };
@@ -2320,6 +2324,7 @@ export function CreateProjectDialog({
 
     const final = await runMigrationBatch(initial, {
       t: tLog,
+      say: (err) => errorText(err, tErrors),
       noun,
       unitsNoun: documents ? 'collections' : 'tables',
       validate: async (database) => {
@@ -2486,7 +2491,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(firestoreResultLines(progress, tLog));
+          log(firestoreResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2530,7 +2535,7 @@ export function CreateProjectDialog({
 
   /** Start a PostgreSQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportPostgres() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!pgSource || pgProblem || !sourceTables || !selectionSummary) return;
     const form = pgForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2588,7 +2593,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(postgresResultLines(progress, tLog));
+          log(postgresResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2614,7 +2619,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2627,7 +2632,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2635,7 +2640,7 @@ export function CreateProjectDialog({
 
   /** Start a MySQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportMysql() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mysqlSource || mysqlProblem || !sourceTables || !selectionSummary) return;
     const form = mysqlForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2693,7 +2698,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mysqlResultLines(progress, tLog));
+          log(mysqlResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2719,7 +2724,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2732,7 +2737,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2740,7 +2745,7 @@ export function CreateProjectDialog({
 
   /** Start a SQL Server run: the connection and the picked tables go to the shared import queue. */
   async function handleImportMssql() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mssqlSource || mssqlProblem || !sourceTables || !selectionSummary) return;
     const form = mssqlForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2798,7 +2803,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mssqlResultLines(progress, tLog));
+          log(mssqlResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2824,7 +2829,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2837,7 +2842,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2845,7 +2850,7 @@ export function CreateProjectDialog({
 
   /** Start a PocketBase run: the connection and the picked collections go to the shared import queue. */
   async function handleImportPocketbase() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!pocketbaseSource || pocketbaseProblem || !sourceTables || !selectionSummary) return;
     const form = pocketbaseForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2903,7 +2908,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(pocketbaseResultLines(progress, tLog));
+          log(pocketbaseResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2929,7 +2934,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2942,7 +2947,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2950,7 +2955,7 @@ export function CreateProjectDialog({
 
   /** Start an Appwrite run: the connection and the picked collections go to the shared import queue. */
   async function handleImportAppwrite() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!appwriteSource || appwriteProblem || !sourceTables || !selectionSummary) return;
     const form = appwriteForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -3008,7 +3013,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(appwriteResultLines(progress, tLog));
+          log(appwriteResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3034,7 +3039,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3047,7 +3052,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3055,7 +3060,7 @@ export function CreateProjectDialog({
 
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mongoSource || mongoProblem) return;
     const form = mongoForm;
     const proposal = approvedProposal(mongoSource.proposal, selectedUnits);
@@ -3113,7 +3118,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mongoResultLines(progress, tLog));
+          log(mongoResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3138,7 +3143,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3151,7 +3156,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3159,7 +3164,7 @@ export function CreateProjectDialog({
 
   /** Start a Couchbase run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportCouchbase() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!couchbaseSource || couchbaseProblem) return;
     const form = couchbaseForm;
     const proposal = approvedProposal(couchbaseSource.proposal, selectedUnits);
@@ -3217,7 +3222,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(couchbaseResultLines(progress, tLog));
+          log(couchbaseResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3242,7 +3247,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3255,7 +3260,7 @@ export function CreateProjectDialog({
       const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
       log([{ level: 'error', text: tLog('start.failed', { message }) }]);
       toast.error(t('toast.failed', { message }));
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3351,7 +3356,7 @@ export function CreateProjectDialog({
 
       if (result.warnings.length > 0) {
         toast.warning(
-          tCreate('zip.completedWarnings', { count: result.warnings.length, first: result.warnings[0] }),
+          tCreate('zip.completedWarnings', { count: result.warnings.length, first: serverTexts.report(result).warnings[0] }),
         );
       } else {
         toast.success(tCreate('zip.completed', { name: result.project.name }));
@@ -4493,12 +4498,12 @@ export function CreateProjectDialog({
                             {pgProblem && !validating && <p className="text-xs text-muted-foreground">{pgProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="postgres-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4539,13 +4544,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {pgSource.writeWarning && <SourceWarning>{pgSource.writeWarning}</SourceWarning>}
+                              {pgSource.writeWarning && <SourceWarning>{serverTexts.report(pgSource).writeWarning}</SourceWarning>}
                               {!pgSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {pgSource.warnings.map((w, i) => (
+                              {serverTexts.report(pgSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {pgSource.tooLarge && pgSource.sizeBytes != null && pgSource.maxSourceBytes != null && (
@@ -4627,12 +4632,12 @@ export function CreateProjectDialog({
                             {mysqlProblem && !validating && <p className="text-xs text-muted-foreground">{mysqlProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mysql-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4673,13 +4678,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {mysqlSource.writeWarning && <SourceWarning>{mysqlSource.writeWarning}</SourceWarning>}
+                              {mysqlSource.writeWarning && <SourceWarning>{serverTexts.report(mysqlSource).writeWarning}</SourceWarning>}
                               {!mysqlSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mysqlSource.warnings.map((w, i) => (
+                              {serverTexts.report(mysqlSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mysqlSource.tooLarge && mysqlSource.sizeBytes != null && mysqlSource.maxSourceBytes != null && (
@@ -4759,12 +4764,12 @@ export function CreateProjectDialog({
                             {mssqlProblem && !validating && <p className="text-xs text-muted-foreground">{mssqlProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mssql-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4805,13 +4810,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {mssqlSource.writeWarning && <SourceWarning>{mssqlSource.writeWarning}</SourceWarning>}
+                              {mssqlSource.writeWarning && <SourceWarning>{serverTexts.report(mssqlSource).writeWarning}</SourceWarning>}
                               {!mssqlSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mssqlSource.warnings.map((w, i) => (
+                              {serverTexts.report(mssqlSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mssqlSource.tooLarge && mssqlSource.sizeBytes != null && mssqlSource.maxSourceBytes != null && (
@@ -4891,12 +4896,12 @@ export function CreateProjectDialog({
                             {pocketbaseProblem && !validating && <p className="text-xs text-muted-foreground">{pocketbaseProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="pocketbase-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -4925,13 +4930,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {pocketbaseSource.writeWarning && <SourceWarning>{pocketbaseSource.writeWarning}</SourceWarning>}
+                              {pocketbaseSource.writeWarning && <SourceWarning>{serverTexts.report(pocketbaseSource).writeWarning}</SourceWarning>}
                               {!pocketbaseSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {pocketbaseSource.warnings.map((w, i) => (
+                              {serverTexts.report(pocketbaseSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {pocketbaseSource.tooLarge && pocketbaseSource.sizeBytes != null && pocketbaseSource.maxSourceBytes != null && (
@@ -5011,12 +5016,12 @@ export function CreateProjectDialog({
                             {appwriteProblem && !validating && <p className="text-xs text-muted-foreground">{appwriteProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="appwrite-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -5045,13 +5050,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {appwriteSource.writeWarning && <SourceWarning>{appwriteSource.writeWarning}</SourceWarning>}
+                              {appwriteSource.writeWarning && <SourceWarning>{serverTexts.report(appwriteSource).writeWarning}</SourceWarning>}
                               {!appwriteSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {appwriteSource.warnings.map((w, i) => (
+                              {serverTexts.report(appwriteSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {appwriteSource.tooLarge && appwriteSource.sizeBytes != null && appwriteSource.maxSourceBytes != null && (
@@ -5234,12 +5239,12 @@ export function CreateProjectDialog({
                             {mongoProblem && !validating && <p className="text-xs text-muted-foreground">{mongoProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mongodb-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -5280,13 +5285,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {mongoSource.writeWarning && <SourceWarning>{mongoSource.writeWarning}</SourceWarning>}
+                              {mongoSource.writeWarning && <SourceWarning>{serverTexts.report(mongoSource).writeWarning}</SourceWarning>}
                               {!mongoSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mongoSource.warnings.map((w, i) => (
+                              {serverTexts.report(mongoSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mongoSource.tooLarge && mongoSource.sizeBytes != null && mongoSource.maxSourceBytes != null && (
@@ -5361,12 +5366,12 @@ export function CreateProjectDialog({
                             {couchbaseProblem && !validating && <p className="text-xs text-muted-foreground">{couchbaseProblem}</p>}
                           </div>
 
-                          {isConnectFailure(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="couchbase-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
                               <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
@@ -5407,13 +5412,13 @@ export function CreateProjectDialog({
                                   </span>
                                 </p>
                               </div>
-                              {couchbaseSource.writeWarning && <SourceWarning>{couchbaseSource.writeWarning}</SourceWarning>}
+                              {couchbaseSource.writeWarning && <SourceWarning>{serverTexts.report(couchbaseSource).writeWarning}</SourceWarning>}
                               {!couchbaseSource.tls.verified && (
                                 <SourceWarning>
                                   {t('source.clusterNotVerified')}
                                 </SourceWarning>
                               )}
-                              {couchbaseSource.warnings.map((w, i) => (
+                              {serverTexts.report(couchbaseSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                             </div>
@@ -5825,7 +5830,7 @@ export function CreateProjectDialog({
                     {activeSourceIsDocument &&
                       (documentSource ? (
                         <MigrationProposalPanel
-                          proposal={documentSource.proposal}
+                          proposal={serverTexts.report(documentSource).proposal}
                           collections={documentSource.collections}
                           selected={selectedUnits}
                           approved={proposalApproved}
@@ -6177,7 +6182,7 @@ export function CreateProjectDialog({
                           {importResult.tables && importResult.tables.length > 0 && (
                             <div className="space-y-1.5">
                               <p className="text-xs font-medium text-muted-foreground">{t('result.rowCounts')}</p>
-                              <ImportReconciliationTable tables={importResult.tables} compact />
+                              <ImportReconciliationTable tables={serverTexts.report(importResult).tables ?? []} compact />
                             </div>
                           )}
                           {migrationSource === 'firestore' || isMongo || isCouchbase ? (

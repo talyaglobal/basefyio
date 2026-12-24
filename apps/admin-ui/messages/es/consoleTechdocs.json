@@ -1,0 +1,11 @@
+{
+  "title": "Documentación técnica",
+  "description": "Cómo está construido y cómo funciona basefyio: hosts y URL, backend, frontend, almacenes de datos, flujo de despliegue, entorno, observabilidad y procedimientos operativos. Se actualiza con cada cambio publicado.",
+  "loadFailed": "No se pudo cargar la documentación técnica",
+  "pageFailed": "No se pudo cargar la página",
+  "empty": "Aún no hay páginas. Ejecuta la sincronización de techdocs para publicarlas.",
+  "search": "Buscar páginas",
+  "noMatch": "Nada coincide.",
+  "updated": "Actualizado el {date} ({ago})",
+  "fromCommit": "a partir del commit {commit}"
+}

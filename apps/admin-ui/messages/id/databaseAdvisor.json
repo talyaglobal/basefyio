@@ -77,7 +77,7 @@
     "transactions": "Anda memerlukan catatan yang andal dan konsisten, kekuatan model ini.",
     "connected": "Catatan Anda sangat saling terhubung; tabel yang berelasi menangkap tautan itu dengan rapi.",
     "reporting": "Anda mementingkan pelaporan atau data time-series, yang berjalan efisien di atas tabel terstruktur.",
-    "describedChanging": "Anda menggambarkan data sebagai \"{answer}\", jadi isiannya akan berubah seiring waktu.",
+    "describedChanging": "Anda menggambarkan data sebagai \"{answer}\", jadi field-nya akan berubah seiring waktu.",
     "variableShape": "{count, select, 0 {Jawaban Anda mengarah pada catatan yang bentuknya bisa bervariasi, yang cocok dengan dokumen.} 1 {Jawaban Anda \"{first}\" mengarah pada catatan yang bentuknya bisa bervariasi, yang cocok dengan dokumen.} 2 {Jawaban Anda \"{first}\" dan \"{second}\" mengarah pada catatan yang bentuknya bisa bervariasi, yang cocok dengan dokumen.} 3 {Jawaban Anda \"{first}\", \"{second}\", dan \"{third}\" mengarah pada catatan yang bentuknya bisa bervariasi, yang cocok dengan dokumen.} other {Jawaban Anda \"{first}\", \"{second}\", \"{third}\", dan \"{fourth}\" mengarah pada catatan yang bentuknya bisa bervariasi, yang cocok dengan dokumen.}}",
     "flexible": "Model dokumen yang fleksibel memungkinkan Anda mengubah bentuknya tanpa migrasi.",
     "search": "Anda ingin mencari di seluruh konten: aktifkan embedding AI (pgvector) pada proyek untuk pencarian semantik setelah proyek dibuat.",
@@ -85,7 +85,7 @@
     "scaleMedium": "Volume ini ditangani dengan nyaman oleh database proyek Anda sendiri dengan indeks yang tepat.",
     "scaleSmall": "Volume ini masih jauh dalam kapasitas satu proyek, tidak perlu penskalaan khusus untuk memulai.",
     "filesNote": "Perhatian: file besar (PDF, gambar, video) sebaiknya disimpan di Penyimpanan proyek, sementara database menyimpan metadata dan tautan file.",
-    "documentAlternative": "Model dokumen — jika isian Anda sering berubah atau tiap catatan bisa berbeda.",
+    "documentAlternative": "Model dokumen — jika field Anda sering berubah atau tiap catatan bisa berbeda.",
     "relationalAlternative": "Model relasional — jika data Anda punya bentuk tetap dan Anda memerlukan join atau aturan ketat."
   },
   "view": {

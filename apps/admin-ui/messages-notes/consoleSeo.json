@@ -1,0 +1,10 @@
+{
+  "title": "Name of an operator page about search engine optimisation.",
+  "intro": "The link text is the name of a tab of another operator page.",
+  "back": "Link back to the start page of the operator console.",
+  "incomplete": "Heading: the audit could not check everything.",
+  "serving": "State of a file: the site delivers it.",
+  "checked": "{date} is the time of the last audit.",
+  "severityCount": "Number of findings of one severity, in a small badge. The noun left out is “finding”: use the form that agrees with it.",
+  "category.on-page": "SEO term: things within one page."
+}

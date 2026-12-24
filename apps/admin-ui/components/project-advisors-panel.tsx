@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { localizeFinding, skippedChecks } from '@/lib/i18n/advisor-text';
 import { errorText } from '@/lib/i18n/error-text';
 
 const CATEGORIES: { key: AdvisorCategory; icon: typeof Shield }[] = [
@@ -208,6 +209,7 @@ function RuleGroup({
 export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   const t = useTranslations('advisors');
   const tErrors = useTranslations('errors');
+  const tRules = useTranslations('advisorRules');
   const { project } = useProject();
   const [report, setReport] = useState<AdvisorReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -216,11 +218,12 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   const [filter, setFilter] = useState('');
   const groupsByCategory = useMemo(() => {
     const out: Record<string, AdvisorFindingGroup[]> = {};
+    const findings = (report?.findings ?? []).map((f) => localizeFinding(f, tRules));
     for (const { key } of CATEGORIES) {
-      out[key] = groupFindingsByRule((report?.findings ?? []).filter((f) => f.category === key));
+      out[key] = groupFindingsByRule(findings.filter((f) => f.category === key));
     }
     return out;
-  }, [report]);
+  }, [report, tRules]);
   const isNoSql = project?.databaseType === 'NOSQL';
 
   const load = useCallback(
@@ -354,7 +357,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
 
       {report && report.skippedRules.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {t('skipped', { checks: report.skippedRules.map((s) => `${s.ruleId} (${s.reason})`).join(', ') })}
+          {t('skipped', { checks: skippedChecks(report.skippedRules, t, tRules) })}
         </p>
       )}
     </section>

@@ -11,7 +11,7 @@ import { api, REQUEST_TIMED_OUT_MESSAGE } from '@/lib/api';
 import { answerWasLost } from '@/lib/transient-read';
 import { useProject } from '@/contexts/project-context';
 import { useLiveProjectRefresh, useLiveArea } from '@/lib/use-live-refresh';
-import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult, Team } from '@/lib/types';
+import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult, Team, TextCodes } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -20,6 +20,7 @@ import { ProjectPitrPanel } from '@/components/project-pitr-panel';
 import { ProjectBackupHealthPanel } from '@/components/project-backup-health-panel';
 import { formatDateTime, uiLocale } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Human-readable byte size (small backups would round to "0.00 MB" otherwise). */
 function fmtBytes(bytes: number): string {
@@ -42,6 +43,7 @@ const EXPORT_SECTIONS = [
 export default function ProjectExportPage() {
   const t = useTranslations('backupExport');
   const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { project } = useProject();
@@ -237,7 +239,7 @@ export default function ProjectExportPage() {
         existingProjectId: mode === 'existing' ? id : undefined,
         kind,
       });
-      let result: { project: { id: string; name: string | null }; rollbackCopy?: string | null; warnings?: string[] };
+      let result: { project: { id: string; name: string | null }; rollbackCopy?: string | null; warnings?: string[]; textCodes?: TextCodes };
       if (mode === 'existing') {
         // The answer of a long request can be lost on its way back (gateway, proxy), which left this toast
         // spinning for good (#529). The server logs "project.zip_imported" as its last step, so that entry
@@ -261,7 +263,7 @@ export default function ProjectExportPage() {
         id: progress,
         description: [
           result.rollbackCopy ? t('restore.rollbackCopy') : null,
-          ...(result.warnings ?? []),
+          ...(serverTexts.report(result).warnings ?? []),
         ]
           .filter(Boolean)
           .join(' '),
@@ -739,7 +741,7 @@ export default function ProjectExportPage() {
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {failed || progress?.detail || t('status.waiting')}
+                      {failed || (progress?.detail && serverTexts.text(progress.detail, progress.detailCode)) || t('status.waiting')}
                     </span>
                     <span className="font-medium tabular-nums">{progressPercent}%</span>
                   </div>

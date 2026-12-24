@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "Auth-Nutzer der Projekte exportieren (CSV)",
+    "busy": "Wird exportiert...",
+    "partial": "{count, plural, one {{count} Projekt konnte nicht gelesen werden und fehlt in der Datei} other {{count} Projekte konnten nicht gelesen werden und fehlen in der Datei}}",
+    "failed": "Export fehlgeschlagen"
+  },
+  "password": {
+    "required": "Bitte geben Sie ein Passwort ein",
+    "done": "Passwort für {email} zurückgesetzt",
+    "sessionsKept": "Die Sitzungen dieser Person konnten nicht beendet werden. Bitten Sie sie, auf ihrer Kontoseite „Auf allen Geräten abmelden“ zu verwenden.",
+    "failed": "Passwort konnte nicht zurückgesetzt werden",
+    "external": "Das Zurücksetzen des Passworts ist deaktiviert, weil sich dieser Nutzer über {provider} registriert hat.",
+    "reset": "Passwort zurücksetzen",
+    "title": "Nutzerpasswort zurücksetzen",
+    "placeholder": "Neues Passwort eingeben",
+    "copy": "Passwort kopieren",
+    "nothingToCopy": "Kein Passwort zum Kopieren",
+    "copied": "Passwort kopiert",
+    "copyFailed": "Passwort konnte nicht kopiert werden",
+    "generate": "Passwort erzeugen",
+    "unknownSignIn": "Das Zurücksetzen des Passworts ist deaktiviert, weil derzeit unbekannt ist, wie sich dieser Nutzer anmeldet."
+  },
+  "title": "Nutzer",
+  "search": "Nach E-Mail oder Name suchen…",
+  "searchLabel": "Nutzer suchen",
+  "pager": "Seite {page, number} / {pages, number}",
+  "pagerTotal": "Seite {page, number} / {pages, number} · {total, number} insgesamt",
+  "signInUnavailable": "{count, plural, one {Der Anmeldestatus von {count} Nutzer konnte gerade nicht gelesen werden; er wird als „Unbekannt“ angezeigt. Laden Sie die Seite neu, um es erneut zu versuchen.} other {Der Anmeldestatus von {count} Nutzern konnte gerade nicht gelesen werden; sie werden als „Unbekannt“ angezeigt. Laden Sie die Seite neu, um es erneut zu versuchen.}}",
+  "column": {
+    "name": "Name",
+    "email": "E-Mail",
+    "signIn": "Anmeldung",
+    "organizations": "Organisationen",
+    "package": "Tarif",
+    "created": "Erstellt",
+    "role": "Rolle",
+    "status": "Status",
+    "password": "Passwort"
+  },
+  "loadFailed": "Die Nutzer konnten nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+  "empty": "Keine Nutzer.",
+  "noMatch": "Keine Nutzer zu „{search}“ gefunden.",
+  "signIn": {
+    "unknownHint": "Keycloak hat für diesen Nutzer nicht rechtzeitig geantwortet.",
+    "unknown": "Unbekannt",
+    "password": "Passwort"
+  },
+  "package": {
+    "label": "Tarif für {email}",
+    "confirmTitle": "Tarif ändern",
+    "confirm": "Tarif ändern",
+    "confirmDescription": "{email} auf den Tarif {plan} umstellen? Limits und Abrechnung ändern sich sofort.",
+    "updated": "Tarif von {email} aktualisiert",
+    "failed": "Tarif konnte nicht aktualisiert werden",
+    "select": "Tarif wählen"
+  },
+  "role": {
+    "label": "Rolle für {email}",
+    "confirmTitle": "Rolle ändern",
+    "confirm": "Rolle ändern",
+    "confirmDescription": "{email} von {from} auf {to} ändern?",
+    "updated": "Rolle auf {role} geändert",
+    "failed": "Rolle konnte nicht geändert werden"
+  },
+  "status": {
+    "unknown": "Unbekannt",
+    "inactive": "Inaktiv",
+    "active": "Aktiv",
+    "activateTitle": "Nutzer aktivieren",
+    "deactivateTitle": "Nutzer deaktivieren",
+    "activateDescription": "{email} die Anmeldung wieder erlauben?",
+    "deactivateDescription": "{email} deaktivieren? Die Anmeldung ist dann nicht mehr möglich.",
+    "activate": "Aktivieren",
+    "deactivate": "Deaktivieren",
+    "activated": "{email} aktiviert",
+    "deactivated": "{email} deaktiviert",
+    "failed": "Nutzerstatus konnte nicht geändert werden"
+  },
+  "lock": {
+    "hint": "Nach zu vielen fehlgeschlagenen Anmeldungen bis {time} gesperrt",
+    "locked": "Gesperrt",
+    "unlocked": "{email} entsperrt",
+    "failed": "Nutzer konnte nicht entsperrt werden",
+    "unlocking": "Wird entsperrt…",
+    "unlock": "Entsperren"
+  }
+}

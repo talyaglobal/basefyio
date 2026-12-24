@@ -85,7 +85,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - scheduled run, schedule → 定时运行, 定时任务
 - feedback states → 待处理, 处理中, 等待回复, 已完成, 已关闭
 - incident states → 调查中, 已定位, 观察中, 已解决
-- mails and website, while the dashboard is not switched on in Chinese: English label plus gloss: Billing（计费）, Account（账户）页面
+- mails and website: the translated label of the dashboard, exactly as in the catalog, without the English name
 - e-mail greeting → “{name}，你好！” (“你好！” without a name); no closing formula
 - alert (dashboard) → 告警; operator console → 管理控制台 ("Admin" menu → 管理); audit log → 审计日志
 - role, permission → 角色, 权限; owner, admin, member → 所有者, 管理员, 成员
@@ -95,4 +95,4 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - guided tour, page guide → 功能导览, 页面指南; blueprint → 蓝图; Advisors card in running text → advisor
 - transfer ownership, leave (a team) → 转让所有权, 退出; compute, region → 计算资源, 区域
 - token secret, roll a secret → 密钥, 轮换; scope → 权限范围; agent → 智能体
-- dashboard labels: on screens that are not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) buttons, tabs and fields keep the English label (Run, Create Token, Save Settings); on translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) they are named by their translated label, exactly as in the catalog; menu entries and page names are translated
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/zh-Hans/`

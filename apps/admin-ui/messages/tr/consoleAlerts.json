@@ -8,9 +8,9 @@
     "reopen": "Uyarı yeniden açılamadı"
   },
   "indicator": {
-    "open": "{count, plural, one {ROOT uyarıları: # açık} other {ROOT uyarıları: # açık}}",
-    "noneOpen": "ROOT uyarıları: açık uyarı yok",
-    "title": "ROOT uyarıları",
+    "open": "{count, plural, one {Root uyarıları: # açık} other {Root uyarıları: # açık}}",
+    "noneOpen": "Root uyarıları: açık uyarı yok",
+    "title": "Root uyarıları",
     "counts": "{open, plural, one {# açık} other {# açık}} · {unread, plural, one {# okunmamış} other {# okunmamış}}",
     "none": "Açık uyarı yok.",
     "unread": "Okunmamış:",
@@ -18,8 +18,8 @@
     "all": "Tüm uyarılar"
   },
   "panel": {
-    "title": "ROOT Uyarıları",
-    "titleUnread": "ROOT Uyarıları (Okunmamış)",
+    "title": "Root Uyarıları",
+    "titleUnread": "Root Uyarıları (Okunmamış)",
     "markAllReadDone": "Okunanları tamamla",
     "markAllReadDoneHint": "Okunmuş ve hâlâ açık olan tüm uyarıları tamamlandı olarak işaretle",
     "refresh": "Yenile",
@@ -41,12 +41,12 @@
     "resolved": "Tamamlandı",
     "resolvedBy": "Tamamlayan: {name}",
     "details": "Ayrıntılar",
-    "done": "Tamamlandı",
+    "done": "Tamamla",
     "bulkDone": "{count, plural, one {# uyarı tamamlandı olarak işaretlendi} other {# uyarı tamamlandı olarak işaretlendi}}",
     "bulkFailed": "Okunan uyarılar tamamlandı olarak işaretlenemedi"
   },
   "details": {
-    "title": "ROOT Uyarısı Ayrıntıları",
+    "title": "Root Uyarısı Ayrıntıları",
     "description": "İlgili denetim izi dahil uyarı/hata bağlamının tamamı.",
     "loadFailed": "Uyarı ayrıntıları yüklenemedi",
     "kind": "Tür:",

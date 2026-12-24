@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../common/errors/coded';
 
 /** Shortest and longest password length a project may require. */
 export const PASSWORD_MIN_LENGTH_MIN = 6;
@@ -7,7 +8,7 @@ export const PASSWORD_MIN_LENGTH_MAX = 128;
 function whole(name: string, value: unknown, min: number, max: number): number {
   const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
   if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) {
-    throw new BadRequestException(`${name} must be a whole number between ${min} and ${max}`);
+    throw new BadRequestException(coded('AUTH_LIMIT_OUT_OF_RANGE', `${name} must be a whole number between ${min} and ${max}`, { setting: name, min, max }));
   }
   return n;
 }
