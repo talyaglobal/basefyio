@@ -495,5 +495,14 @@
    "new": "edd4579f2bb2",
    "fixed": "34c27e052375"
   }
+ },
+ "release-5-27-1": {
+  "source": "5d9dbf27ab4f",
+  "translation": "15e5e1544b17",
+  "parts": {
+   "front matter: title": "38b0359de843",
+   "front matter: summary": "a8e01212d06c",
+   "fixed": "ac183cae9999"
+  }
  }
 }
