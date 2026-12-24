@@ -118,7 +118,7 @@
     "docsLink": "Docs",
     "docsLinkLabel": "{name} : docs",
     "notIncludedTitle": "Non inclus",
-    "notIncluded": "GraphQL, cron dans la base de données, authentificationentificationentificationentification unique SAML, codes de connexion par SMS.",
+    "notIncluded": "GraphQL, cron dans la base de données, authentification unique SAML, codes de connexion par SMS.",
     "limitsTitle": "Les limites à connaître, fonctionnalité par fonctionnalité",
     "tableCaption": "Fonctionnalités d’un projet",
     "tableSource": "Tarifs et limites, dans les docs",

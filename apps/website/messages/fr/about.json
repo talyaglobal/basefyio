@@ -33,11 +33,11 @@
   },
   "what": {
     "title": "Ce que c’est",
-    "body": "basefyio est une plateforme multi-tenant : une seule installation gère de nombreux projets, chacun isolé des autres. Outre la base de données, l’authentificationentificationentification, le stockage et l’API REST, elle comprend des événements de modification en temps réel, des flux d’automatisation, la recherche par IA (embeddings et requêtes RAG), un App Builder qui transforme une feuille de calcul en tables, un tableau de bord avec éditeur SQL, un SDK JavaScript/TypeScript et un outil en ligne de commande. Le produit est disponible pour tous."
+    "body": "basefyio est une plateforme multi-tenant : une seule installation gère de nombreux projets, chacun isolé des autres. Outre la base de données, l’authentification, le stockage et l’API REST, elle comprend des événements de modification en temps réel, des flux d’automatisation, la recherche par IA (embeddings et requêtes RAG), un App Builder qui transforme une feuille de calcul en tables, un tableau de bord avec éditeur SQL, un SDK JavaScript/TypeScript et un outil en ligne de commande. Le produit est disponible pour tous."
   },
   "audience": {
     "title": "À qui il s’adresse",
-    "body": "Aux développeurs et aux petites équipes qui veulent un backend sans développer eux-mêmes l’authentificationentificationentificationentification, le stockage et l’API, et qui tiennent à maîtriser l’endroit où tournent leurs données. Consultez les <useCases>cas d’usage</useCases> et le <guide>guide pour choisir un backend pour une startup</guide>, ou comparez basefyio avec <compare>d’autres plateformes</compare>."
+    "body": "Aux développeurs et aux petites équipes qui veulent un backend sans développer eux-mêmes l’authentification, le stockage et l’API, et qui tiennent à maîtriser l’endroit où tournent leurs données. Consultez les <useCases>cas d’usage</useCases> et le <guide>guide pour choisir un backend pour une startup</guide>, ou comparez basefyio avec <compare>d’autres plateformes</compare>."
   },
   "builder": {
     "title": "Qui le développe",
