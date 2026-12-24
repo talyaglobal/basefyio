@@ -17,7 +17,7 @@
     "allOffConfirm": "Tümünü kapat",
     "allOffDone": "Gerçek zamanlı tüm varlıklar için devre dışı bırakıldı",
     "allOffFailed": "Tümü devre dışı bırakılamadı",
-    "clearAll": "Tümünü temizle",
+    "clearAll": "Seçimi kaldır",
     "kind": {
       "table": "tablo",
       "collection": "koleksiyon"
@@ -136,6 +136,11 @@
     "bytes": "{count} bayt",
     "minutes": "{count} dk",
     "seconds": "{count} sn",
-    "resumeHint": "Last-Event-ID ile yeniden bağlanan istemci, bu süre içinde kaçırdıklarını alır."
+    "resumeHint": "Last-Event-ID ile yeniden bağlanan istemci, bu süre içinde kaçırdıklarını alır.",
+    "source": {
+      "sqlEditor": "SQL editörü",
+      "rawSql": "platform dışından çalıştırılan ham SQL",
+      "databaseCode": "veritabanı tetikleyicileri ve fonksiyonları"
+    }
   }
 }

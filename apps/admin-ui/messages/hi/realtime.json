@@ -17,7 +17,7 @@
     "allOffConfirm": "सब बंद करें",
     "allOffDone": "सभी एंटिटी के लिए रीयलटाइम बंद हुआ",
     "allOffFailed": "सब बंद नहीं हो सके",
-    "clearAll": "सब हटाएँ",
+    "clearAll": "सभी का चयन हटाएँ",
     "kind": {
       "table": "टेबल",
       "collection": "कलेक्शन"
@@ -136,6 +136,11 @@
     "bytes": "{count} बाइट",
     "minutes": "{count} मिनट",
     "seconds": "{count} सेकंड",
-    "resumeHint": "Last-Event-ID के साथ दोबारा कनेक्ट होने वाले क्लाइंट को इस अवधि में छूटा हुआ मिल जाता है।"
+    "resumeHint": "Last-Event-ID के साथ दोबारा कनेक्ट होने वाले क्लाइंट को इस अवधि में छूटा हुआ मिल जाता है।",
+    "source": {
+      "sqlEditor": "SQL एडिटर",
+      "rawSql": "प्लेटफ़ॉर्म के बाहर से सीधे चलाया गया SQL",
+      "databaseCode": "डेटाबेस के ट्रिगर और फ़ंक्शन"
+    }
   }
 }

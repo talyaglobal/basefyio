@@ -17,7 +17,7 @@
     "allOffConfirm": "全部关闭",
     "allOffDone": "已为所有实体停用实时功能",
     "allOffFailed": "全部停用失败",
-    "clearAll": "全部清除",
+    "clearAll": "全部取消选择",
     "kind": {
       "table": "表",
       "collection": "集合"
@@ -136,6 +136,11 @@
     "bytes": "{count} 字节",
     "minutes": "{count} 分钟",
     "seconds": "{count} 秒",
-    "resumeHint": "使用 Last-Event-ID 重新连接的客户端会收到此时间窗口内错过的内容。"
+    "resumeHint": "使用 Last-Event-ID 重新连接的客户端会收到此时间窗口内错过的内容。",
+    "source": {
+      "sqlEditor": "SQL 编辑器",
+      "rawSql": "从平台外部直接执行的 SQL",
+      "databaseCode": "数据库触发器和函数"
+    }
   }
 }

@@ -111,6 +111,11 @@ export function formatNumber(n: number | null | undefined): string {
   return n == null ? '—' : n.toLocaleString(uiLocale());
 }
 
+/** "a, b and c" the way the language joins a list. */
+export function formatList(items: string[]): string {
+  return new Intl.ListFormat(uiLocale(), { type: 'conjunction' }).format(items);
+}
+
 /** "AUTH_ROLE_UPDATED_TO_ROOT" -> "Auth role updated to root"; anything else is returned unchanged. */
 export function humanizeCode(code: string | null | undefined): string {
   if (!code) return '—';

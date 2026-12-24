@@ -31,10 +31,12 @@ import {
   type FunctionSchedule,
 } from '@/lib/functions';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 
 /** Cron schedules of one function, read in the schedule's time zone; a run is skipped while the previous one is still running. */
 export function SchedulesTab({ projectId, slug }: { projectId: string; slug: string }) {
   const t = useTranslations('functions.schedules');
+  const tf = useTranslations('functions');
   const tErrors = useTranslations('errors');
   const [items, setItems] = useState<FunctionSchedule[] | null>(null);
   const [error, setError] = useState<{ failure: unknown } | null>(null);
@@ -261,7 +263,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
                     <div className="whitespace-nowrap">
                       {s.lastRunAt ? formatDateTime(s.lastRunAt) : '—'}
                       {s.lastStatus && (
-                        <Badge variant={SCHEDULE_STATUS_TONE[s.lastStatus] ?? 'neutral'} className="ml-2">{s.lastStatus}</Badge>
+                        <Badge variant={SCHEDULE_STATUS_TONE[s.lastStatus] ?? 'neutral'} className="ml-2">{known(tf, 'status', s.lastStatus, s.lastStatus)}</Badge>
                       )}
                     </div>
                     {s.lastError && (

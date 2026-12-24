@@ -81,7 +81,7 @@
   },
   "templates": {
     "hello": {
-      "title": "Hello",
+      "title": "こんにちは",
       "description": "あいさつを返します。動作する最小の関数です。"
     },
     "payment-webhook": {
@@ -627,6 +627,27 @@
     "noEvents": "イベントはまだありません。",
     "eventsCaption": "この関数の最近のイベント",
     "answerError": "エラー",
-    "runEvent": "イベント{id}を再実行"
+    "runEvent": "イベント{id}を再実行",
+    "eventStatus": {
+      "pending": "待機中",
+      "running": "実行中",
+      "delivered": "配信済み",
+      "dead": "断念"
+    }
+  },
+  "status": {
+    "ok": "成功",
+    "error": "エラー",
+    "timeout": "タイムアウト",
+    "crashed": "クラッシュ",
+    "rejected": "拒否",
+    "skipped": "スキップ",
+    "deferred": "延期"
+  },
+  "calledBy": {
+    "http": "HTTPリクエスト",
+    "cron": "スケジュール",
+    "event": "イベント",
+    "async": "バックグラウンド呼び出し"
   }
 }

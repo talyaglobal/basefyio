@@ -28,5 +28,6 @@
   "dialog.note": "The arguments are template placeholders and field names shown as code.",
   "dialog.logPlaceholder": "{example} is a template placeholder.",
   "dialog.sqlNote": "SELECT, WITH, VALUES, TABLE, EXPLAIN are SQL keywords.",
-  "dialog.bodyPlaceholder": "{example} is a JSON example."
+  "dialog.bodyPlaceholder": "{example} is a JSON example.",
+  "run.status": "Badge: state of one run of a flow."
 }

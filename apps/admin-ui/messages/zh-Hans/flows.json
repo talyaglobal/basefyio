@@ -98,7 +98,13 @@
     "ok": "成功",
     "failed": "失败",
     "step": "步骤 {step}",
-    "response": "步骤 {step} 的响应"
+    "response": "步骤 {step} 的响应",
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "success": "成功",
+      "failed": "失败"
+    }
   },
   "problem": {
     "name": "请为流程命名。",

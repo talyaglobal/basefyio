@@ -260,3 +260,16 @@ export function describeRealtimeLimits(status: RealtimeProjectStatus, t: Texts):
   }
   return rows;
 }
+
+/** The phrases in which the API names the writes that send no event -> keys of `realtime.limits.source`. */
+const SILENT_SOURCES: Record<string, 'sqlEditor' | 'rawSql' | 'databaseCode'> = {
+  'SQL editor': 'sqlEditor',
+  'raw SQL from outside the platform': 'rawSql',
+  'database triggers and functions': 'databaseCode',
+};
+
+/** One of those writes in the reader's language; a phrase of a newer API is shown as it came. */
+export function silentSource(source: string, t: Translator<'realtime.limits'>): string {
+  const key = Object.hasOwn(SILENT_SOURCES, source) ? SILENT_SOURCES[source] : undefined;
+  return key ? t(`source.${key}`) : source;
+}

@@ -109,6 +109,10 @@
       "tables": "Tabelas",
       "mismatches": "Divergências",
       "duration": "Duração"
+    },
+    "trigger": {
+      "manual": "Manual",
+      "scheduled": "Agendada"
     }
   }
 }

@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "Échec",
     "step": "Étape {step}",
-    "response": "Réponse de l’étape {step}"
+    "response": "Réponse de l’étape {step}",
+    "status": {
+      "queued": "En file d’attente",
+      "running": "En cours",
+      "success": "Réussie",
+      "failed": "Échec"
+    }
   },
   "problem": {
     "name": "Donnez un nom au flux.",

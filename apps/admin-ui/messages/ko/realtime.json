@@ -17,7 +17,7 @@
     "allOffConfirm": "모두 끄기",
     "allOffDone": "모든 엔터티의 실시간 기능을 껐습니다",
     "allOffFailed": "모두 끄지 못했습니다",
-    "clearAll": "모두 지우기",
+    "clearAll": "모두 선택 해제",
     "kind": {
       "table": "테이블",
       "collection": "컬렉션"
@@ -136,6 +136,11 @@
     "bytes": "{count}바이트",
     "minutes": "{count}분",
     "seconds": "{count}초",
-    "resumeHint": "Last-Event-ID로 다시 연결한 클라이언트는 이 기간 내에 놓친 내용을 받습니다."
+    "resumeHint": "Last-Event-ID로 다시 연결한 클라이언트는 이 기간 내에 놓친 내용을 받습니다.",
+    "source": {
+      "sqlEditor": "SQL 편집기",
+      "rawSql": "플랫폼 외부에서 직접 실행한 SQL",
+      "databaseCode": "데이터베이스 트리거와 함수"
+    }
   }
 }

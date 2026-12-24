@@ -109,6 +109,10 @@
       "tables": "表",
       "mismatches": "不一致项",
       "duration": "耗时"
+    },
+    "trigger": {
+      "manual": "手动",
+      "scheduled": "定时"
     }
   }
 }

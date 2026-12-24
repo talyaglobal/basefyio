@@ -109,6 +109,10 @@
       "tables": "Tablolar",
       "mismatches": "Uyuşmazlıklar",
       "duration": "Süre"
+    },
+    "trigger": {
+      "manual": "Elle",
+      "scheduled": "Zamanlanmış"
     }
   }
 }

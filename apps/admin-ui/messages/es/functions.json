@@ -627,6 +627,27 @@
     "noEvents": "Aún no hay eventos.",
     "eventsCaption": "Eventos recientes de esta función",
     "answerError": "error",
-    "runEvent": "Volver a ejecutar el evento {id}"
+    "runEvent": "Volver a ejecutar el evento {id}",
+    "eventStatus": {
+      "pending": "En espera",
+      "running": "En curso",
+      "delivered": "Entregado",
+      "dead": "No entregado"
+    }
+  },
+  "status": {
+    "ok": "Correcta",
+    "error": "Error",
+    "timeout": "Tiempo agotado",
+    "crashed": "Cierre inesperado",
+    "rejected": "Rechazada",
+    "skipped": "Omitida",
+    "deferred": "Aplazada"
+  },
+  "calledBy": {
+    "http": "Solicitud HTTP",
+    "cron": "Programación",
+    "event": "Evento",
+    "async": "Llamada en segundo plano"
   }
 }

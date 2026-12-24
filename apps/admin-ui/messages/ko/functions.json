@@ -81,7 +81,7 @@
   },
   "templates": {
     "hello": {
-      "title": "Hello",
+      "title": "안녕하세요",
       "description": "인사말로 응답합니다. 가장 작은 동작 함수입니다."
     },
     "payment-webhook": {
@@ -627,6 +627,27 @@
     "noEvents": "아직 이벤트가 없습니다.",
     "eventsCaption": "이 함수의 최근 이벤트",
     "answerError": "오류",
-    "runEvent": "이벤트 {id} 다시 실행"
+    "runEvent": "이벤트 {id} 다시 실행",
+    "eventStatus": {
+      "pending": "대기 중",
+      "running": "실행 중",
+      "delivered": "전달됨",
+      "dead": "포기됨"
+    }
+  },
+  "status": {
+    "ok": "성공",
+    "error": "오류",
+    "timeout": "시간 초과",
+    "crashed": "비정상 종료",
+    "rejected": "거부됨",
+    "skipped": "건너뜀",
+    "deferred": "연기됨"
+  },
+  "calledBy": {
+    "http": "HTTP 요청",
+    "cron": "예약",
+    "event": "이벤트",
+    "async": "백그라운드 호출"
   }
 }

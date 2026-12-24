@@ -28,5 +28,10 @@
   "schedules.runs": "The same as hint, as a sentence under the cron field.",
   "triggers.state": "Small status badge.",
   "triggers.column": "Table headings; little room.",
-  "triggers.deadOnly": "“Dead” events are the ones that could not be delivered."
+  "triggers.deadOnly": "“Dead” events are the ones that could not be delivered.",
+  "status": "Badge: how one call or scheduled run of a function ended.",
+  "status.rejected": "The call was turned away before the function ran.",
+  "calledBy": "Table cell under the heading Trigger: what started the call.",
+  "triggers.eventStatus": "Badge: where the delivery of an event stands.",
+  "triggers.eventStatus.dead": "Every attempt failed and none follows. Same word as in triggers.deadOnly."
 }

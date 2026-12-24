@@ -17,7 +17,7 @@
     "allOffConfirm": "Matikan semua",
     "allOffDone": "Waktu nyata dinonaktifkan untuk semua entitas",
     "allOffFailed": "Gagal menonaktifkan semua",
-    "clearAll": "Bersihkan semua",
+    "clearAll": "Batalkan semua pilihan",
     "kind": {
       "table": "tabel",
       "collection": "koleksi"
@@ -136,6 +136,11 @@
     "bytes": "{count} byte",
     "minutes": "{count} mnt",
     "seconds": "{count} dtk",
-    "resumeHint": "Klien yang tersambung ulang dengan Last-Event-ID menerima yang terlewat dalam jendela ini."
+    "resumeHint": "Klien yang tersambung ulang dengan Last-Event-ID menerima yang terlewat dalam jendela ini.",
+    "source": {
+      "sqlEditor": "Editor SQL",
+      "rawSql": "SQL langsung dari luar platform",
+      "databaseCode": "trigger dan fungsi database"
+    }
   }
 }

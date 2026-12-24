@@ -136,6 +136,11 @@
     "bytes": "{count} bytes",
     "minutes": "{count} min",
     "seconds": "{count} s",
-    "resumeHint": "A client that reconnects with Last-Event-ID receives what it missed within this window."
+    "resumeHint": "A client that reconnects with Last-Event-ID receives what it missed within this window.",
+    "source": {
+      "sqlEditor": "SQL Editor",
+      "rawSql": "raw SQL from outside the platform",
+      "databaseCode": "database triggers and functions"
+    }
   }
 }

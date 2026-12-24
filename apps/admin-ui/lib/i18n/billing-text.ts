@@ -3,21 +3,9 @@ import { formatUsageSize } from '@/lib/billing-format';
 import { formatMoney } from '@/lib/billing-summary';
 import { formatDateInputValue, formatNumber } from '@/lib/format';
 import { PLAN_NAME } from '@/lib/plan-display';
+import { known } from '@/lib/i18n/known-text';
 import type { Translator } from '@/lib/i18n/translator';
 import type { CustomerCostLine, CustomerProjectCost } from '@/lib/types';
-
-type Values = Record<string, string | number>;
-type Loose = ((key: string, values?: Values) => string) & { has(key: string): boolean };
-
-/** The text of a key that is only known at run time, or the server's English when the catalog has none. */
-function known(t: unknown, group: string, key: string | undefined, english: string, values?: Values): string {
-  const path = `${group}.${key}`;
-  const loose = t as Loose;
-  if (!key || !/^\w+$/.test(key) || !loose.has(path)) return english;
-  const shown = loose(path, values);
-  // A message whose value is missing answers with its key.
-  return shown && !shown.endsWith(path) ? shown : english;
-}
 
 /** A step of the move to Free: its title by `key`, its sentence by `detailCode` (absent on older servers). */
 export function downgradeStepText(
@@ -26,7 +14,7 @@ export function downgradeStepText(
   t: Translator<'billing.downgrade'>,
 ): { title: string; detail: string } {
   // Billing never stops at a text: whatever is missing leaves the server's sentence.
-  const values: Values = { plan: preview.targetPlan?.displayName ?? PLAN_NAME.free };
+  const values: Record<string, string | number> = { plan: preview.targetPlan?.displayName ?? PLAN_NAME.free };
   if (preview.currentPlan) values.currentPlan = preview.currentPlan.displayName;
   if (preview.outstanding) values.amount = formatMoney(preview.outstanding.total, preview.currency);
   if (preview.effectiveAt) values.date = formatDateInputValue(preview.effectiveAt.slice(0, 10));

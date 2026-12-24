@@ -109,6 +109,10 @@
       "tables": "テーブル",
       "mismatches": "不一致",
       "duration": "所要時間"
+    },
+    "trigger": {
+      "manual": "手動",
+      "scheduled": "スケジュール"
     }
   }
 }

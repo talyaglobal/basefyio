@@ -57,6 +57,7 @@ import {
 import { bodyProblem, bodyText, withParsedBody } from '@/lib/flow-body';
 import { parseRunInput } from '@/lib/flow-input';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 import type { Translator } from '@/lib/i18n/translator';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
@@ -575,7 +576,7 @@ function RunRow({ run }: { run: FlowRun }) {
       >
         <span className="flex items-center gap-1.5">
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-          <span className={`rounded px-1.5 py-0.5 font-medium ${statusColor(run.status)}`}>{run.status}</span>
+          <span className={`whitespace-nowrap rounded px-1.5 py-0.5 font-medium ${statusColor(run.status)}`}>{known(t, 'status', run.status, run.status)}</span>
         </span>
         <span className="text-muted-foreground">
           {formatDateTime(run.createdAt)}

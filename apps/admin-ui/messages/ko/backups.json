@@ -109,6 +109,10 @@
       "tables": "테이블",
       "mismatches": "불일치",
       "duration": "소요 시간"
+    },
+    "trigger": {
+      "manual": "수동",
+      "scheduled": "예약"
     }
   }
 }
