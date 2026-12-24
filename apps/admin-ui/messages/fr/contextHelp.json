@@ -143,7 +143,7 @@
         "3": "Consultez l’utilisation des ressources et les limites de l’offre."
       },
       "tips": {
-        "1": "Les projets désactivés conservent toutes leurs données, mais ne traitent plus de requêtes d’API tant qu’ils ne sont pas réactivés."
+        "1": "Les projets désactivés conservent toutes leurs données. La prochaine requête vers l’un d’eux le réactive si votre offre a un emplacement de projet libre."
       }
     }
   }

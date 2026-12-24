@@ -114,5 +114,8 @@
       "shared": "Geteilt",
       "embeddings": "{tokens} Token / Projekt / Tag"
     }
+  },
+  "shots": {
+    "branches": "Die Seite mit den Branches des Beispielprojekts todo-app, noch ohne Vorschau-Branch."
   }
 }

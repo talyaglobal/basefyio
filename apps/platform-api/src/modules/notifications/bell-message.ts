@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = [
   'JOB_APPLICATION_CREATED',
   'PROJECT_CREATED',
   'PROJECT_UPDATED',
+  'PROJECT_OPENED_BY_REQUEST',
   'PROJECT_DELETED',
   'PROJECT_RESTORED',
   'PROJECT_PURGE_WARNING',
@@ -125,6 +126,22 @@ export function bellMessage(e: RealtimeEventEnvelope): BellMessage | null {
       case 'created':
         return make('PROJECT_CREATED', { name: p.name }, 'New project created', `${actor} created "${name}".`, page);
       case 'updated': {
+        // Nobody did it: a request opened the project (ProjectWakeService). The bell tells the members only
+        // when it had been deactivated, because it takes its place in the plan again.
+        if (p.byRequest === true) {
+          if (p.wasDeactivated !== true) return null;
+          const slots = typeof p.used === 'number' && typeof p.max === 'number' ? { used: p.used, max: p.max } : null;
+          return {
+            type: 'feedback',
+            title: 'Project activated by a request',
+            message: slots
+              ? `"${name}" was deactivated. A request reached it, so it is active again and counts toward the project limit: ${slots.used} of ${slots.max} projects.`
+              : `"${name}" was deactivated. A request reached it, so it is active again.`,
+            href: page,
+            kind: 'PROJECT_OPENED_BY_REQUEST',
+            params: params({ name: p.name, ...slots }),
+          };
+        }
         const changes = Array.isArray(p.changes) ? (p.changes as string[]).join(', ') : null;
         return make(
           'PROJECT_UPDATED',

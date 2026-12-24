@@ -4,7 +4,7 @@
   "chargedPrices": "Enterprise 和 Pro 套餐实际收取的价格在“定价套餐”标签页设置；首发结束后，请在那里改为标准价。",
   "loadFailedTitle": "无法加载。",
   "loadFailed": "无法加载首发定价。",
-  "nowWithEnd": "当前：{state, select, launch {显示首发优惠价} other {显示标准价}}（结束于 {end} UTC）。",
+  "nowWithEnd": "当前：{state, select, launch {显示首发优惠价} other {显示标准价}}（结束于 {end}）。",
   "nowWithoutEnd": "当前：{state, select, launch {显示首发优惠价} other {显示标准价}}（无结束日期）。",
   "endDate": "结束日期（UTC）",
   "noEndDate": "无结束日期",

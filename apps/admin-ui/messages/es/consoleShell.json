@@ -25,6 +25,11 @@
     "gamification": "Gamificación",
     "careers": "Empleo"
   },
+  "menu": {
+    "open": "Abrir el menú de la consola",
+    "button": "Menú",
+    "close": "Cerrar el menú"
+  },
   "newApplications": "{count, plural, one {{count} solicitud nueva} many {{count} de solicitudes nuevas} other {{count} solicitudes nuevas}}",
   "openApp": "Abrir la app",
   "signOut": "Cerrar sesión",

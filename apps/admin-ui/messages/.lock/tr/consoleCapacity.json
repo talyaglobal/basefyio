@@ -44,7 +44,7 @@
     "36a5c43070d5"
   ],
   "meta.confidence": [
-    "d83074fedafd",
+    "8d87153d3774",
     "69486d0bc61d"
   ],
   "meta.data": [
@@ -88,7 +88,7 @@
     "ddce6008957e"
   ],
   "services.postgresHint": [
-    "2fc2fd1eeeaf",
+    "480d362becbe",
     "fa874e24f71e"
   ],
   "services.redisHint": [
@@ -220,8 +220,8 @@
     "0e35b2e2d644"
   ],
   "stats.awake": [
-    "3fbc3cc6847c",
-    "1129cc389f54"
+    "02b751d35743",
+    "1a578b9e0523"
   ],
   "stats.documentProjects": [
     "7ce53cce697c",
@@ -232,7 +232,7 @@
     "fc122634c09c"
   ],
   "stats.headroomHint": [
-    "10171f68fad6",
+    "d38e3ed3cf3a",
     "57b59eb39213"
   ],
   "stats.headroomValue": [
@@ -248,8 +248,8 @@
     "d973765e8b37"
   ],
   "stats.organizationsHint": [
-    "c696be0af33b",
-    "31d30b08c606"
+    "5e1f46221229",
+    "851ac384fa5f"
   ],
   "stats.projectsServed": [
     "4f6d5f2a4f65",
@@ -348,7 +348,7 @@
     "2121c060c4e1"
   ],
   "utilization.percentTarget": [
-    "780a142f776a",
+    "e55539a719eb",
     "429ee70c5129"
   ],
   "utilization.resource": [

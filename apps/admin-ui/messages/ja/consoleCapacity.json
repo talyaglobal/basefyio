@@ -12,11 +12,11 @@
   },
   "stats": {
     "projectsServed": "運用中プロジェクト数",
-    "awake": "ACTIVE {active}・PAUSED + DEACTIVATED {asleep}（未削除、プレビューを含む）",
+    "awake": "稼働中{active}・無効{asleep}（未削除、プレビューを含む）",
     "documentProjects": "{count, plural, other {ドキュメントデータベースのプロジェクト#件}}",
     "sampled": "サンプル取得：{when}",
     "organizations": "組織",
-    "organizationsHint": "全組織・有料{paying}件（有料プランでACTIVE、TRIALING、PAST_DUE）・サンプル取得：{when}",
+    "organizationsHint": "全組織・有料{paying}件（有料プランで稼働中、トライアル中、支払い遅延）・サンプル取得：{when}",
     "maxProjects": "現在のプロファイルでの最大プロジェクト数",
     "allAwake": "全件が起動した場合は{count}",
     "headroom": "余力",

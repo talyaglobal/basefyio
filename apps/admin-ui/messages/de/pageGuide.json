@@ -53,13 +53,13 @@
       },
       "tips": {
         "1": "Ein gelöschtes Projekt kann innerhalb von 24 Stunden aus dem Papierkorb wiederhergestellt werden.",
-        "2": "Das Deaktivieren ist umkehrbar und löscht nichts; Anfragen werden mit 423 beantwortet, bis Sie das Projekt wieder aktivieren.",
+        "2": "Das Deaktivieren ist umkehrbar und löscht nichts; die nächste Anfrage an das Projekt aktiviert es wieder.",
         "3": "Sortieren Sie nach DB-Größe, um die Projekte mit dem größten Speicherbedarf zu finden."
       },
       "details": {
         "1": "Hier ordnen und verwalten Sie Projekte als Ganzes. Die Arbeit innerhalb eines Projekts (Tabellen, Speicher, Anmeldung) erfolgt auf den Projektseiten, die sich bei der Auswahl öffnen.",
         "2": "Löschen verschiebt ein Projekt in den Papierkorb. Es antwortet sofort nicht mehr und wird nach 24 Stunden samt Datenbank und Anmeldeeinstellungen endgültig entfernt. Nur der Team-Eigentümer, ein Admin oder der Ersteller des Projekts kann es wiederherstellen oder endgültig löschen.",
-        "3": "Nach dem Deaktivieren beantwortet ein Projekt keine Anfragen mehr und die Anmeldung ist geschlossen, während jedes Byte an Daten bleibt. Aktivieren Sie es hier oder über sein Status-Badge erneut."
+        "3": "Nach dem Deaktivieren beantwortet ein Projekt keine Anfragen mehr und die Anmeldung ist geschlossen, während jedes Byte an Daten bleibt. Die nächste Anfrage an das Projekt aktiviert es wieder; Sie können das auch hier oder über sein Status-Badge tun."
       }
     },
     "blueprints": {
@@ -151,7 +151,7 @@
       },
       "details": {
         "1": "Die Übersicht ist die Startseite eines Projekts. Hier prüfen Sie, ob es aktiv ist, wie viel seines Tarifs es nutzt, und kopieren die Werte, die eine App zum Verbinden braucht.",
-        "2": "Eine Statusänderung wirkt sofort. Deaktivierte Projekte antworten für API, Anmeldung, Speicher und Echtzeit mit 423, bis jemand sie aktiviert; nichts wird gelöscht. Löschen verschiebt das Projekt nach Eingabe seines Namens in den Papierkorb.",
+        "2": "Eine Statusänderung wirkt sofort. Ein deaktiviertes Projekt bleibt geschlossen, bis die nächste Anfrage oder ein Teammitglied es wieder aktiviert; nichts wird gelöscht. Löschen verschiebt das Projekt nach Eingabe seines Namens in den Papierkorb.",
         "3": "Die Seitenleiste links führt zu allen Werkzeugen des Projekts: Daten, SQL, Speicher, Anmeldung, Funktionen und Einstellungen."
       }
     },

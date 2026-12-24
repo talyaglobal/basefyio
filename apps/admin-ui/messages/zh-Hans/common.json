@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "正常",
-    "PAUSED": "已暂停",
+    "PAUSED": "已停用",
     "PROVISIONING": "开通中",
     "ERROR": "错误"
   },

@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "状态：运行中",
-      "PAUSED": "状态：已暂停",
+      "PAUSED": "状态：已停用",
       "DEACTIVATED": "状态：已停用",
       "DELETED": "状态：已删除",
       "PROVISIONING": "状态：开通中",
@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "停用项目",
     "lead": "停用：",
-    "text": "该项目将停止响应请求（REST、登录、存储和实时功能返回 423），已打开的实时连接会关闭，但<strong>不会删除任何内容，永远不会</strong>。你可以随时从此列表或其状态标记启用它；请求不会使它启用。",
+    "text": "该项目将停止响应请求（REST、登录、存储和实时功能），已打开的实时连接会关闭，但<strong>不会删除任何内容，永远不会</strong>。如果你的套餐有空余的项目名额，<strong>下一个请求会重新启用它</strong>：仍在使用该项目的网站、应用或服务会在几秒内让它恢复，并且它会重新计入你的项目限额。要让它保持关闭，请停止这些流量，或将项目移至回收站。",
     "confirm": "停用",
     "deactivating": "停用中…"
   },
   "bulkDeactivate": {
     "title": "{count, plural, other {停用 # 个项目}}",
     "lead": "{count, plural, other {停用所选的 # 个项目。}}",
-    "text": "它们将停止响应请求并关闭登录，<strong>所有数据均会保留，永远不会删除任何内容</strong>。之后可随时从此列表或状态标记启用其中任意项目。",
+    "text": "它们将停止响应请求并关闭登录，<strong>所有数据均会保留，永远不会删除任何内容</strong>。如果你的套餐有空余的项目名额，其中某个项目收到下一个请求时会重新启用，并重新计入你的项目限额。",
     "confirm": "停用 {count, number} 个"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "项目恢复失败",
     "permanentlyDeleted": "项目已永久删除",
     "permanentDeleteFailed": "项目删除失败",
-    "deactivated": "项目已停用。在团队成员启用它之前，其 API 返回 423。",
+    "deactivated": "项目已停用。它收到的下一个请求会重新启用它。",
     "deactivateFailed": "项目停用失败",
     "activated": "项目已启用",
     "activateFailed": "项目重新启用失败",

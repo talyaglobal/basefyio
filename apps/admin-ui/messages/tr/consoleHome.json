@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "Sözleşmeli MRR",
-      "hint": "Yalnızca müşteri organizasyonları · plan liste fiyatı, tahsil edilen değil · {teams, plural, one {{teams} organizasyondan {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)} other {{teams} organizasyondan {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)}}",
+      "hint": "Yalnızca müşteri organizasyonları · plan liste fiyatı, tahsil edilen değil · {teams, plural, one {{teams} organizasyondan {paying} ödeme yapan (ücretli planda etkin, denemede veya gecikmiş)} other {{teams} organizasyondan {paying} ödeme yapan (ücretli planda etkin, denemede veya gecikmiş)}}",
       "pastDue": "{count, plural, one {{count} gecikmiş} other {{count} gecikmiş}}",
       "pastDueWithAmount": "{count, plural, one {{count} gecikmiş, bunun {amount} kadarı} other {{count} gecikmiş, bunun {amount} kadarı}}",
       "billedNote": "faturalananı ödeme sağlayıcısı gösterir"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Veritabanları",
-      "hint": "ACTIVE + PAUSED projeler · bu takvim ayında {requests} API isteği (aynı projeler)"
+      "hint": "Etkin ve devre dışı projeler · bu takvim ayında {requests} API isteği (aynı projeler)"
     },
     "storage": {
       "label": "Dosya depolama",

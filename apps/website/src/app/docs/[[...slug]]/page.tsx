@@ -20,6 +20,7 @@ import { renderDoc } from "@/lib/docs/render";
 import { GITHUB_URL } from "@/components/site/nav";
 import { MarketingFeedback } from "@/components/marketing-feedback";
 import { CopyMarkdownButton } from "@/components/docs/copy-markdown-button";
+import { DocShot } from "@/components/docs/doc-shot";
 import { DocsTocDisclosure, DocsTocRail } from "@/components/docs/docs-toc";
 
 type Params = { slug?: string[] };
@@ -119,6 +120,8 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
         </div>
 
         {toc.length > 1 ? <DocsTocDisclosure entries={toc} title={t("toc.title")} language={body} /> : null}
+
+        <DocShot slug={slug} className="mt-8" />
 
         <Prose className="mt-10 !max-w-none border-t border-border pt-8" {...body}>{content}</Prose>
 

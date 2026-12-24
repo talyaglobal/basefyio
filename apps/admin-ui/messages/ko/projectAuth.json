@@ -349,9 +349,9 @@
     "sendgridKey": "SendGrid API 키",
     "keyFrom": "<link>{place}</link>에서 API 키를 받으세요",
     "sendgridHelp": "<link>SendGrid Settings</link>에서 API 키를 받으세요",
-    "accessKey": "Access Key",
-    "secretKey": "Secret Key",
-    "secretKeyPlaceholder": "Secret Key 입력",
+    "accessKey": "액세스 키",
+    "secretKey": "시크릿 키",
+    "secretKeyPlaceholder": "시크릿 키 입력",
     "region": "리전",
     "regions": {
       "us-east-1": "미국 동부(버지니아 북부)",

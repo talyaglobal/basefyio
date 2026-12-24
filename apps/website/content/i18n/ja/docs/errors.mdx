@@ -37,10 +37,10 @@ APIが返すエラーはすべて同じ形のJSONなので、アプリの1つの
 | `404` | 指定されたもの（プロジェクト、バケット、オブジェクト、テーブル）は、この呼び出し元にとって存在しません。 |
 | `409` | 既存のデータとの競合です（すでに使われている一意の値など）。 |
 | `413` | JSON本文が10 MBを超えています（`code`は`payload_too_large`）。 |
-| `423` | プロジェクトが無効化されています（`code`は`project_deactivated`）。 |
+| `423` | プロジェクトが無効化されていて、このリクエストでは有効化できませんでした（`code`は`project_deactivated`）。 |
 | `429` | レート制限（`code`は`rate_limited`、`Retry-After`付き）、またはログインやコードの失敗回数が多すぎます（`code`は`too_many_attempts`）。 |
 | `500` | 当社側の予期しない障害です。 |
-| `503` | 依存先が利用できないか、APIが同時実行数の上限に達しています（`code`は`overloaded`、`Retry-After`付き）。 |
+| `503` | 依存先が利用できないか、APIが同時実行数の上限に達しているか（`code`は`overloaded`）、無効化されたプロジェクトを有効化している途中です（`code`は`project_activating`）。後の2つには`Retry-After`が付きます。 |
 
 `Content-Type: application/json`として送られた本文が有効なJSONでない場合、どのルートが実行されるよりも前に、`"code": "invalid_json"`と`Request body is not valid JSON`というメッセージを持つ`400`が返されます。すべてのエラーレスポンスにはCORSヘッダーが付くため、ブラウザーにはネットワークエラーではなくステータスと本文が見えます。
 
@@ -94,9 +94,22 @@ APIが返すエラーはすべて同じ形のJSONなので、アプリの1つの
 
 `403`。ポリシーを調べる以前に、リクエストを実行したロールがテーブルに対する権限をまったく持っていません。そのロールに操作を付与するか（例：`GRANT SELECT ON posts TO anon`）、サーバーからサーバー用キーを使ってください。
 
-## 「This project is deactivated. A team member can activate it again from the dashboard.」 \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## 「This project is deactivated, and this request could not activate it」 \{#project-deactivated\}
 
-`423`、`code`は`project_deactivated`。チームメンバーがプロジェクトを無効化したため、キーを使うリクエスト（REST、RPC、認証、ストレージ、リアルタイム）と、公開または署名付きのストレージURLは保留され、それらによってプロジェクトが起動することはありません。チームメンバーがダッシュボードから再び有効化します。
+`423`、`code`は`project_deactivated`。チームメンバーがプロジェクトを無効化しています。通常は、そのキーのいずれかを使う次のリクエスト、または公開ファイルや署名付きURLへの次のリクエストが、プロジェクトを再び有効化して応答を受け取ります。このリクエストではそれができず、`details.reason`が理由を示します。
+
+| `details.reason` | 理由 | 対処 |
+| --- | --- | --- |
+| `plan_limit` | 組織がプランに含まれるプロジェクトをすべて使っています。 | 他のプロジェクトを無効化または削除するか、アップグレードします。その後の次のリクエストで、このプロジェクトが有効化されます。 |
+| `downgrade_scheduled` | 組織が請求期間の終わりに小さいプランへ移行します。 | チームメンバーがダッシュボードで**有効化**を押します。 |
+| `organization_suspended` | 組織が停止されています（未払いの請求書がある場合など）。 | オーナーがダッシュボードの**請求**を開きます。 |
+| `sign_in_missing` | プロジェクトのログインを再設定する必要があります。 | チームメンバーがダッシュボードで**有効化**を押します。 |
+
+拒否された後、このプロジェクトへのリクエストには、再び確認されるまで最長30秒間、同じ応答が返ります。[プロジェクトを無効化する](/docs/projects#deactivate)を参照してください。
+
+## 「This project is being activated and is not ready yet」 \{#project-activating\}
+
+`503`、`code`は`project_activating`。無効化されたプロジェクトにリクエストが届き、有効化している途中ですが、まだ準備ができていません。`Retry-After`の秒数が過ぎてからリクエストを繰り返してください。
 
 ## too_many_attempts \{#too-many-attempts\}
 

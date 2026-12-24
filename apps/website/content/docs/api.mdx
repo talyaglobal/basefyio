@@ -420,6 +420,6 @@ A script runs as one transaction: if any statement fails, none of it is kept. Se
 | `400` | Validation, a refused SQL statement, or a Postgres error in your SQL (the message is the database's). | Fix the request. |
 | `401` / `403` | Missing or wrong key or token, or a key that is not allowed to do this. | Check the key and the user's token. |
 | `413` / `415` | A storage upload is over the bucket's size limit, or its type is not allowed. | See [Storage](/docs/storage). |
-| `423` | The project is **deactivated** (`code: "project_deactivated"`). REST, RPC, auth, realtime and public storage URLs all refuse, and open realtime streams are closed. Requests do not wake it. | A team member reactivates it from the dashboard; the dashboard keeps working meanwhile. |
+| `423` | The project is **deactivated** and this request could not activate it (`code: "project_deactivated"`), usually because the plan has no free project slot; `details.reason` says why. | See [Errors](/docs/errors#project-deactivated). The dashboard keeps working meanwhile. |
 | `429` | The project used its plan's request rate (`rate_limited`). | Retry after `Retry-After` seconds, with jitter. |
-| `503` | The API is at its concurrency limit or restarting (`overloaded`). | Retry idempotent requests after `Retry-After`. |
+| `503` | The API is at its concurrency limit or restarting (`overloaded`), or a deactivated project is just being activated (`project_activating`). | Retry idempotent requests after `Retry-After`. |

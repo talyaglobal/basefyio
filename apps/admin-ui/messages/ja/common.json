@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "正常",
-    "PAUSED": "一時停止",
+    "PAUSED": "無効",
     "PROVISIONING": "準備中",
     "ERROR": "エラー"
   },

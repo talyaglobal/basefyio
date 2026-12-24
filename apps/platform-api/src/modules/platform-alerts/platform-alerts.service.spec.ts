@@ -130,6 +130,8 @@ describe('PlatformAlertsService', () => {
     const feed = await svc.getFeed([disk(93)]);
     expect(feed.conditions.map((c) => c.key).sort()).toEqual(['autopilot_no_token', 'disk_data']);
     expect(feed.autopilot.growthConfigured).toBe(false);
+    // The dashboard says them in its own language by these codes.
+    expect(feed.conditions.flatMap((c) => [c.title, c.detail]).filter((line) => !feed.textCodes?.[line])).toEqual([]);
   });
 
   it('reports a missing or silent autopilot only when it is required', async () => {

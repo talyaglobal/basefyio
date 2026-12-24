@@ -45,7 +45,7 @@
   "filters": {
     "status": {
       "ACTIVE": "Statut : actif",
-      "PAUSED": "Statut : en pause",
+      "PAUSED": "Statut : désactivé",
       "DEACTIVATED": "Statut : désactivé",
       "DELETED": "Statut : supprimé",
       "PROVISIONING": "Statut : en préparation",
@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "Désactiver le projet",
     "lead": "Désactiver :",
-    "text": "Le projet cesse de répondre aux requêtes (REST, connexion, stockage et temps réel répondent 423) et les connexions temps réel ouvertes se ferment, mais <strong>rien n’est supprimé, jamais</strong>. Activez-le à tout moment depuis cette liste ou son badge de statut ; les requêtes ne l’activent pas.",
+    "text": "Le projet cesse de répondre aux requêtes (REST, connexion, stockage et temps réel) et les connexions temps réel ouvertes se ferment, mais <strong>rien n’est supprimé, jamais</strong>. <strong>La prochaine requête le réactive</strong> si votre offre a un emplacement de projet libre : un site web, une application ou un service qui utilise encore le projet le rouvre en quelques secondes, et il compte à nouveau dans votre limite de projets. Pour le garder fermé, arrêtez ce trafic ou placez le projet dans la corbeille.",
     "confirm": "Désactiver",
     "deactivating": "Désactivation…"
   },
   "bulkDeactivate": {
     "title": "{count, plural, one {Désactiver # projet} many {Désactiver # de projets} other {Désactiver # projets}}",
     "lead": "{count, plural, one {Désactiver # projet sélectionné.} many {Désactiver # de projets sélectionnés.} other {Désactiver # projets sélectionnés.}}",
-    "text": "Ils cessent de répondre aux requêtes et ferment la connexion des utilisateurs, avec <strong>toutes leurs données conservées : rien n’est jamais supprimé</strong>. Activez-les plus tard depuis cette liste ou leur badge de statut.",
+    "text": "Ils cessent de répondre aux requêtes et ferment la connexion des utilisateurs, avec <strong>toutes leurs données conservées : rien n’est jamais supprimé</strong>. La prochaine requête vers l’un d’eux le réactive si votre offre a un emplacement de projet libre, et il compte à nouveau dans votre limite de projets.",
     "confirm": "Désactiver {count, number}"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "Impossible de restaurer le projet",
     "permanentlyDeleted": "Projet définitivement supprimé",
     "permanentDeleteFailed": "Impossible de supprimer le projet",
-    "deactivated": "Projet désactivé. Son API répond 423 jusqu’à ce qu’un membre de l’équipe l’active.",
+    "deactivated": "Projet désactivé. La prochaine requête qu’il reçoit le réactive.",
     "deactivateFailed": "Impossible de désactiver le projet",
     "activated": "Projet activé",
     "activateFailed": "Impossible de réactiver le projet",

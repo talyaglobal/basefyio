@@ -53,13 +53,13 @@
       },
       "tips": {
         "1": "Um projeto excluído pode ser restaurado pela lixeira em até 24 horas.",
-        "2": "Desativar é reversível e não exclui nada; as requisições respondem 423 até você ativar o projeto de novo.",
+        "2": "Desativar é reversível e não exclui nada; a próxima requisição ao projeto o ativa novamente.",
         "3": "Ordene por tamanho do banco para achar os projetos que mais ocupam espaço."
       },
       "details": {
         "1": "É aqui que você organiza e gerencia os projetos como um todo. O trabalho dentro de um projeto (tabelas, armazenamento, autenticação) é feito nas páginas do projeto que abrem ao selecioná-lo.",
         "2": "Excluir move o projeto para a lixeira. Ele para de responder na hora e é removido permanentemente após 24 horas, junto com o banco de dados e as configurações de login. Só o proprietário da equipe, um admin ou quem criou o projeto pode restaurá-lo ou excluí-lo para sempre.",
-        "3": "Desativar faz o projeto parar de responder a requisições e fecha o login, enquanto cada byte dos dados permanece. Ative-o de novo aqui ou pelo selo de status."
+        "3": "Desativar faz o projeto parar de responder a requisições e fecha o login, enquanto cada byte dos dados permanece. A próxima requisição que ele receber o ativa novamente; você também pode fazer isso aqui ou pelo selo de status."
       }
     },
     "blueprints": {
@@ -151,7 +151,7 @@
       },
       "details": {
         "1": "A visão geral é a página inicial de um projeto. Use-a para confirmar que o projeto está ativo, ver quanto do plano ele usa e copiar os valores de que um app precisa para se conectar.",
-        "2": "A mudança de status vale na hora. Projetos desativados respondem 423 para API, login, armazenamento e tempo real até que alguém os ative; nada é excluído. “Excluir” move o projeto para a lixeira depois que você digita o nome dele.",
+        "2": "A mudança de status vale na hora. Um projeto desativado fica fechado até que a próxima requisição ou um membro da equipe o ative novamente; nada é excluído. “Excluir” move o projeto para a lixeira depois que você digita o nome dele.",
         "3": "A barra lateral à esquerda leva a todas as ferramentas do projeto: dados, SQL, armazenamento, autenticação, funções e configurações."
       }
     },

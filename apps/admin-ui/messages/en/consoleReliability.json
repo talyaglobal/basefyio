@@ -80,7 +80,7 @@
     "latency": "API p95 latency",
     "latencyHint": "target under 300 ms (today)",
     "errorRate": "Error rate",
-    "errorRateHint": "5xx share, last 5 minutes, target under 0.1 %"
+    "errorRateHint": "5xx share, last 5 minutes, target under 0.1%"
   },
   "subscribers": "Status page subscribers: <b>{confirmed}</b> confirmed{hasPending, select, yes { · {pending} awaiting confirmation} other {}}. Every incident you open, update or resolve here is mailed to them.",
   "indicators": {
@@ -93,7 +93,7 @@
     "burn": "Burn 1h / 6h / 24h",
     "days90": "90 days",
     "last90Days": "Last 90 days",
-    "target": "target {pct} %",
+    "target": "target {pct}%",
     "downObserved": "{down} min down / {observed} observed",
     "budget": "{remaining} / {budget} min",
     "noData": "no data"

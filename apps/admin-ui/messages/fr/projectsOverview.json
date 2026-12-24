@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Désactivé",
-        "hint": "Son API, sa connexion utilisateur, son stockage et son temps réel répondent 423 jusqu’à ce qu’un membre de l’équipe le réactive ; les requêtes ne l’activent pas. Rien n’est jamais supprimé."
+        "hint": "Son API, sa connexion utilisateur, son stockage et son temps réel sont fermés jusqu’à la prochaine requête, qui le réactive si votre offre a un emplacement de projet libre. Rien n’est jamais supprimé."
       },
       "DELETE": {
         "label": "Supprimer",
@@ -78,7 +78,7 @@
     "applying": "Application…",
     "continueToDelete": "Continuer",
     "activated": "Le projet est de nouveau actif",
-    "deactivated": "Projet désactivé. Son API répond 423 jusqu’à ce qu’un membre de l’équipe l’active.",
+    "deactivated": "Projet désactivé. La prochaine requête qu’il reçoit le réactive.",
     "failed": "Impossible de changer le statut du projet"
   },
   "moveToTeam": {

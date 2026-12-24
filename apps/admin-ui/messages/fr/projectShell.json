@@ -49,7 +49,7 @@
   "allProjects": "Tous les projets",
   "wake": {
     "title": "Ce projet est désactivé",
-    "byMember": "Un membre de l’équipe a désactivé « {name} ». Son API, sa connexion utilisateur, son stockage et son temps réel ne répondent plus tant qu’il n’est pas activé. Rien n’a été supprimé. Voulez-vous l’activer maintenant ?",
+    "byMember": "Un membre de l’équipe a désactivé « {name} ». Rien n’a été supprimé. La prochaine requête qu’il reçoit le réactive. Voulez-vous l’activer maintenant ?",
     "idle": "« {name} » n’ayant reçu aucune requête depuis un moment, il a été désactivé. Rien n’a été supprimé. Voulez-vous l’activer maintenant ?",
     "confirm": "Oui, l’activer",
     "cancel": "Non, pas maintenant",
@@ -57,7 +57,7 @@
     "failed": "Impossible d’activer le projet"
   },
   "paused": {
-    "notice": "<strong>Ce projet est désactivé.</strong> Son API, sa connexion utilisateur, son stockage et son temps réel ne répondent pas. Les membres de l’équipe peuvent toujours l’ouvrir ici et exécuter du SQL depuis le tableau de bord.",
+    "notice": "<strong>Ce projet est désactivé.</strong> La prochaine requête vers son API, sa connexion utilisateur, son stockage ou son temps réel le réactive si votre offre a un emplacement de projet libre. Les membres de l’équipe peuvent toujours l’ouvrir ici et exécuter du SQL depuis le tableau de bord.",
     "activate": "Activer",
     "activating": "Activation…"
   },

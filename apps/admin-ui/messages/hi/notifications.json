@@ -54,6 +54,11 @@
     "message": "{actor} ने “{name}” अपडेट किया।",
     "messageWithChanges": "{actor} ने “{name}” अपडेट किया ({changes})।"
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "एक रिक्वेस्ट से प्रोजेक्ट ऐक्टिवेट हुआ",
+    "message": "“{name}” डीऐक्टिवेटेड था। इस पर एक रिक्वेस्ट आई, इसलिए यह फिर ऐक्टिव है।",
+    "messageWithSlots": "“{name}” डीऐक्टिवेटेड था। इस पर एक रिक्वेस्ट आई, इसलिए यह फिर ऐक्टिव है और प्रोजेक्ट लिमिट में गिना जाता है: {max, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}} में से {used, number}।"
+  },
   "PROJECT_DELETED": {
     "title": "प्रोजेक्ट डिलीट हुआ",
     "message": "{actor} ने “{name}” को ट्रैश में भेजा।"

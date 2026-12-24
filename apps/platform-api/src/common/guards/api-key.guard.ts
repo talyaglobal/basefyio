@@ -1,4 +1,3 @@
-import { ProjectDeactivatedException, isProjectHeld } from '../project-hold';
 import {
   CanActivate,
   ExecutionContext,
@@ -46,6 +45,8 @@ import {
   screenProjectToken,
 } from '../auth/project-token-client';
 import { coded } from '../errors/coded';
+import { ProjectWakeService } from '../project-wake/project-wake.service';
+import { ensureOpenForRequest } from '../project-wake/closed-project-answer';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -82,15 +83,16 @@ export interface ApiKeyPayload {
 export class ApiKeyGuard implements CanActivate {
   private readonly logger = new Logger(ApiKeyGuard.name);
   private readonly jwksByRealm = new Map<string, JwksClient>();
+  private readonly wake: ProjectWakeService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly reflector: Reflector,
     // Optional so the guard can still be built by hand in a test that has no
-    // interest in the pooler or the realm.
-    @Optional() private readonly pgbouncer?: PgBouncerService,
-    @Optional() private readonly keycloak?: KeycloakAdminService,
+    // interest in the pooler or the realm; only that hand-built guard uses them.
+    @Optional() pgbouncer?: PgBouncerService,
+    @Optional() keycloak?: KeycloakAdminService,
     // Monthly active users: a verified user token is an active user (fire-and-forget).
     @Optional() private readonly mau?: MauTracker,
     // Custom domains (feedback #1): a request on a project's own hostname may only use that project's keys.
@@ -99,7 +101,11 @@ export class ApiKeyGuard implements CanActivate {
     @Optional() private readonly keyCache?: ApiKeyCacheService,
     // Sessions ended by sign-out (#445); without Redis a token stays valid until it expires.
     @Optional() private readonly redis?: RedisService,
-  ) {}
+    // Opens a project that sleeps or that a team member deactivated.
+    @Optional() wake?: ProjectWakeService,
+  ) {
+    this.wake = wake ?? new ProjectWakeService(prisma, undefined, { pgbouncer, keycloak });
+  }
 
   /** A token of a signed-out session. A Redis failure admits it, as before revocation existed. */
   private async tokenRevoked(realm: string, claims: Record<string, unknown>): Promise<boolean> {
@@ -149,16 +155,6 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
     }
 
-    // A project a team member deactivated stays closed until someone activates it (#314);
-    // only the idle sweep's sleep is woken by a request.
-    if (isProjectHeld(project)) {
-      throw new ProjectDeactivatedException();
-    }
-
-    if (project.status === 'PAUSED') {
-      await this.wake(project.id, project.keycloakRealm);
-    }
-
     const isService = !!secretKey || project.serviceKey === apiKey;
     if (isService) this.noteKeyUse(apiKey, project.id, secretKey, project.serviceKeyLastUsedAt);
 
@@ -181,6 +177,16 @@ export class ApiKeyGuard implements CanActivate {
 
     this.assertProjectHeaderMatchesKey(request, project.id);
     this.assertKeyMatchesTargetProject(request, project.id, isService);
+    if (request.customDomainProjectId && request.customDomainProjectId !== project.id) this.refuseForeignDomain();
+
+    // A closed project (asleep, or deactivated by a team member) opens for a request with its key, and
+    // the caller gets the answer rather than an error to go and understand. Only here, after every check
+    // that could still refuse the key itself, and before the user token: verifying one needs the
+    // project's sign-in, which opens with it. 423 when the project stays closed.
+    if (project.status !== 'ACTIVE' && (await ensureOpenForRequest(this.wake, request, project, 'key')) === 'gone') {
+      throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
+    }
+
     let dbRole: PgRequestRole = isService ? 'service_role' : 'anon';
     let jwtClaims: Record<string, unknown> | undefined;
 
@@ -301,65 +307,6 @@ export class ApiKeyGuard implements CanActivate {
    * check written at only one of them is a hole that reads as covered.
    */
   /**
-   * A deactivated project answers its first request by activating itself.
-   *
-   * Deactivation exists to stop spending memory, connections and backup time
-   * on a project nobody calls — not to lock anyone out. So the moment
-   * somebody does call, the project comes back: a request carrying a valid
-   * project key is the best evidence there is that it is wanted again, and
-   * the caller gets their answer rather than an error to go and understand.
-   *
-   * `updateMany` scoped to the deactivated state makes this safe under a
-   * burst: of all the requests that arrive together, exactly one activates it
-   * and the rest simply carry on.
-   */
-  private async wake(projectId: string, keycloakRealm: string): Promise<void> {
-    const { count } = await this.prisma.project.updateMany({
-      // Never a held project (#314): a deactivation that lands mid-request wins.
-      where: { id: projectId, status: 'PAUSED', deactivatedAt: null },
-      data: { status: 'ACTIVE', pausedAt: null, idleWarningSentAt: null },
-    });
-    if (count === 0) return; // another request got there first
-
-    // Stamp the request now rather than waiting for the usage counters to be
-    // flushed: until that happens the idle sweep would still read the old
-    // stamp and could put the project straight back to sleep.
-    await this.prisma.projectUsage
-      .updateMany({ where: { projectId }, data: { lastRequestAt: new Date() } })
-      .catch(() => undefined);
-
-    await this.prisma.projectActivityLog
-      .create({
-        data: {
-          projectId,
-          kind: 'project.updated',
-          title: 'Project activated by a request',
-          detail:
-            'It had been deactivated after a long quiet spell and a request arrived, so it was brought back. ' +
-            'Nothing was lost while it was deactivated.',
-        },
-      })
-      .catch(() => undefined);
-
-    this.logger.log(`Project ${projectId} activated by an incoming request`);
-
-    // Deactivation closed sign-in for the project's users; open it again. Not
-    // awaited for the same reason as the pooler below — this request does
-    // not need the realm, and the next sign-in is seconds away at most.
-    void this.keycloak?.enableRealm(keycloakRealm).catch((err: any) =>
-      this.logger.warn(`Realm ${keycloakRealm} not re-enabled after activating ${projectId}: ${err?.message ?? err}`),
-    );
-
-    // The pooler's configuration is built from the projects that are awake, so
-    // it has to be rewritten for direct database connections to work again.
-    // Not awaited: this request does not go through the pooler, and making the
-    // caller wait for a config reload would be the slowest part of their call.
-    void this.pgbouncer?.regenerateConfig().catch((err) =>
-      this.logger.warn(`Pooler configuration not rewritten after waking ${projectId}: ${err.message}`),
-    );
-  }
-
-  /**
    * Record that a server key was used: the dashboard stops revealing the service key once an
    * application uses it, and lists when each secret key was last seen. At most one write per key
    * every five minutes, and never in the request's way.
@@ -381,10 +328,12 @@ export class ApiKeyGuard implements CanActivate {
     }
   }
 
+  private refuseForeignDomain(): never {
+    throw new ForbiddenException('This domain serves another project. Use the API URL of the project this key belongs to.');
+  }
+
   private admit(context: ExecutionContext, request: any, payload: ApiKeyPayload): boolean {
-    if (request.customDomainProjectId && request.customDomainProjectId !== payload.projectId) {
-      throw new ForbiddenException('This domain serves another project. Use the API URL of the project this key belongs to.');
-    }
+    if (request.customDomainProjectId && request.customDomainProjectId !== payload.projectId) this.refuseForeignDomain();
     request.apiKeyPayload = payload;
     // Decided once here, where every admitted request passes, so the data-plane
     // controller and its error filter agree on the dialect the caller speaks.

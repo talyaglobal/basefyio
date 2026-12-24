@@ -307,7 +307,7 @@ export function ProjectShell({
   // Status changes made elsewhere (deactivate, reactivate, restore, rename) reach every open tab.
   useLiveArea({ project: id }, ['project', 'restore', 'deactivate', 'reactivate', 'settings', 'network-restrictions'], refreshProject);
 
-  // A deactivated project answers nothing until someone activates it. Opening
+  // A deactivated project is closed until a request or a member activates it. Opening
   // it is the moment to ask — never to decide: "not now" keeps it deactivated
   // for this browser session, and the status badge on the overview offers the
   // same choice whenever they are ready.

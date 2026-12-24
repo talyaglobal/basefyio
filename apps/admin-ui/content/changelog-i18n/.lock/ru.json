@@ -465,5 +465,25 @@
    "front matter: summary": "fe0fd22cb11c",
    "new": "d326309be811"
   }
+ },
+ "release-5-25-1": {
+  "source": "0f9021b327b8",
+  "translation": "d286a58b84ff",
+  "parts": {
+   "front matter: title": "1dfc976f9baa",
+   "front matter: summary": "25a4f1746fbf",
+   "fixed": "65ff6d5b3a96"
+  }
+ },
+ "release-5-26-0": {
+  "source": "4ef8e00481a9",
+  "translation": "38c7fe9e0830",
+  "parts": {
+   "front matter: title": "9f32dd50fde2",
+   "front matter: summary": "3d577b5cc313",
+   "new": "bb074cc85c19",
+   "improved": "764f99d86d10",
+   "fixed": "e32faa9e7589"
+  }
  }
 }

@@ -40,7 +40,8 @@ import { StorageCatalogService } from '../storage/storage-catalog.service';
 import { BucketLimitsService } from '../storage/bucket-limits.service';
 import { StorageService } from '../storage/storage.service';
 import { BUCKET_NAME_RE, BUCKET_NAME_RULE } from '../storage/bucket-names';
-import { ProjectWakeService } from './project-wake.service';
+import { PROJECT_CLOSED_MESSAGES, projectDeactivated, projectActivating } from '../../common/project-hold';
+import { ProjectWakeService } from '../../common/project-wake/project-wake.service';
 import { StorageFacadeService } from './storage-facade.service';
 import { StorageSigningService } from './storage-signing.service';
 import { StorageV1Controller } from './storage-v1.controller';
@@ -430,7 +431,7 @@ beforeAll(async () => {
         if (where?.id && where.id !== PROJECT.id) return null;
         return { ...PROJECT };
       }),
-      findUnique: jest.fn(async ({ where }: any) => (where?.id === PROJECT.id ? { supabaseCompat: PROJECT.supabaseCompat } : null)),
+      findUnique: jest.fn(async ({ where }: any) => (where?.id === PROJECT.id ? { ...PROJECT, team: { accountStatus: 'ACTIVE' } } : null)),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     projectUsage: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -965,22 +966,68 @@ describe('public objects', () => {
     );
   });
 
-  it('a project a team member deactivated answers 423 to a public request and is not woken (#314)', async () => {
-    await user('alice').from('public-docs').upload('held.txt', 'HELD');
-    const prisma = app.get(PrismaService) as any;
-    prisma.project.updateMany.mockClear();
+  describe('on a project a team member deactivated', () => {
     const before = { status: PROJECT.status, deactivatedAt: (PROJECT as any).deactivatedAt };
-    PROJECT.status = 'PAUSED';
-    (PROJECT as any).deactivatedAt = new Date();
-    try {
-      const res = await fetch(`${base}/api/p/p1/storage/v1/object/public/public-docs/held.txt`);
-      expect(res.status).toBe(423);
-      expect(await res.json()).toMatchObject({ statusCode: '423', error: 'project_deactivated' });
-      expect(prisma.project.updateMany).not.toHaveBeenCalled();
-    } finally {
+    let ensureOpen: jest.SpyInstance;
+    let signed: string;
+    const at = (path: string) => fetch(`${base}/api/p/p1/storage/v1/${path}`);
+
+    beforeEach(async () => {
+      await user('alice').from('public-docs').upload('held.txt', 'HELD');
+      await user('alice').from('docs').upload('private.txt', 'SIGNED');
+      signed = (await user('alice').from('docs').createSignedUrl('private.txt', 60)).data!.signedUrl;
+      PROJECT.status = 'PAUSED';
+      (PROJECT as any).deactivatedAt = new Date();
+      ensureOpen = jest.spyOn(app.get(ProjectWakeService), 'ensureOpen').mockResolvedValue('open');
+    });
+    afterEach(() => {
+      ensureOpen.mockRestore();
       PROJECT.status = before.status;
       (PROJECT as any).deactivatedAt = before.deactivatedAt;
-    }
+    });
+
+    it('a public file and a valid signed URL open it and are sent', async () => {
+      const file = await at('object/public/public-docs/held.txt');
+      expect([file.status, await file.text()]).toEqual([200, 'HELD']);
+      const link = await fetch(signed);
+      expect([link.status, await link.text()]).toEqual([200, 'SIGNED']);
+      expect(ensureOpen.mock.calls.map((c) => c[1])).toEqual(['file', 'file']);
+    });
+
+    it('an unknown file, a private bucket and a signature that is not valid open nothing', async () => {
+      for (const path of ['object/public/public-docs/none.txt', 'object/public/docs/private.txt']) {
+        expect(await (await at(path)).json()).toMatchObject({ statusCode: '404' });
+      }
+      const forged = await fetch(`${signed.slice(0, -4)}AAAA`);
+      expect(await forged.json()).toMatchObject({ error: 'InvalidJWT' });
+      const upload = await fetch(`${base}/api/p/p1/storage/v1/object/upload/sign/docs/x.txt?token=${new URL(signed).searchParams.get('token')}`, { method: 'PUT', body: 'x' });
+      expect(upload.status).toBeGreaterThanOrEqual(400);
+      expect(ensureOpen).not.toHaveBeenCalled();
+    });
+
+    it('answers 423 with the reason while it stays closed', async () => {
+      ensureOpen.mockRejectedValue(projectDeactivated('plan_limit'));
+      const res = await at('object/public/public-docs/held.txt');
+      expect(res.status).toBe(423);
+      expect(await res.json()).toEqual({ statusCode: '423', error: 'project_deactivated', message: PROJECT_CLOSED_MESSAGES.plan_limit });
+    });
+
+    it('answers 503 with Retry-After while it is being opened', async () => {
+      ensureOpen.mockRejectedValue(projectActivating());
+      const res = await at('object/public/public-docs/held.txt');
+      expect([res.status, res.headers.get('retry-after')]).toEqual([503, '5']);
+      expect(await res.json()).toMatchObject({ error: 'project_activating' });
+    });
+
+    it('does not look the file up again right after a refusal', async () => {
+      const refused = jest.spyOn(app.get(ProjectWakeService), 'recentlyRefused').mockReturnValue(true);
+      ensureOpen.mockRejectedValue(projectDeactivated('plan_limit'));
+      const openIn = jest.spyOn(app.get(StorageFacadeService), 'openIn');
+      expect((await at('object/public/public-docs/held.txt')).status).toBe(423);
+      expect(openIn).not.toHaveBeenCalled();
+      refused.mockRestore();
+      openIn.mockRestore();
+    });
   });
 
   it('the public render route transforms', async () => {

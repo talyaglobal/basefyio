@@ -20,7 +20,7 @@ export function PageHeader({
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -87,7 +87,7 @@ export function Panel({
   flush?: boolean;
 }) {
   return (
-    <section className={cn('rounded-lg border bg-card', className)}>
+    <section className={cn('min-w-0 rounded-lg border bg-card', className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-2 border-b px-4 py-3">
           <div>
@@ -97,7 +97,7 @@ export function Panel({
           {actions}
         </div>
       )}
-      <div className={flush ? '' : 'p-4'}>{children}</div>
+      <div className={flush ? 'overflow-x-auto' : 'p-4'}>{children}</div>
     </section>
   );
 }

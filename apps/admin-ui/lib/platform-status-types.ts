@@ -1,5 +1,7 @@
 /** Mirrors apps/platform-api/src/modules/platform-status/platform-status.types.ts. */
 
+import type { TextCodes } from './types';
+
 export type ProbeName = 'api' | 'dashboard' | 'auth' | 'database' | 'storage' | 'realtime';
 export type ComponentState = 'operational' | 'degraded' | 'down' | 'unknown';
 
@@ -92,6 +94,8 @@ export interface ConsoleStatus extends PublicStatus {
   subscribers: { confirmed: number; pending: number };
   /** Everything an incident may list as affected: the probes and the tracked components. */
   componentOptions: Array<{ id: string; label: string }>;
+  /** Codes of the English lines in this answer; absent on older servers. */
+  textCodes?: TextCodes;
 }
 
 export interface IncidentInput {

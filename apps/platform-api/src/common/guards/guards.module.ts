@@ -7,13 +7,13 @@ import { ProjectMemberGuard } from './project-member.guard';
 import { FrozenAccountInterceptor } from '../interceptors/frozen-account.interceptor';
 import { RateLimitGuard } from './rate-limit.guard';
 import { ModuleEnabledGuard } from './module-enabled.guard';
+import { ProjectWakeService } from '../project-wake/project-wake.service';
 import { AuthModule } from '../../modules/auth/auth.module';
 
 @Global()
 @Module({
-  // AuthModule for the realm the API-key guard re-enables when a request
-  // activates a deactivated project; without it the guard would be built
-  // without a Keycloak client and sign-in would stay closed after activation.
+  // AuthModule for the realm that opens again when a request activates a
+  // deactivated project (ProjectWakeService).
   imports: [AuthModule],
   providers: [
     JwtAuthGuard,
@@ -22,10 +22,11 @@ import { AuthModule } from '../../modules/auth/auth.module';
     ProjectMemberGuard,
     RateLimitGuard,
     ModuleEnabledGuard,
+    ProjectWakeService,
     // The freeze check runs as an interceptor: global guards run before the
     // route's own guards, so as a guard it never saw request.user.
     { provide: APP_INTERCEPTOR, useClass: FrozenAccountInterceptor },
   ],
-  exports: [JwtAuthGuard, ApiKeyGuard, JwtOrApiKeyGuard, ProjectMemberGuard, RateLimitGuard, ModuleEnabledGuard],
+  exports: [JwtAuthGuard, ApiKeyGuard, JwtOrApiKeyGuard, ProjectMemberGuard, RateLimitGuard, ModuleEnabledGuard, ProjectWakeService],
 })
 export class GuardsModule {}

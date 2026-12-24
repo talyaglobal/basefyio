@@ -37,10 +37,10 @@ API'nin döndürdüğü her hata aynı yapıda bir JSON'dur; bu yüzden uygulama
 | `404` | Adı verilen şey bu çağıran için yok (bir proje, bir bucket, bir nesne, bir tablo). |
 | `409` | Mevcut verilerle çakışma; örneğin zaten alınmış benzersiz bir değer. |
 | `413` | JSON gövdesi 10 MB'tan büyük (`code` `payload_too_large`). |
-| `423` | Proje devre dışı (`code` `project_deactivated`). |
+| `423` | Proje devre dışı ve bu istek onu etkinleştiremedi (`code` `project_deactivated`). |
 | `429` | Bir istek sınırı (`code` `rate_limited`, `Retry-After` ile) ya da çok fazla başarısız giriş veya kod (`code` `too_many_attempts`). |
 | `500` | Bizim tarafımızda beklenmeyen bir hata. |
-| `503` | Bir bağımlılık kullanılamıyor veya API eşzamanlılık limitinde (`code` `overloaded`, `Retry-After` ile). |
+| `503` | Bir bağımlılık kullanılamıyor, API eşzamanlılık limitinde (`code` `overloaded`) veya devre dışı bir proje tam o sırada etkinleştiriliyor (`code` `project_activating`). Son ikisi `Retry-After` ile gelir. |
 
 `Content-Type: application/json` olarak gönderilen ama geçerli JSON olmayan bir gövde, herhangi bir rota çalışmadan önce `400`, `"code": "invalid_json"` ve `Request body is not valid JSON` mesajıyla yanıtlanır. Her hata yanıtı CORS başlıklarını taşır; böylece tarayıcı bir ağ hatası yerine durumu ve gövdeyi görür.
 
@@ -94,9 +94,22 @@ Bir politikanın engellediği okuma hata değildir: daha az satır döner, çoğ
 
 `403`. İsteğin çalıştığı rolün tablo üzerinde hiçbir yetkisi yok; politikalara henüz bakılmadan reddedilir. İşlem için role yetki verin (örneğin `GRANT SELECT ON posts TO anon`) veya sunucunuzdan bir sunucu anahtarı kullanın.
 
-## This project is deactivated. A team member can activate it again from the dashboard. (proje devre dışı) \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## This project is deactivated, and this request could not activate it (proje devre dışı) \{#project-deactivated\}
 
-`423`, `code` `project_deactivated`. Bir ekip üyesi projeyi devre dışı bıraktı; bu yüzden anahtarlı istekler (REST, RPC, auth, storage, realtime) ile herkese açık veya imzalı depolama URL'leri bekletilir ve projeyi uyandırmaz. Bir ekip üyesi projeyi panelden yeniden etkinleştirir.
+`423`, `code` `project_deactivated`. Bir ekip üyesi projeyi devre dışı bıraktı. Normalde anahtarlarından biriyle ya da herkese açık dosyalarından veya imzalı URL'lerinden birine gelen bir sonraki istek projeyi yeniden etkinleştirir ve yanıtlanır. Bu istek etkinleştiremedi; nedenini `details.reason` söyler:
+
+| `details.reason` | Neden | Ne yapmalı |
+| --- | --- | --- |
+| `plan_limit` | Organizasyon, planının içerdiği tüm projeleri zaten kullanıyor. | Başka bir projeyi devre dışı bırakın veya silin ya da planı yükseltin. Ardından bir sonraki istek bu projeyi etkinleştirir. |
+| `downgrade_scheduled` | Organizasyon, fatura döneminin sonunda daha küçük bir plana geçiyor. | Bir ekip üyesi panelde **Etkinleştir** düğmesine basar. |
+| `organization_suspended` | Organizasyon askıya alınmış; örneğin ödenmemiş bir fatura nedeniyle. | Sahip, panelde **Faturalandırma** sayfasını açar. |
+| `sign_in_missing` | Projenin girişinin yeniden kurulması gerekiyor. | Bir ekip üyesi panelde **Etkinleştir** düğmesine basar. |
+
+Bir retten sonra bu projeye gelen istekler, durum yeniden kontrol edilene kadar en fazla 30 saniye boyunca aynı yanıtı alır. Bkz. [Projeyi devre dışı bırakma](/docs/projects#deactivate).
+
+## This project is being activated and is not ready yet (proje etkinleştiriliyor) \{#project-activating\}
+
+`503`, `code` `project_activating`. Devre dışı bir projeye istek geldi ve proje etkinleştiriliyor, ancak henüz hazır değil. İsteği `Retry-After` saniye sonra yineleyin.
 
 ## too_many_attempts \{#too-many-attempts\}
 

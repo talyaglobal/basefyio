@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "MRR contratado",
-      "hint": "Solo organizaciones clientes · precio de lista del plan, no cobrado · {teams, plural, one {{paying} de pago de {teams} organización (ACTIVE, TRIALING o PAST_DUE en un plan con precio)} many {{paying} de pago de {teams} de organizaciones (ACTIVE, TRIALING o PAST_DUE en un plan con precio)} other {{paying} de pago de {teams} organizaciones (ACTIVE, TRIALING o PAST_DUE en un plan con precio)}}",
+      "hint": "Solo organizaciones clientes · precio de lista del plan, no cobrado · {teams, plural, one {{paying} de pago de {teams} organización (suscripción activa, en prueba o con pago atrasado en un plan con precio)} many {{paying} de pago de {teams} de organizaciones (suscripción activa, en prueba o con pago atrasado en un plan con precio)} other {{paying} de pago de {teams} organizaciones (suscripción activa, en prueba o con pago atrasado en un plan con precio)}}",
       "pastDue": "{count, plural, one {{count} con pago atrasado} many {{count} con pago atrasado} other {{count} con pago atrasado}}",
       "pastDueWithAmount": "{count, plural, one {{count} con pago atrasado, {amount} del total} many {{count} con pago atrasado, {amount} del total} other {{count} con pago atrasado, {amount} del total}}",
       "billedNote": "el proveedor de pagos muestra lo facturado"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Bases de datos",
-      "hint": "Proyectos ACTIVE + PAUSED · {requests} solicitudes de API este mes natural (mismos proyectos)"
+      "hint": "Proyectos activos y desactivados · {requests} solicitudes de API este mes natural (mismos proyectos)"
     },
     "storage": {
       "label": "Almacenamiento de archivos",

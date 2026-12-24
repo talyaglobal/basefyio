@@ -5,6 +5,7 @@ import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { CapacityModelService } from './capacity-model.service';
 import type { SimulationInput } from './capacity-model';
+import { consoleTextCodes } from '../../common/text-codes/console-texts';
 
 function bearerMatches(header: string | undefined, expected: string): boolean {
   if (!header?.startsWith('Bearer ') || !expected) return false;
@@ -19,8 +20,10 @@ export class CapacityController {
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)
   @Get('overview')
-  overview() {
-    return this.model.overview();
+  async overview() {
+    const o = await this.model.overview();
+    const labels = o.model?.perResource.map((r) => r.label) ?? [];
+    return { ...o, ...consoleTextCodes([...o.recommendations, ...labels]) };
   }
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)
@@ -46,8 +49,9 @@ export class CapacityController {
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)
   @Post('simulate')
-  simulate(@Body() body: SimulationInput) {
-    return this.model.simulateNow(body ?? ({} as SimulationInput));
+  async simulate(@Body() body: SimulationInput) {
+    const result = await this.model.simulateNow(body ?? ({} as SimulationInput));
+    return { ...result, ...consoleTextCodes(result.resources.map((r) => r.label)) };
   }
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)

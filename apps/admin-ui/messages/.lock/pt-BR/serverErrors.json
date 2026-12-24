@@ -471,6 +471,50 @@
     "6c9c289be0e2",
     "e8e671e3cc07"
   ],
+  "CAMPAIGN_ASSET_NOT_FOUND": [
+    "79fc6a39ea5e",
+    "b7653e3b85ec"
+  ],
+  "CAMPAIGN_BRIEF_REQUIRED": [
+    "bdf5f7664c33",
+    "9dad8c143f78"
+  ],
+  "CAMPAIGN_DATE_INVALID": [
+    "8fae3690cd47",
+    "5418d3d00569"
+  ],
+  "CAMPAIGN_DATE_REQUIRED": [
+    "fa7ffd4107f7",
+    "a7f7906e8520"
+  ],
+  "CAMPAIGN_NOT_FOUND": [
+    "04772f59ffca",
+    "f34ed1929101"
+  ],
+  "CAMPAIGN_NO_CAPTION": [
+    "10537ec38e45",
+    "b7c03e17813e"
+  ],
+  "CAMPAIGN_NO_IMAGE_PROMPT": [
+    "a9b64aed043e",
+    "0af49e81c587"
+  ],
+  "CAMPAIGN_NO_VIDEO_PROMPT": [
+    "eb2749eb1059",
+    "2ad4de261fcc"
+  ],
+  "CAMPAIGN_NO_VOICE_SCRIPT": [
+    "5d9aa841515b",
+    "318067ecddd5"
+  ],
+  "CAMPAIGN_PUBLISHING": [
+    "1d866a813b30",
+    "d96228138359"
+  ],
+  "CANARY_NO_ORGANIZATION": [
+    "2f608549e177",
+    "f6ddc30ee183"
+  ],
   "CARD_CHANGE_IN_PROGRESS": [
     "f97954066edc",
     "7db723b58f23"
@@ -550,6 +594,18 @@
   "CONNECTION_LIMIT_INVALID": [
     "818458920267",
     "15ef16db6c49"
+  ],
+  "COPYWRITING_DECLINED": [
+    "82935bd0129d",
+    "332f699cfec7"
+  ],
+  "COPYWRITING_NOT_CONFIGURED": [
+    "734ada6bdd7b",
+    "fce9cccd6825"
+  ],
+  "COPYWRITING_UNREADABLE": [
+    "ba51dcbe0703",
+    "ec166ffd2483"
   ],
   "CREDENTIALS_ROLE": [
     "f07d87178965",
@@ -1787,6 +1843,14 @@
     "c995808dcd5e",
     "bf9eef8e5b71"
   ],
+  "INCIDENT_NOT_FOUND": [
+    "8339d68be93b",
+    "42c4079061c6"
+  ],
+  "INCIDENT_TITLE_LENGTH": [
+    "36d4928214d3",
+    "5b3fc360280d"
+  ],
   "INTEGRATION_OTHER_TEAM": [
     "14f18d3a2db7",
     "5ee36318f166"
@@ -2363,6 +2427,10 @@
     "db754945c821",
     "b5b7da11dca6"
   ],
+  "PLATFORM_ALERT_NOT_FOUND": [
+    "1cb1c54427ac",
+    "618a9c1cec72"
+  ],
   "POLICY_CHECK_NOT_ALLOWED": [
     "ae368e84d74d",
     "3eeb5f1c03c9"
@@ -2651,6 +2719,30 @@
     "82ebec408c69",
     "0dfd7fffe26e"
   ],
+  "PUBBLER_CHANNEL_REQUIRED": [
+    "7166abc27250",
+    "043d767b21ff"
+  ],
+  "PUBBLER_NOT_CONFIGURED": [
+    "fd70fb36bdba",
+    "8135cc34c2f3"
+  ],
+  "PUBBLER_NO_REFERENCE": [
+    "7d42654c67b1",
+    "b30eafe9e13b"
+  ],
+  "PUBBLER_REFUSED": [
+    "a6752c3d0c33",
+    "f6ebbdadf392"
+  ],
+  "PUBBLER_UNREACHABLE": [
+    "a7c392154067",
+    "7d19b4ad16c8"
+  ],
+  "PUBBLER_UNREADABLE": [
+    "60a59b829876",
+    "776a5bbf5c94"
+  ],
   "QUERY_AGGREGATION_NOT_SUPPORTED": [
     "505a7b385744",
     "1d8aa7dbc7ab"
@@ -2742,6 +2834,26 @@
   "REFRESH_TOKEN_INVALID": [
     "65514f0a4eca",
     "ed34d725d0ce"
+  ],
+  "RENDERING_EMPTY": [
+    "929f73e06f50",
+    "4248aa1c0e0d"
+  ],
+  "RENDERING_NOT_CONFIGURED": [
+    "0f518fca7e1b",
+    "2ba55b72ebb1"
+  ],
+  "RENDERING_REFUSED": [
+    "a2bd0e8db167",
+    "09cf5072ddd9"
+  ],
+  "RENDERING_TIMED_OUT": [
+    "9e7c859f73d1",
+    "dad3ad95b38b"
+  ],
+  "RENDERING_UNREACHABLE": [
+    "f8967fe022c0",
+    "833b471bccb6"
   ],
   "REPO_FOLDER_INVALID": [
     "f096493e8951",
@@ -2914,6 +3026,10 @@
   "SAVED_QUERY_NOT_FOUND": [
     "aac9fd3d710d",
     "7a4252fd0995"
+  ],
+  "SCENARIO_NAME_REQUIRED": [
+    "8a6a65ac9c9f",
+    "019cdc38e6a3"
   ],
   "SCHEDULE_RUNNING": [
     "b30f79855e3a",
@@ -3747,6 +3863,14 @@
     "ba6df7862613",
     "a567bb66d282"
   ],
+  "TECH_DOC_NOT_FOUND": [
+    "dd0f3e8db3bc",
+    "3f50e28e4f23"
+  ],
+  "TEST_RUN_NOT_FOUND": [
+    "57b2efff1fe1",
+    "2111d90458c3"
+  ],
   "TOKEN_EXPIRY_INVALID": [
     "2719ee398ef3",
     "cb3c31680275"
@@ -3842,6 +3966,18 @@
   "VERCEL_TOKEN_REJECTED": [
     "b235da9fa3d8",
     "33a9b1d22720"
+  ],
+  "VOICEOVER_NOT_CONFIGURED": [
+    "a9ce19d1d789",
+    "c3d35aae2726"
+  ],
+  "VOICEOVER_REFUSED": [
+    "eab6bba85142",
+    "252557998b9c"
+  ],
+  "VOICEOVER_VOICE_REQUIRED": [
+    "bb5241d7cc06",
+    "4188688d3514"
   ],
   "ZIP_CONFIRM_NAME": [
     "fb31a44d7884",

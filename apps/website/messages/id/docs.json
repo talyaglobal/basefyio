@@ -114,5 +114,8 @@
       "shared": "Bersama",
       "embeddings": "{tokens} token / proyek / hari"
     }
+  },
+  "shots": {
+    "branches": "Halaman branch dari proyek contoh todo-app, sebelum branch pratinjau pertamanya."
   }
 }

@@ -37,10 +37,10 @@ Jeder Fehler, den die API zurückgibt, ist JSON in derselben Form, sodass ein ei
 | `404` | Das benannte Objekt existiert für diesen Aufrufer nicht (ein Projekt, ein Bucket, ein Objekt, eine Tabelle). |
 | `409` | Konflikt mit vorhandenen Daten, etwa ein eindeutiger Wert, der bereits vergeben ist. |
 | `413` | Der JSON-Body ist größer als 10 MB (`code` `payload_too_large`). |
-| `423` | Das Projekt ist deaktiviert (`code` `project_deactivated`). |
+| `423` | Das Projekt ist deaktiviert, und diese Anfrage konnte es nicht aktivieren (`code` `project_deactivated`). |
 | `429` | Ein Rate-Limit (`code` `rate_limited`, mit `Retry-After`) oder zu viele fehlgeschlagene Anmeldungen oder Codes (`code` `too_many_attempts`). |
 | `500` | Ein unerwarteter Fehler auf unserer Seite. |
-| `503` | Eine Abhängigkeit ist nicht verfügbar oder die API ist an ihrem Limit für gleichzeitige Anfragen (`code` `overloaded`, mit `Retry-After`). |
+| `503` | Eine Abhängigkeit ist nicht verfügbar, die API ist an ihrem Limit für gleichzeitige Anfragen (`code` `overloaded`) oder ein deaktiviertes Projekt wird gerade aktiviert (`code` `project_activating`). Die letzten beiden kommen mit `Retry-After`. |
 
 Ein Body, der als `Content-Type: application/json` gesendet wird und kein gültiges JSON ist, wird mit `400`, `"code": "invalid_json"` und der Meldung `Request body is not valid JSON` beantwortet, bevor irgendeine Route läuft. Jede Fehlerantwort enthält die CORS-Header, sodass ein Browser den Status und den Body sieht statt eines Netzwerkfehlers.
 
@@ -94,9 +94,22 @@ Ein durch eine Richtlinie blockierter Lesezugriff ist kein Fehler: Er gibt wenig
 
 `403`. Die Rolle, unter der die Anfrage lief, hat auf die Tabelle überhaupt kein Recht, noch bevor eine Richtlinie betrachtet wird. Erteilen Sie der Rolle die Operation (zum Beispiel `GRANT SELECT ON posts TO anon`) oder verwenden Sie von Ihrem Server aus einen Server-Schlüssel.
 
-## „This project is deactivated. A team member can activate it again from the dashboard.“ \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## „This project is deactivated, and this request could not activate it“ \{#project-deactivated\}
 
-`423`, `code` `project_deactivated`. Ein Teammitglied hat das Projekt deaktiviert, daher werden Anfragen mit Schlüssel (REST, RPC, Anmeldung, Speicher, Echtzeit) und öffentliche oder signierte Speicher-URLs angehalten, und sie wecken es nicht auf. Ein Teammitglied aktiviert es im Dashboard wieder.
+`423`, `code` `project_deactivated`. Ein Teammitglied hat das Projekt deaktiviert. Normalerweise aktiviert die nächste Anfrage mit einem seiner Schlüssel oder an eine seiner öffentlichen Dateien oder signierten URLs es wieder und wird beantwortet. Diese konnte es nicht, und `details.reason` nennt den Grund:
+
+| `details.reason` | Warum | Was zu tun ist |
+| --- | --- | --- |
+| `plan_limit` | Die Organisation nutzt bereits alle Projekte, die ihr Tarif enthält. | Deaktivieren oder löschen Sie ein anderes Projekt, oder upgraden Sie. Die nächste Anfrage aktiviert dann dieses Projekt. |
+| `downgrade_scheduled` | Die Organisation wechselt am Ende des Abrechnungszeitraums in einen kleineren Tarif. | Ein Teammitglied klickt im Dashboard auf **Aktivieren**. |
+| `organization_suspended` | Die Organisation ist gesperrt, zum Beispiel wegen einer unbezahlten Rechnung. | Der Eigentümer öffnet im Dashboard **Abrechnung**. |
+| `sign_in_missing` | Die Anmeldung des Projekts muss neu eingerichtet werden. | Ein Teammitglied klickt im Dashboard auf **Aktivieren**. |
+
+Nach einer Ablehnung erhalten Anfragen an dieses Projekt bis zu 30 Sekunden lang dieselbe Antwort, bevor erneut geprüft wird. Siehe [Ein Projekt deaktivieren](/docs/projects#deactivate).
+
+## „This project is being activated and is not ready yet“ \{#project-activating\}
+
+`503`, `code` `project_activating`. Eine Anfrage hat ein deaktiviertes Projekt erreicht und aktiviert es gerade, aber es ist noch nicht bereit. Wiederholen Sie die Anfrage nach `Retry-After` Sekunden.
 
 ## too_many_attempts \{#too-many-attempts\}
 

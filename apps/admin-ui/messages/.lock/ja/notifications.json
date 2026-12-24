@@ -103,6 +103,18 @@
     "afadfc5cdcf1",
     "21225c11feb3"
   ],
+  "PROJECT_OPENED_BY_REQUEST.message": [
+    "015b87ac856e",
+    "f3b10e760004"
+  ],
+  "PROJECT_OPENED_BY_REQUEST.messageWithSlots": [
+    "828ddf31ca6a",
+    "a12218259ba5"
+  ],
+  "PROJECT_OPENED_BY_REQUEST.title": [
+    "fbaed69cfe0e",
+    "29d3da4bdd7c"
+  ],
   "PROJECT_PURGE_WARNING.message": [
     "7b9c5c6de4db",
     "db8db6c2fbb8"

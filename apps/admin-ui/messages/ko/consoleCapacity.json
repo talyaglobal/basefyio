@@ -12,11 +12,11 @@
   },
   "stats": {
     "projectsServed": "서비스 중인 프로젝트",
-    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep}(삭제 안 된 것, 프리뷰 포함)",
+    "awake": "활성 {active} · 비활성화됨 {asleep}(삭제 안 된 것, 프리뷰 포함)",
     "documentProjects": "{count, plural, other {문서 데이터베이스 프로젝트 #개}}",
     "sampled": "{when} 측정",
     "organizations": "조직",
-    "organizationsHint": "전체 조직 · 유료 {paying}(가격이 있는 플랜, ACTIVE, TRIALING 또는 PAST_DUE) · {when} 측정",
+    "organizationsHint": "전체 조직 · 유료 {paying}(가격이 있는 플랜, 활성, 체험 중 또는 연체) · {when} 측정",
     "maxProjects": "현재 프로필 기준 최대 프로젝트",
     "allAwake": "모두 깨어나면 {count}",
     "headroom": "여유 용량",

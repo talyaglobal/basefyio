@@ -54,6 +54,11 @@
     "message": "{actor}: обновлён проект «{name}».",
     "messageWithChanges": "{actor}: обновлён проект «{name}» ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Проект активирован запросом",
+    "message": "Проект «{name}» был деактивирован. К нему пришёл запрос, поэтому он снова активен.",
+    "messageWithSlots": "Проект «{name}» был деактивирован. К нему пришёл запрос, поэтому он снова активен и учитывается в лимите проектов: {used, number} из {max, plural, one {# проекта} few {# проектов} many {# проектов} other {# проекта}}."
+  },
   "PROJECT_DELETED": {
     "title": "Проект удалён",
     "message": "{actor}: проект «{name}» перемещён в корзину."

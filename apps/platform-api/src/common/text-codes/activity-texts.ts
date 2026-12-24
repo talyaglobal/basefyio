@@ -59,6 +59,10 @@ const WOKEN: readonly Line[] = [
   ['ACTIVITY_ACTIVATED_BY_REQUEST_DETAIL', 'It had been deactivated after a long quiet spell and a request arrived, so it was brought back. Nothing was lost while it was deactivated.'],
   ['ACTIVITY_ACTIVATED_BY_FILE_REQUEST_DETAIL', 'It had been deactivated after a long quiet spell and a public storage request arrived, so it was brought back. Nothing was lost while it was deactivated.'],
   ['ACTIVITY_ACTIVATED_BY_REQUEST_DETAIL', 'It was asleep after a long quiet spell and a request arrived, so it was brought back. Nothing was lost while it slept.'],
+  // A project a team member had deactivated. The second and third take a plan slot again; a preview branch takes none.
+  ['ACTIVITY_REOPENED_BY_REQUEST', 'A team member had deactivated it and a request arrived, so it was activated again.'],
+  ['ACTIVITY_REOPENED_BY_REQUEST_COUNTS', 'A team member had deactivated it and a request arrived, so it was activated again. It counts toward the project limit again.'],
+  ['ACTIVITY_REOPENED_BY_REQUEST_SLOTS', 'A team member had deactivated it and a request arrived, so it was activated again. It counts toward the project limit again: {used#} of {max#} projects.'],
 ];
 const DEACTIVATED: readonly Line[] = [
   ['ACTIVITY_DEACTIVATED_BY_MEMBER', 'A team member deactivated it from the dashboard. Its API, sign-in, storage and realtime stop answering until a team member activates it again; nothing is deleted.'],

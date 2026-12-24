@@ -10,6 +10,7 @@
   "nav.functions": "Edge functions, the product feature.",
   "nav.tests": "Noun: automated test results.",
   "nav.careers": "Job openings and applications.",
+  "menu": "The sidebar links on a phone, where they open over the page. \"open\" and \"close\" are read by screen readers.",
   "newApplications": "{count} is the number of job applications nobody has looked at. Read by screen readers.",
   "openApp": "Verb: go to the customer dashboard.",
   "alertBar.count": "{count} open operator alerts, on a small badge in the red bar.",

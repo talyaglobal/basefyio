@@ -114,5 +114,8 @@
       "shared": "공유",
       "embeddings": "프로젝트당 하루 {tokens} 토큰"
     }
+  },
+  "shots": {
+    "branches": "샘플 프로젝트 todo-app의 브랜치 페이지. 아직 미리보기 브랜치가 없습니다."
   }
 }

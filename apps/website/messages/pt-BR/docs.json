@@ -114,5 +114,8 @@
       "shared": "Compartilhada",
       "embeddings": "{tokens} tokens / projeto / dia"
     }
+  },
+  "shots": {
+    "branches": "A página de branches do projeto de exemplo todo-app, antes da primeira branch de prévia."
   }
 }

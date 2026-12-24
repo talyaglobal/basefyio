@@ -54,6 +54,11 @@
     "message": "{actor} updated \"{name}\".",
     "messageWithChanges": "{actor} updated \"{name}\" ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Project activated by a request",
+    "message": "\"{name}\" was deactivated. A request reached it, so it is active again.",
+    "messageWithSlots": "\"{name}\" was deactivated. A request reached it, so it is active again and counts toward the project limit: {used, number} of {max, plural, one {# project} other {# projects}}."
+  },
   "PROJECT_DELETED": {
     "title": "Project deleted",
     "message": "{actor} moved \"{name}\" to trash."

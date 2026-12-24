@@ -5,6 +5,7 @@ import { isIP } from 'net';
 import { Readable } from 'stream';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
+import { PROJECT_ACTIVATING_RETRY_SECONDS, ProjectActivatingException, ProjectDeactivatedException } from '../../common/project-hold';
 import { CustomDomainsService } from '../custom-domains/custom-domains.service';
 import { StorageService } from '../storage/storage.service';
 import { ConcurrencyGate } from '../admission/concurrency-gate';
@@ -37,7 +38,9 @@ export type RelayCode =
   | 'quota_exceeded'
   | 'function_crashed'
   | 'runtime_unavailable'
-  | 'function_timeout';
+  | 'function_timeout'
+  | 'project_deactivated'
+  | 'project_activating';
 
 export class RelayError extends Error {
   constructor(
@@ -393,6 +396,9 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     if (status === 401) return new RelayError(401, 'unauthorized', String((err as any)?.message ?? 'Unauthorized'));
     if (status === 403) return new RelayError(403, 'forbidden', String((err as any)?.message ?? 'Forbidden'));
     if (status === 400) return new RelayError(400, 'bad_request', String((err as any)?.message ?? 'Bad request'));
+    // The project stays closed, or is being opened right now: the same codes as on the other routes.
+    if (err instanceof ProjectDeactivatedException) return new RelayError(423, 'project_deactivated', err.message);
+    if (err instanceof ProjectActivatingException) return new RelayError(503, 'project_activating', err.message, PROJECT_ACTIVATING_RETRY_SECONDS);
     if (status === 503) return new RelayError(503, 'runtime_unavailable', 'The service is temporarily unavailable.');
     this.logger.error(`Function gateway failed: ${(err as Error)?.message ?? err}`);
     return new RelayError(502, 'function_crashed', 'The call could not be completed.');

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatNumber } from '@/lib/format';
+import { formatInstant, formatNumber } from '@/lib/format';
 import {
   draftFromSettings,
   LAUNCH_PRICING_MAX_USD,
@@ -99,7 +99,7 @@ export function LaunchPricingCard() {
         <>
           <p className="text-sm text-muted-foreground">
             {current.endsAt
-              ? text('nowWithEnd', { state: current.active ? 'launch' : 'regular', end: current.endsAt.replace('T', ' ').slice(0, 19) })
+              ? text('nowWithEnd', { state: current.active ? 'launch' : 'regular', end: formatInstant(current.endsAt, 'UTC') })
               : text('nowWithoutEnd', { state: current.active ? 'launch' : 'regular' })}
           </p>
           <div className="grid gap-3 md:grid-cols-2">

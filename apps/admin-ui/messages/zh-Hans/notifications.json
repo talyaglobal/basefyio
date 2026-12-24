@@ -54,6 +54,11 @@
     "message": "{actor} 更新了“{name}”。",
     "messageWithChanges": "{actor} 更新了“{name}”（{changes}）。"
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "项目因收到请求而启用",
+    "message": "“{name}”曾被停用。它收到了一个请求，因此已重新启用。",
+    "messageWithSlots": "“{name}”曾被停用。它收到了一个请求，因此已重新启用，并计入项目限额：已使用 {used, number} 个，共 {max, plural, other {# 个项目}}。"
+  },
   "PROJECT_DELETED": {
     "title": "项目已删除",
     "message": "{actor} 将“{name}”移入了回收站。"

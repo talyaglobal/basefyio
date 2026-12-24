@@ -25,6 +25,11 @@
     "gamification": "गेमिफ़िकेशन",
     "careers": "करियर"
   },
+  "menu": {
+    "open": "कंसोल मेन्यू खोलें",
+    "button": "मेन्यू",
+    "close": "मेन्यू बंद करें"
+  },
   "newApplications": "{count, plural, one {{count} नया आवेदन} other {{count} नए आवेदन}}",
   "openApp": "ऐप खोलें",
   "signOut": "साइन आउट करें",

@@ -1,5 +1,7 @@
 /** Shapes returned by the root console API (`/admin/console/*`). */
 
+import type { TextCodes } from './types';
+
 export interface ConsolePlanRef {
   name: string;
   displayName: string;
@@ -136,6 +138,8 @@ export interface ConsoleDisk {
   };
   docker: { rootDir: string | null; volumes: number; dedicatedDbVolumes: number } | null;
   guard: { warnPercent: number; criticalPercent: number; schedule: string };
+  /** Codes of the English lines in this answer; absent on older servers. */
+  textCodes?: TextCodes;
 }
 
 export interface ConsoleProjectRow {

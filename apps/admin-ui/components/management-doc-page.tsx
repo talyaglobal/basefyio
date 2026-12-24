@@ -45,7 +45,7 @@ export function ManagementDocPage({ slug }: { slug: string }) {
   if (!profile || !isRoot) return null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-6">
+    <div className="mx-auto max-w-4xl space-y-4 lg:p-6">
       <div className="flex items-center justify-between">
         <button onClick={() => router.push('/console')} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {text('back')}

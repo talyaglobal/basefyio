@@ -42,7 +42,7 @@ Un plan se cobra una vez por periodo de facturación a su precio mensual fijo. E
 
 | Recurso | Al llegar al límite |
 | --- | --- |
-| Proyectos | Crear, importar, reactivar, restaurar desde la papelera o mover otro proyecto a la organización se rechaza con `402` hasta que elimines o desactives uno, o mejores el plan. Los proyectos activos y dormidos ocupan una plaza; los desactivados y las ramas de preview no. |
+| Proyectos | Crear, importar, reactivar, restaurar desde la papelera o mover otro proyecto a la organización se rechaza con `402` hasta que elimines o desactives uno, o mejores el plan. Los proyectos activos y dormidos ocupan una plaza; los desactivados y las ramas de preview no. Una solicitud que llega a un proyecto desactivado lo activa, y el proyecto vuelve a ocupar una plaza; si no hay ninguna libre, se rechaza con `423` y el proyecto sigue cerrado. |
 | Miembros del equipo | Se rechaza invitar a otro miembro. |
 | Almacenamiento de archivos | Una subida que haría que la organización superara su límite se rechaza (HTTP `402`, `Quota Exceeded`) hasta que elimines archivos o mejores el plan. |
 | Tamaño de la base de datos | El cambio a un plan cuyo límite superen tus bases de datos se bloquea hasta que elimines datos. El crecimiento por encima del límite sigue el modo de despliegue gradual de abajo. |

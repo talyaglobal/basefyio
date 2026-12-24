@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "合同 MRR",
-      "hint": "仅客户组织 · 套餐标价，非实收 · {teams, plural, other {{teams} 个组织中 {paying} 个付费（付费套餐上状态为 ACTIVE、TRIALING 或 PAST_DUE）}}",
+      "hint": "仅客户组织 · 套餐标价，非实收 · {teams, plural, other {{teams} 个组织中 {paying} 个付费（付费套餐上状态为 运行中、试用中或逾期未付）}}",
       "pastDue": "{count, plural, other {{count} 个逾期}}",
       "pastDueWithAmount": "{count, plural, other {{count} 个逾期，其中金额 {amount}}}",
       "billedNote": "实际开单金额见支付服务商"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "数据库",
-      "hint": "ACTIVE 和 PAUSED 项目 · 本自然月 {requests} 次 API 请求（同一批项目）"
+      "hint": "运行中和已停用的项目 · 本自然月 {requests} 次 API 请求（同一批项目）"
     },
     "storage": {
       "label": "文件存储",

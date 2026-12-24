@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The root console's technical documentation: pages describing the platform
@@ -46,7 +47,7 @@ export class TechDocsService {
 
   async get(slug: string): Promise<TechDocPage> {
     const row = await this.prisma.techDoc.findUnique({ where: { slug } });
-    if (!row) throw new NotFoundException('No such page');
+    if (!row) throw new NotFoundException(coded('TECH_DOC_NOT_FOUND', 'No such page'));
     return {
       slug: row.slug,
       title: row.title,

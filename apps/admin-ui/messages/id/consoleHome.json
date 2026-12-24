@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "MRR Terkontrak",
-      "hint": "Hanya organisasi pelanggan · harga daftar paket, bukan yang tertagih · {teams, plural, other {{paying} membayar dari {teams} organisasi (ACTIVE, TRIALING, atau PAST_DUE pada paket berbayar)}}",
+      "hint": "Hanya organisasi pelanggan · harga daftar paket, bukan yang tertagih · {teams, plural, other {{paying} membayar dari {teams} organisasi (aktif, uji coba, atau menunggak pada paket berbayar)}}",
       "pastDue": "{count, plural, other {{count} menunggak}}",
       "pastDueWithAmount": "{count, plural, other {{count} menunggak, senilai {amount} di antaranya}}",
       "billedNote": "penyedia pembayaran menampilkan yang telah ditagih"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Database",
-      "hint": "Proyek ACTIVE + PAUSED · {requests} request API bulan kalender ini (proyek yang sama)"
+      "hint": "Proyek aktif dan nonaktif · {requests} request API bulan kalender ini (proyek yang sama)"
     },
     "storage": {
       "label": "Penyimpanan file",

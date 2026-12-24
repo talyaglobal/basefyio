@@ -143,7 +143,7 @@
         "3": "View resource usage and plan limits."
       },
       "tips": {
-        "1": "Deactivated projects keep all their data but stop serving API requests until they are activated again."
+        "1": "Deactivated projects keep all their data. The next request to one activates it again if your plan has a free project slot."
       }
     }
   }

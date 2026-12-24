@@ -12,11 +12,11 @@
   },
   "stats": {
     "projectsServed": "सेवा पा रहे प्रोजेक्ट",
-    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (डिलीट न किए गए, प्रीव्यू सहित)",
+    "awake": "{active} ऐक्टिव · {asleep} डीऐक्टिवेटेड (डिलीट न किए गए, प्रीव्यू सहित)",
     "documentProjects": "{count, plural, one {डॉक्यूमेंट डेटाबेस वाला # प्रोजेक्ट} other {डॉक्यूमेंट डेटाबेस वाले # प्रोजेक्ट}}",
     "sampled": "{when} सैंपल लिया",
     "organizations": "ऑर्गनाइज़ेशन",
-    "organizationsHint": "सभी ऑर्गनाइज़ेशन · {paying} भुगतान करने वाले (कीमत वाला प्लान, ACTIVE, TRIALING या PAST_DUE) · {when} सैंपल लिया",
+    "organizationsHint": "सभी ऑर्गनाइज़ेशन · {paying} भुगतान करने वाले (कीमत वाला प्लान, ऐक्टिव, ट्रायल पर या बकाया) · {when} सैंपल लिया",
     "maxProjects": "आज की प्रोफ़ाइल पर अधिकतम प्रोजेक्ट",
     "allAwake": "सब जागें तो {count}",
     "headroom": "बची गुंजाइश",

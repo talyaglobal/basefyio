@@ -54,6 +54,11 @@
     "message": "{actor} a mis à jour « {name} ».",
     "messageWithChanges": "{actor} a mis à jour « {name} » ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Projet activé par une requête",
+    "message": "« {name} » était désactivé. Une requête lui est parvenue : il est donc de nouveau actif.",
+    "messageWithSlots": "« {name} » était désactivé. Une requête lui est parvenue : il est donc de nouveau actif et compte dans la limite de projets : {used, number} sur {max, plural, one {# projet} many {# de projets} other {# projets}}."
+  },
   "PROJECT_DELETED": {
     "title": "Projet supprimé",
     "message": "{actor} a mis « {name} » à la corbeille."

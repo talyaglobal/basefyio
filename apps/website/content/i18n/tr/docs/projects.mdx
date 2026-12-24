@@ -1,7 +1,7 @@
 ---
 title: "Projeler: klasörler, etiketler, devre dışı bırakma ve çöp kutusu"
 heading: "Projeler: klasörler, etiketler, devre dışı bırakma ve çöp kutusu"
-description: "basefyio projelerini klasör ve etiketlerle düzenleyin, hiçbir şey silmeden birini duraklatın (devre dışı bırakın, 423 yanıtlar), silinen bir projeyi çöp kutusundan geri yükleyin ve Sheet to App ile bir hesap tablosunu tablolara dönüştürün."
+description: "basefyio projelerini klasör ve etiketlerle düzenleyin, hiçbir şey silmeden birini duraklatın (devre dışı bırakın; bir sonraki istek yeniden açar), silinen bir projeyi çöp kutusundan geri yükleyin ve Sheet to App ile bir hesap tablosunu tablolara dönüştürün."
 nav: "Projeler"
 icon: "book"
 keywords: ["projeler","klasörler","etiketler","çöp kutusu","geri yükleme","devre dışı bırakma","etkinleştirme","423","project_deactivated","sheet to app","blueprint","excel","csv"]
@@ -32,11 +32,22 @@ Bir platform API token’ı ile (`settings:read` ve `settings:write`, bkz. [API 
 
 Devre dışı bırakmak bir projeyi hiçbir şey silmeden duraklatır: projenin menüsündeki **Devre dışı bırak** ya da listede birden çok proje seçip aynı işlem. Devre dışı bırakılan bir proje:
 
-- anahtarlarını taşıyan her isteğe `423` ve `code: "project_deactivated"` ile yanıt verir (REST, RPC, kimlik doğrulama, depolama, gerçek zamanlı) ve istekler onu uyandırmaz. Bkz. [Hatalar](/docs/errors). Panel çalışmaya devam eder;
 - tüm verisini korur ve **hiçbir zaman kalıcı olarak temizlenmez**;
-- plandaki yerini geri verir, yani proje limitine sayılmaz.
+- plandaki yerini geri verir, yani proje limitinden sayılmaz;
+- girişi kapatır ve açık gerçek zamanlı bağlantıları sonlandırır. Panel çalışmaya devam eder;
+- API anahtarlarından birini taşıyan (REST, RPC, kimlik doğrulama, depolama, gerçek zamanlı, fonksiyonlar) ya da herkese açık bir dosyasını veya geçerli bir imzalı URL'yi açan **bir sonraki istekle yeniden etkinleşir**. Bu istek her zamanki gibi yanıtlanır ve proje o andan itibaren yeniden proje limitinden sayılır. Projenin etkinlik kaydı ve bir bildirim, projeyi bir isteğin etkinleştirdiğini söyler.
 
-Bunları Projeler listesindeki **Devre dışı** altında bulun ve birini geri getirmek için **Etkinleştir** düğmesine basın. Etkinleştirme, planın proje limitini yeniden kontrol eder ve organizasyon doluysa `402` ile reddedilir. Aynı işlemler API üzerinden `projects:write` izniyle `POST /api/projects/:id/deactivate` ve `POST /api/projects/:id/reactivate` ile yapılır. Bir projeyi yalnızca organizasyonun Sahibi, projeyi oluşturan kişi veya proje silebilen bir rol devre dışı bırakabilir.
+Yani web sitesi, uygulaması veya servisi hâlâ istek gönderen bir proje saniyeler içinde yeniden etkin olur. Geçersiz bir anahtar, var olmayan bir dosya, süresi dolmuş bir imzalı URL, bir zamanlama ve paneldeki kendi işlemleriniz projeyi etkinleştirmez.
+
+**Planın proje limiti yine geçerlidir.** Organizasyon planının içerdiği tüm projeleri zaten kullanıyorsa proje kapalı kalır ve istekler `423` ve `code: "project_deactivated"` ile yanıtlanır; bkz. [Hatalar](/docs/errors#project-deactivated). Daha küçük bir plana geçiş planlanmışken de istekler projeyi açmaz; böylece o plana sığmak için devre dışı bıraktıklarınız kapalı kalır. Projeyi yine kendiniz etkinleştirebilirsiniz.
+
+**Bir projeyi kapalı tutmak için** şunlardan birini yapın:
+
+- istekleri gönderen web sitesini, uygulamayı veya servisi durdurun;
+- **Bağlantı → API anahtarları** altında projeye yeni anahtarlar verin (anon anahtarını ve servis anahtarını yenileyin, secret anahtarlarını iptal edin); böylece eski anahtarlarla gelen istekler `401` alır. Herkese açık dosyaları ve hâlâ geçerli olan imzalı URL'ler o durumda da projeyi etkinleştirebilir;
+- projeyi [çöp kutusuna](#trash) taşıyın. Çöp kutusundaki bir projeyi hiçbir istek açmaz, ancak proje 24 saat sonra kalıcı olarak silinir.
+
+Bir projeyi kendiniz etkinleştirmek için onu Projeler listesindeki **Devre dışı** altında bulun ve **Etkinleştir** düğmesine basın. Bu işlem de planın proje limitini kontrol eder ve organizasyon doluysa `402` ile reddedilir. Aynı işlemler API üzerinden `projects:write` izniyle `POST /api/projects/:id/deactivate` ve `POST /api/projects/:id/reactivate` ile yapılır. Bir projeyi yalnızca organizasyonun Sahibi, projeyi oluşturan kişi veya proje silebilen bir rol devre dışı bırakabilir.
 
 ## Çöp kutusu \{#trash\}
 

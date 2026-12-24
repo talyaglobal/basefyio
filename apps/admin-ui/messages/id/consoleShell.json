@@ -25,6 +25,11 @@
     "gamification": "Gamifikasi",
     "careers": "Karier"
   },
+  "menu": {
+    "open": "Buka menu konsol",
+    "button": "Menu",
+    "close": "Tutup menu"
+  },
   "newApplications": "{count, plural, other {{count} lamaran baru}}",
   "openApp": "Buka aplikasi",
   "signOut": "Logout",

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { CapacityHistoryPoint } from '@/lib/capacity-types';
 import { Panel, th, td } from '@/components/console/ui';
-import { formatDate, uiLocale } from '@/lib/format';
+import { formatDate, formatNumber, uiLocale } from '@/lib/format';
 
 /**
  * Runway: the projects the platform can hold against the projects it holds.
@@ -68,10 +68,11 @@ export function TrendChart({ history }: { history: CapacityHistoryPoint[] }) {
               <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
                 <CartesianGrid vertical={false} strokeWidth={1} className="stroke-border" strokeDasharray="0" />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} minTickGap={32} />
-                <YAxis tickLine={false} axisLine={false} fontSize={12} width={44} />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} width={44} tickFormatter={formatNumber} />
                 <Tooltip
                   cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }}
                   contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                  formatter={(v) => formatNumber(Number(v))}
                   labelFormatter={(_, payload) => (payload?.[0]?.payload?.ts ? formatDate(payload[0].payload.ts) : '')}
                 />
                 <Line type="monotone" dataKey="capacity" name={t('capacity')} stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={false} connectNulls />

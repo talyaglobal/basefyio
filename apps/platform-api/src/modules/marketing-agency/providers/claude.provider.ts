@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { coded } from '../../../common/errors/coded';
 
 /** The creative brief the agency works from. */
 export interface CampaignBrief {
@@ -102,7 +103,7 @@ export class ClaudeProvider {
   async writeCampaign(brief: CampaignBrief): Promise<CampaignCopy> {
     if (!this.client) {
       throw new ServiceUnavailableException(
-        'Copywriting is unavailable: set ANTHROPIC_API_KEY to enable it.',
+        coded('COPYWRITING_NOT_CONFIGURED', 'Copywriting is unavailable: set ANTHROPIC_API_KEY to enable it.'),
       );
     }
 
@@ -135,7 +136,7 @@ export class ClaudeProvider {
     if (response.stop_reason === 'refusal') {
       const category = response.stop_details?.category ?? 'unspecified';
       throw new ServiceUnavailableException(
-        `Claude declined to write this campaign (${category}). Rewrite the brief and try again.`,
+        coded('COPYWRITING_DECLINED', `Claude declined to write this campaign (${category}). Rewrite the brief and try again.`, { category }),
       );
     }
 
@@ -149,7 +150,7 @@ export class ClaudeProvider {
       parsed = JSON.parse(text) as CampaignCopy;
     } catch {
       this.logger.error(`Claude returned unparseable copy: ${text.slice(0, 500)}`);
-      throw new ServiceUnavailableException('Claude returned copy that could not be read.');
+      throw new ServiceUnavailableException(coded('COPYWRITING_UNREADABLE', 'Claude returned copy that could not be read.'));
     }
 
     return {

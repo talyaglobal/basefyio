@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Desativado",
-        "hint": "A API, o login, o armazenamento e o tempo real respondem 423 até que um membro da equipe o ative de novo; requisições não o ativam. Nada é excluído, nunca."
+        "hint": "A API, o login, o armazenamento e o tempo real ficam fechados até a próxima requisição, que o ativa novamente se o seu plano tiver uma vaga de projeto livre. Nada é excluído, nunca."
       },
       "DELETE": {
         "label": "Excluir",
@@ -78,7 +78,7 @@
     "applying": "Aplicando…",
     "continueToDelete": "Continuar para excluir",
     "activated": "O projeto está ativo novamente",
-    "deactivated": "Projeto desativado. A API responde 423 até que um membro da equipe o ative.",
+    "deactivated": "Projeto desativado. A próxima requisição que ele receber o ativa novamente.",
     "failed": "Não foi possível alterar o status do projeto"
   },
   "moveToTeam": {

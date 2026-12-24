@@ -54,6 +54,11 @@
     "message": "{actor}が「{name}」を更新しました。",
     "messageWithChanges": "{actor}が「{name}」を更新しました（{changes}）。"
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "リクエストによりプロジェクトを有効化しました",
+    "message": "「{name}」は無効化されていましたが、リクエストが届いたため再び稼働中です。",
+    "messageWithSlots": "「{name}」は無効化されていましたが、リクエストが届いたため再び稼働中で、プロジェクト上限に含まれます（{max, plural, other {#件}}中{used, number}件）。"
+  },
   "PROJECT_DELETED": {
     "title": "プロジェクトが削除されました",
     "message": "{actor}が「{name}」をごみ箱に移動しました。"

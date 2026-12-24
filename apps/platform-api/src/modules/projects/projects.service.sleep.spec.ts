@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { activityCodes } from '../../common/text-codes/text-codes';
 import { ProjectsService } from './projects.service';
 
 /**
@@ -6,7 +7,7 @@ import { ProjectsService } from './projects.service';
  * produces, chosen by the customer from the status badge. A pause, not a
  * lock — nothing is deleted and a keyed request activates it again.
  */
-function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNER' | 'ADMIN' | 'MEMBER'; creator?: string; count?: number }) {
+function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNER' | 'ADMIN' | 'MEMBER'; creator?: string; count?: number; after?: 'ACTIVE' }) {
   const project = {
     id: 'p1',
     teamId: 't1',
@@ -35,6 +36,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
     project: {
       findFirst: jest.fn().mockResolvedValue(project),
       updateMany: jest.fn().mockResolvedValue({ count: opts.count ?? 1 }),
+      findUnique: jest.fn().mockResolvedValue({ status: opts.after ?? 'PAUSED' }),
     },
     teamRolePermission: { findUnique: jest.fn().mockResolvedValue(null) },
     teamMember: {
@@ -48,7 +50,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
   const pgbouncer = { regenerateConfig: jest.fn().mockResolvedValue(undefined) };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
   const realtime = { publish: jest.fn().mockResolvedValue(undefined) };
-  const keycloak = { disableRealm: jest.fn().mockResolvedValue(undefined) };
+  const keycloak = { disableRealm: jest.fn().mockResolvedValue(undefined), enableRealm: jest.fn().mockResolvedValue(undefined) };
   const config = { get: jest.fn().mockReturnValue(undefined) };
   const s3Keys = { syncProjectPolicy: jest.fn().mockResolvedValue(undefined) };
   const unused = {} as any;
@@ -84,7 +86,7 @@ describe('ProjectsService.sleep — a project deactivated from the dashboard', (
     expect(keycloak.disableRealm).toHaveBeenCalledWith('bf-commitcamp');
     expect(prisma.project.updateMany).toHaveBeenCalledWith({
       where: { id: 'p1', status: 'ACTIVE' },
-      // deactivatedAt marks the hold (#314): requests stop waking it.
+      // deactivatedAt marks a deactivation by a person (#314), which gives the plan slot back.
       data: { status: 'PAUSED', pausedAt: expect.any(Date), deactivatedAt: expect.any(Date), idleWarningSentAt: null },
     });
     expect(pgbouncer.regenerateConfig).toHaveBeenCalledTimes(1);
@@ -95,6 +97,24 @@ describe('ProjectsService.sleep — a project deactivated from the dashboard', (
     expect(realtime.publish).toHaveBeenCalledWith(
       expect.objectContaining({ entityId: 'p1', payload: expect.objectContaining({ status: 'PAUSED' }) }),
     );
+  });
+
+  it('says that a request activates it again, in words the dashboard can translate', async () => {
+    const { svc, activity } = build({ status: 'ACTIVE' });
+    await svc.sleep('p1', 'u1');
+    const row = activity.append.mock.calls[0][1];
+    expect(row.detail).toMatch(/a request carrying its key activates it again/);
+    expect(activityCodes(row).detailCode?.code).toBe('ACTIVITY_DEACTIVATED_UNTIL_REQUEST');
+  });
+
+  it('opens sign-in again when a request activated the project while it was being deactivated', async () => {
+    const raced = build({ status: 'ACTIVE', after: 'ACTIVE' });
+    await raced.svc.sleep('p1', 'u1');
+    expect(raced.keycloak.disableRealm.mock.invocationCallOrder[0]).toBeLessThan(raced.keycloak.enableRealm.mock.invocationCallOrder[0]);
+
+    const quiet = build({ status: 'ACTIVE' });
+    await quiet.svc.sleep('p1', 'u1');
+    expect(quiet.keycloak.enableRealm).not.toHaveBeenCalled();
   });
 
   it('gives its plan slot back: the cached project count is recounted (#406)', async () => {

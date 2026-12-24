@@ -47,6 +47,8 @@ const rows = [
   event('project', 'updated', { name: 'Shop', actorName: 'Ada', status: 'PAUSED' }),
   // What a finished branch copy publishes: no name of either.
   event('project', 'updated', { branchSyncStatus: 'ready', parentProjectId: 'p0' }),
+  event('project', 'updated', { name: 'Shop', status: 'ACTIVE', byRequest: true, wasDeactivated: true, used: 2, max: 3 }),
+  event('project', 'updated', { name: 'Shop', status: 'ACTIVE', byRequest: true, wasDeactivated: true }),
   event('project', 'deleted', { name: 'Shop', actorName: 'Ada' }),
   event('project', 'restored', { name: 'Shop', actorName: 'Ada' }),
   purgeWarningMessage('Shop', 5),

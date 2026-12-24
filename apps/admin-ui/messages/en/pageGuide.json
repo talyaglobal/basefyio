@@ -53,13 +53,13 @@
       },
       "tips": {
         "1": "A deleted project can be restored from Trash within 24 hours.",
-        "2": "Deactivating is reversible and deletes nothing; requests answer 423 until you activate the project again.",
+        "2": "Deactivating is reversible and deletes nothing; the next request to the project activates it again.",
         "3": "Sort by DB size to find the projects that use the most space."
       },
       "details": {
         "1": "This is where you organise and manage projects as a whole. Work inside a project (tables, storage, auth) happens on the project pages that open when you select one.",
         "2": "Deleting moves a project to Trash. It stops answering at once and is permanently removed after 24 hours together with its database and sign-in settings. Only the team owner, an admin or the project creator can restore it or delete it forever.",
-        "3": "Deactivating stops a project from answering requests and closes sign-in, while every byte of data stays. Activate it again here or from its status badge."
+        "3": "Deactivating stops a project from answering requests and closes sign-in, while every byte of data stays. The next request to it activates it again; you can also do that here or from its status badge."
       }
     },
     "blueprints": {
@@ -151,7 +151,7 @@
       },
       "details": {
         "1": "The overview is the home page of a project. Use it to confirm the project is active, see how much of its plan it uses, and copy the values an app needs to connect.",
-        "2": "Changing the status takes effect at once. Deactivated projects answer 423 for the API, sign-in, storage and realtime until someone activates them; nothing is deleted. Delete moves the project to the trash after you type its name.",
+        "2": "Changing the status takes effect at once. A deactivated project stays closed until the next request activates it again, or a team member does; nothing is deleted. Delete moves the project to the trash after you type its name.",
         "3": "The sidebar on the left leads to every tool of the project: data, SQL, storage, auth, functions and settings."
       }
     },

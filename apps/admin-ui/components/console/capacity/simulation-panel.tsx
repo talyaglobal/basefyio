@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
-import { uiLocale } from '@/lib/format';
+import { formatPercent, uiLocale } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import type { CapacityOverview, SimulationInput, SimulationResult } from '@/lib/capacity-types';
 import { Button } from '@/components/ui/button';
+import { formatNumber } from '@/components/console/format';
 import { Panel } from '@/components/console/ui';
 import { promptDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
@@ -25,7 +28,7 @@ interface Field {
 
 const FIELDS: Field[] = [
   { key: 'projects', min: 1, max: 20000, step: 1 },
-  { key: 'awakeShare', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)} %` },
+  { key: 'awakeShare', min: 0, max: 1, step: 0.01, format: (v) => formatPercent(v * 100, 0) },
   { key: 'rpsPerProject', min: 0, max: 50, step: 0.01 },
   { key: 'dbConnectionsPerProject', min: 0, max: 50, step: 0.1 },
   { key: 'dbGbPerProject', min: 0, max: 100, step: 0.05 },
@@ -37,8 +40,10 @@ const FIELDS: Field[] = [
 export function SimulationPanel({ overview, scenarios, onScenariosChange }: { overview: CapacityOverview; scenarios: Record<string, SimulationInput>; onScenariosChange: () => void }) {
   const fmtUnit = useFmtUnit();
   const t = useTranslations('consoleCapacity.simulation');
+  const tErrors = useTranslations('errors');
   const [input, setInput] = useState<SimulationInput>(overview.presets.today);
   const [result, setResult] = useState<SimulationResult | null>(null);
+  const serverTexts = useServerTexts(Boolean(result?.textCodes));
   const [pending, setPending] = useState(false);
   const [pgCeiling, setPgCeiling] = useState<number | ''>('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,7 +60,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
       try {
         setResult(await api.capacity.simulate(payload));
       } catch (err: any) {
-        toast.error(err?.message || t('failed'));
+        toast.error(errorText(err, tErrors, { fallback: t('failed') }));
       } finally {
         setPending(false);
       }
@@ -63,7 +68,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [payload, t]);
+  }, [payload, t, tErrors]);
 
   function set<K extends keyof SimulationInput>(key: K, value: SimulationInput[K]) {
     setInput((prev) => ({ ...prev, [key]: value }));
@@ -77,7 +82,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
       toast.success(t('saved'));
       onScenariosChange();
     } catch (err: any) {
-      toast.error(err?.message || t('saveFailed'));
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     }
   }
 
@@ -124,7 +129,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
               <label key={f.key} className="block text-xs">
                 <span className="flex items-center justify-between text-muted-foreground">
                   <span>{label}</span>
-                  <span className="tabular-nums text-foreground">{f.format ? f.format(value) : value}</span>
+                  <span className="tabular-nums text-foreground">{f.format ? f.format(value) : formatNumber(value)}</span>
                 </span>
                 <span className="mt-1 flex items-center gap-2">
                   <input
@@ -180,19 +185,20 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                 {result.resources.map((r) => {
                   const tone = utilizationTone(r.utilization, r.target);
                   const first = r.key === result.firstSaturated;
+                  const label = serverTexts.line(r.label, result.textCodes);
                   return (
                     <li key={r.key} className={cn('rounded-md px-2 py-1.5', first && 'bg-muted/50 ring-1 ring-border')}>
                       <div className="flex items-center justify-between text-xs">
                         <span className={cn('font-medium', first && 'text-foreground')}>
-                          {r.label}
+                          {label}
                           {first && <span className="ml-1.5 rounded bg-foreground/10 px-1 text-[10px] uppercase">{t('first')}</span>}
                         </span>
                         <span className="tabular-nums text-muted-foreground">
-                          {fmtUnit(r.usage, r.unit)} / {fmtUnit(r.ceiling, r.unit)} · {Math.round(r.utilization * 100)} %
+                          {fmtUnit(r.usage, r.unit)} / {fmtUnit(r.ceiling, r.unit)} · {formatPercent(r.utilization * 100, 0)}
                           {r.saturatesAt !== null && <> · {t('fullAt', { projects: r.saturatesAt, count: r.saturatesAt.toLocaleString(uiLocale()) })}</>}
                         </span>
                       </div>
-                      <CapacityMeter utilization={r.utilization} target={r.target} className="mt-1" label={`${r.label} ${Math.round(r.utilization * 100)} %`} />
+                      <CapacityMeter utilization={r.utilization} target={r.target} className="mt-1" label={`${label} ${formatPercent(r.utilization * 100, 0)}`} />
                       <span className="sr-only">{tone}</span>
                     </li>
                   );

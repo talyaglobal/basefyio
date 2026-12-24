@@ -1,7 +1,7 @@
 ---
 title: "Proyek: folder, tag, penonaktifan, dan sampah"
 heading: "Proyek: folder, tag, penonaktifan, dan sampah"
-description: "Rapikan proyek basefyio dengan folder dan tag, jeda sebuah proyek tanpa menghapus apa pun (nonaktifkan, menjawab 423), pulihkan proyek yang dihapus dari sampah, dan ubah spreadsheet menjadi tabel dengan Sheet to App."
+description: "Rapikan proyek basefyio dengan folder dan tag, jeda sebuah proyek tanpa menghapus apa pun (nonaktifkan; request berikutnya membukanya lagi), pulihkan proyek yang dihapus dari sampah, dan ubah spreadsheet menjadi tabel dengan Sheet to App."
 nav: "Proyek"
 icon: "book"
 keywords: ["proyek","folder","tag","sampah","pulihkan","nonaktifkan","aktifkan","423","project_deactivated","sheet to app","blueprint","excel","csv"]
@@ -32,11 +32,22 @@ Dengan token API platform (`settings:read` dan `settings:write`, lihat [Token AP
 
 Menonaktifkan berarti menjeda proyek tanpa menghapus apa pun: **Nonaktifkan** di menu proyek, atau pilih beberapa proyek di daftar. Proyek yang dinonaktifkan:
 
-- menjawab setiap request yang membawa key-nya dengan `423` dan `code: "project_deactivated"` (REST, RPC, auth, storage, realtime), dan request tidak membangunkannya. Lihat [Error](/docs/errors). Dashboard tetap berfungsi;
 - menyimpan semua datanya, dan **tidak pernah dibersihkan**;
-- mengembalikan slot paketnya, sehingga tidak dihitung dalam batas proyek.
+- mengembalikan slot paketnya, sehingga tidak dihitung dalam batas proyek;
+- menutup login dan mengakhiri koneksi realtime yang terbuka. Dashboard tetap berfungsi;
+- **diaktifkan lagi oleh request berikutnya** yang membawa salah satu API key-nya (REST, RPC, autentikasi, penyimpanan, realtime, fungsi), atau yang membuka salah satu file publiknya atau signed URL yang valid. Request itu dijawab seperti biasa, dan sejak saat itu proyek kembali dihitung dalam batas proyek. Aktivitas proyek dan sebuah notifikasi memberi tahu bahwa sebuah request mengaktifkannya.
 
-Temukan proyek tersebut di **Nonaktif** pada daftar Proyek dan tekan **Aktifkan** untuk mengembalikannya. Pengaktifan memeriksa lagi batas proyek pada paket dan ditolak dengan `402` bila organisasi sudah penuh. Tindakan yang sama lewat API adalah `POST /api/projects/:id/deactivate` dan `POST /api/projects/:id/reactivate`, dengan izin `projects:write`. Hanya Pemilik organisasi, pembuat proyek, atau peran yang boleh menghapus proyek yang dapat menonaktifkan proyek.
+Jadi, proyek yang situs web, aplikasi, atau layanannya masih mengirim request akan aktif lagi dalam hitungan detik. Key yang tidak valid, file yang tidak dikenal, signed URL yang kedaluwarsa, jadwal, dan pekerjaan Anda sendiri di dashboard tidak mengaktifkannya.
+
+**Batas proyek pada paket tetap berlaku.** Bila organisasi sudah memakai semua proyek yang termasuk dalam paketnya, proyek tetap tertutup dan request dijawab dengan `423` dan `code: "project_deactivated"`; lihat [Error](/docs/errors#project-deactivated). Request juga tidak membukanya selama perpindahan ke paket yang lebih kecil dijadwalkan, sehingga proyek yang Anda nonaktifkan agar muat di paket itu tetap tertutup; Anda tetap bisa mengaktifkannya sendiri.
+
+**Agar sebuah proyek tetap tertutup**, lakukan salah satu dari ini:
+
+- hentikan situs web, aplikasi, atau layanan yang mengirim request;
+- beri proyek key baru di **Koneksi → API Key** (rotasi anon key dan service key, cabut secret key), sehingga request dengan key lama mendapat `401`. File publiknya dan signed URL yang masih valid tetap bisa mengaktifkannya;
+- pindahkan ke [sampah](#trash). Tidak ada request yang membuka proyek di sampah, tetapi proyek itu dihapus permanen setelah 24 jam.
+
+Untuk mengaktifkannya sendiri, temukan proyek itu di **Nonaktif** pada daftar Proyek dan tekan **Aktifkan**. Itu juga memeriksa batas proyek pada paket dan ditolak dengan `402` bila organisasi sudah penuh. Tindakan yang sama lewat API adalah `POST /api/projects/:id/deactivate` dan `POST /api/projects/:id/reactivate`, dengan izin `projects:write`. Hanya Pemilik organisasi, pembuat proyek, atau peran yang boleh menghapus proyek yang dapat menonaktifkan proyek.
 
 ## Sampah \{#trash\}
 

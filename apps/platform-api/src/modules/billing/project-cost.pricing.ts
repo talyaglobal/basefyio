@@ -142,6 +142,8 @@ export interface ProjectUsageInput {
   slug: string;
   status: string;
   createdAt: Date;
+  /** Hours of the period so far in which the project was closed. Missing: a closed project was closed all along, an open one never. */
+  closedHours?: number;
   dbSizeBytes: number;
   storageBytes: number;
   apiRequests: number;
@@ -270,8 +272,10 @@ export function priceProject(
   const isActive = input.status === 'ACTIVE';
   const tier = resolveComputeTier(cfg, input);
   const hourly = tierHourlyRawUsd(tier, cfg.server);
-  const activeHours = isActive ? existedHours : 0;
-  const projectedHours = isActive ? willExistHours : 0;
+  // Compute is the time the project was open. Storage goes on while it is closed, because the data stays.
+  const closedHours = Math.min(input.closedHours ?? (isActive ? 0 : existedHours), existedHours);
+  const activeHours = existedHours - closedHours;
+  const projectedHours = isActive ? willExistHours - closedHours : activeHours;
 
   const periodMonths = totalHours / HOURS_PER_MONTH;
   const diskRate = cfg.diskUsdPerGbMonth * periodMonths; // per GB for this period

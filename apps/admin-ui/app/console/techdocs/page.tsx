@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { BookOpen, ChevronRight, Search } from 'lucide-react';
 import { formatFixed } from '@/lib/billing-format';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { PageHeader, Spinner, ErrorState } from '@/components/console/ui';
 import { formatDate } from '@/components/console/format';
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils';
 export default function TechDocsPage() {
   const timeAgo = useTimeAgo();
   const t = useTranslations('consoleTechdocs');
+  const tErrors = useTranslations('errors');
   const [pages, setPages] = useState<TechDocSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
@@ -39,11 +41,11 @@ export default function TechDocsPage() {
         const first = list.find((p) => p.slug === wanted) ?? list[0];
         if (first) setSlug(first.slug);
       })
-      .catch((err: any) => !cancelled && setError(err?.message || t('loadFailed')));
+      .catch((err) => !cancelled && setError(errorText(err, tErrors, { fallback: t('loadFailed') })));
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [t, tErrors]);
 
   const open = useCallback(
     async (next: string) => {
@@ -56,8 +58,8 @@ export default function TechDocsPage() {
       try {
         const page = await api.console.techDoc(next);
         setBodies((b) => ({ ...b, [next]: page }));
-      } catch (err: any) {
-        setError(err?.message || t('pageFailed'));
+      } catch (err) {
+        setError(errorText(err, tErrors, { fallback: t('pageFailed') }));
       } finally {
         setLoadingBody(false);
       }

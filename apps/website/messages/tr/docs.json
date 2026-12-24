@@ -114,5 +114,8 @@
       "shared": "Paylaşımlı",
       "embeddings": "{tokens} token / proje / gün"
     }
+  },
+  "shots": {
+    "branches": "Örnek proje todo-app’in branch sayfası; henüz önizleme branch’i oluşturulmamış."
   }
 }

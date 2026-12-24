@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { StorageModule } from '../storage/storage.module';
 import { ProjectDbModule } from '../project-db/project-db.module';
-import { ProjectWakeService } from './project-wake.service';
 import { StorageCatalogBackfillService } from './storage-catalog-backfill.service';
 import { StorageCatalogController } from './storage-catalog.controller';
 import { StorageFacadeService } from './storage-facade.service';
@@ -22,6 +21,6 @@ import { StorageV1PublicController } from './storage-v1-public.controller';
 @Module({
   imports: [PrismaModule, StorageModule, ProjectDbModule],
   controllers: [StorageV1PublicController, StorageV1Controller, StorageCatalogController],
-  providers: [StorageFacadeService, StorageSigningService, ProjectWakeService, StorageCatalogBackfillService],
+  providers: [StorageFacadeService, StorageSigningService, StorageCatalogBackfillService],
 })
 export class StorageFacadeModule {}

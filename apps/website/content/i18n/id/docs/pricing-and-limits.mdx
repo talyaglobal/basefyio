@@ -42,7 +42,7 @@ Paket ditagih sekali per periode penagihan dengan harga bulanan tetapnya. Penyim
 
 | Sumber daya | Saat mencapai batas |
 | --- | --- |
-| Proyek | Membuat, mengimpor, mengaktifkan kembali, memulihkan dari sampah, atau memindahkan proyek lain ke organisasi ditolak dengan `402` sampai Anda menghapus atau menonaktifkan satu, atau upgrade. Proyek aktif dan tidur menempati satu slot; proyek nonaktif dan branch pratinjau tidak. |
+| Proyek | Membuat, mengimpor, mengaktifkan kembali, memulihkan dari sampah, atau memindahkan proyek lain ke organisasi ditolak dengan `402` sampai Anda menghapus atau menonaktifkan satu, atau upgrade. Proyek aktif dan tidur menempati satu slot; proyek nonaktif dan branch pratinjau tidak. Request yang mencapai proyek nonaktif mengaktifkannya dan proyek kembali menempati slot; tanpa slot kosong, request ditolak dengan `423` dan proyek tetap tertutup. |
 | Anggota tim | Mengundang anggota lain ditolak. |
 | Penyimpanan file | Unggahan yang akan membuat organisasi melampaui batasnya ditolak (HTTP `402`, `Quota Exceeded`) sampai Anda menghapus file atau upgrade. |
 | Ukuran database | Pindah ke paket yang batasnya dilampaui database Anda diblokir sampai Anda menghapus data. Pertumbuhan melewati batas mengikuti mode rollout di bawah. |

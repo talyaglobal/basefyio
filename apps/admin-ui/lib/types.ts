@@ -211,7 +211,7 @@ export interface Project {
   /** Null while the project is being set up (async create, #331). */
   anonKey: string;
   status: 'ACTIVE' | 'PAUSED' | 'DELETED' | 'PROVISIONING' | 'FAILED';
-  /** Set when a team member deactivated it (PAUSED as a hold, #314); null when merely asleep. */
+  /** Set when a team member deactivated it (PAUSED without a plan slot until a request or a member activates it); null when merely asleep. */
   deactivatedAt?: string | null;
   /** Setup progress while PROVISIONING or FAILED; null otherwise (absent on older API). */
   provisioning?: ProjectProvisioning | null;
@@ -2601,6 +2601,7 @@ export interface MarketingAsset {
   url: string | null;
   selected: boolean;
   error: string | null;
+  errorCode?: TextCode;
   createdAt: string;
 }
 
@@ -2622,6 +2623,7 @@ export interface MarketingCampaign {
   publishMode: string | null;
   publishedAt: string | null;
   error: string | null;
+  errorCode?: TextCode;
   createdAt: string;
   updatedAt: string;
   assets: MarketingAsset[];

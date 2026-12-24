@@ -25,6 +25,11 @@
     "gamification": "Oyunlaştırma",
     "careers": "Kariyer"
   },
+  "menu": {
+    "open": "Konsol menüsünü aç",
+    "button": "Menü",
+    "close": "Menüyü kapat"
+  },
   "newApplications": "{count, plural, one {{count} yeni başvuru} other {{count} yeni başvuru}}",
   "openApp": "Uygulamayı aç",
   "signOut": "Çıkış yap",

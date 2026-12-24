@@ -42,7 +42,7 @@ Bir plan, faturalandırma dönemi başına bir kez sabit aylık fiyatıyla ücre
 
 | Kaynak | Limitte |
 | --- | --- |
-| Projeler | Birini silene veya devre dışı bırakana ya da planı yükseltene kadar, proje oluşturma, içe aktarma, yeniden etkinleştirme, çöp kutusundan geri yükleme veya organizasyona başka bir proje taşıma `402` ile reddedilir. Etkin ve uyuyan projeler bir yer tutar; devre dışı bırakılmış projeler ve önizleme branch'leri tutmaz. |
+| Projeler | Birini silene veya devre dışı bırakana ya da planı yükseltene kadar, proje oluşturma, içe aktarma, yeniden etkinleştirme, çöp kutusundan geri yükleme veya organizasyona başka bir proje taşıma `402` ile reddedilir. Etkin ve uyuyan projeler bir yer tutar; devre dışı bırakılmış projeler ve önizleme branch'leri tutmaz. Devre dışı bir projeye gelen istek onu etkinleştirir ve proje yeniden bir yer tutar; boş yer yoksa istek `423` ile reddedilir ve proje kapalı kalır. |
 | Ekip üyeleri | Yeni bir üye davet etmek reddedilir. |
 | Dosya depolama | Organizasyonu limitinin üstüne çıkaracak bir yükleme, siz dosya silene veya planı yükseltene kadar reddedilir (HTTP `402`, `Quota Exceeded`). |
 | Veritabanı boyutu | Veritabanlarınızın aştığı bir limite sahip bir plana geçiş, veri silene kadar engellenir. Limitin üzerindeki büyüme aşağıdaki uygulama moduna bağlıdır. |

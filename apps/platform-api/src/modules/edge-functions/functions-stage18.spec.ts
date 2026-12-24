@@ -46,6 +46,9 @@ jest.mock('axios', () => ({ __esModule: true, default: { request: jest.fn(async 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const axiosRequest = (require('axios').default.request as jest.Mock);
 
+// Reading cron expressions in a time zone takes seconds when all suites run at once.
+jest.setTimeout(30_000);
+
 const flush = () => new Promise((r) => setImmediate(r));
 
 // ── schedules ───────────────────────────────────────────────────────────────

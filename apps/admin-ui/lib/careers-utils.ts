@@ -1,4 +1,5 @@
 // Pure helpers for the careers console page (labels, tones, retention, slugs, query strings, sizes).
+import { formatFixed } from '@/lib/billing-format';
 import type {
   CareersSummary,
   JobApplicationCounts,
@@ -106,8 +107,8 @@ export function totalCount(counts: Partial<JobApplicationCounts>): number {
 export function formatFileSize(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return '';
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return `${formatFixed(bytes / 1024, bytes < 10 * 1024 ? 1 : 0)} KB`;
+  return `${formatFixed(bytes / (1024 * 1024), 1)} MB`;
 }
 
 /** What is wrong with a field that publishing needs; a key of `fieldError` in the consoleCareers catalog. */
