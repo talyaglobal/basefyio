@@ -22,3 +22,5 @@ e6c8dd4ae0cec583a8fafa1236c16ba0db1bebe5:apps/platform-api/src/modules/edge-func
 82db2929e34fdeada073b4d9add8f4489c2ae3fa:apps/platform-api/src/modules/edge-functions/functions-stage10.spec.ts:generic-api-key:15
 # Made-up token in the screenshot scanner test (letters and digits in order; it checks that such values are refused), checked 2026-12-23.
 a7d1fa028d29b19d763d98d5ec3d2beb6240ba22:scripts/evidence/test/sensitive.test.mjs:generic-api-key:14
+# German blog prose ("Authentifizierung, S3-kompatiblen Speicher") flagged as a generic key (no secret), checked 2026-12-25.
+c4717417ec01be799cfd97e4925cb549915edb6c:apps/website/content/i18n/de/blog/choosing-a-backend-for-your-ai-app.mdx:generic-api-key:59
