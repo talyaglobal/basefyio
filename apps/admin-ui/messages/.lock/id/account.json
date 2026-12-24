@@ -11,6 +11,14 @@
     "9d64fd1c7a72",
     "71165875e2b0"
   ],
+  "browser.feedback": [
+    "5e62d16947d5",
+    "d9d0acfb3b23"
+  ],
+  "browser.feedbackHint": [
+    "ebc6e9e3867a",
+    "73b176c8671d"
+  ],
   "browser.notGranted": [
     "5e92856b0aa2",
     "dda8f15c2dc6"
@@ -18,6 +26,10 @@
   "browser.permission": [
     "7080a00fd0ca",
     "093d378885f1"
+  ],
+  "browser.popups": [
+    "24414e92f250",
+    "b5d39740e66b"
   ],
   "browser.save": [
     "c2c2b63fd71c",
@@ -226,6 +238,26 @@
   "emails.title": [
     "aab79ba94c1f",
     "6f4465e1dd8d"
+  ],
+  "github.connected": [
+    "22965568d22a",
+    "9f88a59d365b"
+  ],
+  "github.title": [
+    "d686f873a566",
+    "41370c5dadb9"
+  ],
+  "github.unlink": [
+    "b90108da0bd2",
+    "9f05e5899498"
+  ],
+  "github.unlinkFailed": [
+    "ba98fd80ad82",
+    "18c61dde13bf"
+  ],
+  "github.unlinked": [
+    "46b207b24e7a",
+    "09b2b80568da"
   ],
   "info.avatarAlt": [
     "ca8e826d9c2e",

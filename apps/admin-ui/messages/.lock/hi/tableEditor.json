@@ -113,7 +113,7 @@
   ],
   "column.nullable": [
     "deba1c35f2e7",
-    "deba1c35f2e7"
+    "8feb43cfe334"
   ],
   "column.type": [
     "baaddf70fb5d",
@@ -121,7 +121,7 @@
   ],
   "column.unique": [
     "3a7275307918",
-    "3a7275307918"
+    "ec0a29221413"
   ],
   "columnNameRule": [
     "aa9b33f106f3",
@@ -141,15 +141,15 @@
   ],
   "columns.confirmDelete": [
     "a7f54311a3e6",
-    "4ca04ced6611"
+    "dbb73f8cafba"
   ],
   "columns.delete": [
     "f4ede32c5528",
-    "5df404d8f28b"
+    "04b62b65b622"
   ],
   "columns.deleted": [
     "4cce1ba90036",
-    "2adfdf71cab9"
+    "a3c371273f1b"
   ],
   "columns.editing": [
     "bd753ef86b83",
@@ -157,15 +157,15 @@
   ],
   "columns.flags.generated": [
     "e0cb800a5ccd",
-    "e0cb800a5ccd"
+    "3290766f63b1"
   ],
   "columns.flags.nullable": [
     "e31de1ad1430",
-    "e31de1ad1430"
+    "8feb43cfe334"
   ],
   "columns.flags.unique": [
     "c2720445a452",
-    "c2720445a452"
+    "ec0a29221413"
   ],
   "columns.noDefault": [
     "140bedbf9c3f",
@@ -197,7 +197,7 @@
   ],
   "dbError.duplicate": [
     "7159777d8b26",
-    "b3c0d2f95499"
+    "8a0c50711cca"
   ],
   "dbError.empty": [
     "6b5a60dff65d",
@@ -221,7 +221,7 @@
   ],
   "dbError.stillReferenced": [
     "359ef758aa60",
-    "d8a1b21c752a"
+    "978a9eb196f9"
   ],
   "dbError.syntax": [
     "b8705db6972d",
@@ -241,79 +241,79 @@
   ],
   "deleteRow.confirm": [
     "e2d0a54968ea",
-    "6d369f710cb6"
+    "251043240908"
   ],
   "deleteRow.description": [
     "60229350f3ee",
-    "563733c67bb7"
+    "4b97b3a6fd57"
   ],
   "deleteRow.descriptionNamed": [
     "65ec2f6597c7",
-    "ce8ceabbbbe3"
+    "dada2c2f54c6"
   ],
   "deleteRow.descriptionWhere": [
     "11c9d4c64a5d",
-    "6bb1ffd41d68"
+    "eb09da8f158c"
   ],
   "deleteRow.done": [
     "bdff81fdb92d",
-    "c40719ecbcd5"
+    "30a337b0a01b"
   ],
   "deleteRow.title": [
     "5260f6b2fa9f",
-    "6f4844e7e3a7"
+    "b88f4cf26f75"
   ],
   "deleteRow.unidentified": [
     "a5b32fb04155",
-    "9912e55935a2"
+    "bf485f2b0dba"
   ],
   "deleteRows.description": [
     "dcbdc3011f53",
-    "95f90c4e66cc"
+    "4391bbf283ce"
   ],
   "deleteRows.done": [
     "5d3e1719e90b",
-    "445b9c3521b7"
+    "798c1a6d0b3a"
   ],
   "deleteRows.failed": [
     "45c184cf5f3a",
-    "b630ed05b971"
+    "ca0f5ff0d43f"
   ],
   "deleteRows.failedSome": [
     "81a9c159d3b6",
-    "85f0881662f3"
+    "255129a7bfd1"
   ],
   "deleteRows.title": [
     "94dc56ed7023",
-    "6f4844e7e3a7"
+    "b88f4cf26f75"
   ],
   "dropCollection.description": [
-    "9c8957b81b8d",
-    "cdd4622816ed"
+    "c52a39fda1f2",
+    "5c3655d35ade"
   ],
   "dropCollection.done": [
-    "65455cc4046a",
-    "d902f24fffb3"
+    "3fac18f235a2",
+    "0c8114a99a4a"
   ],
   "dropCollection.title": [
-    "b58910e945cd",
-    "e3d8f600d638"
+    "e734ac69a610",
+    "264a0c347d30"
   ],
   "dropTable.description": [
     "a4ac8b3cec80",
-    "3727294f0f8f"
+    "e99a9d2c8e26"
   ],
   "dropTable.descriptionRows": [
     "06bf215a5ac8",
-    "e183f4b2be23"
+    "82099198c8b0"
   ],
   "dropTable.done": [
     "443758b9e84c",
-    "e9b1d2028e98"
+    "3ded943097cb"
   ],
   "dropTable.title": [
     "c34051351939",
-    "8093f975d021"
+    "27bbade0bafd"
   ],
   "export.done": [
     "2f687cdd7cbd",
@@ -377,7 +377,7 @@
   ],
   "fieldTypes.type.bigint.label": [
     "21e31fd52507",
-    "21e31fd52507"
+    "05dcdd3cc612"
   ],
   "fieldTypes.type.bigserial.description": [
     "79c3d95bb65b",
@@ -393,7 +393,7 @@
   ],
   "fieldTypes.type.boolean.label": [
     "a066ff921096",
-    "a066ff921096"
+    "3a4edfdbc3d3"
   ],
   "fieldTypes.type.bytea.description": [
     "f0b463656918",
@@ -401,7 +401,7 @@
   ],
   "fieldTypes.type.bytea.label": [
     "ee1c8277caf5",
-    "ee1c8277caf5"
+    "ed6fe86827e8"
   ],
   "fieldTypes.type.date.description": [
     "8a187fcfe774",
@@ -409,7 +409,7 @@
   ],
   "fieldTypes.type.date.label": [
     "99c40ab40592",
-    "99c40ab40592"
+    "e9904fd2616e"
   ],
   "fieldTypes.type.double.description": [
     "27a146440c4a",
@@ -425,7 +425,7 @@
   ],
   "fieldTypes.type.integer.label": [
     "2876814bd73a",
-    "2876814bd73a"
+    "e0c217c4c172"
   ],
   "fieldTypes.type.json.description": [
     "07e8d6c525d2",
@@ -473,7 +473,7 @@
   ],
   "fieldTypes.type.smallint.label": [
     "ce399c5bbf2e",
-    "ce399c5bbf2e"
+    "25e097d76d38"
   ],
   "fieldTypes.type.text.description": [
     "4e9917296cb9",
@@ -481,7 +481,7 @@
   ],
   "fieldTypes.type.text.label": [
     "71988c4d8e08",
-    "71988c4d8e08"
+    "1e72b5011c8a"
   ],
   "fieldTypes.type.time.description": [
     "6f3400eea98d",
@@ -489,7 +489,7 @@
   ],
   "fieldTypes.type.time.label": [
     "33b93476cf59",
-    "33b93476cf59"
+    "6c8b6e94d330"
   ],
   "fieldTypes.type.timestamp.description": [
     "6a5dcf5db912",
@@ -540,16 +540,16 @@
     "88de3552674c"
   ],
   "grid.clear": [
-    "83b12c2216ef",
-    "08e94053bc50"
+    "cea4d2e010b8",
+    "027ac81b04d4"
   ],
   "grid.deleteRow": [
     "5260f6b2fa9f",
-    "6f4844e7e3a7"
+    "b88f4cf26f75"
   ],
   "grid.deleteSelected": [
     "d2ab5d46fed4",
-    "1ad7f50c4d96"
+    "de11fcfc35a1"
   ],
   "grid.drop": [
     "c23854f19a0b",
@@ -669,15 +669,15 @@
   ],
   "list.entityBadge": [
     "e577f183b8e8",
-    "e577f183b8e8"
+    "03fcbddffd3c"
   ],
   "list.filter": [
     "cdba70657057",
     "8004d8051a17"
   ],
   "list.gone": [
-    "52184758f22b",
-    "bdd35547460e"
+    "9d4ec25683e4",
+    "6f4e48928178"
   ],
   "list.loadFailed": [
     "8eb00b88127a",
@@ -708,8 +708,8 @@
     "dfa97ec241d1"
   ],
   "list.searchPlaceholder": [
-    "8ac8f4703feb",
-    "d9204552c69b"
+    "7336265a0467",
+    "a26daea050aa"
   ],
   "list.select": [
     "99f0b50e2aba",
@@ -725,15 +725,15 @@
   ],
   "menu.deleteCollection": [
     "e734ac69a610",
-    "afaa6ebc98a6"
+    "264a0c347d30"
   ],
   "menu.deleteEntity": [
     "9543df3f2d15",
-    "7e1ca10b733f"
+    "d02ebe690a56"
   ],
   "menu.deleteTable": [
     "c34051351939",
-    "8093f975d021"
+    "27bbade0bafd"
   ],
   "menu.editColumns": [
     "010d60b8c50c",
@@ -769,7 +769,7 @@
   ],
   "menu.vectors": [
     "20bded12116d",
-    "20bded12116d"
+    "a25b21ed0016"
   ],
   "pages.matching": [
     "ef8085441ac3",
@@ -837,7 +837,7 @@
   ],
   "renameEntity.description": [
     "779df055b07f",
-    "fe4e7039f62b"
+    "f2a66f41962a"
   ],
   "renameEntity.done": [
     "aa3463a60903",

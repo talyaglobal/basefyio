@@ -149,7 +149,7 @@
   ],
   "table.alreadyUnique": [
     "551a1f6abebe",
-    "24c319914f21"
+    "d259c38fc098"
   ],
   "table.columnTwice": [
     "4365ad7ecf0a",
@@ -189,7 +189,7 @@
   ],
   "table.heading.unique": [
     "04f0e51576f2",
-    "04f0e51576f2"
+    "ec0a29221413"
   ],
   "table.issue.characters": [
     "6e4ddbcc75f0",
@@ -221,11 +221,11 @@
   ],
   "table.nullable": [
     "deba1c35f2e7",
-    "deba1c35f2e7"
+    "8feb43cfe334"
   ],
   "table.nullableTitle": [
     "47f651a08242",
-    "3cb60367df63"
+    "2ce74eccc973"
   ],
   "table.primaryKey": [
     "033fc28f70ea",
@@ -261,7 +261,7 @@
   ],
   "table.unique": [
     "3a7275307918",
-    "3a7275307918"
+    "ec0a29221413"
   ],
   "table.uniqueLetter": [
     "a25513c7e0f6",

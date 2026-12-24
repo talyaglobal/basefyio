@@ -288,15 +288,15 @@
     "381fb9f245d9"
   ],
   "dropCollection.description": [
-    "9c8957b81b8d",
+    "c52a39fda1f2",
     "5a7e5193d466"
   ],
   "dropCollection.done": [
-    "65455cc4046a",
+    "3fac18f235a2",
     "2ba938164f95"
   ],
   "dropCollection.title": [
-    "b58910e945cd",
+    "e734ac69a610",
     "d4ebd666aebc"
   ],
   "dropTable.description": [
@@ -540,8 +540,8 @@
     "4dc1a94c18fd"
   ],
   "grid.clear": [
-    "83b12c2216ef",
-    "9de63c78485e"
+    "cea4d2e010b8",
+    "f4d1e48c718f"
   ],
   "grid.deleteRow": [
     "5260f6b2fa9f",
@@ -676,7 +676,7 @@
     "06b64f7d1f6a"
   ],
   "list.gone": [
-    "52184758f22b",
+    "9d4ec25683e4",
     "9be251c66fc7"
   ],
   "list.loadFailed": [
@@ -708,8 +708,8 @@
     "d05732dac5f0"
   ],
   "list.searchPlaceholder": [
-    "8ac8f4703feb",
-    "18f6218a810a"
+    "7336265a0467",
+    "b39a1da0668e"
   ],
   "list.select": [
     "99f0b50e2aba",

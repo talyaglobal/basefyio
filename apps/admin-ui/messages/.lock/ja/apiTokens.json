@@ -355,6 +355,346 @@
     "674d6510aabb",
     "f4ab047617ad"
   ],
+  "permissions.category.account": [
+    "7e1b0d5641f2",
+    "f74f2247c76c"
+  ],
+  "permissions.category.database": [
+    "fa7fe67124e9",
+    "24be0ba6677a"
+  ],
+  "permissions.category.platform": [
+    "c78ffe195710",
+    "4bf4082c3f31"
+  ],
+  "permissions.category.projects": [
+    "04e2a9728af7",
+    "61bc332bf3a6"
+  ],
+  "permissions.category.realtimeAutomation": [
+    "f9daecf93c77",
+    "9faf41027381"
+  ],
+  "permissions.category.storageAuth": [
+    "01be20bde404",
+    "f296198bbdd1"
+  ],
+  "permissions.group.account.description": [
+    "2cc1fa9f143f",
+    "fce89b319496"
+  ],
+  "permissions.group.account.label": [
+    "7e1b0d5641f2",
+    "f74f2247c76c"
+  ],
+  "permissions.group.account.read": [
+    "079270de128d",
+    "53713b2b0bf4"
+  ],
+  "permissions.group.account.write": [
+    "64459c0db4fa",
+    "93e5dc07f9aa"
+  ],
+  "permissions.group.auth.description": [
+    "31cb71aa9c8d",
+    "5b34275044e9"
+  ],
+  "permissions.group.auth.label": [
+    "66880d2d8216",
+    "f6bad65c512e"
+  ],
+  "permissions.group.auth.read": [
+    "fa1ec8ae1ae7",
+    "a687b1bc6d1f"
+  ],
+  "permissions.group.auth.write": [
+    "490ce92d3079",
+    "204195a33695"
+  ],
+  "permissions.group.backups.description": [
+    "aec3881fb80f",
+    "0f2c8c8932c8"
+  ],
+  "permissions.group.backups.label": [
+    "9a7f9efb5621",
+    "45f4aa5c8010"
+  ],
+  "permissions.group.backups.read": [
+    "23ad760b5b3f",
+    "277bfe4db2a7"
+  ],
+  "permissions.group.backups.write": [
+    "fe1bf41f65d9",
+    "767a14c47441"
+  ],
+  "permissions.group.billing.description": [
+    "b591324f855a",
+    "505b617c0e62"
+  ],
+  "permissions.group.billing.label": [
+    "3ac8bbca9a74",
+    "779fdc9670ac"
+  ],
+  "permissions.group.billing.read": [
+    "7abded614b6b",
+    "1e77fd2cee24"
+  ],
+  "permissions.group.billing.write": [
+    "205ff21098dc",
+    "d157a251e9b0"
+  ],
+  "permissions.group.blueprints.description": [
+    "732d52caa6c9",
+    "beb7599bd1bd"
+  ],
+  "permissions.group.blueprints.label": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "permissions.group.blueprints.read": [
+    "47c49e1a4274",
+    "e290d4f5c192"
+  ],
+  "permissions.group.blueprints.write": [
+    "0b12fe53bf7b",
+    "72d9cd4400f0"
+  ],
+  "permissions.group.data.description": [
+    "6bad25b5532e",
+    "ccde1f85557a"
+  ],
+  "permissions.group.data.label": [
+    "fa37e6593727",
+    "7129b96b2df2"
+  ],
+  "permissions.group.data.read": [
+    "a7a4d2576397",
+    "00734487178b"
+  ],
+  "permissions.group.data.write": [
+    "a726cbd5efc1",
+    "f408f1c997a8"
+  ],
+  "permissions.group.embeddings.description": [
+    "a46a64ef8b30",
+    "d1179a56caaf"
+  ],
+  "permissions.group.embeddings.label": [
+    "11c2b3a166c0",
+    "d6416b0bbb5b"
+  ],
+  "permissions.group.embeddings.read": [
+    "6fbbb37ad0f6",
+    "fcee66c07463"
+  ],
+  "permissions.group.embeddings.write": [
+    "0cb8cdb5d02a",
+    "10ab6fc5b541"
+  ],
+  "permissions.group.feedback.description": [
+    "8c3b1f43930c",
+    "a6c66ae982b1"
+  ],
+  "permissions.group.feedback.label": [
+    "aac77df34720",
+    "ef222409da5f"
+  ],
+  "permissions.group.feedback.read": [
+    "c404c4fd5bc8",
+    "acb4a39ec4b4"
+  ],
+  "permissions.group.feedback.write": [
+    "bfd4067b4be9",
+    "ed3228eba170"
+  ],
+  "permissions.group.flows.description": [
+    "9dbc6ddf1b35",
+    "79cdd5f86427"
+  ],
+  "permissions.group.flows.label": [
+    "53544e3114f2",
+    "8f2eaecaa164"
+  ],
+  "permissions.group.flows.read": [
+    "d7eae6e160f6",
+    "0ddbee8af514"
+  ],
+  "permissions.group.flows.write": [
+    "03053b99d61f",
+    "231425bc2ab8"
+  ],
+  "permissions.group.functions.description": [
+    "37d26980e69e",
+    "affebdedd30c"
+  ],
+  "permissions.group.functions.label": [
+    "127c16f74a24",
+    "17d16871730a"
+  ],
+  "permissions.group.functions.read": [
+    "ee5b1009486c",
+    "f024611a4dda"
+  ],
+  "permissions.group.functions.write": [
+    "294cd71b57ae",
+    "3d33244b2a76"
+  ],
+  "permissions.group.integrations.description": [
+    "6a266982ee92",
+    "5717f1f34b9c"
+  ],
+  "permissions.group.integrations.label": [
+    "090512d93fcc",
+    "e73b7be6f0d5"
+  ],
+  "permissions.group.integrations.read": [
+    "14c48d9c4c0b",
+    "f9f7d66abb00"
+  ],
+  "permissions.group.integrations.write": [
+    "e114feb9dda7",
+    "717957c70d47"
+  ],
+  "permissions.group.logs.description": [
+    "660a095cbdff",
+    "af3caacb3840"
+  ],
+  "permissions.group.logs.label": [
+    "f8e9959b87e2",
+    "edf9a5b52c7b"
+  ],
+  "permissions.group.logs.read": [
+    "87025b0f8715",
+    "9a92d5b1c30d"
+  ],
+  "permissions.group.projects.description": [
+    "689f610b1c97",
+    "24c0073d30f1"
+  ],
+  "permissions.group.projects.label": [
+    "04e2a9728af7",
+    "61bc332bf3a6"
+  ],
+  "permissions.group.projects.read": [
+    "1e155ef0013a",
+    "68cc491b7444"
+  ],
+  "permissions.group.projects.write": [
+    "06167f134811",
+    "b5db3ab28f63"
+  ],
+  "permissions.group.realtime.description": [
+    "42abc04bda50",
+    "435c82b97216"
+  ],
+  "permissions.group.realtime.label": [
+    "c8cdbd2d94cf",
+    "c8282e6fdbe6"
+  ],
+  "permissions.group.realtime.read": [
+    "1ba102ba7e2b",
+    "dca107a10af1"
+  ],
+  "permissions.group.realtime.write": [
+    "3cbb77208c3c",
+    "bb31515436ba"
+  ],
+  "permissions.group.schema.description": [
+    "74a0b2f7eb4d",
+    "08329bfd5683"
+  ],
+  "permissions.group.schema.label": [
+    "88cd0b583c2d",
+    "09410b2845b2"
+  ],
+  "permissions.group.schema.read": [
+    "7754d649f4b5",
+    "92d703318974"
+  ],
+  "permissions.group.schema.write": [
+    "1a64c57ade01",
+    "3867bdd61206"
+  ],
+  "permissions.group.secrets.description": [
+    "fa494150992c",
+    "ea0c1308f348"
+  ],
+  "permissions.group.secrets.label": [
+    "21c0fb250f84",
+    "37568c63cb3e"
+  ],
+  "permissions.group.secrets.read": [
+    "57425178fb25",
+    "7f672c09d430"
+  ],
+  "permissions.group.secrets.write": [
+    "e690c7ba00cc",
+    "8512be0ac25d"
+  ],
+  "permissions.group.settings.description": [
+    "dc4eeb5bcb96",
+    "1e3502a405fd"
+  ],
+  "permissions.group.settings.label": [
+    "7189e58be0db",
+    "0c55d52a11bb"
+  ],
+  "permissions.group.settings.read": [
+    "77f92a136817",
+    "2f3729a93eb0"
+  ],
+  "permissions.group.settings.write": [
+    "c01e17fb5c2c",
+    "4411f313c9cc"
+  ],
+  "permissions.group.sql.description": [
+    "a425c6eb4dc3",
+    "279002ad0e41"
+  ],
+  "permissions.group.sql.label": [
+    "a7056a455639",
+    "a7056a455639"
+  ],
+  "permissions.group.sql.read": [
+    "fe3fe75b0d02",
+    "442f4c99b83d"
+  ],
+  "permissions.group.sql.run": [
+    "dfa4e487193e",
+    "69b2ee5f5c3a"
+  ],
+  "permissions.group.storage.description": [
+    "8f67905230d9",
+    "0d0c13b92619"
+  ],
+  "permissions.group.storage.label": [
+    "a69c4dece144",
+    "c1135567f800"
+  ],
+  "permissions.group.storage.read": [
+    "a6851e3f8203",
+    "0faad7e56320"
+  ],
+  "permissions.group.storage.write": [
+    "8b2236e40b4a",
+    "45a8f4a2d3ce"
+  ],
+  "permissions.group.team.description": [
+    "d33277b153ad",
+    "132d8a82ecda"
+  ],
+  "permissions.group.team.label": [
+    "28d46bfdad8b",
+    "cba10876dea3"
+  ],
+  "permissions.group.team.read": [
+    "80be2a53397e",
+    "8c0704e63787"
+  ],
+  "permissions.group.team.write": [
+    "9fae4e23edcd",
+    "7c31b1c02671"
+  ],
   "secret.copy": [
     "d35b4ef7c618",
     "6ef0320083c0"

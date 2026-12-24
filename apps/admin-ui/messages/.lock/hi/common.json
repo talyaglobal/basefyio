@@ -375,30 +375,6 @@
     "0fedf0484cc8",
     "f1f628330d1b"
   ],
-  "projectState.badge.ACTIVE": [
-    "630c2f1c0ee1",
-    "c6d9f73d8460"
-  ],
-  "projectState.badge.DEACTIVATED": [
-    "c0c606d7223e",
-    "3d7e24549889"
-  ],
-  "projectState.badge.DELETED": [
-    "f4d1780b4dc0",
-    "4855be0e9e20"
-  ],
-  "projectState.badge.FAILED": [
-    "c0bc19154c3a",
-    "112eec83b051"
-  ],
-  "projectState.badge.PAUSED": [
-    "c0c606d7223e",
-    "3d7e24549889"
-  ],
-  "projectState.badge.PROVISIONING": [
-    "7435bd10758f",
-    "0633fb529683"
-  ],
   "projectState.name.ACTIVE": [
     "92340695899b",
     "c6d9f73d8460"
@@ -499,6 +475,10 @@
     "2bd873d6c734",
     "164752a7dc44"
   ],
+  "ui.chooseFile": [
+    "b09c73d9d3f8",
+    "fd4baa271e2c"
+  ],
   "ui.close": [
     "7d9eb7acb13e",
     "ef9cca4a55ee"
@@ -506,6 +486,10 @@
   "ui.loadingPage": [
     "ba3bbbe10d8b",
     "ff524c65c4e2"
+  ],
+  "ui.noFile": [
+    "51d36a3243a7",
+    "1a232d52ed59"
   ],
   "ui.noResults": [
     "7ecdbfee6d1c",

@@ -187,6 +187,62 @@
     "ba6fa9aee416",
     "b8b766e930c4"
   ],
+  "disclosure.engine.platform": [
+    "eefd2c67d923",
+    "30677ac819fd"
+  ],
+  "disclosure.engine.project": [
+    "11050550774a",
+    "4911edb809eb"
+  ],
+  "disclosure.providerName.ollama": [
+    "81c1705333cf",
+    "2b8831398cea"
+  ],
+  "disclosure.region.customer": [
+    "ca0e6ff72015",
+    "747ccb1945f7"
+  ],
+  "disclosure.region.openrouter": [
+    "92b79277bb00",
+    "0f79ffc2b610"
+  ],
+  "disclosure.region.platform": [
+    "a0f7232c52fe",
+    "e38f8537a482"
+  ],
+  "disclosure.region.unspecified": [
+    "ef50daae9e1d",
+    "b735402829fb"
+  ],
+  "disclosure.retention.cohere": [
+    "1c50fbd7dae1",
+    "d39908a66941"
+  ],
+  "disclosure.retention.google": [
+    "4f82ba11c9c5",
+    "c914cd13ab4e"
+  ],
+  "disclosure.retention.mistral": [
+    "03ec04894dc9",
+    "65d436ca7a28"
+  ],
+  "disclosure.retention.ollama": [
+    "20c9249a0929",
+    "8db78549ba3b"
+  ],
+  "disclosure.retention.openai": [
+    "d51e3b300e4e",
+    "185c0af65c69"
+  ],
+  "disclosure.retention.openrouter": [
+    "fe63826d1519",
+    "6dfff027d10d"
+  ],
+  "disclosure.retention.voyage": [
+    "c1abc1169cfb",
+    "2e756997c0da"
+  ],
   "key.clearHint": [
     "42e30a98d01b",
     "8d7039494b83"

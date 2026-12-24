@@ -451,6 +451,22 @@
     "cfce761befa8",
     "57b06585b10d"
   ],
+  "vectors.runStatus.COMPLETED": [
+    "4ddb3e96801a",
+    "bae4a7b343d7"
+  ],
+  "vectors.runStatus.FAILED": [
+    "5d28a90f4498",
+    "3539212749a4"
+  ],
+  "vectors.runStatus.QUEUED": [
+    "d36be6494248",
+    "06e4f05177f0"
+  ],
+  "vectors.runStatus.RUNNING": [
+    "c071cf5f5ed6",
+    "0ccef1dd7416"
+  ],
   "vectors.save": [
     "d5e4748f776e",
     "b68b0884dc67"

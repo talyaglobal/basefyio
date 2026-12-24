@@ -288,15 +288,15 @@
     "8ed1bd088188"
   ],
   "dropCollection.description": [
-    "9c8957b81b8d",
+    "c52a39fda1f2",
     "c7075f061754"
   ],
   "dropCollection.done": [
-    "65455cc4046a",
+    "3fac18f235a2",
     "d1f1aaa91311"
   ],
   "dropCollection.title": [
-    "b58910e945cd",
+    "e734ac69a610",
     "e6a0ed4b53a8"
   ],
   "dropTable.description": [
@@ -377,7 +377,7 @@
   ],
   "fieldTypes.type.bigint.label": [
     "21e31fd52507",
-    "21e31fd52507"
+    "b00d08b27afc"
   ],
   "fieldTypes.type.bigserial.description": [
     "79c3d95bb65b",
@@ -425,7 +425,7 @@
   ],
   "fieldTypes.type.integer.label": [
     "2876814bd73a",
-    "2876814bd73a"
+    "67e2bb6ef67b"
   ],
   "fieldTypes.type.json.description": [
     "07e8d6c525d2",
@@ -473,7 +473,7 @@
   ],
   "fieldTypes.type.smallint.label": [
     "ce399c5bbf2e",
-    "ce399c5bbf2e"
+    "0d824ce8b9fd"
   ],
   "fieldTypes.type.text.description": [
     "4e9917296cb9",
@@ -540,8 +540,8 @@
     "b1c76c91f02c"
   ],
   "grid.clear": [
-    "83b12c2216ef",
-    "bce2377283c2"
+    "cea4d2e010b8",
+    "74966e20df2e"
   ],
   "grid.deleteRow": [
     "5260f6b2fa9f",
@@ -676,7 +676,7 @@
     "43a27ae55a23"
   ],
   "list.gone": [
-    "52184758f22b",
+    "9d4ec25683e4",
     "ab247205de42"
   ],
   "list.loadFailed": [
@@ -708,8 +708,8 @@
     "ed6640b65467"
   ],
   "list.searchPlaceholder": [
-    "8ac8f4703feb",
-    "529f461b52cb"
+    "7336265a0467",
+    "a249f60ce7e8"
   ],
   "list.select": [
     "99f0b50e2aba",

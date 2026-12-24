@@ -817,7 +817,7 @@
   ],
   "steps.project-embeddings.project-embeddings-data-flow.text": [
     "24bd30bd0b62",
-    "2e8adef7e9ba"
+    "40fdd1c07f72"
   ],
   "steps.project-embeddings.project-embeddings-data-flow.title": [
     "bc7a63c47187",
@@ -825,7 +825,7 @@
   ],
   "steps.project-embeddings.project-embeddings-provider.text": [
     "716ff2de632e",
-    "19562a43634b"
+    "bbc9e5d6bf84"
   ],
   "steps.project-embeddings.project-embeddings-provider.title": [
     "aa2eb576af0b",
@@ -833,11 +833,11 @@
   ],
   "steps.project-embeddings.project-embeddings-toggle.text": [
     "9bda04b82aef",
-    "ead0f85d4854"
+    "038bc9c84b5f"
   ],
   "steps.project-embeddings.project-embeddings-toggle.title": [
     "a75bc8008bb0",
-    "b8bdf4b89604"
+    "62c32eb97f41"
   ],
   "steps.project-flows.project-flows-enabled.text": [
     "fb328e30b19f",
