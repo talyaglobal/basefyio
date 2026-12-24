@@ -563,10 +563,10 @@ export default function ProjectExportPage() {
               (v) => v.backupObjectKey === b.objectKey && v.status !== 'RUNNING',
             );
             return (
-            <div key={b.objectKey} className="flex items-center justify-between rounded-lg border p-3">
+            <div key={b.objectKey} className="flex flex-col gap-2 rounded-lg border p-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
-                <p className="flex items-center gap-2 truncate text-sm font-medium">
-                  <span className="truncate">{b.filename}</span>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{b.filename}</span>
                   {b.kind === 'auto' && (
                     <span className="shrink-0 rounded-xs bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-text">
                       {t('backups.auto')}
@@ -617,7 +617,7 @@ export default function ProjectExportPage() {
                   })}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1 max-lg:-ml-3">
               <Button
                 size="sm"
                 variant="ghost"
