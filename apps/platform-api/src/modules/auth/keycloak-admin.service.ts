@@ -589,13 +589,29 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * realms too: those tokens carry neither claim, so nobody could use the
    * dashboard. Turn it back off — only when it is on, so a Keycloak 24 server
    * (where it never is) sees no write. Never fails the boot.
+   *
+   * The same migration gives the client its full scope. A full token of the admin account then lists the
+   * admin roles of every realm and, with some hundred realms, no longer fits a request header: every admin call is
+   * answered 431, this repair included. So the `roles` scope, which writes that list, goes first, and
+   * the lightweight setting stays on until it is gone. Keycloak looks the rights up by the account; Keycloak 24
+   * never put the list in these tokens either. Switching the full scope off instead makes Keycloak 26 check each
+   * right against the client's scope, which takes minutes on a large server.
    */
   private async ensureSignInClientFullTokens(): Promise<void> {
     const clientId = this.config.get<string>('keycloak.adminClientId') || 'admin-cli';
     try {
       const [c] = await this.client.clients.find({ realm: 'master', clientId });
       const attributes = (c?.attributes ?? {}) as Record<string, string>;
-      if (!c?.id || String(attributes[LIGHTWEIGHT_ACCESS_TOKEN]) !== 'true') return;
+      if (!c?.id) return;
+      if (c.fullScopeAllowed === true) {
+        const scopes = await this.client.clients.listDefaultClientScopes({ realm: 'master', id: c.id });
+        const roles = scopes.find((scope) => scope.name === 'roles');
+        if (roles?.id) {
+          await this.client.clients.delDefaultClientScope({ realm: 'master', id: c.id, clientScopeId: roles.id });
+          this.logger.log(`Role list taken out of the access tokens of "${clientId}" (it grows with every realm)`);
+        }
+      }
+      if (String(attributes[LIGHTWEIGHT_ACCESS_TOKEN]) !== 'true') return;
       await this.client.clients.update(
         { realm: 'master', id: c.id },
         { ...c, attributes: { ...attributes, [LIGHTWEIGHT_ACCESS_TOKEN]: 'false' } },

@@ -195,3 +195,51 @@ describe('KeycloakAdminService.ensureFullSignInTokens', () => {
     await expect(svc.ensureFullSignInTokens()).resolves.toBeUndefined();
   });
 });
+
+describe('KeycloakAdminService sign-in client after the migration to Keycloak 26', () => {
+  const build = (client: Record<string, unknown>, scopes = [{ id: 's1', name: 'profile' }, { id: 's2', name: 'roles' }]) => {
+    const svc = new KeycloakAdminService({ get: () => 'admin-cli' } as any) as any;
+    const calls: string[] = [];
+    const clients = {
+      find: jest.fn(async () => [{ id: 'c', clientId: 'admin-cli', ...client }]),
+      listDefaultClientScopes: jest.fn(async () => scopes),
+      delDefaultClientScope: jest.fn(async (a: { clientScopeId: string }) => void calls.push(`detach ${a.clientScopeId}`)),
+      update: jest.fn(async (_: unknown, body: any) => void calls.push(`lightweight ${Object.values(body.attributes)[0]}`)),
+    };
+    svc.client = { clients };
+    return { run: () => svc.ensureSignInClientFullTokens(), calls, clients };
+  };
+  const on = { 'client.use.lightweight.access.token.enabled': 'true' };
+
+  it('takes the role list out before it asks for full tokens', async () => {
+    const { run, calls } = build({ fullScopeAllowed: true, attributes: on });
+    await run();
+    expect(calls).toEqual(['detach s2', 'lightweight false']);
+  });
+
+  it('keeps the small tokens when the role list cannot be taken out', async () => {
+    const { run, calls, clients } = build({ fullScopeAllowed: true, attributes: on });
+    clients.delDefaultClientScope.mockRejectedValue(new Error('down'));
+    await run();
+    expect(calls).toEqual([]);
+  });
+
+  it('takes the role list out of a client whose full tokens are already on', async () => {
+    const { run, calls } = build({ fullScopeAllowed: true, attributes: {} });
+    await run();
+    expect(calls).toEqual(['detach s2']);
+  });
+
+  it('asks for full tokens when the role list is already out', async () => {
+    const { run, calls } = build({ fullScopeAllowed: true, attributes: on }, [{ id: 's1', name: 'profile' }]);
+    await run();
+    expect(calls).toEqual(['lightweight false']);
+  });
+
+  it('writes nothing on Keycloak 24', async () => {
+    const { run, calls, clients } = build({ fullScopeAllowed: false, attributes: {} });
+    await run();
+    expect(calls).toEqual([]);
+    expect(clients.listDefaultClientScopes).not.toHaveBeenCalled();
+  });
+});
