@@ -448,7 +448,8 @@ function FlowCard({
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-3">
+        {/* A line of its own on a phone: beside the name it left no room for the name. */}
+        <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-3">
           <div className="flex items-center gap-2" data-tour={tourAnchors ? 'project-flows-enabled' : undefined}>
             <Switch checked={flow.enabled} onCheckedChange={toggleEnabled} disabled={busy} aria-label={t('flowEnabled')} />
             <span className="text-xs text-muted-foreground">{flow.enabled ? t('enabled') : t('disabled')}</span>
@@ -459,6 +460,7 @@ function FlowCard({
           <Button
             size="sm"
             variant="ghost"
+            className="px-2 sm:px-3"
             onClick={() => setInputOpen(true)}
             disabled={busy || !flow.enabled}
             aria-label={t('runNameWithInput', { name: flow.name })}
@@ -466,10 +468,10 @@ function FlowCard({
           >
             <Braces className="h-3.5 w-3.5" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={onEdit} disabled={busy} aria-label={t('edit', { name: flow.name })}>
+          <Button size="sm" variant="ghost" className="px-2 sm:px-3" onClick={onEdit} disabled={busy} aria-label={t('edit', { name: flow.name })}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={remove} disabled={busy} aria-label={t('delete', { name: flow.name })}>
+          <Button size="sm" variant="ghost" className="px-2 sm:px-3" onClick={remove} disabled={busy} aria-label={t('delete', { name: flow.name })}>
             <Trash2 className="h-3.5 w-3.5 text-danger-text" />
           </Button>
         </div>
@@ -585,7 +587,7 @@ function RunRow({ run }: { run: FlowRun }) {
         {run.error ? (
           <span className="max-w-[45%] truncate text-danger-text">{run.error}</span>
         ) : (
-          <span className="text-muted-foreground">{t('details')}</span>
+          <span className="shrink-0 text-muted-foreground">{t('details')}</span>
         )}
       </button>
       {open && (

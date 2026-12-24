@@ -129,8 +129,8 @@ export function InvocationsTab({ projectId, slug }: { projectId: string; slug: s
                     <Badge variant={INVOCATION_STATUS_TONE[inv.status] ?? 'neutral'}>{known(tf, 'status', inv.status, inv.status)}</Badge>
                   </td>
                   <td className="px-3 py-2">{inv.httpStatus ?? '—'}</td>
-                  <td className="px-3 py-2">{formatDuration(inv.durationMs)}</td>
-                  <td className="px-3 py-2">{known(tf, 'calledBy', inv.trigger, inv.trigger)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{formatDuration(inv.durationMs)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{known(tf, 'calledBy', inv.trigger, inv.trigger)}</td>
                   <td className="px-3 py-2 text-right">
                     <Button size="sm" variant="ghost" onClick={() => setOpenId(inv.id)} aria-label={t('openLabel', { time: formatDateTime(inv.startedAt) })}>
                       {t('open')}

@@ -126,9 +126,9 @@ function FunctionsList({ projectId }: { projectId: string }) {
                   <td className="px-3 py-2">
                     <Badge variant={fn.enabled ? 'success' : 'neutral'}>{fn.enabled ? t('list.enabled') : t('list.disabled')}</Badge>
                   </td>
-                  <td className="px-3 py-2">{t.has(`authMode.${fn.authMode}.label`) ? t(`authMode.${fn.authMode}.label`) : fn.authMode}</td>
-                  <td className="px-3 py-2">{fn.activeVersion != null ? `v${fn.activeVersion}` : t('list.notDeployed')}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{formatDateTime(fn.updatedAt)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{t.has(`authMode.${fn.authMode}.label`) ? t(`authMode.${fn.authMode}.label`) : fn.authMode}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{fn.activeVersion != null ? `v${fn.activeVersion}` : t('list.notDeployed')}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{formatDateTime(fn.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>

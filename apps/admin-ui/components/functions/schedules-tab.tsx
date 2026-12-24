@@ -248,7 +248,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
               const retry = retryNote(s, formatDateTime, t);
               return (
                 <tr key={s.id} className="border-b last:border-0">
-                  <td className="px-3 py-2">
+                  <td className="min-w-44 px-3 py-2">
                     <code className="text-mono-sm">{s.cron}</code>
                     <span className="ml-2 text-muted-foreground">{s.timezone || 'UTC'}</span>
                     {h && <div className="text-muted-foreground">{t('hint', { ...h })}</div>}

@@ -71,7 +71,7 @@ export function PlanOption({
           {planLimitRows(plan).map(([limit, value]) => (
             <div key={limit} className="flex items-baseline justify-between gap-3 py-1.5">
               <dt className="text-muted-foreground">{t(`limit.${limit}`)}</dt>
-              <dd className="font-medium tabular-nums">{value ?? t('limit.none')}</dd>
+              <dd className="whitespace-nowrap font-medium tabular-nums">{value ?? t('limit.none')}</dd>
             </div>
           ))}
         </dl>}

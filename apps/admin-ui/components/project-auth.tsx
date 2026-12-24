@@ -513,7 +513,7 @@ function UsersTab({
               >
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2 font-medium">
-                    <span className="max-w-48 truncate xl:max-w-none" title={u.email}>{u.email}</span>
+                    <span className="max-w-48 truncate xl:max-w-xs" title={u.email}>{u.email}</span>
                     {u.isAnonymous && (
                       <Badge variant="outline" className="text-xs" title={t('anonymousHint')}>
                         {tShared('anonymous')}
