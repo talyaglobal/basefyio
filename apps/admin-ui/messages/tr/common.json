@@ -103,7 +103,9 @@
     "select": "Seçin...",
     "search": "Ara...",
     "noResults": "Sonuç bulunamadı.",
-    "suggestions": "Öneriler"
+    "suggestions": "Öneriler",
+    "chooseFile": "Dosya seçin",
+    "noFile": "Dosya seçilmedi"
   },
   "saveBar": {
     "label": "Kaydedilmemiş değişiklikler",

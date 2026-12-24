@@ -103,7 +103,9 @@
     "select": "選択…",
     "search": "検索…",
     "noResults": "該当する結果はありません。",
-    "suggestions": "候補"
+    "suggestions": "候補",
+    "chooseFile": "ファイルを選択",
+    "noFile": "ファイルが選択されていません"
   },
   "saveBar": {
     "label": "未保存の変更",

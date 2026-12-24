@@ -103,7 +103,9 @@
     "select": "请选择…",
     "search": "搜索…",
     "noResults": "未找到结果。",
-    "suggestions": "建议"
+    "suggestions": "建议",
+    "chooseFile": "选择文件",
+    "noFile": "未选择文件"
   },
   "saveBar": {
     "label": "未保存的更改",

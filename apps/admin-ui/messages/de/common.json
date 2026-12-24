@@ -103,7 +103,9 @@
     "select": "Auswählen...",
     "search": "Suchen...",
     "noResults": "Keine Ergebnisse.",
-    "suggestions": "Vorschläge"
+    "suggestions": "Vorschläge",
+    "chooseFile": "Datei wählen",
+    "noFile": "Keine Datei gewählt"
   },
   "saveBar": {
     "label": "Ungespeicherte Änderungen",

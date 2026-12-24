@@ -45,5 +45,7 @@
   "toast": "Buttons of a short message. Verbs.",
   "planOption.limit": "Rows of a plan card: what is limited, with the number beside it.",
   "planOption.limit.none": "Beside a limit the plan does not have.",
-  "projectState.authRecreated": "Short message after a project was activated: its users were gone and the sign-in service starts empty."
+  "projectState.authRecreated": "Short message after a project was activated: its users were gone and the sign-in service starts empty.",
+  "ui.chooseFile": "Button of a file field.",
+  "ui.noFile": "Beside ui.chooseFile while the field is empty; the name of the file takes its place."
 }

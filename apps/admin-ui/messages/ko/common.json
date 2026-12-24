@@ -103,7 +103,9 @@
     "select": "선택…",
     "search": "검색…",
     "noResults": "결과가 없습니다.",
-    "suggestions": "추천"
+    "suggestions": "추천",
+    "chooseFile": "파일 선택",
+    "noFile": "선택한 파일 없음"
   },
   "saveBar": {
     "label": "저장하지 않은 변경 사항",

@@ -103,7 +103,9 @@
     "select": "Pilih...",
     "search": "Cari...",
     "noResults": "Tidak ada hasil.",
-    "suggestions": "Saran"
+    "suggestions": "Saran",
+    "chooseFile": "Pilih file",
+    "noFile": "Belum ada file"
   },
   "saveBar": {
     "label": "Perubahan belum disimpan",

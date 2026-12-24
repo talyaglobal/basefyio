@@ -103,7 +103,9 @@
     "select": "Selecionar...",
     "search": "Buscar...",
     "noResults": "Nenhum resultado encontrado.",
-    "suggestions": "Sugestões"
+    "suggestions": "Sugestões",
+    "chooseFile": "Escolher arquivo",
+    "noFile": "Nenhum arquivo escolhido"
   },
   "saveBar": {
     "label": "Alterações não salvas",

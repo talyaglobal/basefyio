@@ -103,7 +103,9 @@
     "select": "चुनें...",
     "search": "खोजें...",
     "noResults": "कोई नतीजा नहीं मिला।",
-    "suggestions": "सुझाव"
+    "suggestions": "सुझाव",
+    "chooseFile": "फ़ाइल चुनें",
+    "noFile": "कोई फ़ाइल नहीं चुनी"
   },
   "saveBar": {
     "label": "सेव न किए गए बदलाव",

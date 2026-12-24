@@ -103,7 +103,9 @@
     "select": "Select...",
     "search": "Search...",
     "noResults": "No results found.",
-    "suggestions": "Suggestions"
+    "suggestions": "Suggestions",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen"
   },
   "saveBar": {
     "label": "Unsaved changes",
