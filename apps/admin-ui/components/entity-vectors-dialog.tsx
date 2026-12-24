@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
-import { formatNumber } from '@/lib/format';
+import { formatFixed } from '@/lib/billing-format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { api } from '@/lib/api';
 import type { EntityVectorSearchResult, EntityVectorStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -361,7 +362,7 @@ export function EntityVectorsDialog({
             {daily && daily.limit !== null && !platformBlocked && (
               <p className="text-xs text-muted-foreground">
                 {daily.resetsAt
-                  ? t('usage', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit), time: new Date(daily.resetsAt).toLocaleString() })
+                  ? t('usage', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit), time: formatDateTime(daily.resetsAt) })
                   : t('usageUtc', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit) })}
               </p>
             )}
@@ -473,7 +474,7 @@ export function EntityVectorsDialog({
                         const preview = JSON.stringify(userData);
                         return (
                           <div key={hit._id} className="flex items-start gap-3 px-3 py-2">
-                            <span className="font-mono text-xs tabular-nums w-12 shrink-0">{_score.toFixed(3)}</span>
+                            <span className="font-mono text-xs tabular-nums w-12 shrink-0">{formatFixed(_score, 3)}</span>
                             <div className="min-w-0">
                               <code className="text-xs text-muted-foreground font-mono">{hit._id}</code>
                               <p className="text-xs text-muted-foreground truncate font-mono">

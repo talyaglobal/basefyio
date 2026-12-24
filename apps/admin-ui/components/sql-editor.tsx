@@ -9,6 +9,7 @@ import { errorText } from '@/lib/i18n/error-text';
 import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
+import { formatDateTime } from '@/lib/format';
 import { api } from '@/lib/api';
 import { rowsForJson } from '@/lib/result-json';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -690,7 +691,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                       <span className="min-w-0 flex-1 truncate font-mono text-xs">{queryPreview(h.query)}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {h.error ? t('failed') : h.rowCount != null ? t('rows', { count: h.rowCount }) : t('ok')}
-                        {h.duration != null ? t('duration', { ms: String(h.duration) }) : ''} · {new Date(h.createdAt).toLocaleString()}
+                        {h.duration != null ? t('duration', { ms: String(h.duration) }) : ''} · {formatDateTime(h.createdAt)}
                       </span>
                     </button>
                   </li>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { formatBytes, formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { Download, Loader2, Mail } from 'lucide-react';
 import { api, type AccountExportOverview, type AccountExportStatus } from '@/lib/api';
@@ -13,12 +14,11 @@ import { Label } from '@/components/ui/label';
 const POLL_MS = 4000;
 
 function when(iso?: string | null): string {
-  return iso ? new Date(iso).toLocaleString() : '';
+  return iso ? formatDateTime(iso) : '';
 }
 
 function sizeText(bytes?: number): string {
-  if (!bytes) return '';
-  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return bytes ? formatBytes(bytes) : '';
 }
 
 /**

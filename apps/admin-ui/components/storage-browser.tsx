@@ -40,7 +40,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { newBucketName } from '@/lib/bucket-name';
 import { checkRename, type RenameCheck } from '@/lib/storage-rename';
 import {
@@ -64,14 +64,6 @@ type PolicyChoice = 'default' | StoragePolicyMode;
 
 /** Why the name clash is asked about: one typed name, or how many files of an upload. */
 type ConflictTitle = { name: string } | { count: number };
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
 
 function copyToClipboard(text: string, done: string) {
   void copyText(text, done);

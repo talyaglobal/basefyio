@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com 或 yourname.{suffix}",
     "title": "自定义域名",
     "intro": "在你自己的主机名上、用独立的 TLS 证书提供本项目的 API。在申请任何证书之前，需通过 DNS 记录证明你控制该主机名。每个项目最多 {max} 个域名。",
-    "price": "每个域名每月 ${price}。",
+    "price": "每个域名每月 {price}。",
     "sendRequest": "发送请求",
     "verify": "验证",
     "removeLabel": "移除 {hostname}",
@@ -234,7 +234,7 @@
     "save": "保存密钥",
     "test": "测试连接",
     "using": "正在使用 {provider}（{hint}）",
-    "usage": "本月平台 AI（{month}）：已用 ${used} / ${cap}，共 {count} {calls, plural, other {次调用}}。达到上限后助手暂停到下个月；在上方添加你自己的密钥即可不受限制地继续使用。"
+    "usage": "本月平台 AI（{month}）：已用 {used} / {cap}，共 {count} {calls, plural, other {次调用}}。达到上限后助手暂停到下个月；在上方添加你自己的密钥即可不受限制地继续使用。"
   },
   "inactivity": {
     "saved": "已保存",

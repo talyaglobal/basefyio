@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
 import { KeyRound, Loader2, Shield, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatDate } from '@/lib/format';
 import { api } from '@/lib/api';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/network-error';
 import type { DbRoleInfo } from '@/lib/sql-workbench';
@@ -97,7 +98,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                   <td className="px-3 py-2 font-mono text-xs">{r.roleName}</td>
                   <td className="px-3 py-2">{r.label}</td>
                   <td className="px-3 py-2">{r.memberOf === 'none' ? t('none') : r.memberOf}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{formatDate(r.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

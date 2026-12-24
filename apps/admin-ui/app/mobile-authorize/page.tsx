@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Smartphone, CheckCircle, XCircle, Loader2, RefreshCw } from 'lucide-react';
+import { uiLocale } from '@/lib/format';
 import { api } from '@/lib/api';
 import { classifyCliStateError } from '@/lib/cli-authorize-error';
 import { isKeycloakAuthUrl } from '@/lib/keycloak-auth-url';
@@ -202,7 +203,7 @@ function MobileAuthorizeContent() {
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{t('requestedAt')}</dt>
             <dd className="text-right font-medium">
-              {new Date(device.startedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+              {new Date(device.startedAt).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' })}
             </dd>
           </div>
         </dl>

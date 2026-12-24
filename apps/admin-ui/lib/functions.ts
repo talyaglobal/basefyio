@@ -1,5 +1,6 @@
 /** Types and pure helpers of the Functions dashboard (control-plane shapes: edge-functions plan, R12). */
 
+import { formatFixed } from '@/lib/billing-format';
 import { uiLocale } from '@/lib/format';
 import type { Translator } from '@/lib/i18n/translator';
 
@@ -300,15 +301,8 @@ export const INVOCATION_STATUS_TONE: Record<InvocationStatus, 'success' | 'dange
 /** "1.2 s", "340 ms", "—". */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return '—';
-  if (ms >= 1000) return `${(ms / 1000).toFixed(ms >= 10_000 ? 0 : 1)} s`;
+  if (ms >= 1000) return `${formatFixed(ms / 1000, ms >= 10_000 ? 0 : 1)} s`;
   return `${Math.round(ms)} ms`;
-}
-
-export function formatBytes(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return '—';
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
 /** "12 of 1,000,000" for a limit, "12" when the limit is open. */

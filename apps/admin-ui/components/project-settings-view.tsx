@@ -44,6 +44,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRightLeft, Check, Download, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
+import { formatMoney } from '@/lib/billing-summary';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { AI_PLAN_REQUIRED } from '@/lib/ai-availability';
 import { planNeededFor, planRowCeiling } from '@/lib/page-size';
@@ -1378,7 +1379,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
       </div>
       {usage?.enabled && !config?.configured && !planBlocked && (
         <p className="text-sm text-muted-foreground" data-testid="ai-platform-usage">
-          {t('usage', { month: usage.month, used: usage.billedUsd.toFixed(2), cap: usage.capUsd.toFixed(2), count: String(usage.calls), calls: usage.calls })}
+          {t('usage', { month: usage.month, used: formatMoney(usage.billedUsd * 100, 'usd'), cap: formatMoney(usage.capUsd * 100, 'usd'), count: String(usage.calls), calls: usage.calls })}
         </p>
       )}
     </section>

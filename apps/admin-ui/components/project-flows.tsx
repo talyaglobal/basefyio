@@ -44,6 +44,7 @@ import {
   KeyRound,
   Braces,
 } from 'lucide-react';
+import { formatFixed } from '@/lib/billing-format';
 import { formatDateTime } from '@/lib/format';
 import {
   MASKED_HEADER_VALUE,
@@ -551,7 +552,7 @@ function FlowCard({
 }
 
 function formatMs(ms: number, t: Translator<'flows.run'>): string {
-  return ms < 1000 ? t('ms', { value: String(ms) }) : t('seconds', { value: (ms / 1000).toFixed(1) });
+  return ms < 1000 ? t('ms', { value: String(ms) }) : t('seconds', { value: formatFixed(ms / 1000, 1) });
 }
 
 /** One run, with each action's outcome (HTTP status included) when opened. */

@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com veya adiniz.{suffix}",
     "title": "Özel alan adları",
     "intro": "Bu projenin API’sini kendi ana makine adınızda, kendi TLS sertifikasıyla sunun. Herhangi bir sertifika istenmeden önce bir DNS kaydıyla ana makine adını kontrol ettiğinizi kanıtlarsınız. Proje başına en fazla {max} alan adı.",
-    "price": "Her alan adı aylık ${price} tutarındadır.",
+    "price": "Her alan adı aylık {price} tutarındadır.",
     "sendRequest": "İstek gönder",
     "verify": "Doğrula",
     "removeLabel": "{hostname} alan adını kaldır",
@@ -234,7 +234,7 @@
     "save": "Anahtarı kaydet",
     "test": "Bağlantıyı test et",
     "using": "{provider} kullanılıyor ({hint})",
-    "usage": "Bu ayki platform yapay zekâsı ({month}): {count} {calls, plural, one {çağrıda} other {çağrıda}} ${cap} tutarın ${used} kadarı kullanıldı. Limite ulaşınca asistan gelecek aya kadar durur; limitsiz devam etmek için yukarıya kendi anahtarınızı ekleyin."
+    "usage": "Bu ayki platform yapay zekâsı ({month}): {count} {calls, plural, one {çağrıda} other {çağrıda}} {cap} tutarın {used} kadarı kullanıldı. Limite ulaşınca asistan gelecek aya kadar durur; limitsiz devam etmek için yukarıya kendi anahtarınızı ekleyin."
   },
   "inactivity": {
     "saved": "Kaydedildi",

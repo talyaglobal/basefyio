@@ -1,3 +1,5 @@
+import { formatFixed } from '@/lib/billing-format';
+
 /**
  * "Open .sql file" in the SQL editor (#295): a migration script is loaded into a new tab to be
  * read and run by hand. Nothing here runs it.
@@ -17,7 +19,7 @@ export function checkSqlFile(file: { name: string; size: number; type?: string }
   const isSql = /\.(sql|psql|pgsql|txt)$/i.test(name) || /^(text\/|application\/sql)/i.test(file.type ?? '');
   if (!isSql) return { ok: false, problem: 'notSql', name };
   if (file.size > SQL_FILE_MAX_BYTES) {
-    const mb = (file.size / (1024 * 1024)).toFixed(1);
+    const mb = formatFixed(file.size / (1024 * 1024), 1);
     return { ok: false, problem: 'tooBig', name, size: mb };
   }
   const title = name.replace(/\.(sql|psql|pgsql|txt)$/i, '').slice(0, 60) || 'script';

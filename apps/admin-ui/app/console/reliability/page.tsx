@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Activity, AlertTriangle, Plus, Wrench } from 'lucide-react';
+import { formatFixed } from '@/lib/billing-format';
 import { api } from '@/lib/api';
 import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
@@ -29,7 +30,7 @@ const NEXT_STATUS: Record<IncidentStatus, IncidentStatus | null> = {
 };
 
 function pct(v: number | null): string {
-  return v === null ? '—' : `${v.toFixed(v >= 99.99 ? 3 : 2)} %`;
+  return v === null ? '—' : `${formatFixed(v, v >= 99.99 ? 3 : 2)} %`;
 }
 
 function dayColour(availabilityPct: number | null): string {
@@ -289,7 +290,7 @@ export default function ReliabilityPage() {
                       <div className="text-xs text-muted-foreground">{t('indicators.downObserved', { down: c.month.downMinutes, observed: c.month.observedMinutes })}</div>
                     </td>
                     <td className={cn(td, c.month.remainingMinutes <= 0 && 'text-red-600 font-medium')}>
-                      {t('indicators.budget', { remaining: c.month.remainingMinutes.toFixed(1), budget: c.month.budgetMinutes.toFixed(1) })}
+                      {t('indicators.budget', { remaining: formatFixed(c.month.remainingMinutes, 1), budget: formatFixed(c.month.budgetMinutes, 1) })}
                     </td>
                     <td className={td}>
                       {b ? (

@@ -9,12 +9,13 @@ import { api } from '@/lib/api';
 import type { SlowQueryReport } from '@/lib/advisors';
 import { useProject } from '@/contexts/project-context';
 import { Button } from '@/components/ui/button';
+import { formatFixed } from '@/lib/billing-format';
 import { formatDateTime } from '@/lib/format';
 
 const ENABLE_SQL = 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements;';
 
 function ms(v: number): string {
-  return v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${v.toFixed(v < 10 ? 2 : 0)} ms`;
+  return v >= 1000 ? `${formatFixed(v / 1000, 2)} s` : `${formatFixed(v, v < 10 ? 2 : 0)} ms`;
 }
 
 const copy = (text: string, done: string) => copyText(text, done);
