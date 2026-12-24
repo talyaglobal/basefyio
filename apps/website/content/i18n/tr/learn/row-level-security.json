@@ -1,5 +1,5 @@
 {
-  "term": "Satır düzeyinde güvenlik (row-level security)",
+  "term": "Satır düzeyinde güvenlik",
   "aka": "RLS",
   "definition": "Satır düzeyinde güvenlik (RLS), bir kullanıcının hangi satırları okuyup değiştirebileceğini, veritabanının her sorguda uyguladığı politikalarla kısıtlayan bir veritabanı özelliğidir.",
   "body.0": "RLS ile bir tabloya politikalar eklersiniz. Her politika, geçerli kullanıcı için hangi satırların görünür veya yazılabilir olduğuna karar veren bir SQL ifadesidir. Etkinleştirildiğinde veritabanı bunu her sorguya otomatik olarak uygular.",

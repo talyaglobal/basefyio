@@ -84,14 +84,14 @@ const { data: results } = await bf.data.collection('patients')
 | [MCP सर्वर](/docs/mcp) | Model Context Protocol पर किसी AI एजेंट को अपने प्रोजेक्ट का सीमित ऐक्सेस दें |
 | [प्रोजेक्ट](/docs/projects) | फ़ोल्डर, टैग, प्रोजेक्ट डीऐक्टिवेट करना, ट्रैश और Sheet to App |
 | [टीम और रोल](/docs/teams) | लोगों को आमंत्रित करें, निमंत्रण रद्द करें, और ओनर, एडमिन और सदस्य क्या कर सकते हैं |
-| [Security & RLS](/docs/security) | रो-लेवल सिक्योरिटी, API key, JWT ऑथेंटिकेशन |
+| [सिक्योरिटी और RLS](/docs/security) | रो-लेवल सिक्योरिटी, API key, JWT ऑथेंटिकेशन |
 | [सेल्फ़-होस्टिंग](/docs/self-hosting) | Docker Compose डिप्लॉयमेंट, कॉन्फ़िगरेशन और संचालन |
 
 ## प्लेटफ़ॉर्म का ओवरव्यू \{#platform-overview\}
 
 हर basefyio प्रोजेक्ट एक पूरा बैकएंड है, जो दूसरे प्रोजेक्ट से अलग रखा जाता है। प्रोजेक्ट बनाने पर आपको मिलता है:
 
-| Component | तकनीक | क्या करता है |
+| कंपोनेंट | तकनीक | क्या करता है |
 | --- | --- | --- |
 | **डेटाबेस** | PostgreSQL 16 | पूरे SQL, RLS, pgvector, foreign key, trigger वाला relational डेटा |
 | **Data Engine** | NoSQL स्टोर + PG fallback | ऐप्लिकेशन रिकॉर्ड, nested डेटा और लचीले schema के लिए schema-आधारित डॉक्यूमेंट स्टोरेज |
@@ -148,7 +148,7 @@ object storage पर चलने वाला S3-compatible फ़ाइल �
 
 ### रो-लेवल सिक्योरिटी (RLS) \{#row-level-security-rls\}
 
-हर प्रोजेक्ट डेटाबेस में RLS रोल पहले से होते हैं: `anon`, `authenticated` और `service_role`। हर रोल कौन सी रो देख, जोड़, बदल या डिलीट कर सकता है, यह तय करने के लिए डेटाबेस RLS पॉलिसी लिखें। API JWT टोकन के आधार पर अपने-आप सही रोल पर जाता है। [Security & RLS गाइड](/docs/security) देखें।
+हर प्रोजेक्ट डेटाबेस में RLS रोल पहले से होते हैं: `anon`, `authenticated` और `service_role`। हर रोल कौन सी रो देख, जोड़, बदल या डिलीट कर सकता है, यह तय करने के लिए डेटाबेस RLS पॉलिसी लिखें। API JWT टोकन के आधार पर अपने-आप सही रोल पर जाता है। [सिक्योरिटी और RLS गाइड](/docs/security) देखें।
 
 ### SQL एडिटर \{#sql-editor\}
 
@@ -242,5 +242,5 @@ basefyio नए फ़ीचर और सुधारों के बारे
 - [SDK रेफ़रेंस](/docs/sdk) — JavaScript/TypeScript क्लाइंट लाइब्रेरी और दूसरी क्लाइंट लाइब्रेरी
 - [सुझाव](/docs/advisors) — आपके डेटाबेस की सिक्योरिटी और परफ़ॉर्मेंस जाँच
 - [CLI रेफ़रेंस](/docs/cli) — कमांड लाइन से प्रोजेक्ट प्रबंधन
-- [Security & RLS](/docs/security) — रो-लेवल सिक्योरिटी और ऐक्सेस कंट्रोल
+- [सिक्योरिटी और RLS](/docs/security) — रो-लेवल सिक्योरिटी और ऐक्सेस कंट्रोल
 - [सेल्फ़-होस्टिंग](/docs/self-hosting) — Docker Compose से basefyio डिप्लॉय करें

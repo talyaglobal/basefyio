@@ -30,7 +30,7 @@ appliesTo: "Hosted and self-hosted"
 | एक्सटेंशन की टेबल या view API यूज़र पढ़ सकते हैं (`extension_relation_exposed`) | ऐसी टेबल या view जो किसी एक्सटेंशन ने आपके किसी स्कीमा में बनाया है (जैसे `public` में इंस्टॉल किया गया `pg_stat_statements`) और जिसे `anon` या `authenticated` पढ़ सकते हैं, इसलिए data API उसे देता है। PostGIS की रेफ़रेंस टेबल छोड़ दी जाती हैं। सुधार API रोल की पहुँच वापस लेता है; एक्सटेंशन को API से बाहर रखने के लिए उन्हें `WITH SCHEMA extensions` से इंस्टॉल करें। | जब `anon` पढ़ सके तो गड़बड़ी, वरना चेतावनी |
 | बिना तय search_path वाला SECURITY DEFINER फ़ंक्शन | ऐसा फ़ंक्शन जो अपने ओनर के अधिकारों से चलता है पर नाम बुलाने वाले के `search_path` से खोजता है। | चेतावनी |
 
-जब कोई स्क्रिप्ट इस तरह का view बनाती है तो SQL एडिटर भी चेतावनी देता है। नए view `CREATE VIEW … WITH (security_invoker = true) AS …` से बनाएँ। पॉलिसी के लिए [Security & RLS](/docs/security) देखें।
+जब कोई स्क्रिप्ट इस तरह का view बनाती है तो SQL एडिटर भी चेतावनी देता है। नए view `CREATE VIEW … WITH (security_invoker = true) AS …` से बनाएँ। पॉलिसी के लिए [सिक्योरिटी और RLS](/docs/security) देखें।
 
 ## परफ़ॉर्मेंस के नियम \{#performance-rules\}
 

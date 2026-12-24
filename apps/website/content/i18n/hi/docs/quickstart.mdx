@@ -106,11 +106,11 @@ await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' 
 const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
 ```
 
-यूज़र को `bf.auth.signUp` से बनाएँ ([प्रमाणीकरण](/docs/auth) देखें)। जिस यूज़र ने अपना ईमेल पता कन्फ़र्म नहीं किया है, वह कन्फ़र्म करने तक आपके डेटा के लिए `anon` माना जाता है ([ईमेल वेरिफ़िकेशन](/docs/auth#email-verification) देखें)। सर्वर से आप service key से भी लिख सकते हैं, जो रो-लेवल सिक्योरिटी को छोड़ देती है: इसे कभी ब्राउज़र या ऐप में न रखें ([Security & RLS](/docs/security) देखें)।
+यूज़र को `bf.auth.signUp` से बनाएँ ([प्रमाणीकरण](/docs/auth) देखें)। जिस यूज़र ने अपना ईमेल पता कन्फ़र्म नहीं किया है, वह कन्फ़र्म करने तक आपके डेटा के लिए `anon` माना जाता है ([ईमेल वेरिफ़िकेशन](/docs/auth#email-verification) देखें)। सर्वर से आप service key से भी लिख सकते हैं, जो रो-लेवल सिक्योरिटी को छोड़ देती है: इसे कभी ब्राउज़र या ऐप में न रखें ([सिक्योरिटी और RLS](/docs/security) देखें)।
 
 कोई दूसरी भाषा इस्तेमाल करते हैं? SDK पेज के [क्लाइंट लाइब्रेरी](/docs/sdk#client-libraries) सेक्शन में Python, Go, Dart / Flutter, Swift और Kotlin के लिए इंस्टॉल का तरीका और पहली क्वेरी है।
 
-रो को साइन-इन किए यूज़र से जोड़ने वाली policy (`user_id = auth.uid()`) [Security & RLS](/docs/security) में हैं।
+रो को साइन-इन किए यूज़र से जोड़ने वाली policy (`user_id = auth.uid()`) [सिक्योरिटी और RLS](/docs/security) में हैं।
 
 ## डैशबोर्ड की भाषा \{#dashboard-language\}
 
