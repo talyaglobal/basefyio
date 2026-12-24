@@ -35,6 +35,7 @@ import {
   provisioningErrorMessage,
   publicProvisioning,
 } from '../project-provisioning-state';
+import { coded } from '../../../common/errors/coded';
 
 const execFileAsync = promisify(execFile);
 
@@ -139,7 +140,7 @@ export class ProjectBranchService implements OnModuleDestroy {
     const branchName = (dto.name ?? '').trim();
     if (!BRANCH_NAME_PATTERN.test(branchName)) {
       throw new BadRequestException(
-        'Branch name must be 2-40 characters of lowercase letters, digits and hyphens, starting and ending with a letter or digit',
+        coded('BRANCH_NAME_INVALID', 'Branch name must be 2-40 characters of lowercase letters, digits and hyphens, starting and ending with a letter or digit'),
       );
     }
     const dataMode: BranchDataMode = dto.dataMode === 'full' ? 'full' : 'schema';
@@ -148,22 +149,22 @@ export class ProjectBranchService implements OnModuleDestroy {
     // for the external pooler address and pg_dump needs the real one.
     await this.projectsService.findOne(parentId, userId);
     const parent = await this.prisma.project.findUnique({ where: { id: parentId } });
-    if (!parent || parent.status === 'DELETED') throw new NotFoundException('Project not found');
+    if (!parent || parent.status === 'DELETED') throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (parent.status !== 'ACTIVE') {
-      throw new BadRequestException('Only an active project can be branched');
+      throw new BadRequestException(coded('BRANCH_PARENT_NOT_ACTIVE', 'Only an active project can be branched'));
     }
     if (parent.databaseType !== 'RELATIONAL') {
-      throw new BadRequestException('Preview branches are available for PostgreSQL projects only');
+      throw new BadRequestException(coded('BRANCH_POSTGRES_ONLY', 'Preview branches are available for PostgreSQL projects only'));
     }
     if (parent.parentProjectId) {
       throw new BadRequestException(
-        'A preview branch cannot be branched again; create the branch from the parent project instead',
+        coded('BRANCH_OF_BRANCH', 'A preview branch cannot be branched again; create the branch from the parent project instead'),
       );
     }
     const dedicated = await this.prisma.projectInfrastructure.findUnique({ where: { projectId: parentId } });
     if (dedicated) {
-      throw new BadRequestException(DEDICATED_BRANCH_REFUSAL);
+      throw new BadRequestException(coded('BRANCH_DEDICATED_COMPUTE', DEDICATED_BRANCH_REFUSAL));
     }
 
     await this.entitlement.assertCan(parentId, EntitlementKey.PROJECT_BRANCHES);
@@ -173,7 +174,7 @@ export class ProjectBranchService implements OnModuleDestroy {
     });
     if (live >= this.limitPerProject) {
       throw new ConflictException(
-        `This project already has ${live} preview branch(es); the limit is ${this.limitPerProject}. Delete one to create another.`,
+        coded('BRANCH_LIMIT', `This project already has ${live} preview branch(es); the limit is ${this.limitPerProject}. Delete one to create another.`, { count: live, max: this.limitPerProject }),
       );
     }
 
@@ -186,8 +187,8 @@ export class ProjectBranchService implements OnModuleDestroy {
     if (taken) {
       throw new ConflictException(
         taken.status === 'DELETED'
-          ? `A branch named "${branchName}" is still in the trash; purge it or pick another name`
-          : `A branch named "${branchName}" already exists for this project`,
+          ? coded('BRANCH_NAME_IN_TRASH', `A branch named "${branchName}" is still in the trash; purge it or pick another name`, { name: branchName })
+          : coded('BRANCH_NAME_TAKEN', `A branch named "${branchName}" already exists for this project`, { name: branchName }),
       );
     }
 
@@ -195,8 +196,8 @@ export class ProjectBranchService implements OnModuleDestroy {
       const bytes = await this.databaseSize(parent);
       if (bytes > this.maxDbBytesForFullCopy) {
         throw new BadRequestException(
-          `The database is ${Math.round(bytes / 1024 / 1024)} MB; full-data branches are limited to ` +
-            `${Math.round(this.maxDbBytesForFullCopy / 1024 / 1024)} MB. Create a schema-only branch instead.`,
+          coded('BRANCH_DATABASE_TOO_LARGE', `The database is ${Math.round(bytes / 1024 / 1024)} MB; full-data branches are limited to ` +
+            `${Math.round(this.maxDbBytesForFullCopy / 1024 / 1024)} MB. Create a schema-only branch instead.`, { size: Math.round(bytes / 1024 / 1024), max: Math.round(this.maxDbBytesForFullCopy / 1024 / 1024) }),
         );
       }
     }
@@ -492,7 +493,7 @@ export class ProjectBranchService implements OnModuleDestroy {
       where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
       select: { id: true, name: true, branchName: true },
     });
-    if (!child) throw new NotFoundException('Preview branch not found');
+    if (!child) throw new NotFoundException(coded('BRANCH_NOT_FOUND', 'Preview branch not found'));
 
     await this.projectsService.remove(branchId, userId, {
       reasonCode: 'preview_branch_deleted',
@@ -530,12 +531,12 @@ export class ProjectBranchService implements OnModuleDestroy {
       where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
       select: { id: true, status: true, branchSyncStatus: true },
     });
-    if (!child) throw new NotFoundException('Preview branch not found');
+    if (!child) throw new NotFoundException(coded('BRANCH_NOT_FOUND', 'Preview branch not found'));
     if (child.status !== 'ACTIVE') {
-      throw new BadRequestException('The branch is not active; resume it to compare its schema');
+      throw new BadRequestException(coded('BRANCH_NOT_ACTIVE', 'The branch is not active; resume it to compare its schema'));
     }
     if (child.branchSyncStatus === 'pending') {
-      throw new ConflictException('The branch is still being copied from its parent; compare it once the copy has finished');
+      throw new ConflictException(coded('BRANCH_COPYING', 'The branch is still being copied from its parent; compare it once the copy has finished'));
     }
     const readOnly = (id: string) =>
       this.projectDb!.withProjectDb(id, userId, async (c) => {
@@ -562,12 +563,12 @@ export class ProjectBranchService implements OnModuleDestroy {
       where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
       select: { id: true, branchName: true, branchDataMode: true, branchSyncStatus: true, status: true },
     });
-    if (!child || !child.branchName) throw new NotFoundException('Preview branch not found');
+    if (!child || !child.branchName) throw new NotFoundException(coded('BRANCH_NOT_FOUND', 'Preview branch not found'));
     if ((confirm ?? '').trim() !== child.branchName) {
-      throw new BadRequestException(`Type the branch name "${child.branchName}" to confirm the reset`);
+      throw new BadRequestException(coded('BRANCH_CONFIRM_NAME', `Type the branch name "${child.branchName}" to confirm the reset`, { name: child.branchName }));
     }
     if (child.status === 'PROVISIONING' || child.branchSyncStatus === 'pending') {
-      throw new ConflictException('The branch is still being created; reset it once the copy has finished');
+      throw new ConflictException(coded('BRANCH_CREATING', 'The branch is still being created; reset it once the copy has finished'));
     }
 
     const dataMode: BranchDataMode = child.branchDataMode === 'full' ? 'full' : 'schema';
@@ -586,7 +587,8 @@ export class ProjectBranchService implements OnModuleDestroy {
       const status = typeof err?.getStatus === 'function' ? err.getStatus() : 500;
       const cause = provisioningErrorMessage(err).replace(/^Project setup failed: /, '');
       const message = `The new branch could not be started (${cause}). ${trashNote}`;
-      throw status < 500 ? new ConflictException(message) : new ServiceUnavailableException(message);
+      const refusal = coded('BRANCH_RESET_FAILED', message, { branch: child.branchName, reason: cause });
+      throw status < 500 ? new ConflictException(refusal) : new ServiceUnavailableException(refusal);
     }
     await this.activity.append(parentId, {
       userId,
@@ -604,21 +606,21 @@ export class ProjectBranchService implements OnModuleDestroy {
    */
   private async assertBranchCanBeRecreated(parentId: string, dataMode: BranchDataMode): Promise<void> {
     const parent = await this.prisma.project.findUnique({ where: { id: parentId } });
-    if (!parent || parent.status === 'DELETED') throw new NotFoundException('Project not found');
-    if (parent.status !== 'ACTIVE') throw new BadRequestException('Only an active project can be branched');
+    if (!parent || parent.status === 'DELETED') throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
+    if (parent.status !== 'ACTIVE') throw new BadRequestException(coded('BRANCH_PARENT_NOT_ACTIVE', 'Only an active project can be branched'));
     if (parent.databaseType !== 'RELATIONAL') {
-      throw new BadRequestException('Preview branches are available for PostgreSQL projects only');
+      throw new BadRequestException(coded('BRANCH_POSTGRES_ONLY', 'Preview branches are available for PostgreSQL projects only'));
     }
     if (await this.prisma.projectInfrastructure.findUnique({ where: { projectId: parentId } })) {
-      throw new BadRequestException(DEDICATED_BRANCH_REFUSAL);
+      throw new BadRequestException(coded('BRANCH_DEDICATED_COMPUTE', DEDICATED_BRANCH_REFUSAL));
     }
     await this.entitlement.assertCan(parentId, EntitlementKey.PROJECT_BRANCHES);
     if (dataMode === 'full') {
       const bytes = await this.databaseSize(parent);
       if (bytes > this.maxDbBytesForFullCopy) {
         throw new BadRequestException(
-          `The database is ${Math.round(bytes / 1024 / 1024)} MB; full-data branches are limited to ` +
-            `${Math.round(this.maxDbBytesForFullCopy / 1024 / 1024)} MB. Delete this branch and create a schema-only one instead.`,
+          coded('BRANCH_RESET_DATABASE_TOO_LARGE', `The database is ${Math.round(bytes / 1024 / 1024)} MB; full-data branches are limited to ` +
+            `${Math.round(this.maxDbBytesForFullCopy / 1024 / 1024)} MB. Delete this branch and create a schema-only one instead.`, { size: Math.round(bytes / 1024 / 1024), max: Math.round(this.maxDbBytesForFullCopy / 1024 / 1024) }),
         );
       }
     }
@@ -638,12 +640,12 @@ export class ProjectBranchService implements OnModuleDestroy {
       where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
       select: { id: true, status: true, branchName: true, branchDataMode: true },
     });
-    if (!child || !child.branchName) throw new NotFoundException('Preview branch not found');
+    if (!child || !child.branchName) throw new NotFoundException(coded('BRANCH_NOT_FOUND', 'Preview branch not found'));
     if (child.status === 'PROVISIONING') {
-      throw new ConflictException('The branch is still being set up; retry it once it has finished or failed');
+      throw new ConflictException(coded('BRANCH_SETTING_UP', 'The branch is still being set up; retry it once it has finished or failed'));
     }
     if (child.status !== 'FAILED') {
-      throw new ConflictException('Only a branch whose setup failed can be retried; use Reset to recreate a working branch');
+      throw new ConflictException(coded('BRANCH_NOT_FAILED', 'Only a branch whose setup failed can be retried; use Reset to recreate a working branch'));
     }
     // A deadline-failed attempt may still be running: never stack another on it (409 with the wait).
     await this.projectsService.assertSetupSettled(branchId);

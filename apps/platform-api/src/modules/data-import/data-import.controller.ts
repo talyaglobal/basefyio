@@ -26,13 +26,14 @@ import { isImportEncoding, type ImportEncoding } from './lib/text-decoding';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { streamJobEvents } from '../../common/utils/job-event-stream';
 import { sendStream } from '../../common/utils/send-stream';
+import { coded } from '../../common/errors/coded';
 
 /** 'auto' unless the caller named a supported character set. */
 function parseEncoding(raw: string | undefined): ImportEncoding | 'auto' {
   if (!raw || raw === 'auto') return 'auto';
   if (isImportEncoding(raw)) return raw;
   throw new BadRequestException(
-    `Unsupported encoding "${raw}". Use auto, utf-8, utf-16le, utf-16be, windows-1254, windows-1252 or iso-8859-9.`,
+    coded('IMPORT_ENCODING_UNSUPPORTED', `Unsupported encoding "${raw}". Use auto, utf-8, utf-16le, utf-16be, windows-1254, windows-1252 or iso-8859-9.`, { encoding: raw }),
   );
 }
 
@@ -65,7 +66,7 @@ export class DataImportController {
     @Query('encoding') encoding: string | undefined,
     @CurrentUser() user: JwtPayload,
   ) {
-    if (!file) throw new BadRequestException('Missing file');
+    if (!file) throw new BadRequestException(coded('IMPORT_FILE_MISSING', 'Missing file'));
     // Default true; only explicit "false" / "0" turns it off so a stray
     // query param doesn't silently change behaviour.
     const hasHeader =

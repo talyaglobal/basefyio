@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { lookup } from 'dns/promises';
 import { isIP } from 'net';
 import { isPublicAddress } from '../../common/net/public-address';
+import { coded } from '../../common/errors/coded';
 
 /**
  * SSRF guard for the Flows `http.request` action.
@@ -50,23 +51,23 @@ export async function resolveSafeUrl(url: string): Promise<SafeAddress> {
   try {
     u = new URL(url);
   } catch {
-    throw new BadRequestException('invalid url');
+    throw new BadRequestException(coded('FLOW_URL_INVALID', 'invalid url'));
   }
 
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-    throw new BadRequestException('only http(s) urls are allowed');
+    throw new BadRequestException(coded('FLOW_URL_NOT_HTTP', 'only http(s) urls are allowed'));
   }
 
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
 
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
-    throw new BadRequestException('url host is not allowed');
+    throw new BadRequestException(coded('FLOW_URL_HOST_NOT_ALLOWED', 'url host is not allowed'));
   }
 
   // A public host is always qualified. A single label is a container, a search
   // domain, or something else only reachable from inside.
   if (!isIP(host) && !host.includes('.')) {
-    throw new BadRequestException('url host is not allowed');
+    throw new BadRequestException(coded('FLOW_URL_HOST_NOT_ALLOWED', 'url host is not allowed'));
   }
 
   const addresses = isIP(host)
@@ -74,12 +75,12 @@ export async function resolveSafeUrl(url: string): Promise<SafeAddress> {
     : await resolveAll(host);
 
   if (!addresses.length) {
-    throw new BadRequestException('url host could not be resolved');
+    throw new BadRequestException(coded('FLOW_URL_HOST_NOT_RESOLVED', 'url host could not be resolved'));
   }
 
   for (const a of addresses) {
     if (!isPublicAddress(a.address)) {
-      throw new BadRequestException('url host is not allowed');
+      throw new BadRequestException(coded('FLOW_URL_HOST_NOT_ALLOWED', 'url host is not allowed'));
     }
   }
   const first = addresses[0];
@@ -111,7 +112,7 @@ async function resolveAll(host: string): Promise<Array<{ address: string; family
   } catch {
     // A name that does not resolve cannot be fetched either; refusing here
     // gives the caller a clearer error than a timeout would.
-    throw new BadRequestException('url host could not be resolved');
+    throw new BadRequestException(coded('FLOW_URL_HOST_NOT_RESOLVED', 'url host could not be resolved'));
   }
 }
 

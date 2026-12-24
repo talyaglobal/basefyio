@@ -43,6 +43,7 @@ import {
   sameBucketName,
 } from './bucket-names';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { coded } from '../../common/errors/coded';
 
 export interface StorageObject {
   name: string;
@@ -113,7 +114,13 @@ const UNSUPPORTED_BUCKET_POLICIES =
 /** The storage name is held by this project's own bucket of another name (`user-files` for `user_files`). */
 export class BucketNameInUseException extends ConflictException {
   constructor(requested: string, current: string) {
-    super(`Bucket "${requested}" cannot be created: its storage name is already used by the bucket "${current}". Choose a different name.`);
+    super(
+      coded(
+        'STORAGE_BUCKET_NAME_IN_USE',
+        `Bucket "${requested}" cannot be created: its storage name is already used by the bucket "${current}". Choose a different name.`,
+        { bucket: requested, current },
+      ),
+    );
   }
 }
 
@@ -254,13 +261,13 @@ export class StorageService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new ForbiddenException('Not a member of this team');
+      if (!membership) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     }
 
     return project;
@@ -319,17 +326,17 @@ export class StorageService {
   async createBucket(projectId: string, userId: string | undefined, name: string, isPublic = false) {
     const project = await this.assertProjectAccess(projectId, userId);
 
-    if (typeof name !== 'string' || !BUCKET_NAME_RE.test(name)) throw new BadRequestException(BUCKET_NAME_RULE);
+    if (typeof name !== 'string' || !BUCKET_NAME_RE.test(name)) throw new BadRequestException(coded('STORAGE_BUCKET_NAME_RULE', BUCKET_NAME_RULE));
 
     const myPrefix = this.minioProjectPrefix(effectivePrefix(project));
     const minioBucket = this.minioBucketName(effectivePrefix(project), name);
     if (minioBucket.length > MAX_PHYSICAL_NAME) {
       throw new BadRequestException(
-        `Bucket name "${name}" is too long for this project: use at most ${MAX_PHYSICAL_NAME - myPrefix.length} characters`,
+        coded('STORAGE_BUCKET_NAME_TOO_LONG', `Bucket name "${name}" is too long for this project: use at most ${MAX_PHYSICAL_NAME - myPrefix.length} characters`, { bucket: name, max: MAX_PHYSICAL_NAME - myPrefix.length }),
       );
     }
     if (isPlatformBucket(minioBucket, myPrefix, this.caps.bucketPrefix)) {
-      throw new ConflictException(`Bucket name "${name}" is reserved. Choose a different name.`);
+      throw new ConflictException(coded('STORAGE_BUCKET_NAME_RESERVED', `Bucket name "${name}" is reserved. Choose a different name.`, { bucket: name }));
     }
 
     const exists = await this.client.bucketExists(minioBucket);
@@ -341,7 +348,7 @@ export class StorageService {
         const current = displayBucketName(minioBucket, myPrefix, row?.name);
         if (!isSameBucketAs(name, current, row?.name)) throw new BucketNameInUseException(name, current);
       }
-      throw new ConflictException(`Bucket "${name}" already exists`);
+      throw new ConflictException(coded('STORAGE_BUCKET_EXISTS', `Bucket "${name}" already exists`, { bucket: name }));
     }
 
     // `bf-a-` + `b-x` is the same physical name as `bf-a-b-` + `x`: a name that lies in another
@@ -350,7 +357,7 @@ export class StorageService {
     const everyProject = await this.allProjectPrefixes();
     if (inOtherNamespace(minioBucket, { id: project.id, physicalPrefix: myPrefix }, everyProject)) {
       throw new ConflictException(
-        `Bucket name "${name}" overlaps another project's storage namespace. Choose a different name.`,
+        coded('STORAGE_BUCKET_NAME_OVERLAPS', `Bucket name "${name}" overlaps another project's storage namespace. Choose a different name.`, { bucket: name }),
       );
     }
 
@@ -413,7 +420,11 @@ export class StorageService {
     const objects = await this.listAllObjects(minioBucket);
     if (objects.length > 0 && !opts.force) {
       throw new ConflictException(
-        `Bucket "${bucketName}" is not empty (${objects.length} object${objects.length === 1 ? '' : 's'}). Empty it first, or pass force=true to delete the bucket and every file in it.`,
+        coded(
+          'STORAGE_BUCKET_NOT_EMPTY',
+          `Bucket "${bucketName}" is not empty (${objects.length} object${objects.length === 1 ? '' : 's'}). Empty it first, or pass force=true to delete the bucket and every file in it.`,
+          { bucket: bucketName, count: objects.length },
+        ),
       );
     }
 
@@ -453,7 +464,7 @@ export class StorageService {
    */
   private async claimBucketOwner(physicalName: string, projectId: string, name: string): Promise<boolean> {
     const taken = () =>
-      new ConflictException(`Bucket name "${name}" overlaps another project's storage namespace. Choose a different name.`);
+      new ConflictException(coded('STORAGE_BUCKET_NAME_OVERLAPS', `Bucket name "${name}" overlaps another project's storage namespace. Choose a different name.`, { bucket: name }));
     const existing = await this.prisma.storageBucketOwner.findUnique({ where: { physicalName } });
     if (existing) {
       if (existing.projectId !== projectId) throw taken();
@@ -496,7 +507,7 @@ export class StorageService {
     const myPrefix = this.minioProjectPrefix(effectivePrefix(project));
     const physical = this.minioBucketName(effectivePrefix(project), bucketName);
     const me = { id: project.id, physicalPrefix: myPrefix };
-    const notFound = () => new NotFoundException(`Bucket "${bucketName}" not found`);
+    const notFound = () => new NotFoundException(coded('STORAGE_BUCKET_NOT_FOUND', `Bucket "${bucketName}" not found`, { bucket: bucketName }));
     const refuse = (why: string) => {
       this.logger.warn(`Refused bucket "${physical}" to project ${project.id}: ${why}`);
       return notFound();
@@ -698,9 +709,9 @@ export class StorageService {
     const minioBucket = await this.ownedBucket(project, bucketName);
 
     const clean = (folderPath || '').replace(/^\/+|\/+$/g, '').trim();
-    if (!clean) throw new BadRequestException('Folder name is required');
+    if (!clean) throw new BadRequestException(coded('FOLDER_NAME_REQUIRED', 'Folder name is required'));
     if (clean.includes('..') || clean.split('/').some((seg) => seg.trim() === '')) {
-      throw new BadRequestException('Invalid folder path');
+      throw new BadRequestException(coded('STORAGE_FOLDER_INVALID', 'Invalid folder path'));
     }
     assertWritableObjectPath(`${clean}/`, 'folder path');
 
@@ -738,7 +749,7 @@ export class StorageService {
 
   private assertBucketPoliciesSupported(): void {
     if (!this.caps.supportsBucketPolicies) {
-      throw new BadRequestException(UNSUPPORTED_BUCKET_POLICIES);
+      throw new BadRequestException(coded('STORAGE_BUCKET_POLICY_UNSUPPORTED', UNSUPPORTED_BUCKET_POLICIES));
     }
   }
 
@@ -749,7 +760,7 @@ export class StorageService {
     } catch (err: any) {
       const code = String(err?.code ?? '');
       if (code === 'NotImplemented' || code === 'MethodNotAllowed' || code === 'NotSupported') {
-        throw new BadRequestException(UNSUPPORTED_BUCKET_POLICIES);
+        throw new BadRequestException(coded('STORAGE_BUCKET_POLICY_UNSUPPORTED', UNSUPPORTED_BUCKET_POLICIES));
       }
       throw err;
     }
@@ -846,7 +857,7 @@ export class StorageService {
     const minioBucket = await this.ownedBucket(project, bucketName);
 
     const destRaw = (destFolder || '').replace(/^\/+/, '');
-    if (destRaw.includes('..')) throw new BadRequestException('Invalid destination');
+    if (destRaw.includes('..')) throw new BadRequestException(coded('STORAGE_DESTINATION_INVALID', 'Invalid destination'));
     if (destRaw) assertWritableObjectPath(destRaw, 'destination folder');
     for (const raw of sources || []) if (raw) assertObjectPath(raw, 'source path');
     const dest = destRaw && !destRaw.endsWith('/') ? `${destRaw}/` : destRaw;
@@ -863,17 +874,17 @@ export class StorageService {
         const newBase = `${dest}${folderName}/`;
         if (newBase === src) continue; // already there
         if (newBase.startsWith(src)) {
-          throw new BadRequestException('Cannot move a folder into itself');
+          throw new BadRequestException(coded('STORAGE_FOLDER_INTO_ITSELF', 'Cannot move a folder into itself'));
         }
         const keys = await this.listKeysUnder(minioBucket, src);
-        if (keys.length === 0) throw new NotFoundException(`Folder "${src}" not found`);
+        if (keys.length === 0) throw new NotFoundException(coded('STORAGE_FOLDER_NOT_FOUND', `Folder "${src}" not found`, { folder: src }));
         for (const key of keys) plan.push({ from: key, to: `${newBase}${key.slice(src.length)}` });
       } else {
         const filename = src.split('/').pop() || src;
         const newKey = `${dest}${filename}`;
         if (newKey === src) continue;
         if (!(await this.statObjectIn(minioBucket, src))) {
-          throw new NotFoundException(`Object "${src}" not found`);
+          throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${src}" not found`, { object: src }));
         }
         plan.push({ from: src, to: newKey });
       }
@@ -882,11 +893,11 @@ export class StorageService {
     const landing = new Set<string>();
     for (const m of plan) {
       if (landing.has(m.to)) {
-        throw new ConflictException(`More than one of the selected objects would become "${m.to}". Move them one at a time or rename one first.`);
+        throw new ConflictException(coded('STORAGE_MOVE_COLLISION', `More than one of the selected objects would become "${m.to}". Move them one at a time or rename one first.`, { path: m.to }));
       }
       landing.add(m.to);
       if (await this.statObjectIn(minioBucket, m.to)) {
-        throw new ConflictException(`An object already exists at "${m.to}"`);
+        throw new ConflictException(coded('STORAGE_OBJECT_EXISTS', `An object already exists at "${m.to}"`, { path: m.to }));
       }
     }
 
@@ -927,7 +938,7 @@ export class StorageService {
     if (destinationBucket !== bucketName) {
       // Into another bucket the file is new there, so that bucket's limits apply; a rename in place is not re-checked.
       const source = await this.statObjectIn(srcPhysical, src);
-      if (!source) throw new NotFoundException(`Object "${src}" not found`);
+      if (!source) throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${src}" not found`, { object: src }));
       await this.limits?.assertUpload(projectId, destinationBucket, {
         size: source.size,
         contentType: source.metaData?.['content-type'] as string | undefined,
@@ -956,7 +967,7 @@ export class StorageService {
     const destPhysical =
       destinationBucket === bucketName ? srcPhysical : await this.ownedBucket(project, destinationBucket);
     const source = await this.statObjectIn(srcPhysical, src);
-    if (!source) throw new NotFoundException(`Object "${src}" not found`);
+    if (!source) throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${src}" not found`, { object: src }));
     // A copy is a new object in the destination bucket: its limits apply.
     await this.limits?.assertUpload(projectId, destinationBucket, {
       size: source.size,
@@ -1024,7 +1035,7 @@ export class StorageService {
     contentType: string,
   ) {
     if (!path || path === '/') {
-      throw new BadRequestException('File path is required');
+      throw new BadRequestException(coded('STORAGE_PATH_REQUIRED', 'File path is required'));
     }
     assertWritableObjectPath(path);
 
@@ -1103,7 +1114,7 @@ export class StorageService {
     userMetadata?: Record<string, unknown>,
   ) {
     if (!path || path === '/') {
-      throw new BadRequestException('File path is required');
+      throw new BadRequestException(coded('STORAGE_PATH_REQUIRED', 'File path is required'));
     }
     assertWritableObjectPath(path);
 
@@ -1139,7 +1150,7 @@ export class StorageService {
     // Read back what landed. A truncated upload otherwise counts as a success.
     if (empty ? stat.size !== 0 : declared !== undefined && stat.size !== declared) {
       throw new InternalServerErrorException(
-        `Upload of "${objectName}" stored ${stat.size} bytes, expected ${empty ? 0 : declared}`,
+        coded('STORAGE_UPLOAD_SIZE_MISMATCH', `Upload of "${objectName}" stored ${stat.size} bytes, expected ${empty ? 0 : declared}`, { object: objectName, stored: stat.size, expected: empty ? 0 : declared }),
       );
     }
     await this.recordGrowth(project, stat.size, replaced?.size);
@@ -1174,11 +1185,11 @@ export class StorageService {
       return { stream, stat };
     } catch (err: any) {
       if (err.code === 'NotFound' || err.code === 'NoSuchKey') {
-        throw new NotFoundException(`Object "${objectName}" not found`);
+        throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${objectName}" not found`, { object: objectName }));
       }
-      if (err.code === 'NoSuchBucket') throw new NotFoundException('Bucket not found');
+      if (err.code === 'NoSuchBucket') throw new NotFoundException(coded('STORAGE_BUCKET_MISSING', 'Bucket not found'));
       this.logger.error(`getObject failed on ${minioBucket}: ${err.message}`);
-      throw new InternalServerErrorException('Failed to get object');
+      throw new InternalServerErrorException(coded('STORAGE_READ_FAILED', 'Failed to get object'));
     }
   }
 
@@ -1218,11 +1229,11 @@ export class StorageService {
       return { stream, stat };
     } catch (err: any) {
       if (err.code === 'NotFound' || err.code === 'NoSuchKey') {
-        throw new NotFoundException(`Object "${objectName}" not found`);
+        throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${objectName}" not found`, { object: objectName }));
       }
-      if (err.code === 'NoSuchBucket') throw new NotFoundException('Bucket not found');
+      if (err.code === 'NoSuchBucket') throw new NotFoundException(coded('STORAGE_BUCKET_MISSING', 'Bucket not found'));
       this.logger.error(`getObject failed on ${minioBucket}: ${err.message}`);
-      throw new InternalServerErrorException('Failed to get object');
+      throw new InternalServerErrorException(coded('STORAGE_READ_FAILED', 'Failed to get object'));
     }
   }
 
@@ -1592,15 +1603,15 @@ export class StorageService {
     const isImage = contentType.startsWith('image/');
     const isVideo = contentType.startsWith('video/');
     if (!isImage && !isVideo) {
-      throw new BadRequestException('Only image or video files are allowed');
+      throw new BadRequestException(coded('FEEDBACK_MEDIA_TYPE', 'Only image or video files are allowed'));
     }
     const maxImage = 5 * 1024 * 1024;
     const maxVideo = 20 * 1024 * 1024;
     if (isImage && buffer.length > maxImage) {
-      throw new BadRequestException('Image too large (max 5 MB)');
+      throw new BadRequestException(coded('FEEDBACK_IMAGE_TOO_LARGE', 'Image too large (max 5 MB)'));
     }
     if (isVideo && buffer.length > maxVideo) {
-      throw new BadRequestException('Video too large (max 20 MB)');
+      throw new BadRequestException(coded('FEEDBACK_VIDEO_TOO_LARGE', 'Video too large (max 20 MB)'));
     }
 
     const bucket = FEEDBACK_ATTACHMENTS_BUCKET;

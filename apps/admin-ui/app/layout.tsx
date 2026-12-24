@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { RippleRoot } from '@/components/ui/state-layer';
-import { PlanLimitText } from '@/components/plan-limit-text';
+import { ServerErrorTexts } from '@/components/server-error-texts';
 import { ImportProgressProvider } from '@/lib/import-progress-context';
 import { ImportProgressToast } from '@/components/import-progress-toast';
 import { ExportProgressProvider } from '@/lib/export-progress-context';
@@ -127,7 +127,7 @@ export default async function RootLayout({
       <body>
         <I18nProvider locale={locale} surface={surface} languages={languages} messages={await pickMessages(locale, ROOT_NAMESPACES)}>
           <GlobalErrorCatcher />
-          <PlanLimitText fallback={t('planLimit.message')} upgrade={t('planLimit.upgrade')} />
+          <ServerErrorTexts planLimit={t('planLimit.message')} upgrade={t('planLimit.upgrade')} />
           <VersionSkewGuard text={{ message: t('newVersion.message'), reload: t('newVersion.reload'), dismiss: t('newVersion.dismiss') }} />
           <ThemeProvider nonce={nonce}>
             <ImportProgressProvider>

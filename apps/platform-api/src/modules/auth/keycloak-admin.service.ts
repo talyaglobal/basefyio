@@ -39,6 +39,7 @@ import {
   aal2HardeningMode,
 } from '../../common/auth/project-token-client';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { coded } from '../../common/errors/coded';
 
 export interface ProjectClients {
   anonKey: string;
@@ -987,7 +988,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       const byEmail = await this.findPlatformUserByEmail(email);
       if (byEmail?.id) return byEmail.id;
     }
-    throw new InternalServerErrorException('Platform user not found in Keycloak');
+    throw new InternalServerErrorException(coded('KEYCLOAK_ACCOUNT_NOT_FOUND', 'Platform user not found in Keycloak'));
   }
 
   /**
@@ -1019,7 +1020,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       const url = this.config.get<string>('keycloak.url');
       this.logger.error(`Keycloak health check failed at ${url}: ${err.message || 'unknown error'}`);
       throw new ServiceUnavailableException(
-        'The authentication service is temporarily unavailable. Please try again in a few seconds.',
+        coded('AUTH_TEMPORARILY_UNAVAILABLE', 'The authentication service is temporarily unavailable. Please try again in a few seconds.'),
       );
     }
   }
@@ -1053,7 +1054,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const state = await this.getRealmState(realmName);
     // A leftover of an unfinished creation has no users. A realm in use is never replaced from here.
     if (state === 'enabled' && Number(await this.client.users.count({ realm: realmName })) > 0) {
-      throw new ConflictException(`The authentication realm "${realmName}" is in use and was not replaced.`);
+      throw new ConflictException(coded('AUTH_REALM_IN_USE', `The authentication realm "${realmName}" is in use and was not replaced.`, { realm: realmName }));
     }
     if (state !== 'missing') {
       this.logger.warn(`Realm "${realmName}" already exists, deleting before recreate`);
@@ -1102,7 +1103,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   async setRealmRegistrationAllowed(realmName: string, allowed: boolean): Promise<boolean> {
     await this.ensureAuth();
     const realm = await this.client.realms.findOne({ realm: realmName });
-    if (!realm) throw new NotFoundException(`Realm "${realmName}" not found`);
+    if (!realm) throw new NotFoundException(coded('AUTH_REALM_NOT_FOUND', `Realm "${realmName}" not found`, { realm: realmName }));
     if (realm.registrationAllowed === allowed) return false;
     await this.client.realms.update({ realm: realmName }, { registrationAllowed: allowed });
     this.logger.log(`Realm "${realmName}": registrationAllowed=${allowed}`);
@@ -1359,7 +1360,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       [c] = await this.client.clients.find({ realm: realmName, clientId });
     }
     if (!c?.id) {
-      throw new BadRequestException(`Client "${clientId}" does not exist in realm "${realmName}"`);
+      throw new BadRequestException(coded('AUTH_REALM_CLIENT_MISSING', `Client "${clientId}" does not exist in realm "${realmName}"`, { client: clientId, realm: realmName }));
     }
     const present = new Set(
       (await this.client.clients.listProtocolMappers({ realm: realmName, id: c.id })).map((m) => m.name),
@@ -1499,7 +1500,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     if (!realm) {
       this.logger.error(`Realm "${realmName}" not found in Keycloak`);
       throw new InternalServerErrorException(
-        `Authentication realm "${realmName}" not found. The realm may need to be re-provisioned.`,
+        coded('AUTH_REALM_MISSING', `Authentication realm "${realmName}" not found. The realm may need to be re-provisioned.`, { realm: realmName }),
       );
     }
     const users = await this.client.users.count({ realm: realmName });
@@ -2225,7 +2226,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       throw new ConflictException('This id is already used by another user. Leave the id out to create the user with a new one.');
     }
     if (result?.action !== 'ADDED' || result.id !== id) {
-      throw new ConflictException('A user with this email already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EMAIL_TAKEN', 'A user with this email already exists in this project'));
     }
     try {
       await this.resetUserPasswordInRealm(realmName, id, data.password);
@@ -2349,7 +2350,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     await this.ensureUnmanagedAttributes(realmName);
     const current = await this.client.users.findOne({ realm: realmName, id: userId });
-    if (!current?.id) throw new BadRequestException('User not found');
+    if (!current?.id) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     const merged: Record<string, unknown> = { ...(current.attributes || {}) };
     for (const [k, v] of Object.entries(attributes)) {
       if (v.length === 0) delete merged[k];
@@ -2394,7 +2395,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     await this.ensureUnmanagedAttributes(realmName);
     const current = await this.client.users.findOne({ realm: realmName, id: userId });
-    if (!current?.id) throw new BadRequestException('User not found');
+    if (!current?.id) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
 
     const merge = (stored: Record<string, unknown>, patch?: Record<string, unknown>) => {
       if (!patch) return stored;
@@ -2818,7 +2819,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         }`,
       );
       if (status === 409) {
-        throw new ConflictException('That email or username is already in use');
+        throw new ConflictException(coded('PROJECT_USER_LOGIN_TAKEN', 'That email or username is already in use'));
       }
       if (status === 400) {
         throw new BadRequestException(message);
@@ -2885,7 +2886,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const clients = await this.client.clients.find({ realm: realmName, clientId });
     const c = clients[0];
     if (!c?.id) {
-      throw new BadRequestException(`Client "${clientId}" does not exist in realm "${realmName}"`);
+      throw new BadRequestException(coded('AUTH_REALM_CLIENT_MISSING', `Client "${clientId}" does not exist in realm "${realmName}"`, { client: clientId, realm: realmName }));
     }
     const mappers = await this.client.clients.listProtocolMappers({ realm: realmName, id: c.id });
     const mapper = KeycloakAdminService.ANONYMOUS_CLAIM_MAPPER;

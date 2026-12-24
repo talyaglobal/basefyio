@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TOURS_SEEN_MAX, UpdateTourPreferencesDto } from './dto/update-tour-preferences.dto';
+import { coded } from '../../common/errors/coded';
 
 export interface TourPreferences {
   autoEnabled: boolean;
@@ -30,7 +31,7 @@ export class TourPreferencesService {
    */
   async update(userId: string, dto: UpdateTourPreferencesDto): Promise<TourPreferences> {
     const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { toursSeen: true } });
-    if (!current) throw new BadRequestException('User not found');
+    if (!current) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
 
     const data: Prisma.UserUpdateManyMutationInput = {};
     if (typeof dto.autoEnabled === 'boolean') data.toursAutoEnabled = dto.autoEnabled;
@@ -56,7 +57,7 @@ export class TourPreferencesService {
       where: { id: userId },
       select: { toursAutoEnabled: true, toursSeen: true },
     });
-    if (!row) throw new BadRequestException('User not found');
+    if (!row) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     return toTourPreferences(row);
   }
 }

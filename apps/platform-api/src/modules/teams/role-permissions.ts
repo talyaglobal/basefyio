@@ -1,5 +1,6 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
 import type { PrismaClient, TeamMemberRole } from '@prisma/client';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The per-role permission flags and their defaults, shared by the teams
@@ -130,7 +131,7 @@ export async function requireProjectAdmin(
     return;
   }
   throw new ForbiddenException(
-    `${input.action} needs the Owner or Admin role, or being the project creator`,
+    coded('TEAM_ROLE_REQUIRED', `${input.action} needs the Owner or Admin role, or being the project creator`, { action: input.action }),
   );
 }
 
@@ -161,5 +162,5 @@ export async function requireRolePermission(
     );
     return;
   }
-  throw new ForbiddenException(`Your role does not have the "${input.key}" permission in this organization`);
+  throw new ForbiddenException(coded('ORGANIZATION_PERMISSION_REQUIRED', `Your role does not have the "${input.key}" permission in this organization`, { permission: input.key }));
 }

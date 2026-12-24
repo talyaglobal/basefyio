@@ -10,10 +10,12 @@ import {
   applyLimitsPatch,
   checkUpload,
 } from './bucket-limits';
+import { coded } from '../../common/errors/coded';
 
 /** The Nest exception for a refused upload, with the bucket's limit in the message. */
 export function violationException(v: BucketLimitViolation): PayloadTooLargeException | UnsupportedMediaTypeException {
-  return v.status === 413 ? new PayloadTooLargeException(v.message) : new UnsupportedMediaTypeException(v.message);
+  const refusal = coded(v.code, v.message, v.details);
+  return v.status === 413 ? new PayloadTooLargeException(refusal) : new UnsupportedMediaTypeException(refusal);
 }
 
 /**

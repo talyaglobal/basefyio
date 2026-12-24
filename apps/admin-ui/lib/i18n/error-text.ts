@@ -1,5 +1,6 @@
 import { NETWORK_ERROR_MESSAGE, SERVICE_UNAVAILABLE_MESSAGE } from '@/lib/network-error';
 import type { AppMessages } from '@/lib/i18n/messages';
+import { serverErrorText } from '@/lib/i18n/server-errors';
 import type { Translator } from '@/lib/i18n/translator';
 
 type ErrorKey = keyof AppMessages['errors'];
@@ -25,10 +26,36 @@ function keyOf(message: string, code: unknown, status: unknown): string | undefi
   return typeof code === 'string' && /^\w+$/.test(code) ? code : undefined;
 }
 
+const plainValues = (from: unknown): Values =>
+  Object.fromEntries(
+    Object.entries(from && typeof from === 'object' ? from : {}).filter(
+      (e): e is [string, string | number] => typeof e[1] === 'string' || typeof e[1] === 'number',
+    ),
+  );
+
+function say(key: string, t: Translator<'errors'>, values: Values): string | undefined {
+  // The catalog of the API's codes comes with the first refused request; `errors` is part of every page.
+  if (!t.has(key as ErrorKey)) return serverErrorText(key, values);
+  // The key is only known at run time, so its arguments cannot be typed.
+  const text = (t as unknown as (key: string, values: Values) => string)(key, values);
+  // A message whose argument is missing cannot be written: next-intl answers with the fallback text.
+  return text && text !== `errors.${key}` ? text : undefined;
+}
+
+/** The broken rules of a refused form (`details.fields` of the request validation), or undefined when one has no text. */
+function fieldsText(details: unknown, t: Translator<'errors'>): string | undefined {
+  const fields = (details as { fields?: unknown } | null | undefined)?.fields;
+  if (!Array.isArray(fields) || !fields.length) return undefined;
+  const texts = fields.map((f: { field?: unknown; code?: unknown; params?: unknown } | null) =>
+    typeof f?.code === 'string' ? say(f.code, t, { ...plainValues(f.params), field: String(f.field ?? '') }) : undefined,
+  );
+  return texts.every(Boolean) ? [...new Set(texts)].join('; ') : undefined;
+}
+
 /**
- * The text to show for a failed request. An error whose `code` has a message in the `errors` catalog
- * shows that message; every other one shows what the server wrote, in English; an error without any
- * text shows `fallback`.
+ * The text to show for a failed request. An error whose `code` has a message in the `errors` or the
+ * `serverErrors` catalog shows that message, a refused form the sentences of its broken rules; every other
+ * one shows what the server wrote, in English; an error without any text shows `fallback`.
  *
  * `t` is `useTranslations('errors')`. The numbers and strings of the server's `details` are arguments
  * of the message, and `values` adds what only the page knows (`{ form: 'signup' }`).
@@ -41,15 +68,6 @@ export function errorText(
   const { message, code, status, details } = (err ?? {}) as Record<'message' | 'code' | 'status' | 'details', unknown>;
   const serverText = typeof message === 'string' ? message : '';
   const key = keyOf(serverText, code, status);
-  if (key && t.has(key as ErrorKey)) {
-    const args: Values = { ...(typeof status === 'number' ? { status } : {}) };
-    for (const [name, value] of Object.entries(details && typeof details === 'object' ? details : {})) {
-      if (typeof value === 'string' || typeof value === 'number') args[name] = value;
-    }
-    // The key is only known at run time, so its arguments cannot be typed.
-    const text = (t as unknown as (key: string, values: Values) => string)(key, { ...args, ...values });
-    // A message whose argument is missing cannot be written: next-intl answers with the fallback text.
-    if (text && text !== `errors.${key}`) return text;
-  }
-  return serverText || fallback;
+  const args = { ...(typeof status === 'number' ? { status } : {}), ...plainValues(details), ...values };
+  return (key && say(key, t, args)) || fieldsText(details, t) || serverText || fallback;
 }

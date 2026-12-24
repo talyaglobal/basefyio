@@ -47,6 +47,7 @@ import { isSwitchedOff, SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV } from './projec
 import { RedisService } from '../redis/redis.service';
 import { rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
+import { coded } from '../../common/errors/coded';
 
 const logger = new Logger('ProjectAuth');
 
@@ -86,7 +87,7 @@ export class KeycloakFailureInterceptor implements NestInterceptor {
           return throwError(
             () =>
               new BadGatewayException(
-                "This project's authentication service is currently unavailable (realm error). The realm may need to be repaired or recreated.",
+                coded('AUTH_REALM_ERROR', "This project's authentication service is currently unavailable (realm error). The realm may need to be repaired or recreated."),
               ),
           );
         }
@@ -238,7 +239,7 @@ export class ProjectAuthController {
   }
 
   private usersTable(): ProjectAuthUsersService {
-    if (!this.authUsers) throw new BadRequestException('The auth.users table is not available');
+    if (!this.authUsers) throw new BadRequestException(coded('AUTH_USERS_NOT_AVAILABLE', 'The auth.users table is not available'));
     return this.authUsers;
   }
 
@@ -272,7 +273,7 @@ export class ProjectAuthController {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     await this.projectsService.assertOwnerOrAdmin(project.teamId, user?.sub);
     const status = await this.usersTable().status(project.id);
-    if (!status.enabled) throw new BadRequestException('Turn the auth.users table on first');
+    if (!status.enabled) throw new BadRequestException(coded('AUTH_USERS_OFF', 'Turn the auth.users table on first'));
     return this.usersTable().backfill(project.id);
   }
 
@@ -318,7 +319,7 @@ export class ProjectAuthController {
       this.keycloak.listUserFederatedIdentities(realm, userId).catch((): string[] => []),
       this.keycloak.listUserSessions(realm, userId).catch((): any[] => []),
     ]);
-    if (!detail) throw new BadRequestException('User not found');
+    if (!detail) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     // "Email" is always an available login method; linked OAuth providers add to it.
     const sessTimes = (sessions as any[]).map((s) => s.lastAccess || s.start || 0);
     const lastSignIn = sessTimes.length ? Math.max(...sessTimes) || null : null;
@@ -661,7 +662,7 @@ export class ProjectAuthController {
     // duplicate emails accumulate).
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     if (existing) {
-      throw new ConflictException('A user with this email already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EMAIL_TAKEN', 'A user with this email already exists in this project'));
     }
     const created = await this.keycloak
       .createUser(project.keycloakRealm, { ...body, email, firstName, lastName })
@@ -775,7 +776,7 @@ export class ProjectAuthController {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     if (body && 'passkeyEnabled' in body) {
       // The realm first, the flag after: a realm that refused the change leaves nothing saved.
-      if (!this.passkeys) throw new BadRequestException('Passkeys are not available');
+      if (!this.passkeys) throw new BadRequestException(coded('PASSKEYS_NOT_AVAILABLE', 'Passkeys are not available'));
       await this.passkeys.applySwitch(project, body.passkeyEnabled);
     }
     const updated = await this.authConfigService.update(projectId, body, user?.sub);
@@ -815,7 +816,7 @@ export class ProjectAuthController {
       throw new BadRequestException('trustEmail must be a boolean');
     }
     if (!OAUTH_PROVIDERS.includes(provider as OAuthProvider)) {
-      throw new BadRequestException(`Unsupported provider: ${provider}`);
+      throw new BadRequestException(coded('AUTH_PROVIDER_UNSUPPORTED', `Unsupported provider: ${provider}`, { provider }));
     }
     const p = provider as OAuthProvider;
     const project = await this.projectsService.findOne(projectId, user?.sub);
@@ -823,7 +824,7 @@ export class ProjectAuthController {
       // Without both, nothing reaches the sign-in service while the setting reads "enabled".
       const stored: Record<string, any> = await this.authConfigService.getRaw(projectId);
       if (!body.clientId || !(body.clientSecret || stored[`${p}ClientSecret`])) {
-        throw new BadRequestException('Turning on a sign-in provider needs its client ID and client secret');
+        throw new BadRequestException(coded('AUTH_PROVIDER_INCOMPLETE', 'Turning on a sign-in provider needs its client ID and client secret'));
       }
     }
     const redirectUri = this.providerRedirectUri(projectId, p);

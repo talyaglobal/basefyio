@@ -20,6 +20,7 @@ import { DomainKind, validateHostname, verificationRecordName, verificationRecor
 import { ManifestOptions, objectName, renderManifestText } from './manifests';
 import { CUSTOM_DOMAIN_PLAN_MESSAGE, customDomainEntitlement } from './plan-gate';
 import { DomainProvisioner, KubernetesProvisioner, ManualProvisioner } from './provisioner';
+import { coded } from '../../common/errors/coded';
 
 export interface CustomDomainConfig {
   enabled: boolean;
@@ -167,7 +168,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private assertEnabled(): void {
-    if (!this.cfg.enabled) throw new NotFoundException('Custom domains are not available on this deployment');
+    if (!this.cfg.enabled) throw new NotFoundException(coded('CUSTOM_DOMAIN_NOT_AVAILABLE', 'Custom domains are not available on this deployment'));
   }
 
   // ---------------------------------------------------------------- reads
@@ -216,11 +217,11 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       reservedZones: this.reservedZones(),
       platformSuffix: this.cfg.platformSuffix || undefined,
     });
-    if (!parsed.ok) throw new BadRequestException(parsed.error);
+    if (!parsed.ok) throw new BadRequestException(parsed.refusal);
 
     const count = await this.prisma.projectCustomDomain.count({ where: { projectId } });
     if (count >= this.cfg.maxPerProject) {
-      throw new BadRequestException(`A project can have at most ${this.cfg.maxPerProject} custom domains.`);
+      throw new BadRequestException(coded('CUSTOM_DOMAIN_LIMIT', `A project can have at most ${this.cfg.maxPerProject} custom domains.`, { max: this.cfg.maxPerProject }));
     }
     if (parsed.kind === 'platform') {
       // A platform name needs no proof of ownership, so a project holds only a few of them.
@@ -229,8 +230,8 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       if (held >= cap) {
         throw new BadRequestException(
           cap === 1
-            ? `A project can have one name under ${this.cfg.platformSuffix}. Remove the current one to choose another.`
-            : `A project can have at most ${cap} names under ${this.cfg.platformSuffix}.`,
+            ? coded('CUSTOM_DOMAIN_SUBDOMAIN_ONE', `A project can have one name under ${this.cfg.platformSuffix}. Remove the current one to choose another.`, { suffix: this.cfg.platformSuffix })
+            : coded('CUSTOM_DOMAIN_SUBDOMAIN_LIMIT', `A project can have at most ${cap} names under ${this.cfg.platformSuffix}.`, { max: cap, suffix: this.cfg.platformSuffix }),
         );
       }
     }
@@ -238,7 +239,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     const taken = (await this.prisma.projectCustomDomain.findUnique({ where: { hostname: parsed.hostname } })) as Row | null;
     if (taken && !(await this.releaseStaleClaim(taken, projectId))) {
       // Same answer whether the other owner is this project or another one's, so names cannot be probed.
-      throw new ConflictException(`${parsed.hostname} is already in use.`);
+      throw new ConflictException(coded('CUSTOM_DOMAIN_IN_USE', `${parsed.hostname} is already in use.`, { hostname: parsed.hostname }));
     }
 
     let row: Row;
@@ -255,7 +256,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
         },
       })) as Row;
     } catch (err: any) {
-      if (err?.code === 'P2002') throw new ConflictException(`${parsed.hostname} is already in use.`);
+      if (err?.code === 'P2002') throw new ConflictException(coded('CUSTOM_DOMAIN_IN_USE', `${parsed.hostname} is already in use.`, { hostname: parsed.hostname }));
       throw err;
     }
     await this.audit(projectId, userId, 'custom_domain.add', row, `Custom domain ${row.hostname} added`);
@@ -308,7 +309,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     await this.access(projectId, userId, true);
     const row = await this.find(projectId, domainId);
     if (row.status === 'pending_dns' || row.status === 'failed') {
-      throw new BadRequestException('The domain is not verified yet.');
+      throw new BadRequestException(coded('CUSTOM_DOMAIN_NOT_VERIFIED', 'The domain is not verified yet.'));
     }
     return { yaml: renderManifestText(this.manifestInput(row), this.manifestOptions()) };
   }
@@ -526,7 +527,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
 
   private async find(projectId: string, domainId: string): Promise<Row> {
     const row = await this.prisma.projectCustomDomain.findFirst({ where: { id: domainId, projectId } });
-    if (!row) throw new NotFoundException('Domain not found');
+    if (!row) throw new NotFoundException(coded('CUSTOM_DOMAIN_NOT_FOUND', 'Domain not found'));
     return row as Row;
   }
 
@@ -582,14 +583,14 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
       : null;
-    if (!member) throw new ForbiddenException("Not a member of this project's team");
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     const canManage = await roleAllows(this.prisma, project.teamId, member.role, MANAGE_PERMISSION as any);
     if (manage && !canManage) {
-      throw new ForbiddenException("Your role cannot change this project's domains (it needs the credentials permission)");
+      throw new ForbiddenException(coded('CUSTOM_DOMAIN_ROLE', "Your role cannot change this project's domains (it needs the credentials permission)"));
     }
     return { teamId: project.teamId, canManage };
   }

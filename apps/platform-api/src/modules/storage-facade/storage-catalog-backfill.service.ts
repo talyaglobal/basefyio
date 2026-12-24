@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
 import { catalogFieldsFromMeta } from '../storage/storage-catalog.sql';
+import { coded } from '../../common/errors/coded';
 
 export const STORAGE_AUTHZ_MODES = ['presets', 'rls'] as const;
 export type StorageAuthzMode = (typeof STORAGE_AUTHZ_MODES)[number];
@@ -131,7 +132,7 @@ export class StorageCatalogBackfillService {
       where: { id: projectId, status: 'ACTIVE' },
       select: { id: true, storageAuthz: true },
     });
-    if (!row) throw new NotFoundException('Project not found');
+    if (!row) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return { id: row.id, storageAuthz: isStorageAuthzMode(row.storageAuthz) ? row.storageAuthz : 'presets' };
   }
 }

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../../common/errors/coded';
 
 /**
  * Body of `POST /api/teams/:id/invites`. The route takes `{ usernameOrEmail }`; a body with
@@ -44,6 +45,6 @@ export function parseSendInviteBody(body: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
     throw new BadRequestException('Field "usernameOrEmail" must be a non-empty string');
   }
-  if (value.length > 320) throw new BadRequestException('Field "usernameOrEmail" is too long (320 characters at most)');
+  if (value.length > 320) throw new BadRequestException(coded('INVITE_ADDRESS_TOO_LONG', 'Field "usernameOrEmail" is too long (320 characters at most)'));
   return value.trim();
 }

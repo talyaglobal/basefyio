@@ -527,3 +527,28 @@ describe('moving to a cheaper paid plan (Business -> Pro)', () => {
     expect(settings.has('billing_scheduled_plan:t1')).toBe(false);
   });
 });
+
+describe('the parts of a billing refusal a page needs to say it in another language', () => {
+  it('names the plan that needs the last card', async () => {
+    const { service } = setup({ plan: 'pro', cards: ['pm_a'] });
+    expect(await codeOf(service.removePaymentMethod('t1', 'u1', 'pm_a'))).toMatchObject({
+      code: 'last_card_required',
+      details: { reason: 'plan_needs_card', plan: expect.any(String) },
+    });
+  });
+
+  it.each([
+    [null, 'not_found', 'Invoice not found for this team'],
+    [{ teamId: 't1', status: 'paid', amountDue: 5, amountPaid: 5 }, 'status', 'Invoice is not payable'],
+    [{ teamId: 't1', status: 'open', amountDue: 5, amountPaid: 5 }, 'nothing_outstanding', 'Invoice has nothing outstanding'],
+    [{ teamId: 't1', status: 'open', amountDue: 5, amountPaid: 0, stripeInvoiceId: 'in_1' }, 'stripe', 'This invoice is collected through Stripe and cannot be paid with another method'],
+  ])('says why an invoice cannot be paid (%#)', (invoice, reason, message) => {
+    const { service } = setup({});
+    expect(service.payableInvoiceError(invoice, 't1')).toEqual({ reason, message });
+  });
+
+  it('gives a payable invoice no reason', () => {
+    const { service } = setup({});
+    expect(service.payableInvoiceError({ teamId: 't1', status: 'open', amountDue: 5, amountPaid: 0 }, 't1')).toBeNull();
+  });
+});

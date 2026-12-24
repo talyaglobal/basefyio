@@ -52,6 +52,7 @@ import {
   ChevronDown,
   Save,
 } from 'lucide-react';
+import { errorText } from '@/lib/i18n/error-text';
 
 interface QueryEditorProps {
   projectId: string;
@@ -106,6 +107,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
   const storageKey = `basefyio_query_editor_tabs_${projectId}`;
   const t = useTranslations('sqlWorkbench.query');
   const tc = useTranslations('sqlWorkbench.common');
+  const tErrors = useTranslations('errors');
   // A new tab's name is read through a ref, so that a new translator does not reload the tabs.
   const text = useRef(t);
   text.current = t;
@@ -349,8 +351,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
         const data = await api.dataQuery.executeAggregation(projectId, tabEntity, pipeline);
         updateActiveTab((t) => ({ ...t, result: data, executedQuery: q }));
       } catch (err: any) {
-        updateActiveTab((t) => ({ ...t, error: err.message }));
-        toast.error(err.message);
+        updateActiveTab((t) => ({ ...t, error: errorText(err, tErrors) }));
+        toast.error(errorText(err, tErrors));
       } finally {
         runs.end(tabId);
       }
@@ -365,8 +367,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       const data = await api.dataQuery.executeJs(projectId, q, { page, limit: 100 });
       updateActiveTab((t) => ({ ...t, result: data, executedQuery: q }));
     } catch (err: any) {
-      updateActiveTab((t) => ({ ...t, error: err.message }));
-      toast.error(err.message);
+      updateActiveTab((t) => ({ ...t, error: errorText(err, tErrors) }));
+      toast.error(errorText(err, tErrors));
     } finally {
       runs.end(tabId);
     }
@@ -489,7 +491,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       setSaveName('');
       await refreshSavedQueries();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -505,7 +507,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       setSelectedSavedId('');
       await refreshSavedQueries();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 

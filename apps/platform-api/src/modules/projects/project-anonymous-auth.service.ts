@@ -15,6 +15,7 @@ import { RedisService } from '../redis/redis.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { personNameProblem } from './project-signup-validation';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Anonymous end users: a session for someone who has not signed up yet, that
@@ -102,7 +103,7 @@ export class ProjectAnonymousAuthService {
       throw new BadRequestException('This session is not anonymous, so there is nothing to upgrade.');
     }
     const userId = typeof claims?.sub === 'string' ? claims.sub : '';
-    if (!userId) throw new UnauthorizedException('Invalid or expired access token');
+    if (!userId) throw new UnauthorizedException(coded('ACCESS_TOKEN_INVALID', 'Invalid or expired access token'));
 
     const project = await this.sdkAuth.getProject(projectId);
     const cfg = await this.authConfig.getOrCreate(projectId);

@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { roleAllows } from '../teams/role-permissions';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Who may do what with a project's functions and function secrets.
@@ -19,18 +20,18 @@ export async function functionsAccess(
   userId: string | undefined,
   manage: boolean,
 ): Promise<{ projectId: string; teamId: string }> {
-  if (!userId) throw new ForbiddenException('A signed-in team member is required.');
+  if (!userId) throw new ForbiddenException(coded('FUNCTION_MEMBER_REQUIRED', 'A signed-in team member is required.'));
   const project = await prisma.project.findFirst({
     where: { id: projectId, status: { not: 'DELETED' } },
     select: { id: true, teamId: true },
   });
-  if (!project) throw new NotFoundException('Project not found');
+  if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
   const member = project.teamId
     ? await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
     : null;
-  if (!member) throw new ForbiddenException("Not a member of this project's team");
+  if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
   if (manage && !(await roleAllows(prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-    throw new ForbiddenException("Your role cannot change this project's functions or secrets (it needs the credentials permission).");
+    throw new ForbiddenException(coded('FUNCTION_ROLE', "Your role cannot change this project's functions or secrets (it needs the credentials permission)."));
   }
   return { projectId: project.id, teamId: project.teamId };
 }

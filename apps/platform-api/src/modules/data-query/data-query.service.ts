@@ -25,6 +25,7 @@ import {
   selectPathsToLegacyProjection,
   sortClausesToLegacySort,
 } from './filter-ast-to-legacy';
+import { coded } from '../../common/errors/coded';
 
 // ── Wire shapes (shared with admin-ui) ─────────────────────
 
@@ -141,7 +142,7 @@ export class DataQueryService {
         );
       } else {
         throw new BadRequestException(
-          `No entity or collection named "${parsed.entity}" exists in this project`,
+          coded('QUERY_ENTITY_NOT_FOUND', `No entity or collection named "${parsed.entity}" exists in this project`, { entity: parsed.entity }),
         );
       }
 
@@ -165,11 +166,11 @@ export class DataQueryService {
 
     const engine = this.dataEngine.getEngine();
     if (!engine) {
-      throw new BadRequestException(ENGINE_UNAVAILABLE_MESSAGE);
+      throw new BadRequestException(coded('QUERY_ENGINE_NOT_AVAILABLE', ENGINE_UNAVAILABLE_MESSAGE));
     }
     if (!engine.capabilities().aggregationPipeline) {
       throw new BadRequestException(
-        'Aggregation pipelines are not supported by the current data plane yet',
+        coded('QUERY_AGGREGATION_NOT_SUPPORTED', 'Aggregation pipelines are not supported by the current data plane yet'),
       );
     }
 
@@ -283,7 +284,7 @@ export class DataQueryService {
     } catch (err: any) {
       if (err?.code === 'P2002') {
         throw new BadRequestException(
-          'A saved query with this name already exists',
+          coded('SAVED_QUERY_NAME_TAKEN', 'A saved query with this name already exists'),
         );
       }
       throw err;
@@ -299,7 +300,7 @@ export class DataQueryService {
 
     const row = await this.prisma.savedDataQuery.findUnique({ where: { id } });
     if (!row || row.projectId !== projectId) {
-      throw new NotFoundException('Saved query not found');
+      throw new NotFoundException(coded('SAVED_QUERY_NOT_FOUND', 'Saved query not found'));
     }
     await this.prisma.savedDataQuery.delete({ where: { id } });
     return { message: 'Saved query deleted' };
@@ -314,14 +315,14 @@ export class DataQueryService {
     startTime: number,
   ): Promise<DataQueryResult> {
     if (!this.dataEngine.isAvailable()) {
-      throw new BadRequestException(ENGINE_UNAVAILABLE_MESSAGE);
+      throw new BadRequestException(coded('QUERY_ENGINE_NOT_AVAILABLE', ENGINE_UNAVAILABLE_MESSAGE));
     }
 
     let col: Awaited<ReturnType<DataEngineService['getEntityCollection']>>;
     try {
       col = await this.dataEngine.getEntityCollection(projectId, parsed.entity);
     } catch (err: any) {
-      if (err?.message === 'Data Engine not available') throw new BadRequestException(ENGINE_UNAVAILABLE_MESSAGE);
+      if (err?.message === 'Data Engine not available') throw new BadRequestException(coded('QUERY_ENGINE_NOT_AVAILABLE', ENGINE_UNAVAILABLE_MESSAGE));
       throw this.toHttpError(err);
     }
 
@@ -416,13 +417,13 @@ export class DataQueryService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const member = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!member) throw new ForbiddenException('Not a member of this team');
+      if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     }
 
     return project;

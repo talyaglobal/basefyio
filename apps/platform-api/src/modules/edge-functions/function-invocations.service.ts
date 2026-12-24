@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { FunctionUsageService } from './function-usage.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { coded } from '../../common/errors/coded';
 
 export type InvocationStatus = 'ok' | 'error' | 'timeout' | 'crashed' | 'rejected';
 
@@ -511,7 +512,7 @@ export function parseLogFilters(q: { limit?: unknown; since?: unknown; invocatio
   }
   let text: string | null = null;
   if (typeof q.q === 'string' && q.q.trim()) {
-    if (q.q.length > LOG_SEARCH_MAX) throw new BadRequestException(`q is at most ${LOG_SEARCH_MAX} characters`);
+    if (q.q.length > LOG_SEARCH_MAX) throw new BadRequestException(coded('FUNCTION_LOG_SEARCH_TOO_LONG', `q is at most ${LOG_SEARCH_MAX} characters`, { max: LOG_SEARCH_MAX }));
     text = q.q.trim();
   }
   return { limit, since, after, invocationId: inv, levels, text };

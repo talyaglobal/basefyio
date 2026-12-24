@@ -2,6 +2,7 @@ import { BadGatewayException, Injectable, Logger, BadRequestException } from '@n
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { allGitHubBranches, isProviderRateLimit } from './provider-lists';
+import { coded } from '../../common/errors/coded';
 
 export interface GitHubRepo {
   id: number;
@@ -74,7 +75,7 @@ export class GitHubService {
       );
       return { login: data.login, avatarUrl: data.avatar_url };
     } catch (err: any) {
-      throw new BadRequestException('Invalid GitHub token');
+      throw new BadRequestException(coded('GITHUB_TOKEN_INVALID', 'Invalid GitHub token'));
     }
   }
 
@@ -98,8 +99,8 @@ export class GitHubService {
         this.logger.warn(`GitHub repository list failed: ${err?.message}`);
         throw new BadGatewayException(
           isProviderRateLimit(err)
-            ? 'GitHub is limiting requests for this connection. Try again in a few minutes.'
-            : 'Could not read the repositories from GitHub. Try again in a moment.',
+            ? coded('GITHUB_RATE_LIMITED', 'GitHub is limiting requests for this connection. Try again in a few minutes.')
+            : coded('GITHUB_REPOSITORIES_READ_FAILED', 'Could not read the repositories from GitHub. Try again in a moment.'),
         );
       }
 
@@ -190,15 +191,15 @@ export class GitHubService {
       const status = err?.response?.status;
       if (status === 404) return null;
       if (isProviderRateLimit(err)) {
-        throw new BadRequestException('GitHub is limiting requests for this connection. Try again in a few minutes.');
+        throw new BadRequestException(coded('GITHUB_RATE_LIMITED', 'GitHub is limiting requests for this connection. Try again in a few minutes.'));
       }
       if (status === 401 || status === 403) {
         throw new BadRequestException(
-          'GitHub refused to read this repository with the connected token. Reconnect GitHub with access to it.',
+          coded('GITHUB_REPOSITORY_REFUSED', 'GitHub refused to read this repository with the connected token. Reconnect GitHub with access to it.'),
         );
       }
       this.logger.warn(`GitHub contents listing failed: ${err?.message}`);
-      throw new BadRequestException('Could not read the folder from GitHub; try again.');
+      throw new BadRequestException(coded('GITHUB_FOLDER_READ_FAILED', 'Could not read the folder from GitHub; try again.'));
     }
   }
 
@@ -226,10 +227,10 @@ export class GitHubService {
       return typeof data === 'string' ? data : String(data ?? '');
     } catch (err: any) {
       if (/maxContentLength/i.test(String(err?.message))) {
-        throw new BadRequestException(`${path} is larger than ${Math.round(maxBytes / 1024)} KB`);
+        throw new BadRequestException(coded('GITHUB_FILE_TOO_LARGE', `${path} is larger than ${Math.round(maxBytes / 1024)} KB`, { file: path, max: Math.round(maxBytes / 1024) }));
       }
       this.logger.warn(`GitHub file read failed: ${err?.message}`);
-      throw new BadRequestException(`Could not read ${path} from GitHub; try again.`);
+      throw new BadRequestException(coded('GITHUB_FILE_READ_FAILED', `Could not read ${path} from GitHub; try again.`, { file: path }));
     }
   }
 

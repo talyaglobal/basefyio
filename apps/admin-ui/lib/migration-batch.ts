@@ -304,6 +304,8 @@ export interface BatchDeps {
   redact(text: string): string;
   /** The words of the notes and errors an entry keeps. */
   t: ConsoleTranslator;
+  /** What the person reads of a refused request (default: the server's own words). */
+  say?: (err: unknown) => string;
   /** What an entry is called in the notes (default "database"; Couchbase: "bucket"). */
   noun?: BatchNoun;
   /** What a database holds (default "tables"; MongoDB and Couchbase: "collections"). */
@@ -353,7 +355,7 @@ async function withRetry<T>(fn: () => Promise<T>, deps: BatchDeps, onWait: (note
       if (delay == null) throw err;
       onWait(
         deps.t('batch.waiting', {
-          message: deps.redact(messageOf(err) || deps.t('batch.refused')),
+          message: deps.redact((deps.say ?? messageOf)(err) || deps.t('batch.refused')),
           seconds: Math.round(delay / 1000),
         }),
       );
@@ -405,7 +407,7 @@ export async function runMigrationBatch(initial: BatchState, deps: BatchDeps): P
       else set(i, { status: 'cancelled', note: t('batch.cancelled') });
     } catch (err) {
       if (deps.stopped()) set(i, { status: 'cancelled', note: t('batch.notStarted') });
-      else set(i, { status: 'failed', note: undefined, error: deps.redact(messageOf(err) || t('batch.refused')) });
+      else set(i, { status: 'failed', note: undefined, error: deps.redact((deps.say ?? messageOf)(err) || t('batch.refused')) });
     }
   }
   state = { ...state, finished: true };

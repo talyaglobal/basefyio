@@ -1,4 +1,5 @@
 import { DEFAULT_INFRA_COST_CONFIG } from '../billing/project-cost.pricing';
+import { coded, type CodedError } from '../../common/errors/coded';
 
 /**
  * Compute sizes a project can be created with, and the one region there is.
@@ -48,17 +49,17 @@ export interface ComputePlacementContext {
  * Why a requested compute tier cannot be placed, or null when it can. The server decides;
  * the dialog only mirrors this.
  */
-export function computeTierRefusal(tier: ComputeTierId, ctx: ComputePlacementContext): string | null {
+export function computeTierRefusal(tier: ComputeTierId, ctx: ComputePlacementContext): CodedError | null {
   if (tier === 'shared') return null;
   // Checked first: when no host can run a dedicated database, naming a plan would
   // suggest an upgrade unlocks it, which it does not.
   if (!ctx.regionHasCapacity) {
-    return DEDICATED_NOT_AVAILABLE_MESSAGE;
+    return coded('COMPUTE_NOT_AVAILABLE', DEDICATED_NOT_AVAILABLE_MESSAGE);
   }
   if (!ctx.planDedicated) {
-    return `Dedicated compute is not available on the ${ctx.planDisplayName} plan`;
+    return coded('COMPUTE_PLAN_REQUIRED', `Dedicated compute is not available on the ${ctx.planDisplayName} plan`, { plan: ctx.planDisplayName });
   }
-  if (ctx.fullTiers?.includes(tier)) return DEDICATED_AT_CAPACITY_MESSAGE;
+  if (ctx.fullTiers?.includes(tier)) return coded('COMPUTE_AT_CAPACITY', DEDICATED_AT_CAPACITY_MESSAGE);
   return null;
 }
 

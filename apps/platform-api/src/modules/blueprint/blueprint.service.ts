@@ -30,6 +30,7 @@ import {
 } from './blueprint.types';
 import { SYSTEM_KEY, TableLink } from '../projects/relational-ddl';
 import { diffDataModels } from '../migrations/migration-diff';
+import { coded } from '../../common/errors/coded';
 
 /** Map inferred logical types to Postgres column types. */
 const PG_TYPE: Record<InferredType, string> = {
@@ -63,13 +64,13 @@ function sanitizeRelations(input: unknown, tables: DataModelTable[]): DataModelR
     const fromTable = tables.find((t) => t.name === link.fromTable);
     const fromType = fromTable?.columns.find((c) => c.name === link.fromColumn)?.type;
     const toType = linkColumnType(tables.find((t) => t.name === link.toTable), link.toColumn);
-    if (!fromType) throw new BadRequestException(`Link ${from} -> ${to}: there is no column "${from}"`);
-    if (!toType) throw new BadRequestException(`Link ${from} -> ${to}: there is no column "${to}"`);
-    if (from === to) throw new BadRequestException(`"${from}" cannot link to itself`);
+    if (!fromType) throw new BadRequestException(coded('BLUEPRINT_LINK_COLUMN_MISSING', `Link ${from} -> ${to}: there is no column "${from}"`, { from, to, column: from }));
+    if (!toType) throw new BadRequestException(coded('BLUEPRINT_LINK_COLUMN_MISSING', `Link ${from} -> ${to}: there is no column "${to}"`, { from, to, column: to }));
+    if (from === to) throw new BadRequestException(coded('BLUEPRINT_LINK_TO_ITSELF', `"${from}" cannot link to itself`, { column: from }));
     if (!linkTypesFit(fromType, toType)) {
-      throw new BadRequestException(`Link ${from} -> ${to}: the types do not match (${fromType} and ${toType})`);
+      throw new BadRequestException(coded('BLUEPRINT_LINK_TYPES_DIFFER', `Link ${from} -> ${to}: the types do not match (${fromType} and ${toType})`, { from, to, fromType, toType }));
     }
-    if (taken.has(from)) throw new BadRequestException(`"${from}" has more than one link`);
+    if (taken.has(from)) throw new BadRequestException(coded('BLUEPRINT_LINK_DUPLICATE', `"${from}" has more than one link`, { column: from }));
     taken.add(from);
     return link;
   });
@@ -79,18 +80,18 @@ function sanitizeRelations(input: unknown, tables: DataModelTable[]): DataModelR
 export function sanitizeDataModel(input: unknown): DataModel {
   const tablesIn = (input as DataModel | undefined)?.tables;
   if (!Array.isArray(tablesIn) || tablesIn.length === 0) {
-    throw new BadRequestException('dataModel needs at least one table');
+    throw new BadRequestException(coded('BLUEPRINT_NEEDS_TABLE', 'dataModel needs at least one table'));
   }
   const tableNames = new Set<string>();
   const tables = tablesIn.map((t) => {
     const tname = String(t?.name ?? '');
     if (!IDENT_RE.test(tname)) {
-      throw new BadRequestException(`Invalid table name "${tname}": use lowercase letters, digits and underscores`);
+      throw new BadRequestException(coded('BLUEPRINT_TABLE_NAME_INVALID', `Invalid table name "${tname}": use lowercase letters, digits and underscores`, { table: tname }));
     }
-    if (tableNames.has(tname)) throw new BadRequestException(`Duplicate table name "${tname}"`);
+    if (tableNames.has(tname)) throw new BadRequestException(coded('BLUEPRINT_TABLE_DUPLICATE', `Duplicate table name "${tname}"`, { table: tname }));
     tableNames.add(tname);
     if (!Array.isArray(t.columns) || t.columns.length === 0) {
-      throw new BadRequestException(`Table "${tname}" needs at least one column`);
+      throw new BadRequestException(coded('BLUEPRINT_TABLE_WITHOUT_COLUMNS', `Table "${tname}" needs at least one column`, { table: tname }));
     }
     // `id` without a column of that name is the generated key, the same as no choice at all.
     const wanted = t.primaryKey ? String(t.primaryKey) : undefined;
@@ -100,15 +101,15 @@ export function sanitizeDataModel(input: unknown): DataModel {
     const columns = t.columns.map((c) => {
       const cname = String(c?.name ?? '');
       if (!IDENT_RE.test(cname)) {
-        throw new BadRequestException(`Invalid column name "${cname}" in "${tname}": use lowercase letters, digits and underscores`);
+        throw new BadRequestException(coded('BLUEPRINT_COLUMN_NAME_INVALID', `Invalid column name "${cname}" in "${tname}": use lowercase letters, digits and underscores`, { column: cname, table: tname }));
       }
       if (RESERVED_COLUMNS.has(cname) && !(cname === SYSTEM_KEY && primaryKey)) {
-        throw new BadRequestException(`Column "${cname}" in "${tname}" is added automatically; pick another name`);
+        throw new BadRequestException(coded('BLUEPRINT_COLUMN_RESERVED', `Column "${cname}" in "${tname}" is added automatically; pick another name`, { column: cname, table: tname }));
       }
-      if (colNames.has(cname)) throw new BadRequestException(`Duplicate column "${cname}" in "${tname}"`);
+      if (colNames.has(cname)) throw new BadRequestException(coded('BLUEPRINT_COLUMN_DUPLICATE', `Duplicate column "${cname}" in "${tname}"`, { column: cname, table: tname }));
       colNames.add(cname);
       if (!Object.prototype.hasOwnProperty.call(PG_TYPE, c.type)) {
-        throw new BadRequestException(`Unknown type "${String(c.type)}" for "${tname}.${cname}"`);
+        throw new BadRequestException(coded('BLUEPRINT_TYPE_UNKNOWN', `Unknown type "${String(c.type)}" for "${tname}.${cname}"`, { type: String(c.type), table: tname, column: cname }));
       }
       return {
         name: cname,
@@ -120,9 +121,9 @@ export function sanitizeDataModel(input: unknown): DataModel {
     });
     if (primaryKey) {
       const key = columns.find((c) => c.name === primaryKey);
-      if (!key) throw new BadRequestException(`Primary key "${primaryKey}" is not a column of "${tname}"`);
+      if (!key) throw new BadRequestException(coded('BLUEPRINT_PRIMARY_KEY_NOT_A_COLUMN', `Primary key "${primaryKey}" is not a column of "${tname}"`, { column: primaryKey, table: tname }));
       if (key.type === 'jsonb') {
-        throw new BadRequestException(`"${tname}.${primaryKey}" is jsonb and cannot be the primary key`);
+        throw new BadRequestException(coded('BLUEPRINT_PRIMARY_KEY_JSONB', `"${tname}.${primaryKey}" is jsonb and cannot be the primary key`, { table: tname, column: primaryKey }));
       }
     }
     return { name: tname, label: String(t.label || tname), columns, ...(primaryKey ? { primaryKey } : {}) };
@@ -217,12 +218,12 @@ export class BlueprintService {
   ) {}
 
   private async assertTeam(teamId: string, userId?: string): Promise<void> {
-    if (!userId) throw new ForbiddenException('Authentication required');
+    if (!userId) throw new ForbiddenException(coded('AUTHENTICATION_REQUIRED', 'Authentication required'));
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
       select: { id: true },
     });
-    if (!member) throw new ForbiddenException('You are not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_YOUR_TEAM', 'You are not a member of this team'));
   }
 
   async analyze(input: AnalyzeBlueprintInput, userId?: string) {
@@ -234,7 +235,7 @@ export class BlueprintService {
 
     const dataModel = buildDataModel(input);
     if (dataModel.tables.length === 0) {
-      throw new BadRequestException('no usable tables found in the provided sheets');
+      throw new BadRequestException(coded('BLUEPRINT_NO_TABLES_IN_SHEETS', 'no usable tables found in the provided sheets'));
     }
     const domain = detectDomain(dataModel);
     const businessModel = buildBusinessModel(dataModel, domain);
@@ -281,7 +282,7 @@ export class BlueprintService {
       where: { id },
       include: { versions: { orderBy: { version: 'desc' } } },
     });
-    if (!blueprint) throw new NotFoundException('Blueprint not found');
+    if (!blueprint) throw new NotFoundException(coded('BLUEPRINT_NOT_FOUND', 'Blueprint not found'));
     await this.assertTeam(blueprint.teamId, userId);
     // A restart in the middle of Generate left the status on GENERATING for good, and every action refused.
     if (blueprint.status === 'GENERATING' && Date.now() - new Date(blueprint.updatedAt).getTime() > GENERATION_LOST_MS) {
@@ -298,7 +299,7 @@ export class BlueprintService {
   private async getIdle(id: string, userId?: string) {
     const blueprint = await this.get(id, userId);
     if (blueprint.status === 'GENERATING') {
-      throw new BadRequestException('Tables are being generated; try again in a moment');
+      throw new BadRequestException(coded('BLUEPRINT_GENERATING', 'Tables are being generated; try again in a moment'));
     }
     return blueprint;
   }
@@ -386,11 +387,11 @@ export class BlueprintService {
     }
     // FAILED was approved before its run started; trying again is what the page offers.
     if (!['APPROVED', 'GENERATED', 'FAILED'].includes(blueprint.status)) {
-      throw new BadRequestException('Blueprint must be approved before generation');
+      throw new BadRequestException(coded('BLUEPRINT_NOT_APPROVED', 'Blueprint must be approved before generation'));
     }
     const dataModel = blueprint.dataModel as unknown as DataModel;
     if (!dataModel?.tables?.length) {
-      throw new BadRequestException('Blueprint has no tables to generate');
+      throw new BadRequestException(coded('BLUEPRINT_EMPTY', 'Blueprint has no tables to generate'));
     }
 
     // One request generates; a second click meanwhile would run into the first one's half-made tables.
@@ -398,7 +399,7 @@ export class BlueprintService {
       where: { id: blueprint.id, status: blueprint.status },
       data: { status: 'GENERATING', projectId: targetProjectId },
     });
-    if (taken.count === 0) throw new ConflictException('Tables are being generated; try again in a moment');
+    if (taken.count === 0) throw new ConflictException(coded('BLUEPRINT_GENERATING', 'Tables are being generated; try again in a moment'));
 
     const results: Array<{ table: string; created: boolean; reason?: string }> = [];
     try {
@@ -516,7 +517,7 @@ export class BlueprintService {
     }
     const fromFile = buildDataModel({ teamId: blueprint.teamId, sheets: input.sheets });
     if (fromFile.tables.length === 0) {
-      throw new BadRequestException('no usable tables found in the provided sheets');
+      throw new BadRequestException(coded('BLUEPRINT_NO_TABLES_IN_SHEETS', 'no usable tables found in the provided sheets'));
     }
     const dataModel = carryOverKeys(blueprint.dataModel as unknown as DataModel, fromFile);
     const domain = detectDomain(dataModel);

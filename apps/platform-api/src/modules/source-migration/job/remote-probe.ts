@@ -7,6 +7,8 @@ import { RedisService } from '../../redis/redis.service';
 import { SOURCE_CONNECT_FAILED } from '../net/connect-failure';
 import { migrationWorkerMode } from '../worker/migration-worker-mode';
 import { MIGRATION_PROBE_QUEUE } from '../../queue/queue.module';
+import { coded, type CodedError } from '../../../common/errors/coded';
+import { migrationRefusal } from '../migration-error-codes';
 
 /**
  * Source probes: the short source checks a user waits on (MongoDB validate and the proposal, the MongoDB start
@@ -58,7 +60,7 @@ export interface ProbeJobData {
   deadlineAt: number;
 }
 
-export type ProbeAnswer = { ok: true; value: unknown } | { ok: false; status: number; message: string };
+export type ProbeAnswer = { ok: true; value: unknown } | { ok: false; status: number; message: string; code?: string; details?: Record<string, unknown> };
 
 type Env = Record<string, string | undefined>;
 
@@ -96,7 +98,9 @@ export function toProbeAnswer(err: unknown): ProbeAnswer {
     const body = err.getResponse();
     const raw = typeof body === 'string' ? body : (body as { message?: unknown })?.message;
     const message = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.map(String).join('; ') : err.message;
-    return { ok: false, status: err.getStatus(), message };
+    // The code of the text goes along: the worker made the refusal, the api answers with it.
+    const { code, details } = (typeof body === 'object' ? body : {}) as Partial<CodedError>;
+    return { ok: false, status: err.getStatus(), message, ...(code ? { code } : {}), ...(details ? { details } : {}) };
   }
   return { ok: false, status: HttpStatus.SERVICE_UNAVAILABLE, message: MIGRATIONS_UNAVAILABLE };
 }
@@ -105,7 +109,8 @@ export function toProbeAnswer(err: unknown): ProbeAnswer {
 export function fromProbeAnswer<T>(answer: ProbeAnswer): T {
   if (answer.ok) return answer.value as T;
   const status = Number.isInteger(answer.status) && answer.status >= 400 && answer.status < 600 ? answer.status : 503;
-  throw new HttpException(String(answer.message ?? MIGRATIONS_UNAVAILABLE), status);
+  const message = String(answer.message ?? MIGRATIONS_UNAVAILABLE);
+  throw new HttpException(answer.code ? coded(answer.code, message, answer.details) : migrationRefusal(message), status);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -130,7 +135,7 @@ export class SourceProbeClient {
   ) {}
 
   private client(): ProbeRedis {
-    if (!this.redis) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+    if (!this.redis) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
     return this.redis.getDurableClient() as unknown as ProbeRedis;
   }
 
@@ -144,7 +149,7 @@ export class SourceProbeClient {
     }
     if (!alive) {
       this.logger.warn(`No migration worker is consuming ${PROBE_QUEUE} (heartbeat ${PROBE_WORKER_KEY} missing); answered 503`);
-      throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+      throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
     }
     const jobId = randomUUID();
     const deadlineAt = Date.now() + timeoutMs;
@@ -152,7 +157,7 @@ export class SourceProbeClient {
     try {
       await this.queue.add(kind, data, { jobId, attempts: 1, removeOnComplete: true, removeOnFail: true });
     } catch {
-      throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+      throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
     }
     const key = PROBE_RESULT_PREFIX + jobId;
     while (Date.now() < deadlineAt) {
@@ -169,7 +174,7 @@ export class SourceProbeClient {
         try {
           answer = JSON.parse(raw) as ProbeAnswer;
         } catch {
-          throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+          throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
         }
         return fromProbeAnswer<T>(answer);
       }
@@ -181,6 +186,6 @@ export class SourceProbeClient {
       .then((job) => job?.remove())
       .catch(() => undefined);
     this.logger.warn(`Source probe ${kind} ${jobId} got no answer within ${timeoutMs} ms`);
-    throw new BadRequestException(SOURCE_CONNECT_FAILED);
+    throw new BadRequestException(migrationRefusal(SOURCE_CONNECT_FAILED));
   }
 }

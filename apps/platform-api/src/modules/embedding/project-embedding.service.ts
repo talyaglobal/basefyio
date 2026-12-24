@@ -21,6 +21,7 @@ import { EmbeddingProviderError, type EmbedIntent } from './providers/embedding-
 import { PROVIDER_CATALOGUE } from './providers/provider-registry';
 import { EmbeddingBudgetService, estimateTokens, nextUtcMidnight } from './embedding-budget.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
+import { coded } from '../../common/errors/coded';
 
 /** 403 AI_DISABLED: the installation switched every model call off. */
 export function aiDisabledError(): ForbiddenException {
@@ -113,7 +114,7 @@ export class ProjectEmbeddingService {
         embeddingBaseUrl: true,
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project;
   }
 
@@ -233,21 +234,21 @@ export class ProjectEmbeddingService {
 
     if (pe?.kind === 'auth') {
       return new BadGatewayException(
-        `Embedding provider rejected the API key. Check the project or platform ${name} key.`,
+        coded('EMBEDDING_KEY_REJECTED', `Embedding provider rejected the API key. Check the project or platform ${name} key.`, { provider: name }),
       );
     }
     if (pe?.kind === 'quota') {
       return new HttpException(
-        'Embedding provider rate limit or quota exceeded. Retry later.',
+        coded('EMBEDDING_PROVIDER_LIMIT', 'Embedding provider rate limit or quota exceeded. Retry later.'),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     if (pe?.kind === 'input') {
-      return new BadRequestException(`Embedding provider rejected the input: ${detail}`);
+      return new BadRequestException(coded('EMBEDDING_INPUT_REJECTED', `Embedding provider rejected the input: ${detail}`, { reason: detail }));
     }
     if (pe?.kind === 'unavailable' || !status) {
-      return new BadGatewayException(`Could not reach the embedding provider (${name}).`);
+      return new BadGatewayException(coded('EMBEDDING_PROVIDER_UNREACHABLE', `Could not reach the embedding provider (${name}).`, { provider: name }));
     }
-    return new BadGatewayException(`Embedding provider error (HTTP ${status}).`);
+    return new BadGatewayException(coded('EMBEDDING_PROVIDER_ERROR', `Embedding provider error (HTTP ${status}).`, { status }));
   }
 }

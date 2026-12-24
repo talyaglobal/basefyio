@@ -51,6 +51,7 @@ import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The application_name a dashboard run carries while it runs (#41), so
@@ -331,7 +332,7 @@ export class SqlService implements OnModuleDestroy {
     });
 
     if (!project) {
-      throw new NotFoundException('Project not found');
+      throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
 
     if (userId) {
@@ -339,7 +340,7 @@ export class SqlService implements OnModuleDestroy {
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
       if (!membership) {
-        throw new NotFoundException('Project not found');
+        throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
       }
     }
 
@@ -357,7 +358,7 @@ export class SqlService implements OnModuleDestroy {
       if (found.length) {
         const installed = await this.installedExtensions(project, found.map((f) => f.name));
         const missing = found.find((f) => !installed.has(f.name));
-        if (missing) throw new BadRequestException(extensionNotEnabledMessage(missing.name));
+        if (missing) throw new BadRequestException(coded('SQL_EXTENSION_NOT_ENABLED', extensionNotEnabledMessage(missing.name), { extension: missing.name }));
         query = blankStatements(query, found);
         for (const name of new Set(found.map((f) => f.name))) leadNotices.push(extensionAlreadyEnabledNotice(name));
         if (!query.trim()) {
@@ -394,11 +395,11 @@ export class SqlService implements OnModuleDestroy {
     if (!separate) this.validateQuery(query, callerRole);
     const readOnly = opts?.readOnly === true;
     if (readOnly) {
-      if (opts?.rls) throw new BadRequestException('Read-only SQL runs with owner access only.');
+      if (opts?.rls) throw new BadRequestException(coded('SQL_READ_ONLY_OWNER', 'Read-only SQL runs with owner access only.'));
       const notRead = findNonReadStatement(query);
       if (notRead) {
         throw new BadRequestException(
-          `Read-only SQL accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`,
+          coded('SQL_READ_ONLY_STATEMENT', `Read-only SQL accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`, { found: notRead }),
         );
       }
     }
@@ -437,14 +438,14 @@ export class SqlService implements OnModuleDestroy {
     // statement" reads like a syntax error in the caller's own SQL.
     if (values && multi) {
       throw new BadRequestException(
-        'Parameters can only be used with a single statement. Send one statement per call.',
+        coded('SQL_PARAMETERS_SINGLE_STATEMENT', 'Parameters can only be used with a single statement. Send one statement per call.'),
       );
     }
     // Postgres binds at most 65535 parameters per statement; past that the
     // driver raises a protocol error with no advice in it.
     if (values && values.length > 65535) {
       throw new BadRequestException(
-        `Too many parameters (${values.length}); Postgres binds at most 65535 per statement. Send the rows in batches.`,
+        coded('SQL_TOO_MANY_PARAMETERS', `Too many parameters (${values.length}); Postgres binds at most 65535 per statement. Send the rows in batches.`, { count: values.length }),
       );
     }
 
@@ -695,20 +696,19 @@ export class SqlService implements OnModuleDestroy {
       // A refusal of this service (#534) is not an SQL error and keeps its 403.
       if (refused) throw err;
       if (runId && err?.code === PG_QUERY_CANCELED) {
-        throw new BadRequestException({
-          message: 'Query cancelled.',
-          details: { cancelled: true },
-        });
+        throw new BadRequestException(coded('SQL_CANCELLED', 'Query cancelled.', { cancelled: true }));
       }
       // An error position counts in the statement sent; give it in the caller's own text.
       const posErr =
         invokerApplied && invokerRewrite && err?.position !== undefined && Number.isFinite(Number(err.position))
           ? { ...err, message: err.message, position: originalPosition(Number(err.position), invokerRewrite.insertions) }
           : err;
-      throw new BadRequestException({
-        message: `SQL error: ${err.message}`,
-        details: sqlErrorDetails(posErr, query, canPaginate ? PAGED_PREFIX.length : 0),
-      });
+      throw new BadRequestException(
+        coded('SQL_ERROR', `SQL error: ${err.message}`, {
+          ...sqlErrorDetails(posErr, query, canPaginate ? PAGED_PREFIX.length : 0),
+          reason: err.message,
+        }),
+      );
     }
   }
 
@@ -730,10 +730,10 @@ export class SqlService implements OnModuleDestroy {
   ) {
     const plan = planSeparateRun(query);
     const statements = plan.entries.map((e) => e.statement);
-    if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
+    if (statements.length === 0) throw new BadRequestException(coded('SQL_SCRIPT_EMPTY', 'The script has no statements to run.'));
     if (statements.length > MAX_SEPARATE_STATEMENTS) {
       throw new BadRequestException(
-        `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`,
+        coded('SQL_TOO_MANY_STATEMENTS', `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`, { max: MAX_SEPARATE_STATEMENTS }),
       );
     }
     if (plan.refuseScript) this.refuseForbidden(plan.refuseScript, 'owner');
@@ -912,11 +912,11 @@ export class SqlService implements OnModuleDestroy {
     results: { name: string; ok: boolean; skipped?: boolean; error?: string; duration?: number; notices?: SqlNotice[] }[];
   }> {
     const project = await this.prisma.project.findFirst({ where: { id: projectId, status: 'ACTIVE' } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!membership) throw new NotFoundException('Project not found');
+    if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // Checked up front, for every script, before a connection is opened.
     const prepared: { name: string; sql: string; notices: SqlNotice[] }[] = [];
@@ -926,7 +926,10 @@ export class SqlService implements OnModuleDestroy {
       const tx = findTransactionControl(sql);
       if (tx) {
         throw new BadRequestException(
-          `${script.name}: remove the ${tx} statement. Each file runs in its own transaction already; a file that opens or ends one cannot be dry-run.`,
+          coded('SQL_FILE_TRANSACTION', `${script.name}: remove the ${tx} statement. Each file runs in its own transaction already; a file that opens or ends one cannot be dry-run.`, {
+            file: script.name,
+            statement: tx,
+          }),
         );
       }
       const found = createExtensionIfNotExistsStatements(sql);
@@ -940,7 +943,7 @@ export class SqlService implements OnModuleDestroy {
       try {
         this.validateQuery(sql, 'owner');
       } catch (err: any) {
-        throw new BadRequestException(`${script.name}: ${err?.message ?? err}`);
+        throw new BadRequestException(coded('SQL_FILE_ERROR', `${script.name}: ${err?.message ?? err}`, { file: script.name, reason: String(err?.message ?? err) }));
       }
       prepared.push({ name: script.name, sql, notices });
     }
@@ -1068,11 +1071,11 @@ export class SqlService implements OnModuleDestroy {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { in: ['ACTIVE', 'PAUSED'] } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!membership) throw new NotFoundException('Project not found');
+    if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const res = await this.getPool(project).query<{ cancelled: boolean }>(
       `SELECT pg_cancel_backend(pid) AS cancelled
          FROM pg_stat_activity
@@ -1326,6 +1329,9 @@ export class SqlService implements OnModuleDestroy {
   }
 
   private refuseForbidden(pattern: string, role: SqlCallerRole): never {
-    throw new BadRequestException(forbiddenMessage(pattern, role));
+    // The hint after the operation is English prose of many kinds: only the plain refusal has a code.
+    const message = forbiddenMessage(pattern, role);
+    const plain = message === `Forbidden SQL operation: ${pattern}`;
+    throw new BadRequestException(plain ? coded('SQL_FORBIDDEN_OPERATION', `Forbidden SQL operation: ${pattern}`, { operation: pattern }) : message);
   }
 }

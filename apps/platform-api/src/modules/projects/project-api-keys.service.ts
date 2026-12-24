@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { roleAllows, roleMayRevealCredentials } from '../teams/role-permissions';
 import { ProjectActivityKind } from './project-activity.service';
 import { generateAnonKey, generateSecretKey, generateServiceKey, hashSecretKey, keyHint, maskKey } from '../../common/utils/secret-keys';
+import { coded } from '../../common/errors/coded';
 
 /** At most this many active secret keys per project. */
 const MAX_ACTIVE_SECRET_KEYS = 20;
@@ -80,12 +81,12 @@ export class ProjectApiKeysService {
     const { project, role } = await this.access(projectId, userId);
     if (!(await roleMayRevealCredentials(this.prisma, project.teamId, role))) {
       throw new ForbiddenException(
-        'Your role cannot see this project\'s service key. Ask a team owner or admin, or for the "reset database password" permission.',
+        coded('SERVICE_KEY_ROLE', 'Your role cannot see this project\'s service key. Ask a team owner or admin, or for the "reset database password" permission.'),
       );
     }
     if (project.serviceKeyLastUsedAt != null) {
       throw new ConflictException(
-        'This service key is in use, so it is no longer shown. Rotate it, or create a secret key for the new server.',
+        coded('SERVICE_KEY_HIDDEN', 'This service key is in use, so it is no longer shown. Rotate it, or create a secret key for the new server.'),
       );
     }
     await this.prisma.projectActivityLog.create({
@@ -131,10 +132,10 @@ export class ProjectApiKeysService {
   async createSecretKey(projectId: string, userId: string, name: unknown): Promise<{ id: string; name: string; key: string; hint: string }> {
     await this.access(projectId, userId, true);
     const label = typeof name === 'string' ? name.trim() : '';
-    if (!label || label.length > 60) throw new BadRequestException('Give the key a name of 1–60 characters');
+    if (!label || label.length > 60) throw new BadRequestException(coded('SECRET_KEY_NAME_LENGTH', 'Give the key a name of 1–60 characters'));
     const active = await this.prisma.projectSecretKey.count({ where: { projectId, revokedAt: null } });
     if (active >= MAX_ACTIVE_SECRET_KEYS) {
-      throw new BadRequestException(`A project can have at most ${MAX_ACTIVE_SECRET_KEYS} secret keys; revoke one first`);
+      throw new BadRequestException(coded('SECRET_KEY_LIMIT', `A project can have at most ${MAX_ACTIVE_SECRET_KEYS} secret keys; revoke one first`, { max: MAX_ACTIVE_SECRET_KEYS }));
     }
     const key = generateSecretKey();
     const { prefix, last4 } = keyHint(key);
@@ -153,7 +154,7 @@ export class ProjectApiKeysService {
       where: { id: keyId, projectId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    if (!count) throw new NotFoundException('Secret key not found');
+    if (!count) throw new NotFoundException(coded('SECRET_KEY_NOT_FOUND', 'Secret key not found'));
     this.logger.log(`Secret key ${keyId} revoked for project ${projectId} by ${userId}`);
     return { revoked: true };
   }
@@ -163,13 +164,13 @@ export class ProjectApiKeysService {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, anonKey: true, serviceKey: true, serviceKeyLastUsedAt: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
       : null;
-    if (!member) throw new ForbiddenException('Not a member of this project\'s team');
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', 'Not a member of this project\'s team'));
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException('Your role cannot manage this project\'s keys (it needs the credentials permission)');
+      throw new ForbiddenException(coded('SECRET_KEY_ROLE', 'Your role cannot manage this project\'s keys (it needs the credentials permission)'));
     }
     return { project, role: member.role };
   }

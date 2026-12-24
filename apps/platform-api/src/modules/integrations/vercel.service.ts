@@ -7,6 +7,7 @@ import {
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { allVercelProjects } from './provider-lists';
+import { coded } from '../../common/errors/coded';
 
 export interface VercelProject {
   id: string;
@@ -54,9 +55,9 @@ export class VercelService {
       return { username: data.user?.username || data.user?.name || 'unknown' };
     } catch (err: any) {
       const status = err?.response?.status;
-      if (status === 401 || status === 403) throw new BadRequestException('Invalid Vercel token');
+      if (status === 401 || status === 403) throw new BadRequestException(coded('VERCEL_TOKEN_INVALID', 'Invalid Vercel token'));
       this.logger.warn(`Vercel token check failed: ${this.vercelErrorReason(err)}`);
-      throw new BadGatewayException('Vercel did not answer the token check. Try again in a moment.');
+      throw new BadGatewayException(coded('VERCEL_NO_ANSWER', 'Vercel did not answer the token check. Try again in a moment.'));
     }
   }
 
@@ -217,7 +218,7 @@ export class VercelService {
     } catch (err: any) {
       const reason = this.vercelErrorReason(err);
       this.logger.warn(`Vercel env list failed for ${projectId}: ${reason}`);
-      throw new BadGatewayException(`Vercel rejected the request: ${reason}`);
+      throw new BadGatewayException(coded('VERCEL_REJECTED', `Vercel rejected the request: ${reason}`, { reason }));
     }
 
     // Collect *all* entry ids per key (a key can span multiple targets).
@@ -276,7 +277,7 @@ export class VercelService {
 
     if (failures.length > 0) {
       throw new BadGatewayException(
-        `Vercel could not save: ${failures.join('; ')}`,
+        coded('VERCEL_SAVE_FAILED', `Vercel could not save: ${failures.join('; ')}`, { reason: failures.join('; ') }),
       );
     }
 

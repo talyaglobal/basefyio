@@ -25,6 +25,7 @@ import {
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { coded } from '../../common/errors/coded';
 
 @Controller('sql')
 @UseGuards(JwtOrApiKeyGuard)
@@ -40,7 +41,7 @@ export class SqlController {
    */
   private dashboardUser(req: Request & { apiKeyPayload?: ApiKeyPayload }, user?: JwtPayload): string {
     if (req.apiKeyPayload || !user?.sub) {
-      throw new ForbiddenException('This is part of the dashboard SQL editor; sign in to use it.');
+      throw new ForbiddenException(coded('SQL_EDITOR_ONLY', 'This is part of the dashboard SQL editor; sign in to use it.'));
     }
     return user.sub;
   }

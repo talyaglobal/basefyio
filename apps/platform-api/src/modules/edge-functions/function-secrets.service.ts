@@ -13,6 +13,7 @@ import {
   RESERVED_SECRET_PREFIXES,
   SECRET_NAME_RE,
 } from './edge-functions.constants';
+import { coded } from '../../common/errors/coded';
 
 /** What any route says about a secret. There is deliberately no field for the value. */
 export interface FunctionSecretView {
@@ -28,12 +29,12 @@ export function validateSecretName(raw: unknown): string {
   const name = typeof raw === 'string' ? raw.trim() : '';
   if (!SECRET_NAME_RE.test(name)) {
     throw new BadRequestException(
-      'A secret name must be 1 to 64 characters: upper-case letters, digits and "_", not starting with a digit.',
+      coded('FUNCTION_SECRET_NAME_INVALID', 'A secret name must be 1 to 64 characters: upper-case letters, digits and "_", not starting with a digit.'),
     );
   }
   const reserved = RESERVED_SECRET_PREFIXES.find((p) => name.startsWith(p));
-  if (reserved) throw new BadRequestException(`Names starting with ${reserved} are reserved for the platform.`);
-  if (RESERVED_SECRET_NAMES.has(name)) throw new BadRequestException(`${name} is reserved for the platform.`);
+  if (reserved) throw new BadRequestException(coded('FUNCTION_SECRET_PREFIX_RESERVED', `Names starting with ${reserved} are reserved for the platform.`, { prefix: reserved }));
+  if (RESERVED_SECRET_NAMES.has(name)) throw new BadRequestException(coded('FUNCTION_SECRET_NAME_RESERVED', `${name} is reserved for the platform.`, { name }));
   return name;
 }
 
@@ -44,19 +45,19 @@ export function parseSecretEntries(body: unknown): Array<{ name: string; value: 
   if (Array.isArray(raw)) pairs = raw.map((e) => [(e as any)?.name, (e as any)?.value]);
   else if (raw && typeof raw === 'object') pairs = Object.entries(raw as Record<string, unknown>);
   else throw new BadRequestException('Send { "secrets": [{ "name": "...", "value": "..." }] }.');
-  if (pairs.length === 0) throw new BadRequestException('No secrets were sent.');
+  if (pairs.length === 0) throw new BadRequestException(coded('FUNCTION_SECRETS_EMPTY', 'No secrets were sent.'));
   if (pairs.length > MAX_SECRETS_PER_PROJECT) {
-    throw new BadRequestException(`At most ${MAX_SECRETS_PER_PROJECT} secrets can be sent at once.`);
+    throw new BadRequestException(coded('FUNCTION_SECRETS_TOO_MANY_AT_ONCE', `At most ${MAX_SECRETS_PER_PROJECT} secrets can be sent at once.`, { max: MAX_SECRETS_PER_PROJECT }));
   }
   const seen = new Set<string>();
   return pairs.map(([n, v]) => {
     const name = validateSecretName(n);
-    if (seen.has(name)) throw new BadRequestException(`${name} is listed twice.`);
+    if (seen.has(name)) throw new BadRequestException(coded('FUNCTION_SECRET_DUPLICATE', `${name} is listed twice.`, { name }));
     seen.add(name);
     // The value is never echoed in an error message.
     if (typeof v !== 'string') throw new BadRequestException(`The value of ${name} must be a string.`);
     if (Buffer.byteLength(v, 'utf8') > MAX_SECRET_VALUE_BYTES) {
-      throw new BadRequestException(`The value of ${name} is larger than ${MAX_SECRET_VALUE_BYTES} bytes.`);
+      throw new BadRequestException(coded('FUNCTION_SECRET_TOO_LARGE', `The value of ${name} is larger than ${MAX_SECRET_VALUE_BYTES} bytes.`, { name, max: MAX_SECRET_VALUE_BYTES }));
     }
     return { name, value: v };
   });
@@ -118,7 +119,7 @@ export class FunctionSecretsService {
     const names = new Set(existing.map((e) => e.name));
     for (const e of entries) names.add(e.name);
     if (names.size > MAX_SECRETS_PER_PROJECT) {
-      throw new BadRequestException(`A project can have at most ${MAX_SECRETS_PER_PROJECT} function secrets.`);
+      throw new BadRequestException(coded('FUNCTION_SECRETS_LIMIT', `A project can have at most ${MAX_SECRETS_PER_PROJECT} function secrets.`, { max: MAX_SECRETS_PER_PROJECT }));
     }
 
     const rows = entries.map((e) => ({
@@ -150,7 +151,7 @@ export class FunctionSecretsService {
     await this.open(projectId, userId, true);
     const name = validateSecretName(rawName);
     const result = await this.prisma.projectFunctionSecret.deleteMany({ where: { projectId, name } });
-    if (result.count === 0) throw new NotFoundException('Secret not found');
+    if (result.count === 0) throw new NotFoundException(coded('FUNCTION_SECRET_NOT_FOUND', 'Secret not found'));
     await this.envStamp?.bump(projectId);
     await this.audit(userId, via, 'function_secrets.unset', projectId, [name]);
     return { deleted: true };

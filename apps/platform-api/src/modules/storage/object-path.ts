@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../common/errors/coded';
 
 /** Longest object key the store accepts, in UTF-8 bytes (the S3 limit). */
 export const MAX_OBJECT_PATH_BYTES = 1024;
@@ -84,7 +85,7 @@ export function isWritableObjectPath(p: unknown): boolean {
 }
 
 function refuse(what: string): never {
-  throw new BadRequestException(`Invalid ${what}. ${objectPathRule()}.`);
+  throw new BadRequestException(coded('STORAGE_PATH_INVALID', `Invalid ${what}. ${objectPathRule()}.`, { what: what.replace(/ /g, '_'), max: MAX_OBJECT_PATH_BYTES, names: strictObjectNames() ? 'strict' : 'plain' }));
 }
 
 /** Throws a 400 naming the rule unless `p` may name an existing object. */

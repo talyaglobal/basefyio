@@ -13,6 +13,7 @@ import { FeedbackStatus, FeedbackType, UserRole } from '@prisma/client';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { FeedbackNotifierService } from './feedback-notifier.service';
 import { escapeLike } from '../../common/utils/escape-like';
+import { coded } from '../../common/errors/coded';
 
 export interface FeedbackAttachmentRef {
   url: string;
@@ -236,15 +237,15 @@ export class FeedbackService {
     const feedback = await this.prisma.feedback.findUnique({
       where: { id: feedbackId },
     });
-    if (!feedback) throw new NotFoundException('Feedback not found');
+    if (!feedback) throw new NotFoundException(coded('FEEDBACK_NOT_FOUND', 'Feedback not found'));
     const role = await this.getUserRole(userId);
     const isRoot = role === UserRole.ROOT;
     const isOwner = feedback.userId === userId;
     if (feedback.deletedAt && !isRoot) {
-      throw new NotFoundException('Feedback not found');
+      throw new NotFoundException(coded('FEEDBACK_NOT_FOUND', 'Feedback not found'));
     }
     if (!isRoot && !isOwner) {
-      throw new ForbiddenException('You can only access your own feedback');
+      throw new ForbiddenException(coded('FEEDBACK_NOT_YOURS', 'You can only access your own feedback'));
     }
     return { feedback, isRoot, isOwner };
   }
@@ -382,7 +383,7 @@ export class FeedbackService {
   async updateStatus(userId: string, id: string, status: FeedbackStatus) {
     const { isRoot, feedback } = await this.assertCanAccessFeedback(userId, id);
     if (feedback.deletedAt) {
-      throw new BadRequestException('A deleted feedback cannot be changed');
+      throw new BadRequestException(coded('FEEDBACK_DELETED', 'A deleted feedback cannot be changed'));
     }
     if (!isRoot) {
       const canMarkDone = status === FeedbackStatus.DONE;
@@ -390,7 +391,7 @@ export class FeedbackService {
         status === FeedbackStatus.CLOSED && feedback.status === FeedbackStatus.DONE;
       if (!canMarkDone && !canCloseAfterDone) {
         throw new ForbiddenException(
-          'You can only mark your own feedback as done, then close it',
+          coded('FEEDBACK_STATUS_NOT_ALLOWED', 'You can only mark your own feedback as done, then close it'),
         );
       }
     }
@@ -444,14 +445,14 @@ export class FeedbackService {
   async updateFeedback(userId: string, id: string, dto: UpdateFeedbackDto) {
     const { feedback } = await this.assertCanAccessFeedback(userId, id);
     if (feedback.deletedAt) {
-      throw new BadRequestException('A deleted feedback cannot be changed');
+      throw new BadRequestException(coded('FEEDBACK_DELETED', 'A deleted feedback cannot be changed'));
     }
     // A report created without a description may stay without one; one that has a description keeps it.
     if (dto.description !== undefined && !dto.description.trim() && feedback.description) {
-      throw new BadRequestException('Description cannot be empty');
+      throw new BadRequestException(coded('FEEDBACK_DESCRIPTION_REQUIRED', 'Description cannot be empty'));
     }
     if (dto.title !== undefined && !dto.title.trim()) {
-      throw new BadRequestException('Title cannot be empty');
+      throw new BadRequestException(coded('FEEDBACK_TITLE_REQUIRED', 'Title cannot be empty'));
     }
     const updated = await this.prisma.feedback.update({
       where: { id },
@@ -542,7 +543,7 @@ export class FeedbackService {
   ) {
     const { isRoot, isOwner, feedback } = await this.assertCanAccessFeedback(userId, feedbackId);
     if (!isRoot && !isOwner) {
-      throw new ForbiddenException('You are not allowed to comment on this feedback');
+      throw new ForbiddenException(coded('FEEDBACK_COMMENT_NOT_ALLOWED', 'You are not allowed to comment on this feedback'));
     }
 
     if (dto.parentCommentId) {
@@ -551,7 +552,7 @@ export class FeedbackService {
         select: { id: true, feedbackId: true },
       });
       if (!parent || parent.feedbackId !== feedbackId) {
-        throw new NotFoundException('Reply target comment not found');
+        throw new NotFoundException(coded('FEEDBACK_REPLY_TARGET_NOT_FOUND', 'Reply target comment not found'));
       }
     }
 
@@ -615,10 +616,10 @@ export class FeedbackService {
       where: { id: commentId },
     });
     if (!existing || existing.feedbackId !== feedbackId) {
-      throw new NotFoundException('Comment not found');
+      throw new NotFoundException(coded('FEEDBACK_COMMENT_NOT_FOUND', 'Comment not found'));
     }
     if (existing.userId !== userId) {
-      throw new ForbiddenException('You can only edit your own comments');
+      throw new ForbiddenException(coded('FEEDBACK_COMMENT_EDIT_NOT_YOURS', 'You can only edit your own comments'));
     }
 
     const updated = await this.prisma.feedbackComment.update({
@@ -659,10 +660,10 @@ export class FeedbackService {
       where: { id: commentId },
     });
     if (!existing || existing.feedbackId !== feedbackId) {
-      throw new NotFoundException('Comment not found');
+      throw new NotFoundException(coded('FEEDBACK_COMMENT_NOT_FOUND', 'Comment not found'));
     }
     if (existing.userId !== userId && !isRoot) {
-      throw new ForbiddenException('You can only delete your own comments');
+      throw new ForbiddenException(coded('FEEDBACK_COMMENT_DELETE_NOT_YOURS', 'You can only delete your own comments'));
     }
 
     // Hard delete; replies survive because parent_comment_id is ON DELETE SET NULL.

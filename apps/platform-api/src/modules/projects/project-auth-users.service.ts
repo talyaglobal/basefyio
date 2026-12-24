@@ -13,6 +13,7 @@ import {
   KeycloakUserLike,
   upsertAuthUsersSql,
 } from './project-auth-users.sql';
+import { coded } from '../../common/errors/coded';
 
 export interface AuthUsersStatus {
   enabled: boolean;
@@ -129,7 +130,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
     const k = kind.rows[0]?.kind;
     if (k && k !== 'r' && k !== 'p') {
       throw new ConflictException(
-        'auth.users already exists in this database and is not a table (a view?). Rename or drop it, then turn the users table on again.',
+        coded('AUTH_USERS_NOT_A_TABLE', 'auth.users already exists in this database and is not a table (a view?). Rename or drop it, then turn the users table on again.'),
       );
     }
     let existing: Set<string> | null = null;
@@ -155,7 +156,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
       await client.query('ROLLBACK').catch(() => undefined);
       if (err?.code === '55P03') {
         // lock_not_available: a long transaction holds auth.users. Nothing was changed.
-        throw new ConflictException('auth.users is in use by a long-running transaction; nothing was changed. Try again in a moment.');
+        throw new ConflictException(coded('AUTH_USERS_BUSY', 'auth.users is in use by a long-running transaction; nothing was changed. Try again in a moment.'));
       }
       throw err;
     } finally {
@@ -241,8 +242,8 @@ export class ProjectAuthUsersService implements OnModuleInit {
       where: { id: projectId },
       select: { id: true, keycloakRealm: true, status: true },
     });
-    if (!project || project.status !== 'ACTIVE') throw new NotFoundException('Project not found or inactive');
-    if (!project.keycloakRealm) throw new BadRequestException('This project has no auth service yet');
+    if (!project || project.status !== 'ACTIVE') throw new NotFoundException(coded('PROJECT_NOT_ACTIVE', 'Project not found or inactive'));
+    if (!project.keycloakRealm) throw new BadRequestException(coded('AUTH_NOT_SET_UP', 'This project has no auth service yet'));
     const pool = await this.runner.getPool(projectId);
     await this.ensureTable(projectId, pool);
 
@@ -263,7 +264,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
     }
     if (refused && written === 0) {
       throw new ConflictException(
-        `Your database refused every user: ${String(refused.message ?? refused).slice(0, 300)}. Check the triggers and constraints on auth.users, then try again.`,
+        coded('AUTH_USERS_REFUSED', `Your database refused every user: ${String(refused.message ?? refused).slice(0, 300)}. Check the triggers and constraints on auth.users, then try again.`, { reason: String(refused.message ?? refused).slice(0, 300) }),
       );
     }
     if (refused) this.logger.warn(`auth.users of project ${projectId}: some users were refused by its database (${refused.code})`);
@@ -277,7 +278,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
       where: { id: projectId },
       select: { authUsersSync: true, authUsersSyncedAt: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     let table: AuthUsersStatus['table'] = 'absent';
     let rows: number | null = null;
     try {

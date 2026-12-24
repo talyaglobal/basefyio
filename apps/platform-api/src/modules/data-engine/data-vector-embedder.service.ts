@@ -24,6 +24,7 @@ import {
 } from './data-engine.service';
 import { buildSourceText, sourceHash } from './vector-source';
 import { MAX_VECTOR_DIMENSIONS } from './dto/vector.dto';
+import { coded, hasDashboardCode } from '../../common/errors/coded';
 
 /** BullMQ job names on DATA_VECTOR_QUEUE. */
 export const EMBED_RECORD_JOB = 'embed-record';
@@ -84,7 +85,7 @@ export function safeError(err: unknown): string {
       : err instanceof Error
         ? err.message
         : String(err);
-  const raw = body && typeof body === 'object' && typeof body.code === 'string' ? `${body.code}: ${message}` : message;
+  const raw = body && typeof body === 'object' && typeof body.code === 'string' && !hasDashboardCode(body) ? `${body.code}: ${message}` : message;
   return raw
     // Provider key shapes (sk-..., pk_...), bearer tokens, and long opaque strings.
     .replace(/\b(?:sk|pk|rk)[-_][A-Za-z0-9_\-*.]{6,}/gi, '[redacted]')
@@ -219,7 +220,7 @@ export class DataVectorEmbedderService {
       throw new ConflictException({
         statusCode: 409,
         code: 'VECTOR_MODE_NOT_PLATFORM',
-        message: `Entity "${entity}" is not in platform mode; only platform vectors are re-embedded.`,
+        message: `Entity "${entity}" is not in platform mode; only platform vectors are re-embedded.`, details: { entity },
       });
     }
     if (reembedActive(reembed)) {
@@ -271,7 +272,7 @@ export class DataVectorEmbedderService {
         finishedAt: new Date().toISOString(),
       };
       await this.dataEngine.setVectorReembedState(projectId, entity, failed).catch(() => undefined);
-      throw new ServiceUnavailableException('Could not queue the re-embed job. Try again shortly.');
+      throw new ServiceUnavailableException(coded('REEMBED_QUEUE_FAILED', 'Could not queue the re-embed job. Try again shortly.'));
     }
     return { queued: true, total, state: queued };
   }

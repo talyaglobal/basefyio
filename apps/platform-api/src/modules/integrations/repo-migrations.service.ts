@@ -13,6 +13,7 @@ import { RedisService } from '../redis/redis.service';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
 import { GitHubService, isRepoName } from './github.service';
+import { coded } from '../../common/errors/coded';
 
 export const DEFAULT_MIGRATIONS_PATH = 'supabase/migrations';
 /** One file at most; the largest real migration reported (#330) was ~400 KB. */
@@ -35,12 +36,12 @@ const SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  */
 export function normalizeRepoPath(raw: string | undefined): string {
   const path = (raw ?? '').trim().replace(/^\/+|\/+$/g, '') || DEFAULT_MIGRATIONS_PATH;
-  if (path.length > 200) throw new BadRequestException('The folder path is too long');
+  if (path.length > 200) throw new BadRequestException(coded('REPO_FOLDER_TOO_LONG', 'The folder path is too long'));
   const segments = path.split('/');
   for (const s of segments) {
     if (!s || s === '.' || s === '..' || !SEGMENT_RE.test(s)) {
       throw new BadRequestException(
-        'The folder path may use letters, digits, ".", "-", "_" and "/" only, e.g. supabase/migrations',
+        coded('REPO_FOLDER_INVALID', 'The folder path may use letters, digits, ".", "-", "_" and "/" only, e.g. supabase/migrations'),
       );
     }
   }
@@ -76,16 +77,16 @@ export class RepoMigrationsService {
 
   private async connectedProject(projectId: string, userId: string) {
     const project = await this.prisma.project.findFirst({ where: { id: projectId, status: { not: 'DELETED' } } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (!project.githubToken || !project.githubOwner || !project.githubRepo) {
-      throw new BadRequestException('Connect a GitHub repository to this project first (Integrations → GitHub).');
+      throw new BadRequestException(coded('REPO_NOT_CONNECTED', 'Connect a GitHub repository to this project first (Integrations → GitHub).'));
     }
     if (!isRepoName(project.githubOwner, project.githubRepo)) {
-      throw new BadRequestException('The connected repository name is not valid; reconnect GitHub.');
+      throw new BadRequestException(coded('REPO_NAME_INVALID', 'The connected repository name is not valid; reconnect GitHub.'));
     }
     return {
       project,
@@ -101,7 +102,7 @@ export class RepoMigrationsService {
     const { token, owner, repo, ref } = await this.connectedProject(projectId, userId);
     const entries = await this.github.listDirectory(token, owner, repo, path, ref);
     if (entries === null) {
-      throw new NotFoundException(`No folder "${path}" on branch ${ref} of ${owner}/${repo}`);
+      throw new NotFoundException(coded('REPO_FOLDER_NOT_FOUND', `No folder "${path}" on branch ${ref} of ${owner}/${repo}`, { folder: path, branch: ref, owner, repo }));
     }
     const sqlFiles = entries
       .filter((e) => e.type === 'file' && e.name.toLowerCase().endsWith('.sql'))
@@ -131,28 +132,28 @@ export class RepoMigrationsService {
 
   /** The selected files, re-read from the listing (never a client path), in name order, with their text. */
   private async loadSelection(projectId: string, userId: string, rawPath: string | undefined, names: string[]) {
-    if (!Array.isArray(names) || names.length === 0) throw new BadRequestException('Select at least one migration file');
+    if (!Array.isArray(names) || names.length === 0) throw new BadRequestException(coded('MIGRATION_FILES_REQUIRED', 'Select at least one migration file'));
     if (names.length > MAX_BATCH_FILES) {
-      throw new BadRequestException(`Select at most ${MAX_BATCH_FILES} files at a time`);
+      throw new BadRequestException(coded('MIGRATION_FILES_LIMIT', `Select at most ${MAX_BATCH_FILES} files at a time`, { max: MAX_BATCH_FILES }));
     }
     const listing = await this.list(projectId, userId, rawPath);
     const wanted = new Set(names);
     const selected = listing.files.filter((f) => wanted.has(f.name));
     const unknown = names.filter((n) => !listing.files.some((f) => f.name === n));
     if (unknown.length) {
-      throw new BadRequestException(`Not in ${listing.path}: ${unknown.slice(0, 5).join(', ')}`);
+      throw new BadRequestException(coded('MIGRATION_FILES_NOT_IN_FOLDER', `Not in ${listing.path}: ${unknown.slice(0, 5).join(', ')}`, { folder: listing.path, files: unknown.slice(0, 5).join(', ') }));
     }
     const already = selected.filter((f) => f.applied);
     if (already.length) {
       throw new ConflictException(
-        `Already applied: ${already.slice(0, 5).map((f) => f.name).join(', ')}. Clear them from the selection.`,
+        coded('MIGRATION_FILES_ALREADY_APPLIED', `Already applied: ${already.slice(0, 5).map((f) => f.name).join(', ')}. Clear them from the selection.`, { files: already.slice(0, 5).map((f) => f.name).join(', ') }),
       );
     }
     const tooBig = selected.find((f) => f.size > MAX_FILE_BYTES);
-    if (tooBig) throw new BadRequestException(`${tooBig.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB`);
+    if (tooBig) throw new BadRequestException(coded('MIGRATION_FILE_TOO_LARGE', `${tooBig.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB`, { file: tooBig.name, max: MAX_FILE_BYTES / 1024 / 1024 }));
     const total = selected.reduce((n, f) => n + f.size, 0);
     if (total > MAX_BATCH_BYTES) {
-      throw new BadRequestException(`The selection is larger than ${MAX_BATCH_BYTES / 1024 / 1024} MB; apply it in parts`);
+      throw new BadRequestException(coded('MIGRATION_SELECTION_TOO_LARGE', `The selection is larger than ${MAX_BATCH_BYTES / 1024 / 1024} MB; apply it in parts`, { max: MAX_BATCH_BYTES / 1024 / 1024 }));
     }
     const { token, owner, repo, ref } = await this.connectedProject(projectId, userId);
     const files: (RepoMigrationFile & { sql: string })[] = [];
@@ -195,10 +196,10 @@ export class RepoMigrationsService {
       taken = await this.redis.getClient().set(key, token, 'EX', APPLY_LOCK_TTL_SECONDS, 'NX');
     } catch (err: any) {
       this.logger.warn(`Migration lock unavailable for project ${projectId}: ${err?.message ?? err}`);
-      throw new ServiceUnavailableException('Migrations cannot be applied at the moment. Nothing was run; try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_APPLY_UNAVAILABLE', 'Migrations cannot be applied at the moment. Nothing was run; try again shortly.'));
     }
     if (taken !== 'OK') {
-      throw new ConflictException('Migrations are already being applied to this project. Wait for that run to finish.');
+      throw new ConflictException(coded('MIGRATION_APPLY_RUNNING', 'Migrations are already being applied to this project. Wait for that run to finish.'));
     }
     // Only while the lock is still ours: it may have lapsed and been taken by another request.
     const ifOurs = (command: string, ...args: string[]) =>

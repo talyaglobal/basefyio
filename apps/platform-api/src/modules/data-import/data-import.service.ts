@@ -32,6 +32,7 @@ import {
   ProjectActivityService,
 } from '../projects/project-activity.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Platform-wide MinIO bucket for staging upload files between /inspect and the
@@ -215,7 +216,7 @@ export class DataImportService {
 
     const format = detectFormat(filename);
     if (!format) {
-      throw new BadRequestException(`Unsupported file type: ${filename}. ${UNSUPPORTED_TYPE}`);
+      throw new BadRequestException(coded('IMPORT_FILE_TYPE', `Unsupported file type: ${filename}. ${UNSUPPORTED_TYPE}`, { file: filename }));
     }
 
     await this.ensureStagingBucket();
@@ -254,7 +255,7 @@ export class DataImportService {
 
     const format = detectFormat(filename);
     if (!format) {
-      throw new BadRequestException(`Unsupported file type: ${filename}. ${UNSUPPORTED_TYPE}`);
+      throw new BadRequestException(coded('IMPORT_FILE_TYPE', `Unsupported file type: ${filename}. ${UNSUPPORTED_TYPE}`, { file: filename }));
     }
 
     // Verify the object actually exists and capture its true size for the
@@ -265,13 +266,13 @@ export class DataImportService {
       totalSize = stat.size;
     } catch {
       throw new BadRequestException(
-        'Staged file not found. Did the presigned upload complete?',
+        coded('IMPORT_STAGED_FILE_MISSING', 'Staged file not found. Did the presigned upload complete?'),
       );
     }
     try {
       assertDocumentSize(format, totalSize);
     } catch (err: any) {
-      throw new BadRequestException(err.message);
+      throw new BadRequestException(err instanceof ImportFileError ? err.refusal : err.message);
     }
 
     // CSV: range-fetch the first 16 MB — enough for 1000 preview rows on
@@ -338,11 +339,11 @@ export class DataImportService {
 
     const format = detectFormat(file.originalname, file.mimetype);
     if (!format) {
-      throw new BadRequestException(`Unsupported file type: ${file.originalname}. ${UNSUPPORTED_TYPE}`);
+      throw new BadRequestException(coded('IMPORT_FILE_TYPE', `Unsupported file type: ${file.originalname}. ${UNSUPPORTED_TYPE}`, { file: file.originalname }));
     }
 
     if (file.buffer.length === 0) {
-      throw new BadRequestException('Empty file');
+      throw new BadRequestException(coded('IMPORT_FILE_EMPTY', 'Empty file'));
     }
 
     // Cheap sanity guard: reject obviously absurd uploads up front so we don't
@@ -351,7 +352,7 @@ export class DataImportService {
     const maxBytes = Number(this.config.get<string>('dataImport.maxBytes') || 1024 * 1024 * 1024);
     if (file.buffer.length > maxBytes) {
       throw new BadRequestException(
-        `File too large: ${file.buffer.length} bytes (limit: ${maxBytes}).`,
+        coded('IMPORT_FILE_TOO_LARGE', `File too large: ${file.buffer.length} bytes (limit: ${maxBytes}).`, { bytes: file.buffer.length, max: maxBytes }),
       );
     }
 
@@ -383,11 +384,11 @@ export class DataImportService {
     try {
       preview = samplePreview(buffer, format, DEFAULT_PREVIEW_ROWS, firstRowIsHeader, opts);
     } catch (err) {
-      if (err instanceof ImportFileError) throw new BadRequestException(err.message);
+      if (err instanceof ImportFileError) throw new BadRequestException(err.refusal);
       throw err;
     }
     if (preview.headers.length === 0) {
-      throw new BadRequestException('File has no header row');
+      throw new BadRequestException(coded('IMPORT_NO_HEADER_ROW', 'File has no header row'));
     }
     return preview;
   }
@@ -453,7 +454,7 @@ export class DataImportService {
     }
 
     if (!dto.columns.length) {
-      throw new BadRequestException('At least one column mapping is required');
+      throw new BadRequestException(coded('IMPORT_MAPPING_REQUIRED', 'At least one column mapping is required'));
     }
 
     // Conflict policy sanity: skip/update need a conflict-target column.
@@ -462,7 +463,7 @@ export class DataImportService {
       (!dto.conflictColumns || dto.conflictColumns.length === 0)
     ) {
       throw new BadRequestException(
-        `conflictMode "${dto.conflictMode}" requires at least one conflictColumns entry.`,
+        coded('IMPORT_CONFLICT_COLUMNS_REQUIRED', `conflictMode "${dto.conflictMode}" requires at least one conflictColumns entry.`, { mode: dto.conflictMode }),
       );
     }
 
@@ -489,7 +490,7 @@ export class DataImportService {
     }
     if (missing.length > 0) {
       throw new BadRequestException(
-        `Source file(s) no longer exist in staging: ${missing.join(', ')}. Re-upload via /inspect.`,
+        coded('IMPORT_SOURCE_GONE', `Source file(s) no longer exist in staging: ${missing.join(', ')}. Re-upload via /inspect.`, { files: missing.join(', ') }),
       );
     }
 
@@ -555,7 +556,7 @@ export class DataImportService {
     await this.assertProjectAccess(projectId, userId);
     const job = await this.queue.getJob(jobId);
     if (!job || job.data?.projectId !== projectId) {
-      throw new NotFoundException('Import job not found');
+      throw new NotFoundException(coded('IMPORT_JOB_NOT_FOUND', 'Import job not found'));
     }
     return job;
   }
@@ -580,7 +581,7 @@ export class DataImportService {
   async pollJobStatus(projectId: string, jobId: string) {
     const job = await this.queue.getJob(jobId);
     if (!job || job.data?.projectId !== projectId) {
-      throw new NotFoundException('Import job not found');
+      throw new NotFoundException(coded('IMPORT_JOB_NOT_FOUND', 'Import job not found'));
     }
     const state = await job.getState();
     return {
@@ -625,12 +626,12 @@ export class DataImportService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new NotFoundException('Project not found');
+      if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
     return project;
   }
@@ -686,7 +687,7 @@ export class DataImportService {
           );
           if ((lookup.rowCount ?? 0) > 1) {
             throw new BadRequestException(
-              `Table "${tableName}" exists in more than one schema; pick the schema explicitly.`,
+              coded('IMPORT_TABLE_AMBIGUOUS', `Table "${tableName}" exists in more than one schema; pick the schema explicitly.`, { table: tableName }),
             );
           }
           if (!lookup.rowCount) return null;

@@ -40,6 +40,7 @@ import {
 import type { SetEmbeddingProviderDto } from './dto/set-embedding-provider.dto';
 import { VECTOR_SCAN_SQL, vectorScanCandidates } from '../embedding/vector-scan';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /** Inputs per provider request (the APIs allow more; keep bodies small). */
 const EMBED_BATCH = 100;
@@ -296,7 +297,7 @@ export class TenantEmbeddingService {
         err.stack,
       );
       throw new InternalServerErrorException(
-        `Failed to enable pgvector: ${err.message}`,
+        coded('PGVECTOR_ENABLE_FAILED', `Failed to enable pgvector: ${err.message}`, { reason: err.message }),
       );
     } finally {
       await adminPool.end();
@@ -328,7 +329,7 @@ export class TenantEmbeddingService {
           err.stack,
         );
         throw new InternalServerErrorException(
-          `Failed to remove the embedding tables: ${err.message}. pgvector was not disabled.`,
+          coded('PGVECTOR_DISABLE_FAILED', `Failed to remove the embedding tables: ${err.message}. pgvector was not disabled.`, { reason: err.message }),
         );
       } finally {
         await adminPool.end();
@@ -362,7 +363,7 @@ export class TenantEmbeddingService {
     apiKey: string | null,
   ): Promise<void> {
     const key = typeof apiKey === 'string' ? apiKey.trim() : null;
-    if (typeof apiKey === 'string' && !key) throw new BadRequestException('apiKey must not be empty; send null to clear it');
+    if (typeof apiKey === 'string' && !key) throw new BadRequestException(coded('EMBEDDING_KEY_EMPTY', 'apiKey must not be empty; send null to clear it'));
     if (key) {
       // One tiny request with the key before it is stored (#24): a wrong key is
       // refused here, not at the first embedding request.
@@ -373,7 +374,7 @@ export class TenantEmbeddingService {
       } catch (err) {
         if (err instanceof EmbeddingProviderError) {
           throw new BadRequestException(
-            `${PROVIDER_CATALOGUE[err.provider].name} did not accept this key: ${err.message}. The key was not saved.`,
+            coded('EMBEDDING_KEY_NOT_SAVED', `${PROVIDER_CATALOGUE[err.provider].name} did not accept this key: ${err.message}. The key was not saved.`, { provider: PROVIDER_CATALOGUE[err.provider].name, reason: err.message }),
           );
         }
         throw err;
@@ -754,7 +755,7 @@ export class TenantEmbeddingService {
     }
     const model = dto.model?.trim() || null;
     if (model && !/^[\w.:@/-]{1,120}$/.test(model)) {
-      throw new BadRequestException('model may only contain letters, digits, ".", ":", "@", "/", "-" and "_"');
+      throw new BadRequestException(coded('EMBEDDING_MODEL_NAME_INVALID', 'model may only contain letters, digits, ".", ":", "@", "/", "-" and "_"'));
     }
     const baseUrl = dto.baseUrl?.trim() || null;
     if (baseUrl) validateProjectBaseUrl(baseUrl, settings.allowPrivateBaseUrl);
@@ -763,18 +764,18 @@ export class TenantEmbeddingService {
       try {
         await resolveSafeUrl(baseUrl);
       } catch {
-        throw new BadRequestException('Private and plain-http endpoints are not allowed. Use a public https URL.');
+        throw new BadRequestException(coded('EMBEDDING_BASE_URL_PRIVATE', 'Private and plain-http endpoints are not allowed. Use a public https URL.'));
       }
     }
     if (providerId === null && (model || baseUrl)) {
-      throw new BadRequestException('model and baseUrl need a provider; omit them to use the platform default');
+      throw new BadRequestException(coded('EMBEDDING_MODEL_NEEDS_PROVIDER', 'model and baseUrl need a provider; omit them to use the platform default'));
     }
 
     // The project key belongs to one vendor (#24). Switching vendor drops it (an
     // OpenAI key is no use to Cohere) unless the caller sends the new vendor's
     // key with the switch; it is then tried with the probe below and saved with it.
     if (typeof dto.apiKey === 'string' && !dto.apiKey.trim()) {
-      throw new BadRequestException('apiKey must not be empty; send null to clear it');
+      throw new BadRequestException(coded('EMBEDDING_KEY_EMPTY', 'apiKey must not be empty; send null to clear it'));
     }
     const givenKey = dto.apiKey === undefined ? undefined : dto.apiKey?.trim() || null;
     const fieldsWithoutKey = {
@@ -793,7 +794,7 @@ export class TenantEmbeddingService {
     // on the platform's endpoints), so refuse it here, before any request is made.
     if (providerId && baseUrl && PROVIDER_CATALOGUE[providerId].requiresApiKey && !keyAfter?.trim()) {
       throw new BadRequestException(
-        `A custom endpoint needs its own API key. Send your ${PROVIDER_CATALOGUE[providerId].name} key with this change, or remove the base URL to use the default endpoint.`,
+        coded('EMBEDDING_ENDPOINT_NEEDS_KEY', `A custom endpoint needs its own API key. Send your ${PROVIDER_CATALOGUE[providerId].name} key with this change, or remove the base URL to use the default endpoint.`, { provider: PROVIDER_CATALOGUE[providerId].name }),
       );
     }
     const candidateFields = { ...fieldsWithoutKey, embeddingApiKey: keyAfter };
@@ -804,7 +805,7 @@ export class TenantEmbeddingService {
     } catch (err) {
       if (err instanceof EmbeddingProviderError) {
         throw new BadRequestException(
-          `${PROVIDER_CATALOGUE[err.provider].name} did not accept this configuration: ${err.message}`,
+          coded('EMBEDDING_CONFIG_REJECTED', `${PROVIDER_CATALOGUE[err.provider].name} did not accept this configuration: ${err.message}`, { provider: PROVIDER_CATALOGUE[err.provider].name, reason: err.message }),
         );
       }
       throw err;
@@ -833,7 +834,7 @@ export class TenantEmbeddingService {
     if (storedDimensions && probed.dimensions > storedDimensions) {
       throw new ConflictException({
         code: 'EMBEDDING_DIMENSION_TOO_LARGE',
-        message: `${candidate.tag} produces ${probed.dimensions}-dimensional vectors but this project's vector store holds ${storedDimensions}. Choose a model with at most ${storedDimensions} dimensions.`,
+        message: `${candidate.tag} produces ${probed.dimensions}-dimensional vectors but this project's vector store holds ${storedDimensions}. Choose a model with at most ${storedDimensions} dimensions.`, details: { model: candidate.tag, dimensions: probed.dimensions, max: storedDimensions },
       });
     }
 
@@ -849,7 +850,7 @@ export class TenantEmbeddingService {
     if (needsReembed && existingVectors > settings.reembedMaxRows) {
       throw new ConflictException({
         code: 'EMBEDDING_REEMBED_TOO_LARGE',
-        message: `This project holds ${existingVectors.toLocaleString('en-US')} vectors, above the re-embed limit of ${settings.reembedMaxRows.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`,
+        message: `This project holds ${existingVectors.toLocaleString('en-US')} vectors, above the re-embed limit of ${settings.reembedMaxRows.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`, details: { vectors: existingVectors, max: settings.reembedMaxRows },
       });
     }
 
@@ -895,7 +896,7 @@ export class TenantEmbeddingService {
     ) {
       throw new ConflictException({
         code: 'EMBEDDING_REEMBED_RUNNING',
-        message: `A re-embed is already in progress (${state.done}/${state.total}).`,
+        message: `A re-embed is already in progress (${state.done}/${state.total}).`, details: { done: state.done, total: state.total },
       });
     }
 
@@ -911,7 +912,7 @@ export class TenantEmbeddingService {
     if (total > max) {
       throw new ConflictException({
         code: 'EMBEDDING_REEMBED_TOO_LARGE',
-        message: `This project holds ${total.toLocaleString('en-US')} vectors, above the re-embed limit of ${max.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`,
+        message: `This project holds ${total.toLocaleString('en-US')} vectors, above the re-embed limit of ${max.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`, details: { vectors: total, max },
       });
     }
 
@@ -957,7 +958,7 @@ export class TenantEmbeddingService {
         finishedAt: new Date().toISOString(),
         error: `Could not queue the re-embed job: ${err?.message ?? err}`,
       });
-      throw new InternalServerErrorException('Could not queue the re-embed job. Try again later.');
+      throw new InternalServerErrorException(coded('EMBEDDING_REEMBED_QUEUE_FAILED', 'Could not queue the re-embed job. Try again later.'));
     }
     return { queued: true, total };
   }
@@ -1131,7 +1132,7 @@ export class TenantEmbeddingService {
         databaseType: true,
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project as ProjectRow;
   }
 

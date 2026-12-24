@@ -2320,6 +2320,7 @@ export function CreateProjectDialog({
 
     const final = await runMigrationBatch(initial, {
       t: tLog,
+      say: (err) => errorText(err, tErrors),
       noun,
       unitsNoun: documents ? 'collections' : 'tables',
       validate: async (database) => {

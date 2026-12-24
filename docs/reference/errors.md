@@ -15,6 +15,11 @@ Every error the API returns is JSON with the same three fields, produced by one 
 Some handlers attach a stable, machine-readable `code` next to the message
 (for example `"code": "invalid_code"` on a wrong second-factor code, or an MFA challenge
 that expired); when present, branch on `code` rather than on the English text.
+Routes of the dashboard (`/api/projects/…`, `/api/teams/…`, `/api/billing/…` and so on) add an upper-case `code` to
+most refusals, and `details` with the variable parts of the sentence:
+`{"statusCode":404,"message":"Table \"orders\" not found","code":"TABLE_NOT_FOUND","details":{"table":"orders"}}`.
+The message stays English and does not change with the code. The project's REST API (`/api/rest/v1` with an API key) and
+the Supabase-compatible APIs do not send these codes.
 Unexpected failures (anything that is not a deliberate HTTP exception) are logged on the
 server and reported as `500` with the message `Internal server error` and nothing else — the
 API never leaks a stack trace or a database error it did not choose to surface.
@@ -60,6 +65,9 @@ in `main.ts`). Two consequences:
   `"message": ["property foo should not exist"]`.
 - Type and range rules produce one message per failing rule:
   `"message": ["projectId must be a UUID", "limit must not be greater than 1000"]`.
+- `details.fields` holds the same rules as data, in the same order, so a form can mark the field:
+  `"details": {"fields": [{"field": "projectId", "code": "FIELD_NOT_UUID"}, {"field": "limit", "code": "FIELD_TOO_BIG", "params": {"max": 1000}}]}`.
+  A rule with a text of its own may have no `code`.
 
 Routes whose body is typed inline (for example `{ email, password }` on sign-in) are not
 validated this way; they fail inside the handler with a 400 or 401 of their own.

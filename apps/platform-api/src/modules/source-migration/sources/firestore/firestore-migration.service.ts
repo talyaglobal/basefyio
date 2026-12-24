@@ -64,6 +64,8 @@ import {
   REPLACE_IF_EQUAL,
   type RedisLike,
 } from './firestore-run-keys';
+import { coded } from '../../../../common/errors/coded';
+import { migrationRefusal } from '../../migration-error-codes';
 
 /** Job name on the shared import queue; the import processor hands these jobs to this service. */
 export { FIRESTORE_JOB_NAME };
@@ -181,7 +183,7 @@ export class FirestoreMigrationService {
 
   private async assertMember(teamId: string, userId: string): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new NotFoundException('Team not found');
+    if (!member) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
   }
 
   /**
@@ -219,10 +221,10 @@ export class FirestoreMigrationService {
         if (!this.redis) throw new Error('no redis');
         return Number(await this.redis.getClient().eval(COUNT_HIT, 1, key, window));
       } catch {
-        throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+        throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
       }
     };
-    const limited = () => new HttpException(limits.message, HttpStatus.TOO_MANY_REQUESTS);
+    const limited = () => new HttpException(migrationRefusal(limits.message), HttpStatus.TOO_MANY_REQUESTS);
     if ((await count(`rl:${prefix}:user:${userId}`)) > limits.userMax) throw limited();
     for (const teamId of teamIds) {
       if ((await count(`rl:${prefix}:team:${teamId}`)) > limits.teamMax) throw limited();
@@ -230,7 +232,7 @@ export class FirestoreMigrationService {
   }
 
   private redisClient(): RedisLike {
-    if (!this.redis) throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    if (!this.redis) throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     return this.redis.getClient() as unknown as RedisLike;
   }
 
@@ -241,7 +243,7 @@ export class FirestoreMigrationService {
    * within a cancel poll plus the stop grace). If the queue cannot be read the answer is 503, never a takeover.
    */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
+    const busy = () => new ConflictException(migrationRefusal(MIGRATION_TEAM_BUSY));
     const client = this.redisClient();
     const key = firestoreTeamLockKey(teamId);
     const token = randomUUID();
@@ -263,7 +265,7 @@ export class FirestoreMigrationService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     }
     throw busy();
   }
@@ -277,7 +279,7 @@ export class FirestoreMigrationService {
     try {
       return parseServiceAccount(text);
     } catch (err) {
-      if (err instanceof ServiceAccountError) throw new BadRequestException(err.message);
+      if (err instanceof ServiceAccountError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
   }
@@ -298,7 +300,7 @@ export class FirestoreMigrationService {
   /** Take one of this process's session slots, or refuse with the generic "try again" message. */
   private takeSessionSlot(message: string): () => void {
     if (FirestoreMigrationService.sessionsInFlight >= FirestoreMigrationService.MAX_CONCURRENT_SESSIONS) {
-      throw new ServiceUnavailableException(message);
+      throw new ServiceUnavailableException(migrationRefusal(message));
     }
     FirestoreMigrationService.sessionsInFlight++;
     let released = false;
@@ -310,11 +312,11 @@ export class FirestoreMigrationService {
   }
 
   async validate(dto: ValidateFirestoreDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_CHECK_MEMBER_ONLY', 'A connection can only be checked by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId);
     const users = FirestoreMigrationService.validatingUsers;
-    if (users.has(userId)) throw new HttpException(FirestoreMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    if (users.has(userId)) throw new HttpException(migrationRefusal(FirestoreMigrationService.VALIDATE_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot('The connection cannot be checked right now. Try again shortly.');
     users.add(userId);
     try {
@@ -353,9 +355,9 @@ export class FirestoreMigrationService {
       this.logFailure(`Firestore validate for "${creds.projectId}"`, err, [creds.privateKey, ...(session?.secrets() ?? [])]);
       // Only a key that signed in can run this long; the caller uploaded it, so saying so tells them nothing new.
       if (err instanceof MigrationCancelledError && tooSlow()) {
-        throw new HttpException(FirestoreMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+        throw new HttpException(migrationRefusal(FirestoreMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT);
       }
-      throw new BadRequestException(CREDENTIALS_DID_NOT_CONNECT);
+      throw new BadRequestException(migrationRefusal(CREDENTIALS_DID_NOT_CONNECT));
     } finally {
       await session?.close().catch(() => undefined);
     }
@@ -371,7 +373,7 @@ export class FirestoreMigrationService {
     try {
       proposal = parseApprovedProposal(dto.proposal);
     } catch (err) {
-      if (err instanceof ProposalError) throw new BadRequestException(err.message);
+      if (err instanceof ProposalError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
     const release = this.takeSessionSlot('The migration cannot be started right now. Try again shortly.');
@@ -403,7 +405,7 @@ export class FirestoreMigrationService {
       session = await this.openSession(creds, () => Date.now() > deadline);
     } catch (err) {
       this.logFailure(`Firestore start for "${creds.projectId}"`, err, [creds.privateKey]);
-      throw new BadRequestException(CREDENTIALS_DID_NOT_CONNECT);
+      throw new BadRequestException(migrationRefusal(CREDENTIALS_DID_NOT_CONNECT));
     } finally {
       await session?.close().catch(() => undefined);
     }
@@ -412,7 +414,7 @@ export class FirestoreMigrationService {
     let preserveProjectOnCancel = false;
     if (dto.existingProjectId) {
       const existing = await this.projectsService.getProjectForSupabaseImport(dto.existingProjectId, userId);
-      if (existing.teamId !== dto.teamId) throw new ForbiddenException('Project does not belong to the selected team');
+      if (existing.teamId !== dto.teamId) throw new ForbiddenException(coded('IMPORT_PROJECT_OTHER_TEAM', 'Project does not belong to the selected team'));
       preserveProjectOnCancel = true;
       project = existing;
     } else {
@@ -460,7 +462,7 @@ export class FirestoreMigrationService {
           this.logger.error(`Could not remove project ${project.id} after its Firestore start lost the team lock: ${err?.message}`);
         });
       }
-      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+      throw new ConflictException(coded('MIGRATION_LOCK_FAILED', 'The migration could not hold its team lock, so it was not started. Start it again.'));
     }
     this.logger.log(`Firestore migration job ${job.id} enqueued for project ${project.id} (${proposal.units.length} collection(s))`);
     return {

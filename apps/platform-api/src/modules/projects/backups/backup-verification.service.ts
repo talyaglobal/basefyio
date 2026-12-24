@@ -38,6 +38,7 @@ const execFileAsync = promisify(execFile);
 
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
 import { buildRestorePsqlArgs, minimalPgEnv, writeRestoreScript } from './archive-restore-sql';
+import { coded } from '../../../common/errors/coded';
 
 const DUMP_ENTRY = 'database/dump.sql';
 /** Throwaway databases are named `bfverify_<unix seconds>_<hex>` so a leftover can be aged. */
@@ -768,11 +769,11 @@ export class BackupVerificationService {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     return project;
   }
 

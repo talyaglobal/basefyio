@@ -358,7 +358,7 @@ export function CollectionDocumentsPanel({
     const { deleted, failed, reason } = await deleteEach([...selectedDocs], (docId) =>
       api.projects.deleteDocument(projectId, collectionName, docId),
     );
-    const refused = { count: failed, shown: String(failed), reason: reason ?? '' };
+    const refused = { count: failed, shown: String(failed), reason: errorText(reason, tErrors) };
     if (failed > 0) toast.error(deleted > 0 ? t('collection.bulkPartly', { ...refused, deleted: String(deleted) }) : t('collection.bulkFailed', refused));
     else toast.success(t('collection.bulkDeleted', { count: deleted, shown: String(deleted) }));
     setSelectedDocs(new Set());

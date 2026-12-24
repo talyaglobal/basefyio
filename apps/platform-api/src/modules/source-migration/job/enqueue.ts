@@ -1,5 +1,6 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
+import { migrationRefusal } from '../migration-error-codes';
 
 export const MIGRATION_NOT_QUEUED = 'The migration cannot be started right now. Try again shortly.';
 
@@ -27,6 +28,6 @@ export async function enqueueMigration<T>(
     await discardProject?.().catch((e: any) =>
       logger.error(`Could not remove the new project of a ${name} start that was not queued: ${e?.message ?? e}`),
     );
-    throw new ServiceUnavailableException(MIGRATION_NOT_QUEUED);
+    throw new ServiceUnavailableException(migrationRefusal(MIGRATION_NOT_QUEUED));
   }
 }

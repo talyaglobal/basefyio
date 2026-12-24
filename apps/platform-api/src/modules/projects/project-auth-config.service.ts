@@ -24,14 +24,14 @@ const WRITABLE_FIELDS = new Set(
 export function assertWritableAuthConfig(data: Record<string, any>): void {
   for (const [k, v] of Object.entries(data ?? {})) {
     if (!WRITABLE_FIELDS.has(k)) {
-      throw new BadRequestException(`Unknown or read-only auth setting "${k.slice(0, 60)}"`);
+      throw new BadRequestException(coded('AUTH_SETTING_UNKNOWN', `Unknown or read-only auth setting "${k.slice(0, 60)}"`, { setting: k.slice(0, 60) }));
     }
     const plain =
       v === null ||
       ['string', 'number', 'boolean'].includes(typeof v) ||
       (Array.isArray(v) && v.every((x) => typeof x === 'string'));
     if (!plain) {
-      throw new BadRequestException(`Auth setting "${k}" must be a plain value`);
+      throw new BadRequestException(coded('AUTH_SETTING_NOT_PLAIN', `Auth setting "${k}" must be a plain value`, { setting: k }));
     }
   }
 }
@@ -55,6 +55,7 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from './project-activity.service';
+import { coded } from '../../common/errors/coded';
 
 const TEMPLATE_FIELDS = [
   'verifyEmailSubject', 'verifyEmailBody',
@@ -132,7 +133,7 @@ export class ProjectAuthConfigService {
       const n = raw === null || raw === '' ? 0 : Number(raw);
       if (!Number.isInteger(n) || (n !== 0 && (n < TOKEN_EXPIRY_MIN || n > TOKEN_EXPIRY_MAX))) {
         throw new BadRequestException(
-          `tokenExpirySeconds must be empty or 0 (signed in until sign-out), or a whole number from ${TOKEN_EXPIRY_MIN}`,
+          coded('AUTH_TOKEN_EXPIRY_INVALID', `tokenExpirySeconds must be empty or 0 (signed in until sign-out), or a whole number from ${TOKEN_EXPIRY_MIN}`, { min: TOKEN_EXPIRY_MIN }),
         );
       }
       data = { ...data, tokenExpirySeconds: n };
@@ -142,7 +143,7 @@ export class ProjectAuthConfigService {
       const cur: Record<string, any> = await this.getRaw(projectId);
       const has = (k: string) => (k in data ? data[k] : cur[k]);
       if (!String(has('smtpHost') ?? '').trim() || !String(has('smtpUser') ?? '').trim() || !has('smtpPass')) {
-        throw new BadRequestException('Custom SMTP needs a host, username and password');
+        throw new BadRequestException(coded('AUTH_SMTP_INCOMPLETE', 'Custom SMTP needs a host, username and password'));
       }
     } else if (data.emailProvider === 'tsmartsend') {
       const cur: Record<string, any> = await this.getRaw(projectId);
@@ -150,16 +151,16 @@ export class ProjectAuthConfigService {
       if (!String(sender ?? '').trim()) {
         // tsmartsend refuses mail from a domain that is not verified in the project, so the platform's
         // fallback sender (noreply@basefyio.com) can never work: the project must name its own address.
-        throw new BadRequestException('tsmartsend needs a sender address on a domain verified in your tsmartsend project');
+        throw new BadRequestException(coded('AUTH_TSMARTSEND_SENDER_REQUIRED', 'tsmartsend needs a sender address on a domain verified in your tsmartsend project'));
       }
       const incoming = typeof data.tsmartsendApiKey === 'string' ? data.tsmartsendApiKey.trim() : '';
       if (incoming) {
         if (!/^ts_[A-Za-z0-9_-]{8,}$/.test(incoming)) {
-          throw new BadRequestException('A tsmartsend API key starts with "ts_"');
+          throw new BadRequestException(coded('AUTH_TSMARTSEND_KEY_INVALID', 'A tsmartsend API key starts with "ts_"'));
         }
         data = { ...data, tsmartsendApiKey: encryptField(incoming) };
       } else if (!cur.tsmartsendApiKey) {
-        throw new BadRequestException('tsmartsend needs an API key (it starts with "ts_")');
+        throw new BadRequestException(coded('AUTH_TSMARTSEND_KEY_REQUIRED', 'tsmartsend needs an API key (it starts with "ts_")'));
       } else {
         const { tsmartsendApiKey: _unchanged, ...rest } = data;
         data = rest;
@@ -237,7 +238,7 @@ export class ProjectAuthConfigService {
     const cur: Record<string, any> = await this.getRaw(projectId);
     const pick = (k: string) => (k in data ? data[k] : cur[k]);
     if (pick('captchaEnabled') === true && (!pick('captchaProvider') || !pick('captchaSecretKey'))) {
-      throw new BadRequestException('Turning on CAPTCHA needs a provider and its secret key');
+      throw new BadRequestException(coded('AUTH_CAPTCHA_INCOMPLETE', 'Turning on CAPTCHA needs a provider and its secret key'));
     }
     if (data.captchaProvider === null && 'captchaProvider' in input) data.captchaEnabled = false;
     return data;
@@ -330,12 +331,12 @@ export function assertRedirectUrls(value: unknown): string[] {
     try {
       url = new URL(raw);
     } catch {
-      throw new BadRequestException(`Redirect URL "${raw}" is not a full http(s) URL`);
+      throw new BadRequestException(coded('AUTH_REDIRECT_URL_INVALID', `Redirect URL "${raw}" is not a full http(s) URL`, { url: raw }));
     }
     const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
       throw new BadRequestException(
-        `Redirect URL "${raw}" must use https (http is only allowed for localhost)`,
+        coded('AUTH_REDIRECT_URL_NOT_HTTPS', `Redirect URL "${raw}" must use https (http is only allowed for localhost)`, { url: raw }),
       );
     }
     return raw;

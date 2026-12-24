@@ -22,6 +22,7 @@ import type { RegisterRagDocumentDto } from './dto/register-rag-document.dto';
 import type { ListRagDocumentsQuery } from './dto/list-rag-documents.query';
 import type { ReindexDto } from './dto/reindex.dto';
 import type { RagSearchQuery } from './dto/rag-search.query';
+import { coded } from '../../common/errors/coded';
 
 export interface RagIndexJobPayload {
   jobId: string;
@@ -63,14 +64,14 @@ export class RagService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
       if (!membership) {
-        throw new ForbiddenException('Not a member of this team');
+        throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
       }
     }
     return project;

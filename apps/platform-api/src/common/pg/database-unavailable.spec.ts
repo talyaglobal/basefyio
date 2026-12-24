@@ -23,7 +23,7 @@ describe('a database that is away is not a bad request', () => {
     const write = databaseCallFailed('Insert failed', err, true);
     expect(write.getStatus()).toBe(503);
     expect(write.message).toMatch(/Check whether the change was saved/);
-    expect(write.getResponse()).not.toHaveProperty('details'); // never "just send it again"
+    expect(write.getResponse()).not.toHaveProperty('details.retryAfterSeconds'); // never "just send it again"
   });
 
   it.each([
@@ -36,6 +36,12 @@ describe('a database that is away is not a bad request', () => {
     const out = databaseCallFailed('Insert failed', err);
     expect(out).toBeInstanceOf(BadRequestException);
     expect(out.message).toBe(`Insert failed: ${err.message}`);
+    expect(out.getResponse()).toMatchObject({ code: 'DATABASE_CALL_FAILED', details: { action: 'insert_failed', reason: err.message } });
+  });
+
+  it('names the action without the name of the table', () => {
+    const out = databaseCallFailed('Failed to create table "orders"', e('syntax error'));
+    expect(out.getResponse()).toMatchObject({ details: { action: 'failed_to_create_table' } });
   });
 
   it('keeps an answer that was already chosen, and leaves other services out of it', () => {

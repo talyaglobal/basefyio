@@ -35,6 +35,7 @@ import { atomicMaxObjects, intFromEnv, recoveryWaitMs, restoreTimeoutMs } from '
 import { onKubernetes, pitrDriver, PitrDriver } from './pitr-cluster/pitr-cluster.config';
 import { PitrClusterService } from './pitr-cluster/pitr-cluster.service';
 import { platformPgChildEnv } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 const execFileAsync = promisify(execFile);
 
@@ -164,7 +165,7 @@ export class ProjectPitrService {
 
   /** The Kubernetes driver; only reached when `pitrDriver()` is `cluster`. */
   private clusterDriver(): PitrClusterService {
-    if (!this.cluster) throw new ServiceUnavailableException('Point-in-time recovery is not available right now.');
+    if (!this.cluster) throw new ServiceUnavailableException(coded('PITR_NOT_AVAILABLE_NOW', 'Point-in-time recovery is not available right now.'));
     return this.cluster;
   }
 
@@ -203,12 +204,12 @@ export class ProjectPitrService {
         databaseType: true,
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     return project;
   }
 
@@ -714,7 +715,7 @@ export class ProjectPitrService {
       metadata: { neededBytes, reserveBytes, availableBytes: fsStats.availableBytes },
     });
     throw new ServiceUnavailableException(
-      'Point-in-time recovery is temporarily unavailable. Our team has been notified; please try again in a few minutes.',
+      coded('PITR_TEMPORARILY_UNAVAILABLE', 'Point-in-time recovery is temporarily unavailable. Our team has been notified; please try again in a few minutes.'),
     );
   }
 
@@ -1141,14 +1142,14 @@ export class ProjectPitrService {
    */
   async validateRestoreTarget(project: PitrProject, targetTime: string): Promise<Date> {
     if (project.databaseType !== 'RELATIONAL') {
-      throw new BadRequestException('Point-in-time recovery is available for PostgreSQL projects only.');
+      throw new BadRequestException(coded('PITR_POSTGRES_ONLY', 'Point-in-time recovery is available for PostgreSQL projects only.'));
     }
     const target = new Date(targetTime);
     if (!targetTime || isNaN(target.getTime())) {
-      throw new BadRequestException('targetTime must be a valid ISO timestamp');
+      throw new BadRequestException(coded('PITR_TARGET_INVALID', 'targetTime must be a valid ISO timestamp'));
     }
     if (target.getTime() > Date.now()) {
-      throw new BadRequestException('targetTime cannot be in the future');
+      throw new BadRequestException(coded('PITR_TARGET_IN_FUTURE', 'targetTime cannot be in the future'));
     }
     const driver = pitrDriver();
     if (driver === 'cluster') {
@@ -1157,7 +1158,7 @@ export class ProjectPitrService {
     }
     if (driver === 'unavailable') {
       throw new ServiceUnavailableException(
-        'Point-in-time recovery is not available on this platform right now. Your database was not changed; nightly backups are listed above.',
+        coded('PITR_NOT_AVAILABLE_ON_PLATFORM', 'Point-in-time recovery is not available on this platform right now. Your database was not changed; nightly backups are listed above.'),
       );
     }
     if (await this.findClusterBaseBefore(target)) return target;
@@ -1167,13 +1168,13 @@ export class ProjectPitrService {
       .catch(() => []);
     if (bases.length === 0) {
       throw new BadRequestException(
-        'No base backup exists for this project yet, so there is nothing to recover from.',
+        coded('PITR_NO_BASE_BACKUP', 'No base backup exists for this project yet, so there is nothing to recover from.'),
       );
     }
     const earliest = Math.min(...bases.map((b) => b.lastModified.getTime()));
     if (target.getTime() < earliest) {
       throw new BadRequestException(
-        `targetTime is outside the ${RECOVERY_WINDOW_DAYS}-day recovery window (earliest ${new Date(earliest).toISOString()}).`,
+        coded('PITR_TARGET_OUTSIDE_WINDOW', `targetTime is outside the ${RECOVERY_WINDOW_DAYS}-day recovery window (earliest ${new Date(earliest).toISOString()}).`, { days: RECOVERY_WINDOW_DAYS, earliest: new Date(earliest).toISOString() }),
       );
     }
     return target;

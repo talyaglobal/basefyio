@@ -262,11 +262,11 @@ export class FunctionAlertsService {
         return n;
       };
       if ((await count(`fn:alert:test:${projectId}:${hour}`)) > TESTS_PER_HOUR) {
-        throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_HOUR} test alerts an hour.` }, 429);
+        throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_HOUR} test alerts an hour.`, details: { max: TESTS_PER_HOUR, per: 'project' } }, 429);
       }
       // The same account cannot multiply the hourly limit by spreading tests over many projects.
       if (userId && (await count(`fn:alert:test:user:${userId}:${hour}`)) > TESTS_PER_USER_HOUR) {
-        throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_USER_HOUR} test alerts an hour for one account.` }, 429);
+        throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_USER_HOUR} test alerts an hour for one account.`, details: { max: TESTS_PER_USER_HOUR, per: 'account' } }, 429);
       }
     }
     const settings = await this.row(projectId);

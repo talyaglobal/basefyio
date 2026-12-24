@@ -12,6 +12,7 @@ import { BlueprintService } from '../blueprint/blueprint.service';
 import { CollectionService } from '../projects/collection.service';
 import { DataModel } from '../blueprint/blueprint.types';
 import { diffDataModels, MigrationPlan } from './migration-diff';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Schema migrations for a Blueprint's generated tables: diff the last-generated
@@ -32,7 +33,7 @@ export class MigrationService {
     const blueprint = await this.blueprints.get(blueprintId, userId); // access check
     const projectId = blueprint.projectId;
     if (!projectId) {
-      throw new BadRequestException('Blueprint has no target project; generate it first');
+      throw new BadRequestException(coded('BLUEPRINT_NO_TARGET_PROJECT', 'Blueprint has no target project; generate it first'));
     }
     const from = (blueprint.generatedDataModel as unknown as DataModel) ?? { tables: [] };
     const to = blueprint.dataModel as unknown as DataModel;
@@ -59,7 +60,7 @@ export class MigrationService {
 
   async get(runId: string, userId?: string) {
     const run = await this.prisma.migrationRun.findUnique({ where: { id: runId } });
-    if (!run) throw new NotFoundException('Migration run not found');
+    if (!run) throw new NotFoundException(coded('MIGRATION_RUN_NOT_FOUND', 'Migration run not found'));
     await this.blueprints.get(run.blueprintId, userId); // access check
     return run;
   }
@@ -68,12 +69,12 @@ export class MigrationService {
   async apply(runId: string, force: boolean, userId?: string) {
     const run = await this.get(runId, userId);
     if (run.status !== 'PENDING') {
-      throw new BadRequestException(`Migration is already ${run.status.toLowerCase()}`);
+      throw new BadRequestException(coded('MIGRATION_RUN_FINISHED', `Migration is already ${run.status.toLowerCase()}`, { status: run.status.toLowerCase() }));
     }
     const plan = run.plan as unknown as MigrationPlan;
     if (plan.hasDestructive && !force) {
       throw new ForbiddenException(
-        'This migration contains destructive changes; re-run with force=true to apply',
+        coded('MIGRATION_DESTRUCTIVE', 'This migration contains destructive changes; re-run with force=true to apply'),
       );
     }
 
@@ -83,14 +84,14 @@ export class MigrationService {
     const model = blueprint.dataModel as unknown as DataModel;
     const current = diffDataModels((blueprint.generatedDataModel as unknown as DataModel) ?? { tables: [] }, model);
     if (!sameWork(plan, current)) {
-      throw new ConflictException('The data model changed after this plan was made. Make a new plan and apply that one.');
+      throw new ConflictException(coded('MIGRATION_PLAN_STALE', 'The data model changed after this plan was made. Make a new plan and apply that one.'));
     }
     // One request takes the run; appliedAt on a pending run means "being applied".
     const claimed = await this.prisma.migrationRun.updateMany({
       where: { id: run.id, status: 'PENDING', appliedAt: null },
       data: { appliedAt: new Date() },
     });
-    if (claimed.count === 0) throw new ConflictException('This migration is being applied already');
+    if (claimed.count === 0) throw new ConflictException(coded('MIGRATION_RUN_RUNNING', 'This migration is being applied already'));
 
     try {
       let applied = 0;

@@ -15,6 +15,7 @@ import { FunctionEnvStampService } from './function-env-stamp.service';
 import { FunctionDbService, type FunctionDbState } from './function-db.service';
 import { SAFE_TCP_PORTS } from '../../common/net/fn-wire';
 import { auditFunctions } from './functions-audit';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Read side of Functions (Stage 3) and the project's egress allow-list. Same order as the control plane:
@@ -54,7 +55,7 @@ export class FunctionsInsightsService {
   private async fn(projectId: string, rawSlug: string): Promise<{ id: string; slug: string }> {
     const slug = validateSlug(rawSlug);
     const fn = await this.prisma.edgeFunction.findFirst({ where: { projectId, slug, deletedAt: null }, select: { id: true, slug: true } });
-    if (!fn) throw new NotFoundException('Function not found');
+    if (!fn) throw new NotFoundException(coded('FUNCTION_NOT_FOUND', 'Function not found'));
     return fn;
   }
 
@@ -112,7 +113,7 @@ export class FunctionsInsightsService {
   /** Turns the database path on or off; the credentials permission, like the egress list and secrets. */
   async setDatabase(projectId: string, body: unknown, userId: string | undefined): Promise<FunctionDbState> {
     await this.open(projectId, userId, true);
-    if (!this.dbPath) throw new NotFoundException('The database path for functions is not available on this server.');
+    if (!this.dbPath) throw new NotFoundException(coded('FUNCTION_DB_NOT_AVAILABLE', 'The database path for functions is not available on this server.'));
     return this.dbPath.set(projectId, body, userId);
   }
 
@@ -123,7 +124,7 @@ export class FunctionsInsightsService {
     const v = Number.isInteger(number) && number > 0
       ? await this.prisma.edgeFunctionVersion.findFirst({ where: { functionId: fn.id, projectId, number }, select: { sourceKey: true, sourceSize: true } })
       : null;
-    if (!v) throw new NotFoundException('Version not found');
+    if (!v) throw new NotFoundException(coded('FUNCTION_VERSION_NOT_FOUND', 'Version not found'));
     const { stream } = await this.storage.getPlatformObject(FUNCTIONS_BUCKET, v.sourceKey);
     return { stream, size: v.sourceSize };
   }
@@ -138,7 +139,7 @@ export class FunctionsInsightsService {
     await this.open(projectId, userId, false);
     const fn = await this.fn(projectId, slug);
     const inv = await this.invocations.get(projectId, fn.slug, id);
-    if (!inv) throw new NotFoundException('Invocation not found');
+    if (!inv) throw new NotFoundException(coded('FUNCTION_INVOCATION_NOT_FOUND', 'Invocation not found'));
     return inv;
   }
 

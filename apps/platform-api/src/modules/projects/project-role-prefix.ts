@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Named extra database roles: a project picks one short prefix, and its roles are then called
@@ -30,7 +31,7 @@ export function rolePrefixProblem(value: unknown): string | null {
 
 export function assertRolePrefix(value: unknown): string {
   const problem = rolePrefixProblem(value);
-  if (problem) throw new BadRequestException(`Invalid role prefix: ${problem}`);
+  if (problem) throw new BadRequestException(coded('DB_ROLE_PREFIX_INVALID', `Invalid role prefix: ${problem}`, { problem }));
   return value as string;
 }
 
@@ -39,12 +40,12 @@ export function prefixedRoleName(prefix: string, name: unknown): string {
   assertRolePrefix(prefix);
   if (typeof name !== 'string' || !ROLE_NAME_RE.test(name)) {
     throw new BadRequestException(
-      'Invalid role name: 2-31 characters, a lower-case letter, then lower-case letters, digits or _',
+      coded('DB_ROLE_NAME_INVALID', 'Invalid role name: 2-31 characters, a lower-case letter, then lower-case letters, digits or _'),
     );
   }
   const full = `${prefix}_${name}`;
   if (Buffer.byteLength(full, 'utf8') > MAX_ROLE_NAME_BYTES) {
-    throw new BadRequestException(`Role name "${full}" is longer than ${MAX_ROLE_NAME_BYTES} bytes`);
+    throw new BadRequestException(coded('DB_ROLE_NAME_TOO_LONG', `Role name "${full}" is longer than ${MAX_ROLE_NAME_BYTES} bytes`, { name: full, max: MAX_ROLE_NAME_BYTES }));
   }
   return full;
 }

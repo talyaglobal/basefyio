@@ -352,12 +352,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       }
       // Postgres says where it stopped; show the line and column with the message.
       const d = (err.details ?? {}) as { line?: number; column?: number; hint?: string; detail?: string };
+      const text = errorText(err, tErrors);
       const message = d.line
-        ? t('errorAt', { line: String(d.line), column: String(d.column ?? 1), message: err.message })
-        : err.message;
+        ? t('errorAt', { line: String(d.line), column: String(d.column ?? 1), message: text })
+        : text;
       const extra = [d.detail, d.hint ? t('errorHint', { hint: d.hint }) : ''].filter(Boolean).join('\n');
       updateActiveTab((tab) => ({ ...tab, error: `${message}${extra ? `\n${extra}` : ''}` }));
-      toast.error(err.message);
+      toast.error(text);
     } finally {
       runs.end(tabId);
       if (panel === 'history') void loadHistory();

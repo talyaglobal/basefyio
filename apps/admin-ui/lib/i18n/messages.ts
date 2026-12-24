@@ -56,6 +56,7 @@ import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
 import realtime from '../../messages/en/realtime.json';
 import rlsPolicies from '../../messages/en/rlsPolicies.json';
+import serverErrors from '../../messages/en/serverErrors.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
@@ -130,6 +131,7 @@ const ENGLISH = {
   projectsSetup,
   realtime,
   rlsPolicies,
+  serverErrors,
   shell,
   storage,
   sqlWorkbench,

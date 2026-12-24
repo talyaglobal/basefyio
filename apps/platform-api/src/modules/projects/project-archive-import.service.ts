@@ -45,6 +45,7 @@ import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 import { platformPgChildEnv, platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 const execFileAsync = promisify(execFile);
 
@@ -116,7 +117,7 @@ export class ProjectArchiveImportService {
     },
   ) {
     if (!file?.buffer?.length) {
-      throw new BadRequestException('ZIP file is required');
+      throw new BadRequestException(coded('ZIP_REQUIRED', 'ZIP file is required'));
     }
     // Overriding writes into a live project: the caller must type its exact name.
     const existingId = body.existingProjectId?.trim();
@@ -124,7 +125,7 @@ export class ProjectArchiveImportService {
       const target = await this.projectsService.getProjectForSupabaseImport(existingId, userId);
       if (body.confirmProjectName?.trim() !== target.name) {
         throw new BadRequestException(
-          'Type the exact project name to confirm overriding it with this ZIP.',
+          coded('ZIP_CONFIRM_NAME', 'Type the exact project name to confirm overriding it with this ZIP.'),
         );
       }
     }
@@ -142,7 +143,7 @@ export class ProjectArchiveImportService {
     },
   ) {
     if (!zipBuffer?.length) {
-      throw new BadRequestException('ZIP file is required');
+      throw new BadRequestException(coded('ZIP_REQUIRED', 'ZIP file is required'));
     }
     return this.importArchiveStream(Readable.from([zipBuffer]), userId, body);
   }
@@ -173,11 +174,11 @@ export class ProjectArchiveImportService {
         await extractArchive(archivePath, extractDir);
       } catch (err) {
         if (err instanceof BackupDecryptError) {
-          throw new BadRequestException(`This backup could not be decrypted: ${err.message}`);
+          throw new BadRequestException(coded('ZIP_DECRYPT_FAILED', `This backup could not be decrypted: ${err.message}`, { reason: err.message }));
         }
-        if (err instanceof ArchiveTooLargeError) throw new BadRequestException(err.message);
+        if (err instanceof ArchiveTooLargeError) throw new BadRequestException(coded('ZIP_TOO_LARGE', 'The archive is too large to import.'));
         if (err instanceof NotAnArchiveError) {
-          throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+          throw new BadRequestException(coded('ZIP_INVALID', 'The uploaded file is not a valid ZIP archive.'));
         }
         throw err;
       }
@@ -185,7 +186,7 @@ export class ProjectArchiveImportService {
       await rm(archivePath, { force: true });
 
       if (!EXPORT_MARKERS.some((m) => existsSync(join(extractDir, m)))) {
-        throw new BadRequestException(NOT_AN_EXPORT);
+        throw new BadRequestException(coded('ZIP_NOT_AN_EXPORT', NOT_AN_EXPORT));
       }
 
       const metadataPath = join(extractDir, 'project.json');
@@ -217,7 +218,7 @@ export class ProjectArchiveImportService {
           ? body.newProjectName?.trim()
           : exportedName;
       if (!useExistingProject && !finalName) {
-        throw new BadRequestException('newProjectName is required when nameMode is "new"');
+        throw new BadRequestException(coded('ZIP_NEW_NAME_REQUIRED', 'newProjectName is required when nameMode is "new"'));
       }
 
       const project = useExistingProject
@@ -326,7 +327,7 @@ export class ProjectArchiveImportService {
       // only an unexpected failure becomes a 500. Wrapping every non-400 hid the plan-limit 402 of a
       // restore into a full team behind "Internal server error" (#9).
       if (error instanceof HttpException) throw error;
-      throw new InternalServerErrorException(error?.message || 'ZIP import failed');
+      throw new InternalServerErrorException(error?.message ? error.message : coded('ZIP_IMPORT_FAILED', 'ZIP import failed'));
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
     }
@@ -422,8 +423,9 @@ export class ProjectArchiveImportService {
         maxBuffer: 16 * 1024 * 1024,
       });
     } catch (err: any) {
+      const reason = dumpFailureReason(err, [login.password, project.dbPassword]);
       throw new InternalServerErrorException(
-        `A copy of the current database could not be saved before the restore, so nothing was changed (${dumpFailureReason(err, [login.password, project.dbPassword])}).`,
+        coded('RESTORE_COPY_FAILED', `A copy of the current database could not be saved before the restore, so nothing was changed (${reason}).`, { reason }),
       );
     }
     const zipPath = join(dir, 'rollback.zip');

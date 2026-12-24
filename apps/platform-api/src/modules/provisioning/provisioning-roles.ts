@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { coded } from '../../common/errors/coded';
 
 interface TeamMemberReader {
   teamMember: {
@@ -19,10 +20,10 @@ export async function assertProvisioningManager(
   teamId: string,
   userId: string | undefined,
 ): Promise<void> {
-  if (!teamId || !userId) throw new ForbiddenException('Not a member of this team');
+  if (!teamId || !userId) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
   const member = await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-  if (!member) throw new ForbiddenException('Not a member of this team');
+  if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
   if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
-    throw new ForbiddenException('Only an organization owner or admin can change this');
+    throw new ForbiddenException(coded('ORGANIZATION_ADMIN_ONLY', 'Only an organization owner or admin can change this'));
   }
 }

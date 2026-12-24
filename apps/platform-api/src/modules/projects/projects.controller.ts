@@ -46,6 +46,7 @@ import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 import { streamJobEvents, type JobStreamStatus } from '../../common/utils/job-event-stream';
 import { sendStream } from '../../common/utils/send-stream';
+import { coded } from '../../common/errors/coded';
 
 @Controller('projects')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -749,7 +750,7 @@ export class ProjectsController {
     const status = await this.projectExport.getJobStatus(id, jobId, user.sub);
     if (!status) {
       throw new NotFoundException(
-        'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.',
+        coded('EXPORT_JOB_GONE', 'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.'),
       );
     }
     return status;

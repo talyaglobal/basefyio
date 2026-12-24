@@ -1640,7 +1640,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     );
 
     if (failed > 0) {
-      const why = rowFailure({ message: reason ?? '' });
+      const why = rowFailure(reason);
       toast.error(
         deleted > 0
           ? t('deleteRows.failedSome', { failed, deleted: String(deleted), reason: why })

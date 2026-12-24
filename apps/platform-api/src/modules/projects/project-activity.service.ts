@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { SchemaIndexerService } from '../embedding/schema-indexer.service';
 import { escapeLike } from '../../common/utils/escape-like';
+import { coded } from '../../common/errors/coded';
 
 /** Stored in DB `kind` — keep lowercase dot notation for API stability */
 export const ProjectActivityKind = {
@@ -233,12 +234,12 @@ export class ProjectActivityService {
       where: { id: projectId },
       select: { id: true, teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new NotFoundException('Project not found');
+    if (!member) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // Clamp to sane bounds. 500 is generous — anyone wanting more uses paging.
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 500);

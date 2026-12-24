@@ -145,7 +145,7 @@ export function decodeDeployFiles(files: Array<z.infer<typeof fileInput>>): Arra
     total += content.length;
     if (total > MCP_DEPLOY_MAX_BYTES) {
       throw new HttpException(
-        { statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The files add up to more than ${MCP_DEPLOY_MAX_BYTES} bytes; deploy larger functions with the CLI.` },
+        { statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The files add up to more than ${MCP_DEPLOY_MAX_BYTES} bytes; deploy larger functions with the CLI.`, details: { max: MCP_DEPLOY_MAX_BYTES } },
         413,
       );
     }

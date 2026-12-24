@@ -1,6 +1,7 @@
 import { BadRequestException, PayloadTooLargeException, UnprocessableEntityException } from '@nestjs/common';
 import { RESERVED_FIELDS } from '@basefyio/data-engine';
 import { PatternTimeoutError, testPattern } from './pattern-test';
+import { coded, codedBody } from '../../common/errors/coded';
 
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;
 export const MAX_ARRAY_ITEMS = 1000;
@@ -43,7 +44,7 @@ function matches(path: string, pattern: string, value: string): boolean | null {
   } catch (err) {
     if (err instanceof PatternTimeoutError) {
       throw new BadRequestException(
-        `The pattern of "${path}" took too long to check this value. Simplify the pattern: repeated groups such as (a+)+ are slow.`,
+        coded('DOCUMENT_PATTERN_TOO_SLOW', `The pattern of "${path}" took too long to check this value. Simplify the pattern: repeated groups such as (a+)+ are slow.`, { field: path }),
       );
     }
     throw err;
@@ -102,11 +103,11 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 function checkShape(value: unknown, depth: number): void {
   if (depth > MAX_NESTING_DEPTH) {
-    throw new BadRequestException(`Document nesting exceeds ${MAX_NESTING_DEPTH} levels`);
+    throw new BadRequestException(coded('DOCUMENT_TOO_DEEP', `Document nesting exceeds ${MAX_NESTING_DEPTH} levels`, { max: MAX_NESTING_DEPTH }));
   }
   if (Array.isArray(value)) {
     if (value.length > MAX_ARRAY_ITEMS) {
-      throw new BadRequestException(`Arrays are limited to ${MAX_ARRAY_ITEMS} items`);
+      throw new BadRequestException(coded('DOCUMENT_ARRAY_TOO_LONG', `Arrays are limited to ${MAX_ARRAY_ITEMS} items`, { max: MAX_ARRAY_ITEMS }));
     }
     for (const v of value) checkShape(v, depth + 1);
   } else if (isObject(value)) {
@@ -208,7 +209,7 @@ export function stripSystemFields(body: Record<string, unknown>): Record<string,
   }
   if (refused.length) {
     const errors = refused.map((k) => `"${k}" is not allowed: fields starting with "_" are reserved for the system`);
-    throw new UnprocessableEntityException({ message: `Validation failed: ${errors.join('; ')}`, errors });
+    throw new UnprocessableEntityException(codedBody(coded('DOCUMENT_NOT_VALID', `Validation failed: ${errors.join('; ')}`, { reason: errors.join('; ') }), { errors }));
   }
   return out;
 }
@@ -231,14 +232,14 @@ export function validateDocument(
   }
   const body = stripSystemFields(input);
   if (Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_DOCUMENT_BYTES) {
-    throw new PayloadTooLargeException(`Document exceeds the ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB limit`);
+    throw new PayloadTooLargeException(coded('DOCUMENT_TOO_LARGE', `Document exceeds the ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB limit`, { max: MAX_DOCUMENT_BYTES / 1024 / 1024 }));
   }
   checkShape(body, 1);
   if (Array.isArray(fields) && fields.length) {
     const errors: string[] = [];
     checkFields(body, fields as Field[], !!opts.partial, '', errors, !!opts.enforceRules);
     if (errors.length) {
-      throw new BadRequestException({ message: `Validation failed: ${errors.join('; ')}`, errors });
+      throw new BadRequestException(codedBody(coded('DOCUMENT_NOT_VALID', `Validation failed: ${errors.join('; ')}`, { reason: errors.join('; ') }), { errors }));
     }
   }
   return body;
