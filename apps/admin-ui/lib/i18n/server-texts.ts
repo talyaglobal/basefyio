@@ -1,4 +1,5 @@
 import type { ImportJobProgressEvent, TextCode, TextCodes } from '@/lib/types';
+import { serverErrorText } from '@/lib/i18n/server-errors';
 import { serverValues, type ServerParams } from '@/lib/i18n/server-values';
 
 /** `t` of the `serverTexts` catalog. Its keys are the codes of the API, known at run time only. */
@@ -12,10 +13,12 @@ const own = <T,>(map: Record<string, T> | undefined, key: string): T | undefined
 /**
  * A line of the API in the language of the interface: the catalog text of its code. Without a code, with one that has
  * no text here, or with a value missing it is the English line itself, as is every line while `t` is not loaded.
+ * The reason a job failed can be one a refused request has too: its text is in the serverErrors catalog.
  */
 export function serverText(english: string, code: TextCode | null | undefined, t: ServerTextTranslator | null, depth = 0): string {
-  if (!t || !code || typeof code.code !== 'string' || !/^\w+$/.test(code.code) || !t.has(code.code)) return english;
+  if (!t || !code || typeof code.code !== 'string' || !/^\w+$/.test(code.code)) return english;
   const values = serverValues(code.params ?? {});
+  if (!t.has(code.code)) return serverErrorText(code.code, values) ?? english;
   if (depth < MAX_NESTING) {
     for (const [name, inner] of Object.entries(code.nested ?? {})) values[name] = serverText(String(values[name] ?? ''), inner, t, depth + 1);
   }

@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ProjectProvider } from '@/contexts/project-context';
 import { setTabProjectName } from '@/lib/tab-title';
+import { setOpenProject } from '@/lib/open-project';
+import { BranchCrumb, ConnectButton } from '@/components/project-crumbs';
 import { useDashboard } from '@/lib/dashboard-context';
 import { ContentLoader } from '@/components/ui/content-loader';
 import { NotFoundView } from '@/components/not-found-view';
@@ -111,10 +113,11 @@ export function ProjectShell({
 }) {
   const t = useTranslations('projectShell');
   const tErrors = useTranslations('errors');
+  const tState = useTranslations('common.projectState');
   // Read by the callbacks that load the project: `t` changes with the language and the time zone, and as
   // a dependency it would load the project again.
-  const text = useRef({ t, tErrors });
-  text.current = { t, tErrors };
+  const text = useRef({ t, tErrors, tState });
+  text.current = { t, tErrors, tState };
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
@@ -124,6 +127,9 @@ export function ProjectShell({
     setTabProjectName(project?.name ?? null);
     return () => setTabProjectName(null);
   }, [project?.name]);
+  // The header is outside this tree and shows the open project's branch and connection details.
+  useEffect(() => setOpenProject(project), [project]);
+  useEffect(() => () => setOpenProject(null), []);
   // missing: 404/403 (gone or no access); error: anything else, worth a retry
   const [loadFailure, setLoadFailure] = useState<'missing' | 'error' | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -331,7 +337,7 @@ export function ProjectShell({
       try {
         const res = await api.projects.reactivate(id);
         await refreshProject();
-        toast.success(res?.message || t('wake.done'));
+        toast.success(res?.authRecreated ? text.current.tState('authRecreated') : t('wake.done'));
       } catch (err) {
         toast.error(errorText(err, tErrors, { fallback: t('wake.failed') }));
       }
@@ -374,7 +380,7 @@ export function ProjectShell({
   if (!project && !projectLoading) {
     return (
       <ProjectProvider project={null} loading={false}>
-        <div className="flex min-h-64 items-center justify-center">
+        <div className="flex min-h-64 w-full flex-1 items-center justify-center">
           <NotFoundView
             code={null}
             title={loadFailure === 'error' ? t('loadFailed.title') : t('missing.title')}
@@ -627,7 +633,14 @@ export function ProjectShell({
           <Menu className="h-4 w-4" />
           {t('menu.button')}
         </Button>
-        <span className="min-w-0 truncate text-sm font-medium">{project?.name}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{project?.name}</span>
+        {/* The header has no room for these below md. */}
+        {project && (
+          <>
+            <BranchCrumb project={project} compact className="h-8 shrink-0 gap-1.5" />
+            <ConnectButton project={project} compact />
+          </>
+        )}
       </div>
       {project && <ProjectPausedNotice project={project} onActivated={refreshProject} />}
       <DbTlsNotice project={project} />

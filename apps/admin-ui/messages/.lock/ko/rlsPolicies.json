@@ -183,6 +183,38 @@
     "651f497af456",
     "bb8705903ae6"
   ],
+  "done.checked": [
+    "e93c49774062",
+    "70ea33c293dd"
+  ],
+  "done.created": [
+    "417db0ea8885",
+    "548d3b03dfee"
+  ],
+  "done.disabled": [
+    "573b40a0a435",
+    "cfc6ad610cc3"
+  ],
+  "done.dropped": [
+    "7f5c5c02d910",
+    "f092b95f8bad"
+  ],
+  "done.enabled": [
+    "feb64f304e72",
+    "533a1ba2dc04"
+  ],
+  "done.forced": [
+    "ee9f526dd89f",
+    "a6ffff185e95"
+  ],
+  "done.unforced": [
+    "30e39f898e33",
+    "bc31fb98dc8d"
+  ],
+  "done.updated": [
+    "5ae05373aec8",
+    "3236fb6fa9d1"
+  ],
   "drop.confirm": [
     "c8af9ae37a48",
     "6139b6c3ed73"
@@ -410,6 +442,10 @@
   "uidToUuid.confirm": [
     "33fc0e22e5ee",
     "137e0faabed8"
+  ],
+  "uidToUuid.done": [
+    "a0f646776593",
+    "d15e87418a68"
   ],
   "uidToUuid.note": [
     "9b195697af92",

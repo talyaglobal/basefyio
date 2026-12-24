@@ -1,5 +1,7 @@
 import { createFormatter } from 'next-intl';
-import { describe, expect, it } from 'vitest';
+import { LOCALES } from '@basefyio/i18n';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setUiLocale } from '@/lib/format';
 import { elapsed } from '@/lib/i18n/elapsed';
 
 const NOW = Date.UTC(2026, 11, 23, 12, 0, 0);
@@ -37,5 +39,28 @@ describe('elapsed', () => {
     const at = (locale: 'de' | 'ru', ago: number) => elapsed(createFormatter({ locale, timeZone: 'UTC' }), NOW - ago, NOW, { style: 'long' });
     expect(at('de', 5 * MINUTE)).toBe('vor 5 Minuten');
     expect([at('ru', 2 * HOUR), at('ru', 5 * HOUR)]).toEqual(['2 часа назад', '5 часов назад']);
+  });
+
+  describe('in the languages of the interface', () => {
+    beforeEach(() => vi.stubGlobal('document', { documentElement: { lang: 'en' } }));
+    afterEach(() => {
+      setUiLocale('en');
+      vi.unstubAllGlobals();
+    });
+
+    it.each(LOCALES.map((l) => l.code))('%s never writes a past time as a negative number', (locale) => {
+      setUiLocale(locale);
+      const format = createFormatter({ locale, timeZone: 'UTC' });
+      for (const ago of [5 * MINUTE, 3 * HOUR, 4 * DAY]) {
+        const text = elapsed(format, NOW - ago, NOW);
+        expect(text).toMatch(/\d/);
+        expect(text).not.toMatch(/^[-\u2212]/);
+      }
+    });
+
+    it('names the unit in German', () => {
+      setUiLocale('de');
+      expect(elapsed(createFormatter({ locale: 'de', timeZone: 'UTC' }), NOW - 5 * MINUTE, NOW)).toBe('vor 5 Min.');
+    });
   });
 });

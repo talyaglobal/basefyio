@@ -38,7 +38,9 @@
       "description": "El realm existe pero no funciona. Reemplazarlo elimina a todos los usuarios de este proyecto: tendrán que registrarse de nuevo. Esto no se puede deshacer. Tus claves de API no cambian.",
       "confirm": "Reemplazar y eliminar usuarios",
       "done": "Autenticación reparada",
-      "failed": "La reparación falló"
+      "failed": "La reparación falló",
+      "withProblems": "La autenticación se reparó, pero algunas comprobaciones siguen fallando: {problems}",
+      "replaced": "Se reemplazó la autenticación. Los usuarios tienen que registrarse de nuevo."
     },
     "purge": {
       "button": "Purgar anónimos",

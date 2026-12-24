@@ -161,7 +161,7 @@
   ],
   "header.feedback": [
     "aac77df34720",
-    "ef222409da5f"
+    "3c15636ce697"
   ],
   "header.home": [
     "6114cab73c9a",
@@ -402,6 +402,10 @@
   "sessionEnded.signIn": [
     "bfd402b2f6f3",
     "9ba14a4f9578"
+  ],
+  "sidePanel.ai": [
+    "11fb682be0a0",
+    "11fb682be0a0"
   ],
   "sidePanel.close": [
     "5835fa31c9f7",

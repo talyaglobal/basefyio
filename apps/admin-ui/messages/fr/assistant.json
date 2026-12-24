@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>Passez à une offre supérieure</link> ou ajoutez la clé de votre propre fournisseur d’IA dans les paramètres IA du projet.",
     "proFeature": "L’assistant IA est une fonctionnalité Pro",
     "upgrade": "Changer d’offre",
-    "orOwnKey": "ou ajoutez la clé de votre propre fournisseur d’IA dans les paramètres IA du projet."
+    "orOwnKey": "ou ajoutez la clé de votre propre fournisseur d’IA dans les paramètres IA du projet.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "L’assistant IA de basefyio est disponible à partir de l’offre Pro. Passez votre équipe à une offre supérieure dans Facturation pour l’utiliser.",
+      "AI_NOT_CONFIGURED": "L’assistant IA n’est pas configuré sur cette plateforme.",
+      "AI_KEY_UNREADABLE": "Impossible de lire la clé d’IA enregistrée de ce projet. Ouvrez les paramètres IA du projet, saisissez à nouveau la clé et enregistrez-la."
+    }
   },
   "panel": {
     "newChat": "Nouvelle discussion",

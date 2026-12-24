@@ -97,7 +97,7 @@
   ],
   "steps.api-token-form.api-token-form-preset.text": [
     "fa6f319aac27",
-    "c09f763ff841"
+    "8a034bc20e4e"
   ],
   "steps.api-token-form.api-token-form-preset.title": [
     "80c662888084",
@@ -329,7 +329,7 @@
   ],
   "steps.mcp.mcp-copy-prompt.text": [
     "25fd594d8394",
-    "e8315466533e"
+    "d0f901065969"
   ],
   "steps.mcp.mcp-copy-prompt.title": [
     "ffc64b8bb8c4",
@@ -337,11 +337,11 @@
   ],
   "steps.mcp.mcp-create.text": [
     "c0bffc006730",
-    "ec0e15a8a30c"
+    "91044747e05c"
   ],
   "steps.mcp.mcp-create.title": [
     "5006e83b4fad",
-    "64ef22d8e0d7"
+    "43ed8c475f34"
   ],
   "steps.org-new.org-new-name.text": [
     "fba70aa14d12",
@@ -537,7 +537,7 @@
   ],
   "steps.project-api-explorer.project-api-explorer-security.text": [
     "c7fb96aee6f0",
-    "0c49652f14da"
+    "bb24fc7a168b"
   ],
   "steps.project-api-explorer.project-api-explorer-security.title": [
     "a2f3e65705eb",
@@ -640,8 +640,8 @@
     "bbfb4e53e16a"
   ],
   "steps.project-backup.project-backup-pitr.text": [
-    "d8fb3ad5bb02",
-    "92865cefe124"
+    "1b7d4ee231ba",
+    "9eccfb2f480d"
   ],
   "steps.project-backup.project-backup-pitr.title": [
     "e7e5ba46b9f2",

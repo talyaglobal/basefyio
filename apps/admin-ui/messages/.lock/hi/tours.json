@@ -640,8 +640,8 @@
     "19b6489d29f6"
   ],
   "steps.project-backup.project-backup-pitr.text": [
-    "d8fb3ad5bb02",
-    "197e3beb59d8"
+    "1b7d4ee231ba",
+    "6d0a277dbe31"
   ],
   "steps.project-backup.project-backup-pitr.title": [
     "e7e5ba46b9f2",
@@ -1129,7 +1129,7 @@
   ],
   "steps.project-shell.project-shell-nav-tables.text": [
     "7db0c6c1785a",
-    "77d92fbac4c4"
+    "3143201ca183"
   ],
   "steps.project-shell.project-shell-nav-tables.title": [
     "cec3a9b89b2e",
@@ -1161,7 +1161,7 @@
   ],
   "steps.project-sql.project-sql-js-insert-name.text": [
     "7c4cc7f25aef",
-    "ce2c373834f6"
+    "204bacee1131"
   ],
   "steps.project-sql.project-sql-js-insert-name.title": [
     "e7d94f8c5c2b",
@@ -1305,7 +1305,7 @@
   ],
   "steps.project-tables.project-tables-create-first.text": [
     "dfafb95a5e86",
-    "7860783351ac"
+    "5a8ef56f551d"
   ],
   "steps.project-tables.project-tables-create-first.title": [
     "e7b9e9c24d91",
@@ -1321,7 +1321,7 @@
   ],
   "steps.project-tables.project-tables-empty.text": [
     "881c70742aba",
-    "9543e6e2d506"
+    "8f9495c48fdb"
   ],
   "steps.project-tables.project-tables-empty.title": [
     "6129b1d5a722",
@@ -1337,7 +1337,7 @@
   ],
   "steps.project-tables.project-tables-find.text": [
     "cbdd2bc6ad9e",
-    "f3cd6d03e883"
+    "f95a2da4b01d"
   ],
   "steps.project-tables.project-tables-find.title": [
     "0e37b7db99cc",
@@ -1369,7 +1369,7 @@
   ],
   "steps.project-tables.project-tables-new.text": [
     "b6a3117e840d",
-    "af9ede47c090"
+    "4d7c63a33047"
   ],
   "steps.project-tables.project-tables-new.title": [
     "18fdd549b2ed",

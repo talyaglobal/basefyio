@@ -311,6 +311,18 @@
     "7178dfc4f51d",
     "3ac47a59c39b"
   ],
+  "limits.source.databaseCode": [
+    "e7afb2b73e66",
+    "33efa5f5fa58"
+  ],
+  "limits.source.rawSql": [
+    "01c354e10125",
+    "70f55890675d"
+  ],
+  "limits.source.sqlEditor": [
+    "69b6be7cc63b",
+    "b49b74f8d1d3"
+  ],
   "limits.title": [
     "dffb64dc7001",
     "8e7ddbeee310"

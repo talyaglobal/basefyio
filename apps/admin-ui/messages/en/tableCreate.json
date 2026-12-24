@@ -4,9 +4,21 @@
   "title": "Create New",
   "dataType": "Data type",
   "kind": {
-    "sql": { "name": "SQL Table", "short": "Structured columns & types", "description": "A SQL table with typed columns, constraints, and defaults." },
-    "nosql": { "name": "NoSQL Collection", "short": "Schema-flexible JSON documents", "description": "A NoSQL collection of schema-flexible JSON documents." },
-    "entity": { "name": "Entity", "short": "Data Engine documents", "description": "A Data Engine entity with schema-validated documents." }
+    "sql": {
+      "name": "SQL Table",
+      "short": "Structured columns & types",
+      "description": "A SQL table with typed columns, constraints, and defaults."
+    },
+    "nosql": {
+      "name": "NoSQL Collection",
+      "short": "Schema-flexible JSON documents",
+      "description": "A NoSQL collection of schema-flexible JSON documents."
+    },
+    "entity": {
+      "name": "Entity",
+      "short": "Data Engine documents",
+      "description": "A Data Engine entity with schema-validated documents."
+    }
   },
   "table": {
     "name": "Table Name",
@@ -43,7 +55,8 @@
     "uniqueLetter": "U",
     "defaultPlaceholder": "default",
     "removeColumn": "Remove column",
-    "submit": "Create Table"
+    "submit": "Create Table",
+    "created": "Table “{name}” created"
   },
   "collection": {
     "name": "Collection Name",

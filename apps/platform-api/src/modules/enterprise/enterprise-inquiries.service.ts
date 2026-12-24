@@ -53,7 +53,7 @@ export class EnterpriseInquiriesService {
 
   settings(): EnterpriseSettings {
     const c = this.config.get<Partial<EnterpriseSettings>>('enterprise') ?? {};
-    return { notifyEmails: c.notifyEmails || 'support@talyasmart.com' };
+    return { notifyEmails: c.notifyEmails || 'support@basefyio.com' };
   }
 
   async submit(input: InquiryRequest): Promise<InquiryResult> {

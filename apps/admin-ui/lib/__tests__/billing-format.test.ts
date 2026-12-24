@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { formatFixed, formatPlanPrice, formatUsageSize } from '@/lib/billing-format';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatCost, formatFixed, formatPlanPrice, formatRate, formatUsagePair, formatUsageSize } from '@/lib/billing-format';
 import { formatMoney, invoiceStatusKey } from '@/lib/billing-summary';
+import { setUiLocale } from '@/lib/format';
 
 describe('billing amounts in English', () => {
   it('writes the sizes with one decimal, as they were written with toFixed', () => {
@@ -31,6 +32,41 @@ describe('billing amounts in English', () => {
 
   it('writes percentages with toFixed\'s rounding', () => {
     for (const n of [99.694, 99.995, 100, 1.005, 99.985]) expect(formatFixed(n, 2)).toBe(n.toFixed(2));
+  });
+});
+
+describe('use against a limit', () => {
+  const GB = 1024 ** 3;
+
+  it('adds decimals only while two different sizes read the same', () => {
+    expect(formatUsagePair(5 * GB, 8 * GB)).toEqual(['5.0 GB', '8.0 GB']);
+    expect(formatUsagePair(8.02 * GB, 8 * GB)).toEqual(['8.02 GB', '8.00 GB']);
+    expect(formatUsagePair(8.0004 * GB, 8 * GB)).toEqual(['8.0004 GB', '8.0000 GB']);
+    expect(formatUsagePair(8 * GB, 8 * GB)).toEqual(['8.0 GB', '8.0 GB']);
+  });
+
+  it('ends for sizes no number of decimals tells apart, and without a limit', () => {
+    expect(formatUsagePair(8 * GB + 1, 8 * GB)).toEqual(['8.000000 GB', '8.000000 GB']);
+    expect(formatUsagePair(GB, null)).toEqual(['1.0 GB', null]);
+    expect(formatUsagePair(0, 8 * GB)).toEqual(['0 B', '8.0 GB']);
+  });
+});
+
+describe('usage costs', () => {
+  afterEach(() => {
+    setUiLocale('en');
+    vi.unstubAllGlobals();
+  });
+
+  it('never shows a tiny amount as nothing, and keeps the decimals of a small rate', () => {
+    expect([0, 0.0049, 0.005, 2.04].map(formatCost)).toEqual(['$0.00', '<\u00a0$0.01', '$0.01', '$2.04']);
+    expect([0, 0.0036, 0.125, 2].map(formatRate)).toEqual([null, '$0.0036', '$0.125', '$2.00']);
+  });
+
+  it('writes them as the rest of the page does in another language', () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'de' } });
+    setUiLocale('de');
+    expect([formatCost(2.04), formatCost(0.001), formatRate(0.0036)]).toEqual(['2,04\u00a0$', '<\u00a00,01\u00a0$', '0,0036\u00a0$']);
   });
 });
 

@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { formatUsageSize } from '@/lib/billing-format';
+import { formatUsagePair } from '@/lib/billing-format';
 import { formatNumber } from '@/lib/format';
 
 export function UsageMeter({
@@ -24,6 +24,9 @@ export function UsageMeter({
   const isNearLimit = max ? percentage >= 80 : false;
   const isAtLimit = max ? percentage >= 100 : false;
 
+  const [currentText, maxText] =
+    format === 'bytes' ? formatUsagePair(current, max) : [formatNumber(current), max === null ? null : formatNumber(max)];
+
   const upgradeLink = (words: ReactNode) => (
     <Link href={upgradeHref} className="font-medium underline underline-offset-2">
       {words}
@@ -35,9 +38,9 @@ export function UsageMeter({
       <div className="flex justify-between text-sm">
         <span className="text-muted-foreground">{label}</span>
         <span className={isAtLimit ? 'text-destructive' : isNearLimit ? 'text-warning-text' : 'text-foreground'}>
-          {format === 'bytes' ? formatUsageSize(current) : formatNumber(current)}
+          {currentText}
           {' / '}
-          {max === null ? t('unlimited') : format === 'bytes' ? formatUsageSize(max) : formatNumber(max)}
+          {maxText ?? t('unlimited')}
         </span>
       </div>
       {max !== null && (

@@ -11,5 +11,6 @@
   "danger": "“Deactivate” freezes a project; nothing is deleted.",
   "ai.usage": "{count} is the number of calls; {used} and {cap} are amounts of money with their currency sign.",
   "pageSize.optionLocked": "{plan} is the name of a subscription plan.",
-  "restCsv.text": "{quote} is a single quote character."
+  "restCsv.text": "{quote} is a single quote character.",
+  "organization.title": "Heading above the tags and the folder of a project: how it is put in order. Not a company or team."
 }

@@ -42,7 +42,7 @@
     "clusterNotVerified": "集群证书未经验证。连接已加密。"
   },
   "hints": {
-    "supabase": "项目 URL 和 service 密钥：表、用户和存储",
+    "supabase": "项目 URL 和服务密钥：表、用户和存储",
     "firestore": "服务账号密钥文件：集合和子集合",
     "postgresql": "连接字符串或主机和凭据：表、键和索引",
     "mongodb": "连接字符串和数据库：集合及其索引",

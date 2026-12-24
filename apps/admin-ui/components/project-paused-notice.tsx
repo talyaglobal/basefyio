@@ -18,6 +18,7 @@ export function ProjectPausedNotice({
   onActivated: () => void | Promise<void>;
 }) {
   const t = useTranslations('projectShell');
+  const tState = useTranslations('common.projectState');
   const tErrors = useTranslations('errors');
   const [busy, setBusy] = useState(false);
   if (project.status !== 'PAUSED') return null;
@@ -27,7 +28,7 @@ export function ProjectPausedNotice({
     try {
       const res = await api.projects.reactivate(project.id);
       await onActivated();
-      toast.success(res?.message || t('wake.done'));
+      toast.success(res?.authRecreated ? tState('authRecreated') : t('wake.done'));
     } catch (err) {
       toast.error(errorText(err, tErrors, { fallback: t('wake.failed') }));
     } finally {

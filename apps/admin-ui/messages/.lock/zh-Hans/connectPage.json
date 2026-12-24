@@ -81,7 +81,7 @@
   ],
   "apiKeys.newServiceKey": [
     "3807677e4fce",
-    "ac0f4bd169ea"
+    "f9dd956b8fd9"
   ],
   "apiKeys.none": [
     "3472c9702bd1",
@@ -133,11 +133,11 @@
   ],
   "apiKeys.rotateServiceText": [
     "0873f4a8cafc",
-    "539e6aae00b4"
+    "5015982c351f"
   ],
   "apiKeys.rotateServiceTitle": [
     "90e6f9844e4e",
-    "fd91d358d521"
+    "817e5da27b14"
   ],
   "apiKeys.rotationFailed": [
     "2d3e7bd0f1bb",
@@ -153,15 +153,15 @@
   ],
   "apiKeys.secretKeysText": [
     "b3c4d0380608",
-    "98569223014b"
+    "72a62e2e3077"
   ],
   "apiKeys.serviceCopied": [
     "74ff7be8b7e1",
-    "1226a2fdd475"
+    "0f9bd82c6fa1"
   ],
   "apiKeys.serviceTitle": [
     "b60d5de8607d",
-    "3ace46f7460d"
+    "91fe77c6f5b9"
   ],
   "apiKeys.shownOnce": [
     "8de36ca8e3ee",
@@ -209,11 +209,11 @@
   ],
   "copiedNoServiceKey": [
     "6d6c48c99c5c",
-    "af289867064c"
+    "faad67eca286"
   ],
   "copiedPlaceholders": [
     "28530180e76f",
-    "d18592b251ed"
+    "e8725ef750ef"
   ],
   "copiedValues": [
     "0b22bbf311bc",
@@ -373,7 +373,7 @@
   ],
   "keys.secretTitle": [
     "92b6b6673147",
-    "fad65041e078"
+    "f47e20a55412"
   ],
   "keys.title": [
     "c08f17eb9e11",
@@ -529,11 +529,11 @@
   ],
   "raw.aiNote": [
     "16f5b72d0b2d",
-    "091ad8e56783"
+    "b9e0667eefe6"
   ],
   "raw.aiText": [
     "762e95d45772",
-    "8c26b7ea9c5a"
+    "ec15d1a84eb7"
   ],
   "raw.aiTitle": [
     "ace4babef2b6",
@@ -685,7 +685,7 @@
   ],
   "rest.insertCurl": [
     "763e5aa43618",
-    "753ad67fb4d5"
+    "20acf47fa87f"
   ],
   "rest.intro": [
     "ed5178379ffa",

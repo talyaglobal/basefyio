@@ -64,7 +64,7 @@
   "plans.activeUsers": "People who sign in to the customer's apps in a month.",
   "plans.sharedInfrastructure": "The server is shared with other customers; servers of one's own (dedicated) come later.",
   "plans.upgrade": "Button: buys this more expensive plan. Verb.",
-  "plans.cancel": "Button: ends the paid plan. Not “close this window”.",
+  "plans.cancel": "Button on the card of the current plan: ends the subscription. Not the “Cancel” that closes a dialog.",
   "plans.downgrade": "Button. {plan} is the name of a plan.",
   "plans.moreLimits": "{plan} and {enterprise} are names of plans. Assessment: we look at what the customer needs and name a price. The colon follows the link.",
   "plans.moreLimitsAnyPlan": "{enterprise} is the name of a plan. Assessment: we look at what the customer needs and name a price.",
@@ -83,7 +83,7 @@
   "invoices.receipt": "Link that downloads the receipt, the proof of payment.",
   "invoiceStatus": "State of an invoice. Small label.",
   "invoiceStatus.uncollectible": "We gave up collecting the money.",
-  "invoiceStatus.open": "Issued and waiting for payment.",
+  "invoiceStatus.open": "The invoice is written and waits for its payment. Not “opened”.",
   "invoiceStatus.draft": "Not issued yet.",
   "invoiceStatus.void": "Withdrawn: nothing has to be paid.",
   "invoice.due": "The sum on the invoice.",
@@ -118,5 +118,12 @@
   "change.moveSummary": "{current} and {next} are names of plans. {price} is charged when the new period starts, not today.",
   "change.moveTitle": "Title of the window.",
   "change.move": "Button.",
-  "change.back": "Button: back to the list of plans."
+  "change.back": "Button: back to the list of plans.",
+  "upgrade.confirm": "Button: charges the card and changes the plan. An action, not the title of a dialog.",
+  "change.movedNow": "Short message after a change of plan. {plan} is the name of a plan.",
+  "change.movesOn": "Short message after a change of plan. {plan} is the name of a plan, {date} a date.",
+  "student.result": "Answers to the steps of the student discount.",
+  "student.result.NOT_ACADEMIC": "Leave the example address as it is.",
+  "cards.lastNeeded": "Why the only card cannot be removed. {plan} is the name of a plan.",
+  "cards.lastOwed": "Why the only card cannot be removed: an invoice is not paid yet."
 }

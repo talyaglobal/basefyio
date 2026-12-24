@@ -144,7 +144,7 @@ afterEach(async () => {
 describe('the plan and its alerts', () => {
   it('shows the current plan, the plan cards and their prices', async () => {
     const text = textOf(await page());
-    expect(text).toContain('Platform availability this month: 99.69 % · status page');
+    expect(text).toContain('Platform availability this month: 99.69% · status page');
     expect(text).toContain('Current PlanPro$20.00/moCancel SubscriptionDaily Backups');
     expect(text).toContain('Free$0.00/mo2 projects1.0 GB storage2 team members1.0 GB database50,000 API req/mo1.0 GB bandwidth/mo50,000 monthly active usersDowngrade to Free');
     expect(text).toContain('Pro' + 'Current$20.00/mo10 projects');
@@ -285,6 +285,16 @@ describe('saved cards', () => {
     expect(world.billing.removePaymentMethod).toHaveBeenCalledWith('team', 'pm_1');
     expect(world.toasts).toEqual(['success: Card removed']);
   });
+
+  it.each([
+    [true, 'The Pro plan needs a card. Add another card before you remove this one.'],
+    [false, 'There is still something to pay. Pay it before you remove this card.'],
+  ])('says why the last one cannot be removed (plan needs a card: %s)', async (cardRequired, reason) => {
+    answer({ paymentMethods: { ...owned, cardRequired, lastCardRemovable: false, lastCardReason: 'SERVER SENTENCE' } });
+    const text = textOf(await page());
+    expect(text).toContain(reason);
+    expect(text).not.toContain('SERVER SENTENCE');
+  });
 });
 
 describe('invoices', () => {
@@ -326,7 +336,7 @@ describe('changing the plan', () => {
     answer({
       plans: [free, midway, pro, scale],
       previewCheaperPlan: { kind: 'scheduled', effectiveAt: '2027-01-15T12:00:00Z', nextCharge: 1050 },
-      changePlan: { message: 'Your plan moves to Team on Jan 15, 2027.' },
+      changePlan: { message: 'SERVER SENTENCE', scheduled: true, effectiveAt: '2027-01-15T12:00:00Z' },
     });
     const root = await page();
     await press(root, 'Cancel Subscription');
@@ -342,7 +352,7 @@ describe('changing the plan', () => {
     );
     await press(dialog(root), 'Move to Team');
     expect(world.billing.changePlan).toHaveBeenCalledWith('team', 'team');
-    expect(world.toasts).toEqual(['success: Your plan moves to Team on Jan 15, 2027.']);
+    expect(world.toasts).toEqual(['success: You move to the Team plan on Jan 15, 2027. Until then you keep your current plan.']);
   });
 
   it('shows the credit and the amount of an upgrade before it is bought', async () => {
@@ -384,6 +394,20 @@ describe('changing the plan', () => {
     await press(dialog(root), confirm);
     const plan = button === 'Upgrade' ? 'Scale' : 'Free plan';
     expect(world.toasts).toEqual([`error: Reduce your usage to the ${plan} limits first. Projects: 1,234 of 5.`, 'error: SERVER SENTENCE']);
+  });
+
+  it.each([
+    [{ scheduled: true, effectiveAt: '2027-01-15T12:00:00Z' }, 'You move to the Free plan on Jan 15, 2027. Until then you keep your current plan.'],
+    [{ scheduled: false, effectiveAt: null }, 'You are now on the Free plan.'],
+  ])('says in its own words when Free starts: %j', async (move, sentence) => {
+    answer({
+      previewDowngrade: { currency: 'usd', canProceed: true, outstanding: { total: 0, droppedUpgrade: 0 }, steps: [], limits: { blockers: [], warnings: [] } },
+      downgrade: { message: 'SERVER SENTENCE', ...move },
+    });
+    const root = await page();
+    await press(root, 'Downgrade to Free');
+    await press(dialog(root), 'Move to Free');
+    expect(world.toasts).toEqual([`success: ${sentence}`]);
   });
 
   it('lists what stands in the way of Free', async () => {

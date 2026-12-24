@@ -171,7 +171,7 @@
   "FEEDBACK_MEDIA_TYPE": "Somente arquivos de imagem ou vídeo são permitidos",
   "FEEDBACK_IMAGE_TOO_LARGE": "Imagem grande demais (máx. 5 MB)",
   "FEEDBACK_VIDEO_TOO_LARGE": "Vídeo grande demais (máx. 20 MB)",
-  "FUNCTIONS_SUSPENDED": "As funções estão suspensas neste projeto. Escreva para support@talyasmart.com.",
+  "FUNCTIONS_SUSPENDED": "As funções estão suspensas neste projeto. Escreva para support@basefyio.com.",
   "FUNCTIONS_NOT_ENABLED": "As funções não estão ativadas neste projeto.",
   "FUNCTIONS_PLAN_REQUIRED": "As funções não estão incluídas no plano desta equipe.",
   "INVALID_RANGE": "range deve ser 1h, 24h, 7d ou 14d.",

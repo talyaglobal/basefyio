@@ -108,7 +108,7 @@
     "connectTo": "{project} से कनेक्ट करें",
     "openMenu": "मेन्यू खोलें",
     "invites": "{count, plural, one {# निमंत्रण} other {# निमंत्रण}}",
-    "feedback": "फ़ीडबैक",
+    "feedback": "फ़ीडबैक भेजें",
     "currentOrg": "{org, select, organization {ऑर्गनाइज़ेशन: {name}} other {टीम: {name}}}",
     "currentUser": "यूज़र: {name}",
     "signOut": "साइन आउट करें",
@@ -181,7 +181,8 @@
     "resizeHint": "आकार बदलने के लिए खींचें"
   },
   "sidePanel": {
-    "close": "साइड पैनल बंद करें"
+    "close": "साइड पैनल बंद करें",
+    "ai": "AI"
   },
   "tour": {
     "page": "इस पेज का टूर",

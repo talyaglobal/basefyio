@@ -3,6 +3,6 @@
   "applied": "{date} is a date with time.",
   "apply": "Button, verb.",
   "appliedTitle": "Heading above the results of the files that were applied.",
-  "pending": "{repo} is owner/name of the repository, {ref} the branch.",
+  "pending": "{pending} is the number of migration files that were not applied. {repo} is owner/name of the repository, {ref} the branch.",
   "notRun": "A file that was skipped."
 }

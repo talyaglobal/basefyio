@@ -59,7 +59,8 @@
     "confirm": "auth.uid() giriş yapmış kullanıcı kimliğini uuid olarak döndürecek; böylece uuid sütunları DEFAULT auth.uid() kullanabilir ve dönüştürme olmadan karşılaştırabilir. Bugün metin sürümünü kullanan bir şey yok. Buradan geri dönemezsiniz.",
     "switch": "uuid’ye geç",
     "note": "<code>auth.uid()</code> bu projede kullanıcı kimliğini <strong>metin</strong> olarak döndürüyor (yeni projeler uuid sürümünü almadan önce oluşturulmuş), bu yüzden bir uuid sütunu dönüştürme gerektirir (<code>{cast}</code> veya <code>{defaultCast}</code>). Henüz hiçbir şey kullanmıyorken, Supabase’deki gibi uuid döndürmesini sağlayabilirsiniz.",
-    "blocked": "Geçiş yapılmadı: bunlar hâlâ <code>auth.uid()</code> fonksiyonunu metin olarak kullanıyor. Önce onları değiştirin veya kaldırın:"
+    "blocked": "Geçiş yapılmadı: bunlar hâlâ <code>auth.uid()</code> fonksiyonunu metin olarak kullanıyor. Önce onları değiştirin veya kaldırın:",
+    "done": "auth.uid() artık uuid döndürüyor"
   },
   "noUidHelper": "Bu veritabanında <code>auth.uid()</code> yardımcısı yok; şablonlar giriş yapmış kullanıcıyı doğrudan <code>{call}</code> ile okur.",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "Veritabanında kontrol et",
     "save": "Değişiklikleri kaydet",
     "create": "Politika oluştur"
+  },
+  "done": {
+    "enabled": "{table} için satır düzeyinde güvenlik açık",
+    "disabled": "{table} için satır düzeyinde güvenlik kapalı",
+    "forced": "{table} politikaları artık sahibine de uygulanıyor",
+    "unforced": "{table} politikaları artık sahibine uygulanmıyor",
+    "dropped": "“{policy}” politikası silindi",
+    "created": "“{policy}” politikası oluşturuldu",
+    "updated": "“{policy}” politikası güncellendi",
+    "checked": "Politika geçerli. Hiçbir şey kaydedilmedi."
   }
 }

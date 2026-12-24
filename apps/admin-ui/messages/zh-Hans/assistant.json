@@ -5,7 +5,12 @@
     "upgradeOrOwnKey": "<link>升级套餐</link>，或在项目的 AI 设置中添加你自己的 AI 提供商密钥。",
     "proFeature": "AI 助手是 Pro 功能",
     "upgrade": "升级套餐",
-    "orOwnKey": "或在项目的 AI 设置中添加你自己的 AI 提供商密钥。"
+    "orOwnKey": "或在项目的 AI 设置中添加你自己的 AI 提供商密钥。",
+    "reason": {
+      "AI_PLAN_REQUIRED": "basefyio AI 助手需要 Pro 或更高套餐。请在“计费”页面升级团队套餐后使用。",
+      "AI_NOT_CONFIGURED": "此平台未配置 AI 助手。",
+      "AI_KEY_UNREADABLE": "无法读取此项目保存的 AI 密钥。请打开项目的 AI 设置，重新输入密钥并保存。"
+    }
   },
   "panel": {
     "newChat": "新建对话",

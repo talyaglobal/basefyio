@@ -163,6 +163,14 @@
     "6a2bb48e88fb",
     "26974967eb15"
   ],
+  "health.trigger.manual": [
+    "b0b9fe24ffa9",
+    "536c26ea0a31"
+  ],
+  "health.trigger.scheduled": [
+    "4724f344c1c0",
+    "a04df23492bd"
+  ],
   "health.verification": [
     "4220d1dbf177",
     "baed6d00593b"

@@ -6,13 +6,15 @@ import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import type { OrganizationProject } from '@/lib/types';
 import { useOrganization } from '@/contexts/organization-context';
-import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
+import { projectStatusText } from '@/lib/project-status';
+import { cn, projectStatusBadgeClass } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
 
 export default function OrganizationProjectsPage() {
   const { organization } = useOrganization();
   const t = useTranslations('org.projects');
+  const tState = useTranslations('common.projectState');
   const [projects, setProjects] = useState<OrganizationProject[] | null>(null);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function OrganizationProjectsPage() {
               </td>
               <td className="px-4 py-2">
                 <span className={cn('rounded-xs px-2 py-0.5 text-xs font-medium', projectStatusBadgeClass(p.status))}>
-                  {projectStatusLabel(p.status)}
+                  {projectStatusText(p.status, tState)}
                 </span>
               </td>
               <td className="px-4 py-2 text-muted-foreground">{p.databaseType === 'NOSQL' ? t('document') : t('relational')}</td>

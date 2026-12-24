@@ -238,7 +238,7 @@ export function ImportProgressToast() {
 
           {isFailed && (
             <p className="text-xs text-danger-text mt-1.5 line-clamp-2">
-              {activeImport.error}
+              {serverTexts.text(activeImport.error ?? '', activeImport.errorCode)}
             </p>
           )}
         </div>

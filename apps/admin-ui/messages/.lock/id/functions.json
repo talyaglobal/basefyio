@@ -231,6 +231,22 @@
     "9eff276f8b26",
     "5c8d8ab75eda"
   ],
+  "calledBy.async": [
+    "6d47a74ced48",
+    "193259a012e1"
+  ],
+  "calledBy.cron": [
+    "f4830a1dae29",
+    "3baa04a14e77"
+  ],
+  "calledBy.event": [
+    "4e1f49a9c8ae",
+    "37b8c8cdf425"
+  ],
+  "calledBy.http": [
+    "f1ee1152c8b2",
+    "367c1910520c"
+  ],
   "code.activate": [
     "e1fcb2c61924",
     "6a8b1ba730a4"
@@ -1543,6 +1559,34 @@
     "8e37953d23da",
     "f06e5e14fced"
   ],
+  "status.crashed": [
+    "4006e15c5e25",
+    "bcad26a160fa"
+  ],
+  "status.deferred": [
+    "fd4879b3f653",
+    "bb8a54fd5eaa"
+  ],
+  "status.error": [
+    "54a0e8c17ebb",
+    "54a0e8c17ebb"
+  ],
+  "status.ok": [
+    "6d9a6f97a5fd",
+    "676beeacf2e5"
+  ],
+  "status.rejected": [
+    "66b873543aeb",
+    "bc8deb4b4a91"
+  ],
+  "status.skipped": [
+    "12698ce1ea5c",
+    "baee79bc05c2"
+  ],
+  "status.timeout": [
+    "9718cc761cfd",
+    "9013cd227dc5"
+  ],
   "templatePicker.access": [
     "b590eee495bd",
     "79bbc275fc33"
@@ -1898,6 +1942,22 @@
   "triggers.enableLabel": [
     "3783a052d0fc",
     "861fbd454d34"
+  ],
+  "triggers.eventStatus.dead": [
+    "ec9b10a4a79c",
+    "ec9b10a4a79c"
+  ],
+  "triggers.eventStatus.delivered": [
+    "906115657390",
+    "502c0ee8dddb"
+  ],
+  "triggers.eventStatus.pending": [
+    "6e293a8c009e",
+    "13f96091400e"
+  ],
+  "triggers.eventStatus.running": [
+    "f4ccae29e1bb",
+    "0436bb346d9b"
   ],
   "triggers.eventsCaption": [
     "5be3cc83e90f",

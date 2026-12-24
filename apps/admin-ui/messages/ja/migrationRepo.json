@@ -9,7 +9,7 @@
   "notRun": "未実行",
   "dryRunButton": "ドライラン（{count}）",
   "apply": "適用",
-  "pending": "未適用{pending}件 · {repo} @ {ref}",
+  "pending": "{pending, plural, other {未適用#件}} · {repo} @ {ref}",
   "dryRunTitle": "ドライラン（ロールバック済み）",
   "appliedTitle": "適用済み",
   "confirmTitle": "{count, plural, other {{count}件のマイグレーションファイルを適用しますか？}}",

@@ -90,7 +90,7 @@ export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: s
       if (r.blockers.length) setUidBlockers(r.blockers);
       else {
         setUidBlockers(null);
-        toast.success(r.message);
+        toast.success(t('uidToUuid.done'));
         await load();
       }
     } catch (err: any) {
@@ -126,11 +126,11 @@ export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: s
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [focusTable, overview]);
 
-  async function mutateTable(table: string, action: () => Promise<{ message: string }>) {
+  async function mutateTable(table: string, action: () => Promise<unknown>, done: string) {
     setBusyTable(table);
     try {
-      const r = await action();
-      toast.success(r.message);
+      await action();
+      toast.success(done);
       await load();
     } catch (err: any) {
       toast.error(errorText(err, tErrors));
@@ -156,7 +156,7 @@ export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: s
       });
       if (!ok) return;
     }
-    await mutateTable(table.name, () => api.projects.dbSetRls(projectId, { table: table.name, enabled }));
+    await mutateTable(table.name, () => api.projects.dbSetRls(projectId, { table: table.name, enabled }), t(enabled ? 'done.enabled' : 'done.disabled', { table: table.name }));
   }
 
   async function toggleForce(table: RlsPolicyTable) {
@@ -169,8 +169,10 @@ export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: s
       });
       if (!ok) return;
     }
-    await mutateTable(table.name, () =>
-      api.projects.dbSetRls(projectId, { table: table.name, enabled: true, force }),
+    await mutateTable(
+      table.name,
+      () => api.projects.dbSetRls(projectId, { table: table.name, enabled: true, force }),
+      t(force ? 'done.forced' : 'done.unforced', { table: table.name }),
     );
   }
 
@@ -182,7 +184,7 @@ export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: s
       destructive: true,
     });
     if (!ok) return;
-    await mutateTable(table.name, () => api.projects.dbDropPolicy(projectId, table.name, p.name));
+    await mutateTable(table.name, () => api.projects.dbDropPolicy(projectId, table.name, p.name), t('done.dropped', { policy: p.name }));
   }
 
   if (loading && !overview) {
@@ -545,10 +547,9 @@ function PolicyDialog({
     setChecking(true);
     try {
       const input = toInput(table.name, form);
-      const r = policy
-        ? await api.projects.dbReplacePolicy(projectId, table.name, policy.name, { ...input, dryRun: true, check: true })
-        : await api.projects.dbCreatePolicy(projectId, { ...input, dryRun: true, check: true });
-      toast.success(r.message);
+      if (policy) await api.projects.dbReplacePolicy(projectId, table.name, policy.name, { ...input, dryRun: true, check: true });
+      else await api.projects.dbCreatePolicy(projectId, { ...input, dryRun: true, check: true });
+      toast.success(t('done.checked'));
     } catch (err: any) {
       toast.error(errorText(err, tErrors));
     } finally {
@@ -560,10 +561,9 @@ function PolicyDialog({
     setApplying(true);
     try {
       const input = toInput(table.name, form);
-      const r = policy
-        ? await api.projects.dbReplacePolicy(projectId, table.name, policy.name, input)
-        : await api.projects.dbCreatePolicy(projectId, input);
-      toast.success(r.message);
+      if (policy) await api.projects.dbReplacePolicy(projectId, table.name, policy.name, input);
+      else await api.projects.dbCreatePolicy(projectId, input);
+      toast.success(t(policy ? 'done.updated' : 'done.created', { policy: input.name }));
       onSaved();
     } catch (err: any) {
       toast.error(errorText(err, tErrors));

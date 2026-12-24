@@ -128,7 +128,8 @@
       "DELETED": "삭제됨",
       "PROVISIONING": "생성 중",
       "FAILED": "설정 실패"
-    }
+    },
+    "authRecreated": "프로젝트를 활성화했습니다. 인증이 새로 생성되었으며 이전 사용자와 설정은 복원할 수 없었습니다."
   },
   "projectStatus": {
     "ACTIVE": "정상",
@@ -155,7 +156,8 @@
     "tablesNotImported": "완전히 가져오지 못한 테이블: {tables}",
     "usersSkipped": "{count, plural, other {인증: 사용자 {count}명을 건너뛰었습니다.}}",
     "autoCancelled": "멈춰 있던 이전 가져오기가 자동으로 취소되었습니다",
-    "autoCancelledDescription": "가져오기 작업자가 오래된 대기열 항목을 복구했습니다. 이 가져오기를 다시 시도하세요."
+    "autoCancelledDescription": "가져오기 작업자가 오래된 대기열 항목을 복구했습니다. 이 가져오기를 다시 시도하세요.",
+    "gone": "이 가져오기는 더 이상 추적할 수 없습니다. 프로젝트를 열어 가져온 항목을 확인하세요."
   },
   "leaveGuard": {
     "title": "저장하지 않은 변경 사항을 버리시겠습니까?",
@@ -168,7 +170,8 @@
     "open": "내보내기 상태 열기",
     "more": "대기열에 {count}건 더",
     "show": "내보내기 상태 표시",
-    "current": "현재: {name}"
+    "current": "현재: {name}",
+    "gone": "이 내보내기는 더 이상 사용할 수 없습니다. 새로 시작하세요."
   },
   "toast": {
     "cancel": "취소",

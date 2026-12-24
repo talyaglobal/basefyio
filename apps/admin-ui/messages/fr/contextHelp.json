@@ -87,7 +87,7 @@
       }
     },
     "connect": {
-      "title": "Connexion",
+      "title": "Connexion au projet",
       "description": "Chaînes de connexion, clés d’API et configuration du SDK de votre projet.",
       "steps": {
         "1": "Copiez la chaîne de connexion correspondant à votre framework (Next.js, Vite, etc.).",

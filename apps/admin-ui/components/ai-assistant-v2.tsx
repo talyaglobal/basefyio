@@ -27,6 +27,7 @@ import { answerProject, mentionedProject, otherProjectNotice, savedProject, type
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';
+import { RailLabel } from '@/components/rail-label';
 import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
 import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -273,6 +274,7 @@ export function AiAssistantV2() {
   const tConfirmRun = useTranslations('assistant.confirmRun');
   const tHandoff = useTranslations('assistant.handoff');
   const tErrors = useTranslations('errors');
+  const tPanel = useTranslations('shell.sidePanel');
   const pathname = usePathname();
   const { activeTeamId, profile } = useActiveTeam();
 
@@ -1159,8 +1161,7 @@ export function AiAssistantV2() {
         <button onClick={toggle} title={ta('panel.open')}
           className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
           <Sparkles className="h-4 w-4 text-primary transition-transform" />
-          <span className="text-xs font-semibold text-muted-foreground"
-            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>AI</span>
+          <RailLabel>{tPanel('ai')}</RailLabel>
         </button>
       </div>
     );

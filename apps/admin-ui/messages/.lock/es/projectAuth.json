@@ -507,9 +507,17 @@
     "9445b1425fef",
     "b001f0474823"
   ],
+  "page.repair.replaced": [
+    "9e38f6611191",
+    "ec23b6693e26"
+  ],
   "page.repair.title": [
     "dae90bcf70c7",
     "063cd0be57c8"
+  ],
+  "page.repair.withProblems": [
+    "6145e9b654a9",
+    "1d0ee2b02409"
   ],
   "page.stats.disabled": [
     "75081b593d15",
@@ -1249,7 +1257,7 @@
   ],
   "templates.editor.title": [
     "caae4f590860",
-    "629683fee324"
+    "4f24eaa6a68d"
   ],
   "templates.editor.variables": [
     "fc9145855776",

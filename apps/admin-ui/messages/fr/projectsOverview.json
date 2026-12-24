@@ -95,7 +95,7 @@
     "titleOnPlan": "Ressources · offre {plan}",
     "unavailable": "Le détail des ressources n’est pas disponible pour le moment.",
     "loading": "Chargement...",
-    "connection": "Connexion",
+    "connection": "Connexion au projet",
     "shared": "Partagé.",
     "inProject": "{size} dans ce projet",
     "ofLimit": "{used} sur {limit} pour toute l’organisation",

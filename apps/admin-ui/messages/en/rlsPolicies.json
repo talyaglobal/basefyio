@@ -59,7 +59,8 @@
     "confirm": "auth.uid() will return the signed-in user id as uuid, so uuid columns can use DEFAULT auth.uid() and compare without a cast. Nothing uses the text version today. You cannot switch back from here.",
     "switch": "Switch to uuid",
     "note": "<code>auth.uid()</code> returns the user id as <strong>text</strong> in this project (it was created before new projects got the uuid version), so a uuid column needs a cast (<code>{cast}</code> or <code>{defaultCast}</code>). You can make it return uuid instead, as on Supabase, while nothing uses it yet.",
-    "blocked": "Not switched: these still use <code>auth.uid()</code> as text. Change or drop them first:"
+    "blocked": "Not switched: these still use <code>auth.uid()</code> as text. Change or drop them first:",
+    "done": "auth.uid() now returns uuid"
   },
   "noUidHelper": "This database has no <code>auth.uid()</code> helper; templates read the signed-in user with <code>{call}</code> directly.",
   "disable": {
@@ -148,5 +149,15 @@
     "check": "Check against database",
     "save": "Save changes",
     "create": "Create policy"
+  },
+  "done": {
+    "enabled": "Row-level security is on for {table}",
+    "disabled": "Row-level security is off for {table}",
+    "forced": "The policies of {table} now also apply to its owner",
+    "unforced": "The policies of {table} no longer apply to its owner",
+    "dropped": "Policy “{policy}” deleted",
+    "created": "Policy “{policy}” created",
+    "updated": "Policy “{policy}” updated",
+    "checked": "The policy is valid. Nothing was saved."
   }
 }

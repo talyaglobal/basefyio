@@ -9,8 +9,8 @@
     "updateFailed": "Échec de la mise à jour",
     "createFailed": "Échec de la création",
     "breadcrumb": "Tokens d’API",
-    "editTitle": "Modifier le token API",
-    "createTitle": "Créer un token API",
+    "editTitle": "Modifier le token d’API",
+    "createTitle": "Créer un token d’API",
     "editDescription": "Modifiez le nom, les autorisations ou l’expiration. Le secret du token ne change pas.",
     "createDescription": "N’activez que les autorisations nécessaires à ce token.",
     "name": "Nom du token",
@@ -34,7 +34,7 @@
     "groupAll": "Tout",
     "groupAllLabel": "Toutes les autorisations {group}",
     "mcpOnly": "MCP uniquement",
-    "mcpOnlyHint": "Fonctionne uniquement sur le serveur MCP. Les routes REST pour SQL et le stockage utilisent les clés de projet et refusent les tokens API.",
+    "mcpOnlyHint": "Fonctionne uniquement sur le serveur MCP. Les routes REST pour SQL et le stockage utilisent les clés de projet et refusent les tokens d’API.",
     "expiry": "Expiration (facultatif)",
     "expiryHint": "Laissez vide pour un token qui n’expire jamais.",
     "selected": "{count, plural, one {# portée sélectionnée} many {# de portées sélectionnées} other {# portées sélectionnées}}",
@@ -51,7 +51,7 @@
     "done": "Terminé"
   },
   "list": {
-    "loadFailed": "Impossible de charger les tokens API",
+    "loadFailed": "Impossible de charger les tokens d’API",
     "revokeTitle": "Révoquer le token",
     "revokeText": "Révoquer \"{name}\" ? Tout agent qui l’utilise cessera immédiatement de fonctionner. La révocation est définitive.",
     "revoke": "Révoquer",
@@ -65,7 +65,7 @@
     "rollText": "Générer un nouveau secret pour \"{name}\" ? Le secret actuel cesse de fonctionner immédiatement.",
     "roll": "Renouveler",
     "rollFailed": "Échec du renouvellement",
-    "title": "Tokens API",
+    "title": "Tokens d’API",
     "description": "Des tokens à portée limitée pour que vos agents et scripts pilotent votre compte et vos projets via l’API.",
     "create": "Créer un token",
     "search": "Rechercher des tokens…",
@@ -83,7 +83,7 @@
       "status": "État",
       "actions": "Actions"
     },
-    "empty": "Aucun token API pour l’instant. Créez-en un pour qu’un agent utilise votre compte.",
+    "empty": "Aucun token d’API pour l’instant. Créez-en un pour qu’un agent utilise votre compte.",
     "noMatch": "Aucun token ne correspond à votre filtre.",
     "expired": "Expiré",
     "never": "Jamais",
@@ -105,7 +105,7 @@
     }
   },
   "secret": {
-    "title": "Copiez votre token API",
+    "title": "Copiez votre token d’API",
     "warning": "C’est la seule fois que le token est affiché. Conservez-le en lieu sûr : vous ne pourrez plus le revoir.",
     "copy": "Copier le token",
     "copyFailed": "Copie impossible. Sélectionnez le token et copiez-le à la main.",

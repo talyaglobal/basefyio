@@ -192,7 +192,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
 
     setSaving(true);
     try {
-      const result = await api.projects.createTable(projectId, {
+      await api.projects.createTable(projectId, {
         name: tableName.trim(),
         columns: validCols.map((c) => ({
           name: c.name.trim(),
@@ -203,7 +203,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
           defaultValue: c.defaultValue || undefined,
         })),
       });
-      toast.success(result.message);
+      toast.success(t('table.created', { name: tableName.trim() }));
       if (mustEnableRlsAfterCreate(projectAutoRls, rlsWanted)) {
         try {
           await api.projects.dbSetRls(projectId, { table: tableName.trim(), enabled: true });

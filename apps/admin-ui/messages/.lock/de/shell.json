@@ -93,7 +93,7 @@
   ],
   "guide.rail": [
     "8dd65d0952ed",
-    "95472f650a2b"
+    "efbd1c4defe4"
   ],
   "guide.resize": [
     "8aed6fd22886",
@@ -402,6 +402,10 @@
   "sessionEnded.signIn": [
     "bfd402b2f6f3",
     "a329a32263a4"
+  ],
+  "sidePanel.ai": [
+    "11fb682be0a0",
+    "fd184691f986"
   ],
   "sidePanel.close": [
     "5835fa31c9f7",

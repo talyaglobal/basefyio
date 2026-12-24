@@ -22,7 +22,8 @@ import { parseJwt, getAccessToken } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
+import { projectStatusText } from '@/lib/project-status';
+import { cn, projectStatusBadgeClass } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -518,6 +519,7 @@ function TeamSettingsContent() {
   const tIntegrations = useTranslations('team.integrations');
   const tIntegrationError = useTranslations('team.integrationError');
   const tRole = useTranslations('organizations.role');
+  const tState = useTranslations('common.projectState');
   const tErrors = useTranslations('errors');
   const format = useFormatter();
   const currentUserId = parseJwt(getAccessToken() ?? '')?.sub ?? '';
@@ -813,8 +815,8 @@ function TeamSettingsContent() {
     if (!activeTeamId) return;
     setReinvitingInviteId(inviteId);
     try {
-      const res = await api.teams.reInvite(activeTeamId, inviteId);
-      toast.success(res.message || tPending('reminderSent'));
+      await api.teams.reInvite(activeTeamId, inviteId);
+      toast.success(tPending('reminderSent'));
       // The sent time and the validity window moved: show the new ones.
       const seq = loadSeq.current;
       api.teams
@@ -1483,7 +1485,7 @@ function TeamSettingsContent() {
                     </p>
                   </div>
                   <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
-                    {projectStatusLabel(p.status).toUpperCase()}
+                    {projectStatusText(p.status, tState, 'badge')}
                   </Badge>
                 </button>
               ))}

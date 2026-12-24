@@ -2319,6 +2319,7 @@ export interface DataImportJobStatus {
   progress: DataImportProgress | Record<string, unknown> | number | null;
   result?: DataImportResult;
   failedReason?: string;
+  failedCode?: TextCode;
 }
 
 

@@ -550,6 +550,7 @@ function DangerZone({
   onDone: () => void;
 }) {
   const t = useTranslations('projectSettings.danger');
+  const tState = useTranslations('common.projectState');
   const tErrors = useTranslations('errors');
   const [busy, setBusy] = useState<null | 'activate' | 'deactivate' | 'delete'>(null);
 
@@ -558,7 +559,7 @@ function DangerZone({
     try {
       const res = await api.projects.reactivate(projectId);
       await onActivated();
-      toast.success(res?.message || t('activeAgain'));
+      toast.success(res?.authRecreated ? tState('authRecreated') : t('activeAgain'));
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: t('activateFailed') }));
     } finally {

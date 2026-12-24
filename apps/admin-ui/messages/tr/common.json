@@ -128,7 +128,8 @@
       "DELETED": "SİLİNMİŞ",
       "PROVISIONING": "HAZIRLANIYOR",
       "FAILED": "KURULUM BAŞARISIZ"
-    }
+    },
+    "authRecreated": "Proje etkinleştirildi. Kimlik doğrulama yeniden oluşturuldu; önceki kullanıcılar ve ayarlar geri getirilemedi."
   },
   "projectStatus": {
     "ACTIVE": "Sağlıklı",
@@ -155,7 +156,8 @@
     "tablesNotImported": "Tamamı içe aktarılamayan tablolar: {tables}",
     "usersSkipped": "{count, plural, one {Kimlik doğrulama: {count} kullanıcı atlandı.} other {Kimlik doğrulama: {count} kullanıcı atlandı.}}",
     "autoCancelled": "Takılan önceki içe aktarma otomatik olarak iptal edildi",
-    "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin."
+    "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin.",
+    "gone": "Bu içe aktarma artık izlenemiyor. Nelerin aktarıldığını görmek için projeyi açın."
   },
   "leaveGuard": {
     "title": "Kaydedilmemiş değişiklikler atılsın mı?",
@@ -168,7 +170,8 @@
     "open": "Dışa aktarma durumunu aç",
     "more": "Kuyrukta {count} tane daha",
     "show": "Dışa aktarma durumunu göster",
-    "current": "Şu anki: {name}"
+    "current": "Şu anki: {name}",
+    "gone": "Bu dışa aktarma artık kullanılamıyor. Yeni bir tane başlatın."
   },
   "toast": {
     "cancel": "İptal",

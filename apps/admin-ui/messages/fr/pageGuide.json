@@ -312,7 +312,7 @@
       }
     },
     "projectConnect": {
-      "title": "Connexion",
+      "title": "Connexion au projet",
       "summary": "Tout ce qu’il faut à une application ou à un outil de base de données pour se connecter à ce projet.",
       "items": {
         "1": "Variables d’environnement en ENV ou JSON, avec des extraits par framework",
@@ -327,26 +327,26 @@
         "3": "Le rôle en lecture seule peut lire toutes les lignes, y compris celles protégées par la sécurité au niveau des lignes."
       },
       "details": {
-        "1": "Connexion rassemble au même endroit les URL, clés et identifiants du projet. Copiez-les dans votre application, un ORM ou des outils comme psql, DBeaver ou TablePlus.",
+        "1": "La page rassemble au même endroit les URL, clés et identifiants du projet. Copiez-les dans votre application, un ORM ou des outils comme psql, DBeaver ou TablePlus.",
         "2": "Le mot de passe de la base est masqué si vous n’avez pas l’autorisation de le voir."
       }
     },
     "projectBackup": {
       "title": "Sauvegarde et export",
-      "summary": "Ramenez la base à un instant antérieur, vérifiez les sauvegardes et téléchargez une copie complète du projet.",
+      "summary": "Vérifiez les sauvegardes, restaurez-en une antérieure et téléchargez une copie complète du projet.",
       "items": {
-        "1": "Restauration à un instant précis, n’importe quand dans la fenêtre de conservation",
+        "1": "Restaurer une sauvegarde nocturne, ou un instant précis si la plateforme le propose",
         "2": "État des sauvegardes, avec un test de restauration à lancer tout de suite",
         "3": "Export : base de données, utilisateurs d’authentification, fichiers du stockage et configuration du projet dans une seule archive",
         "4": "Sauvegardes cloud à télécharger, supprimer ou restaurer"
       },
       "tips": {
-        "1": "Une copie de la base actuelle est enregistrée avant une restauration à un instant précis ou une restauration avec écrasement.",
+        "1": "Une copie de la base actuelle est enregistrée avant qu’une restauration ne l’écrase.",
         "2": "Restaurez comme nouveau projet pour examiner d’anciennes données sans toucher au projet en production.",
         "3": "Lancez « Vérifier maintenant » après de gros changements pour confirmer que la sauvegarde la plus récente se restaure."
       },
       "details": {
-        "1": "Cette page protège le projet contre les erreurs et les pertes de données. La restauration à un instant précis ramène la base au moment choisi, après saisie de RESTORE pour confirmer.",
+        "1": "Cette page protège le projet contre les erreurs et les pertes de données. La base est sauvegardée chaque nuit et vous pouvez restaurer l’une de ces sauvegardes depuis la liste. La restauration à un instant précis n’est proposée que sur les plateformes qui conservent un journal continu des modifications.",
         "2": "« Vérifier maintenant » restaure la sauvegarde la plus récente dans une base jetable, compare les tables puis supprime la copie ; votre projet n’est pas touché.",
         "3": "Restaurer par-dessus le projet actuel demande le nom du projet. Restaurer comme nouveau projet compte dans la limite de projets de votre offre."
       }

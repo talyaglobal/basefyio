@@ -25,7 +25,7 @@ import {
   Github,
   Lightbulb,
 } from 'lucide-react';
-import { cn, projectStatusLabel } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 
 function ago(iso: string, t: Translator<'advisorSection.ago'>): string {

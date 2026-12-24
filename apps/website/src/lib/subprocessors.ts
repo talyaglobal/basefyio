@@ -7,7 +7,7 @@
  * The privacy policy (section 4) and the KVKK notice (section 5) name the same providers: change
  * them together.
  */
-export const SUBPROCESSORS_UPDATED = "December 23, 2026";
+export const SUBPROCESSORS_UPDATED = "December 24, 2026";
 
 export interface Subprocessor {
   name: string;

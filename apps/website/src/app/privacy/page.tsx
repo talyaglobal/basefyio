@@ -16,7 +16,7 @@ import { CompanyBlock } from "@/components/page/company-block";
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
   "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information.";
-const UPDATED = "December 23, 2026";
+const UPDATED = "December 24, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
@@ -246,7 +246,7 @@ export default async function PrivacyPage() {
 
           <h2>11. Contact</h2>
           <p>
-            Questions or requests: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            Questions or requests: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
 
           <h2>Marketing communications</h2>
@@ -258,7 +258,7 @@ export default async function PrivacyPage() {
             Talya Smart. We record when you gave that consent, where you gave it and the
             version of this policy in force. We do not sell your data for this purpose. You can
             withdraw consent at any time by using the unsubscribe option in a message or by
-            writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>;
+            writing to <a href="mailto:support@basefyio.com">support@basefyio.com</a>;
             withdrawing consent does not affect the lawfulness of earlier processing, and we
             will keep sending service, security, billing, and account notices, which are not
             marketing.

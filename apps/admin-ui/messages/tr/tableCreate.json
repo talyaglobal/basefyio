@@ -55,7 +55,8 @@
     "uniqueLetter": "B",
     "defaultPlaceholder": "varsayılan",
     "removeColumn": "Sütunu kaldır",
-    "submit": "Tablo oluştur"
+    "submit": "Tablo oluştur",
+    "created": "“{name}” tablosu oluşturuldu"
   },
   "collection": {
     "name": "Koleksiyon adı",

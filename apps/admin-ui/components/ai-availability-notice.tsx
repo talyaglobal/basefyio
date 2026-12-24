@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import type { Translator } from '@/lib/i18n/translator';
 import { AI_PLAN_REQUIRED, type AiAvailability } from '@/lib/ai-availability';
 
 /**
@@ -32,6 +33,12 @@ export function useAiAvailability(projectId: string | undefined, open: boolean) 
   return [availability, setAvailability] as const;
 }
 
+/** Why, in the reader's language; a reason only a newer API knows is shown as it writes it. */
+function unavailableText({ code, message }: AiAvailability, t: Translator<'assistant.unavailable'>): string {
+  const known = (['AI_PLAN_REQUIRED', 'AI_NOT_CONFIGURED', 'AI_KEY_UNREADABLE'] as const).find((c) => c === code);
+  return known ? t(`reason.${known}`) : message || t('message');
+}
+
 /** Shown above the composer when the assistant does not answer here. */
 export function AiUnavailableNotice({ availability }: { availability: AiAvailability }) {
   const t = useTranslations('assistant.unavailable');
@@ -40,7 +47,7 @@ export function AiUnavailableNotice({ availability }: { availability: AiAvailabi
     <div role="status" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <div className="space-y-1">
-        <p>{availability.message || t('message')}</p>
+        <p>{unavailableText(availability, t)}</p>
         {plan && (
           <p>
             {t.rich('upgradeOrOwnKey', {
@@ -73,7 +80,7 @@ export function AiUpgradeCard({ availability }: { availability: AiAvailability }
         <p className="text-sm font-semibold">{t(plan ? 'proFeature' : 'title')}</p>
       </div>
       <p className="mt-2 text-muted-foreground">
-        {availability.message || t('message')}
+        {unavailableText(availability, t)}
       </p>
       {plan && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -52,7 +52,7 @@
       "backup": "Sauvegarde",
       "branches": "Branches",
       "collections": "Collections",
-      "connect": "Connexion",
+      "connect": "Connexion au projet",
       "data": "Données",
       "database": "Base de données",
       "embeddings": "Embeddings",
@@ -108,7 +108,7 @@
     "connectTo": "Se connecter à {project}",
     "openMenu": "Ouvrir le menu",
     "invites": "{count, plural, one {# invitation} many {# d’invitations} other {# invitations}}",
-    "feedback": "Retours",
+    "feedback": "Envoyer un retour",
     "currentOrg": "{org, select, organization {Organisation : {name}} other {Équipe : {name}}}",
     "currentUser": "Utilisateur : {name}",
     "signOut": "Se déconnecter",
@@ -181,7 +181,8 @@
     "resizeHint": "Glisser pour redimensionner"
   },
   "sidePanel": {
-    "close": "Fermer le panneau latéral"
+    "close": "Fermer le panneau latéral",
+    "ai": "IA"
   },
   "tour": {
     "page": "Visite de cette page",

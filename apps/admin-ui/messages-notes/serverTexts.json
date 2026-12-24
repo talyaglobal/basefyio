@@ -45,5 +45,13 @@
   "OFFSITE_KEY_MISSING": "Names in capitals are settings and stay as they are.",
   "DOMAIN_TXT_MISSING": "TXT and CNAME are types of DNS records.",
   "DOMAIN_RECORDS_TIMED_OUT": "Verify is a button: use the word it has in projectSettings.customDomains.",
-  "DRILL_RESULT": "The result of a trial restore of a backup. The parts follow each other, separated by commas; keep the commas at the start of the last three. psql is the name of a program."
+  "DRILL_RESULT": "The result of a trial restore of a backup. The parts follow each other, separated by commas; keep the commas at the start of the last three. psql is the name of a program.",
+  "JOB_SOURCE_UNAVAILABLE": "{source} is the name of a service, e.g. Firestore.",
+  "JOB_COLLECTION_READ_FAILED": "{reason} is a whole text of its own.",
+  "JOB_TABLE_REMOVED": "{reason} is a whole text of its own.",
+  "JOB_FILE_READER_STOPPED": "{reason} is a technical message in English.",
+  "JOB_DUMP_FAILED": "{reason} is a technical message in English.",
+  "JOB_CANCELLED": "Status of a job.",
+  "JOB_SCHEMA_UNREAD": "The login is the database user the migration connects with.",
+  "JOB_SOURCE_VERSION": "{version} is e.g. PostgreSQL 9.6."
 }

@@ -1,5 +1,5 @@
 {
-  "title": "Page heading of the Connect page and dialog of a project. Noun. PostgreSQL, pooler, URI, ENV, JSON, SQL words and variable names stay as they are throughout.",
+  "title": "The page with the addresses and keys of the project. Where the word also means signing in, say what is connected to.",
   "secret": "Buttons that show or hide a password or key. Verbs. {label} is the name of the field, e.g. Password.",
   "mode.label": "{mode} is Pooler or Direct; a short bold lead before an explanation.",
   "copiedValues": "{format} is ENV or JSON.",

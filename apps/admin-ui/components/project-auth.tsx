@@ -118,7 +118,8 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
         return ok ? api.projects.repairRealm(projectId, { resetUsers: true }) : null;
       });
       if (!res) return;
-      toast.success(res.message || t('repair.done'));
+      if (res.problems?.length) toast.warning(t('repair.withProblems', { problems: res.problems.join('; ') }));
+      else toast.success(t(res.previousRealm ? 'repair.replaced' : 'repair.done'));
       await loadAll();
     } catch (err: any) {
       toast.error(errorText(err, tErrors, { fallback: t('repair.failed') }));

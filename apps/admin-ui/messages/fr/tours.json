@@ -20,7 +20,7 @@
       },
       "shell-sidebar": {
         "title": "Navigation",
-        "text": "Passez entre vue d’ensemble, projets, membres, facturation, compte, tokens API et retours."
+        "text": "Passez entre vue d’ensemble, projets, membres, facturation, compte, tokens d’API et retours."
       },
       "shell-ai": {
         "title": "basefyio AI",
@@ -69,11 +69,11 @@
         "text": "Gérez les personnes qui se connectent à votre application et la façon dont elles le font."
       },
       "project-shell-nav-connect": {
-        "title": "Connexion",
+        "title": "Connexion au projet",
         "text": "Obtenez les adresses et clés dont votre application a besoin pour se connecter."
       },
       "project-shell-api-keys": {
-        "title": "Clés API",
+        "title": "Clés d’API",
         "text": "Affiche votre clé anon publique ; le bouton de copie la place dans le presse-papiers."
       },
       "project-shell-nav-logs": {
@@ -122,7 +122,7 @@
     "overview": {
       "overview-create-first": {
         "title": "Créez votre premier projet",
-        "text": "Commencez ici : un projet vous donne base de données, authentification, stockage et clés API."
+        "text": "Commencez ici : un projet vous donne base de données, authentification, stockage et clés d’API."
       },
       "overview-sheet-to-app": {
         "title": "Sheet to App",
@@ -445,7 +445,7 @@
         "text": "Aperçu de l’état, du dernier import, des services liés et des données."
       },
       "project-overview-advisor": {
-        "title": "Conseiller",
+        "title": "Conseils",
         "text": "Propose les prochaines étapes et signale ce qu’il vaut la peine de corriger."
       },
       "project-overview-database": {
@@ -643,7 +643,7 @@
         "text": "Choisissez le service et le modèle qui transforment votre texte en vecteurs."
       },
       "project-embeddings-api-key": {
-        "title": "Clé API",
+        "title": "Clé d’API",
         "text": "Définit la clé propre au projet ; sans elle, la clé de la plateforme est utilisée."
       },
       "project-embeddings-data-flow": {
@@ -749,7 +749,7 @@
         "text": "L’adresse web que votre application appelle pour lire et écrire des données."
       },
       "project-connect-api-keys": {
-        "title": "Clés API",
+        "title": "Clés d’API",
         "text": "Copiez vos clés ici ; les gestionnaires peuvent aussi les remplacer ou ajouter des clés secrètes."
       }
     },
@@ -814,7 +814,7 @@
     "project-backup": {
       "project-backup-pitr": {
         "title": "Restauration à un instant donné",
-        "text": "Ramenez la base à un moment choisi dans la fenêtre de récupération."
+        "text": "Ramène la base à un instant précis, sur les plateformes qui conservent un journal continu des modifications."
       },
       "project-backup-health": {
         "title": "État des sauvegardes",
@@ -852,7 +852,7 @@
       },
       "project-settings-data-access": {
         "title": "Accès aux données",
-        "text": "Définit comment les clés API accèdent aux nouvelles tables ; enregistrement immédiat."
+        "text": "Définit comment les clés d’API accèdent aux nouvelles tables ; enregistrement immédiat."
       },
       "project-settings-rows": {
         "title": "Taille de page de l’éditeur de données",

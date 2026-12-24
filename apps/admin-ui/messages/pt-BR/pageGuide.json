@@ -333,20 +333,20 @@
     },
     "projectBackup": {
       "title": "Backup e exportação",
-      "summary": "Recupere o banco de dados para um momento anterior, confira os backups e baixe uma cópia completa do projeto.",
+      "summary": "Confira os backups, restaure um anterior e baixe uma cópia completa do projeto.",
       "items": {
-        "1": "Recuperação para um ponto no tempo, em qualquer momento da janela de retenção",
+        "1": "Restaurar um backup noturno, ou um momento exato quando a plataforma oferece",
         "2": "Saúde dos backups, com um teste de restauração que você pode rodar agora",
         "3": "Exportação: banco de dados, usuários auth, arquivos do Armazenamento e configuração do projeto em um único arquivo",
         "4": "Backups na nuvem para baixar, excluir ou restaurar"
       },
       "tips": {
-        "1": "Uma cópia do banco atual é salva antes de uma recuperação ou de uma restauração com sobrescrita.",
+        "1": "Uma cópia do banco atual é salva antes que uma restauração o sobrescreva.",
         "2": "Restaure como um novo projeto para inspecionar dados antigos sem tocar no projeto em produção.",
         "3": "Rode “Verificar agora” após grandes mudanças para confirmar que o backup mais recente restaura."
       },
       "details": {
-        "1": "Esta página protege o projeto contra erros e perda de dados. A recuperação para um ponto no tempo volta o banco de dados ao instante que você escolher, depois que você digitar RESTORE para confirmar.",
+        "1": "Esta página protege o projeto contra erros e perda de dados. O banco de dados tem backup toda noite, e você pode restaurar um desses backups pela lista. A recuperação para um momento exato só é oferecida em plataformas que mantêm um registro contínuo de alterações.",
         "2": "“Verificar agora” restaura o backup mais recente em um banco descartável, compara as tabelas e apaga a cópia; seu projeto não é tocado.",
         "3": "Restaurar sobre o projeto atual pede o nome do projeto. Restaurar como um novo projeto conta no limite de projetos do seu plano."
       }

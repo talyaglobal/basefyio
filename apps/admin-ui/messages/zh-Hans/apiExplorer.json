@@ -6,7 +6,7 @@
   "tableOption": "{name}（{rows} 行）",
   "baseUrl": "基础 URL：",
   "copyRestUrl": "复制 REST URL",
-  "securityNote": "<strong>安全提示：</strong>POST、PATCH 和 DELETE 示例使用 <strong>service 密钥</strong>（绕过 RLS）。客户端代码请使用 <strong>anon 密钥</strong>，service 密钥仅用于服务端。",
+  "securityNote": "<strong>安全提示：</strong>POST、PATCH 和 DELETE 示例使用 <strong>服务密钥</strong>（绕过 RLS）。客户端代码请使用 <strong>anon 密钥</strong>，服务密钥仅用于服务端。",
   "collections": "文档集合不是表：它们位于 <code>{path}</code> 下（请参阅集合 API 参考）。",
   "endpoint": {
     "read": "读取行",

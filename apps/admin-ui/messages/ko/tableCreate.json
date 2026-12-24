@@ -55,7 +55,8 @@
     "uniqueLetter": "U",
     "defaultPlaceholder": "기본값",
     "removeColumn": "열 제거",
-    "submit": "테이블 만들기"
+    "submit": "테이블 만들기",
+    "created": "테이블 ‘{name}’을(를) 만들었습니다"
   },
   "collection": {
     "name": "컬렉션 이름",

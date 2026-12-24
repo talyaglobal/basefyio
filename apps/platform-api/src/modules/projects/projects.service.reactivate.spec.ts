@@ -57,7 +57,7 @@ describe('ProjectsService.reactivate', () => {
     expect(keycloak.enableRealm).toHaveBeenCalledWith('bf-camp');
     expect(keycloak.createRealm).not.toHaveBeenCalled();
     expect(activated(prisma)).toBe(true);
-    expect(res.message).toBe('Project reactivated');
+    expect(res).toEqual({ message: 'Project reactivated', authRecreated: false });
   });
 
   it('opens its S3 keys again at once, after the project is active (#314)', async () => {
@@ -115,6 +115,7 @@ describe('ProjectsService.reactivate', () => {
     });
     expect(activated(prisma)).toBe(true);
     expect(res.message).toMatch(/could not be restored/);
+    expect(res.authRecreated).toBe(true);
     expect(activity.append).toHaveBeenCalledWith('p1', expect.objectContaining({ title: 'Authentication recreated' }));
   });
 

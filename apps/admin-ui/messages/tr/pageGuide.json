@@ -333,20 +333,20 @@
     },
     "projectBackup": {
       "title": "Yedekleme ve dışa aktarma",
-      "summary": "Veritabanını daha önceki bir ana döndürün, yedekleri kontrol edin ve projenin tam bir kopyasını indirin.",
+      "summary": "Yedekleri kontrol edin, daha önceki bir yedeği geri yükleyin ve projenin tam bir kopyasını indirin.",
       "items": {
-        "1": "Saklama süresi içindeki herhangi bir ana zamanda noktaya kurtarma",
+        "1": "Gecelik bir yedeği, platform sunuyorsa belirli bir anı geri yükleyin",
         "2": "Yedek sağlığı; şimdi çalıştırabileceğiniz bir geri yükleme kontrolüyle",
         "3": "Dışa aktarma: veritabanı, auth kullanıcıları, depolama dosyaları ve proje yapılandırması tek bir arşivde",
         "4": "İndirilebilen, silinebilen veya geri yüklenebilen bulut yedekleri"
       },
       "tips": {
-        "1": "Kurtarma veya üzerine yazarak geri yükleme öncesinde mevcut veritabanının bir kopyası kaydedilir.",
+        "1": "Geri yükleme mevcut veritabanının üzerine yazmadan önce bir kopyası kaydedilir.",
         "2": "Canlı projeye dokunmadan eski verileri incelemek için yeni bir proje olarak geri yükleyin.",
         "3": "Büyük değişikliklerden sonra en yeni yedeğin geri yüklenebildiğini doğrulamak için “Şimdi doğrula” çalıştırın."
       },
       "details": {
-        "1": "Bu sayfa projeyi hatalara ve veri kaybına karşı korur. Zamanda noktaya kurtarma, onaylamak için RESTORE yazdıktan sonra veritabanını seçtiğiniz ana geri sarar.",
+        "1": "Bu sayfa projeyi hatalara ve veri kaybına karşı korur. Veritabanı her gece yedeklenir ve bu yedeklerden birini listeden geri yükleyebilirsiniz. Belirli bir ana kurtarma yalnızca kesintisiz değişiklik günlüğü tutan platformlarda sunulur.",
         "2": "“Şimdi doğrula” en yeni yedeği geçici bir veritabanına geri yükler, tabloları karşılaştırır ve kopyayı siler; projenize dokunulmaz.",
         "3": "Mevcut projenin üzerine geri yükleme proje adını ister. Yeni proje olarak geri yükleme, planınızın proje limitinden sayılır."
       }

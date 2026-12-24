@@ -128,7 +128,8 @@
       "DELETED": "DIHAPUS",
       "PROVISIONING": "DISIAPKAN",
       "FAILED": "PENYIAPAN GAGAL"
-    }
+    },
+    "authRecreated": "Proyek diaktifkan. Autentikasi dibuat ulang; pengguna dan pengaturan sebelumnya tidak dapat dipulihkan."
   },
   "projectStatus": {
     "ACTIVE": "Sehat",
@@ -155,7 +156,8 @@
     "tablesNotImported": "Tabel yang tidak diimpor penuh: {tables}",
     "usersSkipped": "{count, plural, other {Autentikasi: {count} pengguna dilewati.}}",
     "autoCancelled": "Impor sebelumnya yang macet dibatalkan otomatis",
-    "autoCancelledDescription": "Worker impor Anda memulihkan item antrean lama. Coba lagi impor ini."
+    "autoCancelledDescription": "Worker impor Anda memulihkan item antrean lama. Coba lagi impor ini.",
+    "gone": "Impor ini tidak bisa dipantau lagi. Buka proyek untuk melihat apa yang sudah diimpor."
   },
   "leaveGuard": {
     "title": "Buang perubahan yang belum disimpan?",
@@ -168,7 +170,8 @@
     "open": "Buka status ekspor",
     "more": "+{count} lagi dalam antrean",
     "show": "Tampilkan status ekspor",
-    "current": "Saat ini: {name}"
+    "current": "Saat ini: {name}",
+    "gone": "Ekspor ini tidak tersedia lagi. Mulai yang baru."
   },
   "toast": {
     "cancel": "Batal",

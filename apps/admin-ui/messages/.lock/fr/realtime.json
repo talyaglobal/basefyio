@@ -311,6 +311,18 @@
     "7178dfc4f51d",
     "3a54b367f4b5"
   ],
+  "limits.source.databaseCode": [
+    "e7afb2b73e66",
+    "500d2f30ba4c"
+  ],
+  "limits.source.rawSql": [
+    "01c354e10125",
+    "6297f2f29ca5"
+  ],
+  "limits.source.sqlEditor": [
+    "69b6be7cc63b",
+    "6c26626e3af5"
+  ],
   "limits.title": [
     "dffb64dc7001",
     "fb0ce766ae84"
@@ -345,7 +357,7 @@
   ],
   "settings.allOnDescription": [
     "e971b2b33491",
-    "b59e4b90cc5a"
+    "da407b77cb7a"
   ],
   "settings.allOnDone": [
     "192f4156e9fd",
@@ -361,7 +373,7 @@
   ],
   "settings.clearAll": [
     "29a390f9237e",
-    "54408b8064a2"
+    "dfbf8a80272c"
   ],
   "settings.count": [
     "788a6ce56f4b",
@@ -381,7 +393,7 @@
   ],
   "settings.intro": [
     "f15eabc35289",
-    "4b0075b86ae5"
+    "676763ed2dd2"
   ],
   "settings.kind.collection": [
     "fa7496e4ae84",

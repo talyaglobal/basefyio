@@ -75,7 +75,7 @@ export const DEFAULT_PLANS: Prisma.PlanCreateManyInput[] = [
 ];
 
 /** Where Enterprise requests go (the one public contact address the product already lists). */
-export const ENTERPRISE_CONTACT_EMAIL = 'support@talyasmart.com';
+export const ENTERPRISE_CONTACT_EMAIL = 'support@basefyio.com';
 
 /**
  * Enterprise: a public plan with a starting price and starting limits (the ones the retired

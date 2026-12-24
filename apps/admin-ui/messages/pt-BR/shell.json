@@ -181,7 +181,8 @@
     "resizeHint": "Arraste para redimensionar"
   },
   "sidePanel": {
-    "close": "Fechar o painel lateral"
+    "close": "Fechar o painel lateral",
+    "ai": "IA"
   },
   "tour": {
     "page": "Tour desta página",
