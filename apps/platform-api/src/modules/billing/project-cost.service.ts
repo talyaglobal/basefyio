@@ -9,6 +9,7 @@ import {
   INTERNAL_SUBSCRIPTION,
   INTERNAL_TEAM,
 } from '../../common/customer-scope';
+import { CLOSED_TITLES, OPENED_TITLES, OpenCloseEvent, closedHoursInPeriod } from './project-closed-hours';
 import {
   BillingPeriod,
   CostLine,
@@ -45,6 +46,7 @@ const projectSelect = {
   slug: true,
   status: true,
   createdAt: true,
+  pausedAt: true,
   usage: {
     select: {
       dbSizeBytes: true,
@@ -242,7 +244,7 @@ export class ProjectCostService {
       select: projectSelect,
     });
     const period = this.resolvePeriod(sub, now);
-    const inputs = await this.toInputs(rows);
+    const inputs = await this.toInputs(rows, period, now);
     const reports = inputs
       .map((i) => priceProject(cfg, period, i, now))
       .sort((a, b) => b.pricedUsd - a.pricedUsd);
@@ -357,7 +359,7 @@ export class ProjectCostService {
     // One calendar-month window for everyone so teams are comparable.
     const period = this.resolvePeriod(null, now);
     const allRows = teams.flatMap((t) => t.projects);
-    const inputs = await this.toInputs(allRows);
+    const inputs = await this.toInputs(allRows, period, now);
     const inputById = new Map(inputs.map((i) => [i.id, i]));
 
     const teamReports: PlatformTeamCost[] = teams
@@ -456,8 +458,9 @@ export class ProjectCostService {
       select: projectSelect,
     });
     if (!row) return null;
-    const [cfg, [input]] = await Promise.all([this.getConfig(), this.toInputs([row])]);
-    return priceProject(cfg, this.resolvePeriod(null, now), input, now);
+    const period = this.resolvePeriod(null, now);
+    const [cfg, [input]] = await Promise.all([this.getConfig(), this.toInputs([row], period, now)]);
+    return priceProject(cfg, period, input, now);
   }
 
   /** Re-measure every billable project's database now and flush live counters. */
@@ -492,8 +495,29 @@ export class ProjectCostService {
     }
   }
 
-  private async toInputs(rows: ProjectRow[]): Promise<ProjectUsageInput[]> {
-    const live = await this.usage.getLiveProjectCounters(rows.map((r) => r.id));
+  /** The closings and openings of the period, by project. Without them the report shows what the status alone says. */
+  private async openCloseEvents(projectIds: string[], period: BillingPeriod): Promise<Map<string, OpenCloseEvent[]> | null> {
+    try {
+      const rows = await this.prisma.projectActivityLog.findMany({
+        where: {
+          projectId: { in: projectIds },
+          createdAt: { gte: period.start },
+          title: { in: [...CLOSED_TITLES, ...OPENED_TITLES] },
+        },
+        select: { projectId: true, title: true, createdAt: true },
+      });
+      const byProject = new Map<string, OpenCloseEvent[]>();
+      for (const row of rows) byProject.set(row.projectId, [...(byProject.get(row.projectId) ?? []), row]);
+      return byProject;
+    } catch (err: any) {
+      this.logger.warn(`Could not read when projects were closed: ${err.message}`);
+      return null;
+    }
+  }
+
+  private async toInputs(rows: ProjectRow[], period: BillingPeriod, now: Date): Promise<ProjectUsageInput[]> {
+    const ids = rows.map((r) => r.id);
+    const [live, events] = await Promise.all([this.usage.getLiveProjectCounters(ids), this.openCloseEvents(ids, period)]);
     return rows.map((r) => {
       const l = live.get(r.id);
       // Only a provisioned dedicated container reserves resources. A plan's
@@ -506,6 +530,7 @@ export class ProjectCostService {
         slug: r.slug,
         status: r.status,
         createdAt: r.createdAt,
+        ...(events ? { closedHours: closedHoursInPeriod(r, events.get(r.id) ?? [], period, now) } : {}),
         dbSizeBytes: Number(r.usage?.dbSizeBytes ?? 0),
         storageBytes: Number(r.usage?.storageBytes ?? 0),
         apiRequests: (r.usage?.apiRequestsMonth ?? 0) + (l?.apiRequests ?? 0),

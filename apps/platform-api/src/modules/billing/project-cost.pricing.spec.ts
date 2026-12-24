@@ -93,6 +93,23 @@ describe('priceProject', () => {
     expect(r.lines.find((l) => l.key === 'storage')!.rawUsd).toBeGreaterThan(0);
   });
 
+  it('a project that was closed for part of the period pays compute for the open hours only, and storage for all of them', () => {
+    const always = priceProject(cfg, period, baseProject({ storageBytes: 2 * GB }), now);
+    const reopened = priceProject(cfg, period, baseProject({ storageBytes: 2 * GB, closedHours: 100 }), now);
+    const pick = (r: typeof always, key: string) => r.lines.find((l) => l.key === key)!;
+    const hourly = tierHourlyRawUsd(cfg.computeTiers[0], cfg.server);
+    expect(reopened.activeHours).toBe(260);
+    expect(close(pick(reopened, 'compute').projectedRawUsd, hourly * 644, 1e-4)).toBe(true);
+    // The data was there while it was closed: opening adds nothing.
+    expect(pick(reopened, 'storage')).toEqual(pick(always, 'storage'));
+    expect(pick(reopened, 'database')).toEqual(pick(always, 'database'));
+
+    // Closed again: the hours it was open stay, and no more come.
+    const closedAgain = priceProject(cfg, period, baseProject({ status: 'PAUSED', closedHours: 100 }), now);
+    expect(closedAgain.activeHours).toBe(260);
+    expect(pick(closedAgain, 'compute').projectedRawUsd).toBe(pick(closedAgain, 'compute').rawUsd);
+  });
+
   it('only counts hours after a mid-period creation date', () => {
     const r = priceProject(cfg, period, baseProject({ createdAt: new Date('2026-10-10T00:00:00Z') }), now);
     expect(r.activeHours).toBe(144); // 6 days
