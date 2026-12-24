@@ -40,7 +40,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { newBucketName } from '@/lib/bucket-name';
 import { checkRename, type RenameCheck } from '@/lib/storage-rename';
 import {
@@ -235,10 +235,11 @@ function BucketList({
 
       {creating && (
         <div className="space-y-3 rounded-md border bg-muted/30 p-4">
-        <div className="flex items-end gap-3">
-          <div className="flex-1 space-y-1.5">
-            <label className="text-xs font-medium">{t('list.name')}</label>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1.5">
+            <label className="text-xs font-medium" htmlFor="new-bucket-name">{t('list.name')}</label>
             <Input
+              id="new-bucket-name"
               placeholder={t('list.namePlaceholder')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -267,26 +268,21 @@ function BucketList({
               onChange={(e) => setNewRule(e.target.value as PolicyChoice)}
 
               title={t(`rules.help.${newRule}`)}
->
+              className="max-w-full"
+            >
               <option value="owner-only">{t('rules.ownerRecommended')}</option>
               <option value="authenticated-read">{t('rules.label.authenticated-read')}</option>
               <option value="owner-write">{t('rules.label.owner-write')}</option>
               <option value="default">{t('rules.defaultOption')}</option>
             </FormSelect>
           )}
-          <Button size="sm" onClick={handleCreate} disabled={!bucketName}>
-            {t('create')}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); setNewSize(''); setNewTypes(''); }}>
-            {t('cancel')}
-          </Button>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
             <label className="text-xs font-medium" htmlFor="new-bucket-size">{t('list.maxSize')}</label>
             <SizeLimitInput id="new-bucket-size" value={newSize} unit={newUnit} onValue={setNewSize} onUnit={setNewUnit} />
           </div>
-          <div className="min-w-[16rem] flex-1 space-y-1.5">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1.5">
             <label className="text-xs font-medium" htmlFor="new-bucket-types">{t('list.types')}</label>
             <Input
               id="new-bucket-types"
@@ -296,17 +292,25 @@ function BucketList({
             />
           </div>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={handleCreate} disabled={!bucketName}>
+            {t('create')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); setNewSize(''); setNewTypes(''); }}>
+            {t('cancel')}
+          </Button>
+        </div>
         </div>
       )}
 
-      <div className="rounded-md border">
+      <div className="rounded-md border [container-type:inline-size]">
         <div className="flex items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground" data-tour="project-storage-bucket-list">
           <span className="flex-1">{t('list.bucket')}</span>
-          <span className="w-20 text-center">{t('list.access')}</span>
-          <span className="hidden w-44 md:block">{t('list.limits')}</span>
-          <span className="w-20 text-right">{t('list.objects')}</span>
-          <span className="w-24 text-right">{t('list.size')}</span>
-          <span className="w-40 text-right">{t('list.createdAt')}</span>
+          <span className="min-w-20 text-center">{t('list.access')}</span>
+          <span className="hidden w-44 wider:block">{t('list.limits')}</span>
+          <span className="hidden w-20 text-right wide:block">{t('list.objects')}</span>
+          <span className="hidden w-24 text-right wide:block">{t('list.size')}</span>
+          <span className="hidden w-44 text-right wide:block">{t('list.createdAt')}</span>
           <span className="w-10" />
         </div>
 
@@ -331,14 +335,14 @@ function BucketList({
             <div
               key={bucket.id}
               onClick={() => onSelect(bucket.name)}
-              className="flex items-center gap-3 border-b px-4 py-3 text-sm hover:bg-muted/30 transition-colors cursor-pointer group"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3 text-sm hover:bg-muted/30 transition-colors cursor-pointer group wide:flex-nowrap"
             >
-              <div className="flex flex-1 items-center gap-2.5">
-                <HardDrive className="h-4 w-4 text-primary" />
-                <span className="font-medium">{bucket.name}</span>
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <HardDrive className="h-4 w-4 shrink-0 text-primary" />
+                <span className="min-w-0 truncate font-medium" title={bucket.name}>{bucket.name}</span>
               </div>
 
-              <div className="w-20 flex justify-center">
+              <div className="flex min-w-20 justify-center">
                 {bucket.public ? (
                   <Badge variant="secondary" className="gap-1 text-xs">
                     <Globe className="h-3 w-3" /> {t('public')}
@@ -351,30 +355,34 @@ function BucketList({
               </div>
 
               <span
-                className="hidden w-44 truncate text-xs text-muted-foreground md:block"
+                className="hidden w-44 truncate text-xs text-muted-foreground wider:block"
                 title={describeLimits(bucket) ?? t('list.noLimits')}
               >
                 {describeLimits(bucket) ?? '—'}
               </span>
-              <span className="w-20 text-right text-muted-foreground">
-                {bucket.objectCount}
+              <span className="hidden w-20 text-right text-muted-foreground wide:block">
+                {formatNumber(bucket.objectCount)}
               </span>
-              <span className="w-24 text-right text-muted-foreground">
+              <span className="hidden w-24 text-right text-muted-foreground wide:block">
                 {formatBytes(bucket.totalSize)}
               </span>
-              <span className="w-40 text-right text-muted-foreground">
+              <span className="hidden w-44 text-right text-muted-foreground wide:block">
                 {formatDateTime(bucket.createdAt)}
               </span>
 
               <Button
                 variant="ghost"
                 size="icon"
-                className="w-10 h-7 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive"
+                className="h-7 w-10 text-destructive hover:text-destructive wide:opacity-0 wide:focus-visible:opacity-100 wide:group-hover:opacity-100"
                 aria-label={t('list.deleteAria', { name: bucket.name })}
                 onClick={(e) => handleDelete(e, bucket.name)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
+              {/* Without room for the columns, their values are a second line under the name. */}
+              <p className="w-full pl-6 text-xs text-muted-foreground wide:hidden">
+                {t('list.objects')} {formatNumber(bucket.objectCount)} · {formatBytes(bucket.totalSize)} · {formatDate(bucket.createdAt)}
+              </p>
             </div>
           ))
         )}
@@ -413,13 +421,13 @@ function BucketDetail({
     <div className="w-full min-w-0 space-y-4" data-tour="project-storage-root">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <Button variant="ghost" size="sm" onClick={onBack} data-tour="project-storage-back">
             <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
             {t('buckets')}
           </Button>
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-title-lg tracking-normal">{bucketName}</h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 className="min-w-0 break-words font-display text-title-lg tracking-normal">{bucketName}</h2>
             {bucketInfo && (
               bucketInfo.public ? (
                 <Badge variant="secondary" className="gap-1 text-xs">
