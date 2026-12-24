@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "title": "Backend dan Database Terbaik untuk Startup",
+    "description": "Cara memilih platform database dan backend untuk startup: perbandingan Supabase, Firebase, Appwrite, PocketBase, Neon, dan basefyio, beserta siapa yang cocok memakainya."
+  },
+  "title": "Database dan backend terbaik untuk startup",
+  "summary": "Cara memilih platform database dan backend untuk startup, dan siapa yang cocok dengan tiap pilihan.",
+  "lead": "Bagi sebagian besar startup, pilihan terbaik adalah database SQL terkelola yang dibungkus platform backend yang sudah menyediakan autentikasi, penyimpanan file, dan API. Supabase adalah pilihan yang paling mapan; Firebase cocok untuk aplikasi mobile-first dengan data dokumen; basefyio, Appwrite, dan PocketBase cocok untuk tim yang ingin self-host.",
+  "written": "Terakhir diperbarui: <time>{date}</time>. Ditulis oleh tim basefyio, jadi bacalah entri tentang kami sendiri dengan mengingat hal itu.",
+  "options": {
+    "title": "Sekilas pilihan yang ada",
+    "caption": "Enam pilihan backend untuk startup",
+    "source": "Dokumentasi publik tiap proyek, ditautkan di kolom pertama",
+    "columns": {
+      "option": "Pilihan",
+      "bestFor": "Paling cocok untuk",
+      "data": "Model data",
+      "selfHost": "Self-host",
+      "included": "Yang termasuk"
+    },
+    "rows": {
+      "basefyio": {
+        "bestFor": "Tim yang ingin SQL per proyek dan opsi self-host",
+        "data": "Database SQL tersendiri per proyek, ditambah koleksi dokumen opsional",
+        "selfHost": "Ya, Docker Compose",
+        "included": "Autentikasi, penyimpanan, REST API, realtime, SDK, CLI"
+      },
+      "supabase": {
+        "bestFor": "Tim yang menginginkan platform berbasis SQL paling mapan",
+        "data": "Database SQL per proyek",
+        "selfHost": "Ya, lewat Docker",
+        "included": "Autentikasi, penyimpanan, realtime, edge function"
+      },
+      "firebase": {
+        "bestFor": "Aplikasi mobile-first dengan data berbentuk dokumen",
+        "data": "Database NoSQL (Firestore, Realtime Database)",
+        "selfHost": "Tidak, dikelola Google; emulator untuk pengembangan lokal",
+        "included": "Autentikasi, penyimpanan, fungsi, hosting, SDK mobile"
+      },
+      "appwrite": {
+        "bestFor": "Aplikasi multiplatform yang membutuhkan banyak SDK klien",
+        "data": "Database terkelola di balik API dan SDK-nya; engine SQL native pada infrastruktur khusus",
+        "selfHost": "Ya, lewat Docker",
+        "included": "Autentikasi, penyimpanan, fungsi, realtime, perpesanan"
+      },
+      "pocketbase": {
+        "bestFor": "Proyek kecil dan prototipe di satu server",
+        "data": "SQLite tertanam",
+        "selfHost": "Ya, memang itu modelnya",
+        "included": "Autentikasi, file, realtime, UI admin"
+      },
+      "neon": {
+        "bestFor": "Tim yang menginginkan database serverless terkelola dengan branching",
+        "data": "Database SQL terkelola dengan branching",
+        "selfHost": "Layanan terkelola",
+        "included": "Database ditambah autentikasi terkelola, Data API, realtime, fungsi, dan penyimpanan objek (menurut dokumentasinya)"
+      }
+    },
+    "note": "Detail tentang kompetitor berasal dari dokumentasi publik tiap proyek (ditautkan di atas) dan berubah dari waktu ke waktu. Periksa harga dan batas di halaman mereka."
+  },
+  "choose": {
+    "title": "Cara memilih",
+    "item1": "<strong>Pilih SQL kecuali Anda punya alasan untuk tidak.</strong> Data relasional, pelaporan, dan migrasi lebih mudah, dan data SQL bersifat portabel.",
+    "item2": "<strong>Periksa bagaimana Anda bisa pindah nanti.</strong> Data SQL standar dan opsi self-hosting menjaga biaya berpindah tetap rendah.",
+    "item3": "<strong>Sesuaikan SDK dengan klien Anda.</strong> Tim mobile native sering lebih memilih SDK Firebase atau Appwrite; tim web terlayani dengan baik oleh semuanya.",
+    "item4": "<strong>Hitung harga tahun kedua, bukan tahun pertama.</strong> Bandingkan biaya ukuran database, egress, dan request setelah Anda punya pengguna, di halaman harga masing-masing.",
+    "item5": "<strong>Nilai kematangan dengan jujur.</strong> Platform yang lebih muda bisa lebih cocok, tetapi risikonya lebih besar daripada yang sudah mapan."
+  },
+  "fit": {
+    "title": "Di mana basefyio cocok, dan di mana tidak",
+    "text": "basefyio memberi setiap proyek database SQL sendiri, realm autentikasi yang terisolasi, penyimpanan objek yang kompatibel dengan S3, dan REST API yang dibuat otomatis, dengan SDK JavaScript/TypeScript dan CLI. Server-nya open source di bawah AGPL-3.0-or-later dan berjalan di infrastruktur Anda sendiri dengan Docker Compose, atau Anda bisa memakai layanan hosted. basefyio juga menambahkan alur otomasi, pencarian AI, dan App Builder, serta dapat mengimpor proyek Supabase yang sudah ada.",
+    "text2": "basefyio bukan pilihan yang tepat jika saat ini Anda membutuhkan komunitas dan ekosistem terbesar, atau SDK mobile native. Lihat halaman perbandingan langsung: <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase>, dan <appwrite>basefyio vs. Appwrite</appwrite>, atau telusuri <compare>semua perbandingan</compare>."
+  },
+  "faqTitle": "Pertanyaan yang sering diajukan",
+  "faqs": {
+    "best": {
+      "question": "Apa database terbaik untuk startup?",
+      "answer": "Bagi sebagian besar startup dengan data terstruktur, database SQL terkelola adalah pilihan bawaan paling aman karena model datanya bertahan melewati perubahan produk dan setiap alat berbicara SQL. Tambahkan platform backend di atasnya jika Anda juga menginginkan autentikasi, penyimpanan, dan API tanpa membangunnya sendiri."
+    },
+    "sqlOrNosql": {
+      "question": "Sebaiknya startup memakai SQL atau NoSQL?",
+      "answer": "Mulailah dengan SQL, kecuali data Anda memang berbentuk dokumen atau Anda bergantung pada sinkronisasi mobile offline. Data relasional, pelaporan, dan migrasi lebih mudah dengan SQL, dan Anda tetap bisa menyimpan JSON di bagian yang butuh fleksibilitas."
+    },
+    "worthIt": {
+      "question": "Apakah backend-as-a-service layak dipakai startup tahap awal?",
+      "answer": "Biasanya ya. Autentikasi, penyimpanan file, dan API adalah pekerjaan yang sama untuk setiap produk, dan BaaS memungkinkan tim kecil merilisnya dalam hitungan hari. Sebelum berkomitmen, periksa seberapa sulit untuk pindah: data SQL standar dan opsi self-hosting menjaga biaya itu tetap rendah."
+    },
+    "basefyio": {
+      "question": "Di mana posisi basefyio?",
+      "answer": "basefyio cocok untuk tim yang menginginkan database SQL tersendiri per proyek, stack yang bisa di-self-host, serta pencarian AI dan otomasi bawaan. basefyio lebih baru daripada nama-nama besar, jadi timbang komunitasnya yang lebih kecil terhadap toleransi risiko Anda."
+    }
+  },
+  "next": {
+    "title": "Coba basefyio dengan paket gratis",
+    "text": "Buat proyek dan dapatkan database, autentikasi, penyimpanan, dan REST API.",
+    "action": "Mulai proyek"
+  }
+}

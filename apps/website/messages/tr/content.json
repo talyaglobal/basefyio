@@ -128,7 +128,13 @@
       "start": "Ürününüze en yakın kullanım alanından başlayın, ardından dokümanlara giden bağlantılarını izleyin."
     },
     "usesLabel": "Kullandığı özellikler",
-    "uses": "Kullanılanlar:"
+    "uses": "Kullanılanlar:",
+    "capability": {
+      "database": "Veritabanı",
+      "auth": "Kimlik doğrulama",
+      "storage": "Depolama",
+      "restApi": "REST API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "Maddeler, kavramın basefyio'da nasıl karşınıza çıktığını ve geçerli olduğu yerlerde varsayılan plan limitlerini de gösterir.",
       "browse": "Aşağıdan alfabetik olarak göz atın ya da herhangi bir maddenin altındaki ilgili terimleri izleyin."
     }
-  }
+  },
+  "planLine": "Free plan: {freePrice}, {freeProjects, plural, one {# proje} other {# proje}}, {freeMembers, plural, one {# ekip üyesi} other {# ekip üyesi}}, {freeDatabaseGb, number} GB veritabanı, {freeStorageGb, number} GB dosya depolama, ayda {freeRequests, plural, one {# API isteği} other {# API isteği}} ve {freeUsers, plural, one {# aylık aktif kullanıcı} other {# aylık aktif kullanıcı}}; limitler organizasyon başına uygulanır. Ücretli planlar aylık {proPrice} fiyatından başlar (Pro, lansman fiyatı)."
 }

@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "{tab} 页面",
-    "allPages": "文档页面"
+    "allPages": "文档页面",
+    "tabs": {
+      "guides": "指南",
+      "reference": "参考",
+      "selfHosting": "自托管"
+    },
+    "groups": {
+      "firstSteps": "入门",
+      "database": "数据库",
+      "documents": "文档存储",
+      "auth": "认证",
+      "storage": "存储",
+      "realtime": "实时",
+      "aiAndVectors": "AI 与向量",
+      "flows": "流程",
+      "functions": "函数",
+      "functionsGuides": "函数指南",
+      "platform": "平台",
+      "security": "安全",
+      "troubleshooting": "故障排查",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "客户端与工具",
+      "selfHosting": "自托管"
+    }
   },
   "drawer": {
     "open": "页面",
@@ -64,5 +87,32 @@
     "no": "否",
     "noSecrets": "此模板不需要任何密钥。",
     "authMode": "认证模式：<code>{mode}</code>。从模板创建函数，设置所需密钥，然后部署："
+  },
+  "plans": {
+    "perMonth": "每月 {price}",
+    "enterprise": "Enterprise（起始限额）",
+    "rows": {
+      "price": "每月价格",
+      "projects": "项目数",
+      "databaseSize": "数据库大小",
+      "fileStorage": "文件存储",
+      "members": "团队成员",
+      "bandwidth": "每月带宽（出站流量）",
+      "apiRequests": "每月 API 请求数",
+      "activeUsers": "月活跃用户",
+      "backups": "每日数据库备份",
+      "support": "支持",
+      "compute": "计算资源",
+      "embeddings": "使用平台密钥的向量嵌入"
+    },
+    "values": {
+      "proPrice": "{price}（首发优惠价；标准价 {regular}）",
+      "enterprisePrice": "{price} 起（首发优惠价；标准起价 {regular}）",
+      "noLimit": "不限",
+      "included": "包含",
+      "priority": "优先",
+      "shared": "共享",
+      "embeddings": "{tokens} 令牌 / 项目 / 天"
+    }
   }
 }

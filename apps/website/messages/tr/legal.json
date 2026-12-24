@@ -1,0 +1,385 @@
+{
+  "updated": "Son güncelleme: {date}",
+  "binding": "Bu, bilgilendirme amacıyla sunulan bir çeviridir. Bağlayıcı olan İngilizce metindir; okumak için dil menüsünden English seçeneğini seçin.",
+  "privacy": {
+    "meta": {
+      "title": "Gizlilik Politikası",
+      "description": "basefyio'nun kişisel verileri nasıl topladığı, kullandığı, sakladığı ve koruduğu ve bilgileriniz üzerindeki haklarınız."
+    },
+    "intro": {
+      "text": "Bu Gizlilik Politikası, Talya Smart tarafından işletilen basefyio'nun (“basefyio”, “biz”) web sitemizi, panelimizi, API'lerimizi, SDK'mızı ve CLI'ımızı (birlikte “Hizmet”) kullandığınızda kişisel verileri nasıl işlediğini açıklar. Hesap verileriniz bakımından <strong>veri sorumlusu</strong>, projelerinizde sakladığınız son kullanıcı verileri bakımından <strong>veri işleyen</strong> sıfatıyla hareket ederiz."
+    },
+    "collect": {
+      "title": "1. Topladığımız veriler",
+      "item1": "<strong>Hesap verileri:</strong> ad, e-posta, parola (kimlik sağlayıcımız aracılığıyla hash'lenmiş olarak saklanır) ve ekip üyeliği. Google veya GitHub ile giriş yaparsanız, o sağlayıcının bizimle paylaştığı ad ve e-posta adresini alırız.",
+      "item2": "<strong>Faturalandırma verileri:</strong> plan, abonelik durumu ve faturalar. Kart bilgileri doğrudan ödeme kuruluşlarımız (ödeme şeklinize göre Stripe, PayPal ve payfyio) tarafından işlenir ve sunucularımızda hiçbir zaman saklanmaz.",
+      "item3": "<strong>Proje verileri:</strong> projelerinizde oluşturduğunuz veritabanları, dosyalar, kimlik doğrulama kullanıcıları ve diğer içerikler.",
+      "item4": "<strong>Kullanım verileri ve teknik veriler:</strong> Hizmet'i işletmek ve güvenliğini sağlamak için gereken günlük kayıtları, IP adresi, cihaz/tarayıcı bilgileri ve denetim olayları."
+    },
+    "use": {
+      "title": "2. Verileri nasıl kullanıyoruz",
+      "item1": "Hizmet'i ve projelerinizi sunmak, sürdürmek ve güvenliğini sağlamak.",
+      "item2": "Ödemeleri işlemek ve abonelikleri yönetmek.",
+      "item3": "Hizmet, güvenlik ve hesap bildirimlerini iletmek.",
+      "item4": "Kötüye kullanımı, dolandırıcılığı ve güvenlik olaylarını tespit etmek, önlemek ve araştırmak.",
+      "item5": "Yasal yükümlülüklere uymak."
+    },
+    "bases": {
+      "title": "3. Hukuki sebepler",
+      "text": "Kişisel verileri; sizinle yaptığımız sözleşmeyi ifa etmek, güvenli bir hizmet işletme yönündeki meşru menfaatlerimizi gözetmek, yasal yükümlülüklere uymak ve gerektiği hallerde rızanıza dayanarak işleriz."
+    },
+    "processors": {
+      "title": "4. Alt veri işleyenler",
+      "text": "Sınırlı sayıda altyapı ve hizmet sağlayıcıdan yararlanıyoruz. Bunlar verileri yalnızca Hizmet'in sunulması için gerektiği ölçüde işler:",
+      "item1": "<strong>Ödemeler:</strong> Stripe, PayPal ve payfyio.",
+      "item2": "<strong>Kayıt sırasında insan doğrulaması:</strong> Cloudflare Turnstile.",
+      "item3": "<strong>Web sitesinin ve panelin önündeki ağ:</strong> Cloudflare.",
+      "item4": "<strong>Sosyal hesapla giriş:</strong> Google ve GitHub, yalnızca bunları seçerseniz.",
+      "item5": "<strong>İşlemsel e-posta:</strong> e-posta sağlayıcımız tsmartSend.",
+      "item6": "<strong>Barındırma:</strong> Hetzner.",
+      "item7": "<strong>Veritabanı yedekleri:</strong> Cloudflare (R2 depolama).",
+      "item8": "<strong>Yapay zekâ özellikleri:</strong> Anthropic, OpenAI ve Google (Gemini), yalnızca bunlar üzerinde çalışan bir yapay zekâ özelliğini kullanırsanız.",
+      "item9": "<strong>Web sitesi analitiği:</strong> Google Analytics ve DataFast.",
+      "text2": "Her birinin amacı ve aldığı verilerle birlikte güncel liste <subprocessors>alt veri işleyenler sayfasındadır</subprocessors>."
+    },
+    "analytics": {
+      "title": "Analitik ve yapay zekâ sağlayıcıları",
+      "text": "Web sitemiz ziyaretleri ölçmek için Google Analytics ve DataFast kullanır; bu araçlar tarayıcınızda çerez veya benzeri tanımlayıcılar oluşturur. Yalnızca kabul ederseniz yüklenirler; tarayıcısının saat dilimi Amerika Birleşik Devletleri'nde olan ziyaretçiler bunun istisnasıdır: onlar için siz kapatana kadar yüklenirler. Saat dilimi tanınmayan bir tarayıcıya herkes gibi sorulur. Global Privacy Control sinyaline her yerde uyarız. Seçiminizi istediğiniz zaman değiştirebilirsiniz: <cookieSettings></cookieSettings>. Bir yapay zekâ özelliğini kullandığınızda, ona gönderdiğiniz içerik bir yapay zekâ modeli sağlayıcısı (özelliğe göre Anthropic, OpenAI veya Google Gemini) tarafından işlenir."
+    },
+    "storage": {
+      "title": "Çerezler ve depolama",
+      "text": "Web sitesinin ve panelin tarayıcınızda tuttukları. Yalnızca analitik satırları isteğe bağlıdır; diğerleri girişinizi sağlamak, bir seçiminizi hatırlamak veya sayfayı çalıştırmak için gereklidir.",
+      "text2": "Web sitesi, dil menüsünden seçtiğiniz dilde açılır. Bir seçim yapmadıysanız dili önce bağlantınızın geldiği ülkeye, ardından tarayıcınızın diline göre belirler. Ülke bilgisi yalnızca o istek için kullanılır ve saklanmaz.",
+      "columns": {
+        "name": "Ad",
+        "kind": "Tür",
+        "purpose": "Amaç",
+        "consent": "Rıza gerekir mi"
+      },
+      "caption": "Çerezler ve tarayıcı depolaması",
+      "no": "Hayır",
+      "yesOutsideUs": "Evet, saat diliminin Amerika Birleşik Devletleri'nde olduğu durumlar hariç",
+      "rows": {
+        "analyticsConsent": {
+          "kind": "Yerel depolama, web sitesi",
+          "purpose": "Analitik seçiminiz (izin verildi veya reddedildi). Siz silene kadar tutulur."
+        },
+        "theme": {
+          "kind": "Yerel depolama, web sitesi",
+          "purpose": "Renk temanız (sistem, açık veya koyu)."
+        },
+        "locale": {
+          "kind": "Çerez, web sitesi ve panel",
+          "purpose": "Dil menüsünden seçtiğiniz dil; her sayfa bu dilde açılsın diye bir yıl tutulur."
+        },
+        "siteLocale": {
+          "kind": "Oturum çerezi, web sitesi ve panel",
+          "purpose": "Panele giden bir bağlantıyı izlediğinizde web sitesinin gösterdiği dil; böylece giriş sayfası aynı dilde açılır. Yalnızca dil kodunu içerir ve tarayıcıyı kapattığınızda sona erer."
+        },
+        "tzLocale": {
+          "kind": "Oturum çerezi, panel",
+          "purpose": "Tarayıcınızın saat dilimine uyan dil; yalnızca ne bir seçiminiz ne de tarayıcınızın dili bunu belirlediğinde kullanılır. Tarayıcıyı kapattığınızda sona erer."
+        },
+        "tabs": {
+          "kind": "Yerel depolama, web sitesi",
+          "purpose": "Kod örneklerinde seçtiğiniz sekme; böylece başka yerlerde de aynı sekme açılır."
+        },
+        "careersDraft": {
+          "kind": "Yerel depolama, web sitesi",
+          "purpose": "Başladığınız bir iş başvurusunun taslağı; kaybolmasın diye."
+        },
+        "accessToken": {
+          "kind": "Yerel depolama, panel",
+          "purpose": "Oturumunuzu açık tutar (kısa ömürlü access token)."
+        },
+        "refreshToken": {
+          "kind": "HttpOnly çerez, panel",
+          "purpose": "Oturumunuzu 30 güne kadar yenileyen refresh token. Yalnızca giriş endpoint'lerine gönderilir."
+        },
+        "sessionMarkers": {
+          "kind": "Çerezler, panel",
+          "purpose": "Bir oturumun var olduğunu gösteren işaretler; panel ve web sitesi doğru bağlantıları gösterebilsin diye."
+        },
+        "mobileLogin": {
+          "kind": "Oturum depolaması, panel",
+          "purpose": "Mobil uygulamadan gelen bir giriş isteğinin beklediğini hatırlar; böylece giriş yapınca o isteğe dönülür. Bir sayfa adresi ve bir zaman bilgisi içerir, 15 dakika boyunca kullanılır ve sekmeyle birlikte sona erer."
+        },
+        "turnstile": {
+          "name": "Cloudflare Turnstile",
+          "kind": "Cloudflare tarafından ayarlanır, kayıt formu",
+          "purpose": "Kayıt formunda insanları botlardan ayırır. Cloudflare bunun için kendi tanımlayıcılarını saklayabilir."
+        },
+        "googleAnalytics": {
+          "kind": "Çerezler, Google Analytics",
+          "purpose": "Web sitesindeki ziyaretleri ve sayfaları sayar."
+        },
+        "datafast": {
+          "kind": "Çerezler, DataFast",
+          "purpose": "Web sitesindeki ziyaretleri ve sayfaları sayar."
+        }
+      }
+    },
+    "retention": {
+      "title": "5. Verilerin saklanması",
+      "text": "Hesap ve faturalandırma verilerini hesabınız etkin olduğu sürece ve yasaların gerektirdiği süre boyunca saklarız. Proje verileri siz silene kadar tutulur; silinen projeler kalıcı olarak kaldırılmadan önce kısa süre kurtarılabilir durumda bekletilir. Yedekler düzenli bir takvime göre döndürülür."
+    },
+    "security": {
+      "title": "6. Güvenlik",
+      "text": "Aktarım sırasında şifreleme, erişim denetimleri, her proje için ayrı bir veritabanı ve giriş rolü, isteğe bağlı IP izin listesi ve denetim günlüğü kullanıyoruz. Hiçbir iletim veya saklama yöntemi tamamen güvenli değildir; ancak verilerinizi sektör standardı güvencelerle korumak için çalışıyoruz."
+    },
+    "rights": {
+      "title": "7. Haklarınız",
+      "text": "Bulunduğunuz hukuk alanına bağlı olarak kişisel verilerinize erişme, bunları düzeltme, dışa aktarma, kısıtlama veya silme ve belirli işlemelere itiraz etme hakkınız olabilir. Bu hakları kullanmak için aşağıdaki adresten bize ulaşın."
+    },
+    "transfers": {
+      "title": "8. Uluslararası aktarımlar",
+      "text": "Proje verileri, projenin çalıştığı bölgede saklanır ve kendi inisiyatifimizle başka bir bölgeye taşımayız. Verilerin sınır ötesine aktarıldığı durumlarda, yürürlükteki veri koruma mevzuatına uygun güvenceler uygularız."
+    },
+    "children": {
+      "title": "9. Çocuklar",
+      "text": "Hizmet 16 yaşın altındaki çocuklara yönelik değildir ve onların verilerini bilerek toplamayız."
+    },
+    "changes": {
+      "title": "10. Değişiklikler",
+      "text": "Bu politikayı zaman zaman güncelleyebiliriz. Önemli değişiklikler yukarıdaki “Son güncelleme” tarihine yansıtılır."
+    },
+    "contact": {
+      "title": "11. İletişim",
+      "text": "Sorular ve talepler: <mail>support@talyasmart.com</mail>."
+    },
+    "marketing": {
+      "title": "Pazarlama iletişimi",
+      "text": "Hesap oluşturmak pazarlamaya rıza vermek anlamına gelmez. Kayıt formunda, varsayılan olarak işaretli olmayan, ayrı ve isteğe bağlı bir kutu vardır. Hesap verilerinizi (ad ve e-posta adresi) basefyio ve aynı şirket, yani Talya Smart tarafından işletilen ilgili ürün ve hizmetler hakkında tanıtım iletileri göndermek için yalnızca bu kutuyu işaretlerseniz kullanırız. Bu rızayı ne zaman ve nerede verdiğinizi ve o sırada yürürlükte olan politika sürümünü kaydederiz. Verilerinizi bu amaçla satmayız. Rızanızı istediğiniz zaman bir iletideki abonelikten çıkma seçeneğini kullanarak veya <mail>support@talyasmart.com</mail> adresine yazarak geri alabilirsiniz; rızanın geri alınması daha önceki işlemenin hukuka uygunluğunu etkilemez ve pazarlama niteliği taşımayan hizmet, güvenlik, faturalandırma ve hesap bildirimlerini göndermeye devam ederiz.",
+      "text2": "Bu belge şeffaflık amacıyla sunulmaktadır ve bulunduğunuz hukuk alanına ilişkin hukuki incelemeyi yansıtacak şekilde güncellenebilir."
+    },
+    "regional": {
+      "title": "Bölgeniz",
+      "text": "Bazı bölgeler için ek bilgiler. Tarayıcınızın saat dilimine uyan bildirim sizin için açılır; istediğinizi okuyabilirsiniz.",
+      "gdpr": {
+        "title": "Avrupa Ekonomik Alanı ve Birleşik Krallık (GDPR)",
+        "text": "Hesap verilerinizin veri sorumlusu Talya Smart'tır. GDPR'ın 6(1) maddesi uyarınca şu hukuki sebeplere dayanırız: sizinle yaptığımız sözleşmenin ifası, güvenli bir hizmet işletme yönündeki meşru menfaatlerimiz, yasal yükümlülüklerimiz ve gerektiği hallerde rızanız.",
+        "text2": "Kişisel verilerinize erişmeyi, bunların düzeltilmesini veya silinmesini, işlemenin kısıtlanmasını ve taşınabilir bir kopyasını isteyebilir ve işlemeye itiraz edebilirsiniz. Bir rızayı istediğiniz zaman geri alabilirsiniz; bu, daha önceki işlemeyi etkilemez. Ayrıca veri koruma otoritenize şikâyette bulunma hakkınız da vardır.",
+        "text3": "Bu hakları kullanmak için <mail>support@talyasmart.com</mail> adresine yazın."
+      },
+      "us": {
+        "title": "Kaliforniya dahil Amerika Birleşik Devletleri",
+        "text": "Yukarıda açıklanan amaçlarla tanımlayıcıları (ad, e-posta ve IP adresi gibi), faturalandırma ve abonelik kayıtlarını, web sitemizdeki ve hizmetimizdeki internet etkinliğini ve projelerinizde sakladığınız içeriği toplarız.",
+        "text2": "Eyaletinize bağlı olarak, elimizdeki kişisel bilgileri öğrenmeyi ve bunlara erişmeyi, düzeltilmesini veya silinmesini, taşınabilir bir kopyasını almayı ve satılmasını, paylaşılmasını veya hedefli reklamcılıkta kullanılmasını reddetmeyi isteyebilirsiniz. Kişisel bilgilerinizi para karşılığı satmayız ve bu hakları kullandığınız için size farklı davranmayız.",
+        "text3": "Talepte bulunmak için <mail>support@talyasmart.com</mail> adresine yazın. Kimliğinizi doğrulamamız gerekebilir; yetkili bir temsilci de sizin adınıza hareket edebilir."
+      },
+      "turkiye": {
+        "title": "Türkiye (KVKK)",
+        "text": "Türkiye'deki kişilerin kişisel verileri 6698 sayılı Kanun (KVKK) kapsamında işlenir. Türkçe olan tam metin <kvkk>KVKK Aydınlatma Metni</kvkk> sayfasındadır."
+      }
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "Kullanım Koşulları",
+      "description": "basefyio kullanımınızı düzenleyen koşullar: hesaplar, kabul edilebilir kullanım, faturalandırma, sorumluluk ve fesih."
+    },
+    "intro": {
+      "text": "Bu Kullanım Koşulları (“Koşullar”), Talya Smart tarafından işletilen basefyio'ya (“Hizmet”) erişiminizi ve Hizmet'i kullanımınızı düzenler. Hesap oluşturarak veya Hizmet'i kullanarak bu Koşulları kabul etmiş olursunuz."
+    },
+    "accounts": {
+      "title": "1. Hesaplar",
+      "text": "Doğru bilgi vermek zorundasınız; giriş bilgilerinizin korunmasından ve hesabınız altında gerçekleşen tüm etkinliklerden siz sorumlusunuz. Hizmet'i kullanmak için en az 16 yaşında olmalısınız."
+    },
+    "acceptableUse": {
+      "title": "2. Kabul edilebilir kullanım",
+      "item1": "Yasa dışı, hak ihlali oluşturan veya zararlı içerik veya faaliyet yasaktır.",
+      "item2": "Güvenliği aşmaya, Hizmet'i aksatmaya veya aşırı yüklemeye yönelik girişimler yasaktır.",
+      "item3": "Başkalarının haklarını veya gizliliğini ihlal eden kullanım yasaktır.",
+      "item4": "Sakladığınız verilerden ve kendi son kullanıcılarınızdan gerekli rızaları almaktan siz sorumlusunuz."
+    },
+    "billing": {
+      "title": "3. Planlar ve faturalandırma",
+      "item1": "Ücretli planlar, ABD doları cinsinden sabit aylık fiyatla peşin olarak faturalandırılır ve iptal edilene kadar yinelenir. Fiyatlara uygulanabilir vergiler dahil değildir.",
+      "item2": "Ücretler, kayıtlı ödeme yönteminizden ödeme kuruluşlarımız aracılığıyla tahsil edilir.",
+      "item3": "Daha yüksek bir plana geçiş, mevcut dönemin kullanılmayan kısmı mahsup edilerek (kıstelyevm esasıyla) hemen tahsil edilir.",
+      "item4": "Panel > Faturalandırma bölümünden istediğiniz zaman iptal edebilirsiniz. İptal veya daha ucuz bir plana geçiş, ödenmiş mevcut dönemin sonunda yürürlüğe girer.",
+      "item5": "Bir yenileme ödemesi başarısız olur ve 3 gün sonra hâlâ ödenmemiş olursa, ödeme gerçekleşene kadar organizasyonun hesabı dondurulur.",
+      "item6": "Yasanın gerektirdiği haller dışında ücretler iade edilmez."
+    },
+    "content": {
+      "title": "4. İçeriğiniz",
+      "text": "Sakladığınız veri ve içeriğin mülkiyeti sizde kalır. Hizmet'i sizin adınıza barındırmak ve işletmek için gereken sınırlı hakları bize tanırsınız. Uygun olduğu hallerde kendi yedeklerinizi tutmaktan siz sorumlusunuz."
+    },
+    "availability": {
+      "title": "5. Erişilebilirlik",
+      "text": "Yüksek erişilebilirlik için çaba gösteririz ancak kesintisiz hizmet garanti etmeyiz. Bakım yapabilir ve mümkün olduğu ölçüde makul bir bildirimle özellikleri değiştirebilir veya sonlandırabiliriz."
+    },
+    "termination": {
+      "title": "6. Fesih",
+      "text": "Hizmet'i kullanmayı istediğiniz zaman bırakabilirsiniz. Bu Koşulların ihlali halinde veya Hizmet'i korumak için erişimi askıya alabilir veya sonlandırabiliriz. Fesih üzerine verileriniz makul bir sürenin ardından silinebilir."
+    },
+    "liability": {
+      "title": "7. Garanti reddi ve sorumluluk",
+      "text": "Hizmet, hiçbir türde garanti verilmeksizin “olduğu gibi” sunulur. Yasanın izin verdiği azami ölçüde dolaylı, arızi veya sonuç olarak doğan zararlardan sorumlu değiliz ve toplam sorumluluğumuz, talepten önceki 12 ayda ödediğiniz tutarlarla sınırlıdır."
+    },
+    "changes": {
+      "title": "8. Değişiklikler",
+      "text": "Bu Koşulları güncelleyebiliriz; önemli değişiklikler “Son güncelleme” tarihine yansıtılır. Değişikliklerden sonra kullanmaya devam etmek kabul anlamına gelir."
+    },
+    "contact": {
+      "title": "9. İletişim",
+      "text": "Sorular: <mail>support@talyasmart.com</mail>."
+    },
+    "marketing": {
+      "title": "Pazarlama iletişimi",
+      "text": "Hesap oluşturmak, tek başına tanıtım iletileri almayı kabul ettiğiniz anlamına gelmez. basefyio ve aynı şirket tarafından işletilen ilgili ürün ve hizmetler hakkında tanıtım iletilerini yalnızca kaydolurken ayrı ve isteğe bağlı pazarlama kutusunu işaretlediyseniz göndeririz. Bu rızayı istediğiniz zaman bir iletideki abonelikten çıkma seçeneğini kullanarak veya <mail>support@talyasmart.com</mail> adresine yazarak geri alabilirsiniz. Hizmet, güvenlik, faturalandırma ve hesap bildirimleri pazarlama değildir ve bunları göndermeye devam ederiz.",
+      "text2": "Bu belge şeffaflık amacıyla sunulmaktadır ve bulunduğunuz hukuk alanına ilişkin hukuki incelemeyi yansıtacak şekilde güncellenebilir."
+    }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Alt veri işleyenler",
+      "description": "basefyio adına kişisel veri işleyen hizmet sağlayıcılar: her birinin ne yaptığı ve hangi verileri aldığı."
+    },
+    "text": "Bu sağlayıcılar, Hizmet'i sunmak amacıyla Talya Smart tarafından işletilen basefyio için kişisel veri işler. <privacy>Gizlilik Politikası</privacy>'nda ve <kvkk>KVKK bildirimi</kvkk>'nde adları geçer. Koşullu olarak işaretlenen bir sağlayıcı yalnızca belirtilen durumda veri alır.",
+    "caption": "basefyio için kişisel veri işleyen sağlayıcılar",
+    "columns": {
+      "provider": "Sağlayıcı",
+      "purpose": "Amaç",
+      "data": "Veriler"
+    },
+    "providers": {
+      "stripe": {
+        "name": "Stripe",
+        "purpose": "Kart ödemeleri ve abonelik faturalandırması",
+        "data": "Ad, e-posta adresi, fatura bilgileri, ödeme kartı bilgileri (Stripe'a girilir, tarafımızca saklanmaz), faturalar"
+      },
+      "paypal": {
+        "name": "PayPal",
+        "purpose": "PayPal ile yapılan ödemeler",
+        "data": "Ad, e-posta adresi, sipariş ve ödeme bilgileri (Yalnızca PayPal ile öderseniz.)"
+      },
+      "payfyio": {
+        "name": "payfyio",
+        "purpose": "Yerel ödeme yöntemleri için ödeme işleme",
+        "data": "Sipariş ve ödeme bilgileri, tutar ve para birimi, ödeme durumu (Yalnızca sunduğu bir ödeme yöntemiyle öderseniz.)"
+      },
+      "turnstile": {
+        "name": "Cloudflare (Turnstile)",
+        "purpose": "Kayıt formunda insan doğrulaması",
+        "data": "Doğrulama isteğiyle gönderilen IP adresi ve tarayıcı sinyalleri"
+      },
+      "cloudflareNetwork": {
+        "name": "Cloudflare (ağ)",
+        "purpose": "Web sitesine ve panele giden istekleri taşır ve korur",
+        "data": "basefyio.com, docs.basefyio.com, status.basefyio.com ve app.basefyio.com adreslerinde, geçiş sırasında IP adresi, tarayıcı bilgileri ve isteklerin ve yanıtların içeriği"
+      },
+      "googleSignIn": {
+        "name": "Google (Sign in with Google)",
+        "purpose": "Google hesabıyla giriş yapma veya kaydolma",
+        "data": "Ad, e-posta adresi ve Google'ın girişle paylaştığı profil bilgileri (Yalnızca Google ile girişi seçerseniz.)"
+      },
+      "githubSignIn": {
+        "name": "GitHub (Sign in with GitHub)",
+        "purpose": "GitHub hesabıyla giriş yapma veya kaydolma",
+        "data": "Ad, e-posta adresi ve GitHub'ın girişle paylaştığı profil bilgileri (Yalnızca GitHub ile girişi seçerseniz.)"
+      },
+      "tsmartSend": {
+        "name": "tsmartSend",
+        "purpose": "İşlemsel e-posta: doğrulama kodları, faturalar, hesap ve güvenlik bildirimleri",
+        "data": "E-posta adresi, ad, ileti içeriği"
+      },
+      "hetzner": {
+        "name": "Hetzner",
+        "purpose": "Platform ve projeleri için sunucu barındırma",
+        "data": "Hizmet'in sakladığı tüm veriler, projenin çalıştığı bölgede"
+      },
+      "cloudflareR2": {
+        "name": "Cloudflare (R2 depolama)",
+        "purpose": "Platform veritabanlarının yedeklerini barındırma kümesinin dışında tutar",
+        "data": "PostgreSQL veritabanlarının yedek kopyaları: hesap ve giriş verileri ve proje veritabanlarının içeriği"
+      },
+      "anthropic": {
+        "name": "Anthropic",
+        "purpose": "Yapay zekâ özellikleri için yapay zekâ modeli sağlayıcısı",
+        "data": "Bir yapay zekâ özelliğine gönderdiğiniz içerik (Yalnızca bu sağlayıcı üzerinde çalışan bir yapay zekâ özelliğini kullanırsanız.)"
+      },
+      "openai": {
+        "name": "OpenAI",
+        "purpose": "Yapay zekâ özellikleri için yapay zekâ modeli ve embedding sağlayıcısı",
+        "data": "Bir yapay zekâ özelliğine gönderdiğiniz içerik (Yalnızca bu sağlayıcı üzerinde çalışan bir yapay zekâ özelliğini kullanırsanız.)"
+      },
+      "gemini": {
+        "name": "Google (Gemini)",
+        "purpose": "Yapay zekâ özellikleri için embedding sağlayıcısı",
+        "data": "Bir yapay zekâ özelliğine gönderdiğiniz içerik (Yalnızca bu sağlayıcı üzerinde çalışan bir yapay zekâ özelliğini kullanırsanız.)"
+      },
+      "googleAnalytics": {
+        "name": "Google Analytics",
+        "purpose": "Web sitesi analitiği",
+        "data": "Çerez tanımlayıcısı, ziyaret edilen sayfalar, cihaz ve tarayıcı bilgileri, yaklaşık konum (Yalnızca onayın gerekli olduğu yerlerde analitiği kabul ettikten sonra; Global Privacy Control açıkken asla.)"
+      },
+      "datafast": {
+        "name": "DataFast",
+        "purpose": "Web sitesi analitiği",
+        "data": "Çerez tanımlayıcısı, ziyaret edilen sayfalar, cihaz ve tarayıcı bilgileri (Yalnızca onayın gerekli olduğu yerlerde analitiği kabul ettikten sonra; Global Privacy Control açıkken asla.)"
+      }
+    },
+    "contact": "Sorular: <mail>support@talyasmart.com</mail>."
+  },
+  "careersPrivacy": {
+    "meta": {
+      "title": "Aday aydınlatma metni",
+      "description": "basefyio'da bir pozisyona başvurduğunuzda ne topladığı, neden, ne kadar süre sakladığı ve nasıl düzeltileceği veya sildirileceği. İngilizce bildirimin çevirisi; Türkçe aydınlatma metniyle birlikte."
+    },
+    "intro": {
+      "text": "Sürüm {version}. Bu bildirim basefyio'da bir pozisyona başvuran kişiler için geçerlidir. Bu, İngilizce bildirimin çevirisidir; ardından Türkçe metin, <turkish>Çalışan Adayı Aydınlatma Metni</turkish>, yer alır."
+    },
+    "controller": {
+      "title": "Kim sorumlu",
+      "text": "basefyio'yu geliştiren ve işleten Talya Smart, başvururken bize verdiğiniz kişisel verilerin veri sorumlusudur. Bu bildirimdeki her konuda bize <mail>{email}</mail> adresinden ulaşabilirsiniz; bu, genel <privacy>gizlilik politikamızdaki</privacy> adresle aynıdır."
+    },
+    "data": {
+      "title": "Neler topluyoruz",
+      "text": "Yalnızca başvuru formunun istediklerini, ayrıca her web isteğinin taşıdığı teknik verileri:",
+      "item1": "<strong>Hakkınızda:</strong> ad soyad, e-posta adresi, bulunduğunuz yer ve verirseniz bir telefon numarası.",
+      "item2": "<strong>Çalışmalarınız:</strong> CV'niz (PDF veya DOCX dosyası), verirseniz GitHub, LinkedIn veya web sitenizin bağlantıları, geliştirip gurur duyduğunuz şeyle ilgili yanıtınız ve açık başvuruda üzerinde çalışmak istediğiniz konu.",
+      "item3": "<strong>Pratik bilgiler:</strong> ne zaman başlayabileceğiniz, bize söylemeyi seçtiğiniz başka her şey ve yanıtlarsanız basefyio'yu nereden duyduğunuz.",
+      "item4": "<strong>Seçimleriniz:</strong> bu bildirimi onayladığınız, bildirimin sürümü, zamanı ve aday havuzuna onay verip vermediğiniz.",
+      "item5": "<strong>Teknik veriler:</strong> başvurunun zamanı, tarayıcınızın user-agent metni ve IP adresinizin tek yönlü bir hash'i (gizli bir anahtarla üretilir; dolayısıyla adresin kendisi başvurunuzla birlikte saklanmaz). İnsan doğrulaması açıkken Cloudflare Turnstile, insanları otomatik programlardan ayırmak için tarayıcınızdan sinyaller okur.",
+      "text2": "Şunları istemiyoruz; CV'nize veya yanıtlarınıza da yazmamalısınız: doğum tarihi veya yaş, cinsiyet, medeni durum, fotoğraf, uyruk, askerlik durumu, sağlık bilgisi, din, siyasi görüş, etnik köken, sendika üyeliği, adli sicil kaydı, kimlik numarası veya maaş beklentisi. Bir CV bu tür ayrıntılar içeriyorsa sizi değerlendirirken bunları kullanmayız."
+    },
+    "purposes": {
+      "title": "Neden ve hangi hukuki sebeple kullanıyoruz",
+      "item1": "<strong>Başvurunuzu değerlendirmek ve bu konuda sizinle iletişim kurmak için</strong> (okumak, sizinle görüşmek, örnek bir çalışma vermek, kararımızı bildirmek). Hukuki sebep: olası bir sözleşmeden önce talebiniz üzerine adım atılması ve adil bir işe alım süreci yürütme yönündeki meşru menfaatimiz.",
+      "item2": "<strong>Formu kötüye kullanımdan korumak için</strong> (adres başına limitler, insan doğrulaması, gizli alan). Hukuki sebep: hizmeti güvenli tutma yönündeki meşru menfaatimiz.",
+      "item3": "<strong>Başvurunuzu ileride açılacak pozisyonlar için saklamak amacıyla</strong>, yalnızca aday havuzu kutusunu işaretlerseniz. Hukuki sebep: istediğiniz zaman geri alabileceğiniz rızanız.",
+      "text": "Adayları elemek veya sıralamak için otomatik karar verme kullanmıyoruz ve verilerinizi satmıyoruz."
+    },
+    "recipients": {
+      "title": "Kimler görür",
+      "text": "basefyio'da işe alımda görev alan kişiler başvurunuzu okuyabilir ve CV'nizi açabilir. Hizmet sağlayıcılarımız verileri bizim adımıza sözleşme kapsamında işler: uygulamayı barındıran ve CV dosyasını saklayan sağlayıcı, e-posta gönderen sağlayıcı (size bir onay gönderir ve ekibimize bir başvuru geldiğini bildiririz; CV hiçbir zaman eklenmez) ve insan doğrulaması için Cloudflare. Verilerinizi başkalarıyla yalnızca yasa gerektirdiğinde paylaşırız."
+    },
+    "where": {
+      "title": "Nerede saklanır",
+      "text": "Başvurular ve CV dosyaları, uygulamayı barındırdığımız bölgede, herkese açık olmayan özel bir depolama alanında saklanır. O bölgenin dışından başvurursanız verileriniz işlenmek üzere oraya gönderilir. Türkiye'den başvuruyorsanız bu aktarımın nasıl karşılandığı için aşağıdaki Türkçe metne bakın."
+    },
+    "retention": {
+      "title": "Ne kadar süre saklıyoruz",
+      "item1": "<strong>Olumsuz sonuçlanan başvurular:</strong> başvurudan 180 gün sonra silinir.",
+      "item2": "<strong>Aday havuzu rızanız varsa:</strong> başvurudan sonra en fazla 24 ay saklanır, ardından silinir. Rızayı daha önce geri alabilirsiniz; bu durumda başvuruyu sileriz.",
+      "item3": "<strong>Sizi işe alırsak:</strong> başvuru, kendi aydınlatma metni olan özlük kayıtlarınızın parçası olur."
+    },
+    "rights": {
+      "title": "Haklarınız",
+      "text": "Hakkınızda tuttuğumuz verileri size göstermemizi, düzeltmemizi, silmemizi, kullanımını kısıtlamamızı veya taşınabilir bir biçimde size geri vermemizi isteyebilirsiniz. Meşru menfaatimize dayanan işlemeye itiraz edebilir ve (aday havuzu için) rızanızı istediğiniz zaman geri alabilirsiniz. <mail>{email}</mail> adresine yazın ve referans kodunuzu belirtin (BF-7K3M9Q gibi görünür); silme talebini 30 gün içinde yerine getiririz. Ayrıca veri koruma otoritenize, Türkiye'deyseniz Kişisel Verileri Koruma Kurumu'na (KVKK) şikâyette bulunabilirsiniz."
+    },
+    "changes": {
+      "title": "Bu bildirimdeki değişiklikler",
+      "text": "Bu bildirimi değiştirdiğimizde sürümünü ve tarihini de değiştiririz. Her başvuru, onayladığınız sürümü saklar."
+    }
+  },
+  "company": {
+    "legalName": "Şirket",
+    "address": "Adres",
+    "registrationNumber": "Sicil numarası",
+    "taxId": "Vergi bilgileri",
+    "registeredEmail": "Kayıtlı e-posta",
+    "phone": "Telefon"
+  }
+}

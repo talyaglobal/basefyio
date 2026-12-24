@@ -128,7 +128,13 @@
       "start": "만들려는 제품과 가장 가까운 활용 사례부터 보고, 문서 링크를 따라가세요."
     },
     "usesLabel": "사용 기능",
-    "uses": "사용 기능:"
+    "uses": "사용 기능:",
+    "capability": {
+      "database": "데이터베이스",
+      "auth": "인증",
+      "storage": "스토리지",
+      "restApi": "REST API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "각 항목에는 해당 개념이 basefyio에서 어떻게 나타나는지도 보여 주며, 해당하는 경우 기본 플랜 한도를 함께 표시합니다.",
       "browse": "아래에서 알파벳순으로 찾아보거나, 각 항목 하단의 관련 용어를 따라가세요."
     }
-  }
+  },
+  "planLine": "Free 플랜: {freePrice}, {freeProjects, plural, other {프로젝트 #개}}, {freeMembers, plural, other {팀 멤버 #명}}, {freeDatabaseGb, number} GB 데이터베이스, {freeStorageGb, number} GB 파일 스토리지, 월 {freeRequests, plural, other {API 요청 #건}}, {freeUsers, plural, other {월간 활성 사용자 #명}}. 한도는 조직별로 적용됩니다. 유료 플랜은 월 {proPrice}부터입니다(Pro, 출시 기념 특가)."
 }

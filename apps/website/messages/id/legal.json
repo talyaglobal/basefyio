@@ -1,0 +1,385 @@
+{
+  "updated": "Terakhir diperbarui: {date}",
+  "binding": "Ini adalah terjemahan, disediakan sebagai informasi. Teks bahasa Inggris adalah teks yang mengikat; pilih English di menu bahasa untuk membacanya.",
+  "privacy": {
+    "meta": {
+      "title": "Kebijakan Privasi",
+      "description": "Cara basefyio mengumpulkan, menggunakan, menyimpan, dan melindungi data pribadi, serta hak Anda atas informasi Anda."
+    },
+    "intro": {
+      "text": "Kebijakan Privasi ini menjelaskan bagaimana basefyio (\"basefyio\", \"kami\"), yang dioperasikan oleh Talya Smart, menangani data pribadi ketika Anda menggunakan situs web, dashboard, API, SDK, dan CLI kami (secara bersama-sama, \"Layanan\"). Kami bertindak sebagai <strong>pengendali data</strong> untuk data akun Anda dan sebagai <strong>pemroses data</strong> untuk data pengguna akhir yang Anda simpan di proyek Anda."
+    },
+    "collect": {
+      "title": "1. Data yang kami kumpulkan",
+      "item1": "<strong>Data akun:</strong> nama, email, kata sandi (disimpan dalam bentuk hash melalui penyedia identitas kami), dan keanggotaan tim. Jika Anda masuk dengan Google atau GitHub, kami menerima nama dan alamat email yang dibagikan penyedia tersebut kepada kami.",
+      "item2": "<strong>Data penagihan:</strong> paket, status langganan, dan tagihan. Detail kartu ditangani langsung oleh pemroses pembayaran kami (Stripe, PayPal, dan payfyio, tergantung cara Anda membayar) dan tidak pernah disimpan di server kami.",
+      "item3": "<strong>Data proyek:</strong> database, file, pengguna autentikasi, dan konten lain yang Anda buat di proyek Anda.",
+      "item4": "<strong>Data pemakaian & teknis:</strong> catatan log, alamat IP, informasi perangkat/browser, dan peristiwa audit yang diperlukan untuk menjalankan dan mengamankan Layanan."
+    },
+    "use": {
+      "title": "2. Cara kami menggunakan data",
+      "item1": "Untuk menyediakan, memelihara, dan mengamankan Layanan serta proyek Anda.",
+      "item2": "Untuk memproses pembayaran dan mengelola langganan.",
+      "item3": "Untuk menyampaikan pemberitahuan layanan, keamanan, dan akun.",
+      "item4": "Untuk mendeteksi, mencegah, dan menyelidiki penyalahgunaan, penipuan, dan insiden keamanan.",
+      "item5": "Untuk mematuhi kewajiban hukum."
+    },
+    "bases": {
+      "title": "3. Dasar hukum",
+      "text": "Kami memproses data pribadi untuk melaksanakan kontrak kami dengan Anda, untuk mengejar kepentingan yang sah kami dalam menjalankan layanan yang aman, untuk mematuhi kewajiban hukum, dan — jika diwajibkan — berdasarkan persetujuan Anda."
+    },
+    "processors": {
+      "title": "4. Sub-pemroses",
+      "text": "Kami mengandalkan sejumlah terbatas penyedia infrastruktur dan layanan. Mereka memproses data hanya sebatas yang diperlukan untuk menyediakan Layanan:",
+      "item1": "<strong>Pembayaran:</strong> Stripe, PayPal, dan payfyio.",
+      "item2": "<strong>Verifikasi manusia saat pendaftaran:</strong> Cloudflare Turnstile.",
+      "item3": "<strong>Jaringan di depan situs web dan dashboard:</strong> Cloudflare.",
+      "item4": "<strong>Masuk dengan akun sosial:</strong> Google dan GitHub, hanya jika Anda memilihnya.",
+      "item5": "<strong>Email transaksional:</strong> penyedia email kami, tsmartSend.",
+      "item6": "<strong>Hosting:</strong> Hetzner.",
+      "item7": "<strong>Backup database:</strong> Cloudflare (penyimpanan R2).",
+      "item8": "<strong>Fitur AI:</strong> Anthropic, OpenAI, dan Google (Gemini), hanya jika Anda menggunakan fitur AI yang berjalan pada mereka.",
+      "item9": "<strong>Analitik situs web:</strong> Google Analytics dan DataFast.",
+      "text2": "Daftar terkini, beserta tujuan dan data masing-masing, ada di <subprocessors>halaman sub-pemroses</subprocessors>."
+    },
+    "analytics": {
+      "title": "Penyedia analitik dan AI",
+      "text": "Situs web kami menggunakan Google Analytics dan DataFast untuk mengukur kunjungan; alat-alat ini memasang cookie atau pengenal serupa di browser Anda. Keduanya dimuat hanya jika Anda menerimanya, kecuali bagi pengunjung yang zona waktu browsernya berada di Amerika Serikat, di mana keduanya dimuat sampai Anda mematikannya. Browser dengan zona waktu yang tidak dikenali ditanya seperti orang lain. Kami menghormati Global Privacy Control di mana pun. Anda dapat mengubah pilihan Anda kapan saja: <cookieSettings></cookieSettings>. Ketika Anda menggunakan fitur AI, konten yang Anda kirim kepadanya diproses oleh penyedia model AI (Anthropic, OpenAI, atau Google Gemini, tergantung fiturnya)."
+    },
+    "storage": {
+      "title": "Cookie dan penyimpanan",
+      "text": "Apa yang disimpan situs web dan dashboard di browser Anda. Hanya baris analitik yang opsional; yang lain diperlukan agar Anda bisa masuk, mengingat suatu pilihan, atau menjalankan halaman.",
+      "text2": "Situs web terbuka dalam bahasa yang Anda pilih di menu bahasa. Jika Anda belum memilih, situs memilih bahasa berdasarkan negara asal koneksi Anda, lalu berdasarkan bahasa browser Anda. Negara tersebut hanya digunakan untuk request itu dan tidak disimpan.",
+      "columns": {
+        "name": "Nama",
+        "kind": "Jenis",
+        "purpose": "Tujuan",
+        "consent": "Memerlukan persetujuan"
+      },
+      "caption": "Cookie dan penyimpanan browser",
+      "no": "Tidak",
+      "yesOutsideUs": "Ya, kecuali jika zona waktunya berada di Amerika Serikat",
+      "rows": {
+        "analyticsConsent": {
+          "kind": "Penyimpanan lokal, situs web",
+          "purpose": "Pilihan analitik Anda (diterima atau ditolak). Disimpan sampai Anda menghapusnya."
+        },
+        "theme": {
+          "kind": "Penyimpanan lokal, situs web",
+          "purpose": "Tema warna Anda (sistem, terang, atau gelap)."
+        },
+        "locale": {
+          "kind": "Cookie, situs web dan dashboard",
+          "purpose": "Bahasa yang Anda pilih di menu bahasa, disimpan selama satu tahun agar setiap halaman terbuka dalam bahasa itu."
+        },
+        "siteLocale": {
+          "kind": "Cookie sesi, situs web dan dashboard",
+          "purpose": "Bahasa yang sedang ditampilkan situs web saat Anda mengikuti tautan ke dashboard, agar halaman masuk terbuka dalam bahasa yang sama. Isinya hanya kode bahasa dan berakhir saat Anda menutup browser."
+        },
+        "tzLocale": {
+          "kind": "Cookie sesi, dashboard",
+          "purpose": "Bahasa yang sesuai dengan zona waktu browser Anda, digunakan hanya jika pilihan Anda maupun bahasa browser Anda tidak menentukannya. Berakhir saat Anda menutup browser."
+        },
+        "tabs": {
+          "kind": "Penyimpanan lokal, situs web",
+          "purpose": "Tab yang Anda pilih pada contoh kode, agar tab yang sama terbuka di tempat lain."
+        },
+        "careersDraft": {
+          "kind": "Penyimpanan lokal, situs web",
+          "purpose": "Draf lamaran kerja yang sudah Anda mulai, agar tidak hilang."
+        },
+        "accessToken": {
+          "kind": "Penyimpanan lokal, dashboard",
+          "purpose": "Menjaga Anda tetap masuk (access token berumur pendek)."
+        },
+        "refreshToken": {
+          "kind": "Cookie HttpOnly, dashboard",
+          "purpose": "Refresh token yang memperbarui sesi Anda, hingga 30 hari. Hanya dikirim ke endpoint masuk."
+        },
+        "sessionMarkers": {
+          "kind": "Cookie, dashboard",
+          "purpose": "Penanda bahwa ada sesi, agar dashboard dan situs web dapat menampilkan tautan yang tepat."
+        },
+        "mobileLogin": {
+          "kind": "Penyimpanan sesi, dashboard",
+          "purpose": "Mengingat bahwa ada request masuk dari aplikasi mobile yang sedang menunggu, sehingga proses masuk kembali ke aplikasi itu. Isinya alamat halaman dan waktu, digunakan selama 15 menit, dan berakhir bersama tab."
+        },
+        "turnstile": {
+          "name": "Cloudflare Turnstile",
+          "kind": "Dipasang oleh Cloudflare, formulir pendaftaran",
+          "purpose": "Membedakan manusia dari bot pada formulir pendaftaran. Cloudflare dapat menyimpan pengenalnya sendiri untuk ini."
+        },
+        "googleAnalytics": {
+          "kind": "Cookie, Google Analytics",
+          "purpose": "Menghitung kunjungan dan halaman di situs web."
+        },
+        "datafast": {
+          "kind": "Cookie, DataFast",
+          "purpose": "Menghitung kunjungan dan halaman di situs web."
+        }
+      }
+    },
+    "retention": {
+      "title": "5. Retensi data",
+      "text": "Kami menyimpan data akun dan penagihan selama akun Anda aktif dan sebagaimana diwajibkan oleh hukum. Data proyek disimpan sampai Anda menghapusnya; proyek yang dihapus ditahan sebentar dalam keadaan yang masih bisa dipulihkan sebelum dihapus permanen. Backup dirotasi menurut jadwal rutin."
+    },
+    "security": {
+      "title": "6. Keamanan",
+      "text": "Kami menggunakan enkripsi saat transit, kontrol akses, database dan role login terpisah untuk setiap proyek, daftar IP yang diizinkan (opsional), dan log audit. Tidak ada metode pengiriman atau penyimpanan yang sepenuhnya aman, tetapi kami berupaya melindungi data Anda dengan pengamanan standar industri."
+    },
+    "rights": {
+      "title": "7. Hak Anda",
+      "text": "Tergantung yurisdiksi Anda, Anda mungkin berhak mengakses, memperbaiki, mengekspor, membatasi, atau menghapus data pribadi Anda, serta mengajukan keberatan atas pemrosesan tertentu. Untuk menggunakan hak ini, hubungi kami di alamat di bawah."
+    },
+    "transfers": {
+      "title": "8. Transfer internasional",
+      "text": "Data proyek disimpan di region tempat proyek berjalan, dan kami tidak memindahkannya ke region lain atas kemauan kami sendiri. Jika data ditransfer lintas negara, kami menerapkan pengamanan yang sesuai dengan undang-undang perlindungan data yang berlaku."
+    },
+    "children": {
+      "title": "9. Anak-anak",
+      "text": "Layanan ini tidak ditujukan untuk anak di bawah 16 tahun, dan kami tidak dengan sengaja mengumpulkan data mereka."
+    },
+    "changes": {
+      "title": "10. Perubahan",
+      "text": "Kami dapat memperbarui kebijakan ini dari waktu ke waktu. Perubahan material akan tercermin pada tanggal \"Terakhir diperbarui\" di atas."
+    },
+    "contact": {
+      "title": "11. Kontak",
+      "text": "Pertanyaan atau permintaan: <mail>support@talyasmart.com</mail>."
+    },
+    "marketing": {
+      "title": "Komunikasi pemasaran",
+      "text": "Membuat akun bukanlah persetujuan untuk pemasaran. Formulir pendaftaran memiliki kotak terpisah dan opsional yang secara bawaan tidak dicentang. Hanya jika Anda mencentangnya, kami menggunakan data akun Anda (nama dan alamat email) untuk mengirimi Anda komunikasi promosi tentang basefyio serta tentang produk dan layanan terkait yang dioperasikan perusahaan yang sama, Talya Smart. Kami mencatat kapan Anda memberikan persetujuan tersebut, di mana Anda memberikannya, dan versi kebijakan yang berlaku saat itu. Kami tidak menjual data Anda untuk tujuan ini. Anda dapat menarik persetujuan kapan saja dengan menggunakan opsi berhenti berlangganan di dalam pesan atau dengan menulis ke <mail>support@talyasmart.com</mail>; penarikan persetujuan tidak memengaruhi keabsahan pemrosesan sebelumnya, dan kami akan tetap mengirim pemberitahuan layanan, keamanan, penagihan, dan akun, yang bukan pemasaran.",
+      "text2": "Dokumen ini disediakan demi transparansi dan dapat diperbarui untuk mencerminkan tinjauan hukum bagi yurisdiksi Anda."
+    },
+    "regional": {
+      "title": "Wilayah Anda",
+      "text": "Informasi tambahan untuk beberapa wilayah. Pemberitahuan yang sesuai dengan zona waktu browser Anda dibuka untuk Anda; Anda dapat membaca yang mana pun.",
+      "gdpr": {
+        "title": "Wilayah Ekonomi Eropa dan Britania Raya (GDPR)",
+        "text": "Talya Smart adalah pengendali data akun Anda. Kami mengandalkan dasar hukum berikut menurut Pasal 6(1) GDPR: pelaksanaan kontrak kami dengan Anda, kepentingan yang sah kami dalam menjalankan layanan yang aman, kewajiban hukum kami dan, jika diwajibkan, persetujuan Anda.",
+        "text2": "Anda dapat meminta akses ke data pribadi Anda, perbaikan atau penghapusannya, pembatasan pemrosesan, dan salinan portabel, serta dapat mengajukan keberatan atas pemrosesan. Anda dapat menarik persetujuan kapan saja, yang tidak memengaruhi pemrosesan sebelumnya. Anda juga berhak mengajukan pengaduan kepada otoritas perlindungan data Anda.",
+        "text3": "Untuk menggunakan hak ini, tulis ke <mail>support@talyasmart.com</mail>."
+      },
+      "us": {
+        "title": "Amerika Serikat, termasuk California",
+        "text": "Kami mengumpulkan pengenal (seperti nama, email, dan alamat IP), catatan penagihan dan langganan, aktivitas internet di situs web dan layanan kami, serta konten yang Anda simpan di proyek Anda, untuk tujuan yang dijelaskan di atas.",
+        "text2": "Tergantung negara bagian Anda, Anda dapat meminta untuk mengetahui dan mengakses informasi pribadi yang kami simpan, memperbaiki atau menghapusnya, menerima salinan portabel, serta menolak penjualan, pembagian, atau iklan bertarget atas informasi tersebut. Kami tidak menjual informasi pribadi Anda demi uang, dan kami tidak akan memperlakukan Anda secara berbeda karena menggunakan hak-hak ini.",
+        "text3": "Untuk mengajukan permintaan, tulis ke <mail>support@talyasmart.com</mail>. Kami mungkin perlu memverifikasi identitas Anda, dan agen yang diberi kuasa dapat bertindak atas nama Anda."
+      },
+      "turkiye": {
+        "title": "Türkiye (KVKK)",
+        "text": "Data pribadi orang di Türkiye diproses berdasarkan Undang-Undang No. 6698 (KVKK). Pemberitahuan lengkapnya, dalam bahasa Turki, ada di halaman <kvkk>KVKK Aydınlatma Metni</kvkk>."
+      }
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "Ketentuan Layanan",
+      "description": "Ketentuan yang mengatur penggunaan basefyio oleh Anda — akun, penggunaan yang dapat diterima, penagihan, tanggung jawab, dan pengakhiran."
+    },
+    "intro": {
+      "text": "Ketentuan Layanan ini (\"Ketentuan\") mengatur akses dan penggunaan Anda atas basefyio (\"Layanan\"), yang dioperasikan oleh Talya Smart. Dengan membuat akun atau menggunakan Layanan, Anda menyetujui Ketentuan ini."
+    },
+    "accounts": {
+      "title": "1. Akun",
+      "text": "Anda wajib memberikan informasi yang akurat dan bertanggung jawab menjaga kredensial Anda serta atas semua aktivitas di bawah akun Anda. Anda harus berusia minimal 16 tahun untuk menggunakan Layanan."
+    },
+    "acceptableUse": {
+      "title": "2. Penggunaan yang dapat diterima",
+      "item1": "Dilarang ada konten atau aktivitas yang ilegal, melanggar hak, atau berbahaya.",
+      "item2": "Dilarang mencoba membobol keamanan, mengganggu, atau membebani Layanan secara berlebihan.",
+      "item3": "Dilarang menggunakan dengan cara yang melanggar hak atau privasi orang lain.",
+      "item4": "Anda bertanggung jawab atas data yang Anda simpan dan untuk memperoleh persetujuan apa pun yang diperlukan dari pengguna akhir Anda sendiri."
+    },
+    "billing": {
+      "title": "3. Paket & penagihan",
+      "item1": "Paket berbayar ditagih di muka, dengan harga bulanan tetap dalam dolar AS, secara berulang sampai dibatalkan. Harga belum termasuk pajak yang berlaku.",
+      "item2": "Biaya dibebankan ke metode pembayaran Anda yang tersimpan melalui pemroses pembayaran kami.",
+      "item3": "Pindah ke paket yang lebih tinggi ditagih seketika, dengan kredit untuk bagian periode berjalan yang belum terpakai (pro rata).",
+      "item4": "Anda dapat membatalkan kapan saja di Dashboard > Penagihan. Pembatalan, atau pindah ke paket yang lebih murah, berlaku pada akhir periode yang sudah dibayar.",
+      "item5": "Jika pembayaran perpanjangan gagal dan masih belum dibayar setelah 3 hari, akun organisasi dibekukan sampai pembayaran berhasil.",
+      "item6": "Kecuali diwajibkan oleh hukum, biaya tidak dapat dikembalikan."
+    },
+    "content": {
+      "title": "4. Konten Anda",
+      "text": "Anda tetap memiliki data dan konten yang Anda simpan. Anda memberi kami hak terbatas yang diperlukan untuk meng-host dan mengoperasikan Layanan atas nama Anda. Anda bertanggung jawab menyimpan backup Anda sendiri jika diperlukan."
+    },
+    "availability": {
+      "title": "5. Ketersediaan",
+      "text": "Kami berupaya menjaga ketersediaan tinggi tetapi tidak menjamin layanan tanpa gangguan. Kami dapat melakukan pemeliharaan dan dapat mengubah atau menghentikan fitur dengan pemberitahuan yang wajar jika memungkinkan."
+    },
+    "termination": {
+      "title": "6. Pengakhiran",
+      "text": "Anda dapat berhenti menggunakan Layanan kapan saja. Kami dapat menangguhkan atau mengakhiri akses karena pelanggaran Ketentuan ini atau untuk melindungi Layanan. Setelah pengakhiran, data Anda dapat dihapus setelah jangka waktu yang wajar."
+    },
+    "liability": {
+      "title": "7. Penafian & tanggung jawab",
+      "text": "Layanan disediakan \"sebagaimana adanya\" tanpa jaminan dalam bentuk apa pun. Sejauh diizinkan oleh hukum, kami tidak bertanggung jawab atas kerugian tidak langsung, insidental, atau konsekuensial, dan total tanggung jawab kami dibatasi pada jumlah yang Anda bayarkan dalam 12 bulan sebelum klaim."
+    },
+    "changes": {
+      "title": "8. Perubahan",
+      "text": "Kami dapat memperbarui Ketentuan ini; perubahan material akan tercermin pada tanggal \"Terakhir diperbarui\". Penggunaan yang berlanjut setelah perubahan berarti Anda menerimanya."
+    },
+    "contact": {
+      "title": "9. Kontak",
+      "text": "Pertanyaan: <mail>support@talyasmart.com</mail>."
+    },
+    "marketing": {
+      "title": "Komunikasi pemasaran",
+      "text": "Membuat akun dengan sendirinya tidak berarti Anda setuju menerima komunikasi promosi. Kami mengirim pesan promosi tentang basefyio, serta tentang produk dan layanan terkait yang dioperasikan perusahaan yang sama, hanya jika Anda mencentang kotak pemasaran terpisah dan opsional saat mendaftar. Anda dapat menarik persetujuan itu kapan saja dengan menggunakan opsi berhenti berlangganan di dalam pesan atau dengan menulis ke <mail>support@talyasmart.com</mail>. Pemberitahuan layanan, keamanan, penagihan, dan akun bukan pemasaran dan tetap kami kirim.",
+      "text2": "Dokumen ini disediakan demi transparansi dan dapat diperbarui untuk mencerminkan tinjauan hukum bagi yurisdiksi Anda."
+    }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Sub-pemroses",
+      "description": "Penyedia layanan yang memproses data pribadi atas nama basefyio: apa yang dilakukan masing-masing dan data apa yang diterimanya."
+    },
+    "text": "Penyedia berikut memproses data pribadi untuk basefyio, yang dioperasikan oleh Talya Smart, guna menyediakan Layanan. Mereka disebutkan dalam <privacy>Kebijakan Privasi</privacy> dan <kvkk>pemberitahuan KVKK</kvkk>. Penyedia yang ditandai bersyarat menerima data hanya dalam kasus yang dijelaskan.",
+    "caption": "Penyedia yang memproses data pribadi untuk basefyio",
+    "columns": {
+      "provider": "Penyedia",
+      "purpose": "Tujuan",
+      "data": "Data"
+    },
+    "providers": {
+      "stripe": {
+        "name": "Stripe",
+        "purpose": "Pembayaran kartu dan penagihan langganan",
+        "data": "Nama, alamat email, detail penagihan, detail kartu pembayaran (dimasukkan di Stripe, tidak kami simpan), tagihan"
+      },
+      "paypal": {
+        "name": "PayPal",
+        "purpose": "Pembayaran yang dilakukan dengan PayPal",
+        "data": "Nama, alamat email, detail pesanan dan pembayaran (Hanya jika Anda membayar dengan PayPal.)"
+      },
+      "payfyio": {
+        "name": "payfyio",
+        "purpose": "Pemrosesan pembayaran untuk metode pembayaran lokal",
+        "data": "Detail pesanan dan pembayaran, jumlah dan mata uang, status pembayaran (Hanya jika Anda membayar lewat metode pembayaran yang disediakannya.)"
+      },
+      "turnstile": {
+        "name": "Cloudflare (Turnstile)",
+        "purpose": "Verifikasi manusia pada formulir pendaftaran",
+        "data": "Alamat IP dan sinyal browser yang dikirim bersama tantangan"
+      },
+      "cloudflareNetwork": {
+        "name": "Cloudflare (jaringan)",
+        "purpose": "Meneruskan dan melindungi request ke situs web dan dashboard",
+        "data": "Alamat IP, informasi browser, serta isi request dan jawaban selama melewatinya, di basefyio.com, docs.basefyio.com, status.basefyio.com, dan app.basefyio.com"
+      },
+      "googleSignIn": {
+        "name": "Google (Masuk dengan Google)",
+        "purpose": "Masuk atau mendaftar dengan akun Google",
+        "data": "Nama, alamat email, dan informasi profil yang dibagikan Google saat masuk (Hanya jika Anda memilih masuk dengan Google.)"
+      },
+      "githubSignIn": {
+        "name": "GitHub (Masuk dengan GitHub)",
+        "purpose": "Masuk atau mendaftar dengan akun GitHub",
+        "data": "Nama, alamat email, dan informasi profil yang dibagikan GitHub saat masuk (Hanya jika Anda memilih masuk dengan GitHub.)"
+      },
+      "tsmartSend": {
+        "name": "tsmartSend",
+        "purpose": "Email transaksional: kode verifikasi, tagihan, pemberitahuan akun dan keamanan",
+        "data": "Alamat email, nama, isi pesan"
+      },
+      "hetzner": {
+        "name": "Hetzner",
+        "purpose": "Hosting server untuk platform dan proyek-proyeknya",
+        "data": "Semua data yang disimpan Layanan, di region tempat proyek berjalan"
+      },
+      "cloudflareR2": {
+        "name": "Cloudflare (penyimpanan R2)",
+        "purpose": "Menyimpan backup database platform di luar klaster hosting",
+        "data": "Salinan backup database PostgreSQL: data akun dan data masuk serta isi database proyek"
+      },
+      "anthropic": {
+        "name": "Anthropic",
+        "purpose": "Penyedia model AI untuk fitur AI",
+        "data": "Konten yang Anda kirim ke fitur AI (Hanya jika Anda menggunakan fitur AI yang berjalan pada penyedia ini.)"
+      },
+      "openai": {
+        "name": "OpenAI",
+        "purpose": "Penyedia model AI dan embedding untuk fitur AI",
+        "data": "Konten yang Anda kirim ke fitur AI (Hanya jika Anda menggunakan fitur AI yang berjalan pada penyedia ini.)"
+      },
+      "gemini": {
+        "name": "Google (Gemini)",
+        "purpose": "Penyedia embedding AI untuk fitur AI",
+        "data": "Konten yang Anda kirim ke fitur AI (Hanya jika Anda menggunakan fitur AI yang berjalan pada penyedia ini.)"
+      },
+      "googleAnalytics": {
+        "name": "Google Analytics",
+        "purpose": "Analitik situs web",
+        "data": "Pengenal cookie, halaman yang dikunjungi, informasi perangkat dan browser, perkiraan lokasi (Hanya setelah Anda menerima analitik di tempat yang mewajibkan persetujuan, dan tidak pernah saat Global Privacy Control aktif.)"
+      },
+      "datafast": {
+        "name": "DataFast",
+        "purpose": "Analitik situs web",
+        "data": "Pengenal cookie, halaman yang dikunjungi, informasi perangkat dan browser (Hanya setelah Anda menerima analitik di tempat yang mewajibkan persetujuan, dan tidak pernah saat Global Privacy Control aktif.)"
+      }
+    },
+    "contact": "Pertanyaan: <mail>support@talyasmart.com</mail>."
+  },
+  "careersPrivacy": {
+    "meta": {
+      "title": "Pemberitahuan privasi pelamar",
+      "description": "Apa yang dikumpulkan basefyio saat Anda melamar suatu posisi, mengapa, berapa lama disimpan, dan cara meminta perbaikan atau penghapusannya. Ini adalah terjemahan dari pemberitahuan bahasa Inggris, dengan pemberitahuan bahasa Turki (Çalışan Adayı Aydınlatma Metni)."
+    },
+    "intro": {
+      "text": "Versi {version}. Pemberitahuan ini berlaku bagi orang yang melamar suatu posisi di basefyio. Ini adalah terjemahan dari pemberitahuan bahasa Inggris; pemberitahuan bahasa Turki, <turkish>Çalışan Adayı Aydınlatma Metni</turkish>, ada setelahnya."
+    },
+    "controller": {
+      "title": "Siapa yang bertanggung jawab",
+      "text": "Talya Smart, yang membangun dan mengoperasikan basefyio, adalah pengendali data pribadi yang Anda berikan kepada kami saat melamar. Anda dapat menghubungi kami tentang apa pun dalam pemberitahuan ini di <mail>{email}</mail>, alamat yang sama seperti dalam <privacy>kebijakan privasi</privacy> umum kami."
+    },
+    "data": {
+      "title": "Apa yang kami kumpulkan",
+      "text": "Hanya yang diminta formulir lamaran, ditambah data teknis yang dibawa setiap request web:",
+      "item1": "<strong>Tentang Anda:</strong> nama lengkap, alamat email, lokasi domisili Anda, dan nomor telepon jika Anda memberikannya.",
+      "item2": "<strong>Karya Anda:</strong> CV Anda (file PDF atau DOCX), tautan ke GitHub, LinkedIn, atau situs web Anda jika Anda memberikannya, jawaban Anda tentang apa yang pernah Anda bangun dan banggakan, dan, pada lamaran terbuka, apa yang ingin Anda kerjakan.",
+      "item3": "<strong>Praktis:</strong> kapan Anda bisa mulai, hal lain yang Anda pilih untuk sampaikan, dan dari mana Anda mengetahui basefyio, jika Anda menjawab.",
+      "item4": "<strong>Pilihan Anda:</strong> bahwa Anda telah mengonfirmasi pemberitahuan ini, versinya, waktunya, dan apakah Anda menyetujui talent pool.",
+      "item5": "<strong>Data teknis:</strong> waktu lamaran, teks user-agent browser Anda, dan hash satu arah dari alamat IP Anda (dibuat dengan kunci rahasia, sehingga alamat itu sendiri tidak disimpan bersama lamaran Anda). Ketika verifikasi manusia diaktifkan, Cloudflare Turnstile membaca sinyal dari browser Anda untuk membedakan manusia dari program otomatis.",
+      "text2": "Kami tidak meminta, dan Anda sebaiknya tidak mencantumkan dalam CV atau jawaban Anda: tanggal lahir atau usia, jenis kelamin, status perkawinan, foto, kewarganegaraan, status dinas militer, informasi kesehatan, agama, pandangan politik, asal etnis, keanggotaan serikat pekerja, catatan kriminal, nomor identitas nasional, atau ekspektasi gaji. Jika sebuah CV memuat rincian seperti itu, kami tidak menggunakannya untuk menilai Anda."
+    },
+    "purposes": {
+      "title": "Mengapa kami menggunakannya, dan atas dasar apa",
+      "item1": "<strong>Untuk menilai lamaran Anda dan menghubungi Anda terkait lamaran itu</strong> (membacanya, berbicara dengan Anda, memberikan tes kerja, memberi tahu Anda keputusan kami). Dasar hukum: mengambil langkah atas permintaan Anda sebelum kemungkinan adanya kontrak, dan kepentingan yang sah kami dalam menjalankan proses rekrutmen yang adil.",
+      "item2": "<strong>Untuk melindungi formulir dari penyalahgunaan</strong> (batas per alamat, verifikasi manusia, isian tersembunyi). Dasar hukum: kepentingan yang sah kami dalam menjaga keamanan layanan.",
+      "item3": "<strong>Untuk menyimpan lamaran Anda bagi posisi di masa mendatang</strong>, hanya jika Anda mencentang kotak talent pool. Dasar hukum: persetujuan Anda, yang dapat Anda tarik kapan saja.",
+      "text": "Kami tidak menggunakan pengambilan keputusan otomatis untuk menolak atau memeringkat pelamar, dan kami tidak menjual data Anda."
+    },
+    "recipients": {
+      "title": "Siapa yang melihatnya",
+      "text": "Orang-orang di basefyio yang terlibat dalam rekrutmen dapat membaca lamaran Anda dan membuka CV Anda. Penyedia layanan kami memproses data untuk kami berdasarkan kontrak: penyedia yang meng-host aplikasi dan menyimpan file CV, penyedia yang mengirim email (kami mengirimi Anda konfirmasi dan memberi tahu tim kami bahwa ada lamaran masuk; CV tidak pernah dilampirkan), dan Cloudflare untuk verifikasi manusia. Kami membagikan data Anda kepada pihak lain hanya jika diwajibkan oleh hukum."
+    },
+    "where": {
+      "title": "Di mana data disimpan",
+      "text": "Lamaran dan file CV disimpan di area penyimpanan privat yang tidak terbuka untuk umum, di region tempat kami meng-host aplikasi. Jika Anda melamar dari luar region tersebut, data Anda dikirim ke sana untuk diproses. Jika Anda melamar dari Türkiye, lihat pemberitahuan bahasa Turki di bawah untuk mengetahui bagaimana transfer itu dilindungi."
+    },
+    "retention": {
+      "title": "Berapa lama kami menyimpannya",
+      "item1": "<strong>Lamaran yang tidak berhasil:</strong> dihapus 180 hari setelah lamaran.",
+      "item2": "<strong>Dengan persetujuan talent pool Anda:</strong> disimpan hingga 24 bulan setelah lamaran, lalu dihapus. Anda dapat menarik persetujuan lebih awal dan kami menghapus lamaran tersebut.",
+      "item3": "<strong>Jika kami merekrut Anda:</strong> lamaran menjadi bagian dari catatan kepegawaian Anda, yang memiliki pemberitahuan tersendiri."
+    },
+    "rights": {
+      "title": "Hak Anda",
+      "text": "Anda dapat meminta kami menunjukkan data yang kami simpan tentang Anda, memperbaikinya, menghapusnya, membatasi penggunaannya, atau mengembalikannya kepada Anda dalam bentuk portabel. Anda dapat mengajukan keberatan atas pemrosesan yang bertumpu pada kepentingan yang sah kami, dan menarik persetujuan (untuk talent pool) kapan saja. Tulis ke <mail>{email}</mail> dan cantumkan nomor referensi Anda (bentuknya seperti BF-7K3M9Q); kami memenuhi permintaan penghapusan dalam 30 hari. Anda juga dapat mengajukan pengaduan kepada otoritas perlindungan data Anda, dan jika Anda berada di Türkiye, kepada Otoritas Perlindungan Data Pribadi (KVKK)."
+    },
+    "changes": {
+      "title": "Perubahan atas pemberitahuan ini",
+      "text": "Jika kami mengubah pemberitahuan ini, kami mengubah versi dan tanggalnya. Setiap lamaran menyimpan versi yang Anda konfirmasi."
+    }
+  },
+  "company": {
+    "legalName": "Perusahaan",
+    "address": "Alamat",
+    "registrationNumber": "Nomor registrasi",
+    "taxId": "Detail pajak",
+    "registeredEmail": "Email terdaftar",
+    "phone": "Telepon"
+  }
+}

@@ -128,7 +128,13 @@
       "start": "Mulailah dari use case yang paling dekat dengan produk Anda, lalu ikuti tautannya ke dokumentasi."
     },
     "usesLabel": "Menggunakan",
-    "uses": "Menggunakan:"
+    "uses": "Menggunakan:",
+    "capability": {
+      "database": "Database",
+      "auth": "Autentikasi",
+      "storage": "Penyimpanan",
+      "restApi": "REST API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "Entri juga menunjukkan bagaimana konsep itu muncul di basefyio, beserta batas paket default jika berlaku.",
       "browse": "Telusuri menurut abjad di bawah, atau ikuti istilah terkait di bagian bawah entri mana pun."
     }
-  }
+  },
+  "planLine": "Paket Free: {freePrice}, {freeProjects, plural, other {# proyek}}, {freeMembers, plural, other {# anggota tim}}, database {freeDatabaseGb, number} GB, penyimpanan file {freeStorageGb, number} GB, {freeRequests, plural, other {# request API}} per bulan, dan {freeUsers, plural, other {# pengguna aktif bulanan}}; batas berlaku per organisasi. Paket berbayar mulai dari {proPrice} per bulan (Pro, harga peluncuran)."
 }

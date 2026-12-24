@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "{tab} sayfaları",
-    "allPages": "Dokümantasyon sayfaları"
+    "allPages": "Dokümantasyon sayfaları",
+    "tabs": {
+      "guides": "Rehberler",
+      "reference": "Referans",
+      "selfHosting": "Self-hosting"
+    },
+    "groups": {
+      "firstSteps": "İlk adımlar",
+      "database": "Veritabanı",
+      "documents": "Belgeler",
+      "auth": "Kimlik doğrulama",
+      "storage": "Depolama",
+      "realtime": "Gerçek zamanlı",
+      "aiAndVectors": "Yapay zekâ ve vektörler",
+      "flows": "Akışlar",
+      "functions": "Fonksiyonlar",
+      "functionsGuides": "Fonksiyon rehberleri",
+      "platform": "Platform",
+      "security": "Güvenlik",
+      "troubleshooting": "Sorun giderme",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "İstemciler ve araçlar",
+      "selfHosting": "Self-hosting"
+    }
   },
   "drawer": {
     "open": "Sayfalar",
@@ -64,5 +87,32 @@
     "no": "Hayır",
     "noSecrets": "Bu şablon secret gerektirmez.",
     "authMode": "Kimlik doğrulama modu: <code>{mode}</code>. Fonksiyonu şablondan oluşturun, gerekli secret'ları tanımlayın ve deploy edin:"
+  },
+  "plans": {
+    "perMonth": "aylık {price}",
+    "enterprise": "Enterprise (başlangıç limitleri)",
+    "rows": {
+      "price": "Aylık fiyat",
+      "projects": "Projeler",
+      "databaseSize": "Veritabanı boyutu",
+      "fileStorage": "Dosya depolama",
+      "members": "Ekip üyeleri",
+      "bandwidth": "Aylık bant genişliği (giden trafik)",
+      "apiRequests": "Aylık API isteği",
+      "activeUsers": "Aylık aktif kullanıcı",
+      "backups": "Günlük veritabanı yedekleri",
+      "support": "Destek",
+      "compute": "İşlem gücü",
+      "embeddings": "Platform anahtarıyla embedding"
+    },
+    "values": {
+      "proPrice": "{price} (lansman fiyatı; normal fiyat {regular})",
+      "enterprisePrice": "{price} fiyatından başlar (lansman fiyatı; normal başlangıç fiyatı {regular})",
+      "noLimit": "Limit yok",
+      "included": "Dahil",
+      "priority": "Öncelikli",
+      "shared": "Paylaşımlı",
+      "embeddings": "{tokens} token / proje / gün"
+    }
   }
 }

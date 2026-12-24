@@ -12,11 +12,11 @@
   "faq": "Questions fréquentes",
   "sources": "Sources",
   "englishOnly": "Cette page est disponible uniquement en anglais.",
-  "stack": "Base de données, authentificationentificationentificationentification, stockage et API REST, dans un seul projet.",
+  "stack": "Base de données, authentification, stockage et API REST, dans un seul projet.",
   "blog": {
     "meta": {
       "title": "Backend : guides, tutoriels et notes d’ingénierie",
-      "description": "Guides, tutoriels et notes d’ingénierie pour créer des backends avec basefyio : base de données, authentificationentificationentificationentification, stockage, API REST, SDK et CLI.",
+      "description": "Guides, tutoriels et notes d’ingénierie pour créer des backends avec basefyio : base de données, authentification, stockage, API REST, SDK et CLI.",
       "name": "Blog basefyio"
     },
     "title": "Blog",
@@ -81,7 +81,7 @@
     "related": "À voir aussi",
     "all": "Tous les guides",
     "nextTitle": "Essayez basefyio avec l’offre Free",
-    "nextText": "Créez un projet et obtenez une base de données, l’authentificationentificationentification, le stockage et une API REST."
+    "nextText": "Créez un projet et obtenez une base de données, l’authentification, le stockage et une API REST."
   },
   "integration": {
     "install": "Installation",
@@ -99,25 +99,25 @@
     "pricing": "Voir les <link>tarifs et limites</link>.",
     "inBasefyio": "{term} dans basefyio",
     "nextTitle": "Voyez-le en pratique",
-    "nextText": "basefyio vous donne une base de données, l’authentificationentificationentification, le stockage et une API REST dans un seul projet."
+    "nextText": "basefyio vous donne une base de données, l’authentification, le stockage et une API REST dans un seul projet."
   },
   "useCase": {
     "more": "Autres cas d’usage",
     "nextTitle": "Lancez-vous",
     "nextText": {
-      "saas-applications": "Un backend complet pour votre application SaaS : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet.",
-      "mobile-apps": "Un backend complet pour votre application mobile : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet.",
-      "ecommerce": "Un backend complet pour votre boutique en ligne : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet.",
-      "internal-tools": "Un backend complet pour vos outils internes : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet.",
-      "ai-applications": "Un backend complet pour votre application d’IA : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet.",
-      "realtime-chat": "Un backend complet pour votre application de chat : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet.",
-      "analytics-dashboards": "Un backend complet pour vos tableaux de bord analytiques : base de données, authentificationentificationentificationentification, stockage et API REST dans un seul projet."
+      "saas-applications": "Un backend complet pour votre application SaaS : base de données, authentification, stockage et API REST dans un seul projet.",
+      "mobile-apps": "Un backend complet pour votre application mobile : base de données, authentification, stockage et API REST dans un seul projet.",
+      "ecommerce": "Un backend complet pour votre boutique en ligne : base de données, authentification, stockage et API REST dans un seul projet.",
+      "internal-tools": "Un backend complet pour vos outils internes : base de données, authentification, stockage et API REST dans un seul projet.",
+      "ai-applications": "Un backend complet pour votre application d’IA : base de données, authentification, stockage et API REST dans un seul projet.",
+      "realtime-chat": "Un backend complet pour votre application de chat : base de données, authentification, stockage et API REST dans un seul projet.",
+      "analytics-dashboards": "Un backend complet pour vos tableaux de bord analytiques : base de données, authentification, stockage et API REST dans un seul projet."
     }
   },
   "useCases": {
     "meta": {
       "title": "Cas d’usage",
-      "description": "Ce que les équipes créent avec basefyio : SaaS, backends mobiles, outils internes et plus. Base de données, authentificationentificationentificationentification, stockage et API REST pour tout produit.",
+      "description": "Ce que les équipes créent avec basefyio : SaaS, backends mobiles, outils internes et plus. Base de données, authentification, stockage et API REST pour tout produit.",
       "name": "Cas d’usage de basefyio"
     },
     "windowTitle": "Éditeur de tables · projet d’exemple",
@@ -128,7 +128,13 @@
       "start": "Commencez par le cas d’usage le plus proche de votre produit, puis suivez ses liens vers les docs."
     },
     "usesLabel": "Utilise",
-    "uses": "Utilise :"
+    "uses": "Utilise :",
+    "capability": {
+      "database": "Base de données",
+      "auth": "Authentification",
+      "storage": "Stockage",
+      "restApi": "API REST"
+    }
   },
   "comparisons": {
     "meta": {
@@ -161,7 +167,7 @@
   "integrations": {
     "meta": {
       "title": "Intégrations",
-      "description": "basefyio avec votre stack : Next.js, React, Vue, SvelteKit, React Native, Node.js et plus. Base de données, authentificationentificationentification et stockage via le SDK basefyio-js.",
+      "description": "basefyio avec votre stack : Next.js, React, Vue, SvelteKit, React Native, Node.js et plus. Base de données, authentification et stockage via le SDK basefyio-js.",
       "name": "Intégrations basefyio"
     },
     "windowTitle": "API REST · projet d’exemple",
@@ -185,5 +191,6 @@
       "product": "Les entrées montrent aussi comment la notion apparaît dans basefyio, avec les limites par défaut des offres lorsqu’elles s’appliquent.",
       "browse": "Parcourez la liste alphabétique ci-dessous, ou suivez les termes associés au bas de chaque entrée."
     }
-  }
+  },
+  "planLine": "Offre Free : {freePrice}, {freeProjects, plural, one {# projet} many {# projets} other {# projets}}, {freeMembers, plural, one {# membre de l’équipe} many {# membres de l’équipe} other {# membres de l’équipe}}, {freeDatabaseGb, number} GB de base de données, {freeStorageGb, number} GB de stockage de fichiers, {freeRequests, plural, one {# requête d’API} many {# requêtes d’API} other {# requêtes d’API}} par mois et {freeUsers, plural, one {# utilisateur actif mensuel} many {# utilisateurs actifs mensuels} other {# utilisateurs actifs mensuels}} ; les limites s’appliquent par organisation. Les offres payantes commencent à {proPrice} par mois (Pro, prix de lancement)."
 }

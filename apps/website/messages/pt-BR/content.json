@@ -128,7 +128,13 @@
       "start": "Comece pelo caso de uso mais próximo do seu produto e depois siga os links para a documentação."
     },
     "usesLabel": "Usa",
-    "uses": "Usa:"
+    "uses": "Usa:",
+    "capability": {
+      "database": "Banco de dados",
+      "auth": "Autenticação",
+      "storage": "Armazenamento",
+      "restApi": "API REST"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "Os verbetes também mostram como o conceito aparece no basefyio, com os limites padrão dos planos quando se aplicam.",
       "browse": "Navegue em ordem alfabética abaixo ou siga os termos relacionados no fim de cada verbete."
     }
-  }
+  },
+  "planLine": "Plano Free: {freePrice}, {freeProjects, plural, one {# projeto} many {# de projetos} other {# projetos}}, {freeMembers, plural, one {# membro da equipe} many {# de membros da equipe} other {# membros da equipe}}, banco de dados de {freeDatabaseGb, number} GB, {freeStorageGb, number} GB de armazenamento de arquivos, {freeRequests, plural, one {# requisição de API} many {# de requisições de API} other {# requisições de API}} por mês e {freeUsers, plural, one {# usuário ativo por mês} many {# de usuários ativos por mês} other {# usuários ativos por mês}}; os limites valem por organização. Os planos pagos começam em {proPrice} por mês (Pro, preço de lançamento)."
 }

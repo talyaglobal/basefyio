@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "title": "适合初创公司的最佳后端与数据库",
+    "description": "初创公司如何挑选数据库和后端平台：对比 Supabase、Firebase、Appwrite、PocketBase、Neon 和 basefyio，以及各自适合谁。"
+  },
+  "title": "适合初创公司的最佳数据库与后端",
+  "summary": "初创公司如何挑选数据库和后端平台，以及每个选项适合谁。",
+  "lead": "对大多数初创公司来说，最好的选择是一个托管的 SQL 数据库，外面套一层已经提供身份认证、文件存储和 API 的后端平台。Supabase 是最成熟的选项；Firebase 适合移动优先、使用文档数据的应用；basefyio、Appwrite 和 PocketBase 适合想要自托管的团队。",
+  "written": "最后更新：<time>{date}</time>。本文由 basefyio 团队撰写，阅读关于我们自己的条目时请考虑这一点。",
+  "options": {
+    "title": "选项一览",
+    "caption": "适合初创公司的六个后端选项",
+    "source": "各项目的公开文档，链接见第一列",
+    "columns": {
+      "option": "选项",
+      "bestFor": "最适合",
+      "data": "数据模型",
+      "selfHost": "自托管",
+      "included": "包含内容"
+    },
+    "rows": {
+      "basefyio": {
+        "bestFor": "希望每个项目有独立 SQL 数据库、并可选择自托管的团队",
+        "data": "每个项目独立的 SQL 数据库，外加可选的文档集合",
+        "selfHost": "支持，Docker Compose",
+        "included": "认证、存储、REST API、实时功能、SDK、CLI"
+      },
+      "supabase": {
+        "bestFor": "想要最成熟的 SQL 类平台的团队",
+        "data": "每个项目一个 SQL 数据库",
+        "selfHost": "支持，通过 Docker",
+        "included": "认证、存储、实时功能、边缘函数"
+      },
+      "firebase": {
+        "bestFor": "数据呈文档形态的移动优先应用",
+        "data": "NoSQL 数据库（Firestore、Realtime Database）",
+        "selfHost": "不支持，由 Google 托管；模拟器用于本地开发",
+        "included": "认证、存储、函数、托管、移动端 SDK"
+      },
+      "appwrite": {
+        "bestFor": "需要大量客户端 SDK 的多平台应用",
+        "data": "通过其 API 和 SDK 访问的托管数据库；专用基础设施上提供原生 SQL 引擎",
+        "selfHost": "支持，通过 Docker",
+        "included": "认证、存储、函数、实时功能、消息推送"
+      },
+      "pocketbase": {
+        "bestFor": "单台服务器上的小型项目和原型",
+        "data": "嵌入式 SQLite",
+        "selfHost": "支持，这正是它的使用方式",
+        "included": "认证、文件、实时功能、管理界面"
+      },
+      "neon": {
+        "bestFor": "想要带分支功能的托管无服务器数据库的团队",
+        "data": "带分支功能的托管 SQL 数据库",
+        "selfHost": "托管服务",
+        "included": "数据库，以及托管的认证、Data API、实时功能、函数和对象存储（据其文档）"
+      }
+    },
+    "note": "其他产品的信息来自各项目的公开文档（链接见上），可能随时间变化。价格和限额请以其页面为准。"
+  },
+  "choose": {
+    "title": "如何选择",
+    "item1": "<strong>除非有理由不这么做，否则选 SQL。</strong>关系型数据、报表和迁移都更容易，SQL 数据也便于移植。",
+    "item2": "<strong>先弄清楚如何离开。</strong>标准的 SQL 数据加上自托管选项，能让切换成本保持在低位。",
+    "item3": "<strong>让 SDK 匹配你的客户端。</strong>原生移动团队通常偏好 Firebase 或 Appwrite 的 SDK；Web 团队用哪一个都合适。",
+    "item4": "<strong>按第二年而不是第一年来算价格。</strong>在各自的定价页上比较有了用户之后数据库大小、出站流量和请求数要花多少钱。",
+    "item5": "<strong>如实权衡成熟度。</strong>较年轻的平台可能更合适，但风险也比成熟平台更高。"
+  },
+  "fit": {
+    "title": "basefyio 适合什么，不适合什么",
+    "text": "basefyio 为每个项目提供独立的 SQL 数据库、隔离的认证域、兼容 S3 的对象存储和自动生成的 REST API，并附带 JavaScript/TypeScript SDK 和 CLI。服务端以 AGPL-3.0-or-later 开源，可用 Docker Compose 运行在你自己的基础设施上，你也可以使用托管服务。它还提供自动化流程、AI 搜索和 App Builder，并能导入现有的 Supabase 项目。",
+    "text2": "如果你现在就需要最大的社区和生态，或需要原生移动端 SDK，它并不是合适的选择。可查看逐一对比页面：<supabase>basefyio 与 Supabase</supabase>、<firebase>basefyio 与 Firebase</firebase> 和 <appwrite>basefyio 与 Appwrite</appwrite>，或浏览<compare>全部对比</compare>。"
+  },
+  "faqTitle": "常见问题",
+  "faqs": {
+    "best": {
+      "question": "初创公司最好用哪种数据库？",
+      "answer": "对大多数拥有结构化数据的初创公司来说，托管的 SQL 数据库是最稳妥的默认选择，因为数据模型经得起产品变化，而且所有工具都支持 SQL。如果还想要认证、存储和 API 又不想自己开发，就在其上加一个后端平台。"
+    },
+    "sqlOrNosql": {
+      "question": "初创公司应该用 SQL 还是 NoSQL？",
+      "answer": "除非你的数据确实是文档形态，或者依赖移动端离线同步，否则从 SQL 开始。关系型数据、报表和迁移在 SQL 上更容易，需要灵活性的地方仍可以存 JSON。"
+    },
+    "worthIt": {
+      "question": "早期初创公司值得使用后端即服务吗？",
+      "answer": "通常值得。身份认证、文件存储和 API 对每个产品来说都是同样的工作，BaaS 能让小团队在几天内交付。决定之前先看看离开有多难：标准 SQL 数据和自托管选项能让这个成本保持在低位。"
+    },
+    "basefyio": {
+      "question": "basefyio 适合什么场景？",
+      "answer": "basefyio 适合希望每个项目有独立 SQL 数据库、技术栈可自托管、并内置 AI 搜索和自动化的团队。它比那些大牌产品新，请结合你能承受的风险权衡其较小的社区规模。"
+    }
+  },
+  "next": {
+    "title": "用免费套餐试试 basefyio",
+    "text": "创建一个项目，即可获得数据库、认证、存储和 REST API。",
+    "action": "创建项目"
+  }
+}
