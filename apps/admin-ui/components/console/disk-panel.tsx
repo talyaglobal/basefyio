@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { HardDrive, RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import { useTimeAgo } from '@/components/console/console-time';
 import type { ConsoleDisk, ConsoleDiskItem, ConsoleFilesystem } from '@/lib/console-types';
-import { formatBytes, timeAgo } from '@/components/console/format';
+import { formatBytes } from '@/components/console/format';
 import { Panel } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
 
@@ -32,6 +34,7 @@ function levelOf(fs: ConsoleFilesystem): 'ok' | 'warn' | 'critical' {
 }
 
 function FilesystemMeter({ fs }: { fs: ConsoleFilesystem }) {
+  const t = useTranslations('consoleHome.disk');
   const level = levelOf(fs);
   return (
     <div>
@@ -69,24 +72,25 @@ function FilesystemMeter({ fs }: { fs: ConsoleFilesystem }) {
             <div
               className="absolute inset-y-0 w-px bg-red-500/70"
               style={{ left: `${fs.criticalPercent}%` }}
-              title={`Alert at ${fs.criticalPercent}%`}
+              title={t('alertAt', { percent: fs.criticalPercent })}
             />
           </div>
           <div className="mt-1.5 flex justify-between text-xs text-muted-foreground tabular-nums">
             <span>
-              {formatBytes(fs.usedBytes)} of {formatBytes(fs.totalBytes)} used
+              {t('used', { used: formatBytes(fs.usedBytes), total: formatBytes(fs.totalBytes) })}
             </span>
-            <span>{formatBytes(fs.availableBytes)} free</span>
+            <span>{t('free', { size: formatBytes(fs.availableBytes) })}</span>
           </div>
         </>
       ) : (
-        <div className="mt-2 rounded border border-dashed px-3 py-2 text-xs text-muted-foreground">Not measured</div>
+        <div className="mt-2 rounded border border-dashed px-3 py-2 text-xs text-muted-foreground">{t('notMeasured')}</div>
       )}
     </div>
   );
 }
 
 function Breakdown({ disk }: { disk: ConsoleDisk }) {
+  const t = useTranslations('consoleHome.disk');
   const data = disk.filesystems.find((f) => f.key === 'data');
   const total = data?.available ? data.usedBytes : disk.breakdown.accountedBytes;
   // Files in an object store that is not on this volume get their own list: their share of the
@@ -100,11 +104,11 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
   if (disk.breakdown.unaccountedBytes && disk.breakdown.unaccountedBytes > 0) {
     items.push({
       key: 'other',
-      label: 'Everything else',
+      label: t('other.label'),
       bytes: disk.breakdown.unaccountedBytes,
       hint: disk.docker
-        ? `${disk.docker.volumes} Docker volumes not measured individually (${disk.docker.dedicatedDbVolumes} dedicated database volumes), MongoDB, Redis, Postgres WAL, logs`
-        : 'Volumes, WAL, logs',
+        ? t('other.hintDocker', { volumes: disk.docker.volumes, dedicated: disk.docker.dedicatedDbVolumes })
+        : t('other.hint'),
       measuredAt: null,
       color: ITEM_COLORS.other,
     });
@@ -112,7 +116,7 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
   const unreadable = disk.breakdown.items.filter((i) => i.bytes === null);
 
   if (disk.breakdown.pending) {
-    return <p className="text-sm text-muted-foreground">Measuring what fills the volume… this takes a few seconds the first time.</p>;
+    return <p className="text-sm text-muted-foreground">{t('pending')}</p>;
   }
 
   return (
@@ -144,9 +148,9 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
       {objectItems.length > 0 && (
         <div className="mt-5">
           <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Object storage ({disk.breakdown.objectStore?.driver === 's3' ? 'S3-compatible store' : 'MinIO'}, not on this volume)
-            {' · '}
-            {formatBytes(disk.breakdown.objectStore?.bytes ?? 0)}
+            {t(disk.breakdown.objectStore?.driver === 's3' ? 'objectStorageS3' : 'objectStorageMinio', {
+              size: formatBytes(disk.breakdown.objectStore?.bytes ?? 0),
+            })}
           </div>
           <ul className="space-y-2 text-sm">
             {objectItems.map((i) => (
@@ -166,8 +170,7 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
       )}
       {unreadable.length > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
-          {disk.docker ? 'Could not read' : 'Not measured on this deployment (no Docker host)'}:{' '}
-          {unreadable.map((i) => i.label).join(', ')}.
+          {t(disk.docker ? 'unreadable' : 'unreadableNoDocker', { items: unreadable.map((i) => i.label).join(', ') })}
         </p>
       )}
     </>
@@ -179,6 +182,8 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
  * alert line, and what is filling the data volume.
  */
 export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
+  const t = useTranslations('consoleHome.disk');
+  const timeAgo = useTimeAgo();
   const [disk, setDisk] = useState<ConsoleDisk | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -192,11 +197,11 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
       // The first breakdown may still be running; pick it up once it lands.
       if (next.breakdown.pending) setTimeout(load, 8000);
     } catch (err: any) {
-      setError(err.message || 'Could not read disk usage');
+      setError(err.message || t('readFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -213,7 +218,7 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
       title={
         <span className="flex items-center gap-2">
           <HardDrive className="h-4 w-4 text-muted-foreground" />
-          Server disk
+          {t('title')}
           {worst !== 'ok' && (
             <span
               className={cn(
@@ -221,16 +226,17 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
                 worst === 'critical' ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
               )}
             >
-              {worst === 'critical' ? 'Over the alert line' : 'Filling up'}
+              {worst === 'critical' ? t('overLine') : t('filling')}
             </span>
           )}
         </span>
       }
       description={
         disk
-          ? `Measured live · guard prunes build cache and old images ${disk.guard.schedule} and alerts at ${disk.guard.criticalPercent}%` +
-            (disk.breakdown.measuredAt ? ` · breakdown ${timeAgo(disk.breakdown.measuredAt)}` : '')
-          : 'Measured live from the host'
+          ? disk.breakdown.measuredAt
+            ? t('guardWithBreakdown', { schedule: disk.guard.schedule, percent: disk.guard.criticalPercent, when: timeAgo(disk.breakdown.measuredAt) })
+            : t('guard', { schedule: disk.guard.schedule, percent: disk.guard.criticalPercent })
+          : t('measuredLive')
       }
       actions={
         <button
@@ -240,7 +246,7 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
         >
           <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
-          Refresh
+          {t('refresh')}
         </button>
       }
     >
@@ -249,12 +255,12 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
           {filesystems.map((f) => (
             <FilesystemMeter key={f.key} fs={f} />
           ))}
-          {filesystems.length === 0 && !error && <p className="text-sm text-muted-foreground">Reading filesystems…</p>}
+          {filesystems.length === 0 && !error && <p className="text-sm text-muted-foreground">{t('reading')}</p>}
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
         <div className="lg:col-span-3">
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">What fills the data volume</div>
-          {disk ? <Breakdown disk={disk} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('fills')}</div>
+          {disk ? <Breakdown disk={disk} /> : <p className="text-sm text-muted-foreground">{t('loading')}</p>}
         </div>
       </div>
     </Panel>

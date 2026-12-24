@@ -1,0 +1,70 @@
+{
+  "brandSubtitle": "Admin",
+  "nav": {
+    "groups": {
+      "platform": "Platform",
+      "operations": "Operations",
+      "growth": "Growth"
+    },
+    "overview": "Overview",
+    "projects": "Projects",
+    "storage": "Storage",
+    "costs": "Infrastructure costs",
+    "manage": "Users & billing",
+    "reliability": "Reliability",
+    "capacity": "Capacity",
+    "functions": "Functions",
+    "tests": "Tests",
+    "techdocs": "Technical docs",
+    "marketingStrategy": "Marketing strategy",
+    "goToMarket": "Go-to-market",
+    "productPresentation": "Product presentation",
+    "investorPresentation": "Investor presentation",
+    "seo": "SEO manager",
+    "marketingAgency": "Marketing agency",
+    "gamification": "Gamification",
+    "careers": "Careers"
+  },
+  "newApplications": "{count, plural, one {{count} new applications} other {{count} new applications}}",
+  "openApp": "Open the app",
+  "signOut": "Sign out",
+  "load": {
+    "loading": "Loading the console",
+    "failed": "The console could not load.",
+    "profileFailed": "The console could not load your profile.",
+    "stillSignedIn": "Your session is still signed in.",
+    "retry": "Retry",
+    "signInAgain": "Sign in again"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} alert} other {{count} alerts}}",
+    "acknowledge": "Acknowledge",
+    "acknowledgeAll": "Acknowledge all",
+    "acknowledgeFailed": "Could not acknowledge: {reason}",
+    "tryAgainReason": "please try again",
+    "hide": "Hide",
+    "details": "Details",
+    "now": "Now",
+    "source": {
+      "storageAutopilot": "storage autopilot",
+      "platform": "platform"
+    }
+  },
+  "status": {
+    "active": "Active",
+    "deactivated": "Deactivated",
+    "deleted": "Deleted",
+    "pastDue": "Past due",
+    "canceled": "Canceled",
+    "trialing": "Trialing"
+  },
+  "tryAgain": "Try again",
+  "refreshFailed": "Could not refresh, the figures below are from the last successful load. {message}",
+  "time": {
+    "never": "never",
+    "justNow": "just now",
+    "minutesAgo": "{count, plural, one {{count} min ago} other {{count} min ago}}",
+    "hoursAgo": "{count, plural, one {{count} h ago} other {{count} h ago}}",
+    "daysAgo": "{count, plural, one {{count} d ago} other {{count} d ago}}"
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 /** Severity by utilization against the target: good below 70 % of the target, warning up to the target, critical beyond. */
@@ -58,12 +59,13 @@ export function Sparkline({
   className?: string;
   label?: string;
 }) {
+  const t = useTranslations('consoleCapacity.utilization');
   const w = 160;
   const h = 28;
   const values = points.map((p) => p.value);
   const present = values.filter((v): v is number => v !== null);
   if (present.length < 2) {
-    return <div className={cn('h-7 w-40 text-[10px] text-muted-foreground', className)}>no history yet</div>;
+    return <div className={cn('h-7 w-40 text-[10px] text-muted-foreground', className)}>{t('noHistory')}</div>;
   }
   const top = max && max > 0 ? max : Math.max(...present) || 1;
   const n = values.length;

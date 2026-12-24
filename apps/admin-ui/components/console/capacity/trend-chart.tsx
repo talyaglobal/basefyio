@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { CapacityHistoryPoint } from '@/lib/capacity-types';
 import { Panel, th, td } from '@/components/console/ui';
-import { formatDate } from '@/components/console/format';
+import { formatDate, uiLocale } from '@/lib/format';
 
 /**
  * Runway: the projects the platform can hold against the projects it holds.
@@ -12,10 +13,11 @@ import { formatDate } from '@/components/console/format';
  * the context (grey) — with a legend and a table twin.
  */
 export function TrendChart({ history }: { history: CapacityHistoryPoint[] }) {
+  const t = useTranslations('consoleCapacity.trend');
   const [table, setTable] = useState(false);
   const data = history.map((h) => ({
     ts: h.ts,
-    label: new Date(h.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    label: new Date(h.ts).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' }),
     capacity: h.maxProjects,
     capacityAllAwake: h.maxProjectsAllAwake,
     projects: h.currentProjects,
@@ -23,25 +25,25 @@ export function TrendChart({ history }: { history: CapacityHistoryPoint[] }) {
 
   return (
     <Panel
-      title="Runway"
-      description="Capacity at today's awake share against the projects served. The gap is the runway; the line drops when a resource's ceiling or the per-project cost changes."
+      title={t('title')}
+      description={t('description')}
       actions={
-        <button type="button" onClick={() => setTable((t) => !t)} className="rounded-md border px-2 py-1 text-xs hover:bg-accent">
-          {table ? 'Chart' : 'Table'}
+        <button type="button" onClick={() => setTable((v) => !v)} className="rounded-md border px-2 py-1 text-xs hover:bg-accent">
+          {table ? t('chart') : t('table')}
         </button>
       }
     >
       {data.length < 2 ? (
-        <p className="text-sm text-muted-foreground">The model is stored hourly; the trend appears after a few hours of sampling.</p>
+        <p className="text-sm text-muted-foreground">{t('empty')}</p>
       ) : table ? (
         <div className="max-h-72 overflow-auto">
           <table className="w-full whitespace-nowrap text-sm">
             <thead className="border-b bg-muted/40">
               <tr>
-                <th className={th}>When</th>
-                <th className={th}>Projects</th>
-                <th className={th}>Capacity</th>
-                <th className={th}>Capacity, everyone awake</th>
+                <th className={th}>{t('when')}</th>
+                <th className={th}>{t('projects')}</th>
+                <th className={th}>{t('capacity')}</th>
+                <th className={th}>{t('capacityAllAwake')}</th>
               </tr>
             </thead>
             <tbody>
@@ -72,17 +74,17 @@ export function TrendChart({ history }: { history: CapacityHistoryPoint[] }) {
                   contentStyle={{ fontSize: 12, borderRadius: 8 }}
                   labelFormatter={(_, payload) => (payload?.[0]?.payload?.ts ? formatDate(payload[0].payload.ts) : '')}
                 />
-                <Line type="monotone" dataKey="capacity" name="Capacity" stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="projects" name="Projects" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="capacity" name={t('capacity')} stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="projects" name={t('projects')} stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <ul className="mt-2 flex gap-4 text-xs text-muted-foreground" aria-label="Legend">
+          <ul className="mt-2 flex gap-4 text-xs text-muted-foreground" aria-label={t('legend')}>
             <li className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 bg-primary" /> Projects
+              <span className="h-0.5 w-4 bg-primary" /> {t('projects')}
             </li>
             <li className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 bg-muted-foreground" /> Capacity at today&apos;s awake share
+              <span className="h-0.5 w-4 bg-muted-foreground" /> {t('legendCapacity')}
             </li>
           </ul>
         </>

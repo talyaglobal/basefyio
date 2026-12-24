@@ -1,0 +1,122 @@
+{
+  "title": "Capacity",
+  "description": "How much the platform carries, how much more fits at today's usage profile, and what a different platform would do.",
+  "loadFailed": "Could not load the capacity data",
+  "warning": {
+    "seed": "Unmeasured: seed values",
+    "incomplete": "Measurement is incomplete",
+    "samplerOff": "The sampler is off (CAPACITY_SAMPLER_ENABLED). The numbers below are seeds from the last manual survey, not measurements.",
+    "stale": "No sample in the last 3 minutes; the leader may be restarting.",
+    "filling": "Fewer than 24 hours of samples: the per-project profile is still the seed; the figures firm up as the day fills.",
+    "noBenchmark": "No benchmark yet: the API throughput ceiling is a conservative placeholder ({rps} req/s per replica)."
+  },
+  "stats": {
+    "projectsServed": "Projects served",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (not deleted, previews included)",
+    "documentProjects": "{count, plural, one {{count} document} other {{count} document}}",
+    "sampled": "sampled {when}",
+    "organizations": "Organizations",
+    "organizationsHint": "All teams · {paying} paying (priced plan, ACTIVE, TRIALING or PAST_DUE) · sampled {when}",
+    "maxProjects": "Max projects at today's profile",
+    "allAwake": "{count} if everyone woke",
+    "headroom": "Headroom",
+    "headroomValue": "{count, plural, one {{projects} projects} other {{projects} projects}}",
+    "headroomHint": "{estimate, select, yes {unmeasured estimate · } other {}}{percent} % · bottleneck: {resource}"
+  },
+  "meta": {
+    "data": "Data {when}",
+    "confidence": "Model confidence {percent} % of ceilings measured",
+    "benchmark": "Benchmark {detail}",
+    "benchmarkNone": "Benchmark none",
+    "hostView": "Host view: {source}"
+  },
+  "utilization": {
+    "title": "Utilization",
+    "description": "Current against the ceiling; the tick is the target. Each awake project's share is the measured unit cost.",
+    "resource": "Resource",
+    "now": "Now",
+    "utilization": "Utilization",
+    "perProject": "Per awake project",
+    "day": "24 h",
+    "ceiling": "ceiling {value}",
+    "assumed": "(assumed)",
+    "percentTarget": "{percent} % · target {target} %",
+    "fullAt": "full at ~{count}",
+    "last24h": "{resource}, last 24 hours",
+    "noHistory": "no history yet"
+  },
+  "services": {
+    "host": "Host",
+    "memory": "{used} / {total} MB · load {load}",
+    "notRead": "not read",
+    "postgresHint": "{active} active · {idle} idle · cache {cache} %",
+    "pooler": "Pooler",
+    "pools": "{count, plural, one {{count} pools} other {{count} pools}}",
+    "poolerHint": "{clients} clients · {servers} server connections",
+    "redisHint": "{keys} keys · {evicted} evicted"
+  },
+  "recommendations": {
+    "title": "Recommendations",
+    "description": "Generated from the model; each one names the resource and the next step."
+  },
+  "benchmarks": {
+    "title": "Benchmarks",
+    "description": "Load-test runs uploaded by the k6 runner; the latest green rest-read run sets the throughput ceiling.",
+    "when": "When",
+    "scenario": "Scenario",
+    "target": "Target",
+    "errors": "Errors",
+    "empty": "No runs yet. See tools/loadtest in the repository."
+  },
+  "simulation": {
+    "title": "Simulation",
+    "description": "Move the inputs; every bar is recomputed from the measured baseline and the per-project costs. The saturating resource is the one that gives out first.",
+    "save": "Save scenario",
+    "dialog": {
+      "title": "Save scenario",
+      "description": "A short name; it appears as a chip next time.",
+      "confirm": "Save"
+    },
+    "saved": "Scenario saved",
+    "saveFailed": "Could not save",
+    "failed": "Simulation failed",
+    "savedScenario": "Saved scenario",
+    "presets": {
+      "today": "Today",
+      "everyone_awake": "Everyone awake",
+      "customers_100": "100 customers",
+      "customers_500": "500 customers",
+      "customers_1000": "1 000 customers",
+      "customers_5000": "5 000 customers"
+    },
+    "fields": {
+      "projects": "Projects",
+      "awakeShare": "Awake share",
+      "rpsPerProject": "Requests / s per awake project",
+      "dbConnectionsPerProject": "DB connections per awake project",
+      "dbGbPerProject": "Database GB per project",
+      "storageGbPerProject": "Storage GB per project",
+      "sseClientsPerProject": "Realtime clients per awake project",
+      "apiReplicas": "API replicas"
+    },
+    "numberField": "{label} (number)",
+    "pgOverride": "Postgres max_connections (override, blank = measured)",
+    "fits": "Fits within every target",
+    "over": "Over target",
+    "first": "first",
+    "fullAt": "full at ~{count} projects"
+  },
+  "trend": {
+    "title": "Runway",
+    "description": "Capacity at today's awake share against the projects served. The gap is the runway; the line drops when a resource's ceiling or the per-project cost changes.",
+    "chart": "Chart",
+    "table": "Table",
+    "empty": "The model is stored hourly; the trend appears after a few hours of sampling.",
+    "when": "When",
+    "projects": "Projects",
+    "capacity": "Capacity",
+    "capacityAllAwake": "Capacity, everyone awake",
+    "legend": "Legend",
+    "legendCapacity": "Capacity at today's awake share"
+  }
+}
