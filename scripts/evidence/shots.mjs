@@ -186,6 +186,19 @@ const ROUTES = [
 ];
 
 /**
+ * Playwright's error for a dropped connection lists the request's headers, session token included, and the
+ * job's log is public. The page sees a failed request instead, and the error is never printed.
+ */
+async function fetchQuietly(route) {
+  try {
+    return await route.fetch();
+  } catch {
+    await route.abort().catch(() => {});
+    return null;
+  }
+}
+
+/**
  * The dashboard brings the account's saved language and the cookie together after it loads. The page is told
  * the account's language is the one being captured, and no write to the profile leaves the browser.
  */
@@ -194,7 +207,8 @@ async function followLocale(context, locale) {
     const method = route.request().method();
     if (method === 'OPTIONS') return route.continue();
     if (method !== 'GET') return route.abort();
-    const response = await route.fetch();
+    const response = await fetchQuietly(route);
+    if (!response) return;
     const body = await response.json().catch(() => null);
     return body && response.ok() ? route.fulfill({ response, json: { ...body, locale } }) : route.fulfill({ response });
   });
@@ -208,7 +222,8 @@ async function quietBell(context) {
   await context.route(/\/notifications(\?.*)?$/, async (route) => {
     const request = route.request();
     if (request.method() !== 'GET' || !['fetch', 'xhr'].includes(request.resourceType())) return route.continue();
-    const response = await route.fetch();
+    const response = await fetchQuietly(route);
+    if (!response) return;
     return response.ok() ? route.fulfill({ response, json: { items: [], unreadCount: 0 } }) : route.fulfill({ response });
   });
 }
@@ -369,6 +384,11 @@ async function main() {
   if (!values.only) writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(buildManifest({ generatedBy: 'scripts/evidence/shots.mjs', source: DEMO ? 'demo' : 'fixture', baseHost: new URL(baseURL).host }, captured), null, 2) + '\n');
   for (const m of refused) console.error(`REFUSED  ${m}`);
   if (refused.length) process.exit(1);
+}
+
+// Whatever slips past a handler ends the run with its first line only: the rest may carry request headers.
+for (const event of ['unhandledRejection', 'uncaughtException']) {
+  process.on(event, (e) => { console.error(`error: ${String(e?.message ?? e).split('\n')[0]}`); process.exit(2); });
 }
 
 main().catch((e) => { console.error(`error: ${e?.message ? String(e.message).split('\n')[0] : 'unexpected failure'}`); process.exit(2); });
