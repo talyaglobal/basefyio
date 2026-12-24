@@ -9,7 +9,7 @@
 
 ## Terms
 
-Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Anmeldung, Speicher, Echtzeit, Empfehlungen, Abläufe, Funktionen.
 
 - project → Projekt
 - table, row, column → Tabelle, Zeile, Spalte
@@ -69,4 +69,10 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - reference (request number) → Referenz
 - e-mail greeting → "Hallo {name}," (no name: "Hallo,"); "this e-mail" → "diese E-Mail"
 - button (in e-mail text) → Schaltfläche
-- English dashboard labels stay as on screen, gloss in brackets: Billing (Abrechnung), „Account“, „Sign out of all devices“
+- guided tour → geführte Tour (button „Tour“)
+- alert, mark as done → Warnung, als erledigt markieren; audit log → Audit-Log
+- issue (feedback type) → Problem; idea → Idee
+- tag, folder → Tag (der), Ordner
+- page guide (side panel) → Seitenanleitung; compute (plan) → Rechenleistung; owner (team, table, file) → Eigentümer, never „Besitzer“
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/de/`
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

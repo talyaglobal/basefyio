@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../../../api-tokens/scopes.guard';
 import { Scopes } from '../../../api-tokens/scopes.decorator';
@@ -6,6 +6,7 @@ import { CurrentUser, type JwtPayload } from '../../../../common/decorators/curr
 import { PocketbaseMigrationService } from './pocketbase-migration.service';
 import { StartPocketbaseDto, ValidatePocketbaseDto } from './pocketbase-migration.dto';
 import { PocketbaseEnabledGuard } from './pocketbase-enabled.guard';
+import { TextCodesInterceptor } from '../../../../common/text-codes/text-codes.interceptor';
 
 /**
  * Copy a PocketBase server's collections into a new project's PostgreSQL database. Off unless
@@ -15,6 +16,7 @@ import { PocketbaseEnabledGuard } from './pocketbase-enabled.guard';
 @Controller('projects/migrate')
 // The switch first: while the source is off its routes answer 404 to everyone, signed in or not.
 @UseGuards(PocketbaseEnabledGuard, JwtOrPlatformTokenGuard, ScopesGuard)
+@UseInterceptors(TextCodesInterceptor)
 export class PocketbaseMigrationController {
   constructor(private readonly pocketbase: PocketbaseMigrationService) {}
 

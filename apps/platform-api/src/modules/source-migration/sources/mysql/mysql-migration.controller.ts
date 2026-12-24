@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../../../api-tokens/scopes.guard';
 import { Scopes } from '../../../api-tokens/scopes.decorator';
@@ -6,6 +6,7 @@ import { CurrentUser, type JwtPayload } from '../../../../common/decorators/curr
 import { MysqlMigrationService } from './mysql-migration.service';
 import { StartMysqlDto, ValidateMysqlDto } from './mysql-migration.dto';
 import { MysqlEnabledGuard } from './mysql-enabled.guard';
+import { TextCodesInterceptor } from '../../../../common/text-codes/text-codes.interceptor';
 
 /**
  * Copy a MySQL database (MySQL, MariaDB, PlanetScale and other MySQL-compatible servers) into a new project's
@@ -16,6 +17,7 @@ import { MysqlEnabledGuard } from './mysql-enabled.guard';
 @Controller('projects/migrate')
 // The switch first: while the source is off its routes answer 404 to everyone, signed in or not.
 @UseGuards(MysqlEnabledGuard, JwtOrPlatformTokenGuard, ScopesGuard)
+@UseInterceptors(TextCodesInterceptor)
 export class MysqlMigrationController {
   constructor(private readonly mysql: MysqlMigrationService) {}
 

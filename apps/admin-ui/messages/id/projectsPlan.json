@@ -1,0 +1,22 @@
+{
+  "region": "Region",
+  "regionDefault": "Default",
+  "compute": "Compute",
+  "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB RAM, dicadangkan untuk proyek ini",
+  "sharedCompute": "Database Anda berjalan di server database SQL bersama dengan proyek lain: ia mendapat sebagian CPU dan memori server, tanpa CPU atau RAM yang dicadangkan khusus.",
+  "databaseSize": "Ukuran database",
+  "databaseLimit": "Ukuran database: diukur setiap jam. Setelah batas diterapkan, penulisan yang menambah data ditolak jika melewati batas ditambah toleransi 10%; membaca dan menghapus selalu bisa. Anda tidak dapat pindah ke paket yang tidak menampungnya.",
+  "fileStorage": "Penyimpanan file",
+  "fileLimit": "Penyimpanan file: unggahan yang akan melewati batas ditolak sampai Anda menghapus file atau melakukan upgrade.",
+  "storageBilling": "Penyimpanan tidak ditagih per GB atau per MB: sudah tercakup dalam harga bulanan tetap paket, sampai batas paket.",
+  "pricing": "Harga dan batas",
+  "summary": {
+    "title": "Yang Anda dapatkan",
+    "titleOnPlan": "Yang Anda dapatkan di paket {plan}",
+    "limit": "{size} di seluruh organisasi",
+    "unlimited": "Tak terbatas di seluruh organisasi",
+    "limitUnknown": "Lihat Penagihan untuk batas paket Anda",
+    "billing": "Penagihan",
+    "atLimit": "Saat mencapai batas"
+  }
+}

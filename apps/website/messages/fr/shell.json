@@ -16,19 +16,19 @@
         "description": "Sa propre base de données SQL par projet"
       },
       "auth": {
-        "label": "Auth",
+        "label": "Authentification",
         "description": "La connexion des utilisateurs de votre appli"
       },
       "storage": {
-        "label": "Storage",
+        "label": "Stockage",
         "description": "Buckets, dossiers et URL signées"
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "Temps réel",
         "description": "Changements de lignes, diffusion, présence"
       },
       "functions": {
-        "label": "Functions",
+        "label": "Fonctions",
         "description": "Votre propre TypeScript sur le serveur"
       },
       "documents": {
@@ -40,7 +40,7 @@
         "description": "Embeddings et recherche vectorielle"
       },
       "flows": {
-        "label": "Flows",
+        "label": "Flux",
         "description": "Exécutions planifiées et par webhook"
       },
       "backups": {
@@ -182,7 +182,7 @@
     "docs": "Lire les docs"
   },
   "footer": {
-    "tagline": "Chaque projet dispose de sa propre base de données SQL, avec auth, stockage, temps réel et recherche vectorielle.",
+    "tagline": "Chaque projet dispose de sa propre base de données SQL, avec authentification, stockage, temps réel et recherche vectorielle.",
     "source": "Code source sur GitHub",
     "status": "État",
     "licences": "Serveur AGPL-3.0, bibliothèques clientes MIT",

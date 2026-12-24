@@ -5,7 +5,7 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  @Matches(/\S/,{ message: 'First name is required' })
+  @Matches(/\S/,{ message: 'First name is required', context: { code: 'FIRST_NAME_REQUIRED' } })
   firstName?: string;
 
   @IsOptional()

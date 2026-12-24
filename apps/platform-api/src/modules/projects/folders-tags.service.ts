@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
+import { coded } from '../../common/errors/coded';
 
 @Injectable()
 export class FoldersTagsService {
@@ -46,7 +47,7 @@ export class FoldersTagsService {
     }
     if (src.name !== undefined) {
       if (typeof src.name !== 'string' || !src.name.trim() || src.name.length > 100) {
-        throw new BadRequestException('name must be a non-empty text of at most 100 characters');
+        throw new BadRequestException(coded('FOLDER_NAME_INVALID', 'name must be a non-empty text of at most 100 characters'));
       }
       out.name = src.name.trim();
     }
@@ -79,15 +80,15 @@ export class FoldersTagsService {
     await this.assertTeamMember(teamId, userId);
     if (typeof color !== 'string' || color.length > 32) throw new BadRequestException('color must be a text of at most 32 characters');
     const clean = typeof name === 'string' ? name.trim() : '';
-    if (!clean) throw new BadRequestException('Folder name is required');
-    if (clean.length > 100) throw new BadRequestException('name must be a non-empty text of at most 100 characters');
+    if (!clean) throw new BadRequestException(coded('FOLDER_NAME_REQUIRED', 'Folder name is required'));
+    if (clean.length > 100) throw new BadRequestException(coded('FOLDER_NAME_INVALID', 'name must be a non-empty text of at most 100 characters'));
     // A second request with the same name (a double click) is refused rather than
     // creating a twin. Older twins stay, so this is a check and not a unique index.
     const twin = await this.prisma.projectFolder.findFirst({
       where: { teamId, name: { equals: clean, mode: 'insensitive' } },
       select: { id: true },
     });
-    if (twin) throw new ConflictException(`A folder named "${clean}" already exists`);
+    if (twin) throw new ConflictException(coded('FOLDER_EXISTS', `A folder named "${clean}" already exists`, { name: clean }));
     const folder = await this.prisma.projectFolder.create({
       data: { name: clean, color, teamId },
     });
@@ -110,7 +111,7 @@ export class FoldersTagsService {
     data: { name?: string; color?: string },
   ) {
     const folder = await this.prisma.projectFolder.findUnique({ where: { id } });
-    if (!folder) throw new NotFoundException('Folder not found');
+    if (!folder) throw new NotFoundException(coded('FOLDER_NOT_FOUND', 'Folder not found'));
     await this.assertTeamMember(folder.teamId, userId);
     const updated = await this.prisma.projectFolder.update({ where: { id }, data: this.cleanPatch(data) });
     const memberIds = await this.teamMemberUserIds(folder.teamId);
@@ -128,7 +129,7 @@ export class FoldersTagsService {
 
   async deleteFolder(id: string, userId: string) {
     const folder = await this.prisma.projectFolder.findUnique({ where: { id } });
-    if (!folder) throw new NotFoundException('Folder not found');
+    if (!folder) throw new NotFoundException(coded('FOLDER_NOT_FOUND', 'Folder not found'));
     await this.assertTeamMember(folder.teamId, userId);
     await this.prisma.projectFolder.delete({ where: { id } });
     const memberIds = await this.teamMemberUserIds(folder.teamId);
@@ -163,7 +164,7 @@ export class FoldersTagsService {
   ) {
     await this.assertTeamMember(teamId, userId);
     if (typeof name !== 'string' || !name.trim() || name.length > 100) {
-      throw new BadRequestException('name must be a non-empty text of at most 100 characters');
+      throw new BadRequestException(coded('FOLDER_NAME_INVALID', 'name must be a non-empty text of at most 100 characters'));
     }
     if (typeof color !== 'string' || color.length > 32) throw new BadRequestException('color must be a text of at most 32 characters');
     // Trimmed as a rename does it: "web " would otherwise be a second tag beside "web".
@@ -192,7 +193,7 @@ export class FoldersTagsService {
     data: { name?: string; color?: string },
   ) {
     const tag = await this.prisma.projectTag.findUnique({ where: { id } });
-    if (!tag) throw new NotFoundException('Tag not found');
+    if (!tag) throw new NotFoundException(coded('TAG_NOT_FOUND', 'Tag not found'));
     await this.assertTeamMember(tag.teamId, userId);
     const updated = await this.prisma.projectTag.update({ where: { id }, data: this.cleanPatch(data) });
     const memberIds = await this.teamMemberUserIds(tag.teamId);
@@ -210,7 +211,7 @@ export class FoldersTagsService {
 
   async deleteTag(id: string, userId: string) {
     const tag = await this.prisma.projectTag.findUnique({ where: { id } });
-    if (!tag) throw new NotFoundException('Tag not found');
+    if (!tag) throw new NotFoundException(coded('TAG_NOT_FOUND', 'Tag not found'));
     await this.assertTeamMember(tag.teamId, userId);
     await this.prisma.projectTag.delete({ where: { id } });
     const memberIds = await this.teamMemberUserIds(tag.teamId);

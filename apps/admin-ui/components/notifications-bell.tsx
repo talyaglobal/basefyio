@@ -1,6 +1,7 @@
 'use client';
 
 import { Bell, CheckCheck, Trash2 } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -10,22 +11,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { elapsed } from '@/lib/i18n/elapsed';
 import { useNotifications } from '@/lib/notifications-context';
 import { markAllFeedbackSeen } from '@/lib/feedback-updates';
-import { useDashboard } from '@/app/dashboard/layout';
-
-function formatRelative(ts: number) {
-  const diff = Math.max(0, Date.now() - ts);
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
-}
+import { useDashboard } from '@/lib/dashboard-context';
 
 export function NotificationsBell() {
+  const t = useTranslations('shell.notifications');
+  const format = useFormatter();
   const {
     notifications,
     unreadCount,
@@ -45,8 +38,8 @@ export function NotificationsBell() {
           variant="ghost"
           size="icon"
           className="relative h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground max-md:h-11 max-md:w-11"
-          aria-label="Notifications"
-          title="Notifications"
+          aria-label={t('title')}
+          title={t('title')}
           data-tour="shell-notifications"
         >
           <Bell className="h-4 w-4" />
@@ -59,23 +52,23 @@ export function NotificationsBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[360px]">
         <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Notifications</span>
+          <span>{t('title')}</span>
           <span className="text-xs font-normal text-muted-foreground">
-            {permission === 'granted' ? 'Browser alerts on' : 'Browser alerts off'}
+            {permission === 'granted' ? t('alertsOn') : t('alertsOff')}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {permission !== 'granted' && permission !== 'unsupported' && (
           <>
             <DropdownMenuItem onClick={() => void requestPermission()}>
-              Enable browser notifications
+              {t('enable')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}
         {notifications.length === 0 ? (
           <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-            No notifications yet.
+            {t('empty')}
           </div>
         ) : (
           <div className="max-h-[340px] overflow-y-auto">
@@ -94,7 +87,7 @@ export function NotificationsBell() {
                   <p className="line-clamp-2 text-xs text-muted-foreground">{n.message}</p>
                 </div>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {formatRelative(n.createdAt)}
+                  {elapsed(format, n.createdAt, Date.now())}
                 </span>
               </DropdownMenuItem>
             ))}
@@ -104,11 +97,11 @@ export function NotificationsBell() {
         <div className="flex items-center justify-end gap-1 p-1">
           <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { markAllRead(); void markAllFeedbackSeen(profile?.role === 'ROOT'); }}>
             <CheckCheck className="mr-1 h-3.5 w-3.5" />
-            Mark all read
+            {t('markAllRead')}
           </Button>
           <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={clearAll} disabled={notifications.length === 0}>
             <Trash2 className="mr-1 h-3.5 w-3.5" />
-            Clear
+            {t('clear')}
           </Button>
         </div>
       </DropdownMenuContent>

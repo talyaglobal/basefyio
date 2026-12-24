@@ -1,11 +1,14 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AlertTriangle, Database, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { databaseNoun, databaseSizeText, supportsBatch, isDocumentBatch, type DatabaseChoice } from '@/lib/migration-databases';
+import { formatBytes } from '@/lib/firestore-migration';
+import { databaseNoun, supportsBatch, isDocumentBatch, type DatabaseChoice } from '@/lib/migration-databases';
 import { batchSizeText, pickedDatabases } from '@/lib/migration-batch';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 /** Entries above this count get a filter box. */
 const FILTER_FROM = 12;
@@ -50,8 +53,11 @@ export function MigrationDatabaseList({
   disabled?: boolean;
   multi?: MultiPick;
 }) {
+  const t = useTranslations('migration.databaseList');
+  const tSize = useTranslations('migration');
+  const serverTexts = useServerTexts();
   const noun = databaseNoun(choice.source);
-  const Noun = noun === 'bucket' ? 'Bucket' : 'Database';
+  const sizeText = (bytes: number | null) => (bytes != null ? formatBytes(bytes) : t('sizeUnknown'));
   const groupName = `migration-${choice.source}-database-${useId()}`;
   const [filter, setFilter] = useState('');
   const shown = useMemo(() => {
@@ -66,12 +72,18 @@ export function MigrationDatabaseList({
       <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-xs">
         <Database className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 break-words">
-          {Noun} <strong className="font-medium text-foreground">{choice.picked}</strong>
-          {picked?.label ? ` (${picked.label})` : ''}
-          <span className="text-muted-foreground"> · one of {choice.databases.length} on {choice.host}</span>
+          {t.rich(picked?.label ? 'pickedLabelled' : 'picked', {
+            noun,
+            database: choice.picked,
+            label: picked?.label ?? '',
+            total: choice.databases.length,
+            host: choice.host,
+            name: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong>,
+            rest: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+          })}
         </span>
         <Button type="button" variant="outline" size="sm" className="ml-auto" disabled={disabled} onClick={onChange}>
-          Change {noun}
+          {t('change', { noun })}
         </Button>
       </div>
     );
@@ -128,28 +140,27 @@ export function MigrationDatabaseList({
       d.name
     );
 
-  const otherWarnings = choice.warnings;
+  const otherWarnings = serverTexts.report(choice).warnings;
   return (
     <div className="space-y-2" aria-live="polite">
       {choice.databases.length === 0 && !choice.allowAll ? (
         <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-          This login can see no {noun}s on the server. Type the {noun} name in the form and test again.
+          {t('none', { noun })}
         </p>
       ) : (
         <fieldset className="min-w-0 space-y-2">
           <legend className="mb-1 text-sm font-medium">
-            {choice.allowAll ? 'Databases to copy' : isMulti ? `Choose the ${noun}s to migrate` : `Choose the ${noun} to migrate`}
+            {choice.allowAll ? t('legendAll') : isMulti ? t('legendMany', { noun }) : t('legendOne', { noun })}
           </legend>
           <p className="text-xs text-muted-foreground">
             {choice.allowAll
-              ? 'Copy every database of the project, or pick one. Picking one tests the connection again for it.'
-              : isMulti
-                ? `${n}${choice.moreDatabases ? '+' : ''} ${noun}${n === 1 ? '' : 's'} on ${choice.host}. ${
-                    documents
-                      ? `Tick one to review its collections and proposal, or several: each becomes its own new project, migrated one after the other with every collection in the proposed layout.`
-                      : `Tick one to choose its tables, or several: each becomes its own new project, migrated one after the other with all its tables.`
-                  }`
-                : `${choice.databases.length}${choice.moreDatabases ? '+' : ''} ${noun}${choice.databases.length === 1 ? '' : 's'} on ${choice.host}. Pick one ${noun} per migration; picking one tests the connection again for it.`}
+              ? t('introAll')
+              : t(isMulti ? (documents ? 'introManyDocuments' : 'introManyTables') : 'introOne', {
+                  noun,
+                  count: n,
+                  shown: `${n}${choice.moreDatabases ? '+' : ''}`,
+                  host: choice.host,
+                })}
           </p>
           {choice.databases.length > FILTER_FROM && (
             <div className="relative">
@@ -158,8 +169,8 @@ export function MigrationDatabaseList({
                 type="search"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder={`Filter ${noun}s`}
-                aria-label={`Filter ${noun}s`}
+                placeholder={t('filter', { noun })}
+                aria-label={t('filter', { noun })}
                 className="h-8 pl-8 text-sm"
                 autoComplete="off"
                 spellCheck={false}
@@ -175,7 +186,7 @@ export function MigrationDatabaseList({
                 disabled={disabled || shown.length === 0}
                 onClick={() => multi!.onSetMany(shown.map((d) => d.name), true)}
               >
-                {filter.trim() ? 'Select all shown' : 'Select all'}
+                {filter.trim() ? t('selectAllShown') : t('selectAll')}
               </Button>
               <Button
                 type="button"
@@ -184,16 +195,16 @@ export function MigrationDatabaseList({
                 disabled={disabled || picked.length === 0}
                 onClick={() => multi!.onSetMany((filter.trim() ? shown : choice.databases).map((d) => d.name), false)}
               >
-                Clear
+                {t('clear')}
               </Button>
               <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-                {picked.length === 0 ? 'None selected' : `${picked.length} selected: ${batchSizeText(picked, noun)}`}
+                {picked.length === 0 ? t('noneSelected') : t('selected', { count: picked.length, size: batchSizeText(picked, tSize, noun) })}
               </span>
             </div>
           )}
           <ul className="max-h-64 space-y-0.5 overflow-y-auto rounded-md border p-2">
-            {choice.allowAll && radio(null, 'All databases', `${choice.databases.length}${choice.moreDatabases ? '+' : ''}`, '__all__')}
-            {isMulti && shown.map((d) => checkbox(d.name, entryLabel(d), databaseSizeText(d.sizeBytes)))}
+            {choice.allowAll && radio(null, t('allDatabases'), `${choice.databases.length}${choice.moreDatabases ? '+' : ''}`, '__all__')}
+            {isMulti && shown.map((d) => checkbox(d.name, entryLabel(d), sizeText(d.sizeBytes)))}
             {!isMulti && shown.map((d) =>
               radio(
                 d.name,
@@ -204,15 +215,15 @@ export function MigrationDatabaseList({
                 ) : (
                   d.name
                 ),
-                choice.allowAll ? '' : databaseSizeText(d.sizeBytes),
+                choice.allowAll ? '' : sizeText(d.sizeBytes),
                 d.name,
               ),
             )}
-            {shown.length === 0 && <li className="px-1 py-2 text-xs text-muted-foreground">No {noun} matches the filter.</li>}
+            {shown.length === 0 && <li className="px-1 py-2 text-xs text-muted-foreground">{t('noMatch', { noun })}</li>}
           </ul>
           {isMulti && picked.length === 1 && (
             <Button type="button" size="sm" disabled={disabled} onClick={() => multi!.onContinue(picked[0].name)}>
-              Continue with {picked[0].name}
+              {t('continueWith', { name: picked[0].name })}
             </Button>
           )}
         </fieldset>
@@ -222,8 +233,7 @@ export function MigrationDatabaseList({
       ))}
       {choice.moreDatabases && otherWarnings.length === 0 && (
         <Warning>
-          The server has more {noun}s than the first {choice.databaseLimit} listed here. Type the name of another one in
-          the form to use it.
+          {t('more', { noun, limit: String(choice.databaseLimit) })}
         </Warning>
       )}
     </div>

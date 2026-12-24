@@ -33,6 +33,143 @@
     "needMore": "इन लिमिट से ज़्यादा चाहिए? कीमत आपकी ज़रूरत के साथ बढ़ती है। <link>असेसमेंट रिक्वेस्ट करें</link>"
   },
   "sessions": {
-    "othersNotEnded": "आपके दूसरे डिवाइस साइन आउट नहीं हो सके। “Sign out of all devices” (सभी डिवाइस से साइन आउट) इस्तेमाल करें।"
+    "othersNotEnded": "आपके दूसरे डिवाइस साइन आउट नहीं हो सके। “सभी डिवाइस से साइन आउट करें” इस्तेमाल करें।"
+  },
+  "loading": "लोड हो रहा है",
+  "theme": {
+    "light": "लाइट",
+    "dark": "डार्क",
+    "system": "सिस्टम",
+    "current": "थीम: {name}",
+    "title": "थीम: {current} ({next} के लिए क्लिक करें)",
+    "label": "थीम: {current}। {next} पर बदलें"
+  },
+  "notFound": {
+    "title": "पेज नहीं मिला",
+    "description": "आप जो पेज ढूँढ रहे हैं वह मौजूद नहीं है या कहीं और चला गया है।",
+    "code": "त्रुटि {code}",
+    "dashboard": "डैशबोर्ड पर जाएँ",
+    "projects": "सभी प्रोजेक्ट",
+    "retry": "फिर कोशिश करें",
+    "back": "वापस जाएँ"
+  },
+  "crash": {
+    "updating": "नए वर्शन पर अपडेट हो रहा है…",
+    "message": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।",
+    "retry": "फिर कोशिश करें"
+  },
+  "confirm": {
+    "title": "क्या आपको पक्का यकीन है?",
+    "promptTitle": "कोई वैल्यू डालें",
+    "confirm": "पुष्टि करें",
+    "delete": "डिलीट करें",
+    "ok": "ठीक है",
+    "cancel": "रद्द करें",
+    "typeToConfirm": "पुष्टि करने के लिए <strong>{text}</strong> टाइप करें।",
+    "typePlaceholder": "यहाँ नाम टाइप करें"
+  },
+  "copy": {
+    "done": "{label} कॉपी हो गया",
+    "failed": "कॉपी नहीं हो सका",
+    "failedHint": "टेक्स्ट चुनें और ⌘C दबाएँ।",
+    "code": "कोड",
+    "copyCode": "कोड कॉपी करें",
+    "copy": "कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "copyLabel": "{label} कॉपी करें",
+    "copyValue": "{label} {value} कॉपी करें",
+    "clickToCopy": "{value} (कॉपी करने के लिए क्लिक करें)",
+    "failedClipboard": "क्लिपबोर्ड में कॉपी नहीं हो सका",
+    "failedByHand": "कॉपी नहीं हो सका। टेक्स्ट चुनकर खुद कॉपी करें।",
+    "reveal": "{label} दिखाएँ",
+    "hide": "{label} छिपाएँ"
+  },
+  "ui": {
+    "close": "बंद करें",
+    "breadcrumb": "ब्रेडक्रम्ब",
+    "loadingPage": "लोड हो रहा है…",
+    "remove": "{label} हटाएँ",
+    "used": "{label}: इस्तेमाल",
+    "selectDate": "तारीख चुनें",
+    "select": "चुनें...",
+    "search": "खोजें...",
+    "noResults": "कोई नतीजा नहीं मिला।",
+    "suggestions": "सुझाव"
+  },
+  "saveBar": {
+    "label": "सेव न किए गए बदलाव",
+    "count": "{count, plural, one {# बदलाव सेव नहीं हुआ} other {# बदलाव सेव नहीं हुए}}",
+    "discard": "बदलाव छोड़ें",
+    "saving": "सेव हो रहा है",
+    "save": "बदलाव सेव करें"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "ऐक्टिव",
+      "PAUSED": "डीऐक्टिवेटेड",
+      "DEACTIVATED": "डीऐक्टिवेटेड",
+      "DELETED": "डिलीट किया गया",
+      "PROVISIONING": "तैयार हो रहा है",
+      "FAILED": "सेटअप विफल"
+    },
+    "badge": {
+      "ACTIVE": "ऐक्टिव",
+      "PAUSED": "डीऐक्टिवेटेड",
+      "DEACTIVATED": "डीऐक्टिवेटेड",
+      "DELETED": "डिलीट किया गया",
+      "PROVISIONING": "तैयार हो रहा है",
+      "FAILED": "सेटअप विफल"
+    },
+    "authRecreated": "प्रोजेक्ट ऐक्टिवेट हुआ। प्रमाणीकरण दोबारा बनाया गया; पहले के यूज़र और सेटिंग वापस नहीं लाई जा सकीं।"
+  },
+  "projectStatus": {
+    "ACTIVE": "ठीक",
+    "PAUSED": "रुका हुआ",
+    "PROVISIONING": "तैयार हो रहा है",
+    "ERROR": "त्रुटि"
+  },
+  "importToast": {
+    "running": "इम्पोर्ट हो रहा है...",
+    "finishedWithIssues": "पूरा हुआ, पर समस्याओं के साथ",
+    "complete": "इम्पोर्ट पूरा हुआ",
+    "failed": "इम्पोर्ट विफल रहा",
+    "open": "इम्पोर्ट का ब्योरा खोलें",
+    "minimize": "छोटा करें",
+    "dismiss": "बंद करें",
+    "clickToOpen": "ब्योरा खोलने के लिए क्लिक करें",
+    "tables": "{count, plural, one {{count} टेबल} other {{count} टेबल}}",
+    "usersAdded": "{count, plural, one {{count} यूज़र जोड़ा गया} other {{count} यूज़र जोड़े गए}}",
+    "passwordsKept": " · {count, plural, one {{count} पासवर्ड बरकरार} other {{count} पासवर्ड बरकरार}}",
+    "files": "{count, plural, one {{count} फ़ाइल} other {{count} फ़ाइलें}}",
+    "differ": "{count, plural, one {{count} टेबल सोर्स से अलग है} other {{count} टेबल सोर्स से अलग हैं}}",
+    "warnings": "गड़बड़ियाँ और चेतावनियाँ ({count})",
+    "warningsLabel": "इम्पोर्ट की चेतावनियाँ",
+    "tablesNotImported": "ये टेबल पूरी तरह इम्पोर्ट नहीं हुईं: {tables}",
+    "usersSkipped": "{count, plural, one {प्रमाणीकरण: {count} यूज़र छोड़ा गया।} other {प्रमाणीकरण: {count} यूज़र छोड़े गए।}}",
+    "autoCancelled": "पहले से अटका हुआ इम्पोर्ट अपने-आप रद्द कर दिया गया",
+    "autoCancelledDescription": "आपके इम्पोर्ट वर्कर ने कतार के पुराने आइटम वापस उठा लिए थे। कृपया यह इम्पोर्ट फिर से आज़माएँ।",
+    "gone": "इस इम्पोर्ट को अब ट्रैक नहीं किया जा सकता। क्या इम्पोर्ट हुआ, यह देखने के लिए प्रोजेक्ट खोलें।"
+  },
+  "leaveGuard": {
+    "title": "बिना सेव किए बदलाव हटाएँ?",
+    "text": "आपके कुछ बदलाव सेव नहीं हुए हैं। यह पेज छोड़ने पर वे खो जाएँगे।",
+    "confirm": "बदलाव हटाएँ"
+  },
+  "exportToast": {
+    "title": "एक्सपोर्ट कतार चल रही है",
+    "count": "{count, plural, one {# सक्रिय एक्सपोर्ट} other {# सक्रिय एक्सपोर्ट}}",
+    "open": "एक्सपोर्ट स्थिति खोलें",
+    "more": "कतार में +{count} और",
+    "show": "एक्सपोर्ट स्थिति दिखाएँ",
+    "current": "मौजूदा: {name}",
+    "gone": "यह एक्सपोर्ट अब उपलब्ध नहीं है। नया शुरू करें।"
+  },
+  "toast": {
+    "cancel": "रद्द करें",
+    "undo": "पूर्ववत करें"
+  },
+  "planLimit": {
+    "message": "आपके प्लान की सीमा पूरी हो गई है।",
+    "upgrade": "अपग्रेड करें"
   }
 }

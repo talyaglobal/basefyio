@@ -12,6 +12,8 @@ export interface AdvisorFinding {
   entity: string;
   fixSql: string;
   docsHint: string;
+  /** The values in the texts, for the same texts in another language (lib/i18n/advisor-text.ts); absent on older servers. */
+  params?: Record<string, string | number>;
   /** A one-click fix that is not SQL (#320): set one of `choices` as the bucket's access rule. */
   action?: { kind: 'storage_policy'; bucket: string; choices: string[] };
 }
@@ -27,7 +29,8 @@ export interface AdvisorReport {
     performance: number;
   };
   findings: AdvisorFinding[];
-  skippedRules: { ruleId: string; reason: string }[];
+  /** `code` is absent on older servers. */
+  skippedRules: { ruleId: string; reason: string; code?: 'TIMED_OUT' | 'FAILED' }[];
 }
 
 /**

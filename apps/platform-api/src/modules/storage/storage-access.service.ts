@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { sameBucketName } from './bucket-names';
 import { StorageCaller, isPrivileged, ownerOf } from './storage-caller';
 import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Access rules a project can place on a bucket or on a key prefix inside it.
@@ -102,7 +103,7 @@ export function writeGate(
 export function normalisePrefix(raw: unknown): string {
   const value = String(raw ?? '').trim().replace(/^\/+/, '');
   if (value.includes('..') || value.includes('\0')) {
-    throw new BadRequestException('Invalid path prefix');
+    throw new BadRequestException(coded('STORAGE_PREFIX_INVALID', 'Invalid path prefix'));
   }
   return value;
 }
@@ -195,7 +196,7 @@ export class StorageAccessService {
    */
   async assertPresetAuthz(caller: StorageCaller, projectId: string): Promise<void> {
     if (isPrivileged(caller)) return;
-    if (await this.isRlsProject(projectId)) throw new ForbiddenException(RLS_MODE_REFUSAL);
+    if (await this.isRlsProject(projectId)) throw new ForbiddenException(coded('STORAGE_RLS_MODE', RLS_MODE_REFUSAL));
   }
 
   // ── Rules ───────────────────────────────────────────────

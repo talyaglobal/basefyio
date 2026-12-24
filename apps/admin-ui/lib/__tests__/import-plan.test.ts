@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildColumnLookup, matchColumn, targetName, validatePlan, type ExistingColumn, type MappingRow } from '../import-plan';
+import { createTranslator } from 'next-intl';
+import importData from '../../messages/en/importData.json';
+
+const t = createTranslator({ locale: 'en', messages: { importData }, namespace: 'importData.plan' });
 
 const column = (name: string, isPrimary = false): ExistingColumn => ({ name, type: 'text', nullable: true, isPrimary, defaultValue: null });
 const row = (source: string, target: string): MappingRow => ({ source, target, type: 'text', nullable: true, include: true });
@@ -12,7 +16,7 @@ const plan = (over: Partial<Parameters<typeof validatePlan>[0]> = {}) =>
     conflictMode: 'fail',
     conflictColumns: [],
     ...over,
-  });
+  }, t);
 
 describe('import plan: names', () => {
   it('takes the columns of an existing table as the table names them', () => {

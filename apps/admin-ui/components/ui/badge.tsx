@@ -103,10 +103,10 @@ export function CountBadge({ count, max = 99, label, className }: { count?: numb
   );
 }
 
-/** Project status → badge props. Replaces .status-* utility classes. */
+/** Project status → badge props. The name of a status is the message `common.projectStatus.<status>`. */
 export const PROJECT_STATUS = {
-  ACTIVE: { variant: 'success', label: 'Healthy', icon: CircleCheck },
-  PAUSED: { variant: 'neutral', label: 'Paused', icon: CirclePause },
-  PROVISIONING: { variant: 'info', label: 'Provisioning', icon: LoaderCircle },
-  ERROR: { variant: 'danger', label: 'Error', icon: OctagonAlert },
+  ACTIVE: { variant: 'success', icon: CircleCheck },
+  PAUSED: { variant: 'neutral', icon: CirclePause },
+  PROVISIONING: { variant: 'info', icon: LoaderCircle },
+  ERROR: { variant: 'danger', icon: OctagonAlert },
 } as const;

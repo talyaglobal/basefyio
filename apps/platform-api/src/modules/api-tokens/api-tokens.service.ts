@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { ALL_SCOPES } from './api-tokens.constants';
 import { generateToken, hashToken } from './platform-token.util';
+import { coded } from '../../common/errors/coded';
 
 export interface CreateTokenInput {
   name: string;
@@ -32,19 +33,19 @@ export class ApiTokensService {
   constructor(private readonly prisma: PrismaService) {}
 
   private validate(input: CreateTokenInput): { scopes: string[]; expiresAt: Date | null } {
-    if (typeof input?.name !== 'string' || !input.name.trim()) throw new BadRequestException('name is required');
+    if (typeof input?.name !== 'string' || !input.name.trim()) throw new BadRequestException(coded('TOKEN_NAME_REQUIRED', 'name is required'));
     if (!Array.isArray(input.scopes) || input.scopes.length === 0) {
-      throw new BadRequestException('at least one scope is required');
+      throw new BadRequestException(coded('TOKEN_SCOPE_REQUIRED', 'at least one scope is required'));
     }
     const scopes = [...new Set(input.scopes)];
     for (const s of scopes) {
-      if (!ALL_SCOPES.has(s)) throw new BadRequestException(`unknown scope: ${s}`);
+      if (!ALL_SCOPES.has(s)) throw new BadRequestException(coded('TOKEN_SCOPE_UNKNOWN', `unknown scope: ${s}`, { scope: s }));
     }
     let expiresAt: Date | null = null;
     if (input.expiresAt) {
       const d = new Date(input.expiresAt);
-      if (isNaN(d.getTime())) throw new BadRequestException('invalid expiresAt');
-      if (d.getTime() <= Date.now()) throw new BadRequestException('expiresAt must be in the future');
+      if (isNaN(d.getTime())) throw new BadRequestException(coded('TOKEN_EXPIRY_INVALID', 'invalid expiresAt'));
+      if (d.getTime() <= Date.now()) throw new BadRequestException(coded('TOKEN_EXPIRY_IN_PAST', 'expiresAt must be in the future'));
       expiresAt = d;
     }
     return { scopes, expiresAt };
@@ -56,7 +57,7 @@ export class ApiTokensService {
       where: { teamId_userId: { teamId, userId } },
       select: { id: true },
     });
-    if (!m) throw new ForbiddenException('You are not a member of that team');
+    if (!m) throw new ForbiddenException(coded('TOKEN_TEAM_NOT_MEMBER', 'You are not a member of that team'));
   }
 
   /** Create a token. The raw secret is returned ONCE and never stored. */
@@ -102,7 +103,7 @@ export class ApiTokensService {
 
   private async own(userId: string, id: string): Promise<{ id: string; status: string }> {
     const t = await this.prisma.platformApiToken.findFirst({ where: { id, userId }, select: { id: true, status: true } });
-    if (!t) throw new NotFoundException('Token not found');
+    if (!t) throw new NotFoundException(coded('TOKEN_NOT_FOUND', 'Token not found'));
     return t;
   }
 
@@ -110,7 +111,7 @@ export class ApiTokensService {
   private async ownActive(userId: string, id: string) {
     const t = await this.own(userId, id);
     if (t.status !== 'active') {
-      throw new ConflictException('This token is revoked. Revocation is permanent; create a new token instead.');
+      throw new ConflictException(coded('TOKEN_REVOKED', 'This token is revoked. Revocation is permanent; create a new token instead.'));
     }
     return t;
   }
@@ -125,16 +126,16 @@ export class ApiTokensService {
     const data: { name?: string; scopes?: string[]; expiresAt?: Date | null } = {};
 
     if (input.name !== undefined) {
-      if (typeof input.name !== 'string' || !input.name.trim()) throw new BadRequestException('name is required');
+      if (typeof input.name !== 'string' || !input.name.trim()) throw new BadRequestException(coded('TOKEN_NAME_REQUIRED', 'name is required'));
       data.name = input.name.trim();
     }
     if (input.scopes !== undefined) {
       if (!Array.isArray(input.scopes) || input.scopes.length === 0) {
-        throw new BadRequestException('at least one scope is required');
+        throw new BadRequestException(coded('TOKEN_SCOPE_REQUIRED', 'at least one scope is required'));
       }
       const scopes = [...new Set(input.scopes)];
       for (const s of scopes) {
-        if (!ALL_SCOPES.has(s)) throw new BadRequestException(`unknown scope: ${s}`);
+        if (!ALL_SCOPES.has(s)) throw new BadRequestException(coded('TOKEN_SCOPE_UNKNOWN', `unknown scope: ${s}`, { scope: s }));
       }
       data.scopes = scopes;
     }
@@ -143,8 +144,8 @@ export class ApiTokensService {
         data.expiresAt = null;
       } else {
         const d = new Date(input.expiresAt);
-        if (isNaN(d.getTime())) throw new BadRequestException('invalid expiresAt');
-        if (d.getTime() <= Date.now()) throw new BadRequestException('expiresAt must be in the future');
+        if (isNaN(d.getTime())) throw new BadRequestException(coded('TOKEN_EXPIRY_INVALID', 'invalid expiresAt'));
+        if (d.getTime() <= Date.now()) throw new BadRequestException(coded('TOKEN_EXPIRY_IN_PAST', 'expiresAt must be in the future'));
         data.expiresAt = d;
       }
     }

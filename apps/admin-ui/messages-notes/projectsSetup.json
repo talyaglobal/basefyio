@@ -1,0 +1,6 @@
+{
+  "title": "Heading while a new project is being made.",
+  "steps.api.label": "Name of a step.",
+  "state": "The state of one step, at the end of its line.",
+  "delete.description": "{name} is the project."
+}

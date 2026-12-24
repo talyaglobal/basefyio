@@ -1,8 +1,12 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import type { DataModel } from '../types';
 import {
   addColumn, editColumn, fromDraft, linkOptions, removeColumn, renameTable, setPrimaryKey, toDraft,
 } from '../blueprint-draft';
+import blueprints from '../../messages/en/blueprints.json';
+
+const t = createTranslator({ locale: 'en', messages: { blueprints }, namespace: 'blueprints' });
 
 const col = (name: string, type = 'text') => ({ name, originalName: name, type, nullable: true, sampleValues: [] });
 const model = (): DataModel => ({
@@ -58,9 +62,9 @@ describe('blueprint draft (#111)', () => {
 
   it('offers matching columns only, keys first, and still shows a link whose type stopped matching', () => {
     let d = toDraft(model());
-    expect(linkOptions(d, d.tables[1].columns[0]).map((o) => o.label)).toEqual(['customers.code', 'customers.name']);
-    expect(linkOptions(d, d.tables[1].columns[1]).map((o) => o.label)).toEqual(['orders.id (generated)']);
+    expect(linkOptions(d, d.tables[1].columns[0], t).map((o) => o.label)).toEqual(['customers.code', 'customers.name']);
+    expect(linkOptions(d, d.tables[1].columns[1], t).map((o) => o.label)).toEqual(['orders.id (generated)']);
     d = editColumn(d, 't1', 't1c0', { type: 'integer' });
-    expect(linkOptions(d, d.tables[1].columns[0])).toEqual([{ value: 't0c0', label: 'customers.code (type is text)' }]);
+    expect(linkOptions(d, d.tables[1].columns[0], t)).toEqual([{ value: 't0c0', label: 'customers.code (type is text)' }]);
   });
 });

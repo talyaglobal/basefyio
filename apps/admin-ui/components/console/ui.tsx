@@ -1,7 +1,9 @@
 'use client';
 
 import type { ElementType, ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export function PageHeader({
   title,
@@ -110,7 +112,20 @@ const STATUS_STYLES: Record<string, string> = {
   TRIALING: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
 };
 
+/** The statuses with a name in the catalog. PAUSED is the internal name of a project's deactivated state. */
+const STATUS_KEYS = {
+  ACTIVE: 'active',
+  PAUSED: 'deactivated',
+  DEACTIVATED: 'deactivated',
+  DELETED: 'deleted',
+  PAST_DUE: 'pastDue',
+  CANCELED: 'canceled',
+  TRIALING: 'trialing',
+} as const;
+
 export function StatusBadge({ status }: { status: string }) {
+  const t = useTranslations('consoleShell.status');
+  const key = Object.hasOwn(STATUS_KEYS, status) ? STATUS_KEYS[status as keyof typeof STATUS_KEYS] : null;
   return (
     <span
       className={cn(
@@ -118,8 +133,7 @@ export function StatusBadge({ status }: { status: string }) {
         STATUS_STYLES[status] ?? 'bg-muted text-muted-foreground',
       )}
     >
-      {/* PAUSED is the internal name of a project's deactivated state. */}
-      {status === 'PAUSED' ? 'Deactivated' : status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ')}
+      {key ? t(key) : status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ')}
     </span>
   );
 }
@@ -133,14 +147,29 @@ export function Spinner() {
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useTranslations('consoleShell');
   return (
     <div className="rounded-lg border border-dashed px-6 py-12 text-center">
       <p className="text-sm text-muted-foreground">{message}</p>
       {onRetry && (
         <button onClick={onRetry} className="mt-3 text-sm font-medium text-primary hover:underline">
-          Try again
+          {t('tryAgain')}
         </button>
       )}
+    </div>
+  );
+}
+
+/** A refresh failed while older figures are on screen: they stay, and are marked as old. */
+export function RefreshFailed({ message, onRetry }: { message: string | null; onRetry: () => void }) {
+  const t = useTranslations('consoleShell');
+  if (!message) return null;
+  return (
+    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-subtle px-4 py-2 text-sm text-warning-text">
+      <span>{t('refreshFailed', { message })}</span>
+      <Button variant="link" onClick={onRetry} className="font-medium text-warning-text underline">
+        {t('tryAgain')}
+      </Button>
     </div>
   );
 }

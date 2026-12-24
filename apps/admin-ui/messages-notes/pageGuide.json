@@ -1,0 +1,7 @@
+{
+  "label": "Screen reader name. {title} is the name of the page.",
+  "badge": "Small label: this text is about the page on screen.",
+  "section": "Where the page sits in the menus.",
+  "pages": "What each page is for. Use the names of the buttons, tabs and menu entries as they are translated elsewhere.",
+  "pages.projectFlows.tips.2": "{inputPlaceholder} is code."
+}

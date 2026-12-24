@@ -1,0 +1,125 @@
+{
+  "title": "Kapasite",
+  "description": "Platformun ne kadar yük taşıdığı, bugünkü kullanım profiliyle ne kadarının daha sığacağı ve farklı bir platformun ne yapacağı.",
+  "loadFailed": "Kapasite verileri yüklenemedi",
+  "warning": {
+    "seed": "Ölçülmedi: başlangıç değerleri",
+    "incomplete": "Ölçüm eksik",
+    "samplerOff": "Örnekleyici kapalı (CAPACITY_SAMPLER_ENABLED). Aşağıdaki sayılar ölçüm değil, son elle yapılan incelemeden gelen başlangıç değerleridir.",
+    "stale": "Son 3 dakikada örnek yok; lider yeniden başlıyor olabilir.",
+    "filling": "24 saatten az örnek var: proje başına profil hâlâ başlangıç değeri; gün doldukça rakamlar netleşir.",
+    "noBenchmark": "Henüz benchmark yok: API iş hacmi tavanı temkinli bir geçici değerdir (kopya başına {rps} req/s)."
+  },
+  "stats": {
+    "projectsServed": "Hizmet verilen proje",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (silinmemiş, önizlemeler dahil)",
+    "documentProjects": "{count, plural, one {belge veritabanı olan # proje} other {belge veritabanı olan # proje}}",
+    "sampled": "ölçüm: {when}",
+    "organizations": "Organizasyonlar",
+    "organizationsHint": "Tüm organizasyonlar · {paying} ödeme yapan (ücretli plan; ACTIVE, TRIALING veya PAST_DUE) · ölçüm: {when}",
+    "maxProjects": "Bugünkü profille en çok proje",
+    "allAwake": "Hepsi uyanırsa {count}",
+    "headroom": "Kalan kapasite",
+    "headroomValue": "{count, plural, one {{projects} proje} other {{projects} proje}}",
+    "headroomHint": "{estimate, select, yes {ölçülmemiş tahmin · } other {}}%{percent} · darboğaz: {resource}"
+  },
+  "meta": {
+    "data": "Veri: {when}",
+    "confidence": "Model güveni: tavanların %{percent} kadarı ölçüldü",
+    "benchmark": "Benchmark: {detail}",
+    "benchmarkNone": "Benchmark yok",
+    "hostView": "Sunucu görünümü: {source}"
+  },
+  "utilization": {
+    "title": "Kullanım oranı",
+    "description": "Tavana göre mevcut durum; çentik hedeftir. Uyanık her projenin payı, ölçülen birim maliyettir.",
+    "resource": "Kaynak",
+    "now": "Şu an",
+    "utilization": "Kullanım oranı",
+    "perProject": "Uyanık proje başına",
+    "day": "24 sa",
+    "ceiling": "tavan {value}",
+    "assumed": "(varsayım)",
+    "percentTarget": "%{percent} · hedef %{target}",
+    "fullAt": "~{count} projede dolar",
+    "last24h": "{resource}, son 24 saat",
+    "noHistory": "henüz geçmiş yok"
+  },
+  "services": {
+    "host": "Sunucu",
+    "memory": "{used} / {total} MB · yük {load}",
+    "notRead": "okunmadı",
+    "postgresHint": "{active} etkin · {idle} boşta · önbellek %{cache}",
+    "pooler": "Pooler",
+    "pools": "{count, plural, one {{count} havuz} other {{count} havuz}}",
+    "poolerHint": "{clients} istemci · {servers} sunucu bağlantısı",
+    "redisHint": "{keyCount, plural, one {{keys} anahtar} other {{keys} anahtar}} · {evicted} atılan"
+  },
+  "recommendations": {
+    "title": "Öneriler",
+    "description": "Modelden üretilir; her biri kaynağı ve sonraki adımı belirtir."
+  },
+  "benchmarks": {
+    "title": "Benchmark’lar",
+    "description": "k6 çalıştırıcısının yüklediği yük testleri; en son başarılı rest-read çalıştırması iş hacmi tavanını belirler.",
+    "when": "Zaman",
+    "scenario": "Senaryo",
+    "target": "Hedef",
+    "errors": "Hatalar",
+    "empty": "Henüz çalıştırma yok. Depodaki tools/loadtest klasörüne bakın."
+  },
+  "simulation": {
+    "title": "Simülasyon",
+    "description": "Girdileri değiştirin; her çubuk ölçülen temel değerden ve proje başına maliyetlerden yeniden hesaplanır. Doyan kaynak, ilk tükenendir.",
+    "save": "Senaryoyu kaydet",
+    "dialog": {
+      "title": "Senaryoyu kaydet",
+      "description": "Kısa bir ad; bir dahaki sefere küçük bir düğme olarak görünür.",
+      "confirm": "Kaydet"
+    },
+    "saved": "Senaryo kaydedildi",
+    "saveFailed": "Kaydedilemedi",
+    "failed": "Simülasyon başarısız",
+    "savedScenario": "Kayıtlı senaryo",
+    "presets": {
+      "today": "Bugün",
+      "everyone_awake": "Herkes uyanık",
+      "customers_100": "100 müşteri",
+      "customers_500": "500 müşteri",
+      "customers_1000": "1.000 müşteri",
+      "customers_5000": "5.000 müşteri"
+    },
+    "fields": {
+      "projects": "Projeler",
+      "awakeShare": "Uyanık oranı",
+      "rpsPerProject": "Uyanık proje başına istek / sn",
+      "dbConnectionsPerProject": "Uyanık proje başına DB bağlantısı",
+      "dbGbPerProject": "Proje başına veritabanı GB",
+      "storageGbPerProject": "Proje başına depolama GB",
+      "sseClientsPerProject": "Uyanık proje başına gerçek zamanlı istemci",
+      "apiReplicas": "API kopyaları"
+    },
+    "numberField": "{label} (sayı)",
+    "pgOverride": "Postgres max_connections (elle değer, boş = ölçülen)",
+    "fits": "Tüm hedeflere sığıyor",
+    "over": "Hedefin üzerinde",
+    "first": "ilk",
+    "fullAt": "~{projects, plural, one {{count} projede} other {{count} projede}} dolar"
+  },
+  "trend": {
+    "title": "Büyüme payı",
+    "description": "Bugünkü uyanık oranıyla kapasite ve hizmet verilen proje sayısı. Aradaki fark büyüme payıdır; bir kaynağın tavanı veya proje başına maliyet değişince çizgi düşer.",
+    "chart": "Grafik",
+    "table": "Tablo",
+    "empty": "Model saatlik olarak saklanır; eğilim birkaç saatlik ölçümden sonra görünür.",
+    "when": "Zaman",
+    "projects": "Projeler",
+    "capacity": "Kapasite",
+    "capacityAllAwake": "Kapasite, herkes uyanık",
+    "legend": "Gösterge",
+    "legendCapacity": "Bugünkü uyanık oranıyla kapasite"
+  },
+  "units": {
+    "cores": "{value} çekirdek"
+  }
+}

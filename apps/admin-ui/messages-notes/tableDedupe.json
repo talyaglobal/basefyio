@@ -1,0 +1,8 @@
+{
+  "selected": "Number of ticked columns.",
+  "keyColumns": "The columns that decide whether two rows are duplicates.",
+  "table": "Table, then its name in another typeface.",
+  "preview": "Button: count the rows that would be deleted.",
+  "previewing": "The same button while it counts.",
+  "remove": "Button and dialog title, verb."
+}

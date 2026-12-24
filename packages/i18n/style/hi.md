@@ -9,7 +9,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. Postpositions after a placeholder are used only where the form does not depend on the value.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. Postpositions after a placeholder are used only where the form does not depend on the value. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: प्रमाणीकरण, स्टोरेज, रीयलटाइम, सुझाव, फ़्लो, फ़ंक्शन.
 
 - project → प्रोजेक्ट
 - table, row, column → टेबल, रो, कॉलम (what developers say; "पंक्ति", "स्तंभ" read as textbook)
@@ -66,4 +66,13 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - delete, permanently → डिलीट, हमेशा के लिए; trash → ट्रैश; deactivate, activate → डीऐक्टिवेट, ऐक्टिवेट; freeze → फ़्रीज़
 - subscribe, unsubscribe → सब्सक्राइब, अनसब्सक्राइब; product news → प्रोडक्ट की खबरें
 - e-mail greeting → नमस्ते {name},; small print "why you get this" → "आपको यह ईमेल इसलिए मिल रहा है क्योंकि …"; e-mails have no closing line
-- on-screen labels of the English dashboard (Billing, Account, Sign out of all devices) stay English, with a Hindi gloss where it helps
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/hi/`
+- overview (page, tab) → ओवरव्यू; settings → सेटिंग; workspace → वर्कस्पेस
+- owner, admin, member, user → ओनर, एडमिन, सदस्य, यूज़र; role, permission → रोल, अनुमति; ownership → ओनरशिप
+- provider (sign-in, AI), folder, tag, alert → प्रोवाइडर, फ़ोल्डर, टैग, अलर्ट; notification → सूचना
+- project states: Active, Deactivated, Deleted, Provisioning, Failed, Paused, Healthy → ऐक्टिव, डीऐक्टिवेटेड, डिलीट किया गया, तैयार हो रहा है, विफल, रुका हुआ, ठीक
+- feedback, issue, idea, comment → फ़ीडबैक, समस्या, आइडिया, टिप्पणी; states Open, In progress, Awaiting reply, Done, Closed → खुला, जारी है, जवाब का इंतज़ार, पूरा, बंद
+- save changes, edit, apply, undo (cannot be undone) → बदलाव सेव करें, एडिट करें, लागू करें, "इसे पहले जैसा नहीं किया जा सकता"
+- move to trash, delete forever → ट्रैश में भेजें, हमेशा के लिए डिलीट करें
+- page guide, guided tour → पेज गाइड, गाइडेड टूर; collection, entity (data) → कलेक्शन, एंटिटी
+- destination (of a move, a migration) → डेस्टिनेशन; target → लक्ष्य; policy, policies → पॉलिसी

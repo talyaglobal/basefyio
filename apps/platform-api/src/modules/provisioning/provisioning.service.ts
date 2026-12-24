@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProvisioningProjectDto } from './dto/create-provisioning-project.dto';
 import { CreateProvisioningOperationDto } from './dto/create-provisioning-operation.dto';
 import { assertProvisioningManager } from './provisioning-roles';
+import { coded } from '../../common/errors/coded';
 
 // ── Response types ────────────────────────────────────────
 
@@ -193,11 +194,11 @@ export class ProvisioningService {
 
   private async assertTeamMember(teamId: string, userId: string): Promise<void> {
     // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
-    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException(coded('TEAM_NOT_SPECIFIED', 'No team specified'));
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
   }
 
   private async assertProvisioningProjectAccess(
@@ -251,7 +252,7 @@ export class ProvisioningService {
       where: { id: dto.projectId },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // 2. Creating a provisioning project queues a CREATE against the team's cloud credentials
     await assertProvisioningManager(this.prisma, project.teamId, userId);
@@ -350,7 +351,7 @@ export class ProvisioningService {
       where: { id: dto.projectId },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     // A dry run only plans and never executes, so any member may ask for one; an operation that
     // can run (CREATE, UPDATE, DELETE, ROLLBACK) is for an organization owner or admin.
     if (dto.dryRun) await this.assertTeamMember(project.teamId, userId);
@@ -464,12 +465,12 @@ export class ProvisioningService {
       where: { id: projectId },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new NotFoundException('Project not found');
+    if (!member) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // 2. Resolve provisioning project — empty list if not yet created
     const pp = await this.prisma.provisioningProject.findUnique({

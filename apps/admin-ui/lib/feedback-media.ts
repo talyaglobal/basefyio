@@ -3,17 +3,34 @@ export const MAX_FEEDBACK_FILES = 5;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 
+/** Why a file cannot be attached: a message of `feedbackComposer.file`, and its argument. */
+export interface FeedbackFileProblem {
+  key: 'notMedia' | 'imageTooLarge' | 'videoTooLarge';
+  name: string;
+}
+
 /** Returns why the file cannot be attached, or null when it can. */
-export function feedbackFileProblem(file: File): string | null {
-  const isImage = file.type.startsWith('image/');
-  const isVideo = file.type.startsWith('video/');
-  if (!isImage && !isVideo) return `${file.name}: only images or videos`;
-  if (isImage && file.size > MAX_IMAGE_BYTES) return `${file.name}: images can be at most 5 MB`;
-  if (isVideo && file.size > MAX_VIDEO_BYTES) return `${file.name}: videos can be at most 20 MB`;
+export function feedbackFileProblem({ name, type, size }: Pick<File, 'name' | 'type' | 'size'>): FeedbackFileProblem | null {
+  const isImage = type.startsWith('image/');
+  const isVideo = type.startsWith('video/');
+  if (!isImage && !isVideo) return { key: 'notMedia', name };
+  if (isImage && size > MAX_IMAGE_BYTES) return { key: 'imageTooLarge', name };
+  if (isVideo && size > MAX_VIDEO_BYTES) return { key: 'videoTooLarge', name };
   return null;
 }
 
 export type FeedbackAttachmentRef = { url: string; mimeType: string; kind: 'image' | 'video' };
+
+/** One file could not be uploaded. `cause` is what the request answered; the screen writes the sentence. */
+export class FeedbackUploadError extends Error {
+  constructor(
+    readonly fileName: string,
+    cause: unknown,
+  ) {
+    super(`${fileName}: ${(cause as Error | undefined)?.message || 'upload failed'}`, { cause });
+    this.name = 'FeedbackUploadError';
+  }
+}
 
 const uploaded = new WeakMap<File, FeedbackAttachmentRef>();
 
@@ -30,8 +47,8 @@ export async function uploadFeedbackFiles(
     if (!ref) {
       try {
         ref = await upload(f);
-      } catch (err: any) {
-        throw new Error(`${f.name}: ${err?.message || 'upload failed'}`);
+      } catch (err) {
+        throw new FeedbackUploadError(f.name, err);
       }
       uploaded.set(f, ref);
     }

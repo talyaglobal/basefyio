@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {Pilih organisasi} other {Pilih tim}}",
+    "usage": "{org, select, organization {Pemakaian diukur per organisasi. Pilih organisasi yang pemakaiannya ingin Anda lihat. Menu organisasi di bilah atas mengikuti pilihan Anda.} other {Pemakaian diukur per tim. Pilih tim yang pemakaiannya ingin Anda lihat. Menu tim di bilah atas mengikuti pilihan Anda.}}",
+    "billing": "{org, select, organization {Paket, kartu, dan tagihan disimpan per organisasi. Pilih organisasi yang penagihannya ingin Anda buka. Menu organisasi di bilah atas mengikuti pilihan Anda.} other {Paket, kartu, dan tagihan disimpan per tim. Pilih tim yang penagihannya ingin Anda buka. Menu tim di bilah atas mengikuti pilihan Anda.}}",
+    "organization": "{org, select, organization {Anggota, peran, dan pengaturan melekat pada satu organisasi. Pilih organisasi yang ingin Anda buka. Menu organisasi di bilah atas mengikuti pilihan Anda.} other {Anggota, peran, dan pengaturan melekat pada satu tim. Pilih tim yang ingin Anda buka. Menu tim di bilah atas mengikuti pilihan Anda.}}",
+    "list": "{org, select, organization {Organisasi Anda} other {Tim Anda}}",
+    "personal": "Pribadi",
+    "counts": "{projects, plural, other {# proyek}} · {members, plural, other {# anggota}}",
+    "switchFailed": "{org, select, organization {Tidak dapat beralih ke organisasi ini} other {Tidak dapat beralih ke tim ini}}"
+  },
+  "role": {
+    "OWNER": "Pemilik",
+    "ADMIN": "Admin",
+    "MEMBER": "Anggota"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "Perusahaan",
+      "description": "Bisnis dengan tim dan pelanggan"
+    },
+    "STARTUP": {
+      "label": "Startup",
+      "description": "Tahap awal, bergerak cepat"
+    },
+    "AGENCY": {
+      "label": "Agensi",
+      "description": "Membangun untuk klien"
+    },
+    "EDUCATION": {
+      "label": "Pendidikan",
+      "description": "Sekolah, kursus, atau kelompok riset"
+    },
+    "NONPROFIT": {
+      "label": "Nirlaba",
+      "description": "Misi sosial, bukan produk"
+    },
+    "OPEN_SOURCE": {
+      "label": "Open source",
+      "description": "Proyek publik dan para kontributornya"
+    },
+    "OTHER": {
+      "label": "Lainnya",
+      "description": "Bukan salah satu di atas"
+    },
+    "PERSONAL": {
+      "label": "Pribadi",
+      "description": "Organisasi Anda sendiri, dibuat saat Anda mendaftar"
+    }
+  },
+  "personalNote": "Pribadi — organisasi Anda sendiri, dibuat saat Anda mendaftar. Buat organisasi lain untuk perusahaan atau tim."
+}

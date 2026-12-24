@@ -1,0 +1,269 @@
+{
+  "title": "Projekte",
+  "cancel": "Abbrechen",
+  "save": "Speichern",
+  "saving": "Wird gespeichert …",
+  "create": "Erstellen",
+  "toolbar": {
+    "dashboard": "Dashboard",
+    "sidebar": "Ordner, Tags und Papierkorb",
+    "folders": "Ordner",
+    "search": "Projekte suchen",
+    "searchPlaceholder": "Projekte suchen …",
+    "clearSearch": "Suche leeren",
+    "createdByMe": "Von mir erstellt",
+    "createdByMeHint": "Nur von mir erstellte Projekte zeigen",
+    "sort": "Projekte sortieren: {order}",
+    "sortBy": {
+      "newest": "Neueste",
+      "oldest": "Älteste",
+      "name-asc": "Name (A-Z)",
+      "name-desc": "Name (Z-A)",
+      "size-desc": "Größte DB",
+      "size-asc": "Kleinste DB"
+    },
+    "refresh": "Projekte aktualisieren",
+    "gridView": "Rasteransicht",
+    "listView": "Listenansicht",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Aus einer Excel- oder CSV-Datei Datenbanktabellen für ein Projekt erzeugen",
+    "newProject": "Neues Projekt"
+  },
+  "selection": {
+    "selectAll": "Alle Projekte auswählen",
+    "count": "{selected, number} von {total, number} ausgewählt",
+    "deactivate": "{count, plural, one {# Projekt deaktivieren} other {# Projekte deaktivieren}}",
+    "delete": "{count, plural, one {# Projekt löschen} other {# Projekte löschen}}",
+    "clear": "Aufheben",
+    "moveToFolder": "In Ordner verschieben",
+    "noFolder": "Kein Ordner (entfernen)",
+    "createFolder": "Neuen Ordner erstellen",
+    "addTag": "Tag hinzufügen",
+    "noTags": "Noch keine Tags",
+    "createTag": "Neuen Tag erstellen"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Status: Aktiv",
+      "PAUSED": "Status: Pausiert",
+      "DEACTIVATED": "Status: Deaktiviert",
+      "DELETED": "Status: Gelöscht",
+      "PROVISIONING": "Status: Wird eingerichtet",
+      "FAILED": "Status: Fehlgeschlagen",
+      "unknown": "Status: {status}"
+    },
+    "removeStatus": "Statusfilter entfernen",
+    "thisMonth": "Diesen Monat erstellt",
+    "removeThisMonth": "Filter „diesen Monat erstellt“ entfernen",
+    "removeTag": "Tag-Filter {name} entfernen",
+    "clearAll": "Alle entfernen"
+  },
+  "sidebar": {
+    "folders": "Ordner",
+    "newFolder": "Neuer Ordner",
+    "allProjects": "Alle Projekte",
+    "folder": "{count, plural, one {Ordner {name}, # Projekt} other {Ordner {name}, # Projekte}}",
+    "folderIn": "{count, plural, one {Ordner {name} in {organization}, # Projekt} other {Ordner {name} in {organization}, # Projekte}}",
+    "editFolder": "Ordner {name} bearbeiten",
+    "deleteFolder": "Ordner {name} löschen",
+    "tags": "Tags",
+    "newTag": "Neuer Tag",
+    "noTags": "Noch keine Tags",
+    "filterByTag": "Nach Tag {name} filtern",
+    "clearTagFilter": "Filter für Tag {name} entfernen",
+    "tagHint": "Klicken zum Filtern · Zum Zuweisen auf ein Projekt ziehen",
+    "dropTag": "+Tag",
+    "editTag": "Tag {name} bearbeiten",
+    "deleteTag": "Tag {name} löschen",
+    "trash": "Papierkorb",
+    "deactivated": "Deaktiviert",
+    "menu": {
+      "folder": {
+        "edit": "Ordner bearbeiten",
+        "delete": "Ordner löschen"
+      },
+      "tag": {
+        "edit": "Tag bearbeiten",
+        "delete": "Tag löschen"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, one {# Projekt} other {# Projekte}}",
+    "showMore": "{count, number} weitere anzeigen (noch {left, number})",
+    "noMatch": "Keine passenden Projekte",
+    "noMatchHint": "Passen Sie Ihre Filter an.",
+    "none": "Noch keine Projekte",
+    "noneHint": "Erstellen Sie Ihr erstes Projekt, um loszulegen.",
+    "newProject": "Neues Projekt"
+  },
+  "card": {
+    "summary": "Erstellt von {name} - {date} - Größe: {size}",
+    "summaryUnknown": "Erstellt von Unbekannt - {date} - Größe: {size}",
+    "createdBy": "Erstellt von {name}",
+    "createdByUnknown": "Erstellt von Unbekannt",
+    "size": "Größe: {size}",
+    "sizeUnknown": "k. A.",
+    "branch": "Branch",
+    "branchHint": "Preview-Branch eines anderen Projekts",
+    "branchHintNamed": "Preview-Branch „{branch}“ eines anderen Projekts",
+    "databaseType": "Datenbanktyp",
+    "actions": "Aktionen für {name}",
+    "moreActions": "Weitere Aktionen"
+  },
+  "menu": {
+    "details": "Zu den Details",
+    "edit": "Umbenennen / Bearbeiten",
+    "moveTo": "Verschieben nach",
+    "noFolder": "Kein Ordner",
+    "addTag": "Tag hinzufügen",
+    "moveToTeam": "In Team verschieben",
+    "activate": "Projekt aktivieren",
+    "deactivate": "Deaktivieren",
+    "delete": "Projekt löschen"
+  },
+  "trash": {
+    "title": "Gelöschte Projekte",
+    "back": "Zurück zu den Projekten",
+    "policyLabel": "Aufbewahrung im Papierkorb",
+    "policy": "Projekte bleiben nach dem Löschen <strong>24 Stunden</strong> im Papierkorb. Danach werden sie <strong>endgültig entfernt</strong> (Datenbank, Auth-Realm und Datensatz). Die Bereinigung läuft stündlich sowie beim Öffnen dieser Ansicht. Bis dahin können Sie jederzeit <strong>Wiederherstellen</strong> oder <strong>Endgültig löschen</strong> wählen.",
+    "none": "Der Papierkorb ist leer",
+    "noneHint": "Gelöschte Projekte erscheinen hier",
+    "deleted": "Gelöscht",
+    "retentionEnded": "Gelöscht {date} · Frist abgelaufen – automatische Entfernung innerhalb 1 Stunde (oder neu laden)",
+    "hoursLeft": "Gelöscht {date} · noch {hours} Std. {minutes} Min. bis zur Bereinigung",
+    "minutesLeft": "Gelöscht {date} · noch {minutes} Min. bis zur Bereinigung",
+    "viewActivity": "Aktivität ansehen",
+    "restore": "Wiederherstellen",
+    "restoring": "Wird wiederhergestellt...",
+    "deleteForever": "Endgültig löschen",
+    "notAllowed": "Nur der Team-Eigentümer, ein Admin oder der Ersteller des Projekts kann es wiederherstellen oder löschen."
+  },
+  "activity": {
+    "title": "Aktivität von {name}",
+    "description": "Wer was getan hat, neueste zuerst. Wird aufbewahrt, solange das Projekt im Papierkorb ist.",
+    "loading": "Wird geladen …",
+    "none": "Keine Aktivität erfasst.",
+    "system": "System",
+    "failed": "Die Aktivität konnte nicht geladen werden"
+  },
+  "deactivated": {
+    "title": "Deaktivierte Projekte",
+    "policyLabel": "Regel zur Deaktivierung",
+    "policy": "Deaktivierte Projekte beantworten keine Anfragen mehr und schließen die Anmeldung, <strong>alle Daten bleiben erhalten</strong>. Sie werden <strong>nie gelöscht</strong>: Aktivieren Sie eines hier, über sein Status-Badge, oder senden Sie ihm einfach eine Anfrage mit seinem API-Schlüssel.",
+    "none": "Keine deaktivierten Projekte",
+    "noneHint": "Deaktivieren Sie ein Projekt, um es zu pausieren, ohne etwas zu löschen",
+    "badge": "Deaktiviert",
+    "since": "Deaktiviert {date} · Daten bleiben erhalten, jederzeit aktivierbar",
+    "sinceUnknown": "Deaktiviert · Daten bleiben erhalten, jederzeit aktivierbar",
+    "activate": "Aktivieren",
+    "activating": "Wird aktiviert …",
+    "delete": "Löschen",
+    "openHint": "Details öffnen"
+  },
+  "folderDialog": {
+    "new": "Neuer Ordner",
+    "edit": "Ordner bearbeiten",
+    "name": "Ordnername",
+    "quickTitle": "Neuer Ordner"
+  },
+  "tagDialog": {
+    "new": "Neuer Tag",
+    "edit": "Tag bearbeiten",
+    "name": "Tag-Name",
+    "quickTitle": "Neuer Tag"
+  },
+  "color": {
+    "label": "Farbe",
+    "swatch": "Farbe {value}",
+    "custom": "Eigene Farbe"
+  },
+  "editDialog": {
+    "title": "Projekt bearbeiten",
+    "name": "Name",
+    "namePlaceholder": "Projektname",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Projektbeschreibung (optional)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Ordner löschen",
+      "text": "{count, plural, =0 {Dieser Ordner enthält keine Projekte.} one {# Projekt liegt in diesem Ordner. Die Projekte bleiben erhalten; nur der Ordner wird entfernt.} other {# Projekte liegen in diesem Ordner. Die Projekte bleiben erhalten; nur der Ordner wird entfernt.}}",
+      "confirm": "Ordner löschen"
+    },
+    "tag": {
+      "title": "Tag löschen",
+      "text": "{count, plural, =0 {Kein Projekt hat diesen Tag.} one {# Projekt hat diesen Tag. Die Projekte bleiben erhalten; nur der Tag wird entfernt.} other {# Projekte haben diesen Tag. Die Projekte bleiben erhalten; nur der Tag wird entfernt.}}",
+      "confirm": "Tag löschen"
+    }
+  },
+  "permanentDelete": {
+    "title": "Projekt endgültig löschen",
+    "text": "Damit wird das Projekt <strong>„{name}“</strong> samt Datenbank, Nutzern und allen Daten dauerhaft vernichtet.",
+    "warning": "Diese Aktion kann nicht rückgängig gemacht werden.",
+    "confirm": "Endgültig löschen",
+    "deleting": "Wird gelöscht..."
+  },
+  "deactivateDialog": {
+    "title": "Projekt deaktivieren",
+    "lead": "Deaktivieren:",
+    "text": "Das Projekt beantwortet keine Anfragen mehr (REST, Anmeldung, Speicher und Echtzeit antworten mit 423), offene Echtzeit-Verbindungen werden geschlossen, aber <strong>nichts wird gelöscht – niemals</strong>. Aktivieren Sie es jederzeit in dieser Liste oder über sein Status-Badge; Anfragen aktivieren es nicht.",
+    "confirm": "Deaktivieren",
+    "deactivating": "Wird deaktiviert …"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, one {# Projekt deaktivieren} other {# Projekte deaktivieren}}",
+    "lead": "{count, plural, one {# ausgewähltes Projekt deaktivieren.} other {# ausgewählte Projekte deaktivieren.}}",
+    "text": "Sie beantworten keine Anfragen mehr und schließen die Anmeldung, <strong>alle Daten bleiben erhalten – nichts wird je gelöscht</strong>. Sie können jedes später in dieser Liste oder über sein Status-Badge aktivieren.",
+    "confirm": "{count, number} deaktivieren"
+  },
+  "bulkDelete": {
+    "title": "In den Papierkorb",
+    "lead": "{count, plural, one {# ausgewähltes Projekt in den Papierkorb verschieben.} other {# ausgewählte Projekte in den Papierkorb verschieben.}}",
+    "reason": "Grund der Löschung",
+    "details": "Weitere Angaben (optional)",
+    "detailsPlaceholder": "Sagen Sie uns, warum diese Projekte gelöscht werden...",
+    "retention": "Diese Projekte bleiben <strong>24 Stunden</strong> im Papierkorb. Der Team-Eigentümer kann sie in dieser Zeit wiederherstellen. Nach 24 Stunden werden sie endgültig gelöscht.",
+    "typeWord": "Geben Sie zur Bestätigung <strong>{word}</strong> ein.",
+    "typeWordFirst": "Zur Bestätigung „{word}“ eingeben",
+    "confirm": "{count, number} in den Papierkorb",
+    "moving": "Wird verschoben …"
+  },
+  "moveToTeam": {
+    "title": "Projekt in Team verschieben",
+    "lead": "<strong>„{name}“</strong> verschieben nach:",
+    "note": "Das Projekt wird aus dem aktuellen Team entfernt und seine Ordnerzuordnung wird aufgehoben.",
+    "confirm": "Projekt verschieben",
+    "moving": "Wird verschoben …"
+  },
+  "toast": {
+    "folderNameMissing": "Geben Sie einen Ordnernamen ein.",
+    "folderCreated": "Ordner erstellt",
+    "folderUpdated": "Ordner aktualisiert",
+    "folderDeleted": "Ordner gelöscht",
+    "folderCreateFailed": "Ordner konnte nicht erstellt werden",
+    "tagNameMissing": "Geben Sie einen Tag-Namen ein.",
+    "tagCreated": "Tag erstellt",
+    "tagUpdated": "Tag aktualisiert",
+    "tagDeleted": "Tag gelöscht",
+    "tagCreateFailed": "Tag konnte nicht erstellt werden",
+    "projectUpdated": "Projekt aktualisiert",
+    "movedToFolder": "{count, plural, one {# Projekt verschoben} other {# Projekte verschoben}}",
+    "movedToTeam": "„{name}“ nach „{team}“ verschoben",
+    "moveToTeamFailed": "Projekt konnte nicht verschoben werden",
+    "restored": "Projekt wiederhergestellt",
+    "restoreFailed": "Projekt konnte nicht wiederhergestellt werden",
+    "permanentlyDeleted": "Projekt endgültig gelöscht",
+    "permanentDeleteFailed": "Projekt konnte nicht gelöscht werden",
+    "deactivated": "Projekt deaktiviert. Seine API antwortet mit 423, bis ein Teammitglied es aktiviert.",
+    "deactivateFailed": "Projekt konnte nicht deaktiviert werden",
+    "activated": "Projekt aktiviert",
+    "activateFailed": "Projekt konnte nicht reaktiviert werden",
+    "trashed": "{count, plural, one {# Projekt in den Papierkorb verschoben} other {# Projekte in den Papierkorb verschoben}}",
+    "trashFailed": "Verschieben in den Papierkorb fehlgeschlagen",
+    "trashPartlyFailed": "{count, plural, one {# Projekt konnte nicht in den Papierkorb verschoben werden: {reason}} other {# Projekte konnten nicht in den Papierkorb verschoben werden: {reason}}}",
+    "bulkDeactivated": "{count, plural, one {# Projekt deaktiviert} other {# Projekte deaktiviert}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, one {# Projekt konnte nicht deaktiviert werden} other {# Projekte konnten nicht deaktiviert werden}}",
+    "bulkDeactivateFailed": "Deaktivieren fehlgeschlagen"
+  }
+}

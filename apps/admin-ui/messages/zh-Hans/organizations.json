@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {选择组织} other {选择团队}}",
+    "usage": "{org, select, organization {用量按组织计量。请选择要查看用量的组织。顶部栏中的组织菜单会随你的选择切换。} other {用量按团队计量。请选择要查看用量的团队。顶部栏中的团队菜单会随你的选择切换。}}",
+    "billing": "{org, select, organization {套餐、银行卡和账单按组织保存。请选择要查看计费的组织。顶部栏中的组织菜单会随你的选择切换。} other {套餐、银行卡和账单按团队保存。请选择要查看计费的团队。顶部栏中的团队菜单会随你的选择切换。}}",
+    "organization": "{org, select, organization {成员、角色和设置归属于某一个组织。请选择要打开的组织。顶部栏中的组织菜单会随你的选择切换。} other {成员、角色和设置归属于某一个团队。请选择要打开的团队。顶部栏中的团队菜单会随你的选择切换。}}",
+    "list": "{org, select, organization {你的组织} other {你的团队}}",
+    "personal": "个人",
+    "counts": "{projects, plural, other {# 个项目}} · {members, plural, other {# 位成员}}",
+    "switchFailed": "{org, select, organization {无法切换到此组织} other {无法切换到此团队}}"
+  },
+  "role": {
+    "OWNER": "所有者",
+    "ADMIN": "管理员",
+    "MEMBER": "成员"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "公司",
+      "description": "有团队和客户的企业"
+    },
+    "STARTUP": {
+      "label": "初创公司",
+      "description": "处于早期阶段，快速推进"
+    },
+    "AGENCY": {
+      "label": "代理服务商",
+      "description": "为客户构建产品"
+    },
+    "EDUCATION": {
+      "label": "教育",
+      "description": "学校、课程或研究小组"
+    },
+    "NONPROFIT": {
+      "label": "非营利组织",
+      "description": "以公益事业而非产品为目标"
+    },
+    "OPEN_SOURCE": {
+      "label": "开源",
+      "description": "公开项目及其贡献者"
+    },
+    "OTHER": {
+      "label": "其他",
+      "description": "以上都不是"
+    },
+    "PERSONAL": {
+      "label": "个人",
+      "description": "你自己的组织，注册时自动创建"
+    }
+  },
+  "personalNote": "个人组织：注册时创建的你自己的组织。如需用于公司或团队，请另建一个组织。"
+}

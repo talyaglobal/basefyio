@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { useTranslations } from 'next-intl';
 import { ArrowRight, ChevronRight, Database, FileJson, HardDrive, Table2, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -38,64 +39,69 @@ export function DatabaseTypeStep({
   /** The two start-from-existing-data tiles are disabled (the organization is at its project limit). */
   importsDisabled?: boolean;
 }) {
+  const t = useTranslations('createProject.step1');
   const existingId = useId();
   return (
     <>
       <DialogHeader className="shrink-0 px-6 pb-4 pr-12 pt-6 text-left">
-        <DialogTitle>Create a new project</DialogTitle>
-        <DialogDescription>Choose how the project stores its data. This decides which database is provisioned.</DialogDescription>
+        <DialogTitle>{t('title')}</DialogTitle>
+        <DialogDescription>{t('description')}</DialogDescription>
       </DialogHeader>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-5">
         {notice}
 
         <fieldset className="min-w-0 space-y-2.5">
-          <legend className="sr-only">Data model</legend>
+          <legend className="sr-only">{t('dataModel')}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <ModelCard
               value="RELATIONAL"
               checked={databaseType === 'RELATIONAL'}
               onSelect={onSelect}
               icon={Table2}
-              title="Relational"
+              title={t('relational')}
               badge="PostgreSQL"
-              description="Tables, SQL, joins, constraints and row-level security. Best for a well-defined schema."
+              description={t('relationalText')}
               example={
                 <span className="block overflow-hidden rounded-sm border bg-background font-mono text-xs leading-5" aria-hidden>
                   <span className="grid grid-cols-[2rem_3rem_1fr] border-b bg-muted/60 text-muted-foreground">
+                    {/* i18n-lint-disable-next-line -- a sample table */}
                     <span className="px-2">id</span>
+                    {/* i18n-lint-disable-next-line -- a sample table */}
                     <span className="px-2">name</span>
+                    {/* i18n-lint-disable-next-line -- a sample table */}
                     <span className="px-2">email</span>
                   </span>
                   <span className="grid grid-cols-[2rem_3rem_1fr]">
                     <span className="px-2">1</span>
+                    {/* i18n-lint-disable-next-line -- a sample table */}
                     <span className="px-2">Ada</span>
                     <span className="truncate px-2">ada@example.com</span>
                   </span>
                 </span>
               }
-              exampleCaption="A row in a users table"
+              exampleCaption={t('relationalExample')}
             />
             <ModelCard
               value="NOSQL"
               checked={databaseType === 'NOSQL'}
               onSelect={onSelect}
               icon={FileJson}
-              title="NoSQL"
-              badge="Document store"
-              description="Schema-flexible JSON documents in collections. Best for data models that evolve."
+              title={t('nosql')}
+              badge={t('nosqlBadge')}
+              description={t('nosqlText')}
               example={
                 <span className="block overflow-hidden whitespace-pre rounded-sm border bg-background px-2 font-mono text-xs leading-5 text-muted-foreground" aria-hidden>
                   {'{ "id": "usr_1", "name": "Ada",\n  "tags": ["admin", "beta"] }'}
                 </span>
               }
-              exampleCaption="A document in a users collection"
+              exampleCaption={t('nosqlExample')}
             />
           </div>
           <p className="flex flex-wrap items-center gap-x-1.5 text-body-sm text-muted-foreground">
-            Not sure which fits?
+            {t('notSure')}
             <Button type="button" variant="link" onClick={onAdvisor} className="gap-1 text-body-sm">
-              Get a recommendation
+              {t('recommend')}
               <ArrowRight aria-hidden />
             </Button>
           </p>
@@ -103,22 +109,22 @@ export function DatabaseTypeStep({
 
         <section aria-labelledby={existingId} className="space-y-2">
           <h3 id={existingId} className="text-caption text-muted-foreground">
-            Or start from existing data
+            {t('existing')}
           </h3>
           <div className="grid gap-2 sm:grid-cols-2">
-            <OptionTile icon={Database} title="Migration from other databases" hint="Copy data from a running server" onClick={onMigrate} disabled={importsDisabled} />
-            <OptionTile icon={HardDrive} title="Import from ZIP" hint="Restore a project from an exported ZIP" onClick={onImportZip} disabled={importsDisabled} />
+            <OptionTile icon={Database} title={t('migrate')} hint={t('migrateHint')} onClick={onMigrate} disabled={importsDisabled} />
+            <OptionTile icon={HardDrive} title={t('zip')} hint={t('zipHint')} onClick={onImportZip} disabled={importsDisabled} />
           </div>
         </section>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 border-t px-6 py-3">
-        <span className="mr-auto text-caption text-muted-foreground">Step 1 of 2</span>
+        <span className="mr-auto text-caption text-muted-foreground">{t('step')}</span>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('cancel')}
         </Button>
         <Button type="button" disabled={!databaseType} onClick={onContinue}>
-          Continue
+          {t('continue')}
           <ArrowRight aria-hidden />
         </Button>
       </div>

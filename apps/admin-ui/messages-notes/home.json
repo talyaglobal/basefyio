@@ -1,0 +1,16 @@
+{
+  "description": "One line under the page title.",
+  "sheetToApp": "Name of a feature that turns a spreadsheet into database tables.",
+  "newProject": "Button.",
+  "scope": "A menu that chooses whose projects are shown. {org} is never shown.",
+  "stats": "Four cards with a number; the short line under the number has little room.",
+  "stats.byStatus": "Parts of one line, joined with “ · ”: “3 active · 1 paused”. Lower case.",
+  "stats.owners": "How many of the members are owners. The rest says that only the active team is counted.",
+  "creation.projects": "Name of the numbers in a chart.",
+  "creation.month": "Read by screen readers. {month} is a month with its year.",
+  "creation.createdIn": "{month} is a month with its year, e.g. December 2026. The number of projects follows.",
+  "creation.clear": "Button that takes the choice of a month back. Verb.",
+  "status.projects": "Name of the numbers in a chart.",
+  "status.name": "Names of project statuses under the bars of a chart. One word each.",
+  "recent.description": "Under “Recent Projects”: the list is sorted by the last change."
+}

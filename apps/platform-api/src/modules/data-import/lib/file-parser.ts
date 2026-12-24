@@ -42,6 +42,7 @@ import {
 } from './text-decoding';
 import { bufferSource, pieces, type RowSource } from './row-source';
 import type { DocumentMessage } from './document-child';
+import { coded, type CodedError } from '../../../common/errors/coded';
 
 export type FileFormat = 'csv' | 'xlsx' | 'json';
 
@@ -49,7 +50,11 @@ export type FileFormat = 'csv' | 'xlsx' | 'json';
  * A problem with the uploaded file itself (not text, unparseable JSON, …).
  * The service turns it into a 400 with this message.
  */
-export class ImportFileError extends Error {}
+export class ImportFileError extends Error {
+  constructor(readonly refusal: CodedError) {
+    super(refusal.message);
+  }
+}
 
 export interface ParsePreview {
   headers: string[];
@@ -180,16 +185,14 @@ const headersFor = (rows: unknown[][]): string[] => syntheticHeaders(rows.reduce
 function assertText(head: Buffer, encoding: ImportEncoding | null, kind: 'CSV' | 'JSON'): void {
   if (looksLikeZip(head)) {
     throw new ImportFileError(
-      `This file is a packed document (for example an Excel workbook), not ${kind} text. ` +
-        (kind === 'CSV'
-          ? 'Upload it with its .xlsx extension, or save it from Excel as "CSV UTF-8".'
-          : 'Export the data as JSON text and upload that.'),
+      kind === 'CSV'
+        ? coded('IMPORT_FILE_PACKED_NOT_CSV', 'This file is a packed document (for example an Excel workbook), not CSV text. Upload it with its .xlsx extension, or save it from Excel as "CSV UTF-8".')
+        : coded('IMPORT_FILE_PACKED_NOT_JSON', 'This file is a packed document (for example an Excel workbook), not JSON text. Export the data as JSON text and upload that.'),
     );
   }
   if (encoding && looksBinary(head, encoding)) {
     throw new ImportFileError(
-      `This file does not look like ${kind} text (it contains binary data). ` +
-        'Check that you picked the right file.',
+      coded('IMPORT_FILE_BINARY', `This file does not look like ${kind} text (it contains binary data). Check that you picked the right file.`, { format: kind }),
     );
   }
 }
@@ -359,7 +362,7 @@ function previewXlsx(
     wb = XLSX.read(buffer, { type: 'buffer', cellNF: true, sheetRows: maxRows + 1 });
   } catch (err: any) {
     throw new ImportFileError(
-      `This spreadsheet could not be opened: ${err?.message ?? 'unknown error'}.`,
+      coded('IMPORT_FILE_SPREADSHEET', `This spreadsheet could not be opened: ${err?.message ?? 'unknown error'}.`, { reason: String(err?.message ?? 'unknown error') }),
     );
   }
   const empty: ParsePreview = {
@@ -442,7 +445,7 @@ export function parseJsonRecords(
       const arrays = Object.values(doc as Record<string, unknown>).filter(Array.isArray);
       records = arrays.length === 1 ? (arrays[0] as unknown[]) : [doc];
     } else {
-      throw new ImportFileError('The JSON file holds a single value, not records.');
+      throw new ImportFileError(coded('IMPORT_FILE_JSON_VALUE', 'The JSON file holds a single value, not records.'));
     }
   } catch (err) {
     if (err instanceof ImportFileError) throw err;
@@ -456,8 +459,11 @@ export function parseJsonRecords(
         records.push(parseJsonExact(line));
       } catch (lineErr: any) {
         throw new ImportFileError(
-          `The JSON file could not be parsed (line ${i + 1}: ${lineErr?.message ?? 'syntax error'}). ` +
-            'Expected an array of objects, or one JSON object per line.',
+          coded(
+            'IMPORT_FILE_JSON_LINE',
+            `The JSON file could not be parsed (line ${i + 1}: ${lineErr?.message ?? 'syntax error'}). Expected an array of objects, or one JSON object per line.`,
+            { line: i + 1, reason: String(lineErr?.message ?? 'syntax error') },
+          ),
         );
       }
     }
@@ -488,7 +494,7 @@ export function parseJsonRecords(
   for (const r of records) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) {
       throw new ImportFileError(
-        'Every record in the JSON file must be an object (or every record an array).',
+        coded('IMPORT_FILE_JSON_RECORDS', 'Every record in the JSON file must be an object (or every record an array).'),
       );
     }
     for (const key of Object.keys(r as Record<string, unknown>)) {
@@ -511,8 +517,11 @@ export function assertDocumentSize(format: FileFormat, bytes: number): void {
   const max = format === 'json' ? MAX_JSON_BYTES : MAX_XLSX_BYTES;
   if (bytes > max) {
     throw new ImportFileError(
-      `${format === 'json' ? 'JSON' : 'Excel'} files are limited to ${Math.round(max / 1024 / 1024)} MB. ` +
-        'Split the file, or convert it to CSV for larger imports.',
+      coded(
+        'IMPORT_FILE_OVER_LIMIT',
+        `${format === 'json' ? 'JSON' : 'Excel'} files are limited to ${Math.round(max / 1024 / 1024)} MB. Split the file, or convert it to CSV for larger imports.`,
+        { format: format === 'json' ? 'JSON' : 'Excel', max: Math.round(max / 1024 / 1024) },
+      ),
     );
   }
 }
@@ -588,8 +597,11 @@ async function* csvRows(texts: AsyncIterable<string>): AsyncGenerator<string[][]
     const rows = parse(false);
     if (text.length > MAX_ROW_CHARS) {
       throw new ImportFileError(
-        `A quoted value that starts with ${JSON.stringify(text.slice(0, 40))} is never closed, so the rest of the file reads as one row. ` +
-          'Check the quotation marks at that place.',
+        coded(
+          'IMPORT_FILE_QUOTE_OPEN',
+          `A quoted value that starts with ${JSON.stringify(text.slice(0, 40))} is never closed, so the rest of the file reads as one row. Check the quotation marks at that place.`,
+          { start: JSON.stringify(text.slice(0, 40)) },
+        ),
       );
     }
     // A row that is still open is looked at again only when the text has doubled.
@@ -682,7 +694,7 @@ async function streamRowsDocument(
       const onMessage = (m: DocumentMessage) => {
         settle();
         if (m.kind !== 'error') resolve(m);
-        else reject(m.fileProblem ? new ImportFileError(m.message) : new Error(m.message));
+        else reject(m.fileProblem ? new ImportFileError(coded(m.code ?? 'IMPORT_FILE_UNREADABLE', m.message, m.details)) : new Error(m.message));
       };
       const onError = (err: Error) => {
         settle();
@@ -694,8 +706,9 @@ async function streamRowsDocument(
         reject(
           signal === 'SIGABRT' || signal === 'SIGKILL'
             ? new ImportFileError(
-                `This ${format === 'xlsx' ? 'spreadsheet' : 'JSON file'} is too large to be read in one piece. ` +
-                  'Save it as CSV and import that: CSV files are read piece by piece and may be much larger.',
+                format === 'xlsx'
+                  ? coded('IMPORT_FILE_SPREADSHEET_TOO_BIG', 'This spreadsheet is too large to be read in one piece. Save it as CSV and import that: CSV files are read piece by piece and may be much larger.')
+                  : coded('IMPORT_FILE_JSON_TOO_BIG', 'This JSON file is too large to be read in one piece. Save it as CSV and import that: CSV files are read piece by piece and may be much larger.'),
               )
             : new Error(`The file reader stopped unexpectedly (${signal ?? `exit code ${code}`}).`),
         );

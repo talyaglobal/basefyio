@@ -203,6 +203,7 @@ describe('CustomDomainsService', () => {
     const v = await svc.verify('p1', 'u1', d.id);
     expect(v.status).toBe('pending_dns');
     expect(v.lastError).toContain('TXT record');
+    expect(v.lastErrorCode).toMatchObject({ code: 'DOMAIN_TXT_MISSING', params: { record: '_basefyio-challenge.api.example.com' } });
     expect(await svc.projectForHost('api.example.com')).toBeNull();
   });
 
@@ -213,6 +214,7 @@ describe('CustomDomainsService', () => {
     const v = await svc.verify('p1', 'u1', d.id);
     expect(v.status).toBe('verified');
     expect(v.lastError).toContain('forbidden');
+    expect(v.lastErrorCode).toEqual({ code: 'DOMAIN_CERTIFICATE_NOT_REQUESTED', params: { error: 'forbidden' } });
   });
 
   it('removes the cluster objects before the row', async () => {

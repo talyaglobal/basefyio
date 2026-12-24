@@ -1,0 +1,17 @@
+{
+  "searchConsole": "Figures of Google Search Console: use the words Google uses in this language.",
+  "searchConsole.avgCtr": "Average click-through rate. Short.",
+  "searchConsole.query": "Column: what people searched for.",
+  "searchConsole.position": "Column: the place in the search results.",
+  "searchConsole.path": "Column: the address of a sitemap file.",
+  "analytics": "Figures of Google Analytics: use the words Google uses in this language.",
+  "analytics.metric": "Labels of small cards.",
+  "analytics.minutes": "A duration, as short as possible: 1m 15s.",
+  "analytics.seconds": "A duration, as short as possible: 45s.",
+  "analytics.views": "Column: page views.",
+  "distribution": "Figures of GitHub and npm. Stars, forks, watchers and clones are GitHub’s words.",
+  "distribution.clones": "14d: of the last 14 days. {count} is the number of different people.",
+  "distribution.views": "14d: of the last 14 days. {count} is the number of different people.",
+  "distribution.referrer": "“uniq” is short for unique visitors.",
+  "page": "Column: the address of a page."
+}

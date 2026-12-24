@@ -22,6 +22,7 @@ import {
   TRIGGER_STATE,
   TriggerSource,
 } from './function-triggers.constants';
+import { coded } from '../../common/errors/coded';
 
 export interface TriggerView {
   id: string;
@@ -140,7 +141,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
-    if (!this.events.enabled()) throw new NotFoundException('Function triggers are not available on this server.');
+    if (!this.events.enabled()) throw new NotFoundException(coded('FUNCTION_TRIGGERS_NOT_AVAILABLE', 'Function triggers are not available on this server.'));
     await this.gates.assertPlatformOpen();
     await functionsAccess(this.prisma, projectId, userId, manage);
     await this.gates.assertProjectOpen(projectId);
@@ -149,13 +150,13 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
   private async fn(projectId: string, rawSlug: string): Promise<{ id: string; slug: string }> {
     const slug = validateSlug(rawSlug);
     const fn = await this.prisma.edgeFunction.findFirst({ where: { projectId, slug, deletedAt: null }, select: { id: true, slug: true } });
-    if (!fn) throw new NotFoundException('Function not found');
+    if (!fn) throw new NotFoundException(coded('FUNCTION_NOT_FOUND', 'Function not found'));
     return fn;
   }
 
   private async row(projectId: string, functionId: string, id: string): Promise<TriggerRow> {
     const r = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? await this.prisma.edgeFunctionTrigger.findFirst({ where: { id, projectId, functionId } }) : null;
-    if (!r) throw new NotFoundException('Trigger not found');
+    if (!r) throw new NotFoundException(coded('FUNCTION_TRIGGER_NOT_FOUND', 'Trigger not found'));
     return r as TriggerRow;
   }
 
@@ -231,7 +232,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
 
     let keyColumns: string[] = [];
     if (source === 'database') {
-      if (!this.runner) throw new ServiceUnavailableException('Database triggers are not available on this server.');
+      if (!this.runner) throw new ServiceUnavailableException(coded('FUNCTION_DB_TRIGGERS_NOT_AVAILABLE', 'Database triggers are not available on this server.'));
       try {
         keyColumns = await inspectTable(this.runner, projectId, schemaName!, tableName!);
       } catch (err) {
@@ -286,7 +287,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
     const enabled = body?.enabled === undefined ? t.enabled : body.enabled === true;
     const data: Record<string, unknown> = { events, maxAttempts, enabled };
     if (source === 'database') {
-      if (!this.runner) throw new ServiceUnavailableException('Database triggers are not available on this server.');
+      if (!this.runner) throw new ServiceUnavailableException(coded('FUNCTION_DB_TRIGGERS_NOT_AVAILABLE', 'Database triggers are not available on this server.'));
       const spec = { id: t.id, schemaName: t.schemaName!, tableName: t.tableName!, events };
       try {
         if (events.join() !== t.events.join() || t.state === TRIGGER_STATE.ERROR || t.state === TRIGGER_STATE.PENDING) {
@@ -321,7 +322,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
   /** Removes one trigger: from the project database first (a database that cannot be reached keeps the row), then its rows. */
   private async uninstall(t: TriggerRow): Promise<void> {
     if (t.source === 'database' && t.schemaName && t.tableName && t.state !== TRIGGER_STATE.PENDING) {
-      if (!this.runner) throw new ServiceUnavailableException('Database triggers are not available on this server.');
+      if (!this.runner) throw new ServiceUnavailableException(coded('FUNCTION_DB_TRIGGERS_NOT_AVAILABLE', 'Database triggers are not available on this server.'));
       try {
         await removeDbTrigger(this.runner, t.projectId, { id: t.id, schemaName: t.schemaName, tableName: t.tableName, events: t.events });
       } catch (err) {
@@ -346,7 +347,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
     await this.open(projectId, userId, false);
     const fn = await this.fn(projectId, slug);
     const v = /^[0-9a-f-]{36}$/i.test(String(id ?? '')) ? await this.events.get(projectId, fn.id, id) : null;
-    if (!v) throw new NotFoundException('Event not found');
+    if (!v) throw new NotFoundException(coded('FUNCTION_EVENT_NOT_FOUND', 'Event not found'));
     return v;
   }
 
@@ -354,12 +355,12 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
   async retry(projectId: string, slug: string, id: string | 'dead', userId: string | undefined, via: 'session' | 'token' = 'session'): Promise<{ retried: number }> {
     await this.open(projectId, userId, true);
     const fn = await this.fn(projectId, slug);
-    if (id !== 'dead' && !/^[0-9a-f-]{36}$/i.test(String(id ?? ''))) throw new NotFoundException('Event not found');
+    if (id !== 'dead' && !/^[0-9a-f-]{36}$/i.test(String(id ?? ''))) throw new NotFoundException(coded('FUNCTION_EVENT_NOT_FOUND', 'Event not found'));
     const retried = await this.events.retry(projectId, fn.id, id === 'dead' ? 'dead' : [id]);
     if (id !== 'dead' && !retried) {
       const v = await this.events.get(projectId, fn.id, id);
-      if (!v) throw new NotFoundException('Event not found');
-      throw new ConflictException({ statusCode: 409, code: 'EVENT_NOT_FINISHED', message: `This event is ${v.status}; only a delivered or failed event can run again.` });
+      if (!v) throw new NotFoundException(coded('FUNCTION_EVENT_NOT_FOUND', 'Event not found'));
+      throw new ConflictException({ statusCode: 409, code: 'EVENT_NOT_FINISHED', message: `This event is ${v.status}; only a delivered or failed event can run again.`, details: { status: v.status } });
     }
     void auditFunctions(this.prisma, this.logger, { userId, via, action: 'functions.events_retry', projectId, metadata: { function: fn.slug, event: id, retried } });
     return { retried };

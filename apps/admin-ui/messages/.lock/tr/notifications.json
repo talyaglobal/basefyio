@@ -1,0 +1,166 @@
+{
+  "FEEDBACK_COMMENT_ADDED.message": [
+    "c91cd5792fb3",
+    "97f568da12a7"
+  ],
+  "FEEDBACK_COMMENT_ADDED.messageWithComment": [
+    "cea2504d8751",
+    "cb82ad67ebe2"
+  ],
+  "FEEDBACK_COMMENT_ADDED.title": [
+    "25f20025a1be",
+    "f87f581161a7"
+  ],
+  "FEEDBACK_CREATED.message": [
+    "05d83eb37f56",
+    "462da8153ae1"
+  ],
+  "FEEDBACK_CREATED.messageWithEmail": [
+    "c4c7344f84f7",
+    "14ddbe2a3a0e"
+  ],
+  "FEEDBACK_CREATED.title": [
+    "5570e1d714a5",
+    "8c540228f4f2"
+  ],
+  "FEEDBACK_DELETED.message": [
+    "23c1ea2040ee",
+    "aadf43de9be2"
+  ],
+  "FEEDBACK_DELETED.title": [
+    "63656a61266b",
+    "d90c4e939e21"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.autoClosed": [
+    "e75edf20308f",
+    "b76ed8da7a2c"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.commented": [
+    "7877bbdb8059",
+    "e683e8fe30cc"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.edited": [
+    "710b609a25e1",
+    "c623a917cf14"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.message": [
+    "348d6170ba9a",
+    "b5ae0d5418f8"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.replyNeeded": [
+    "58d3a657f7b2",
+    "500d5f578f8e"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.statusChanged": [
+    "56fbce46205a",
+    "1460fc1b6eba"
+  ],
+  "FEEDBACK_REPORTER_NOTIFIED.title": [
+    "da706f29c248",
+    "9087b4ee5906"
+  ],
+  "FEEDBACK_STATUS_CHANGED.message": [
+    "74373dbfc136",
+    "f5d7ea0df298"
+  ],
+  "FEEDBACK_STATUS_CHANGED.title": [
+    "3f07e01633b5",
+    "11f259f7ceac"
+  ],
+  "FEEDBACK_UPDATED.message": [
+    "01485462cb56",
+    "d511651315c4"
+  ],
+  "FEEDBACK_UPDATED.title": [
+    "26f360c6b6ce",
+    "88488989019e"
+  ],
+  "JOB_APPLICATION_CREATED.message": [
+    "818ddafa4d6e",
+    "0f1e611bb8b1"
+  ],
+  "JOB_APPLICATION_CREATED.messageWithReference": [
+    "9ddfc712f349",
+    "c641b92529aa"
+  ],
+  "JOB_APPLICATION_CREATED.title": [
+    "5bc94e18d3e6",
+    "79a5e2e354ec"
+  ],
+  "PROJECT_CREATED.message": [
+    "37bf1b4bb265",
+    "c72e057a715f"
+  ],
+  "PROJECT_CREATED.title": [
+    "5f3f7241b7cd",
+    "d7d11aad9bce"
+  ],
+  "PROJECT_DELETED.message": [
+    "e044c142c65b",
+    "0515f99cfb6e"
+  ],
+  "PROJECT_DELETED.title": [
+    "afadfc5cdcf1",
+    "67cd0bb2e037"
+  ],
+  "PROJECT_PURGE_WARNING.message": [
+    "7b9c5c6de4db",
+    "1fd63a8ab53f"
+  ],
+  "PROJECT_PURGE_WARNING.title": [
+    "ce36e6880c5a",
+    "32a2e47e44d4"
+  ],
+  "PROJECT_RESTORED.message": [
+    "4998e58ae820",
+    "4642d47009ec"
+  ],
+  "PROJECT_RESTORED.title": [
+    "a057f7630c93",
+    "c775d8047d8d"
+  ],
+  "PROJECT_UPDATED.message": [
+    "99a1f98ac720",
+    "e49c623632cb"
+  ],
+  "PROJECT_UPDATED.messageWithChanges": [
+    "6353276e88dc",
+    "598570843555"
+  ],
+  "PROJECT_UPDATED.title": [
+    "47c369c40e92",
+    "4d47993f9285"
+  ],
+  "projectField.description": [
+    "c9046f7a37ad",
+    "04703f236e04"
+  ],
+  "projectField.folder": [
+    "034a00624882",
+    "5ee0811ba976"
+  ],
+  "projectField.name": [
+    "82a3537ff0db",
+    "70ba33708cbf"
+  ],
+  "projectField.tags": [
+    "978c2f894135",
+    "0c325bb4289b"
+  ],
+  "someone": [
+    "864c855e3d64",
+    "f39fedc24fbe"
+  ],
+  "unnamedFeedback": [
+    "d5fcd8ca9f3e",
+    "34041f988f7b"
+  ],
+  "unnamedProject": [
+    "8d24f5bc0a85",
+    "7b680b5d354e"
+  ],
+  "unnamedRole": [
+    "0c5cb29f4e19",
+    "8007318c708b"
+  ]
+}

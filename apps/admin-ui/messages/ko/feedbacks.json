@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "피드백",
+    "totalRoot": "{count, plural, other {전체 피드백 {count}건}}",
+    "totalOwn": "내 피드백과 개발자 조치를 모두 확인하세요({count})",
+    "refresh": "새로고침",
+    "search": "피드백 설명, 사용자, 이메일 검색…",
+    "empty": "피드백이 없습니다.",
+    "showMore": "더 보기",
+    "showMoreRemaining": "더 보기({count}건 남음)",
+    "loadFailed": "피드백을 불러오지 못했습니다",
+    "loadMoreFailed": "피드백을 더 불러오지 못했습니다"
+  },
+  "filter": {
+    "all": "전체({count})",
+    "allTypes": "모든 유형",
+    "issues": "문제({count})",
+    "ideas": "아이디어({count})",
+    "showDeleted": "삭제된 항목 표시({count})",
+    "hideDeleted": "삭제된 항목 숨기기({count})",
+    "unread": "읽지 않음 {count}건"
+  },
+  "status": {
+    "OPEN": "열림",
+    "IN_PROGRESS": "진행 중",
+    "AWAITING_REPLY": "답변 대기",
+    "DONE": "완료",
+    "CLOSED": "종료"
+  },
+  "type": {
+    "BUG": "문제",
+    "FEATURE": "아이디어",
+    "GENERAL": "문제"
+  },
+  "typeCounts": {
+    "every": "‘문제’와 ‘아이디어’는 모든 상태의 피드백을 집계합니다.",
+    "one": "{status, select, OPEN {‘문제’와 ‘아이디어’는 상태가 ‘열림’인 피드백만 집계합니다.} IN_PROGRESS {‘문제’와 ‘아이디어’는 상태가 ‘진행 중’인 피드백만 집계합니다.} AWAITING_REPLY {‘문제’와 ‘아이디어’는 상태가 ‘답변 대기’인 피드백만 집계합니다.} DONE {‘문제’와 ‘아이디어’는 상태가 ‘완료’인 피드백만 집계합니다.} CLOSED {‘문제’와 ‘아이디어’는 상태가 ‘종료’인 피드백만 집계합니다.} other {‘문제’와 ‘아이디어’는 상태가 ‘{status}’인 피드백만 집계합니다.}}"
+  },
+  "card": {
+    "deleted": "삭제됨",
+    "title": "제목",
+    "description": "설명",
+    "save": "저장",
+    "cancel": "취소",
+    "showLess": "접기",
+    "showMore": "더 보기",
+    "page": "페이지",
+    "history": "활동 기록 열기: {title}",
+    "developerAction": "개발자 조치:",
+    "statusLabel": "상태: {title}",
+    "close": "티켓 종료",
+    "markDone": "완료 처리",
+    "edit": "수정",
+    "more": "추가 작업",
+    "moreFor": "추가 작업: {title}",
+    "delete": "삭제",
+    "imagePreview": "첨부 이미지 미리보기 열기",
+    "updated": "피드백이 업데이트되었습니다",
+    "updateFailed": "업데이트하지 못했습니다",
+    "statusUpdated": "상태가 업데이트되었습니다",
+    "statusFailed": "상태를 업데이트하지 못했습니다",
+    "deleteTitle": "피드백 삭제",
+    "deleteDescription": "이 피드백을 삭제하시겠습니까?",
+    "deletedToast": "피드백이 삭제되었습니다",
+    "deleteFailed": "삭제하지 못했습니다"
+  },
+  "developerState": {
+    "deleted": "삭제됨",
+    "OPEN": "검토 대기 중",
+    "IN_PROGRESS": "개발자가 작업 중",
+    "AWAITING_REPLY": "회원님의 답변 대기 중",
+    "DONE": "완료로 표시됨",
+    "CLOSED": "개발자가 종료함"
+  },
+  "comment": {
+    "heading": "댓글",
+    "edited": "수정됨",
+    "reply": "답글",
+    "replyLabel": "{author}님의 댓글에 답글",
+    "edit": "수정",
+    "editLabel": "{author}님의 댓글 수정",
+    "delete": "삭제",
+    "deleteLabel": "{author}님의 댓글 삭제",
+    "replyTo": "답글 대상: <strong>{author}</strong>",
+    "replyingTo": "<strong>{author}</strong>님에게 답글 작성 중",
+    "cancel": "취소",
+    "save": "저장",
+    "placeholder": "이 작업에 댓글을 작성하세요(Ctrl+V로 스크린샷 붙여넣기 가능)",
+    "addMedia": "미디어 추가",
+    "submit": "댓글 등록",
+    "filesSelected": "{count, plural, other {파일 {count}개 선택됨}}",
+    "previewFile": "파일 미리보기",
+    "previewNamed": "파일 {name} 미리보기",
+    "removeFile": "파일 {name} 삭제",
+    "remove": "삭제",
+    "added": "댓글이 추가되었습니다",
+    "addFailed": "댓글을 달지 못했습니다",
+    "updated": "댓글이 수정되었습니다",
+    "updateFailed": "댓글을 수정하지 못했습니다",
+    "deleteTitle": "댓글 삭제",
+    "deleteDescription": "이 댓글을 삭제하시겠습니까? 이 댓글에 달린 답글은 남습니다.",
+    "deleted": "댓글이 삭제되었습니다",
+    "deleteFailed": "댓글을 삭제하지 못했습니다"
+  },
+  "preview": {
+    "title": "첨부 파일 미리보기",
+    "openTab": "새 탭에서 열기",
+    "download": "다운로드"
+  },
+  "history": {
+    "title": "피드백 활동 기록",
+    "empty": "아직 활동이 없습니다.",
+    "unknown": "알 수 없음",
+    "loadFailed": "활동 기록을 불러오지 못했습니다"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "열림",
+      "IN_PROGRESS": "진행 중",
+      "AWAITING_REPLY": "답변 대기",
+      "DONE": "완료",
+      "CLOSED": "종료"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "피드백 생성됨",
+      "STATUS_CHANGED": "상태 변경됨",
+      "FEEDBACK_EDITED": "피드백 수정됨",
+      "FEEDBACK_DELETED": "피드백 삭제됨",
+      "COMMENT_ADDED": "댓글 추가됨",
+      "COMMENT_REPLIED": "댓글에 답글 작성됨",
+      "COMMENT_EDITED": "댓글 수정됨",
+      "COMMENT_DELETED": "댓글 삭제됨"
+    }
+  }
+}

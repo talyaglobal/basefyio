@@ -1,0 +1,89 @@
+{
+  "cancel": "Cancelar",
+  "creating": "Creando...",
+  "title": "Crear nuevo",
+  "dataType": "Tipo de datos",
+  "kind": {
+    "sql": {
+      "name": "Tabla SQL",
+      "short": "Columnas y tipos estructurados",
+      "description": "Una tabla SQL con columnas tipadas, restricciones y valores por defecto."
+    },
+    "nosql": {
+      "name": "Colección NoSQL",
+      "short": "Documentos JSON de esquema flexible",
+      "description": "Una colección NoSQL de documentos JSON de esquema flexible."
+    },
+    "entity": {
+      "name": "Entidad",
+      "short": "Documentos de Data Engine",
+      "description": "Una entidad de Data Engine con documentos validados por esquema."
+    }
+  },
+  "table": {
+    "name": "Nombre de la tabla",
+    "nameRequired": "El nombre de la tabla es obligatorio",
+    "issue": {
+      "characters": "Usa solo letras, dígitos y guiones bajos, y no empieces por un dígito.",
+      "tooLong": "Los nombres de Postgres se limitan a {max} caracteres.",
+      "taken": "Ya existe una tabla llamada «{name}».",
+      "reserved": "«{name}» es una palabra reservada de SQL; tendrás que entrecomillarla en SQL directo."
+    },
+    "unnamedColumn": "Una columna tiene ajustes pero no nombre. Ponle nombre o quítala.",
+    "noColumns": "Se necesita al menos una columna",
+    "columnTwice": "La columna «{name}» aparece dos veces",
+    "rlsFailed": "La tabla se creó, pero no se pudo activar la seguridad a nivel de fila: {reason}",
+    "rls": "Activar seguridad a nivel de fila (RLS)",
+    "rlsLocked": "Este proyecto activa RLS en cada tabla nueva (Ajustes → Acceso a datos).",
+    "rlsHint": "Con RLS activada y sin políticas, las solicitudes con la clave pública o un token de usuario no ven ninguna fila. Añade políticas después en Políticas de seguridad.",
+    "columns": "Columnas",
+    "addColumn": "Añadir columna",
+    "heading": {
+      "name": "Nombre",
+      "type": "Tipo",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "Únic.",
+      "default": "Valor por defecto"
+    },
+    "primaryKeyTitle": "Clave primaria",
+    "primaryKey": "Clave primaria",
+    "nullableTitle": "Admite null: ? significa que la columna puede estar vacía, ! que el valor es obligatorio",
+    "nullable": "Admite null",
+    "alreadyUnique": "Una clave primaria ya es única",
+    "unique": "Única",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "por defecto",
+    "removeColumn": "Quitar columna",
+    "submit": "Crear tabla",
+    "created": "Tabla «{name}» creada"
+  },
+  "collection": {
+    "name": "Nombre de la colección",
+    "nameRequired": "El nombre de la colección es obligatorio",
+    "nameInvalid": "Usa solo letras, dígitos y _, empezando por una letra o _ (sin espacios ni guiones).",
+    "nameTooLong": "Los nombres de colección se limitan a {max} caracteres.",
+    "created": "Colección «{name}» creada",
+    "placeholder": "p. ej. posts, products, events",
+    "nameRule": "Solo letras, dígitos y _, empezando por una letra o _; hasta {max} caracteres.",
+    "hint": "No hay columnas que definir: los documentos pueden tener cualquier estructura JSON. Puedes insertar documentos justo después de crear la colección.",
+    "submit": "Crear colección"
+  },
+  "entityIntro": "Las entidades las gestiona Data Engine: los documentos se validan contra un esquema versionado y se sirven mediante la API de registros. Continúa para definir la entidad.",
+  "continue": "Continuar",
+  "entity": {
+    "title": "Crear entidad",
+    "description": "Define un tipo de entidad nuevo para los datos de tu aplicación.",
+    "nameRequired": "El nombre de la entidad es obligatorio",
+    "displayNameRequired": "El nombre visible es obligatorio",
+    "created": "Entidad «{name}» creada",
+    "name": "Nombre lógico",
+    "namePlaceholder": "p. ej. patients, orders, tasks",
+    "displayName": "Nombre visible",
+    "displayNamePlaceholder": "p. ej. Pacientes, Pedidos, Tareas",
+    "displayNameHint": "Obligatorio: el nombre que se muestra en el panel.",
+    "about": "Descripción (opcional)",
+    "aboutPlaceholder": "Qué almacena esta entidad",
+    "submit": "Crear"
+  }
+}

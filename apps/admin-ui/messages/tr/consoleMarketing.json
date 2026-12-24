@@ -1,0 +1,105 @@
+{
+  "title": "Pazarlama ajansı",
+  "intro": "Siz brief verirsiniz; Claude gönderiyi yazar, fal.ai görseli ve videoyu üretir, ElevenLabs metni seslendirir, Pubbler dağıtır. Her adım, bir sonraki çalışmadan önce gözden geçirilir.",
+  "back": "Konsol",
+  "refresh": "Yenile",
+  "pipeline": {
+    "copy": "Metin · Claude",
+    "visuals": "Görsel · fal.ai",
+    "voice": "Ses · ElevenLabs",
+    "publish": "Yayın · Pubbler",
+    "connected": "Bağlı",
+    "set": "{env} ayarlayın"
+  },
+  "status": {
+    "DRAFT": "taslak",
+    "GENERATING": "üretiliyor",
+    "READY": "hazır",
+    "PUBLISHING": "yayınlanıyor",
+    "PUBLISHED": "yayınlandı",
+    "FAILED": "başarısız"
+  },
+  "asset": {
+    "renderedImage": "Üretilen görsel",
+    "kind": {
+      "IMAGE": "görsel",
+      "VIDEO": "video",
+      "AUDIO": "ses"
+    },
+    "selected": "Seçili",
+    "use": "Bunu kullan"
+  },
+  "form": {
+    "title": "Yeni kampanya",
+    "name": "Kampanya adı",
+    "optional": "İsteğe bağlı",
+    "channel": "Kanal",
+    "briefLabel": "Kampanya brief’i",
+    "briefPlaceholder": "Bu gönderi ne söylemeli? Örn. Postgres branch’lemenin yayında olduğunu, bu hafta bizi değerlendiren backend geliştiricilerine duyur.",
+    "language": "Dil",
+    "tone": "Üslup",
+    "pubblerChannel": "Pubbler kanalı",
+    "pickChannel": "Bir Pubbler kanalı seçin",
+    "noChannels": "Kanal yüklenmedi",
+    "submit": "Kampanyayı yaz",
+    "copyOff": "Metin yazımı kapalı: sunucuda ANTHROPIC_API_KEY ayarlı değil."
+  },
+  "campaigns": {
+    "title": "Kampanyalar",
+    "none": "Henüz bir şey yok.",
+    "summary": "{count, plural, one {{channel} · {count} dosya} other {{channel} · {count} dosya}}",
+    "pick": "Bir kampanya seçin veya yenisini yazın."
+  },
+  "detail": {
+    "deleteLabel": "Kampanyayı sil",
+    "noCopy": "Henüz metin yok.",
+    "rewrite": "Metni yeniden yaz",
+    "renderImage": "Görsel üret",
+    "renderVideo": "Video üret",
+    "recordVoiceover": "Seslendirme kaydet",
+    "voiceLabel": "Seslendirme sesi",
+    "defaultVoice": "Varsayılan ses",
+    "imagePrompt": "Görsel istemi",
+    "videoPrompt": "Video istemi",
+    "voiceover": "Seslendirme"
+  },
+  "publish": {
+    "title": "Yayınla",
+    "explanation": "Taslak, incelenmek üzere Pubbler’a düşer ve asla kendiliğinden paylaşılmaz. “Şimdi yayınla” ise bağlı hesapta hemen paylaşır.",
+    "postType": "Instagram gönderi türü",
+    "feedPost": "Akış gönderisi",
+    "story": "Hikâye",
+    "sendDraft": "Taslağı Pubbler’a gönder",
+    "now": "Şimdi yayınla",
+    "posted": "Pubbler gönderisi {id} · {mode}",
+    "mode": {
+      "draft": "taslak",
+      "now": "hemen",
+      "schedule": "zamanlanmış"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Şimdi yayınla",
+    "publishDescription": "Bu işlem bağlı hesapta hemen paylaşım yapar. Buradan geri alınamaz; gönderinin Pubbler’da veya platformun kendisinde kaldırılması gerekir.",
+    "publishConfirm": "Şimdi yayınla",
+    "deleteTitle": "Kampanyayı sil",
+    "deleteDescription": "“{name}” ve onun için üretilen her şey silinsin mi?",
+    "deleteConfirm": "Sil"
+  },
+  "toast": {
+    "channelsFailed": "Pubbler kanal listesi okunamadı",
+    "loadFailed": "Pazarlama ajansı yüklenemedi",
+    "stepFailed": "Bu adım başarısız oldu",
+    "briefFirst": "Önce bir brief yazın",
+    "written": "Kampanya yazıldı",
+    "draftCreated": "Pubbler’da taslak oluşturuldu",
+    "published": "Yayınlandı",
+    "deleted": "Kampanya silindi",
+    "deleteFailed": "Kampanya silinemedi",
+    "rewritten": "Metin yeniden yazıldı",
+    "imageRendered": "Görsel üretildi",
+    "videoRendered": "Video üretildi",
+    "voiceRecorded": "Seslendirme kaydedildi",
+    "selectionUpdated": "Seçim güncellendi"
+  }
+}

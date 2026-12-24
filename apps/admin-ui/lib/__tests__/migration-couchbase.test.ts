@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   COUCHBASE_QUERY_TLS_PORT,
@@ -14,6 +15,12 @@ import {
 } from '../couchbase-migration';
 import { redactSecrets } from '../migration-console';
 import type { CouchbaseValidateResult, MigrationProposal } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tProblems = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.problems' });
 
 const form = (over: Partial<CouchbaseForm> = {}): CouchbaseForm => ({
   ...EMPTY_COUCHBASE_FORM,
@@ -43,18 +50,18 @@ describe('the Couchbase form', () => {
   });
 
   it('says what is missing before a test, and refuses plain couchbase:// and a login inside the string', () => {
-    expect(couchbaseConnectionProblem(EMPTY_COUCHBASE_FORM)).toBe('Enter the connection string.');
-    expect(couchbaseConnectionProblem(form({ connectionString: 'couchbase://cb.example.com' }))).toMatch(/couchbases:\/\//);
-    expect(couchbaseConnectionProblem(form({ connectionString: 'http://cb.example.com' }))).toMatch(/must start with couchbases/);
-    expect(couchbaseConnectionProblem(form({ connectionString: 'couchbases://u:p@cb.example.com' }))).toMatch(/own fields/);
+    expect(couchbaseConnectionProblem(EMPTY_COUCHBASE_FORM, tProblems)).toBe('Enter the connection string.');
+    expect(couchbaseConnectionProblem(form({ connectionString: 'couchbase://cb.example.com' }), tProblems)).toMatch(/couchbases:\/\//);
+    expect(couchbaseConnectionProblem(form({ connectionString: 'http://cb.example.com' }), tProblems)).toMatch(/must start with couchbases/);
+    expect(couchbaseConnectionProblem(form({ connectionString: 'couchbases://u:p@cb.example.com' }), tProblems)).toMatch(/own fields/);
     // No bucket: the test lists the buckets on the cluster.
-    expect(couchbaseConnectionProblem(form({ bucket: '' }))).toBe('');
+    expect(couchbaseConnectionProblem(form({ bucket: '' }), tProblems)).toBe('');
     expect(couchbaseConnectionInput(form({ bucket: ' ' }))).not.toHaveProperty('bucket');
-    expect(couchbaseConnectionProblem(form({ bucket: 'a`b' }))).toMatch(/bucket name/);
-    expect(couchbaseConnectionProblem(form({ username: ' ' }))).toBe('Enter the user name.');
-    expect(couchbaseConnectionProblem(form({ mode: 'host', host: '' }))).toBe('Enter the cluster host.');
-    expect(couchbaseConnectionProblem(form({ mode: 'host', host: 'cb.example.com', port: 'x' }))).toMatch(/port/);
-    expect(couchbaseConnectionProblem(form())).toBe('');
+    expect(couchbaseConnectionProblem(form({ bucket: 'a`b' }), tProblems)).toMatch(/bucket name/);
+    expect(couchbaseConnectionProblem(form({ username: ' ' }), tProblems)).toBe('Enter the user name.');
+    expect(couchbaseConnectionProblem(form({ mode: 'host', host: '' }), tProblems)).toBe('Enter the cluster host.');
+    expect(couchbaseConnectionProblem(form({ mode: 'host', host: 'cb.example.com', port: 'x' }), tProblems)).toMatch(/port/);
+    expect(couchbaseConnectionProblem(form(), tProblems)).toBe('');
   });
 
   it('sends the string or the host and port, never both', () => {
@@ -105,7 +112,7 @@ describe('the Couchbase console lines', () => {
   };
 
   it('report the connection, the certificate, the limit, the write warning and what is not migrated', () => {
-    const text = couchbaseValidationLines(result).map((l) => `${l.level}:${l.text}`).join('\n');
+    const text = couchbaseValidationLines(result, t).map((l) => `${l.level}:${l.text}`).join('\n');
     expect(text).toMatch(/success:Connected to reader@cb\.abc\.cloud\.couchbase\.com:18093\/travel-sample: Couchbase Server 7\.6\.2/);
     expect(text).toMatch(/warn:.*certificate was not verified/);
     expect(text).toMatch(/warn:The bucket holds about/);
@@ -121,7 +128,7 @@ describe('the Couchbase console lines', () => {
       proposal,
       summary: { collections: 1, documents: 2 } as any,
       trusted: false,
-    });
+    }, t);
     const text = lines.map((l) => l.text).join('\n');
     expect(text).toMatch(/inventory\.hotel → inventory_hotel/);
     expect(text).toMatch(/key as _id/);

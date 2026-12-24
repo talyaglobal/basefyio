@@ -1,3 +1,4 @@
+import type { Translator } from '@/lib/i18n/translator';
 import type { DataImportColumnType, DataImportInferredColumn } from '@/lib/types';
 
 /** Names and checks of the Import Data wizard's plan. */
@@ -96,55 +97,58 @@ export function matchColumn(
 }
 
 /** The same checks the server runs, so problems show up before Start. */
-export function validatePlan(input: {
-  targetMode: 'existing' | 'new';
-  tableName: string;
-  mappings: MappingRow[];
-  existingColumns: ExistingColumn[] | null;
-  conflictMode: 'skip' | 'update' | 'fail';
-  conflictColumns: string[];
-}): string[] {
+export function validatePlan(
+  input: {
+    targetMode: 'existing' | 'new';
+    tableName: string;
+    mappings: MappingRow[];
+    existingColumns: ExistingColumn[] | null;
+    conflictMode: 'skip' | 'update' | 'fail';
+    conflictColumns: string[];
+  },
+  t: Translator<'importData.plan'>,
+): string[] {
   const errors: string[] = [];
   if (input.targetMode === 'existing' && !input.tableName) {
-    errors.push('Pick the table to import into.');
+    errors.push(t('pickTable'));
   }
   if (input.targetMode === 'new' && !input.tableName) {
-    errors.push('Choose a name for the new table.');
+    errors.push(t('chooseName'));
   } else if (input.targetMode === 'new' && !IDENT_RE.test(input.tableName)) {
-    errors.push(`"${input.tableName}" is not a valid table name.`);
+    errors.push(t('badTableName', { name: input.tableName }));
   }
 
   const included = input.mappings.filter((m) => m.include);
-  if (included.length === 0) errors.push('Include at least one column.');
+  if (included.length === 0) errors.push(t('includeColumn'));
 
   const seen = new Map<string, string>();
   for (const m of included) {
     const target = targetName(m.target, input.targetMode);
     if (!target) {
-      errors.push(`Choose a target column for "${m.source}", or untick it.`);
+      errors.push(t('chooseTarget', { source: m.source }));
       continue;
     }
     if (input.targetMode === 'new' && !IDENT_RE.test(target)) {
-      errors.push(`"${target}" (from "${m.source}") is not a valid column name.`);
+      errors.push(t('badColumnName', { target, source: m.source }));
       continue;
     }
     if (input.existingColumns && !input.existingColumns.some((c) => c.name === target)) {
-      errors.push(`Column "${target}" does not exist in the table — pick another target for "${m.source}", or untick it.`);
+      errors.push(t('unknownColumn', { target, source: m.source }));
     }
     const prev = seen.get(target);
     if (prev !== undefined) {
-      errors.push(`"${prev}" and "${m.source}" are both mapped to "${target}".`);
+      errors.push(t('duplicateTarget', { first: prev, second: m.source, target }));
     }
     seen.set(target, m.source);
   }
 
   if (input.conflictMode !== 'fail') {
     if (input.conflictColumns.length === 0) {
-      errors.push('Pick the column(s) that identify a duplicate row, or choose "Insert".');
+      errors.push(t('noConflictColumns'));
     } else {
       const missing = input.conflictColumns.filter((c) => !seen.has(c));
       if (missing.length > 0) {
-        errors.push(`Duplicate matching uses ${missing.join(', ')}, which ${missing.length === 1 ? 'is' : 'are'} not imported.`);
+        errors.push(t('conflictNotImported', { columns: missing.join(', '), count: missing.length }));
       }
     }
   }

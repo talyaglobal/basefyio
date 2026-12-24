@@ -1,0 +1,98 @@
+{
+  "delete.button": [
+    "9c0b617e79e9",
+    "f7f7f0698440"
+  ],
+  "delete.confirm": [
+    "e2d0a54968ea",
+    "e9653dc3edcb"
+  ],
+  "delete.description": [
+    "cac42e33e7ac",
+    "e08b6ddab013"
+  ],
+  "delete.done": [
+    "afadfc5cdcf1",
+    "5798567336ea"
+  ],
+  "delete.failed": [
+    "f9b7e7385030",
+    "e44fc26f7faa"
+  ],
+  "delete.title": [
+    "63397109345b",
+    "02304807e5bb"
+  ],
+  "failedDescription": [
+    "75a62ee01d14",
+    "5dff9f958ca6"
+  ],
+  "failedReason": [
+    "f157e473c0bb",
+    "ac9e5fddc6b2"
+  ],
+  "failedTitle": [
+    "77aaabea3d2e",
+    "96b8e34f5717"
+  ],
+  "progress": [
+    "59a92363ca30",
+    "a1a8fe1bc029"
+  ],
+  "ready": [
+    "e1dd2b15dfb4",
+    "19b904136ef6"
+  ],
+  "retry": [
+    "8e0872049de9",
+    "fd6b50391695"
+  ],
+  "retryFailed": [
+    "5ac5821398a1",
+    "d5e8a5a9ffbf"
+  ],
+  "state.done": [
+    "11a6767d5674",
+    "103163945403"
+  ],
+  "state.failed": [
+    "031a8f0f659d",
+    "37d266e0ab12"
+  ],
+  "state.pending": [
+    "6e293a8c009e",
+    "2f3ee0fc0581"
+  ],
+  "state.running": [
+    "c1f88e9d6c41",
+    "322cb28ac080"
+  ],
+  "steps.api.description": [
+    "428f5ac59c33",
+    "671be940d942"
+  ],
+  "steps.api.label": [
+    "c8e5998f6a39",
+    "c8e5998f6a39"
+  ],
+  "steps.authentication.description": [
+    "b3e57a50ab6f",
+    "0b73ad581ec1"
+  ],
+  "steps.authentication.label": [
+    "66880d2d8216",
+    "f6bad65c512e"
+  ],
+  "steps.database.description": [
+    "bf6736ddfe9b",
+    "785ea39a57bf"
+  ],
+  "steps.database.label": [
+    "fa7fe67124e9",
+    "24be0ba6677a"
+  ],
+  "title": [
+    "f26ac42dcde7",
+    "306f782f5034"
+  ]
+}

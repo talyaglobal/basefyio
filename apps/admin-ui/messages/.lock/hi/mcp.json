@@ -1,0 +1,90 @@
+{
+  "connect.copied": [
+    "8d525e5f158b",
+    "9078df23e7da"
+  ],
+  "connect.copyPrompt": [
+    "ffc64b8bb8c4",
+    "48a686e59d58"
+  ],
+  "connect.copyToken": [
+    "d35b4ef7c618",
+    "9d5d658ca48a"
+  ],
+  "connect.createFailed": [
+    "33b354c879aa",
+    "81bde51262a4"
+  ],
+  "connect.createHeading": [
+    "50ae1e82ab10",
+    "f83108cf996b"
+  ],
+  "connect.createToken": [
+    "5d8e8e30bc4f",
+    "80942d9f32d2"
+  ],
+  "connect.description": [
+    "453e5a418292",
+    "562091fd9483"
+  ],
+  "connect.manage": [
+    "9bdb4479c920",
+    "e1c31fab8a01"
+  ],
+  "connect.pasteHeading": [
+    "f2b7231aa12d",
+    "aa249f7fa022"
+  ],
+  "connect.prompt": [
+    "2a372722ff2c",
+    "5e26767cd68e"
+  ],
+  "connect.readOnly": [
+    "8ac767353080",
+    "d0af835ad0fd"
+  ],
+  "connect.readOnlyText": [
+    "0648bae0b94e",
+    "8b865144e6b1"
+  ],
+  "connect.readWrite": [
+    "822da963c0e7",
+    "c35b09f34618"
+  ],
+  "connect.readWriteText": [
+    "946a1af02f4e",
+    "ad44c19e0d38"
+  ],
+  "connect.shownOnce": [
+    "8b3e6e585ace",
+    "3c8f9a516e76"
+  ],
+  "setup.clients": [
+    "c445453b91a2",
+    "e44291e990dd"
+  ],
+  "setup.copied": [
+    "8d525e5f158b",
+    "9078df23e7da"
+  ],
+  "setup.copy": [
+    "e21f935f11d7",
+    "a079a15bf31e"
+  ],
+  "setup.environment": [
+    "20ab28f92f2f",
+    "568442b4aee2"
+  ],
+  "setup.intro": [
+    "1d860ab4b11b",
+    "ee72cfaf8e8a"
+  ],
+  "setup.pasteToken": [
+    "c10f2dbf812f",
+    "bd5e0f60af88"
+  ],
+  "setup.title": [
+    "4e4c386e0997",
+    "45522c9ba802"
+  ]
+}

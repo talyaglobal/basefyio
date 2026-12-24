@@ -1049,12 +1049,16 @@ model Feedback {
 }
 
 /// Bell notifications. dedupeKey (the realtime eventId) makes a push seen by several tabs one row.
+/// title and message are the English text; kind and params say the same as data, for the dashboard to write it in the
+/// reader's language (null: a row from before they existed).
 model Notification {
   id        String    @id @default(uuid())
   userId    String    @map("user_id")
   type      String
   title     String
   message   String
+  kind      String?
+  params    Json?
   href      String?
   dedupeKey String?   @map("dedupe_key")
   readAt    DateTime? @map("read_at")

@@ -12,11 +12,11 @@
   "faq": "Häufig gestellte Fragen",
   "sources": "Quellen",
   "englishOnly": "Diese Seite ist nur auf Englisch verfügbar.",
-  "stack": "Datenbank, Auth, Speicher und eine REST-API, in einem Projekt.",
+  "stack": "Datenbank, Anmeldung, Speicher und eine REST-API, in einem Projekt.",
   "blog": {
     "meta": {
       "title": "Backend-Anleitungen, Tutorials & Technik-Notizen",
-      "description": "Anleitungen, Tutorials und Technik-Notizen zum Backend-Bau mit basefyio — Datenbank, Auth, Speicher, REST-APIs, SDK und CLI.",
+      "description": "Anleitungen, Tutorials und Technik-Notizen zum Backend-Bau mit basefyio — Datenbank, Anmeldung, Speicher, REST-APIs, SDK und CLI.",
       "name": "basefyio-Blog"
     },
     "title": "Blog",
@@ -81,7 +81,7 @@
     "related": "Mehr zum Thema",
     "all": "Alle Anleitungen",
     "nextTitle": "Testen Sie basefyio im Free-Tarif",
-    "nextText": "Erstellen Sie ein Projekt und erhalten Sie Datenbank, Auth, Speicher und eine REST-API."
+    "nextText": "Erstellen Sie ein Projekt und erhalten Sie Datenbank, Anmeldung, Speicher und eine REST-API."
   },
   "integration": {
     "install": "Installation",
@@ -99,25 +99,25 @@
     "pricing": "Siehe <link>Preise und Limits</link>.",
     "inBasefyio": "{term} in basefyio",
     "nextTitle": "In der Praxis ansehen",
-    "nextText": "basefyio gibt Ihnen Datenbank, Auth, Speicher und eine REST-API in einem Projekt."
+    "nextText": "basefyio gibt Ihnen Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt."
   },
   "useCase": {
     "more": "Weitere Anwendungsfälle",
     "nextTitle": "Jetzt loslegen",
     "nextText": {
-      "saas-applications": "Ein komplettes Backend für Ihre SaaS-App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
-      "mobile-apps": "Ein komplettes Backend für Ihre mobile App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
-      "ecommerce": "Ein komplettes Backend für Ihren Onlineshop: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
-      "internal-tools": "Ein komplettes Backend für Ihre internen Tools: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
-      "ai-applications": "Ein komplettes Backend für Ihre KI-App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
-      "realtime-chat": "Ein komplettes Backend für Ihre Chat-App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
-      "analytics-dashboards": "Ein komplettes Backend für Ihre Analyse-Dashboards: Datenbank, Auth, Speicher und eine REST-API in einem Projekt."
+      "saas-applications": "Ein komplettes Backend für Ihre SaaS-App: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt.",
+      "mobile-apps": "Ein komplettes Backend für Ihre mobile App: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt.",
+      "ecommerce": "Ein komplettes Backend für Ihren Onlineshop: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt.",
+      "internal-tools": "Ein komplettes Backend für Ihre internen Tools: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt.",
+      "ai-applications": "Ein komplettes Backend für Ihre KI-App: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt.",
+      "realtime-chat": "Ein komplettes Backend für Ihre Chat-App: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt.",
+      "analytics-dashboards": "Ein komplettes Backend für Ihre Analyse-Dashboards: Datenbank, Anmeldung, Speicher und eine REST-API in einem Projekt."
     }
   },
   "useCases": {
     "meta": {
       "title": "Anwendungsfälle",
-      "description": "Was Teams auf basefyio bauen: SaaS-Plattformen, Backends für mobile Apps, interne Tools und mehr. Datenbank, Auth, Speicher, REST-API für jedes Produkt.",
+      "description": "Was Teams auf basefyio bauen: SaaS-Plattformen, Backends für mobile Apps, interne Tools und mehr. Datenbank, Anmeldung, Speicher, REST-API für jedes Produkt.",
       "name": "basefyio-Anwendungsfälle"
     },
     "windowTitle": "Tabelleneditor · Beispielprojekt",
@@ -161,7 +161,7 @@
   "integrations": {
     "meta": {
       "title": "Integrationen",
-      "description": "basefyio mit Ihrem Stack: Next.js, React, Vue, SvelteKit, React Native, Node.js und mehr. Datenbank, Auth und Speicher über das SDK basefyio-js.",
+      "description": "basefyio mit Ihrem Stack: Next.js, React, Vue, SvelteKit, React Native, Node.js und mehr. Datenbank, Anmeldung und Speicher über das SDK basefyio-js.",
       "name": "basefyio-Integrationen"
     },
     "windowTitle": "REST-API · Beispielprojekt",

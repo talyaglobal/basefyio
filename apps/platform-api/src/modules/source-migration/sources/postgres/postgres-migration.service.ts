@@ -80,6 +80,8 @@ import {
   type PostgresSession,
   type PostgresTableInfo,
 } from './postgres-source';
+import { coded } from '../../../../common/errors/coded';
+import { migrationRefusal } from '../../migration-error-codes';
 
 export { POSTGRES_JOB_NAME };
 
@@ -265,7 +267,7 @@ export interface PostgresStartCheckTable {
 
 /** The probe's answer as start-check tables: names and sizes only, at most MAX_SOURCE_TABLES. */
 export function startCheckTables(value: unknown): PostgresStartCheckTable[] {
-  if (!Array.isArray(value) || value.length > MAX_SOURCE_TABLES) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+  if (!Array.isArray(value) || value.length > MAX_SOURCE_TABLES) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
   return value
     .filter((t): t is { name: string; bytes: unknown } => !!t && typeof (t as { name?: unknown }).name === 'string')
     .map((t) => ({ name: t.name, bytes: typeof t.bytes === 'number' && Number.isFinite(t.bytes) ? t.bytes : null }));
@@ -366,11 +368,11 @@ export class PostgresMigrationService {
 
   private async assertMember(teamId: string, userId: string): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new NotFoundException('Team not found');
+    if (!member) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
   }
 
   private redisClient(): RedisLike {
-    if (!this.redis) throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    if (!this.redis) throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     return this.redis.getClient() as unknown as RedisLike;
   }
 
@@ -379,7 +381,7 @@ export class PostgresMigrationService {
     try {
       return Number(await this.redisClient().eval(COUNT_HIT, 1, key, String(windowS)));
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
   }
 
@@ -395,18 +397,18 @@ export class PostgresMigrationService {
         String(PostgresMigrationService.TARGET_TEAM_MAX),
       );
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
-    if (Number(ok) !== 1) throw new HttpException(PostgresMigrationService.TARGETS_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+    if (Number(ok) !== 1) throw new HttpException(migrationRefusal(PostgresMigrationService.TARGETS_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
   }
 
   /** A source session slot: at most one per team and MAX_CONCURRENT_SESSIONS in all, in this process. */
   private takeSessionSlot(teamId: string, message: string): () => void {
     if (PostgresMigrationService.teamsInFlight.has(teamId)) {
-      throw new HttpException(PostgresMigrationService.TEAM_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(migrationRefusal(PostgresMigrationService.TEAM_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     }
     if (PostgresMigrationService.sessionsInFlight >= PostgresMigrationService.MAX_CONCURRENT_SESSIONS) {
-      throw new ServiceUnavailableException(message);
+      throw new ServiceUnavailableException(migrationRefusal(message));
     }
     PostgresMigrationService.sessionsInFlight++;
     PostgresMigrationService.teamsInFlight.add(teamId);
@@ -443,7 +445,7 @@ export class PostgresMigrationService {
     try {
       return credentialsFromInput(dto, opts);
     } catch (err) {
-      if (err instanceof PostgresCredentialsError) throw new BadRequestException(err.message);
+      if (err instanceof PostgresCredentialsError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
   }
@@ -508,23 +510,23 @@ export class PostgresMigrationService {
   // ── Validate ─────────────────────────────────────────────
 
   async validate(dto: ValidatePostgresDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_CHECK_MEMBER_ONLY', 'A connection can only be checked by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/postgres/validate');
     // No database: the answer lists the server's databases to pick from (database-list.ts).
     const creds = this.parseCredentials(dto, { allowNoDatabase: true });
     const users = PostgresMigrationService.validatingUsers;
-    if (users.has(userId)) throw new HttpException(PostgresMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    if (users.has(userId)) throw new HttpException(migrationRefusal(PostgresMigrationService.VALIDATE_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
     users.add(userId);
     try {
       if ((await this.count(`rl:postgres-validate:user:${userId}`, PostgresMigrationService.VALIDATE_WINDOW_S)) > PostgresMigrationService.VALIDATE_USER_MAX) {
-        throw new HttpException(PostgresMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(PostgresMigrationService.VALIDATE_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       // MIGRATION_WORKER=off: the check runs in the migration worker (job/remote-probe.ts), never in this process.
       if (usesRemoteProbe()) {
-        if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+        if (!this.probe) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
         return await this.probe.run<PostgresValidation | DatabaseListAnswer>('postgres-validate', { teamId: dto.teamId, source: serializeCredentials(creds) });
       }
       return await this.validateInSlot(dto.teamId, creds);
@@ -571,7 +573,7 @@ export class PostgresMigrationService {
       this.logFailure(`PostgreSQL database list for ${describeCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
       const code = err instanceof SourceError ? err : null;
-      throw new BadRequestException(code ? code.message : POSTGRES_ERROR_MESSAGES.unreachable);
+      throw new BadRequestException(migrationRefusal(code ? code.message : POSTGRES_ERROR_MESSAGES.unreachable));
     }
   }
 
@@ -624,7 +626,7 @@ export class PostgresMigrationService {
       this.logFailure(`PostgreSQL validate for ${describeCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
       const code = err instanceof SourceError ? err : null;
-      throw new BadRequestException(code ? code.message : POSTGRES_ERROR_MESSAGES.unreachable);
+      throw new BadRequestException(migrationRefusal(code ? code.message : POSTGRES_ERROR_MESSAGES.unreachable));
     } finally {
       await session?.close().catch(() => undefined);
     }
@@ -656,23 +658,23 @@ export class PostgresMigrationService {
   // ── Start ────────────────────────────────────────────────
 
   async start(dto: StartPostgresDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_START_MEMBER_ONLY', 'A migration can only be started by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/postgres');
     const creds = this.parseCredentials(dto, { allowNoDatabase: true });
     // The list is a choice: a run copies one database, named.
-    if (!creds.database) throw new BadRequestException(CHOOSE_DATABASE);
+    if (!creds.database) throw new BadRequestException(migrationRefusal(CHOOSE_DATABASE));
     let selection: Set<string> | null;
     try {
       selection = parseTableSelection(dto.tables);
     } catch (err: any) {
-      throw new BadRequestException(String(err?.message ?? err));
+      throw new BadRequestException(migrationRefusal(String(err?.message ?? err)));
     }
     const release = this.takeSessionSlot(dto.teamId, 'The migration cannot be started right now. Try again shortly.');
     try {
       if ((await this.count(`rl:postgres-start:user:${userId}`, PostgresMigrationService.START_WINDOW_S)) > PostgresMigrationService.START_USER_MAX
         || (await this.count(`rl:postgres-start:team:${dto.teamId}`, PostgresMigrationService.START_WINDOW_S)) > PostgresMigrationService.START_TEAM_MAX) {
-        throw new HttpException(PostgresMigrationService.START_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(PostgresMigrationService.START_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       const lockToken = await this.acquireTeamLock(dto.teamId);
@@ -689,7 +691,7 @@ export class PostgresMigrationService {
 
   /** One migration per team (owner decision 3), as the other optional source does it: SET NX, stale lock taken over. */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
+    const busy = () => new ConflictException(migrationRefusal(MIGRATION_TEAM_BUSY));
     const client = this.redisClient();
     const key = postgresTeamLockKey(teamId);
     const token = randomUUID();
@@ -710,7 +712,7 @@ export class PostgresMigrationService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     }
     throw busy();
   }
@@ -727,17 +729,17 @@ export class PostgresMigrationService {
     const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
     let tables: PostgresStartCheckTable[];
     if (usesRemoteProbe()) {
-      if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+      if (!this.probe) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
       tables = startCheckTables(await this.probe.run<unknown>('postgres-start-check', { source: serializeCredentials(creds) }));
     } else {
       tables = await this.startCheck(creds);
     }
     const picked = selection ? tables.filter((t) => selection.has(t.name)) : tables;
-    if (selection && picked.length === 0) throw new BadRequestException('None of the selected tables exist at the source any more. Test the connection again.');
+    if (selection && picked.length === 0) throw new BadRequestException(coded('MIGRATION_TABLES_GONE', 'None of the selected tables exist at the source any more. Test the connection again.'));
     const bytes = picked.reduce((n, t) => n + (t.bytes ?? 0), 0);
     if (maxSourceBytes !== null && bytes > maxSourceBytes) {
       throw new BadRequestException(
-        `The selected tables hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Pick fewer tables, or move to a larger plan.`,
+        coded('MIGRATION_TABLES_TOO_LARGE', `The selected tables hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Pick fewer tables, or move to a larger plan.`, { size: formatBytes(bytes), max: formatBytes(maxSourceBytes) }),
       );
     }
 
@@ -782,7 +784,7 @@ export class PostgresMigrationService {
       await this.projectsService.forceDelete(project.id).catch((err: any) => {
         this.logger.error(`Could not remove project ${project.id} after its PostgreSQL start lost the team lock: ${err?.message}`);
       });
-      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+      throw new ConflictException(coded('MIGRATION_LOCK_FAILED', 'The migration could not hold its team lock, so it was not started. Start it again.'));
     }
     this.logger.log(`PostgreSQL migration job ${job.id} enqueued for project ${project.id}`);
     return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };
@@ -799,7 +801,7 @@ export class PostgresMigrationService {
     } catch (err) {
       this.logFailure(`PostgreSQL start for ${describeCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
-      throw new BadRequestException(err instanceof SourceError ? err.message : POSTGRES_ERROR_MESSAGES.unreachable);
+      throw new BadRequestException(migrationRefusal(err instanceof SourceError ? err.message : POSTGRES_ERROR_MESSAGES.unreachable));
     } finally {
       await session?.close().catch(() => undefined);
     }

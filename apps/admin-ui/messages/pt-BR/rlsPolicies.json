@@ -1,0 +1,163 @@
+{
+  "exposure": {
+    "anon": "A segurança em nível de linha está desativada: qualquer pessoa com sua chave pública (anon) pode {anon, select, both {ler e alterar} read {ler} other {alterar}} todas as linhas.",
+    "user": "A segurança em nível de linha está desativada: qualquer usuário conectado pode {user, select, both {ler e alterar} read {ler} other {alterar}} todas as linhas.",
+    "both": "A segurança em nível de linha está desativada: qualquer pessoa com sua chave pública (anon) pode {anon, select, both {ler e alterar} read {ler} other {alterar}} todas as linhas, e qualquer usuário conectado pode {user, select, both {ler e alterar} read {ler} other {alterar}} todas as linhas."
+  },
+  "banner": {
+    "title": "A segurança em nível de linha está desativada em “{table}”",
+    "confirmNoPolicies": "Com a RLS ativada e sem políticas, requisições com a chave pública ou um token de usuário não veem linhas e não podem gravar. A chave de serviço continua vendo tudo. Adicione uma política depois para reabrir o acesso.",
+    "confirmPolicies": "{count, plural, one {A # política existente passa a valer imediatamente. A chave de serviço não é afetada.} many {As # de políticas existentes passam a valer imediatamente. A chave de serviço não é afetada.} other {As # políticas existentes passam a valer imediatamente. A chave de serviço não é afetada.}}"
+  },
+  "grant": {
+    "one": "Nesta tabela, {role} não tem o privilégio {privileges}, então a política sozinha não dá acesso a essa role. Conceda-o pela conexão direta com o banco de dados (o painel Conexão do projeto); o editor SQL não executa GRANT.",
+    "two": "Nesta tabela, {role} não tem o privilégio {privileges} e {secondRole} não tem o privilégio {secondPrivileges}, então a política sozinha não dá acesso a essa role. Conceda-o pela conexão direta com o banco de dados (o painel Conexão do projeto); o editor SQL não executa GRANT."
+  },
+  "ownerColumnType": "“{column}” é do tipo {type}, mas o id do usuário conectado é um uuid. Escolha uma coluna uuid que armazene o id do usuário, ou a política nunca vai corresponder.",
+  "templates": {
+    "public_read": {
+      "label": "Todos podem ler",
+      "description": "Qualquer pessoa com a chave pública ou uma sessão conectada pode ler todas as linhas."
+    },
+    "authenticated_read": {
+      "label": "Usuários conectados podem ler",
+      "description": "Usuários conectados leem todas as linhas; a chave pública não lê nada."
+    },
+    "own_select": {
+      "label": "Usuários leem as próprias linhas",
+      "description": "Um usuário conectado vê apenas as linhas cuja coluna de proprietário corresponde ao id dele."
+    },
+    "own_insert": {
+      "label": "Usuários inserem linhas próprias",
+      "description": "Um usuário conectado só pode inserir uma linha com o próprio id na coluna de proprietário."
+    },
+    "own_update": {
+      "label": "Usuários atualizam as próprias linhas",
+      "description": "Um usuário conectado só pode alterar as próprias linhas e não pode passá-las para outra pessoa."
+    },
+    "own_delete": {
+      "label": "Usuários excluem as próprias linhas",
+      "description": "Um usuário conectado só pode excluir as próprias linhas."
+    },
+    "own_all": {
+      "label": "Usuários controlam totalmente as próprias linhas",
+      "description": "Ler, inserir, atualizar e excluir, limitado às linhas do usuário conectado."
+    },
+    "email_match": {
+      "label": "Linhas com o e-mail do usuário conectado",
+      "description": "Um usuário conectado vê as linhas cuja coluna de e-mail é igual ao e-mail do token."
+    }
+  },
+  "roleHints": {
+    "anon": "requisições com a chave pública e sem sessão de usuário",
+    "authenticated": "requisições com um token de usuário conectado",
+    "service_role": "a chave secreta do servidor: ignora a segurança em nível de linha, então esta concessão é informativa",
+    "public": "todas as roles"
+  },
+  "uidToUuid": {
+    "title": "Fazer auth.uid() retornar uuid",
+    "confirm": "auth.uid() passará a retornar o id do usuário conectado como uuid, então colunas uuid podem usar DEFAULT auth.uid() e comparar sem conversão. Nada usa a versão de texto hoje. Não é possível voltar atrás por aqui.",
+    "switch": "Mudar para uuid",
+    "note": "<code>auth.uid()</code> retorna o id do usuário como <strong>texto</strong> neste projeto (ele foi criado antes de os projetos novos receberem a versão uuid), então uma coluna uuid precisa de conversão (<code>{cast}</code> ou <code>{defaultCast}</code>). Você pode fazê-la retornar uuid, como no Supabase, enquanto nada a usa ainda.",
+    "blocked": "Não alterado: estes ainda usam <code>auth.uid()</code> como texto. Altere-os ou remova-os primeiro:",
+    "done": "auth.uid() agora retorna uuid"
+  },
+  "noUidHelper": "Este banco de dados não tem o auxiliar <code>auth.uid()</code>; os modelos leem o usuário conectado direto com <code>{call}</code>.",
+  "disable": {
+    "title": "Desativar a segurança em nível de linha em “{table}”",
+    "description": "Todas as linhas de “{table}” passam a poder ser lidas e gravadas por qualquer chave que as concessões da tabela permitam. A chave de serviço não é afetada em nenhum caso.",
+    "confirm": "Desativar"
+  },
+  "enable": {
+    "title": "Ativar a segurança em nível de linha em “{table}”",
+    "confirm": "Ativar"
+  },
+  "force": {
+    "title": "Forçar a segurança em nível de linha em “{table}”",
+    "description": "As políticas também se aplicarão ao proprietário da tabela. A grade de dados do painel continua lendo todas as linhas, mas gravações pelo editor SQL e por conexões diretas também são filtradas.",
+    "confirm": "Forçar"
+  },
+  "drop": {
+    "title": "Remover política",
+    "description": "Remover a política “{policy}” de “{table}”?",
+    "confirm": "Remover"
+  },
+  "loadFailed": "Não foi possível carregar as políticas.",
+  "tryAgain": "Tentar de novo",
+  "intro": "A segurança em nível de linha decide quais linhas cada requisição pode ler ou gravar. Ative-a por tabela e depois adicione políticas para as roles <code>anon</code> e <code>authenticated</code>; uma requisição sem política correspondente não vê nada. Uma política não substitui o privilégio de tabela: a role também precisa de um GRANT na tabela. A chave de serviço sempre ignora as políticas.",
+  "reload": "Recarregar",
+  "exposed": {
+    "heading": "{count, plural, one {# tabela está aberta à sua chave pública ou a todo usuário conectado: {names}.} many {# de tabelas estão abertas à sua chave pública ou a todo usuário conectado: {names}.} other {# tabelas estão abertas à sua chave pública ou a todo usuário conectado: {names}.}}",
+    "help": "Com a segurança em nível de linha desativada, as concessões da tabela valem para todas as linhas. Ative-a e adicione políticas, ou revogue as concessões, a menos que os dados devam ser públicos."
+  },
+  "noTables": "Ainda não há tabelas no schema public.",
+  "badge": {
+    "forced": "RLS forçada",
+    "on": "RLS ativada",
+    "off": "RLS desativada"
+  },
+  "policyCount": "{count, plural, one {# política} many {# de políticas} other {# políticas}}",
+  "security": "Segurança em nível de linha",
+  "securityOn": "Segurança em nível de linha em {table}",
+  "stopForcing": "Parar de forçar",
+  "forceForOwner": "Forçar para o proprietário",
+  "newPolicy": "Nova política",
+  "noPoliciesOn": "Sem políticas: requisições com a chave pública ou um token de usuário não veem linhas.",
+  "noPoliciesOff": "Sem políticas. Elas passam a valer quando a segurança em nível de linha é ativada.",
+  "columns": {
+    "name": "Nome",
+    "command": "Comando",
+    "roles": "Roles",
+    "kind": "Tipo",
+    "actions": "Ações"
+  },
+  "missingGrant": "concessão ausente",
+  "bypasses": "Ignora a segurança em nível de linha",
+  "permissive": "Permissiva",
+  "restrictive": "Restritiva",
+  "editPolicy": "Editar política",
+  "dropPolicy": "Remover política",
+  "dialog": {
+    "newTitle": "Nova política em {table}",
+    "editTitle": "Editar a política “{policy}” em {table}",
+    "editDescription": "Salvar remove a política existente e cria a nova definição em uma única transação.",
+    "newDescription": "Uma política permite que as roles escolhidas atuem nas linhas que a expressão aceita.",
+    "template": "Começar de um modelo (opcional)",
+    "templateAria": "Modelo de política",
+    "byHand": "Escrever as expressões à mão",
+    "ownerColumn": "Coluna de proprietário (guarda o id do usuário)",
+    "emailColumn": "Coluna de e-mail",
+    "columnAria": "Coluna da política",
+    "noColumns": "Nenhuma coluna encontrada",
+    "chooseColumn": "Escolha uma coluna",
+    "name": "Nome",
+    "command": "Comando",
+    "commandAria": "Comando da política",
+    "roles": "Aplica-se às roles",
+    "kind": "Tipo",
+    "permissiveHint": "Permissiva: as linhas passam se alguma política permissiva as aceitar",
+    "restrictiveHint": "Restritiva: as linhas também precisam passar por esta",
+    "using": "USING: quais linhas existentes são visíveis ou podem ser alteradas",
+    "usingUnused": "Não usada em políticas INSERT",
+    "withCheck": "WITH CHECK: quais linhas novas ou atualizadas são aceitas",
+    "withCheckUnused": "Não usada em políticas {command}",
+    "withCheckOptional": "Opcional: o padrão é a expressão USING",
+    "sql": "SQL que será executado",
+    "previewHint": "Digite um nome para visualizar a instrução.",
+    "cancel": "Cancelar",
+    "checkTitle": "Executa a instrução em uma transação que é revertida, para o Postgres validá-la",
+    "check": "Verificar no banco de dados",
+    "save": "Salvar alterações",
+    "create": "Criar política"
+  },
+  "done": {
+    "enabled": "Segurança em nível de linha ativada em {table}",
+    "disabled": "Segurança em nível de linha desativada em {table}",
+    "forced": "As políticas de {table} agora também valem para o proprietário",
+    "unforced": "As políticas de {table} não valem mais para o proprietário",
+    "dropped": "Política “{policy}” excluída",
+    "created": "Política “{policy}” criada",
+    "updated": "Política “{policy}” atualizada",
+    "checked": "A política é válida. Nada foi salvo."
+  }
+}

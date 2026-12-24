@@ -57,13 +57,13 @@ export function LanguageMenuItem({ onChosen }: { onChosen: () => void }) {
       >
         <Languages className="h-3.5 w-3.5" aria-hidden />
         {t('label')}
-        <span lang={locale} className="ml-auto truncate text-xs text-muted-foreground">
+        <span lang={locale} className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
           {nativeName(locale)}
         </span>
         <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
       </Button>
       {open && (
-        <div role="group" aria-label={t('label')} className="max-h-56 overflow-y-auto">
+        <div role="group" aria-label={t('label')} className="max-h-[min(27rem,calc(100dvh-16rem))] min-h-28 overflow-y-auto">
           {enabled.map((code) => (
             <Button
               key={code}

@@ -1,0 +1,77 @@
+{
+  "title": "概览",
+  "description": "一览团队动态。",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "将 Excel 或 CSV 文件转换为项目的数据库表",
+  "newProject": "新建项目",
+  "teamSwitched": "已切换到另一个团队：之前的团队无法访问。",
+  "scope": {
+    "all": "{org, select, organization {所有组织} other {所有团队}}",
+    "select": "{org, select, organization {选择组织} other {选择团队}}",
+    "none": "{org, select, organization {未找到组织。} other {未找到团队。}}"
+  },
+  "search": {
+    "placeholder": "搜索所有团队中的项目…",
+    "clear": "清除搜索",
+    "loading": "正在加载项目…",
+    "noMatch": "没有匹配该名称的项目。",
+    "none": "你的团队中还没有项目。"
+  },
+  "loading": "正在加载项目",
+  "stats": {
+    "total": "项目总数",
+    "byStatus": {
+      "ACTIVE": "{count, plural, other {# 个运行中}}",
+      "PAUSED": "{count, plural, other {# 个已暂停}}",
+      "DEACTIVATED": "{count, plural, other {# 个已停用}}",
+      "DELETED": "{count, plural, other {# 个已删除}}",
+      "PROVISIONING": "{count, plural, other {# 个开通中}}",
+      "FAILED": "{count, plural, other {# 个失败}}"
+    },
+    "active": "运行中项目",
+    "activeShare": "占总数 {percent}%",
+    "members": "团队成员",
+    "owners": "{count, plural, other {# 位所有者}} · 当前团队",
+    "activeTeam": "当前团队",
+    "thisMonth": "本月",
+    "trend": {
+      "more": "↑ 多于上月",
+      "less": "↓ 少于上月",
+      "same": "与上月持平",
+      "none": "上月无项目"
+    }
+  },
+  "creation": {
+    "title": "项目创建",
+    "description": "最近 6 个月",
+    "projects": "项目数",
+    "month": "{month}：{count, plural, other {# 个项目}}",
+    "createdIn": "创建于 {month}",
+    "clear": "清除",
+    "none": "{month}没有创建任何项目。"
+  },
+  "status": {
+    "title": "按状态",
+    "description": "当前分布",
+    "none": "暂无项目",
+    "projects": "项目数",
+    "name": {
+      "ACTIVE": "运行中",
+      "DEACTIVATED": "已停用",
+      "DELETED": "已删除"
+    },
+    "view": {
+      "ACTIVE": "查看运行中的项目",
+      "DEACTIVATED": "查看已停用的项目",
+      "DELETED": "查看已删除的项目"
+    }
+  },
+  "recent": {
+    "title": "最近的项目",
+    "description": "按最后更新时间",
+    "viewAll": "查看全部",
+    "none": "暂无项目",
+    "createFirst": "创建第一个项目",
+    "updated": "更新于 {date}"
+  }
+}

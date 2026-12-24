@@ -1,0 +1,8 @@
+{
+  "updating": "Aktualisierung auf die neueste Version …",
+  "title": "Etwas ist schiefgelaufen",
+  "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut. Tritt er weiterhin auf, wenden Sie sich an den Support.",
+  "descriptionWithReference": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut. Tritt er weiterhin auf, wenden Sie sich an den Support und nennen Sie die Referenz {reference}.",
+  "retry": "Erneut versuchen",
+  "home": "Zum Dashboard"
+}

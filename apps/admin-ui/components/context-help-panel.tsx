@@ -2,14 +2,22 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { CircleHelp, X, ExternalLink, Lightbulb, BookOpen } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { onDemand } from '@/components/on-demand';
 import { getHelpForPath } from '@/lib/context-help-data';
-import type { HelpContent } from '@/lib/context-help-data';
 import { readPreference, savePreference } from '@/lib/preferences';
 
 const STORAGE_KEY = 'basefyio_context_help_open';
-const DOCS_BASE = process.env.NEXT_PUBLIC_DOCS_URL || 'https://basefyio.com';
+
+const ContextHelpContent = onDemand({
+  load: () => import('@/components/context-help-content').then((m) => m.ContextHelpContent),
+  messages: { contextHelp: (locale) => import(`../messages/${locale}/contextHelp.json`) },
+  loading: ContextHelpLoading,
+});
+
+/** Holds the panel's place, so the page does not move twice. */
+function ContextHelpLoading() {
+  return <aside aria-busy="true" className="hidden lg:flex w-72 shrink-0 border-l bg-card flex-col" />;
+}
 
 function readStored(): boolean {
   if (typeof window === 'undefined') return false;
@@ -39,80 +47,5 @@ export function ContextHelpPanel() {
     return null;
   }
 
-  // Open panel
-  return (
-    <aside className="hidden lg:flex w-72 shrink-0 border-l bg-card flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b px-4 py-3 shrink-0">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">{help.pageTitle}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsOpen(false)}
-          aria-label="Close help"
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Description */}
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          {help.description}
-        </p>
-
-        {/* Quick Start Steps */}
-        <div>
-          <h4 className="text-xs font-semibold text-muted-foreground mb-2">
-            Quick Start
-          </h4>
-          <ol className="space-y-2">
-            {help.steps.map((step, i) => (
-              <li key={i} className="flex gap-2 text-sm">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-primary text-xs font-semibold">
-                  {i + 1}
-                </span>
-                <span className="text-foreground leading-relaxed">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Tips */}
-        {help.tips && help.tips.length > 0 && (
-          <div>
-            <h4 className="text-xs font-semibold text-muted-foreground mb-2">
-              Tips
-            </h4>
-            <ul className="space-y-2">
-              {help.tips.map((tip, i) => (
-                <li key={i} className="flex gap-2 text-sm">
-                  <Lightbulb className="h-4 w-4 shrink-0 text-warning-text mt-0.5" />
-                  <span className="text-muted-foreground leading-relaxed">{tip}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-
-      {/* Footer — docs link */}
-      <div className="border-t px-4 py-3 shrink-0">
-        <a
-          href={`${DOCS_BASE}${help.docPath}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-md bg-selected px-3 py-2 text-sm font-medium text-link hover:bg-hover transition-colors"
-        >
-          <BookOpen className="h-4 w-4" />
-          Read full documentation
-          <ExternalLink className="ml-auto h-3 w-3 opacity-60" />
-        </a>
-      </div>
-    </aside>
-  );
+  return <ContextHelpContent page={help} onClose={() => setIsOpen(false)} />;
 }

@@ -1,7 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import { formatNumber } from '@/lib/format';
 import { api } from '@/lib/api';
 import type { EntityVectorSearchResult, EntityVectorStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
+import { latestRequest } from '@/lib/latest-request';
 import { clientVectorSnippets } from '@/lib/client-vectors';
 import {
   Dialog,
@@ -37,13 +41,6 @@ export function entityFieldPaths(fields: unknown[], prefix = ''): string[] {
   return out;
 }
 
-const PLAN_HINT =
-  "Computing embeddings with the platform's key is available on the Pro plan and above. Upgrade your team plan under Billing, or add your own embedding provider key in the project's AI settings.";
-
-function errorText(err: any): string {
-  return err?.message || 'Request failed';
-}
-
 /**
  * Vectors of one Data Engine entity: the current setup and counts, a form to
  * turn on platform mode (vectors computed from chosen fields) or client mode
@@ -63,9 +60,17 @@ export function EntityVectorsDialog({
   entityName: string;
   fields: unknown[];
 }) {
+  const t = useTranslations('documents.vectors');
+  const tErrors = useTranslations('errors');
+  const failure = (err: unknown) => errorText(err, tErrors, { fallback: t('requestFailed') });
+  // `failure` changes with the language; the status must not load again for that.
+  const failureRef = useRef(failure);
+  failureRef.current = failure;
   const [status, setStatus] = useState<EntityVectorStatus | null>(null);
   const [loading, setLoading] = useState(false);
-  const [unsupported, setUnsupported] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [unsupported, setUnsupported] = useState<{ error: unknown } | null>(null);
   const [mode, setMode] = useState<'platform' | 'client'>('platform');
   const [paths, setPaths] = useState<string[]>([]);
   const [dimensions, setDimensions] = useState('1536');
@@ -102,26 +107,44 @@ export function EntityVectorsDialog({
     [apiUrl, projectId, entityName, dimensions],
   );
 
+  // One dialog serves every entity: an answer for the previous one must not be shown for this one.
+  const loads = useRef(latestRequest());
   const load = useCallback(async () => {
+    const newest = loads.current.next();
     setLoading(true);
     try {
       const s = await api.projects.entityVectorStatus(projectId, entityName);
+      if (!newest()) return null;
       setStatus(s);
       setUnsupported(null);
+      setLoadFailed(false);
       return s;
     } catch (err: any) {
-      if (err?.code === 'VECTOR_NOT_SUPPORTED' || err?.status === 501) setUnsupported(errorText(err));
-      else toast.error(errorText(err));
+      if (!newest()) return null;
+      setLoadFailed(true);
+      if (err?.code === 'VECTOR_NOT_SUPPORTED' || err?.status === 501) setUnsupported({ error: err });
+      else toast.error(failureRef.current(err));
       return null;
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
   }, [projectId, entityName]);
+
+  const searches = useRef(latestRequest());
 
   // Load on open, and take the form defaults from the current setup.
   useEffect(() => {
     if (!open) return;
+    searches.current.next();
     setResults(null);
+    setSearching(false);
+    setQuery('');
+    setStatus(null);
+    setUnsupported(null);
+    setLoadFailed(false);
+    setMode('platform');
+    setPaths([]);
+    setDimensions('1536');
     load().then((s) => {
       if (!s) return;
       if (s.mode === 'client') {
@@ -132,7 +155,7 @@ export function EntityVectorsDialog({
         setPaths(s.sourcePaths ?? []);
       }
     });
-  }, [open, load]);
+  }, [open, load, reload]);
 
   // Follow a running re-embed.
   const running = status?.reembed?.status === 'QUEUED' || status?.reembed?.status === 'RUNNING';
@@ -152,12 +175,12 @@ export function EntityVectorsDialog({
 
   async function save() {
     if (mode === 'platform' && paths.length === 0) {
-      toast.error('Choose at least one field to embed');
+      toast.error(t('chooseField'));
       return;
     }
     const dims = Number(dimensions);
     if (mode === 'client' && (!Number.isInteger(dims) || dims < 1 || dims > 2048)) {
-      toast.error('Dimensions must be a whole number from 1 to 2048');
+      toast.error(t('badDimensions'));
       return;
     }
     const switching = !!status?.mode && status.mode !== mode;
@@ -165,9 +188,9 @@ export function EntityVectorsDialog({
     let purge = false;
     if (hasVectors && (switching || widthChange)) {
       purge = await confirmDialog({
-        title: 'Delete existing vectors?',
-        description: `This entity holds ${status!.embedded} vectors that do not fit the new setup. They are deleted before the change.`,
-        confirmText: 'Delete and change',
+        title: t('deleteTitle'),
+        description: t('deleteDescription', { count: status!.embedded ?? 0, shown: String(status!.embedded) }),
+        confirmText: t('deleteConfirm'),
         destructive: true,
       });
       if (!purge) return;
@@ -180,10 +203,10 @@ export function EntityVectorsDialog({
         mode === 'platform' ? { mode, sourcePaths: paths } : { mode, dimensions: dims },
         { purge },
       );
-      toast.success(mode === 'platform' ? 'Platform vectors on; existing records are being embedded' : 'Client vectors on');
+      toast.success(mode === 'platform' ? t('platformOn') : t('clientOn'));
       await load();
     } catch (err: any) {
-      toast.error(errorText(err));
+      toast.error(failure(err));
     } finally {
       setSaving(false);
     }
@@ -191,45 +214,48 @@ export function EntityVectorsDialog({
 
   async function turnOff() {
     const ok = await confirmDialog({
-      title: 'Turn vectors off?',
+      title: t('offTitle'),
       description: hasVectors
-        ? `The ${status!.embedded} stored vectors of this entity are deleted. Records are not changed.`
-        : 'The entity stops storing vectors. Records are not changed.',
-      confirmText: 'Turn off',
+        ? t('offDescription', { count: status!.embedded ?? 0, shown: String(status!.embedded) })
+        : t('offDescriptionNone'),
+      confirmText: t('turnOff'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.projects.deleteEntityVectorConfig(projectId, entityName, { purge: true });
-      toast.success('Vectors turned off');
+      toast.success(t('offDone'));
       setResults(null);
       await load();
     } catch (err: any) {
-      toast.error(errorText(err));
+      toast.error(failure(err));
     }
   }
 
   async function reembed() {
     try {
       await api.projects.reembedEntity(projectId, entityName);
-      toast.success('Re-embed started');
+      toast.success(t('reembedStarted'));
       await load();
     } catch (err: any) {
-      toast.error(errorText(err));
+      toast.error(failure(err));
     }
   }
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
     if (!query.trim()) return;
+    const newest = searches.current.next();
     setSearching(true);
     try {
-      setResults(await api.projects.searchEntityVectors(projectId, entityName, { query: query.trim(), limit: 10 }));
+      const found = await api.projects.searchEntityVectors(projectId, entityName, { query: query.trim(), limit: 10 });
+      if (newest()) setResults(found);
     } catch (err: any) {
+      if (!newest()) return;
       setResults(null);
-      toast.error(errorText(err));
+      toast.error(failure(err));
     } finally {
-      setSearching(false);
+      if (newest()) setSearching(false);
     }
   }
 
@@ -241,14 +267,19 @@ export function EntityVectorsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Vectors</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            Vector embeddings stored alongside the records of <strong>{entityName}</strong>, for similarity search.
+            {t.rich('description', { name: entityName, strong: (chunks) => <strong>{chunks}</strong> })}
           </DialogDescription>
         </DialogHeader>
 
         {unsupported ? (
-          <p className="text-sm text-muted-foreground">{unsupported}</p>
+          <p className="text-sm text-muted-foreground">{failure(unsupported.error)}</p>
+        ) : !status && loadFailed && !loading ? (
+          <div className="space-y-3 py-6 text-center text-sm text-muted-foreground" role="alert">
+            <p>{t('loadFailed')}</p>
+            <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>{t('tryAgain')}</Button>
+          </div>
         ) : !status ? (
           <div className="flex items-center justify-center py-10">
             <div className="h-5 w-5 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -258,50 +289,54 @@ export function EntityVectorsDialog({
             {/* Current state */}
             <section className="rounded-md border p-3 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium">Current</span>
+                <span className="font-medium">{t('current')}</span>
                 {status.mode ? (
                   <>
                     <Badge variant="secondary" className="text-xs">{status.mode}</Badge>
-                    <Badge variant="outline" className="text-xs">{status.dimensions} dimensions</Badge>
+                    <Badge variant="outline" className="text-xs">{t('dimensionsBadge', { count: status.dimensions ?? 0, shown: String(status.dimensions) })}</Badge>
                     {status.modelTag && <Badge variant="outline" className="text-xs font-mono">{status.modelTag}</Badge>}
                   </>
                 ) : (
-                  <span className="text-xs text-muted-foreground">off — this entity stores no vectors</span>
+                  <span className="text-xs text-muted-foreground">{t('off')}</span>
                 )}
-                <Button variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={() => void load()} title="Refresh">
+                <Button variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={() => void load()} title={t('refresh')}>
                   <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
                 </Button>
               </div>
               {status.mode && (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
-                  <div><div className="text-muted-foreground">Embedded</div><div className="font-mono">{status.embedded} / {status.total}</div></div>
+                  <div><div className="text-muted-foreground">{t('embedded')}</div><div className="font-mono">{status.embedded} / {status.total}</div></div>
                   {status.mode === 'platform' && (
                     <>
-                      <div><div className="text-muted-foreground">Pending</div><div className="font-mono">{status.pending ?? 0}</div></div>
-                      <div><div className="text-muted-foreground">Failed</div><div className={cn('font-mono', (status.failed ?? 0) > 0 && 'text-destructive')}>{status.failed ?? 0}</div></div>
+                      <div><div className="text-muted-foreground">{t('pending')}</div><div className="font-mono">{status.pending ?? 0}</div></div>
+                      <div><div className="text-muted-foreground">{t('failed')}</div><div className={cn('font-mono', (status.failed ?? 0) > 0 && 'text-destructive')}>{status.failed ?? 0}</div></div>
                     </>
                   )}
                   {status.sourcePaths && (
-                    <div className="col-span-2 sm:col-span-1"><div className="text-muted-foreground">Fields</div><div className="font-mono truncate" title={status.sourcePaths.join(', ')}>{status.sourcePaths.join(', ')}</div></div>
+                    <div className="col-span-2 sm:col-span-1"><div className="text-muted-foreground">{t('fields')}</div><div className="font-mono truncate" title={status.sourcePaths.join(', ')}>{status.sourcePaths.join(', ')}</div></div>
                   )}
                 </div>
               )}
               {status.mismatch && (
                 <p className="flex items-start gap-1.5 text-xs text-warning-text">
                   <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                  The project now embeds with {status.currentModelTag}. Text search is paused until a re-embed finishes.
+                  {t('mismatch', { model: status.currentModelTag ?? '' })}
                 </p>
               )}
               {status.mode === 'platform' && (
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={reembed} disabled={running || platformBlocked}>
-                      <Sparkles className="mr-1 h-3.5 w-3.5" /> Re-embed
+                      <Sparkles className="mr-1 h-3.5 w-3.5" /> {t('reembed')}
                     </Button>
                     {reembedState && (
                       <span className="text-xs text-muted-foreground">
-                        Last run: {reembedState.status.toLowerCase()} · {reembedState.done}/{reembedState.total}
-                        {reembedState.failed > 0 && ` · ${reembedState.failed} failed`}
+                        {t(reembedState.failed > 0 ? 'lastRunFailed' : 'lastRun', {
+                          status: reembedState.status.toLowerCase(),
+                          done: String(reembedState.done),
+                          total: String(reembedState.total),
+                          failed: String(reembedState.failed),
+                        })}
                       </span>
                     )}
                   </div>
@@ -320,37 +355,37 @@ export function EntityVectorsDialog({
             {platformBlocked && (
               <p className="flex items-start gap-1.5 rounded-md border border-warning/40 bg-warning/5 p-3 text-xs">
                 <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-warning-text" />
-                {PLAN_HINT} Client mode (your own vectors) works on every plan.
+                {t('planHint')}
               </p>
             )}
             {daily && daily.limit !== null && !platformBlocked && (
               <p className="text-xs text-muted-foreground">
-                Platform key: {(daily.used ?? 0).toLocaleString('en-US')} of {daily.limit.toLocaleString('en-US')} embedding
-                tokens used today (resets {daily.resetsAt ? new Date(daily.resetsAt).toLocaleString() : 'at 00:00 UTC'}).
+                {daily.resetsAt
+                  ? t('usage', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit), time: new Date(daily.resetsAt).toLocaleString() })
+                  : t('usageUtc', { used: formatNumber(daily.used ?? 0), limit: formatNumber(daily.limit) })}
               </p>
             )}
 
             {/* Setup */}
             <section className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="font-medium">Setup</span>
+                <span className="font-medium">{t('setup')}</span>
                 <div className="ml-auto flex gap-1">
                   <Button size="sm" variant={mode === 'platform' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setMode('platform')}>
-                    Platform computes
+                    {t('platform')}
                   </Button>
                   <Button size="sm" variant={mode === 'client' ? 'default' : 'outline'} className="h-7 text-xs" onClick={() => setMode('client')}>
-                    I send vectors
+                    {t('client')}
                   </Button>
                 </div>
               </div>
               {mode === 'platform' ? (
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground">
-                    Choose up to 8 fields. Their text is joined in the order you pick them and embedded with the project&apos;s
-                    embedding model after every write.
+                    {t('platformHelp')}
                   </p>
                   {fieldPaths.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">This entity declares no fields.</p>
+                    <p className="text-xs text-muted-foreground">{t('noFields')}</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {fieldPaths.map((p) => {
@@ -375,28 +410,23 @@ export function EntityVectorsDialog({
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">Dimensions</span>
+                  <span className="text-xs text-muted-foreground">{t('dimensions')}</span>
                   <Input
                     className="h-8 w-28 text-xs font-mono"
                     inputMode="numeric"
                     value={dimensions}
                     onChange={(e) => setDimensions(e.target.value.replace(/[^0-9]/g, ''))}
                   />
-                  <span className="text-xs text-muted-foreground">1 to 2048; send vectors with the API or SDK (below).</span>
+                  <span className="text-xs text-muted-foreground">{t('dimensionsHint')}</span>
                 </div>
               )}
               {mode === 'client' && (
                 <details className="rounded-md border bg-muted/20 p-3 text-xs" open={status.mode === 'client'} data-testid="client-vectors-howto">
-                  <summary className="cursor-pointer font-medium">How to send vectors</summary>
+                  <summary className="cursor-pointer font-medium">{t('howTo')}</summary>
                   <p className="mt-2 text-muted-foreground">
-                    A vector is not a field of the record: a <code className="font-mono">_vector</code> key in an insert is
-                    stored as plain data and never searched. Write each record&apos;s vector to its own route after the
-                    record exists, with the service key from your server. Every vector must have exactly the width set
-                    above; it is scaled to unit length when stored. Searching returns records with{' '}
-                    <code className="font-mono">_distance</code> and <code className="font-mono">_score</code>, closest
-                    first. The counts above update as vectors arrive.
+                    {t.rich('howToText', { code: (chunks) => <code className="font-mono">{chunks}</code> })}
                   </p>
-                  <p className="mt-2 font-medium">JavaScript (basefyio-js)</p>
+                  <p className="mt-2 font-medium">JavaScript (basefyio-js)</p>{/* i18n-lint-disable-line -- product names */}
                   <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-xs leading-snug">{howTo.sdk}</pre>
                   <p className="mt-2 font-medium">HTTP</p>
                   <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-xs leading-snug">{howTo.curl}</pre>
@@ -404,11 +434,11 @@ export function EntityVectorsDialog({
               )}
               <div className="flex items-center gap-2">
                 <Button size="sm" className="h-8 text-xs" onClick={save} disabled={saving || (mode === 'platform' && platformBlocked)}>
-                  {saving ? 'Saving...' : status.mode ? 'Save setup' : 'Turn on'}
+                  {saving ? t('saving') : status.mode ? t('save') : t('turnOn')}
                 </Button>
                 {status.mode && (
                   <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive" onClick={turnOff}>
-                    Turn off
+                    {t('turnOff')}
                   </Button>
                 )}
               </div>
@@ -417,25 +447,25 @@ export function EntityVectorsDialog({
             {/* Search */}
             {status.mode === 'platform' && (
               <section className="space-y-2">
-                <span className="font-medium">Search</span>
+                <span className="font-medium">{t('search')}</span>
                 <form onSubmit={search} className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       className="h-8 pl-8 text-xs"
-                      placeholder="Search by meaning, e.g. waterproof hiking boots"
+                      placeholder={t('searchPlaceholder')}
                       value={query}
                       maxLength={8000}
                       onChange={(e) => setQuery(e.target.value)}
                     />
                   </div>
                   <Button type="submit" size="sm" className="h-8 text-xs" disabled={searching || !query.trim() || status.mismatch || platformBlocked}>
-                    {searching ? 'Searching...' : 'Search'}
+                    {searching ? t('searching') : t('search')}
                   </Button>
                 </form>
                 {results && (
                   results.data.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No record is close enough ({results.scanned} compared).</p>
+                    <p className="text-xs text-muted-foreground">{t('noHits', { scanned: String(results.scanned) })}</p>
                   ) : (
                     <div className="divide-y rounded-md border">
                       {results.data.map((hit) => {

@@ -155,7 +155,7 @@ export class ProjectAiConfigService {
       : null;
     if (!member) throw new ForbiddenException("Not a member of this project's team");
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException("Your role cannot manage this project's AI key (it needs the credentials permission)");
+      throw new ForbiddenException('Your role cannot manage this project\'s AI key (it needs the "Reset database password" permission)');
     }
   }
 }

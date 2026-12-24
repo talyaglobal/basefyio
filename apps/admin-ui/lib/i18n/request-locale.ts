@@ -33,8 +33,8 @@ const listOptions = (env: Env) => ({ allowPseudo: env.NODE_ENV !== 'production' 
 
 /**
  * The language of one request. The signed-in user's saved language is not an input: the session lives
- * in localStorage, so the server never knows the user. The dashboard copies the saved language into
- * the cookie instead (lib/i18n/profile-sync.ts).
+ * in localStorage, so the server never knows the user. The dashboard brings the saved language
+ * and the cookie together instead (lib/i18n/profile-sync.ts).
  */
 export function resolveLocale(header: (name: string) => string | null, env: Env): RequestLocale {
   const cookies = header('cookie');

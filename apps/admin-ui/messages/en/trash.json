@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "Move {name} to trash",
+    "description": "{hours, plural, one {The project stops working at once and stays in trash for # hour. Until then the team owner can restore it from Projects → Trash; after that it is deleted permanently with all its data.} other {The project stops working at once and stays in trash for # hours. Until then the team owner can restore it from Projects → Trash; after that it is deleted permanently with all its data.}}",
+    "warning": "{hours, plural, one {After # hour in trash, the database, files, users and settings of {name} cannot be recovered.} other {After # hours in trash, the database, files, users and settings of {name} cannot be recovered.}}",
+    "branches": "{count, plural, one {# preview branch is moved to trash with it:} other {# preview branches are moved to trash with it:}}",
+    "branchesNote": "Restoring the project later does not bring them back; each branch is restored on its own.",
+    "why": "Why are you deleting it? (optional)",
+    "details": "Anything else you want to tell us",
+    "detailsPlaceholder": "Anything else you want to tell us (optional)",
+    "typeName": "Type <strong>{name}</strong> to confirm.",
+    "namePlaceholder": "Project name",
+    "cancel": "Cancel",
+    "confirm": "Move to trash",
+    "moving": "Moving…",
+    "moved": "\"{name}\" moved to trash",
+    "failed": "Failed to move the project to trash"
+  },
+  "reasons": {
+    "performance": "Performance or reliability insufficient.",
+    "trust": "I lost trust in the company or its future direction.",
+    "exploring": "I was just exploring, or it was a hobby/student project.",
+    "cancelled": "My project was cancelled or put on hold.",
+    "support": "I was not satisfied with the customer support I received.",
+    "pricing_unpredictable": "The pricing is unpredictable and hard to budget for.",
+    "too_expensive": "Too expensive",
+    "missing_feature": "basefyio is missing a specific feature I need.",
+    "company_closed": "My company went out of business or was acquired.",
+    "difficult": "I found it difficult to use or build with.",
+    "none": "None of the above"
+  }
+}

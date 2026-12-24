@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { openBuildfyioToken, sealBuildfyioToken } from './buildfyio-token';
 import { BuildfyioUnauthorizedException } from './buildfyio.service';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Scopes asked for by "Connect with Buildfyio": what the integration calls and nothing more.
@@ -291,7 +292,7 @@ export class BuildfyioTeamTokenService {
         this.logger.warn(`Buildfyio refresh failed for team ${teamId}: ${e.message}`);
         // The stored pair is untouched; a still-valid access token keeps working meanwhile.
         if (reason === 'expiry' && current && !this.expired(team.buildfyioTokenExpiresAt)) return current;
-        throw new BadGatewayException('Buildfyio could not renew the team connection. Please try again in a moment.');
+        throw new BadGatewayException(coded('BUILDFYIO_RENEW_FAILED', 'Buildfyio could not renew the team connection. Please try again in a moment.'));
       }
 
       // Persist the new pair before anyone uses it: the old refresh token is already spent.

@@ -7,11 +7,12 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsageService } from './usage.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
+import { coded, codedBody, type CodedError } from '../../common/errors/coded';
 
 export class QuotaExceededException extends HttpException {
-  constructor(message: string, public readonly resource: string) {
+  constructor(message: string | CodedError, public readonly resource: string) {
     super(
-      { statusCode: HttpStatus.PAYMENT_REQUIRED, message, resource, error: 'Quota Exceeded' },
+      codedBody(message, { statusCode: HttpStatus.PAYMENT_REQUIRED, resource, error: 'Quota Exceeded' }),
       HttpStatus.PAYMENT_REQUIRED,
     );
   }
@@ -98,7 +99,7 @@ export class QuotaService {
     const count = await this.countPlanProjects(teamId, opts.excludeProjectId);
     if (count >= plan.maxProjects) {
       throw new QuotaExceededException(
-        `You have reached the maximum of ${plan.maxProjects} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`,
+        coded('PLAN_PROJECT_LIMIT', `You have reached the maximum of ${plan.maxProjects} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`, { max: plan.maxProjects, plan: plan.displayName }),
         'projects',
       );
     }
@@ -112,7 +113,7 @@ export class QuotaService {
       if (newTotal > plan.maxStorageBytes) {
         const limitMb = Number(plan.maxStorageBytes) / (1024 * 1024);
         throw new QuotaExceededException(
-          `Storage limit exceeded. Your ${plan.displayName} plan allows ${limitMb >= 1024 ? `${(limitMb / 1024).toFixed(0)} GB` : `${limitMb} MB`} of storage. Please upgrade for more storage.`,
+          coded('PLAN_STORAGE_LIMIT', `Storage limit exceeded. Your ${plan.displayName} plan allows ${limitMb >= 1024 ? `${(limitMb / 1024).toFixed(0)} GB` : `${limitMb} MB`} of storage. Please upgrade for more storage.`, { plan: plan.displayName, limit: limitMb >= 1024 ? `${(limitMb / 1024).toFixed(0)} GB` : `${limitMb} MB` }),
           'storage',
         );
       }
@@ -156,7 +157,7 @@ export class QuotaService {
     const { full, max, planName } = await this.seats(teamId);
     if (full) {
       throw new QuotaExceededException(
-        `You have reached the maximum of ${max} team members on the ${planName} plan. Please upgrade to invite more members.`,
+        coded('PLAN_MEMBER_LIMIT', `You have reached the maximum of ${max} team members on the ${planName} plan. Please upgrade to invite more members.`, { max, plan: planName }),
         'team_members',
       );
     }
@@ -167,7 +168,7 @@ export class QuotaService {
     const { full, max } = await this.seats(teamId);
     if (full) {
       throw new QuotaExceededException(
-        `This organization already has the ${max} members its plan allows. Ask its owner to upgrade the plan or free a seat, then accept the invite again.`,
+        coded('PLAN_MEMBER_LIMIT_ON_ACCEPT', `This organization already has the ${max} members its plan allows. Ask its owner to upgrade the plan or free a seat, then accept the invite again.`, { max }),
         'team_members',
       );
     }
@@ -178,7 +179,7 @@ export class QuotaService {
 
     if (plan.maxApiRequests !== null && usage && usage.apiRequestsMonth >= plan.maxApiRequests) {
       throw new QuotaExceededException(
-        `API request limit reached. Your ${plan.displayName} plan allows ${plan.maxApiRequests.toLocaleString()} requests per month. Please upgrade for higher limits.`,
+        coded('PLAN_API_REQUEST_LIMIT', `API request limit reached. Your ${plan.displayName} plan allows ${plan.maxApiRequests.toLocaleString()} requests per month. Please upgrade for higher limits.`, { plan: plan.displayName, max: plan.maxApiRequests }),
         'api_requests',
       );
     }
@@ -192,7 +193,7 @@ export class QuotaService {
       if (newTotal > plan.maxBandwidthBytes) {
         const limitGb = Number(plan.maxBandwidthBytes) / (1024 * 1024 * 1024);
         throw new QuotaExceededException(
-          `Bandwidth limit reached. Your ${plan.displayName} plan allows ${limitGb} GB per month. Please upgrade for more bandwidth.`,
+          coded('PLAN_BANDWIDTH_LIMIT', `Bandwidth limit reached. Your ${plan.displayName} plan allows ${limitGb} GB per month. Please upgrade for more bandwidth.`, { plan: plan.displayName, limitGb }),
           'bandwidth',
         );
       }

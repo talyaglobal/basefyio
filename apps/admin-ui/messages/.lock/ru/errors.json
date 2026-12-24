@@ -3,13 +3,29 @@
     "35a385f1d90f",
     "214dfd28d4a9"
   ],
+  "BACKEND_UNREACHABLE": [
+    "e952e2e61d8c",
+    "b0efe2abc230"
+  ],
   "CAPTCHA_REQUIRED": [
     "7cca35818b2c",
     "d682e542c88f"
   ],
+  "DATA_IMPORT_STREAM_FAILED": [
+    "5101a4cee55b",
+    "5cdb30178a57"
+  ],
   "EMAIL_INVALID": [
     "8a966af884a0",
     "d438f71c01ec"
+  ],
+  "EXPORT_STREAM_FAILED": [
+    "42bff5f07e6d",
+    "0d51c2576096"
+  ],
+  "IMPORT_STREAM_FAILED": [
+    "4b1432d5b79e",
+    "ecd89eba94a2"
   ],
   "NETWORK_ERROR": [
     "9de78b4b5b2b",
@@ -23,9 +39,33 @@
     "3ddd989a2dd8",
     "a331cd49a4c0"
   ],
+  "PROXY_FAILURE": [
+    "42f213fd2abd",
+    "55b00985d5a5"
+  ],
+  "PROXY_FORBIDDEN": [
+    "78342a0905a7",
+    "efadb7664a4c"
+  ],
+  "PROXY_INVALID_PATH": [
+    "610cf07590e1",
+    "5161b8a59dc9"
+  ],
+  "PROXY_NO_SESSION": [
+    "64f06c9698cd",
+    "5025c5e3b9e2"
+  ],
   "RATE_LIMITED": [
     "65e299e97186",
     "21281c90ef4d"
+  ],
+  "REALTIME_INSPECTOR_FAILED": [
+    "7d15fd173a9a",
+    "2e45aa7e4fe0"
+  ],
+  "REALTIME_STREAM_FAILED": [
+    "a19fbaebdcfc",
+    "f0e9c7f06084"
   ],
   "REQUEST_FAILED": [
     "f61d75a58822",
@@ -38,6 +78,22 @@
   "RESET_LINK_INVALID": [
     "4c2c46433f6e",
     "f53f5e18b1b5"
+  ],
+  "SEO_AUDIT_FAILED": [
+    "892c84891df2",
+    "dabea783960c"
+  ],
+  "SEO_AUDIT_FORBIDDEN": [
+    "78342a0905a7",
+    "05df7ed07a8f"
+  ],
+  "SEO_AUDIT_SESSION_UNVERIFIED": [
+    "3a3a52a2f9cd",
+    "b960d706336b"
+  ],
+  "SEO_AUDIT_UNAUTHORIZED": [
+    "d089c8a9fc28",
+    "39628558ff25"
   ],
   "SERVICE_UNAVAILABLE": [
     "43d4ef3ed32a",

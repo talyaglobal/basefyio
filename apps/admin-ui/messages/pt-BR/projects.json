@@ -1,0 +1,269 @@
+{
+  "title": "Projetos",
+  "cancel": "Cancelar",
+  "save": "Salvar",
+  "saving": "Salvando…",
+  "create": "Criar",
+  "toolbar": {
+    "dashboard": "Painel",
+    "sidebar": "Pastas, tags e Lixeira",
+    "folders": "Pastas",
+    "search": "Buscar projetos",
+    "searchPlaceholder": "Buscar projetos…",
+    "clearSearch": "Limpar busca",
+    "createdByMe": "Criados por mim",
+    "createdByMeHint": "Mostrar apenas os projetos que eu criei",
+    "sort": "Ordenar projetos: {order}",
+    "sortBy": {
+      "newest": "Mais recentes",
+      "oldest": "Mais antigos",
+      "name-asc": "Nome (A-Z)",
+      "name-desc": "Nome (Z-A)",
+      "size-desc": "Maiores bancos",
+      "size-asc": "Menores bancos"
+    },
+    "refresh": "Atualizar projetos",
+    "gridView": "Visualização em grade",
+    "listView": "Visualização em lista",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Transforme um arquivo Excel ou CSV em tabelas de banco de dados de um projeto",
+    "newProject": "Novo projeto"
+  },
+  "selection": {
+    "selectAll": "Selecionar todos os projetos",
+    "count": "{selected, number} de {total, number} selecionados",
+    "deactivate": "{count, plural, one {Desativar # projeto} many {Desativar # de projetos} other {Desativar # projetos}}",
+    "delete": "{count, plural, one {Excluir # projeto} many {Excluir # de projetos} other {Excluir # projetos}}",
+    "clear": "Limpar",
+    "moveToFolder": "Mover para pasta",
+    "noFolder": "Sem pasta (remover)",
+    "createFolder": "Criar nova pasta",
+    "addTag": "Adicionar tag",
+    "noTags": "Ainda não há tags",
+    "createTag": "Criar nova tag"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Status: Ativo",
+      "PAUSED": "Status: Pausado",
+      "DEACTIVATED": "Status: Desativado",
+      "DELETED": "Status: Excluído",
+      "PROVISIONING": "Status: Provisionando",
+      "FAILED": "Status: Com falha",
+      "unknown": "Status: {status}"
+    },
+    "removeStatus": "Remover filtro de status",
+    "thisMonth": "Criados este mês",
+    "removeThisMonth": "Remover filtro de criados este mês",
+    "removeTag": "Remover filtro da tag {name}",
+    "clearAll": "Limpar tudo"
+  },
+  "sidebar": {
+    "folders": "Pastas",
+    "newFolder": "Nova pasta",
+    "allProjects": "Todos os projetos",
+    "folder": "{count, plural, one {Pasta {name}, # projeto} many {Pasta {name}, # de projetos} other {Pasta {name}, # projetos}}",
+    "folderIn": "{count, plural, one {Pasta {name} em {organization}, # projeto} many {Pasta {name} em {organization}, # de projetos} other {Pasta {name} em {organization}, # projetos}}",
+    "editFolder": "Editar pasta {name}",
+    "deleteFolder": "Excluir pasta {name}",
+    "tags": "Tags",
+    "newTag": "Nova tag",
+    "noTags": "Ainda não há tags",
+    "filterByTag": "Filtrar pela tag {name}",
+    "clearTagFilter": "Limpar o filtro da tag {name}",
+    "tagHint": "Clique para filtrar · Arraste sobre um projeto para atribuir",
+    "dropTag": "+tag",
+    "editTag": "Editar tag {name}",
+    "deleteTag": "Excluir tag {name}",
+    "trash": "Lixeira",
+    "deactivated": "Desativados",
+    "menu": {
+      "folder": {
+        "edit": "Editar pasta",
+        "delete": "Excluir pasta"
+      },
+      "tag": {
+        "edit": "Editar tag",
+        "delete": "Excluir tag"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, one {# projeto} many {# de projetos} other {# projetos}}",
+    "showMore": "Mostrar mais {count, number} (restam {left, number})",
+    "noMatch": "Nenhum projeto correspondente",
+    "noMatchHint": "Tente ajustar os filtros.",
+    "none": "Ainda não há projetos",
+    "noneHint": "Crie seu primeiro projeto para começar.",
+    "newProject": "Novo projeto"
+  },
+  "card": {
+    "summary": "Criado por {name} - {date} - Tamanho: {size}",
+    "summaryUnknown": "Criado por desconhecido - {date} - Tamanho: {size}",
+    "createdBy": "Criado por {name}",
+    "createdByUnknown": "Criador desconhecido",
+    "size": "Tamanho: {size}",
+    "sizeUnknown": "N/D",
+    "branch": "Branch",
+    "branchHint": "Branch de preview de outro projeto",
+    "branchHintNamed": "Branch de preview “{branch}” de outro projeto",
+    "databaseType": "Tipo de banco de dados",
+    "actions": "Ações de {name}",
+    "moreActions": "Mais ações"
+  },
+  "menu": {
+    "details": "Ir para detalhes",
+    "edit": "Renomear / Editar",
+    "moveTo": "Mover para",
+    "noFolder": "Sem pasta",
+    "addTag": "Adicionar tag",
+    "moveToTeam": "Mover para equipe",
+    "activate": "Ativar projeto",
+    "deactivate": "Desativar",
+    "delete": "Excluir projeto"
+  },
+  "trash": {
+    "title": "Projetos excluídos",
+    "back": "Voltar aos projetos",
+    "policyLabel": "Política de retenção da lixeira",
+    "policy": "Os projetos ficam na lixeira por <strong>24 horas</strong> após a exclusão. Depois disso são <strong>removidos permanentemente</strong> (banco de dados, realm de auth e registro). A limpeza roda a cada hora e também quando você abre esta tela. Use <strong>Restaurar</strong> ou <strong>Excluir para sempre</strong> a qualquer momento antes disso.",
+    "none": "A lixeira está vazia",
+    "noneHint": "Os projetos excluídos aparecem aqui",
+    "deleted": "Excluído",
+    "retentionEnded": "Excluído em {date} · Retenção encerrada: remoção automática em até 1 hora (ou atualize)",
+    "hoursLeft": "Excluído em {date} · Faltam {hours} h {minutes} min para a limpeza",
+    "minutesLeft": "Excluído em {date} · Faltam {minutes} min para a limpeza",
+    "viewActivity": "Ver atividade",
+    "restore": "Restaurar",
+    "restoring": "Restaurando...",
+    "deleteForever": "Excluir para sempre",
+    "notAllowed": "Só o proprietário da equipe, um admin ou quem criou o projeto pode restaurá-lo ou excluí-lo."
+  },
+  "activity": {
+    "title": "Atividade de {name}",
+    "description": "Quem fez o quê, do mais recente ao mais antigo. Mantida enquanto o projeto estiver na lixeira.",
+    "loading": "Carregando…",
+    "none": "Nenhuma atividade registrada.",
+    "system": "Sistema",
+    "failed": "Não foi possível carregar a atividade"
+  },
+  "deactivated": {
+    "title": "Projetos desativados",
+    "policyLabel": "Política de desativação",
+    "policy": "Projetos desativados param de responder a requisições e fecham o login, com <strong>todos os dados mantidos</strong>. Eles <strong>nunca são excluídos</strong>: ative um aqui, pelo selo de status, ou simplesmente enviando uma requisição com a chave de API dele.",
+    "none": "Nenhum projeto desativado",
+    "noneHint": "Desative um projeto para pausá-lo sem excluir nada",
+    "badge": "Desativado",
+    "since": "Desativado em {date} · dados mantidos, ative quando quiser",
+    "sinceUnknown": "Desativado · dados mantidos, ative quando quiser",
+    "activate": "Ativar",
+    "activating": "Ativando…",
+    "delete": "Excluir",
+    "openHint": "Abrir para ver detalhes"
+  },
+  "folderDialog": {
+    "new": "Nova pasta",
+    "edit": "Editar pasta",
+    "name": "Nome da pasta",
+    "quickTitle": "Nova pasta"
+  },
+  "tagDialog": {
+    "new": "Nova tag",
+    "edit": "Editar tag",
+    "name": "Nome da tag",
+    "quickTitle": "Nova tag"
+  },
+  "color": {
+    "label": "Cor",
+    "swatch": "Cor {value}",
+    "custom": "Cor personalizada"
+  },
+  "editDialog": {
+    "title": "Editar projeto",
+    "name": "Nome",
+    "namePlaceholder": "Nome do projeto",
+    "description": "Descrição",
+    "descriptionPlaceholder": "Descrição do projeto (opcional)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Excluir pasta",
+      "text": "{count, plural, =0 {Esta pasta não tem projetos.} one {Há # projeto nesta pasta. Os projetos são mantidos; só a pasta é removida.} many {Há # de projetos nesta pasta. Os projetos são mantidos; só a pasta é removida.} other {Há # projetos nesta pasta. Os projetos são mantidos; só a pasta é removida.}}",
+      "confirm": "Excluir pasta"
+    },
+    "tag": {
+      "title": "Excluir tag",
+      "text": "{count, plural, =0 {Esta tag não tem projetos.} one {# projeto está com esta tag. Os projetos são mantidos; só a tag é removida.} many {# de projetos estão com esta tag. Os projetos são mantidos; só a tag é removida.} other {# projetos estão com esta tag. Os projetos são mantidos; só a tag é removida.}}",
+      "confirm": "Excluir tag"
+    }
+  },
+  "permanentDelete": {
+    "title": "Excluir projeto permanentemente",
+    "text": "Isso destruirá permanentemente o projeto <strong>“{name}”</strong>, incluindo o banco de dados, os usuários e todos os dados.",
+    "warning": "Essa ação não pode ser desfeita.",
+    "confirm": "Excluir para sempre",
+    "deleting": "Excluindo..."
+  },
+  "deactivateDialog": {
+    "title": "Desativar projeto",
+    "lead": "Desativar:",
+    "text": "O projeto para de responder a requisições (REST, login, armazenamento e tempo real respondem 423) e as conexões em tempo real abertas são fechadas, mas <strong>nada é excluído, nunca</strong>. Ative-o quando quiser por esta lista ou pelo selo de status; requisições não o ativam.",
+    "confirm": "Desativar",
+    "deactivating": "Desativando…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, one {Desativar # projeto} many {Desativar # de projetos} other {Desativar # projetos}}",
+    "lead": "{count, plural, one {Desativar # projeto selecionado.} many {Desativar # de projetos selecionados.} other {Desativar # projetos selecionados.}}",
+    "text": "Eles param de responder a requisições e fecham o login, com <strong>todos os dados mantidos: nada é excluído, nunca</strong>. Ative qualquer um depois por esta lista ou pelo selo de status.",
+    "confirm": "Desativar {count, number}"
+  },
+  "bulkDelete": {
+    "title": "Mover para a lixeira",
+    "lead": "{count, plural, one {Mover # projeto selecionado para a lixeira.} many {Mover # de projetos selecionados para a lixeira.} other {Mover # projetos selecionados para a lixeira.}}",
+    "reason": "Motivo da exclusão",
+    "details": "Detalhes adicionais (opcional)",
+    "detailsPlaceholder": "Conte por que estes projetos estão sendo excluídos...",
+    "retention": "Estes projetos ficarão na lixeira por <strong>24 horas</strong>. O proprietário da equipe pode restaurá-los nesse período. Após 24 horas eles serão excluídos permanentemente.",
+    "typeWord": "Digite <strong>{word}</strong> para confirmar.",
+    "typeWordFirst": "Digite “{word}” para confirmar",
+    "confirm": "Mover {count, number} para a lixeira",
+    "moving": "Movendo…"
+  },
+  "moveToTeam": {
+    "title": "Mover projeto para uma equipe",
+    "lead": "Mover <strong>“{name}”</strong> para",
+    "note": "O projeto será removido da equipe atual e a pasta atribuída será limpa.",
+    "confirm": "Mover projeto",
+    "moving": "Movendo…"
+  },
+  "toast": {
+    "folderNameMissing": "Digite um nome de pasta.",
+    "folderCreated": "Pasta criada",
+    "folderUpdated": "Pasta atualizada",
+    "folderDeleted": "Pasta excluída",
+    "folderCreateFailed": "Não foi possível criar a pasta",
+    "tagNameMissing": "Digite um nome de tag.",
+    "tagCreated": "Tag criada",
+    "tagUpdated": "Tag atualizada",
+    "tagDeleted": "Tag excluída",
+    "tagCreateFailed": "Não foi possível criar a tag",
+    "projectUpdated": "Projeto atualizado",
+    "movedToFolder": "{count, plural, one {# projeto movido} many {# de projetos movidos} other {# projetos movidos}}",
+    "movedToTeam": "“{name}” foi movido para “{team}”",
+    "moveToTeamFailed": "Não foi possível mover o projeto",
+    "restored": "Projeto restaurado",
+    "restoreFailed": "Não foi possível restaurar o projeto",
+    "permanentlyDeleted": "Projeto excluído permanentemente",
+    "permanentDeleteFailed": "Não foi possível excluir o projeto",
+    "deactivated": "Projeto desativado. A API responde 423 até que um membro da equipe o ative.",
+    "deactivateFailed": "Não foi possível desativar o projeto",
+    "activated": "Projeto ativado",
+    "activateFailed": "Não foi possível reativar o projeto",
+    "trashed": "{count, plural, one {# projeto movido para a lixeira} many {# de projetos movidos para a lixeira} other {# projetos movidos para a lixeira}}",
+    "trashFailed": "Não foi possível mover para a lixeira",
+    "trashPartlyFailed": "{count, plural, one {# projeto não pôde ser movido para a lixeira: {reason}} many {# de projetos não puderam ser movidos para a lixeira: {reason}} other {# projetos não puderam ser movidos para a lixeira: {reason}}}",
+    "bulkDeactivated": "{count, plural, one {# projeto desativado} many {# de projetos desativados} other {# projetos desativados}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, one {# projeto não pôde ser desativado} many {# de projetos não puderam ser desativados} other {# projetos não puderam ser desativados}}",
+    "bulkDeactivateFailed": "Não foi possível desativar"
+  }
+}

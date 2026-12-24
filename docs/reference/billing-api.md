@@ -134,7 +134,8 @@ nothing is ever deleted for you.
    days), otherwise at once. `resume` undoes a scheduled move.
 
 `POST /api/billing/downgrade-preview` returns the same checks without charging anything:
-`steps` (`pay`, `limits`, `switch` with `done`/`pending`/`blocked`), `outstanding`, `limits`
+`steps` (`pay`, `limits`, `switch` with `done`/`pending`/`blocked`; `detail` is an English sentence, `detailCode`
+and `params` say the same for a client that writes its own), `outstanding`, `limits`
 (`blockers`, `warnings`), `effectiveAt` and `canProceed`.
 
 ## Moving to a cheaper paid plan

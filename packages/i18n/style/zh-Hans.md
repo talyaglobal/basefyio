@@ -10,7 +10,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. "你" for the reader, mostly omitted.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. "你" for the reader, mostly omitted. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: 认证, 存储, 实时, 优化建议, 流程, 函数.
 
 - project → 项目
 - table, row, column → 表, 行, 列
@@ -39,7 +39,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - function, edge function → 函数, 边缘函数
 - vector search, embeddings → 向量搜索, 向量嵌入 (“嵌入” where context is clear)
 - realtime (generic) → 实时功能 as a noun (in lists too); 实时 as a modifier (实时事件)
-- module names in the pictured dashboard menu (Auth, Storage, Realtime, Flows) stay English; ordinary entries are translated
+- module names in dashboard menus and pictures are translated like ordinary entries
 - broadcast, presence → 广播, 在线状态 (presence)
 - storage (generic), file storage → 存储, 文件存储
 - storage bucket → 存储桶
@@ -69,12 +69,13 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - use case → 应用场景
 - integration, guide, glossary → 集成, 指南, 术语表
 - AI, coding agent → AI, 编码智能体
+- AI agent (MCP, API tokens) → AI 智能体 (代理 is a network proxy); service key → 服务密钥; anon key → anon 密钥
 - e-mail, link → 邮件/邮箱 (address: 邮箱), 链接
 - min, h, s (time) → 分钟, 小时, 秒
-- sign out, sign out of all devices → 退出登录; an English dashboard button keeps its label: Sign out of all devices（退出所有设备）
+- sign out, sign out of all devices → 退出登录, 退出所有设备
 - password reset, reset link → 重置密码 (密码重置 before a noun), 重置链接
 - account → 账户
-- verification code → 验证码; reference (of a request) → 参考编号
+- verification code → 验证码; authenticator code → 身份验证器验证码; reference (of a request) → 参考编号
 - two-factor authentication, authenticator app → 两步验证, 身份验证器应用
 - human check → 人机验证; captcha (the sum on the sign-in page) → 验证题 (never “验证码”, which is the e-mailed code)
 - Terms of Use, Privacy Policy, Data Notice (KVKK) → 使用条款, 隐私政策, 数据声明（KVKK）
@@ -85,5 +86,14 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - scheduled run, schedule → 定时运行, 定时任务
 - feedback states → 待处理, 处理中, 等待回复, 已完成, 已关闭
 - incident states → 调查中, 已定位, 观察中, 已解决
-- English dashboard labels in mails and sign-in pages → label plus gloss: Billing（计费）, Account（账户）页面
+- mails and website: the translated label of the dashboard, exactly as in the catalog, without the English name
 - e-mail greeting → “{name}，你好！” (“你好！” without a name); no closing formula
+- alert (dashboard) → 告警; operator console → 管理控制台 ("Admin" menu → 管理); audit log → 审计日志
+- role, permission → 角色, 权限; owner, admin, member → 所有者, 管理员, 成员
+- folder, tag, trash, delete permanently → 文件夹, 标签, 回收站, 永久删除
+- project status → 运行中 (active), 已停用 (deactivated), 已暂停 (paused), 开通中 (provisioning), 设置失败 (setup failed)
+- feedback kinds → 问题 (issue), 建议 (idea)
+- guided tour, page guide → 功能导览, 页面指南; blueprint → 蓝图; Advisors card in running text → advisor
+- transfer ownership, leave (a team) → 转让所有权, 退出; compute, region → 计算资源, 区域
+- token secret, roll a secret → 密钥, 轮换; scope → 权限范围; agent → 智能体
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/zh-Hans/`

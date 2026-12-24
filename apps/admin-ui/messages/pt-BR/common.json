@@ -33,6 +33,143 @@
     "needMore": "Precisa de mais do que esses limites? O preço cresce conforme o que você precisa. <link>Solicitar uma avaliação</link>"
   },
   "sessions": {
-    "othersNotEnded": "Não foi possível encerrar a sessão nos seus outros dispositivos. Use Sign out of all devices."
+    "othersNotEnded": "Não foi possível encerrar a sessão nos seus outros dispositivos. Use “Sair de todos os dispositivos”."
+  },
+  "loading": "Carregando",
+  "theme": {
+    "light": "Claro",
+    "dark": "Escuro",
+    "system": "Sistema",
+    "current": "Tema: {name}",
+    "title": "Tema: {current} (clique para {next})",
+    "label": "Tema: {current}. Mudar para {next}"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "description": "A página que você procura não existe ou foi movida.",
+    "code": "Erro {code}",
+    "dashboard": "Ir para o painel",
+    "projects": "Todos os projetos",
+    "retry": "Tentar de novo",
+    "back": "Voltar"
+  },
+  "crash": {
+    "updating": "Atualizando para a versão mais recente…",
+    "message": "Algo deu errado. Tente de novo.",
+    "retry": "Tentar de novo"
+  },
+  "confirm": {
+    "title": "Tem certeza?",
+    "promptTitle": "Digite um valor",
+    "confirm": "Confirmar",
+    "delete": "Excluir",
+    "ok": "OK",
+    "cancel": "Cancelar",
+    "typeToConfirm": "Digite <strong>{text}</strong> para confirmar.",
+    "typePlaceholder": "Digite o nome aqui"
+  },
+  "copy": {
+    "done": "{label}: copiado",
+    "failed": "Não foi possível copiar",
+    "failedHint": "Selecione o texto e pressione ⌘C.",
+    "code": "Código",
+    "copyCode": "Copiar código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyLabel": "Copiar {label}",
+    "copyValue": "Copiar {label} {value}",
+    "clickToCopy": "{value} (clique para copiar)",
+    "failedClipboard": "Não foi possível copiar para a área de transferência",
+    "failedByHand": "Não foi possível copiar. Selecione o texto e copie manualmente.",
+    "reveal": "Mostrar {label}",
+    "hide": "Ocultar {label}"
+  },
+  "ui": {
+    "close": "Fechar",
+    "breadcrumb": "Trilha de navegação",
+    "loadingPage": "Carregando…",
+    "remove": "Remover {label}",
+    "used": "Uso de {label}",
+    "selectDate": "Selecionar data",
+    "select": "Selecionar...",
+    "search": "Buscar...",
+    "noResults": "Nenhum resultado encontrado.",
+    "suggestions": "Sugestões"
+  },
+  "saveBar": {
+    "label": "Alterações não salvas",
+    "count": "{count, plural, one {# alteração não salva} many {# de alterações não salvas} other {# alterações não salvas}}",
+    "discard": "Descartar",
+    "saving": "Salvando",
+    "save": "Salvar alterações"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Ativo",
+      "PAUSED": "Desativado",
+      "DEACTIVATED": "Desativado",
+      "DELETED": "Excluído",
+      "PROVISIONING": "Provisionando",
+      "FAILED": "Falha na configuração"
+    },
+    "badge": {
+      "ACTIVE": "ATIVO",
+      "PAUSED": "DESATIVADO",
+      "DEACTIVATED": "DESATIVADO",
+      "DELETED": "EXCLUÍDO",
+      "PROVISIONING": "PROVISIONANDO",
+      "FAILED": "FALHA NA CONFIGURAÇÃO"
+    },
+    "authRecreated": "Projeto ativado. A autenticação foi recriada; não foi possível restaurar os usuários e as configurações anteriores."
+  },
+  "projectStatus": {
+    "ACTIVE": "Saudável",
+    "PAUSED": "Pausado",
+    "PROVISIONING": "Provisionando",
+    "ERROR": "Erro"
+  },
+  "importToast": {
+    "running": "Importando...",
+    "finishedWithIssues": "Concluído com problemas",
+    "complete": "Importação concluída",
+    "failed": "Falha na importação",
+    "open": "Abrir detalhes da importação",
+    "minimize": "Minimizar",
+    "dismiss": "Dispensar",
+    "clickToOpen": "Clique para abrir os detalhes",
+    "tables": "{count, plural, one {{count} tabela} many {{count} de tabelas} other {{count} tabelas}}",
+    "usersAdded": "{count, plural, one {{count} usuário adicionado} many {{count} de usuários adicionados} other {{count} usuários adicionados}}",
+    "passwordsKept": " · {count, plural, one {{count} senha mantida} many {{count} de senhas mantidas} other {{count} senhas mantidas}}",
+    "files": "{count, plural, one {{count} arquivo} many {{count} de arquivos} other {{count} arquivos}}",
+    "differ": "{count, plural, one {{count} tabela difere da origem} many {{count} de tabelas diferem da origem} other {{count} tabelas diferem da origem}}",
+    "warnings": "Erros e avisos ({count})",
+    "warningsLabel": "Avisos da importação",
+    "tablesNotImported": "Tabelas não importadas por completo: {tables}",
+    "usersSkipped": "{count, plural, one {Autenticação: {count} usuário ignorado.} many {Autenticação: {count} de usuários ignorados.} other {Autenticação: {count} usuários ignorados.}}",
+    "autoCancelled": "A importação anterior travada foi cancelada automaticamente",
+    "autoCancelledDescription": "Seu processo de importação recuperou itens antigos da fila. Tente esta importação novamente.",
+    "gone": "Não é mais possível acompanhar esta importação. Abra o projeto para ver o que foi importado."
+  },
+  "leaveGuard": {
+    "title": "Descartar as alterações não salvas?",
+    "text": "Você tem alterações não salvas. Elas se perdem se você sair desta página.",
+    "confirm": "Descartar alterações"
+  },
+  "exportToast": {
+    "title": "Fila de exportação em andamento",
+    "count": "{count, plural, one {# exportação ativa} many {# de exportações ativas} other {# exportações ativas}}",
+    "open": "Abrir status da exportação",
+    "more": "+{count} na fila",
+    "show": "Mostrar status da exportação",
+    "current": "Atual: {name}",
+    "gone": "Esta exportação não está mais disponível. Inicie uma nova."
+  },
+  "toast": {
+    "cancel": "Cancelar",
+    "undo": "Desfazer"
+  },
+  "planLimit": {
+    "message": "Você atingiu o limite do seu plano.",
+    "upgrade": "Subir de plano"
   }
 }

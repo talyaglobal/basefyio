@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "刷新",
+    "saving": "保存中…",
+    "cancel": "取消",
+    "delete": "删除用户",
+    "deleteConfirm": "要删除用户“{email}”吗？",
+    "deleted": "用户已删除",
+    "active": "有效",
+    "disabled": "已停用",
+    "anonymous": "匿名",
+    "saved": "••••••••  （已保存）",
+    "noSessions": "没有活动会话",
+    "revoke": "撤销",
+    "revokeTitle": "撤销会话",
+    "revokeConfirm": "要让“{name}”退出此会话吗？其刷新令牌立即失效。",
+    "revokeConfirmUnnamed": "要让此用户退出此会话吗？其刷新令牌立即失效。",
+    "revoked": "会话已撤销",
+    "firstName": "名",
+    "lastName": "姓",
+    "emailRequired": "邮箱 *",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "passwordTooShort": "密码至少 6 个字符"
+  },
+  "page": {
+    "title": "认证",
+    "loadingUsers": "正在加载用户…",
+    "unavailable": {
+      "title": "认证服务不可用",
+      "text": "无法加载本项目的认证服务。这通常是暂时的，请先重试。如果一直如此，请修复：你的用户会保留，移除任何内容前都会询问你。",
+      "retry": "重试",
+      "repair": "修复认证",
+      "repairing": "修复中…"
+    },
+    "repair": {
+      "title": "要替换认证域吗？",
+      "description": "认证域存在但无法工作。替换它会移除本项目的所有用户：他们需要重新注册。此操作无法撤销。你的 API 密钥保持不变。",
+      "confirm": "替换并移除用户",
+      "done": "认证已修复",
+      "failed": "修复失败",
+      "withProblems": "认证已修复，但仍有部分检查未通过：{problems}",
+      "replaced": "认证已替换。用户需要重新注册。"
+    },
+    "purge": {
+      "button": "清理匿名用户",
+      "busy": "清理中…",
+      "hint": "删除创建超过 30 天的匿名用户",
+      "none": "没有超过 30 天的匿名用户",
+      "title": "清理匿名用户",
+      "confirm": "{count, plural, other {要删除 # 个创建超过 30 天的匿名用户吗？他们的会话已过期。此操作无法撤销。}}",
+      "done": "{count, plural, other {已删除 # 个匿名用户}}",
+      "failed": "清理失败"
+    },
+    "addUser": "添加用户",
+    "stats": {
+      "realm": "认证域",
+      "enabled": "已启用",
+      "disabled": "已停用",
+      "users": "用户",
+      "endpoints": "SDK 认证端点",
+      "signup": "注册：<endpoint>{path}</endpoint>",
+      "signin": "登录：<endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "用户",
+      "sessions": "会话",
+      "mfa": "MFA",
+      "policies": "策略",
+      "settings": "设置",
+      "providers": "登录提供商",
+      "email": "邮件"
+    }
+  },
+  "users": {
+    "searchFailed": "搜索失败",
+    "moreFailed": "无法加载更多用户",
+    "emptyTitle": "还没有用户",
+    "emptyText": "用户可通过 SDK 注册，或在上方手动添加。",
+    "searchPlaceholder": "按邮箱、姓名或用户名搜索",
+    "searchLabel": "搜索用户",
+    "anonymousOnly": "仅匿名用户",
+    "searching": "搜索中…",
+    "matching": "{count, plural, other {# 个匹配}}",
+    "matchingMore": "{count, plural, other {#+ 个匹配}}",
+    "showing": "显示 {shown} / {total}",
+    "count": "{count, plural, other {# 个用户}}",
+    "noMatch": "没有匹配“{term}”的用户。",
+    "column": {
+      "user": "用户",
+      "uid": "UID",
+      "phone": "电话",
+      "confirmed": "已确认",
+      "created": "创建时间",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "anonymousHint": "通过匿名登录创建；没有真实邮箱",
+    "copyId": "复制用户 ID",
+    "confirmed": "已确认",
+    "unconfirmed": "未确认",
+    "view": "查看详情",
+    "edit": "编辑用户",
+    "resetPassword": "重置密码",
+    "loading": "加载中…",
+    "more": "加载更多"
+  },
+  "detail": {
+    "loadFailed": "加载用户失败",
+    "close": "关闭",
+    "copied": "已复制",
+    "yes": "是",
+    "no": "否",
+    "uid": "用户 UID",
+    "emailConfirmed": "邮箱已确认",
+    "phone": "电话",
+    "phoneVerified": "手机已验证",
+    "status": "状态",
+    "created": "创建时间",
+    "lastSignIn": "上次登录",
+    "activeSessions": "活动会话",
+    "providers": "登录方式",
+    "passwordProvider": "密码",
+    "edit": "编辑",
+    "anonymousNote": "匿名用户：没有真实的邮箱或密码。在升级为正式账户之前，无法发送找回和验证邮件。",
+    "setPassword": "设置密码",
+    "sendRecovery": "发送找回邮件",
+    "recoverySent": "找回邮件已发送",
+    "sendVerify": "发送验证邮件",
+    "verifySent": "验证邮件已发送",
+    "mfa": {
+      "enrolled": "MFA：已设置",
+      "required": "MFA：必需，尚未设置。下次登录时会要求用户设置。",
+      "off": "MFA：未设置，非必需",
+      "remove": "取消 MFA 要求",
+      "removed": "MFA 要求已取消",
+      "require": "要求启用 MFA",
+      "requireDone": "用户下次登录时必须设置 MFA"
+    },
+    "sessions": "会话",
+    "signOutAll": "全部退出",
+    "signedOut": "已退出所有会话",
+    "unknownIp": "未知 IP",
+    "session": "{clients} · 最后 {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, other {所有用户共 # 个活动会话}}",
+    "column": {
+      "user": "用户",
+      "ip": "IP",
+      "location": "位置",
+      "clients": "客户端",
+      "started": "开始时间",
+      "lastAccess": "最后访问",
+      "actions": "操作"
+    }
+  },
+  "mfa": {
+    "intro": "已启用 MFA 因素的用户：通过 SDK（client.auth.enrollMfa）登记的身份验证器应用，以及在托管登录页设置的因素（身份验证器应用 / 安全密钥）。移除因素会强制在下次登录时重新登记。",
+    "count": "{count, plural, other {# 个启用 MFA 的用户}}",
+    "empty": "没有用户启用 MFA",
+    "sdk": "SDK",
+    "hosted": "托管登录",
+    "enrolled": "· {date} 登记",
+    "remove": "移除",
+    "resetTitle": "重置 MFA",
+    "resetConfirm": "要移除“{email}”的此 MFA 因素吗？他们需要重新登记。",
+    "removed": "MFA 因素已移除"
+  },
+  "policies": {
+    "saved": "策略已保存",
+    "save": "保存策略",
+    "saving": "保存中…",
+    "bruteForce": "暴力破解防护",
+    "bruteForceHint": "多次登录失败后暂时锁定账户。",
+    "maxFailures": "最大登录失败次数",
+    "waitIncrement": "等待递增（秒）",
+    "maxWait": "最长等待（秒）",
+    "lockout": "永久锁定",
+    "singleUse": "一次性刷新令牌",
+    "singleUseHint": "每个刷新令牌只能用一次；已用过的令牌会被拒绝，因此被盗令牌在下一次刷新后即失效。默认关闭。开启前请确保你的应用一次只从一处刷新：两个标签页或请求同时用同一令牌刷新会让其中一个退出登录。",
+    "password": "密码策略",
+    "passwordHint": "用户设置密码时强制执行的复杂度规则。",
+    "minLength": "最小长度（6-128）",
+    "history": "密码历史（记住次数）",
+    "expiry": "有效期（天，0 = 永不过期）",
+    "uppercase": "要求大写字母",
+    "lowercase": "要求小写字母",
+    "digit": "要求数字",
+    "special": "要求特殊字符",
+    "number": "请输入整数。",
+    "numberBetween": "请输入 {min} 到 {max} 之间的整数。"
+  },
+  "providers": {
+    "intro": "为你的应用配置登录提供商。用户可通过 basefyio Auth SDK 使用已启用的提供商登录。",
+    "redirect": {
+      "title": "重定向 URL",
+      "hint": "社交登录可以将浏览器送回的地址。将其中一个作为 <code>redirect_to</code> 传入，令牌会出现在该 URL 的片段中。",
+      "empty": "还没有。没有它，登录只能返回 API 主机上的路径，对使用自有域名的应用没有用处。",
+      "remove": "移除 {url}",
+      "add": "添加",
+      "scope": "一个 URL 也涵盖其下的路径，因此 <code>https://app.example.com</code> 允许该来源上的任何回调。未列出的地址会回退到 API 主机。",
+      "saved": "重定向 URL 已保存",
+      "needsHttps": "请使用 https。仅 localhost 允许明文 http，因为令牌通过 URL 传递。",
+      "invalid": "请输入完整的 http(s) URL，例如 https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "允许用户使用 {provider} 登录",
+      "enable": "启用 {provider} 登录",
+      "enabled": "{provider} 提供商已启用",
+      "disabled": "{provider} 提供商已停用",
+      "callback": "回调 URL",
+      "copyCallback": "复制回调 URL",
+      "callbackHint": "将此 URL 添加到你的 {provider} OAuth 应用的授权重定向 URI 中。",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "{provider} Client ID",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "输入 client secret",
+      "trust": "信任来自 {provider} 的邮箱地址",
+      "trustHint": "使用 {provider} 登录的用户无需验证邮件即获得 <code>email_verified: true</code>。{provider} 只提供其已验证的地址。关闭后需要你自己验证。",
+      "save": "保存 {provider} 设置",
+      "disable": "停用 {provider}"
+    }
+  },
+  "settings": {
+    "saved": "设置已保存",
+    "save": "保存设置",
+    "registration": "注册",
+    "signup": {
+      "label": "允许自助注册",
+      "description": "用户可通过 SDK（client.auth.signUp）创建账户"
+    },
+    "anonymous": {
+      "label": "允许匿名登录",
+      "description": "client.auth.signInAnonymously() 创建临时用户，其令牌带有 is_anonymous: true（可在策略中通过 auth.jwt() 读取）。之后可用 upgradeAnonymous() 将其转为正式账户，用户 ID 不变。默认关闭。"
+    },
+    "savedBelow": "通过本页底部的“保存设置”保存。",
+    "mfa": {
+      "title": "多因素认证",
+      "label": "登录时强制登记 MFA",
+      "description": "你标记为“要求启用 MFA”的用户，在通过 SDK 登记身份验证器应用之前不会获得会话（改为返回登记质询）。关闭时：他们可以登录，响应中带有 mfaEnrollmentRequired，供你的应用提示。"
+    },
+    "verification": {
+      "title": "邮箱验证",
+      "label": "注册时发送邮箱验证码",
+      "description": "用户通过 SDK 或 API 注册时发送 6 位验证码。用户仍可登录；输入验证码之前 emailVerified 保持 false。在托管登录页注册的用户不会收到验证码：请用 verify-email/resend（SDK 中为 resendVerification）发送。"
+    },
+    "password": {
+      "title": "密码策略",
+      "minLength": "最小长度",
+      "minLengthError": "请输入 6 到 128 之间的整数。",
+      "expiry": "令牌有效期（秒）",
+      "expiryPlaceholder": "留空：直到退出登录",
+      "expiryError": "留空表示保持登录直到退出，或输入至少 300 秒。",
+      "expiryEmpty": "用户保持登录直到退出。访问令牌每小时在后台续期。"
+    },
+    "note": "设置按项目保存。更改对新的认证请求立即生效。",
+    "bot": {
+      "title": "机器人防护",
+      "label": "要求 CAPTCHA",
+      "description": "开启后，注册、登录、匿名登录、魔法链接、密码重置和重发验证邮件，若请求未携带应用从组件取得的 captchaToken 将被拒绝（SDK：captchaToken 选项；supabase-js：options.captchaToken）。无法连接提供商时，这些请求同样被拒绝。默认关闭。",
+      "provider": "提供商",
+      "siteKey": "站点密钥（公开）",
+      "siteKeyPlaceholder": "供应用组件使用",
+      "secretKey": "密钥（secret）",
+      "secretKeep": "已设置。留空保持不变，或粘贴新密钥",
+      "secretPaste": "粘贴提供商给出的密钥",
+      "secretStored": "密钥已加密保存。不会再次显示。",
+      "secretNote": "加密保存，不会再次显示。",
+      "secretMissing": "开启此功能需要密钥。",
+      "saved": "机器人防护已保存",
+      "save": "保存机器人防护",
+      "removed": "密钥已移除；机器人防护已关闭",
+      "remove": "移除密钥",
+      "saveNote": "仅保存上方的机器人防护设置。"
+    },
+    "hosted": {
+      "title": "托管登录页",
+      "intro": "社交登录、通行密钥和身份验证器应用（MFA）设置在本项目由 basefyio 提供的托管登录页上进行。",
+      "introHost": "社交登录、通行密钥和身份验证器应用（MFA）设置在本项目由 basefyio 于 <code>{host}</code> 上提供的托管登录页进行。",
+      "usage": "你的应用不链接到固定页面：它通过 SDK（<code>bf.auth.signInWithPasskey()</code>、<code>registerPasskey()</code>、<code>{providerCall}</code>）或使用 <code>{request}</code> 和 anon 密钥发起一次登录，后者返回本次尝试的页面地址。之后浏览器返回 <code>redirect_to</code>，该地址必须列在“登录提供商 → 重定向 URL”中。通行密钥绑定登录页的主机名，因此只在那里有效，在你自己的域名上无效。",
+      "requestUrl": "你的 URL",
+      "failed": "无法加载地址。请重新加载页面后重试。",
+      "copyFailed": "无法复制。请选中文本后复制。",
+      "page": {
+        "label": "托管登录页",
+        "copy": "复制托管登录页",
+        "copied": "托管登录页已复制"
+      },
+      "passkey": {
+        "label": "发起通行密钥登录",
+        "copy": "复制发起通行密钥登录",
+        "copied": "已复制发起通行密钥登录"
+      }
+    },
+    "passkeys": {
+      "title": "通行密钥",
+      "label": "允许使用通行密钥登录",
+      "description": "用户在本项目的托管登录页上注册和使用通行密钥（SDK：signInWithPasskey、registerPasskey），而不是在你自己网站的登录表单中。通行密钥绑定该登录页的主机名（即平台的登录主机名），因此无法在你自己的域名上使用。密码和社交登录照常工作。关闭后恢复之前的登录流程；已注册的通行密钥会保留。默认关闭。",
+      "on": "通行密钥已开启",
+      "off": "通行密钥已关闭",
+      "save": "保存通行密钥"
+    },
+    "usersTable": {
+      "title": "auth.users 表",
+      "failed": "无法加载此设置。请重新加载页面后重试。",
+      "loading": "加载中…",
+      "label": "在数据库中保留一份用户副本",
+      "description": "在本项目数据库中创建 auth.users 并与用户保持同步，使引用它的外键和注册触发器能够工作。请将其视为只读：用户请在此处或通过 SDK 管理。anon 和 authenticated 角色无法读取它。关闭后停止更新，但保留表及其行。默认关闭。",
+      "rows": "{count, plural, other {# 行}}",
+      "rowsSynced": "{count, plural, other {# 行，上次完整复制于 {date}}}",
+      "on": "auth.users 表已开启",
+      "off": "auth.users 表已关闭",
+      "save": "保存用户表"
+    }
+  },
+  "email": {
+    "title": "邮件提供商",
+    "optional": "可选",
+    "intro": "默认通过 basefyio 内置邮件服务发送邮件。配置自定义提供商即可从你自己的域名发送邮件。",
+    "provider": "提供商",
+    "providers": {
+      "default": "平台默认（basefyio）",
+      "smtp": "自定义 SMTP",
+      "tsmartsend": "Email API",
+      "resend": "Resend（当前）",
+      "none": "无：由我的应用发送邮件"
+    },
+    "noneNote": "本项目不发送任何认证邮件：验证、密码重置、魔法链接、邀请、邮箱变更和欢迎邮件全部跳过。请在你的服务器上用服务密钥创建链接和验证码（<code>POST /api/auth/v1/admin/generate_link</code>），并用你自己的邮件程序发送。",
+    "smtp": {
+      "host": "SMTP 主机",
+      "port": "SMTP 端口",
+      "user": "用户名",
+      "pass": "密码",
+      "passPlaceholder": "输入密码"
+    },
+    "error": {
+      "hostRequired": "请输入主机",
+      "hostInvalid": "请输入有效的主机名，例如 smtp.example.com",
+      "portRequired": "请输入端口",
+      "portInvalid": "端口必须是 1 到 65535 之间的数字",
+      "userRequired": "请输入用户名",
+      "passRequired": "请输入密码",
+      "senderInvalid": "请输入有效的邮箱地址，例如 noreply@yourapp.com"
+    },
+    "emailApiKey": "Email API 密钥",
+    "emailApiHelp": "还没有邮件服务项目？<link>创建一个</link>，将其 API 密钥复制到这里，并在那里验证发件地址的域名：未验证域名的邮件会被拒绝。",
+    "resendKey": "Resend API 密钥",
+    "sendgridKey": "SendGrid API 密钥",
+    "keyFrom": "从 <link>{place}</link> 获取 API 密钥",
+    "sendgridHelp": "从 <link>SendGrid Settings</link> 获取 API 密钥",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "输入 secret key",
+    "region": "区域",
+    "regions": {
+      "us-east-1": "美国东部（弗吉尼亚北部）",
+      "us-east-2": "美国东部（俄亥俄）",
+      "us-west-2": "美国西部（俄勒冈）",
+      "eu-west-1": "欧洲（爱尔兰）",
+      "eu-central-1": "欧洲（法兰克福）",
+      "ap-south-1": "亚太地区（孟买）",
+      "ap-southeast-1": "亚太地区（新加坡）",
+      "ap-southeast-2": "亚太地区（悉尼）",
+      "ap-northeast-1": "亚太地区（东京）"
+    },
+    "senderEmail": "发件人邮箱",
+    "senderName": "发件人名称",
+    "senderNamePlaceholder": "我的应用",
+    "saved": "邮件提供商设置已保存",
+    "save": "保存邮件设置",
+    "fixFields": "请填写带 * 的字段并修正高亮字段，然后保存邮件设置。",
+    "builtIn": "邮件通过 basefyio 内置服务发送。在上方选择提供商即可使用你自己的。",
+    "sdkUsage": "SDK 用法",
+    "codeCopied": "已复制",
+    "copyCode": "复制代码"
+  },
+  "templates": {
+    "title": "邮件模板",
+    "intro": "自定义发送给项目用户的邮件。可使用变量：<code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "已自定义",
+    "customize": "自定义",
+    "item": {
+      "verify": {
+        "name": "确认注册",
+        "description": "用户注册时发送，用于确认其邮箱地址。"
+      },
+      "invite": {
+        "name": "邀请用户",
+        "description": "邀请尚无账户的用户注册。"
+      },
+      "magic_link": {
+        "name": "魔法链接",
+        "description": "允许用户通过发送到邮箱的一次性链接登录。"
+      },
+      "change_email": {
+        "name": "更改邮箱地址",
+        "description": "用户更改邮箱后，要求其验证新地址。"
+      },
+      "reset": {
+        "name": "重置密码",
+        "description": "允许用户在忘记密码时重置。"
+      },
+      "reauth": {
+        "name": "重新认证",
+        "description": "在执行敏感操作前要求用户重新认证。"
+      },
+      "welcome": {
+        "name": "欢迎邮件",
+        "description": "邮箱验证完成后发送。"
+      }
+    },
+    "editor": {
+      "title": "自定义{template}模板",
+      "saved": "{template}模板已保存",
+      "variables": "可用变量：",
+      "subject": "主题",
+      "body": "正文（HTML）",
+      "edit": "编辑",
+      "preview": "预览",
+      "previewSubject": "主题：{subject}",
+      "previewTitle": "邮件预览",
+      "bodyPlaceholder": "在此输入你的 HTML 模板…",
+      "reset": "恢复默认",
+      "save": "保存模板"
+    }
+  },
+  "editUser": {
+    "title": "编辑用户",
+    "description": "更新 <strong>{email}</strong> 的用户信息",
+    "updated": "用户已更新",
+    "phone": "电话",
+    "phoneVerified": "手机已验证",
+    "status": "账户状态",
+    "statusHint": "启用或停用此用户账户",
+    "enabled": "账户已启用",
+    "save": "保存更改"
+  },
+  "resetPassword": {
+    "title": "重置密码",
+    "description": "为 <strong>{email}</strong> 设置新密码",
+    "done": "密码重置成功",
+    "new": "新密码 *",
+    "placeholder": "至少 6 个字符",
+    "submit": "重置密码",
+    "busy": "正在重置…"
+  },
+  "createUser": {
+    "title": "创建用户",
+    "description": "向本项目的认证域添加新用户。该用户的 emailVerified 为 true（由管理员创建）。",
+    "emailMissing": "请输入邮箱",
+    "emailInvalid": "请输入有效的邮箱地址",
+    "password": "密码 *",
+    "passwordMissing": "请输入密码",
+    "created": "用户已创建",
+    "submit": "创建用户",
+    "busy": "创建中…"
+  }
+}

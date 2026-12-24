@@ -1,0 +1,94 @@
+{
+  "title": "Funktionen",
+  "description": "Jeder Tarif enthält Funktionen mit ihren Limits; an einem Limit werden Aufrufe gestoppt (harter Stopp, nichts wird berechnet). Signale informieren; nichts hier handelt von selbst.",
+  "loadFailed": "Funktionen konnten nicht geladen werden",
+  "columns": {
+    "project": "Projekt",
+    "action": "Aktion"
+  },
+  "severity": {
+    "high": "hoch",
+    "warning": "Warnung",
+    "info": "Info"
+  },
+  "decision": {
+    "allow": "zulassen",
+    "deny": "ablehnen"
+  },
+  "stats": {
+    "server": "Server und Not-Aus",
+    "open": "Offen",
+    "closed": "Geschlossen",
+    "enabledProjects": "Projekte mit aktivierten Funktionen",
+    "inflight": "Laufend (dieses Replikat)",
+    "inflightFree": "Free-Tarife: {free} / {max}",
+    "suspended": "Gesperrt"
+  },
+  "suspend": {
+    "title": "Funktionen von {name} sperren?",
+    "description": "Jeder Aufruf, Zeitplan und jedes Deployment dieses Projekts wird ab der nächsten Anfrage abgelehnt; die Sandbox wird gestoppt. Der Eigentümer sieht den Grund und kann die Funktionen nicht wieder einschalten.",
+    "placeholder": "Dem Eigentümer angezeigter Grund",
+    "action": "Sperren",
+    "done": "Gesperrt; Sandbox gestoppt",
+    "doneLater": "Gesperrt; die Sandbox wird beim nächsten Aufräumlauf gestoppt",
+    "failed": "Sperren nicht möglich"
+  },
+  "lift": {
+    "title": "Sperre aufheben?",
+    "description": "Funktionen antworten wieder, wenn der Projektschalter eingeschaltet ist.",
+    "action": "Aufheben",
+    "done": "Sperre aufgehoben",
+    "failed": "Sperre konnte nicht aufgehoben werden"
+  },
+  "newProjects": {
+    "title": "Neue Projekte",
+    "summary": "Free-Konten dürfen Funktionen in {count, plural, one {# Projekt} other {# Projekten}} über ihre Free-Organisationen hinweg aktiviert haben (Pool-Fill-Regel).",
+    "label": "Neue Projekte mit aktivierten Funktionen anlegen",
+    "onTitle": "Neue Projekte mit aktivierten Funktionen anlegen?",
+    "offTitle": "Neue Projekte mit deaktivierten Funktionen anlegen?",
+    "onDescription": "Nur an der GA-Freigabe (Roadmap Stage 21). Bestehende Projekte werden nicht geändert; sie werden in Schüben durch scripts/ops/functions-enable-projects.mjs nachgezogen.",
+    "offDescription": "Ab jetzt angelegte Projekte starten mit deaktivierten Funktionen. Bestehende Projekte behalten ihren Schalter.",
+    "turnOn": "Einschalten",
+    "turnOff": "Ausschalten",
+    "failed": "Standard konnte nicht geändert werden"
+  },
+  "signals": {
+    "title": "Missbrauchssignale",
+    "description": "Kontingent, abgelehnte und fehlschlagende Aufrufe (24 Std.), Deployment-Häufigkeit, abgelehnter Egress, Häufungen beim Einschalten, Free-Konten über dem Limit.",
+    "empty": "Keine Signale.",
+    "severity": "Schweregrad",
+    "signal": "Signal",
+    "subject": "Projekt oder Konto",
+    "detail": "Detail",
+    "platform": "Plattform"
+  },
+  "consumers": {
+    "title": "Größte Verbraucher diesen Monat",
+    "description": "Aufrufe (inkl. abgelehnter) gegenüber den monatlichen Aufrufen des Tarifs je Projekt.",
+    "empty": "Keine Aufrufe in diesem Monat.",
+    "plan": "Tarif",
+    "calls": "Aufrufe",
+    "ofLimit": "Limitanteil",
+    "compute": "Rechenzeit",
+    "freeShare": "(Free-Anteil)"
+  },
+  "suspended": {
+    "title": "Gesperrte Projekte",
+    "empty": "Keine.",
+    "since": "Seit",
+    "reason": "Grund"
+  },
+  "egress": {
+    "title": "Egress-Host-Protokoll",
+    "description": "Ausgehende Hosts je Projekt laut Egress-Proxy (nur Hostnamen und Anzahl).",
+    "loadFailed": "Egress-Host-Protokoll konnte nicht geladen werden",
+    "today": "Heute",
+    "sevenDays": "7 Tage",
+    "empty": "Keine Meldungen. Der Proxy meldet nur, wenn FN_EGRESS_REPORT_URL gesetzt ist.",
+    "host": "Host",
+    "port": "Port",
+    "decision": "Entscheidung",
+    "count": "Anzahl",
+    "noToken": "kein Token"
+  }
+}

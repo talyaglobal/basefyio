@@ -241,7 +241,7 @@ export const DEFINITIONS: TourDef[] = [
       {
         anchor: 'project-backup-pitr',
         title: 'Point-in-time recovery',
-        text: 'Rewind the database to a moment you choose within the recovery window.',
+        text: 'Rewinds the database to an exact moment, on platforms that keep a continuous change log.',
       },
       {
         anchor: 'project-backup-health',

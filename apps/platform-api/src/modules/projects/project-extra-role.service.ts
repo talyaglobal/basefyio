@@ -3,6 +3,7 @@ import { Pool, PoolClient } from 'pg';
 import type { AdminTarget } from './project-provisioning.service';
 import { CLUSTER_PREFIX_ROLES_SQL, isValidPrefixedRoleName } from './project-role-prefix';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 export type ExtraRoleMember = 'anon' | 'authenticated' | 'service_role';
 /** Kept for callers that name one role; `none` means no membership. */
@@ -65,7 +66,7 @@ export function parseMemberOf(input: unknown, groups: readonly string[] | 'any' 
     const groupOk = isPlatformGroupName(name) && (groups === 'any' || groups.includes(name));
     if (!isBuiltInMember(name) && !groupOk) {
       throw new BadRequestException(
-        `Invalid memberOf value: ${name} (use anon, authenticated, service_role, one of this project's group roles, or none)`,
+        coded('DB_ROLE_MEMBER_OF_INVALID', `Invalid memberOf value: ${name} (use anon, authenticated, service_role, one of this project's group roles, or none)`, { role: name }),
       );
     }
     wanted.add(name);
@@ -85,13 +86,13 @@ export function memberOfFromColumn(value: string | null | undefined): string[] {
 
 function toMs(value: unknown, key: string): number {
   if (typeof value === 'number' && Number.isInteger(value)) {
-    if (value < 0 || value > MAX_SETTING_MS) throw new BadRequestException(`${key} must be between 0 and 24 h`);
+    if (value < 0 || value > MAX_SETTING_MS) throw new BadRequestException(coded('DB_ROLE_TIMEOUT_RANGE', `${key} must be between 0 and 24 h`, { setting: key }));
     return value;
   }
   const m = typeof value === 'string' ? /^\s*(\d{1,8})\s*(ms|s|min|h)?\s*$/i.exec(value) : null;
-  if (!m) throw new BadRequestException(`${key} must be milliseconds or a value like "30s", "5min"`);
+  if (!m) throw new BadRequestException(coded('DB_ROLE_TIMEOUT_INVALID', `${key} must be milliseconds or a value like "30s", "5min"`, { setting: key }));
   const ms = Number(m[1]) * UNIT_MS[(m[2] ?? 'ms').toLowerCase()];
-  if (ms > MAX_SETTING_MS) throw new BadRequestException(`${key} must be between 0 and 24 h`);
+  if (ms > MAX_SETTING_MS) throw new BadRequestException(coded('DB_ROLE_TIMEOUT_RANGE', `${key} must be between 0 and 24 h`, { setting: key }));
   return ms;
 }
 
@@ -122,7 +123,7 @@ function assertIdent(value: string, what: string): void {
 }
 
 function roleTaken(name: string): ConflictException {
-  return new ConflictException(`A database role named "${name}" already exists; choose another name`);
+  return new ConflictException(coded('DB_ROLE_EXISTS', `A database role named "${name}" already exists; choose another name`, { name }));
 }
 
 function sqlLiteral(value: string): string {
@@ -230,7 +231,7 @@ export class ProjectExtraRoleService {
   async provisionGroup(p: AdminTarget & { roleName: string; ownerRole: string; mustNotExist?: boolean }): Promise<void> {
     assertIdent(p.roleName, 'group role');
     assertIdent(p.ownerRole, 'owner role');
-    if (!isPlatformGroupName(p.roleName)) throw new BadRequestException('Invalid group role name');
+    if (!isPlatformGroupName(p.roleName)) throw new BadRequestException(coded('DB_ROLE_GROUP_NAME_INVALID', 'Invalid group role name'));
     await this.withClient(p, (c) => this.inTransaction(c, async () => {
       const attrs = 'NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION';
       const { rows } = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
@@ -253,7 +254,7 @@ export class ProjectExtraRoleService {
     assertIdent(p.roleName, 'role');
     if (!isBuiltInMember(p.defaultRole)) throw new BadRequestException('Invalid default role');
     const limit = Math.trunc(p.connectionLimit);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('connectionLimit must be 1 to 100');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException(coded('DB_ROLE_CONNECTION_LIMIT_RANGE', 'connectionLimit must be 1 to 100'));
     await this.withClient(p, async (c) => {
       await c.query(`ALTER ROLE "${p.roleName}" SET role = ${sqlLiteral(p.defaultRole)}`);
       await c.query(`ALTER ROLE "${p.roleName}" CONNECTION LIMIT ${limit}`);
@@ -327,7 +328,7 @@ export class ProjectExtraRoleService {
     } catch (err: any) {
       await c.query('ROLLBACK').catch(() => undefined);
       // Another session created the same name between our check and CREATE ROLE.
-      if (err?.code === '42710') throw new ConflictException('A database role with that name already exists');
+      if (err?.code === '42710') throw new ConflictException(coded('DB_ROLE_NAME_TAKEN', 'A database role with that name already exists'));
       throw err;
     }
   }

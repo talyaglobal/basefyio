@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Estado de basefyio",
-    "description": "Disponibilidad de basefyio en vivo: API, panel, auth, endpoint de base de datos, almacenamiento y tiempo real, cada 30 s. Historial mensual e incidentes."
+    "description": "Disponibilidad de basefyio en vivo: API, panel, autenticación, endpoint de base de datos, almacenamiento y tiempo real, cada 30 s. Historial mensual e incidentes."
   },
   "header": {
     "eyebrow": "Estado de basefyio",
@@ -127,7 +127,7 @@
     "hoursMinutes": "{hours} h {minutes} min"
   },
   "footer": {
-    "method": "Se mide cada 30 segundos desde dentro de la red de la plataforma, no desde la internet pública; un minuto cuenta como caído cuando falla la mayoría de los puntos de observación. Objetivos por mes natural: 99,97\u00a0% para la API, auth y el endpoint de la base de datos; 99,9\u00a0% para el panel, el almacenamiento y el tiempo real. El mantenimiento anunciado queda excluido; los despliegues, no. Cada mes se registra cuando termina y permanece aquí.",
+    "method": "Se mide cada 30 segundos desde dentro de la red de la plataforma, no desde la internet pública; un minuto cuenta como caído cuando falla la mayoría de los puntos de observación. Objetivos por mes natural: 99,97 % para la API, autenticación y el endpoint de la base de datos; 99,9 % para el panel, el almacenamiento y el tiempo real. El mantenimiento anunciado queda excluido; los despliegues, no. Cada mes se registra cuando termina y permanece aquí.",
     "wrong": "¿Algo va mal y esta página no lo muestra? <link>Informa del problema</link>."
   },
   "subscribe": {

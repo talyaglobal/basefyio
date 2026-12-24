@@ -1,0 +1,25 @@
+{
+  "title": "Berechtigungsmatrix der Rollen",
+  "intro": "Root-Nutzer können festlegen, was USER und ADMIN dürfen. Die Root-Berechtigungen bleiben fest. Jede Änderung wird gespeichert, sobald Sie das Kästchen anklicken.",
+  "role": "Rolle",
+  "column": {
+    "canAccessManagement": "Admin-Zugriff",
+    "canManageUsers": "Nutzer verwalten",
+    "canManageTeams": "Organisationen verwalten",
+    "canManagePlans": "Tarife verwalten",
+    "canManageUserPackages": "Nutzertarife verwalten",
+    "canModerateFeedback": "Feedback moderieren",
+    "canViewAuditLogs": "Audit-Logs ansehen",
+    "canViewRootAlerts": "Root-Warnungen ansehen"
+  },
+  "grant": {
+    "title": "„{permission}“ an {role} erteilen?",
+    "description": "Jedes {role}-Konto kann „{permission}“ sofort nutzen. Das betrifft Kundenkonten, Tarife und die Abrechnung.",
+    "confirm": "Berechtigung erteilen"
+  },
+  "saved": "Gespeichert",
+  "updated": "Berechtigungen für {role} aktualisiert",
+  "failed": "Rollenberechtigungen konnten nicht aktualisiert werden",
+  "saving": "Speichern…",
+  "checkbox": "{role}: {permission}"
+}

@@ -1,5 +1,6 @@
-import { Catch } from '@nestjs/common';
+import { Catch, HttpException } from '@nestjs/common';
 import { RATE_LIMITED } from '../../common/errors/auth-errors';
+import { hasDashboardCode } from '../../common/errors/coded';
 import { AllExceptionsFilter, ErrorBody } from '../../common/filters/all-exceptions.filter';
 
 const DEFAULT_CODES: Record<number, string> = {
@@ -20,12 +21,15 @@ const DEFAULT_CODES: Record<number, string> = {
  */
 @Catch()
 export class MobileExceptionFilter extends AllExceptionsFilter {
-  protected body(body: ErrorBody): ErrorBody {
+  protected body(body: ErrorBody, exception?: unknown): ErrorBody {
     const list = Array.isArray(body.message);
     // The dashboard's rate-limit code is not in the mobile contract: installed apps keep the one they know.
-    const code = body.code === RATE_LIMITED ? DEFAULT_CODES[429] : body.code;
+    // Nor are the codes the services gave their texts for the dashboard: those answers keep the code of their status.
+    const forDashboard = exception instanceof HttpException && hasDashboardCode(exception.getResponse());
+    const code = forDashboard ? undefined : body.code === RATE_LIMITED ? DEFAULT_CODES[429] : body.code;
     return {
       ...body,
+      ...(forDashboard ? { details: undefined } : {}),
       message: list ? (body.message as string[]).join('; ') : body.message,
       code:
         code ??

@@ -32,7 +32,7 @@ describe('buildStatusData', () => {
       0,
       1,
     );
-    expect(bars.map((b) => [b.name, b.value])).toEqual([['Active', 2], ['Deactivated', 1], ['Deleted', 1]]);
+    expect(bars.map((b) => [b.status, b.value])).toEqual([['ACTIVE', 2], ['DEACTIVATED', 1], ['DELETED', 1]]);
     expect(bars[0].color).toBe(BRAND_BAR);
     expect(bars[1].color).toBe(NEUTRAL_BAR);
     for (const b of bars) expect(b.color).not.toMatch(/gold|chart-3|warning/);
@@ -40,16 +40,16 @@ describe('buildStatusData', () => {
 
   it('uses the larger deactivated count and drops empty statuses', () => {
     const bars = buildStatusData([{ status: 'PAUSED', createdAt: '' }], 3, 0);
-    expect(bars).toEqual([{ name: 'Deactivated', value: 3, color: NEUTRAL_BAR, query: 'view=deactivated' }]);
+    expect(bars).toEqual([{ status: 'DEACTIVATED', value: 3, color: NEUTRAL_BAR, query: 'view=deactivated' }]);
   });
 });
 
 describe('monthTrend', () => {
   it('compares this month with last month', () => {
-    expect(monthTrend(3, 1)).toBe('↑ more than last month');
-    expect(monthTrend(0, 2)).toBe('↓ less than last month');
-    expect(monthTrend(2, 2)).toBe('Same as last month');
-    expect(monthTrend(0, 0)).toBe('No projects last month');
+    expect(monthTrend(3, 1)).toBe('more');
+    expect(monthTrend(0, 2)).toBe('less');
+    expect(monthTrend(2, 2)).toBe('same');
+    expect(monthTrend(0, 0)).toBe('none');
   });
 });
 

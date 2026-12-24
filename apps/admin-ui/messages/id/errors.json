@@ -30,5 +30,19 @@
   "captcha_required": "Selesaikan verifikasi manusia lalu coba lagi.",
   "captcha_failed": "{form, select, signup {Verifikasi manusia gagal. Selesaikan lagi lalu tekan Daftar.} other {Verifikasi manusia gagal. Selesaikan lagi lalu tekan Masuk.}}",
   "captcha_expired": "{form, select, signup {Verifikasi manusia sudah kedaluwarsa dan telah dimuat ulang; tekan Daftar lagi.} other {Verifikasi manusia sudah kedaluwarsa dan telah dimuat ulang; tekan Masuk lagi.}}",
-  "captcha_unavailable": "{form, select, signup {Pendaftaran dengan email sedang tidak tersedia sebentar di pihak kami. Coba lagi dalam beberapa menit, atau daftar dengan Google atau GitHub.} other {Verifikasi manusia sedang tidak tersedia sebentar di pihak kami. Coba lagi dalam beberapa menit, reset kata sandi Anda, atau login dengan Google atau GitHub.}}"
+  "captcha_unavailable": "{form, select, signup {Pendaftaran dengan email sedang tidak tersedia sebentar di pihak kami. Coba lagi dalam beberapa menit, atau daftar dengan Google atau GitHub.} other {Verifikasi manusia sedang tidak tersedia sebentar di pihak kami. Coba lagi dalam beberapa menit, reset kata sandi Anda, atau login dengan Google atau GitHub.}}",
+  "PROXY_INVALID_PATH": "Path tidak valid",
+  "PROXY_FORBIDDEN": "Ditolak",
+  "PROXY_NO_SESSION": "Tidak ada sesi",
+  "BACKEND_UNREACHABLE": "Backend tidak dapat dijangkau",
+  "DATA_IMPORT_STREAM_FAILED": "Gagal terhubung ke stream job impor data",
+  "EXPORT_STREAM_FAILED": "Gagal terhubung ke stream job ekspor",
+  "REALTIME_INSPECTOR_FAILED": "Gagal terhubung ke inspektor waktu nyata",
+  "IMPORT_STREAM_FAILED": "Gagal terhubung ke stream job impor",
+  "REALTIME_STREAM_FAILED": "Gagal terhubung ke stream waktu nyata",
+  "PROXY_FAILURE": "Proxy gagal meneruskan ke platform-api: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Tidak terautentikasi",
+  "SEO_AUDIT_FORBIDDEN": "Akses ditolak",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Tidak dapat memverifikasi sesi",
+  "SEO_AUDIT_FAILED": "Audit gagal"
 }

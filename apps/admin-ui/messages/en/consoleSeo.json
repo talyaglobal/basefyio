@@ -1,0 +1,33 @@
+{
+  "title": "SEO Manager",
+  "intro": "Audits the live site the way a crawler sees it — no Search Console or paid research account required. For click and impression data, see <link>Users & billing → Search Console</link>.",
+  "back": "Console",
+  "run": "Run audit",
+  "none": "No audit has run in this session. Use \"Run audit\" to check the live site.",
+  "failed": "Audit failed",
+  "failedStatus": "Audit failed ({status})",
+  "incomplete": "Incomplete run",
+  "serving": "Serving",
+  "sitemapUrls": "Sitemap URLs",
+  "pagesSampled": "Pages sampled",
+  "checked": "checked {date}",
+  "slowest": "slowest page {ms} ms",
+  "noFindings": "No findings. Every check the audit can make from outside passed.",
+  "openPage": "Open page",
+  "severity": {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "severityCount": {
+    "high": "{count, plural, one {# high} other {# high}}",
+    "medium": "{count, plural, one {# medium} other {# medium}}",
+    "low": "{count, plural, one {# low} other {# low}}"
+  },
+  "category": {
+    "crawlability": "Crawlability",
+    "on-page": "On-page",
+    "geo": "AI search (GEO)",
+    "performance": "Performance"
+  }
+}

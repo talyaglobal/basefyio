@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "获取 Stripe 数据失败",
+  "title": "Stripe 概览",
+  "intro": "仅限 basefyio 组织的开单收入、订阅、扣款和账单。这里的 MRR 是 Stripe 实际开单金额；“概览”页面显示的是套餐标价。",
+  "otherProducts": "{count, plural, other {此 Stripe 账户中有 {count} 个订阅不属于任何 basefyio 组织，未计入。}}",
+  "unavailable": "Stripe 不可用",
+  "notConfigured": "未配置 Stripe。",
+  "summary": {
+    "net": "净收入",
+    "gross": "总收入",
+    "fees": "Stripe 手续费",
+    "mrr": "MRR",
+    "active": "有效订阅",
+    "pastDue": "逾期未付",
+    "canceled": "已取消",
+    "customers": "客户"
+  },
+  "chart": {
+    "title": "月收入",
+    "gross": "总额",
+    "net": "净额",
+    "fees": "手续费"
+  },
+  "subscriptions": {
+    "title": "有效订阅（{count}）",
+    "perMonth": "{amount}/月",
+    "canceling": "即将取消"
+  },
+  "column": {
+    "organization": "组织",
+    "customer": "客户",
+    "plan": "套餐",
+    "amount": "金额",
+    "status": "状态",
+    "periodEnd": "周期结束",
+    "date": "日期",
+    "description": "说明",
+    "invoice": "账单",
+    "actions": "操作"
+  },
+  "charges": {
+    "title": "最近扣款",
+    "refunded": "已退款 {amount}"
+  },
+  "invoices": {
+    "title": "最近账单",
+    "view": "查看"
+  }
+}

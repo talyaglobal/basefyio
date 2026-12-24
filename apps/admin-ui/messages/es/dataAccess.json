@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Activar la Data API",
+    "help": "Sirve las tablas del esquema public por REST con las claves de API del proyecto. Cuando está desactivada, los endpoints REST responden 403; el panel, el editor SQL, la autenticación y el almacenamiento siguen funcionando."
+  },
+  "autoGrantNewTables": {
+    "label": "Conceder acceso de API a las tablas nuevas automáticamente",
+    "help": "Las tablas nuevas del esquema public se conceden al rol anon (solo lectura) y al rol authenticated (lectura y escritura), para que las claves de API puedan acceder (la seguridad a nivel de fila se sigue aplicando). Las tablas existentes conservan sus permisos.",
+    "recommendation": "Recomendamos desactivarlo para controlar el acceso a mano."
+  },
+  "rlsOnNewTables": {
+    "label": "Activar la seguridad a nivel de fila en las tablas nuevas",
+    "help": "Cada tabla nueva del esquema public empieza con la seguridad a nivel de fila activada, así que ninguna fila se puede leer con las claves de API hasta que añadas una política."
+  }
+}

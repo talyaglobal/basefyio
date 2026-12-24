@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "Ekspor pengguna autentikasi proyek (CSV)",
+    "busy": "Mengekspor...",
+    "partial": "{count, plural, other {{count} proyek tidak dapat dibaca dan tidak ada di file}}",
+    "failed": "Ekspor gagal"
+  },
+  "password": {
+    "required": "Masukkan kata sandi",
+    "done": "Kata sandi direset untuk {email}",
+    "sessionsKept": "Sesi mereka tidak dapat diakhiri. Minta mereka memakai “Logout dari semua perangkat” di halaman akun.",
+    "failed": "Gagal mereset kata sandi",
+    "external": "Reset kata sandi dinonaktifkan karena pengguna ini mendaftar dengan {provider}.",
+    "reset": "Reset Kata Sandi",
+    "title": "Reset Kata Sandi Pengguna",
+    "placeholder": "Masukkan kata sandi baru",
+    "copy": "Salin kata sandi",
+    "nothingToCopy": "Tidak ada kata sandi untuk disalin",
+    "copied": "Kata sandi disalin",
+    "copyFailed": "Tidak dapat menyalin kata sandi",
+    "generate": "Buat Kata Sandi",
+    "unknownSignIn": "Reset kata sandi dinonaktifkan karena cara login pengguna ini saat ini tidak diketahui."
+  },
+  "title": "Pengguna",
+  "search": "Cari menurut email atau nama…",
+  "searchLabel": "Cari pengguna",
+  "pager": "Halaman {page, number} / {pages, number}",
+  "pagerTotal": "Halaman {page, number} / {pages, number} · total {total, number}",
+  "signInUnavailable": "{count, plural, other {Status login {count} pengguna tidak dapat dibaca saat ini; ditampilkan sebagai Tidak diketahui. Muat ulang halaman untuk mencoba lagi.}}",
+  "column": {
+    "name": "Nama",
+    "email": "Email",
+    "signIn": "Cara Masuk",
+    "organizations": "Organisasi",
+    "package": "Paket",
+    "created": "Dibuat",
+    "role": "Peran",
+    "status": "Status",
+    "password": "Kata sandi"
+  },
+  "loadFailed": "Pengguna tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.",
+  "empty": "Tidak ada pengguna.",
+  "noMatch": "Tidak ada pengguna yang cocok dengan “{search}”.",
+  "signIn": {
+    "unknownHint": "Keycloak tidak menjawab tepat waktu untuk pengguna ini.",
+    "unknown": "Tidak diketahui",
+    "password": "Kata sandi"
+  },
+  "package": {
+    "label": "Paket untuk {email}",
+    "confirmTitle": "Ubah paket",
+    "confirm": "Ubah paket",
+    "confirmDescription": "Pindahkan {email} ke paket {plan}? Batas dan penagihan langsung berubah.",
+    "updated": "Paket {email} diperbarui",
+    "failed": "Gagal memperbarui paket",
+    "select": "Pilih paket"
+  },
+  "role": {
+    "label": "Peran untuk {email}",
+    "confirmTitle": "Ubah peran",
+    "confirm": "Ubah peran",
+    "confirmDescription": "Ubah {email} dari {from} ke {to}?",
+    "updated": "Peran diperbarui ke {role}",
+    "failed": "Gagal memperbarui peran"
+  },
+  "status": {
+    "unknown": "Tidak diketahui",
+    "inactive": "Nonaktif",
+    "active": "Aktif",
+    "activateTitle": "Aktifkan pengguna",
+    "deactivateTitle": "Nonaktifkan pengguna",
+    "activateDescription": "Izinkan {email} masuk lagi?",
+    "deactivateDescription": "Nonaktifkan {email}? Ia tidak dapat masuk lagi.",
+    "activate": "Aktifkan",
+    "deactivate": "Nonaktifkan",
+    "activated": "{email} diaktifkan",
+    "deactivated": "{email} dinonaktifkan",
+    "failed": "Gagal memperbarui status pengguna"
+  },
+  "lock": {
+    "hint": "Terkunci sampai {time} karena terlalu banyak login gagal",
+    "locked": "Terkunci",
+    "unlocked": "Kunci {email} dibuka",
+    "failed": "Gagal membuka kunci pengguna",
+    "unlocking": "Membuka kunci…",
+    "unlock": "Buka kunci"
+  }
+}

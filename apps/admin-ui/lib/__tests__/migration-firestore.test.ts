@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   approvedProposal,
@@ -13,6 +14,11 @@ import {
 } from '../firestore-migration';
 import { appendConsoleLines, redactSecrets } from '../migration-console';
 import { normalizeImportProgressData, type FirestoreCollectionInfo, type MigrationProposal } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
 
 const PEM_BODY = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7exampleexampleexample';
 const PRIVATE_KEY = `-----BEGIN PRIVATE KEY-----\n${PEM_BODY}\n-----END PRIVATE KEY-----\n`;
@@ -68,10 +74,10 @@ describe('readKeyFile', () => {
       keyJson({ client_email: 7 }),
       keyJson({ padding: 'x'.repeat(17 * 1024) }),
     ]) {
-      const r = readKeyFile(text);
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.error).toMatch(/not a service account key/);
+      expect(readKeyFile(text)).toEqual({ ok: false });
     }
+    // What the dialog shows then.
+    expect(migrationScreen.firestore.notAKey).toMatch(/not a service account key/);
   });
 });
 
@@ -147,7 +153,7 @@ describe('console lines', () => {
       targetName: 'shop',
       proposal: approved,
       summary: summarizeProposal(proposal, collections, new Set([unitKey('users')])),
-    });
+    }, t);
     const text = lines.map((l) => l.text).join('\n');
     expect(text).toContain('users → users');
     expect(text).not.toContain('users_orders');
@@ -158,13 +164,13 @@ describe('console lines', () => {
   it('reports what did not come across, with a few ids', () => {
     const lines = notMigratedLines([
       { kind: 'document', name: 'users', count: 7, reason: 'larger than 1 MB', ids: ['users/a', 'users/b'] },
-    ]);
+    ], t);
     expect(lines[0]).toEqual({ level: 'step', text: 'Not migrated' });
     expect(lines[1].level).toBe('warn');
     expect(lines[1].text).toContain('users: document, 7: larger than 1 MB (users/a, users/b, …)');
-    expect(notMigratedLines([])).toEqual([]);
+    expect(notMigratedLines([], t)).toEqual([]);
     // An unknown count (0) is not printed as "0".
-    const unknown = notMigratedLines([{ kind: 'subcollection', code: 'unsampled-parents', count: 0, reason: 'not found' }]);
+    const unknown = notMigratedLines([{ kind: 'subcollection', code: 'unsampled-parents', count: 0, reason: 'not found' }], t);
     expect(unknown[1].text).toBe('subcollection: not found');
   });
 
@@ -192,7 +198,7 @@ describe('console lines', () => {
       ],
     } as any);
     expect(progress.notMigrated?.length).toBe(2);
-    const lines = firestoreResultLines(progress);
+    const lines = firestoreResultLines(progress, t);
     const text = lines.map((l) => l.text).join('\n');
     expect(text).toContain('Collections (2)');
     expect(text).toContain('users_orders: source 300 · copied 290 · here 290 (10 documents skipped)');

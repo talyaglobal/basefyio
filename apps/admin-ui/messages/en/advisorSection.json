@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "just now",
+    "minutes": "{count, plural, one {# minute ago} other {# minutes ago}}",
+    "hours": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "days": "{count, plural, one {# day ago} other {# days ago}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "Project is deactivated",
+      "body": "Its API, sign-in, storage and realtime do not answer until it is activated again."
+    },
+    "noImport": {
+      "title": "Import from Supabase",
+      "body": "Copy tables, auth users, and storage from your Supabase project into basefyio for a hosted mirror.",
+      "action": "Connection & import"
+    },
+    "tableFailed": {
+      "title": "Table “{table}” failed to import",
+      "body": "Check Supabase RLS, service role access, or add the database password on re-import for a direct database copy.",
+      "action": "Re-import"
+    },
+    "usersSkipped": {
+      "title": "{count} auth user(s) skipped",
+      "body": "Users that already exist in this project or lack an email are skipped. Review import warnings for details.",
+      "action": "Auth settings"
+    },
+    "warning": {
+      "security": "Security / access note",
+      "performance": "Import performance note",
+      "other": "Import note",
+      "action": "View log"
+    },
+    "github": {
+      "title": "Connect GitHub",
+      "body": "Link a repository to track commits and enable deploy workflows from the Integrations page.",
+      "action": "Integrations"
+    },
+    "vercel": {
+      "title": "Connect Vercel",
+      "body": "See deployment status next to your project and open the Vercel dashboard in one click.",
+      "action": "Integrations"
+    }
+  },
+  "tiles": {
+    "lastBackup": "Last backup",
+    "checkFailed": "Could not check",
+    "noBackup": "No backup yet",
+    "lastImport": "Last import",
+    "integrations": "Integrations",
+    "noneLinked": "None linked",
+    "snapshot": "Data snapshot",
+    "snapshotValue": "{tables, plural, one {# table} other {# tables}} · ~{rows} rows",
+    "snapshotImport": "Last import: {tables} tables · {rows} rows copied"
+  },
+  "card": {
+    "title": "Advisor",
+    "count": "{count, plural, one {# item} other {# items}}",
+    "subtitle": "Suggestions for this project",
+    "noneTitle": "No issues detected",
+    "noneHint": "Import data and connect integrations to get deeper checks. Re-import after changing Supabase to refresh this list."
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "High · Security",
+      "title": "Security · high"
+    },
+    "PERFORMANCE": {
+      "label": "Medium · Performance",
+      "title": "Performance · medium"
+    },
+    "DATABASE": {
+      "label": "Medium · Database",
+      "title": "Database · medium"
+    },
+    "AUTH": {
+      "label": "Low · Auth",
+      "title": "Auth · low"
+    },
+    "INTEGRATIONS": {
+      "label": "Low · Integrations",
+      "title": "Integrations · low"
+    }
+  }
+}

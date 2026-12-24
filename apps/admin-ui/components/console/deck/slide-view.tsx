@@ -1,4 +1,5 @@
 'use client';
+// i18n-lint-disable-file -- presentations stay English: slide content, exported files and the deck model's messages
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isPlaceholder, ownerText, type Deck, type Slide, type Text } from '@/lib/decks/schema';

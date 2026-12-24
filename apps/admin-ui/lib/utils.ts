@@ -42,11 +42,6 @@ export function formatCount(n: number | null | undefined): string {
   return Number(n).toLocaleString('en-US');
 }
 
-/** "1 row", "2 rows": the formatted count followed by the noun, pluralised with 's'. */
-export function countOf(n: number | null | undefined, noun: string): string {
-  return `${formatCount(n)} ${n === 1 ? noun : `${noun}s`}`;
-}
-
 /**
  * Tone classes for a project status <Badge>: the subtle tint, its border and text of
  * the matching tone (success, warning, danger); deactivated is neutral. Pass to Badge's

@@ -34,5 +34,142 @@
   },
   "sessions": {
     "othersNotEnded": "We could not sign out your other devices. Use Sign out of all devices."
+  },
+  "loading": "Loading",
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "current": "Theme: {name}",
+    "title": "Theme: {current} (click for {next})",
+    "label": "Theme: {current}. Switch to {next}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has moved.",
+    "code": "Error {code}",
+    "dashboard": "Go to dashboard",
+    "projects": "All projects",
+    "retry": "Try again",
+    "back": "Go back"
+  },
+  "crash": {
+    "updating": "Updating to the latest version…",
+    "message": "Something went wrong. Please try again.",
+    "retry": "Retry"
+  },
+  "confirm": {
+    "title": "Are you sure?",
+    "promptTitle": "Enter a value",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "typeToConfirm": "Type <strong>{text}</strong> to confirm.",
+    "typePlaceholder": "Type the name here"
+  },
+  "copy": {
+    "done": "{label} copied",
+    "failed": "Couldn’t copy",
+    "failedHint": "Select the text and press ⌘C.",
+    "code": "Code",
+    "copyCode": "Copy code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy {label}",
+    "copyValue": "Copy {label} {value}",
+    "clickToCopy": "{value} (click to copy)",
+    "failedClipboard": "Could not copy to the clipboard",
+    "failedByHand": "Could not copy. Select the text and copy it by hand.",
+    "reveal": "Reveal {label}",
+    "hide": "Hide {label}"
+  },
+  "ui": {
+    "close": "Close",
+    "breadcrumb": "Breadcrumb",
+    "loadingPage": "Loading…",
+    "remove": "Remove {label}",
+    "used": "{label} used",
+    "selectDate": "Select date",
+    "select": "Select...",
+    "search": "Search...",
+    "noResults": "No results found.",
+    "suggestions": "Suggestions"
+  },
+  "saveBar": {
+    "label": "Unsaved changes",
+    "count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "discard": "Discard",
+    "saving": "Saving",
+    "save": "Save changes"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Active",
+      "PAUSED": "Deactivated",
+      "DEACTIVATED": "Deactivated",
+      "DELETED": "Deleted",
+      "PROVISIONING": "Provisioning",
+      "FAILED": "Setup failed"
+    },
+    "badge": {
+      "ACTIVE": "ACTIVE",
+      "PAUSED": "DEACTIVATED",
+      "DEACTIVATED": "DEACTIVATED",
+      "DELETED": "DELETED",
+      "PROVISIONING": "PROVISIONING",
+      "FAILED": "SETUP FAILED"
+    },
+    "authRecreated": "Project activated. Authentication was recreated; previous users and settings could not be restored."
+  },
+  "projectStatus": {
+    "ACTIVE": "Healthy",
+    "PAUSED": "Paused",
+    "PROVISIONING": "Provisioning",
+    "ERROR": "Error"
+  },
+  "importToast": {
+    "running": "Importing...",
+    "finishedWithIssues": "Finished with issues",
+    "complete": "Import Complete",
+    "failed": "Import Failed",
+    "open": "Open import details",
+    "minimize": "Minimize",
+    "dismiss": "Dismiss",
+    "clickToOpen": "Click to open details",
+    "tables": "{count, plural, one {{count} tables} other {{count} tables}}",
+    "usersAdded": "{count, plural, one {{count} users added} other {{count} users added}}",
+    "passwordsKept": " · {count, plural, one {{count} passwords kept} other {{count} passwords kept}}",
+    "files": "{count, plural, one {{count} files} other {{count} files}}",
+    "differ": "{count, plural, one {{count} table(s) differ from the source} other {{count} table(s) differ from the source}}",
+    "warnings": "Errors & warnings ({count})",
+    "warningsLabel": "Import warnings",
+    "tablesNotImported": "Tables not fully imported: {tables}",
+    "usersSkipped": "{count, plural, one {Auth: {count} user(s) skipped.} other {Auth: {count} user(s) skipped.}}",
+    "autoCancelled": "Previous stuck import was auto-cancelled",
+    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import.",
+    "gone": "This import can no longer be followed. Open the project to see what was imported."
+  },
+  "leaveGuard": {
+    "title": "Discard unsaved changes?",
+    "text": "You have changes that are not saved. They are lost if you leave this page.",
+    "confirm": "Discard changes"
+  },
+  "exportToast": {
+    "title": "Export queue running",
+    "count": "{count, plural, one {# active export} other {# active exports}}",
+    "open": "Open export status",
+    "more": "+{count} more in queue",
+    "show": "Show export status",
+    "current": "Current: {name}",
+    "gone": "This export is no longer available. Start a new one."
+  },
+  "toast": {
+    "cancel": "Cancel",
+    "undo": "Undo"
+  },
+  "planLimit": {
+    "message": "Your plan limit is reached.",
+    "upgrade": "Upgrade"
   }
 }

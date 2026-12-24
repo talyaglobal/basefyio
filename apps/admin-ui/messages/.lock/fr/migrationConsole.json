@@ -1,0 +1,594 @@
+{
+  "batch.approved": [
+    "bc56ae99c6ea",
+    "7e807b9eb8d7"
+  ],
+  "batch.cancelled": [
+    "37de342edd6e",
+    "9f3908ab213c"
+  ],
+  "batch.connectedCollections": [
+    "9a956e68e738",
+    "98ebf1653a6b"
+  ],
+  "batch.connectedTables": [
+    "04ba117b159b",
+    "76a4627ffaa4"
+  ],
+  "batch.emptyCollections": [
+    "3928bd57fef3",
+    "c80b80b8289c"
+  ],
+  "batch.emptyTables": [
+    "4518c67fbec3",
+    "5b87a2e60902"
+  ],
+  "batch.entry": [
+    "72678c52d7d8",
+    "2dcbb8ffd375"
+  ],
+  "batch.listedInstead": [
+    "97c534cfb016",
+    "9d4a682aabe5"
+  ],
+  "batch.notFollowed": [
+    "1e25806bee38",
+    "2744e4a5a59e"
+  ],
+  "batch.notStarted": [
+    "9e3f84775751",
+    "8062488a2d1e"
+  ],
+  "batch.notTested": [
+    "347698dbdeb3",
+    "fb8329356a8b"
+  ],
+  "batch.planDocuments": [
+    "8503edacb20d",
+    "e9f21bd6be07"
+  ],
+  "batch.planItem": [
+    "80bea3cba0d9",
+    "bec846b0291b"
+  ],
+  "batch.planTables": [
+    "56979441538d",
+    "796a1bffe7a8"
+  ],
+  "batch.refused": [
+    "313795f60ef3",
+    "a9efaed94ac9"
+  ],
+  "batch.reviewLayout": [
+    "3f573720fab2",
+    "09ad02ebbcd2"
+  ],
+  "batch.reviewLeftOut": [
+    "cbcc26e6b219",
+    "92af67d973f1"
+  ],
+  "batch.reviewTooLarge": [
+    "511a49cee22d",
+    "f35b1ed90284"
+  ],
+  "batch.reviewTooLargeNoLimit": [
+    "2973ca150e73",
+    "a407962da27a"
+  ],
+  "batch.starting": [
+    "aeed4d26bb5f",
+    "431a87a078e3"
+  ],
+  "batch.summary": [
+    "470c909f1763",
+    "4ad480cb3a47"
+  ],
+  "batch.summaryTitle": [
+    "8e76a94ac832",
+    "9d750fae7486"
+  ],
+  "batch.testing": [
+    "78c9bdd107b0",
+    "c9df8e2b49ed"
+  ],
+  "batch.testingEntry": [
+    "37b632e345ea",
+    "d6b3a0853953"
+  ],
+  "batch.waiting": [
+    "3ca375c01088",
+    "f24e6ca780cb"
+  ],
+  "connected.apiOnly": [
+    "083d52a99320",
+    "09d18652f87d"
+  ],
+  "connected.appwrite": [
+    "5b65945d4444",
+    "f96426058ac9"
+  ],
+  "connected.certificateTrusted": [
+    "2fe4265632f1",
+    "c089c8515052"
+  ],
+  "connected.certificateVerified": [
+    "705be6823984",
+    "a39ffe537705"
+  ],
+  "connected.clusterTrusted": [
+    "8105bf8d62f5",
+    "d7289c258a99"
+  ],
+  "connected.clusterVerified": [
+    "4f2a44f22c5f",
+    "5c0f0d121f8c"
+  ],
+  "connected.direct": [
+    "61b4c8591e16",
+    "d52e2dc7e24e"
+  ],
+  "connected.directFailed": [
+    "873c8080d8e5",
+    "668390f81315"
+  ],
+  "connected.directFailedReason": [
+    "0c4b6dba974b",
+    "1b955c07bcff"
+  ],
+  "connected.firestore": [
+    "05b91d3a97b7",
+    "6ec2ee22dcd2"
+  ],
+  "connected.firestoreNested": [
+    "eadbc5c60dae",
+    "eff680f47511"
+  ],
+  "connected.server": [
+    "b62424afeef0",
+    "0fb24b08a771"
+  ],
+  "connected.serverKind": [
+    "7c8a790fadc1",
+    "160189b4ab15"
+  ],
+  "connected.serverProduct": [
+    "f76993b4d172",
+    "689ebe71e9b3"
+  ],
+  "connected.supabase": [
+    "61ba100dfa27",
+    "6744bccc9742"
+  ],
+  "connected.supabaseNamed": [
+    "7254e3a7b04c",
+    "69bb3ed6e784"
+  ],
+  "contents.appwrite": [
+    "5aed94128672",
+    "4f6912887ed9"
+  ],
+  "contents.couchbase": [
+    "b37d4cdb450e",
+    "d0738ed0c9c8"
+  ],
+  "contents.database": [
+    "6c3c5e4cca1f",
+    "ae8d87a37f31"
+  ],
+  "contents.mongodb": [
+    "8969e3fab035",
+    "b69d34d83a1c"
+  ],
+  "contents.pocketbase": [
+    "9e1833dcef0c",
+    "dcb3c2d5901c"
+  ],
+  "contents.postgres": [
+    "12bc3d8a51cf",
+    "1d8ac077efab"
+  ],
+  "databaseList.none": [
+    "3e8634fdaf3c",
+    "132dbe04c23b"
+  ],
+  "databaseList.pickOne": [
+    "1583cce1de6b",
+    "669757a3a2ec"
+  ],
+  "databaseList.pickSeveral": [
+    "8d3325d52d2f",
+    "7d08bc90e729"
+  ],
+  "finished.documents": [
+    "d44398349895",
+    "11e566d2d3c9"
+  ],
+  "finished.documentsIssues": [
+    "e251042cfe07",
+    "e950256bac9d"
+  ],
+  "finished.supabase": [
+    "65904396166f",
+    "b9f4f6a94dd1"
+  ],
+  "finished.supabaseIssues": [
+    "5ec0156356b2",
+    "d5ab0fd11255"
+  ],
+  "finished.tables": [
+    "2857cd504a6c",
+    "911c4896958a"
+  ],
+  "finished.tablesIssues": [
+    "4202b4649af4",
+    "1405287a9846"
+  ],
+  "plan.appwriteCollections": [
+    "1bcdd440e448",
+    "b7e920657007"
+  ],
+  "plan.certificateNotVerified": [
+    "6d97c1004ca4",
+    "597168950ce9"
+  ],
+  "plan.clusterNotVerified": [
+    "42ad5a0f0aa8",
+    "024c9f5ffbd2"
+  ],
+  "plan.couchbaseUsers": [
+    "526cf73f8c32",
+    "943395b3396b"
+  ],
+  "plan.cutReference": [
+    "ebe41d0a85f6",
+    "932b8516273f"
+  ],
+  "plan.documentCollections": [
+    "0065fcae7d78",
+    "712153f168af"
+  ],
+  "plan.documentCollectionsCounted": [
+    "01d40c5f6b19",
+    "005cb63799f0"
+  ],
+  "plan.documentKeys": [
+    "d6e6f473157f",
+    "c4ebc8b67f4d"
+  ],
+  "plan.externalKeys": [
+    "f7990f8b7fbc",
+    "cc7bc1ebd7d1"
+  ],
+  "plan.firestoreRules": [
+    "f26d059d33b1",
+    "a2c40cdd7a9f"
+  ],
+  "plan.keysAlwaysCopied": [
+    "7ecc1bcfd30f",
+    "6b4adef960bf"
+  ],
+  "plan.layoutAppwrite": [
+    "e035b6f55633",
+    "2c345e15e250"
+  ],
+  "plan.layoutMssql": [
+    "2b57d92bc58c",
+    "3982331e6eb0"
+  ],
+  "plan.layoutPocketbase": [
+    "6d7cc0d2709c",
+    "956910f5bbf1"
+  ],
+  "plan.mongodbUsers": [
+    "136ef26f1fa9",
+    "6ce2485eeaf3"
+  ],
+  "plan.noPassword": [
+    "7f60b77f5ff8",
+    "126887913688"
+  ],
+  "plan.notPartAppwrite": [
+    "aa9ccc177fdd",
+    "654b0c298f4e"
+  ],
+  "plan.notPartMssql": [
+    "e0cca87f86cb",
+    "e420e39e8245"
+  ],
+  "plan.notPartMysql": [
+    "d2cffe342620",
+    "12c99117971b"
+  ],
+  "plan.notPartPocketbase": [
+    "1b19feb252cc",
+    "ce8765c97c62"
+  ],
+  "plan.notPartPostgres": [
+    "5cf6600014c1",
+    "0aeec89e1542"
+  ],
+  "plan.pocketbaseCollections": [
+    "0d129510d11c",
+    "c861b1796fe8"
+  ],
+  "plan.realtime": [
+    "f7902e3edae4",
+    "036b366ae660"
+  ],
+  "plan.schema": [
+    "f2146336d605",
+    "db097d1c9173"
+  ],
+  "plan.source": [
+    "6abf65cfc76c",
+    "713a0b479c17"
+  ],
+  "plan.sourceAt": [
+    "597e9a2fa9a7",
+    "51d98ca27c0b"
+  ],
+  "plan.sourceFirestore": [
+    "3a6da42dd39a",
+    "2b96951b4e97"
+  ],
+  "plan.sourceSupabase": [
+    "5a7f8ca525ea",
+    "57a1ea36f088"
+  ],
+  "plan.tables": [
+    "50663555ca67",
+    "c9fac7e85437"
+  ],
+  "plan.targetDocuments": [
+    "ce57820dce32",
+    "7999a15143aa"
+  ],
+  "plan.targetExisting": [
+    "d7503dfe7b36",
+    "30de887113c4"
+  ],
+  "plan.targetRelational": [
+    "e23442dae185",
+    "3be6b908b8ce"
+  ],
+  "plan.title": [
+    "fa8ed0bdabdd",
+    "fa8ed0bdabdd"
+  ],
+  "plan.typesAppwrite": [
+    "a33d0066e5d0",
+    "e6359cae37ca"
+  ],
+  "plan.typesMssql": [
+    "f1f8f15b64ae",
+    "99af8bd91ea0"
+  ],
+  "plan.typesMysql": [
+    "6877fbab6d73",
+    "504d910152c6"
+  ],
+  "plan.typesPocketbase": [
+    "2f0fa33606f2",
+    "1fbb2b6d4f7a"
+  ],
+  "plan.usersAndStorage": [
+    "1f32b5ac3b52",
+    "7189f38ac037"
+  ],
+  "progress.active": [
+    "6eb154a3b031",
+    "3501f756f636"
+  ],
+  "progress.auth": [
+    "6b0cc904d081",
+    "23d3938b5ef0"
+  ],
+  "progress.database": [
+    "d9a11e269fe8",
+    "a2a368013b93"
+  ],
+  "progress.failed": [
+    "cf0b8800a60e",
+    "17ad32cccf74"
+  ],
+  "progress.failedNoReason": [
+    "371a5474c38d",
+    "859c870cd9ab"
+  ],
+  "progress.queued": [
+    "96f4729f2bbe",
+    "ea8c915d109d"
+  ],
+  "progress.storage": [
+    "a69c4dece144",
+    "81aa8a07b217"
+  ],
+  "progress.strategy": [
+    "026818ad037a",
+    "762d1392bd2d"
+  ],
+  "progress.verify": [
+    "c24d50c6e956",
+    "854c3fea8fb5"
+  ],
+  "report.added": [
+    "44938d4f3458",
+    "3bb16c652cd3"
+  ],
+  "report.collectionFailed": [
+    "cc03ca570dbe",
+    "84f96ab4cb78"
+  ],
+  "report.collections": [
+    "7a6dc9eadced",
+    "7a6dc9eadced"
+  ],
+  "report.copied": [
+    "e9ee50eafe75",
+    "ea2147a83631"
+  ],
+  "report.countsDiffer": [
+    "8dcb0c90bc7b",
+    "a93125f6bb01"
+  ],
+  "report.emptyTables": [
+    "efe86a7099a2",
+    "18078129681a"
+  ],
+  "report.here": [
+    "cfd4a8e07de7",
+    "389395302fd0"
+  ],
+  "report.notMigrated": [
+    "417829e802c5",
+    "a8b19bdfb073"
+  ],
+  "report.notReconciled": [
+    "fc4d900d028a",
+    "9d114aef420f"
+  ],
+  "report.passwordsKept": [
+    "4c1d6518b641",
+    "c9d84df92ae7"
+  ],
+  "report.primaryKeyAdded": [
+    "e270ab37c84f",
+    "a147de3e2917"
+  ],
+  "report.primaryKeyMissing": [
+    "4383f92b7412",
+    "d7c0b0a3b4a4"
+  ],
+  "report.reconciled": [
+    "55ce38079e45",
+    "4c1fca3b65d9"
+  ],
+  "report.source": [
+    "99dd2e8b1656",
+    "99dd2e8b1656"
+  ],
+  "report.sourceUnknown": [
+    "664171be434d",
+    "00603f9567aa"
+  ],
+  "report.storage": [
+    "856464d60cee",
+    "edf559dedf41"
+  ],
+  "report.storageOf": [
+    "1ab566c9140f",
+    "af0796414eaf"
+  ],
+  "report.tableFailed": [
+    "b7e3760d22ab",
+    "b0118c20693d"
+  ],
+  "report.tables": [
+    "ae23402ee4dd",
+    "ae23402ee4dd"
+  ],
+  "report.users": [
+    "611ea0d9f880",
+    "ae3166e81c50"
+  ],
+  "report.usersSkipped": [
+    "2e8ad8bf7a0f",
+    "fdccd1a22b9c"
+  ],
+  "reviewProposal": [
+    "d3f070baa6f6",
+    "3459d20ca918"
+  ],
+  "source.connecting": [
+    "4d1be559fdab",
+    "508294becb27"
+  ],
+  "source.connectingAt": [
+    "66f416625283",
+    "071732b44b2d"
+  ],
+  "source.connectingFirestore": [
+    "4957af280f3e",
+    "797ae8cccbb4"
+  ],
+  "source.connectingSupabase": [
+    "4cce0870f7df",
+    "dc8d5cc263ae"
+  ],
+  "source.connectingSupabasePassword": [
+    "52449d34ee04",
+    "33a27541ff0c"
+  ],
+  "source.failed": [
+    "4997c5f7d16e",
+    "45e7aad4c4b7"
+  ],
+  "source.keyWouldBeCut": [
+    "6c2b095aca52",
+    "eb246886d638"
+  ],
+  "source.moreKeysCut": [
+    "5190dae4d6d9",
+    "e70ad913cbae"
+  ],
+  "source.proposalApproved": [
+    "437f82becdbc",
+    "a2f9860dfdfa"
+  ],
+  "source.title": [
+    "0e570ca6fabe",
+    "0e570ca6fabe"
+  ],
+  "source.trustCluster": [
+    "474006847202",
+    "93be388ef34d"
+  ],
+  "source.trustServer": [
+    "05b1cce78205",
+    "b95d4d14e43e"
+  ],
+  "start.cancelFailed": [
+    "0030ce11be59",
+    "3607517786c9"
+  ],
+  "start.failed": [
+    "c6d58e531203",
+    "2b103e8ae9a2"
+  ],
+  "start.queued": [
+    "9a4ae22a0dfb",
+    "05cadd779ed7"
+  ],
+  "start.queuedExisting": [
+    "77871940a0e7",
+    "093be0e2a334"
+  ],
+  "start.sending": [
+    "4e0e3b165b5b",
+    "9d710089a3cc"
+  ],
+  "start.stopFailed": [
+    "6b250eb7a9e3",
+    "33a490c3f5d3"
+  ],
+  "start.title": [
+    "e4bb9f1ece9a",
+    "431a87a078e3"
+  ],
+  "tooLarge.collections": [
+    "ae83c599534d",
+    "54231a412b0a"
+  ],
+  "tooLarge.couchbase": [
+    "c315104eacbe",
+    "d1faa9836fbe"
+  ],
+  "tooLarge.mongodb": [
+    "72cd2aed8cba",
+    "849b78f09587"
+  ],
+  "tooLarge.tables": [
+    "8e0d4241f08f",
+    "b13d2a5c0036"
+  ]
+}

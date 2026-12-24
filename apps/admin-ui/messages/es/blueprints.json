@@ -1,0 +1,117 @@
+{
+  "title": "Sheet to App",
+  "loading": "Cargando…",
+  "retry": "Reintentar",
+  "cancel": "Cancelar",
+  "genericDomain": "genérico",
+  "list": {
+    "description": "Sube un archivo Excel/CSV y conviértelo en tablas reales de base de datos para un proyecto.",
+    "template": "Plantilla inicial",
+    "new": "Nuevo desde Excel",
+    "name": "Nombre del blueprint",
+    "analyze": "Analizar",
+    "loadFailed": "No se pudieron cargar los blueprints.",
+    "empty": "Aún no hay blueprints. Sube un archivo Excel para empezar."
+  },
+  "file": {
+    "wrongType": "Solo se pueden importar archivos .xlsx, .xls y .csv.",
+    "noSheetsHint": "No se encontraron hojas utilizables (hacen falta una fila de encabezados y datos)",
+    "noSheets": "No se encontraron hojas utilizables",
+    "overLimit": "Solo se pueden importar las primeras {limit, number} filas de una hoja, así que {left, plural, one {se dejará fuera {left, number} fila} many {se dejarán fuera {left, number} de filas} other {se dejarán fuera {left, number} filas}}. Hojas que superan el límite: {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} fila} many {{count, number} de filas} other {{count, number} filas}})"
+  },
+  "toast": {
+    "listFailed": "No se pudieron cargar los blueprints",
+    "loadFailed": "No se pudo cargar el blueprint",
+    "analyzed": "{sheets, plural, one {{sheets} hoja analizada} many {{sheets} de hojas analizadas} other {{sheets} hojas analizadas}}, {rows, plural, one {{rows, number} fila de datos encontrada} many {{rows, number} de filas de datos encontradas} other {{rows, number} filas de datos encontradas}}",
+    "analyzeFailed": "No se pudo analizar el archivo",
+    "synced": "Modelo de datos actualizado: ya puedes planificar una migración",
+    "syncFailed": "No se pudo sincronizar",
+    "readFailed": "No se pudo leer el archivo",
+    "noChanges": "No se detectaron cambios de esquema",
+    "planFailed": "No se pudo planificar la migración",
+    "applied": "Migración aplicada ({count, plural, one {{count} cambio} many {{count} de cambios} other {{count} cambios}})",
+    "applyFailed": "No se pudo aplicar la migración",
+    "saved": "Modelo de datos guardado",
+    "saveFailed": "No se pudo guardar",
+    "approved": "Aprobado",
+    "approveFailed": "No se pudo aprobar",
+    "chooseProject": "Selecciona primero un proyecto de destino",
+    "generated": "Generado: {created} creadas, {skipped} omitidas",
+    "generatedWithRows": "Generado: {created} creadas, {skipped} omitidas, {rows, plural, one {{rows} fila importada} many {{rows} de filas importadas} other {{rows} filas importadas}}",
+    "noRows": "No se importó ninguna fila. Las notas de abajo explican el motivo de cada tabla.",
+    "pendingChanges": "El modelo difiere de las tablas existentes. Usa «Planificar cambios» en Migraciones de esquema para aplicarlo.",
+    "generateFailed": "No se pudo generar",
+    "deleted": "Blueprint eliminado",
+    "deleteFailed": "No se pudo eliminar"
+  },
+  "applyDialog": {
+    "title": "Aplicar migración destructiva",
+    "text": "Este plan contiene cambios destructivos (tablas o columnas eliminadas, o cambios de tipo) que pueden hacer que se pierdan datos. ¿Aplicar de todos modos?",
+    "confirm": "Aplicar (forzar)"
+  },
+  "generateDialog": {
+    "title": "Generar tablas",
+    "text": "¿Crear {count, plural, one {{count} tabla} many {{count} de tablas} other {{count} tablas}} en la base de datos de «{project}»? Las tablas existentes con el mismo nombre se dejan como están; usa «Planificar cambios» para modificarlas.",
+    "textWithRows": "¿Crear {count, plural, one {{count} tabla} many {{count} de tablas} other {{count} tablas}} en la base de datos de «{project}» e importar las filas del archivo elegido? Las tablas existentes con el mismo nombre se dejan como están; usa «Planificar cambios» para modificarlas.",
+    "selectedProject": "el proyecto seleccionado",
+    "confirm": "Generar"
+  },
+  "deleteDialog": {
+    "title": "Eliminar blueprint",
+    "text": "¿Eliminar este blueprint? Las tablas generadas no se borran.",
+    "confirm": "Eliminar"
+  },
+  "detail": {
+    "loadFailed": "No se pudo cargar este blueprint.",
+    "back": "Volver a la lista",
+    "editsFirst": "Guarda o cancela primero tus cambios",
+    "sync": "Sincronizar desde Excel",
+    "delete": "Eliminar blueprint",
+    "dataModel": "Modelo de datos ({count, plural, one {{count} tabla} many {{count} de tablas} other {{count} tablas}})",
+    "save": "Guardar cambios",
+    "edit": "Editar",
+    "links": "Enlaces: {links}"
+  },
+  "editor": {
+    "tableName": "Nombre de la tabla",
+    "primaryKey": "Clave primaria",
+    "primaryKeyOf": "Clave primaria de {table}",
+    "generatedKey": "id (generado)",
+    "columnName": "Nombre de la columna",
+    "columnType": "Tipo de columna",
+    "nullable": "admite null",
+    "linkOf": "Enlace de {column}",
+    "noLink": "Sin enlace",
+    "linkGenerated": "{column} (generado)",
+    "linkOtherType": "{column} (el tipo es {type})",
+    "removeColumnNamed": "Quitar la columna {column}",
+    "removeColumn": "Quitar columna",
+    "lastColumn": "Una tabla necesita al menos una columna",
+    "example": "p. ej. {values}",
+    "addColumn": "Añadir columna"
+  },
+  "column": {
+    "generatedId": "id: uuid (clave primaria, generado)",
+    "primaryKey": "{name}: {type} (clave primaria)",
+    "required": "{name}: {type} (obligatorio)"
+  },
+  "generate": {
+    "approve": "Aprobar",
+    "selectProject": "Selecciona el proyecto de destino",
+    "searchProjects": "Buscar proyectos…",
+    "again": "Volver a generar",
+    "first": "Generar tablas",
+    "withRows": "Importar también las filas",
+    "chooseAgain": "El análisis solo conservó una muestra de filas, así que vuelve a elegir el mismo archivo para importarlas todas.",
+    "sheetsReady": "{count, plural, one {{count} hoja lista} many {{count} de hojas listas} other {{count} hojas listas}}",
+    "chooseFile": "Elegir el archivo"
+  },
+  "migrations": {
+    "title": "Migraciones de esquema",
+    "plan": "Planificar cambios",
+    "intro": "Edita el modelo o usa «Sincronizar desde Excel» y luego planifica una migración para aplicar la diferencia a las tablas generadas. Una columna renombrada cuenta como una eliminada y una nueva, así que sus valores no se conservan.",
+    "none": "Sin cambios: las tablas generadas coinciden con el modelo actual.",
+    "apply": "Aplicar migración"
+  }
+}

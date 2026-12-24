@@ -1,0 +1,743 @@
+{
+  "label": "Guia da página: {title}",
+  "onPage": "O que há nesta página?",
+  "tips": "Dicas",
+  "details": "Detalhes",
+  "badge": "Página",
+  "section": {
+    "workspace": "Espaço de trabalho",
+    "sheetToApp": "Sheet to App",
+    "whatsNew": "Novidades",
+    "project": "Projeto",
+    "functions": "Funções",
+    "team": "Equipe",
+    "organization": "Organização",
+    "account": "Conta",
+    "apiTokens": "Tokens de API"
+  },
+  "pages": {
+    "overview": {
+      "title": "Visão geral",
+      "summary": "Um resumo dos seus projetos e da atividade da equipe, com atalhos para o que precisa de atenção.",
+      "items": {
+        "1": "Totais de projetos, projetos ativos, membros da equipe e projetos criados neste mês",
+        "2": "Gráfico “Criação de projetos” dos últimos 6 meses e gráfico “Por status”",
+        "3": "“Projetos recentes”, ordenados pela última atualização",
+        "4": "Uma caixa de busca que encontra projetos em todas as suas equipes",
+        "5": "Botões “Novo projeto” e “Sheet to App”"
+      },
+      "tips": {
+        "1": "Cada cartão de estatística é um link: abra para ver os projetos correspondentes.",
+        "2": "Clique em uma barra do gráfico “Por status” para abrir a lista de projetos filtrada por aquele status.",
+        "3": "Use o menu de equipes para alternar entre uma equipe e todas."
+      },
+      "details": {
+        "1": "Visão geral é a primeira página depois do login. Ela responde rapidamente a duas perguntas: quantos projetos você tem e em que estado, e o que mudou recentemente.",
+        "2": "Os números seguem a equipe escolhida no menu no topo da página. Com “Todas as equipes” selecionado, somam todas as equipes das quais você participa.",
+        "3": "Nada nesta página altera dados. “Novo projeto” abre a janela de criação; todo o resto leva à página com os detalhes."
+      }
+    },
+    "projects": {
+      "title": "Projetos",
+      "summary": "Todos os projetos da equipe selecionada, com pastas, tags, ações em massa, a lixeira e os projetos desativados.",
+      "items": {
+        "1": "Grade ou lista de projetos com busca, ordenação e o filtro “Criados por mim”",
+        "2": "Pastas e tags na barra lateral esquerda; arraste um projeto para uma delas para organizá-lo",
+        "3": "Ações por projeto: renomear, mover para pasta ou equipe, desativar, excluir",
+        "4": "Ações em massa nos projetos selecionados",
+        "5": "Lixeira: projetos excluídos, mantidos por 24 horas antes de serem removidos de vez",
+        "6": "Desativados: projetos desligados, com todos os dados mantidos"
+      },
+      "tips": {
+        "1": "Um projeto excluído pode ser restaurado pela lixeira em até 24 horas.",
+        "2": "Desativar é reversível e não exclui nada; as requisições respondem 423 até você ativar o projeto de novo.",
+        "3": "Ordene por tamanho do banco para achar os projetos que mais ocupam espaço."
+      },
+      "details": {
+        "1": "É aqui que você organiza e gerencia os projetos como um todo. O trabalho dentro de um projeto (tabelas, armazenamento, autenticação) é feito nas páginas do projeto que abrem ao selecioná-lo.",
+        "2": "Excluir move o projeto para a lixeira. Ele para de responder na hora e é removido permanentemente após 24 horas, junto com o banco de dados e as configurações de login. Só o proprietário da equipe, um admin ou quem criou o projeto pode restaurá-lo ou excluí-lo para sempre.",
+        "3": "Desativar faz o projeto parar de responder a requisições e fecha o login, enquanto cada byte dos dados permanece. Ative-o de novo aqui ou pelo selo de status."
+      }
+    },
+    "blueprints": {
+      "title": "Sheet to App",
+      "summary": "Transforme um arquivo Excel ou CSV em tabelas reais de banco de dados de um projeto.",
+      "items": {
+        "1": "“Novo a partir do Excel”: envie um arquivo .xlsx, .xls ou .csv",
+        "2": "“Modelo inicial”: uma planilha de exemplo para preencher",
+        "3": "Uma lista dos seus blueprints com o status de cada um"
+      },
+      "tips": {
+        "1": "Cada aba precisa de uma linha de cabeçalho seguida dos dados.",
+        "2": "Abra um blueprint para revisar o modelo de dados antes que qualquer tabela seja criada."
+      },
+      "details": {
+        "1": "Um blueprint é o modelo de dados lido de uma planilha: tabelas e colunas tiradas das abas e linhas de cabeçalho. Enviar um arquivo e clicar em “Analisar” cria um rascunho; nada é gravado em um banco de dados ainda.",
+        "2": "As tabelas só são criadas quando você abre o blueprint, aprova e clica em “Gerar tabelas” para um projeto que escolher."
+      }
+    },
+    "blueprint": {
+      "title": "Blueprint",
+      "summary": "Revise o modelo de dados lido da sua planilha e gere as tabelas em um projeto.",
+      "items": {
+        "1": "Modelo de dados: tabelas e colunas com seus tipos",
+        "2": "“Editar” para alterar o modelo em rascunho",
+        "3": "“Aprovar”, depois escolha o projeto de destino e “Gerar tabelas”",
+        "4": "“Sincronizar do Excel” para ler um arquivo atualizado",
+        "5": "“Migrations de schema”: planeje e aplique alterações nas tabelas geradas"
+      },
+      "tips": {
+        "1": "Marque “Importar as linhas também” para carregar os dados da planilha junto com as tabelas.",
+        "2": "Tabelas existentes com o mesmo nome são mantidas como estão.",
+        "3": "Excluir um blueprint não remove as tabelas que ele gerou."
+      },
+      "details": {
+        "1": "Esta página transforma um modelo de planilha revisado em tabelas no banco de dados do projeto selecionado. “Gerar tabelas” só cria o que falta; nunca sobrescreve uma tabela existente.",
+        "2": "Quando a planilha muda, “Sincronizar do Excel” a lê de novo e “Planejar mudanças” mostra a diferença. Um plano que apagaria dados pede uma confirmação extra antes de ser aplicado."
+      }
+    },
+    "changelog": {
+      "title": "Novidades",
+      "summary": "Últimas atualizações, novos recursos e correções do basefyio, do mais recente ao mais antigo.",
+      "items": {
+        "1": "Entradas agrupadas por mês",
+        "2": "Um selo por entrada: Novo recurso, Correção de bug, Melhoria ou Mudança incompatível",
+        "3": "Um link para as notas completas de cada versão"
+      },
+      "tips": {
+        "1": "Procure o selo “Mudança incompatível” antes de atualizar uma integração.",
+        "2": "Abra uma entrada para ver as notas completas e os links para versões anteriores e mais recentes."
+      },
+      "details": {
+        "1": "O changelog lista o que mudou na plataforma e quando. É somente leitura e igual para todos os usuários.",
+        "2": "Use-o para saber se uma correção que você esperava já saiu ou o que uma tela nova do painel faz."
+      }
+    },
+    "changelogEntry": {
+      "title": "Notas da versão",
+      "summary": "As notas completas de uma versão: o que mudou e por que importa.",
+      "items": {
+        "1": "O tipo de mudança, a data e um breve resumo",
+        "2": "As notas detalhadas",
+        "3": "Links para as entradas anteriores e mais recentes"
+      },
+      "tips": {
+        "1": "Use “Todas as atualizações” para voltar à lista completa.",
+        "2": "Os links “Anterior” e “Mais recente” percorrem as versões uma a uma."
+      },
+      "details": {
+        "1": "Cada nota de versão explica uma mudança com mais detalhes que a lista. É somente leitura.",
+        "2": "As mudanças incompatíveis são marcadas, para você conferir suas integrações antes de depender do novo comportamento."
+      }
+    },
+    "projectOverview": {
+      "title": "Visão geral do projeto",
+      "summary": "O estado deste projeto de relance: status, recursos, chaves e atividade recente.",
+      "items": {
+        "1": "Selo de status para ativar, desativar ou excluir o projeto",
+        "2": "Último backup, última importação, integrações vinculadas e um retrato dos dados",
+        "3": "Recursos: plano, região, computação, tamanho do banco de dados e armazenamento de arquivos",
+        "4": "Host do banco de dados, realm de auth e chave anon, cada um com botão de copiar",
+        "5": "Sugestões de Recomendações para o próximo passo útil"
+      },
+      "tips": {
+        "1": "Clique no nome do projeto para renomeá-lo.",
+        "2": "A chave anon é segura no código do cliente; mantenha a chave service apenas em servidores.",
+        "3": "GitHub e Vercel conectados adicionam aqui os commits e deploys recentes."
+      },
+      "details": {
+        "1": "A visão geral é a página inicial de um projeto. Use-a para confirmar que o projeto está ativo, ver quanto do plano ele usa e copiar os valores de que um app precisa para se conectar.",
+        "2": "A mudança de status vale na hora. Projetos desativados respondem 423 para API, login, armazenamento e tempo real até que alguém os ative; nada é excluído. “Excluir” move o projeto para a lixeira depois que você digita o nome dele.",
+        "3": "A barra lateral à esquerda leva a todas as ferramentas do projeto: dados, SQL, armazenamento, autenticação, funções e configurações."
+      }
+    },
+    "projectTables": {
+      "title": "Dados",
+      "summary": "Navegue e edite as tabelas, coleções e entidades deste projeto sem escrever SQL.",
+      "items": {
+        "1": "Uma barra lateral com tabelas SQL, coleções JSON e entidades, com busca e filtros",
+        "2": "“Criar novo”: uma tabela SQL, uma coleção NoSQL ou uma entidade",
+        "3": "Uma grade de dados para adicionar, editar e excluir linhas",
+        "4": "“Importar dados” de CSV, XLSX ou JSON e “Exportar” para CSV ou JSON",
+        "5": "Edição de colunas, chaves estrangeiras e um link para as políticas de segurança em nível de linha da tabela"
+      },
+      "tips": {
+        "1": "Clique duas vezes em uma célula ou pressione Enter para editá-la.",
+        "2": "Uma tabela precisa de chave primária para que as linhas possam ser editadas aqui.",
+        "3": "Ative a segurança em nível de linha ao criar uma tabela que os apps leem diretamente."
+      },
+      "details": {
+        "1": "Dados é o editor visual de tudo o que está no banco de dados do projeto. Tabelas SQL têm colunas tipadas; coleções guardam documentos JSON de schema flexível.",
+        "2": "Cada alteração é gravada no banco em produção na hora. Excluir linhas ou uma tabela não pode ser desfeito, por isso uma tabela com linhas pede antes que você digite o nome dela.",
+        "3": "Para alterações em massa ou consultas entre tabelas, use o editor SQL. As importações permitem mapear colunas do arquivo para colunas da tabela e escolher o que fazer com linhas duplicadas."
+      }
+    },
+    "projectSql": {
+      "title": "Editor SQL",
+      "summary": "Escreva e execute SQL no banco de dados deste projeto e trabalhe com os resultados.",
+      "items": {
+        "1": "Um editor com várias abas, formatação e opção de abrir um arquivo .sql",
+        "2": "“Executar”, com opção de executar as instruções separadamente e continuar após erros",
+        "3": "Consultas salvas, compartilhadas com todos no projeto, e um histórico",
+        "4": "Resultados com paginação, cópia como Markdown ou JSON e download em CSV ou Excel",
+        "5": "Erros que apontam a linha e a coluna"
+      },
+      "tips": {
+        "1": "Pressione Esc para cancelar uma consulta que demora demais.",
+        "2": "Abrir um arquivo .sql o carrega no editor; não o executa.",
+        "3": "Em projetos de documentos esta página se chama “Consulta” e também aceita consultas JS."
+      },
+      "details": {
+        "1": "O editor SQL fala direto com o banco de dados do projeto. É o lugar para mudanças de schema, relatórios e correções pontuais.",
+        "2": "As instruções são executadas assim que você clica em “Executar”. Escritas e mudanças de schema valem na hora, então revise a instrução antes de executá-la em dados de produção.",
+        "3": "As consultas que você salva ficam visíveis para todos no projeto, um jeito simples de compartilhar relatórios com a equipe."
+      }
+    },
+    "projectDatabase": {
+      "title": "Banco de dados",
+      "summary": "Inspecione e gerencie a estrutura do banco de dados do projeto: índices, triggers, funções, extensões, políticas e roles.",
+      "items": {
+        "1": "“Schemas”, “Colunas” e “Enums”, somente leitura",
+        "2": "“Índices”, “Triggers” e “Funções do banco de dados”, cada um com ação de criar",
+        "3": "Extensões que você pode ativar ou desativar e um conjunto recomendado em um clique",
+        "4": "“Políticas”: segurança em nível de linha por tabela, com modelos e pré-visualização do SQL",
+        "5": "“Roles”: roles do banco de dados e roles da API"
+      },
+      "tips": {
+        "1": "Funções do banco de dados podem ser chamadas pela API em /rpc/'<name>'.",
+        "2": "Confira a pré-visualização do SQL antes de criar uma política.",
+        "3": "Desativar uma extensão pode quebrar objetos que dependem dela."
+      },
+      "details": {
+        "1": "Esta página mostra como o banco de dados é construído, além das linhas das suas tabelas. Desenvolvedores a usam para criar índices que aceleram, escrever triggers e funções e controlar quem pode ler ou gravar cada linha.",
+        "2": "As alterações rodam no banco em produção. Remover um trigger ou uma função e desativar uma extensão pedem confirmação antes. Salvar uma política editada a substitui em uma única transação."
+      }
+    },
+    "projectAdvisors": {
+      "title": "Recomendações",
+      "summary": "Verificações de segurança e desempenho do seu schema, cada uma com uma correção que você pode revisar.",
+      "items": {
+        "1": "Achados agrupados em “Segurança” e “Desempenho”, por severidade",
+        "2": "Uma correção sugerida em SQL para cada achado, para copiar ou aplicar",
+        "3": "“Consultas lentas”: tempo médio, máximo e total por instrução"
+      },
+      "tips": {
+        "1": "Leia o SQL sugerido antes de clicar em “Aplicar correção”; ele roda no banco de dados do projeto.",
+        "2": "Atualize depois de uma mudança de schema para ver os achados atualizados.",
+        "3": "Recomendações verifica bancos relacionais; projetos de documentos não mostram achados."
+      },
+      "details": {
+        "1": "Recomendações lê o catálogo do banco de dados e aponta problemas como tabelas sem segurança em nível de linha ou índices ausentes. A varredura só lê; nunca altera nada.",
+        "2": "“Aplicar correção” pede confirmação e então executa a instrução de correção no banco de dados do projeto. A lista de consultas lentas ajuda a achar instruções que merecem um índice ou uma reescrita."
+      }
+    },
+    "projectStorage": {
+      "title": "Armazenamento",
+      "summary": "Armazene e sirva arquivos deste projeto em buckets, com regras de acesso e limites de upload.",
+      "items": {
+        "1": "Buckets com acesso, limites de upload, número de objetos e tamanho",
+        "2": "“Novo bucket”: público ou privado, com regra de acesso para buckets privados",
+        "3": "Um navegador de arquivos para enviar arquivos e pastas, pré-visualizar, copiar links e baixar",
+        "4": "Configurações do bucket: controle de acesso, limites de upload e exclusão"
+      },
+      "tips": {
+        "1": "Buckets privados com “Somente o proprietário” são o padrão mais seguro para arquivos de usuários.",
+        "2": "Defina um tamanho máximo e os tipos de arquivo permitidos para recusar uploads indesejados.",
+        "3": "Um bucket público permite que qualquer pessoa com a URL de um arquivo leia todos os arquivos dele."
+      },
+      "details": {
+        "1": "O Armazenamento guarda arquivos como imagens, documentos e exportações. Os apps enviam e leem esses arquivos pela API; esta página permite gerenciá-los manualmente.",
+        "2": "Tornar um bucket público e excluí-lo pedem confirmação. A exclusão remove todos os arquivos do bucket e não pode ser desfeita.",
+        "3": "Uploads maiores que o limite do bucket são recusados. Se o nome do arquivo já existe, você escolhe renomear, pular ou substituir."
+      }
+    },
+    "projectAuth": {
+      "title": "Autenticação",
+      "summary": "Os usuários do seu app e como eles entram: provedores, políticas, sessões e e-mails.",
+      "items": {
+        "1": "“Usuários”: adicionar, editar, redefinir senhas e excluir",
+        "2": "“Sessões” e “MFA”: revogar sessões e redefinir segundos fatores",
+        "3": "“Políticas”: proteção contra força bruta, tokens de atualização e regras de senha",
+        "4": "“Configurações”: autocadastro, login anônimo, verificação de e-mail, passkeys e proteção contra bots",
+        "5": "“Provedores”: Google, Microsoft, Apple, GitHub e outros, com URLs de redirecionamento",
+        "6": "“E-mail”: o provedor de envio e os modelos de e-mail"
+      },
+      "tips": {
+        "1": "Adicione em “URLs de redirecionamento” todo endereço para o qual seu app volta após o login.",
+        "2": "Copie a URL de callback mostrada para um provedor no console desse provedor.",
+        "3": "Clique em “Salvar configurações” depois de alterar algo na aba “Configurações”."
+      },
+      "details": {
+        "1": "Esta página gerencia as pessoas que entram no app que você constrói sobre este projeto, não os membros da sua equipe no basefyio.",
+        "2": "As alterações valem no serviço de login em produção. Excluir um usuário ou redefinir o MFA dele tem efeito imediato; o usuário redefinido precisa cadastrar um segundo fator de novo.",
+        "3": "Os endpoints de cadastro e login aparecem no topo, para que o desenvolvedor conecte um cliente rapidamente."
+      }
+    },
+    "projectApi": {
+      "title": "API REST",
+      "summary": "Uma referência dos endpoints REST deste projeto, com requisições prontas para copiar para cada tabela.",
+      "items": {
+        "1": "Um seletor de tabela e a URL base",
+        "2": "Exemplos de leitura, inserção, atualização e exclusão para a tabela escolhida",
+        "3": "Comandos fetch e curl copiáveis",
+        "4": "Uma referência de filtros: comparações, paginação, ordenação e seleção de colunas"
+      },
+      "tips": {
+        "1": "Use a chave anon no código do navegador; a chave service ignora a segurança em nível de linha.",
+        "2": "Atualizar e excluir exigem pelo menos um filtro, para que uma requisição não altere uma tabela inteira por acidente."
+      },
+      "details": {
+        "1": "O explorador é documentação gerada a partir do seu próprio schema. Ele não envia requisições; copie um comando e execute no seu código ou terminal.",
+        "2": "Os exemplos que gravam dados usam a chave service para funcionar de imediato. Em apps cliente, troque-a pela chave anon e um usuário conectado para que suas políticas valham."
+      }
+    },
+    "projectRealtime": {
+      "title": "Tempo real",
+      "summary": "Transmita inserções, atualizações e exclusões aos clientes inscritos e acompanhe os eventos ao vivo.",
+      "items": {
+        "1": "Chaves por tabela, além de “Ativar tudo” e “Desativar tudo”",
+        "2": "Regras de acesso para canais de broadcast",
+        "3": "Origem dos eventos: a API ou o log do banco de dados",
+        "4": "Um inspetor de eventos ao vivo com pausa e retomada",
+        "5": "Os limites que se aplicam a este projeto"
+      },
+      "tips": {
+        "1": "Ative a segurança em nível de linha antes de ativar o tempo real em uma tabela com dados privados.",
+        "2": "Com a API como origem dos eventos, SQL bruto só é transmitido quando um único INSERT, UPDATE ou DELETE termina em RETURNING, e escritas de fora da plataforma não são transmitidas; a origem pelo log do banco de dados as inclui.",
+        "3": "Trate os eventos de forma idempotente: a entrega é por melhor esforço."
+      },
+      "details": {
+        "1": "O Tempo real permite que apps reajam a mudanças nos dados sem ficar consultando. Os clientes se inscrevem em uma tabela e recebem cada mudança na hora.",
+        "2": "Ativar uma tabela começa a transmitir imediatamente. Sem segurança em nível de linha, as linhas completas vão para todos que têm uma chave de API do projeto, e a página avisa sobre isso."
+      }
+    },
+    "projectConnect": {
+      "title": "Conexão",
+      "summary": "Tudo o que um app ou uma ferramenta de banco de dados precisa para se conectar a este projeto.",
+      "items": {
+        "1": "Variáveis de ambiente em ENV ou JSON, com trechos por framework",
+        "2": "Um prompt de IA para conexão rápida, com os segredos como espaços reservados",
+        "3": "Dados de conexão pooler e direta para ferramentas de banco de dados",
+        "4": "“Redefinir senha do banco de dados”",
+        "5": "Uma role somente leitura para ferramentas de BI e roles extras de banco de dados"
+      },
+      "tips": {
+        "1": "Use DATABASE_URL (pooled) no app e DIRECT_URL para migrations.",
+        "2": "Redefinir a senha do banco de dados quebra os apps que ainda usam a antiga.",
+        "3": "A role somente leitura pode ler todas as linhas, inclusive as protegidas por segurança em nível de linha."
+      },
+      "details": {
+        "1": "Conexão reúne em um só lugar as URLs, chaves e credenciais do projeto. Copie-as para o seu app, um ORM ou ferramentas como psql, DBeaver ou TablePlus.",
+        "2": "A senha do banco de dados fica oculta, a menos que você tenha permissão para vê-la."
+      }
+    },
+    "projectBackup": {
+      "title": "Backup e exportação",
+      "summary": "Confira os backups, restaure um anterior e baixe uma cópia completa do projeto.",
+      "items": {
+        "1": "Restaurar um backup noturno, ou um momento exato quando a plataforma oferece",
+        "2": "Saúde dos backups, com um teste de restauração que você pode rodar agora",
+        "3": "Exportação: banco de dados, usuários auth, arquivos do Armazenamento e configuração do projeto em um único arquivo",
+        "4": "Backups na nuvem para baixar, excluir ou restaurar"
+      },
+      "tips": {
+        "1": "Uma cópia do banco atual é salva antes que uma restauração o sobrescreva.",
+        "2": "Restaure como um novo projeto para inspecionar dados antigos sem tocar no projeto em produção.",
+        "3": "Rode “Verificar agora” após grandes mudanças para confirmar que o backup mais recente restaura."
+      },
+      "details": {
+        "1": "Esta página protege o projeto contra erros e perda de dados. O banco de dados tem backup toda noite, e você pode restaurar um desses backups pela lista. A recuperação para um momento exato só é oferecida em plataformas que mantêm um registro contínuo de alterações.",
+        "2": "“Verificar agora” restaura o backup mais recente em um banco descartável, compara as tabelas e apaga a cópia; seu projeto não é tocado.",
+        "3": "Restaurar sobre o projeto atual pede o nome do projeto. Restaurar como um novo projeto conta no limite de projetos do seu plano."
+      }
+    },
+    "projectBranches": {
+      "title": "Branches",
+      "summary": "Branches de preview: cópias separadas deste projeto para testar mudanças com segurança.",
+      "items": {
+        "1": "“Nova branch”: copie só o schema, ou o schema e os dados",
+        "2": "Uma lista de branches com o status de cada uma",
+        "3": "Compare, redefina ou exclua uma branch"
+      },
+      "tips": {
+        "1": "Usuários da Autenticação, arquivos do Armazenamento, fluxos e configurações de Tempo real não são copiados.",
+        "2": "Redefinir ou excluir uma branch a move para a lixeira por 24 horas.",
+        "3": "Branches estão disponíveis para projetos PostgreSQL e têm um só nível."
+      },
+      "details": {
+        "1": "Uma branch é um projeto separado, com banco de dados, login e chaves de API próprios, criado a partir deste. O projeto principal nunca é tocado.",
+        "2": "Use uma branch para testar uma migration ou um recurso novo com dados realistas e depois aplique a mesma mudança no principal quando funcionar."
+      }
+    },
+    "projectIntegrations": {
+      "title": "Integrações",
+      "summary": "Vincule este projeto a um repositório do GitHub, a um projeto do Vercel ou a um projeto do Buildfyio.",
+      "items": {
+        "1": "GitHub: conecte um repositório e uma branch",
+        "2": "Vercel: conecte um projeto e veja os deploys",
+        "3": "Buildfyio: escolha um workspace e um projeto",
+        "4": "“Sincronizar variáveis”: envie a URL do projeto, as chaves e as URLs do banco de dados para o serviço vinculado"
+      },
+      "tips": {
+        "1": "As conexões da equipe são criadas uma vez em “Equipe > Integrações”; os projetos as reutilizam.",
+        "2": "Valores sensíveis são guardados como variáveis criptografadas no serviço vinculado."
+      },
+      "details": {
+        "1": "As integrações evitam copiar chaves à mão. Depois que um serviço é vinculado, “Sincronizar variáveis” grava no ambiente dele os valores de que seu app precisa.",
+        "2": "Se a conexão da equipe estiver ausente ou expirada, o cartão leva às configurações da equipe, onde ela é criada."
+      }
+    },
+    "projectFlows": {
+      "title": "Fluxos",
+      "summary": "Automatize tarefas com um gatilho e uma lista de ações executadas em ordem.",
+      "items": {
+        "1": "“Novo fluxo”: um nome, um gatilho e uma ou mais ações",
+        "2": "Gatilhos: manual, um webhook assinado ou um agendamento em UTC",
+        "3": "Ações: gravar uma linha de log, enviar uma requisição HTTP ou executar uma consulta SQL somente leitura",
+        "4": "“Executar”, “Executar com entrada”, ativar ou desativar e execuções recentes com detalhes das etapas"
+      },
+      "tips": {
+        "1": "Guarde o segredo do webhook quando ele for mostrado; é mostrado só uma vez.",
+        "2": "Use espaços reservados no estilo {inputPlaceholder} para passar valores de entrada às ações."
+      },
+      "details": {
+        "1": "Os Fluxos cuidam de pequenas automações sem fazer deploy de código: chame outro serviço em um agendamento ou reaja a um webhook.",
+        "2": "Cada execução é registrada com as etapas, para você ver qual ação falhou e por quê. Rotacionar o segredo do webhook faz falhar quem usa o segredo antigo."
+      }
+    },
+    "projectFunctions": {
+      "title": "Funções",
+      "summary": "TypeScript no servidor que roda sob demanda no endereço do próprio projeto.",
+      "items": {
+        "1": "Uma lista de funções com status, acesso e versão ativa",
+        "2": "Nova função a partir de um modelo, publicada como primeira versão",
+        "3": "Crie no editor ou faça deploy pela CLI"
+      },
+      "tips": {
+        "1": "O nome da função faz parte do endereço dela e não pode ser alterado depois.",
+        "2": "Comece com um modelo, como um webhook de pagamento ou uma limpeza agendada.",
+        "3": "Se Funções estiver desativado no projeto, ative-o em “Configurações”."
+      },
+      "details": {
+        "1": "Funções executa seu próprio código de backend ao lado do projeto: webhooks, integrações com outros serviços, tarefas agendadas e lógica que não deve rodar no navegador.",
+        "2": "Criar uma função faz o deploy do modelo escolhido na hora, então ela pode ser chamada no endereço assim que o deploy terminar. Abra uma função para editar o código, testar e ler os logs."
+      }
+    },
+    "projectFunction": {
+      "title": "Função",
+      "summary": "Edite, faça deploy, teste e observe uma função.",
+      "items": {
+        "1": "“Visão geral”: endereço, quem pode chamá-la, deploy e uso",
+        "2": "“Código”: edite arquivos e faça deploy de uma nova versão",
+        "3": "“Teste”: envie uma requisição real para o endereço em produção",
+        "4": "“Invocações”, “Logs” e “Métricas”",
+        "5": "“Versões”, “Agendamentos”, “Gatilhos” e “Secrets”"
+      },
+      "tips": {
+        "1": "Uma requisição de teste é uma chamada real e conta como invocação.",
+        "2": "Volte a uma versão anterior em “Versões” se um deploy der problema.",
+        "3": "Guarde as chaves de API em “Secrets”, nunca no código."
+      },
+      "details": {
+        "1": "Esta página cobre todo o ciclo de vida de uma função. “Fazer deploy” compila o código e, se você deixar a opção marcada, o torna a versão ativa quando o build termina com sucesso.",
+        "2": "O acesso define quem pode chamá-la: requisições com uma chave do projeto, usuários conectados ou qualquer pessoa. Enquanto a função está desativada, toda chamada é recusada.",
+        "3": "Excluir uma função pede o nome dela e remove todas as versões e o histórico."
+      }
+    },
+    "projectEmbeddings": {
+      "title": "IA / Embeddings",
+      "summary": "Busca vetorial no banco de dados do projeto para busca semântica, RAG e outros recursos de IA.",
+      "items": {
+        "1": "Ative a busca vetorial no projeto",
+        "2": "Provedor de embeddings, modelo e chave de API",
+        "3": "Uma referência de API para armazenar e buscar embeddings",
+        "4": "Um início rápido e uma explicação de para onde vão seus dados"
+      },
+      "tips": {
+        "1": "Sua própria chave de provedor funciona em todos os planos.",
+        "2": "Ao trocar de modelo, há a opção de gerar de novo os embeddings dos vetores já armazenados."
+      },
+      "details": {
+        "1": "Ativar a busca vetorial prepara o banco de dados para armazenar embeddings e buscá-los por significado. Desativá-la rejeita novas requisições, mas mantém os embeddings armazenados.",
+        "2": "Os apps enviam texto aos endpoints de embeddings; o provedor escolhido o transforma em vetores armazenados no banco de dados do projeto."
+      }
+    },
+    "projectLogs": {
+      "title": "Logs do projeto",
+      "summary": "Uma linha do tempo das ações neste projeto: edições, SQL, importações, configurações de auth e mais.",
+      "items": {
+        "1": "Uma lista de atividades que se atualiza ao vivo",
+        "2": "Busca, filtro por tipo de evento e intervalo de datas",
+        "3": "“Exportar CSV”"
+      },
+      "tips": {
+        "1": "Filtre por tipo para responder rápido a “quem alterou esta tabela?”.",
+        "2": "Uma exportação traz até 500 eventos por requisição; restrinja as datas para obter mais."
+      },
+      "details": {
+        "1": "Os logs do projeto registram o que pessoas e ferramentas fizeram nele, para a equipe rastrear uma mudança até o autor e o momento.",
+        "2": "A lista é somente leitura. Eventos novos aparecem no topo enquanto você está na primeira página."
+      }
+    },
+    "projectSettings": {
+      "title": "Configurações do projeto",
+      "summary": "O nome, o acesso a dados, as regras de rede, os domínios e o ciclo de vida deste projeto.",
+      "items": {
+        "1": "“Geral”: nome, descrição, pasta e tags",
+        "2": "“Acesso a dados”: a Data API e os padrões para novas tabelas",
+        "3": "Acesso de rede, TLS do banco de dados e domínios personalizados",
+        "4": "Funções ligadas ou desligadas e o provedor do assistente de IA",
+        "5": "“Inatividade”: pausar o projeto quando ocioso",
+        "6": "“Zona de perigo”: desativar ou excluir o projeto"
+      },
+      "tips": {
+        "1": "Desligar a Data API faz os apps receberem 403 até ela ser ligada de novo.",
+        "2": "Os padrões de acesso a dados valem para tabelas criadas a partir de agora.",
+        "3": "Um projeto pausado mantém os dados e acorda com um clique."
+      },
+      "details": {
+        "1": "As configurações reúnem as escolhas que afetam o projeto inteiro. A maioria vale assim que você salva.",
+        "2": "Desativar libera uma vaga do plano e não exclui nada. Excluir move o projeto para a lixeira, de onde é removido de vez após o período de retenção."
+      }
+    },
+    "team": {
+      "title": "Membros e funções",
+      "summary": "Quem está na sua equipe, o que cada função pode fazer e as conexões que a equipe compartilha.",
+      "items": {
+        "1": "Membros com suas funções e convites aguardando resposta",
+        "2": "Convide um membro por e-mail, até o limite do seu plano",
+        "3": "Permissões por função para proprietários, admins e membros",
+        "4": "Integrações da equipe: GitHub, Vercel e Buildfyio",
+        "5": "Renomeie a equipe, saia dela ou exclua-a"
+      },
+      "tips": {
+        "1": "Ao transferir a propriedade, você passa a ser um membro comum.",
+        "2": "Uma equipe só pode ser excluída quando não tem projetos.",
+        "3": "Conecte o GitHub ou o Vercel aqui uma vez; todos os projetos podem usar."
+      },
+      "details": {
+        "1": "Esta página define quem pode trabalhar nos seus projetos e o que pode mudar. O proprietário define em “Permissões por função” o que admins e membros podem fazer.",
+        "2": "Os convites são enviados por e-mail e valem por tempo limitado; você pode enviar um lembrete ou cancelar. Remover um membro encerra o acesso dele aos projetos da equipe."
+      }
+    },
+    "usage": {
+      "title": "Uso",
+      "summary": "Quanto dos limites do seu plano a equipe está usando agora.",
+      "items": {
+        "1": "Projetos, membros da equipe, armazenamento e tamanho do banco de dados",
+        "2": "Requisições de API e banda neste mês",
+        "3": "Usuários ativos por mês",
+        "4": "Uso de Funções"
+      },
+      "tips": {
+        "1": "O tamanho do banco de dados é medido a cada hora e o armazenamento de arquivos a cada 6 horas.",
+        "2": "Os tamanhos usam unidades binárias: 1 GB são 1.073.741.824 bytes.",
+        "3": "Suba de plano por esta página quando um medidor se aproximar do limite."
+      },
+      "details": {
+        "1": "Uso mostra cada limite do plano ao lado do valor atual, para você ver um limite chegando antes que ele bloqueie algo.",
+        "2": "Cada medidor informa se ultrapassar o limite apenas avisa ou se o limite é aplicado. Requisições, banda e usuários ativos por mês são atualizados continuamente."
+      }
+    },
+    "billing": {
+      "title": "Faturamento",
+      "summary": "Sua assinatura, formas de pagamento, dados de cobrança e faturas.",
+      "items": {
+        "1": "Plano atual, com opção de cancelar ou retomar",
+        "2": "Formas de pagamento: adicione um cartão e escolha o padrão",
+        "3": "Dados de cobrança para as faturas, incluindo o número de identificação fiscal",
+        "4": "Planos disponíveis e upgrades",
+        "5": "Faturas para pagar, baixar ou consultar"
+      },
+      "tips": {
+        "1": "Um upgrade mostra o valor proporcional a pagar hoje antes de você confirmar.",
+        "2": "Estudantes e professores podem solicitar o desconto educacional.",
+        "3": "Só o proprietário da equipe pode alterar as configurações de pagamento ou cobrança."
+      },
+      "details": {
+        "1": "Em Faturamento, o proprietário da equipe gerencia o que a equipe paga. Os outros membros podem ver, mas não alterar.",
+        "2": "Antes de um upgrade você vê o valor a pagar hoje. Mudar para o plano Free guia você pelas etapas primeiro e não exclui nada por você.",
+        "3": "Se um pagamento falhar, uma faixa mostra o status das novas tentativas e um botão “Pagar agora”."
+      }
+    },
+    "orgNew": {
+      "title": "Nova organização",
+      "summary": "Crie um espaço separado, com projetos, membros, funções e plano próprios.",
+      "items": {
+        "1": "Nome: de 2 a 60 caracteres",
+        "2": "Tipo: empresa, startup, agência, educação e outros",
+        "3": "Plano: Free ou um plano pago pelo checkout"
+      },
+      "tips": {
+        "1": "Você pode renomear a organização depois; o endereço nunca muda.",
+        "2": "O tipo é só um rótulo e não bloqueia nada."
+      },
+      "details": {
+        "1": "Uma organização mantém projetos, pessoas e cobrança separados do seu outro trabalho, por exemplo uma por cliente ou empresa.",
+        "2": "Um plano pago vale quando o pagamento no checkout é aprovado; o plano Free cria a organização na hora."
+      }
+    },
+    "org": {
+      "title": "Organização",
+      "summary": "Um resumo desta organização: projetos, membros, convites pendentes e plano.",
+      "items": {
+        "1": "Cartões de projetos, membros, convites pendentes e plano",
+        "2": "Abas “Projetos”, “Membros”, “Faturamento” e “Configurações”",
+        "3": "Atalhos para abrir projetos e convidar um membro"
+      },
+      "tips": {
+        "1": "Abrir uma organização a torna a ativa no painel.",
+        "2": "Cada cartão leva à página com os detalhes."
+      },
+      "details": {
+        "1": "A visão geral da organização é o ponto de partida de tudo o que pertence a uma organização.",
+        "2": "Ela só lê dados; as abas acima levam às páginas onde você faz alterações."
+      }
+    },
+    "orgProjects": {
+      "title": "Projetos da organização",
+      "summary": "Todos os projetos desta organização, com status e tipo de banco de dados.",
+      "items": {
+        "1": "Nome e endereço do projeto",
+        "2": "Status de cada projeto",
+        "3": "Tipo de banco de dados e data de criação"
+      },
+      "tips": {
+        "1": "Selecione um projeto para abri-lo.",
+        "2": "Use a página “Projetos” para pastas, tags e ações em massa."
+      },
+      "details": {
+        "1": "Esta tabela é um inventário rápido dos projetos da organização. É somente leitura.",
+        "2": "Criar, mover e excluir projetos é feito na página “Projetos” e nas configurações de cada projeto."
+      }
+    },
+    "orgSettings": {
+      "title": "Configurações da organização",
+      "summary": "O perfil, o endereço permanente e a exclusão desta organização.",
+      "items": {
+        "1": "Perfil: nome, tipo, descrição, site e logotipo",
+        "2": "O endereço permanente, com botão de copiar",
+        "3": "“Excluir organização”, para o proprietário"
+      },
+      "tips": {
+        "1": "Só um proprietário ou admin pode alterar o perfil.",
+        "2": "Mova ou exclua todos os projetos antes de excluir a organização."
+      },
+      "details": {
+        "1": "As configurações descrevem a organização para os membros. O endereço continua o mesmo quando o nome muda, então os links seguem funcionando.",
+        "2": "Excluir uma organização remove o acesso de todos e não pode ser desfeito. Uma organização pessoal não pode ser excluída."
+      }
+    },
+    "account": {
+      "title": "Conta",
+      "summary": "Seus dados pessoais, notificações, senha e sessões.",
+      "items": {
+        "1": "Informações da conta: foto, nome e e-mail",
+        "2": "Notificações por e-mail: e-mails de login, convites e novidades do produto",
+        "3": "Notificações do navegador para alertas de segurança",
+        "4": "Tours guiados: iniciar automaticamente ou mostrar de novo",
+        "5": "Senha e sessões"
+      },
+      "tips": {
+        "1": "Escolha “Só dispositivo ou navegador novo” nos e-mails de login para se manter informado sem excesso.",
+        "2": "“Sair de todos os dispositivos” encerra todas as sessões, inclusive a da CLI.",
+        "3": "Se você entra com um provedor externo, gerencie a senha por lá."
+      },
+      "details": {
+        "1": "As configurações da conta são suas, não de uma equipe: acompanham você em todas as equipes e projetos.",
+        "2": "Alterar a senha desconecta seus outros dispositivos. Sair de todos os dispositivos também encerra a sessão desta aba."
+      }
+    },
+    "apiTokens": {
+      "title": "Tokens de API",
+      "summary": "Tokens com escopo que permitem a seus agentes e scripts operar sua conta e projetos pela API.",
+      "items": {
+        "1": "Seus tokens com permissões, último uso e validade",
+        "2": "“Criar token”",
+        "3": "Edite, rotacione o segredo ou revogue um token",
+        "4": "Filtros de tokens ativos e revogados ou expirados"
+      },
+      "tips": {
+        "1": "O segredo de um token é mostrado só uma vez; guarde-o na hora.",
+        "2": "Dê a cada agente o próprio token, só com as permissões necessárias.",
+        "3": "A revogação é permanente e interrompe na hora todo agente que usa o token."
+      },
+      "details": {
+        "1": "Tokens de API agem em seu nome, então trate-os como senhas. Cada token é limitado aos escopos que você escolher e, opcionalmente, a uma organização.",
+        "2": "Rotacionar um segredo o substitui, e o antigo para de funcionar na hora. Defina uma data de validade para tokens necessários só por um tempo."
+      }
+    },
+    "apiTokenEdit": {
+      "title": "Token de API",
+      "summary": "Escolha o nome, as organizações, as permissões e a validade de um token.",
+      "items": {
+        "1": "Nome do token",
+        "2": "Organização: uma ou todas as suas",
+        "3": "Permissões, com uma predefinição MCP somente leitura",
+        "4": "Data de validade opcional"
+      },
+      "tips": {
+        "1": "Deixe a validade em branco só para tokens que você mesmo vai rotacionar.",
+        "2": "Editar um token mantém o segredo."
+      },
+      "details": {
+        "1": "Um token só pode fazer o que os escopos permitem. Escolha o menor conjunto que resolve.",
+        "2": "Depois de criar um token, o segredo é mostrado uma vez. Copie-o para o agente ou script antes de sair da página."
+      }
+    },
+    "mcp": {
+      "title": "MCP",
+      "summary": "Conecte um agente de IA como Claude Code ou Cursor aos seus projetos do basefyio.",
+      "items": {
+        "1": "Etapa 1: crie um token de agente, somente leitura ou leitura e escrita",
+        "2": "Etapa 2: copie um prompt para colar no seu agente",
+        "3": "Configuração pronta para .env, Claude Code e outros clientes"
+      },
+      "tips": {
+        "1": "Comece com um token somente leitura; ele não altera nada.",
+        "2": "Salve o token como BASEFYIO_MCP_TOKEN; ele é mostrado só uma vez.",
+        "3": "Gerencie ou revogue o token depois em “Tokens de API”."
+      },
+      "details": {
+        "1": "MCP é um padrão para agentes de IA usarem ferramentas. Com um token desta página, seu agente pode ler seus projetos e, com acesso de leitura e escrita, também alterar dados e executar SQL que grava.",
+        "2": "O agente age com as permissões do token. Revogue o token em “Tokens de API” para cortar o acesso na hora."
+      }
+    },
+    "feedbacks": {
+      "title": "Seus feedbacks",
+      "summary": "Os problemas e ideias que você enviou, o status e a conversa com os desenvolvedores.",
+      "items": {
+        "1": "Seus feedbacks com o status de cada um",
+        "2": "Busca e filtros por status",
+        "3": "A ação do desenvolvedor em cada item",
+        "4": "Comentários, com capturas de tela coladas",
+        "5": "Edite ou exclua seus próprios itens"
+      },
+      "tips": {
+        "1": "Envie um novo feedback pelo botão “Feedback” no cabeçalho.",
+        "2": "Responda nos comentários se uma correção não resolver seu problema."
+      },
+      "details": {
+        "1": "Cada problema ou ideia que você relata é acompanhado aqui, de “Aberto” passando por “Em andamento” até “Concluído” ou “Fechado”.",
+        "2": "Os comentários chegam aos desenvolvedores que trabalham no item. Abra a linha de ação do desenvolvedor para ver o histórico completo."
+      }
+    },
+    "fallback": {
+      "title": "Esta página",
+      "summary": "As ferramentas desta parte do basefyio. Pergunte ao assistente abaixo sobre qualquer coisa que você vir aqui.",
+      "items": {
+        "1": "O conteúdo principal da página, no centro da tela",
+        "2": "Navegação para páginas relacionadas na barra lateral esquerda",
+        "3": "O assistente de IA neste painel, ciente da página em que você está"
+      },
+      "tips": {
+        "1": "Peça ao assistente para explicar uma configuração antes de alterá-la.",
+        "2": "Alterações feitas nas páginas do painel valem para seus projetos em produção."
+      },
+      "details": {
+        "1": "Esta página ainda não tem um guia escrito. O assistente abaixo pode explicar o que você vê e sugerir próximos passos.",
+        "2": "Se algo aqui não estiver claro, envie um feedback pelo cabeçalho e a equipe melhora a página."
+      }
+    }
+  }
+}

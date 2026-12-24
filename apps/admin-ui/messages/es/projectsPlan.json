@@ -1,0 +1,22 @@
+{
+  "region": "Región",
+  "regionDefault": "Predeterminada",
+  "compute": "Cómputo",
+  "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB de RAM, reservados para este proyecto",
+  "sharedCompute": "Tu base de datos se ejecuta en un servidor de base de datos SQL compartido con otros proyectos: recibe una parte de la CPU y la memoria del servidor, sin CPU ni RAM reservadas.",
+  "databaseSize": "Tamaño de la base de datos",
+  "databaseLimit": "Tamaño de la base de datos: se mide cada hora. Cuando el límite empiece a aplicarse, se rechazan las escrituras que añadan datos por encima del límite más un margen de gracia del 10 %; leer y eliminar siempre funcionan. No puedes cambiar a un plan en el que no quepa.",
+  "fileStorage": "Almacenamiento de archivos",
+  "fileLimit": "Almacenamiento de archivos: se rechazan las subidas que superen el límite hasta que elimines archivos o mejores tu plan.",
+  "storageBilling": "El almacenamiento no se factura por GB ni por MB: lo cubre el precio mensual fijo del plan, hasta los límites del plan.",
+  "pricing": "Precios y límites",
+  "summary": {
+    "title": "Qué incluye",
+    "titleOnPlan": "Qué incluye el plan {plan}",
+    "limit": "{size} en toda la organización",
+    "unlimited": "Ilimitado en toda la organización",
+    "limitUnknown": "Consulta el límite de tu plan en Facturación",
+    "billing": "Facturación",
+    "atLimit": "Al llegar al límite"
+  }
+}

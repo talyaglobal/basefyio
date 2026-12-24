@@ -1,0 +1,70 @@
+{
+  "title": "Laporan Email",
+  "intro": "Atur ringkasan email otomatis yang dikirim ke {email}",
+  "content": {
+    "saved": "Isi laporan disimpan",
+    "title": "Isi Laporan",
+    "newUsers": {
+      "label": "Pengguna Baru",
+      "description": "Pendaftaran pengguna dalam periode ini"
+    },
+    "newProjects": {
+      "label": "Proyek Baru",
+      "description": "Proyek yang dibuat dalam periode ini"
+    },
+    "deletedProjects": {
+      "label": "Proyek Dihapus",
+      "description": "Proyek yang dihapus dalam periode ini"
+    },
+    "newTeams": {
+      "label": "Organisasi Baru",
+      "description": "Organisasi yang dibuat dalam periode ini"
+    },
+    "deletedTeams": {
+      "label": "Organisasi Dihapus",
+      "description": "Organisasi yang dihapus dalam periode ini"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Ringkasan Google Search Console"
+    },
+    "analytics": {
+      "label": "Analitik",
+      "description": "Ringkasan Google Analytics (GA4)"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Ikhtisar pendapatan, langganan, dan penagihan"
+    }
+  },
+  "updateFailed": "Gagal memperbarui",
+  "schedule": {
+    "title": "Jadwal",
+    "hint": "Perubahan disimpan begitu Anda mencentang kotaknya. Laporan dikirim ke alamat yang diatur di {variable} pada server.",
+    "none": "Tidak ada jadwal yang aktif. Aktifkan setidaknya satu untuk menerima laporan.",
+    "daily": {
+      "label": "Harian",
+      "description": "Setiap hari pukul {time}",
+      "enabled": "Laporan harian diaktifkan",
+      "disabled": "Laporan harian dinonaktifkan"
+    },
+    "weekly": {
+      "label": "Mingguan",
+      "description": "Setiap Jumat pukul {time}",
+      "enabled": "Laporan mingguan diaktifkan",
+      "disabled": "Laporan mingguan dinonaktifkan"
+    },
+    "monthly": {
+      "label": "Bulanan",
+      "description": "Hari terakhir setiap bulan pukul {time}",
+      "enabled": "Laporan bulanan diaktifkan",
+      "disabled": "Laporan bulanan dinonaktifkan"
+    },
+    "yearly": {
+      "label": "Tahunan",
+      "description": "31 Desember pukul {time}",
+      "enabled": "Laporan tahunan diaktifkan",
+      "disabled": "Laporan tahunan dinonaktifkan"
+    }
+  }
+}

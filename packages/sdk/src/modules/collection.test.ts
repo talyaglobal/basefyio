@@ -409,3 +409,25 @@ describe('bf.tables (PostgreSQL)', () => {
     expect((bf().tables as any).then).toBeUndefined();
   });
 });
+
+describe('record ids', () => {
+  it('encodes an id, so it cannot reach another address', async () => {
+    await bf().collection('users').deleteById('../orders/7?x=1');
+    expect(new URL(urls[0]).pathname).toBe('/api/rest/v1/collections/users/..%2Forders%2F7%3Fx%3D1');
+  });
+
+  it.each(['', '.', '..', undefined])('refuses %j without a request', async (id) => {
+    const users = bf().collection('users');
+    for (const run of [
+      () => users.findById(id as string),
+      () => users.updateById(id as string, {}),
+      () => users.replaceById(id as string, {}),
+      () => users.deleteById(id as string),
+    ]) {
+      const { data, error } = await run();
+      expect(data).toBeNull();
+      expect(error).toEqual({ message: 'A record id is required', status: 400 });
+    }
+    expect(urls).toEqual([]);
+  });
+});

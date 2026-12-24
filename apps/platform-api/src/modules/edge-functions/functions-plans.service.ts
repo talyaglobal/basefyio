@@ -15,6 +15,7 @@ import { functionsAccess } from './edge-functions-access';
 import { FunctionLimits, isFreeTier, limitsForPlan } from './function-limits';
 import { FunctionUsageService } from './function-usage.service';
 import { auditFunctions } from './functions-audit';
+import { coded } from '../../common/errors/coded';
 
 export const FUNCTIONS_FREE_PROJECT_LIMIT_CODE = 'FUNCTIONS_FREE_PROJECT_LIMIT';
 /** Default of EDGE_FREE_PROJECTS_PER_ACCOUNT. */
@@ -165,6 +166,7 @@ export class FunctionsPlansService {
             statusCode: 403,
             code: FUNCTIONS_FREE_PROJECT_LIMIT_CODE,
             message: `On the Free plan, Functions can be on in ${cap} project${cap === 1 ? '' : 's'} per account. Turn it off in another project or upgrade the plan.`,
+            details: { count: cap },
           });
         }
       }
@@ -193,9 +195,9 @@ export class FunctionsPlansService {
    */
   async teamUsage(teamId: string, userId: string | undefined) {
     await this.gates.assertPlatformOpen();
-    if (!userId) throw new ForbiddenException('A signed-in team member is required.');
+    if (!userId) throw new ForbiddenException(coded('FUNCTION_MEMBER_REQUIRED', 'A signed-in team member is required.'));
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     const plan = await this.teamPlan(teamId);
     const limits = limitsForPlan(plan.name, plan.features);
     const projects = (await this.prisma.project.findMany({

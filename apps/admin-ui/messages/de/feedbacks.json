@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Feedback",
+    "totalRoot": "{count, plural, one {{count} Feedback insgesamt} other {{count} Feedbacks insgesamt}}",
+    "totalOwn": "Verfolgen Sie alle Ihre Feedbacks und Entwickleraktionen ({count})",
+    "refresh": "Aktualisieren",
+    "search": "Beschreibung, Nutzer, E-Mail durchsuchen...",
+    "empty": "Keine Feedbacks gefunden.",
+    "showMore": "Mehr anzeigen",
+    "showMoreRemaining": "Mehr anzeigen ({count} weitere)",
+    "loadFailed": "Feedbacks konnten nicht geladen werden",
+    "loadMoreFailed": "Weitere Feedbacks konnten nicht geladen werden"
+  },
+  "filter": {
+    "all": "Alle ({count})",
+    "allTypes": "Alle Arten",
+    "issues": "Probleme ({count})",
+    "ideas": "Ideen ({count})",
+    "showDeleted": "Gelöschte zeigen ({count})",
+    "hideDeleted": "Gelöschte ausblenden ({count})",
+    "unread": "{count} ungelesen"
+  },
+  "status": {
+    "OPEN": "Offen",
+    "IN_PROGRESS": "In Arbeit",
+    "AWAITING_REPLY": "Antwort offen",
+    "DONE": "Erledigt",
+    "CLOSED": "Geschlossen"
+  },
+  "type": {
+    "BUG": "Problem",
+    "FEATURE": "Idee",
+    "GENERAL": "Problem"
+  },
+  "typeCounts": {
+    "every": "Probleme und Ideen zählen Feedbacks aller Status.",
+    "one": "{status, select, OPEN {Probleme und Ideen zählen nur Feedbacks mit dem Status Offen.} IN_PROGRESS {Probleme und Ideen zählen nur Feedbacks mit dem Status In Arbeit.} AWAITING_REPLY {Probleme und Ideen zählen nur Feedbacks mit dem Status Antwort offen.} DONE {Probleme und Ideen zählen nur Feedbacks mit dem Status Erledigt.} CLOSED {Probleme und Ideen zählen nur Feedbacks mit dem Status Geschlossen.} other {Probleme und Ideen zählen nur Feedbacks mit dem Status {status}.}}"
+  },
+  "card": {
+    "deleted": "Gelöscht",
+    "title": "Titel",
+    "description": "Beschreibung",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
+    "page": "Seite",
+    "history": "Aktivitätsverlauf öffnen: {title}",
+    "developerAction": "Aktion des Entwicklers:",
+    "statusLabel": "Status: {title}",
+    "close": "Ticket schließen",
+    "markDone": "Erledigen",
+    "edit": "Bearbeiten",
+    "more": "Weitere Aktionen",
+    "moreFor": "Weitere Aktionen: {title}",
+    "delete": "Löschen",
+    "imagePreview": "Vorschau des Bildanhangs öffnen",
+    "updated": "Feedback aktualisiert",
+    "updateFailed": "Aktualisierung fehlgeschlagen",
+    "statusUpdated": "Status aktualisiert",
+    "statusFailed": "Status konnte nicht aktualisiert werden",
+    "deleteTitle": "Feedback löschen",
+    "deleteDescription": "Möchten Sie dieses Feedback wirklich löschen?",
+    "deletedToast": "Feedback gelöscht",
+    "deleteFailed": "Löschen fehlgeschlagen"
+  },
+  "developerState": {
+    "deleted": "Gelöscht",
+    "OPEN": "Wartet auf Prüfung",
+    "IN_PROGRESS": "Der Entwickler arbeitet daran",
+    "AWAITING_REPLY": "Wartet auf Ihre Antwort",
+    "DONE": "Als erledigt markiert",
+    "CLOSED": "Vom Entwickler geschlossen"
+  },
+  "comment": {
+    "heading": "Kommentare",
+    "edited": "bearbeitet",
+    "reply": "Antworten",
+    "replyLabel": "Auf den Kommentar von {author} antworten",
+    "edit": "Bearbeiten",
+    "editLabel": "Kommentar von {author} bearbeiten",
+    "delete": "Löschen",
+    "deleteLabel": "Kommentar von {author} löschen",
+    "replyTo": "<strong>{author}</strong> antworten",
+    "replyingTo": "Antwort an <strong>{author}</strong>",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "placeholder": "Kommentar zu dieser Aufgabe schreiben (Screenshot mit Ctrl+V einfügbar)",
+    "addMedia": "Medien hinzufügen",
+    "submit": "Kommentieren",
+    "filesSelected": "{count, plural, one {{count} Datei ausgewählt} other {{count} Dateien ausgewählt}}",
+    "previewFile": "Dateivorschau",
+    "previewNamed": "Vorschau der Datei {name}",
+    "removeFile": "Datei {name} entfernen",
+    "remove": "Entfernen",
+    "added": "Kommentar hinzugefügt",
+    "addFailed": "Kommentieren fehlgeschlagen",
+    "updated": "Kommentar aktualisiert",
+    "updateFailed": "Kommentar konnte nicht aktualisiert werden",
+    "deleteTitle": "Kommentar löschen",
+    "deleteDescription": "Möchten Sie diesen Kommentar wirklich löschen? Antworten darauf bleiben erhalten.",
+    "deleted": "Kommentar gelöscht",
+    "deleteFailed": "Kommentar konnte nicht gelöscht werden"
+  },
+  "preview": {
+    "title": "Vorschau des Anhangs",
+    "openTab": "In neuem Tab öffnen",
+    "download": "Herunterladen"
+  },
+  "history": {
+    "title": "Aktivitätsverlauf des Feedbacks",
+    "empty": "Noch keine Aktivität.",
+    "unknown": "Unbekannt",
+    "loadFailed": "Aktivitätsverlauf konnte nicht geladen werden"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "Offen",
+      "IN_PROGRESS": "In Arbeit",
+      "AWAITING_REPLY": "Antwort offen",
+      "DONE": "Erledigt",
+      "CLOSED": "Geschlossen"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "Feedback erstellt",
+      "STATUS_CHANGED": "Status geändert",
+      "FEEDBACK_EDITED": "Feedback bearbeitet",
+      "FEEDBACK_DELETED": "Feedback gelöscht",
+      "COMMENT_ADDED": "Kommentar hinzugefügt",
+      "COMMENT_REPLIED": "Auf Kommentar geantwortet",
+      "COMMENT_EDITED": "Kommentar bearbeitet",
+      "COMMENT_DELETED": "Kommentar gelöscht"
+    }
+  }
+}

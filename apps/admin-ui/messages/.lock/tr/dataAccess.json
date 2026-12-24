@@ -1,0 +1,30 @@
+{
+  "autoGrantNewTables.help": [
+    "9bce82a1d71d",
+    "8ccd64f34a7e"
+  ],
+  "autoGrantNewTables.label": [
+    "3dd782ac959e",
+    "d0fb2f125cff"
+  ],
+  "autoGrantNewTables.recommendation": [
+    "acf531967684",
+    "5811ae033439"
+  ],
+  "dataApi.help": [
+    "1b9affd847a3",
+    "6d6fcff4f3fb"
+  ],
+  "dataApi.label": [
+    "60a9b94f2ffc",
+    "c709895e8785"
+  ],
+  "rlsOnNewTables.help": [
+    "f9569c090885",
+    "862f8d4fc91c"
+  ],
+  "rlsOnNewTables.label": [
+    "4de4a512bae3",
+    "ab97ac896083"
+  ]
+}

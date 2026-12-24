@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "방금 전",
+    "minutes": "{count, plural, other {#분 전}}",
+    "hours": "{count, plural, other {#시간 전}}",
+    "days": "{count, plural, other {#일 전}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "프로젝트가 비활성화되었습니다",
+      "body": "다시 활성화하기 전까지 API, 로그인, 스토리지, 실시간 기능이 응답하지 않습니다."
+    },
+    "noImport": {
+      "title": "Supabase에서 가져오기",
+      "body": "Supabase 프로젝트의 테이블, 인증 사용자, 스토리지를 basefyio로 복사해 호스팅 미러를 만듭니다.",
+      "action": "연결 및 가져오기"
+    },
+    "tableFailed": {
+      "title": "‘{table}’ 테이블 가져오기 실패",
+      "body": "Supabase RLS와 service role 접근 권한을 확인하거나, 다시 가져올 때 데이터베이스 비밀번호를 입력해 데이터베이스를 직접 복사하세요.",
+      "action": "다시 가져오기"
+    },
+    "usersSkipped": {
+      "title": "인증 사용자 {count}명을 건너뛰었습니다",
+      "body": "이 프로젝트에 이미 있거나 이메일이 없는 사용자는 건너뜁니다. 자세한 내용은 가져오기 경고를 확인하세요.",
+      "action": "인증 설정"
+    },
+    "warning": {
+      "security": "보안/접근 참고 사항",
+      "performance": "가져오기 성능 참고 사항",
+      "other": "가져오기 참고 사항",
+      "action": "로그 보기"
+    },
+    "github": {
+      "title": "GitHub 연결",
+      "body": "저장소를 연결하면 커밋을 추적하고 연동 페이지에서 배포 워크플로를 사용할 수 있습니다.",
+      "action": "연동"
+    },
+    "vercel": {
+      "title": "Vercel 연결",
+      "body": "프로젝트 옆에서 배포 상태를 확인하고 클릭 한 번으로 Vercel 대시보드를 엽니다.",
+      "action": "연동"
+    }
+  },
+  "tiles": {
+    "lastBackup": "마지막 백업",
+    "checkFailed": "확인할 수 없음",
+    "noBackup": "아직 백업 없음",
+    "lastImport": "마지막 가져오기",
+    "integrations": "연동",
+    "noneLinked": "연결된 항목 없음",
+    "snapshot": "데이터 스냅샷",
+    "snapshotValue": "{tables, plural, other {테이블 #개}} · 약 {rows}행",
+    "snapshotImport": "마지막 가져오기: 테이블 {tables}개 · {rows}행 복사"
+  },
+  "card": {
+    "title": "권장 사항",
+    "count": "{count, plural, other {#건}}",
+    "subtitle": "이 프로젝트를 위한 제안",
+    "noneTitle": "발견된 문제 없음",
+    "noneHint": "데이터를 가져오고 연동을 연결하면 더 자세히 검사합니다. Supabase를 변경한 후 다시 가져오면 이 목록이 새로 고쳐집니다."
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "높음 · 보안",
+      "title": "보안 · 높음"
+    },
+    "PERFORMANCE": {
+      "label": "보통 · 성능",
+      "title": "성능 · 보통"
+    },
+    "DATABASE": {
+      "label": "보통 · 데이터베이스",
+      "title": "데이터베이스 · 보통"
+    },
+    "AUTH": {
+      "label": "낮음 · 인증",
+      "title": "인증 · 낮음"
+    },
+    "INTEGRATIONS": {
+      "label": "낮음 · 연동",
+      "title": "연동 · 낮음"
+    }
+  }
+}

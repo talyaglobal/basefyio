@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {Organisation wählen} other {Team wählen}}",
+    "usage": "{org, select, organization {Die Nutzung wird je Organisation gemessen. Wählen Sie die, deren Nutzung Sie sehen möchten. Das Organisationsmenü in der oberen Leiste folgt Ihrer Wahl.} other {Die Nutzung wird je Team gemessen. Wählen Sie das, dessen Nutzung Sie sehen möchten. Das Teammenü in der oberen Leiste folgt Ihrer Wahl.}}",
+    "billing": "{org, select, organization {Tarife, Karten und Rechnungen werden je Organisation geführt. Wählen Sie die, deren Abrechnung Sie öffnen möchten. Das Organisationsmenü in der oberen Leiste folgt Ihrer Wahl.} other {Tarife, Karten und Rechnungen werden je Team geführt. Wählen Sie das, dessen Abrechnung Sie öffnen möchten. Das Teammenü in der oberen Leiste folgt Ihrer Wahl.}}",
+    "organization": "{org, select, organization {Mitglieder, Rollen und Einstellungen gehören zu einer Organisation. Wählen Sie die, die Sie öffnen möchten. Das Organisationsmenü in der oberen Leiste folgt Ihrer Wahl.} other {Mitglieder, Rollen und Einstellungen gehören zu einem Team. Wählen Sie das, das Sie öffnen möchten. Das Teammenü in der oberen Leiste folgt Ihrer Wahl.}}",
+    "list": "{org, select, organization {Ihre Organisationen} other {Ihre Teams}}",
+    "personal": "Persönlich",
+    "counts": "{projects, plural, one {# Projekt} other {# Projekte}} · {members, plural, one {# Mitglied} other {# Mitglieder}}",
+    "switchFailed": "{org, select, organization {Wechsel zu dieser Organisation nicht möglich} other {Wechsel zu diesem Team nicht möglich}}"
+  },
+  "role": {
+    "OWNER": "Eigentümer",
+    "ADMIN": "Admin",
+    "MEMBER": "Mitglied"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "Unternehmen",
+      "description": "Ein Betrieb mit Team und Kunden"
+    },
+    "STARTUP": {
+      "label": "Startup",
+      "description": "Frühe Phase, hohes Tempo"
+    },
+    "AGENCY": {
+      "label": "Agentur",
+      "description": "Entwickelt für Kunden"
+    },
+    "EDUCATION": {
+      "label": "Bildung",
+      "description": "Eine Schule, ein Kurs, eine Forschungsgruppe"
+    },
+    "NONPROFIT": {
+      "label": "Gemeinnützig",
+      "description": "Ein Anliegen statt eines Produkts"
+    },
+    "OPEN_SOURCE": {
+      "label": "Open Source",
+      "description": "Ein öffentliches Projekt und seine Mitwirkenden"
+    },
+    "OTHER": {
+      "label": "Sonstiges",
+      "description": "Nichts davon"
+    },
+    "PERSONAL": {
+      "label": "Persönlich",
+      "description": "Ihre eigene Organisation, bei der Registrierung angelegt"
+    }
+  },
+  "personalNote": "Persönlich – Ihre eigene Organisation, bei der Registrierung angelegt. Erstellen Sie für ein Unternehmen oder Team eine weitere Organisation."
+}

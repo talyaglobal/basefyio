@@ -16,7 +16,7 @@ import { CompanyBlock } from "@/components/page/company-block";
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
   "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information.";
-const UPDATED = "December 23, 2026";
+const UPDATED = "December 24, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
@@ -73,9 +73,11 @@ export default async function PrivacyPage() {
           <ul>
             <li><strong>Payments:</strong> Stripe, PayPal and payfyio.</li>
             <li><strong>Human verification at sign-up:</strong> Cloudflare Turnstile.</li>
+            <li><strong>Network in front of the website and the dashboard:</strong> Cloudflare.</li>
             <li><strong>Sign-in with a social account:</strong> Google and GitHub, only if you choose them.</li>
             <li><strong>Transactional e-mail:</strong> our mail provider, tsmartSend.</li>
             <li><strong>Hosting:</strong> Hetzner.</li>
+            <li><strong>Database backups:</strong> Cloudflare (R2 storage).</li>
             <li><strong>AI features:</strong> Anthropic, OpenAI and Google (Gemini), only if you use an AI feature that runs on them.</li>
             <li><strong>Website analytics:</strong> Google Analytics and DataFast.</li>
           </ul>
@@ -244,7 +246,7 @@ export default async function PrivacyPage() {
 
           <h2>11. Contact</h2>
           <p>
-            Questions or requests: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            Questions or requests: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
 
           <h2>Marketing communications</h2>
@@ -256,7 +258,7 @@ export default async function PrivacyPage() {
             Talya Smart. We record when you gave that consent, where you gave it and the
             version of this policy in force. We do not sell your data for this purpose. You can
             withdraw consent at any time by using the unsubscribe option in a message or by
-            writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>;
+            writing to <a href="mailto:support@basefyio.com">support@basefyio.com</a>;
             withdrawing consent does not affect the lawfulness of earlier processing, and we
             will keep sending service, security, billing, and account notices, which are not
             marketing.

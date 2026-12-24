@@ -1,0 +1,70 @@
+{
+  "title": "Rapports e-mail",
+  "intro": "Configurez les récapitulatifs automatiques envoyés par e-mail à {email}",
+  "content": {
+    "saved": "Contenu du rapport enregistré",
+    "title": "Contenu du rapport",
+    "newUsers": {
+      "label": "Nouveaux utilisateurs",
+      "description": "Inscriptions sur la période"
+    },
+    "newProjects": {
+      "label": "Nouveaux projets",
+      "description": "Projets créés sur la période"
+    },
+    "deletedProjects": {
+      "label": "Projets supprimés",
+      "description": "Projets supprimés sur la période"
+    },
+    "newTeams": {
+      "label": "Nouvelles organisations",
+      "description": "Organisations créées sur la période"
+    },
+    "deletedTeams": {
+      "label": "Organisations supprimées",
+      "description": "Organisations supprimées sur la période"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Synthèse Google Search Console"
+    },
+    "analytics": {
+      "label": "Analytics",
+      "description": "Synthèse Google Analytics (GA4)"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Aperçu des revenus, abonnements et débits"
+    }
+  },
+  "updateFailed": "Échec de la mise à jour",
+  "schedule": {
+    "title": "Planification",
+    "hint": "Les modifications sont enregistrées dès que vous cochez une case. Les rapports sont envoyés à l’adresse définie dans {variable} sur le serveur.",
+    "none": "Aucune planification active. Activez-en au moins une pour recevoir des rapports.",
+    "daily": {
+      "label": "Quotidien",
+      "description": "Chaque jour à {time}",
+      "enabled": "Rapport quotidien activé",
+      "disabled": "Rapport quotidien désactivé"
+    },
+    "weekly": {
+      "label": "Hebdomadaire",
+      "description": "Chaque vendredi à {time}",
+      "enabled": "Rapport hebdomadaire activé",
+      "disabled": "Rapport hebdomadaire désactivé"
+    },
+    "monthly": {
+      "label": "Mensuel",
+      "description": "Le dernier jour de chaque mois à {time}",
+      "enabled": "Rapport mensuel activé",
+      "disabled": "Rapport mensuel désactivé"
+    },
+    "yearly": {
+      "label": "Annuel",
+      "description": "Le 31 décembre à {time}",
+      "enabled": "Rapport annuel activé",
+      "disabled": "Rapport annuel désactivé"
+    }
+  }
+}

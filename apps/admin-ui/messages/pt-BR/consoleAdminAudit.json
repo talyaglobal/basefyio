@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "Não foi possível acessar o serviço de log de auditoria.",
+    "title": "Logs de auditoria",
+    "summary": "{count, plural, one {# registro} many {# de registros} other {# registros}} · Página {page, number} de {pages, number}{loading, select, yes { · carregando…} other {}}",
+    "summaryAbout": "{count, plural, one {cerca de # registro} many {cerca de # de registros} other {cerca de # registros}} · Página {page, number} de {pages, number}+{loading, select, yes { · carregando…} other {}}",
+    "notLoaded": "Não carregado",
+    "window": "{count, plural, one {Buscando no último {count} dia. Escolha uma data inicial para buscar mais atrás.} many {Buscando nos últimos {count} de dias. Escolha uma data inicial para buscar mais atrás.} other {Buscando nos últimos {count} dias. Escolha uma data inicial para buscar mais atrás.}}",
+    "search": "Buscar ação, autor, recurso, trace id...",
+    "from": "De",
+    "fromDate": "Data inicial",
+    "to": "Até",
+    "toDate": "Data final",
+    "severityFilter": "Filtro de gravidade",
+    "severity": {
+      "ALL": "Gravidade: todas",
+      "LOW": "Gravidade: baixa",
+      "MEDIUM": "Gravidade: média",
+      "HIGH": "Gravidade: alta",
+      "CRITICAL": "Gravidade: crítica"
+    },
+    "resultFilter": "Filtro de resultado",
+    "result": {
+      "ALL": "Resultado: todos",
+      "SUCCESS": "Resultado: sucesso",
+      "FAILED": "Resultado: falha"
+    },
+    "clear": "Limpar filtros",
+    "timeZoneHint": "Exibido no fuso horário do seu navegador",
+    "column": {
+      "time": "Horário <zone>({timeZone})</zone>",
+      "severity": "Gravidade",
+      "result": "Resultado",
+      "action": "Ação",
+      "actor": "Autor",
+      "resource": "Recurso",
+      "trace": "Trace ID"
+    },
+    "localTime": "hora local",
+    "failed": "Não foi possível carregar os logs de auditoria: {reason}",
+    "rangeInvalid": "A data em “De” é posterior à data em “Até”.",
+    "empty": "Nenhum registro de auditoria correspondente.",
+    "success": "SUCESSO",
+    "failure": "FALHA",
+    "openDetails": "{action} — clique para ver os detalhes",
+    "actorId": "ID do autor",
+    "resourceId": "ID do recurso",
+    "traceId": "Trace ID",
+    "range": "Mostrando {from, number}–{to, number} de {total, number}"
+  },
+  "deletions": {
+    "title": "Motivos de exclusão de projetos",
+    "intro": "{count, plural, one {Último {count} evento. Um projeto excluído fica na lixeira por 24 horas e depois é removido definitivamente; os dois eventos são listados, e os projetos excluídos definitivamente permanecem nesta lista.} many {Últimos {count} de eventos. Um projeto excluído fica na lixeira por 24 horas e depois é removido definitivamente; os dois eventos são listados, e os projetos excluídos definitivamente permanecem nesta lista.} other {Últimos {count} eventos. Um projeto excluído fica na lixeira por 24 horas e depois é removido definitivamente; os dois eventos são listados, e os projetos excluídos definitivamente permanecem nesta lista.}}",
+    "column": {
+      "by": "Por",
+      "organization": "Organização",
+      "project": "Projeto",
+      "event": "Evento",
+      "reason": "Motivo",
+      "details": "Detalhes",
+      "status": "Status",
+      "time": "Horário"
+    },
+    "empty": "Ainda não há registros de motivos de exclusão de projetos.",
+    "system": "Sistema (limpeza de 24 h)",
+    "previewBranch": "branch de preview",
+    "event": {
+      "permanent": "Excluído definitivamente",
+      "restored": "Restaurado",
+      "trashed": "Movido para a lixeira"
+    },
+    "status": {
+      "trashed": "Na lixeira (24 h)",
+      "restored": "Restaurado",
+      "permanent": "Excluído definitivamente"
+    },
+    "noReason": "Nenhum motivo informado"
+  },
+  "entry": {
+    "title": "Ação de auditoria",
+    "who": "Quem:",
+    "when": "Quando:",
+    "organization": "Organização:",
+    "project": "Projeto:",
+    "resource": "Recurso:",
+    "trace": "Trace:",
+    "http": "HTTP:",
+    "latency": "Latência:",
+    "metadata": "Metadados extras",
+    "logId": "ID do log: {id}"
+  }
+}

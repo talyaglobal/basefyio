@@ -1,0 +1,90 @@
+{
+  "cancel": [
+    "19766ed6ccb2",
+    "8fbe9b75cbdf"
+  ],
+  "clearSearch": [
+    "0caca2f20da3",
+    "b59233d0a2b0"
+  ],
+  "confirm": [
+    "ae66a0a537ba",
+    "6884045ca43a"
+  ],
+  "description": [
+    "96d8c7a3a709",
+    "c770a24fed46"
+  ],
+  "failed": [
+    "87ee9f250d81",
+    "6584e33c42d6"
+  ],
+  "keyColumns": [
+    "a84b3360c81e",
+    "81861ee31284"
+  ],
+  "noMatch": [
+    "3d500ce71968",
+    "6459aeac89ad"
+  ],
+  "none": [
+    "d19de04e58f1",
+    "d54011d2e521"
+  ],
+  "preview": [
+    "28c2a8bfbbfc",
+    "5f7450d663fc"
+  ],
+  "previewCapped": [
+    "954e0f017d25",
+    "bd16acc6f4c9"
+  ],
+  "previewCount": [
+    "8bd058c92636",
+    "95484115e3f1"
+  ],
+  "previewFailed": [
+    "97ce5234adcb",
+    "564479b9a33d"
+  ],
+  "previewing": [
+    "64aab9ad43a0",
+    "a07b3878747b"
+  ],
+  "remove": [
+    "af4adb5e92be",
+    "039516f9595e"
+  ],
+  "removed": [
+    "dc0d53325c7b",
+    "a947cc46632e"
+  ],
+  "removing": [
+    "d4b09919ec92",
+    "987b4d34bbaf"
+  ],
+  "search": [
+    "9d63cc1012dc",
+    "5fce385dfcd7"
+  ],
+  "searchPlaceholder": [
+    "f1441bcb4518",
+    "2d5b9d0fbe41"
+  ],
+  "selectColumn": [
+    "fb05a17a5d54",
+    "93c674432bb4"
+  ],
+  "selected": [
+    "12aa4acef5e5",
+    "2eeb9387da06"
+  ],
+  "table": [
+    "4272fee702ac",
+    "d87f075baf8a"
+  ],
+  "title": [
+    "8809dde3673f",
+    "e69beccd3e2d"
+  ]
+}

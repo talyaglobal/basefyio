@@ -7,12 +7,13 @@ Automated checks that keep the interface translatable. English is the source lan
 | Command | What it does | CI job |
 | --- | --- | --- |
 | `node scripts/i18n-lint.mjs` | Counts hardcoded user-visible text. In an armed bucket the number only goes down. | Admin UI — typecheck |
+| `node scripts/api-error-lint.mjs` | Counts error texts of the API without a code (the number only goes down) and compares the coded ones with the dashboard's catalog. | Admin UI — typecheck |
 | `node scripts/i18n-verify.mjs --structure-only` | Compares every translation with the English catalog. | Design guards |
 | `node packages/i18n/scripts/build-zones.mjs --check-locales` | The time zone table matches its inputs. | Design guards |
 | `node scripts/i18n/pseudo.mjs` | Builds the `en-XA` pseudo-locale from the English catalogs. | not run |
 | `node scripts/i18n-sweep.mjs` in `apps/website` | Opens every page of the site in `en-XA` and lists what is still in plain English. | not run |
 
-Tests: `node --test scripts/i18n-lint.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs packages/i18n/test/i18n.test.mjs`, and `npm test` in `apps/website`.
+Tests: `node --test scripts/i18n-lint.test.mjs scripts/api-error-lint.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs packages/i18n/test/i18n.test.mjs`, and `npm test` in `apps/website`.
 
 ## Hardcoded text: `i18n-lint`
 
@@ -45,7 +46,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | `app-lib` | the rest of `lib`, and `contexts` |
 | `app-dashboard` | everything else in the dashboard |
 
-`lib/tours/definitions` (the deliberate source of the tours) and the `%5Fmd` preview are not scanned. Globs live in `scripts/i18n-lint.config.mjs`; the first bucket that matches a file owns it.
+`lib/tours/definitions` (the deliberate source of the tours) and the `%5Fmd` preview are not scanned. Presentations stay English (slides and exported files): their files carry `i18n-lint-disable-file`. Globs live in `scripts/i18n-lint.config.mjs`; the first bucket that matches a file owns it.
 
 ### The ratchet
 
@@ -124,7 +125,7 @@ How to write text: "Dashboard: writing text" below.
 
 - `lib/format.ts` follows the interface language in the browser, outside React too. On a server it always prints English, because one process renders many visitors at once. Text that is part of the server's HTML takes `useFormatter()` instead.
 - The server and the first client render use UTC. The provider switches to the browser's time zone right after hydration, so there is no mismatch.
-- There is no global `now`: it would freeze "5 minutes ago" in an open tab. Pass one: `format.relativeTime(date, useNow({ updateInterval: 60_000 }))`.
+- There is no global `now`: it would freeze "5 minutes ago" in an open tab. Pass one: `elapsed(format, date, useNow({ updateInterval: 60_000 }))` (`lib/i18n/elapsed.ts`), which rounds down; `format.relativeTime` alone rounds to the nearest unit.
 
 ### Running it locally
 
@@ -143,12 +144,14 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 - **Handed over from the website**: `bf_site_locale` is the language the website showed when the reader followed a link here. `bf_locale` beats it, and it is never copied into `bf_locale`.
 - **Sign-up language**: the sign-up page sends its language with the form when it has more than one, so the first mails match the page. After a Google or GitHub sign-up the dashboard saves it with the first profile load, only on an account without a language (`lib/i18n/profile-sync.ts`). An API without the field refuses the form: switch `I18N_AUTH_LOCALES` on only after that API is live, and off before the API is rolled back.
 - **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
-- **Saved language**: after sign-in the account's saved language wins over the cookie, except when the language was chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`): that choice wins and is saved. The rules and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
+- **Saved language**: the language chosen last wins, on the site or in the dashboard. After sign-in the dashboard compares the `bf_locale` cookie with `bf_locale_base` in its `localStorage`, the language at which cookie and account last agreed on this browser. A cookie that differs was chosen since: it is saved on the account (`User.locale`), and the mails follow. A cookie that is equal, missing or in a language that is off gives way to the account's language, which was then changed on another device. Without a base the cookie wins. A language chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`) wins over everything. A script that opens the dashboard with a `bf_locale` cookie therefore changes the account's saved language, unless it stops the write as `scripts/evidence/shots.mjs` does. The rules, the reasons and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
 - **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
 
 ## Dashboard: writing text
 
 The English text lives only in `apps/admin-ui/messages/en/`. Code holds keys. Moving text into a catalog never changes the English on screen: same words, same elements. The end-to-end tests select by it.
+
+To move the text of an existing file, follow [Moving a dashboard file into the catalogs](i18n-extraction.md): the steps, the patterns and the traps.
 
 ### Where a string goes
 
@@ -157,13 +160,19 @@ The English text lives only in `apps/admin-ui/messages/en/`. Code holds keys. Mo
 | `common.json` | text of components used in more than one segment (password field, plan card, language menu), the default page title | every page |
 | `errors.json` | failed requests, keyed by the error's `code` | every page |
 | `auth.json` | the sign-in pages; one group per page, `shell` for the frame, `shared` for words several of them use | the sign-in pages |
+| `shell.json`, `assistant.json` | header, menus, banners, tab titles; the AI assistant | every dashboard page |
+| `projectShell.json` | the frame of a project | the pages of a project |
+| `organizations.json` | kinds, roles, the organization chooser | the pages that show them |
+| `feedbackComposer.json`, `pageGuide.json`, `contextHelp.json` | a dialog or panel that opens later | on demand: `components/on-demand.tsx` |
+| `consoleGuide.json` | the page guide of the administration page | operators, on demand |
+| `globalError.json` | `app/global-error.tsx`, which has no provider | that page only |
 
 One file per area, named after it in camel case without dots (`billing.json`, `consoleUsers.json`); inside, one group per page or component. Keep `common` and `errors` small: every page downloads them. Text of the operator console never goes into a file a customer page uses.
 
 A new file needs three things:
 
 1. An import and an entry in `ENGLISH` in `lib/i18n/messages.ts`. The keys are typed from then on.
-2. A segment that provides it (next section).
+2. A segment that provides it (next section), or an `onDemand` component that brings it (`components/on-demand.tsx`, [example](i18n-extraction.md#where-a-text-goes-and-how-a-page-gets-it)).
 3. Notes for translators in `apps/admin-ui/messages-notes/<namespace>.json` (see "Catalogs"): what a placeholder holds, verb or noun, where a label sits, how much room it has. Skip what the English text already says.
 
 ### Giving a segment its namespaces
@@ -182,7 +191,7 @@ export default function BillingLayout({ children }: { children: React.ReactNode 
 - Layouts add up: a page under two of them has the namespaces of both. Name a namespace once, in the lowest layout that covers every page reading it.
 - Write the list as a literal array of strings: the test reads it from the source.
 - No `layout.tsx` there yet: add one like the above. It changes no markup.
-- The layout is a client component (`app/dashboard/layout.tsx`, `app/console/layout.tsx`): `git mv` it to a component (`components/dashboard-shell.tsx`), and write a server layout that renders `<SegmentMessages …><DashboardShell>{children}</DashboardShell></SegmentMessages>`. The shell then reads the messages too.
+- The layout is a client component: `git mv` it to a component, and write a server layout around it, like `app/dashboard/layout.tsx` with `components/dashboard-shell.tsx`. The shell then reads the messages too.
 - `lib/__tests__/i18n-segments.test.ts` follows the imports of every page and fails when a page reads a namespace nobody gives it, or a layout gives one nobody reads. Without it the first mistake compiles and shows an empty text in production. It understands `useTranslations('literal')` only, so never compute the namespace.
 - Never import a value from `lib/i18n/messages.ts` or a catalog in a client component: it ships every catalog. `import type` is fine.
 
@@ -243,13 +252,26 @@ const tErrors = useTranslations('errors');
 toast.error(errorText(err, tErrors, { fallback: t('error.failed') }));
 ```
 
-`errorText` (`lib/i18n/error-text.ts`) replaces `err.message || 'Failed …'` and `friendlyError(err)`. An error whose `code` is a key of `errors.json` shows that message; any other shows the server's English text, which is accepted; one without a text shows `fallback`.
+`errorText` (`lib/i18n/error-text.ts`) replaces `err.message || 'Failed …'` and `friendlyError(err)`. An error whose `code` is a key of `errors.json` or `serverErrors.json` shows that message; a refused form (`details.fields`) the sentences of its broken rules; any other shows the server's English text; one without a text shows `fallback`. When the answer has both, a message with `{reason}` quotes the translated rules (`DOCUMENT_NOT_VALID`).
 
-- To translate a server error, add its `code` to `errors.json` with exactly the text the API sends. Check in `apps/platform-api` that the code always comes with that one text. Where the page decides the wording, use a `select` and pass `values: { form: 'signup' }`.
+- `errors.json` is on every page: the sentences of the request layer and of the sign-in pages. **`serverErrors.json`** holds the codes of everything else. No page carries it: `components/server-error-texts.tsx` registers its download, and `lib/api.ts` waits for it (at most 1.5 s, once) before it reports the first refused request. Without it the English text is shown. Do not name it in a segment's namespaces.
+
+- To translate a server error, give it a code ("Error codes") and add the `code` to `serverErrors.json` with exactly the text the API sends. `api-error-lint` compares the two. Where the page decides the wording, use a `select` and pass `values: { form: 'signup' }`.
 - The numbers and strings in the error's `details` are arguments of the message (`{retryAfterSeconds, number}`). If one is missing, the server's text is shown.
-- Conditions test `err.code` or `err.status`, never the text on screen.
+- A list of ids in `details` (`changed: ['name', 'tags']`) is an argument too: the message `<CODE>_ITEM` names one `{item}`, the names are joined with commas (`PROJECT_EDIT_CONFLICT`). A list of records is put into words by the page, with the helper that already names them, and passed as `values`: `overLimitValues(err, t)` for the `{limits}` of `over_plan_limits` and `over_free_limits`.
+- The translated sentence keeps every value of the English one. A value the message cannot show yet goes into `details` first.
+- Conditions test `err.code` or `err.status`, never the text on screen. A condition that is drawn later is decided where the error is caught and stored beside the text (`sourceFailureOf` in `lib/migration-console.ts`).
 - **Sign-in pages** call `errorText(authRefusal(err), …)` and compare `authRefusal(err).code` (`lib/i18n/auth-refusal.ts`). It also understands an API from before the error codes, by its sentences: the table marked `LEGACY_SERVER_TEXT`, to be deleted once every running API sends codes. A new code needs no entry there. Of a validation answer with several messages the first is shown.
 - The sentences `lib/api.ts` writes itself (no connection, timeout) are listed in `error-text.ts`; a test compares the two.
+
+### Texts of the API that are no error
+
+The API keeps its English text and adds what it says as `code` and `params`; the dashboard writes its own text and falls back to the English one.
+
+- **Advisor findings**: `advisorRules.json`, by `ruleId` (`lib/i18n/advisor-text.ts`). A new rule needs `params` in `advisor-rules.ts` and an entry here; `i18n-advisor-text.test.ts` compares every variant with the API's English, letter for letter.
+- **Lines of imports, migrations, restores, exports, backup checks and custom domains**: `serverTexts.json`, by code (`useServerTexts()`). The API finds the code from the finished line (`apps/platform-api/src/common/text-codes/texts.ts`), so stored logs have one too. A new or changed line goes into `texts.ts` and the catalog; `texts.spec.ts` reads the services and fails on a line without a code. The catalog is large and rarely needed: it is no segment namespace but downloaded by the first component that shows such a line.
+- Translate where a line is shown, on a copy (`serverTexts.report(progress)`). What is stored, sent back or read by code stays English.
+- A param that is a name ending in `Bytes` is formatted as a size, an ISO date as a date (`lib/i18n/server-values.ts`).
 
 ### Never in a catalog
 
@@ -459,6 +481,10 @@ A refusal that a page shows carries a stable `code` next to its English `message
 - `UPPER_SNAKE_CASE`, named after the situation, not after the words or the endpoint. A published code is never renamed. Older lower-case codes stay as they are.
 - One code, one meaning: when the person has to do something else, it is another code. The variable part of a sentence goes into `details` (`{ "provider": "GITHUB" }`), never into the code.
 - A new code changes neither the status nor the message, and tells nothing the message does not: an unknown address and a wrong password have the same one.
-- Throw an exception with an object: `throw new BadRequestException({ code, message, details })`. `AllExceptionsFilter` passes on `code` and `details`, and sets `Retry-After` from `details.retryAfterSeconds` on 429 and 503. Those of the sign-in pages are in `apps/platform-api/src/common/errors/auth-errors.ts`; add new ones there and to `auth.error-codes.spec.ts`.
+- Write `throw new NotFoundException(coded('TABLE_NOT_FOUND', `Table "${table}" not found`, { table }))` (`apps/platform-api/src/common/errors/coded.ts`), and `codedBody(coded(…), { … })` when the body has fields of its own. The names in `details` are the arguments of the message in `serverErrors.json`; their values are plain strings and numbers. A text from a database or a provider goes into `details.reason` and is shown as it is. A word or sentence of our own is sent as an id (`{ "status": "processing" }`, letters, digits and underscores), and the message has a `select` on it with the whole sentence in each branch and an `other` for an id the dashboard does not know yet; the English `message` stays as it was. A permission is named by its label on the team screen.
+- A code made with `coded()` is for the dashboard. The mobile API, the project's REST API, the Supabase Auth API and the embedder leave it out (`hasDashboardCode`), so their published codes do not change. A code that is part of one of those contracts is thrown as a plain object instead: `new BadRequestException({ code, message, details })`.
+- `AllExceptionsFilter` passes on `code` and `details`, and sets `Retry-After` from `details.retryAfterSeconds` on 429 and 503. Those of the sign-in pages are in `apps/platform-api/src/common/errors/auth-errors.ts`; add new ones there and to `auth.error-codes.spec.ts`.
 - Every rate limit is `RATE_LIMITED` (`rateLimited()`), with `retryAfterSeconds` when it is known.
-- Messages of the request validation have a code only where the rule carries one in its `context` (the password rules, the terms), and only when every message of the answer has the same one. `PASSWORD_TOO_WEAK` names the broken rule in `details.rule`, and all of them in `details.rules`.
+- `node scripts/api-error-lint.mjs --list --module modules/storage` lists the texts without a code. It counts per module against `scripts/api-error-lint.baseline.json`; after the number went down run it with `--update-baseline`. It reads the syntax only: a text that reaches the exception through a variable counts as one without a code, unless the variable is called `refusal`, the name for a `CodedError`. A code whose catalog text says the same in other words is listed in `REWORDED` of its config, with the reason.
+- Every answer of the request validation lists its broken rules in `details.fields`: `{ "field": "name", "code": "FIELD_TOO_SHORT", "params": { "min": 3 } }` (`common/pipes/field-errors.ts`). A rule with a text of its own has a code there only when it carries one in its `context`; one rule without a code makes the dashboard show the English messages.
+- Messages of the request validation have a code of the whole answer only where the rule carries one in its `context` (the password rules, the terms), and only when every message of the answer has the same one. `PASSWORD_TOO_WEAK` names the broken rule in `details.rule`, and all of them in `details.rules`.

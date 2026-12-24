@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "Atualizar",
+    "saving": "Salvando...",
+    "cancel": "Cancelar",
+    "delete": "Excluir usuário",
+    "deleteConfirm": "Excluir o usuário “{email}”?",
+    "deleted": "Usuário excluído",
+    "active": "Ativo",
+    "disabled": "Desativada",
+    "anonymous": "Anônimo",
+    "saved": "••••••••  (salva)",
+    "noSessions": "Nenhuma sessão ativa",
+    "revoke": "Revogar",
+    "revokeTitle": "Revogar sessão",
+    "revokeConfirm": "Encerrar esta sessão de “{name}”? O refresh token para de funcionar na hora.",
+    "revokeConfirmUnnamed": "Encerrar esta sessão deste usuário? O refresh token para de funcionar na hora.",
+    "revoked": "Sessão revogada",
+    "firstName": "Nome",
+    "lastName": "Sobrenome",
+    "emailRequired": "E-mail *",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "passwordTooShort": "A senha deve ter pelo menos 6 caracteres"
+  },
+  "page": {
+    "title": "Autenticação",
+    "loadingUsers": "Carregando usuários…",
+    "unavailable": {
+      "title": "Serviço de autenticação indisponível",
+      "text": "Não foi possível carregar a autenticação deste projeto. Isso costuma ser temporário, então tente novamente primeiro. Se continuar assim, repare: seus usuários são mantidos e você é consultado antes de qualquer remoção.",
+      "retry": "Tentar de novo",
+      "repair": "Reparar autenticação",
+      "repairing": "Reparando…"
+    },
+    "repair": {
+      "title": "Substituir o realm de autenticação?",
+      "description": "O realm existe, mas não funciona. Substituí-lo remove todos os usuários deste projeto: eles precisarão se cadastrar de novo. Isso não pode ser desfeito. Suas chaves de API continuam as mesmas.",
+      "confirm": "Substituir e remover usuários",
+      "done": "Autenticação reparada",
+      "failed": "Falha no reparo",
+      "withProblems": "A autenticação foi reparada, mas algumas verificações ainda falham: {problems}",
+      "replaced": "A autenticação foi substituída. Os usuários precisam se cadastrar de novo."
+    },
+    "purge": {
+      "button": "Limpar anônimos",
+      "busy": "Limpando…",
+      "hint": "Excluir usuários anônimos criados há mais de 30 dias",
+      "none": "Nenhum usuário anônimo com mais de 30 dias",
+      "title": "Limpar usuários anônimos",
+      "confirm": "{count, plural, one {Excluir # usuário anônimo criado há mais de 30 dias? As sessões dele já expiraram. Isso não pode ser desfeito.} many {Excluir # de usuários anônimos criados há mais de 30 dias? As sessões deles já expiraram. Isso não pode ser desfeito.} other {Excluir # usuários anônimos criados há mais de 30 dias? As sessões deles já expiraram. Isso não pode ser desfeito.}}",
+      "done": "{count, plural, one {# usuário anônimo excluído} many {# de usuários anônimos excluídos} other {# usuários anônimos excluídos}}",
+      "failed": "Falha na limpeza"
+    },
+    "addUser": "Adicionar usuário",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "Ativada",
+      "disabled": "Desativada",
+      "users": "Usuários",
+      "endpoints": "Endpoints de autenticação do SDK",
+      "signup": "Cadastro: <endpoint>{path}</endpoint>",
+      "signin": "Login: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "Usuários",
+      "sessions": "Sessões",
+      "mfa": "MFA",
+      "policies": "Políticas",
+      "settings": "Configurações",
+      "providers": "Provedores",
+      "email": "E-mail"
+    }
+  },
+  "users": {
+    "searchFailed": "Falha na busca",
+    "moreFailed": "Não foi possível carregar mais usuários",
+    "emptyTitle": "Ainda não há usuários",
+    "emptyText": "Os usuários podem se cadastrar pelo SDK ou ser adicionados manualmente acima.",
+    "searchPlaceholder": "Busque por e-mail, nome ou nome de usuário",
+    "searchLabel": "Buscar usuários",
+    "anonymousOnly": "Somente anônimos",
+    "searching": "Buscando…",
+    "matching": "{count, plural, one {# resultado} many {# de resultados} other {# resultados}}",
+    "matchingMore": "{count, plural, one {#+ resultado} many {#+ de resultados} other {#+ resultados}}",
+    "showing": "Exibindo {shown} de {total}",
+    "count": "{count, plural, one {# usuário} many {# de usuários} other {# usuários}}",
+    "noMatch": "Nenhum usuário corresponde a “{term}”.",
+    "column": {
+      "user": "Usuário",
+      "uid": "UID",
+      "phone": "Telefone",
+      "confirmed": "Confirmado",
+      "created": "Criado",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "anonymousHint": "Criado por login anônimo; sem e-mail real",
+    "copyId": "Copiar ID do usuário",
+    "confirmed": "Confirmado",
+    "unconfirmed": "Não confirmado",
+    "view": "Ver detalhes",
+    "edit": "Editar usuário",
+    "resetPassword": "Redefinir senha",
+    "loading": "Carregando…",
+    "more": "Carregar mais"
+  },
+  "detail": {
+    "loadFailed": "Falha ao carregar o usuário",
+    "close": "Fechar",
+    "copied": "Copiada",
+    "yes": "Sim",
+    "no": "Não",
+    "uid": "UID do usuário",
+    "emailConfirmed": "E-mail confirmado",
+    "phone": "Telefone",
+    "phoneVerified": "Telefone verificado",
+    "status": "Status",
+    "created": "Criado",
+    "lastSignIn": "Último login",
+    "activeSessions": "Sessões ativas",
+    "providers": "Provedores de login",
+    "passwordProvider": "senha",
+    "edit": "Editar",
+    "anonymousNote": "Usuário anônimo: sem e-mail nem senha reais. E-mails de recuperação e verificação ficam indisponíveis até ele virar uma conta real.",
+    "setPassword": "Definir senha",
+    "sendRecovery": "Enviar recuperação",
+    "recoverySent": "E-mail de recuperação enviado",
+    "sendVerify": "Enviar verificação",
+    "verifySent": "E-mail de verificação enviado",
+    "mfa": {
+      "enrolled": "MFA: configurada",
+      "required": "MFA: obrigatória, ainda não configurada. É pedida ao usuário no próximo login.",
+      "off": "MFA: não configurada, não obrigatória",
+      "remove": "Remover a exigência de MFA",
+      "removed": "Exigência de MFA removida",
+      "require": "Exigir cadastro de MFA",
+      "requireDone": "O usuário precisa configurar MFA no próximo login"
+    },
+    "sessions": "Sessões",
+    "signOutAll": "Sair de todas as sessões",
+    "signedOut": "Todas as sessões foram encerradas",
+    "unknownIp": "IP desconhecido",
+    "session": "{clients} · último: {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, one {# sessão ativa entre todos os usuários} many {# de sessões ativas entre todos os usuários} other {# sessões ativas entre todos os usuários}}",
+    "column": {
+      "user": "Usuário",
+      "ip": "IP",
+      "location": "Localização",
+      "clients": "Clientes",
+      "started": "Iniciada",
+      "lastAccess": "Último acesso",
+      "actions": "Ações"
+    }
+  },
+  "mfa": {
+    "intro": "Usuários com um fator de MFA cadastrado: apps autenticadores cadastrados pelo SDK (client.auth.enrollMfa) e fatores configurados no login hospedado (app autenticador / chave de segurança). Remover um fator obriga a cadastrar de novo no próximo login.",
+    "count": "{count, plural, one {# usuário com MFA} many {# de usuários com MFA} other {# usuários com MFA}}",
+    "empty": "Nenhum usuário tem MFA cadastrada",
+    "sdk": "SDK",
+    "hosted": "Login hospedado",
+    "enrolled": "· cadastrado em {date}",
+    "remove": "Remover",
+    "resetTitle": "Redefinir MFA",
+    "resetConfirm": "Remover este fator de MFA de “{email}”? Será preciso cadastrar novamente.",
+    "removed": "Fator de MFA removido"
+  },
+  "policies": {
+    "saved": "Políticas salvas",
+    "save": "Salvar políticas",
+    "saving": "Salvando…",
+    "bruteForce": "Proteção contra força bruta",
+    "bruteForceHint": "Bloqueia temporariamente contas após várias falhas de login.",
+    "maxFailures": "Máximo de falhas de login",
+    "waitIncrement": "Incremento de espera (segundos)",
+    "maxWait": "Espera máxima (segundos)",
+    "lockout": "Bloqueio permanente",
+    "singleUse": "Refresh tokens de uso único",
+    "singleUseHint": "Cada refresh token funciona uma vez; um token já usado é recusado, então um token roubado para de funcionar após a próxima renovação. Desativado por padrão. Antes de ativar, garanta que seu app renova a partir de um único lugar: duas abas ou requisições renovando com o mesmo token ao mesmo tempo desconectam uma delas.",
+    "password": "Política de senha",
+    "passwordHint": "Regras de complexidade aplicadas quando os usuários definem uma senha.",
+    "minLength": "Tamanho mínimo (6-128)",
+    "history": "Histórico de senhas (lembradas)",
+    "expiry": "Expiração (dias, 0 = nunca)",
+    "uppercase": "Exigir letra maiúscula",
+    "lowercase": "Exigir letra minúscula",
+    "digit": "Exigir dígito",
+    "special": "Exigir caractere de pontuação",
+    "number": "Digite um número inteiro.",
+    "numberBetween": "Digite um número inteiro entre {min} e {max}."
+  },
+  "providers": {
+    "intro": "Configure os provedores de login do seu app. Os usuários podem entrar com os provedores ativados pelo basefyio Auth SDK.",
+    "redirect": {
+      "title": "URLs de redirecionamento",
+      "hint": "Para onde um login social pode devolver o navegador. Passe uma como <code>redirect_to</code> e os tokens chegam no fragmento dessa URL.",
+      "empty": "Nenhuma ainda; sem uma, o login só pode voltar para um caminho no host da API, o que não serve para um app em domínio próprio.",
+      "remove": "Remover {url}",
+      "add": "Adicionar",
+      "scope": "Uma URL também cobre os caminhos abaixo dela, então <code>https://app.example.com</code> permite qualquer callback nessa origem. O que não estiver listado volta para o host da API.",
+      "saved": "URLs de redirecionamento salvas",
+      "needsHttps": "Use https. http simples só é permitido para localhost, porque os tokens vão na URL.",
+      "invalid": "Digite uma URL http(s) completa, ex.: https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "Permita que os usuários entrem com {provider}",
+      "enable": "Ativar login com {provider}",
+      "enabled": "Provedor {provider} ativado",
+      "disabled": "Provedor {provider} desativado",
+      "callback": "URL de callback",
+      "copyCallback": "Copiar URL de callback",
+      "callbackHint": "Adicione esta URL aos URIs de redirecionamento autorizados do seu app OAuth do {provider}.",
+      "clientId": "ID do cliente",
+      "clientIdPlaceholder": "ID do cliente do {provider}",
+      "clientSecret": "Secret do cliente",
+      "clientSecretPlaceholder": "Digite o secret do cliente",
+      "trust": "Confiar no e-mail vindo do {provider}",
+      "trustHint": "Quem entra com {provider} recebe <code>email_verified: true</code> sem e-mail de verificação. O {provider} só compartilha endereços que verificou. Desative para exigir sua própria verificação.",
+      "save": "Salvar configurações do {provider}",
+      "disable": "Desativar {provider}"
+    }
+  },
+  "settings": {
+    "saved": "Configurações salvas",
+    "save": "Salvar configurações",
+    "registration": "Cadastro",
+    "signup": {
+      "label": "Permitir cadastro próprio",
+      "description": "Os usuários podem criar contas pelo SDK (client.auth.signUp)"
+    },
+    "anonymous": {
+      "label": "Permitir login anônimo",
+      "description": "client.auth.signInAnonymously() cria um usuário temporário cujos tokens levam is_anonymous: true (legível em políticas por auth.jwt()). Depois ele pode virar uma conta real com upgradeAnonymous(), mantendo o mesmo ID de usuário. Desativado por padrão."
+    },
+    "savedBelow": "Salvo com “Salvar configurações”, no final desta página.",
+    "mfa": {
+      "title": "Autenticação multifator",
+      "label": "Exigir cadastro de MFA no login",
+      "description": "Os usuários marcados com “Exigir cadastro de MFA” não recebem sessão até cadastrarem um app autenticador pelo SDK (em vez disso, um desafio de cadastro é devolvido). Desativado: eles entram e a resposta leva mfaEnrollmentRequired para seu app pedir."
+    },
+    "verification": {
+      "title": "Verificação de e-mail",
+      "label": "Enviar um código de verificação por e-mail no cadastro",
+      "description": "Envia um código de 6 dígitos quando os usuários se cadastram pelo SDK ou pela API. Eles ainda podem entrar; emailVerified continua false até digitarem o código. Cadastros na página de login hospedada não recebem o código: envie um com verify-email/resend (resendVerification no SDK)."
+    },
+    "password": {
+      "title": "Política de senha",
+      "minLength": "Tamanho mínimo",
+      "minLengthError": "Digite um número inteiro entre 6 e 128.",
+      "expiry": "Expiração do token (segundos)",
+      "expiryPlaceholder": "Vazio: até sair",
+      "expiryError": "Deixe em branco para manter a sessão até sair, ou informe pelo menos 300 segundos.",
+      "expiryEmpty": "Os usuários continuam conectados até saírem. Os access tokens são renovados em segundo plano a cada hora."
+    },
+    "note": "As configurações são salvas por projeto. As mudanças valem imediatamente para novas requisições de autenticação.",
+    "bot": {
+      "title": "Proteção contra bots",
+      "label": "Exigir um CAPTCHA",
+      "description": "Quando ativado, cadastro, login, login anônimo, link mágico, redefinição de senha e reenvio de verificação são recusados, a menos que a requisição leve um captchaToken que seu app recebeu do widget (SDK: opção captchaToken; supabase-js: options.captchaToken). Se o provedor não puder ser acessado, essas requisições também são recusadas. Desativado por padrão.",
+      "provider": "Provedor",
+      "siteKey": "Chave do site (pública)",
+      "siteKeyPlaceholder": "Usada pelo widget do seu app",
+      "secretKey": "Chave secreta",
+      "secretKeep": "Definida. Deixe em branco para mantê-la ou cole uma nova",
+      "secretPaste": "Cole a chave secreta do seu provedor",
+      "secretStored": "Há uma chave secreta armazenada (criptografada). Ela nunca é exibida novamente.",
+      "secretNote": "Armazenada criptografada e nunca exibida novamente.",
+      "secretMissing": "É preciso uma chave secreta para ativar.",
+      "saved": "Proteção contra bots salva",
+      "save": "Salvar proteção contra bots",
+      "removed": "Chave secreta removida; a proteção contra bots está desativada",
+      "remove": "Remover chave secreta",
+      "saveNote": "Salva apenas as configurações de proteção contra bots acima."
+    },
+    "hosted": {
+      "title": "Página de login hospedada",
+      "intro": "Login social, passkeys e configuração do app autenticador (MFA) acontecem na página de login hospedada deste projeto, servida pelo basefyio.",
+      "introHost": "Login social, passkeys e configuração do app autenticador (MFA) acontecem na página de login hospedada deste projeto, servida pelo basefyio em <code>{host}</code>.",
+      "usage": "Seu app não aponta para uma página fixa: ele inicia um login com o SDK (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) ou com <code>{request}</code> e a chave anon, que responde o endereço da página para aquela tentativa. Depois o navegador volta para <code>redirect_to</code>, que precisa estar listado em Provedores → URLs de redirecionamento. Uma passkey pertence ao nome de host da página de login, então funciona ali e não no seu domínio.",
+      "requestUrl": "sua URL",
+      "failed": "Não foi possível carregar o endereço. Recarregue a página para tentar novamente.",
+      "copyFailed": "Não foi possível copiar. Selecione o texto e copie.",
+      "page": {
+        "label": "Página de login hospedada",
+        "copy": "Copiar página de login hospedada",
+        "copied": "Página de login hospedada copiada"
+      },
+      "passkey": {
+        "label": "Iniciar um login com passkey",
+        "copy": "Copiar o início de login com passkey",
+        "copied": "Início de login com passkey copiado"
+      }
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "label": "Permitir login com passkey",
+      "description": "Os usuários registram e usam passkeys na página de login hospedada deste projeto (SDK: signInWithPasskey, registerPasskey), não em um formulário no seu próprio site. Uma passkey pertence ao nome de host dessa página, o host de login da plataforma, então não pode ser usada no seu domínio. Senha e login social continuam funcionando. Desativar restaura o fluxo anterior; as passkeys registradas são mantidas. Desativado por padrão.",
+      "on": "As passkeys estão ativadas",
+      "off": "As passkeys estão desativadas",
+      "save": "Salvar passkeys"
+    },
+    "usersTable": {
+      "title": "Tabela auth.users",
+      "failed": "Não foi possível carregar esta configuração. Recarregue a página para tentar novamente.",
+      "loading": "Carregando...",
+      "label": "Manter uma cópia dos seus usuários no banco de dados",
+      "description": "Cria auth.users no banco de dados deste projeto e a mantém em dia com seus usuários, para que chaves estrangeiras e gatilhos de cadastro que a referenciam funcionem. Trate-a como somente leitura: gerencie os usuários aqui ou pelo SDK. Os roles anon e authenticated não podem lê-la. Desativar interrompe as atualizações e mantém a tabela e as linhas. Desativado por padrão.",
+      "rows": "{count, plural, one {# linha} many {# de linhas} other {# linhas}}",
+      "rowsSynced": "{count, plural, one {# linha, última cópia completa {date}} many {# de linhas, última cópia completa {date}} other {# linhas, última cópia completa {date}}}",
+      "on": "A tabela auth.users está ativada",
+      "off": "A tabela auth.users está desativada",
+      "save": "Salvar tabela de usuários"
+    }
+  },
+  "email": {
+    "title": "Provedor de e-mail",
+    "optional": "Opcional",
+    "intro": "Por padrão, os e-mails são enviados pelo serviço de e-mail integrado do basefyio. Configure um provedor próprio para enviar pelo seu domínio.",
+    "provider": "Provedor",
+    "providers": {
+      "default": "Padrão da plataforma (basefyio)",
+      "smtp": "SMTP próprio",
+      "tsmartsend": "API de e-mail",
+      "resend": "Resend (atual)",
+      "none": "Nenhum: meu app envia os e-mails"
+    },
+    "noneNote": "Nenhum e-mail de autenticação é enviado neste projeto: os de verificação, redefinição de senha, link mágico, convite, troca de e-mail e boas-vindas são todos ignorados. Crie os links e códigos no seu servidor com a chave de serviço (<code>POST /api/auth/v1/admin/generate_link</code>) e envie-os com seu próprio remetente.",
+    "smtp": {
+      "host": "Host SMTP",
+      "port": "Porta SMTP",
+      "user": "Nome de usuário",
+      "pass": "Senha",
+      "passPlaceholder": "Digite a senha"
+    },
+    "error": {
+      "hostRequired": "O host é obrigatório",
+      "hostInvalid": "Informe um nome de host válido, por exemplo smtp.example.com",
+      "portRequired": "A porta é obrigatória",
+      "portInvalid": "A porta deve ser um número de 1 a 65535",
+      "userRequired": "O nome de usuário é obrigatório",
+      "passRequired": "A senha é obrigatória",
+      "senderInvalid": "Informe um e-mail válido, por exemplo noreply@yourapp.com"
+    },
+    "emailApiKey": "Chave de API de e-mail",
+    "emailApiHelp": "Ainda não tem um projeto de serviço de e-mail? <link>Crie um</link>, copie a chave de API dele aqui e verifique lá o domínio do endereço do remetente: e-mail de domínio não verificado é recusado.",
+    "resendKey": "Chave de API do Resend",
+    "sendgridKey": "Chave de API do SendGrid",
+    "keyFrom": "Pegue sua chave de API em <link>{place}</link>",
+    "sendgridHelp": "Pegue sua chave de API nas <link>configurações do SendGrid</link>",
+    "accessKey": "Chave de acesso",
+    "secretKey": "Chave secreta",
+    "secretKeyPlaceholder": "Digite a chave secreta",
+    "region": "Região",
+    "regions": {
+      "us-east-1": "Leste dos EUA (N. da Virgínia)",
+      "us-east-2": "Leste dos EUA (Ohio)",
+      "us-west-2": "Oeste dos EUA (Oregon)",
+      "eu-west-1": "UE (Irlanda)",
+      "eu-central-1": "UE (Frankfurt)",
+      "ap-south-1": "Ásia-Pacífico (Mumbai)",
+      "ap-southeast-1": "Ásia-Pacífico (Singapura)",
+      "ap-southeast-2": "Ásia-Pacífico (Sydney)",
+      "ap-northeast-1": "Ásia-Pacífico (Tóquio)"
+    },
+    "senderEmail": "E-mail do remetente",
+    "senderName": "Nome do remetente",
+    "senderNamePlaceholder": "Meu app",
+    "saved": "Configurações do provedor de e-mail salvas",
+    "save": "Salvar configurações de e-mail",
+    "fixFields": "Preencha os campos marcados com * e corrija os destacados para salvar as configurações de e-mail.",
+    "builtIn": "Os e-mails são enviados pelo serviço integrado do basefyio. Selecione um provedor acima para usar o seu.",
+    "sdkUsage": "Uso do SDK",
+    "codeCopied": "Copiada",
+    "copyCode": "Copiar código"
+  },
+  "templates": {
+    "title": "Modelos de e-mail",
+    "intro": "Personalize os e-mails enviados aos usuários do seu projeto. Use as variáveis: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "Personalizado",
+    "customize": "Personalizar",
+    "item": {
+      "verify": {
+        "name": "Confirmar cadastro",
+        "description": "Enviado quando um usuário se cadastra, para confirmar o e-mail."
+      },
+      "invite": {
+        "name": "Convidar usuário",
+        "description": "Convide quem ainda não tem conta a se cadastrar."
+      },
+      "magic_link": {
+        "name": "Link mágico",
+        "description": "Permite que os usuários entrem por um link de uso único enviado ao e-mail."
+      },
+      "change_email": {
+        "name": "Alterar e-mail",
+        "description": "Peça aos usuários que verifiquem o novo e-mail depois de alterá-lo."
+      },
+      "reset": {
+        "name": "Redefinir senha",
+        "description": "Permite que os usuários redefinam a senha se a esquecerem."
+      },
+      "reauth": {
+        "name": "Reautenticação",
+        "description": "Peça aos usuários que se autentiquem novamente antes de uma ação sensível."
+      },
+      "welcome": {
+        "name": "E-mail de boas-vindas",
+        "description": "Enviado depois que a verificação do e-mail é concluída."
+      }
+    },
+    "editor": {
+      "title": "Personalizar o modelo {template}",
+      "saved": "Modelo {template} salvo",
+      "variables": "Variáveis disponíveis:",
+      "subject": "Assunto",
+      "body": "Corpo (HTML)",
+      "edit": "Editar",
+      "preview": "Pré-visualização",
+      "previewSubject": "Assunto: {subject}",
+      "previewTitle": "Pré-visualização do e-mail",
+      "bodyPlaceholder": "Seu modelo HTML aqui...",
+      "reset": "Restaurar padrão",
+      "save": "Salvar modelo"
+    }
+  },
+  "editUser": {
+    "title": "Editar usuário",
+    "description": "Atualize os dados de usuário de <strong>{email}</strong>",
+    "updated": "Usuário atualizado",
+    "phone": "Telefone",
+    "phoneVerified": "Telefone verificado",
+    "status": "Status da conta",
+    "statusHint": "Ative ou desative esta conta de usuário",
+    "enabled": "Conta ativada",
+    "save": "Salvar alterações"
+  },
+  "resetPassword": {
+    "title": "Redefinir senha",
+    "description": "Defina uma nova senha para <strong>{email}</strong>",
+    "done": "Senha redefinida com sucesso",
+    "new": "Nova senha *",
+    "placeholder": "Mín. 6 caracteres",
+    "submit": "Redefinir senha",
+    "busy": "Redefinindo..."
+  },
+  "createUser": {
+    "title": "Criar usuário",
+    "description": "Adicione um novo usuário ao realm de autenticação deste projeto. O usuário terá emailVerified: true (criado por admin).",
+    "emailMissing": "O e-mail é obrigatório",
+    "emailInvalid": "Informe um e-mail válido",
+    "password": "Senha *",
+    "passwordMissing": "A senha é obrigatória",
+    "created": "Usuário criado",
+    "submit": "Criar usuário",
+    "busy": "Criando..."
+  }
+}

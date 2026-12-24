@@ -56,12 +56,19 @@ function dropdown(enabled: string[]) {
   return { html, tree };
 }
 
+const base = new Map<string, string>();
 beforeEach(() => {
   calls.session = true;
   calls.updateProfile.mockClear();
   calls.refresh.mockClear();
   vi.stubGlobal('document', { cookie: '' });
   vi.stubGlobal('window', { location: { hostname: 'app.basefyio.com', protocol: 'https:' } });
+  base.clear();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => base.get(key) ?? null,
+    setItem: (key: string, value: string) => void base.set(key, value),
+    removeItem: (key: string) => void base.delete(key),
+  });
   vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -90,5 +97,17 @@ describe('the language control of the dashboard top bar', () => {
     await vi.waitFor(() => expect(calls.updateProfile).toHaveBeenCalledWith({ locale: 'de' }));
     expect(document.cookie).toMatch(/^bf_locale=de;/);
     expect(calls.refresh).toHaveBeenCalled();
+    // Cookie and account agree now, so the next load leaves both alone.
+    await vi.waitFor(() => expect(base.get('bf_locale_base')).toBe('de'));
+  });
+
+  it('signed out, writes the cookie only and leaves it to the next sign-in to save it', () => {
+    calls.session = false;
+    base.set('bf_locale_base', 'de');
+    const group = find(dropdown(['en', 'de']).tree, 'onValueChange');
+    (group!.props.onValueChange as (code: string) => void)('de');
+    expect(document.cookie).toMatch(/^bf_locale=de;/);
+    expect(calls.updateProfile).not.toHaveBeenCalled();
+    expect(base.size).toBe(0);
   });
 });

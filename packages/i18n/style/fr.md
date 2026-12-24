@@ -9,7 +9,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Authentification, Stockage, Temps réel, Conseils, Flux, Fonctions.
 
 - project → projet
 - table, row, column → table, ligne, colonne
@@ -21,7 +21,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - deploy → déployer, déploiement
 - release → version; release notes → notes de version
 - changelog → changelog (the word French developer sites use; "journal des modifications" is too long for menus)
-- dashboard → tableau de bord ("Dashboard" stays only as an on-screen English menu path)
+- dashboard → tableau de bord ("Dashboard" is translated too: the menu is translated)
 - team, organization → équipe, organisation (never swap them: limits are per organization); team member → membre de l’équipe
 - plan → offre ("Offre Free", "offre Pro"; "plan" reads as an anglicism in French pricing)
 - limit, usage, overage → limite, consommation (usage of a plan) / utilisation, dépassement
@@ -30,6 +30,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - launch price, regular price → prix de lancement, prix normal
 - assessment (Enterprise) → étude ("Demander une étude": shorter than "évaluation")
 - sign in, sign up → se connecter, s’inscrire; button and menu label "Connexion"; sign-in as a feature → connexion
+- Connection (the page of a project with its addresses and keys) → Connexion au projet, never « Connexion » alone
 - authentication, session → authentification, session
 - API key, anon key, token → clé d’API, clé anon, token ("jeton" is used by official docs, not in speech)
 - magic link, passkey → lien magique, clé d’accès (passkey)
@@ -76,3 +77,10 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - plural messages carry `one`, `many` and `other`
 - punctuation character (password rules) → signe de ponctuation
 - no-break space before `%` and `$` → U+00A0 (as `Intl.NumberFormat('fr')` and the website catalogs do); before a time unit such as « s » → U+202F
+- visite guidée; the header button → « Visite »
+- alert, mark as done → alerte, marquer comme traitée; audit log → journal d’audit
+- feedback (an item) → retour; issue (feedback type) → problème; idea → idée
+- tag, folder, trash → tag, dossier, corbeille; deactivate / activate → désactiver / activer
+- compute (plan) → calcul; setup (of a project) → mise en place
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/fr/`
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
+import billing from '../../messages/en/billing.json';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '../payfyio-checkout';
 
 function fakes() {
@@ -81,8 +83,11 @@ describe('Payfyio return parameters', () => {
     expect(readPayfyioReturn(params('paypal=return'))).toBeNull();
   });
   it('never claims a payment is done; failures say nothing was charged', () => {
-    expect(payfyioStatusMessage('succeeded').text).toMatch(/Verifying/);
+    const t = createTranslator({ locale: 'en', messages: { billing }, namespace: 'billing.payfyio' });
+    const text = (status: string | null) => t(payfyioStatusMessage(status).key);
+    expect(text('succeeded')).toBe('Verifying your Payfyio payment. This can take a minute.');
     expect(payfyioStatusMessage('failed').tone).toBe('error');
-    expect(payfyioStatusMessage(null).text).toMatch(/Verifying/);
+    expect(text('failed')).toBe('The Payfyio payment did not go through. You have not been charged.');
+    expect(text(null)).toMatch(/Verifying/);
   });
 });

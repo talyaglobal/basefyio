@@ -1,22 +1,26 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
-import { buildFileTree, filePathProblem, hasEntrypoint, isBinaryFile } from '../function-files';
+import functions from '@/messages/en/functions.json';
+import { buildFileTree, filePathProblem, filesDiffer, hasEntrypoint, isBinaryFile, onActiveVersionChange } from '../function-files';
 import { bytesToText, packTarGz, textToBytes, unpackTarGz } from '../functions-archive';
+
+const t = createTranslator({ locale: 'en', messages: functions, namespace: 'code.path' });
 
 describe('filePathProblem', () => {
   it('accepts normal paths', () => {
-    expect(filePathProblem('lib/util.ts')).toBeNull();
-    expect(filePathProblem('_shared/db.ts')).toBeNull();
-    expect(filePathProblem('data.json', ['index.ts'])).toBeNull();
+    expect(filePathProblem('lib/util.ts', [], t)).toBeNull();
+    expect(filePathProblem('_shared/db.ts', [], t)).toBeNull();
+    expect(filePathProblem('data.json', ['index.ts'], t)).toBeNull();
   });
   it('rejects bad paths', () => {
     for (const p of ['', '/abs.ts', 'a\\b.ts', '../x.ts', 'a/../b.ts', 'a//b.ts', './a.ts', '_bf_x.ts', 'out/a.js', 'out', 'x'.repeat(256)]) {
-      expect(filePathProblem(p), p).not.toBeNull();
+      expect(filePathProblem(p, [], t), p).not.toBeNull();
     }
   });
   it('rejects duplicates and file/folder clashes', () => {
-    expect(filePathProblem('a.ts', ['a.ts'])).toMatch(/already exists/);
-    expect(filePathProblem('lib', ['lib/a.ts'])).toMatch(/folder/);
-    expect(filePathProblem('lib/a.ts/b.ts', ['lib/a.ts'])).toMatch(/is a file/);
+    expect(filePathProblem('a.ts', ['a.ts'], t)).toMatch(/already exists/);
+    expect(filePathProblem('lib', ['lib/a.ts'], t)).toMatch(/folder/);
+    expect(filePathProblem('lib/a.ts/b.ts', ['lib/a.ts'], t)).toMatch(/is a file/);
   });
 });
 
@@ -53,5 +57,28 @@ describe('pack and unpack of an edited file list', () => {
     expect(files.map((f) => f.path)).toEqual(['index.ts', 'lib/greet.ts', 'm.wasm']);
     expect(bytesToText(files[0].data)).toBe('export {}');
     expect([...files[2].data]).toEqual([...wasm]);
+  });
+});
+
+describe('filesDiffer', () => {
+  const file = (path: string, text: string, binary = false) => ({ path, text, binary });
+  const opened = new Map<string, string | null>([['index.ts', 'a'], ['logo.png', null]]);
+  it('is false for the files as opened, binary ones included', () => {
+    expect(filesDiffer([file('index.ts', 'a'), file('logo.png', '', true)], opened)).toBe(false);
+  });
+  it('is true after an edit, an added, a removed and a renamed file', () => {
+    expect(filesDiffer([file('index.ts', 'b'), file('logo.png', '', true)], opened)).toBe(true);
+    expect(filesDiffer([file('index.ts', 'a'), file('logo.png', '', true), file('x.ts', '')], opened)).toBe(true);
+    expect(filesDiffer([file('index.ts', 'a')], opened)).toBe(true);
+    expect(filesDiffer([file('index.ts', 'a'), file('icon.png', '', true)], opened)).toBe(true);
+  });
+});
+
+describe('onActiveVersionChange', () => {
+  it('keeps the version just deployed, loads another one, and never replaces typed code', () => {
+    expect(onActiveVersionChange(4, 4, true)).toBe('keep');
+    expect(onActiveVersionChange(null, 4, false)).toBe('keep');
+    expect(onActiveVersionChange(5, 4, false)).toBe('load');
+    expect(onActiveVersionChange(5, 4, true)).toBe('tell');
   });
 });

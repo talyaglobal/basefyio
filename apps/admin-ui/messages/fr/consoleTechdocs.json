@@ -1,0 +1,11 @@
+{
+  "title": "Docs techniques",
+  "description": "Comment basefyio est construit et exploité : hôtes et URL, backend, frontend, stockages de données, flux de déploiement, environnement, observabilité, runbooks. Mis à jour à chaque changement livré.",
+  "loadFailed": "Impossible de charger les docs techniques",
+  "pageFailed": "Impossible de charger la page",
+  "empty": "Aucune page pour l’instant. Lancez la synchronisation des docs techniques pour les publier.",
+  "search": "Rechercher des pages",
+  "noMatch": "Aucun résultat.",
+  "updated": "Mis à jour le {date} ({ago})",
+  "fromCommit": "d’après le commit {commit}"
+}

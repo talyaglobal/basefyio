@@ -12,11 +12,11 @@
   "faq": "Questions fréquentes",
   "sources": "Sources",
   "englishOnly": "Cette page est disponible uniquement en anglais.",
-  "stack": "Base de données, auth, stockage et API REST, dans un seul projet.",
+  "stack": "Base de données, authentification, stockage et API REST, dans un seul projet.",
   "blog": {
     "meta": {
       "title": "Backend : guides, tutoriels et notes d’ingénierie",
-      "description": "Guides, tutoriels et notes d’ingénierie pour créer des backends avec basefyio : base de données, auth, stockage, API REST, SDK et CLI.",
+      "description": "Guides, tutoriels et notes d’ingénierie pour créer des backends avec basefyio : base de données, authentification, stockage, API REST, SDK et CLI.",
       "name": "Blog basefyio"
     },
     "title": "Blog",
@@ -81,7 +81,7 @@
     "related": "À voir aussi",
     "all": "Tous les guides",
     "nextTitle": "Essayez basefyio avec l’offre Free",
-    "nextText": "Créez un projet et obtenez une base de données, l’auth, le stockage et une API REST."
+    "nextText": "Créez un projet et obtenez une base de données, l’authentification, le stockage et une API REST."
   },
   "integration": {
     "install": "Installation",
@@ -99,7 +99,7 @@
     "pricing": "Voir les <link>tarifs et limites</link>.",
     "inBasefyio": "{term} dans basefyio",
     "nextTitle": "Voyez-le en pratique",
-    "nextText": "basefyio vous donne une base de données, l’auth, le stockage et une API REST dans un seul projet."
+    "nextText": "basefyio vous donne une base de données, l’authentification, le stockage et une API REST dans un seul projet."
   },
   "useCase": {
     "more": "Autres cas d’usage",
@@ -117,7 +117,7 @@
   "useCases": {
     "meta": {
       "title": "Cas d’usage",
-      "description": "Ce que les équipes créent avec basefyio : SaaS, backends mobiles, outils internes et plus. Base de données, auth, stockage et API REST pour tout produit.",
+      "description": "Ce que les équipes créent avec basefyio : SaaS, backends mobiles, outils internes et plus. Base de données, authentification, stockage et API REST pour tout produit.",
       "name": "Cas d’usage de basefyio"
     },
     "windowTitle": "Éditeur de tables · projet d’exemple",
@@ -161,7 +161,7 @@
   "integrations": {
     "meta": {
       "title": "Intégrations",
-      "description": "basefyio avec votre stack : Next.js, React, Vue, SvelteKit, React Native, Node.js et plus. Base de données, auth et stockage via le SDK basefyio-js.",
+      "description": "basefyio avec votre stack : Next.js, React, Vue, SvelteKit, React Native, Node.js et plus. Base de données, authentification et stockage via le SDK basefyio-js.",
       "name": "Intégrations basefyio"
     },
     "windowTitle": "API REST · projet d’exemple",

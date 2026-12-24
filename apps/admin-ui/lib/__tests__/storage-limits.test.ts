@@ -17,8 +17,8 @@ describe('bucket limit form', () => {
     expect(sizeToBytes('.5', 'KB')).toBe(512);
     expect(sizeLimitError('0.01', 'MB')).toBeNull();
     expect(sizeLimitError('', 'MB')).toBeNull();
-    expect(sizeLimitError('1MB', 'MB')).toMatch(/positive number/);
-    expect(sizeLimitError('0.0000001', 'KB')).toMatch(/at least 1 byte/);
+    expect(sizeLimitError('1MB', 'MB')?.message).toMatch(/positive number/);
+    expect(sizeLimitError('0.0000001', 'KB')?.message).toMatch(/at least 1 byte/);
   });
 
   it('shows a stored limit in the largest unit that fits', () => {
@@ -43,9 +43,9 @@ describe('bucket limit form', () => {
 
   it('says why a bucket will refuse a file before it is sent', () => {
     const limits = { fileSizeLimit: 1024, allowedMimeTypes: ['image/*'] };
-    expect(limitViolation('avatars', limits, { size: 2048, type: 'image/png' })).toMatch(/accepts files up to 1 KB/);
-    expect(limitViolation('avatars', limits, { size: 10, type: 'application/pdf' })).toMatch(/application\/pdf are not allowed/);
-    expect(limitViolation('avatars', limits, { size: 10, type: '' })).toMatch(/application\/octet-stream/);
+    expect(limitViolation('avatars', limits, { size: 2048, type: 'image/png' })?.message).toMatch(/accepts files up to 1 KB/);
+    expect(limitViolation('avatars', limits, { size: 10, type: 'application/pdf' })?.message).toMatch(/application\/pdf are not allowed/);
+    expect(limitViolation('avatars', limits, { size: 10, type: '' })?.message).toMatch(/application\/octet-stream/);
     expect(limitViolation('avatars', limits, { size: 10, type: 'image/webp' })).toBeNull();
     expect(limitViolation('open', {}, { size: 10 ** 9, type: 'x/y' })).toBeNull();
   });

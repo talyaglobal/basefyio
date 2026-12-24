@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTranslator } from 'next-intl';
+import functions from '../../messages/en/functions.json';
 import { api } from '../api';
 import {
   apiBase,
@@ -21,6 +23,10 @@ import {
   usageOf,
   type FunctionLogLine,
 } from '../functions';
+
+const schedules = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.schedules' });
+const problems = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.problems' });
+const overview = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.overview' });
 
 const nav = [{ href: '/flows' }, { href: '/functions' }, { href: '/settings' }];
 
@@ -51,20 +57,20 @@ describe('invocation URL', () => {
 
 describe('names', () => {
   it('validates slugs', () => {
-    expect(slugProblem('hello-world_2')).toBeNull();
-    expect(slugProblem('')).not.toBeNull();
-    expect(slugProblem('Hello')).not.toBeNull();
-    expect(slugProblem('-x')).not.toBeNull();
-    expect(slugProblem('secrets')).toMatch(/reserved/);
+    expect(slugProblem('hello-world_2', problems)).toBeNull();
+    expect(slugProblem('', problems)).not.toBeNull();
+    expect(slugProblem('Hello', problems)).not.toBeNull();
+    expect(slugProblem('-x', problems)).not.toBeNull();
+    expect(slugProblem('secrets', problems)).toMatch(/reserved/);
   });
 
   it('validates secrets', () => {
-    expect(secretProblem('STRIPE_KEY', 'sk_live')).toBeNull();
-    expect(secretProblem('stripe', 'v')).not.toBeNull();
-    expect(secretProblem('1ABC', 'v')).not.toBeNull();
-    expect(secretProblem('BF_TOKEN', 'v')).toMatch(/reserved/);
-    expect(secretProblem('OK', '')).not.toBeNull();
-    expect(secretProblem('OK', 'x'.repeat(32 * 1024 + 1))).not.toBeNull();
+    expect(secretProblem('STRIPE_KEY', 'sk_live', problems)).toBeNull();
+    expect(secretProblem('stripe', 'v', problems)).not.toBeNull();
+    expect(secretProblem('1ABC', 'v', problems)).not.toBeNull();
+    expect(secretProblem('BF_TOKEN', 'v', problems)).toMatch(/reserved/);
+    expect(secretProblem('OK', '', problems)).not.toBeNull();
+    expect(secretProblem('OK', 'x'.repeat(32 * 1024 + 1), problems)).not.toBeNull();
   });
 });
 
@@ -96,8 +102,8 @@ describe('formatting and queries', () => {
     expect(formatDuration(340)).toBe('340 ms');
     expect(formatDuration(1200)).toBe('1.2 s');
     expect(formatDuration(null)).toBe('—');
-    expect(usageOf(12, 1_000_000)).toBe('12 of 1,000,000');
-    expect(usageOf(12, null)).toBe('12');
+    expect(usageOf(12, 1_000_000, overview)).toBe('12 of 1,000,000');
+    expect(usageOf(12, null, overview)).toBe('12');
   });
 
   it('builds the invocations query', () => {
@@ -111,22 +117,22 @@ describe('formatting and queries', () => {
 describe('egress allow-list', () => {
   it('accepts hosts, wildcards and the lone star', () => {
     for (const ok of ['*', 'api.example.com', '*.example.com', 'localhost', 'a-b.c1.io']) {
-      expect(egressPatternProblem(ok)).toBeNull();
+      expect(egressPatternProblem(ok, problems)).toBeNull();
     }
   });
 
   it('rejects everything else', () => {
     for (const bad of ['', 'API.example.com', '*.', '**', 'a.*.com', 'ex ample.com', 'https://x.com', 'x.com:8080', '-a.com', 'a..com', 'a/b']) {
-      expect(egressPatternProblem(bad), bad).not.toBeNull();
+      expect(egressPatternProblem(bad, problems), bad).not.toBeNull();
     }
   });
 
   it('checks the whole list', () => {
-    expect(egressListProblem(['*'])).toBeNull();
-    expect(egressListProblem([])).toBeNull();
-    expect(egressListProblem(['a.com', 'a.com'])).toMatch(/duplicate/);
-    expect(egressListProblem(Array.from({ length: 51 }, (_, i) => `h${i}.com`))).toMatch(/At most 50/);
-    expect(egressListProblem(['a.com', 'Bad'])).toMatch(/"Bad"/);
+    expect(egressListProblem(['*'], problems)).toBeNull();
+    expect(egressListProblem([], problems)).toBeNull();
+    expect(egressListProblem(['a.com', 'a.com'], problems)).toMatch(/duplicate/);
+    expect(egressListProblem(Array.from({ length: 51 }, (_, i) => `h${i}.com`), problems)).toMatch(/At most 50/);
+    expect(egressListProblem(['a.com', 'Bad'], problems)).toMatch(/"Bad"/);
   });
 });
 
@@ -135,19 +141,24 @@ describe('schedule helpers', () => {
     expect(parsePayload('  ')).toEqual({ ok: true, value: undefined });
     expect(parsePayload('{"a":1}')).toEqual({ ok: true, value: { a: 1 } });
     expect(parsePayload('null')).toEqual({ ok: true, value: null });
-    expect(parsePayload('{oops')).toEqual({ ok: false, message: 'The payload is not valid JSON.' });
+    expect(parsePayload('{oops')).toEqual({ ok: false });
   });
 
   it('checks the cron shape and hints common patterns', () => {
-    expect(cronProblem('*/5 * * * *')).toBeNull();
-    expect(cronProblem('* * * *')).not.toBeNull();
-    expect(cronProblem('')).not.toBeNull();
-    expect(cronProblem('* * * * $')).not.toBeNull();
-    expect(cronHint('*/5 * * * *')).toBe('every 5 minutes');
-    expect(cronHint('* * * * *')).toBe('every minute');
-    expect(cronHint('0 * * * *')).toBe('every hour');
-    expect(cronHint('30 2 * * *')).toBe('every day at 02:30 UTC');
+    expect(cronProblem('*/5 * * * *', schedules)).toBeNull();
+    expect(cronProblem('* * * *', schedules)).not.toBeNull();
+    expect(cronProblem('', schedules)).not.toBeNull();
+    expect(cronProblem('* * * * $', schedules)).not.toBeNull();
+    const hint = (cron: string) => {
+      const found = cronHint(cron);
+      return found && schedules('hint', { ...found });
+    };
+    expect(hint('*/5 * * * *')).toBe('every 5 minutes');
+    expect(hint('* * * * *')).toBe('every minute');
+    expect(hint('0 * * * *')).toBe('every hour');
+    expect(hint('30 2 * * *')).toBe('every day at 02:30 UTC');
     expect(cronHint('1 2 3 4 5')).toBeNull();
+    expect(schedules('runs', { ...cronHint('0 */3 * * *')! })).toBe('Runs every 3 hours.');
   });
 });
 

@@ -1,0 +1,41 @@
+{
+  "title": "不足している主キーを追加",
+  "description": "主キーなしで<project>{name}</project>にインポートされたテーブルは、こちらの行がソースのキーで一意であれば、そのキーが追加されます。先にプレビューしてください。適用するまで何も変わりません。修復する各テーブルは、インデックス作成中に短時間ロックされます。",
+  "url": "SupabaseプロジェクトURL",
+  "serviceKey": "Service Roleキー",
+  "serviceKeyHint": "このキーで、公開されている各テーブルの主キー名がわかります。代わりにデータベースパスワードを追加すると、ソースのカタログから直接キーを読み取ります。",
+  "password": "データベースパスワード（任意）",
+  "allKeyed": "すべてのテーブルにすでに主キーがあります。",
+  "nothing": "追加するものはありません",
+  "noneKeyable": "現状のままキーを付けられるテーブルはありません。理由は一覧を参照してください。",
+  "added": "{count, plural, other {{count}件のテーブルに主キーを追加しました}}",
+  "waiting": "{count, plural, other {{count}件のテーブルが残っています}}",
+  "waitingHint": "実行は時間制限で停止しました。もう一度適用すると続きから実行します。",
+  "notKeyed": "{count, plural, other {{count}件のテーブルにキーを付けられませんでした}}",
+  "failed": "修復を実行できませんでした",
+  "summary": {
+    "applied": "適用：追加{added}件、スキップ{skipped}件、失敗{failed}件",
+    "appliedPending": "適用：追加{added}件、スキップ{skipped}件、失敗{failed}件、未処理{pending}件",
+    "preview": "プレビュー：{examined}件を確認、追加{toAdd}件、スキップ{skipped}件"
+  },
+  "results": "主キー修復の結果",
+  "result": {
+    "present": "すでに主キーがあります",
+    "wouldAdd": "（{columns}）にキーを追加します",
+    "added": "（{columns}）にキーを追加しました",
+    "noSourceKey": "ソースにこのテーブルの主キーがありません",
+    "columnMissing": "こちらにキーのカラムがありません",
+    "notUnique": "行が（{columns}）で一意ではありません",
+    "notUniqueGroups": "行が（{columns}）で一意ではありません：{groups, plural, other {重複値グループ{groups}件}}",
+    "notUniqueNulls": "行が（{columns}）で一意ではありません：{rows, plural, other {キーがNULLの行{rows}件}}",
+    "notUniqueBoth": "行が（{columns}）で一意ではありません：{groups, plural, other {重複値グループ{groups}件}}、{rows, plural, other {キーがNULLの行{rows}件}}",
+    "failed": "文が拒否されました",
+    "pending": "時間切れです。もう一度実行すると続けます"
+  },
+  "close": "閉じる",
+  "preview": "プレビュー",
+  "checking": "確認中…",
+  "apply": "適用",
+  "applyCount": "適用（{count}）",
+  "applying": "追加中…"
+}

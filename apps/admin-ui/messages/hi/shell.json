@@ -1,0 +1,194 @@
+{
+  "skipToContent": "कॉन्टेंट पर जाएँ",
+  "unreachable": {
+    "title": "सर्वर से संपर्क नहीं हो पा रहा",
+    "description": "आपका वर्कस्पेस लोड नहीं हो सका। यह आमतौर पर अस्थायी होता है — कृपया थोड़ी देर में फिर कोशिश करें। आपका सेशन अब भी चालू है।",
+    "retry": "फिर कोशिश करें"
+  },
+  "sessionEnded": {
+    "message": "आपका सेशन खत्म हो गया है। सेव करने के लिए फिर साइन इन करें; यहाँ टाइप किया हुआ तब तक बना रहेगा।",
+    "signIn": "साइन इन करें"
+  },
+  "accountSuspended": "आपका अकाउंट निलंबित है। इस पेज तक पहुँचने के लिए अपना भुगतान का तरीका अपडेट करें।",
+  "billingBanner": {
+    "suspended": "<plan>{planName}</plan> प्लान: भुगतान विफल होने के कारण अकाउंट निलंबित है। कृपया अपना भुगतान का तरीका अपडेट करें।",
+    "pastDue": "<plan>{planName}</plan> प्लान: भुगतान विफल रहा। सेवा में रुकावट से बचने के लिए कृपया अपना भुगतान का तरीका अपडेट करें।",
+    "noCard": "<plan>{planName}</plan> प्लान: सब्सक्रिप्शन चालू रखने के लिए भुगतान का तरीका जोड़ें।",
+    "action": {
+      "suspended": "फिर भुगतान करें",
+      "pastDue": "कार्ड अपडेट करें",
+      "noCard": "भुगतान का तरीका जोड़ें"
+    },
+    "dismiss": "बंद करें"
+  },
+  "cardRequired": {
+    "title": "भुगतान कार्ड ज़रूरी है",
+    "titleFor": "{organization} के लिए भुगतान कार्ड ज़रूरी है",
+    "description": "Free को छोड़कर हर प्लान के लिए कार्ड दर्ज होना ज़रूरी है। कार्ड जोड़े जाने तक इस ऑर्गनाइज़ेशन का डैशबोर्ड बिलिंग पर ही रहेगा। आपके प्रोजेक्ट और API चलते रहेंगे।",
+    "descriptionAskOwner": "Free को छोड़कर हर प्लान के लिए कार्ड दर्ज होना ज़रूरी है। कार्ड जोड़े जाने तक इस ऑर्गनाइज़ेशन का डैशबोर्ड बिलिंग पर ही रहेगा। आपके प्रोजेक्ट और API चलते रहेंगे। ऑर्गनाइज़ेशन के ओनर से कार्ड जोड़ने को कहें।",
+    "add": "कार्ड जोड़ें"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · प्रोजेक्ट | basefyio",
+    "page": {
+      "overview": "ओवरव्यू",
+      "projects": "प्रोजेक्ट",
+      "team": "टीम",
+      "billing": "बिलिंग",
+      "usage": "इस्तेमाल",
+      "account": "अकाउंट",
+      "profile": "प्रोफ़ाइल",
+      "feedback": "फ़ीडबैक",
+      "whatsNew": "नया क्या है",
+      "blueprints": "ब्लूप्रिंट",
+      "admin": "एडमिन",
+      "members": "सदस्य",
+      "settings": "सेटिंग",
+      "advisors": "सुझाव",
+      "apiExplorer": "API एक्सप्लोरर",
+      "auth": "प्रमाणीकरण",
+      "backup": "बैकअप",
+      "branches": "ब्रांच",
+      "collections": "कलेक्शन",
+      "connect": "कनेक्ट",
+      "data": "डेटा",
+      "database": "डेटाबेस",
+      "embeddings": "एम्बेडिंग",
+      "export": "एक्सपोर्ट",
+      "flows": "फ़्लो",
+      "functions": "फ़ंक्शन",
+      "integrations": "इंटीग्रेशन",
+      "logs": "लॉग",
+      "realtime": "रीयलटाइम",
+      "sqlEditor": "SQL एडिटर",
+      "storage": "स्टोरेज",
+      "tables": "टेबल",
+      "newOrganization": "नया ऑर्गनाइज़ेशन",
+      "organization": "ऑर्गनाइज़ेशन",
+      "projectOverview": "प्रोजेक्ट ओवरव्यू"
+    }
+  },
+  "header": {
+    "home": "basefyio डैशबोर्ड",
+    "breadcrumb": "ऑर्गनाइज़ेशन और प्रोजेक्ट",
+    "allOrgs": "{org, select, organization {सभी ऑर्गनाइज़ेशन} other {सभी टीमें}}",
+    "selectOrg": "{org, select, organization {ऑर्गनाइज़ेशन चुनें} other {टीम चुनें}}",
+    "searchOrgs": "{org, select, organization {ऑर्गनाइज़ेशन खोजें...} other {टीमें खोजें...}}",
+    "allOrgsHint": "{org, select, organization {सभी ऑर्गनाइज़ेशन के प्रोजेक्ट देखें} other {सभी टीमों के प्रोजेक्ट देखें}}",
+    "noOrgs": "{org, select, organization {कोई ऑर्गनाइज़ेशन नहीं मिला।} other {कोई टीम नहीं मिली।}}",
+    "owner": "ओनर",
+    "orgCounts": "{members, plural, one {# सदस्य} other {# सदस्य}} · {projects, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}}",
+    "orgOverview": "ऑर्गनाइज़ेशन ओवरव्यू",
+    "orgSettings": "ऑर्गनाइज़ेशन सेटिंग",
+    "createOrg": "ऑर्गनाइज़ेशन बनाएँ",
+    "teamSettings": "टीम सेटिंग",
+    "newTeam": {
+      "open": "नई टीम",
+      "name": "टीम का नाम...",
+      "create": "बनाएँ",
+      "creating": "बनाई जा रही है...",
+      "cancel": "रद्द करें",
+      "created": "टीम “{name}” बनाई गई",
+      "failed": "टीम नहीं बनाई जा सकी"
+    },
+    "selectProject": "प्रोजेक्ट चुनें",
+    "projectsAcross": "{org, select, organization {सभी ऑर्गनाइज़ेशन के प्रोजेक्ट} other {सभी टीमों के प्रोजेक्ट}}",
+    "projectsIn": "{name} के प्रोजेक्ट",
+    "projectsInUnnamed": "{org, select, organization {ऑर्गनाइज़ेशन के प्रोजेक्ट} other {टीम के प्रोजेक्ट}}",
+    "searchProjects": "प्रोजेक्ट खोजें...",
+    "loading": "लोड हो रहा है…",
+    "noProjects": "कोई प्रोजेक्ट नहीं मिला।",
+    "allProjects": "सभी प्रोजेक्ट",
+    "branches": "ब्रांच",
+    "preview": "प्रीव्यू",
+    "production": "प्रोडक्शन",
+    "connect": "कनेक्ट करें",
+    "connectTo": "{project} से कनेक्ट करें",
+    "openMenu": "मेन्यू खोलें",
+    "invites": "{count, plural, one {# निमंत्रण} other {# निमंत्रण}}",
+    "feedback": "फ़ीडबैक भेजें",
+    "currentOrg": "{org, select, organization {ऑर्गनाइज़ेशन: {name}} other {टीम: {name}}}",
+    "currentUser": "यूज़र: {name}",
+    "signOut": "साइन आउट करें",
+    "accountMenu": "अकाउंट मेन्यू: {name}",
+    "accountSettings": "अकाउंट सेटिंग",
+    "unknownUser": "यूज़र"
+  },
+  "nav": {
+    "label": "डैशबोर्ड",
+    "sections": "डैशबोर्ड के सेक्शन",
+    "overview": "ओवरव्यू",
+    "dashboard": "डैशबोर्ड",
+    "projects": "प्रोजेक्ट",
+    "team": "{org, select, organization {ऑर्गनाइज़ेशन} other {टीम}}",
+    "usage": "इस्तेमाल",
+    "integrations": "इंटीग्रेशन",
+    "billing": "बिलिंग",
+    "account": "अकाउंट",
+    "apiTokens": "API टोकन",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "आपका फ़ीडबैक",
+    "feedbacks": "फ़ीडबैक",
+    "changelog": "चेंजलॉग",
+    "docs": "डॉक्स",
+    "admin": "एडमिन",
+    "updates": "{count, plural, one {# अपडेट} other {# अपडेट}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, one {आपके # फ़ीडबैक को आपके जवाब का इंतज़ार है} other {आपके # फ़ीडबैक को आपके जवाब का इंतज़ार है}}। यह “खुला” स्टेटस वाले फ़ीडबैक की संख्या नहीं है।",
+      "changed": "{changed, plural, one {आपके # फ़ीडबैक में पिछली बार देखने के बाद नया स्टेटस या जवाब है} other {आपके # फ़ीडबैक में पिछली बार देखने के बाद नया स्टेटस या जवाब है}}। यह “खुला” स्टेटस वाले फ़ीडबैक की संख्या नहीं है।",
+      "both": "{awaiting, plural, one {आपके # फ़ीडबैक को आपके जवाब का इंतज़ार है} other {आपके # फ़ीडबैक को आपके जवाब का इंतज़ार है}}; {changed, plural, one {आपके # फ़ीडबैक में पिछली बार देखने के बाद नया स्टेटस या जवाब है} other {आपके # फ़ीडबैक में पिछली बार देखने के बाद नया स्टेटस या जवाब है}}। यह “खुला” स्टेटस वाले फ़ीडबैक की संख्या नहीं है।"
+    }
+  },
+  "sidebar": {
+    "label": "साइडबार कंट्रोल",
+    "open": "खुला हुआ",
+    "collapsed": "सिकुड़ा हुआ",
+    "auto": "होवर पर फैलाएँ"
+  },
+  "notifications": {
+    "title": "सूचनाएँ",
+    "alertsOn": "ब्राउज़र अलर्ट चालू",
+    "alertsOff": "ब्राउज़र अलर्ट बंद",
+    "enable": "ब्राउज़र सूचनाएँ चालू करें",
+    "empty": "अभी कोई सूचना नहीं।",
+    "markAllRead": "सब पढ़ा हुआ करें",
+    "clear": "साफ़ करें"
+  },
+  "changelog": {
+    "heading": "नया क्या है",
+    "dismiss": "बंद करें",
+    "readMore": "आगे पढ़ें →",
+    "kind": {
+      "feature": "नया फ़ीचर",
+      "bugfix": "बग फ़िक्स",
+      "improvement": "सुधार",
+      "breaking": "ब्रेकिंग बदलाव"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {ऑर्गनाइज़ेशन: <name>{team}</name>} other {टीम: <name>{team}</name>}}",
+    "all": "{org, select, organization {ऑर्गनाइज़ेशन: <name>{team}</name> — यह पेज एक बार में एक ऑर्गनाइज़ेशन दिखाता है। हेडर के ऑर्गनाइज़ेशन मेन्यू से दूसरा चुनें।} other {टीम: <name>{team}</name> — यह पेज एक बार में एक टीम दिखाता है। हेडर के टीम मेन्यू से दूसरी चुनें।}}"
+  },
+  "guide": {
+    "rail": "गाइड",
+    "title": "पेज गाइड",
+    "show": "पेज गाइड दिखाएँ",
+    "hide": "पेज गाइड छिपाएँ",
+    "resize": "पेज गाइड का आकार बदलने के लिए खींचें",
+    "resizeHint": "आकार बदलने के लिए खींचें"
+  },
+  "sidePanel": {
+    "close": "साइड पैनल बंद करें",
+    "ai": "AI"
+  },
+  "tour": {
+    "page": "इस पेज का टूर",
+    "navigation": "नेविगेशन का टूर",
+    "loadFailed": "टूर लोड नहीं हो सका। फिर कोशिश करें।",
+    "stillLoading": "यह पेज अभी लोड हो रहा है। थोड़ी देर में फिर कोशिश करें।",
+    "nothing": "इस पेज पर अभी दिखाने को कुछ नहीं है।"
+  }
+}

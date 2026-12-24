@@ -59,6 +59,7 @@ import {
   sha256Hex,
   toSession,
 } from './gotrue-shapes';
+import { coded } from '../../common/errors/coded';
 
 /**
  * GoTrue (Supabase Auth) over a project's Keycloak realm — what
@@ -625,7 +626,7 @@ export class SupabaseAuthCompatService {
     const cfg = await this.authConfig.getOrCreate(projectId);
     const realm = project.keycloakRealm;
 
-    if (!cfg.allowSignup) throw new ForbiddenException('Self-signup is disabled for this project');
+    if (!cfg.allowSignup) throw new ForbiddenException(coded('SELF_SIGNUP_DISABLED', 'Self-signup is disabled for this project'));
     if (await this.keycloak.findUserInRealm(realm, email)) throw new ConflictException('Email already registered');
     if (body.password.length < cfg.minPasswordLength) {
       throw new GoTrueError(422, 'weak_password', `Password should be at least ${cfg.minPasswordLength} characters.`, { reasons: ['length'] });
@@ -1213,7 +1214,7 @@ export class SupabaseAuthCompatService {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     if (await this.keycloak.findUserInRealm(realm, email)) {
-      throw new ConflictException('User already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
     }
     const userId = await this.keycloak.createProjectUser(
       realm,
@@ -1318,7 +1319,7 @@ export class SupabaseAuthCompatService {
 
     switch (type) {
       case 'signup':
-        if (userId) throw new ConflictException('User already exists in this project');
+        if (userId) throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
         if (!body.password) throw new GoTrueError(400, 'validation_failed', 'signup requires a password');
         userId = await this.keycloak.createProjectUser(realm, { email, password: body.password, ...namesFromMetadata(data) }, false, { user_metadata: data });
         linkType = 'signup';
@@ -1335,12 +1336,12 @@ export class SupabaseAuthCompatService {
         linkType = 'magiclink';
         break;
       case 'recovery':
-        if (!userId) throw new NotFoundException('User not found');
+        if (!userId) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
         linkType = 'recovery';
         break;
       case 'email_change_current':
       case 'email_change_new':
-        if (!userId) throw new NotFoundException('User not found');
+        if (!userId) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
         if (!body.new_email) throw new GoTrueError(400, 'validation_failed', 'email change requires a new_email');
         newEmail = body.new_email.trim();
         linkType = 'email_change';
@@ -1366,7 +1367,7 @@ export class SupabaseAuthCompatService {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     if (await this.keycloak.findUserInRealm(realm, email)) {
-      throw new ConflictException('User already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
     }
     const data = body.data && typeof body.data === 'object' ? body.data : undefined;
     const userId = await this.keycloak.createProjectUser(realm, { email, ...namesFromMetadata(data) }, false, { user_metadata: data });

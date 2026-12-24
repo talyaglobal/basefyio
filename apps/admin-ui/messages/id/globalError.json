@@ -1,0 +1,8 @@
+{
+  "updating": "Memperbarui ke versi terbaru…",
+  "title": "Terjadi kesalahan",
+  "description": "Terjadi error yang tidak terduga. Coba lagi. Jika terus terjadi, hubungi dukungan.",
+  "descriptionWithReference": "Terjadi error yang tidak terduga. Coba lagi. Jika terus terjadi, hubungi dukungan dan sebutkan nomor referensi {reference}.",
+  "retry": "Coba lagi",
+  "home": "Ke dashboard"
+}

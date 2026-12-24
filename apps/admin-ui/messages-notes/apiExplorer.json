@@ -1,0 +1,5 @@
+{
+  "endpoint.fetchSnippet": "Inside 'fetch snippet copied'.",
+  "endpoint.curlCommand": "Inside 'curl command copied'.",
+  "filters.is": "IS, NULL, TRUE and FALSE are SQL words."
+}

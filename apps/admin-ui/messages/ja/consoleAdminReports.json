@@ -1,0 +1,70 @@
+{
+  "title": "メールレポート",
+  "intro": "{email}に送る自動メールサマリーを設定します",
+  "content": {
+    "saved": "レポートの内容を保存しました",
+    "title": "レポートの内容",
+    "newUsers": {
+      "label": "新規ユーザー",
+      "description": "期間中に登録したユーザー"
+    },
+    "newProjects": {
+      "label": "新規プロジェクト",
+      "description": "期間中に作成されたプロジェクト"
+    },
+    "deletedProjects": {
+      "label": "削除されたプロジェクト",
+      "description": "期間中に削除されたプロジェクト"
+    },
+    "newTeams": {
+      "label": "新規組織",
+      "description": "期間中に作成された組織"
+    },
+    "deletedTeams": {
+      "label": "削除された組織",
+      "description": "期間中に削除された組織"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Google Search Consoleのサマリー"
+    },
+    "analytics": {
+      "label": "アナリティクス",
+      "description": "Google Analytics（GA4）のサマリー"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "収益、サブスクリプション、課金の概要"
+    }
+  },
+  "updateFailed": "更新できませんでした",
+  "schedule": {
+    "title": "スケジュール",
+    "hint": "チェックを入れると直ちに保存されます。レポートはサーバーの{variable}に設定されたアドレスに送信されます。",
+    "none": "有効なスケジュールがありません。レポートを受け取るには1つ以上有効にしてください。",
+    "daily": {
+      "label": "毎日",
+      "description": "毎日{time}",
+      "enabled": "日次レポートを有効にしました",
+      "disabled": "日次レポートを無効にしました"
+    },
+    "weekly": {
+      "label": "毎週",
+      "description": "毎週金曜日の{time}",
+      "enabled": "週次レポートを有効にしました",
+      "disabled": "週次レポートを無効にしました"
+    },
+    "monthly": {
+      "label": "毎月",
+      "description": "毎月末日の{time}",
+      "enabled": "月次レポートを有効にしました",
+      "disabled": "月次レポートを無効にしました"
+    },
+    "yearly": {
+      "label": "毎年",
+      "description": "12月31日の{time}",
+      "enabled": "年次レポートを有効にしました",
+      "disabled": "年次レポートを無効にしました"
+    }
+  }
+}

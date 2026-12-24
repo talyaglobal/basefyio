@@ -1,0 +1,5 @@
+{
+  "title": "Funktionen",
+  "description": "Aufrufe in diesem Monat pro Projekt. {calls, plural, one {Ihr Tarif erlaubt # Aufruf pro Projekt und Monat} other {Ihr Tarif erlaubt # Aufrufe pro Projekt und Monat}} und {functions, plural, one {# Funktion pro Projekt} other {# Funktionen pro Projekt}}. Beim Erreichen des Limits werden Aufrufe bis zum 1. des nächsten Monats (UTC) oder bis zu einem Upgrade abgelehnt (HTTP 429). Funktionen sind im Tarif enthalten; dafür wird nichts berechnet und es gibt keine Gebühr für Überschreitungen.",
+  "suspendedProject": "{name} (gesperrt)"
+}

@@ -1,0 +1,290 @@
+{
+  "actions.activate": [
+    "24433c70eba5",
+    "cfc694292805"
+  ],
+  "actions.changeStatus": [
+    "85115c675be0",
+    "b2af2c74ffca"
+  ],
+  "actions.deactivate": [
+    "fb1e6fa55327",
+    "7a86e994b5dd"
+  ],
+  "actions.menuLabel": [
+    "87cfbb2f5817",
+    "5b96acb88d7d"
+  ],
+  "actions.menuTitle": [
+    "f8d46c2570e7",
+    "9d3e66bc2ef8"
+  ],
+  "actions.moveToTeam": [
+    "75ac2a9d8850",
+    "21b0380c39d7"
+  ],
+  "actions.reimportSupabase": [
+    "85b9d10f7011",
+    "631db5b15e0b"
+  ],
+  "actions.reimportZip": [
+    "b6c0e43d624a",
+    "2130b9190409"
+  ],
+  "actions.sync": [
+    "fb8faf7b5d9b",
+    "9c3fb354f079"
+  ],
+  "actions.syncHint": [
+    "a33e4f095550",
+    "ae5a888a523d"
+  ],
+  "cards.anonKey": [
+    "e3622d96d351",
+    "eaec0852877a"
+  ],
+  "cards.authRealm": [
+    "dc68bc5e1987",
+    "4f27f69a935a"
+  ],
+  "cards.commits": [
+    "57081a07e73b",
+    "ae6174577b73"
+  ],
+  "cards.database": [
+    "fa7fe67124e9",
+    "4cc80701da55"
+  ],
+  "cards.deployments": [
+    "37082d43aac2",
+    "f303025f8645"
+  ],
+  "cards.justNow": [
+    "7ddb44d8a533",
+    "6df1f93830d9"
+  ],
+  "cards.loading": [
+    "47d2a515ef2f",
+    "bfa2bbcc654e"
+  ],
+  "cards.noCommitMessage": [
+    "a1906a31ac47",
+    "16f48a96a1f2"
+  ],
+  "copy.anonKey.button": [
+    "4ca2cc7cf970",
+    "0e8808a8cd13"
+  ],
+  "copy.anonKey.done": [
+    "eb001151fc8d",
+    "c0fd191c50a1"
+  ],
+  "copy.authRealm.button": [
+    "993fa980ff24",
+    "3d038b5cf151"
+  ],
+  "copy.authRealm.done": [
+    "a71b6039d8ce",
+    "9cf013ed1144"
+  ],
+  "copy.databaseName.button": [
+    "b45e6dd0f677",
+    "2ec7c4451700"
+  ],
+  "copy.databaseName.done": [
+    "778db6057d28",
+    "d09b6d89002b"
+  ],
+  "copy.failed": [
+    "da903a8ee3ec",
+    "7cfe2c91fabb"
+  ],
+  "copy.host.button": [
+    "58aa14573751",
+    "775565d84173"
+  ],
+  "copy.host.done": [
+    "af7b9dd9d58e",
+    "c1eb6f448255"
+  ],
+  "created": [
+    "e0c0a13ea2c2",
+    "6f7e5b170a8b"
+  ],
+  "moveToTeam.cancel": [
+    "19766ed6ccb2",
+    "f7ff1178af20"
+  ],
+  "moveToTeam.confirm": [
+    "4f42af97313a",
+    "98664f51f960"
+  ],
+  "moveToTeam.description": [
+    "3a27f9c274ea",
+    "fd16559c7e81"
+  ],
+  "moveToTeam.failed": [
+    "c97b23673ed7",
+    "bfe9247daa46"
+  ],
+  "moveToTeam.moved": [
+    "9485dbfc1c51",
+    "2d8e87a7350c"
+  ],
+  "moveToTeam.moving": [
+    "d6b618622216",
+    "d4007dc835ff"
+  ],
+  "moveToTeam.title": [
+    "e7abd59871b1",
+    "57f1164e4e24"
+  ],
+  "name.label": [
+    "25498193b898",
+    "29ff0bdf5218"
+  ],
+  "name.rename": [
+    "3064d79a295c",
+    "83e07ed1f359"
+  ],
+  "name.renameFailed": [
+    "9b4ed152aa9a",
+    "c915e0fe97e0"
+  ],
+  "name.renamed": [
+    "998f76c976be",
+    "7edab855596d"
+  ],
+  "name.required": [
+    "604fd1b2e29c",
+    "f25a749675c0"
+  ],
+  "name.tooLong": [
+    "114d2740c361",
+    "938c03872d47"
+  ],
+  "notFound": [
+    "ca4e75ac8b5a",
+    "bfbc36f441fc"
+  ],
+  "previewBranch.hint": [
+    "d4d82afde986",
+    "1fbb47033445"
+  ],
+  "previewBranch.of": [
+    "500409e97094",
+    "0e26a6eac295"
+  ],
+  "previewBranch.ofAnother": [
+    "67eb8d711e51",
+    "e449b9fe919b"
+  ],
+  "resources.connection": [
+    "639a40e82b9a",
+    "036781f17340"
+  ],
+  "resources.inProject": [
+    "4694ed017d0a",
+    "0a6ab2db22d7"
+  ],
+  "resources.loading": [
+    "47d2a515ef2f",
+    "bfa2bbcc654e"
+  ],
+  "resources.measured": [
+    "cc9b6313d2c4",
+    "29f1b4ac717e"
+  ],
+  "resources.ofLimit": [
+    "e0b936f40e84",
+    "6f4a10dec89c"
+  ],
+  "resources.ofUnlimited": [
+    "75229b183df6",
+    "11ef16ad65a0"
+  ],
+  "resources.shared": [
+    "f61a8f1ccafa",
+    "09a305a8142e"
+  ],
+  "resources.title": [
+    "e89b30aa1dc3",
+    "dcc7103e143d"
+  ],
+  "resources.titleOnPlan": [
+    "afc7516044e9",
+    "97971b2c57ca"
+  ],
+  "resources.unavailable": [
+    "db6b56484c58",
+    "17fbdad0c885"
+  ],
+  "resources.uncapped": [
+    "0c9f04ce9145",
+    "7070802775db"
+  ],
+  "status.activated": [
+    "2a5a6c3269e4",
+    "9dfcf9d03e9e"
+  ],
+  "status.apply": [
+    "31e392d1c037",
+    "53a7eab117f2"
+  ],
+  "status.applying": [
+    "3329a9bb48b9",
+    "9cd18355c76f"
+  ],
+  "status.cancel": [
+    "19766ed6ccb2",
+    "f7ff1178af20"
+  ],
+  "status.continueToDelete": [
+    "283c0349ab84",
+    "103aed0199ef"
+  ],
+  "status.current": [
+    "97b0560280ed",
+    "2b3147737948"
+  ],
+  "status.deactivated": [
+    "7f5262b34684",
+    "6f67602c497e"
+  ],
+  "status.description": [
+    "16a207055059",
+    "092f37c3d5f2"
+  ],
+  "status.failed": [
+    "c69ffef8c00d",
+    "9d1b8f6696fa"
+  ],
+  "status.options.ACTIVE.hint": [
+    "d6e7d5ffb6ff",
+    "f936e18a1da3"
+  ],
+  "status.options.ACTIVE.label": [
+    "92340695899b",
+    "8163454f378f"
+  ],
+  "status.options.DELETE.hint": [
+    "1006a18a0118",
+    "856006f8706f"
+  ],
+  "status.options.DELETE.label": [
+    "e2d0a54968ea",
+    "6c2d352161df"
+  ],
+  "status.options.PAUSED.hint": [
+    "a1eba014415b",
+    "7f131db5e1bc"
+  ],
+  "status.options.PAUSED.label": [
+    "4840a57222fc",
+    "89fc217b35a4"
+  ],
+  "status.title": [
+    "85115c675be0",
+    "b2af2c74ffca"
+  ]
+}

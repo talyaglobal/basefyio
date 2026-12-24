@@ -209,15 +209,3 @@ export const KIND_BADGE_CLASS: Record<ChangelogKind, string> = {
   improvement: C_IMP,
   breaking: C_BRK,
 };
-
-const L_FEAT = 'New feature';
-const L_BUG = 'Bug fix';
-const L_IMP = 'Improvement';
-const L_BRK = 'Breaking change';
-
-export const KIND_LABEL: Record<ChangelogKind, string> = {
-  feature: L_FEAT,
-  bugfix: L_BUG,
-  improvement: L_IMP,
-  breaking: L_BRK,
-};

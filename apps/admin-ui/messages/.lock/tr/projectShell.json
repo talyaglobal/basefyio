@@ -1,0 +1,210 @@
+{
+  "allProjects": [
+    "4b87271b6b81",
+    "1191aff270da"
+  ],
+  "apiKeys.copied": [
+    "eb001151fc8d",
+    "8ba55445cf65"
+  ],
+  "apiKeys.copy": [
+    "4ca2cc7cf970",
+    "e1adc09d95dc"
+  ],
+  "apiKeys.copyFailed": [
+    "da903a8ee3ec",
+    "5733a531b356"
+  ],
+  "apiKeys.title": [
+    "c08f17eb9e11",
+    "26ef3b38b33d"
+  ],
+  "crashed": [
+    "245aa0a6a121",
+    "7cd1bb718484"
+  ],
+  "dbTlsNotice.guide": [
+    "57fce173e605",
+    "9a05708c3209"
+  ],
+  "dbTlsNotice.text": [
+    "1bb98f2cea68",
+    "722fccaeae35"
+  ],
+  "dbTlsNotice.title": [
+    "8083aa25f8dc",
+    "c189f74c687e"
+  ],
+  "heading": [
+    "aa54529cd297",
+    "aa54529cd297"
+  ],
+  "headingFallback": [
+    "985959785319",
+    "7b321d627cb1"
+  ],
+  "label": [
+    "985959785319",
+    "7b321d627cb1"
+  ],
+  "loadFailed.description": [
+    "6bf73a973730",
+    "ef46b44a276e"
+  ],
+  "loadFailed.title": [
+    "3da105176ea8",
+    "3b160a96f171"
+  ],
+  "menu.button": [
+    "99af6606ff9d",
+    "a314bd0b56a3"
+  ],
+  "menu.open": [
+    "eb8424a2eea2",
+    "eaee75531417"
+  ],
+  "menu.resize": [
+    "243854b4d0c7",
+    "c7efba677f7d"
+  ],
+  "missing.description": [
+    "5268eb26c675",
+    "9755b4aa7754"
+  ],
+  "missing.title": [
+    "758e8416eb8a",
+    "8f5dcb93197b"
+  ],
+  "movedToTrash": [
+    "d220f0ef76ef",
+    "07b8c701b367"
+  ],
+  "nav.advisors": [
+    "10b24db652db",
+    "0a5a4fe526a3"
+  ],
+  "nav.auth": [
+    "8eb3ea9bbde6",
+    "f1c7e7810006"
+  ],
+  "nav.backup": [
+    "27fbc04773ba",
+    "f3bc2a54bd4b"
+  ],
+  "nav.branches": [
+    "2eee037c67fb",
+    "ec72c19c2fde"
+  ],
+  "nav.connection": [
+    "639a40e82b9a",
+    "7916c8f0474b"
+  ],
+  "nav.data": [
+    "cec3a9b89b2e",
+    "6135a42bf53e"
+  ],
+  "nav.database": [
+    "fa7fe67124e9",
+    "d1e00818396c"
+  ],
+  "nav.documentation": [
+    "c205924de0fe",
+    "29f0d90c6c4d"
+  ],
+  "nav.embeddings": [
+    "648f5e8fd668",
+    "90b29995de2c"
+  ],
+  "nav.flows": [
+    "53544e3114f2",
+    "1e548cccfb8e"
+  ],
+  "nav.functions": [
+    "75e942e5b366",
+    "2888f8e5ed28"
+  ],
+  "nav.integrations": [
+    "090512d93fcc",
+    "0783c66129c4"
+  ],
+  "nav.logs": [
+    "fec92658bf3e",
+    "8b581310e527"
+  ],
+  "nav.overview": [
+    "d4b1ea5708dd",
+    "a0fc843e280a"
+  ],
+  "nav.query": [
+    "b80a37564fbb",
+    "673cdbffd64e"
+  ],
+  "nav.realtime": [
+    "c8cdbd2d94cf",
+    "137de1e122af"
+  ],
+  "nav.restApi": [
+    "41a52587276c",
+    "41a52587276c"
+  ],
+  "nav.settings": [
+    "74a883a037bc",
+    "80ad54ad05fa"
+  ],
+  "nav.sqlEditor": [
+    "69b6be7cc63b",
+    "a9c25de0d9a8"
+  ],
+  "nav.storage": [
+    "a69c4dece144",
+    "d3c8845406d1"
+  ],
+  "paused.activate": [
+    "24433c70eba5",
+    "408ea7f6cf64"
+  ],
+  "paused.activating": [
+    "230f6d1b67f9",
+    "8ade2df6ac7f"
+  ],
+  "paused.notice": [
+    "d033a3b61c78",
+    "d1cfc70ee2a4"
+  ],
+  "refreshFailed": [
+    "0bac4b2cf97f",
+    "278a67277501"
+  ],
+  "sections": [
+    "a5c4d938f244",
+    "7ee53cd7a625"
+  ],
+  "wake.byMember": [
+    "53e03c94d857",
+    "4ddfe561e9fa"
+  ],
+  "wake.cancel": [
+    "162309185948",
+    "9578d40318e8"
+  ],
+  "wake.confirm": [
+    "08dd00835ab6",
+    "27f1fd3c6c1b"
+  ],
+  "wake.done": [
+    "2a5a6c3269e4",
+    "e70cc36612a2"
+  ],
+  "wake.failed": [
+    "ad5af463040c",
+    "14e801dc0779"
+  ],
+  "wake.idle": [
+    "74e4e6aac36a",
+    "6f6cc13d967f"
+  ],
+  "wake.title": [
+    "7196ec0b2bc1",
+    "3abb638f4aa8"
+  ]
+}

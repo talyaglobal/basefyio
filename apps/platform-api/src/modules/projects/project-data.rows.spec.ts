@@ -54,6 +54,12 @@ describe('ProjectDataService.getRows search', () => {
     expect(sql).toContain('t."title" ILIKE $1');
     expect(sql).not.toMatch(/t\."id" ILIKE/);
   });
+
+  it('searches for _ and % as typed, not as wildcards', async () => {
+    const { svc, dataQuery } = service({ columns: [{ column_name: 'title', data_type: 'text' }], pk: ['id'] });
+    await svc.getRows('p1', 'u1', 'posts', 1, 50, undefined, 'order_1 50%');
+    expect(dataQuery().params?.[0]).toBe('%order\\_1 50\\%%');
+  });
 });
 
 describe('ProjectDataService.getRows ordering', () => {

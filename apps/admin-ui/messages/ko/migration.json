@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "연결 방식",
+    "connectionString": "연결 문자열",
+    "hostAndPort": "호스트와 포트",
+    "separateFields": "항목별 입력",
+    "host": "호스트",
+    "port": "포트",
+    "portInvalid": "포트는 1~65535의 숫자여야 합니다.",
+    "database": "데이터베이스 <optional>(선택)</optional>",
+    "databaseHint": "비워 두면 서버의 데이터베이스를 나열합니다. 하나 또는 여러 개를 고르면 각각 새 프로젝트가 됩니다.",
+    "user": "사용자",
+    "password": "비밀번호",
+    "trust": "이 인증서 신뢰",
+    "trustSelfSigned": "연결은 계속 암호화되지만 서버 인증서를 검사하지 않습니다. 직접 관리하는 자체 서명 서버에만 사용하세요.",
+    "serverCa": "서버 CA 인증서(선택)",
+    "caPem": "CA 인증서(PEM)",
+    "caHint": "서버 인증서에 서명한 인증 기관입니다. 최대 16 KB.",
+    "caHintCloud": "서버 인증서에 서명한 인증 기관입니다(예: 클라우드 제공업체의 루트). 최대 16 KB.",
+    "readOnlyUser": "읽기 전용 사용자를 사용하세요",
+    "readOnlyIntro": "basefyio는 원본을 읽기만 합니다. 다른 작업을 할 수 없는 사용자를 만드세요:"
+  },
+  "appwrite": {
+    "endpoint": "API 엔드포인트",
+    "endpointHint": "Appwrite 콘솔의 프로젝트 Settings에 표시됩니다. 예: {url}. https://를 사용해야 합니다.",
+    "projectId": "프로젝트 ID",
+    "databaseId": "데이터베이스 ID(선택)",
+    "everyDatabase": "모든 데이터베이스",
+    "databaseHint": "비워 두면 프로젝트의 모든 데이터베이스를 복사합니다. 연결 테스트 후 하나만 고를 수도 있습니다.",
+    "apiKey": "API 키",
+    "apiKeyHint": "읽기 범위(databases.read, collections.read, attributes.read, documents.read)만 있는 키를 만드세요. TLS로 한 번 전송되고 읽기에만 사용하며 저장하지 않습니다.",
+    "trustHint": "연결은 계속 암호화되지만 서버 인증서를 검사하지 않습니다. 직접 관리하는 자체 서명 인증서의 셀프 호스팅 서버에만 사용하세요."
+  },
+  "couchbase": {
+    "stringHint": "Capella나 클러스터에 표시되는, 하나 이상의 호스트가 담긴 couchbases:// 문자열입니다. basefyio는 TLS(포트 18093)로 클러스터의 Query 서비스를 통해 읽으므로 해당 포트가 basefyio의 주소를 허용해야 합니다.",
+    "queryPort": "Query TLS 포트",
+    "bucket": "버킷 <optional>(선택)</optional>",
+    "bucketHint": "비워 두면 클러스터의 버킷을 나열합니다. 하나 또는 여러 개를 고르면 각각 새 프로젝트가 됩니다. 버킷의 모든 scope와 컬렉션이 나열되며 시스템 scope는 제외됩니다.",
+    "userName": "사용자 이름",
+    "passwordHint": "TLS로 한 번 전송되며 저장하지 않습니다.",
+    "trustHint": "연결은 계속 암호화되지만 클러스터 인증서를 검사하지 않습니다. 직접 관리하는 자체 서명 클러스터에만 사용하세요. Capella는 대신 아래에 CA 인증서를 붙여 넣으세요.",
+    "clusterCa": "클러스터 CA 인증서(선택)",
+    "caHint": "클러스터 인증서에 서명한 인증 기관입니다(Capella: 클러스터의 Security Certificate). 최대 16 KB.",
+    "readOnlyIntro": "basefyio는 원본을 읽기만 합니다. 모든 구문은 Query 서비스의 읽기 전용 플래그로 전송됩니다. 다음 역할만 있는 사용자면 충분합니다:",
+    "readOnlyRoles": "버킷의 {dataReader} 및 {querySelect}",
+    "readOnlyIndex": "컬렉션은 키 순서로 읽습니다. Couchbase Server 7.6 이전에서는 기본 인덱스(해당 컬렉션에 CREATE PRIMARY INDEX ON)가 필요합니다. 없는 컬렉션은 ‘마이그레이션되지 않음’에 표시됩니다."
+  },
+  "mssql": {
+    "stringHint": "ADO.NET 문자열(Server=...;Database=...), JDBC sqlserver:// 문자열 또는 mssql:// URL입니다. 데이터베이스 이름이 없으면 연결 테스트가 서버의 데이터베이스를 나열해 하나 또는 여러 개를 고를 수 있습니다(각각 새 프로젝트). 비밀번호가 포함되어 있어 가려지며 TLS로 한 번 전송되고 저장되지 않습니다. 암호화는 항상 켜지며 SQL Server 로그인만 지원하고 인스턴스 이름 대신 포트를 지정하세요.",
+    "readOnlyAfter": "서버는 basefyio 주소의 암호화 연결을 허용해야 합니다. 데이터베이스에서 SNAPSHOT 격리가 허용되면 모든 테이블을 한 시점에서 읽습니다."
+  },
+  "mysql": {
+    "stringHint": "mysql:// 또는 mariadb:// 문자열입니다. 데이터베이스 이름이 없으면 연결 테스트가 서버의 데이터베이스를 나열해 하나 또는 여러 개를 고를 수 있습니다(각각 새 프로젝트). 비밀번호가 포함되어 있어 가려지며 TLS로 한 번 전송되고 저장되지 않습니다. 비밀번호의 특수 문자는 퍼센트 인코딩하세요.",
+    "readOnlyAfter": "서버는 basefyio 주소의 TLS 연결을 허용해야 합니다."
+  },
+  "pocketbase": {
+    "url": "PocketBase URL",
+    "urlHint": "PocketBase 대시보드가 실행되는 주소이며 /_/는 제외합니다. https://를 사용해야 하며 basefyio는 읽기만 합니다.",
+    "signInWith": "로그인 방법",
+    "modePassword": "슈퍼유저 이메일과 비밀번호",
+    "modeToken": "API 토큰",
+    "email": "슈퍼유저 이메일",
+    "token": "API 토큰",
+    "loginHint": "모든 컬렉션을 읽으려면 슈퍼유저가 필요합니다. 로그인 정보는 TLS로 한 번 전송되고 읽기에만 사용하며 저장하지 않습니다.",
+    "loginHintToken": "모든 컬렉션을 읽으려면 슈퍼유저가 필요합니다. 로그인 정보는 TLS로 한 번 전송되고 읽기에만 사용하며 저장하지 않습니다. 토큰은 아직 유효한 슈퍼유저 인증 토큰이어야 합니다."
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, other {버킷 {count}개}}, {size}, 복사 약 {time}} other {{count, plural, other {데이터베이스 {count}개}}, {size}, 복사 약 {time}}}",
+    "known": "{noun, select, bucket {{count, plural, other {버킷 {count}개}}, {size}} other {{count, plural, other {데이터베이스 {count}개}}, {size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, other {버킷 {count}개}}, 확인된 크기 {size}({unknown, plural, other {크기 {unknown}개}} 알 수 없음)} other {{count, plural, other {데이터베이스 {count}개}}, 확인된 크기 {size}({unknown, plural, other {크기 {unknown}개}} 알 수 없음)}}",
+    "unknown": "{noun, select, bucket {{count, plural, other {버킷 {count}개}}, 크기 알 수 없음} other {{count, plural, other {데이터베이스 {count}개}}, 크기 알 수 없음}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {선택한 모든 버킷의 모든 테이블을 복사합니다} other {선택한 모든 데이터베이스의 모든 테이블을 복사합니다}}",
+    "collections": "{noun, select, bucket {선택한 모든 버킷의 모든 컬렉션을 복사합니다} other {선택한 모든 데이터베이스의 모든 컬렉션을 복사합니다}}",
+    "summary": "{noun, select, bucket {{size}. 각 버킷이 별도의 프로젝트가 되므로 {count, plural, other {새 프로젝트 {count}개}}를 차례로 만들어 마이그레이션합니다. 시작 직전에 각 버킷을 다시 테스트합니다.} other {{size}. 각 데이터베이스가 별도의 프로젝트가 되므로 {count, plural, other {새 프로젝트 {count}개}}를 차례로 만들어 마이그레이션합니다. 시작 직전에 각 데이터베이스를 다시 테스트합니다.}}",
+    "noReview": "{noun, select, bucket {모든 버킷의 모든 컬렉션에 검토 없이 제안 레이아웃을 사용합니다. 검토하려면 버킷 하나만 선택하세요. 검토가 필요한 버킷(크기 한도 초과 또는 그대로 복사할 수 없는 컬렉션 포함)은 시작되지 않으며 목록에 이유가 표시됩니다.} other {모든 데이터베이스의 모든 컬렉션에 검토 없이 제안 레이아웃을 사용합니다. 검토하려면 데이터베이스 하나만 선택하세요. 검토가 필요한 데이터베이스(크기 한도 초과 또는 그대로 복사할 수 없는 컬렉션 포함)는 시작되지 않으며 목록에 이유가 표시됩니다.}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "대기 중",
+      "validating": "테스트 중",
+      "running": "실행 중",
+      "done": "완료",
+      "failed": "실패",
+      "cancelled": "실행 안 됨"
+    },
+    "done": "{total}개 중 {done}개 완료",
+    "failed": "{count}개 실패",
+    "notRun": "{count}개 실행 안 됨",
+    "keepOpen": "{noun, select, bucket {마지막 버킷이 끝날 때까지 이 창을 열어 두세요. 다음 버킷은 앞 버킷 이후 여기에서 시작됩니다.} other {마지막 데이터베이스가 끝날 때까지 이 창을 열어 두세요. 다음 데이터베이스는 앞 데이터베이스 이후 여기에서 시작됩니다.}}",
+    "messages": "{count, plural, other {콘솔에 메시지 {count}개}}"
+  },
+  "consoleLog": {
+    "title": "콘솔",
+    "lines": "{count, plural, other {{count}줄}}",
+    "linesLive": "{count, plural, other {{count}줄 · 실시간}}",
+    "paused": "자동 스크롤 일시 중지됨",
+    "jumpToLatest": "최신 메시지로 이동",
+    "copy": "로그 복사",
+    "clear": "지우기",
+    "empty": "시작하려면 원본을 검증하세요. 마이그레이션의 각 단계가 진행되는 대로 여기에 기록됩니다.",
+    "copied": "로그를 복사했습니다",
+    "copyFailed": "로그를 복사할 수 없습니다"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {버킷 <name>{database}</name><rest> · {host}의 {total}개 중 하나</rest>} other {데이터베이스 <name>{database}</name><rest> · {host}의 {total}개 중 하나</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {버킷 <name>{database}</name>({label})<rest> · {host}의 {total}개 중 하나</rest>} other {데이터베이스 <name>{database}</name>({label})<rest> · {host}의 {total}개 중 하나</rest>}}",
+    "change": "{noun, select, bucket {버킷 변경} other {데이터베이스 변경}}",
+    "none": "{noun, select, bucket {이 로그인으로는 서버의 버킷을 볼 수 없습니다. 양식에 버킷 이름을 입력하고 다시 테스트하세요.} other {이 로그인으로는 서버의 데이터베이스를 볼 수 없습니다. 양식에 데이터베이스 이름을 입력하고 다시 테스트하세요.}}",
+    "legendAll": "복사할 데이터베이스",
+    "legendMany": "{noun, select, bucket {마이그레이션할 버킷 선택} other {마이그레이션할 데이터베이스 선택}}",
+    "legendOne": "{noun, select, bucket {마이그레이션할 버킷 선택} other {마이그레이션할 데이터베이스 선택}}",
+    "introAll": "프로젝트의 모든 데이터베이스를 복사하거나 하나를 고르세요. 하나를 고르면 해당 데이터베이스로 연결을 다시 테스트합니다.",
+    "introManyTables": "{noun, select, bucket {{host}에 {count, plural, other {버킷 {shown}개}}가 있습니다. 하나를 선택하면 테이블을 고를 수 있고, 여러 개를 선택하면 각각 새 프로젝트가 되어 모든 테이블을 차례로 마이그레이션합니다.} other {{host}에 {count, plural, other {데이터베이스 {shown}개}}가 있습니다. 하나를 선택하면 테이블을 고를 수 있고, 여러 개를 선택하면 각각 새 프로젝트가 되어 모든 테이블을 차례로 마이그레이션합니다.}}",
+    "introManyDocuments": "{noun, select, bucket {{host}에 {count, plural, other {버킷 {shown}개}}가 있습니다. 하나를 선택하면 컬렉션과 제안을 검토할 수 있고, 여러 개를 선택하면 각각 새 프로젝트가 되어 제안 레이아웃으로 모든 컬렉션을 차례로 마이그레이션합니다.} other {{host}에 {count, plural, other {데이터베이스 {shown}개}}가 있습니다. 하나를 선택하면 컬렉션과 제안을 검토할 수 있고, 여러 개를 선택하면 각각 새 프로젝트가 되어 제안 레이아웃으로 모든 컬렉션을 차례로 마이그레이션합니다.}}",
+    "introOne": "{noun, select, bucket {{host}에 {count, plural, other {버킷 {shown}개}}가 있습니다. 마이그레이션마다 버킷 하나를 고르며, 고르면 해당 버킷으로 연결을 다시 테스트합니다.} other {{host}에 {count, plural, other {데이터베이스 {shown}개}}가 있습니다. 마이그레이션마다 데이터베이스 하나를 고르며, 고르면 해당 데이터베이스로 연결을 다시 테스트합니다.}}",
+    "filter": "{noun, select, bucket {버킷 필터} other {데이터베이스 필터}}",
+    "selectAll": "모두 선택",
+    "selectAllShown": "표시된 항목 모두 선택",
+    "clear": "지우기",
+    "noneSelected": "선택 없음",
+    "selected": "{count}개 선택: {size}",
+    "allDatabases": "모든 데이터베이스",
+    "sizeUnknown": "크기 알 수 없음",
+    "noMatch": "{noun, select, bucket {필터와 일치하는 버킷이 없습니다.} other {필터와 일치하는 데이터베이스가 없습니다.}}",
+    "continueWith": "{name}(으)로 계속",
+    "more": "{noun, select, bucket {서버에는 여기에 나열된 처음 {limit}개보다 많은 버킷이 있습니다. 다른 버킷을 사용하려면 양식에 이름을 입력하세요.} other {서버에는 여기에 나열된 처음 {limit}개보다 많은 데이터베이스가 있습니다. 다른 데이터베이스를 사용하려면 양식에 이름을 입력하세요.}}"
+  },
+  "panes": {
+    "resizeColumns": "원본과 대상 창 크기 조절",
+    "resizeConsole": "콘솔 크기 조절"
+  },
+  "proposal": {
+    "title": "제안",
+    "collections": "{count, plural, other {컬렉션 {count}개}}",
+    "documents": "약 {count, plural, other {문서 #개}}",
+    "size": "약 {size}",
+    "time": "대략 {time}",
+    "estimated": "{estimate}(샘플 기반 추정)",
+    "selectOne": "왼쪽에서 컬렉션을 하나 이상 선택하세요.",
+    "becomes": " → ",
+    "parent": "({path}의 상위 경로)",
+    "noSample": "샘플링된 문서가 없습니다.",
+    "presence": ", 샘플의 {percent}%에 존재",
+    "moreFields": "{count, plural, other {필드 {count}개 더}}",
+    "notMigrated": "마이그레이션되지 않음",
+    "approved": "승인되었습니다. 시작하면 이 컬렉션만 정확히 복사합니다.",
+    "approve": "제안 승인"
+  },
+  "schemaOptions": {
+    "legend": "복사할 스키마 객체",
+    "indexes": "인덱스 복사",
+    "foreignKeys": "외래 키 복사(참조 무결성)",
+    "alwaysCopied": "기본 키와 고유 제약 조건은 항상 복사됩니다.",
+    "needsPassword": "데이터베이스 비밀번호가 필요합니다. 없으면 테이블은 기본 키만으로 다시 만들어집니다."
+  },
+  "steps": {
+    "label": "마이그레이션 단계",
+    "sourceType": "원본 유형",
+    "test": "연결 테스트",
+    "choose": "데이터 선택",
+    "review": "검토 후 시작"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {컬렉션} other {테이블}}",
+    "empty": "원본에 테이블이 없습니다. 사용자와 스토리지는 마이그레이션할 수 있습니다.",
+    "selected": "{total}개 중 {selected}개 선택됨",
+    "selectShown": "표시된 항목 선택",
+    "selectAll": "모두 선택",
+    "clearShown": "표시된 항목 해제",
+    "clear": "지우기",
+    "filter": "{kind, select, collection {컬렉션 필터} other {테이블 필터}}",
+    "noMatch": "{kind, select, collection {필터와 일치하는 컬렉션이 없습니다.} other {필터와 일치하는 테이블이 없습니다.}}",
+    "selectSchema": "{kind, select, collection {{schema}의 모든 컬렉션 선택} other {{schema}의 모든 테이블 선택}}",
+    "selectSchemaFiltered": "{kind, select, collection {{schema}에서 필터와 일치하는 모든 컬렉션 선택} other {{schema}에서 필터와 일치하는 모든 테이블 선택}}",
+    "aboutRows": "{unit, select, documents {약 {count, plural, other {문서 #개}}} other {약 {count, plural, other {#행}}}}",
+    "indexes": "{count, plural, other {인덱스 {count}개}}",
+    "unique": "고유 {count}개",
+    "hasPrimaryKey": "기본 키 있음",
+    "primaryKey": "기본 키",
+    "foreignKeysTo": "{tables}에 대한 외래 키",
+    "foreignKeys": "{count, plural, other {{tables}에 대한 외래 키 {count}개}}"
+  },
+  "duration": {
+    "seconds": "{count}초",
+    "minutes": "{count}분",
+    "hours": "{hours}시간"
+  }
+}

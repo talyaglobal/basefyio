@@ -1,0 +1,422 @@
+{
+  "detail.activity.description": [
+    "577aa2c31339",
+    "24bab5cd7889"
+  ],
+  "detail.activity.none": [
+    "aa570486b4d1",
+    "8cdf1c39e3d4"
+  ],
+  "detail.activity.title": [
+    "38da1505ca83",
+    "85f08e3bc2dd"
+  ],
+  "detail.activity.what": [
+    "f8cf83a76a98",
+    "c1c487fabc76"
+  ],
+  "detail.activity.when": [
+    "cf9c7aa24a26",
+    "c8f6109b240e"
+  ],
+  "detail.activity.who": [
+    "c17b94b8c939",
+    "6665414a26a7"
+  ],
+  "detail.back": [
+    "04e2a9728af7",
+    "5029f02d0a94"
+  ],
+  "detail.breakdown.description": [
+    "cafd4bedd5f7",
+    "e0886603492e"
+  ],
+  "detail.breakdown.line": [
+    "d7852cd0d245",
+    "4f0548d13284"
+  ],
+  "detail.breakdown.priced": [
+    "ccd4d42250ae",
+    "e0b14f066918"
+  ],
+  "detail.breakdown.projected": [
+    "913d714bb571",
+    "1a236fea56b0"
+  ],
+  "detail.breakdown.soFar": [
+    "21fc825a7b2f",
+    "79c811fc4fea"
+  ],
+  "detail.breakdown.title": [
+    "a35e8db02488",
+    "6a0b2bc3712e"
+  ],
+  "detail.breakdown.total": [
+    "c9b3c38247f7",
+    "6913fa675844"
+  ],
+  "detail.breakdown.usage": [
+    "8d59829c1e15",
+    "0441e0299d05"
+  ],
+  "detail.buckets.bucket": [
+    "c83b65791b5b",
+    "5580f469b7e3"
+  ],
+  "detail.buckets.fromPass": [
+    "224c91e67a84",
+    "35de71c13117"
+  ],
+  "detail.buckets.live": [
+    "d2b44ff32f31",
+    "4f61e5369371"
+  ],
+  "detail.buckets.none": [
+    "fcf1b5643e2e",
+    "f181242b611e"
+  ],
+  "detail.buckets.notMeasured": [
+    "baf7f6c7bd2d",
+    "42cad9fdc2af"
+  ],
+  "detail.buckets.objects": [
+    "de5236ee1561",
+    "6a8d7c0fd7b8"
+  ],
+  "detail.buckets.private": [
+    "c63eb6720c6e",
+    "ab8fe43d812e"
+  ],
+  "detail.buckets.public": [
+    "591935b15b1c",
+    "e62858f4b8c0"
+  ],
+  "detail.buckets.size": [
+    "1af851907331",
+    "572095d4a787"
+  ],
+  "detail.buckets.title": [
+    "9b5cc8b75975",
+    "231c4ab8e10c"
+  ],
+  "detail.costSoFar": [
+    "1ed54149426c",
+    "b01d65c10548"
+  ],
+  "detail.databaseType.nosql": [
+    "d4605bbebf94",
+    "d4605bbebf94"
+  ],
+  "detail.databaseType.relational": [
+    "5449d70e4205",
+    "70aa5353dd7d"
+  ],
+  "detail.fileStorage": [
+    "879ebfba113e",
+    "18d1b0f9b090"
+  ],
+  "detail.fileStorageHint": [
+    "17997a05f823",
+    "7e5ecda25249"
+  ],
+  "detail.footprint": [
+    "161e54977dc2",
+    "4509c0bd5443"
+  ],
+  "detail.footprintHint": [
+    "3c7794885c76",
+    "dd45ddd3a68c"
+  ],
+  "detail.history.api": [
+    "c8e5998f6a39",
+    "c8e5998f6a39"
+  ],
+  "detail.history.database": [
+    "cf3abc832664",
+    "5d3dd123bc9b"
+  ],
+  "detail.history.description": [
+    "3ae65e5dd891",
+    "84361ab61439"
+  ],
+  "detail.history.files": [
+    "abc7e9892806",
+    "9088ca9c0de9"
+  ],
+  "detail.history.month": [
+    "310ca503ef36",
+    "c90866545244"
+  ],
+  "detail.history.none": [
+    "39e1df77524d",
+    "caabe8323d50"
+  ],
+  "detail.history.title": [
+    "5519f581f06a",
+    "97b78b6f3593"
+  ],
+  "detail.loadFailed": [
+    "3da105176ea8",
+    "532c8aea1289"
+  ],
+  "detail.noSubscription": [
+    "b9da7e34f203",
+    "d44bc19ce076"
+  ],
+  "detail.notBillable": [
+    "6ac9bfa17c0e",
+    "ef62731b6eb1"
+  ],
+  "detail.origin.branch": [
+    "f38c764c8aa0",
+    "d3638b68dbf1"
+  ],
+  "detail.origin.manual": [
+    "36bde66f289a",
+    "4699275a1100"
+  ],
+  "detail.ourCost": [
+    "3324551b6f90",
+    "3c475b8942dc"
+  ],
+  "detail.planStatus.active": [
+    "96879611650f",
+    "64320cbf4e2c"
+  ],
+  "detail.planStatus.canceled": [
+    "f12fde684b2e",
+    "01539dd0d48a"
+  ],
+  "detail.planStatus.past_due": [
+    "6abce86eb29d",
+    "99cc233708d9"
+  ],
+  "detail.planStatus.trialing": [
+    "240ffa1f9fc5",
+    "e12a3672f3f3"
+  ],
+  "detail.priced": [
+    "ede97d74ff49",
+    "22d1bf25646a"
+  ],
+  "detail.remeasure": [
+    "7d5a1ffc839e",
+    "2236921c7374"
+  ],
+  "detail.role.admin": [
+    "8c6976e5b541",
+    "f13e5f9379b0"
+  ],
+  "detail.role.member": [
+    "e31ab643c44f",
+    "3728896b3609"
+  ],
+  "detail.role.owner": [
+    "4c1029697ee3",
+    "ff608915fa75"
+  ],
+  "detail.setup.apiRequests": [
+    "746fd95d29f2",
+    "47c1b3f3f51f"
+  ],
+  "detail.setup.compute": [
+    "cedc516df056",
+    "fd8d4038397f"
+  ],
+  "detail.setup.dataModel": [
+    "59f183a7dd89",
+    "a9caf6a67153"
+  ],
+  "detail.setup.deactivated": [
+    "4840a57222fc",
+    "403888f9f88b"
+  ],
+  "detail.setup.deleted": [
+    "b48ff39c2e0f",
+    "b23189c0265d"
+  ],
+  "detail.setup.egress": [
+    "66a3afae1562",
+    "e136175397af"
+  ],
+  "detail.setup.origin": [
+    "d3e1c5f8a6e2",
+    "faddafaa3580"
+  ],
+  "detail.setup.shared": [
+    "e3c4b39d6d50",
+    "72e67fb326d9"
+  ],
+  "detail.setup.sharedTier": [
+    "9d77207871ab",
+    "88bfbad72bb0"
+  ],
+  "detail.setup.thisMonth": [
+    "7475716402f0",
+    "da9d0f614c93"
+  ],
+  "detail.setup.title": [
+    "7013af4c42fe",
+    "985b5e0f2ccf"
+  ],
+  "detail.subtitle": [
+    "348bae28dd91",
+    "dbffa043061e"
+  ],
+  "detail.tables.description": [
+    "06684f0d55e3",
+    "8eed5e627b75"
+  ],
+  "detail.tables.indexes": [
+    "90b901a30c3f",
+    "950fae248d0a"
+  ],
+  "detail.tables.none": [
+    "db6d0e2f74d9",
+    "5b0a7f77e92f"
+  ],
+  "detail.tables.readFailed": [
+    "836ad7bc2b7a",
+    "c9e6c19ef5c7"
+  ],
+  "detail.tables.rows": [
+    "6b8a4e240530",
+    "4f5a3df6efc0"
+  ],
+  "detail.tables.table": [
+    "16d1c9050a0b",
+    "b7f18dd0a994"
+  ],
+  "detail.tables.title": [
+    "97b05ce6bb79",
+    "db9776540f85"
+  ],
+  "detail.tables.total": [
+    "c9b3c38247f7",
+    "6913fa675844"
+  ],
+  "detail.team.description": [
+    "33399fd40ee1",
+    "ac1b1911d850"
+  ],
+  "detail.team.noPlan": [
+    "140bedbf9c3f",
+    "dc9337ff5b42"
+  ],
+  "detail.team.plan": [
+    "d9925002c93b",
+    "e6c1292f1458"
+  ],
+  "detail.team.planRenews": [
+    "e15e435f63bf",
+    "6c1c9032ad17"
+  ],
+  "detail.team.title": [
+    "d764d42592fc",
+    "3ca614ad8576"
+  ],
+  "detail.teamPays": [
+    "dc4de4b0f616",
+    "696ae3d01d5a"
+  ],
+  "list.columns.apiRequests": [
+    "9a26a2531fc5",
+    "9a55298c59ba"
+  ],
+  "list.columns.buckets": [
+    "9b5cc8b75975",
+    "231c4ab8e10c"
+  ],
+  "list.columns.costPrice": [
+    "2b271287663c",
+    "5b4de427b968"
+  ],
+  "list.columns.database": [
+    "fa7fe67124e9",
+    "b3296bf68f6e"
+  ],
+  "list.columns.egress": [
+    "66a3afae1562",
+    "caaebeed1c93"
+  ],
+  "list.columns.files": [
+    "abc7e9892806",
+    "9088ca9c0de9"
+  ],
+  "list.columns.plan": [
+    "fa8ed0bdabdd",
+    "c593284717bd"
+  ],
+  "list.columns.project": [
+    "985959785319",
+    "f45edf006851"
+  ],
+  "list.columns.teamOwner": [
+    "a0fa7105fcd0",
+    "3ee366638ee3"
+  ],
+  "list.columns.total": [
+    "c9b3c38247f7",
+    "6913fa675844"
+  ],
+  "list.csv": [
+    "eb6b42f54c42",
+    "eb6b42f54c42"
+  ],
+  "list.deletedFailed": [
+    "de4dd87eb939",
+    "22de4f5e4285"
+  ],
+  "list.description": [
+    "28b91aadb69f",
+    "1dce26272e8d"
+  ],
+  "list.descriptionEmpty": [
+    "8e54b3b46b26",
+    "c60fe22bd201"
+  ],
+  "list.filter.ACTIVE": [
+    "92340695899b",
+    "eeaeb97638d8"
+  ],
+  "list.filter.ALL": [
+    "a52ace420f21",
+    "215816bf4210"
+  ],
+  "list.filter.DELETED": [
+    "b48ff39c2e0f",
+    "1fca37342ff4"
+  ],
+  "list.filter.PAUSED": [
+    "4840a57222fc",
+    "241fd37d7756"
+  ],
+  "list.loadFailed": [
+    "0171ca1ef9bf",
+    "9b0f38818a0a"
+  ],
+  "list.loadingDeleted": [
+    "e4805ef0f9eb",
+    "e5eb10377982"
+  ],
+  "list.noMatch": [
+    "cca6fcc027db",
+    "a7e52247c7cf"
+  ],
+  "list.refresh": [
+    "0e9161011702",
+    "603e460bf59c"
+  ],
+  "list.searchPlaceholder": [
+    "c5c921b9a51c",
+    "eb5a89be0ebc"
+  ],
+  "list.title": [
+    "04e2a9728af7",
+    "5029f02d0a94"
+  ],
+  "list.totalRow": [
+    "790bc6f5ff66",
+    "143fa98d86d3"
+  ]
+}

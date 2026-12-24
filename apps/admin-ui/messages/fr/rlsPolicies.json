@@ -1,0 +1,163 @@
+{
+  "exposure": {
+    "anon": "La sécurité au niveau des lignes est désactivée : toute personne disposant de votre clé publique (anon) peut {anon, select, both {lire et modifier} read {lire} other {modifier}} chaque ligne.",
+    "user": "La sécurité au niveau des lignes est désactivée : tout utilisateur connecté peut {user, select, both {lire et modifier} read {lire} other {modifier}} chaque ligne.",
+    "both": "La sécurité au niveau des lignes est désactivée : toute personne disposant de votre clé publique (anon) peut {anon, select, both {lire et modifier} read {lire} other {modifier}} chaque ligne, et tout utilisateur connecté peut {user, select, both {lire et modifier} read {lire} other {modifier}} chaque ligne."
+  },
+  "banner": {
+    "title": "La sécurité au niveau des lignes est désactivée sur \"{table}\"",
+    "confirmNoPolicies": "Avec la RLS activée et aucune politique, les requêtes avec la clé publique ou un token utilisateur ne voient aucune ligne et ne peuvent pas écrire. La clé de service voit toujours tout. Ajoutez ensuite une politique pour rouvrir l’accès.",
+    "confirmPolicies": "{count, plural, one {La # politique existante s’applique immédiatement. La clé de service n’est pas affectée.} many {Les # de politiques existantes s’appliquent immédiatement. La clé de service n’est pas affectée.} other {Les # politiques existantes s’appliquent immédiatement. La clé de service n’est pas affectée.}}"
+  },
+  "grant": {
+    "one": "Sur cette table, {role} n’a pas le privilège {privileges} : la politique seule ne donne aucun accès à ce rôle. Accordez-le via la connexion directe à la base (le panneau « Connexion » du projet) ; l’éditeur SQL n’exécute pas GRANT.",
+    "two": "Sur cette table, {role} n’a pas le privilège {privileges} et {secondRole} n’a pas le privilège {secondPrivileges} : la politique seule ne donne aucun accès à ces rôles. Accordez-les via la connexion directe à la base (le panneau « Connexion » du projet) ; l’éditeur SQL n’exécute pas GRANT."
+  },
+  "ownerColumnType": "\"{column}\" est de type {type}, mais l’id de l’utilisateur connecté est un uuid. Choisissez une colonne uuid qui stocke l’id de l’utilisateur, sinon la politique ne correspondra jamais.",
+  "templates": {
+    "public_read": {
+      "label": "Tout le monde peut lire",
+      "description": "Toute personne avec la clé publique ou une session connectée peut lire chaque ligne."
+    },
+    "authenticated_read": {
+      "label": "Les utilisateurs connectés peuvent lire",
+      "description": "Les utilisateurs connectés lisent chaque ligne ; la clé publique ne lit rien."
+    },
+    "own_select": {
+      "label": "Les utilisateurs lisent leurs propres lignes",
+      "description": "Un utilisateur connecté ne voit que les lignes dont la colonne propriétaire correspond à son id."
+    },
+    "own_insert": {
+      "label": "Les utilisateurs insèrent leurs propres lignes",
+      "description": "Un utilisateur connecté ne peut insérer une ligne qu’avec son propre id dans la colonne propriétaire."
+    },
+    "own_update": {
+      "label": "Les utilisateurs modifient leurs propres lignes",
+      "description": "Un utilisateur connecté ne peut modifier que ses propres lignes et ne peut pas les transférer à quelqu’un d’autre."
+    },
+    "own_delete": {
+      "label": "Les utilisateurs suppriment leurs propres lignes",
+      "description": "Un utilisateur connecté ne peut supprimer que ses propres lignes."
+    },
+    "own_all": {
+      "label": "Les utilisateurs contrôlent totalement leurs lignes",
+      "description": "Lire, insérer, modifier et supprimer, limité aux lignes que possède l’utilisateur connecté."
+    },
+    "email_match": {
+      "label": "Lignes correspondant à l’e-mail connecté",
+      "description": "Un utilisateur connecté voit les lignes dont la colonne e-mail égale l’e-mail de son token."
+    }
+  },
+  "roleHints": {
+    "anon": "requêtes avec la clé publique, sans session utilisateur",
+    "authenticated": "requêtes portant le token d’un utilisateur connecté",
+    "service_role": "la clé secrète du serveur : elle contourne la sécurité au niveau des lignes, ce grant est donc informatif",
+    "public": "tous les rôles"
+  },
+  "uidToUuid": {
+    "title": "Faire retourner un uuid à auth.uid()",
+    "confirm": "auth.uid() retournera l’id de l’utilisateur connecté en uuid : les colonnes uuid pourront utiliser DEFAULT auth.uid() et comparer sans cast. Rien n’utilise la version texte aujourd’hui. Vous ne pourrez pas revenir en arrière ici.",
+    "switch": "Passer en uuid",
+    "note": "<code>auth.uid()</code> retourne l’id utilisateur en <strong>texte</strong> dans ce projet (créé avant que les nouveaux projets reçoivent la version uuid) : une colonne uuid nécessite donc un cast (<code>{cast}</code> ou <code>{defaultCast}</code>). Vous pouvez plutôt la faire retourner un uuid, comme sur Supabase, tant que rien ne l’utilise.",
+    "blocked": "Non modifié : ces éléments utilisent encore <code>auth.uid()</code> en texte. Modifiez-les ou supprimez-les d’abord :",
+    "done": "auth.uid() retourne désormais un uuid"
+  },
+  "noUidHelper": "Cette base n’a pas de fonction <code>auth.uid()</code> ; les modèles lisent directement l’utilisateur connecté avec <code>{call}</code>.",
+  "disable": {
+    "title": "Désactiver la sécurité au niveau des lignes sur \"{table}\"",
+    "description": "Chaque ligne de \"{table}\" devient lisible et modifiable par toute clé que les grants de la table autorisent. La clé de service n’est pas affectée dans les deux cas.",
+    "confirm": "Désactiver"
+  },
+  "enable": {
+    "title": "Activer la sécurité au niveau des lignes sur \"{table}\"",
+    "confirm": "Activer"
+  },
+  "force": {
+    "title": "Forcer la sécurité au niveau des lignes sur \"{table}\"",
+    "description": "Les politiques s’appliqueront aussi au propriétaire de la table. La grille de données du tableau de bord lit toujours chaque ligne, mais les écritures depuis l’éditeur SQL et les connexions directes sont aussi filtrées.",
+    "confirm": "Forcer"
+  },
+  "drop": {
+    "title": "Supprimer la politique",
+    "description": "Supprimer la politique \"{policy}\" sur \"{table}\" ?",
+    "confirm": "Supprimer"
+  },
+  "loadFailed": "Impossible de charger les politiques.",
+  "tryAgain": "Réessayer",
+  "intro": "La sécurité au niveau des lignes décide quelles lignes chaque requête peut lire ou écrire. Activez-la table par table, puis ajoutez des politiques pour les rôles <code>anon</code> et <code>authenticated</code> ; une requête sans politique correspondante ne voit rien. Une politique ne remplace pas le privilège sur la table : le rôle a aussi besoin d’un GRANT sur la table. La clé de service contourne toujours les politiques.",
+  "reload": "Recharger",
+  "exposed": {
+    "heading": "{count, plural, one {# table est ouverte à votre clé publique ou à tout utilisateur connecté : {names}.} many {# de tables sont ouvertes à votre clé publique ou à tout utilisateur connecté : {names}.} other {# tables sont ouvertes à votre clé publique ou à tout utilisateur connecté : {names}.}}",
+    "help": "Sans sécurité au niveau des lignes, les grants de la table s’appliquent à chaque ligne. Activez-la et ajoutez des politiques, ou révoquez les grants, sauf si les données doivent être publiques."
+  },
+  "noTables": "Aucune table dans le schéma public pour l’instant.",
+  "badge": {
+    "forced": "RLS forcée",
+    "on": "RLS activée",
+    "off": "RLS désactivée"
+  },
+  "policyCount": "{count, plural, one {# politique} many {# de politiques} other {# politiques}}",
+  "security": "Sécurité au niveau des lignes",
+  "securityOn": "Sécurité au niveau des lignes sur {table}",
+  "stopForcing": "Ne plus forcer",
+  "forceForOwner": "Forcer pour le propriétaire",
+  "newPolicy": "Nouvelle politique",
+  "noPoliciesOn": "Aucune politique : les requêtes avec la clé publique ou un token utilisateur ne voient aucune ligne.",
+  "noPoliciesOff": "Aucune politique. Elles prendront effet une fois la sécurité au niveau des lignes activée.",
+  "columns": {
+    "name": "Nom",
+    "command": "Commande",
+    "roles": "Rôles",
+    "kind": "Type",
+    "actions": "Actions"
+  },
+  "missingGrant": "grant manquant",
+  "bypasses": "Contourne la sécurité au niveau des lignes",
+  "permissive": "Permissive",
+  "restrictive": "Restrictive",
+  "editPolicy": "Modifier la politique",
+  "dropPolicy": "Supprimer la politique",
+  "dialog": {
+    "newTitle": "Nouvelle politique sur {table}",
+    "editTitle": "Modifier la politique \"{policy}\" sur {table}",
+    "editDescription": "L’enregistrement supprime la politique existante et crée la nouvelle définition en une seule transaction.",
+    "newDescription": "Une politique permet aux rôles choisis d’agir sur les lignes acceptées par son expression.",
+    "template": "Partir d’un modèle (facultatif)",
+    "templateAria": "Modèle de politique",
+    "byHand": "Écrire les expressions à la main",
+    "ownerColumn": "Colonne propriétaire (contient l’id utilisateur)",
+    "emailColumn": "Colonne e-mail",
+    "columnAria": "Colonne de la politique",
+    "noColumns": "Aucune colonne trouvée",
+    "chooseColumn": "Choisir une colonne",
+    "name": "Nom",
+    "command": "Commande",
+    "commandAria": "Commande de la politique",
+    "roles": "S’applique aux rôles",
+    "kind": "Type",
+    "permissiveHint": "Permissive : les lignes passent si une politique permissive les accepte",
+    "restrictiveHint": "Restrictive : les lignes doivent aussi passer celle-ci",
+    "using": "USING : quelles lignes existantes sont visibles ou modifiables",
+    "usingUnused": "Non utilisé par les politiques INSERT",
+    "withCheck": "WITH CHECK : quelles lignes nouvelles ou modifiées sont acceptées",
+    "withCheckUnused": "Non utilisé par les politiques {command}",
+    "withCheckOptional": "Facultatif : reprend l’expression USING par défaut",
+    "sql": "SQL qui sera exécuté",
+    "previewHint": "Saisissez un nom pour prévisualiser l’instruction.",
+    "cancel": "Annuler",
+    "checkTitle": "Exécute l’instruction dans une transaction annulée ensuite, pour que Postgres la valide",
+    "check": "Vérifier dans la base",
+    "save": "Enregistrer les modifications",
+    "create": "Créer la politique"
+  },
+  "done": {
+    "enabled": "Sécurité au niveau des lignes activée sur {table}",
+    "disabled": "Sécurité au niveau des lignes désactivée sur {table}",
+    "forced": "Les politiques de {table} s’appliquent désormais aussi à son propriétaire",
+    "unforced": "Les politiques de {table} ne s’appliquent plus à son propriétaire",
+    "dropped": "Politique « {policy} » supprimée",
+    "created": "Politique « {policy} » créée",
+    "updated": "Politique « {policy} » mise à jour",
+    "checked": "La politique est valide. Rien n’a été enregistré."
+  }
+}

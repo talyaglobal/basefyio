@@ -10,9 +10,9 @@
  * person's review is not started (documentBatchProposal). Appwrite keeps its own default: without a database ID every
  * database of the project is copied, and its list offers one instead.
  */
-import type { ConsoleEntry } from './migration-console';
-import type { DatabaseListResult, ListedDatabase } from './types';
-import { formatBytes } from './firestore-migration';
+import type { Translator } from '@/lib/i18n/translator';
+import { certificateLine, type ConsoleEntry, type ConsoleTranslator } from './migration-console';
+import type { DatabaseListResult, ListedDatabase, TextCodes } from './types';
 
 /** The sources whose server can list its databases. PocketBase has one database; Firestore and Supabase have none to pick. */
 export type DatabaseListSource = 'postgres' | 'mysql' | 'mssql' | 'mongodb' | 'couchbase' | 'appwrite';
@@ -25,6 +25,7 @@ export interface DatabaseChoice {
   moreDatabases: boolean;
   databaseLimit: number;
   warnings: string[];
+  textCodes?: TextCodes;
   /** The database picked from the list; null while the list waits for a choice (Appwrite: all databases). */
   picked: string | null;
   /** The databases ticked for a run over several (every listing source but Appwrite); see lib/migration-batch.ts. */
@@ -32,17 +33,6 @@ export interface DatabaseChoice {
   /** Appwrite: "All databases" is a choice of its own (the default). */
   allowAll: boolean;
 }
-
-/** The database field of PostgreSQL, MySQL/MariaDB and SQL Server: several databases can be ticked, one new project each. */
-export const DATABASE_FIELD_HINT =
-  'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.';
-export const BUCKET_FIELD_HINT =
-  'Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project.';
-/** The database field of MongoDB (the connection string may name the database instead). */
-export const MONGO_DATABASE_FIELD_HINT =
-  'The database to copy; empty uses the one in the connection string. With neither, Test connection lists the databases on the server: pick one, or several (each becomes its own new project).';
-export const APPWRITE_DATABASE_HINT =
-  'Leave empty to copy every database of the project; after Test connection you can pick one of them instead.';
 
 /**
  * The sources whose list can tick several databases. PostgreSQL, MySQL and SQL Server copy every table, with nothing to
@@ -61,8 +51,8 @@ export function isDocumentBatch(source: BatchSource): source is DocumentBatchSou
 }
 
 /** The start blocker while a list waits for a choice. */
-export function chooseDatabaseBlocker(source: DatabaseListSource): string {
-  return source === 'couchbase' ? 'Choose a bucket to migrate.' : 'Choose a database to migrate.';
+export function chooseDatabaseBlocker(source: DatabaseListSource, t: Translator<'migrationScreen.blockers'>): string {
+  return source === 'couchbase' ? t('chooseBucket') : t('chooseDatabase');
 }
 
 /** The word for one entry of the list. */
@@ -109,6 +99,7 @@ export function listChoice(source: DatabaseListSource, result: DatabaseListResul
     moreDatabases: result.moreDatabases === true,
     databaseLimit: limit,
     warnings: Array.isArray(result.warnings) ? result.warnings.filter((w) => typeof w === 'string') : [],
+    ...(result.textCodes ? { textCodes: result.textCodes } : {}),
     picked: null,
     pickedMany: [],
     allowAll: false,
@@ -157,32 +148,27 @@ export function awaitingDatabase(choice: DatabaseChoice | null, source: Database
   return !!c && !c.allowAll && c.picked === null;
 }
 
-/** "1.2 GB", or "size unknown" when the server did not say. */
-export function databaseSizeText(sizeBytes: number | null): string {
-  return sizeBytes != null ? formatBytes(sizeBytes) : 'size unknown';
-}
-
 /** Console lines for a list answer. */
-export function databaseListLines(result: DatabaseListResult, opts: { product: string; source: DatabaseListSource }): ConsoleEntry[] {
+export function databaseListLines(
+  result: DatabaseListResult,
+  opts: { product: string; source: DatabaseListSource },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
   const noun = databaseNoun(opts.source);
   const count = Array.isArray(result.databases) ? result.databases.length : 0;
-  const who = result.user ? `${result.user}@` : '';
+  const address = `${result.user ? `${result.user}@` : ''}${result.host}`;
+  const found = { noun, count, shown: `${count}${result.moreDatabases ? '+' : ''}` };
   const out: ConsoleEntry[] = [
     {
       level: 'success',
-      text: `Connected to ${who}${result.host}${result.version ? `: ${result.version}` : ` (${opts.product})`}`,
+      text: result.version
+        ? t('connected.server', { address, version: result.version })
+        : t('connected.serverProduct', { address, product: opts.product }),
     },
-    result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the server certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
+    certificateLine(result.tls.verified, t),
     count === 0
-      ? { level: 'warn', text: `This login can see no ${noun}s on the server. Type the ${noun} name instead.` }
-      : {
-          level: 'info',
-          text: `${count}${result.moreDatabases ? '+' : ''} ${noun}${count === 1 ? '' : 's'} on the server; ${
-            supportsBatch(opts.source) ? 'pick one to migrate, or several (one new project each)' : `pick one to migrate (one ${noun} per migration)`
-          }`,
-        },
+      ? { level: 'warn', text: t('databaseList.none', { noun }) }
+      : { level: 'info', text: supportsBatch(opts.source) ? t('databaseList.pickSeveral', found) : t('databaseList.pickOne', found) },
   ];
   for (const w of Array.isArray(result.warnings) ? result.warnings : []) out.push({ level: 'warn', text: w });
   return out;

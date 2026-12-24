@@ -62,7 +62,7 @@ export default async function SubprocessorsPage() {
           </div>
           <Prose className="mt-8 max-w-[45rem]">
             <p>
-              Questions: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+              Questions: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
             </p>
           </Prose>
         </Measure>

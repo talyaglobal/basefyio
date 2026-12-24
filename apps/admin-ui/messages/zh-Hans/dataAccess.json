@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "启用数据 API",
+    "help": "使用项目 API 密钥通过 REST 提供 public schema 中的表。关闭后，REST 端点返回 403；控制台、SQL 编辑器、认证和存储照常工作。"
+  },
+  "autoGrantNewTables": {
+    "label": "自动向新表授予 API 访问权限",
+    "help": "public schema 中的新表会授予 anon 角色（只读）和 authenticated 角色（读写），使 API 密钥可以访问它们（行级安全仍然生效）。已有的表保留原有授权。",
+    "recommendation": "建议关闭此项，手动控制访问。"
+  },
+  "rlsOnNewTables": {
+    "label": "在新表上启用行级安全",
+    "help": "public schema 中的每个新表默认开启行级安全，在你添加策略之前，任何行都无法通过 API 密钥读取。"
+  }
+}

@@ -19,6 +19,7 @@ import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { restrictSqlExecFunctionsSql } from './restrict-sql-exec';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
+import { coded } from '../../common/errors/coded';
 
 /**
  * A rejected statement in the project's own DDL (a trigger on a function that
@@ -61,7 +62,7 @@ export class ProjectDatabaseService {
   ) {}
 
   private ident(name: string, what: string): string {
-    if (!IDENT_RE.test(name)) throw new BadRequestException(`Invalid ${what} name`);
+    if (!IDENT_RE.test(name)) throw new BadRequestException(coded('DATABASE_NAME_INVALID', `Invalid ${what} name`, { what }));
     return `"${name}"`;
   }
 
@@ -76,12 +77,12 @@ export class ProjectDatabaseService {
       where: { id: projectId, status: 'ACTIVE' },
       ...(asAdmin ? { include: { infrastructure: DEDICATED_ADMIN_SELECT } } : {}),
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (userId) {
       const m = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!m) throw new NotFoundException('Project not found');
+      if (!m) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
     // The admin login of the server the project lives on: the platform's on the shared cluster,
     // the dedicated instance's own otherwise (admin-login.ts). On a host with neither, the
@@ -139,11 +140,11 @@ export class ProjectDatabaseService {
     body: { table: string; columns: string[]; unique?: boolean; method?: string; name?: string },
   ) {
     const table = this.ident(body.table, 'table');
-    if (!body.columns?.length) throw new BadRequestException('At least one column required');
+    if (!body.columns?.length) throw new BadRequestException(coded('DATABASE_COLUMN_REQUIRED', 'At least one column required'));
     const cols = body.columns.map((col) => this.ident(col, 'column')).join(', ');
     const method = (body.method || 'btree').toLowerCase();
     if (!['btree', 'hash', 'gin', 'gist', 'brin'].includes(method)) {
-      throw new BadRequestException('Invalid index method');
+      throw new BadRequestException(coded('DATABASE_INDEX_METHOD_INVALID', 'Invalid index method'));
     }
     const name = body.name?.trim()
       ? this.ident(body.name.trim(), 'index')
@@ -191,9 +192,9 @@ export class ProjectDatabaseService {
     const name = this.ident(body.name, 'trigger');
     const table = this.ident(body.table, 'table');
     const fn = this.ident(body.functionName, 'function');
-    if (!['BEFORE', 'AFTER'].includes(body.timing)) throw new BadRequestException('Invalid timing');
+    if (!['BEFORE', 'AFTER'].includes(body.timing)) throw new BadRequestException(coded('DATABASE_TRIGGER_TIMING_INVALID', 'Invalid timing'));
     const events = (body.events || []).filter((e) => ['INSERT', 'UPDATE', 'DELETE'].includes(e));
-    if (!events.length) throw new BadRequestException('At least one event required');
+    if (!events.length) throw new BadRequestException(coded('DATABASE_TRIGGER_EVENT_REQUIRED', 'At least one event required'));
     const forEach = body.forEach === 'STATEMENT' ? 'STATEMENT' : 'ROW';
     return this.withProjectDb(projectId, userId, async (c) => {
       await c.query(
@@ -252,7 +253,7 @@ export class ProjectDatabaseService {
   async createFunction(projectId: string, userId: string | undefined, sql: string) {
     const trimmed = (sql || '').trim();
     if (!/^CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s/i.test(trimmed)) {
-      throw new BadRequestException('Body must be a single CREATE [OR REPLACE] FUNCTION statement');
+      throw new BadRequestException(coded('DATABASE_FUNCTION_BODY_INVALID', 'Body must be a single CREATE [OR REPLACE] FUNCTION statement'));
     }
     return this.withProjectDb(projectId, userId, async (c) => {
       await c.query(trimmed);
@@ -403,7 +404,7 @@ export class ProjectDatabaseService {
     body: { name: string; enabled: boolean },
   ) {
     if (!ALLOWED_EXTENSIONS.has(body.name)) {
-      throw new BadRequestException('Extension is not in the allowed list');
+      throw new BadRequestException(coded('DATABASE_EXTENSION_NOT_ALLOWED', 'Extension is not in the allowed list'));
     }
     const ident = `"${body.name}"`;
     // tablefunc's crosstab()/connectby() run query text; browser roles lose them in the same transaction (N1).

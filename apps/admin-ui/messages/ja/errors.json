@@ -30,5 +30,19 @@
   "captcha_required": "人間であることの確認を完了してから、もう一度お試しください。",
   "captcha_failed": "{form, select, signup {人間であることの確認に失敗しました。もう一度完了して、「アカウント登録」を押してください。} other {人間であることの確認に失敗しました。もう一度完了して、「ログイン」を押してください。}}",
   "captcha_expired": "{form, select, signup {人間であることの確認の有効期限が切れました。確認を更新しましたので、もう一度「アカウント登録」を押してください。} other {人間であることの確認の有効期限が切れました。確認を更新しましたので、もう一度「ログイン」を押してください。}}",
-  "captcha_unavailable": "{form, select, signup {当社側の問題により、メールでのアカウント登録は一時的にご利用いただけません。数分後にもう一度お試しいただくか、GoogleまたはGitHubで登録してください。} other {当社側の問題により、人間であることの確認は一時的にご利用いただけません。数分後にもう一度お試しいただくか、パスワードを再設定するか、GoogleまたはGitHubでログインしてください。}}"
+  "captcha_unavailable": "{form, select, signup {当社側の問題により、メールでのアカウント登録は一時的にご利用いただけません。数分後にもう一度お試しいただくか、GoogleまたはGitHubで登録してください。} other {当社側の問題により、人間であることの確認は一時的にご利用いただけません。数分後にもう一度お試しいただくか、パスワードを再設定するか、GoogleまたはGitHubでログインしてください。}}",
+  "PROXY_INVALID_PATH": "無効なパスです",
+  "PROXY_FORBIDDEN": "アクセスが禁止されています",
+  "PROXY_NO_SESSION": "セッションがありません",
+  "BACKEND_UNREACHABLE": "バックエンドに接続できません",
+  "DATA_IMPORT_STREAM_FAILED": "データインポートのジョブストリームに接続できませんでした",
+  "EXPORT_STREAM_FAILED": "エクスポートのジョブストリームに接続できませんでした",
+  "REALTIME_INSPECTOR_FAILED": "リアルタイムインスペクターに接続できませんでした",
+  "IMPORT_STREAM_FAILED": "インポートのジョブストリームに接続できませんでした",
+  "REALTIME_STREAM_FAILED": "リアルタイムストリームに接続できませんでした",
+  "PROXY_FAILURE": "platform-apiへの転送でプロキシが失敗しました：{detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "認証されていません",
+  "SEO_AUDIT_FORBIDDEN": "アクセスが禁止されています",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "セッションを確認できませんでした",
+  "SEO_AUDIT_FAILED": "監査に失敗しました"
 }

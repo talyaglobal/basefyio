@@ -1,0 +1,17 @@
+{
+  "kind": "Three cards to choose from; `short` has room for about 30 characters.",
+  "table.heading": "Very narrow column headings, about 5 characters for primaryKey, nullable and unique.",
+  "table.heading.primaryKey": "Short for primary key.",
+  "table.heading.nullable": "The column may be empty.",
+  "table.heading.unique": "Short for unique.",
+  "table.uniqueLetter": "One letter on a small button: the first letter of the word for unique.",
+  "table.nullableTitle": "The button itself shows ? or !. Keep both signs.",
+  "table.defaultPlaceholder": "Placeholder: default value of a column.",
+  "table.rlsFailed": "{reason} is a whole sentence.",
+  "table.rlsLocked": "Settings and Data access are names of pages in the dashboard.",
+  "table.rlsHint": "Security policies is the name of a menu entry.",
+  "collection.placeholder": "Example names: ASCII letters only.",
+  "entity.name": "The technical name of the entity.",
+  "entity.namePlaceholder": "Example names: ASCII letters only.",
+  "entity.displayNamePlaceholder": "The same three examples as in namePlaceholder, as titles."
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Matriks Izin Peran",
+  "intro": "Pengguna Root dapat mengatur apa yang boleh dilakukan USER dan ADMIN. Izin Root tetap. Setiap perubahan disimpan begitu Anda mencentang kotaknya.",
+  "role": "Peran",
+  "column": {
+    "canAccessManagement": "Akses Admin",
+    "canManageUsers": "Kelola Pengguna",
+    "canManageTeams": "Kelola Organisasi",
+    "canManagePlans": "Kelola Paket",
+    "canManageUserPackages": "Kelola Paket Pengguna",
+    "canModerateFeedback": "Moderasi Masukan",
+    "canViewAuditLogs": "Lihat Log Audit",
+    "canViewRootAlerts": "Lihat Peringatan Root"
+  },
+  "grant": {
+    "title": "Berikan “{permission}” kepada {role}?",
+    "description": "Setiap akun {role} akan langsung dapat menggunakan “{permission}”. Ini memengaruhi akun pelanggan, paket, dan penagihan.",
+    "confirm": "Berikan izin"
+  },
+  "saved": "Tersimpan",
+  "updated": "Izin {role} diperbarui",
+  "failed": "Gagal memperbarui izin peran",
+  "saving": "Menyimpan…",
+  "checkbox": "{role}: {permission}"
+}

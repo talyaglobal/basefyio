@@ -1,0 +1,5 @@
+{
+  "title": "Functions",
+  "description": "Calls this month per project. {calls, plural, other {Your plan allows # calls per project a month}} and {functions, plural, other {# functions per project}}. At the limit, calls are refused (HTTP 429) until the 1st of next month (UTC) or an upgrade. Functions is included in the plan; nothing is billed for it and there is no overage charge.",
+  "suspendedProject": "{name} (suspended)"
+}

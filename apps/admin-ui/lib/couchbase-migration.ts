@@ -7,9 +7,10 @@
  * The connection string carries hosts only (a couchbases:// string has no password in it); the user name and the
  * password are their own fields.
  */
-import type { ConsoleEntry } from './migration-console';
+import type { Translator } from '@/lib/i18n/translator';
+import { knownFigures, type ConsoleEntry, type ConsoleTranslator } from './migration-console';
 import type { CouchbaseConnectionInput, CouchbaseImportRequest, CouchbaseValidateResult, ImportProgressData, MigrationProposal } from './types';
-import { firestoreResultLines, formatBytes, notMigratedLines, type ProposalSummary } from './firestore-migration';
+import { documentPlanLines, firestoreResultLines, formatBytes, notMigratedLines, type ProposalSummary } from './firestore-migration';
 
 export const MAX_COUCHBASE_CA_BYTES = 16 * 1024;
 export const MAX_COUCHBASE_CONNECTION_STRING = 2048;
@@ -61,23 +62,23 @@ function hostsOf(raw: string): string[] | null {
 }
 
 /** Why the form cannot be tested yet; empty when it can. */
-export function couchbaseConnectionProblem(form: CouchbaseForm): string {
-  if (new TextEncoder().encode(form.caCertificate).length > MAX_COUCHBASE_CA_BYTES) return 'The CA certificate is larger than 16 KB.';
+export function couchbaseConnectionProblem(form: CouchbaseForm, t: Translator<'migrationScreen.problems'>): string {
+  if (new TextEncoder().encode(form.caCertificate).length > MAX_COUCHBASE_CA_BYTES) return t('caTooLarge');
   if (form.mode === 'string') {
     const raw = form.connectionString.trim();
-    if (!raw) return 'Enter the connection string.';
-    if (raw.length > MAX_COUCHBASE_CONNECTION_STRING) return 'The connection string is longer than 2048 characters.';
-    if (/^couchbase:\/\//i.test(raw)) return 'Use couchbases:// (the TLS form of the connection string).';
-    if (!/^couchbases:\/\//i.test(raw)) return 'The connection string must start with couchbases://.';
-    if (raw.includes('@')) return 'Put the user name and password in their own fields, not in the connection string.';
-    if (!hostsOf(raw)) return 'The connection string has no host.';
+    if (!raw) return t('connectionString');
+    if (raw.length > MAX_COUCHBASE_CONNECTION_STRING) return t('couchbaseTooLong');
+    if (/^couchbase:\/\//i.test(raw)) return t('couchbaseTls');
+    if (!/^couchbases:\/\//i.test(raw)) return t('couchbaseScheme');
+    if (raw.includes('@')) return t('couchbaseCredentials');
+    if (!hostsOf(raw)) return t('couchbaseNoHost');
   } else {
-    if (!form.host.trim()) return 'Enter the cluster host.';
-    if (parseCouchbasePort(form.port) == null) return 'The port must be a number from 1 to 65535.';
+    if (!form.host.trim()) return t('couchbaseHost');
+    if (parseCouchbasePort(form.port) == null) return t('port');
   }
   // No bucket: the test lists the buckets on the cluster to pick one.
-  if (form.bucket.trim() && !BUCKET_RE.test(form.bucket.trim())) return 'A bucket name has only letters, digits, ".", "_", "-" and "%".';
-  if (!form.username.trim()) return 'Enter the user name.';
+  if (form.bucket.trim() && !BUCKET_RE.test(form.bucket.trim())) return t('couchbaseBucket');
+  if (!form.username.trim()) return t('couchbaseUser');
   return '';
 }
 
@@ -116,61 +117,66 @@ export function couchbaseConnectionSecrets(form: CouchbaseForm): string[] {
   return form.password.trim() !== '' ? [form.password] : [];
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
-
 /** Console lines for a tested connection. */
-export function couchbaseValidationLines(result: CouchbaseValidateResult): ConsoleEntry[] {
+export function couchbaseValidationLines(result: CouchbaseValidateResult, t: ConsoleTranslator): ConsoleEntry[] {
   const out: ConsoleEntry[] = [
-    { level: 'success', text: `Connected to ${result.user}@${result.host}/${result.bucket}: ${result.version}` },
+    {
+      level: 'success',
+      text: t('connected.server', { address: `${result.user}@${result.host}/${result.bucket}`, version: result.version }),
+    },
     result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the cluster certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the cluster certificate was not verified (trusted by your choice)' },
+      ? { level: 'info', text: t('connected.clusterVerified') }
+      : { level: 'warn', text: t('connected.clusterTrusted') },
+    {
+      level: 'info',
+      text: t('contents.couchbase', {
+        known: knownFigures(result.estimatedDocuments, result.sizeBytes),
+        count: result.collectionCount,
+        rows: result.estimatedDocuments ?? 0,
+        size: result.sizeBytes != null ? formatBytes(result.sizeBytes) : '',
+      }),
+    },
   ];
-  const docs = result.estimatedDocuments != null ? `, about ${n(result.estimatedDocuments)} documents` : '';
-  const size = result.sizeBytes != null ? `; about ${formatBytes(result.sizeBytes)}` : '';
-  out.push({ level: 'info', text: `${n(result.collectionCount)} readable collection${result.collectionCount === 1 ? '' : 's'}${docs}${size}` });
   if (result.tooLarge && result.sizeBytes != null && result.maxSourceBytes != null) {
     out.push({
       level: 'warn',
-      text: `The bucket holds about ${formatBytes(result.sizeBytes)}, above the limit of ${formatBytes(result.maxSourceBytes)}. Pick fewer collections: Start checks the picked ones against the limit.`,
+      text: t('tooLarge.couchbase', { size: formatBytes(result.sizeBytes), limit: formatBytes(result.maxSourceBytes) }),
     });
   }
   if (result.writeWarning) out.push({ level: 'warn', text: result.writeWarning });
   for (const w of result.warnings) out.push({ level: 'warn', text: w });
-  out.push(...notMigratedLines(result.proposal.notMigrated));
-  out.push({ level: 'info', text: 'Review the proposal in the Target pane and approve it to enable Start.' });
+  out.push(...notMigratedLines(result.proposal.notMigrated, t));
+  out.push({ level: 'info', text: t('reviewProposal') });
   return out;
 }
 
 /** The plan written when a Couchbase run starts. */
-export function couchbasePlanLines(opts: {
-  display: string;
-  version?: string;
-  targetName: string;
-  proposal: MigrationProposal;
-  summary: ProposalSummary;
-  trusted: boolean;
-}): ConsoleEntry[] {
+export function couchbasePlanLines(
+  opts: {
+    display: string;
+    version?: string;
+    targetName: string;
+    proposal: MigrationProposal;
+    summary: ProposalSummary;
+    trusted: boolean;
+  },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
+  const product = opts.version || 'Couchbase Server';
   const out: ConsoleEntry[] = [
-    { level: 'step', text: 'Plan' },
-    { level: 'info', text: `Source: ${opts.version || 'Couchbase Server'}${opts.display ? ` at ${opts.display}` : ''} (read only)` },
-    { level: 'info', text: `Target: new project "${opts.targetName}" with document collections` },
+    { level: 'step', text: t('plan.title') },
+    { level: 'info', text: opts.display ? t('plan.sourceAt', { product, address: opts.display }) : t('plan.source', { product }) },
+    ...documentPlanLines(opts, t),
+    { level: 'info', text: t('plan.documentKeys') },
   ];
-  const docs = opts.summary.documents != null ? `, about ${n(opts.summary.documents)} documents` : '';
-  out.push({ level: 'info', text: `Collections: ${opts.summary.collections} selected${docs}` });
-  for (const u of opts.proposal.units.filter((x) => !x.skip).slice(0, 30)) {
-    out.push({ level: 'info', text: `${u.source} → ${u.target}` });
-  }
-  out.push({ level: 'info', text: 'Each document keeps its key as _id. Realtime is switched on for every migrated collection.' });
-  if (opts.trusted) out.push({ level: 'warn', text: 'The cluster certificate is not verified for this connection.' });
-  out.push({ level: 'warn', text: 'Couchbase users, roles and indexes are not migrated: add access policies and indexes to the new collections.' });
+  if (opts.trusted) out.push({ level: 'warn', text: t('plan.clusterNotVerified') });
+  out.push({ level: 'warn', text: t('plan.couchbaseUsers') });
   return out;
 }
 
 /** The report of a Couchbase run as console lines (the document-source report). */
-export function couchbaseResultLines(progress: ImportProgressData): ConsoleEntry[] {
-  return firestoreResultLines(progress);
+export function couchbaseResultLines(progress: ImportProgressData, t: ConsoleTranslator): ConsoleEntry[] {
+  return firestoreResultLines(progress, t);
 }
 
 /** The roles the read-only hint names. */
-export const COUCHBASE_READ_ONLY_ROLES = 'Data Reader (data_reader) and Query Select (query_select) on the bucket';

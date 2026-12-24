@@ -1,5 +1,6 @@
 import type { BasefyioFetchClient } from '../lib/fetch.js';
 import type { BasefyioResponse, BasefyioError } from '../lib/types.js';
+import { idSegment } from '../lib/id-segment.js';
 import type { RealtimeClient } from './realtime.js';
 import {
   ChangesHub, subscribeChanges, matchesFilter,
@@ -252,7 +253,7 @@ export class CollectionClient<T = Record<string, unknown>> {
    */
   async findById(id: string): Promise<BasefyioResponse<Document<T>>> {
     try {
-      const data = await this.http.json<Document<T>>(`${this.basePath}/${id}`);
+      const data = await this.http.json<Document<T>>(`${this.basePath}/${idSegment(id)}`);
       return { data, error: null };
     } catch (err: unknown) {
       return { data: null, error: err as BasefyioError };
@@ -267,7 +268,7 @@ export class CollectionClient<T = Record<string, unknown>> {
    */
   async updateById(id: string, update: Partial<T>): Promise<BasefyioResponse<Document<T>>> {
     try {
-      const data = await this.http.json<Document<T>>(`${this.basePath}/${id}`, {
+      const data = await this.http.json<Document<T>>(`${this.basePath}/${idSegment(id)}`, {
         method: 'PATCH',
         body: JSON.stringify(update),
         headers: { 'Prefer': 'return=representation' },
@@ -283,7 +284,7 @@ export class CollectionClient<T = Record<string, unknown>> {
    */
   async replaceById(id: string, doc: T): Promise<BasefyioResponse<Document<T>>> {
     try {
-      const data = await this.http.json<Document<T>>(`${this.basePath}/${id}`, {
+      const data = await this.http.json<Document<T>>(`${this.basePath}/${idSegment(id)}`, {
         method: 'PUT',
         body: JSON.stringify(doc),
         headers: { 'Prefer': 'return=representation' },
@@ -299,7 +300,7 @@ export class CollectionClient<T = Record<string, unknown>> {
    */
   async deleteById(id: string): Promise<BasefyioResponse<{ count: number }>> {
     try {
-      const data = await this.http.json<{ count: number }>(`${this.basePath}/${id}`, {
+      const data = await this.http.json<{ count: number }>(`${this.basePath}/${idSegment(id)}`, {
         method: 'DELETE',
       });
       return { data, error: null };

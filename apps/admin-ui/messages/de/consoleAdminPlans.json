@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}: Der Anzeigename ist leer",
+    "price": "{plan}: Geben Sie den Monatspreis ein, oder 0 für einen kostenlosen Tarif",
+    "projects": "{plan}: Das Projektlimit muss eine ganze Zahl sein oder leer für unbegrenzt",
+    "members": "{plan}: Das Limit für Organisationsmitglieder muss eine ganze Zahl sein oder leer für unbegrenzt",
+    "apiRequests": "{plan}: Das Limit für API-Anfragen muss eine ganze Zahl sein oder leer für unbegrenzt",
+    "storage": "{plan}: Das Speicherlimit muss eine Zahl sein oder leer für unbegrenzt",
+    "database": "{plan}: Das Limit für die Datenbankgröße muss eine Zahl sein oder leer für unbegrenzt",
+    "bandwidth": "{plan}: Das Bandbreitenlimit muss eine Zahl sein oder leer für unbegrenzt"
+  },
+  "saved": "Tarifänderungen gespeichert",
+  "saveFailed": "Tarifänderungen konnten nicht gespeichert werden",
+  "new": {
+    "incomplete": "Tarifname und Anzeigename sind erforderlich",
+    "priceMissing": "Geben Sie den Monatspreis ein, oder 0 für einen kostenlosen Tarif",
+    "created": "Neuer Tarif erstellt",
+    "failed": "Tarif konnte nicht erstellt werden",
+    "name": "tarif-name (z. B. enterprise)",
+    "displayName": "Anzeigename",
+    "price": "USD pro Monat",
+    "creating": "Wird erstellt...",
+    "add": "Neuen Tarif hinzufügen"
+  },
+  "title": "Tarife",
+  "intro": "Bearbeiten Sie die Zeilen und klicken Sie dann auf „Änderungen speichern“. Ein leeres Limit bedeutet unbegrenzt.",
+  "save": "Änderungen speichern",
+  "noChanges": "Keine Änderungen",
+  "column": {
+    "name": "Tarifname",
+    "price": "Monatspreis (USD)",
+    "projects": "Projekte",
+    "storage": "Speicher (MB/GB)",
+    "database": "DB-Größe (MB/GB)",
+    "members": "Mitglieder der Organisation",
+    "apiRequests": "API-Anfr. / Mon.",
+    "bandwidth": "Bandbreite (MB/GB)",
+    "public": "Öffentlich",
+    "delete": "Löschen"
+  },
+  "field": {
+    "displayName": "{plan}: Anzeigename",
+    "price": "{plan}: Monatspreis (USD)",
+    "projects": "{plan}: Projekte",
+    "storage": "{plan}: Speicher",
+    "storageUnit": "{plan}: Speichereinheit",
+    "database": "{plan}: DB-Größe",
+    "databaseUnit": "{plan}: Einheit der DB-Größe",
+    "members": "{plan}: Mitglieder der Organisation",
+    "apiRequests": "{plan}: API-Anfragen pro Monat",
+    "bandwidth": "{plan}: Bandbreite",
+    "bandwidthUnit": "{plan}: Bandbreiteneinheit",
+    "public": "{plan}: Öffentlich"
+  },
+  "unlimited": "Unbegrenzt",
+  "public": {
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "delete": {
+    "inUse": "{count, plural, one {{count} Organisation nutzt diesen Tarif; wechseln Sie sie zuerst in einen anderen Tarif.} other {{count} Organisationen nutzen diesen Tarif; wechseln Sie sie zuerst in einen anderen Tarif.}}",
+    "title": "Tarif löschen",
+    "confirm": "Tarif löschen",
+    "description": "Tarif „{plan}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+    "done": "{plan} gelöscht.",
+    "failed": "Tarif konnte nicht gelöscht werden",
+    "button": "Löschen"
+  }
+}

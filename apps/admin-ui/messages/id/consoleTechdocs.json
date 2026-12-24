@@ -1,0 +1,11 @@
+{
+  "title": "Docs teknis",
+  "description": "Bagaimana basefyio dibangun dan dijalankan: host dan URL, backend, frontend, penyimpanan data, alur deploy, environment, observability, runbook. Diperbarui setiap kali ada perubahan yang dirilis.",
+  "loadFailed": "Tidak dapat memuat docs teknis",
+  "pageFailed": "Tidak dapat memuat halaman",
+  "empty": "Belum ada halaman. Jalankan sinkronisasi techdocs untuk menerbitkannya.",
+  "search": "Cari halaman",
+  "noMatch": "Tidak ada yang cocok.",
+  "updated": "Diperbarui {date} ({ago})",
+  "fromCommit": "dari commit {commit}"
+}

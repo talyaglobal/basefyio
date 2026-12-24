@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '@/lib/api';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatStrip, StatTile } from '@/components/ui/stat-tile';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import {
   METRICS_RANGES,
   bucketLabel,
@@ -37,9 +39,12 @@ const tooltipStyle = {
 
 /** Calls, failures, durations and cold starts of one function over the last hour up to 14 days. */
 export function MetricsTab({ projectId, slug }: { projectId: string; slug: string }) {
+  const t = useTranslations('functions.metrics');
+  const tSummary = useTranslations('functions.metrics.summary');
+  const tErrors = useTranslations('errors');
   const [range, setRange] = useState<MetricsRange>('24h');
   const [data, setData] = useState<FunctionMetrics | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ cause: unknown } | null>(null);
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
 
@@ -52,9 +57,9 @@ export function MetricsTab({ projectId, slug }: { projectId: string; slug: strin
         if (mine !== seq.current) return;
         setData(res);
         setError(null);
-      } catch (e: any) {
+      } catch (e) {
         if (mine !== seq.current) return;
-        setError(e?.message || 'Could not load metrics.');
+        setError({ cause: e });
       } finally {
         if (mine === seq.current) setLoading(false);
       }
@@ -86,38 +91,38 @@ export function MetricsTab({ projectId, slug }: { projectId: string; slug: strin
         : [],
     [data],
   );
-  const summary = data ? metricsSummaryText(data) : null;
-  const t = data?.totals;
+  const summary = data ? metricsSummaryText(data, tSummary) : null;
+  const totals = data?.totals;
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Time range" className="inline-flex gap-1">
+        <div role="group" aria-label={t('timeRange')} className="inline-flex gap-1">
           {METRICS_RANGES.map((r) => (
             <Button
-              key={r.value}
+              key={r}
               size="sm"
-              variant={range === r.value ? 'default' : 'outline'}
-              aria-pressed={range === r.value}
-              onClick={() => setRange(r.value)}
+              variant={range === r ? 'default' : 'outline'}
+              aria-pressed={range === r}
+              onClick={() => setRange(r)}
             >
-              {r.label}
+              {t(`range.${r}`)}
             </Button>
           ))}
         </div>
         <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
-          <RefreshCw className={loading ? 'animate-spin' : undefined} aria-hidden /> Refresh
+          <RefreshCw className={loading ? 'animate-spin' : undefined} aria-hidden /> {t('refresh')}
         </Button>
         <span className="text-sm text-muted-foreground" role="status">
-          {range === '1h' ? 'Refreshes every minute while this page is visible. ' : ''}
-          {data ? `Updated ${formatDateTime(data.to)}. ` : ''}
-          Data is kept for 14 days.
+          {range === '1h' ? `${t('refreshes')} ` : ''}
+          {data ? `${t('updated', { time: formatDateTime(data.to) })} ` : ''}
+          {t('retention')}
         </span>
       </div>
 
       {error && (
-        <Alert variant="danger" title="Could not load metrics." action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}>
-          {error}
+        <Alert variant="danger" title={t('loadFailed')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>}>
+          {errorText(error.cause, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       )}
 
@@ -126,36 +131,36 @@ export function MetricsTab({ projectId, slug }: { projectId: string; slug: strin
       ) : (
         <>
           <StatStrip min={170}>
-            <StatTile label="Calls" value={formatNumber(t!.calls)} delta={t!.rejected > 0 ? `${formatNumber(t!.rejected)} rejected` : undefined} trend="flat" />
+            <StatTile label={t('calls')} value={formatNumber(totals!.calls)} delta={totals!.rejected > 0 ? t('rejected', { count: totals!.rejected }) : undefined} trend="flat" />
             <StatTile
-              label="Error rate"
-              value={formatPct(ratePct(t!.errors, t!.calls))}
-              delta={t!.calls > 0 ? `Server errors ${formatPct(ratePct(t!.serverErrors, t!.calls))}` : undefined}
-              trend={t!.serverErrors > 0 ? 'worse' : 'flat'}
+              label={t('errorRate')}
+              value={formatPct(ratePct(totals!.errors, totals!.calls))}
+              delta={totals!.calls > 0 ? t('serverErrors', { rate: formatPct(ratePct(totals!.serverErrors, totals!.calls)) }) : undefined}
+              trend={totals!.serverErrors > 0 ? 'worse' : 'flat'}
             />
-            <StatTile label="Duration p50" value={formatDuration(t!.p50Ms)} />
-            <StatTile label="Duration p95" value={formatDuration(t!.p95Ms)} />
-            <StatTile label="Cold starts" value={formatNumber(t!.coldStarts)} />
-            <StatTile label="Avg CPU" value={formatDuration(t!.avgCpuMs)} />
+            <StatTile label={t('p50')} value={formatDuration(totals!.p50Ms)} />
+            <StatTile label={t('p95')} value={formatDuration(totals!.p95Ms)} />
+            <StatTile label={t('coldStarts')} value={formatNumber(totals!.coldStarts)} />
+            <StatTile label={t('avgCpu')} value={formatDuration(totals!.avgCpuMs)} />
           </StatStrip>
 
-          {t!.calls === 0 ? (
-            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No calls in this period.</p>
+          {totals!.calls === 0 ? (
+            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{t('noCalls')}</p>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
-              <ChartCard id="metrics-calls" title="Calls and errors" description={summary!.calls} wide>
+              <ChartCard id="metrics-calls" title={t('callsAndErrors')} description={summary!.calls} wide>
                 <ComposedChart data={series} margin={{ top: 4, right: 8, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
                   <XAxis dataKey="label" tick={{ fontSize: 12 }} tickLine={false} minTickGap={24} />
                   <YAxis tick={{ fontSize: 12 }} allowDecimals={false} tickLine={false} axisLine={false} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="ok" name="Succeeded" stackId="calls" fill={COLOR_CALLS} isAnimationActive={false} />
-                  <Bar dataKey="errors" name="Failed" stackId="calls" fill={COLOR_ERRORS} isAnimationActive={false} />
+                  <Bar dataKey="ok" name={t('succeeded')} stackId="calls" fill={COLOR_CALLS} isAnimationActive={false} />
+                  <Bar dataKey="errors" name={t('failed')} stackId="calls" fill={COLOR_ERRORS} isAnimationActive={false} />
                 </ComposedChart>
               </ChartCard>
 
-              <ChartCard id="metrics-duration" title="Duration" description={summary!.duration}>
+              <ChartCard id="metrics-duration" title={t('duration')} description={summary!.duration}>
                 <ComposedChart data={series} margin={{ top: 4, right: 8, left: -4, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
                   <XAxis dataKey="label" tick={{ fontSize: 12 }} tickLine={false} minTickGap={24} />
@@ -167,7 +172,7 @@ export function MetricsTab({ projectId, slug }: { projectId: string; slug: strin
                 </ComposedChart>
               </ChartCard>
 
-              <ChartCard id="metrics-cold" title="Cold starts and CPU time" description={summary!.cpu}>
+              <ChartCard id="metrics-cold" title={t('coldAndCpu')} description={summary!.cpu}>
                 <ComposedChart data={series} margin={{ top: 4, right: 4, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
                   <XAxis dataKey="label" tick={{ fontSize: 12 }} tickLine={false} minTickGap={24} />
@@ -175,8 +180,8 @@ export function MetricsTab({ projectId, slug }: { projectId: string; slug: strin
                   <YAxis yAxisId="cpu" orientation="right" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} unit=" ms" />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar yAxisId="cold" dataKey="coldStarts" name="Cold starts" fill={COLOR_COLD} isAnimationActive={false} />
-                  <Line yAxisId="cpu" type="monotone" dataKey="avgCpuMs" name="Avg CPU (ms)" stroke={COLOR_CPU} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                  <Bar yAxisId="cold" dataKey="coldStarts" name={t('coldStarts')} fill={COLOR_COLD} isAnimationActive={false} />
+                  <Line yAxisId="cpu" type="monotone" dataKey="avgCpuMs" name={t('avgCpuMs')} stroke={COLOR_CPU} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
                 </ComposedChart>
               </ChartCard>
             </div>

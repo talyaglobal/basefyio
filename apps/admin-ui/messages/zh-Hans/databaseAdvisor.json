@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "你在构建什么？",
+      "options": {
+        "crm": "CRM / 销售跟踪",
+        "inventory": "库存 / 仓储系统",
+        "erp": "ERP / 财务 / 人事",
+        "marketplace": "交易市场 / 电商",
+        "saas": "SaaS 应用",
+        "cms": "内容管理（CMS）",
+        "ai": "AI 应用 / 知识库",
+        "analytics": "分析 / 仪表板",
+        "files": "文件 / 文档库",
+        "other": "其他"
+      }
+    },
+    "users": {
+      "prompt": "谁会使用它？",
+      "options": {
+        "me": "只有我",
+        "smallTeam": "小团队",
+        "department": "整个部门",
+        "company": "全公司",
+        "customers": "我的客户 / 最终用户"
+      }
+    },
+    "structure": {
+      "prompt": "哪一项最能描述你的数据？",
+      "options": {
+        "tables": "主要是表和电子表格",
+        "flexible": "字段灵活 / 经常变化的表单",
+        "connected": "大量相互关联的关系",
+        "files": "大文件和文档",
+        "timeSeries": "时间序列 / 测量数据",
+        "mix": "以上混合"
+      }
+    },
+    "priority": {
+      "prompt": "什么最重要？",
+      "options": {
+        "reliable": "可靠的记录、事务和一致性",
+        "iteration": "快速迭代和灵活的 schema",
+        "reporting": "报表、仪表板和聚合",
+        "search": "跨内容搜索",
+        "files": "存储和共享文件",
+        "collaboration": "协作"
+      }
+    },
+    "scale": {
+      "prompt": "你预计有多少数据？",
+      "options": {
+        "under10k": "少于 10,000 条记录",
+        "upTo1m": "10,000 – 100 万",
+        "upTo100m": "100 万 – 1 亿",
+        "over100m": "超过 1 亿"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "CRM 入门模板",
+    "Inventory": "库存入门模板",
+    "ERP": "ERP 入门模板",
+    "Marketplace": "交易市场入门模板",
+    "SaaS": "SaaS 入门模板",
+    "CMS": "CMS 入门模板",
+    "AI": "AI 知识库入门模板",
+    "Analytics": "分析入门模板",
+    "Files": "文件库入门模板",
+    "General": "通用入门模板"
+  },
+  "recommendation": {
+    "relationalTitle": "关系型数据库",
+    "documentTitle": "文档数据库",
+    "describedTables": "你将数据描述为“{answer}”，这适合结构明确的表。",
+    "stableShape": "你的回答表明记录结构稳定，适合结构明确的表。",
+    "transactions": "你需要可靠的记录和一致性，这正是此模型的强项。",
+    "connected": "你的记录关联度高，相关联的表可以清晰地表达这些关系。",
+    "reporting": "你重视报表或时间序列数据，这类数据在结构化表上运行高效。",
+    "describedChanging": "你将数据描述为“{answer}”，因此字段会随时间变化。",
+    "variableShape": "{count, select, 0 {你的回答表明记录结构可能各不相同，适合使用文档。} 1 {你的回答“{first}”表明记录结构可能各不相同，适合使用文档。} 2 {你的回答“{first}”和“{second}”表明记录结构可能各不相同，适合使用文档。} 3 {你的回答“{first}”、“{second}”和“{third}”表明记录结构可能各不相同，适合使用文档。} other {你的回答“{first}”、“{second}”、“{third}”和“{fourth}”表明记录结构可能各不相同，适合使用文档。}}",
+    "flexible": "灵活的文档模型让你无需迁移即可调整结构。",
+    "search": "你需要跨内容搜索：项目创建后，可启用 AI 向量嵌入（pgvector）实现语义搜索。",
+    "scaleLarge": "每个项目都有独立的数据库。在这样的数据量下，请规划索引、分区或归档，并查看套餐的存储限额。",
+    "scaleMedium": "配合适当的索引，项目独立的数据库可以轻松应对这样的数据量。",
+    "scaleSmall": "这样的数据量完全在单个项目的能力范围内，起步阶段无需特殊扩展。",
+    "filesNote": "提示：大文件（PDF、图片、视频）应放入项目的存储中，数据库保存文件元数据和链接。",
+    "documentAlternative": "文档模型 — 适用于字段经常变化或每条记录可能各不相同的情况。",
+    "relationalAlternative": "关系模型 — 适用于数据趋于固定结构且需要联接或严格规则的情况。"
+  },
+  "view": {
+    "recommends": "basefyio 推荐",
+    "suggestedTemplate": "建议模板",
+    "starterTables": "初始表：",
+    "starterCollections": "初始集合：",
+    "scale": "<label>规模：</label>{text}",
+    "alternative": "<label>备选方案：</label>{text}",
+    "startOver": "重新开始",
+    "use": "使用此方案 — 继续",
+    "back": "返回",
+    "advisor": "basefyio 顾问",
+    "progress": "{step} / {total}",
+    "footer": "没有数据库术语 — 选择适合你的即可。之后都可以更改。"
+  }
+}

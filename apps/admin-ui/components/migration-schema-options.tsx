@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { SchemaObjectChoice } from '@/lib/migration-tables';
 
 /**
@@ -18,14 +19,15 @@ export function MigrationSchemaOptions({
   passwordGiven: boolean;
   disabled?: boolean;
 }) {
+  const t = useTranslations('migration.schemaOptions');
   const off = disabled || !passwordGiven;
   const options = [
-    { key: 'indexes' as const, id: 'mig-copy-indexes', label: 'Copy indexes' },
-    { key: 'foreignKeys' as const, id: 'mig-copy-foreign-keys', label: 'Copy foreign keys (referential integrity)' },
+    { key: 'indexes' as const, id: 'mig-copy-indexes', label: t('indexes') },
+    { key: 'foreignKeys' as const, id: 'mig-copy-foreign-keys', label: t('foreignKeys') },
   ];
   return (
     <fieldset className="min-w-0 space-y-1.5 rounded-md border px-3 py-2.5" aria-describedby="mig-schema-options-note">
-      <legend className="sr-only">Schema objects to copy</legend>
+      <legend className="sr-only">{t('legend')}</legend>
       {options.map((o) => (
         <div key={o.key} className="flex min-w-0 items-start gap-2">
           <input
@@ -43,8 +45,8 @@ export function MigrationSchemaOptions({
       ))}
       <p id="mig-schema-options-note" className="text-xs text-muted-foreground">
         {passwordGiven
-          ? 'Primary keys and unique constraints are always copied.'
-          : 'Needs the database password: without it, tables are rebuilt with their primary keys only.'}
+          ? t('alwaysCopied')
+          : t('needsPassword')}
       </p>
     </fieldset>
   );

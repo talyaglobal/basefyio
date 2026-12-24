@@ -8,7 +8,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autenticación, Almacenamiento, Tiempo real, Asesores, Flujos, Funciones.
 
 - project → proyecto
 - table, row, column → tabla, fila, columna
@@ -68,7 +68,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail, link → correo (electrónico), enlace
 - min, h, s (time) → min, h, s
 - Free plan → "plan Free"; free tier → nivel gratuito
-- sign out → cerrar sesión; "Sign out of all devices" (dashboard button) stays English, gloss "cerrar sesión en todos los dispositivos"
+- sign out → cerrar sesión; "Sign out of all devices" (dashboard button) → «Cerrar sesión en todos los dispositivos»
 - sign-up (the act) → registro; "Sign up" button → "Registrarse"
 - password, password reset → contraseña, restablecer la contraseña
 - verification code → código de verificación
@@ -84,7 +84,13 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail greeting → "Hola, {name}." (without a name "¡Hola!"); "You are getting this because …" → "Recibes este correo porque …"
 - "Welcome" → "Te damos la bienvenida" (not "Bienvenido": no gendered forms for the reader)
 - owner (of an organization) → propietario, phrased "figuras como propietario de"
-- dashboard page names in running text keep the English label with a gloss: "Billing (Facturación)", "Account (Cuenta)"
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/es/`
 - ICU plurals carry one, many ("# de …") and other
 - punctuation character (password rules) → signo de puntuación (never "carácter especial")
 - charge (a card) → hacer el cargo / cobrar (not "cargar", which reads as "load")
+- feedback (an item sent to us) → feedback ("Feedbacks" as menu name); comment → comentario (kept apart so delete texts are unambiguous); Issue, Idea → Problema, Idea
+- feedback statuses → Abierto, En curso, Esperando respuesta, Hecho, Cerrado
+- dashboard page names → Resumen, Proyectos, Ajustes, Uso, Administración, Novedades, Copias y exportación, Editor SQL, Explorador de API; roles → Propietario, Admin, Miembro
+- log, audit log → logs, registro de auditoría; folder, tag, trash → carpeta, etiqueta, papelera
+- page guide, tour → guía de la página, recorrido ("botón Recorrido")
+- branch labels PREVIEW / PRODUCTION → PREVIEW / PRODUCCIÓN; live (database, project) → en producción

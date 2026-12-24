@@ -10,7 +10,7 @@ describe('checkSqlFile (#295)', () => {
     expect(checkSqlFile({ name: 'a.sql', size: SQL_FILE_MAX_BYTES }).ok).toBe(true);
     const big = checkSqlFile({ name: 'dump.sql', size: SQL_FILE_MAX_BYTES + 1 });
     expect(big.ok).toBe(false);
-    if (!big.ok) expect(big.message).toMatch(/up to 2 MB/);
+    expect(big).toEqual({ ok: false, problem: 'tooBig', name: 'dump.sql', size: '2.0' });
   });
 
   it('refuses a file that is not SQL text', () => {

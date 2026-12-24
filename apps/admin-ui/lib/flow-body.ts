@@ -10,13 +10,13 @@ export function bodyText(body: unknown): string {
 }
 
 /** Text that looks like JSON but does not parse. A leading "{{" is a template placeholder. */
-export function bodyProblem(body: unknown): string | null {
+export function bodyProblem(body: unknown): 'notJson' | null {
   if (typeof body !== 'string' || !/^\s*(\{(?!\{)|\[)/.test(body)) return null;
   try {
     JSON.parse(body);
     return null;
   } catch {
-    return 'The body is not valid JSON.';
+    return 'notJson';
   }
 }
 

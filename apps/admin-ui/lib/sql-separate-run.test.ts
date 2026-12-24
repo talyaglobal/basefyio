@@ -1,6 +1,9 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
+import sqlWorkbench from '../messages/en/sqlWorkbench.json';
 import { separateRunSummary, separateRunToast, skippedStatements, statementOutcome } from './sql-separate-run';
 
+const t = createTranslator({ locale: 'en', messages: { sqlWorkbench }, namespace: 'sqlWorkbench.sql.separate' });
 const GRANT_REASON = 'Forbidden SQL operation: GRANT. Apply it over the direct database connection.';
 const result = {
   statements: [
@@ -20,22 +23,22 @@ describe('separate run results (#24)', () => {
   });
 
   it('summarises with the skipped count only when something was skipped', () => {
-    expect(separateRunSummary(result)).toBe('1 succeeded · 1 failed · 2 skipped');
-    expect(separateRunSummary({ ...result, statements: result.statements.slice(0, 1), failed: 0, skipped: 0 })).toBe(
+    expect(separateRunSummary(result, t)).toBe('1 succeeded · 1 failed · 2 skipped');
+    expect(separateRunSummary({ ...result, statements: result.statements.slice(0, 1), failed: 0, skipped: 0 }, t)).toBe(
       '1 succeeded · 0 failed',
     );
   });
 
   it('derives the skipped count when the server does not send it', () => {
-    expect(separateRunSummary({ ...result, skipped: undefined })).toBe('1 succeeded · 1 failed · 2 skipped');
+    expect(separateRunSummary({ ...result, skipped: undefined }, t)).toBe('1 succeeded · 1 failed · 2 skipped');
   });
 
   it('toasts failures and skips, and nothing when all ran', () => {
-    expect(separateRunToast(result)).toBe(
+    expect(separateRunToast(result, t)).toBe(
       '1 of 4 statements failed; 2 statements were skipped (the SQL editor does not run GRANT, REVOKE and similar statements); the others ran.',
     );
-    expect(separateRunToast({ ...result, failed: 0 })).toMatch(/^2 statements were skipped/);
-    expect(separateRunToast({ statements: result.statements.slice(0, 1), succeeded: 1, failed: 0, skipped: 0 })).toBeNull();
+    expect(separateRunToast({ ...result, failed: 0 }, t)).toMatch(/^2 statements were skipped/);
+    expect(separateRunToast({ statements: result.statements.slice(0, 1), succeeded: 1, failed: 0, skipped: 0 }, t)).toBeNull();
   });
 
   it('lists the skipped statements with each reason once', () => {

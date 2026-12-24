@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../errors/coded';
 
 /**
  * Binds the caller to the `:projectId` in the path. Runs after JwtOrApiKeyGuard.
@@ -26,16 +27,16 @@ export class ProjectMemberGuard implements CanActivate {
     const userId: unknown = request.user?.sub;
 
     if (typeof userId === 'string' && userId) {
-      if (typeof projectId !== 'string' || !projectId) throw new NotFoundException('Project not found');
+      if (typeof projectId !== 'string' || !projectId) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
       const project = await this.prisma.project.findUnique({
         where: { id: projectId },
         select: { teamId: true },
       });
-      if (!project) throw new NotFoundException('Project not found');
+      if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
       const member = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!member) throw new ForbiddenException("Not a member of this project's team");
+      if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
       return true;
     }
 

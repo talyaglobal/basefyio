@@ -75,9 +75,12 @@ export async function POST(
   } catch (err: any) {
     return NextResponse.json(
       {
+        // i18n-lint-disable-next-line -- translated by its code (errors.PROXY_FAILURE)
         message: `Proxy failure forwarding to platform-api: ${
           err?.message || 'unknown error'
         }`,
+        code: 'PROXY_FAILURE',
+        details: { detail: err?.message || 'unknown error' },
       },
       { status: 502 },
     );

@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Activity, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { openEventStream } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,19 +35,23 @@ function reducer(state: InspectorState, action: InspectorAction) {
 }
 
 function ConnectionBadge({ connection }: { connection: InspectorConnection }) {
+  const t = useTranslations('realtime.inspector');
   switch (connection.state) {
     case 'live':
-      return <Badge variant="success">Live</Badge>;
+      return <Badge variant="success">{t('live')}</Badge>;
     case 'connecting':
-      return <Badge variant="neutral">Connecting</Badge>;
+      return <Badge variant="neutral">{t('connecting')}</Badge>;
     case 'reconnecting':
-      return <Badge variant="warning">Reconnecting</Badge>;
+      return <Badge variant="warning">{t('reconnecting')}</Badge>;
     default:
-      return <Badge variant="danger">Disconnected</Badge>;
+      return <Badge variant="danger">{t('disconnected')}</Badge>;
   }
 }
 
 function EventRow({ event }: { event: InspectorEvent }) {
+  const t = useTranslations('realtime.inspector');
+  const name = event.target || t('unknown');
+  const target = event.collection ? t('collectionTarget', { name }) : name;
   const label = event.kind === 'data_change' ? event.operation : `${event.kind} · ${event.operation}`;
   return (
     <details className="group px-4 py-2 text-sm">
@@ -57,8 +62,8 @@ function EventRow({ event }: { event: InspectorEvent }) {
         <Badge variant={OPERATION_VARIANT[event.operation] ?? 'neutral'} icon={false}>
           {label}
         </Badge>
-        <span className="w-36 shrink-0 truncate font-mono text-xs" title={event.target}>
-          {event.target}
+        <span className="w-36 shrink-0 truncate font-mono text-xs" title={target}>
+          {target}
         </span>
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
           {payloadPreview(event.payload)}
@@ -82,6 +87,7 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
   const [connection, setConnection] = useState<InspectorConnection>({ state: 'connecting' });
   const [attempt, setAttempt] = useState(0);
   const seq = useRef(0);
+  const t = useTranslations('realtime.inspector');
 
   useEffect(() => {
     setConnection({ state: 'connecting' });
@@ -93,7 +99,7 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
         onEvent: (type, data) => {
           if (type === 'reconnect') {
             // The server is restarting; the stream ends and is reopened.
-            setConnection({ state: 'reconnecting', message: 'The server is restarting. Reconnecting…' });
+            setConnection({ state: 'reconnecting', message: 'restarting' });
             return;
           }
           const event = parseInspectorFrame(type, data, ++seq.current);
@@ -106,14 +112,18 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
   }, [projectId, attempt]);
 
   const message =
-    connection.state === 'reconnecting' || connection.state === 'error' ? connection.message : null;
+    connection.state === 'reconnecting' || connection.state === 'error'
+      ? connection.message === 'refused'
+        ? t('refused', { status: String(connection.status) })
+        : t(connection.message)
+      : null;
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" aria-labelledby="realtime-inspector-title">
       <div className="flex flex-wrap items-center gap-2">
         <Activity className="h-5 w-5 text-primary" />
         <h2 id="realtime-inspector-title" className="text-title-sm">
-          Live events
+          {t('title')}
         </h2>
         <ConnectionBadge connection={connection} />
         <div className="ml-auto flex items-center gap-2">
@@ -123,7 +133,7 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
             onClick={() => dispatch({ type: state.paused ? 'resume' : 'pause' })}
           >
             {state.paused ? <Play /> : <Pause />}
-            {state.paused ? 'Resume' : 'Pause'}
+            {state.paused ? t('resume') : t('pause')}
           </Button>
           <Button
             variant="outline"
@@ -132,15 +142,12 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
             disabled={state.events.length === 0 && state.pending.length === 0}
           >
             <Trash2 />
-            Clear
+            {t('clear')}
           </Button>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        INSERT, UPDATE and DELETE events from every enabled table and collection, as they happen.
-        This view reads as the service role, so it shows every row regardless of row-level
-        security; your app&apos;s subscribers only receive what their policies allow. The last{' '}
-        {INSPECTOR_MAX_EVENTS} events are kept while this page is open.
+        {t('intro', { max: String(INSPECTOR_MAX_EVENTS) })}
       </p>
 
       {message && (
@@ -152,7 +159,7 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
           {connection.state === 'error' && (
             <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
               <RotateCcw />
-              Retry
+              {t('retry')}
             </Button>
           )}
         </div>
@@ -160,16 +167,18 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
 
       {state.paused && (
         <p className="text-xs text-muted-foreground" data-testid="realtime-inspector-pending">
-          Paused. {state.pending.length} new event{state.pending.length === 1 ? '' : 's'} waiting
-          {state.pending.length >= INSPECTOR_MAX_EVENTS ? ' (only the newest are kept)' : ''}.
+          {t(state.pending.length >= INSPECTOR_MAX_EVENTS ? 'pausedFull' : 'paused', {
+            count: state.pending.length,
+            shown: String(state.pending.length),
+          })}
         </p>
       )}
 
       {state.events.length === 0 ? (
         <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
           {connection.state === 'live'
-            ? 'Waiting for events. Insert, update or delete a row in an enabled table to see it here.'
-            : 'No events yet.'}
+            ? t('waiting')
+            : t('none')}
         </p>
       ) : (
         <div className="max-h-[28rem] divide-y overflow-y-auto rounded-md border" aria-live="off">

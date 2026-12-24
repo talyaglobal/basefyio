@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "Bir daha gösterme",
+    "optOutHint": "Tüm sayfalarda otomatik turları kapatır. Hesap ayarlarından yeniden açabilirsiniz.",
+    "progress": "{index} / {total}",
+    "next": "İleri",
+    "back": "Geri",
+    "done": "Tamam",
+    "close": "Turu kapat"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "Ekip veya organizasyon",
+        "text": "Hangi ekipte veya organizasyonda çalıştığınızı değiştirin."
+      },
+      "shell-projects-switcher": {
+        "title": "Proje değiştirici",
+        "text": "Ada göre arayarak herhangi bir etkin projeye doğrudan geçin."
+      },
+      "shell-sidebar": {
+        "title": "Gezinme",
+        "text": "Genel bakış, projeler, üyeler, faturalama, hesap, API token’ları ve geri bildirim sayfaları arasında geçiş yapın."
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "Projeleriniz ve verileriniz hakkında yerleşik asistana sorun."
+      },
+      "shell-notifications": {
+        "title": "Bildirimler",
+        "text": "Biten içe aktarmalar, yapay zekâ yanıtları ve geri bildiriminize gelen cevaplar burada görünür."
+      },
+      "shell-user-menu": {
+        "title": "Hesabınız",
+        "text": "Hesap ayarlarınızı açın veya çıkış yapın."
+      },
+      "shell-tour-button": {
+        "title": "Tur",
+        "text": "Bulunduğunuz sayfanın rehberli turunu istediğiniz an yeniden başlatın."
+      },
+      "shell-feedback": {
+        "title": "Geri bildirim",
+        "text": "Bir sorun bildirin veya basefyio ekibiyle bir fikir paylaşın."
+      },
+      "shell-menu": {
+        "title": "Menü",
+        "text": "Küçük ekranlarda tüm sayfalara, dokümanlara ve geri bildirime bu menüden ulaşın."
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "Proje menüsü",
+        "text": "Veriden ayarlara, bu projenin tüm araçları bu menüden açılır."
+      },
+      "project-shell-nav-tables": {
+        "title": "Veri",
+        "text": "Tablolarınızı, koleksiyonlarınızı ve varlıklarınızı tek yerde inceleyip düzenleyin."
+      },
+      "project-shell-nav-sql": {
+        "title": "Sorgular",
+        "text": "Bu projenin veritabanında sorgu yazıp çalıştırın."
+      },
+      "project-shell-nav-storage": {
+        "title": "Depolama",
+        "text": "Dosya yükleyin ve bunları bucket’larda düzenleyin."
+      },
+      "project-shell-nav-auth": {
+        "title": "Kimlik doğrulama",
+        "text": "Uygulamanızda oturum açan kişileri ve nasıl oturum açtıklarını yönetin."
+      },
+      "project-shell-nav-connect": {
+        "title": "Bağlantı",
+        "text": "Uygulamanızın bu projeye bağlanmak için ihtiyaç duyduğu adresleri ve anahtarları alın."
+      },
+      "project-shell-api-keys": {
+        "title": "API anahtarları",
+        "text": "Herkese açık anon anahtarınızı gösterir; kopyala düğmesi onu panonuza alır."
+      },
+      "project-shell-nav-logs": {
+        "title": "Proje günlükleri",
+        "text": "Bu projede olan her şeyin zaman çizelgesini görün."
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "Klasörler",
+        "text": "Klasörleriniz, etiketleriniz, Çöp kutusu ve Devre dışı listesinin olduğu paneli açın."
+      },
+      "projects-search": {
+        "title": "Proje ara",
+        "text": "Listeyi eşleşen projelere daraltmak için yazın."
+      },
+      "projects-view-toggle": {
+        "title": "Izgara veya liste",
+        "text": "Proje kartları ile sıkışık liste arasında geçiş yapın."
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Bir Excel veya CSV dosyasını bir proje için veritabanı tablolarına dönüştürün."
+      },
+      "projects-new": {
+        "title": "Yeni proje",
+        "text": "Kendi veritabanı olan yeni bir proje oluşturun."
+      },
+      "projects-sidebar": {
+        "title": "Klasörler ve etiketler",
+        "text": "Projeleri klasör ve etiketlerle düzenleyin veya silinenleri geri yüklemek için Çöp kutusu’nu açın."
+      },
+      "projects-card": {
+        "title": "Proje",
+        "text": "Verileri, API’si ve ayarlarıyla çalışmak için bir proje açın."
+      },
+      "projects-card-actions": {
+        "title": "Diğer işlemler",
+        "text": "Bu projeyi yeniden adlandırın, taşıyın, etiketleyin, devre dışı bırakın veya silin."
+      },
+      "projects-empty": {
+        "title": "Henüz proje yok",
+        "text": "İlkini oluşturduğunuzda projeleriniz burada görünür."
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "İlk projenizi oluşturun",
+        "text": "Buradan başlayın: bir proje size veritabanı, kimlik doğrulama, depolama ve API anahtarları verir."
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Bir Excel veya CSV dosyasını bir proje için veritabanı tablolarına dönüştürün."
+      },
+      "overview-new-project": {
+        "title": "Yeni proje",
+        "text": "Kendi veritabanı olan yeni bir proje oluşturun."
+      },
+      "overview-scope": {
+        "title": "Proje kapsamı",
+        "text": "Bu sayfanın kimin projelerini ve sayılarını göstereceğini seçin veya hepsini birlikte görün."
+      },
+      "overview-search": {
+        "title": "Proje ara",
+        "text": "Üyesi olduğunuz her yerde adıyla bir proje bulun."
+      },
+      "overview-stats": {
+        "title": "Temel sayılar",
+        "text": "Her kart bir sayı gösterir; ilgili sayfayı açmak için birini seçin."
+      },
+      "overview-recent": {
+        "title": "Son projeler",
+        "text": "Hızlı erişim için en son güncellenen projeleriniz burada listelenir."
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "Başlangıç şablonu",
+        "text": "Verilerinizi nasıl düzenleyeceğinizi gösteren örnek bir Excel dosyası indirin."
+      },
+      "blueprints-new": {
+        "title": "Excel’den yeni",
+        "text": "Bir Excel veya CSV dosyası seçin, ardından tablo taslaklarını çıkarmak için Analiz et’i seçin."
+      },
+      "blueprints-list": {
+        "title": "Blueprint’leriniz",
+        "text": "Analiz ettiğiniz her dosya burada blueprint, yani tablolarının taslağı olarak kaydedilir."
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "Excel’den eşitle",
+        "text": "Bu veri modelini güncellemek için dosyanın daha yeni bir sürümünü yükleyin."
+      },
+      "blueprint-detail-edit": {
+        "title": "Düzenle",
+        "text": "Sütunları yeniden adlandırın, ekleyin veya kaldırın, türleri değiştirin, birincil anahtarı ve bağlantıları seçin."
+      },
+      "blueprint-detail-table": {
+        "title": "Veri modeli",
+        "text": "basefyio’nun dosyanızdan çıkardığı tablolar ve sütunlar."
+      },
+      "blueprint-detail-approve": {
+        "title": "Onayla",
+        "text": "Tabloları oluşturulabilsin diye veri modelini onaylayın."
+      },
+      "blueprint-detail-target": {
+        "title": "Hedef proje",
+        "text": "Tabloların veritabanına ekleneceği projeyi seçin."
+      },
+      "blueprint-detail-generate": {
+        "title": "Tabloları oluştur",
+        "text": "Bu tabloları seçilen projenin veritabanında oluşturun."
+      },
+      "blueprint-detail-plan": {
+        "title": "Değişiklikleri planla",
+        "text": "Bu model ile daha önce oluşturulan tablolar arasındaki farkları listeleyin."
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "Profil fotoğrafı",
+        "text": "Hesabınızı temsil edecek bir fotoğraf seçin."
+      },
+      "account-name": {
+        "title": "Ad",
+        "text": "Panelde sizin için gösterilen adı belirleyin."
+      },
+      "account-save": {
+        "title": "Değişiklikleri kaydet",
+        "text": "Fotoğrafınızı, adınızı ve değiştirilebildiği yerde e-postanızı kaydeder."
+      },
+      "account-signin-emails": {
+        "title": "Giriş e-postaları",
+        "text": "basefyio’nun hesabınıza yapılan bir oturum açma hakkında ne zaman e-posta göndereceğini seçin."
+      },
+      "account-browser-alerts": {
+        "title": "Tarayıcı bildirimleri",
+        "text": "Bu tarayıcıda güvenlik uyarılarını açın ve kendinize bir deneme gönderin."
+      },
+      "account-save-notifications": {
+        "title": "Bildirim tercihlerini kaydet",
+        "text": "Yukarıdaki e-posta ve tarayıcı bildirimi seçimlerini kaydeder."
+      },
+      "account-tours": {
+        "title": "Rehberli turlar",
+        "text": "Otomatik turları açın veya kapatın ya da tüm turları yeniden gösterin."
+      },
+      "account-password": {
+        "title": "Parolayı değiştir",
+        "text": "basefyio’da oturum açmak için yeni bir parola belirleyin."
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "Token oluştur",
+        "text": "Bir token oluşturun ve tam olarak hangi izinlere sahip olacağını seçin."
+      },
+      "api-tokens-status-filter": {
+        "title": "Durum filtresi",
+        "text": "Tüm token’ları veya yalnızca etkin ya da iptal edilenleri gösterin."
+      },
+      "api-tokens-table": {
+        "title": "Token’larınız",
+        "text": "Her token; izinleri, son kullanımı, geçerlilik süresi ve durumuyla."
+      },
+      "api-tokens-row-actions": {
+        "title": "Token işlemleri",
+        "text": "Bir token’ı düzenleyin, gizli değerini yenisiyle değiştirin veya iptal edin."
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "Ajan token’ı oluştur",
+        "text": "Salt okunur veya okuma-yazma seçin, ardından yapay zekâ ajanınızın kullanacağı token’ı oluşturun."
+      },
+      "mcp-copy-prompt": {
+        "title": "İstemi kopyala",
+        "text": "Bunu yapay zekâ ajanınıza yapıştırın; projelerinize kendisi bağlanır."
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "Token adı",
+        "text": "Token’a nerede kullanıldığını anlatan bir ad verin."
+      },
+      "api-token-form-preset": {
+        "title": "MCP (salt okunur)",
+        "text": "Bir yapay zekâ ajanının ihtiyaç duyduğu salt okunur izinleri tek adımda doldurun."
+      },
+      "api-token-form-all": {
+        "title": "Tüm izinler",
+        "text": "Tüm izinleri aynı anda açın veya kapatın."
+      },
+      "api-token-form-group": {
+        "title": "İzin grupları",
+        "text": "Yalnızca bu token’ın ihtiyaç duyduğu izinleri tek tek veya grup olarak açın."
+      },
+      "api-token-form-expiry": {
+        "title": "Son kullanma (isteğe bağlı)",
+        "text": "Token’ın çalışmayı bırakacağı tarihi seçin veya boş bırakın."
+      },
+      "api-token-form-save": {
+        "title": "Token’ı kaydet",
+        "text": "Token’ı yukarıdaki ad, izinler ve geçerlilik süresiyle kaydeder."
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "Bekleyen davetler",
+        "text": "Başkalarının size gönderdiği davetleri kabul edin veya reddedin."
+      },
+      "team-invite": {
+        "title": "Davet et",
+        "text": "Burada sizinle çalışması için birini e-postayla davet edin."
+      },
+      "team-name": {
+        "title": "Ad",
+        "text": "Yeniden adlandırın; üye olan herkes yeni adı görür."
+      },
+      "team-members": {
+        "title": "Üyeler",
+        "text": "Erişimi olan herkesi, rolünü ve bekleyen davetleri listeler."
+      },
+      "team-member-role": {
+        "title": "Rol",
+        "text": "Bu kişiyi Yönetici ile Üye arasında değiştirin."
+      },
+      "team-permissions": {
+        "title": "Rol izinleri",
+        "text": "Yönetici ve Üyelerin neler yapabileceğini belirleyin, sonra değişiklikleri kaydedin."
+      },
+      "team-integrations": {
+        "title": "Entegrasyonlar",
+        "text": "Buradaki tüm projeler kullanabilsin diye GitHub ve Vercel’i bir kez bağlayın."
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "Organizasyon",
+        "text": "Görüntülediğiniz organizasyon; türü, planı ve paylaşılabilir adresiyle."
+      },
+      "org-overview-tabs": {
+        "title": "Bölümler",
+        "text": "Bu organizasyonun projeleri, üyeleri, faturalaması ve ayarları arasında gezinin."
+      },
+      "org-overview-stats": {
+        "title": "Bir bakışta",
+        "text": "Her kart bir sayı gösterir ve ilgili bölümü açar."
+      },
+      "org-overview-open-projects": {
+        "title": "Projeleri aç",
+        "text": "Proje açmak veya oluşturmak için proje listesine gidin."
+      },
+      "org-overview-invite": {
+        "title": "Üye davet et",
+        "text": "Davet gönderebileceğiniz Üyeler bölümünü açar."
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "Projeler",
+        "text": "Bu organizasyondaki her proje durumuyla birlikte burada listelenir."
+      },
+      "org-projects-open": {
+        "title": "Bir proje aç",
+        "text": "Projeyi açmak için proje adını seçin."
+      },
+      "org-projects-create": {
+        "title": "İlkini oluşturun",
+        "text": "Bu organizasyonun ilk projesini oluşturmak için proje listesine gidin."
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "Profil",
+        "text": "Üyelerin ve davet edilenlerin gördüğü ad, tür ve açıklama."
+      },
+      "org-settings-save": {
+        "title": "Değişiklikleri kaydet",
+        "text": "Yukarıdaki profilde yaptığınız değişiklikleri kaydeder."
+      },
+      "org-settings-address": {
+        "title": "Adres",
+        "text": "Üyelerle paylaşmak için bu organizasyonun kalıcı bağlantısını kopyalayın."
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "Adımlar",
+        "text": "Organizasyon oluşturmak üç kısa adım sürer: ad, tür ve plan."
+      },
+      "org-new-name": {
+        "title": "Ad",
+        "text": "Organizasyona bir ad verin; sonradan değiştirebilirsiniz."
+      },
+      "org-new-next": {
+        "title": "İleri",
+        "text": "Hiçbir şey oluşturulmadan önce tür ve plan seçmek için devam edin."
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "Durum filtresi",
+        "text": "Yalnızca seçtiğiniz durumdaki geri bildirimleri veya tümünü gösterin."
+      },
+      "feedbacks-search": {
+        "title": "Ara",
+        "text": "Listeyi eşleşen geri bildirimlere daraltmak için yazın."
+      },
+      "feedbacks-list": {
+        "title": "Geri bildirimleriniz",
+        "text": "Geri bildirim düğmesinden gönderdiğiniz sorun ve fikirler burada takip edilir."
+      },
+      "feedbacks-dev-action": {
+        "title": "Geliştirici işlemi",
+        "text": "basefyio ekibinin ne yaptığını gösterir ve tüm geçmişi açar."
+      },
+      "feedbacks-comment": {
+        "title": "Yorum yap",
+        "text": "basefyio ekibi için isteğe bağlı görsel veya videoyla bir yorum ekleyin."
+      },
+      "feedbacks-mark-done": {
+        "title": "Tamamlandı işaretle",
+        "text": "Sorununuz çözülünce öğeyi tamamlandı olarak işaretleyin."
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "Mevcut plan",
+        "text": "Şu anda etkin olan planı gösterir."
+      },
+      "billing-add-card": {
+        "title": "Kart ekle",
+        "text": "Ücretli planlar ve faturalar için bir ödeme kartı kaydedin."
+      },
+      "billing-details": {
+        "title": "Fatura bilgileri",
+        "text": "Faturalar için şirket, vergi ve adres bilgilerinizi burada tutun."
+      },
+      "billing-usage": {
+        "title": "Kullanım",
+        "text": "Planınızın şimdiye kadar ne kadarını kullandığınızı görün."
+      },
+      "billing-project-costs": {
+        "title": "Proje maliyetleri",
+        "text": "Her projenin bu faturalama döneminde ne kadar tuttuğuna dair güncel tahmin."
+      },
+      "billing-plans": {
+        "title": "Planlar",
+        "text": "Mevcut planları karşılaştırın ve başka birine geçin."
+      },
+      "billing-invoices": {
+        "title": "Faturalar",
+        "text": "Her tahsilat burada ödendi veya ödenmedi olarak işaretli bir fatura hâlinde görünür."
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "Proje adı",
+        "text": "Bu projeyi yeniden adlandırmak için adı seçin."
+      },
+      "project-overview-status": {
+        "title": "Durum",
+        "text": "Proje durumunu gösterir; değiştirmek için seçin."
+      },
+      "project-overview-summary": {
+        "title": "Özet",
+        "text": "Duruma, son içe aktarmaya, bağlı hizmetlere ve veri görünümüne hızlı bakış."
+      },
+      "project-overview-advisor": {
+        "title": "Öneriler",
+        "text": "Sonraki adımları önerir ve bu projede düzeltmeye değer noktaları gösterir."
+      },
+      "project-overview-database": {
+        "title": "Veritabanı",
+        "text": "Veritabanınızın adı ve adresi, her birinin kendi kopyala düğmesiyle."
+      },
+      "project-overview-anon-key": {
+        "title": "Anon anahtarı",
+        "text": "Uygulamanızın isteklerle gönderdiği herkese açık anahtar; buradan kopyalayın."
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "Henüz veri nesnesi yok",
+        "text": "Birini oluşturduğunuzda tablolarınız, koleksiyonlarınız ve varlıklarınız burada listelenir."
+      },
+      "project-tables-create-first": {
+        "title": "Yeni oluştur",
+        "text": "İlk tablonuzu, koleksiyonunuzu veya varlığınızı oluşturur."
+      },
+      "project-tables-find": {
+        "title": "Ara ve filtrele",
+        "text": "Adıyla arayın veya yalnızca SQL tablolarını, JSON koleksiyonlarını ya da varlıkları gösterin."
+      },
+      "project-tables-list": {
+        "title": "Verileriniz",
+        "text": "Satırlarını veya belgelerini görmek için bir öğeyi seçip açın."
+      },
+      "project-tables-open-tabs": {
+        "title": "Açık sekmeler",
+        "text": "Açtığınız her şey hızlıca geri dönebilmeniz için burada kalır."
+      },
+      "project-tables-import": {
+        "title": "Veri içe aktar",
+        "text": "CSV, Excel veya JSON dosyasındaki satırları bir tabloya yükler."
+      },
+      "project-tables-new": {
+        "title": "Yeni",
+        "text": "Başka bir tablo, koleksiyon veya varlık oluşturur."
+      },
+      "project-tables-grid-toolbar": {
+        "title": "Tablo araçları",
+        "text": "Satırları filtreleyin, sütun veya satır ekleyin ya da tabloyu dışa aktarın."
+      },
+      "project-tables-docs-toolbar": {
+        "title": "Belge araçları",
+        "text": "Belgeleri JSON sorgusuyla filtreleyin veya yeni belge ekleyin."
+      },
+      "project-tables-entity-toolbar": {
+        "title": "Belge araçları",
+        "text": "Belgeleri JSON sorgusuyla filtreleyin veya yeni belge ekleyin."
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "Sorgu modu",
+        "text": "Koleksiyonlarınızda JS sorguları ile düz SQL arasında geçiş yapın."
+      },
+      "project-sql-tabs": {
+        "title": "Sorgu sekmeleri",
+        "text": "Her sekme kendi sorgusunu tutar; yeniden adlandırmak için sekme adına çift tıklayın."
+      },
+      "project-sql-new-tab": {
+        "title": "Yeni sekme",
+        "text": "Boş bir sorgu sekmesi daha açar."
+      },
+      "project-sql-editor": {
+        "title": "Editör",
+        "text": "SQL’inizi buraya yazın; çalıştırmak için Ctrl+Enter’a basın."
+      },
+      "project-sql-run": {
+        "title": "Çalıştır",
+        "text": "Sorguyu çalıştırır; sonuçlar kopyalanmaya veya indirilmeye hazır olarak altta görünür."
+      },
+      "project-sql-js-tabs": {
+        "title": "Sorgu sekmeleri",
+        "text": "Her sekme kendi sorgusunu tutar; yeniden adlandırmak için sekme adına çift tıklayın."
+      },
+      "project-sql-js-insert-name": {
+        "title": "Ad ekle",
+        "text": "Seçtiğiniz varlık veya koleksiyon için hazır bir sorgu ekler."
+      },
+      "project-sql-js-reference": {
+        "title": "Sorgu başvurusu",
+        "text": "Sorgu söz diziminin kısa bir özetini gösterir."
+      },
+      "project-sql-js-saved": {
+        "title": "Kayıtlı sorgular",
+        "text": "Daha önce kaydettiğiniz bir sorguyu açar."
+      },
+      "project-sql-js-save": {
+        "title": "Kaydet",
+        "text": "Geçerli sorguyu tekrar kullanabilmeniz için bir adla kaydeder."
+      },
+      "project-sql-js-editor": {
+        "title": "Editör",
+        "text": "Sorgunuzu buraya yazın; çalıştırmak için Ctrl+Enter’a basın."
+      },
+      "project-sql-js-run": {
+        "title": "Çalıştır",
+        "text": "Sorguyu çalıştırır ve sonucu altta tablo veya JSON olarak gösterir."
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "İndeksler",
+        "text": "İndeksler büyük tablolardaki aramaları hızlandırır."
+      },
+      "project-database-tab-triggers": {
+        "title": "Tetikleyiciler",
+        "text": "Tetikleyiciler, satır eklendiğinde, değiştiğinde veya silindiğinde bir fonksiyonu otomatik çalıştırır."
+      },
+      "project-database-tab-functions": {
+        "title": "Veritabanı fonksiyonları",
+        "text": "Veritabanı fonksiyonları, uygulamanızın API gibi çağırabileceği veritabanı mantığını tutar."
+      },
+      "project-database-tab-extensions": {
+        "title": "Eklentiler",
+        "text": "Eklentiler, açıp kapatabileceğiniz isteğe bağlı veritabanı özellikleri ekler."
+      },
+      "project-database-tab-policies": {
+        "title": "Politikalar",
+        "text": "Politikalar her kullanıcının hangi satırları okuyabileceğini veya değiştirebileceğini belirler."
+      },
+      "project-database-new": {
+        "title": "Oluştur",
+        "text": "Bulunduğunuz sekmeye göre indeks, tetikleyici veya fonksiyon oluşturur."
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "Tablo",
+        "text": "Uç noktalarını görmek istediğiniz tabloyu seçin."
+      },
+      "project-api-explorer-base-url": {
+        "title": "Temel URL",
+        "text": "Bu projenin her REST isteği bu adresle başlar."
+      },
+      "project-api-explorer-security": {
+        "title": "Güvenlik notu",
+        "text": "Uygulamalarda anon anahtarı kullanın, service anahtarını sunucunuzda tutun."
+      },
+      "project-api-explorer-endpoints": {
+        "title": "Uç noktalar",
+        "text": "İsteği görmek ve curl veya fetch olarak kopyalamak için bir kart açın."
+      },
+      "project-api-explorer-filters": {
+        "title": "Filtre başvurusu",
+        "text": "Sorgu parametreleriyle sonuçları filtrelemeyi, sıralamayı ve sayfalamayı gösterir."
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "Filtreler",
+        "text": "Olaylarda arayın veya türe ve tarih aralığına göre daraltın."
+      },
+      "project-logs-export": {
+        "title": "CSV olarak dışa aktar",
+        "text": "Filtrelerinize uyan olayları CSV dosyası olarak indirir."
+      },
+      "project-logs-timeline": {
+        "title": "Etkinlik",
+        "text": "Bu projede olanların zaman çizelgesi, en yenisi en üstte."
+      },
+      "project-logs-pager": {
+        "title": "Sayfalar",
+        "text": "Daha eski veya daha yeni olaylara geçin."
+      },
+      "project-logs-import-detail": {
+        "title": "İçe aktarma ayrıntısı",
+        "text": "Bu proje içe aktarılırken nelerin kopyalandığını, varsa uyarılarla gösterir."
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "Neler gönderilir",
+        "text": "REST, SDK ve tablo editörü değişiklikleri gönderilir; ham SQL yalnızca RETURNING içeren tek yazmada."
+      },
+      "project-realtime-bulk": {
+        "title": "Tümünü seç / temizle",
+        "text": "Listedeki her şey için canlı güncellemeleri tek seferde açar veya kapatır."
+      },
+      "project-realtime-list": {
+        "title": "Anahtarlar",
+        "text": "Her tablo veya koleksiyonun canlı güncellemelerini açıp kapatan bir anahtarı vardır."
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "Vektör arama",
+        "text": "Uygulamanızın içeriği anlamına göre bulabilmesi için vektör aramayı açar."
+      },
+      "project-embeddings-provider": {
+        "title": "Embedding sağlayıcısı",
+        "text": "Metninizi vektöre dönüştürecek hizmeti ve modeli seçin."
+      },
+      "project-embeddings-api-key": {
+        "title": "API anahtarı",
+        "text": "İsteğe bağlı olarak bu projenin kendi sağlayıcı anahtarını ayarlar; yoksa platform anahtarı kullanılır."
+      },
+      "project-embeddings-data-flow": {
+        "title": "Verileriniz nereye gider",
+        "text": "Metninizi hangi sağlayıcının aldığını gösterir; vektörler veritabanınızda kalır."
+      },
+      "project-embeddings-api-reference": {
+        "title": "API başvurusu",
+        "text": "Uç noktaları ve embedding saklayıp aramaya dair bir örneği listeler."
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "Kullanıcı ekle",
+        "text": "Ad, e-posta ve parola ile elle bir kullanıcı oluşturun."
+      },
+      "project-auth-stats": {
+        "title": "Genel bakış",
+        "text": "Kullanıcı sayısını ve uygulamanızın kayıt ile giriş adreslerini gösterir."
+      },
+      "project-auth-tabs": {
+        "title": "Bölümler",
+        "text": "Kullanıcılar, oturumlar, güvenlik kuralları, giriş ayarları, sağlayıcılar ve e-posta arasında geçin."
+      },
+      "project-auth-tab-settings": {
+        "title": "Ayarlar",
+        "text": "Kimlerin kaydolabileceğine ve önce e-postanın doğrulanması gerekip gerekmediğine karar verin."
+      },
+      "project-auth-tab-providers": {
+        "title": "Sağlayıcılar",
+        "text": "Google veya GitHub gibi sosyal girişleri açın."
+      },
+      "project-auth-tab-email": {
+        "title": "E-posta",
+        "text": "Hesap e-postalarının nasıl gönderileceğini seçin, konu ve metnini düzenleyin."
+      },
+      "project-auth-search": {
+        "title": "Kullanıcı ara",
+        "text": "Kullanıcıları e-posta, ad veya kullanıcı adıyla bulun."
+      },
+      "project-auth-user-list": {
+        "title": "Kullanıcılar",
+        "text": "Ayrıntı için bir kullanıcı seçin veya satır düğmeleriyle düzenleyin, sıfırlayın ya da silin."
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "Yeni bucket",
+        "text": "Dosyalar için ayrı bir alan olan, herkese açık veya özel bir bucket oluşturun."
+      },
+      "project-storage-bucket-list": {
+        "title": "Bucket’lar",
+        "text": "Bucket’larınızı erişim, dosya sayısı ve boyutla listeler; açmak için birini seçin."
+      },
+      "project-storage-back": {
+        "title": "Bucket’lara dön",
+        "text": "Tüm bucket’ların listesine dönün."
+      },
+      "project-storage-tabs": {
+        "title": "Dosyalar ve Ayarlar",
+        "text": "Dosyalar bucket içeriğini gösterir; Ayarlar bunları kimin okuyabileceğini belirler."
+      },
+      "project-storage-new-folder": {
+        "title": "Yeni klasör",
+        "text": "Görüntülediğiniz klasörün içinde bir klasör oluşturun."
+      },
+      "project-storage-upload": {
+        "title": "Yükle",
+        "text": "Görüntülediğiniz klasöre bir veya daha fazla dosya yükleyin."
+      },
+      "project-storage-path": {
+        "title": "Yol",
+        "text": "Bucket’ta nerede olduğunuzu gösterir; geri dönmek için bir düzey seçin."
+      },
+      "project-storage-files": {
+        "title": "Dosyalar",
+        "text": "Klasör ve dosyaları listeler; birlikte taşımak veya silmek için birkaçını işaretleyin."
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "Görünümler",
+        "text": "Ham editör hazır değişkenler verir; basefyio ayrıntıları her adresi ve anahtarı listeler."
+      },
+      "project-connect-framework": {
+        "title": "Framework ve biçim",
+        "text": "Değişken adları uygulamanıza uysun diye framework’ünüzü ve ENV veya JSON’u seçin."
+      },
+      "project-connect-copy": {
+        "title": "Değişkenleri kopyala",
+        "text": "Tüm değişkenleri kopyalar; gizli değerler yalnızca onları görebiliyorsanız doldurulur."
+      },
+      "project-connect-ai-prompt": {
+        "title": "Hızlı bağlantı için yapay zekâ istemi",
+        "text": "Yapay zekâ asistanınıza bu projeye nasıl bağlanacağını anlatan hazır bir istem."
+      },
+      "project-connect-database": {
+        "title": "Dışarıdan veritabanı erişimi",
+        "text": "Veritabanını herhangi bir veritabanı istemcisinde açmak için bağlantı bilgileri."
+      },
+      "project-connect-rest": {
+        "title": "REST API",
+        "text": "Uygulamanızın veri okuyup yazmak için çağırdığı web adresi."
+      },
+      "project-connect-api-keys": {
+        "title": "API anahtarları",
+        "text": "Anahtarlarınızı buradan kopyalayın; yöneticiler bunları değiştirebilir veya gizli anahtar ekleyebilir."
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "Bağlantılar",
+        "text": "Ekibinizin hangi GitHub ve Vercel hesaplarını bağladığını gösterir."
+      },
+      "project-integrations-manage": {
+        "title": "Yönet",
+        "text": "Bu hesapların bağlandığı veya kaldırıldığı ekip sayfanızı açar."
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "Bu projeye bir depo bağlayın ve son commit’lerini görün."
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "Bir Vercel projesi bağlayın ve bu projenin ortam değişkenlerini ona gönderin."
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "Yeni akış",
+        "text": "Bir otomasyon oluşturun: bir tetikleyici ve sırayla çalıştırdığı eylemler."
+      },
+      "project-flows-list": {
+        "title": "Akışlarınız",
+        "text": "Oluşturduğunuz her akış burada listelenir."
+      },
+      "project-flows-runs": {
+        "title": "Ayrıntılar",
+        "text": "Akışın ayrıntılarını ve son çalıştırmalarını gösterir."
+      },
+      "project-flows-enabled": {
+        "title": "Etkin",
+        "text": "Akışı silmeden açar veya kapatır."
+      },
+      "project-flows-run": {
+        "title": "Çalıştır",
+        "text": "Akışı hemen başlatır."
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "Önizleme branch’leri",
+        "text": "Branch, değişiklikleri güvenle test etmek için bu projenin ayrı bir kopyasıdır."
+      },
+      "project-branches-new": {
+        "title": "Yeni branch",
+        "text": "Bu projenin yapısından, verisiyle veya verisiz bir branch oluşturun."
+      },
+      "project-branches-unavailable": {
+        "title": "Burada kullanılamıyor",
+        "text": "Bu projeden neden yeni branch oluşturulamadığını açıklar."
+      },
+      "project-branches-list": {
+        "title": "Branch’leriniz",
+        "text": "Her branch’i ve kopyasının hazır olup olmadığını gösterir; içinde çalışmak için birini açın."
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "Belirli bir ana kurtarma (point-in-time)",
+        "text": "Kesintisiz değişiklik günlüğü tutan platformlarda veritabanını belirli bir ana geri sarar."
+      },
+      "project-backup-health": {
+        "title": "Yedek sağlığı",
+        "text": "Yedeklerin nerede tutulduğunu ve en yenisinin test edilip edilmediğini gösterir."
+      },
+      "project-backup-verify": {
+        "title": "Şimdi doğrula",
+        "text": "En yeni gecelik yedeği geçici bir veritabanına geri yükleyerek test eder."
+      },
+      "project-backup-export-options": {
+        "title": "Dışa aktarma seçenekleri",
+        "text": "İndirmeye projenin hangi bölümlerinin gireceğini seçin."
+      },
+      "project-backup-start-export": {
+        "title": "Dışa aktarmayı başlat",
+        "text": "Seçilen bölümlerden indirmeniz için bir ZIP oluşturur."
+      },
+      "project-backup-cloud": {
+        "title": "Bulut yedekleri",
+        "text": "Saklanan yedekleri listeler; birini yeni proje olarak veya bunun üzerine geri yükleyin."
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "Genel",
+        "text": "Projenin adını ve açıklamasını değiştirin."
+      },
+      "project-settings-organization": {
+        "title": "Organizasyon",
+        "text": "Daha hızlı bulmak için projeyi bir klasöre koyun ve etiket ekleyin."
+      },
+      "project-settings-save": {
+        "title": "Değişiklikleri kaydet",
+        "text": "Yukarıdaki adı, açıklamayı, klasörü ve etiketleri kaydeder."
+      },
+      "project-settings-data-access": {
+        "title": "Veri erişimi",
+        "text": "Bundan sonra oluşturulan tablolara API anahtarlarının nasıl erişeceğini belirler; her değişiklik hemen kaydedilir."
+      },
+      "project-settings-rows": {
+        "title": "Veri düzenleyici sayfa boyutu",
+        "text": "Veri editörünün bir sayfada kaç satır yükleyeceğini belirler."
+      },
+      "project-settings-team": {
+        "title": "Ekip",
+        "text": "Bu projeyi verisi, kimlik doğrulaması ve depolamasıyla üyesi olduğunuz başka bir ekibe taşır."
+      },
+      "project-settings-danger": {
+        "title": "Tehlikeli bölge",
+        "text": "Projeyi dondurmak için devre dışı bırakın veya çöp kutusuna taşıyarak silin."
+      }
+    }
+  }
+}

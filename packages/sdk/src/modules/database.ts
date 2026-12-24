@@ -221,6 +221,8 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
   private _orRaw: string[] = [];
   private _orders: OrderClause[] = [];
   private _limit?: number;
+  /** The paging method the caller used; single() sets a limit of its own and is not one. */
+  private _paging?: 'limit()' | 'offset()' | 'range()';
   private _offset?: number;
   private _single = false;
   private _maybeSingle = false;
@@ -382,17 +384,21 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
     return this;
   }
 
+  /** At most this many rows of a select. Refused on update() and delete(), which change every matching row. */
   limit(count: number): this {
+    this._paging = 'limit()';
     this._limit = count;
     return this;
   }
 
   offset(count: number): this {
+    this._paging = 'offset()';
     this._offset = count;
     return this;
   }
 
   range(from: number, to: number): this {
+    this._paging = 'range()';
     this._offset = from;
     this._limit = to - from + 1;
     return this;
@@ -543,6 +549,7 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
             'To update all rows intentionally, use bf.db.sql() with an explicit query.',
           );
         }
+        this.refusePaging('update()');
         const sets = Object.entries(this._updateData)
           .map(([k, v]) => `${quoteIdent(k)} = ${bind(v)}`)
           .join(', ');
@@ -557,6 +564,7 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
             'To delete all rows intentionally, use bf.db.sql() with an explicit query.',
           );
         }
+        this.refusePaging('delete()');
         return `DELETE FROM ${table}${this.buildWhereClause(bind)} RETURNING ${this.columnList(this._returningCols)}`;
       }
 
@@ -580,6 +588,15 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
         return `INSERT INTO ${table} (${cols}) VALUES ${rows.join(', ')} ON CONFLICT (${conflict}) ${action} RETURNING ${this.columnList(this._returningCols)}`;
       }
     }
+  }
+
+  /** UPDATE and DELETE have no LIMIT: ignoring one would change or delete every matching row. */
+  private refusePaging(operation: 'update()' | 'delete()'): void {
+    if (!this._paging) return;
+    throw new Error(
+      `${this._paging} cannot be combined with ${operation}: it would still apply to every matching row. ` +
+      'Select the ids first, then filter with .in(\'id\', ids).',
+    );
   }
 
   /**

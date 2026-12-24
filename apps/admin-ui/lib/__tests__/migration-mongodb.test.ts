@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_MONGO_FORM,
@@ -16,6 +17,12 @@ import {
 import { approvedProposal, summarizeProposal, unitKey } from '../firestore-migration';
 import { appendConsoleLines } from '../migration-console';
 import { normalizeImportProgressData, type MigrationProposal, type MongoValidateResult } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tProblems = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.problems' });
 
 const form = (over: Partial<MongoForm> = {}): MongoForm => ({ ...EMPTY_MONGO_FORM, ...over });
 const PW = 'S3cret@pa/ss';
@@ -61,15 +68,15 @@ const validated: MongoValidateResult = {
 
 describe('MongoDB form', () => {
   it('needs a mongodb:// or mongodb+srv:// string; without a database the test lists them', () => {
-    expect(mongoConnectionProblem(form())).toBe('Enter the connection string.');
-    expect(mongoConnectionProblem(form({ connectionString: 'postgres://x' }))).toMatch(/must start with mongodb/);
-    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/' }))).toBe('');
-    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/admin' }))).toBe('');
+    expect(mongoConnectionProblem(form(), tProblems)).toBe('Enter the connection string.');
+    expect(mongoConnectionProblem(form({ connectionString: 'postgres://x' }), tProblems)).toMatch(/must start with mongodb/);
+    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/' }), tProblems)).toBe('');
+    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/admin' }), tProblems)).toBe('');
     expect(mongoDatabase(form({ connectionString: 'mongodb://h.example.com/admin' }))).toBe('');
     expect(mongoConnectionInput(form({ connectionString: 'mongodb://h.example.com/' }))).toEqual({ connectionString: 'mongodb://h.example.com/' });
-    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/', database: 'shop' }))).toBe('');
-    expect(mongoConnectionProblem(form({ connectionString: CONN }))).toBe('');
-    expect(mongoConnectionProblem(form({ connectionString: CONN, caCertificate: 'x'.repeat(16 * 1024 + 1) }))).toMatch(/16 KB/);
+    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/', database: 'shop' }), tProblems)).toBe('');
+    expect(mongoConnectionProblem(form({ connectionString: CONN }), tProblems)).toBe('');
+    expect(mongoConnectionProblem(form({ connectionString: CONN, caCertificate: 'x'.repeat(16 * 1024 + 1) }), tProblems)).toMatch(/16 KB/);
   });
 
   it('takes the database from the field, else the path', () => {
@@ -120,7 +127,7 @@ describe('MongoDB form', () => {
 
 describe('MongoDB console lines', () => {
   it('validation: member, version, certificate, size limit, write warning, not migrated', () => {
-    const text = mongoValidationLines(validated).map((l) => `${l.level}: ${l.text}`).join('\n');
+    const text = mongoValidationLines(validated, t).map((l) => `${l.level}: ${l.text}`).join('\n');
     expect(text).toContain('success: Connected to reader@shard-00-01.ab1cd.example.net:27017/shop: MongoDB 7.0.14 (replica set member)');
     expect(text).toContain('warn: The connection is encrypted, but the server certificate was not verified');
     expect(text).toContain('2 collections, about 300 documents');
@@ -141,7 +148,7 @@ describe('MongoDB console lines', () => {
       proposal: approved,
       summary: summarizeProposal(proposal, validated.collections, selected),
       trusted: true,
-    }).map((l) => l.text);
+    }, t).map((l) => l.text);
     expect(lines).toContain('Collections: 1 selected, about 200 documents');
     expect(lines).toContain('users → users');
     expect(lines).not.toContain('orders → orders');
@@ -160,7 +167,7 @@ describe('MongoDB console lines', () => {
       tables: [{ table: 'users', sourceRows: 3, importedRows: 2, destinationRows: 2, rowCountMismatch: false, note: '1 document(s) skipped' }],
       notMigrated: [{ kind: 'index', name: 'users', count: 1, reason: 'TTL indexes are not migrated.', ids: ['expire'] }],
     });
-    const text = mongoResultLines(progress).map((l) => l.text).join('\n');
+    const text = mongoResultLines(progress, t).map((l) => l.text).join('\n');
     expect(text).toContain('users: source 3 · copied 2 · here 2');
     expect(text).toContain('TTL indexes are not migrated.');
     expect(text).toContain('Migration finished: 1 collections, 2 documents');

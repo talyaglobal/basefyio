@@ -8,6 +8,7 @@ import { JwtPayload } from '../../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { isPlatformTokenRevoked } from '../../../common/auth/platform-session-revocation';
+import { coded } from '../../../common/errors/coded';
 
 /** Bound on the revocation lookup: past it the token is admitted (fail open). */
 export const REVOCATION_LOOKUP_TIMEOUT_MS = 200;
@@ -113,7 +114,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: Record<string, any>): Promise<JwtPayload> {
     if (await this.sessionEnded(payload)) {
-      throw new UnauthorizedException('Session ended');
+      throw new UnauthorizedException(coded('SESSION_ENDED_BY_SERVER', 'Session ended'));
     }
     const tokenSub = String(payload.sub || '');
     const preferredUsername =

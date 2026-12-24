@@ -27,6 +27,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Upload, FileSpreadsheet, ArrowRight, Loader2, CheckCircle2, AlertTriangle, Download } from 'lucide-react';
 import {
   buildColumnLookup,
@@ -58,7 +59,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { formatNumber } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { latestRequest } from '@/lib/latest-request';
+import { PROXY_UPLOAD_LIMIT } from '@/lib/upload-limits';
 import type {
   DataImportColumnType,
   DataImportEncoding,
@@ -69,6 +73,7 @@ import type {
   DataImportValueFormat,
   TableInfo,
 } from '@/lib/types';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 const TYPE_OPTIONS: DataImportColumnType[] = [
   'text',
@@ -82,20 +87,18 @@ const TYPE_OPTIONS: DataImportColumnType[] = [
   'jsonb',
 ];
 
-const ENCODING_OPTIONS: Array<{ value: DataImportEncoding | 'auto'; label: string }> = [
-  { value: 'auto', label: 'Detect automatically' },
-  { value: 'utf-8', label: 'UTF-8' },
-  { value: 'windows-1254', label: 'Windows-1254 (Turkish Excel)' },
-  { value: 'iso-8859-9', label: 'ISO-8859-9 (Turkish)' },
-  { value: 'windows-1252', label: 'Windows-1252 (Western European)' },
-  { value: 'utf-16le', label: 'UTF-16 LE (Excel "Unicode text")' },
-  { value: 'utf-16be', label: 'UTF-16 BE' },
-];
+/** `name` is the encoding's own name; `label` is the message that says more about it. */
+const ENCODING_OPTIONS = [
+  { value: 'auto', label: 'auto' },
+  { value: 'utf-8', name: 'UTF-8' },
+  { value: 'windows-1254', label: 'windows1254' },
+  { value: 'iso-8859-9', label: 'iso88599' },
+  { value: 'windows-1252', label: 'windows1252' },
+  { value: 'utf-16le', label: 'utf16le' },
+  { value: 'utf-16be', name: 'UTF-16 BE' },
+] as const;
 
 const ACCEPTED_EXTENSIONS = ['csv', 'tsv', 'txt', 'xlsx', 'xls', 'xlsm', 'json', 'ndjson', 'jsonl'];
-
-/** Files above this size bypass the proxy and go straight to object storage. */
-const PRESIGN_THRESHOLD_BYTES = 50 * 1024 * 1024;
 
 type WizardStep = 'upload' | 'configure' | 'running' | 'done';
 
@@ -121,10 +124,15 @@ type BatchEntry = {
   error?: string;
 };
 
-const fmtNumber = (n: number) => n.toLocaleString('en-US');
-
 export function ImportDataDialog(props: ImportDataDialogProps) {
   const { open, onOpenChange, projectId, tables, defaultTargetTable, onCompleted } = props;
+  const t = useTranslations('importData');
+  const tPlan = useTranslations('importData.plan');
+  const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts(open);
+  // The effects that load and follow read these through a ref: a change of language must not run them again.
+  const text = useRef({ t, tErrors, serverTexts });
+  text.current = { t, tErrors, serverTexts };
 
   const [step, setStep] = useState<WizardStep>('upload');
   const [busy, setBusy] = useState(false);
@@ -244,14 +252,14 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
           })),
         );
         if (cols.length === 0) {
-          toast.error(`"${targetTable}" reports 0 columns. Type the target column names instead.`);
+          toast.error(text.current.t('toast.noColumns', { table: targetTable }));
           setColumnsLoadFailed(true);
         }
       })
       .catch((err) => {
         if (cancelled) return;
-        const msg = err?.message || 'Could not load table columns';
-        toast.error(`Columns lookup failed: ${msg}`);
+        const reason = errorText(err, text.current.tErrors, { fallback: text.current.t('toast.columnsLoadFailed') });
+        toast.error(text.current.t('toast.columnsFailed', { reason }));
         setColumnsLoadFailed(true);
       })
       .finally(() => {
@@ -334,7 +342,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       (f) => !ACCEPTED_EXTENSIONS.includes(f.name.toLowerCase().split('.').pop() ?? ''),
     );
     if (unsupported.length > 0) {
-      const msg = `Unsupported file type: ${unsupported.map((f) => f.name).join(', ')}. Use CSV, TSV, TXT, XLSX or JSON.`;
+      const msg = t('toast.unsupported', { files: unsupported.map((f) => f.name).join(', ') });
       setError(msg);
       toast.error(msg);
       return;
@@ -358,7 +366,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
      * Returns the InspectImportResultDto so the caller can drive the wizard.
      */
     const uploadOne = async (f: File): Promise<DataImportInspectResult> => {
-      if (f.size <= PRESIGN_THRESHOLD_BYTES) {
+      if (f.size < PROXY_UPLOAD_LIMIT) {
         return api.projects.inspectDataImport(projectId, f, { firstRowIsHeader, encoding });
       }
       // Large file: presign → direct PUT → inspect-staged.
@@ -372,7 +380,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         headers: { 'Content-Type': f.type || 'application/octet-stream' },
       });
       if (!putRes.ok) {
-        throw new Error(`Upload failed: ${putRes.status} ${putRes.statusText}`);
+        throw new Error(t('toast.uploadStatus', { status: String(putRes.status), statusText: putRes.statusText }));
       }
       return api.projects.inspectStagedDataImport(projectId, {
         sourceKey: presign.sourceKey,
@@ -402,18 +410,20 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
           const r = await uploadOne(files[i]);
           updateFile(i, { status: 'ready', sourceKey: r.sourceKey });
         } catch (err: any) {
+          const reason = errorText(err, tErrors, { fallback: t('toast.uploadFailed') });
           updateFile(i, {
             status: 'error',
-            error: err?.message || 'Upload failed',
+            error: reason,
           });
-          if (isCurrent()) toast.error(`${files[i].name} was not uploaded: ${err?.message || 'Upload failed'}`);
+          if (isCurrent()) toast.error(t('toast.fileNotUploaded', { name: files[i].name, reason }));
         }
       }
     } catch (e: any) {
       if (!isCurrent()) return;
-      updateFile(0, { status: 'error', error: e?.message || 'Upload failed' });
-      setError(e?.message || 'Upload failed');
-      toast.error(e?.message || 'Upload failed');
+      const reason = errorText(e, tErrors, { fallback: t('toast.uploadFailed') });
+      updateFile(0, { status: 'error', error: reason });
+      setError(reason);
+      toast.error(reason);
     } finally {
       if (isCurrent()) setBusy(false);
     }
@@ -446,7 +456,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       setFirstRowIsHeader(insp.firstRowIsHeader);
       setEncoding(nextEncoding);
     } catch (e: any) {
-      if (isCurrent()) toast.error(e?.message || 'Could not read the file again');
+      if (isCurrent()) toast.error(errorText(e, tErrors, { fallback: t('toast.rereadFailed') }));
     } finally {
       if (isCurrent()) setReinspecting(false);
     }
@@ -457,19 +467,22 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
   const planErrors = useMemo(
     () =>
       inspect
-        ? validatePlan({
-            targetMode,
-            tableName: tableNameForPlan,
-            mappings,
-            existingColumns:
-              targetMode === 'existing' && !columnsLoadFailed && existingColumns.length > 0
-                ? existingColumns
-                : null,
-            conflictMode,
-            conflictColumns,
-          })
+        ? validatePlan(
+            {
+              targetMode,
+              tableName: tableNameForPlan,
+              mappings,
+              existingColumns:
+                targetMode === 'existing' && !columnsLoadFailed && existingColumns.length > 0
+                  ? existingColumns
+                  : null,
+              conflictMode,
+              conflictColumns,
+            },
+            tPlan,
+          )
         : [],
-    [inspect, targetMode, tableNameForPlan, mappings, existingColumns, columnsLoadFailed, conflictMode, conflictColumns],
+    [inspect, targetMode, tableNameForPlan, mappings, existingColumns, columnsLoadFailed, conflictMode, conflictColumns, tPlan],
   );
 
   async function handleStart() {
@@ -492,7 +505,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       // many files it imports.
       const stillUploading = batchFiles.some((b) => b.status === 'uploading');
       if (stillUploading) {
-        toast.error('Some files are still uploading; please wait a moment.');
+        toast.error(t('toast.stillUploading'));
         setBusy(false);
         return;
       }
@@ -526,8 +539,9 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       setResult(null);
       setStep('running');
     } catch (e: any) {
-      if (isCurrent()) setError(e?.message || 'Start failed');
-      toast.error(e?.message || 'Start failed');
+      const reason = errorText(e, tErrors, { fallback: t('toast.startFailed') });
+      if (isCurrent()) setError(reason);
+      toast.error(reason);
     } finally {
       if (isCurrent()) setBusy(false);
     }
@@ -545,21 +559,19 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         const bad = r.rowsBad ?? 0;
         const written = (r.rowsInserted ?? 0) + (r.rowsUpdated ?? 0);
         if ((r.rowsRead ?? 0) === 0) {
-          toast.warning('Import finished, but the file had no data rows.');
+          toast.warning(text.current.t('toast.noRows'));
         } else if (bad > 0) {
-          toast.warning(
-            `Import finished: ${fmtNumber(written)} rows written, ${fmtNumber(bad)} rows failed. See the error report.`,
-            { duration: 8000 },
-          );
+          toast.warning(text.current.t('toast.finishedWithFailures', { written, bad }), { duration: 8000 });
         } else {
-          toast.success(`Import finished: ${fmtNumber(written)} rows written.`);
+          toast.success(text.current.t('toast.finished', { written }));
         }
         onCompletedRef.current?.();
       },
-      onFailed: (msg) => {
+      onFailed: (error, code) => {
+        const msg = text.current.serverTexts.text(error, code);
         setError(msg);
         setStep('done');
-        toast.error(`Import failed: ${msg}`);
+        toast.error(text.current.t('toast.failed', { reason: msg }));
         // A failed "create new" import may have removed its table; refresh.
         onCompletedRef.current?.();
       },
@@ -579,9 +591,9 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Import data</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            Upload a CSV, XLSX or JSON file, map its columns to a table, and run the import in the background.
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -622,7 +634,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         {step === 'running' && (
           <RunningStep
             percent={percent}
-            detail={progress?.detail || 'Starting…'}
+            detail={(progress?.detail && serverTexts.text(progress.detail, progress.detailCode)) || t('running.starting')}
             rowsRead={rowsRead}
             rowsInserted={rowsInserted}
             rowsUpdated={rowsUpdated}
@@ -650,14 +662,14 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         {step === 'configure' && refusedFiles.length > 0 && (
           <div role="alert" className="space-y-1 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
             <p className="font-medium">
-              {refusedFiles.length === 1 ? 'This file was not uploaded and will not be imported:' : 'These files were not uploaded and will not be imported:'}
+              {t('refused.title', { count: refusedFiles.length })}
             </p>
             <ul className="list-disc space-y-0.5 pl-4">
               {refusedFiles.map((b, i) => (
                 <li key={i} className="break-words">{b.name}: {b.error}</li>
               ))}
             </ul>
-            <p>Go back to choose the files again, or start without {refusedFiles.length === 1 ? 'it' : 'them'}.</p>
+            <p>{t('refused.hint', { count: refusedFiles.length })}</p>
           </div>
         )}
 
@@ -678,33 +690,31 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
                         inspect.totalRowsApprox * (totalBytes / firstBytes),
                       );
                       const sizeMb = (totalBytes / 1024 / 1024).toFixed(1);
-                      return (
-                        <>
-                          {batchFiles.length} files · {inspect.format.toUpperCase()} · ~
-                          {fmtNumber(approxTotalRows)} rows · {sizeMb} MB
-                        </>
-                      );
+                      return t('footer.batch', {
+                        count: batchFiles.length,
+                        format: inspect.format.toUpperCase(),
+                        rows: approxTotalRows,
+                        size: sizeMb,
+                      });
                     })()
-                  : (
-                      <>
-                        {inspect.filename} · {inspect.format.toUpperCase()} ·{' '}
-                        {inspect.totalRowsExact === false ? '~' : ''}
-                        {fmtNumber(inspect.totalRowsApprox)} row{inspect.totalRowsApprox === 1 ? '' : 's'}
-                      </>
-                    )}
+                  : t(inspect.totalRowsExact === false ? 'footer.singleApprox' : 'footer.single', {
+                      filename: inspect.filename,
+                      format: inspect.format.toUpperCase(),
+                      rows: inspect.totalRowsApprox,
+                    })}
               </>
             )}
           </div>
           <div className="flex gap-2">
             {step === 'configure' && (
               <Button variant="outline" onClick={() => setStep('upload')} disabled={busy}>
-                Back
+                {t('footer.back')}
               </Button>
             )}
             {step === 'configure' && (
               <Button onClick={handleStart} disabled={busy || reinspecting || columnsLoading || planErrors.length > 0}>
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {refusedFiles.length > 0 && !busy ? `Import ${stagedCount} of ${batchFiles.length} files` : 'Start import'} <ArrowRight className="ml-2 h-4 w-4" />
+                {refusedFiles.length > 0 && !busy ? t('footer.startSome', { staged: stagedCount, count: batchFiles.length }) : t('footer.start')} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             )}
             {step === 'done' && error && (
@@ -723,12 +733,12 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
                   setStep('configure');
                 }}
               >
-                Back to configure
+                {t('footer.backToConfigure')}
               </Button>
             )}
             {(step === 'running' || step === 'done') && (
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Close
+                {t('footer.close')}
               </Button>
             )}
           </div>
@@ -747,6 +757,7 @@ function UploadStep(props: {
   batchFiles: Array<{ name: string; size: number; status: string; error?: string }>;
   onDownloadTemplate?: () => void;
 }) {
+  const t = useTranslations('importData.upload');
   const [drag, setDrag] = useState(false);
   function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -778,11 +789,9 @@ function UploadStep(props: {
         <span className="flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Upload className="h-6 w-6" /></span>
       )}
       <div>
-        <div className="font-medium">Drop CSV, XLSX or JSON file(s) here</div>
+        <div className="font-medium">{t('drop')}</div>
         <div className="text-sm text-muted-foreground">
-          Multiple files allowed when they share the same schema. The first
-          file drives column detection; the rest are queued under the same plan.
-          Text files may be UTF-8 or a Turkish/Western Excel encoding — it is detected.
+          {t('hint')}
         </div>
       </div>
       <div className="flex items-center gap-3">
@@ -797,18 +806,18 @@ function UploadStep(props: {
           />
           <span className="inline-flex items-center gap-2 rounded-md border bg-background px-4 py-2 text-sm font-medium hover:bg-muted">
             <FileSpreadsheet className="h-4 w-4" />
-            Choose file(s)
+            {t('choose')}
           </span>
         </label>
         {props.onDownloadTemplate && (
           <button
             type="button"
             onClick={props.onDownloadTemplate}
-            title="A header row plus one example row showing each column's format. Replace the example row before importing."
+            title={t('templateTitle')}
             className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
             <Download className="h-4 w-4" />
-            Download template
+            {t('template')}
           </button>
         )}
       </div>
@@ -820,7 +829,7 @@ function UploadStep(props: {
               className="flex items-center justify-between gap-2 rounded border bg-muted/20 px-2 py-1"
             >
               <span className="truncate" title={b.name}>
-                {b.name} <span className="text-muted-foreground">({(b.size / 1024 / 1024).toFixed(1)} MB)</span>
+                {b.name} <span className="text-muted-foreground">{t('size', { size: (b.size / 1024 / 1024).toFixed(1) })}</span>
               </span>
               <span
                 className={
@@ -831,7 +840,7 @@ function UploadStep(props: {
                       : 'text-muted-foreground'
                 }
               >
-                {b.status === 'uploading' ? 'uploading…' : b.status === 'ready' ? '✓ staged' : b.status === 'error' ? (b.error || 'error') : 'queued'}
+                {b.status === 'uploading' ? t('uploading') : b.status === 'ready' ? t('staged') : b.status === 'error' ? (b.error || t('error')) : t('queued')}
               </span>
             </div>
           ))}
@@ -874,6 +883,7 @@ function ConfigureStep(props: {
   columnsLoadFailed: boolean;
   planErrors: string[];
 }) {
+  const t = useTranslations('importData');
   const isText = props.inspect.format !== 'xlsx';
   const useColumnPicker = props.targetMode === 'existing' && props.existingColumns.length > 0;
 
@@ -885,7 +895,7 @@ function ConfigureStep(props: {
   }, [props.targetMode, props.existingColumns, props.mappings]);
 
   const fileHasId = props.mappings.some((m) => m.include && targetName(m.target, props.targetMode) === 'id');
-  const warnings = props.inspect.warnings ?? [];
+  const warnings = useServerTexts().report(props.inspect).warnings ?? [];
 
   function updateMapping(idx: number, patch: Partial<MappingRow>) {
     props.setMappings((prev) => {
@@ -926,35 +936,37 @@ function ConfigureStep(props: {
             disabled={props.reinspecting}
           />
           <Label htmlFor="import-header-row" className="cursor-pointer select-none">
-            First row is a header
+            {t('read.headerRow')}
           </Label>
           {props.reinspecting && (
             <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" /> re-reading…
+              <Loader2 className="h-3 w-3 animate-spin" /> {t('read.rereading')}
             </span>
           )}
           <span className="ml-auto text-xs text-muted-foreground">
-            Uncheck if the file has no header row.
+            {t('read.headerHint')}
           </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {isText && (
             <div className="space-y-1">
-              <Label className="text-xs">Encoding</Label>
+              <Label className="text-xs">{t('read.encoding')}</Label>
               <Select
                 value={props.encoding}
                 onValueChange={(v) => props.onEncodingChange(v as DataImportEncoding | 'auto')}
                 disabled={props.reinspecting}
               >
-                <SelectTrigger aria-label="File encoding" className="h-8">
+                <SelectTrigger aria-label={t('read.encodingLabel')} className="h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {ENCODING_OPTIONS.map((o) => (
                     <SelectItem key={o.value} value={o.value}>
                       {o.value === 'auto' && props.inspect.encoding
-                        ? `${o.label} (${props.inspect.encoding})`
-                        : o.label}
+                        ? t('encodings.detected', { encoding: props.inspect.encoding })
+                        : 'name' in o
+                          ? o.name
+                          : t(`encodings.${o.label}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -962,53 +974,53 @@ function ConfigureStep(props: {
             </div>
           )}
           <div className="space-y-1">
-            <Label className="text-xs">Numbers</Label>
+            <Label className="text-xs">{t('read.numbers')}</Label>
             <Select
               value={props.valueFormat.decimalSeparator}
               onValueChange={(v) =>
                 props.setValueFormat({ ...props.valueFormat, decimalSeparator: v as '.' | ',' })
               }
             >
-              <SelectTrigger aria-label="Number format" className="h-8">
+              <SelectTrigger aria-label={t('read.numbersLabel')} className="h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value=".">1,234.56 (decimal point)</SelectItem>
-                <SelectItem value=",">1.234,56 (decimal comma)</SelectItem>
+                <SelectItem value=".">{t('read.decimalPoint', { example: '1,234.56' })}</SelectItem>
+                <SelectItem value=",">{t('read.decimalComma', { example: '1.234,56' })}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Dates</Label>
+            <Label className="text-xs">{t('read.dates')}</Label>
             <Select
               value={props.valueFormat.dateOrder}
               onValueChange={(v) =>
                 props.setValueFormat({ ...props.valueFormat, dateOrder: v as 'DMY' | 'MDY' })
               }
             >
-              <SelectTrigger aria-label="Date order" className="h-8">
+              <SelectTrigger aria-label={t('read.datesLabel')} className="h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="DMY">Day first — 31.12.2026, 31/12/2026</SelectItem>
-                <SelectItem value="MDY">Month first — 12/31/2026</SelectItem>
+                <SelectItem value="DMY">{t('read.dayFirst', { first: '31.12.2026', second: '31/12/2026' })}</SelectItem>
+                <SelectItem value="MDY">{t('read.monthFirst', { example: '12/31/2026' })}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Empty text cells</Label>
+            <Label className="text-xs">{t('read.emptyCells')}</Label>
             <Select
               value={props.valueFormat.emptyAsNull ? 'null' : 'empty'}
               onValueChange={(v) =>
                 props.setValueFormat({ ...props.valueFormat, emptyAsNull: v === 'null' })
               }
             >
-              <SelectTrigger aria-label="Empty values" className="h-8">
+              <SelectTrigger aria-label={t('read.emptyLabel')} className="h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="null">Store as NULL</SelectItem>
-                <SelectItem value="empty">Store as an empty string</SelectItem>
+                <SelectItem value="null">{t('read.storeNull')}</SelectItem>
+                <SelectItem value="empty">{t('read.storeEmpty')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1020,7 +1032,7 @@ function ConfigureStep(props: {
             onCheckedChange={(v: boolean) => props.setValueFormat({ ...props.valueFormat, trimText: v })}
           />
           <Label htmlFor="import-trim" className="cursor-pointer select-none text-xs">
-            Remove spaces around text values
+            {t('read.trim')}
           </Label>
         </div>
         <div className="flex items-center gap-2">
@@ -1032,25 +1044,26 @@ function ConfigureStep(props: {
             }
           />
           <Label htmlFor="import-strip-formula-guard" className="cursor-pointer select-none text-xs">
-            Remove formula-guard apostrophes
+            {t('read.stripGuard')}
           </Label>
         </div>
         <p className="text-xs text-muted-foreground">
-          basefyio CSV exports put an apostrophe before text starting with =, +, - or @ so spreadsheets
-          do not run it as a formula. Leave this on to import such cells without the apostrophe.
+          {t('read.guardHint')}
         </p>
         <p className="text-xs text-muted-foreground">
-          ISO dates (2026-12-31) are always accepted, and a cell containing NULL is stored as NULL.
-          Column types were detected with{' '}
-          {props.inspect.detectedFormat?.decimalSeparator === ',' ? 'decimal commas' : 'decimal points'} and{' '}
-          {props.inspect.detectedFormat?.dateOrder === 'MDY' ? 'month-first' : 'day-first'} dates; if you
-          change the options above, check the types below.
+          {t('read.detected', {
+            example: '2026-12-31',
+            detected:
+              props.inspect.detectedFormat?.decimalSeparator === ','
+                ? props.inspect.detectedFormat?.dateOrder === 'MDY' ? 'commaMonth' : 'commaDay'
+                : props.inspect.detectedFormat?.dateOrder === 'MDY' ? 'pointMonth' : 'pointDay',
+          })}
         </p>
       </div>
 
       {/* Target picker */}
       <div className="space-y-2">
-        <Label>Target table</Label>
+        <Label>{t('target.title')}</Label>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -1058,7 +1071,7 @@ function ConfigureStep(props: {
             size="sm"
             onClick={() => props.setTargetMode('existing')}
           >
-            Existing table
+            {t('target.existing')}
           </Button>
           <Button
             type="button"
@@ -1066,19 +1079,19 @@ function ConfigureStep(props: {
             size="sm"
             onClick={() => props.setTargetMode('new')}
           >
-            Create new
+            {t('target.createNew')}
           </Button>
         </div>
         {props.targetMode === 'existing' ? (
           <Select value={props.targetTable} onValueChange={props.setTargetTable}>
-            <SelectTrigger aria-label="Target table">
-              <SelectValue placeholder="Pick a table…" />
+            <SelectTrigger aria-label={t('target.title')}>
+              <SelectValue placeholder={t('target.pick')} />
             </SelectTrigger>
             <SelectContent>
-              {props.tables.map((t) => (
-                <SelectItem key={`${t.schema}.${t.name}`} value={t.name}>
-                  {t.schema}.{t.name}{' '}
-                  <span className="text-muted-foreground">({fmtNumber(t.rowCount)})</span>
+              {props.tables.map((table) => (
+                <SelectItem key={`${table.schema}.${table.name}`} value={table.name}>
+                  {table.schema}.{table.name}{' '}
+                  <span className="text-muted-foreground">({formatNumber(table.rowCount)})</span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1091,13 +1104,11 @@ function ConfigureStep(props: {
               // trailing underscores on every keystroke made "_" impossible to type.
               onChange={(e) => props.setNewTableName(sanitizeWhileTyping(e.target.value))}
               onBlur={(e) => props.setNewTableName(sanitize(e.target.value))}
+              // i18n-lint-disable-next-line -- a sample identifier
               placeholder="new_table_name"
             />
             <p className="text-xs text-muted-foreground">
-              Lowercase letters, digits and underscores.{' '}
-              {fileHasId
-                ? 'The file has an id column, so it becomes the primary key.'
-                : 'An auto-numbered id column is added as the primary key.'}
+              {fileHasId ? t('target.nameHintFileId') : t('target.nameHintAutoId')}
             </p>
           </div>
         )}
@@ -1106,41 +1117,41 @@ function ConfigureStep(props: {
       {/* Strategy */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>On duplicate row</Label>
+          <Label>{t('conflict.title')}</Label>
           <Select value={props.conflictMode} onValueChange={(v) => props.setConflictMode(v as 'skip' | 'update' | 'fail')}>
-            <SelectTrigger aria-label="When a row already exists">
+            <SelectTrigger aria-label={t('conflict.label')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="fail">Insert — duplicates fail as row errors</SelectItem>
-              <SelectItem value="skip">Skip — keep existing row</SelectItem>
-              <SelectItem value="update">Update — overwrite existing row</SelectItem>
+              <SelectItem value="fail">{t('conflict.fail')}</SelectItem>
+              <SelectItem value="skip">{t('conflict.skip')}</SelectItem>
+              <SelectItem value="update">{t('conflict.update')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         {props.conflictMode !== 'fail' && (
           <div className="space-y-2">
-            <Label>{props.targetMode === 'new' ? 'Match rows on (gets a UNIQUE constraint)' : 'Match rows on (primary key or UNIQUE)'}</Label>
+            <Label>{props.targetMode === 'new' ? t('conflict.matchNew') : t('conflict.matchExisting')}</Label>
             <div className="max-h-24 overflow-y-auto rounded-md border p-2 text-sm">
               {targetableColumns.length === 0 ? (
                 <div className="text-muted-foreground">
                   {props.targetMode === 'existing'
                     ? props.columnsLoading
-                      ? 'Loading columns…'
-                      : 'Pick a table first.'
-                    : 'Include at least one column first.'}
+                      ? t('conflict.loading')
+                      : t('conflict.pickTable')
+                    : t('conflict.includeColumn')}
                 </div>
               ) : (
                 targetableColumns.map((c) => {
                   const pk = props.existingColumns.find((e) => e.name === c)?.isPrimary;
                   return (
                     <label key={c} className="flex items-center gap-2 py-0.5">
-                      <Checkbox aria-label={`Match on ${c}`}
+                      <Checkbox aria-label={t('conflict.matchOn', { column: c })}
                         checked={props.conflictColumns.includes(c)}
                         onCheckedChange={(v: boolean) => toggleConflictColumn(c, v)}
                       />
                       <span>{c}</span>
-                      {pk && <span className="text-xs text-muted-foreground">primary key</span>}
+                      {pk && <span className="text-xs text-muted-foreground">{t('conflict.primaryKey')}</span>}
                     </label>
                   );
                 })
@@ -1154,8 +1165,7 @@ function ConfigureStep(props: {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label>
-            Columns ({props.mappings.filter((m) => m.include).length} of{' '}
-            {props.mappings.length} included)
+            {t('mapping.title', { included: props.mappings.filter((m) => m.include).length, total: props.mappings.length })}
           </Label>
           {useColumnPicker && (
             // Quick action: align each source row with the existing column at
@@ -1186,36 +1196,34 @@ function ConfigureStep(props: {
                 );
               }}
             >
-              Auto-map by position
+              {t('mapping.autoMap')}
             </Button>
           )}
         </div>
         {props.targetMode === 'existing' && useColumnPicker && props.mappings.some((m) => !m.include) && (
           <p className="text-xs text-muted-foreground">
-            Columns with no matching column in the table start out unticked. Pick a target column to include them.
+            {t('mapping.unmatched')}
           </p>
         )}
         {props.targetMode === 'new' && (
           <p className="text-xs text-muted-foreground">
-            Column names are ASCII: letters with accents are converted (<code>café</code> becomes{' '}
-            <code>cafe</code>) and anything else becomes an underscore. Unicode column names are
-            not supported.
+            {t.rich('mapping.ascii', { from: 'café', to: 'cafe', code: (chunks) => <code>{chunks}</code> })}
           </p>
         )}
         <div className="rounded-md border">
           <div className="grid grid-cols-12 gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
-            <div className="col-span-1">Use</div>
-            <div className="col-span-3">Source</div>
-            <div className="col-span-3">Target column</div>
-            <div className="col-span-2">Type</div>
-            <div className="col-span-1">Nullable</div>
-            <div className="col-span-2">Sample</div>
+            <div className="col-span-1">{t('mapping.use')}</div>
+            <div className="col-span-3">{t('mapping.source')}</div>
+            <div className="col-span-3">{t('mapping.targetColumn')}</div>
+            <div className="col-span-2">{t('mapping.type')}</div>
+            <div className="col-span-1">{t('mapping.nullable')}</div>
+            <div className="col-span-2">{t('mapping.sample')}</div>
           </div>
           <div className="max-h-[260px] overflow-y-auto">
             {props.mappings.map((m, i) => (
               <div key={`${m.source}-${i}`} className="grid grid-cols-12 items-center gap-2 border-b px-3 py-2 text-sm">
                 <div className="col-span-1">
-                  <Checkbox aria-label={`Import column ${m.source}`}
+                  <Checkbox aria-label={t('mapping.importColumn', { column: m.source })}
                     checked={m.include}
                     onCheckedChange={(v: boolean) => updateMapping(i, { include: v })}
                   />
@@ -1234,8 +1242,8 @@ function ConfigureStep(props: {
                         });
                       }}
                     >
-                      <SelectTrigger aria-label={`Target column for ${m.source}`}>
-                        <SelectValue placeholder="Skip" />
+                      <SelectTrigger aria-label={t('mapping.targetFor', { column: m.source })}>
+                        <SelectValue placeholder={t('mapping.skip')} />
                       </SelectTrigger>
                       <SelectContent>
                         {props.existingColumns.map((c) => (
@@ -1255,7 +1263,8 @@ function ConfigureStep(props: {
                       disabled={!m.include}
                       placeholder={
                         props.targetMode === 'existing'
-                          ? 'type column name…'
+                          ? t('mapping.typeName')
+                          // i18n-lint-disable-next-line -- a sample identifier
                           : 'new_column_name'
                       }
                     />
@@ -1267,18 +1276,18 @@ function ConfigureStep(props: {
                     onValueChange={(v) => updateMapping(i, { type: v as DataImportColumnType })}
                     disabled={!m.include}
                   >
-                    <SelectTrigger aria-label={`Type of ${m.source}`}>
+                    <SelectTrigger aria-label={t('mapping.typeOf', { column: m.source })}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {TYPE_OPTIONS.map((t) => (
-                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      {TYPE_OPTIONS.map((type) => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="col-span-1 flex justify-center">
-                  <Checkbox aria-label={`${m.source} allows null`}
+                  <Checkbox aria-label={t('mapping.allowsNull', { column: m.source })}
                     checked={m.nullable}
                     onCheckedChange={(v: boolean) => updateMapping(i, { nullable: v })}
                     disabled={!m.include}
@@ -1298,7 +1307,7 @@ function ConfigureStep(props: {
 
       {props.planErrors.length > 0 && (
         <div className="space-y-1 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-          <p className="font-medium">Fix these before starting:</p>
+          <p className="font-medium">{t('mapping.fix')}</p>
           <ul className="list-disc space-y-0.5 pl-4">
             {props.planErrors.map((e, i) => (
               <li key={i}>{e}</li>
@@ -1318,6 +1327,7 @@ function RunningStep(props: {
   rowsUpdated: number;
   rowsBad: number;
 }) {
+  const t = useTranslations('importData');
   return (
     <div className="space-y-4 py-8 text-center">
       <Loader2 className="mx-auto h-10 w-10 animate-spin text-muted-foreground" />
@@ -1334,13 +1344,13 @@ function RunningStep(props: {
         </div>
       </div>
       <div className={`grid gap-2 text-center text-sm ${props.rowsUpdated > 0 ? 'grid-cols-4' : 'grid-cols-3'}`}>
-        <Stat label="Read" value={props.rowsRead} />
-        <Stat label="Inserted" value={props.rowsInserted} />
-        {props.rowsUpdated > 0 && <Stat label="Updated" value={props.rowsUpdated} />}
-        <Stat label="Failed" value={props.rowsBad} tone={props.rowsBad > 0 ? 'warn' : undefined} />
+        <Stat label={t('stats.read')} value={props.rowsRead} />
+        <Stat label={t('stats.inserted')} value={props.rowsInserted} />
+        {props.rowsUpdated > 0 && <Stat label={t('stats.updated')} value={props.rowsUpdated} />}
+        <Stat label={t('stats.failed')} value={props.rowsBad} tone={props.rowsBad > 0 ? 'warn' : undefined} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Safe to close this dialog — the import keeps running in the background.
+        {t('running.safeToClose')}
       </p>
     </div>
   );
@@ -1360,9 +1370,11 @@ function DoneStep(props: {
   conflictMode: 'skip' | 'update' | 'fail';
   fileCount: number;
 }) {
+  const t = useTranslations('importData');
+  const tErrors = useTranslations('errors');
   const [downloading, setDownloading] = useState(false);
   const failed = !!props.error;
-  const r = props.result;
+  const r = useServerTexts().report(props.result);
   const rowsSkipped = r?.rowsSkippedConflict ?? 0;
   const durationMs = r?.durationMs ?? 0;
   const written = props.rowsInserted + props.rowsUpdated;
@@ -1389,7 +1401,7 @@ function DoneStep(props: {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not download the error report');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.reportFailed') }));
     } finally {
       setDownloading(false);
     }
@@ -1408,12 +1420,12 @@ function DoneStep(props: {
         )}
         <div className="text-lg font-semibold">
           {failed
-            ? 'Import failed'
+            ? t('done.failed')
             : empty
-              ? 'Nothing to import'
+              ? t('done.empty')
               : partial
-                ? 'Import finished with errors'
-                : 'Import complete'}
+                ? t('done.partial')
+                : t('done.complete')}
         </div>
         {props.error && (
           <div className="max-w-md rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
@@ -1433,27 +1445,27 @@ function DoneStep(props: {
       {/* Target + plan summary — what the user just did, at a glance. */}
       <div className="rounded-lg border bg-muted/20 px-4 py-3 text-sm">
         <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
-          <div className="text-muted-foreground">Target table</div>
+          <div className="text-muted-foreground">{t('done.targetTable')}</div>
           <div className="font-mono text-right">
             {props.targetTable}
             <span className="ml-1 text-xs text-muted-foreground">
-              ({props.targetMode === 'new' ? (failed ? 'not created' : 'created') : 'existing'})
+              {props.targetMode === 'new' ? (failed ? t('done.notCreated') : t('done.created')) : t('done.existing')}
             </span>
           </div>
-          <div className="text-muted-foreground">Source files</div>
-          <div className="text-right">{fmtNumber(props.fileCount)}</div>
-          <div className="text-muted-foreground">On duplicate row</div>
-          <div className="text-right">{conflictModeLabel(props.conflictMode)}</div>
+          <div className="text-muted-foreground">{t('done.sourceFiles')}</div>
+          <div className="text-right">{formatNumber(props.fileCount)}</div>
+          <div className="text-muted-foreground">{t('done.duplicates')}</div>
+          <div className="text-right">{t(`done.${CONFLICT_MODE_KEYS[props.conflictMode]}`)}</div>
           {durationMs > 0 && (
             <>
-              <div className="text-muted-foreground">Duration</div>
+              <div className="text-muted-foreground">{t('done.duration')}</div>
               <div className="text-right">{formatDuration(durationMs)}</div>
             </>
           )}
           {throughput > 0 && (
             <>
-              <div className="text-muted-foreground">Throughput</div>
-              <div className="text-right">{fmtNumber(throughput)} rows/sec</div>
+              <div className="text-muted-foreground">{t('done.throughput')}</div>
+              <div className="text-right">{t('done.rowsPerSecond', { count: throughput })}</div>
             </>
           )}
         </div>
@@ -1462,13 +1474,13 @@ function DoneStep(props: {
       {/* Counters — only when rows were actually processed. */}
       {(r || props.rowsRead > 0) && (
         <div className={`grid gap-2 text-center text-sm ${props.conflictMode === 'update' ? 'grid-cols-5' : 'grid-cols-4'}`}>
-          <Stat label="Read" value={props.rowsRead} />
-          <Stat label="Inserted" value={props.rowsInserted} tone={props.rowsInserted > 0 ? 'ok' : undefined} />
+          <Stat label={t('stats.read')} value={props.rowsRead} />
+          <Stat label={t('stats.inserted')} value={props.rowsInserted} tone={props.rowsInserted > 0 ? 'ok' : undefined} />
           {props.conflictMode === 'update' && (
-            <Stat label="Updated" value={props.rowsUpdated} tone={props.rowsUpdated > 0 ? 'info' : undefined} />
+            <Stat label={t('stats.updated')} value={props.rowsUpdated} tone={props.rowsUpdated > 0 ? 'info' : undefined} />
           )}
-          <Stat label="Skipped (duplicate)" value={rowsSkipped} tone={rowsSkipped > 0 ? 'info' : undefined} />
-          <Stat label="Failed" value={props.rowsBad} tone={props.rowsBad > 0 ? 'warn' : undefined} />
+          <Stat label={t('stats.skipped')} value={rowsSkipped} tone={rowsSkipped > 0 ? 'info' : undefined} />
+          <Stat label={t('stats.failed')} value={props.rowsBad} tone={props.rowsBad > 0 ? 'warn' : undefined} />
         </div>
       )}
 
@@ -1476,8 +1488,8 @@ function DoneStep(props: {
       {props.rowsRead > 0 && (
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Written vs. read</span>
-            <span>{successRate.toLocaleString('en-US')}%</span>
+            <span>{t('done.writtenVsRead')}</span>
+            <span>{formatNumber(successRate)}%</span>
           </div>
           <div className="flex h-2 overflow-hidden rounded-full bg-muted">
             <div
@@ -1504,10 +1516,10 @@ function DoneStep(props: {
       {sample.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">
-            Rows that were not imported
+            {t('done.rejected')}
             {props.rowsBad > sample.length && (
               <span className="ml-1 font-normal text-muted-foreground">
-                (first {sample.length} of {fmtNumber(props.rowsBad)})
+                {t('done.rejectedFirst', { shown: sample.length, total: props.rowsBad })}
               </span>
             )}
           </p>
@@ -1515,16 +1527,16 @@ function DoneStep(props: {
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-muted/60 text-left text-muted-foreground">
                 <tr>
-                  {multiFile && <th className="px-2 py-1 font-medium">File</th>}
-                  <th className="px-2 py-1 font-medium">Row</th>
-                  <th className="px-2 py-1 font-medium">Reason</th>
+                  {multiFile && <th className="px-2 py-1 font-medium">{t('done.file')}</th>}
+                  <th className="px-2 py-1 font-medium">{t('done.row')}</th>
+                  <th className="px-2 py-1 font-medium">{t('done.reason')}</th>
                 </tr>
               </thead>
               <tbody>
                 {sample.map((b, i) => (
                   <tr key={i} className="border-t align-top">
                     {multiFile && <td className="px-2 py-1 tabular-nums">{b.file}</td>}
-                    <td className="px-2 py-1 tabular-nums">{fmtNumber(b.row)}</td>
+                    <td className="px-2 py-1 tabular-nums">{formatNumber(b.row)}</td>
                     <td className="px-2 py-1 break-words">{b.reason}</td>
                   </tr>
                 ))}
@@ -1532,7 +1544,7 @@ function DoneStep(props: {
             </table>
           </div>
           <p className="text-xs text-muted-foreground">
-            Row numbers count data rows; the header row is not counted.
+            {t('done.rowNumbers')}
           </p>
         </div>
       )}
@@ -1542,7 +1554,7 @@ function DoneStep(props: {
         <div className="flex items-center justify-center">
           <Button variant="outline" onClick={() => void downloadReport()} disabled={downloading}>
             {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            Download error report ({fmtNumber(props.rowsBad)} row{props.rowsBad === 1 ? '' : 's'})
+            {t('done.download', { count: props.rowsBad })}
           </Button>
         </div>
       )}
@@ -1550,16 +1562,7 @@ function DoneStep(props: {
   );
 }
 
-function conflictModeLabel(mode: 'skip' | 'update' | 'fail'): string {
-  switch (mode) {
-    case 'skip':
-      return 'Skip duplicates';
-    case 'update':
-      return 'Update existing rows';
-    case 'fail':
-      return 'Insert (duplicates fail)';
-  }
-}
+const CONFLICT_MODE_KEYS = { skip: 'modeSkip', update: 'modeUpdate', fail: 'modeFail' } as const;
 
 function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms} ms`;
@@ -1581,7 +1584,7 @@ function Stat(props: { label: string; value: number; tone?: 'ok' | 'warn' | 'inf
           : '';
   return (
     <div className="rounded-md border bg-muted/30 px-3 py-2">
-      <div className={`text-base font-semibold ${toneClass}`}>{fmtNumber(props.value)}</div>
+      <div className={`text-base font-semibold ${toneClass}`}>{formatNumber(props.value)}</div>
       <div className="text-xs text-muted-foreground">{props.label}</div>
     </div>
   );

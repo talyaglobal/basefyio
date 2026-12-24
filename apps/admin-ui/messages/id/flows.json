@@ -1,0 +1,159 @@
+{
+  "title": "Alur",
+  "description": "Otomatiskan pekerjaan dengan pemicu dan tindakan. Alur menjalankan tindakannya berurutan saat dipicu.",
+  "newFlow": "Alur baru",
+  "loadFailed": "Gagal memuat alur",
+  "loadError": "Alur tidak dapat dimuat: {error}",
+  "tryAgain": "Coba lagi",
+  "loading": "Memuat…",
+  "cancel": "Batal",
+  "empty": "Belum ada alur. Buat otomatisasi pertama Anda.",
+  "trigger": {
+    "manual": "Manual (tombol Jalankan atau API)",
+    "webhook": "Webhook (panggilan HTTP bertanda tangan)",
+    "schedule": "Jadwal (cron)"
+  },
+  "badge": {
+    "manual": "Manual",
+    "webhook": "Webhook",
+    "schedule": "Jadwal"
+  },
+  "action": {
+    "log": "Tulis baris log",
+    "http": "Kirim request HTTP",
+    "sql": "Jalankan SQL (hanya baca)"
+  },
+  "cron": {
+    "quarterHour": "setiap 15 menit",
+    "hour": "setiap jam",
+    "weekdays": "hari kerja pukul 09.00",
+    "midnight": "setiap hari tengah malam"
+  },
+  "secret": {
+    "title": "Secret webhook",
+    "description": "Hanya ditampilkan sekali. Simpan sekarang: secret ini menandatangani setiap panggilan ke alur ini dan tidak bisa dibaca lagi (rotasi untuk mendapat yang baru).",
+    "stored": "Sudah saya simpan"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secret",
+    "copyUrl": "Salin URL webhook",
+    "copySecret": "Salin secret webhook",
+    "send": "Kirim POST dengan header <signature>{header}</signature>. Request yang lebih lama dari 5 menit dan pengulangan request bertanda tangan yang sama ditolak. Body JSON menjadi input eksekusi. Header lama <old>{legacyHeader}</old> masih berfungsi tetapi sudah usang."
+  },
+  "card": {
+    "hideDetails": "Sembunyikan detail {name}",
+    "showDetails": "Tampilkan detail {name}",
+    "actions": "{count, plural, other {# tindakan}}",
+    "nextRun": "Eksekusi berikutnya {date} (cron dalam UTC)",
+    "notScheduled": "Tidak dijadwalkan selama nonaktif",
+    "flowEnabled": "Alur aktif",
+    "enabled": "Aktif",
+    "disabled": "Nonaktif",
+    "run": "Jalankan",
+    "runNameWithInput": "Jalankan {name} dengan input",
+    "runWithInput": "Jalankan dengan input",
+    "edit": "Edit {name}",
+    "delete": "Hapus {name}",
+    "webhook": "Webhook",
+    "rotate": "Rotasi secret",
+    "recentRuns": "Eksekusi terbaru",
+    "noRuns": "Belum ada eksekusi.",
+    "loadOlder": "Muat eksekusi lama",
+    "runsFailed": "Gagal memuat eksekusi",
+    "olderFailed": "Gagal memuat eksekusi lama",
+    "updateFailed": "Gagal memperbarui alur",
+    "runFailedRequest": "Gagal menjalankan alur",
+    "deleteFailed": "Gagal menghapus alur",
+    "rotateFailed": "Gagal merotasi secret",
+    "queued": "Eksekusi antre dan masih berjalan. Hasilnya muncul di Eksekusi terbaru.",
+    "succeeded": "Eksekusi berhasil",
+    "runFailed": "Eksekusi gagal",
+    "runFailedWith": "Eksekusi gagal: {error}"
+  },
+  "delete": {
+    "title": "Hapus alur",
+    "description": "Hapus \"{name}\"? Ini tidak bisa dibatalkan.",
+    "confirm": "Hapus"
+  },
+  "rotate": {
+    "title": "Rotasi secret webhook",
+    "description": "Pemanggil dengan secret saat ini akan ditolak mulai sekarang. Secret baru ditampilkan sekali.",
+    "confirm": "Rotasi"
+  },
+  "input": {
+    "title": "Jalankan {name} dengan input",
+    "description": "Tindakan membaca input sebagai <code>{example}</code>. Input disimpan bersama eksekusi, jadi jangan masukkan secret.",
+    "label": "Input (JSON, opsional)",
+    "run": "Jalankan",
+    "notJson": "Input bukan JSON yang valid: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} dtk",
+    "hide": "Sembunyikan detail eksekusi",
+    "show": "Tampilkan detail eksekusi",
+    "details": "Detail",
+    "noSteps": "Tidak ada detail langkah yang tercatat.",
+    "ok": "OK",
+    "failed": "Gagal",
+    "step": "Langkah {step}",
+    "response": "Response langkah {step}"
+  },
+  "problem": {
+    "name": "Beri nama alur ini.",
+    "cron": "Masukkan ekspresi cron 5 isian, mis. {example}.",
+    "message": "Masukkan pesan untuk dicatat.",
+    "url": "Masukkan URL http(s).",
+    "query": "Masukkan satu pernyataan SELECT.",
+    "timeout": "Timeout 1 hingga 30 detik.",
+    "emptyHeader": "Masukkan nilai header {header} atau hapus.",
+    "body": "Body bukan JSON yang valid."
+  },
+  "header": {
+    "invalid": "Nama header tidak boleh berisi spasi atau titik dua.",
+    "taken": "Header ini sudah ada di daftar.",
+    "value": "Header {header} tindakan {number}",
+    "hidden": "Nilai tersimpan (disembunyikan); ketik untuk mengganti",
+    "valuePlaceholder": "Nilai",
+    "remove": "Hapus header {header} tindakan {number}",
+    "needsAgain": "Tidak ada nilai tersimpan untuk URL ini: nilai tersimpan tidak pernah dikirim ke URL baru. Masukkan nilai atau hapus header.",
+    "namePlaceholder": "Nama header, mis. Authorization",
+    "newName": "Nama header baru tindakan {number}",
+    "add": "Tambah header"
+  },
+  "dialog": {
+    "discardTitle": "Buang perubahan Anda?",
+    "discardDescription": "Alur ini punya perubahan yang belum disimpan.",
+    "discardConfirm": "Buang perubahan",
+    "saved": "Alur disimpan",
+    "created": "Alur dibuat",
+    "saveFailed": "Gagal menyimpan alur",
+    "blocked": "{error} Alamat internal dan privat diblokir demi keamanan; gunakan URL https:// publik.",
+    "editTitle": "Edit {name}",
+    "newTitle": "Alur baru",
+    "description": "Tentukan pemicu dan tindakan yang dijalankan, berurutan.",
+    "name": "Nama",
+    "namePlaceholder": "Beri tahu saat ada pesanan baru",
+    "trigger": "Pemicu",
+    "triggerType": "Jenis pemicu",
+    "cronLabel": "Ekspresi cron (UTC)",
+    "webhookNote": "Setelah disimpan, Anda mendapat URL alur dan sebuah secret. Panggilan harus ditandatangani dengan secret (HMAC-SHA256).",
+    "actions": "Tindakan",
+    "add": "Tambah",
+    "note": "Tindakan dijalankan berurutan. Di pesan log, URL HTTP (path dan query), header, dan body-nya Anda bisa memakai <mono>{inputExample}</mono> (input eksekusi), <mono>{stepExample}</mono> (<code>{okField}</code>, <code>{statusField}</code>, atau <code>{detailField}</code> dari langkah sebelumnya, dihitung dari 0), <mono>{runExample}</mono>, dan <mono>{flowExample}</mono>; nilai yang tidak ada dikosongkan. Query SQL tidak menerima nilai templat. Panggilan HTTP berhenti setelah 10 detik tanpa response, atau setelah timeout yang Anda atur (1 hingga 30 detik, untuk seluruh panggilan). Redirect tidak diikuti dan jawaban 3xx menggagalkan langkah; eksekusi yang gagal dicoba sekali lagi, dari tindakan pertama, setelah sekitar 3 detik. Eksekusi menyimpan 2000 karakter pertama setiap response HTTP, dan semua anggota tim bisa membacanya: token, kata sandi, dan nilai header rahasia di dalamnya disamarkan, tetapi hindari memanggil layanan yang jawabannya harus tetap rahasia.",
+    "noActions": "Tambahkan setidaknya satu tindakan.",
+    "actionType": "Jenis tindakan {number}",
+    "removeAction": "Hapus tindakan {number}",
+    "logPlaceholder": "Pesan untuk dicatat, mis. New order {example}",
+    "sqlLabel": "Query SQL tindakan {number}",
+    "sqlNote": "Satu pernyataan SELECT, WITH, VALUES, TABLE, atau EXPLAIN pada database proyek ini, hanya baca dan di-rollback, dengan pemeriksaan editor SQL. Hasil langkah menampilkan jumlah baris dan baris pertama.",
+    "method": "Metode HTTP",
+    "bodyPlaceholder": "Body request (opsional), mis. {example}",
+    "bodyLabel": "Body request tindakan {number}",
+    "timeout": "Timeout (detik)",
+    "timeoutLabel": "Timeout tindakan {number} dalam detik",
+    "save": "Simpan",
+    "create": "Buat"
+  }
+}

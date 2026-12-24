@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "What would you like to share?",
+    "issue": "Issue",
+    "issueHint": "with my project",
+    "idea": "Idea",
+    "ideaHint": "to improve basefyio"
+  },
+  "issue": {
+    "title": "Report an Issue",
+    "description": "Describe the problem you encountered. You can attach up to {max, plural, one {# image or short video} other {# images or short videos}}.",
+    "placeholder": "Describe the issue you encountered...",
+    "submit": "Send Report",
+    "sent": "Issue reported — thank you!"
+  },
+  "idea": {
+    "title": "Share an Idea",
+    "description": "Suggest a feature or improvement for basefyio. You can attach up to {max, plural, one {# image or short video} other {# images or short videos}}.",
+    "placeholder": "My idea for improving basefyio is...",
+    "submit": "Send Idea",
+    "sent": "Idea submitted — thank you!"
+  },
+  "discard": {
+    "title": "Discard your feedback?",
+    "description": "What you typed has not been sent yet.",
+    "confirm": "Discard"
+  },
+  "back": "Back",
+  "page": "Page",
+  "description": "Description <required>*</required>",
+  "attachments": "Attachments",
+  "addFile": "Add image or video",
+  "takeScreenshot": "Take Screenshot",
+  "capturing": "Capturing...",
+  "cancel": "Cancel",
+  "pasteTip": "Tip: paste with Ctrl+V",
+  "removeFile": "Remove {name}",
+  "uploading": "Uploading {current, number} of {total, number}…",
+  "sending": "Sending…",
+  "failed": "Failed to send feedback",
+  "file": {
+    "notMedia": "{name}: only images or videos",
+    "imageTooLarge": "{name}: images can be at most 5 MB",
+    "videoTooLarge": "{name}: videos can be at most 20 MB",
+    "uploadFailed": "{name}: {reason}",
+    "uploadFailedUnknown": "{name}: upload failed",
+    "skipped": "At most {max, plural, one {# file} other {# files}}",
+    "limit": "Maximum {max, plural, one {# file} other {# files}} allowed",
+    "pasted": "{count, plural, one {# media pasted} other {# media pasted}}"
+  },
+  "screenshot": {
+    "captured": "Screenshot captured!",
+    "timedOut": "Screenshot not captured: no response from the screen picker. Use Add image or video, or paste with Ctrl+V.",
+    "blocked": "Screen capture was blocked or cancelled. Allow screen sharing for this site, or use Add image or video instead.",
+    "noScreen": "No screen to capture was available. Use Add image or video, or paste with Ctrl+V.",
+    "failed": "Failed to capture screenshot"
+  },
+  "preview": {
+    "title": "Attachment preview",
+    "unavailable": "Preview is not available for this file type."
+  }
+}

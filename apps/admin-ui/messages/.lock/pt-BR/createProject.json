@@ -1,0 +1,486 @@
+{
+  "advisor.description": [
+    "69efd7294d4a",
+    "b870b1457af4"
+  ],
+  "advisor.title": [
+    "b514b5882bec",
+    "819c929b2ec9"
+  ],
+  "form.advanced": [
+    "8d1c41f4abf8",
+    "af83ad4819dc"
+  ],
+  "form.back": [
+    "76900f1bfd16",
+    "59dc926760d0"
+  ],
+  "form.change": [
+    "c0bf75bd78bf",
+    "ded212a14c2c"
+  ],
+  "form.chooseOrganization": [
+    "84254490da8e",
+    "da33ab5161b9"
+  ],
+  "form.comingSoon": [
+    "4f7d64017689",
+    "25d3f4bfac7b"
+  ],
+  "form.compute": [
+    "06287ce15d8e",
+    "4ad4284bf93f"
+  ],
+  "form.computeHint": [
+    "8fefca427d9f",
+    "810a234bde05"
+  ],
+  "form.computeShared": [
+    "3b4043d38097",
+    "96fd54cdea9f"
+  ],
+  "form.computeSize": [
+    "67199300f12e",
+    "67199300f12e"
+  ],
+  "form.create": [
+    "fa67e4d0dae5",
+    "96ac0bc88d00"
+  ],
+  "form.creating": [
+    "def70944c9bb",
+    "7000cd83756f"
+  ],
+  "form.dataAccess": [
+    "0ea0a94581f6",
+    "aefacc79f515"
+  ],
+  "form.dataAccessHint": [
+    "164e4781f0d8",
+    "8c0f96cd7261"
+  ],
+  "form.databaseType": [
+    "e6b72519aa0d",
+    "7eb79d77106e"
+  ],
+  "form.description": [
+    "55068c2395eb",
+    "22b6ef5e7c3e"
+  ],
+  "form.generate": [
+    "49e49bb4401e",
+    "f28ec1ff572e"
+  ],
+  "form.githubConnect": [
+    "4027e5b24418",
+    "08ca9ddcef00"
+  ],
+  "form.githubConnected": [
+    "cc989cb5e7e5",
+    "8bf43ba912db"
+  ],
+  "form.githubHint": [
+    "9a1960d9369d",
+    "73c006a3c915"
+  ],
+  "form.hide": [
+    "ac20a57bfde0",
+    "dd680772877e"
+  ],
+  "form.name": [
+    "25498193b898",
+    "abfb4b30d3f3"
+  ],
+  "form.nameHint": [
+    "8b8225ffe80d",
+    "8c6fbe676387"
+  ],
+  "form.optional": [
+    "59be71333c96",
+    "a6e63474985f"
+  ],
+  "form.organization": [
+    "5925621afca3",
+    "58bc3cf7047f"
+  ],
+  "form.organizationHint": [
+    "95b8addf11ca",
+    "262e75cd7be9"
+  ],
+  "form.password": [
+    "0b1018596031",
+    "3fba3ddb53de"
+  ],
+  "form.passwordHint": [
+    "fbf091ca585b",
+    "57577442d0e0"
+  ],
+  "form.passwordNeeds": [
+    "56fa383192ae",
+    "bab8e6cc1f08"
+  ],
+  "form.passwordPlaceholder": [
+    "c03b750efec7",
+    "c17a5bb77e89"
+  ],
+  "form.passwordStrong": [
+    "d4984a9401bb",
+    "5e89121f456c"
+  ],
+  "form.projectDescription": [
+    "526e0087cc3f",
+    "46332f9d834e"
+  ],
+  "form.projectDescriptionPlaceholder": [
+    "9de68d873b84",
+    "2fb2d73f6269"
+  ],
+  "form.region": [
+    "d3a008ef1335",
+    "1433152b0c58"
+  ],
+  "form.show": [
+    "0df6f1cad36c",
+    "5c492f37a63f"
+  ],
+  "form.starter": [
+    "f4cd3afa7cd0",
+    "a0208071a451"
+  ],
+  "form.starterCollections": [
+    "09f3ccbf7606",
+    "36be0dccd256"
+  ],
+  "form.starterTables": [
+    "fa2ff1c0f367",
+    "f47ab07cb371"
+  ],
+  "form.title": [
+    "23fc9a29fd37",
+    "7998158a948c"
+  ],
+  "form.typeNosql": [
+    "609145283de9",
+    "384cb11317d3"
+  ],
+  "form.typeRelational": [
+    "6fbdd070980a",
+    "2264ce59de66"
+  ],
+  "freePlan.text": [
+    "4cc7e5fba980",
+    "15f1ea74ff7a"
+  ],
+  "freePlan.title": [
+    "eb525c892182",
+    "0bbdd23f86ae"
+  ],
+  "freePlan.used": [
+    "a26fde7c26a4",
+    "91174454dbda"
+  ],
+  "limit.text": [
+    "8954237d9b52",
+    "2af9d499fe42"
+  ],
+  "limit.upgrade": [
+    "7ec0261b8e8a",
+    "7f773841fde6"
+  ],
+  "passwordRules.length": [
+    "17d9aa8ff81c",
+    "e156005851af"
+  ],
+  "passwordRules.lowercase": [
+    "f2944ae7135b",
+    "e98a52c183f1"
+  ],
+  "passwordRules.number": [
+    "d24f1fa16d12",
+    "c89cac9bca07"
+  ],
+  "passwordRules.spaces": [
+    "9e575fc7ac19",
+    "624f561d6f41"
+  ],
+  "passwordRules.special": [
+    "459a7ce96c3a",
+    "61d37c8ba123"
+  ],
+  "passwordRules.uppercase": [
+    "4a27754133d0",
+    "baed4cbcb994"
+  ],
+  "progress.text": [
+    "32447f589044",
+    "9702acb2ce11"
+  ],
+  "progress.title": [
+    "addc2b31bffb",
+    "feabbc9c61e8"
+  ],
+  "regions.asiaPacific": [
+    "dcdfce70dc5d",
+    "76c466d2bffb"
+  ],
+  "regions.default": [
+    "21b111cbfe6e",
+    "0758c00e6ea0"
+  ],
+  "regions.usEast": [
+    "4bd700f13d41",
+    "1b7f78250567"
+  ],
+  "regions.usWest": [
+    "1504fea08bc8",
+    "50d87271c59a"
+  ],
+  "step1.cancel": [
+    "19766ed6ccb2",
+    "bb9dbb406dcb"
+  ],
+  "step1.continue": [
+    "31fbef162594",
+    "63e2bbaf1c92"
+  ],
+  "step1.dataModel": [
+    "59f183a7dd89",
+    "03a47de076b6"
+  ],
+  "step1.description": [
+    "57696ebffeec",
+    "043d270a99e3"
+  ],
+  "step1.existing": [
+    "d407b1419448",
+    "4a0e4c937320"
+  ],
+  "step1.migrate": [
+    "9ad75b57b120",
+    "0b6a440b5826"
+  ],
+  "step1.migrateHint": [
+    "41ff9af15daa",
+    "3fbe54cf2c50"
+  ],
+  "step1.nosql": [
+    "3dbaf5181fa8",
+    "3dbaf5181fa8"
+  ],
+  "step1.nosqlBadge": [
+    "c6880d797855",
+    "7de98da26f36"
+  ],
+  "step1.nosqlExample": [
+    "5ed7f0e78ab5",
+    "cd1c919f168a"
+  ],
+  "step1.nosqlText": [
+    "8c4110d60862",
+    "1cb0c82991a2"
+  ],
+  "step1.notSure": [
+    "a50673874816",
+    "9a0bcc7284e4"
+  ],
+  "step1.recommend": [
+    "090d72f618df",
+    "ffd61e4b56ec"
+  ],
+  "step1.relational": [
+    "c41bd250ec72",
+    "d62e42c3a2cd"
+  ],
+  "step1.relationalExample": [
+    "f948ca1dd486",
+    "fe9702cc793c"
+  ],
+  "step1.relationalText": [
+    "c29e0f714f75",
+    "cf163f0388b1"
+  ],
+  "step1.step": [
+    "e32a2b28a767",
+    "dce3ad0126f0"
+  ],
+  "step1.title": [
+    "23fc9a29fd37",
+    "7998158a948c"
+  ],
+  "step1.zip": [
+    "034d86685b08",
+    "81848a2c10bb"
+  ],
+  "step1.zipHint": [
+    "14f77920f0b0",
+    "95c5e8b70e2d"
+  ],
+  "teamPicker.hint": [
+    "837ffb9d3693",
+    "5310501f08a5"
+  ],
+  "teamPicker.label": [
+    "5985039f106d",
+    "de0f239ec427"
+  ],
+  "toast.created": [
+    "c5d349e1cc37",
+    "f4be3cfc6bab"
+  ],
+  "toast.createdSlowly": [
+    "25d9da4eaf11",
+    "d6379f3b0d96"
+  ],
+  "toast.githubFailed": [
+    "b1c48aef8a79",
+    "c1905896a38c"
+  ],
+  "toast.settingUp": [
+    "400fb74c743c",
+    "488759eb40b8"
+  ],
+  "toast.stillCreating": [
+    "cf6d93955b35",
+    "aa6044cf89c3"
+  ],
+  "toast.uncertain": [
+    "b489784b6a89",
+    "96e207f70420"
+  ],
+  "unsaved.discard": [
+    "eb1a70e39274",
+    "1a878a55c594"
+  ],
+  "unsaved.text": [
+    "185cda753767",
+    "c8a87bffded6"
+  ],
+  "unsaved.title": [
+    "a710c2b90913",
+    "518c60757482"
+  ],
+  "zip.answerLost": [
+    "207352b82605",
+    "d1c06207043c"
+  ],
+  "zip.back": [
+    "76900f1bfd16",
+    "59dc926760d0"
+  ],
+  "zip.close": [
+    "7d9eb7acb13e",
+    "0f2bd88ef0ac"
+  ],
+  "zip.completed": [
+    "24144a5ebb65",
+    "3c389d0ffc71"
+  ],
+  "zip.completedWarnings": [
+    "caa2e3f1ec86",
+    "5b4a9813e15d"
+  ],
+  "zip.confirmMissing": [
+    "5f90891c626f",
+    "8595729e69c1"
+  ],
+  "zip.confirmName": [
+    "969a53dae46a",
+    "a778a0d3b2ae"
+  ],
+  "zip.description": [
+    "7ad613049543",
+    "5926198d0d12"
+  ],
+  "zip.duplicate": [
+    "3cbde57ead25",
+    "52fd36e00a70"
+  ],
+  "zip.failed": [
+    "322f976939ae",
+    "6fb39ab282b5"
+  ],
+  "zip.file": [
+    "aa660fec2202",
+    "d0f62e4d323a"
+  ],
+  "zip.fileHint": [
+    "6153bdf925fe",
+    "ac5aadb8290f"
+  ],
+  "zip.fileMissing": [
+    "6aa2104f5b0b",
+    "5dc3e68069e6"
+  ],
+  "zip.importing": [
+    "122327c70809",
+    "a8662c9ff55e"
+  ],
+  "zip.nameExported": [
+    "d2890a6d3a5b",
+    "bff81cd9ddaf"
+  ],
+  "zip.nameMissing": [
+    "a7a9b3f289e3",
+    "397abdafd082"
+  ],
+  "zip.nameNew": [
+    "5e2c27dd4984",
+    "50ec88f267e1"
+  ],
+  "zip.nameTitle": [
+    "5e857b9584af",
+    "3ee7403bdccf"
+  ],
+  "zip.noProjects": [
+    "619f1554a6f0",
+    "4560bca9a785"
+  ],
+  "zip.notZip": [
+    "96cf4a32dc32",
+    "4d7b852289f5"
+  ],
+  "zip.override": [
+    "435df2760d8e",
+    "e68da4d3d591"
+  ],
+  "zip.overrideProject": [
+    "56d27346d7ef",
+    "e46e052346c2"
+  ],
+  "zip.overrideWarning": [
+    "6a34eeda1589",
+    "651973b1a01b"
+  ],
+  "zip.projectMissing": [
+    "50b95997371a",
+    "6536dc4d0e43"
+  ],
+  "zip.reimportDescription": [
+    "8540de57ffe4",
+    "d37df033b26a"
+  ],
+  "zip.reimportTitle": [
+    "b6c0e43d624a",
+    "04c8838d268b"
+  ],
+  "zip.selectProject": [
+    "3c3091b5e255",
+    "b31c0e244523"
+  ],
+  "zip.start": [
+    "6c4610c53253",
+    "93966ec64ea1"
+  ],
+  "zip.startReimport": [
+    "62b3276336b2",
+    "752ebf2e67b2"
+  ],
+  "zip.target": [
+    "a2c70bde9a0f",
+    "6a81e1948fc5"
+  ],
+  "zip.title": [
+    "034d86685b08",
+    "81848a2c10bb"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "刚刚",
+    "minutes": "{count, plural, other {# 分钟前}}",
+    "hours": "{count, plural, other {# 小时前}}",
+    "days": "{count, plural, other {# 天前}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "项目已停用",
+      "body": "在重新启用之前，它的 API、登录、存储和实时功能都不会响应。"
+    },
+    "noImport": {
+      "title": "从 Supabase 导入",
+      "body": "将 Supabase 项目中的表、认证用户和存储复制到 basefyio，获得托管的镜像。",
+      "action": "连接与导入"
+    },
+    "tableFailed": {
+      "title": "表“{table}”导入失败",
+      "body": "请检查 Supabase 的 RLS 和 service role 访问权限，或在重新导入时填写数据库密码以直接复制数据库。",
+      "action": "重新导入"
+    },
+    "usersSkipped": {
+      "title": "已跳过 {count} 个认证用户",
+      "body": "此项目中已存在或没有邮箱的用户会被跳过。详情请查看导入警告。",
+      "action": "认证设置"
+    },
+    "warning": {
+      "security": "安全/访问提示",
+      "performance": "导入性能提示",
+      "other": "导入提示",
+      "action": "查看日志"
+    },
+    "github": {
+      "title": "连接 GitHub",
+      "body": "关联仓库即可跟踪提交，并在集成页面启用部署工作流。",
+      "action": "集成"
+    },
+    "vercel": {
+      "title": "连接 Vercel",
+      "body": "在项目旁查看部署状态，并一键打开 Vercel 控制台。",
+      "action": "集成"
+    }
+  },
+  "tiles": {
+    "lastBackup": "上次备份",
+    "checkFailed": "无法检查",
+    "noBackup": "尚无备份",
+    "lastImport": "上次导入",
+    "integrations": "集成",
+    "noneLinked": "未关联",
+    "snapshot": "数据快照",
+    "snapshotValue": "{tables, plural, other {# 张表}} · 约 {rows} 行",
+    "snapshotImport": "上次导入：已复制 {tables} 张表 · {rows} 行"
+  },
+  "card": {
+    "title": "优化建议",
+    "count": "{count, plural, other {# 项}}",
+    "subtitle": "针对此项目的建议",
+    "noneTitle": "未发现问题",
+    "noneHint": "导入数据并连接集成，以进行更深入的检查。在 Supabase 中做出更改后重新导入，即可刷新此列表。"
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "高 · 安全",
+      "title": "安全 · 高"
+    },
+    "PERFORMANCE": {
+      "label": "中 · 性能",
+      "title": "性能 · 中"
+    },
+    "DATABASE": {
+      "label": "中 · 数据库",
+      "title": "数据库 · 中"
+    },
+    "AUTH": {
+      "label": "低 · 认证",
+      "title": "认证 · 低"
+    },
+    "INTEGRATIONS": {
+      "label": "低 · 集成",
+      "title": "集成 · 低"
+    }
+  }
+}

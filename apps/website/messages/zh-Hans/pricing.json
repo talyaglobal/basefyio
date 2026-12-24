@@ -56,7 +56,7 @@
       "text": "每个项目都有 SQL 数据库、REST API、认证、文件存储和实时功能。"
     },
     "functions": {
-      "title": "Functions",
+      "title": "函数",
       "text": "运行你自己的服务端代码，以套餐限额为上限。正按项目逐步开放。"
     },
     "backups": {

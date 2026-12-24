@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "Bir yapay zekâ ajanının (Claude Code, Cursor ve diğerleri) basefyio projelerinizle çalışmasını sağlayın. Bir token oluşturun, sonra istemi ajanınıza yapıştırın.",
+    "createHeading": "1. Ajan token’ı oluşturun",
+    "readOnly": "Salt okunur",
+    "readOnlyText": "Ajan verilere, şemaya ve ayarlara bakabilir. Hiçbir şeyi değiştiremez.",
+    "readWrite": "Okuma ve yazma",
+    "readWriteText": "Ajan verileri de değiştirebilir ve yazan SQL çalıştırabilir.",
+    "shownOnce": "Yalnızca bir kez gösterilir. Projenizin ortamında {variable} olarak kaydedin.",
+    "copyToken": "Token’ı kopyala",
+    "createToken": "Token oluştur",
+    "createFailed": "Token oluşturulamadı",
+    "manage": "İstediğiniz zaman <tokens>API Token’ları</tokens> altından yönetin veya iptal edin.",
+    "pasteHeading": "2. Bunu ajanınıza yapıştırın",
+    "copied": "Kopyalandı",
+    "copyPrompt": "İstemi kopyala",
+    "prompt": "basefyio projelerimle çalışabilmen için basefyio MCP sunucusuna bağlan.\n\n- Sunucu URL’si: {url}\n- Taşıma: HTTP\n- Kimlik doğrulama başlığı: {header}\n- Token {variable} ortam değişkeninde. Onu hiçbir zaman yazdırma veya bir dosyaya yazma.\n\nClaude Code için şunu çalıştır:\n{command}\n\nBağlandıktan sonra kullanabileceğin araçları listele ve hangi projeleri görebildiğini söyle."
+  },
+  "setup": {
+    "title": "Bir yapay zekâ ajanı bağlayın (MCP)",
+    "intro": "Token’ı projenizin ortamına {variable} olarak koyun. Ajan, bu token’ın izinlerinin verdiği basefyio araçlarını alır, fazlasını değil.",
+    "environment": "Ortam (.env)",
+    "clients": "mcpServers ile yapılandırılan istemciler (.mcp.json, url + headers)",
+    "pasteToken": "token’ı buraya yapıştırın",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı"
+  }
+}

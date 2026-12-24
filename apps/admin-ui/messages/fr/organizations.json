@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {Choisissez une organisation} other {Choisissez une équipe}}",
+    "usage": "{org, select, organization {L’utilisation est mesurée par organisation. Choisissez celle dont vous voulez voir l’utilisation. Le menu des organisations de la barre supérieure suit votre choix.} other {L’utilisation est mesurée par équipe. Choisissez celle dont vous voulez voir l’utilisation. Le menu des équipes de la barre supérieure suit votre choix.}}",
+    "billing": "{org, select, organization {Les offres, cartes et factures sont tenues par organisation. Choisissez celle dont vous voulez ouvrir la facturation. Le menu des organisations de la barre supérieure suit votre choix.} other {Les offres, cartes et factures sont tenues par équipe. Choisissez celle dont vous voulez ouvrir la facturation. Le menu des équipes de la barre supérieure suit votre choix.}}",
+    "organization": "{org, select, organization {Les membres, rôles et paramètres appartiennent à une organisation. Choisissez celle que vous voulez ouvrir. Le menu des organisations de la barre supérieure suit votre choix.} other {Les membres, rôles et paramètres appartiennent à une équipe. Choisissez celle que vous voulez ouvrir. Le menu des équipes de la barre supérieure suit votre choix.}}",
+    "list": "{org, select, organization {Vos organisations} other {Vos équipes}}",
+    "personal": "Personnelle",
+    "counts": "{projects, plural, one {# projet} many {# de projets} other {# projets}} · {members, plural, one {# membre} many {# de membres} other {# membres}}",
+    "switchFailed": "{org, select, organization {Impossible de passer à cette organisation} other {Impossible de passer à cette équipe}}"
+  },
+  "role": {
+    "OWNER": "Propriétaire",
+    "ADMIN": "Admin",
+    "MEMBER": "Membre"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "Entreprise",
+      "description": "Une activité avec une équipe et des clients"
+    },
+    "STARTUP": {
+      "label": "Startup",
+      "description": "Jeune et rapide"
+    },
+    "AGENCY": {
+      "label": "Agence",
+      "description": "Développe pour des clients"
+    },
+    "EDUCATION": {
+      "label": "Enseignement",
+      "description": "Une école, un cours, un groupe de recherche"
+    },
+    "NONPROFIT": {
+      "label": "Association",
+      "description": "Une cause plutôt qu’un produit"
+    },
+    "OPEN_SOURCE": {
+      "label": "Open source",
+      "description": "Un projet public et ses contributeurs"
+    },
+    "OTHER": {
+      "label": "Autre",
+      "description": "Rien de ce qui précède"
+    },
+    "PERSONAL": {
+      "label": "Personnelle",
+      "description": "Votre propre organisation, créée à votre inscription"
+    }
+  },
+  "personalNote": "Personnelle : votre propre organisation, créée à votre inscription. Créez une autre organisation pour une entreprise ou une équipe."
+}

@@ -1,0 +1,57 @@
+{
+  "title": "Project costs",
+  "intro": "What each project's compute, storage and traffic add up to this billing period.",
+  "daysLeft": "{days, plural, one {# day left} other {# days left}}",
+  "updating": "Figures are priced at standard usage rates and keep updating until the period ends on {date}.",
+  "planNote": "Your <plan>{planName}</plan> plan is billed at its flat monthly price; this breakdown is an estimate for information only and is not added to your invoice (database and file storage included).{free, select, yes { The Free plan costs $0, so these amounts are not charged to you.} other {}}",
+  "currentPlan": "current",
+  "storageNote": "File storage is measured every 6 hours; new projects can take up to 6 hours to appear.",
+  "storagePending": " Some projects have not had their file storage measured yet.",
+  "hideRates": "Hide usage rates",
+  "showRates": "Show usage rates",
+  "compute": "Compute",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "Projects on shared infrastructure are sized by their database footprint.",
+  "storage": "Database & file storage",
+  "egress": "Egress",
+  "apiRequests": "API requests",
+  "rate": {
+    "included": "Included",
+    "hour": "{price}/h",
+    "gbMonth": "{price}/GB-month",
+    "gb": "{price}/GB",
+    "million": "{price}/M"
+  },
+  "noProjects": "No active projects in this billing period.",
+  "sortBy": "Sort by",
+  "sort": {
+    "cost": "Highest cost so far",
+    "projected": "Highest projected",
+    "name": "Name"
+  },
+  "columns": {
+    "project": "Project",
+    "soFar": "So far",
+    "projected": "Projected"
+  },
+  "inactive": "Projects in the trash or deactivated ({count})",
+  "requests": "{count, plural, one {# requests} other {# requests}}",
+  "traffic": "{size} of traffic",
+  "otherUsage": "Other usage",
+  "totalSoFar": "Usage value so far",
+  "totalProjected": "Projected usage value",
+  "footnote": "{other, select, yes {The rows above add up to the organization's Usage card. Requests and traffic this period of projects in the trash or deactivated, and of projects since permanently deleted or moved to another organization (Other usage), count toward your plan limits but are not priced in this table. Their file storage and database size do not count: only listed projects add to those figures.} other {The rows above add up to the organization's Usage card. Requests and traffic this period of projects in the trash or deactivated count toward your plan limits but are not priced in this table. Their file storage and database size do not count: only listed projects add to those figures.}}",
+  "row": {
+    "show": "Show cost details for {name}",
+    "hide": "Hide cost details for {name}",
+    "compute": "{tier} compute",
+    "line": {
+      "compute": "Compute",
+      "database": "Database storage",
+      "storage": "File storage",
+      "egress": "Egress",
+      "api_requests": "API requests"
+    },
+    "computeHours": "{tier} · {hours, number} h"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "exposure": {
+    "anon": "Row-Level Security ist aus: Jeder mit Ihrem öffentlichen (anon) Schlüssel kann jede Zeile {anon, select, both {lesen und ändern} read {lesen} other {ändern}}.",
+    "user": "Row-Level Security ist aus: Jeder angemeldete Nutzer kann jede Zeile {user, select, both {lesen und ändern} read {lesen} other {ändern}}.",
+    "both": "Row-Level Security ist aus: Jeder mit Ihrem öffentlichen (anon) Schlüssel kann jede Zeile {anon, select, both {lesen und ändern} read {lesen} other {ändern}}, und jeder angemeldete Nutzer kann jede Zeile {user, select, both {lesen und ändern} read {lesen} other {ändern}}."
+  },
+  "banner": {
+    "title": "Row-Level Security ist für \"{table}\" aus",
+    "confirmNoPolicies": "Mit aktivem RLS und ohne Richtlinien sehen Anfragen mit dem öffentlichen Schlüssel oder einem Nutzer-Token keine Zeilen und können nicht schreiben. Der Service-Schlüssel sieht weiterhin alles. Fügen Sie danach eine Richtlinie hinzu, um den Zugriff wieder zu öffnen.",
+    "confirmPolicies": "{count, plural, one {Die # vorhandene Richtlinie gilt sofort. Der Service-Schlüssel ist nicht betroffen.} other {Die # vorhandenen Richtlinien gelten sofort. Der Service-Schlüssel ist nicht betroffen.}}"
+  },
+  "grant": {
+    "one": "Auf dieser Tabelle hat {role} kein {privileges}-Recht; die Richtlinie allein gibt dieser Rolle also keinen Zugriff. Erteilen Sie es über die direkte Datenbankverbindung (Bereich „Verbindung“ des Projekts); der SQL-Editor führt GRANT nicht aus.",
+    "two": "Auf dieser Tabelle hat {role} kein {privileges}-Recht und {secondRole} kein {secondPrivileges}-Recht; die Richtlinie allein gibt diesen Rollen also keinen Zugriff. Erteilen Sie die Rechte über die direkte Datenbankverbindung (Bereich „Verbindung“ des Projekts); der SQL-Editor führt GRANT nicht aus."
+  },
+  "ownerColumnType": "\"{column}\" ist {type}, aber die ID des angemeldeten Nutzers ist eine uuid. Wählen Sie eine uuid-Spalte, die die Nutzer-ID speichert, sonst passt die Richtlinie nie.",
+  "templates": {
+    "public_read": {
+      "label": "Jeder kann lesen",
+      "description": "Jeder mit dem öffentlichen Schlüssel oder einer angemeldeten Sitzung kann jede Zeile lesen."
+    },
+    "authenticated_read": {
+      "label": "Angemeldete Nutzer können lesen",
+      "description": "Angemeldete Nutzer lesen jede Zeile; der öffentliche Schlüssel liest nichts."
+    },
+    "own_select": {
+      "label": "Nutzer lesen ihre eigenen Zeilen",
+      "description": "Ein angemeldeter Nutzer sieht nur Zeilen, deren Eigentümerspalte seiner Nutzer-ID entspricht."
+    },
+    "own_insert": {
+      "label": "Nutzer fügen eigene Zeilen ein",
+      "description": "Ein angemeldeter Nutzer darf eine Zeile nur mit seiner eigenen Nutzer-ID in der Eigentümerspalte einfügen."
+    },
+    "own_update": {
+      "label": "Nutzer ändern ihre eigenen Zeilen",
+      "description": "Ein angemeldeter Nutzer darf nur seine eigenen Zeilen ändern und sie nicht an andere übergeben."
+    },
+    "own_delete": {
+      "label": "Nutzer löschen ihre eigenen Zeilen",
+      "description": "Ein angemeldeter Nutzer darf nur seine eigenen Zeilen löschen."
+    },
+    "own_all": {
+      "label": "Nutzer verwalten ihre Zeilen vollständig",
+      "description": "Lesen, einfügen, ändern und löschen, beschränkt auf Zeilen, die dem angemeldeten Nutzer gehören."
+    },
+    "email_match": {
+      "label": "Zeilen passend zur angemeldeten E-Mail",
+      "description": "Ein angemeldeter Nutzer sieht Zeilen, deren E-Mail-Spalte der E-Mail in seinem Token entspricht."
+    }
+  },
+  "roleHints": {
+    "anon": "Anfragen mit dem öffentlichen Schlüssel ohne Nutzersitzung",
+    "authenticated": "Anfragen mit dem Token eines angemeldeten Nutzers",
+    "service_role": "der geheime Serverschlüssel: Er umgeht Row-Level Security, dieses Grant ist daher nur informativ",
+    "public": "jede Rolle"
+  },
+  "uidToUuid": {
+    "title": "auth.uid() als uuid zurückgeben",
+    "confirm": "auth.uid() gibt die ID des angemeldeten Nutzers als uuid zurück, sodass uuid-Spalten DEFAULT auth.uid() verwenden und ohne Cast vergleichen können. Derzeit nutzt nichts die Textversion. Von hier aus lässt sich das nicht zurückstellen.",
+    "switch": "Auf uuid umstellen",
+    "note": "<code>auth.uid()</code> gibt in diesem Projekt die Nutzer-ID als <strong>Text</strong> zurück (es wurde angelegt, bevor neue Projekte die uuid-Version erhielten), daher braucht eine uuid-Spalte einen Cast (<code>{cast}</code> oder <code>{defaultCast}</code>). Sie können stattdessen uuid zurückgeben lassen, wie bei Supabase, solange nichts sie nutzt.",
+    "blocked": "Nicht umgestellt: Diese nutzen <code>auth.uid()</code> noch als Text. Ändern oder löschen Sie sie zuerst:",
+    "done": "auth.uid() gibt jetzt uuid zurück"
+  },
+  "noUidHelper": "Diese Datenbank hat keine <code>auth.uid()</code>-Hilfsfunktion; Vorlagen lesen den angemeldeten Nutzer direkt mit <code>{call}</code>.",
+  "disable": {
+    "title": "Row-Level Security für \"{table}\" deaktivieren",
+    "description": "Jede Zeile in \"{table}\" wird für jeden Schlüssel, den die Tabellen-Grants zulassen, lesbar und beschreibbar. Der Service-Schlüssel ist in keinem Fall betroffen.",
+    "confirm": "Deaktivieren"
+  },
+  "enable": {
+    "title": "Row-Level Security für \"{table}\" aktivieren",
+    "confirm": "Aktivieren"
+  },
+  "force": {
+    "title": "Row-Level Security für \"{table}\" erzwingen",
+    "description": "Richtlinien gelten dann auch für den Tabelleneigentümer. Das Datenraster im Dashboard liest weiterhin jede Zeile, aber Schreibvorgänge aus dem SQL-Editor und über direkte Verbindungen werden ebenfalls gefiltert.",
+    "confirm": "Erzwingen"
+  },
+  "drop": {
+    "title": "Richtlinie löschen",
+    "description": "Richtlinie \"{policy}\" auf \"{table}\" löschen?",
+    "confirm": "Löschen"
+  },
+  "loadFailed": "Richtlinien konnten nicht geladen werden.",
+  "tryAgain": "Erneut versuchen",
+  "intro": "Row-Level Security legt fest, welche Zeilen jede Anfrage lesen oder schreiben darf. Schalten Sie sie pro Tabelle ein und fügen Sie dann Richtlinien für die Rollen <code>anon</code> und <code>authenticated</code> hinzu; eine Anfrage ohne passende Richtlinie sieht nichts. Eine Richtlinie ersetzt nicht das Tabellenrecht: Die Rolle braucht auch ein GRANT auf der Tabelle. Der Service-Schlüssel umgeht Richtlinien immer.",
+  "reload": "Neu laden",
+  "exposed": {
+    "heading": "{count, plural, one {# Tabelle ist für Ihren öffentlichen Schlüssel oder jeden angemeldeten Nutzer offen: {names}.} other {# Tabellen sind für Ihren öffentlichen Schlüssel oder jeden angemeldeten Nutzer offen: {names}.}}",
+    "help": "Ohne Row-Level Security gelten die Tabellen-Grants für jede Zeile. Schalten Sie Row-Level Security ein und fügen Sie Richtlinien hinzu oder entziehen Sie die Grants, sofern die Daten nicht öffentlich sein sollen."
+  },
+  "noTables": "Noch keine Tabellen im Schema public.",
+  "badge": {
+    "forced": "RLS erzwungen",
+    "on": "RLS an",
+    "off": "RLS aus"
+  },
+  "policyCount": "{count, plural, one {# Richtlinie} other {# Richtlinien}}",
+  "security": "Row-Level Security",
+  "securityOn": "Row-Level Security für {table}",
+  "stopForcing": "Nicht mehr erzwingen",
+  "forceForOwner": "Für Eigentümer erzwingen",
+  "newPolicy": "Neue Richtlinie",
+  "noPoliciesOn": "Keine Richtlinien: Anfragen mit dem öffentlichen Schlüssel oder einem Nutzer-Token sehen keine Zeilen.",
+  "noPoliciesOff": "Keine Richtlinien. Sie greifen, sobald Row-Level Security eingeschaltet ist.",
+  "columns": {
+    "name": "Name",
+    "command": "Befehl",
+    "roles": "Rollen",
+    "kind": "Art",
+    "actions": "Aktionen"
+  },
+  "missingGrant": "Grant fehlt",
+  "bypasses": "Umgeht Row-Level Security",
+  "permissive": "Permissiv",
+  "restrictive": "Restriktiv",
+  "editPolicy": "Richtlinie bearbeiten",
+  "dropPolicy": "Richtlinie löschen",
+  "dialog": {
+    "newTitle": "Neue Richtlinie auf {table}",
+    "editTitle": "Richtlinie \"{policy}\" auf {table} bearbeiten",
+    "editDescription": "Beim Speichern wird die bestehende Richtlinie gelöscht und die neue Definition in einer Transaktion angelegt.",
+    "newDescription": "Eine Richtlinie erlaubt den gewählten Rollen, auf die Zeilen zuzugreifen, die ihr Ausdruck akzeptiert.",
+    "template": "Mit einer Vorlage beginnen (optional)",
+    "templateAria": "Richtlinienvorlage",
+    "byHand": "Ausdrücke von Hand schreiben",
+    "ownerColumn": "Eigentümerspalte (enthält die Nutzer-ID)",
+    "emailColumn": "E-Mail-Spalte",
+    "columnAria": "Spalte der Richtlinie",
+    "noColumns": "Keine Spalten gefunden",
+    "chooseColumn": "Spalte wählen",
+    "name": "Name",
+    "command": "Befehl",
+    "commandAria": "Befehl der Richtlinie",
+    "roles": "Gilt für Rollen",
+    "kind": "Art",
+    "permissiveHint": "Permissiv: Zeilen kommen durch, wenn irgendeine permissive Richtlinie sie akzeptiert",
+    "restrictiveHint": "Restriktiv: Zeilen müssen auch diese erfüllen",
+    "using": "USING: welche vorhandenen Zeilen sichtbar sind oder geändert werden dürfen",
+    "usingUnused": "Wird von INSERT-Richtlinien nicht verwendet",
+    "withCheck": "WITH CHECK: welche neuen oder geänderten Zeilen akzeptiert werden",
+    "withCheckUnused": "Wird von {command}-Richtlinien nicht verwendet",
+    "withCheckOptional": "Optional: standardmäßig der USING-Ausdruck",
+    "sql": "SQL, das ausgeführt wird",
+    "previewHint": "Geben Sie einen Namen ein, um die Anweisung in der Vorschau zu sehen.",
+    "cancel": "Abbrechen",
+    "checkTitle": "Die Anweisung in einer Transaktion ausführen, die zurückgerollt wird, damit Postgres sie prüft",
+    "check": "Gegen Datenbank prüfen",
+    "save": "Änderungen speichern",
+    "create": "Richtlinie erstellen"
+  },
+  "done": {
+    "enabled": "Row-Level Security ist für {table} aktiv",
+    "disabled": "Row-Level Security ist für {table} ausgeschaltet",
+    "forced": "Die Richtlinien von {table} gelten jetzt auch für den Eigentümer",
+    "unforced": "Die Richtlinien von {table} gelten nicht mehr für den Eigentümer",
+    "dropped": "Richtlinie „{policy}“ gelöscht",
+    "created": "Richtlinie „{policy}“ erstellt",
+    "updated": "Richtlinie „{policy}“ aktualisiert",
+    "checked": "Die Richtlinie ist gültig. Es wurde nichts gespeichert."
+  }
+}

@@ -147,7 +147,7 @@
   "guides": {
     "meta": {
       "title": "basefyio rehberleri",
-      "description": "Backend seçme ve işletme rehberleri: self-hosting, projeye özel veritabanı, kurtarma, Realtime, yapay zekâ araması, güvenlik, Supabase'den taşıma.",
+      "description": "Backend seçme ve işletme rehberleri: self-hosting, projeye özel veritabanı, kurtarma, gerçek zamanlı veri, yapay zekâ araması, güvenlik, Supabase'den taşıma.",
       "name": "basefyio rehberleri"
     },
     "windowTitle": "SQL editörü · örnek proje",

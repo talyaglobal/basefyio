@@ -1,0 +1,350 @@
+{
+  "badge.noPlan": [
+    "fc61c3d56ff3",
+    "a391591f966f"
+  ],
+  "badge.perMonth": [
+    "d51fe7d6531d",
+    "460b0ac5cc7e"
+  ],
+  "columns.apiRequests": [
+    "f5f5f0a2555c",
+    "c18bcaf53350"
+  ],
+  "columns.compute": [
+    "cedc516df056",
+    "cedc516df056"
+  ],
+  "columns.costMonth": [
+    "a5a7003f8f46",
+    "561146df9d8b"
+  ],
+  "columns.costSoFar": [
+    "21fc825a7b2f",
+    "89c634ff1acf"
+  ],
+  "columns.database": [
+    "fa7fe67124e9",
+    "fa7fe67124e9"
+  ],
+  "columns.egress": [
+    "66a3afae1562",
+    "66a3afae1562"
+  ],
+  "columns.files": [
+    "abc7e9892806",
+    "50009ce1da4d"
+  ],
+  "columns.margin": [
+    "2bf63d817630",
+    "2bf63d817630"
+  ],
+  "columns.name": [
+    "62af7f8e7e6d",
+    "85236743a1a9"
+  ],
+  "columns.pricedMonth": [
+    "7151fd94ab2f",
+    "5ab20e0b899a"
+  ],
+  "rates.addItem": [
+    "d1a0b329a72b",
+    "478650659f6b"
+  ],
+  "rates.addRule": [
+    "a27cff51a2e0",
+    "5bf9ec50299c"
+  ],
+  "rates.addTier": [
+    "98167f67ad7f",
+    "21d748fe4af8"
+  ],
+  "rates.apiRequests": [
+    "e8ff305fba14",
+    "e1d0e2395f23"
+  ],
+  "rates.apiRequestsHint": [
+    "7dc2bb344eab",
+    "4ef73a09006e"
+  ],
+  "rates.cancel": [
+    "19766ed6ccb2",
+    "5f52f732645a"
+  ],
+  "rates.computeTiers": [
+    "b2959a4e163c",
+    "2be8eea273f3"
+  ],
+  "rates.databaseUnder": [
+    "b05edfa57f43",
+    "98aefc2e36cc"
+  ],
+  "rates.disk": [
+    "c3232c92720c",
+    "23ccbb240af9"
+  ],
+  "rates.egress": [
+    "05a056bf1710",
+    "05a056bf1710"
+  ],
+  "rates.host": [
+    "4a823118b9ba",
+    "4a823118b9ba"
+  ],
+  "rates.hostHint": [
+    "3ae1610b0e45",
+    "6f61e73d1f0b"
+  ],
+  "rates.item": [
+    "652bcc3a4784",
+    "652bcc3a4784"
+  ],
+  "rates.label": [
+    "0e66373f45dc",
+    "0e66373f45dc"
+  ],
+  "rates.markup": [
+    "1749528c5ee5",
+    "1749528c5ee5"
+  ],
+  "rates.markupHint": [
+    "234441fdba32",
+    "45c9e325be73"
+  ],
+  "rates.memory": [
+    "94b205cadab5",
+    "694c37627a6a"
+  ],
+  "rates.monthlyCost": [
+    "479887a886dd",
+    "a9a3da088932"
+  ],
+  "rates.name": [
+    "dcd1d5223f73",
+    "f69695e0983b"
+  ],
+  "rates.otherCosts": [
+    "ca9b512d46e2",
+    "0e5239f411f8"
+  ],
+  "rates.otherCostsHint": [
+    "d2b550263e13",
+    "80367a5f14dd"
+  ],
+  "rates.remove": [
+    "c3812fc4acb8",
+    "10725a56892e"
+  ],
+  "rates.save": [
+    "4b63c8d6c82c",
+    "df34537054e6"
+  ],
+  "rates.saveFailed": [
+    "a1e47ebfb519",
+    "e9fc85ed0beb"
+  ],
+  "rates.saved": [
+    "beff7e074a4c",
+    "8b731bc3601a"
+  ],
+  "rates.saving": [
+    "23e39291d613",
+    "efd09da59d52"
+  ],
+  "rates.sharedSizing": [
+    "3e5f3afe5934",
+    "bfba99379fa5"
+  ],
+  "rates.sharedSizingHint": [
+    "d3ca44bdeeec",
+    "068781aea329"
+  ],
+  "rates.tier": [
+    "cb9e8664edea",
+    "cb9e8664edea"
+  ],
+  "rates.unitRates": [
+    "5af89b09669b",
+    "e1e15723ada0"
+  ],
+  "rates.volume": [
+    "2a7f0f0b654e",
+    "2a7f0f0b654e"
+  ],
+  "rates.volumeHint": [
+    "1428c723fb8e",
+    "53d946fd6290"
+  ],
+  "summary.actualBill": [
+    "772d4c363e45",
+    "8d7a4c4f0c5b"
+  ],
+  "summary.actualBillHint": [
+    "dce9ef819250",
+    "f8c14fdce389"
+  ],
+  "summary.costed": [
+    "b7f4e590a1e6",
+    "ea917fb0385f"
+  ],
+  "summary.costedHint": [
+    "82c6d55981d9",
+    "7c8e971da2bb"
+  ],
+  "summary.internal": [
+    "41aaf7c4d14c",
+    "61aa7d121c37"
+  ],
+  "summary.internalWithSubscriptions": [
+    "d7308cc02950",
+    "8d38eb81b2be"
+  ],
+  "summary.marginAllocated": [
+    "7d05f1fd5a50",
+    "7e6521a0781c"
+  ],
+  "summary.marginAllocatedHint": [
+    "71f61d75a3e0",
+    "19fd5516a036"
+  ],
+  "summary.marginBill": [
+    "e5f8994bb227",
+    "355f927d85d2"
+  ],
+  "summary.marginBillHint": [
+    "6a606a346841",
+    "bc695a4a9e4b"
+  ],
+  "summary.mrr": [
+    "25f7587108ad",
+    "5621fc60af41"
+  ],
+  "summary.mrrHint": [
+    "22055ea9ffce",
+    "be2f61c8c29f"
+  ],
+  "summary.mrrPastDueHint": [
+    "1495c5093b88",
+    "83e01a0f9344"
+  ],
+  "summary.mrrPastDueRevenueHint": [
+    "d381a3ae28d2",
+    "9497cc0dd649"
+  ],
+  "summary.priced": [
+    "d823460471e9",
+    "bf40dc9c9b46"
+  ],
+  "summary.pricedHint": [
+    "a35521ecfca2",
+    "5f7860f3e048"
+  ],
+  "summary.share": [
+    "29560b9546cf",
+    "91baf80d9dd1"
+  ],
+  "summary.shareHint": [
+    "b1b95d97b17c",
+    "646b9677067a"
+  ],
+  "summary.shareScaledHint": [
+    "14a345a75336",
+    "de9520293372"
+  ],
+  "tab.allPlans": [
+    "55e91685e997",
+    "3d7f4599f3cd"
+  ],
+  "tab.closeRates": [
+    "9f650f3b6a8b",
+    "32cbce1ac5fd"
+  ],
+  "tab.collapseAll": [
+    "25f7b3721119",
+    "949ff6c7f3e7"
+  ],
+  "tab.computeNote": [
+    "9f6e0a5d8981",
+    "7e37db30680d"
+  ],
+  "tab.description": [
+    "0dfd829a7d07",
+    "6d90c825ebef"
+  ],
+  "tab.editRates": [
+    "a536f4871f6f",
+    "9d0bbd5e46c5"
+  ],
+  "tab.expandAll": [
+    "a3e586be3eff",
+    "d94cd7d3c64a"
+  ],
+  "tab.filterByPlan": [
+    "cc2451eff4a3",
+    "a4abd58387f0"
+  ],
+  "tab.loadFailed": [
+    "65b18195e619",
+    "67d2f430ff6f"
+  ],
+  "tab.loading": [
+    "ba3bbbe10d8b",
+    "75a88af6d9fb"
+  ],
+  "tab.noMatchFilter": [
+    "dfbda8688366",
+    "46d34f9dcc79"
+  ],
+  "tab.noMatchQuery": [
+    "52836f6e5432",
+    "5018e320dbec"
+  ],
+  "tab.noPlan": [
+    "6f9d6876e511",
+    "e7fd1e8b3b59"
+  ],
+  "tab.period": [
+    "12acac439e16",
+    "ffe5be504cfb"
+  ],
+  "tab.refreshFailed": [
+    "8fa7e6d90bef",
+    "53ddd0574034"
+  ],
+  "tab.remeasure": [
+    "7d5a1ffc839e",
+    "a28d578d2682"
+  ],
+  "tab.remeasured": [
+    "ad4bc5fc8c11",
+    "f7eebc87d311"
+  ],
+  "tab.search": [
+    "652db7db7d41",
+    "ffd1445c5df3"
+  ],
+  "tab.storagePending": [
+    "fbea170b9a12",
+    "8770c7807f44"
+  ],
+  "tab.teamCount": [
+    "6ba6cb61e31f",
+    "38a7fa6fb882"
+  ],
+  "tab.title": [
+    "4d518d259ed3",
+    "cafca3420ea9"
+  ],
+  "team.hideProjects": [
+    "355df8e6f4ca",
+    "0c4cbf267fab"
+  ],
+  "team.projects": [
+    "545fa88a7061",
+    "dc00d647391c"
+  ],
+  "team.showProjects": [
+    "9c6ab83b3380",
+    "0a491567c7ad"
+  ]
+}

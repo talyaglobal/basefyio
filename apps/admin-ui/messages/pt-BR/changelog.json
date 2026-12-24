@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Changelog",
+    "description": "Últimas atualizações, novos recursos e melhorias do basefyio. Acompanhe o que lançamos."
+  },
+  "list": {
+    "title": "Changelog",
+    "description": "Últimas atualizações, novos recursos e melhorias do basefyio.",
+    "empty": "Ainda não há entradas.",
+    "readMore": "Leia mais →"
+  },
+  "kind": {
+    "feature": "Novo recurso",
+    "bugfix": "Correção de bug",
+    "improvement": "Melhoria",
+    "breaking": "Mudança incompatível"
+  },
+  "article": {
+    "allUpdates": "Todas as atualizações",
+    "nav": "Notas da versão",
+    "older": "Anterior",
+    "newer": "Mais recente"
+  }
+}

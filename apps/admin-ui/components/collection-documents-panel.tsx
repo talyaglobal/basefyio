@@ -1,18 +1,21 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { pastedDocument } from '@/lib/json-paste';
 import { lastFilledPage, latestRequest } from '@/lib/latest-request';
 import { deleteEach } from '@/lib/bulk-delete';
 import { useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
-import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
+import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type { DocumentRecord, DocumentListResult } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn, countOf, formatCount } from '@/lib/utils';
+import { cn, formatCount } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -50,6 +53,8 @@ function InsertDocumentDialog({
   collectionName: string;
   onInserted: () => void;
 }) {
+  const t = useTranslations('documents');
+  const tErrors = useTranslations('errors');
   const [json, setJson] = useState('{\n  \n}');
   const [saving, setSaving] = useState(false);
 
@@ -63,24 +68,24 @@ function InsertDocumentDialog({
     try {
       parsed = JSON.parse(json);
     } catch {
-      toast.error('This is not valid JSON. A document looks like {"name": "Ada"}; text needs quotes inside it.');
+      toast.error(t('collection.notJson', { example: '{"name": "Ada"}' }));
       return;
     }
     const isObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
     if (!(isObject(parsed) || (Array.isArray(parsed) && parsed.length > 0 && parsed.every(isObject)))) {
-      toast.error('A document must be a JSON object, e.g. {"name": "Ada"}, or an array of objects.');
+      toast.error(t('collection.notObject', { example: '{"name": "Ada"}' }));
       return;
     }
     setSaving(true);
     try {
       await api.projects.insertDocument(projectId, collectionName, parsed);
       const count = Array.isArray(parsed) ? parsed.length : 1;
-      toast.success(`${count} document(s) inserted`);
+      toast.success(t('collection.inserted', { count, shown: String(count) }));
       setJson('{\n  \n}');
       onOpenChange(false);
       onInserted();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -90,9 +95,9 @@ function InsertDocumentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Insert Document</DialogTitle>
+          <DialogTitle>{t('common.insertDocument')}</DialogTitle>
           <DialogDescription>
-            Paste a JSON object or an array of objects to insert into <strong>{collectionName}</strong>.
+            {t.rich('collection.insertDescription', { name: collectionName, strong: (chunks) => <strong>{chunks}</strong> })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -111,10 +116,10 @@ function InsertDocumentDialog({
           />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? 'Inserting...' : 'Insert'}
+              {saving ? t('common.inserting') : t('common.insert')}
             </Button>
           </DialogFooter>
         </form>
@@ -140,6 +145,8 @@ function EditDocumentDialog({
   doc: DocumentRecord | null;
   onSaved: () => void;
 }) {
+  const t = useTranslations('documents');
+  const tErrors = useTranslations('errors');
   const [json, setJson] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -158,17 +165,17 @@ function EditDocumentDialog({
     try {
       parsed = JSON.parse(json);
     } catch {
-      toast.error('Invalid JSON');
+      toast.error(t('common.invalidJson'));
       return;
     }
     setSaving(true);
     try {
       await api.projects.replaceDocument(projectId, collectionName, doc.id, parsed);
-      toast.success('Document saved');
+      toast.success(t('common.documentSaved'));
       onOpenChange(false);
       onSaved();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -178,9 +185,9 @@ function EditDocumentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Edit Document</DialogTitle>
+          <DialogTitle>{t('common.editDocument')}</DialogTitle>
           <DialogDescription>
-            Editing document <code className="text-xs bg-muted px-1 rounded">{doc?.id}</code>
+            {t.rich('collection.editing', { id: doc?.id ?? '', code: (chunks) => <code className="text-xs bg-muted px-1 rounded">{chunks}</code> })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -199,10 +206,10 @@ function EditDocumentDialog({
           />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? 'Saving...' : 'Save'}
+              {saving ? t('common.saving') : t('common.save')}
             </Button>
           </DialogFooter>
         </form>
@@ -223,6 +230,11 @@ export function CollectionDocumentsPanel({
   /** Called with the unfiltered document count so the sidebar badge stays current. */
   onTotalChange?: (total: number) => void;
 }) {
+  const t = useTranslations('documents');
+  const tErrors = useTranslations('errors');
+  // The translators change with the language; documents must not load again for that.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [docs, setDocs] = useState<DocumentListResult | null>(null);
   const [dataLoading, setDataLoading] = useState(true);
   const [page, setPage] = useState(0); // offset-based
@@ -267,22 +279,7 @@ export function CollectionDocumentsPanel({
   // Collection document writes append project activity, which broadcasts on
   // the project channel — refetch so every open tab reflects changes
   // without a manual refresh. Lightly debounced to coalesce bursts.
-  useEffect(() => {
-    let refetchTimer: ReturnType<typeof setTimeout> | null = null;
-    const unsubscribe = subscribebasefyioRealtime(`project:${projectId}`, (event) => {
-      const kind = (event.payload as { kind?: string } | undefined)?.kind ?? '';
-      if (!kind.startsWith('collection.')) return;
-      if (refetchTimer) clearTimeout(refetchTimer);
-      refetchTimer = setTimeout(() => {
-        void loadDocuments();
-      }, 250);
-    });
-    return () => {
-      if (refetchTimer) clearTimeout(refetchTimer);
-      unsubscribe?.();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, collectionName, page, appliedFilter]);
+  useLiveProjectRefresh(projectId, ['collection.'], loadDocuments, 250);
 
   const requests = useRef(latestRequest()).current;
   const shownKey = `${projectId}/${collectionName}`;
@@ -303,7 +300,7 @@ export function CollectionDocumentsPanel({
           // treat as text search across data field
           // simple containment search not possible without knowing fields
           // Just try as raw JSON filter
-          toast.error('Filter must be valid JSON, e.g. {"status": "active"}');
+          toast.error(text.current.t('collection.filterNotJson', { example: '{"status": "active"}' }));
           setDocs(null);
           setDataLoading(false);
           return;
@@ -330,7 +327,7 @@ export function CollectionDocumentsPanel({
       // A refused filter must not leave the previous (unfiltered) list on screen,
       // which reads as "the filter matched everything" (#317).
       if (appliedFilter) setDocs(null);
-      toast.error(err.message);
+      toast.error(errorText(err, text.current.tErrors));
     } finally {
       if (newest()) setDataLoading(false);
     }
@@ -339,30 +336,31 @@ export function CollectionDocumentsPanel({
   async function handleDeleteDoc(docId: string) {
     // A collection document is gone for good: ask first, like a SQL row delete (#175).
     const ok = await confirmDialog({
-      title: 'Delete document?',
-      description: `Document ${docId} in "${collectionName}" will be deleted permanently.`,
-      confirmText: 'Delete',
+      title: t('common.deleteDocumentTitle'),
+      description: t('collection.deleteDescription', { id: docId, name: collectionName }),
+      confirmText: t('common.delete'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.projects.deleteDocument(projectId, collectionName, docId);
-      toast.success('Document deleted');
+      toast.success(t('common.documentDeleted'));
       loadDocuments();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   async function handleBulkDelete() {
     if (selectedDocs.size === 0) return;
-    if (!(await confirmDialog({ title: 'Delete documents', description: `Delete ${selectedDocs.size} selected document(s)?`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('collection.bulkTitle'), description: t('collection.bulkConfirm', { count: selectedDocs.size, shown: String(selectedDocs.size) }), destructive: true }))) return;
     // One by one: the bulk endpoint filters by data, not by id.
     const { deleted, failed, reason } = await deleteEach([...selectedDocs], (docId) =>
       api.projects.deleteDocument(projectId, collectionName, docId),
     );
-    if (failed > 0) toast.error(`${failed} document(s) could not be deleted${deleted > 0 ? `, ${deleted} deleted` : ''}. ${reason ?? ''}`);
-    else toast.success(`${deleted} document(s) deleted`);
+    const refused = { count: failed, shown: String(failed), reason: errorText(reason, tErrors) };
+    if (failed > 0) toast.error(deleted > 0 ? t('collection.bulkPartly', { ...refused, deleted: String(deleted) }) : t('collection.bulkFailed', refused));
+    else toast.success(t('collection.bulkDeleted', { count: deleted, shown: String(deleted) }));
     setSelectedDocs(new Set());
     void loadDocuments();
   }
@@ -405,7 +403,7 @@ export function CollectionDocumentsPanel({
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="h-8 pl-8 text-xs font-mono"
-            placeholder='Filter JSON, e.g. {"status":"active"}'
+            placeholder={t('common.filterPlaceholder', { example: '{"status":"active"}' })}
             value={filterText}
             onChange={(e) => {
               setFilterText(e.target.value);
@@ -416,16 +414,16 @@ export function CollectionDocumentsPanel({
 
         {selectedDocs.size > 0 && (
           <Button variant="destructive" size="sm" className="h-8 text-xs" onClick={handleBulkDelete}>
-            <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete ({selectedDocs.size})
+            <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('collection.deleteSelected', { count: String(selectedDocs.size) })}
           </Button>
         )}
 
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={loadDocuments} title="Refresh">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={loadDocuments} title={t('common.refresh')}>
           <RefreshCw className={cn('h-3.5 w-3.5', dataLoading && 'animate-spin')} />
         </Button>
 
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setInsertOpen(true)}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Insert
+          <Plus className="mr-1 h-3.5 w-3.5" /> {t('common.insert')}
         </Button>
         <DocumentsTransfer
           name={collectionName}
@@ -444,13 +442,13 @@ export function CollectionDocumentsPanel({
       {/* Header */}
       <div className="flex items-center justify-between border-b bg-muted/20 px-4 py-1.5">
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span>{countOf(docs?.total ?? 0, 'document')}</span>
+          <span>{t('collection.total', { count: docs?.total ?? 0 })}</span>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>
-            Page {currentPage} of {totalPages}
+            {t('common.pageOf', { page: String(currentPage), pages: String(totalPages) })}
           </span>
-          <Button aria-label="Previous page"
+          <Button aria-label={t('common.previousPage')}
             variant="ghost"
             size="icon"
             className="h-6 w-6"
@@ -459,7 +457,7 @@ export function CollectionDocumentsPanel({
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
-          <Button aria-label="Next page"
+          <Button aria-label={t('common.nextPage')}
             variant="ghost"
             size="icon"
             className="h-6 w-6"
@@ -481,11 +479,11 @@ export function CollectionDocumentsPanel({
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
             <Layers className="h-8 w-8" />
             <p className="text-sm">
-              {appliedFilter ? 'No documents match this filter.' : 'This collection is empty.'}
+              {appliedFilter ? t('common.noMatch') : t('collection.empty')}
             </p>
             {!appliedFilter && (
               <Button variant="outline" size="sm" onClick={() => setInsertOpen(true)}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Insert Document
+                <Plus className="mr-1 h-3.5 w-3.5" /> {t('common.insertDocument')}
               </Button>
             )}
           </div>
@@ -499,7 +497,7 @@ export function CollectionDocumentsPanel({
                 checked={docs.data.length > 0 && selectedDocs.size === docs.data.length}
                 onChange={toggleSelectAll}
               />
-              <span className="text-xs text-muted-foreground">Select all</span>
+              <span className="text-xs text-muted-foreground">{t('collection.selectAll')}</span>
             </div>
 
             {docs.data.map((doc) => {
@@ -548,11 +546,8 @@ export function CollectionDocumentsPanel({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        title="Copy ID"
-                        onClick={() => {
-                          navigator.clipboard.writeText(doc.id);
-                          toast.success('ID copied');
-                        }}
+                        title={t('common.copyId')}
+                        onClick={() => void copyText(doc.id, t('common.idCopied'))}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
@@ -560,7 +555,7 @@ export function CollectionDocumentsPanel({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        title="Edit"
+                        title={t('common.edit')}
                         onClick={() => {
                           setEditDoc(doc);
                           setEditOpen(true);
@@ -572,7 +567,7 @@ export function CollectionDocumentsPanel({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-destructive"
-                        title="Delete"
+                        title={t('common.delete')}
                         onClick={() => handleDeleteDoc(doc.id)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

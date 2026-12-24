@@ -1,0 +1,130 @@
+{
+  "title": "概览",
+  "description": "{days, plural, other {自然月 {month} · 剩余 {days} 天 · 更新于 {updated}}}",
+  "refresh": "刷新",
+  "loadFailed": "无法加载概览",
+  "stats": {
+    "mrr": {
+      "label": "合同 MRR",
+      "hint": "仅客户组织 · 套餐标价，非实收 · {teams, plural, other {{teams} 个组织中 {paying} 个付费（付费套餐上状态为 ACTIVE、TRIALING 或 PAST_DUE）}}",
+      "pastDue": "{count, plural, other {{count} 个逾期}}",
+      "pastDueWithAmount": "{count, plural, other {{count} 个逾期，其中金额 {amount}}}",
+      "billedNote": "实际开单金额见支付服务商"
+    },
+    "bill": {
+      "label": "基础设施账单",
+      "hint": "本月项目分摊 {amount}（各自份额，合计不超过账单）"
+    },
+    "margin": {
+      "label": "相对账单的利润",
+      "hint": "合同 MRR（标价）减去每月基础设施账单"
+    },
+    "priced": {
+      "label": "按价计量的用量",
+      "hint": "按 {markup} 倍加价计算的用量价值（预测）"
+    },
+    "users": {
+      "label": "用户",
+      "hint": "全部注册用户 · 30 天内新增 {recent} · 最近 30 天内登录 {active}"
+    },
+    "projects": {
+      "label": "运行中项目",
+      "hint": "仅实际项目，不含预览 · {deactivated} 已停用 · {deleted} 在回收站 · {gone} 已永久删除"
+    },
+    "databases": {
+      "label": "数据库",
+      "hint": "ACTIVE 和 PAUSED 项目 · 本自然月 {requests} 次 API 请求（同一批项目）"
+    },
+    "storage": {
+      "label": "文件存储",
+      "hint": "{bucketCount, plural, other {全部 {buckets} 个存储桶：}} 运行中和已停用项目 {live}，已删除项目 {deleted}，备份 {backups}，平台 {platform}，无归属 {orphan} · 出站流量 {egress}"
+    }
+  },
+  "internalLine": "内部（不计入 KPI）：{teams, plural, other {{teams} 个组织}} · {projects, plural, other {{projects} 个项目}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {{subscriptions} 个付费订阅}}} other {}}。以上金额、组织、项目、数据库和用量数字仅涵盖客户组织。",
+  "growth": {
+    "title": "增长",
+    "description": "每月新增用户和新增项目",
+    "newUsers": "新增用户",
+    "newProjects": "新增项目"
+  },
+  "fileStorage": {
+    "title": "文件存储去向",
+    "measured": "全部存储桶，测量于 {when}",
+    "notMeasured": "尚未测量",
+    "bucketsLink": "存储桶",
+    "categories": {
+      "project": "运行中和已停用的项目",
+      "deleted_project": "已删除的项目",
+      "backups": "备份和 WAL 归档",
+      "platform": "平台存储桶",
+      "orphan": "无归属项目"
+    },
+    "reclaimable": "有 {size} 位于已删除项目的存储桶或无项目归属的存储桶中，很可能可以回收。已停用项目、平台存储桶和备份未计入。",
+    "empty": "存储桶清单会在下一次存储扫描后生成。可在“存储”页面发起扫描。"
+  },
+  "top": {
+    "costTitle": "成本最高的项目",
+    "costDescription": "我方原始成本，预测至月末",
+    "sizeTitle": "最大的项目",
+    "sizeDescription": "数据库加文件存储",
+    "ourCost": "我方成本",
+    "priced": "按价计",
+    "total": "合计",
+    "database": "数据库",
+    "project": "项目",
+    "empty": "还没有可计费的项目。"
+  },
+  "plans": {
+    "title": "套餐分布",
+    "description": "点击套餐查看其组织",
+    "plan": "套餐",
+    "price": "价格",
+    "teams": "组织",
+    "paying": "付费",
+    "revenue": "月收入"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, other {{count} 个组织}}",
+    "description": "{paying, plural, other {每月 {price} · {paying} 个付费 · 其项目本月让我们花费 {cost}（预测）}}",
+    "team": "组织",
+    "owner": "所有者",
+    "status": "状态",
+    "projects": "项目",
+    "members": "成员",
+    "footprint": "占用空间",
+    "ourCost": "我方成本",
+    "since": "加入套餐时间",
+    "renews": "续订日期",
+    "showProjects": "显示该组织的项目",
+    "lapsedHint": "计费周期已结束且未续订",
+    "lapsed": "{date} 已失效"
+  },
+  "disk": {
+    "title": "服务器磁盘",
+    "overLine": "超过告警线",
+    "filling": "即将占满",
+    "measuredLive": "从主机实时测量",
+    "guard": "实时测量 · 守护任务{schedule}清理构建缓存和旧镜像，并在 {percent}% 时告警",
+    "guardWithBreakdown": "实时测量 · 守护任务{schedule}清理构建缓存和旧镜像，并在 {percent}% 时告警 · 明细更新于 {when}",
+    "alertAt": "告警线 {percent}%",
+    "used": "已用 {used}，共 {total}",
+    "free": "剩余 {size}",
+    "notMeasured": "未测量",
+    "refresh": "刷新",
+    "reading": "正在读取文件系统…",
+    "readFailed": "无法读取磁盘用量",
+    "fills": "数据卷占用构成",
+    "loading": "加载中…",
+    "pending": "正在测量数据卷占用…首次需要几秒钟。",
+    "other": {
+      "label": "其他",
+      "hintDocker": "{volumes, plural, other {{volumes} 个 Docker 卷}}未单独测量（{dedicated, plural, other {{dedicated} 个专用数据库卷}}）、MongoDB、Redis、Postgres WAL、日志",
+      "hint": "卷、WAL、日志"
+    },
+    "objectStorageS3": "对象存储（兼容 S3 的存储，不在此卷上） · {size}",
+    "objectStorageMinio": "对象存储（MinIO，不在此卷上） · {size}",
+    "unreadable": "无法读取：{items}。",
+    "unreadableNoDocker": "此部署未测量（没有 Docker 主机）：{items}。",
+    "everyHours": "{hours, plural, other {每 # 小时}}"
+  }
+}

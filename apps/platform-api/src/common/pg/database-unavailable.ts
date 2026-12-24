@@ -1,4 +1,5 @@
 import { BadRequestException, HttpException, ServiceUnavailableException } from '@nestjs/common';
+import { coded } from '../errors/coded';
 
 /** Postgres: shutting down, starting up, out of connections. Prisma: not reachable, timed out, closed, pool full. */
 const DOWN = new Set(['57P01', '57P02', '57P03', '53300', 'P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
@@ -25,11 +26,16 @@ export const databaseUnavailable = (write = false) =>
     message: write
       ? 'The connection to the database was lost. Check whether the change was saved before you send it again.'
       : 'The database cannot be reached right now. Please try again shortly.',
-    ...(write ? {} : { details: { retryAfterSeconds: 5 } }),
+    details: write ? { access: 'write' } : { access: 'read', retryAfterSeconds: 5 },
   });
+
+/** `Failed to create table "x"` as a word a sentence can be chosen by: `failed_to_create_table`. */
+const actionOf = (what: string) => what.replace(/\s*".*"/, '').trim().toLowerCase().replace(/\W+/g, '_');
 
 /** The answer to a failed database call: 503 when the database is away, else 400 with what it said about the request. */
 export function databaseCallFailed(what: string, err: any, write = false): HttpException {
   if (err instanceof HttpException) return err;
-  return isDatabaseUnavailable(err, true) ? databaseUnavailable(write) : new BadRequestException(`${what}: ${err?.message ?? err}`);
+  // Only a table that is being created is named in the text.
+  const table = /"(.*)"/.exec(what)?.[1];
+  return isDatabaseUnavailable(err, true) ? databaseUnavailable(write) : new BadRequestException(coded('DATABASE_CALL_FAILED', `${what}: ${err?.message ?? err}`, { action: actionOf(what), reason: String(err?.message ?? err), named: table === undefined ? 'no' : 'yes', ...(table === undefined ? {} : { table }) }));
 }

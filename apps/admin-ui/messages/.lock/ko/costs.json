@@ -1,0 +1,182 @@
+{
+  "apiRequests": [
+    "746fd95d29f2",
+    "26244be57132"
+  ],
+  "columns.project": [
+    "985959785319",
+    "f05481bea1dd"
+  ],
+  "columns.projected": [
+    "e394afaf0504",
+    "d558732dc8ee"
+  ],
+  "columns.soFar": [
+    "9f3ed608e14b",
+    "659c617eeec4"
+  ],
+  "compute": [
+    "cedc516df056",
+    "1c38e0b37f28"
+  ],
+  "currentPlan": [
+    "97b0560280ed",
+    "72d2bae2a744"
+  ],
+  "daysLeft": [
+    "3713705258ed",
+    "d7e638dd5f93"
+  ],
+  "egress": [
+    "66a3afae1562",
+    "d5f7c72b491e"
+  ],
+  "footnote": [
+    "2cf033c497b4",
+    "ab201cc50582"
+  ],
+  "hideRates": [
+    "fad9a2fdf6a6",
+    "1aa0ad671794"
+  ],
+  "inactive": [
+    "15dfc39d8f26",
+    "fde47ae6e9e2"
+  ],
+  "intro": [
+    "bbd64f81939b",
+    "ad5728ca8fe2"
+  ],
+  "noProjects": [
+    "051d362b2151",
+    "5c91e24d7951"
+  ],
+  "otherUsage": [
+    "7c79c1c1107e",
+    "7070c7f539d0"
+  ],
+  "planNote": [
+    "370128f70cf7",
+    "b2cf37ce3c88"
+  ],
+  "rate.gb": [
+    "9165d72f39ef",
+    "9165d72f39ef"
+  ],
+  "rate.gbMonth": [
+    "e301aea7db89",
+    "64ff5a33f6ac"
+  ],
+  "rate.hour": [
+    "57d8709da81c",
+    "9c850b979aae"
+  ],
+  "rate.included": [
+    "ba829a98b799",
+    "f69c786e8034"
+  ],
+  "rate.million": [
+    "bf0e1388063d",
+    "cdcf2dcf4412"
+  ],
+  "requests": [
+    "8a0d3fde53eb",
+    "d6eb42520585"
+  ],
+  "row.compute": [
+    "138c9bebab3b",
+    "36054932b547"
+  ],
+  "row.computeHours": [
+    "977451c0f534",
+    "c23eecdc5009"
+  ],
+  "row.hide": [
+    "a3b622c90ef3",
+    "da1fefb1535c"
+  ],
+  "row.line.api_requests": [
+    "746fd95d29f2",
+    "26244be57132"
+  ],
+  "row.line.compute": [
+    "cedc516df056",
+    "1c38e0b37f28"
+  ],
+  "row.line.database": [
+    "7a33337a4674",
+    "d160bfc2aa87"
+  ],
+  "row.line.egress": [
+    "66a3afae1562",
+    "d5f7c72b491e"
+  ],
+  "row.line.storage": [
+    "879ebfba113e",
+    "4c24bd06dd8a"
+  ],
+  "row.show": [
+    "afb43cfe6367",
+    "fb044e7bb12e"
+  ],
+  "sharedNote": [
+    "2cafdedab1c3",
+    "9dcf1b549767"
+  ],
+  "showRates": [
+    "475b1b292dd6",
+    "14997a886068"
+  ],
+  "sort.cost": [
+    "4b9e99c507da",
+    "d853ac50d37e"
+  ],
+  "sort.name": [
+    "dcd1d5223f73",
+    "253d1510caf5"
+  ],
+  "sort.projected": [
+    "6da3b3a8d519",
+    "44a73726cfb7"
+  ],
+  "sortBy": [
+    "c9129025bd3f",
+    "2503eb090729"
+  ],
+  "storage": [
+    "0a84b9c19293",
+    "6ba7f36691f6"
+  ],
+  "storageNote": [
+    "b730ae530f5b",
+    "c7d0ad2a55bd"
+  ],
+  "storagePending": [
+    "d6c0039ab55a",
+    "2e5fdaff8cf4"
+  ],
+  "tierSize": [
+    "5b9f7cc774d1",
+    "5b9f7cc774d1"
+  ],
+  "title": [
+    "70c5914ba581",
+    "e60547e7b642"
+  ],
+  "totalProjected": [
+    "1ad9df85ebd7",
+    "0e9862dd1f0c"
+  ],
+  "totalSoFar": [
+    "6dd8a074cee5",
+    "bfc6e62ccefa"
+  ],
+  "traffic": [
+    "aacbc576cb41",
+    "400c42ced879"
+  ],
+  "updating": [
+    "680647f45d51",
+    "2414977a77fe"
+  ]
+}

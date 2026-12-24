@@ -44,6 +44,10 @@ describe('buildListQuery', () => {
     expect(q.text).toContain('LIMIT $5::int OFFSET $6::int');
   });
 
+  it('searches for _ and % as typed, not as wildcards', () => {
+    expect(buildListQuery('docs', normaliseListOptions({ search: 'my_file%' })).values[3]).toBe('my\\_file\\%');
+  });
+
   it('never interpolates anything but the whitelisted column and order', () => {
     const q = buildListQuery("x'; DROP TABLE storage.objects; --", normaliseListOptions({ prefix: "'; --" }));
     expect(q.text).not.toContain('DROP');

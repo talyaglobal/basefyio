@@ -1,0 +1,76 @@
+{
+  "title": "优化建议",
+  "intro": "检查数据库 schema 中的安全和性能问题。扫描只读取系统目录；每个发现项都附带 SQL，你可以在 SQL 编辑器中审阅后自行运行。",
+  "lastScanned": "上次扫描时间：{time}",
+  "refresh": "刷新",
+  "findingsLabel": "优化建议发现项",
+  "documentDatabase": "优化建议用于检查关系型数据库。此项目使用的是文档数据库。",
+  "scanning": "正在扫描数据库…",
+  "scanFailed": "无法扫描数据库",
+  "tryAgain": "重试",
+  "noIssues": "未发现问题",
+  "noIssuesHint": "你的 schema 通过了全部安全和性能检查。",
+  "filterPlaceholder": "按表、索引或文本筛选发现项",
+  "filterLabel": "筛选发现项",
+  "noCategoryIssues": "{category, select, security {未发现安全问题。} other {未发现性能问题。}}",
+  "skipped": "部分检查无法运行：{checks}。",
+  "skippedCheck": "{code, select, TIMED_OUT {{check}（超时）} other {{check}（{reason}）}}",
+  "category": {
+    "security": "安全",
+    "performance": "性能"
+  },
+  "severity": {
+    "error": "错误",
+    "warn": "警告",
+    "info": "信息"
+  },
+  "storageRule": {
+    "owner-only": "仅所有者",
+    "authenticated-read": "仅已登录用户",
+    "owner-write": "已登录可读，所有者可写"
+  },
+  "finding": {
+    "applyTitle": "要应用此修复吗？",
+    "applyDescription": "在项目数据库中运行 {sql}。之后，该视图的读取者只能看到底层表策略允许他们查看的行。",
+    "setRuleTitle": "要将 {bucket} 设为“{rule}”吗？",
+    "ownerOnlyDescription": "每个文件只能由上传它的已登录用户读取、替换和删除。仅用密钥上传的文件没有所有者，只能通过服务密钥访问。",
+    "sharedDescription": "文件仍在已登录用户之间共享；仅使用公开密钥会被拒绝。",
+    "sqlCopied": "已复制修复 SQL",
+    "setRule": "设置访问规则：",
+    "suggested": "建议的修复（运行前请审阅）",
+    "apply": "应用修复",
+    "copy": "复制",
+    "ruleSet": "已在 {bucket} 上设置访问规则",
+    "fixed": "已修复 {entity}",
+    "notRun": "修复未运行"
+  },
+  "group": {
+    "copiedAll": "{count, plural, other {已复制 # 个发现项的修复 SQL}}",
+    "shownOf": "{shown} / {total}",
+    "capped": "仅显示此检查的前 {limit} 个发现项，你的数据库中可能还有更多。修复这些后刷新即可查看其余项。",
+    "copyAll": "复制全部修复 SQL（{count}）"
+  },
+  "slow": {
+    "title": "慢查询",
+    "intro": "此数据库中平均运行时间最长的语句，数据来自 pg_stat_statements。",
+    "read": "读取时间：{time}",
+    "since": " · 统计数据自 {time} 起收集",
+    "hidden": " · 已隐藏 {count} 条平台语句",
+    "showPlatform": "显示平台语句（会话设置，以及控制台和 API 对系统目录的读取）",
+    "refresh": "刷新",
+    "loading": "正在读取查询统计…",
+    "loadFailed": "无法读取查询统计",
+    "runInEditor": "在 SQL 编辑器中运行",
+    "sqlCopied": "SQL 已复制",
+    "copy": "复制",
+    "unavailable": "{reason, select, not_preloaded {数据库服务器未加载 pg_stat_statements。请将它添加到 shared_preload_libraries 并重启 Postgres，然后启用该扩展。} not_installed {请在 数据库 > 扩展 中启用 pg_stat_statements（或以管理员身份运行：{sql}），然后重新加载。} other {{hint}}}",
+    "empty": "尚未记录任何语句。运行一些查询后刷新。",
+    "avg": "平均 {time}",
+    "max": "最长 {time}",
+    "total": "总计 {time}",
+    "calls": "{count, plural, other {# 次调用}}",
+    "rows": "{count, plural, other {# 行}}",
+    "queryCopied": "查询已复制",
+    "copyQuery": "复制查询"
+  }
+}

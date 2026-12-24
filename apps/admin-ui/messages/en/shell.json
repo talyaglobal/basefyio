@@ -1,0 +1,194 @@
+{
+  "skipToContent": "Skip to content",
+  "unreachable": {
+    "title": "Can't reach the server",
+    "description": "We couldn't load your workspace. This is usually temporary — please try again in a moment. Your session is still active.",
+    "retry": "Try again"
+  },
+  "sessionEnded": {
+    "message": "Your session has ended. Sign in again to save; what you typed here is kept until you do.",
+    "signIn": "Sign in"
+  },
+  "accountSuspended": "Your account is suspended. Please update your payment method to access this page.",
+  "billingBanner": {
+    "suspended": "<plan>{planName}</plan> plan: Account suspended due to payment failure. Please update your payment method.",
+    "pastDue": "<plan>{planName}</plan> plan: Payment failed. Please update your payment method to avoid service interruption.",
+    "noCard": "<plan>{planName}</plan> plan: Add a payment method to keep your subscription active.",
+    "action": {
+      "suspended": "Retry Payment",
+      "pastDue": "Update Card",
+      "noCard": "Add Payment Method"
+    },
+    "dismiss": "Dismiss"
+  },
+  "cardRequired": {
+    "title": "A payment card is required",
+    "titleFor": "A payment card is required for {organization}",
+    "description": "Every plan except Free needs a card on file. Until one is added, the dashboard stays on billing for this organization. Your projects and APIs keep running.",
+    "descriptionAskOwner": "Every plan except Free needs a card on file. Until one is added, the dashboard stays on billing for this organization. Your projects and APIs keep running. Ask the organization owner to add a card.",
+    "add": "Add card"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · Project | basefyio",
+    "page": {
+      "overview": "Overview",
+      "projects": "Projects",
+      "team": "Team",
+      "billing": "Billing",
+      "usage": "Usage",
+      "account": "Account",
+      "profile": "Profile",
+      "feedback": "Feedback",
+      "whatsNew": "What's new",
+      "blueprints": "Blueprints",
+      "admin": "Admin",
+      "members": "Members",
+      "settings": "Settings",
+      "advisors": "Advisors",
+      "apiExplorer": "API explorer",
+      "auth": "Auth",
+      "backup": "Backup",
+      "branches": "Branches",
+      "collections": "Collections",
+      "connect": "Connect",
+      "data": "Data",
+      "database": "Database",
+      "embeddings": "Embeddings",
+      "export": "Export",
+      "flows": "Flows",
+      "functions": "Functions",
+      "integrations": "Integrations",
+      "logs": "Logs",
+      "realtime": "Realtime",
+      "sqlEditor": "SQL editor",
+      "storage": "Storage",
+      "tables": "Tables",
+      "newOrganization": "New organization",
+      "organization": "Organization",
+      "projectOverview": "Project overview"
+    }
+  },
+  "header": {
+    "home": "basefyio dashboard",
+    "breadcrumb": "Organization and project",
+    "allOrgs": "{org, select, organization {All Organizations} other {All Teams}}",
+    "selectOrg": "{org, select, organization {Select organization} other {Select team}}",
+    "searchOrgs": "{org, select, organization {Search organizations...} other {Search teams...}}",
+    "allOrgsHint": "{org, select, organization {View all projects across organizations} other {View all projects across teams}}",
+    "noOrgs": "{org, select, organization {No organizations found.} other {No teams found.}}",
+    "owner": "Owner",
+    "orgCounts": "{members, plural, one {# member} other {# members}} · {projects, plural, one {# project} other {# projects}}",
+    "orgOverview": "Organization overview",
+    "orgSettings": "Organization settings",
+    "createOrg": "Create organization",
+    "teamSettings": "Team Settings",
+    "newTeam": {
+      "open": "New Team",
+      "name": "Team name...",
+      "create": "Create",
+      "creating": "Creating...",
+      "cancel": "Cancel",
+      "created": "Team \"{name}\" created",
+      "failed": "Failed to create team"
+    },
+    "selectProject": "Select project",
+    "projectsAcross": "{org, select, organization {Projects across all organizations} other {Projects across all teams}}",
+    "projectsIn": "Projects in {name}",
+    "projectsInUnnamed": "{org, select, organization {Projects in organization} other {Projects in team}}",
+    "searchProjects": "Search projects...",
+    "loading": "Loading…",
+    "noProjects": "No projects found.",
+    "allProjects": "All projects",
+    "branches": "Branches",
+    "preview": "PREVIEW",
+    "production": "PRODUCTION",
+    "connect": "Connect",
+    "connectTo": "Connect to {project}",
+    "openMenu": "Open menu",
+    "invites": "{count, plural, one {# invite} other {# invites}}",
+    "feedback": "Feedback",
+    "currentOrg": "{org, select, organization {Organization: {name}} other {Team: {name}}}",
+    "currentUser": "User: {name}",
+    "signOut": "Sign out",
+    "accountMenu": "Account menu: {name}",
+    "accountSettings": "Account Settings",
+    "unknownUser": "User"
+  },
+  "nav": {
+    "label": "Dashboard",
+    "sections": "Dashboard sections",
+    "overview": "Overview",
+    "dashboard": "Dashboard",
+    "projects": "Projects",
+    "team": "{org, select, organization {Organization} other {Team}}",
+    "usage": "Usage",
+    "integrations": "Integrations",
+    "billing": "Billing",
+    "account": "Account",
+    "apiTokens": "API Tokens",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "Your Feedbacks",
+    "feedbacks": "Feedbacks",
+    "changelog": "Changelog",
+    "docs": "Docs",
+    "admin": "Admin",
+    "updates": "{count, plural, one {# update} other {# updates}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, one {# of your feedbacks is awaiting your reply} other {# of your feedbacks are awaiting your reply}}. This is not the number of Open feedbacks.",
+      "changed": "{changed, plural, one {# of your feedbacks has a new status or reply since you last looked} other {# of your feedbacks have a new status or reply since you last looked}}. This is not the number of Open feedbacks.",
+      "both": "{awaiting, plural, one {# of your feedbacks is awaiting your reply} other {# of your feedbacks are awaiting your reply}}; {changed, plural, one {# of your feedbacks has a new status or reply since you last looked} other {# of your feedbacks have a new status or reply since you last looked}}. This is not the number of Open feedbacks."
+    }
+  },
+  "sidebar": {
+    "label": "Sidebar control",
+    "open": "Expanded",
+    "collapsed": "Collapsed",
+    "auto": "Expand on hover"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "alertsOn": "Browser alerts on",
+    "alertsOff": "Browser alerts off",
+    "enable": "Enable browser notifications",
+    "empty": "No notifications yet.",
+    "markAllRead": "Mark all read",
+    "clear": "Clear"
+  },
+  "changelog": {
+    "heading": "What's New",
+    "dismiss": "Dismiss",
+    "readMore": "Read more →",
+    "kind": {
+      "feature": "New feature",
+      "bugfix": "Bug fix",
+      "improvement": "Improvement",
+      "breaking": "Breaking change"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {Organization: <name>{team}</name>} other {Team: <name>{team}</name>}}",
+    "all": "{org, select, organization {Organization: <name>{team}</name> — this page shows one organization at a time. Pick another from the organization menu in the header.} other {Team: <name>{team}</name> — this page shows one team at a time. Pick another from the team menu in the header.}}"
+  },
+  "guide": {
+    "rail": "Guide",
+    "title": "Page guide",
+    "show": "Show the page guide",
+    "hide": "Hide the page guide",
+    "resize": "Drag to resize the page guide",
+    "resizeHint": "Drag to resize"
+  },
+  "sidePanel": {
+    "close": "Close the side panel",
+    "ai": "AI"
+  },
+  "tour": {
+    "page": "Tour of this page",
+    "navigation": "Tour of the navigation",
+    "loadFailed": "Could not load the tour. Try again.",
+    "stillLoading": "This page is still loading. Try again in a moment.",
+    "nothing": "There is nothing to show on this page yet."
+  }
+}

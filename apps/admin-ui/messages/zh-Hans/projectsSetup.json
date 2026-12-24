@@ -1,0 +1,38 @@
+{
+  "title": "正在设置你的项目",
+  "progress": "通常不到一分钟。你可以离开此页面，项目会继续设置。已完成 {done, number} / {total, number} 步。",
+  "failedTitle": "项目设置失败",
+  "failedDescription": "没有任何残留：为此项目创建的所有内容均已移除。",
+  "failedReason": "项目设置失败。",
+  "ready": "项目“{name}”已就绪",
+  "steps": {
+    "database": {
+      "label": "数据库",
+      "description": "PostgreSQL 数据库、角色和行级安全"
+    },
+    "authentication": {
+      "label": "身份认证",
+      "description": "登录认证域和 API 密钥"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST API 和连接池"
+    }
+  },
+  "state": {
+    "pending": "等待中",
+    "running": "进行中",
+    "done": "已完成",
+    "failed": "失败"
+  },
+  "retry": "重试设置",
+  "retryFailed": "无法重试设置",
+  "delete": {
+    "button": "删除项目",
+    "title": "要删除此项目吗？",
+    "description": "“{name}”无法完成设置。删除后会立即移除，不会进入回收站。",
+    "confirm": "删除",
+    "done": "项目已删除",
+    "failed": "无法删除项目"
+  }
+}

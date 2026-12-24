@@ -1,0 +1,15 @@
+{
+  "offTitle": "Funktionen ausschalten?",
+  "offDescription": "Alle Funktionen dieses Projekts antworten sofort nicht mehr und ihre Zeitpläne laufen nicht weiter. Code, Versionen und Secrets bleiben erhalten; beim erneuten Einschalten werden sie wiederhergestellt.",
+  "offConfirm": "Ausschalten",
+  "turnedOn": "Funktionen eingeschaltet",
+  "turnedOff": "Funktionen ausgeschaltet",
+  "changeFailed": "Funktionen konnten nicht geändert werden",
+  "title": "Funktionen",
+  "description": "Führen Sie eigenes TypeScript unter <code>{address}</code> aus. Ihr Tarif ({plan}) erlaubt {functions, plural, one {# Funktion} other {# Funktionen}}, {calls, plural, one {# Aufruf pro Monat} other {# Aufrufe pro Monat}}, {seconds} s pro Aufruf und {concurrency, plural, one {# gleichzeitigen Aufruf} other {# gleichzeitige Aufrufe}}. Beim Erreichen eines Limits werden Aufrufe abgelehnt, bis der Zähler am 1. zurückgesetzt wird oder Sie upgraden; für Funktionen wird nichts berechnet.",
+  "suspended": "Funktionen sind für dieses Projekt gesperrt. Wenden Sie sich an {email}.",
+  "suspendedReason": "Funktionen sind für dieses Projekt gesperrt: {reason}. Wenden Sie sich an {email}.",
+  "notInPlan": "Der Tarif dieses Teams enthält keine Funktionen.",
+  "freeTier": "Im Free-Tarif {cap, plural, one {können Funktionen in # Projekt pro Konto aktiv sein} other {können Funktionen in # Projekten pro Konto aktiv sein}} (derzeit {used} in anderen Projekten).",
+  "enabled": "Funktionen für dieses Projekt aktiv"
+}

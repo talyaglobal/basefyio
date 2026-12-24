@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "Yenile",
+    "saving": "Kaydediliyor...",
+    "cancel": "İptal",
+    "delete": "Kullanıcıyı sil",
+    "deleteConfirm": "“{email}” kullanıcısı silinsin mi?",
+    "deleted": "Kullanıcı silindi",
+    "active": "Etkin",
+    "disabled": "Devre dışı",
+    "anonymous": "Anonim",
+    "saved": "••••••••  (kaydedildi)",
+    "noSessions": "Etkin oturum yok",
+    "revoke": "İptal et",
+    "revokeTitle": "Oturumu iptal et",
+    "revokeConfirm": "“{name}” bu oturumdan çıkarılsın mı? Yenileme token’ı hemen çalışmayı durdurur.",
+    "revokeConfirmUnnamed": "Bu kullanıcı bu oturumdan çıkarılsın mı? Yenileme token’ı hemen çalışmayı durdurur.",
+    "revoked": "Oturum iptal edildi",
+    "firstName": "Ad",
+    "lastName": "Soyad",
+    "emailRequired": "E-posta *",
+    "showPassword": "Parolayı göster",
+    "hidePassword": "Parolayı gizle",
+    "passwordTooShort": "Parola en az 6 karakter olmalıdır"
+  },
+  "page": {
+    "title": "Kimlik doğrulama",
+    "loadingUsers": "Kullanıcılar yükleniyor…",
+    "unavailable": {
+      "title": "Kimlik doğrulama hizmeti kullanılamıyor",
+      "text": "Bu projenin kimlik doğrulaması yüklenemedi. Bu çoğu zaman geçicidir; önce tekrar deneyin. Böyle kalırsa onarın: kullanıcılarınız korunur ve herhangi bir şey kaldırılmadan önce size sorulur.",
+      "retry": "Tekrar dene",
+      "repair": "Kimlik doğrulamayı onar",
+      "repairing": "Onarılıyor…"
+    },
+    "repair": {
+      "title": "Kimlik doğrulama realm’i değiştirilsin mi?",
+      "description": "Realm var ancak çalışmıyor. Değiştirmek bu projenin tüm kullanıcılarını kaldırır: yeniden kaydolmaları gerekir. Bu işlem geri alınamaz. API anahtarlarınız aynı kalır.",
+      "confirm": "Değiştir ve kullanıcıları kaldır",
+      "done": "Kimlik doğrulama onarıldı",
+      "failed": "Onarım başarısız",
+      "withProblems": "Kimlik doğrulama onarıldı ancak bazı kontroller hâlâ başarısız: {problems}",
+      "replaced": "Kimlik doğrulama değiştirildi. Kullanıcıların yeniden kaydolması gerekir."
+    },
+    "purge": {
+      "button": "Anonimleri temizle",
+      "busy": "Temizleniyor…",
+      "hint": "30 günden uzun süre önce oluşturulmuş anonim kullanıcıları sil",
+      "none": "30 günden eski anonim kullanıcı yok",
+      "title": "Anonim kullanıcıları temizle",
+      "confirm": "{count, plural, one {30 günden uzun süre önce oluşturulmuş # anonim kullanıcı silinsin mi? Oturumlarının süresi çoktan doldu. Bu işlem geri alınamaz.} other {30 günden uzun süre önce oluşturulmuş # anonim kullanıcı silinsin mi? Oturumlarının süresi çoktan doldu. Bu işlem geri alınamaz.}}",
+      "done": "{count, plural, one {# anonim kullanıcı silindi} other {# anonim kullanıcı silindi}}",
+      "failed": "Temizleme başarısız"
+    },
+    "addUser": "Kullanıcı ekle",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "Etkin",
+      "disabled": "Devre dışı",
+      "users": "Kullanıcılar",
+      "endpoints": "SDK kimlik doğrulama uç noktaları",
+      "signup": "Kayıt: <endpoint>{path}</endpoint>",
+      "signin": "Giriş: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "Kullanıcılar",
+      "sessions": "Oturumlar",
+      "mfa": "MFA",
+      "policies": "Politikalar",
+      "settings": "Ayarlar",
+      "providers": "Sağlayıcılar",
+      "email": "E-posta"
+    }
+  },
+  "users": {
+    "searchFailed": "Arama başarısız",
+    "moreFailed": "Daha fazla kullanıcı yüklenemedi",
+    "emptyTitle": "Henüz kullanıcı yok",
+    "emptyText": "Kullanıcılar SDK ile kaydolabilir veya yukarıdan elle eklenebilir.",
+    "searchPlaceholder": "E-posta, ad veya kullanıcı adıyla arayın",
+    "searchLabel": "Kullanıcı ara",
+    "anonymousOnly": "Yalnızca anonim",
+    "searching": "Aranıyor…",
+    "matching": "{count, plural, one {# eşleşme} other {# eşleşme}}",
+    "matchingMore": "{count, plural, one {#+ eşleşme} other {#+ eşleşme}}",
+    "showing": "{total} içinden {shown} gösteriliyor",
+    "count": "{count, plural, one {# kullanıcı} other {# kullanıcı}}",
+    "noMatch": "“{term}” ile eşleşen kullanıcı yok.",
+    "column": {
+      "user": "Kullanıcı",
+      "uid": "UID",
+      "phone": "Telefon",
+      "confirmed": "Onay",
+      "created": "Oluşturulma",
+      "status": "Durum",
+      "actions": "İşlemler"
+    },
+    "anonymousHint": "Anonim girişle oluşturuldu; gerçek e-posta yok",
+    "copyId": "Kullanıcı kimliğini kopyala",
+    "confirmed": "Onaylandı",
+    "unconfirmed": "Onaylanmadı",
+    "view": "Ayrıntıları görüntüle",
+    "edit": "Kullanıcıyı düzenle",
+    "resetPassword": "Parolayı sıfırla",
+    "loading": "Yükleniyor…",
+    "more": "Daha fazla yükle"
+  },
+  "detail": {
+    "loadFailed": "Kullanıcı yüklenemedi",
+    "close": "Kapat",
+    "copied": "Kopyalandı",
+    "yes": "Evet",
+    "no": "Hayır",
+    "uid": "Kullanıcı UID’si",
+    "emailConfirmed": "E-posta onaylandı",
+    "phone": "Telefon",
+    "phoneVerified": "Telefon doğrulandı",
+    "status": "Durum",
+    "created": "Oluşturulma",
+    "lastSignIn": "Son giriş",
+    "activeSessions": "Etkin oturumlar",
+    "providers": "Giriş sağlayıcıları",
+    "passwordProvider": "parola",
+    "edit": "Düzenle",
+    "anonymousNote": "Anonim kullanıcı: gerçek e-posta veya parola yok. Gerçek hesaba yükseltilene kadar kurtarma ve doğrulama e-postaları kullanılamaz.",
+    "setPassword": "Parola belirle",
+    "sendRecovery": "Kurtarma gönder",
+    "recoverySent": "Kurtarma e-postası gönderildi",
+    "sendVerify": "Doğrulama gönder",
+    "verifySent": "Doğrulama e-postası gönderildi",
+    "mfa": {
+      "enrolled": "MFA: kurulu",
+      "required": "MFA: zorunlu, henüz kurulmadı. Kullanıcıdan sonraki girişte istenir.",
+      "off": "MFA: kurulu değil, zorunlu değil",
+      "remove": "MFA zorunluluğunu kaldır",
+      "removed": "MFA zorunluluğu kaldırıldı",
+      "require": "MFA kaydını zorunlu kıl",
+      "requireDone": "Kullanıcı sonraki girişte MFA kurmalı"
+    },
+    "sessions": "Oturumlar",
+    "signOutAll": "Tüm oturumlardan çıkar",
+    "signedOut": "Tüm oturumlardan çıkış yapıldı",
+    "unknownIp": "bilinmeyen IP",
+    "session": "{clients} · son: {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, one {Tüm kullanıcılarda # etkin oturum} other {Tüm kullanıcılarda # etkin oturum}}",
+    "column": {
+      "user": "Kullanıcı",
+      "ip": "IP",
+      "location": "Konum",
+      "clients": "İstemciler",
+      "started": "Başlangıç",
+      "lastAccess": "Son erişim",
+      "actions": "İşlemler"
+    }
+  },
+  "mfa": {
+    "intro": "MFA faktörü kayıtlı kullanıcılar: SDK ile kaydedilen doğrulama uygulamaları (client.auth.enrollMfa) ve barındırılan girişte kurulan faktörler (doğrulama uygulaması / güvenlik anahtarı). Bir faktörü kaldırmak sonraki girişte yeniden kaydı zorunlu kılar.",
+    "count": "{count, plural, one {MFA’lı # kullanıcı} other {MFA’lı # kullanıcı}}",
+    "empty": "MFA kayıtlı kullanıcı yok",
+    "sdk": "SDK",
+    "hosted": "Barındırılan giriş",
+    "enrolled": "· kayıt: {date}",
+    "remove": "Kaldır",
+    "resetTitle": "MFA’yı sıfırla",
+    "resetConfirm": "“{email}” için bu MFA faktörü kaldırılsın mı? Yeniden kaydolmaları gerekecek.",
+    "removed": "MFA faktörü kaldırıldı"
+  },
+  "policies": {
+    "saved": "Politikalar kaydedildi",
+    "save": "Politikaları kaydet",
+    "saving": "Kaydediliyor…",
+    "bruteForce": "Kaba kuvvet koruması",
+    "bruteForceHint": "Tekrarlanan başarısız girişlerden sonra hesapları geçici olarak kilitler.",
+    "maxFailures": "En fazla başarısız giriş",
+    "waitIncrement": "Bekleme artışı (saniye)",
+    "maxWait": "En uzun bekleme (saniye)",
+    "lockout": "Kalıcı kilitleme",
+    "singleUse": "Tek kullanımlık yenileme token’ları",
+    "singleUseHint": "Her yenileme token’ı bir kez çalışır; daha önce kullanılan bir token reddedilir, böylece çalınan bir token sonraki yenilemeden sonra çalışmaz olur. Varsayılan olarak kapalıdır. Açmadan önce uygulamanızın tek bir yerden yenileme yaptığından emin olun: aynı token’la aynı anda yenileyen iki sekme veya istek, birinin oturumunu kapatır.",
+    "password": "Parola politikası",
+    "passwordHint": "Kullanıcılar parola belirlerken uygulanan karmaşıklık kuralları.",
+    "minLength": "En az uzunluk (6-128)",
+    "history": "Parola geçmişi (hatırlanan)",
+    "expiry": "Geçerlilik süresi (gün, 0 = süresiz)",
+    "uppercase": "Büyük harf zorunlu",
+    "lowercase": "Küçük harf zorunlu",
+    "digit": "Rakam zorunlu",
+    "special": "Özel karakter zorunlu",
+    "number": "Tam sayı girin.",
+    "numberBetween": "{min} ile {max} arasında bir tam sayı girin."
+  },
+  "providers": {
+    "intro": "Uygulamanızın giriş sağlayıcılarını yapılandırın. Kullanıcılar etkin sağlayıcılarla basefyio Auth SDK üzerinden giriş yapabilir.",
+    "redirect": {
+      "title": "Yönlendirme URL’leri",
+      "hint": "Sosyal girişin tarayıcıyı geri gönderebileceği yerler. Birini <code>redirect_to</code> olarak verin; token’lar o URL’nin parça (fragment) bölümünde gelir.",
+      "empty": "Henüz yok; biri olmadan giriş yalnızca API ana makinesindeki bir yola dönebilir, bu da kendi alan adındaki bir uygulama için işe yaramaz.",
+      "remove": "{url} adresini kaldır",
+      "add": "Ekle",
+      "scope": "Bir URL altındaki yolları da kapsar; yani <code>https://app.example.com</code> o kaynaktaki her geri çağrıya izin verir. Listede olmayan her şey API ana makinesine döner.",
+      "saved": "Yönlendirme URL’leri kaydedildi",
+      "needsHttps": "https kullanın. Token’lar URL’de taşındığı için düz http yalnızca localhost için kabul edilir.",
+      "invalid": "Tam bir http(s) URL’si girin, örn. https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "Kullanıcıların {provider} ile giriş yapmasına izin verin",
+      "enable": "{provider} girişini etkinleştir",
+      "enabled": "{provider} sağlayıcısı etkinleştirildi",
+      "disabled": "{provider} sağlayıcısı devre dışı bırakıldı",
+      "callback": "Geri çağrı URL’si",
+      "copyCallback": "Geri çağrı URL’sini kopyala",
+      "callbackHint": "Bu URL’yi {provider} OAuth uygulamanızın yetkili yönlendirme URI’lerine ekleyin.",
+      "clientId": "İstemci kimliği",
+      "clientIdPlaceholder": "{provider} istemci kimliği",
+      "clientSecret": "İstemci secret’ı",
+      "clientSecretPlaceholder": "İstemci secret’ını girin",
+      "trust": "{provider} kaynaklı e-posta adresine güven",
+      "trustHint": "{provider} ile giriş yapan kullanıcılar doğrulama e-postası olmadan <code>email_verified: true</code> alır. {provider} yalnızca doğruladığı adresleri paylaşır. Kendi doğrulamanızı zorunlu kılmak için kapatın.",
+      "save": "{provider} ayarlarını kaydet",
+      "disable": "{provider} sağlayıcısını devre dışı bırak"
+    }
+  },
+  "settings": {
+    "saved": "Ayarlar kaydedildi",
+    "save": "Ayarları kaydet",
+    "registration": "Kayıt",
+    "signup": {
+      "label": "Kendi kendine kayda izin ver",
+      "description": "Kullanıcılar SDK ile hesap oluşturabilir (client.auth.signUp)"
+    },
+    "anonymous": {
+      "label": "Anonim girişe izin ver",
+      "description": "client.auth.signInAnonymously(), token’ları is_anonymous: true taşıyan geçici bir kullanıcı oluşturur (politikalarda auth.jwt() ile okunabilir). Daha sonra upgradeAnonymous() ile aynı kullanıcı kimliğini koruyarak gerçek hesaba çevrilebilir. Varsayılan olarak kapalıdır."
+    },
+    "savedBelow": "Bu sayfanın altındaki “Ayarları kaydet” ile kaydedilir.",
+    "mfa": {
+      "title": "Çok faktörlü kimlik doğrulama",
+      "label": "Girişte MFA kaydını zorunlu kıl",
+      "description": "“MFA kaydını zorunlu kıl” ile işaretlediğiniz kullanıcılar, SDK ile bir doğrulama uygulaması kaydedene kadar oturum alamaz (bunun yerine kayıt isteği döner). Kapalıyken giriş yaparlar ve yanıt, uygulamanızın hatırlatması için mfaEnrollmentRequired taşır."
+    },
+    "verification": {
+      "title": "E-posta doğrulama",
+      "label": "Kayıtta e-posta doğrulama kodu gönder",
+      "description": "Kullanıcılar SDK veya API ile kaydolduğunda 6 haneli bir kod gönderir. Kullanıcılar yine giriş yapabilir; kodu girene kadar emailVerified false kalır. Barındırılan giriş sayfasındaki kayıtlar kodu almaz: verify-email/resend (SDK’da resendVerification) ile gönderin."
+    },
+    "password": {
+      "title": "Parola politikası",
+      "minLength": "En az uzunluk",
+      "minLengthError": "6 ile 128 arasında bir tam sayı girin.",
+      "expiry": "Token süresi (saniye)",
+      "expiryPlaceholder": "Boş: çıkışa kadar",
+      "expiryError": "Çıkışa kadar oturumun açık kalması için boş bırakın veya en az 300 saniye girin.",
+      "expiryEmpty": "Kullanıcılar çıkış yapana kadar oturumda kalır. Erişim token’ları her saat arka planda yenilenir."
+    },
+    "note": "Ayarlar proje başına kaydedilir. Değişiklikler yeni kimlik doğrulama isteklerine hemen uygulanır.",
+    "bot": {
+      "title": "Bot koruması",
+      "label": "CAPTCHA zorunlu kıl",
+      "description": "Açıkken kayıt, giriş, anonim giriş, sihirli bağlantı, parola sıfırlama ve doğrulamayı yeniden gönderme istekleri, uygulamanızın widget’tan aldığı captchaToken’ı taşımadıkça reddedilir (SDK: captchaToken seçeneği; supabase-js: options.captchaToken). Sağlayıcıya ulaşılamazsa bu istekler de reddedilir. Varsayılan olarak kapalıdır.",
+      "provider": "Sağlayıcı",
+      "siteKey": "Site anahtarı (herkese açık)",
+      "siteKeyPlaceholder": "Uygulamanızın widget’ı kullanır",
+      "secretKey": "Gizli anahtar",
+      "secretKeep": "Ayarlı. Korumak için boş bırakın veya yenisini yapıştırın",
+      "secretPaste": "Sağlayıcınızdaki gizli anahtarı yapıştırın",
+      "secretStored": "Bir gizli anahtar saklanıyor (şifreli). Bir daha gösterilmez.",
+      "secretNote": "Şifreli saklanır ve bir daha gösterilmez.",
+      "secretMissing": "Bunu açmak için gizli anahtar gerekir.",
+      "saved": "Bot koruması kaydedildi",
+      "save": "Bot korumasını kaydet",
+      "removed": "Gizli anahtar kaldırıldı; bot koruması kapalı",
+      "remove": "Gizli anahtarı kaldır",
+      "saveNote": "Yalnızca yukarıdaki bot koruması ayarlarını kaydeder."
+    },
+    "hosted": {
+      "title": "Barındırılan giriş sayfası",
+      "intro": "Sosyal giriş, geçiş anahtarları ve doğrulama uygulaması (MFA) kurulumu, basefyio’nun sunduğu bu projenin barındırılan giriş sayfasında yapılır.",
+      "introHost": "Sosyal giriş, geçiş anahtarları ve doğrulama uygulaması (MFA) kurulumu, basefyio’nun <code>{host}</code> üzerinde sunduğu bu projenin barındırılan giriş sayfasında yapılır.",
+      "usage": "Uygulamanız sabit bir sayfaya bağlanmaz: SDK ile (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) veya <code>{request}</code> ve anon anahtarıyla bir giriş başlatır; bu, o deneme için sayfanın adresini döndürür. Ardından tarayıcı <code>redirect_to</code> adresine döner; bu adres Sağlayıcılar → Yönlendirme URL’leri altında listelenmiş olmalıdır. Geçiş anahtarı giriş sayfasının ana makine adına aittir; bu yüzden orada çalışır, kendi alan adınızda çalışmaz.",
+      "requestUrl": "URL’niz",
+      "failed": "Adres yüklenemedi. Tekrar denemek için sayfayı yenileyin.",
+      "copyFailed": "Kopyalanamadı. Bunun yerine metni seçip kopyalayın.",
+      "page": {
+        "label": "Barındırılan giriş sayfası",
+        "copy": "Barındırılan giriş sayfasını kopyala",
+        "copied": "Barındırılan giriş sayfası kopyalandı"
+      },
+      "passkey": {
+        "label": "Geçiş anahtarıyla giriş başlat",
+        "copy": "Geçiş anahtarıyla giriş başlatma kodunu kopyala",
+        "copied": "Geçiş anahtarıyla giriş başlatma kodu kopyalandı"
+      }
+    },
+    "passkeys": {
+      "title": "Geçiş anahtarları",
+      "label": "Geçiş anahtarıyla girişe izin ver",
+      "description": "Kullanıcılar geçiş anahtarlarını kendi sitenizdeki bir giriş formunda değil, bu projenin barındırılan giriş sayfasında kaydeder ve kullanır (SDK: signInWithPasskey, registerPasskey). Geçiş anahtarı o giriş sayfasının ana makine adına, yani platformun giriş ana makine adına aittir; bu yüzden kendi alan adınızda kullanılamaz. Parola ve sosyal giriş çalışmaya devam eder. Kapatmak önceki giriş akışını geri getirir; kayıtlı geçiş anahtarları korunur. Varsayılan olarak kapalıdır.",
+      "on": "Geçiş anahtarları açık",
+      "off": "Geçiş anahtarları kapalı",
+      "save": "Geçiş anahtarlarını kaydet"
+    },
+    "usersTable": {
+      "title": "auth.users tablosu",
+      "failed": "Bu ayar yüklenemedi. Tekrar denemek için sayfayı yenileyin.",
+      "loading": "Yükleniyor...",
+      "label": "Kullanıcılarınızın bir kopyasını veritabanında tut",
+      "description": "Bu projenin veritabanında auth.users oluşturur ve kullanıcılarınızla eşit tutar; böylece ona başvuran yabancı anahtarlar ve kayıt tetikleyicileri çalışır. Salt okunur kabul edin: kullanıcıları buradan veya SDK ile yönetin. anon ve authenticated rolleri onu okuyamaz. Kapatmak güncellemeleri durdurur, tablo ve satırları korunur. Varsayılan olarak kapalıdır.",
+      "rows": "{count, plural, one {# satır} other {# satır}}",
+      "rowsSynced": "{count, plural, one {# satır, son tam kopya {date}} other {# satır, son tam kopya {date}}}",
+      "on": "auth.users tablosu açık",
+      "off": "auth.users tablosu kapalı",
+      "save": "Kullanıcı tablosunu kaydet"
+    }
+  },
+  "email": {
+    "title": "E-posta sağlayıcısı",
+    "optional": "İsteğe bağlı",
+    "intro": "E-postalar varsayılan olarak basefyio’nun yerleşik e-posta hizmetiyle gönderilir. E-postaları kendi alan adınızdan göndermek için özel bir sağlayıcı yapılandırın.",
+    "provider": "Sağlayıcı",
+    "providers": {
+      "default": "Platform varsayılanı (basefyio)",
+      "smtp": "Özel SMTP",
+      "tsmartsend": "E-posta API’si",
+      "resend": "Resend (geçerli)",
+      "none": "Yok: e-postaları uygulamam gönderir"
+    },
+    "noneNote": "Bu proje için hiçbir kimlik doğrulama e-postası gönderilmez: doğrulama, parola sıfırlama, sihirli bağlantı, davet, e-posta değişikliği ve hoş geldin e-postalarının tümü atlanır. Bağlantıları ve kodları servis anahtarıyla sunucunuzda oluşturun (<code>POST /api/auth/v1/admin/generate_link</code>) ve kendi e-posta aracınızla gönderin.",
+    "smtp": {
+      "host": "SMTP sunucusu",
+      "port": "SMTP portu",
+      "user": "Kullanıcı adı",
+      "pass": "Parola",
+      "passPlaceholder": "Parolayı girin"
+    },
+    "error": {
+      "hostRequired": "Sunucu adresi zorunludur",
+      "hostInvalid": "Geçerli bir sunucu adı girin, örneğin smtp.example.com",
+      "portRequired": "Port zorunludur",
+      "portInvalid": "Port 1 ile 65535 arasında bir sayı olmalıdır",
+      "userRequired": "Kullanıcı adı zorunludur",
+      "passRequired": "Parola zorunludur",
+      "senderInvalid": "Geçerli bir e-posta adresi girin, örneğin noreply@yourapp.com"
+    },
+    "emailApiKey": "E-posta API anahtarı",
+    "emailApiHelp": "Henüz bir e-posta hizmeti projeniz yok mu? <link>Bir tane oluşturun</link>, API anahtarını buraya kopyalayın ve gönderen adresinizin alan adını orada doğrulayın: doğrulanmamış bir alan adından gelen e-posta reddedilir.",
+    "resendKey": "Resend API anahtarı",
+    "sendgridKey": "SendGrid API anahtarı",
+    "keyFrom": "API anahtarınızı <link>{place}</link> adresinden alın",
+    "sendgridHelp": "API anahtarınızı <link>SendGrid ayarlarından</link> alın",
+    "accessKey": "Erişim anahtarı",
+    "secretKey": "Gizli anahtar",
+    "secretKeyPlaceholder": "Gizli anahtarı girin",
+    "region": "Bölge",
+    "regions": {
+      "us-east-1": "ABD Doğu (Kuzey Virginia)",
+      "us-east-2": "ABD Doğu (Ohio)",
+      "us-west-2": "ABD Batı (Oregon)",
+      "eu-west-1": "AB (İrlanda)",
+      "eu-central-1": "AB (Frankfurt)",
+      "ap-south-1": "Asya Pasifik (Mumbai)",
+      "ap-southeast-1": "Asya Pasifik (Singapur)",
+      "ap-southeast-2": "Asya Pasifik (Sidney)",
+      "ap-northeast-1": "Asya Pasifik (Tokyo)"
+    },
+    "senderEmail": "Gönderen e-postası",
+    "senderName": "Gönderen adı",
+    "senderNamePlaceholder": "Uygulamam",
+    "saved": "E-posta sağlayıcısı ayarları kaydedildi",
+    "save": "E-posta ayarlarını kaydet",
+    "fixFields": "E-posta ayarlarını kaydetmek için * işaretli alanları doldurun ve vurgulanan alanları düzeltin.",
+    "builtIn": "E-postalar basefyio’nun yerleşik hizmetiyle gönderilir. Kendinizinkini kullanmak için yukarıdan bir sağlayıcı seçin.",
+    "sdkUsage": "SDK kullanımı",
+    "codeCopied": "Kopyalandı",
+    "copyCode": "Kodu kopyala"
+  },
+  "templates": {
+    "title": "E-posta şablonları",
+    "intro": "Projenizin kullanıcılarına gönderilen e-postaları özelleştirin. Değişkenleri kullanın: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "Özelleştirildi",
+    "customize": "Özelleştir",
+    "item": {
+      "verify": {
+        "name": "Kaydı onayla",
+        "description": "Kullanıcı kaydolduğunda e-posta adresini onaylaması için gönderilir."
+      },
+      "invite": {
+        "name": "Kullanıcı davet et",
+        "description": "Henüz hesabı olmayan kullanıcıları kaydolmaya davet eder."
+      },
+      "magic_link": {
+        "name": "Sihirli bağlantı",
+        "description": "Kullanıcıların e-postalarına gönderilen tek kullanımlık bir bağlantıyla giriş yapmasını sağlar."
+      },
+      "change_email": {
+        "name": "E-posta adresini değiştir",
+        "description": "Değiştirdikten sonra kullanıcıdan yeni e-posta adresini doğrulamasını ister."
+      },
+      "reset": {
+        "name": "Parolayı sıfırla",
+        "description": "Kullanıcıların unuttukları parolayı sıfırlamasını sağlar."
+      },
+      "reauth": {
+        "name": "Yeniden kimlik doğrulama",
+        "description": "Hassas bir işlemden önce kullanıcıdan yeniden kimlik doğrulamasını ister."
+      },
+      "welcome": {
+        "name": "Hoş geldin e-postası",
+        "description": "E-posta doğrulaması tamamlandıktan sonra gönderilir."
+      }
+    },
+    "editor": {
+      "title": "{template} şablonunu özelleştir",
+      "saved": "{template} şablonu kaydedildi",
+      "variables": "Kullanılabilir değişkenler:",
+      "subject": "Konu",
+      "body": "Gövde (HTML)",
+      "edit": "Düzenle",
+      "preview": "Önizleme",
+      "previewSubject": "Konu: {subject}",
+      "previewTitle": "E-posta önizlemesi",
+      "bodyPlaceholder": "HTML şablonunuz buraya...",
+      "reset": "Varsayılana sıfırla",
+      "save": "Şablonu kaydet"
+    }
+  },
+  "editUser": {
+    "title": "Kullanıcıyı düzenle",
+    "description": "<strong>{email}</strong> için kullanıcı bilgilerini güncelleyin",
+    "updated": "Kullanıcı güncellendi",
+    "phone": "Telefon",
+    "phoneVerified": "Telefon doğrulandı",
+    "status": "Hesap durumu",
+    "statusHint": "Bu kullanıcı hesabını etkinleştirin veya devre dışı bırakın",
+    "enabled": "Hesap etkin",
+    "save": "Değişiklikleri kaydet"
+  },
+  "resetPassword": {
+    "title": "Parolayı sıfırla",
+    "description": "<strong>{email}</strong> için yeni bir parola belirleyin",
+    "done": "Parola başarıyla sıfırlandı",
+    "new": "Yeni parola *",
+    "placeholder": "En az 6 karakter",
+    "submit": "Parolayı sıfırla",
+    "busy": "Sıfırlanıyor..."
+  },
+  "createUser": {
+    "title": "Kullanıcı oluştur",
+    "description": "Bu projenin kimlik doğrulama realm’ine yeni bir kullanıcı ekleyin. Kullanıcıda emailVerified: true olur (yönetici oluşturdu).",
+    "emailMissing": "E-posta zorunludur",
+    "emailInvalid": "Geçerli bir e-posta adresi girin",
+    "password": "Parola *",
+    "passwordMissing": "Parola zorunludur",
+    "created": "Kullanıcı oluşturuldu",
+    "submit": "Kullanıcı oluştur",
+    "busy": "Oluşturuluyor..."
+  }
+}

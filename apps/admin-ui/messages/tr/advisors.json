@@ -1,0 +1,76 @@
+{
+  "title": "Öneriler",
+  "intro": "Veritabanı şemanızı güvenlik ve performans sorunlarına karşı kontrol eder. Tarama yalnızca kataloğu okur; her bulgu, SQL editöründe inceleyip kendiniz çalıştırabileceğiniz SQL ile gelir.",
+  "lastScanned": "Son tarama: {time}",
+  "refresh": "Yenile",
+  "findingsLabel": "Öneri bulguları",
+  "documentDatabase": "Öneriler ilişkisel veritabanlarını kontrol eder. Bu proje bir belge veritabanı kullanıyor.",
+  "scanning": "Veritabanı taranıyor…",
+  "scanFailed": "Veritabanı taranamadı",
+  "tryAgain": "Tekrar dene",
+  "noIssues": "Sorun bulunamadı",
+  "noIssuesHint": "Şemanız tüm güvenlik ve performans kontrollerinden geçiyor.",
+  "filterPlaceholder": "Bulguları tabloya, indekse veya metne göre filtrele",
+  "filterLabel": "Bulguları filtrele",
+  "noCategoryIssues": "{category, select, security {Güvenlik sorunu bulunamadı.} other {Performans sorunu bulunamadı.}}",
+  "skipped": "Bazı kontroller çalıştırılamadı: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (zaman aşımına uğradı)} other {{check} ({reason})}}",
+  "category": {
+    "security": "Güvenlik",
+    "performance": "Performans"
+  },
+  "severity": {
+    "error": "Hata",
+    "warn": "Uyarı",
+    "info": "Bilgi"
+  },
+  "storageRule": {
+    "owner-only": "Yalnızca sahibi",
+    "authenticated-read": "Yalnızca giriş yapmış kullanıcılar",
+    "owner-write": "Giriş yapan okur, sahibi yazar"
+  },
+  "finding": {
+    "applyTitle": "Bu düzeltme uygulansın mı?",
+    "applyDescription": "Proje veritabanında {sql} çalıştırılır. Görünümü okuyanlar bundan sonra yalnızca tabloların politikalarının izin verdiği satırları görür.",
+    "setRuleTitle": "{bucket} üzerinde “{rule}” kuralı ayarlansın mı?",
+    "ownerOnlyDescription": "Her dosya yalnızca onu yükleyen, giriş yapmış kullanıcı tarafından okunabilir, değiştirilebilir ve silinebilir olur. Yalnızca bir anahtarla yüklenen dosyaların sahibi yoktur ve onlara yalnızca servis anahtarıyla erişilebilir.",
+    "sharedDescription": "Dosyalar giriş yapmış kullanıcılar arasında paylaşılmaya devam eder; yalnızca public anahtar reddedilir.",
+    "sqlCopied": "Düzeltme SQL’i kopyalandı",
+    "setRule": "Erişim kuralı ayarla:",
+    "suggested": "Önerilen düzeltme (çalıştırmadan önce inceleyin)",
+    "apply": "Düzeltmeyi uygula",
+    "copy": "Kopyala",
+    "ruleSet": "{bucket} üzerinde erişim kuralı ayarlandı",
+    "fixed": "{entity} düzeltildi",
+    "notRun": "Düzeltme çalışmadı"
+  },
+  "group": {
+    "copiedAll": "{count, plural, one {# bulgu için düzeltme SQL’i kopyalandı} other {# bulgu için düzeltme SQL’i kopyalandı}}",
+    "shownOf": "{shown} / {total}",
+    "capped": "Bu kontrol için ilk {limit} bulgu gösteriliyor; veritabanınızda daha fazlası olabilir. Bunları düzeltip kalanları görmek için yenileyin.",
+    "copyAll": "Tüm düzeltme SQL’ini kopyala ({count})"
+  },
+  "slow": {
+    "title": "Yavaş sorgular",
+    "intro": "pg_stat_statements’a göre bu veritabanında ortalama çalışma süresi en yüksek ifadeler.",
+    "read": "{time} tarihinde okundu",
+    "since": " · istatistikler {time} tarihinden beri toplanıyor",
+    "hidden": " · {count} platform ifadesi gizlendi",
+    "showPlatform": "Platform ifadelerini göster (oturum kurulumu, panel ve API’nin katalog okumaları)",
+    "refresh": "Yenile",
+    "loading": "Sorgu istatistikleri okunuyor…",
+    "loadFailed": "Sorgu istatistikleri okunamadı",
+    "runInEditor": "SQL editöründe çalıştır",
+    "sqlCopied": "SQL kopyalandı",
+    "copy": "Kopyala",
+    "unavailable": "{reason, select, not_preloaded {Veritabanı sunucusu pg_stat_statements’ı yüklemiyor. shared_preload_libraries listesine ekleyip Postgres’i yeniden başlatın, ardından eklentiyi etkinleştirin.} not_installed {pg_stat_statements eklentisini Veritabanı > Eklentiler altından etkinleştirin (veya yönetici olarak şunu çalıştırın: {sql}), sonra sayfayı yenileyin.} other {{hint}}}",
+    "empty": "Henüz kaydedilmiş ifade yok. Birkaç sorgu çalıştırıp yenileyin.",
+    "avg": "ort. {time}",
+    "max": "en fazla {time}",
+    "total": "toplam {time}",
+    "calls": "{count, plural, one {# çağrı} other {# çağrı}}",
+    "rows": "{count, plural, one {# satır} other {# satır}}",
+    "queryCopied": "Sorgu kopyalandı",
+    "copyQuery": "Sorguyu kopyala"
+  }
+}

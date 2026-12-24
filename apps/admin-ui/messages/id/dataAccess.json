@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Aktifkan Data API",
+    "help": "Sajikan tabel di skema public lewat REST dengan API key proyek. Jika nonaktif, endpoint REST menjawab 403; dashboard, editor SQL, autentikasi, dan penyimpanan tetap berjalan."
+  },
+  "autoGrantNewTables": {
+    "label": "Beri akses API ke tabel baru secara otomatis",
+    "help": "Tabel baru di skema public diberi grant untuk role anon (hanya baca) dan role authenticated (baca dan tulis), sehingga API key bisa menjangkaunya (row-level security tetap berlaku). Tabel yang sudah ada mempertahankan grant-nya.",
+    "recommendation": "Kami menyarankan menonaktifkannya untuk mengatur akses secara manual."
+  },
+  "rlsOnNewTables": {
+    "label": "Aktifkan row-level security pada tabel baru",
+    "help": "Setiap tabel baru di skema public dimulai dengan row-level security aktif, jadi tidak ada baris yang bisa dibaca lewat API key sampai Anda menambahkan kebijakan."
+  }
+}

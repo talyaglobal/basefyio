@@ -1,0 +1,4 @@
+{
+  "templates": "Names of starter templates.",
+  "recommendation.variableShape": "Quotes the answers that the person picked ({first} to {fourth})."
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Añadir las claves primarias que faltan",
+  "description": "Las tablas importadas en <project>{name}</project> sin clave primaria reciben la clave del origen, cuando las filas de aquí son únicas en ella. Primero previsualiza; nada cambia hasta que apliques. Cada tabla reparada se bloquea brevemente mientras se crea su índice.",
+  "url": "URL del proyecto de Supabase",
+  "serviceKey": "Clave Service Role",
+  "serviceKeyHint": "La clave indica la clave primaria de cada tabla publicada. Añade la contraseña de la base de datos para leer las claves directamente del catálogo de origen.",
+  "password": "Contraseña de la base de datos (opcional)",
+  "allKeyed": "Todas las tablas ya tienen clave primaria.",
+  "nothing": "No hay nada que añadir",
+  "noneKeyable": "Ninguna tabla admite una clave tal como está; consulta el motivo en la lista.",
+  "added": "{count, plural, one {Clave primaria añadida a {count} tabla} many {Clave primaria añadida a {count} de tablas} other {Clave primaria añadida a {count} tablas}}",
+  "waiting": "{count, plural, one {{count} tabla todavía pendiente} many {{count} de tablas todavía pendientes} other {{count} tablas todavía pendientes}}",
+  "waitingHint": "La ejecución se detuvo al llegar al límite de tiempo. Aplica de nuevo para continuar.",
+  "notKeyed": "{count, plural, one {No se pudo dar clave a {count} tabla} many {No se pudo dar clave a {count} de tablas} other {No se pudo dar clave a {count} tablas}}",
+  "failed": "No se pudo ejecutar la reparación",
+  "summary": {
+    "applied": "Aplicado: {added} añadidas, {skipped} omitidas, {failed} fallidas",
+    "appliedPending": "Aplicado: {added} añadidas, {skipped} omitidas, {failed} fallidas, {pending} pendientes",
+    "preview": "Vista previa: {toAdd} por añadir, {skipped} omitidas de {examined} revisadas"
+  },
+  "results": "Resultados de la reparación de claves primarias",
+  "result": {
+    "present": "ya tiene clave primaria",
+    "wouldAdd": "se añadirá una clave en ({columns})",
+    "added": "clave añadida en ({columns})",
+    "noSourceKey": "el origen no tiene clave primaria para esta tabla",
+    "columnMissing": "falta aquí una columna de la clave",
+    "notUnique": "las filas no son únicas en ({columns})",
+    "notUniqueGroups": "las filas no son únicas en ({columns}): {groups, plural, one {{groups} grupo de valores duplicados} many {{groups} de grupos de valores duplicados} other {{groups} grupos de valores duplicados}}",
+    "notUniqueNulls": "las filas no son únicas en ({columns}): {rows, plural, one {{rows} fila con una columna de clave nula} many {{rows} de filas con una columna de clave nula} other {{rows} filas con una columna de clave nula}}",
+    "notUniqueBoth": "las filas no son únicas en ({columns}): {groups, plural, one {{groups} grupo de valores duplicados} many {{groups} de grupos de valores duplicados} other {{groups} grupos de valores duplicados}}, {rows, plural, one {{rows} fila con una columna de clave nula} many {{rows} de filas con una columna de clave nula} other {{rows} filas con una columna de clave nula}}",
+    "failed": "se rechazó la sentencia",
+    "pending": "se agotó el tiempo; ejecútalo de nuevo para continuar"
+  },
+  "close": "Cerrar",
+  "preview": "Previsualizar",
+  "checking": "Comprobando…",
+  "apply": "Aplicar",
+  "applyCount": "Aplicar ({count})",
+  "applying": "Añadiendo…"
+}

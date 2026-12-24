@@ -1,15 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { ArrowDown, ArrowUp, Download, RefreshCw, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ConsoleProjectList, ConsoleProjectRow } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatBytes, formatCount, formatDate, formatUsd, timeAgo } from '@/components/console/format';
-import { ErrorState, PageHeader, Panel, Spinner, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
+import { formatBytes, formatCount, formatDate, formatUsd } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
+import { ErrorState, RefreshFailed, PageHeader, Panel, Spinner, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
 import { neutraliseCsvFormula } from '@/lib/csv-download';
 
@@ -28,11 +31,14 @@ const SORTERS: Record<SortKey, (p: ConsoleProjectRow) => number | string> = {
   price: (p) => p.cost?.projectedPricedUsd ?? -1,
 };
 
-// PAUSED is the deactivated state; the legacy DEACTIVATED rows read the same
-// word and are rare enough not to need a chip of their own.
+// PAUSED is the deactivated state; the legacy DEACTIVATED rows read the same word
+// and are listed under the same chip.
 const STATUSES = ['ALL', 'ACTIVE', 'PAUSED', 'DELETED'] as const;
 
 export default function ConsoleProjectsPage() {
+  const timeAgo = useTimeAgo();
+  const t = useTranslations('consoleProjects.list');
+  const tErrors = useTranslations('errors');
   const [data, setData] = useState<ConsoleProjectList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,15 +47,23 @@ export default function ConsoleProjectsPage() {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'cost', desc: true });
 
   const includeDeleted = status === 'DELETED';
+  const latest = useRef(0);
+  /** Which list `data` holds: the default one has no deleted projects in it. */
+  const [holdsDeleted, setHoldsDeleted] = useState(false);
   const load = useCallback(async () => {
+    const seq = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await api.console.projects(includeDeleted));
+      const next = await api.console.projects(includeDeleted);
+      if (seq !== latest.current) return;
+      setData(next);
+      setHoldsDeleted(includeDeleted);
     } catch (err: any) {
-      setError(err.message || 'Could not load projects');
+      if (seq !== latest.current) return;
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     } finally {
-      setLoading(false);
+      if (seq === latest.current) setLoading(false);
     }
   }, [includeDeleted]);
 
@@ -67,7 +81,8 @@ export default function ConsoleProjectsPage() {
     if (!data) return [];
     const q = query.trim().toLowerCase();
     const filtered = data.projects.filter((p) => {
-      if (status !== 'ALL' && p.status !== status) return false;
+      const state = p.status === 'DEACTIVATED' ? 'PAUSED' : p.status;
+      if (status !== 'ALL' && state !== status) return false;
       if (!q) return true;
       return [p.name, p.slug, p.team.name, p.owner?.email ?? '', p.owner?.name ?? '']
         .some((s) => s.toLowerCase().includes(q));
@@ -84,14 +99,14 @@ export default function ConsoleProjectsPage() {
   const totals = useMemo(
     () =>
       rows.reduce(
-        (t, p) => ({
-          db: t.db + p.dbSizeBytes,
-          storage: t.storage + p.storageBytes,
-          buckets: t.buckets + (p.bucketCount ?? 0),
-          api: t.api + p.apiRequests,
-          egress: t.egress + p.bandwidthBytes,
-          cost: t.cost + (p.cost?.projectedRawUsd ?? 0),
-          price: t.price + (p.cost?.projectedPricedUsd ?? 0),
+        (sum, p) => ({
+          db: sum.db + p.dbSizeBytes,
+          storage: sum.storage + p.storageBytes,
+          buckets: sum.buckets + (p.bucketCount ?? 0),
+          api: sum.api + p.apiRequests,
+          egress: sum.egress + p.bandwidthBytes,
+          cost: sum.cost + (p.cost?.projectedRawUsd ?? 0),
+          price: sum.price + (p.cost?.projectedPricedUsd ?? 0),
         }),
         { db: 0, storage: 0, buckets: 0, api: 0, egress: 0, cost: 0, price: 0 },
       ),
@@ -133,25 +148,27 @@ export default function ConsoleProjectsPage() {
   return (
     <>
       <PageHeader
-        title="Projects"
+        title={t('title')}
         description={
           data
-            ? `${rows.length} of ${data.projects.length} projects · our cost over customer price, projected to month end · buckets measured ${timeAgo(data.storageMeasuredAt)}`
-            : 'Every project on the platform'
+            ? t('description', { shown: rows.length, total: data.projects.length, ago: timeAgo(data.storageMeasuredAt) })
+            : t('descriptionEmpty')
         }
         actions={
           <>
             <Button variant="outline" size="sm" onClick={exportCsv} disabled={!rows.length}>
               <Download className="mr-2 h-3.5 w-3.5" />
-              CSV
+              {t('csv')}
             </Button>
             <Button variant="outline" size="sm" onClick={load} disabled={loading}>
               <RefreshCw className={cn('mr-2 h-3.5 w-3.5', loading && 'animate-spin')} />
-              Refresh
+              {t('refresh')}
             </Button>
           </>
         }
       />
+
+      {data && <RefreshFailed message={error} onRetry={load} />}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
@@ -159,7 +176,7 @@ export default function ConsoleProjectsPage() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Project, team or owner"
+            placeholder={t('searchPlaceholder')}
             className="pl-8"
           />
         </div>
@@ -173,7 +190,7 @@ export default function ConsoleProjectsPage() {
                 status === s ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {s === 'ALL' ? 'All' : s === 'PAUSED' ? 'Deactivated' : s.charAt(0) + s.slice(1).toLowerCase()}
+              {t(`filter.${s}`)}
             </button>
           ))}
         </div>
@@ -189,16 +206,16 @@ export default function ConsoleProjectsPage() {
             <table className="w-full whitespace-nowrap text-sm">
               <thead className="border-b bg-muted/40">
                 <tr>
-                  {header('Project', 'name', false)}
-                  <th className={th}>Team · owner</th>
-                  <th className={th}>Plan</th>
-                  {header('Database', 'db')}
-                  {header('Files', 'storage')}
-                  {header('Total', 'total')}
-                  {header('Buckets', 'buckets')}
-                  {header('API req', 'api')}
-                  {header('Egress', 'egress')}
-                  {header('Cost · price', 'cost')}
+                  {header(t('columns.project'), 'name', false)}
+                  <th className={th}>{t('columns.teamOwner')}</th>
+                  <th className={th}>{t('columns.plan')}</th>
+                  {header(t('columns.database'), 'db')}
+                  {header(t('columns.files'), 'storage')}
+                  {header(t('columns.total'), 'total')}
+                  {header(t('columns.buckets'), 'buckets')}
+                  {header(t('columns.apiRequests'), 'api')}
+                  {header(t('columns.egress'), 'egress')}
+                  {header(t('columns.costPrice'), 'cost')}
                 </tr>
               </thead>
               <tbody>
@@ -250,7 +267,11 @@ export default function ConsoleProjectsPage() {
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={10} className="px-3 py-10 text-center text-sm text-muted-foreground">
-                      No projects match.
+                      {includeDeleted && !holdsDeleted
+                        ? loading
+                          ? t('loadingDeleted')
+                          : t('deletedFailed')
+                        : t('noMatch')}
                     </td>
                   </tr>
                 )}
@@ -259,7 +280,7 @@ export default function ConsoleProjectsPage() {
                 <tfoot className="border-t bg-muted/40 font-medium">
                   <tr>
                     <td className={td} colSpan={3}>
-                      Total · {rows.length} projects
+                      {t('totalRow', { count: rows.length })}
                     </td>
                     <td className={tdRight}>{formatBytes(totals.db)}</td>
                     <td className={tdRight}>{formatBytes(totals.storage)}</td>

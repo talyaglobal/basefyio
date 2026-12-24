@@ -1,0 +1,12 @@
+{
+  "indicator": "Alerts for the operators of the platform. “Root” is the name of a role: not translated.",
+  "indicator.unread": "Read by screen readers before the title of an alert.",
+  "panel.status": "Tabs. A number in brackets can follow.",
+  "panel.resolved": "The alert was taken care of. A date can follow.",
+  "panel.done": "Button. Marks the alert as done.",
+  "details": "Labels with a colon; the value follows.",
+  "details.whoAffected": "The person or the thing the action was about.",
+  "audit": "The entry of the audit log that belongs to the alert.",
+  "audit.success": "Result of an action. Capitals where the language has them.",
+  "audit.fail": "Result of an action. Capitals where the language has them."
+}

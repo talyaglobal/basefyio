@@ -1,0 +1,12 @@
+{
+  "title": "Name of the page: how much of the plan's limits is used up. Not instructions for use.",
+  "upgrade": "Button: leads to the more expensive plans. Verb.",
+  "metric": "Label over a bar that shows how much is used.",
+  "metric.storage": "Room taken by files.",
+  "metric.bandwidth": "Data sent out.",
+  "metric.activeUsers": "People who signed in to the customer's apps this month.",
+  "measuring": "Keep the figures; write their separators the way your language does.",
+  "lastMeasured": "{date} is a date with a time.",
+  "enforced": "What happens at this limit today. Grace: the customer may go 10% over the limit before anything is refused. Egress is the data sent out.",
+  "counted": "The limit is measured and shown, but going over it has no effect today. Egress is the data sent out."
+}

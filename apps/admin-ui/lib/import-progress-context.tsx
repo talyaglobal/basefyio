@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { getAccessToken, hasSession } from '@/lib/auth';
 import { createContext, useContext, useState, useRef, useCallback, useEffect, type ReactNode } from 'react';
 import { api } from '@/lib/api';
@@ -9,6 +10,7 @@ import {
   normalizeImportProgressData,
   type ImportProgressData,
   type ImportJobProgressEvent,
+  type TextCode,
 } from '@/lib/types';
 import { saveProjectSupabaseImportLog } from './import-log-storage';
 import { toast } from 'sonner';
@@ -24,10 +26,12 @@ export interface ActiveImport {
   startedAt: number;
   step: string;
   detail: string;
+  detailCode?: TextCode;
   percent: number;
   status: 'running' | 'completed' | 'failed';
   result?: ImportProgressData;
   error?: string;
+  errorCode?: TextCode;
   /** Active fetch strategy label (e.g. "PostgREST", "Direct SQL") */
   strategy?: string;
 }
@@ -116,6 +120,10 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);
   const resumedRef = useRef(false);
   const lastAutoCancelToastJobRef = useRef<string | null>(null);
+  // Read through a ref: a change of language must not give startTracking a new identity.
+  const t = useTranslations('common.importToast');
+  const text = useRef(t);
+  text.current = t;
 
   const isAutoCancelledFailure = useCallback((error: string) => {
     const value = (error || '').toLowerCase();
@@ -180,6 +188,7 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       startedAt: t0,
       step: 'connect',
       detail: 'Connecting to Supabase...',
+      detailCode: { code: 'PROGRESS_CONNECTING_SUPABASE' },
       percent: 0,
       status: 'running',
     });
@@ -202,6 +211,7 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
             ...(projectId ? { projectId } : {}),
             step: 'completed',
             detail: 'Import complete',
+            detailCode: { code: 'PROGRESS_IMPORT_DONE' },
             percent: 100,
             status: 'completed',
             result: progress,
@@ -214,23 +224,25 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const handleFailed = (error: string) => {
+    const handleFailed = (error: string, errorCode?: TextCode) => {
       setActiveImport((prev) => {
         if (!prev || prev.jobId !== jobId) return prev;
         return {
           ...prev,
           step: 'failed',
           detail: error,
+          detailCode: errorCode,
           percent: prev.percent,
           status: 'failed',
           error,
+          errorCode,
         };
       });
       clearPersistedJob();
       if (isAutoCancelledFailure(error) && lastAutoCancelToastJobRef.current !== jobId) {
         lastAutoCancelToastJobRef.current = jobId;
-        toast.warning('Previous stuck import was auto-cancelled', {
-          description: 'Your import worker recovered old queue items. Please retry this import.',
+        toast.warning(text.current('autoCancelled'), {
+          description: text.current('autoCancelledDescription'),
         });
       }
     };
@@ -244,13 +256,14 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       onProgress: (raw) => {
         const data = raw as Partial<ImportJobProgressEvent>;
         if (!data.step) return;
-        const { step, detail = '', strategy } = data;
+        const { step, detail = '', detailCode, strategy } = data;
         setActiveImport((prev) => {
           if (!prev || prev.jobId !== jobId) return prev;
           return {
             ...prev,
             step,
             detail,
+            detailCode,
             // The poll can answer with a slightly older reading than the stream.
             percent: Math.max(data.percent || 0, prev.percent),
             ...(strategy ? { strategy } : {}),
@@ -262,7 +275,7 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       onGone: () => {
         // One picked up again after a reload simply ended meanwhile: nothing to report.
         if (resumed) dismiss();
-        else handleFailed('This import can no longer be followed. Open the project to see what was imported.');
+        else handleFailed(text.current('gone'));
       },
     });
   }, [dismiss, isAutoCancelledFailure, stopTracker]);

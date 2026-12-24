@@ -43,22 +43,22 @@
         "text": "表一创建，即可通过 REST 读写。无需构建，也无需部署。"
       },
       "auth": {
-        "label": "Auth",
+        "label": "认证",
         "alt": "示例项目 todo-app 的登录提供商页面，包含 Google、Microsoft、Apple、GitHub 和 GitLab。",
         "title": "内置登录",
         "text": "每个项目都自带用户、会话和社交登录提供商。开启某个提供商，你的应用即可使用。"
       },
       "storage": {
-        "label": "Storage",
+        "label": "存储",
         "alt": "示例项目 todo-app 的一个存储桶，其中有三个已上传的文件。",
         "title": "文件与数据放在一起",
         "text": "上传的文件存放在私有或公开的存储桶中，需要时用链接分享。"
       },
       "realtime": {
-        "label": "Realtime",
-        "alt": "示例项目 todo-app 的 Realtime 页面，todos 表已开启 Realtime，并显示实时事件视图。",
+        "label": "实时",
+        "alt": "示例项目 todo-app 的实时功能页面，todos 表已开启实时功能，并显示实时事件视图。",
         "title": "变更即时送达",
-        "text": "为某张表开启 Realtime，你的应用就能收到每一次插入、更新和删除，行级安全同样生效。"
+        "text": "为某张表开启实时功能，你的应用就能收到每一次插入、更新和删除，行级安全同样生效。"
       },
       "backup": {
         "label": "备份",
@@ -67,10 +67,10 @@
         "text": "每晚备份会复制到服务器之外，你也可以随时导出数据库、用户和文件。"
       },
       "advisors": {
-        "label": "Advisors",
-        "alt": "示例项目 todo-app 的 Advisors 页面，显示一项安全问题及建议的修复方法。",
+        "label": "优化建议",
+        "alt": "示例项目 todo-app 的优化建议页面，显示一项安全问题及建议的修复方法。",
         "title": "问题发生之前先检查",
-        "text": "Advisors 检查你的 schema 中的安全和性能问题，并给出修复每个问题的 SQL。"
+        "text": "优化建议会检查你的 schema 中的安全和性能问题，并给出修复每个问题的 SQL。"
       }
     }
   },
@@ -78,10 +78,10 @@
     "menu": {
       "data": "数据",
       "sqlEditor": "SQL 编辑器",
-      "auth": "Auth",
-      "storage": "Storage",
-      "realtime": "Realtime",
-      "flows": "Flows",
+      "auth": "认证",
+      "storage": "存储",
+      "realtime": "实时",
+      "flows": "流程",
       "backupExport": "备份与导出"
     },
     "sampleProject": "示例项目",
@@ -141,22 +141,22 @@
         "worthKnowing": "每个请求最多 1,000 行。仅支持 JSON。暂无 OpenAPI 描述。"
       },
       "auth": {
-        "name": "Auth",
+        "name": "认证",
         "does": "邮箱加密码、魔法链接、匿名登录、8 个 OAuth 提供商、通行密钥，以及作为第二因素的 TOTP。",
         "worthKnowing": "每个 OAuth 提供商和通行密钥均按项目单独开启。"
       },
       "functions": {
-        "name": "Functions",
+        "name": "函数",
         "does": "在服务端运行你自己的 TypeScript：webhook、定时任务、触发器，以及需要私密密钥的调用。",
         "worthKnowing": "正按项目逐步开放。所有套餐均包含，以套餐限额为上限。"
       },
       "storage": {
-        "name": "Storage",
+        "name": "存储",
         "does": "公开和私有存储桶、签名 URL、图片转换、断点续传。",
         "worthKnowing": "签名下载 URL 的有效期为 60 秒到 7 天。"
       },
       "realtime": {
-        "name": "Realtime",
+        "name": "实时",
         "does": "基于服务器发送事件（SSE）的数据库变更、广播和在线状态。",
         "worthKnowing": "在线状态最多列出 1,000 个成员；每个订阅 4 个过滤条件。"
       },
@@ -171,7 +171,7 @@
         "worthKnowing": "提供商密钥需自备。"
       },
       "flows": {
-        "name": "Flows",
+        "name": "流程",
         "does": "定时和 webhook 触发的运行。",
         "worthKnowing": "目前支持的动作：日志、HTTP 请求、只读 SQL。"
       },

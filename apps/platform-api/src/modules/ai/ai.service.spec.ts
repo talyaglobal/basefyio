@@ -163,6 +163,32 @@ describe('Reply language (#159, #160)', () => {
   });
 });
 
+describe('Reply language of a dashboard in another language', () => {
+  const { replyLanguage } = require('./ai.service');
+
+  it.each([
+    ['tr', 'Turkish', 'show the tables in my project'],
+    ['de', 'German', 'These are the real outcomes of the statements. Answer the request from them.'],
+    ['zh-Hans', 'Chinese (Simplified)', 'users'],
+    ['pt-BR', 'Portuguese (Brazil)', 'Quais tabelas existem?'],
+  ])('%s: the answer is in %s to "%s"', (locale, name, message) => {
+    const s = replyLanguage(message, [], locale);
+    expect(s).toContain(`Write every sentence of your answer in ${name}`);
+    expect(s).toContain('never translate identifiers');
+    expect(s).toContain('quoted data exactly as written');
+  });
+
+  it('leaves a message in a third language its own', () => {
+    expect(replyLanguage('Bu projede hangi tablolar var?', [], 'de')).toContain('latest message is in Turkish');
+  });
+
+  it.each([undefined, 'en'])('follows the message when the dashboard says %s', (locale) => {
+    expect(replyLanguage('Bu projede hangi tablolar var?', [], locale)).toContain('latest message is in Turkish');
+    expect(replyLanguage('show the tables', [], locale)).toContain('latest message is in English');
+    expect(replyLanguage('users', [], locale)).toContain("natural language of the user's latest message");
+  });
+});
+
 describe('AiService.chat — server-read schema', () => {
   function make(schema: any) {
     const prisma = {
@@ -201,6 +227,17 @@ describe('AiService.chat — server-read schema', () => {
     expect(p).not.toContain('came back empty');
     expect(p).toContain('latest message is in Turkish');
     expect(rag.retrieveContext.mock.calls[0][1].tables).toEqual(['public.notes', 'public.posts']);
+  });
+
+  it('gives the model one language rule: the one of the dashboard when it is not English', async () => {
+    const de = make(null);
+    await de.svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1', locale: 'de' });
+    expect(de.systemPrompt()).toContain('Write every sentence of your answer in German');
+    expect(de.systemPrompt()).not.toContain("same natural language as the user's latest message");
+    const en = make(null);
+    await en.svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' });
+    expect(en.systemPrompt()).toContain("same natural language as the user's latest message");
+    expect(en.systemPrompt()).not.toContain("user's dashboard is in");
   });
 
   it('falls back to the client list, marked partial, when the schema cannot be read', async () => {

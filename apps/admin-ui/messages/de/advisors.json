@@ -1,0 +1,76 @@
+{
+  "title": "Empfehlungen",
+  "intro": "Prüft Ihr Datenbankschema auf Sicherheits- und Leistungsprobleme. Der Scan liest nur den Katalog; zu jedem Befund gibt es SQL, das Sie prüfen und selbst im SQL-Editor ausführen können.",
+  "lastScanned": "Zuletzt geprüft: {time}",
+  "refresh": "Aktualisieren",
+  "findingsLabel": "Befunde der Empfehlungen",
+  "documentDatabase": "Empfehlungen prüfen relationale Datenbanken. Dieses Projekt verwendet eine Dokumentdatenbank.",
+  "scanning": "Datenbank wird geprüft …",
+  "scanFailed": "Die Datenbank konnte nicht geprüft werden",
+  "tryAgain": "Erneut versuchen",
+  "noIssues": "Keine Probleme gefunden",
+  "noIssuesHint": "Ihr Schema besteht alle Sicherheits- und Leistungsprüfungen.",
+  "filterPlaceholder": "Nach Tabelle, Index oder Text filtern",
+  "filterLabel": "Befunde filtern",
+  "noCategoryIssues": "{category, select, security {Keine Sicherheitsprobleme gefunden.} other {Keine Leistungsprobleme gefunden.}}",
+  "skipped": "Einige Prüfungen konnten nicht ausgeführt werden: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (Zeitüberschreitung)} other {{check} ({reason})}}",
+  "category": {
+    "security": "Sicherheit",
+    "performance": "Leistung"
+  },
+  "severity": {
+    "error": "Fehler",
+    "warn": "Warnung",
+    "info": "Info"
+  },
+  "storageRule": {
+    "owner-only": "Nur Eigentümer",
+    "authenticated-read": "Nur angemeldete Nutzer",
+    "owner-write": "Lesen angemeldet, Schreiben Eigentümer"
+  },
+  "finding": {
+    "applyTitle": "Diese Korrektur anwenden?",
+    "applyDescription": "Führt {sql} in der Projektdatenbank aus. Wer die View liest, sieht danach nur die Zeilen, die die Richtlinien der Tabellen erlauben.",
+    "setRuleTitle": "„{rule}“ für {bucket} festlegen?",
+    "ownerOnlyDescription": "Jede Datei kann dann nur noch von dem angemeldeten Nutzer gelesen, ersetzt und gelöscht werden, der sie hochgeladen hat. Dateien, die nur mit einem Schlüssel hochgeladen wurden, haben keinen Eigentümer und sind dann nur mit dem Service-Schlüssel erreichbar.",
+    "sharedDescription": "Dateien bleiben zwischen angemeldeten Nutzern geteilt; der öffentliche Schlüssel allein wird abgewiesen.",
+    "sqlCopied": "Korrektur-SQL kopiert",
+    "setRule": "Zugriffsregel festlegen:",
+    "suggested": "Vorgeschlagene Korrektur (vor dem Ausführen prüfen)",
+    "apply": "Korrektur anwenden",
+    "copy": "Kopieren",
+    "ruleSet": "Zugriffsregel für {bucket} festgelegt",
+    "fixed": "{entity} korrigiert",
+    "notRun": "Die Korrektur wurde nicht ausgeführt"
+  },
+  "group": {
+    "copiedAll": "{count, plural, one {Korrektur-SQL für # Befund kopiert} other {Korrektur-SQL für # Befunde kopiert}}",
+    "shownOf": "{shown} von {total}",
+    "capped": "Angezeigt werden die ersten {limit} Befunde dieser Prüfung; Ihre Datenbank kann weitere enthalten. Beheben Sie diese und aktualisieren Sie, um den Rest zu sehen.",
+    "copyAll": "Gesamtes Korrektur-SQL kopieren ({count})"
+  },
+  "slow": {
+    "title": "Langsame Abfragen",
+    "intro": "Die Anweisungen mit der höchsten durchschnittlichen Laufzeit in dieser Datenbank, aus pg_stat_statements.",
+    "read": "Gelesen: {time}",
+    "since": " · Statistik erfasst seit {time}",
+    "hidden": " · {count} Plattform-Anweisung(en) ausgeblendet",
+    "showPlatform": "Plattform-Anweisungen anzeigen (Sitzungsaufbau, Katalogabfragen durch Dashboard und API)",
+    "refresh": "Aktualisieren",
+    "loading": "Abfragestatistik wird gelesen …",
+    "loadFailed": "Die Abfragestatistik konnte nicht gelesen werden",
+    "runInEditor": "Im SQL-Editor ausführen",
+    "sqlCopied": "SQL kopiert",
+    "copy": "Kopieren",
+    "unavailable": "{reason, select, not_preloaded {Der Datenbankserver lädt pg_stat_statements nicht. Fügen Sie es zu shared_preload_libraries hinzu und starten Sie Postgres neu, dann aktivieren Sie die Erweiterung.} not_installed {Aktivieren Sie pg_stat_statements unter Datenbank > Erweiterungen (oder führen Sie als Admin {sql} aus) und laden Sie dann neu.} other {{hint}}}",
+    "empty": "Noch keine Anweisungen erfasst. Führen Sie einige Abfragen aus und aktualisieren Sie.",
+    "avg": "Ø {time}",
+    "max": "max. {time}",
+    "total": "gesamt {time}",
+    "calls": "{count, plural, one {# Aufruf} other {# Aufrufe}}",
+    "rows": "{count, plural, one {# Zeile} other {# Zeilen}}",
+    "queryCopied": "Abfrage kopiert",
+    "copyQuery": "Abfrage kopieren"
+  }
+}

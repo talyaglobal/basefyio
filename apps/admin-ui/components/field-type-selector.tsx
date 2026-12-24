@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import * as Popover from '@radix-ui/react-popover';
 import { Command } from 'cmdk';
 import { Check, ChevronsUpDown, Search, Database } from 'lucide-react';
@@ -16,13 +17,13 @@ interface FieldTypeSelectorProps {
 }
 
 const categoryColors: Record<FieldCategory, string> = {
-  'ID & Keys': 'text-warning-text',
-  'Numbers': 'text-info-text',
-  'Text': 'text-success-text',
-  'Date & Time': 'text-info-text',
-  'Boolean': 'text-warning-text',
-  'JSON': 'text-info-text',
-  'Binary': 'text-danger-text',
+  id: 'text-warning-text',
+  numbers: 'text-info-text',
+  text: 'text-success-text',
+  dateTime: 'text-info-text',
+  boolean: 'text-warning-text',
+  json: 'text-info-text',
+  binary: 'text-danger-text',
 };
 
 /**
@@ -41,6 +42,7 @@ function typeFilter(value: string, search: string): number {
 }
 
 export function FieldTypeSelector({ value, onValueChange, className, compact }: FieldTypeSelectorProps) {
+  const t = useTranslations('tableEditor.fieldTypes');
   const [open, setOpen] = React.useState(false);
   const selected = getFieldType(value);
 
@@ -64,7 +66,7 @@ export function FieldTypeSelector({ value, onValueChange, className, compact }: 
         >
           <Icon className={cn('h-3.5 w-3.5 shrink-0', colorClass)} />
           <span className="truncate flex-1 text-left">
-            {selected ? selected.label : value || 'Select type...'}
+            {selected ? t(`type.${selected.key}.label`) : value || t('select')}
           </span>
           <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-40" />
         </button>
@@ -79,21 +81,21 @@ export function FieldTypeSelector({ value, onValueChange, className, compact }: 
             <div className="flex items-center border-b bg-popover px-3">
               <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
               <Command.Input
-                placeholder="Search types..."
+                placeholder={t('search')}
                 className="flex h-9 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>
-            <Command.List className="max-h-72 overflow-y-auto bg-popover p-1">
+            <Command.List label={t('list')} className="max-h-72 overflow-y-auto bg-popover p-1">
               <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
-                No type found.
+                {t('none')}
               </Command.Empty>
               {FIELD_CATEGORIES.map((category) => {
-                const items = PG_FIELD_TYPES.filter((t) => t.category === category);
+                const items = PG_FIELD_TYPES.filter((ft) => ft.category === category);
                 if (items.length === 0) return null;
                 return (
                   <Command.Group
                     key={category}
-                    heading={category}
+                    heading={t(`category.${category}`)}
                     className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground"
                   >
                     {items.map((ft) => (
@@ -130,10 +132,13 @@ function TypeItem({
   colorClass: string;
   onSelect: () => void;
 }) {
+  const t = useTranslations('tableEditor.fieldTypes');
+  const label = t(`type.${fieldType.key}.label`);
+  const description = t(`type.${fieldType.key}.description`);
   const Icon = fieldType.icon;
   return (
     <Command.Item
-      value={`${fieldType.label}|${fieldType.value}|${fieldType.description}`}
+      value={`${label}|${fieldType.value}|${description}`}
       onSelect={onSelect}
       className="relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
     >
@@ -145,8 +150,8 @@ function TypeItem({
       />
       <Icon className={cn('h-4 w-4 shrink-0', colorClass)} />
       <div className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{fieldType.label}</span>
-        <span className="block truncate text-xs text-muted-foreground leading-tight">{fieldType.description}</span>
+        <span className="block truncate text-sm font-medium">{label}</span>
+        <span className="block truncate text-xs text-muted-foreground leading-tight">{description}</span>
       </div>
     </Command.Item>
   );

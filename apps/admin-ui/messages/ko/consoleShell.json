@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "관리",
+  "nav": {
+    "groups": {
+      "platform": "플랫폼",
+      "operations": "운영",
+      "growth": "성장"
+    },
+    "overview": "개요",
+    "projects": "프로젝트",
+    "storage": "스토리지",
+    "costs": "인프라 비용",
+    "manage": "사용자 및 결제",
+    "reliability": "안정성",
+    "capacity": "용량",
+    "functions": "함수",
+    "tests": "테스트",
+    "techdocs": "기술 문서",
+    "marketingStrategy": "마케팅 전략",
+    "goToMarket": "시장 진출",
+    "productPresentation": "제품 발표 자료",
+    "investorPresentation": "투자자 발표 자료",
+    "seo": "SEO 관리자",
+    "marketingAgency": "마케팅 에이전시",
+    "gamification": "게이미피케이션",
+    "careers": "채용"
+  },
+  "newApplications": "{count, plural, other {새 지원서 {count}건}}",
+  "openApp": "앱 열기",
+  "signOut": "로그아웃",
+  "load": {
+    "loading": "콘솔 불러오는 중",
+    "failed": "콘솔을 불러올 수 없습니다.",
+    "profileFailed": "콘솔에서 프로필을 불러올 수 없습니다.",
+    "stillSignedIn": "로그인 상태가 유지되고 있습니다.",
+    "retry": "다시 시도",
+    "signInAgain": "다시 로그인"
+  },
+  "alertBar": {
+    "count": "{count, plural, other {경고 {count}건}}",
+    "acknowledge": "확인",
+    "acknowledgeAll": "모두 확인",
+    "acknowledgeFailed": "확인 처리할 수 없습니다: {reason}",
+    "tryAgainReason": "다시 시도하세요",
+    "hide": "숨기기",
+    "details": "세부 정보",
+    "now": "현재",
+    "source": {
+      "storageAutopilot": "스토리지 자동 조정",
+      "platform": "플랫폼"
+    }
+  },
+  "status": {
+    "active": "활성",
+    "deactivated": "비활성화됨",
+    "deleted": "삭제됨",
+    "pastDue": "연체",
+    "canceled": "취소됨",
+    "trialing": "체험 중"
+  },
+  "tryAgain": "다시 시도",
+  "refreshFailed": "새로고침할 수 없습니다. 아래 수치는 마지막으로 성공한 불러오기 결과입니다. {message}",
+  "time": {
+    "never": "없음",
+    "justNow": "방금",
+    "minutesAgo": "{count, plural, other {{count}분 전}}",
+    "hoursAgo": "{count, plural, other {{count}시간 전}}",
+    "daysAgo": "{count, plural, other {{count}일 전}}"
+  },
+  "title": {
+    "suffix": "basefyio 콘솔",
+    "manage": {
+      "users": "사용자",
+      "plans": "요금제",
+      "organizations": "조직",
+      "rootAlerts": "Root 경고",
+      "audit": "감사 로그",
+      "permissions": "권한",
+      "deletionReasons": "프로젝트 삭제 사유",
+      "searchConsole": "Search Console",
+      "analytics": "분석",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "이메일 보고서",
+      "infraCosts": "인프라 비용"
+    }
+  }
+}

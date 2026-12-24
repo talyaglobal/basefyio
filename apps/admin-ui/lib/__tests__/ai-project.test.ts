@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { answerProject, mentionedProject, otherProjectNotice, savedProject } from '../ai-project';
+import { createTranslator } from 'next-intl';
+import assistant from '../../messages/en/assistant.json';
+import { answerProject, mentionedProject, otherProjectNotice as noticeOf, savedProject, type AnswerProject } from '../ai-project';
+
+const t = createTranslator({ locale: 'en', messages: { assistant }, namespace: 'assistant.project' });
+const otherProjectNotice = (project: AnswerProject | undefined, open: string | undefined) => noticeOf(project, open, t);
 
 describe('SQL of an assistant answer', () => {
   const answer = answerProject({ projectId: 'a', projectName: 'shop' });

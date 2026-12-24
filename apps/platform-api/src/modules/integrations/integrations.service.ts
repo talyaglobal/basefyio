@@ -22,6 +22,7 @@ import {
   getPostgresDirectClientEndpoints,
 } from '../projects/postgres-uri.util';
 import { roleAllows, roleMayRevealCredentials } from '../teams/role-permissions';
+import { coded } from '../../common/errors/coded';
 
 /** Synced variables that carry a credential: pushed only by callers who may reveal credentials. */
 const CREDENTIAL_ENV_KEYS = new Set(['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL']);
@@ -58,12 +59,12 @@ export class IntegrationsService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
 
     return project;
   }
@@ -77,10 +78,10 @@ export class IntegrationsService {
       where: { teamId_userId: { teamId, userId } },
       select: { role: true },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (!(await roleAllows(this.prisma, teamId, member.role, 'canManageIntegrations'))) {
       throw new ForbiddenException(
-        'Your role cannot connect or disconnect deployment integrations in this organization. Ask an owner or admin, or for the "manage integrations" permission.',
+        coded('INTEGRATION_ROLE', 'Your role cannot connect or disconnect deployment integrations in this organization. Ask an owner or admin, or for the "Manage integrations" permission.'),
       );
     }
   }
@@ -131,10 +132,10 @@ export class IntegrationsService {
    */
   private async getOwnTeamForToken(projectTeamId: string, requestedTeamId?: string) {
     if (requestedTeamId && requestedTeamId !== projectTeamId) {
-      throw new ForbiddenException("Only the project's own team connection can be used");
+      throw new ForbiddenException(coded('INTEGRATION_OTHER_TEAM', "Only the project's own team connection can be used"));
     }
     const team = await this.prisma.team.findUnique({ where: { id: projectTeamId } });
-    if (!team) throw new NotFoundException('Team not found');
+    if (!team) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
     return team;
   }
 
@@ -147,7 +148,7 @@ export class IntegrationsService {
   ) {
     const project = await this.getProjectWithAccess(projectId, userId);
     if (!isRepoName(data.owner, data.repo)) {
-      throw new BadRequestException('Enter the GitHub owner and repository name as they appear in the repository address.');
+      throw new BadRequestException(coded('GITHUB_REPOSITORY_NAME_INVALID', 'Enter the GitHub owner and repository name as they appear in the repository address.'));
     }
 
     let resolvedToken = data.token || '';
@@ -155,7 +156,7 @@ export class IntegrationsService {
     if (data.useTeamToken) {
       const team = await this.getOwnTeamForToken(project.teamId, data.teamId);
       if (!team.githubOAuthToken) {
-        throw new BadRequestException('This team has no GitHub connection. Connect GitHub in the team settings first.');
+        throw new BadRequestException(coded('TEAM_GITHUB_NOT_CONNECTED', 'This team has no GitHub connection. Connect GitHub in the team settings first.'));
       }
       resolvedToken = team.githubOAuthToken;
     }
@@ -328,7 +329,7 @@ export class IntegrationsService {
     if (data.useTeamToken) {
       const team = await this.getOwnTeamForToken(project.teamId, data.sourceTeamId);
       if (!team.vercelOAuthToken) {
-        throw new BadRequestException('This team has no Vercel connection. Connect Vercel in the team settings first.');
+        throw new BadRequestException(coded('TEAM_VERCEL_NOT_CONNECTED', 'This team has no Vercel connection. Connect Vercel in the team settings first.'));
       }
       resolvedToken = team.vercelOAuthToken;
       resolvedTeamId = team.vercelOAuthTeamId || undefined;
@@ -434,7 +435,7 @@ export class IntegrationsService {
     const project = await this.getProjectWithAccess(projectId, userId);
 
     if (!project.vercelToken || !project.vercelProjectId) {
-      throw new BadRequestException('Vercel is not connected for this project');
+      throw new BadRequestException(coded('PROJECT_VERCEL_NOT_CONNECTED', 'Vercel is not connected for this project'));
     }
 
     const { vars, skipped } = await this.varsForSync(project, userId, tokenScopes);
@@ -514,7 +515,7 @@ export class IntegrationsService {
       ? { token: typed, source: 'project' as const }
       : await this.resolveBuildfyioToken(project);
     if (!resolved) {
-      throw new BadRequestException('A Buildfyio API token is required');
+      throw new BadRequestException(coded('BUILDFYIO_TOKEN_REQUIRED', 'A Buildfyio API token is required'));
     }
     const orgId = BuildfyioService.assertId(data.orgId, 'workspace id');
     const bfProjectId = BuildfyioService.assertId(data.projectId, 'project id');
@@ -522,13 +523,13 @@ export class IntegrationsService {
     const { token, projects } = await this.callBuildfyio(project.teamId, resolved, async (t) => {
       const me = await this.buildfyio.validateToken(t);
       if (!me.orgs.some((o) => o.id === orgId)) {
-        throw new BadRequestException('This Buildfyio token has no access to that workspace');
+        throw new BadRequestException(coded('BUILDFYIO_WORKSPACE_NO_ACCESS', 'This Buildfyio token has no access to that workspace'));
       }
       return { token: t, projects: await this.buildfyio.fetchProjects(t, orgId) };
     });
     const bp = projects.find((p) => p.id === bfProjectId);
     if (!bp) {
-      throw new BadRequestException('Buildfyio project not found in that workspace');
+      throw new BadRequestException(coded('BUILDFYIO_PROJECT_NOT_FOUND', 'Buildfyio project not found in that workspace'));
     }
 
     await this.prisma.project.update({
@@ -629,12 +630,12 @@ export class IntegrationsService {
       ? { token: typed, source: 'project' as const }
       : await this.resolveBuildfyioToken(project);
     if (!resolved) {
-      throw new BadRequestException('A Buildfyio API token is required');
+      throw new BadRequestException(coded('BUILDFYIO_TOKEN_REQUIRED', 'A Buildfyio API token is required'));
     }
     return this.callBuildfyio(project.teamId, resolved, async (t) => {
       const me = await this.buildfyio.validateToken(t);
       if (orgId && !me.orgs.some((o) => o.id === orgId)) {
-        throw new BadRequestException('This Buildfyio token has no access to that workspace');
+        throw new BadRequestException(coded('BUILDFYIO_WORKSPACE_NO_ACCESS', 'This Buildfyio token has no access to that workspace'));
       }
       const selected = orgId || project.buildfyioOrgId || me.orgs[0]?.id || null;
       const chosen = selected && me.orgs.some((o) => o.id === selected) ? selected : me.orgs[0]?.id || null;
@@ -668,7 +669,7 @@ export class IntegrationsService {
         : null;
 
     if (!resolved || !project.buildfyioOrgId || !project.buildfyioProjectId) {
-      throw new BadRequestException('Buildfyio is not connected for this project');
+      throw new BadRequestException(coded('PROJECT_BUILDFYIO_NOT_CONNECTED', 'Buildfyio is not connected for this project'));
     }
     const { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId } = project;
 

@@ -15,13 +15,14 @@ describe('RealtimeEventsService bell storage', () => {
       entityId: 'f1',
       actorUserId: 'admin',
       userIds: ['admin', 'reporter'],
-      payload: { title: 'T', summary: 'Done.' },
+      payload: { title: 'T', summary: 'Ada commented.', change: { commented: true }, actorName: 'Ada' },
     });
 
     const arg = createMany.mock.calls[0][0];
     expect(arg.skipDuplicates).toBe(true);
     expect(arg.data).toHaveLength(1);
     expect(arg.data[0]).toMatchObject({ userId: 'reporter', type: 'feedback', title: 'Update on your feedback' });
+    expect(arg.data[0]).toMatchObject({ kind: 'FEEDBACK_REPORTER_NOTIFIED', params: { title: 'T', actor: 'Ada', commented: true } });
     expect(arg.data[0].dedupeKey).toBe(publish.mock.calls[0][0].eventId);
     expect(order).toEqual(['db', 'push']);
   });

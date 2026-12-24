@@ -1,8 +1,9 @@
 'use client';
 import * as React from 'react';
 import { CalendarDays } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import { formatDateInputValue } from '@/lib/format';
+import { formatDateInputValue, uiLocale } from '@/lib/format';
 
 export interface DateInputProps {
   value: string;
@@ -17,11 +18,12 @@ export interface DateInputProps {
 }
 
 /**
- * A date field that always reads "Dec 19, 2026" (English), instead of the browser's own "dd.mm.yyyy" mask.
+ * A date field that always reads "Dec 19, 2026", in the language of the interface, instead of the browser's own "dd.mm.yyyy" mask.
  * The native date input sits invisibly over the text, so the picker, keyboard entry and form value stay native.
  */
-export function DateInput({ value, onChange, placeholder = 'Select date', className, ...rest }: DateInputProps) {
+export function DateInput({ value, onChange, placeholder, className, ...rest }: DateInputProps) {
   const ref = React.useRef<HTMLInputElement>(null);
+  const t = useTranslations('common.ui');
   const label = formatDateInputValue(value);
   return (
     <div
@@ -31,11 +33,11 @@ export function DateInput({ value, onChange, placeholder = 'Select date', classN
       )}
     >
       <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      <span className={label ? 'text-foreground' : 'text-muted-foreground'}>{label || placeholder}</span>
+      <span className={label ? 'text-foreground' : 'text-muted-foreground'}>{label || (placeholder ?? t('selectDate'))}</span>
       <input
         ref={ref}
         type="date"
-        lang="en-US"
+        lang={uiLocale()}
         value={value}
         id={rest.id}
         min={rest.min}

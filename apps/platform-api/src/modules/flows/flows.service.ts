@@ -36,7 +36,8 @@ import { assertSafeUrl, pinnedLookup, resolveSafeUrl, SafeAddress } from './flow
 import { FlowTemplateContext, renderBody, renderHeaders, renderTemplate } from './flow-template';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
-import { findForbiddenSqlPattern, findNonReadStatement } from '../sql/sql-guard';
+import { findForbiddenSqlPattern, findNonReadStatement, nonReadKind } from '../sql/sql-guard';
+import { coded } from '../../common/errors/coded';
 
 /** Longest query a sql.read action may hold. */
 const MAX_FLOW_SQL_LENGTH = 10_000;
@@ -160,7 +161,7 @@ export function restoreMaskedHeaders(next: FlowAction[], stored: FlowAction[]): 
       const candidates = [...new Set(stored.map(valueIn).filter((v) => v !== undefined && v !== '***'))];
       const kept = valueIn(stored[index]) ?? (candidates.length === 1 ? candidates[0] : undefined);
       if (kept === undefined || kept === '***') {
-        throw new BadRequestException(`Enter the value of the ${name} header again (action ${index + 1})`);
+        throw new BadRequestException(coded('FLOW_HEADER_VALUE_REQUIRED', `Enter the value of the ${name} header again (action ${index + 1})`, { header: name, action: index + 1 }));
       }
       headers[name] = kept;
     }
@@ -218,12 +219,12 @@ const MAX_CRON_LENGTH = 500;
 /** Parse and validate a 5-field cron expression. Returns the interval object. */
 export function parseCron(expr: string) {
   if (expr.length > MAX_CRON_LENGTH) {
-    throw new BadRequestException(`A cron expression may be at most ${MAX_CRON_LENGTH} characters`);
+    throw new BadRequestException(coded('FLOW_CRON_TOO_LONG', `A cron expression may be at most ${MAX_CRON_LENGTH} characters`, { max: MAX_CRON_LENGTH }));
   }
   try {
     return cronParseExpression(expr, { iterator: false });
   } catch {
-    throw new BadRequestException(`Invalid cron expression: "${expr}"`);
+    throw new BadRequestException(coded('FLOW_CRON_INVALID', `Invalid cron expression: "${expr}"`, { cron: expr }));
   }
 }
 
@@ -232,18 +233,18 @@ export function parseCron(expr: string) {
  * one read statement that the SQL editor's guard accepts (#165).
  */
 export function assertReadOnlyFlowQuery(query: unknown): void {
-  if (typeof query !== 'string' || !query.trim()) throw new BadRequestException('A sql.read action needs a query');
+  if (typeof query !== 'string' || !query.trim()) throw new BadRequestException(coded('FLOW_SQL_REQUIRED', 'A sql.read action needs a query'));
   if (query.length > MAX_FLOW_SQL_LENGTH) {
-    throw new BadRequestException(`A sql.read query may be at most ${MAX_FLOW_SQL_LENGTH} characters`);
+    throw new BadRequestException(coded('FLOW_SQL_TOO_LONG', `A sql.read query may be at most ${MAX_FLOW_SQL_LENGTH} characters`, { max: MAX_FLOW_SQL_LENGTH }));
   }
   const notRead = findNonReadStatement(query);
   if (notRead) {
     throw new BadRequestException(
-      `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`,
+      coded('FLOW_SQL_NOT_READ', `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`, { found: notRead, kind: nonReadKind(notRead) }),
     );
   }
   const forbidden = findForbiddenSqlPattern(query, 'owner');
-  if (forbidden) throw new BadRequestException(`Forbidden SQL operation: ${forbidden}`);
+  if (forbidden) throw new BadRequestException(coded('FLOW_SQL_FORBIDDEN', `Forbidden SQL operation: ${forbidden}`, { operation: forbidden }));
 }
 
 /**
@@ -317,45 +318,45 @@ export class FlowsService {
   }
 
   private async validate(dto: FlowDefinitionInput): Promise<void> {
-    if (typeof dto?.name !== 'string' || !dto.name.trim()) throw new BadRequestException('name is required');
+    if (typeof dto?.name !== 'string' || !dto.name.trim()) throw new BadRequestException(coded('TOKEN_NAME_REQUIRED', 'name is required'));
     if (dto.enabled !== undefined && typeof dto.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
     if (!dto.trigger || !TRIGGER_TYPES.includes(dto.trigger.type)) {
       throw new BadRequestException(`trigger.type must be one of ${TRIGGER_TYPES.join(', ')}`);
     }
     if (dto.trigger.type === 'schedule') {
       if (typeof dto.trigger.cron !== 'string' || !dto.trigger.cron.trim()) {
-        throw new BadRequestException('trigger.cron is required for schedule triggers');
+        throw new BadRequestException(coded('FLOW_CRON_REQUIRED', 'trigger.cron is required for schedule triggers'));
       }
       const cron = dto.trigger.cron.trim();
       // The parser fills missing fields in on its own: "5" would run on Fridays at midnight.
       if (!cron.startsWith('@') && cron.split(/\s+/).length < 5) {
-        throw new BadRequestException('A cron expression has five fields: minute, hour, day of month, month, day of week');
+        throw new BadRequestException(coded('FLOW_CRON_FIELDS', 'A cron expression has five fields: minute, hour, day of month, month, day of week'));
       }
       parseCron(cron); // throws BadRequestException on bad expression
     }
     if (!Array.isArray(dto.actions) || dto.actions.length === 0) {
-      throw new BadRequestException('at least one action is required');
+      throw new BadRequestException(coded('FLOW_ACTION_REQUIRED', 'at least one action is required'));
     }
     if (dto.actions.length > MAX_FLOW_ACTIONS) {
-      throw new BadRequestException(`A flow may have at most ${MAX_FLOW_ACTIONS} actions`);
+      throw new BadRequestException(coded('FLOW_ACTION_LIMIT', `A flow may have at most ${MAX_FLOW_ACTIONS} actions`, { max: MAX_FLOW_ACTIONS }));
     }
     for (const a of dto.actions) {
       if (!a || !ACTION_TYPES.includes(a.type)) {
         throw new BadRequestException(`action.type must be one of ${ACTION_TYPES.join(', ')}`);
       }
       if (a.type === 'log' && !(typeof a.message === 'string' && a.message.trim())) {
-        throw new BadRequestException('A log action needs a message');
+        throw new BadRequestException(coded('FLOW_LOG_MESSAGE_REQUIRED', 'A log action needs a message'));
       }
       if (a.type === 'sql.read') assertReadOnlyFlowQuery(a.query);
       if (a.type === 'http.request') {
-        if (!a.url) throw new BadRequestException('http.request action requires a url');
+        if (!a.url) throw new BadRequestException(coded('FLOW_URL_REQUIRED', 'http.request action requires a url'));
         assertNoTemplateInOrigin(String(a.url));
         if (a.method !== undefined && !HTTP_METHODS.includes(String(a.method).toUpperCase())) {
           throw new BadRequestException(`http.request method must be one of ${HTTP_METHODS.join(', ')}`);
         }
         if (a.timeoutMs !== undefined && a.timeoutMs !== null && !isHttpTimeout(a.timeoutMs)) {
           throw new BadRequestException(
-            `http.request timeoutMs must be a whole number from ${MIN_HTTP_TIMEOUT_MS} to ${MAX_HTTP_TIMEOUT_MS}`,
+            coded('FLOW_TIMEOUT_INVALID', `http.request timeoutMs must be a whole number from ${MIN_HTTP_TIMEOUT_MS} to ${MAX_HTTP_TIMEOUT_MS}`, { min: MIN_HTTP_TIMEOUT_MS, max: MAX_HTTP_TIMEOUT_MS }),
           );
         }
         await assertSafeUrl(a.url);
@@ -389,14 +390,14 @@ export class FlowsService {
   async get(projectId: string, id: string, userId?: string) {
     await this.assertProject(projectId, userId);
     const flow = await this.prisma.flow.findFirst({ where: { id, projectId } });
-    if (!flow) throw new NotFoundException('Flow not found');
+    if (!flow) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
     return sanitizeFlow(flow);
   }
 
   /** Internal get — returns the raw record including webhookSecret. Used by the webhook handler. */
   async getRaw(projectId: string, id: string) {
     const flow = await this.prisma.flow.findFirst({ where: { id, projectId } });
-    if (!flow) throw new NotFoundException('Flow not found');
+    if (!flow) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
     return flow;
   }
 
@@ -472,7 +473,7 @@ export class FlowsService {
     // Confirm user has access to this project
     await this.assertProject(projectId, userId);
     if ((flow.trigger as unknown as FlowDefinitionInput['trigger']).type !== 'webhook') {
-      throw new BadRequestException('Flow is not a webhook-triggered flow');
+      throw new BadRequestException(coded('FLOW_NOT_WEBHOOK', 'Flow is not a webhook-triggered flow'));
     }
     const webhookSecret = generateWebhookSecret();
     await this.prisma.flow.update({ where: { id }, data: { webhookSecret } });
@@ -526,7 +527,7 @@ export class FlowsService {
     const flow = await this.getRaw(projectId, id);
     await this.assertProject(projectId, userId);
     await this.entitlement.assertCan(projectId, EntitlementKey.FLOWS);
-    if (!flow.enabled) throw new BadRequestException('Flow is disabled');
+    if (!flow.enabled) throw new BadRequestException(coded('FLOW_DISABLED', 'Flow is disabled'));
     return this.enqueue(flow.id, projectId, input);
   }
 
@@ -545,11 +546,11 @@ export class FlowsService {
     // Look up the flow by ID alone; we don't require a projectId in the URL so the
     // caller only needs the flow ID and the secret — not the project ID.
     const flow = await this.prisma.flow.findUnique({ where: { id: flowId } });
-    if (!flow) throw new NotFoundException('Flow not found');
-    if (!flow.enabled) throw new BadRequestException('Flow is disabled');
+    if (!flow) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
+    if (!flow.enabled) throw new BadRequestException(coded('FLOW_DISABLED', 'Flow is disabled'));
     const trigger = flow.trigger as unknown as FlowDefinitionInput['trigger'];
     if (trigger.type !== 'webhook') {
-      throw new BadRequestException('Flow is not a webhook-triggered flow');
+      throw new BadRequestException(coded('FLOW_NOT_WEBHOOK', 'Flow is not a webhook-triggered flow'));
     }
     if (!flow.webhookSecret) {
       // Should never happen for webhook flows, but guard defensively.
@@ -583,7 +584,7 @@ export class FlowsService {
       throw new UnauthorizedException('Invalid webhook signature');
     }
     // Asked after the signature, so only the holder of the secret learns that the project is gone.
-    if (await this.projectDeleted(flow.projectId)) throw new NotFoundException('Flow not found');
+    if (await this.projectDeleted(flow.projectId)) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
     await this.entitlement.assertCan(flow.projectId, EntitlementKey.FLOWS);
     try {
       return await this.enqueue(flow.id, flow.projectId, input);

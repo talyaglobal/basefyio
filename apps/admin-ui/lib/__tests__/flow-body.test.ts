@@ -13,7 +13,7 @@ describe('flow request body', () => {
   });
 
   it('flags broken JSON but not plain text or a placeholder', () => {
-    expect(bodyProblem('{"a":')).toBe('The body is not valid JSON.');
+    expect(bodyProblem('{"a":')).toBe('notJson');
     expect(bodyProblem('{{input.payload}}')).toBeNull();
     expect(bodyProblem('hello')).toBeNull();
     expect(bodyProblem('[1, 2]')).toBeNull();
@@ -30,7 +30,7 @@ describe('new header name', () => {
   it('refuses a malformed or repeated name', () => {
     const action: FlowAction = { type: 'http.request', url: 'u', headers: { Accept: 'x' } };
     expect(headerNameProblem(action, 'X-Trace')).toBeNull();
-    expect(headerNameProblem(action, 'accept')).toBe('This header is already listed.');
-    expect(headerNameProblem(action, 'Bad Name')).toBe('A header name has no spaces or colons.');
+    expect(headerNameProblem(action, 'accept')).toBe('taken');
+    expect(headerNameProblem(action, 'Bad Name')).toBe('invalid');
   });
 });

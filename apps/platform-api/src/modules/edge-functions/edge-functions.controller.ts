@@ -42,7 +42,7 @@ export async function readArchiveBody(req: any, max: number = ARCHIVE_LIMITS.max
   }
   const declared = Number(req.headers?.['content-length']);
   if (Number.isFinite(declared) && declared > max) {
-    throw new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.` }, 413);
+    throw new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.`, details: { max } }, 413);
   }
   if (Buffer.isBuffer(req.body)) return req.body.length > max ? tooLarge(max) : req.body;
   return new Promise<Buffer>((resolve, reject) => {
@@ -63,7 +63,7 @@ export async function readArchiveBody(req: any, max: number = ARCHIVE_LIMITS.max
     const onData = (chunk: Buffer) => {
       size += chunk.length;
       if (size > max) {
-        finish(new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.` }, 413));
+        finish(new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.`, details: { max } }, 413));
         return;
       }
       chunks.push(chunk);
@@ -82,7 +82,7 @@ export function viaOf(req: any): 'session' | 'token' {
 }
 
 function tooLarge(max: number): never {
-  throw new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.` }, 413);
+  throw new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.`, details: { max } }, 413);
 }
 
 /**

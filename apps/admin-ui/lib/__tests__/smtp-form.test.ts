@@ -11,10 +11,10 @@ describe('smtpFieldErrors (feedback #92)', () => {
 
   it('names each missing field', () => {
     expect(smtpFieldErrors({ host: ' ', port: '', user: '', pass: '', hasSavedPass: false })).toEqual({
-      host: 'Host is required',
-      port: 'Port is required',
-      user: 'Username is required',
-      pass: 'Password is required',
+      host: 'hostRequired',
+      port: 'portRequired',
+      user: 'userRequired',
+      pass: 'passRequired',
     });
   });
 

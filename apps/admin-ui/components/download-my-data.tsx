@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { Download, Loader2, Mail } from 'lucide-react';
 import { api, type AccountExportOverview, type AccountExportStatus } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,8 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
   const [emailCode, setEmailCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState<null | 'request' | 'code' | 'download'>(null);
+  const t = useTranslations('account.download');
+  const tErrors = useTranslations('errors');
 
   const load = useCallback(async () => {
     try {
@@ -57,11 +61,11 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
   const pending = status?.state === 'queued' || status?.state === 'running';
   useEffect(() => {
     if (!pending || !status) return;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const next = await api.auth.accountExportStatus(status.id).catch(() => null);
       if (next) setStatus(next);
     }, POLL_MS);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [pending, status]);
 
   const limited = !!overview?.nextAllowedAt && Date.parse(overview.nextAllowedAt) > Date.now();
@@ -79,10 +83,10 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
       setCode('');
       setEmailCode('');
       setCodeSent(false);
-      toast.success('Export started. We will e-mail you when it is ready.');
+      toast.success(t('started'));
       void api.auth.accountExportOverview().then(setOverview).catch(() => undefined);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not start the export');
+      toast.error(errorText(err, tErrors, { fallback: t('startFailed') }));
       if (err?.status === 429) void load();
     } finally {
       setBusy(null);
@@ -94,9 +98,9 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
     try {
       await api.auth.sendAccountExportEmailCode();
       setCodeSent(true);
-      toast.success('We sent a code to your e-mail address.');
+      toast.success(t('codeSent'));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not send the code');
+      toast.error(errorText(err, tErrors, { fallback: t('codeFailed') }));
     } finally {
       setBusy(null);
     }
@@ -116,7 +120,7 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err: any) {
-      toast.error(err?.message || 'Download failed');
+      toast.error(errorText(err, tErrors, { fallback: t('downloadFailed') }));
       void load();
     } finally {
       setBusy(null);
@@ -127,40 +131,32 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
     <div id="download-my-data" className="rounded-lg border bg-card p-6 space-y-4 scroll-mt-20">
       <h2 className="flex items-center gap-2 text-sm font-medium">
         <Download className="h-4 w-4" />
-        Download my data
+        {t('title')}
       </h2>
       <div className="space-y-2 text-xs text-muted-foreground">
-        <p>
-          Get a copy of the personal data basefyio keeps about your account, as a ZIP of JSON files: your profile and
-          preferences, consent records, organization memberships and roles, billing records of organizations you own,
-          API token details (names and prefixes, never the tokens), actions recorded with you as the actor, and the
-          feedback you wrote.
-        </p>
-        <p>
-          Not included: passwords and secrets, other people&apos;s personal data, and project data. Download a project
-          with its own export on the project&apos;s Backup &amp; Export page. You can ask for one export every 24 hours;
-          it is kept for 7 days.
-        </p>
+        <p>{t('included')}</p>
+        <p>{t('excluded')}</p>
       </div>
 
       <div role="status" aria-live="polite" className="text-sm">
-        {loadError && <p className="text-destructive">Could not load the export status. Reload the page to try again.</p>}
+        {loadError && <p className="text-destructive">{t('loadFailed')}</p>}
         {pending && (
           <p className="flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Preparing your export. You can leave this page; we will e-mail you when it is ready.
+            {t('preparing')}
           </p>
         )}
         {status?.state === 'ready' && (
           <p>
-            Your export from {when(status.readyAt)} is ready{status.size ? ` (${sizeText(status.size)})` : ''}. Available
-            until {when(status.expiresAt)}.
+            {status.size
+              ? t('readyWithSize', { date: when(status.readyAt), size: sizeText(status.size), until: when(status.expiresAt) })
+              : t('ready', { date: when(status.readyAt), until: when(status.expiresAt) })}
           </p>
         )}
-        {status?.state === 'failed' && <p className="text-destructive">{status.error || 'The export failed.'} You can start a new one.</p>}
-        {status?.state === 'expired' && <p className="text-muted-foreground">Your last export has expired.</p>}
+        {status?.state === 'failed' && <p className="text-destructive">{status.error ? t('failedWithReason', { reason: status.error }) : t('failed')}</p>}
+        {status?.state === 'expired' && <p className="text-muted-foreground">{t('expired')}</p>}
         {limited && !pending && (
-          <p className="text-muted-foreground">You can request your next export after {when(overview?.nextAllowedAt)}.</p>
+          <p className="text-muted-foreground">{t('nextAllowed', { date: when(overview?.nextAllowedAt) })}</p>
         )}
       </div>
 
@@ -168,7 +164,7 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
         <div className="flex justify-end">
           <Button size="sm" onClick={download} disabled={busy !== null}>
             {busy === 'download' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}
-            Download ZIP
+            {t('downloadZip')}
           </Button>
         </div>
       )}
@@ -178,11 +174,11 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
           {byEmail ? (
             <>
               <p className="text-xs text-muted-foreground">
-                To confirm it is you, we send a 6-digit code to your e-mail address.
+                {t('codeIntro')}
               </p>
               <div className="flex flex-wrap items-end gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="export-email-code">Code from the e-mail</Label>
+                  <Label htmlFor="export-email-code">{t('codeLabel')}</Label>
                   <Input
                     id="export-email-code"
                     name="one-time-code"
@@ -198,14 +194,14 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={sendCode} disabled={busy !== null}>
                   {busy === 'code' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Mail className="mr-1.5 h-3.5 w-3.5" />}
-                  {codeSent ? 'Send a new code' : 'Send code'}
+                  {codeSent ? t('sendNewCode') : t('sendCode')}
                 </Button>
               </div>
             </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="export-password">Your password</Label>
+                <Label htmlFor="export-password">{t('password')}</Label>
                 <Input
                   id="export-password"
                   name="current-password"
@@ -218,7 +214,7 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
               </div>
               {overview.twoFactor && (
                 <div className="space-y-2">
-                  <Label htmlFor="export-totp">Authenticator code</Label>
+                  <Label htmlFor="export-totp">{t('totp')}</Label>
                   <Input
                     id="export-totp"
                     name="one-time-code"
@@ -236,7 +232,7 @@ export function DownloadMyData({ initialExportId }: { initialExportId?: string |
           <div className="flex justify-end">
             <Button type="submit" size="sm" disabled={busy !== null || (byEmail && !codeSent)}>
               {busy === 'request' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}
-              Request my data
+              {t('request')}
             </Button>
           </div>
         </form>

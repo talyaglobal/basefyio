@@ -30,5 +30,19 @@
   "captcha_required": "사람 확인을 완료한 후 다시 시도하세요.",
   "captcha_failed": "{form, select, signup {사람 확인에 실패했습니다. 다시 완료한 후 ‘가입’을 누르세요.} other {사람 확인에 실패했습니다. 다시 완료한 후 ‘로그인’을 누르세요.}}",
   "captcha_expired": "{form, select, signup {사람 확인이 만료되었습니다. 새로고침되었으니 ‘가입’을 다시 누르세요.} other {사람 확인이 만료되었습니다. 새로고침되었으니 ‘로그인’을 다시 누르세요.}}",
-  "captcha_unavailable": "{form, select, signup {당사 문제로 이메일 가입을 잠시 사용할 수 없습니다. 몇 분 후에 다시 시도하거나 Google 또는 GitHub로 가입하세요.} other {당사 문제로 사람 확인을 잠시 사용할 수 없습니다. 몇 분 후에 다시 시도하거나, 비밀번호를 재설정하거나, Google 또는 GitHub로 로그인하세요.}}"
+  "captcha_unavailable": "{form, select, signup {당사 문제로 이메일 가입을 잠시 사용할 수 없습니다. 몇 분 후에 다시 시도하거나 Google 또는 GitHub로 가입하세요.} other {당사 문제로 사람 확인을 잠시 사용할 수 없습니다. 몇 분 후에 다시 시도하거나, 비밀번호를 재설정하거나, Google 또는 GitHub로 로그인하세요.}}",
+  "PROXY_INVALID_PATH": "잘못된 경로입니다",
+  "PROXY_FORBIDDEN": "접근 금지",
+  "PROXY_NO_SESSION": "세션 없음",
+  "BACKEND_UNREACHABLE": "백엔드에 연결할 수 없습니다",
+  "DATA_IMPORT_STREAM_FAILED": "데이터 가져오기 작업 스트림에 연결하지 못했습니다",
+  "EXPORT_STREAM_FAILED": "내보내기 작업 스트림에 연결하지 못했습니다",
+  "REALTIME_INSPECTOR_FAILED": "실시간 검사기에 연결하지 못했습니다",
+  "IMPORT_STREAM_FAILED": "가져오기 작업 스트림에 연결하지 못했습니다",
+  "REALTIME_STREAM_FAILED": "실시간 스트림에 연결하지 못했습니다",
+  "PROXY_FAILURE": "platform-api로 전달하는 중 프록시 실패: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "인증되지 않음",
+  "SEO_AUDIT_FORBIDDEN": "접근 권한 없음",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "세션을 확인할 수 없습니다",
+  "SEO_AUDIT_FAILED": "감사 실패"
 }

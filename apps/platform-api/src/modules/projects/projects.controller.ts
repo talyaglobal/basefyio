@@ -46,6 +46,9 @@ import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 import { streamJobEvents, type JobStreamStatus } from '../../common/utils/job-event-stream';
 import { sendStream } from '../../common/utils/send-stream';
+import { coded } from '../../common/errors/coded';
+import { withTextCodes } from '../../common/text-codes/text-codes';
+import { TextCodesInterceptor } from '../../common/text-codes/text-codes.interceptor';
 
 @Controller('projects')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -123,7 +126,7 @@ export class ProjectsController {
 
   @Scopes('projects:write')
   @Post('import-export-zip')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 256 * 1024 * 1024, files: 1 } }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 256 * 1024 * 1024, files: 1 } }), TextCodesInterceptor)
   async importExportZip(
     @CurrentUser() user: JwtPayload,
     @Body()
@@ -141,6 +144,7 @@ export class ProjectsController {
 
   @Scopes('projects:write')
   @Post('import-supabase/validate')
+  @UseInterceptors(TextCodesInterceptor)
   async validateSupabase(
     @Body() body: ValidateSupabaseDto,
     @CurrentUser() user: JwtPayload,
@@ -430,7 +434,10 @@ export class ProjectsController {
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.projectsService.findOne(id, user.sub);
+    const project = await this.projectsService.findOne(id, user.sub);
+    return project.supabaseImportLog
+      ? { ...project, supabaseImportLog: withTextCodes(project.supabaseImportLog) }
+      : project;
   }
 
   @Scopes('projects:write')
@@ -749,7 +756,7 @@ export class ProjectsController {
     const status = await this.projectExport.getJobStatus(id, jobId, user.sub);
     if (!status) {
       throw new NotFoundException(
-        'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.',
+        coded('EXPORT_JOB_GONE', 'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.'),
       );
     }
     return status;
@@ -829,6 +836,7 @@ export class ProjectsController {
 
   @Scopes('backups:write')
   @Post(':id/backups/restore')
+  @UseInterceptors(TextCodesInterceptor)
   async restoreCloudBackup(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,

@@ -1,0 +1,198 @@
+{
+  "unavailable": {
+    "title": "Asistente de IA no disponible",
+    "message": "El asistente de IA no está disponible aquí.",
+    "upgradeOrOwnKey": "<link>Mejora el plan</link> o añade tu propia clave de proveedor de IA en los ajustes de IA del proyecto.",
+    "proFeature": "El asistente de IA es una función de Pro",
+    "upgrade": "Mejorar plan",
+    "orOwnKey": "o añade tu propia clave de proveedor de IA en los ajustes de IA del proyecto.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "El asistente de IA de basefyio está disponible a partir del plan Pro. Mejora el plan de tu equipo en «Facturación» para usarlo.",
+      "AI_NOT_CONFIGURED": "El asistente de IA no está configurado en esta plataforma.",
+      "AI_KEY_UNREADABLE": "No se puede leer la clave de IA guardada de este proyecto. Abre los ajustes de IA del proyecto, vuelve a introducir la clave y guárdala."
+    }
+  },
+  "panel": {
+    "newChat": "Chat nuevo",
+    "open": "Abrir el asistente de IA",
+    "resize": "Arrastra para cambiar el ancho",
+    "closeTitle": "Cerrar el panel de IA (tus chats se conservan)",
+    "close": "Cerrar el panel de IA",
+    "conversation": "Conversación",
+    "deleteChatLabel": "Eliminar el chat {title}",
+    "deleteChatTitle": "Eliminar este chat y su historial",
+    "clearChat": "Vaciar chat",
+    "stopLabel": "Detener la generación",
+    "stopTitle": "Detener (Esc)",
+    "send": "Enviar mensaje",
+    "agentHint": "El modo Agente ejecuta por sí solo las consultas de solo lectura; los cambios de datos o esquema esperan tu aprobación",
+    "jumpToLatest": "Ir a lo último",
+    "loadingData": "Cargando datos del proyecto…",
+    "preparing": "Preparando la respuesta…",
+    "mentionHint": "Menciona un proyecto por su nombre para cargar su contexto, p. ej. <example>«{name}»</example>",
+    "modeHeading": "{mode, select, ask {Modo Preguntar} plan {Modo Plan} other {Modo Agente}}",
+    "projectDescription": "«{project}» · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "Preguntar",
+      "description": "Preguntas y respuestas rápidas",
+      "placeholder": "Pregunta lo que quieras…"
+    },
+    "plan": {
+      "label": "Plan",
+      "description": "Planificación paso a paso",
+      "placeholder": "¿Qué quieres planificar?"
+    },
+    "agent": {
+      "label": "Agente",
+      "description": "Ejecuta SQL automáticamente",
+      "placeholder": "¿Qué quieres que analice?"
+    }
+  },
+  "badge": {
+    "ask": "preguntar",
+    "plan": "plan",
+    "agent": "agente"
+  },
+  "suggestion": {
+    "tables": "¿Qué tablas existen?",
+    "rls": "¿Cómo configuro RLS?",
+    "indexes": "¿Cuándo necesito índices?",
+    "whatCanDo": "¿Qué puede hacer basefyio?",
+    "connect": "¿Cómo me conecto a PostgreSQL?",
+    "migrationPlan": "Redacta un plan de migración para mi esquema",
+    "softDelete": "Planifica una estrategia de borrado lógico",
+    "newSchema": "Planifica un esquema de proyecto nuevo",
+    "auth": "¿Cómo debería diseñar la autenticación?",
+    "analyze": "Analiza todas las tablas y resume",
+    "missingIndexes": "Encuentra índices que faltan",
+    "review": "Revisa mi proyecto y enumera recomendaciones",
+    "healthCheck": "Haz una comprobación del estado de la base de datos"
+  },
+  "confirm": {
+    "deleteTitle": "Eliminar este chat",
+    "deleteDescription": "Esto elimina la conversación y su historial. Para conservarla, cierra el panel de IA.",
+    "deleteConfirm": "Eliminar chat",
+    "publicWriteTitle": "Esto permite escribir a cualquiera",
+    "publicWriteDescription": "Una de estas políticas usa USING (true) o WITH CHECK (true) para escrituras, así que cualquier visitante con tu clave pública podría cambiar estas filas. ¿Ejecutar de todos modos?",
+    "publicWriteConfirm": "Ejecutar de todos modos",
+    "runsOn": "{description} Se ejecuta en «{project}»."
+  },
+  "confirmRun": {
+    "destructiveTitle": "¿Ejecutar SQL destructivo?",
+    "changeTitle": "¿Ejecutar SQL que cambia la base de datos?",
+    "run": "Ejecutar",
+    "destructive": "{publicWrite, select, yes {Este SQL elimina datos u objetos del esquema. No se puede deshacer salvo que tengas una copia. Una de estas políticas usa USING (true) o WITH CHECK (true) para escrituras, así que cualquiera con tu clave pública podría cambiar estas filas. Revísalo antes de ejecutarlo.} other {Este SQL elimina datos u objetos del esquema. No se puede deshacer salvo que tengas una copia. Revísalo antes de ejecutarlo.}}",
+    "change": "{publicWrite, select, yes {Este SQL cambia tu base de datos (datos, esquema o permisos). Una de estas políticas usa USING (true) o WITH CHECK (true) para escrituras, así que cualquiera con tu clave pública podría cambiar estas filas. Revísalo antes de ejecutarlo.} other {Este SQL cambia tu base de datos (datos, esquema o permisos). Revísalo antes de ejecutarlo.}}",
+    "readThatWrites": "Esta consulta parece de lectura, pero cambia la base de datos (por ejemplo, una función que escribe o una actualización de secuencia). Revísala antes de ejecutarla."
+  },
+  "run": {
+    "openProject": "Abre un proyecto para ejecutar SQL",
+    "finished": "Consulta terminada: {count, plural, one {# fila} many {# de filas} other {# filas}}",
+    "ok": "La consulta se ejecutó correctamente.",
+    "result": "**Resultado** ({count, plural, one {# fila} many {# de filas} other {# filas}}):",
+    "sqlError": "Error de SQL: {message}",
+    "sendToChat": "Enviar al chat",
+    "aiError": "Error de IA: {message}"
+  },
+  "notify": {
+    "title": "La IA ha respondido",
+    "message": "Hay una respuesta nueva de la IA en el asistente."
+  },
+  "status": {
+    "generating": "Generando consultas…",
+    "analyzing": "Analizando resultados…",
+    "readOnly": "Ejecutando consulta de solo lectura… ({step}/{total})",
+    "approved": "Ejecutando el SQL aprobado… ({step}/{total})"
+  },
+  "reply": {
+    "openProject": "Abre un proyecto para ejecutar este plan.",
+    "handoffAwaiting": "Estos son los bloques SQL del plan de arriba. Las lecturas se ejecutaron solas; los cambios de abajo esperan tu aprobación.",
+    "stopped": "_Detenido._",
+    "cutOff": "_La respuesta se cortó. Vuelve a enviar el mensaje para reintentarlo._"
+  },
+  "announce": {
+    "generating": "Generando una respuesta",
+    "waiting": "El agente espera tu aprobación",
+    "ready": "Respuesta lista",
+    "stopped": "Detenido",
+    "cutOff": "La respuesta se cortó",
+    "failed": "El asistente no pudo responder"
+  },
+  "error": {
+    "planRequired": "El asistente de IA está disponible en el plan Pro y superiores.",
+    "forbidden": "No tienes acceso al asistente de IA aquí.",
+    "failedWith": "El asistente no pudo responder: {message}",
+    "failed": "El asistente no pudo responder. Inténtalo de nuevo."
+  },
+  "project": {
+    "writtenFor": "Esto se escribió para «{name}». Abre ese proyecto para ejecutarlo.",
+    "writtenForOther": "Esto se escribió para otro proyecto. Abre ese proyecto para ejecutarlo."
+  },
+  "handoff": {
+    "notAPlan": "Solo se puede pasar al modo Agente un plan terminado.",
+    "tooMany": "Este plan tiene {count} bloques SQL; el modo Agente admite como máximo {max} a la vez. Pide un plan más corto o ejecuta los bloques de uno en uno.",
+    "runPlan": "Ejecuta el plan de arriba en modo Agente ({count} {count, plural, one {bloque} many {de bloques} other {bloques}} SQL).",
+    "carryOut": "Lleva a cabo el plan de arriba en modo Agente.",
+    "titleSql": "Cambia al modo Agente y ejecuta en orden el SQL de este plan. Las lecturas se ejecutan al momento; los cambios esperan tu aprobación.",
+    "title": "Cambia al modo Agente y deja que lleve a cabo este plan. Los cambios esperan tu aprobación.",
+    "button": "Ejecutar en modo Agente ({count} SQL)",
+    "buttonNoSql": "Pasar al Agente"
+  },
+  "outcome": {
+    "sentence": "{total, plural, one {# sentencia} many {# de sentencias} other {# sentencias}}: {parts}.",
+    "ran": "{count} correctas",
+    "failed": "{count} fallaron y no cambiaron nada",
+    "skipped": "{count} no se ejecutaron porque falló una sentencia anterior",
+    "cancelled": "{count} canceladas por el usuario",
+    "pending": "{count} esperando aprobación",
+    "none": "ninguna ejecutada"
+  },
+  "trace": {
+    "awaitingHeading": "El agente quiere cambiar tu base de datos: {outcome}",
+    "heading": "Agente: {outcome}",
+    "failedNote": "{count, plural, one {# sentencia falló} many {# de sentencias fallaron} other {# sentencias fallaron}}. Una sentencia fallida no cambia nada, diga lo que diga el resumen de abajo.",
+    "step": {
+      "ran": "Correctas",
+      "failed": "Falló, no cambió nada",
+      "pending": "Esperando tu aprobación",
+      "skipped": "No se ejecutó (falló una sentencia anterior)",
+      "cancelled": "Cancelada"
+    },
+    "restored": "Estaba esperando aprobación; no se guardó si se ejecutó después. Comprueba los datos antes de ejecutarla otra vez.",
+    "affected": "Correcta · {count, plural, one {# fila afectada} many {# de filas afectadas} other {# filas afectadas}}",
+    "returned": "{count, plural, one {# fila devuelta} many {# de filas devueltas} other {# filas devueltas}}",
+    "publicWarning": "Advertencia: esta política permite que cualquiera con tu clave pública escriba en estas filas.",
+    "run": "Ejecutar {count, plural, one {# sentencia} many {# de sentencias} other {# sentencias}}",
+    "cancel": "Cancelar",
+    "nothingChanged": "{named, select, yes {Aún no ha cambiado nada. Se ejecutan en «{project}» en orden y se detienen en el primer error.} other {Aún no ha cambiado nada. Se ejecutan en orden y se detienen en el primer error.}}"
+  },
+  "message": {
+    "showLess": "Mostrar menos",
+    "showFull": "Mostrar todo",
+    "editResend": "Editar y reenviar",
+    "cancel": "Cancelar",
+    "sendAgain": "Enviar de nuevo"
+  },
+  "code": {
+    "code": "código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copySql": "Copiar SQL",
+    "copyCode": "Copiar código",
+    "run": "Ejecutar",
+    "running": "Ejecutando…"
+  },
+  "sqlCheck": {
+    "checking": "Comprobando…",
+    "valid": "Válido",
+    "error": "Error",
+    "notChecked": "Sin comprobar",
+    "retry": "La comprobación falló, reintentar",
+    "check": "Comprobar",
+    "checkTitle": "Comprobar este SQL contra la base de datos del proyecto sin ejecutarlo",
+    "invalidTitle": "La comprobación encontró un error; lo más probable es que falle al ejecutarlo",
+    "askFix": "Pedir a la IA que lo corrija"
+  }
+}

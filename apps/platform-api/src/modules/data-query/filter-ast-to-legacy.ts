@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Filter, PathRef, SortClause } from '@basefyio/data-engine';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Converts the engine-agnostic Filter AST produced by the JS query parser
@@ -33,14 +34,14 @@ const SUPPORTED_OPERATORS =
 
 function unsupported(operator: string): never {
   throw new BadRequestException(
-    `operator "${operator}" is not supported for NoSQL collections — supported operators: ${SUPPORTED_OPERATORS}`,
+    coded('QUERY_OPERATOR_NOT_SUPPORTED', `operator "${operator}" is not supported for NoSQL collections — supported operators: ${SUPPORTED_OPERATORS}`, { operator, supported: SUPPORTED_OPERATORS }),
   );
 }
 
 function legacyPath(path: PathRef): string {
   if (path.isArrayPath || path.path.includes('[]')) {
     throw new BadRequestException(
-      `array path "${path.path}" is not supported for NoSQL collections — use plain dotted paths`,
+      coded('QUERY_ARRAY_PATH_NOT_SUPPORTED', `array path "${path.path}" is not supported for NoSQL collections — use plain dotted paths`, { path: path.path }),
     );
   }
   // As an object key it would set the prototype and the condition would silently disappear.

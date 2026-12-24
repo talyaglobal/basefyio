@@ -6,7 +6,7 @@ import { Hero } from "@/components/home/hero";
 import { Hosting } from "@/components/home/hosting";
 import { MoveIn } from "@/components/home/move-in";
 import { HomePricing } from "@/components/home/pricing";
-import { getLaunchView } from "@/lib/launch-pricing";
+import { getLaunchReading } from "@/lib/launch-pricing";
 import { Shipped } from "@/components/home/shipped";
 import { Showcase } from "@/components/home/showcase";
 import { heroShotsReady } from "@/lib/shots";
@@ -46,6 +46,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * from a public endpoint (plans, changelog, status, npm); a block whose endpoint does not answer
  * drops to one sentence. No API response is shown until the evidence pipeline has recorded one
  * (scripts/evidence): output is never typed in.
+ *
+ * Most visits get this page from memory (lib/home-cache.ts): it may depend on nothing of the request but
+ * what HomeVariant there names.
  */
 export default async function Home() {
   const [plans, changelog, status, jsVersion, cliVersion, launch] = await Promise.all([
@@ -54,14 +57,17 @@ export default async function Home() {
     getStatusSummary(),
     getRegistryVersion("basefyio-js"),
     getRegistryVersion("basefyio-cli"),
-    getLaunchView(),
+    getLaunchReading(),
   ]);
   const nav = siteNav();
   const freePlan = plans?.plans.find((p) => p.name === "free" && p.priceMonthly === 0) ?? null;
   const signupUrl = getAppSignupUrl();
+  const complete = plans && changelog && status && jsVersion && cliVersion && launch.live;
 
   return (
     <SiteShell>
+      {/* PARTIAL_MARK of lib/home-cache.ts: a page with a block missing is kept for seconds only. */}
+      {complete ? null : <span hidden data-home-data="partial" />}
       <Hero
         release={latestRelease(changelog)}
         changelogUrl={nav.changelog}
@@ -76,7 +82,7 @@ export default async function Home() {
       <Testimonials />
       {heroShotsReady() ? null : <Showcase />}
       <Hosting status={status} npm={{ js: jsVersion, cli: cliVersion }} />
-      <HomePricing reading={plans} launch={launch} />
+      <HomePricing reading={plans} launch={launch.view} />
       <Shipped changelog={changelog} changelogUrl={nav.changelog} />
       <HomeFaq />
     </SiteShell>

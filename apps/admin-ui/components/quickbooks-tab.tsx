@@ -1,25 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { CopyableId } from '@/components/ui/copyable-id';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, uiLocale } from '@/lib/format';
 import type { QuickbooksSuspectSyncs } from '@/lib/types';
 
 function money(cents: number, currency = 'usd') {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format((cents || 0) / 100);
+  return new Intl.NumberFormat(uiLocale(), { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format((cents || 0) / 100);
 }
 function dollars(n: number, currency = 'USD') {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: (currency || 'USD').toUpperCase() }).format(n || 0);
+  return new Intl.NumberFormat(uiLocale(), { style: 'currency', currency: (currency || 'USD').toUpperCase() }).format(n || 0);
 }
 function fmtDate(d?: string | null) {
   return d ? formatDateTime(d) : '—';
 }
 
 export function QuickbooksTab() {
+  const text = useTranslations('consoleQuickbooks');
+  // For load(), which must not run again when the translator changes.
+  const textRef = useRef(text);
+  textRef.current = text;
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -37,7 +42,7 @@ export function QuickbooksTab() {
         api.billing.quickbooksSuspectSyncs().then(setSuspect).catch(() => setSuspect(null));
       }
     } catch (err: any) {
-      toast.error(err.message || 'Failed to load QuickBooks');
+      toast.error(err.message || textRef.current('loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -47,8 +52,8 @@ export function QuickbooksTab() {
     load();
     const p = new URLSearchParams(window.location.search);
     const qb = p.get('qb');
-    if (qb === 'connected') toast.success('QuickBooks connected');
-    else if (qb === 'error') toast.error(`QuickBooks connection failed: ${p.get('reason') || ''}`);
+    if (qb === 'connected') toast.success(textRef.current('connected'));
+    else if (qb === 'error') toast.error(textRef.current('connectionFailed', { reason: p.get('reason') || '' }));
     if (qb) window.history.replaceState(null, '', '/dashboard/admin');
   }, [load]);
 
@@ -58,19 +63,19 @@ export function QuickbooksTab() {
       const { url } = await api.billing.quickbooksAuthorizeUrl();
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || 'Could not start connection');
+      toast.error(err.message || text('startFailed'));
       setBusy(false);
     }
   }
   async function disconnect() {
     if (!(await confirmDialog({
-      title: 'Disconnect QuickBooks',
-      description: 'Sales Receipts stop being created for new sales until you connect again. Existing receipts stay in QuickBooks.',
-      confirmText: 'Disconnect',
+      title: text('disconnectDialog.title'),
+      description: text('disconnectDialog.description'),
+      confirmText: text('disconnectDialog.confirm'),
       destructive: true,
     }))) return;
     setBusy(true);
-    try { await api.billing.quickbooksDisconnect(); toast.success('Disconnected'); await load(); }
+    try { await api.billing.quickbooksDisconnect(); toast.success(text('disconnected')); await load(); }
     catch (err: any) { toast.error(err.message); } finally { setBusy(false); }
   }
   async function toggleAuto() {
@@ -80,16 +85,16 @@ export function QuickbooksTab() {
   }
   async function retrySync(l: any) {
     if (!(await confirmDialog({
-      title: 'Retry this sync',
-      description: `This sends one Sales Receipt for invoice ${l.invoiceId} (${money(l.amountCents, l.currency)}) to QuickBooks. If a receipt for this invoice already exists, nothing new is created.`,
-      confirmText: 'Retry sync',
+      title: text('retryDialog.title'),
+      description: text('retryDialog.description', { invoice: String(l.invoiceId), amount: money(l.amountCents, l.currency) }),
+      confirmText: text('retryDialog.confirm'),
     }))) return;
     setRetryingId(l.id);
     try {
       const r = await api.billing.quickbooksRetrySync(l.id);
-      toast.success(r.outcome === 'created' ? 'Sales Receipt created' : 'Already in QuickBooks, nothing new was created');
+      toast.success(r.outcome === 'created' ? text('receiptCreated') : text('alreadyInQuickbooks'));
     } catch (err: any) {
-      toast.error(err.message || 'Retry failed');
+      toast.error(err.message || text('retryFailed'));
     } finally {
       setRetryingId(null);
       await load();
@@ -97,18 +102,18 @@ export function QuickbooksTab() {
   }
   async function runTest() {
     if (!(await confirmDialog({
-      title: 'Create a test receipt',
-      description: 'This creates a real Sales Receipt in the connected QuickBooks company.',
-      confirmText: 'Create test receipt',
+      title: text('testDialog.title'),
+      description: text('testDialog.description'),
+      confirmText: text('testDialog.confirm'),
     }))) return;
     setTesting(true);
     try {
       const r = await api.billing.quickbooksTest();
-      toast.success(`Test Sales Receipt created (#${r.docNumber || r.id})`);
+      toast.success(text('testCreated', { number: String(r.docNumber || r.id) }));
       await load();
       if (r.url) window.open(r.url, '_blank');
     } catch (err: any) {
-      toast.error(err.message || 'Test failed');
+      toast.error(err.message || text('testFailed'));
     } finally {
       setTesting(false);
     }
@@ -126,12 +131,12 @@ export function QuickbooksTab() {
         <Header />
         {!data.configured ? (
           <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
-            <p className="font-medium text-warning-text">QuickBooks is not configured</p>
-            <p className="mt-1 text-muted-foreground">Set QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI on the API, then connect.</p>
+            <p className="font-medium text-warning-text">{text('notConfigured')}</p>
+            <p className="mt-1 text-muted-foreground">{text('notConfiguredHint')}</p>
           </div>
         ) : (
           <div>
-            <Button onClick={connect} disabled={busy}>{busy ? 'Redirecting…' : 'Connect QuickBooks'}</Button>
+            <Button onClick={connect} disabled={busy}>{busy ? text('redirecting') : text('connect')}</Button>
           </div>
         )}
       </div>
@@ -149,32 +154,34 @@ export function QuickbooksTab() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm">
         <div className="flex items-center gap-2 text-success-text">
           <span className="h-2 w-2 rounded-full bg-success" />
-          Connected to <strong>{data.companyName || live.company?.name || 'your company'}</strong>
-          <span className="text-muted-foreground">· {data.environment} · since {fmtDate(data.connectedAt)}</span>
+          {data.companyName || live.company?.name
+            ? text.rich('connectedTo', { company: data.companyName || live.company?.name, b: (c) => <strong>{c}</strong> })
+            : text.rich('connectedToYours', { b: (c) => <strong>{c}</strong> })}
+          <span className="text-muted-foreground">· {data.environment} · {text('since', { date: fmtDate(data.connectedAt) })}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={runTest} disabled={testing}>{testing ? 'Creating…' : 'Run test receipt'}</Button>
-          <Button variant="outline" size="sm" onClick={load} disabled={busy}>Refresh</Button>
-          <Button variant="outline" size="sm" onClick={connect} disabled={busy}>Reconnect</Button>
-          <Button variant="destructive" size="sm" onClick={disconnect} disabled={busy}>Disconnect</Button>
+          <Button variant="outline" size="sm" onClick={runTest} disabled={testing}>{testing ? text('creating') : text('runTest')}</Button>
+          <Button variant="outline" size="sm" onClick={load} disabled={busy}>{text('refresh')}</Button>
+          <Button variant="outline" size="sm" onClick={connect} disabled={busy}>{text('reconnect')}</Button>
+          <Button variant="destructive" size="sm" onClick={disconnect} disabled={busy}>{text('disconnect')}</Button>
         </div>
       </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="In QuickBooks" value={String(s.success ?? 0)} tone="emerald" />
-        <Stat label="Deleted in QB" value={String(s.deleted ?? 0)} />
-        <Stat label="Failed" value={String(s.failed ?? 0)} tone={s.failed ? 'red' : undefined} />
-        <Stat label="Total synced amount" value={money(s.totalAmountCents ?? 0)} />
+        <Stat label={text('stats.inQuickbooks')} value={String(s.success ?? 0)} tone="emerald" />
+        <Stat label={text('stats.deleted')} value={String(s.deleted ?? 0)} />
+        <Stat label={text('stats.failed')} value={String(s.failed ?? 0)} tone={s.failed ? 'red' : undefined} />
+        <Stat label={text('stats.total')} value={money(s.totalAmountCents ?? 0)} />
       </div>
 
       {/* Auto-create toggle */}
       <label className="flex items-center justify-between rounded-lg border p-4">
         <div>
-          <p className="text-sm font-medium text-foreground">Create a Sales Receipt on every sale</p>
-          <p className="text-xs text-muted-foreground">When off, no documents are pushed to QuickBooks. Last sync: {fmtDate(s.lastSyncAt)}</p>
+          <p className="text-sm font-medium text-foreground">{text('autoCreate')}</p>
+          <p className="text-xs text-muted-foreground">{text('autoCreateHint', { date: fmtDate(s.lastSyncAt) })}</p>
         </div>
-        <button aria-label="Create QuickBooks records automatically" type="button" role="switch" aria-checked={data.autoCreate} disabled={busy} onClick={toggleAuto}
+        <button aria-label={text('autoCreateLabel')} type="button" role="switch" aria-checked={data.autoCreate} disabled={busy} onClick={toggleAuto}
           className={`relative h-6 w-11 rounded-full transition-colors ${data.autoCreate ? 'bg-primary' : 'bg-muted'}`}>
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform ${data.autoCreate ? 'translate-x-5' : 'translate-x-0.5'}`} />
         </button>
@@ -183,21 +190,21 @@ export function QuickbooksTab() {
       {/* Live QuickBooks Sales Receipts */}
       <section className="rounded-lg border">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <h3 className="text-sm font-semibold">Sales Receipts in QuickBooks {live.company?.name ? `· ${live.company.name}` : ''}</h3>
-          {live.available && <span className="text-xs text-muted-foreground">{live.salesReceiptCount} shown · {dollars(live.salesReceiptTotal)}</span>}
+          <h3 className="text-sm font-semibold">{text('receiptsTitle')} {live.company?.name ? `· ${live.company.name}` : ''}</h3>
+          {live.available && <span className="text-xs text-muted-foreground">{text('shown', { count: live.salesReceiptCount })} · {dollars(live.salesReceiptTotal)}</span>}
         </div>
         {!live.available ? (
           <p className="px-4 py-4 text-sm text-muted-foreground">
-            Could not read live QuickBooks data{live.error ? `: ${live.error}` : ''}.
+            {live.error ? text('liveUnavailableReason', { error: live.error }) : text('liveUnavailable')}
           </p>
         ) : live.salesReceipts.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-muted-foreground">No Sales Receipts in QuickBooks yet. Use “Run test receipt” or wait for the next paid sale.</p>
+          <p className="px-4 py-4 text-sm text-muted-foreground">{text('noReceipts')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2">Date</th><th className="px-4 py-2">Doc #</th><th className="px-4 py-2">Customer</th>
-                <th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Note</th><th className="px-4 py-2"></th>
+                <th className="px-4 py-2">{text('columns.date')}</th><th className="px-4 py-2">{text('columns.docNumber')}</th><th className="px-4 py-2">{text('columns.customer')}</th>
+                <th className="px-4 py-2 text-right">{text('columns.amount')}</th><th className="px-4 py-2">{text('columns.note')}</th><th className="px-4 py-2"></th>
               </tr></thead>
               <tbody>
                 {live.salesReceipts.map((r: any) => (
@@ -207,7 +214,7 @@ export function QuickbooksTab() {
                     <td className="px-4 py-2">{r.customer || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{dollars(r.total, r.currency)}</td>
                     <td className="px-4 py-2 max-w-[260px] truncate text-xs text-muted-foreground" title={r.privateNote || ''}>{r.privateNote || '—'}</td>
-                    <td className="px-4 py-2 text-right"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Open in QuickBooks ↗</a></td>
+                    <td className="px-4 py-2 text-right"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{text('openInQuickbooks')}</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -221,29 +228,28 @@ export function QuickbooksTab() {
         <section className="rounded-lg border border-warning/40 bg-warning/10">
           <div className="border-b border-warning/40 px-4 py-3">
             <h3 className="text-sm font-semibold text-warning-text">
-              Suspect past syncs: {suspect.count} ({money(suspect.totalAmountCents)})
+              {text('suspect.title', { count: suspect.count, amount: money(suspect.totalAmountCents) })}
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              These were logged as success but have no QuickBooks receipt id, so no receipt was created. This list is
-              read-only; nothing is resent automatically. Check each invoice in QuickBooks and book it by hand if needed.
-              {suspect.shown < suspect.count ? ` Showing the latest ${suspect.shown}.` : ''}
+              {text('suspect.description')}
+              {suspect.shown < suspect.count ? ` ${text('suspect.latest', { count: suspect.shown })}` : ''}
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-warning/40 text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2">When</th><th className="px-4 py-2">Invoice</th><th className="px-4 py-2">Customer</th>
-                <th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Note</th><th className="px-4 py-2">intuit_tid</th>
+                <th className="px-4 py-2">{text('columns.when')}</th><th className="px-4 py-2">{text('columns.invoice')}</th><th className="px-4 py-2">{text('columns.customer')}</th>
+                <th className="px-4 py-2 text-right">{text('columns.amount')}</th><th className="px-4 py-2">{text('columns.note')}</th><th className="px-4 py-2">intuit_tid</th>
               </tr></thead>
               <tbody>
                 {suspect.rows.map((r) => (
                   <tr key={r.id} className="border-b border-warning/20 last:border-0">
                     <td className="px-4 py-2">{fmtDate(r.createdAt)}</td>
-                    <td className="px-4 py-2 text-xs"><CopyableId value={r.invoiceId} label="Invoice id" /></td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={r.invoiceId} label={text('invoiceId')} /></td>
                     <td className="px-4 py-2">{r.customerName || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{money(r.amountCents, r.currency)}</td>
-                    <td className="px-4 py-2 text-xs text-muted-foreground">{r.hasReceiptElsewhere ? 'Another log row has a receipt for this invoice' : 'No receipt on record'}</td>
-                    <td className="px-4 py-2 text-xs"><CopyableId value={r.intuitTid} label="Intuit id" /></td>
+                    <td className="px-4 py-2 text-xs text-muted-foreground">{r.hasReceiptElsewhere ? text('suspect.receiptElsewhere') : text('suspect.noReceipt')}</td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={r.intuitTid} label={text('intuitId')} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -254,15 +260,15 @@ export function QuickbooksTab() {
 
       {/* Local sync log (incl. failures) */}
       <section className="rounded-lg border">
-        <div className="border-b px-4 py-3"><h3 className="text-sm font-semibold">Sync activity (basefyio → QuickBooks)</h3></div>
+        <div className="border-b px-4 py-3"><h3 className="text-sm font-semibold">{text('activity')}</h3></div>
         {(!data.recentSyncs || data.recentSyncs.length === 0) ? (
-          <p className="px-4 py-4 text-sm text-muted-foreground">No sync activity yet.</p>
+          <p className="px-4 py-4 text-sm text-muted-foreground">{text('noActivity')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                <th className="px-4 py-2">When</th><th className="px-4 py-2">Customer</th><th className="px-4 py-2 text-right">Amount</th>
-                <th className="px-4 py-2">Status</th><th className="px-4 py-2">Receipt</th><th className="px-4 py-2">intuit_tid</th>
+                <th className="px-4 py-2">{text('columns.when')}</th><th className="px-4 py-2">{text('columns.customer')}</th><th className="px-4 py-2 text-right">{text('columns.amount')}</th>
+                <th className="px-4 py-2">{text('columns.status')}</th><th className="px-4 py-2">{text('columns.receipt')}</th><th className="px-4 py-2">intuit_tid</th>
               </tr></thead>
               <tbody>
                 {data.recentSyncs.map((l: any) => (
@@ -272,25 +278,25 @@ export function QuickbooksTab() {
                     <td className="px-4 py-2 text-right font-medium">{money(l.amountCents, l.currency)}</td>
                     <td className="px-4 py-2">
                       {l.status === 'success'
-                        ? <span className="rounded-xs bg-success/15 px-2 py-0.5 text-xs text-success-text">success</span>
+                        ? <span className="rounded-xs bg-success/15 px-2 py-0.5 text-xs text-success-text">{text('status.success')}</span>
                         : l.status === 'deleted'
-                        ? <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">deleted in QuickBooks</span>
-                        : <span className="rounded-xs bg-danger/15 px-2 py-0.5 text-xs text-danger-text" title={l.error || ''}>failed</span>}
+                        ? <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">{text('status.deleted')}</span>
+                        : <span className="rounded-xs bg-danger/15 px-2 py-0.5 text-xs text-danger-text" title={l.error || ''}>{text('status.failed')}</span>}
                       {l.status === 'failed' && (
-                        <p className="mt-1 max-w-[320px] break-words text-xs text-danger-text">{l.error || 'No reason recorded'}</p>
+                        <p className="mt-1 max-w-[320px] break-words text-xs text-danger-text">{l.error || text('noReason')}</p>
                       )}
                     </td>
                     <td className="px-4 py-2">
-                      {l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Open in QuickBooks ↗</a> : '—'}
+                      {l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{text('openInQuickbooks')}</a> : '—'}
                       {l.status === 'failed' && (
                         <div className="mt-1">
                           <Button variant="outline" size="sm" onClick={() => retrySync(l)} disabled={retryingId !== null}>
-                            {retryingId === l.id ? 'Retrying…' : 'Retry'}
+                            {retryingId === l.id ? text('retrying') : text('retry')}
                           </Button>
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 text-xs"><CopyableId value={l.intuitTid} label="Intuit id" /></td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={l.intuitTid} label={text('intuitId')} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -303,12 +309,13 @@ export function QuickbooksTab() {
 }
 
 function Header() {
+  const text = useTranslations('consoleQuickbooks');
   return (
     <div>
+      {/* i18n-lint-disable-next-line -- product name */}
       <h2 className="text-lg font-semibold text-foreground">QuickBooks</h2>
       <p className="text-sm text-muted-foreground">
-        A <strong>Sales Receipt</strong> is created in QuickBooks for every successful, paid sale (the correct
-        US-accounting document for an already-paid charge). Live data below is pulled directly from QuickBooks.
+        {text.rich('intro', { b: (c) => <strong>{c}</strong> })}
       </p>
     </div>
   );

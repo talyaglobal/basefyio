@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Per-function invocation options (Stage 15), stored in `edge_functions.invoke_options`. Absent or null means the
@@ -63,7 +64,7 @@ const HEADER_RE = /^[a-z0-9!#$%&'*+.^_`|~-]{1,64}$/;
 function list(raw: unknown, what: string, check: (s: string) => string): string[] | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!Array.isArray(raw)) throw new BadRequestException(`cors.${what} must be a list.`);
-  if (raw.length > MAX_CORS_ENTRIES) throw new BadRequestException(`cors.${what} holds at most ${MAX_CORS_ENTRIES} entries.`);
+  if (raw.length > MAX_CORS_ENTRIES) throw new BadRequestException(coded('FUNCTION_CORS_TOO_MANY', `cors.${what} holds at most ${MAX_CORS_ENTRIES} entries.`, { list: what, max: MAX_CORS_ENTRIES }));
   const out: string[] = [];
   for (const x of raw) {
     const v = check(typeof x === 'string' ? x.trim() : '');
@@ -75,13 +76,13 @@ function list(raw: unknown, what: string, check: (s: string) => string): string[
 function origin(s: string): string {
   const v = s.toLowerCase().replace(/\/+$/, '');
   if (v === '*' || ORIGIN_RE.test(v)) return v;
-  throw new BadRequestException(`${JSON.stringify(s)} is not an origin: use https://app.example.com, https://*.example.com, capacitor://localhost or *.`);
+  throw new BadRequestException(coded('FUNCTION_CORS_ORIGIN_INVALID', `${JSON.stringify(s)} is not an origin: use https://app.example.com, https://*.example.com, capacitor://localhost or *.`, { origin: s }));
 }
 
 function header(s: string): string {
   const v = s.toLowerCase();
   if (v === '*' || HEADER_RE.test(v)) return v;
-  throw new BadRequestException(`${JSON.stringify(s)} is not a header name.`);
+  throw new BadRequestException(coded('FUNCTION_CORS_HEADER_INVALID', `${JSON.stringify(s)} is not a header name.`, { header: s }));
 }
 
 function method(s: string): string {
@@ -107,7 +108,7 @@ export function parseCorsOptions(raw: unknown): FunctionCorsOptions | null {
   if (expose) out.exposeHeaders = expose.filter((h) => h !== '*');
   if (r.maxAge !== undefined && r.maxAge !== null) {
     const n = Number(r.maxAge);
-    if (!Number.isInteger(n) || n < 0 || n > 86_400) throw new BadRequestException('cors.maxAge must be a whole number of seconds from 0 to 86400.');
+    if (!Number.isInteger(n) || n < 0 || n > 86_400) throw new BadRequestException(coded('FUNCTION_CORS_MAX_AGE_INVALID', 'cors.maxAge must be a whole number of seconds from 0 to 86400.'));
     out.maxAge = n;
   }
   return out;
@@ -153,12 +154,12 @@ export function deniedAppScheme(scheme: string): boolean {
 export function parseRedirectSchemes(raw: unknown): string[] | null {
   if (raw === null) return null;
   if (!Array.isArray(raw)) throw new BadRequestException('redirectSchemes must be a list of URL schemes (["myapp"]) or null.');
-  if (raw.length > MAX_REDIRECT_SCHEMES) throw new BadRequestException(`redirectSchemes holds at most ${MAX_REDIRECT_SCHEMES} schemes.`);
+  if (raw.length > MAX_REDIRECT_SCHEMES) throw new BadRequestException(coded('FUNCTION_REDIRECT_SCHEMES_LIMIT', `redirectSchemes holds at most ${MAX_REDIRECT_SCHEMES} schemes.`, { max: MAX_REDIRECT_SCHEMES }));
   const out: string[] = [];
   for (const x of raw) {
     const v = typeof x === 'string' ? x.trim().toLowerCase().replace(/:(\/\/)?$/, '') : '';
-    if (!SCHEME_RE.test(v)) throw new BadRequestException(`${JSON.stringify(x)} is not a URL scheme: use the name only, such as "myapp" or "com.example.app".`);
-    if (deniedAppScheme(v)) throw new BadRequestException(`"${v}" is a scheme a browser or the operating system handles itself; only an app's own scheme may be a redirect target.`);
+    if (!SCHEME_RE.test(v)) throw new BadRequestException(coded('FUNCTION_REDIRECT_SCHEME_INVALID', `${JSON.stringify(x)} is not a URL scheme: use the name only, such as "myapp" or "com.example.app".`, { scheme: x }));
+    if (deniedAppScheme(v)) throw new BadRequestException(coded('FUNCTION_REDIRECT_SCHEME_RESERVED', `"${v}" is a scheme a browser or the operating system handles itself; only an app's own scheme may be a redirect target.`, { scheme: v }));
     if (!out.includes(v)) out.push(v);
   }
   return out.length ? out : null;

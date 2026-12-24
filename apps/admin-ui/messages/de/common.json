@@ -33,6 +33,143 @@
     "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>"
   },
   "sessions": {
-    "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Sign out of all devices“ (auf allen Geräten abmelden)."
+    "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Auf allen Geräten abmelden“."
+  },
+  "loading": "Wird geladen",
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "current": "Design: {name}",
+    "title": "Design: {current} (klicken für {next})",
+    "label": "Design: {current}. Zu {next} wechseln"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+    "code": "Fehler {code}",
+    "dashboard": "Zum Dashboard",
+    "projects": "Alle Projekte",
+    "retry": "Erneut versuchen",
+    "back": "Zurück"
+  },
+  "crash": {
+    "updating": "Aktualisierung auf die neueste Version …",
+    "message": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "retry": "Wiederholen"
+  },
+  "confirm": {
+    "title": "Sind Sie sicher?",
+    "promptTitle": "Wert eingeben",
+    "confirm": "Bestätigen",
+    "delete": "Löschen",
+    "ok": "OK",
+    "cancel": "Abbrechen",
+    "typeToConfirm": "Geben Sie zur Bestätigung <strong>{text}</strong> ein.",
+    "typePlaceholder": "Namen hier eingeben"
+  },
+  "copy": {
+    "done": "{label} kopiert",
+    "failed": "Kopieren nicht möglich",
+    "failedHint": "Markieren Sie den Text und drücken Sie ⌘C.",
+    "code": "Code",
+    "copyCode": "Code kopieren",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyLabel": "{label} kopieren",
+    "copyValue": "{label} {value} kopieren",
+    "clickToCopy": "{value} (zum Kopieren klicken)",
+    "failedClipboard": "Kopieren in die Zwischenablage nicht möglich",
+    "failedByHand": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn von Hand.",
+    "reveal": "{label} anzeigen",
+    "hide": "{label} verbergen"
+  },
+  "ui": {
+    "close": "Schließen",
+    "breadcrumb": "Brotkrümelnavigation",
+    "loadingPage": "Wird geladen …",
+    "remove": "{label} entfernen",
+    "used": "{label}: Verbrauch",
+    "selectDate": "Datum wählen",
+    "select": "Auswählen...",
+    "search": "Suchen...",
+    "noResults": "Keine Ergebnisse.",
+    "suggestions": "Vorschläge"
+  },
+  "saveBar": {
+    "label": "Ungespeicherte Änderungen",
+    "count": "{count, plural, one {# ungespeicherte Änderung} other {# ungespeicherte Änderungen}}",
+    "discard": "Verwerfen",
+    "saving": "Wird gespeichert",
+    "save": "Änderungen speichern"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Aktiv",
+      "PAUSED": "Deaktiviert",
+      "DEACTIVATED": "Deaktiviert",
+      "DELETED": "Gelöscht",
+      "PROVISIONING": "Wird eingerichtet",
+      "FAILED": "Fehlgeschlagen"
+    },
+    "badge": {
+      "ACTIVE": "AKTIV",
+      "PAUSED": "DEAKTIVIERT",
+      "DEACTIVATED": "DEAKTIVIERT",
+      "DELETED": "GELÖSCHT",
+      "PROVISIONING": "IN EINRICHTUNG",
+      "FAILED": "FEHLGESCHLAGEN"
+    },
+    "authRecreated": "Projekt aktiviert. Die Anmeldung wurde neu angelegt; frühere Nutzer und Einstellungen konnten nicht wiederhergestellt werden."
+  },
+  "projectStatus": {
+    "ACTIVE": "Intakt",
+    "PAUSED": "Pausiert",
+    "PROVISIONING": "Wird eingerichtet",
+    "ERROR": "Fehler"
+  },
+  "importToast": {
+    "running": "Import läuft ...",
+    "finishedWithIssues": "Mit Problemen beendet",
+    "complete": "Import abgeschlossen",
+    "failed": "Import fehlgeschlagen",
+    "open": "Importdetails öffnen",
+    "minimize": "Minimieren",
+    "dismiss": "Ausblenden",
+    "clickToOpen": "Für Details klicken",
+    "tables": "{count, plural, one {{count} Tabelle} other {{count} Tabellen}}",
+    "usersAdded": "{count, plural, one {{count} Nutzer hinzugefügt} other {{count} Nutzer hinzugefügt}}",
+    "passwordsKept": " · {count, plural, one {{count} Passwort übernommen} other {{count} Passwörter übernommen}}",
+    "files": "{count, plural, one {{count} Datei} other {{count} Dateien}}",
+    "differ": "{count, plural, one {{count} Tabelle weicht von der Quelle ab} other {{count} Tabellen weichen von der Quelle ab}}",
+    "warnings": "Fehler und Warnungen ({count})",
+    "warningsLabel": "Importwarnungen",
+    "tablesNotImported": "Nicht vollständig importierte Tabellen: {tables}",
+    "usersSkipped": "{count, plural, one {Anmeldung: {count} Nutzer übersprungen.} other {Anmeldung: {count} Nutzer übersprungen.}}",
+    "autoCancelled": "Der vorherige hängende Import wurde automatisch abgebrochen",
+    "autoCancelledDescription": "Ihr Import-Worker hat alte Warteschlangeneinträge wiederhergestellt. Bitte starten Sie diesen Import erneut.",
+    "gone": "Dieser Import lässt sich nicht mehr verfolgen. Öffnen Sie das Projekt, um zu sehen, was importiert wurde."
+  },
+  "leaveGuard": {
+    "title": "Nicht gespeicherte Änderungen verwerfen?",
+    "text": "Sie haben nicht gespeicherte Änderungen. Sie gehen verloren, wenn Sie diese Seite verlassen.",
+    "confirm": "Änderungen verwerfen"
+  },
+  "exportToast": {
+    "title": "Export-Warteschlange läuft",
+    "count": "{count, plural, one {# aktiver Export} other {# aktive Exporte}}",
+    "open": "Exportstatus öffnen",
+    "more": "+{count} weitere in der Warteschlange",
+    "show": "Exportstatus anzeigen",
+    "current": "Aktuell: {name}",
+    "gone": "Dieser Export ist nicht mehr verfügbar. Starten Sie einen neuen."
+  },
+  "toast": {
+    "cancel": "Abbrechen",
+    "undo": "Rückgängig"
+  },
+  "planLimit": {
+    "message": "Das Limit Ihres Tarifs ist erreicht.",
+    "upgrade": "Upgraden"
   }
 }

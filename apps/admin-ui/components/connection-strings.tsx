@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/copy-text';
 import { z } from '@/lib/zod';
 import { api } from '@/lib/api';
+import { strongPassword } from '@/lib/strong-password';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProject } from '@/contexts/project-context';
 import type { ConnectionSecrets, ConnectionStrings, DatabaseTlsStatus } from '@/lib/types';
@@ -52,39 +56,15 @@ type RawEditorFormat = 'env' | 'json';
 
 const passwordSchema = z
   .string()
-  .min(8, 'At least 8 characters')
-  .regex(/[a-z]/, 'At least one lowercase letter')
-  .regex(/[A-Z]/, 'At least one uppercase letter')
-  .regex(/[0-9]/, 'At least one number')
-  .regex(/[^A-Za-z0-9]/, 'At least one special character')
-  .regex(/^\S+$/, 'No spaces allowed');
+  .min(8, 'min')
+  .regex(/[a-z]/, 'lowercase')
+  .regex(/[A-Z]/, 'uppercase')
+  .regex(/[0-9]/, 'number')
+  .regex(/[^A-Za-z0-9]/, 'special')
+  .regex(/^\S+$/, 'spaces');
 
-function generateStrongPassword(length = 24): string {
-  const lower = 'abcdefghijklmnopqrstuvwxyz';
-  const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const digits = '0123456789';
-  const symbols = '!@#$%^&*()-_=+[]{};:,.?';
-  const all = `${lower}${upper}${digits}${symbols}`;
-  const pick = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
-
-  const seeded = [
-    pick(lower),
-    pick(upper),
-    pick(digits),
-    pick(symbols),
-  ];
-
-  for (let i = seeded.length; i < length; i += 1) {
-    seeded.push(pick(all));
-  }
-
-  for (let i = seeded.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [seeded[i], seeded[j]] = [seeded[j], seeded[i]];
-  }
-
-  return seeded.join('');
-}
+/** The schema's messages are keys of connectPage.password. */
+type PasswordRule = 'min' | 'lowercase' | 'uppercase' | 'number' | 'special' | 'spaces' | 'invalid';
 
 function getHostnameFromUrl(value: string): string | null {
   try {
@@ -218,9 +198,15 @@ function CopyBlock({
   icon?: React.ElementType;
   mono?: boolean;
 }) {
-  function copy() {
-    navigator.clipboard.writeText(value);
-    toast.success(`${label} copied`);
+  const t = useTranslations('connectPage');
+  const tCopy = useTranslations('common.copy');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(tCopy('done', { label }));
+    } catch {
+      toast.error(t('copyBlocked'));
+    }
   }
 
   return (
@@ -237,7 +223,7 @@ function CopyBlock({
           className="h-7 px-2 text-xs"
         >
           <Copy className="mr-1.5 h-3 w-3" />
-          Copy
+          {t('copy')}
         </Button>
       </div>
       <div className="px-4 py-3">
@@ -278,6 +264,8 @@ function SecretCopyBlock({
   /** Fetches the credentials; resolves to this block's value, or null. */
   onReveal: () => Promise<string | null>;
 }) {
+  const t = useTranslations('connectPage');
+  const tCopy = useTranslations('common.copy');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   // Values dropped after a rotation are fetched again; hide until then.
@@ -308,9 +296,9 @@ function SecretCopyBlock({
     if (!v) return;
     try {
       await navigator.clipboard.writeText(v);
-      toast.success(`${label} copied`);
+      toast.success(tCopy('done', { label }));
     } catch {
-      toast.error('The browser blocked the clipboard; try Copy again');
+      toast.error(t('copyBlocked'));
     }
   }
 
@@ -329,14 +317,14 @@ function SecretCopyBlock({
               onClick={() => void toggle()}
               disabled={busy}
               className="h-7 px-2 text-xs"
-              aria-label={visible ? `Hide ${label}` : `Reveal ${label}`}
+              aria-label={visible ? t('secret.hideLabel', { label }) : t('secret.revealLabel', { label })}
             >
               {visible ? <EyeOff className="mr-1.5 h-3 w-3" /> : <Eye className="mr-1.5 h-3 w-3" />}
-              {visible ? 'Hide' : 'Reveal'}
+              {visible ? t('secret.hide') : t('secret.reveal')}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => void copy()} disabled={busy} className="h-7 px-2 text-xs">
               <Copy className="mr-1.5 h-3 w-3" />
-              Copy
+              {t('copy')}
             </Button>
           </div>
         )}
@@ -357,9 +345,10 @@ function CodeExample({
   language: string;
   code: string;
 }) {
+  const t = useTranslations('connectPage');
+  const tCopy = useTranslations('common.copy');
   function copy() {
-    navigator.clipboard.writeText(code);
-    toast.success(`${label} copied`);
+    void copyText(code, tCopy('done', { label }));
   }
 
   return (
@@ -379,10 +368,10 @@ function CodeExample({
           className="h-7 px-2 text-xs"
         >
           <Copy className="mr-1.5 h-3 w-3" />
-          Copy
+          {t('copy')}
         </Button>
       </div>
-      <pre tabIndex={0} aria-label="Code sample" className="overflow-x-auto px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <pre tabIndex={0} aria-label={t('codeSample')} className="overflow-x-auto px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <code className="text-sm font-mono text-muted-foreground whitespace-pre">
           {code}
         </code>
@@ -392,21 +381,13 @@ function CodeExample({
 }
 
 /** The words for each choice; `directLimit` is the API's per-project cap on direct sessions, when it gives one. */
-function dbTlsModeCopy(mode: DbTlsMode, directLimit: number | null | undefined): { label: string; use: string } {
-  if (mode === 'pooler') {
-    return {
-      label: 'Pooler',
-      use: 'Use it for application traffic. Connections are pooled and run in transaction mode, so one session lasts one transaction.',
-    };
-  }
+function useDbTlsModeCopy(directLimit: number | null | undefined): (mode: DbTlsMode) => { label: string; use: string } {
+  const t = useTranslations('connectPage.mode');
   // The cap is counted on each API replica and a platform-wide cap applies as well, so it is worded as a limit, not as a guarantee.
-  const limit = directLimit
-    ? `The limit is ${directLimit} concurrent sessions per project (counted on each API replica, and a platform-wide cap applies too); a connection over a limit is refused with error 53300. `
-    : 'Concurrent direct sessions are limited per project; a connection over the limit is refused with error 53300. ';
-  return {
-    label: 'Direct',
-    use: `An unpooled session straight to PostgreSQL. ${limit}Use it for migrations, LISTEN/NOTIFY and advisory locks; keep application traffic on the pooler.`,
-  };
+  return (mode) =>
+    mode === 'pooler'
+      ? { label: t('pooler'), use: t('poolerUse') }
+      : { label: t('direct'), use: t('directUse', { capped: directLimit ? 'yes' : 'no', limit: String(directLimit) }) };
 }
 
 /**
@@ -427,6 +408,9 @@ function VerifiedConnection({
   ensureSecrets: () => Promise<ConnectionSecrets | null>;
 }) {
   const options = (['pooler', 'direct'] as DbTlsMode[]).filter((m) => (m === 'direct' ? conn.directUri : conn.verifiedPoolerUri));
+  const t = useTranslations('connectPage.verified');
+  const tMode = useTranslations('connectPage.mode');
+  const modeText = useDbTlsModeCopy(status.direct.maxConnections);
   const [picked, setPicked] = useState<DbTlsMode | null>(null);
   const [clientId, setClientId] = useState<DbTlsClientId>('psql');
   const mode: DbTlsMode = picked && options.includes(picked) ? picked : options[0];
@@ -435,7 +419,7 @@ function VerifiedConnection({
   const masked = (mode === 'direct' ? conn.directUri : conn.verifiedPoolerUri) as string;
   const revealed = mode === 'direct' ? secrets?.directUri : secrets?.verifiedPoolerUri;
   const certFile = status.rootCertFile;
-  const modeCopy = dbTlsModeCopy(mode, status.direct.maxConnections);
+  const modeCopy = modeText(mode);
   const clients = dbTlsClients({ uri: masked, mode, rootCertFile: certFile });
   const client = clients.find((c) => c.id === clientId) ?? clients[0];
 
@@ -443,17 +427,15 @@ function VerifiedConnection({
     <section id="verified-connection" className="space-y-3 scroll-mt-4" data-testid="verified-connection" aria-labelledby="verified-connection-title">
       <h2 id="verified-connection-title" tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold focus-visible:outline-none">
         <Shield className="h-5 w-5" aria-hidden="true" />
-        Verified connection
+        {t('title')}
       </h2>
       <p className="text-sm text-muted-foreground">
-        Your client checks that it is talking to this project&apos;s database and not to someone in between. Download the
-        CA certificate, keep it next to your app, and connect with{' '}
-        <code className="rounded bg-muted px-1 py-0.5 text-xs">sslmode=verify-full</code>.
+        {t.rich('intro', { code: (c) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{c}</code> })}
       </p>
 
       {options.length > 1 ? (
         <fieldset className="min-w-0">
-          <legend className="sr-only">Endpoint</legend>
+          <legend className="sr-only">{t('endpoint')}</legend>
           <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-testid="verified-mode">
             {options.map((m) => (
               <label key={m} className="relative">
@@ -472,7 +454,7 @@ function VerifiedConnection({
                     mode === m ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {dbTlsModeCopy(m, status.direct.maxConnections).label}
+                  {modeText(m).label}
                 </span>
               </label>
             ))}
@@ -480,12 +462,12 @@ function VerifiedConnection({
         </fieldset>
       ) : null}
       <p className="text-sm text-muted-foreground" data-testid="verified-mode-use">
-        {options.length === 1 ? <strong className="font-medium text-foreground">{modeCopy.label}. </strong> : null}
+        {options.length === 1 ? <strong className="font-medium text-foreground">{tMode('label', { mode: modeCopy.label })}</strong> : null}
         {modeCopy.use}
       </p>
 
       <SecretCopyBlock
-        label={`${modeCopy.label} URI (verify-full)`}
+        label={t('uri', { mode })}
         value={revealed}
         masked={maskUri(masked)}
         icon={Link2}
@@ -499,38 +481,38 @@ function VerifiedConnection({
       <div className="space-y-3 rounded-md border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium">CA certificate</p>
+            <p className="text-sm font-medium">{t('certificate')}</p>
             <p className="text-xs text-muted-foreground">
-              Saved as <code className="rounded bg-muted px-1 py-0.5">{certFile}</code>. It is public and made for this project only.
+              {t.rich('savedAs', { file: certFile ?? '', code: (c) => <code className="rounded bg-muted px-1 py-0.5">{c}</code> })}
             </p>
           </div>
           <Button asChild variant="outline" size="sm" className="gap-2">
             <a href={status.caDownloadUrl} download={certFile}>
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download CA certificate
+              {t('download')}
             </a>
           </Button>
         </div>
         {status.caFingerprintSha256 ? (
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">SHA-256 fingerprint</p>
+            <p className="text-xs text-muted-foreground">{t('fingerprint')}</p>
             <code className="block break-all text-xs" data-testid="ca-fingerprint">{status.caFingerprintSha256}</code>
             <p className="mt-1 text-xs text-muted-foreground">
-              Check your copy with <code className="break-all rounded bg-muted px-1 py-0.5">openssl x509 -in {certFile} -noout -fingerprint -sha256</code>.
-              {status.caExpiresAt ? <> The CA is valid until {formatDateTime(status.caExpiresAt)}.</> : null}
+              {t.rich('check', { file: certFile ?? '', code: (c) => <code className="break-all rounded bg-muted px-1 py-0.5">{c}</code> })}
+              {status.caExpiresAt ? <> {t('validUntil', { date: formatDateTime(status.caExpiresAt) })}</> : null}
             </p>
           </div>
         ) : null}
         <p className="text-xs text-muted-foreground">
-          In CI: <code className="break-all rounded bg-muted px-1 py-0.5">curl -fsSLo {certFile} {status.caDownloadUrl}</code>
+          {t.rich('ci', { file: certFile ?? '', url: status.caDownloadUrl, code: (c) => <code className="break-all rounded bg-muted px-1 py-0.5">{c}</code> })}
         </p>
       </div>
 
       <div className="space-y-2">
         <div className="grid gap-3 sm:grid-cols-[260px_1fr] sm:items-center">
           <Select value={client.id} onValueChange={(v) => setClientId(v as DbTlsClientId)}>
-            <SelectTrigger aria-label="Client example">
-              <SelectValue placeholder="Select a client" />
+            <SelectTrigger aria-label={t('clientExample')}>
+              <SelectValue placeholder={t('selectClient')} />
             </SelectTrigger>
             <SelectContent>
               {clients.map((c) => (
@@ -538,7 +520,7 @@ function VerifiedConnection({
               ))}
             </SelectContent>
           </Select>
-          {client.note ? <p className="text-xs text-muted-foreground" data-testid="client-note">{client.note}</p> : null}
+          {client.note ? <p className="text-xs text-muted-foreground" data-testid="client-note">{t(`note.${client.note}`, { file: certFile ?? '' })}</p> : null}
         </div>
         <CodeExample label={client.label} language={client.language} code={client.code} />
       </div>
@@ -551,23 +533,24 @@ function VerifiedConnection({
  * the secret comes from the same reveal as every other credential.
  */
 function RoleVerifiedUris({
-  prefix,
+  readonly,
   uris,
   revealed,
   canReveal,
   onReveal,
 }: {
-  prefix: string;
+  readonly?: boolean;
   uris: { pooler?: string | null; direct?: string | null };
   revealed: { pooler?: string | null; direct?: string | null } | undefined;
   canReveal: boolean;
   onReveal: (kind: 'pooler' | 'direct') => Promise<string | null>;
 }) {
+  const t = useTranslations('connectPage.roleUris');
   return (
     <>
       {uris.pooler ? (
         <SecretCopyBlock
-          label={`${prefix}Pooler URI (verify-full)`}
+          label={t(readonly ? 'readonlyPooler' : 'pooler')}
           value={revealed?.pooler}
           masked={maskUri(uris.pooler)}
           icon={Link2}
@@ -577,7 +560,7 @@ function RoleVerifiedUris({
       ) : null}
       {uris.direct ? (
         <SecretCopyBlock
-          label={`${prefix}Direct URI (verify-full)`}
+          label={t(readonly ? 'readonlyDirect' : 'direct')}
           value={revealed?.direct}
           masked={maskUri(uris.direct)}
           icon={Link2}
@@ -593,6 +576,8 @@ export function ConnectionStringsView({
   projectId,
 }: ConnectionStringsViewProps) {
   const { project } = useProject();
+  const t = useTranslations('connectPage');
+  const tErrors = useTranslations('errors');
   const [conn, setConn] = useState<ConnectionStrings | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'raw' | 'basefyio'>('raw');
@@ -618,13 +603,17 @@ export function ConnectionStringsView({
   // The CA and its fingerprint; asked for only when the connection details say a verified path is live.
   const [tlsStatus, setTlsStatus] = useState<DatabaseTlsStatus | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let live = true;
+    setLoading(true);
     api.projects
       .connect(projectId)
-      .then(setConn)
-      .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
-  }, [projectId]);
+      .then((c) => { if (live) setConn(c); })
+      .catch((err) => { if (live) toast.error(errorText(err, tErrors)); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [projectId, attempt]);
 
   const verifiedLive = Boolean(conn?.databaseTls?.certificateReady && (conn.directUri || conn.verifiedPoolerUri));
   useEffect(() => {
@@ -662,11 +651,20 @@ export function ConnectionStringsView({
 
   useEffect(() => {
     if (!loading && activeTab === 'raw' && isLocalPublicBase) {
-      toast.warning(
-        'publicBaseUrl resolves to localhost. Check your PUBLIC_API_URL for production.',
-      );
+      toast.warning(t('publicBaseUrlToast'));
     }
+    // `t` changes with the language: the warning is not repeated for that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, activeTab, isLocalPublicBase]);
+
+  if (!loading && !conn) {
+    return (
+      <div role="alert" className="flex h-64 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+        <p>{t('loadFailed')}</p>
+        <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>{t('retry')}</Button>
+      </div>
+    );
+  }
 
   if (loading || !conn) {
     return (
@@ -740,7 +738,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
   async function ensureSecrets(): Promise<ConnectionSecrets | null> {
     if (secrets) return secrets;
     if (!canReveal) {
-      toast.error('Your role cannot see this project\'s credentials. Ask a team owner or admin.');
+      toast.error(t('cannotReveal'));
       return null;
     }
     try {
@@ -748,7 +746,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       setSecrets(fresh);
       return fresh;
     } catch (err: any) {
-      toast.error(err.message || 'Could not reveal the credentials');
+      toast.error(errorText(err, tErrors, { fallback: t('revealFailed') }));
       return null;
     }
   }
@@ -797,17 +795,16 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
     try {
       await navigator.clipboard.writeText(formatVars(buildFrameworkVars(values)));
     } catch {
-      toast.error('The browser blocked the clipboard; try Copy again');
+      toast.error(t('copyBlocked'));
       return;
     }
+    const format = rawEditorFormat.toUpperCase();
     if (!values) {
-      toast.success(`${rawEditorFormat.toUpperCase()} copied with placeholders for the password and the service key`);
+      toast.success(t('copiedPlaceholders', { format }));
     } else if (!values.serviceKey) {
-      toast.success(
-        `${rawEditorFormat.toUpperCase()} copied. The service key is in use, so it is not shown: rotate it or create a secret key under API keys.`,
-      );
+      toast.success(t('copiedNoServiceKey', { format }));
     } else {
-      toast.success(`${rawEditorFormat.toUpperCase()} copied with its values — keep it out of version control`);
+      toast.success(t('copiedValues', { format }));
     }
   }
 
@@ -828,13 +825,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       ? null
       : passwordSchema.safeParse(nextPassword);
 
-  async function handleRotatePassword(useGenerated: boolean) {
+  /** Whether the password was changed; the dialog stays open when it was not. */
+  async function handleRotatePassword(useGenerated: boolean): Promise<boolean> {
     const candidate = useGenerated ? undefined : nextPassword;
     if (!useGenerated) {
       const parsed = passwordSchema.safeParse(nextPassword);
       if (!parsed.success) {
-        toast.error(parsed.error.issues[0]?.message || 'Invalid password');
-        return;
+        toast.error(t(`password.${(parsed.error.issues[0]?.message as PasswordRule) || 'invalid'}`));
+        return false;
       }
     }
 
@@ -842,29 +840,33 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
     try {
       const result = await api.projects.rotateDbPassword(projectId, candidate);
       setNextPassword(result.password);
-      const fresh = await api.projects.connect(projectId);
-      setConn(fresh);
-      setSecrets(null);
-      toast.success('Database password reset');
+      await refreshConnection();
+      toast.success(t('passwordReset'));
+      return true;
     } catch (err: any) {
-      toast.error(err.message || 'Password reset failed');
+      toast.error(errorText(err, tErrors, { fallback: t('passwordResetFailed') }));
+      return false;
     } finally {
       setRotatingPassword(false);
     }
   }
 
+  /** After a change that has succeeded: a failed reload must not be reported as a failed change. */
   async function refreshConnection() {
-    const fresh = await api.projects.connect(projectId);
-    setConn(fresh);
-    // Passwords may have changed: fetch them again on the next Reveal or Copy.
+    // Passwords or keys changed: the old ones must not be copied again. The next Reveal or Copy fetches them.
     setSecrets(null);
+    try {
+      setConn(await api.projects.connect(projectId));
+    } catch {
+      toast.warning(t('notRefreshed'));
+    }
   }
 
   async function handleReadonlyRole(action: 'create' | 'rotate' | 'remove') {
     if (action === 'remove') {
       const ok = await confirmDialog({
-        title: 'Remove read-only role',
-        description: 'Clients using the read-only credentials lose access immediately.',
+        title: t('readonly.remove'),
+        description: t('readonly.removeDescription'),
         destructive: true,
       });
       if (!ok) return;
@@ -877,13 +879,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       await refreshConnection();
       toast.success(
         action === 'create'
-          ? 'Read-only role ready'
+          ? t('readonly.ready')
           : action === 'rotate'
-            ? 'Read-only password rotated'
-            : 'Read-only role removed',
+            ? t('readonly.rotated')
+            : t('readonly.removed'),
       );
     } catch (err: any) {
-      toast.error(err.message || 'Read-only role update failed');
+      toast.error(errorText(err, tErrors, { fallback: t('readonly.failed') }));
     } finally {
       setReadonlyBusy(false);
     }
@@ -896,9 +898,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
     try {
       setRolePrefix(await api.projects.setRolePrefix(projectId, prefix));
       setPrefixDraft('');
-      toast.success(`Role prefix set to ${prefix}`);
+      toast.success(t('prefix.saved', { prefix }));
     } catch (err: any) {
-      toast.error(err.message || 'Could not set the role prefix');
+      toast.error(errorText(err, tErrors, { fallback: t('prefix.saveFailed') }));
     } finally {
       setSavingPrefix(false);
     }
@@ -916,9 +918,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       setExtraRoleLabel('');
       setExtraRoleName('');
       setExtraRoleMemberOf('none');
-      toast.success('Database user created');
+      toast.success(t('roles.created'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create database user');
+      toast.error(errorText(err, tErrors, { fallback: t('roles.createFailed') }));
     } finally {
       setCreatingExtraRole(false);
     }
@@ -927,8 +929,8 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
   async function handleExtraRoleAction(roleId: string, action: 'rotate' | 'remove') {
     if (action === 'remove') {
       const ok = await confirmDialog({
-        title: 'Remove database user',
-        description: 'Applications connecting with this role will lose access immediately.',
+        title: t('roles.removeTitle'),
+        description: t('roles.removeDescription'),
         destructive: true,
       });
       if (!ok) return;
@@ -938,14 +940,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       if (action === 'rotate') {
         await api.projects.rotateExtraRolePassword(projectId, roleId);
         await refreshConnection();
-        toast.success('Password rotated');
+        toast.success(t('roles.passwordRotated'));
       } else {
         await api.projects.dropExtraRole(projectId, roleId);
         await refreshConnection();
-        toast.success('Database user removed');
+        toast.success(t('roles.removed'));
       }
     } catch (err: any) {
-      toast.error(err.message || 'Operation failed');
+      toast.error(errorText(err, tErrors, { fallback: t('roles.failed') }));
     } finally {
       setExtraRoleBusy((prev) => ({ ...prev, [roleId]: false }));
     }
@@ -956,9 +958,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
     try {
       await api.projects.setDbConnectionLimit(projectId, value === 'default' ? null : Number(value));
       await refreshConnection();
-      toast.success(value === 'default' ? 'Pooler limit reset to the plan default' : `Pooler limit set to ${value}`);
+      toast.success(value === 'default' ? t('limit.reset') : t('limit.set', { value }));
     } catch (err: any) {
-      toast.error(err.message || 'Could not update the pooler limit');
+      toast.error(errorText(err, tErrors, { fallback: t('limit.failed') }));
     } finally {
       setLimitBusy(false);
     }
@@ -966,11 +968,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Connection" />
+      <PageHeader title={t('title')} />
       {project?.databaseType === 'NOSQL' && (
         <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid="nosql-connection-note">
-          Documents are reached over the HTTPS API. A native MongoDB endpoint is not published; the connection
-          strings below are for this project&apos;s PostgreSQL database, where collections are JSONB tables.
+          {t('nosql')}
         </p>
       )}
       <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-tour="project-connect-tabs">
@@ -984,7 +985,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          Raw Editor
+          {t('tabs.raw')}
         </button>
         <button
           type="button"
@@ -996,7 +997,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          basefyio Details
+          {t('tabs.details')}
         </button>
       </div>
 
@@ -1010,15 +1011,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               <div className="flex min-w-0 gap-3">
                 <Shield className="mt-0.5 h-4 w-4 shrink-0 text-info-text" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">Verified connection strings are available</p>
+                  <p className="text-sm font-medium text-foreground">{t('raw.pointerTitle')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Check that you are talking to this project&apos;s database with <code className="rounded bg-muted px-1 py-0.5">sslmode=verify-full</code>,
-                    using the project&apos;s CA certificate.{' '}
+                    {t.rich('raw.pointer', { code: (c) => <code className="rounded bg-muted px-1 py-0.5">{c}</code> })}{' '}
                     {conn.directUri && conn.verifiedPoolerUri
-                      ? 'Choose Direct or Pooler there.'
+                      ? t('raw.pointerBoth')
                       : conn.directUri
-                        ? 'It is a Direct connection, for migrations and session features.'
-                        : 'It goes through the pooler.'}
+                        ? t('raw.pointerDirect')
+                        : t('raw.pointerPooler')}
                   </p>
                 </div>
               </div>
@@ -1031,34 +1031,27 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   setJumpToVerified((n) => n + 1);
                 }}
               >
-                Open verified connection
+                {t('raw.open')}
               </Button>
             </div>
           )}
           <div>
-            <h2 className="text-lg font-semibold">Raw Editor</h2>
+            <h2 className="text-lg font-semibold">{t('raw.title')}</h2>
             <p className="text-sm text-muted-foreground">
-              Copy your project variables in ENV or JSON format. In ENV mode each
-              line is <code className="rounded bg-muted px-1 py-0.5 text-xs">KEY=value</code> with
-              no quotes around values so you can paste straight into{' '}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">.env</code>.
+              {t.rich('raw.intro', { code: (c) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{c}</code> })}
             </p>
             <p className="text-sm text-muted-foreground mt-2">
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">DATABASE_URL</code> uses the
-              connection pooler. <code className="rounded bg-muted px-1 py-0.5 text-xs">DIRECT_URL</code>{' '}
-              is the one for migrations and schema pushes (
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">db push</code>
-              ){sameDbEndpoint(conn.uri, conn.poolerUri)
-                ? '; here it is the same pooler address.'
-                : ' and bypasses the pooler.'}{' '}
-              The project database role includes permission to create migration history schemas.
+              {t.rich(sameDbEndpoint(conn.uri, conn.poolerUri) ? 'raw.urlsSamePooler' : 'raw.urlsDirect', {
+                code: (c) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{c}</code>,
+              })}
             </p>
           </div>
           {isLocalPublicBase && (
             <div className="rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
-              Production warning: `publicBaseUrl` resolves to localhost
-              (<code className="mx-1 rounded bg-warning-subtle px-1 py-0.5">{conn.publicBaseUrl}</code>).
-              For production, set backend `PUBLIC_API_URL` to your public domain.
+              {t.rich('raw.localWarning', {
+                url: conn.publicBaseUrl,
+                code: (c) => <code className="mx-1 rounded bg-warning-subtle px-1 py-0.5">{c}</code>,
+              })}
             </div>
           )}
 
@@ -1067,13 +1060,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               value={framework}
               onValueChange={(value) => setFramework(value as FrameworkPreset)}
             >
-              <SelectTrigger aria-label="Framework">
-                <SelectValue placeholder="Select framework" />
+              <SelectTrigger aria-label={t('raw.framework')}>
+                <SelectValue placeholder={t('raw.selectFramework')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="nextjs">Next.js</SelectItem>
-                <SelectItem value="vite">Vite</SelectItem>
-                <SelectItem value="react-native">React Native (Expo)</SelectItem>
+                <SelectItem value="vite">Vite</SelectItem>{/* i18n-lint-disable-line -- a name */}
+                <SelectItem value="react-native">React Native (Expo)</SelectItem>{/* i18n-lint-disable-line -- a name */}
                 <SelectItem value="node">Node.js</SelectItem>
               </SelectContent>
             </Select>
@@ -1088,7 +1081,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                     : 'text-muted-foreground',
                 )}
               >
-                ENV
+                ENV{/* i18n-lint-disable-line -- a name */}
               </button>
               <button
                 type="button"
@@ -1108,7 +1101,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           <div className="rounded-lg border bg-muted/10">
             <div className="flex items-center justify-between border-b px-4 py-2">
               <p className="text-sm font-medium">
-                {rawEditorFormat.toUpperCase()} variables
+                {t('raw.variables', { format: rawEditorFormat.toUpperCase() })}
               </p>
               <Button
                 variant="ghost"
@@ -1117,10 +1110,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 data-tour="project-connect-copy"
               >
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy {rawEditorFormat.toUpperCase()}
+                {t('raw.copyFormat', { format: rawEditorFormat.toUpperCase() })}
               </Button>
             </div>
-            <pre tabIndex={0} aria-label="Code sample" className="max-h-[420px] overflow-auto px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <pre tabIndex={0} aria-label={t('codeSample')} className="max-h-[420px] overflow-auto px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <code className="whitespace-pre text-sm text-success-text">
                 {shownEditorContent}
               </code>
@@ -1135,13 +1128,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-info-text">
-                    AI prompt for quick connect
+                    {t('raw.aiTitle')}
                   </h3>
                   <p className="mt-0.5 text-xs text-info-text">
-                    Copy into your AI assistant. Wraps the ENV block above with placeholders
-                    instead of the database password and the service key, plus instructions on
-                    auth via basefyio-js, migrations, REST/fetch fallback, CORS/CSP, and safe
-                    handling of secrets.
+                    {t('raw.aiText')}
                   </p>
                 </div>
               </div>
@@ -1149,25 +1139,21 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 variant="secondary"
                 size="sm"
                 className="shrink-0 border-info-border bg-background hover:bg-info-subtle"
-                onClick={() => {
-                  navigator.clipboard.writeText(aiQuickConnectPrompt);
-                  toast.success('AI prompt copied');
-                }}
+                onClick={() => void copyText(aiQuickConnectPrompt, t('promptCopied'))}
               >
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy prompt
+                {t('raw.copyPrompt')}
               </Button>
             </div>
             <div className="relative">
-              <pre tabIndex={0} aria-label="Code sample" className="max-h-[min(320px,45vh)] overflow-auto px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <pre tabIndex={0} aria-label={t('codeSample')} className="max-h-[min(320px,45vh)] overflow-auto px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <code className="font-mono whitespace-pre-wrap break-words">
                   {aiQuickConnectPrompt}
                 </code>
               </pre>
             </div>
             <p className="border-t border-info-border px-4 py-2 text-xs text-info-text">
-              This text never includes the database password or the service key; fill them
-              in from Copy ENV in your own .env file, not in the assistant.
+              {t('raw.aiNote')}
             </p>
           </div>
         </section>
@@ -1179,18 +1165,17 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold" data-tour="project-connect-database">
           <Database className="h-5 w-5" />
-          External Database Access
+          {t('external.title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Connect from any database client — pgAdmin, DBeaver, DataGrip, TablePlus, or your terminal.
-          Copy the connection string or use the individual fields below.
+          {t('external.intro')}
         </p>
         <div className="rounded-md border border-info-border bg-info-subtle px-4 py-3 text-sm">
-          <p className="font-medium text-foreground">Quick connect</p>
+          <p className="font-medium text-foreground">{t('external.quickConnect')}</p>
           <ul className="mt-1.5 list-inside list-disc text-muted-foreground space-y-1">
-            <li><strong>pgAdmin:</strong> Add Server → Connection tab → paste Host, Port, Database, Username, Password below</li>
-            <li><strong>DBeaver:</strong> New Connection → select PostgreSQL → paste Host, Port, Database, Username, Password</li>
-            <li><strong>Terminal:</strong> <code className="rounded bg-info-subtle px-1 text-xs">psql &quot;{maskUri(conn.poolerUri)}&quot;</code></li>
+            <li>{t.rich('external.pgadmin', { strong: (c) => <strong>{c}</strong> })}</li>
+            <li>{t.rich('external.dbeaver', { strong: (c) => <strong>{c}</strong> })}</li>
+            <li>{t.rich('external.terminal', { uri: maskUri(conn.poolerUri), strong: (c) => <strong>{c}</strong>, code: (c) => <code className="rounded bg-info-subtle px-1 text-xs">{c}</code> })}</li>
           </ul>
         </div>
       </section>
@@ -1209,13 +1194,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Layers className="h-5 w-5" />
-          Connection Details (Pooler)
+          {t('details.title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Connection pooling endpoint. Use this for Prisma, Drizzle, pgAdmin, DBeaver, or any SQL client.
+          {t('details.intro')}
         </p>
         <SecretCopyBlock
-          label="Pooler Connection URI"
+          label={t('details.poolerUri')}
           value={secrets ? rewriteLocalhostInPgUri(secrets.poolerUri, replacementHost) : null}
           masked={maskUri(conn.poolerUri)}
           icon={Link2}
@@ -1227,31 +1212,30 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         />
         <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2">
           <CopyBlock
-            label="Pooler Host"
+            label={t('details.poolerHost')}
             value={conn.poolerHost}
             icon={Database}
           />
           <CopyBlock
-            label="Pooler Port"
+            label={t('details.poolerPort')}
             value={String(conn.poolerPort)}
             icon={Database}
           />
-          <CopyBlock label="Database" value={conn.database} icon={Database} />
-          <CopyBlock label="User" value={conn.user} icon={Database} />
+          <CopyBlock label={t('details.database')} value={conn.database} icon={Database} />
+          <CopyBlock label={t('details.user')} value={conn.user} icon={Database} />
           <SecretCopyBlock
-            label="Password"
+            label={t('details.password')}
             value={secrets?.password}
             masked={MASK}
             icon={Key}
             canReveal={canReveal}
             onReveal={async () => (await ensureSecrets())?.password ?? null}
           />
-          <CopyBlock label="Project ID" value={projectId} icon={Database} />
+          <CopyBlock label={t('details.projectId')} value={projectId} icon={Database} />
         </div>
         {!canReveal && (
           <p className="text-xs text-muted-foreground">
-            The password is hidden. A team owner or admin, or a role with the database password
-            permission, can reveal it; each reveal is recorded in the project&apos;s activity log.
+            {t('details.passwordHidden')}
           </p>
         )}
         {conn.canResetDbPassword && (
@@ -1261,96 +1245,94 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             className="gap-2"
           >
             <RefreshCw className="h-4 w-4" />
-            Reset database password
+            {t('details.resetButton')}
           </Button>
         )}
 
         <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
           <DialogContent aria-describedby={undefined} className="max-w-md">
-            <DialogTitle>Reset Database Password</DialogTitle>
+            <DialogTitle>{t('details.resetTitle')}</DialogTitle>
             <p className="text-sm text-muted-foreground">
-              Enter your own strong password or generate a secure one.
-              Active connections will be disconnected.
+              {t('details.resetText')}
             </p>
             <div className="space-y-4 pt-2">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   type="text"
-                  placeholder="Enter new password"
+                  placeholder={t('details.newPasswordPlaceholder')}
                   value={nextPassword}
                   onChange={(e) => setNextPassword(e.target.value)}
-                  aria-label="New database password"
-                  className="flex-1 font-mono"
+                  aria-label={t('details.newPasswordLabel')}
+                  className="min-w-0 flex-[1_1_12rem] font-mono"
                 />
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setNextPassword(generateStrongPassword())}
+                  onClick={() => setNextPassword(strongPassword(24, '-_.~'))}
                   disabled={rotatingPassword}
                 >
-                  Generate
+                  {t('details.generate')}
                 </Button>
               </div>
               {passwordValidation && !passwordValidation.success && (
                 <p className="text-xs text-danger-text">
-                  {passwordValidation.error.issues[0]?.message}
+                  {t(`password.${passwordValidation.error.issues[0]?.message as PasswordRule}`)}
                 </p>
               )}
               <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1">
-                <li>Minimum 8 characters</li>
-                <li>At least one uppercase and one lowercase letter</li>
-                <li>At least one number and one special character</li>
-                <li>No spaces allowed</li>
+                <li>{t('details.rules.length')}</li>
+                <li>{t('details.rules.case')}</li>
+                <li>{t('details.rules.mix')}</li>
+                <li>{t('details.rules.spaces')}</li>
               </ul>
-              <div className="flex gap-2 pt-2">
+              <div className="flex flex-wrap gap-2 pt-2">
                 <Button
                   type="button"
                   onClick={async () => {
-                    await handleRotatePassword(false);
-                    setShowPasswordModal(false);
+                    if (await handleRotatePassword(false)) setShowPasswordModal(false);
                   }}
                   disabled={rotatingPassword || nextPassword.length === 0}
-                  className="flex-1"
+                  className="flex-auto"
                 >
-                  {rotatingPassword ? 'Resetting...' : 'Reset password'}
+                  {rotatingPassword ? t('details.resetting') : t('details.reset')}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={async () => {
-                    await handleRotatePassword(true);
-                    setShowPasswordModal(false);
+                    if (await handleRotatePassword(true)) setShowPasswordModal(false);
                   }}
                   disabled={rotatingPassword}
-                  className="flex-1"
+                  className="flex-auto"
                 >
-                  {rotatingPassword ? 'Resetting...' : 'Auto-generate'}
+                  {rotatingPassword ? t('details.resetting') : t('details.auto')}
                 </Button>
               </div>
             </div>
           </DialogContent>
         </Dialog>
-        <CodeExample label="Prisma" language="prisma" code={prismaExample} />
-        <CodeExample label="Drizzle" language="typescript" code={drizzleExample} />
-        <CodeExample label="TypeORM" language="typescript" code={typeormExample} />
-        <CodeExample label="SQLAlchemy" language="python" code={sqlalchemyExample} />
+        <CodeExample label="Prisma" language="prisma" code={prismaExample} />{/* i18n-lint-disable-line -- a name */}
+        <CodeExample label="Drizzle" language="typescript" code={drizzleExample} />{/* i18n-lint-disable-line -- a name */}
+        <CodeExample label="TypeORM" language="typescript" code={typeormExample} />{/* i18n-lint-disable-line -- a name */}
+        <CodeExample label="SQLAlchemy" language="python" code={sqlalchemyExample} />{/* i18n-lint-disable-line -- a name */}
       </section>
 
       {/* Read-only access */}
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Shield className="h-5 w-5" />
-          Read-only access
+          {t('readonly.title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          A second login role, <code className="rounded bg-muted px-1">{conn.readonly?.user ?? `${conn.user}_readonly`}</code>,
-          for reporting and BI tools. It can SELECT from every table — including rows protected by row-level
-          security, exactly like the owner — and cannot write data, change the schema or manage roles.
+          {t.rich('readonly.intro', {
+            user: conn.readonly?.user ?? `${conn.user}_readonly`,
+            code: (c) => <code className="rounded bg-muted px-1">{c}</code>,
+          })}
         </p>
         {conn.readonly ? (
           <>
             <SecretCopyBlock
-              label="Read-only Pooler URI"
+              label={t('readonly.poolerUri')}
               value={secrets?.readonly?.poolerUri}
               masked={maskUri(conn.readonly.poolerUri)}
               icon={Link2}
@@ -1359,7 +1341,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             />
             {verifiedShown && (
               <RoleVerifiedUris
-                prefix="Read-only "
+                readonly
                 uris={{ pooler: conn.readonly.verifiedPoolerUri, direct: conn.readonly.directUri }}
                 revealed={secrets?.readonly ? { pooler: secrets.readonly.verifiedPoolerUri, direct: secrets.readonly.directUri } : undefined}
                 canReveal={canReveal}
@@ -1370,9 +1352,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               />
             )}
             <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2">
-              <CopyBlock label="Read-only User" value={conn.readonly.user} icon={Database} />
+              <CopyBlock label={t('readonly.user')} value={conn.readonly.user} icon={Database} />
               <SecretCopyBlock
-                label="Read-only Password"
+                label={t('readonly.password')}
                 value={secrets?.readonly?.password}
                 masked={MASK}
                 icon={Key}
@@ -1384,13 +1366,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" className="gap-2" disabled={readonlyBusy} onClick={() => handleReadonlyRole('rotate')}>
                   <RefreshCw className="h-4 w-4" />
-                  Rotate read-only password
+                  {t('readonly.rotate')}
                 </Button>
                 <Button variant="outline" disabled={readonlyBusy} onClick={() => handleReadonlyRole('create')}>
-                  Repair grants
+                  {t('readonly.repair')}
                 </Button>
                 <Button variant="ghost" className="text-destructive" disabled={readonlyBusy} onClick={() => handleReadonlyRole('remove')}>
-                  Remove read-only role
+                  {t('readonly.remove')}
                 </Button>
               </div>
             )}
@@ -1398,11 +1380,11 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         ) : conn.canResetDbPassword ? (
           <Button variant="outline" className="gap-2" disabled={readonlyBusy} onClick={() => handleReadonlyRole('create')}>
             <Shield className="h-4 w-4" />
-            {readonlyBusy ? 'Creating…' : 'Create read-only role'}
+            {readonlyBusy ? t('readonly.creating') : t('readonly.create')}
           </Button>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Not set up yet. A team owner, or a member with the database password permission, can create it.
+            {t('readonly.notSetUp')}
           </p>
         )}
       </section>
@@ -1412,34 +1394,32 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         <section id="database-roles" className="space-y-3 scroll-mt-20">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <Users className="h-5 w-5" />
-            Database roles (extra users)
+            {t('roles.title')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Named login roles for individual services or workers. Each role can be a member of{' '}
-            <code className="rounded bg-muted px-1">anon</code>,{' '}
-            <code className="rounded bg-muted px-1">authenticated</code> or{' '}
-            <code className="rounded bg-muted px-1">service_role</code> with{' '}
-            <code className="rounded bg-muted px-1">INHERIT FALSE, SET TRUE</code> — the caller
-            must issue <code className="rounded bg-muted px-1">SET LOCAL ROLE</code> explicitly.
+            {t.rich('roles.intro', { code: (c) => <code className="rounded bg-muted px-1">{c}</code> })}
           </p>
 
           <div className="flex flex-wrap items-end gap-2">
             {rolePrefix?.prefix ? (
               <p className="text-sm text-muted-foreground">
-                Role prefix: <code className="rounded bg-muted px-1">{rolePrefix.prefix}</code>
-                {rolePrefix.locked ? ' (in use, cannot change)' : ''} — named roles are{' '}
-                <code className="rounded bg-muted px-1">{rolePrefix.prefix}_&lt;name&gt;</code>.
+                {t.rich('prefix.current', {
+                  prefix: rolePrefix.prefix,
+                  example: `${rolePrefix.prefix}_${t('roles.namePart')}`,
+                  locked: rolePrefix.locked ? 'yes' : 'no',
+                  code: (c) => <code className="rounded bg-muted px-1">{c}</code>,
+                })}
               </p>
             ) : null}
             {!rolePrefix?.locked && (
               <>
                 <div className="space-y-1">
                   <label className="text-xs text-muted-foreground" htmlFor="db-role-prefix">
-                    {rolePrefix?.prefix ? 'Change role prefix' : 'Role prefix (optional, for named roles)'}
+                    {rolePrefix?.prefix ? t('prefix.change') : t('prefix.label')}
                   </label>
                   <Input
                     id="db-role-prefix"
-                    placeholder="e.g. myapp"
+                    placeholder={t('prefix.placeholder')}
                     value={prefixDraft}
                     onChange={(e) => setPrefixDraft(e.target.value)}
                     maxLength={20}
@@ -1447,7 +1427,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   />
                 </div>
                 <Button variant="outline" disabled={savingPrefix || !prefixDraft.trim()} onClick={() => void handleSaveRolePrefix()}>
-                  {savingPrefix ? 'Saving…' : 'Set prefix'}
+                  {savingPrefix ? t('prefix.saving') : t('prefix.set')}
                 </Button>
               </>
             )}
@@ -1467,7 +1447,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 )}
               </div>
               <SecretCopyBlock
-                label="Pooler URI"
+                label={t('roles.poolerUri')}
                 value={secrets?.extraRoles.find((r) => r.id === role.id)?.poolerUri}
                 masked={maskUri(role.poolerUri)}
                 icon={Link2}
@@ -1478,7 +1458,6 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               />
               {verifiedShown && (
                 <RoleVerifiedUris
-                  prefix=""
                   uris={{ pooler: role.verifiedPoolerUri, direct: role.directUri }}
                   revealed={(() => {
                     const r = secrets?.extraRoles.find((x) => x.id === role.id);
@@ -1492,9 +1471,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 />
               )}
               <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2">
-                <CopyBlock label="User" value={role.user} icon={Database} />
+                <CopyBlock label={t('roles.user')} value={role.user} icon={Database} />
                 <SecretCopyBlock
-                  label="Password"
+                  label={t('roles.password')}
                   value={secrets?.extraRoles.find((r) => r.id === role.id)?.password}
                   masked={MASK}
                   icon={Key}
@@ -1512,7 +1491,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   onClick={() => void handleExtraRoleAction(role.id, 'rotate')}
                 >
                   <RefreshCw className="h-4 w-4" />
-                  Rotate password
+                  {t('roles.rotate')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -1520,7 +1499,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   disabled={extraRoleBusy[role.id]}
                   onClick={() => void handleExtraRoleAction(role.id, 'remove')}
                 >
-                  Remove
+                  {t('roles.remove')}
                 </Button>
               </div>
             </div>
@@ -1528,13 +1507,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
           {showCreateExtraRole ? (
             <div className="rounded-lg border bg-card p-4 space-y-3">
-              <p className="text-sm font-medium">New database user</p>
+              <p className="text-sm font-medium">{t('roles.newTitle')}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground" htmlFor="extra-role-label">Label</label>
+                  <label className="text-xs text-muted-foreground" htmlFor="extra-role-label">{t('roles.label')}</label>
                   <Input
                     id="extra-role-label"
-                    placeholder="e.g. Academy Worker"
+                    placeholder={t('roles.labelPlaceholder')}
                     value={extraRoleLabel}
                     onChange={(e) => setExtraRoleLabel(e.target.value)}
                     maxLength={80}
@@ -1543,11 +1522,11 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 {rolePrefix?.prefix ? (
                   <div className="space-y-1">
                     <label className="text-xs text-muted-foreground" htmlFor="extra-role-name">
-                      Name (optional): {rolePrefix.prefix}_{extraRoleName.trim() || '<name>'}
+                      {t('roles.name', { role: `${rolePrefix.prefix}_${extraRoleName.trim() || t('roles.namePart')}` })}
                     </label>
                     <Input
                       id="extra-role-name"
-                      placeholder="e.g. app"
+                      placeholder={t('roles.namePlaceholder')}
                       value={extraRoleName}
                       onChange={(e) => {
                         setExtraRoleName(e.target.value);
@@ -1559,18 +1538,18 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   </div>
                 ) : null}
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground" htmlFor="extra-role-member-of">Member of</label>
+                  <label className="text-xs text-muted-foreground" htmlFor="extra-role-member-of">{t('roles.memberOf')}</label>
                   <Select value={extraRoleMemberOf} onValueChange={setExtraRoleMemberOf}>
-                    <SelectTrigger id="extra-role-member-of" aria-label="Member of">
+                    <SelectTrigger id="extra-role-member-of" aria-label={t('roles.memberOf')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">None (direct grants only)</SelectItem>
+                      <SelectItem value="none">{t('roles.none')}</SelectItem>
                       {!extraRoleName.trim() && (
                         <>
-                          <SelectItem value="anon">anon — public requests</SelectItem>
-                          <SelectItem value="authenticated">authenticated — signed-in users</SelectItem>
-                          <SelectItem value="service_role">service_role — backend workers</SelectItem>
+                          <SelectItem value="anon">{t('roles.anon')}</SelectItem>
+                          <SelectItem value="authenticated">{t('roles.authenticated')}</SelectItem>
+                          <SelectItem value="service_role">{t('roles.serviceRole')}</SelectItem>
                         </>
                       )}
                     </SelectContent>
@@ -1582,13 +1561,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   disabled={creatingExtraRole || !extraRoleLabel.trim()}
                   onClick={() => void handleCreateExtraRole()}
                 >
-                  {creatingExtraRole ? 'Creating…' : 'Create'}
+                  {creatingExtraRole ? t('roles.creating') : t('roles.create')}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={() => { setShowCreateExtraRole(false); setExtraRoleLabel(''); setExtraRoleName(''); setExtraRoleMemberOf('none'); }}
                 >
-                  Cancel
+                  {t('roles.cancel')}
                 </Button>
               </div>
             </div>
@@ -1600,7 +1579,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               onClick={() => setShowCreateExtraRole(true)}
             >
               <UserPlus className="h-4 w-4" />
-              Add database user
+              {t('roles.add')}
             </Button>
           )}
         </section>
@@ -1611,20 +1590,16 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <Layers className="h-5 w-5" />
-            Pooler connection limit
+            {t('limit.title')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            How many server connections this database may hold through the pooler
             {conn.pooler.effective === null
-              ? ' — currently only the pooler defaults apply'
-              : ` — currently ${conn.pooler.effective} (${
-                  conn.pooler.source === 'project'
-                    ? 'set for this project'
-                    : conn.pooler.source === 'plan'
-                      ? 'from your plan'
-                      : 'platform default'
-                })`}
-            . Your plan allows up to {conn.pooler.planCeiling}.
+              ? t('limit.none', { ceiling: String(conn.pooler.planCeiling) })
+              : t('limit.current', {
+                  effective: String(conn.pooler.effective),
+                  source: conn.pooler.source,
+                  ceiling: String(conn.pooler.planCeiling),
+                })}
           </p>
           {conn.canResetDbPassword && (
             <Select
@@ -1636,14 +1611,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               onValueChange={(v) => void handleConnectionLimit(v)}
               disabled={limitBusy}
             >
-              <SelectTrigger aria-label="Connection limit" className="w-64">
+              <SelectTrigger aria-label={t('limit.label')} className="w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="default">Plan default</SelectItem>
+                <SelectItem value="default">{t('limit.planDefault')}</SelectItem>
                 {[5, 10, 20, 50, 100].map((n) => (
                   <SelectItem key={n} value={String(n)} disabled={n > conn.pooler!.planCeiling}>
-                    {n} connections{n > conn.pooler!.planCeiling ? ' (upgrade plan)' : ''}
+                    {t(n > conn.pooler!.planCeiling ? 'limit.optionUpgrade' : 'limit.option', { count: String(n) })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1656,27 +1631,26 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold" data-tour="project-connect-rest">
           <Globe className="h-5 w-5" />
-          REST API
+          {t('rest.title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Access your data via a REST API. Use <code className="rounded bg-muted px-1">anon key</code> for
-          read-only access and <code className="rounded bg-muted px-1">service key</code> for full CRUD.
+          {t.rich('rest.intro', { code: (c) => <code className="rounded bg-muted px-1">{c}</code> })}
         </p>
-        <CopyBlock label="REST URL" value={conn.restUrl} icon={Globe} />
+        <CopyBlock label={t('rest.url')} value={conn.restUrl} icon={Globe} />
 
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Terminal className="h-4 w-4 text-muted-foreground" />
-            Query Examples
+            {t('rest.examples')}
           </h3>
-          <CodeExample label="Select (curl)" language="bash" code={curlExample} />
+          <CodeExample label={t('rest.selectCurl')} language="bash" code={curlExample} />
           <CodeExample
-            label="Select (JavaScript)"
+            label={t('rest.selectJs')}
             language="javascript"
             code={fetchExample}
           />
           <CodeExample
-            label="Insert (curl with service key)"
+            label={t('rest.insertCurl')}
             language="bash"
             code={insertExample}
           />
@@ -1684,38 +1658,31 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
         <div className="rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm">
           <p className="font-medium text-warning-text">
-            Filter syntax
+            {t('rest.filters')}
           </p>
           <ul className="mt-1.5 list-inside list-disc text-warning-text space-y-1">
             <li>
-              <code className="text-xs">?id=eq.5</code> -- equality
+              <code className="text-xs">?id=eq.5</code> -- {t('rest.equality')}
             </li>
             <li>
-              <code className="text-xs">?name=ilike.*john*</code> -- case-insensitive search
+              <code className="text-xs">?name=ilike.*john*</code> -- {t('rest.search')}
             </li>
             <li>
-              <code className="text-xs">?age=gt.18&age=lt.65</code> -- range
+              <code className="text-xs">?age=gt.18&age=lt.65</code> -- {t('rest.range')}
             </li>
             <li>
-              <code className="text-xs">?status=in.(active,pending)</code> -- in list
+              <code className="text-xs">?status=in.(active,pending)</code> -- {t('rest.inList')}
             </li>
             <li>
-              <code className="text-xs">?order=created_at.desc&limit=20</code> -- sort and paginate
+              <code className="text-xs">?order=created_at.desc&limit=20</code> -- {t('rest.paginate')}
             </li>
           </ul>
         </div>
 
         <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm" data-testid="rest-dialect-note">
-          <p className="font-medium">Response format</p>
+          <p className="font-medium">{t('rest.responseTitle')}</p>
           <p className="mt-1 text-muted-foreground">
-            By default a read answers <code className="text-xs">{'{ data, count }'}</code>. PostgREST
-            clients (supabase-js, postgrest-js) get bare arrays, <code className="text-xs">Content-Range</code>{' '}
-            and PostgREST errors; they are recognised by their <code className="text-xs">X-Client-Info</code> or{' '}
-            <code className="text-xs">Accept-Profile</code> header. To choose the format yourself, send{' '}
-            <code className="text-xs">X-Basefyio-Compat: postgrest</code> (or <code className="text-xs">platform</code>),
-            or add <code className="text-xs">?compat=postgrest</code> to the URL when a fetch wrapper drops
-            headers. Every response says which format answered in{' '}
-            <code className="text-xs">X-Basefyio-Dialect</code>.
+            {t.rich('rest.response', { shape: '{ data, count }', code: (c) => <code className="text-xs">{c}</code> })}
           </p>
         </div>
       </section>
@@ -1724,11 +1691,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Shield className="h-5 w-5" />
-          Authentication
+          {t('auth.title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Sign-in for this project is handled by basefyio (hosted auth behind the REST URL and keys
-          above). You do not run a separate auth server in your own repo for normal integration.
+          {t('auth.intro')}
         </p>
         <button
           type="button"
@@ -1737,7 +1703,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           aria-expanded={showKeycloakDetails}
         >
           <span className="min-w-0">
-            Auth realm and URL <span className="font-normal text-muted-foreground">(optional)</span>
+            {t.rich('auth.realmToggle', { optional: (c) => <span className="font-normal text-muted-foreground">{c}</span> })}
           </span>
           {showKeycloakDetails ? (
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -1748,16 +1714,15 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         {showKeycloakDetails ? (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Internal basefyio identifiers for this project&apos;s realm. Expand only if you need
-              them for support or advanced debugging — not required for app login wiring.
+              {t('auth.realmText')}
             </p>
             <CopyBlock
-              label="Auth Realm"
+              label={t('auth.realm')}
               value={conn.keycloakRealm}
               icon={Shield}
             />
             <CopyBlock
-              label="Auth URL"
+              label={t('auth.url')}
               value={conn.keycloakUrl}
               icon={Link2}
             />
@@ -1769,25 +1734,19 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold" data-tour="project-connect-api-keys">
           <Key className="h-5 w-5" />
-          API Keys
+          {t('keys.title')}
         </h2>
         <ApiKeysPanel
           projectId={projectId}
           // A rotated key changes the .env block and the snippets above: load them again.
-          onKeysChanged={() => {
-            api.projects
-              .connect(projectId)
-              .then(setConn)
-              .catch((err) => toast.error(err.message));
-          }}
+          onKeysChanged={() => void refreshConnection()}
         />
         <div className="rounded-md border border-danger-border bg-danger-subtle px-4 py-3 text-sm">
           <p className="font-medium text-danger-text">
-            Keep your service key secret
+            {t('keys.secretTitle')}
           </p>
           <p className="mt-1 text-danger-text">
-            Never expose it in client-side code or public repositories. Use it
-            only in server-side applications.
+            {t('keys.secretText')}
           </p>
         </div>
       </section>
@@ -1796,29 +1755,23 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-muted-foreground">
           <Database className="h-5 w-5" />
-          {conn.uri !== conn.poolerUri ? 'Direct connection (no pooler)' : 'Session features'}
+          {conn.uri !== conn.poolerUri ? t('direct.titleDirect') : t('direct.titleSession')}
         </h2>
         {conn.uri !== conn.poolerUri ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Straight to the SQL database, without the connection pooler. Use it for tools that need a session:
-              migrations, LISTEN/NOTIFY, session-level prepared statements.
+              {t('direct.text')}
             </p>
-            <CopyBlock label="Direct URI" value={conn.uri} icon={Link2} />
+            <CopyBlock label={t('direct.uri')} value={conn.uri} icon={Link2} />
           </>
         ) : (
           directShown ? (
             <p className="text-sm text-muted-foreground" data-testid="session-features-direct">
-              The pooler runs in transaction mode, so features that need one session across statements
-              (LISTEN/NOTIFY, session-level prepared statements, advisory locks) do not work through it. Use the
-              Direct connection under Verified connection above for those and for migrations.
+              {t('direct.sessionDirect')}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Every connection to this database goes through the pooler, which runs in transaction mode.
-              A direct, unpooled endpoint is not published, so features that need one session across
-              statements (LISTEN/NOTIFY, session-level prepared statements, advisory locks) are not
-              available. Use Realtime for change notifications and the SQL editor for schema changes.
+              {t('direct.sessionNone')}
             </p>
           )
         )}

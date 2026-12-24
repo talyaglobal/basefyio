@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { ConsoleStorage, StorageCategory } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatBytes, formatCount, formatDate, timeAgo } from '@/components/console/format';
+import { formatBytes, formatCount, formatDate } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import {
   ErrorState,
+  RefreshFailed,
   Meter,
   PageHeader,
   Panel,
@@ -26,15 +29,11 @@ import { cn } from '@/lib/utils';
 
 const PAGE = 50;
 
-const CATEGORIES: Array<{ key: StorageCategory; label: string; hint: string }> = [
-  { key: 'project', label: 'Live projects', hint: 'Active and deactivated projects' },
-  { key: 'deleted_project', label: 'Deleted projects', hint: 'Left behind by deleted projects (reclaimable)' },
-  { key: 'backups', label: 'Backups', hint: 'Point-in-time recovery archive, auto-backups' },
-  { key: 'platform', label: 'Platform', hint: 'Exports, imports, feedback attachments' },
-  { key: 'orphan', label: 'No owner', hint: 'Matches no project and is not a platform bucket' },
-];
+const CATEGORIES: StorageCategory[] = ['project', 'deleted_project', 'backups', 'platform', 'orphan'];
 
 export default function ConsoleStoragePage() {
+  const timeAgo = useTimeAgo();
+  const t = useTranslations('consoleStorage');
   const [data, setData] = useState<ConsoleStorage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,21 +41,26 @@ export default function ConsoleStoragePage() {
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const measuring = useRef(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const next = await api.console.storage();
       setData(next);
+      setError(null);
       // Keep polling while a full pass runs; the inventory lands when it ends.
       if (poll.current) clearTimeout(poll.current);
+      measuring.current = next.refreshing;
       if (next.refreshing) poll.current = setTimeout(load, 5000);
     } catch (err: any) {
-      setError(err.message || 'Could not load storage');
+      setError(err.message || t('loadFailed'));
+      // One failed answer does not end the wait for a running pass.
+      if (poll.current) clearTimeout(poll.current);
+      if (measuring.current) poll.current = setTimeout(load, 5000);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -68,10 +72,10 @@ export default function ConsoleStoragePage() {
   async function measure() {
     try {
       const { started } = await api.console.refreshStorage();
-      toast.message(started ? 'Measuring every bucket — this can take a few minutes' : 'A measurement is already running');
+      toast.message(started ? t('measureStarted') : t('measureRunning'));
       load();
     } catch (err: any) {
-      toast.error(err.message || 'Could not start the measurement');
+      toast.error(err.message || t('measureFailed'));
     }
   }
 
@@ -86,35 +90,44 @@ export default function ConsoleStoragePage() {
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
-  if (!data) return null;
+  if (!data) return <Spinner />;
 
   const largest = data.buckets[0]?.sizeBytes ?? 0;
 
   return (
     <>
       <PageHeader
-        title="Storage"
+        title={t('title')}
         description={
           data.measuredAt
-            ? `${formatBytes(data.summary.totalBytes)} in ${formatCount(data.summary.bucketCount)} buckets · ${formatCount(data.summary.objectCount)} objects · measured ${timeAgo(data.measuredAt)} (every 6 hours)`
-            : 'No full measurement yet'
+            ? t('summary', {
+                size: formatBytes(data.summary.totalBytes),
+                buckets: data.summary.bucketCount,
+                bucketsText: formatCount(data.summary.bucketCount),
+                objects: data.summary.objectCount,
+                objectsText: formatCount(data.summary.objectCount),
+                ago: timeAgo(data.measuredAt),
+              })
+            : t('notMeasured')
         }
         actions={
           <Button variant="outline" size="sm" onClick={measure} disabled={data.refreshing}>
             <RefreshCw className={cn('mr-2 h-3.5 w-3.5', data.refreshing && 'animate-spin')} />
-            {data.refreshing ? 'Measuring…' : 'Measure now'}
+            {data.refreshing ? t('measuring') : t('measureNow')}
           </Button>
         }
       />
 
+      <RefreshFailed message={error} onRetry={() => void load()} />
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {CATEGORIES.map((c) => (
-          <button key={c.key} onClick={() => setFilter(filter === c.key ? 'all' : c.key)} className="h-full text-left">
+          <button key={c} onClick={() => setFilter(filter === c ? 'all' : c)} className="h-full text-left">
             <StatCard
-              label={c.label}
-              value={formatBytes(data.summary.byCategory[c.key])}
-              hint={c.hint}
-              tone={(c.key === 'deleted_project' || c.key === 'orphan') && data.summary.byCategory[c.key] > 0 ? 'bad' : 'default'}
+              label={t(`category.${c}.label`)}
+              value={formatBytes(data.summary.byCategory[c])}
+              hint={t(`category.${c}.hint`)}
+              tone={(c === 'deleted_project' || c === 'orphan') && data.summary.byCategory[c] > 0 ? 'bad' : 'default'}
             />
           </button>
         ))}
@@ -122,8 +135,8 @@ export default function ConsoleStoragePage() {
 
       <Panel
         className="mt-4"
-        title={filter === 'all' ? 'All buckets' : CATEGORIES.find((c) => c.key === filter)?.label}
-        description={`${buckets.length} buckets · ${formatBytes(buckets.reduce((s, b) => s + b.sizeBytes, 0))}`}
+        title={filter === 'all' ? t('allBuckets') : t(`category.${filter}.label`)}
+        description={t('listSummary', { count: buckets.length, size: formatBytes(buckets.reduce((s, b) => s + b.sizeBytes, 0)) })}
         actions={
           <div className="flex items-center gap-3">
             <Input
@@ -132,13 +145,13 @@ export default function ConsoleStoragePage() {
                 setQuery(e.target.value);
                 setShown(PAGE);
               }}
-              placeholder="Search bucket, project or team…"
-              aria-label="Search buckets"
-              className="h-8 w-60 text-sm"
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchLabel')}
+              className="h-8 w-72 max-w-full text-sm"
             />
             {filter !== 'all' && (
               <button onClick={() => setFilter('all')} className="text-xs font-medium text-primary hover:underline">
-                Show all
+                {t('showAll')}
               </button>
             )}
           </div>
@@ -147,26 +160,26 @@ export default function ConsoleStoragePage() {
       >
         {data.buckets.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
-            The inventory is empty until a full storage pass has run. Use “Measure now”.
+            {t('empty')}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-sm">
               <thead className="border-b bg-muted/40">
                 <tr>
-                  <th className={th}>Bucket</th>
-                  <th className={th}>Owner</th>
-                  <th className={thRight}>Objects</th>
-                  <th className={thRight}>Size</th>
+                  <th className={th}>{t('columns.bucket')}</th>
+                  <th className={th}>{t('columns.owner')}</th>
+                  <th className={thRight}>{t('columns.objects')}</th>
+                  <th className={thRight}>{t('columns.size')}</th>
                   <th className={`${th} w-32`} />
-                  <th className={thRight}>Created</th>
+                  <th className={thRight}>{t('columns.created')}</th>
                 </tr>
               </thead>
               <tbody>
                 {buckets.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">
-                      No buckets match{query ? ` “${query.trim()}”` : ' this filter'}.
+                      {query ? t('noMatchQuery', { query: query.trim() }) : t('noMatchFilter')}
                     </td>
                   </tr>
                 )}
@@ -184,7 +197,7 @@ export default function ConsoleStoragePage() {
                         </div>
                       ) : (
                         <span className="text-muted-foreground">
-                          {b.category === 'platform' ? 'Platform' : b.category === 'backups' ? 'Backups' : 'No owning project'}
+                          {b.category === 'platform' ? t('category.platform.label') : b.category === 'backups' ? t('category.backups.label') : t('noOwningProject')}
                         </span>
                       )}
                     </td>
@@ -201,7 +214,7 @@ export default function ConsoleStoragePage() {
             {buckets.length > shown && (
               <div className="border-t p-3 text-center">
                 <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>
-                  Show {Math.min(PAGE, buckets.length - shown)} more ({formatCount(buckets.length - shown)} left)
+                  {t('showMore', { count: Math.min(PAGE, buckets.length - shown), left: formatCount(buckets.length - shown) })}
                 </Button>
               </div>
             )}

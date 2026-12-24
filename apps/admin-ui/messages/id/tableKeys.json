@@ -1,0 +1,41 @@
+{
+  "title": "Tambahkan primary key yang hilang",
+  "description": "Tabel yang diimpor ke <project>{name}</project> tanpa primary key mendapat key dari sumber, jika baris di sini unik pada key itu. Pratinjau dulu; tidak ada yang berubah sampai Anda menerapkan. Setiap tabel yang diperbaiki dikunci sebentar selama indeksnya dibangun.",
+  "url": "URL Proyek Supabase",
+  "serviceKey": "Service Role Key",
+  "serviceKeyHint": "Key ini menyebut primary key setiap tabel yang dipublikasikan. Tambahkan kata sandi database untuk membaca key langsung dari katalog sumber.",
+  "password": "Kata sandi database (opsional)",
+  "allKeyed": "Semua tabel sudah punya primary key.",
+  "nothing": "Tidak ada yang ditambahkan",
+  "noneKeyable": "Tidak ada tabel yang bisa diberi key apa adanya; lihat daftar untuk alasannya.",
+  "added": "{count, plural, other {Primary key ditambahkan ke {count} tabel}}",
+  "waiting": "{count, plural, other {{count} tabel masih menunggu}}",
+  "waitingHint": "Proses berhenti di batas waktunya. Terapkan lagi untuk melanjutkan.",
+  "notKeyed": "{count, plural, other {{count} tabel tidak bisa diberi key}}",
+  "failed": "Perbaikan tidak bisa dijalankan",
+  "summary": {
+    "applied": "Diterapkan: {added} ditambahkan, {skipped} dilewati, {failed} gagal",
+    "appliedPending": "Diterapkan: {added} ditambahkan, {skipped} dilewati, {failed} gagal, {pending} tertunda",
+    "preview": "Pratinjau: {toAdd} akan ditambahkan, {skipped} dilewati dari {examined} yang diperiksa"
+  },
+  "results": "Hasil perbaikan primary key",
+  "result": {
+    "present": "sudah punya primary key",
+    "wouldAdd": "akan menambah key pada ({columns})",
+    "added": "key ditambahkan pada ({columns})",
+    "noSourceKey": "sumber tidak punya primary key untuk tabel ini",
+    "columnMissing": "satu kolom key tidak ada di sini",
+    "notUnique": "baris tidak unik pada ({columns})",
+    "notUniqueGroups": "baris tidak unik pada ({columns}): {groups, plural, other {{groups} grup nilai duplikat}}",
+    "notUniqueNulls": "baris tidak unik pada ({columns}): {rows, plural, other {{rows} baris dengan kolom key null}}",
+    "notUniqueBoth": "baris tidak unik pada ({columns}): {groups, plural, other {{groups} grup nilai duplikat}}, {rows, plural, other {{rows} baris dengan kolom key null}}",
+    "failed": "statement ditolak",
+    "pending": "kehabisan waktu; jalankan lagi untuk melanjutkan"
+  },
+  "close": "Tutup",
+  "preview": "Pratinjau",
+  "checking": "Memeriksa…",
+  "apply": "Terapkan",
+  "applyCount": "Terapkan ({count})",
+  "applying": "Menambahkan…"
+}

@@ -27,7 +27,7 @@ describe('provisioning gate (#331)', () => {
   });
 
   it('refuses other routes with 409 codes while PROVISIONING or FAILED, never otherwise', () => {
-    expect(provisioningGateRefusal('PROVISIONING', 'GET', `/api/projects/${ID}/connect`)).toMatchObject({ code: 'PROJECT_PROVISIONING' });
+    expect(provisioningGateRefusal('PROVISIONING', 'GET', `/api/projects/${ID}/connect`)).toMatchObject({ code: 'PROJECT_PROVISIONING', details: { action: 'use' } });
     expect(provisioningGateRefusal('FAILED', 'POST', `/api/projects/${ID}/sql`)).toMatchObject({ code: 'PROJECT_PROVISIONING_FAILED' });
     for (const s of ['ACTIVE', 'PAUSED', 'DEACTIVATED', 'DELETED', null]) {
       expect(provisioningGateRefusal(s, 'GET', `/api/projects/${ID}/connect`)).toBeNull();

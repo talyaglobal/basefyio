@@ -3,10 +3,9 @@ import {
   isSettingUp,
   setupElapsedSeconds,
   setupFailed,
-  setupProgressLabel,
+  setupProgress,
   setupSteps,
   showsSetupView,
-  stepStateLabel,
 } from '../project-provisioning';
 
 const p = (states: Array<'pending' | 'running' | 'done' | 'failed'>, startedAt: string | null = '2026-12-07T10:00:00.000Z') => ({
@@ -27,21 +26,15 @@ describe('project setup view (#331)', () => {
     expect(showsSetupView('FAILED')).toBe(true);
   });
 
-  it('lists the three steps with descriptions, also without data', () => {
+  it('lists the three steps, also without data', () => {
     expect(setupSteps(null).map((s) => s.key)).toEqual(['database', 'authentication', 'api']);
-    expect(setupSteps(null).every((s) => s.state === 'pending' && s.description)).toBe(true);
+    expect(setupSteps(null).every((s) => s.state === 'pending')).toBe(true);
     expect(setupSteps(p(['done', 'running', 'pending']))[1].state).toBe('running');
   });
 
   it('counts finished steps', () => {
-    expect(setupProgressLabel(p(['done', 'done', 'running']))).toBe('2 of 3 steps done');
-    expect(setupProgressLabel(undefined)).toBe('0 of 3 steps done');
-  });
-
-  it('labels step states', () => {
-    expect(stepStateLabel('running')).toBe('In progress');
-    expect(stepStateLabel('pending')).toBe('Waiting');
-    expect(stepStateLabel('failed')).toBe('Failed');
+    expect(setupProgress(p(['done', 'done', 'running']))).toEqual({ done: 2, total: 3 });
+    expect(setupProgress(undefined)).toEqual({ done: 0, total: 3 });
   });
 
   it('computes elapsed seconds from the start', () => {

@@ -1,8 +1,10 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { browserStores, stripStoredQueryResults } from '@/lib/query-storage';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { useTabRuns } from '@/lib/tab-runs';
 import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -50,6 +52,7 @@ import {
   ChevronDown,
   Save,
 } from 'lucide-react';
+import { errorText } from '@/lib/i18n/error-text';
 
 interface QueryEditorProps {
   projectId: string;
@@ -78,10 +81,10 @@ const DEFAULT_PIPELINE = `[
 ]`;
 const CELL_TRUNCATE_LENGTH = 120;
 
-function createTab(index: number, mode: QueryMode = 'js'): QueryTab {
+function createTab(title: string, mode: QueryMode = 'js'): QueryTab {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    title: `Query ${index}`,
+    title,
     query: mode === 'aggregation' ? DEFAULT_PIPELINE : DEFAULT_QUERY,
     result: null,
     error: null,
@@ -95,10 +98,21 @@ function formatCellValue(value: unknown): string {
   return String(value);
 }
 
+// Code and a language name, not interface text.
+const JS_LABEL = 'JS';
+const EXAMPLE_QUERY = "collection('orders').find({ status: 'paid' }).sort({ _createdAt: -1 }).limit(50)";
+
 export function QueryEditor({ projectId }: QueryEditorProps) {
   const runKey = useRunShortcutLabel();
   const storageKey = `basefyio_query_editor_tabs_${projectId}`;
-  const [tabs, setTabs] = useState<QueryTab[]>([createTab(1)]);
+  const t = useTranslations('sqlWorkbench.query');
+  const tc = useTranslations('sqlWorkbench.common');
+  const tErrors = useTranslations('errors');
+  // A new tab's name is read through a ref, so that a new translator does not reload the tabs.
+  const text = useRef(t);
+  text.current = t;
+  const newTab = (index: number) => createTab(text.current('tab', { number: String(index) }));
+  const [tabs, setTabs] = useState<QueryTab[]>(() => [newTab(1)]);
   const [activeTabId, setActiveTabId] = useState<string>('');
   const runs = useTabRuns();
   const [copied, setCopied] = useState(false);
@@ -135,14 +149,14 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) {
-        const first = createTab(1);
+        const first = newTab(1);
         setTabs([first]);
         setActiveTabId(first.id);
         return;
       }
       const parsed = JSON.parse(raw) as { tabs: QueryTab[]; activeTabId: string };
       if (!parsed.tabs?.length) {
-        const first = createTab(1);
+        const first = newTab(1);
         setTabs([first]);
         setActiveTabId(first.id);
         return;
@@ -150,7 +164,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       setTabs(parsed.tabs);
       setActiveTabId(parsed.activeTabId || parsed.tabs[0].id);
     } catch {
-      const first = createTab(1);
+      const first = newTab(1);
       setTabs([first]);
       setActiveTabId(first.id);
     }
@@ -234,7 +248,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
 
   function buildMarkdownTable(queryResult: DataQueryResult): string {
     if (!queryResult.fields?.length) {
-      return 'Query executed successfully.';
+      return tc('executed');
     }
     const headers = queryResult.fields.map((f) => f.name);
     const head = `| ${headers.join(' | ')} |`;
@@ -254,16 +268,27 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
   }
 
   function addTab() {
-    const next = createTab(tabs.length + 1);
+    const next = newTab(tabs.length + 1);
     setTabs((prev) => [...prev, next]);
     setActiveTabId(next.id);
   }
 
-  function closeTab(tabId: string) {
+  async function closeTab(tabId: string) {
+    const tab = tabs.find((t) => t.id === tabId);
+    const q = tab?.query.trim() ?? '';
+    if (tab && (tab.result || (q !== '' && q !== DEFAULT_QUERY && q !== DEFAULT_PIPELINE))) {
+      const ok = await confirmDialog({
+        title: tc('closeTabTitle'),
+        description: tc('closeTabDescription', { title: tab.title }),
+        confirmText: tc('closeTabConfirm'),
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setTabs((prev) => {
       const next = prev.filter((t) => t.id !== tabId);
       if (next.length === 0) {
-        const first = createTab(1);
+        const first = newTab(1);
         setActiveTabId(first.id);
         return [first];
       }
@@ -302,21 +327,21 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
 
     if (tabMode === 'aggregation') {
       if (!tabEntity) {
-        toast.error('Select a target entity for the aggregation');
+        toast.error(t('selectEntity'));
         return;
       }
       let pipeline: unknown[];
       try {
         pipeline = JSON.parse(q);
       } catch (err: any) {
-        const msg = `Pipeline is not valid JSON: ${err.message}`;
-        updateActiveTab((t) => ({ ...t, error: msg, result: null }));
+        const msg = t('invalidJson', { message: err.message });
+        updateActiveTab((tab) => ({ ...tab, error: msg, result: null }));
         toast.error(msg);
         return;
       }
       if (!Array.isArray(pipeline)) {
-        const msg = 'Pipeline must be a JSON array of stages, e.g. [{ "$match": {...} }]';
-        updateActiveTab((t) => ({ ...t, error: msg, result: null }));
+        const msg = t('notArray', { example: '[{ "$match": {...} }]' });
+        updateActiveTab((tab) => ({ ...tab, error: msg, result: null }));
         toast.error(msg);
         return;
       }
@@ -326,8 +351,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
         const data = await api.dataQuery.executeAggregation(projectId, tabEntity, pipeline);
         updateActiveTab((t) => ({ ...t, result: data, executedQuery: q }));
       } catch (err: any) {
-        updateActiveTab((t) => ({ ...t, error: err.message }));
-        toast.error(err.message);
+        updateActiveTab((t) => ({ ...t, error: errorText(err, tErrors) }));
+        toast.error(errorText(err, tErrors));
       } finally {
         runs.end(tabId);
       }
@@ -342,8 +367,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       const data = await api.dataQuery.executeJs(projectId, q, { page, limit: 100 });
       updateActiveTab((t) => ({ ...t, result: data, executedQuery: q }));
     } catch (err: any) {
-      updateActiveTab((t) => ({ ...t, error: err.message }));
-      toast.error(err.message);
+      updateActiveTab((t) => ({ ...t, error: errorText(err, tErrors) }));
+      toast.error(errorText(err, tErrors));
     } finally {
       runs.end(tabId);
     }
@@ -356,20 +381,19 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
 
   function copyResultAsMarkdown() {
     if (!result) return;
-    navigator.clipboard.writeText(buildMarkdownTable(result));
-    toast.success('Result copied as Markdown');
+    void copyText(buildMarkdownTable(result), tc('resultCopiedMarkdown'));
   }
 
   function copyResultAsJson() {
     if (!result) return;
-    navigator.clipboard.writeText(JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2));
-    toast.success('Result copied as JSON');
+    const json = JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2);
+    void copyText(json, tc('resultCopiedJson'));
   }
 
   function downloadResultAsCsv() {
     if (!result) return;
     if (!result.fields?.length) {
-      toast.error('No tabular result to export');
+      toast.error(tc('nothingToExport'));
       return;
     }
     downloadCsv(
@@ -377,13 +401,13 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       result.fields.map((f) => f.name),
       (result.rows ?? []) as Record<string, unknown>[],
     );
-    toast.success('CSV downloaded');
+    toast.success(tc('csvDownloaded'));
   }
 
   function downloadResultAsExcel() {
     if (!result) return;
     if (!result.fields?.length) {
-      toast.error('No tabular result to export');
+      toast.error(tc('nothingToExport'));
       return;
     }
     const headers = result.fields.map((f) => f.name);
@@ -402,7 +426,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       workbook,
       `query-result-${new Date().toISOString().replace(/[:.]/g, '-')}.xlsx`,
     );
-    toast.success('Excel downloaded');
+    toast.success(tc('excelDownloaded'));
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -462,12 +486,12 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
         mode: tabMode,
         ...(entity ? { entity } : {}),
       });
-      toast.success('Query saved');
+      toast.success(tc('querySaved'));
       setSaveDialogOpen(false);
       setSaveName('');
       await refreshSavedQueries();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -476,21 +500,22 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
   async function deleteSelectedSaved() {
     const item = savedQueries.find((q) => q.id === selectedSavedId);
     if (!item) return;
-    if (!(await confirmDialog({ title: 'Delete saved query', description: `Delete saved query "${item.name}"?`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: tc('deleteSavedTitle'), description: t('deleteSavedDescription', { name: item.name }), destructive: true }))) return;
     try {
       await api.dataQuery.deleteSaved(projectId, item.id);
-      toast.success('Saved query deleted');
+      toast.success(tc('savedDeleted'));
       setSelectedSavedId('');
       await refreshSavedQueries();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
+  const code = (words: ReactNode) => <code className="font-mono text-foreground">{words}</code>;
   const insertableNames = entityNames.length + collectionNames.length;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center gap-1 overflow-x-auto rounded-md border bg-muted/30 p-1" data-tour="project-sql-js-tabs">
         {tabs.map((tab) => (
           <div
@@ -528,7 +553,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
                   startRenaming(tab);
                 }}
                 className="max-w-[140px] truncate text-left"
-                title="Double-click to rename"
+                title={tc('renameHint')}
               >
                 {tab.title}
               </button>
@@ -537,16 +562,16 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                closeTab(tab.id);
+                void closeTab(tab.id);
               }}
               className="-m-1 rounded p-2 hover:bg-muted"
-              aria-label={`Close ${tab.title}`}
+              aria-label={tc('closeTab', { title: tab.title })}
             >
               <X className="h-3 w-3" />
             </button>
           </div>
         ))}
-        <Button aria-label="New query tab" type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab}>
+        <Button aria-label={t('newTab')} type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab}>
           <Plus className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -557,7 +582,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             <div
               className="flex items-center rounded-md border bg-muted/30 p-0.5"
               role="radiogroup"
-              aria-label="Query mode"
+              aria-label={t('mode')}
             >
               <button
                 type="button"
@@ -568,7 +593,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
                   tabMode === 'js' ? 'bg-background font-medium text-foreground' : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
-                JS
+                {JS_LABEL}
               </button>
               <button
                 type="button"
@@ -579,7 +604,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
                   tabMode === 'aggregation' ? 'bg-background font-medium text-foreground' : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
-                Aggregation
+                {t('aggregation')}
               </button>
             </div>
           )}
@@ -589,8 +614,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               onValueChange={(name) => updateActiveTab((t) => ({ ...t, entity: name }))}
               disabled={entityNames.length === 0}
             >
-              <SelectTrigger aria-label="Target entity" className="h-8 w-[180px] text-xs">
-                <SelectValue placeholder={entityNames.length === 0 ? 'No entities' : 'Target entity'} />
+              <SelectTrigger aria-label={t('targetEntity')} className="h-8 w-[180px] text-xs">
+                <SelectValue placeholder={entityNames.length === 0 ? t('noEntities') : t('targetEntity')} />
               </SelectTrigger>
               <SelectContent>
                 {entityNames.map((name) => (
@@ -604,14 +629,14 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline" size="sm" disabled={insertableNames === 0} data-tour="project-sql-js-insert-name">
-                Insert name
+                {t('insertName')}
                 <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
               {entityNames.length > 0 && (
                 <>
-                  <DropdownMenuLabel>Entities</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('entities')}</DropdownMenuLabel>
                   {entityNames.map((name) => (
                     <DropdownMenuItem
                       key={`entity-${name}`}
@@ -626,7 +651,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               {entityNames.length > 0 && collectionNames.length > 0 && <DropdownMenuSeparator />}
               {collectionNames.length > 0 && (
                 <>
-                  <DropdownMenuLabel>Collections</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('collections')}</DropdownMenuLabel>
                   {collectionNames.map((name) => (
                     <DropdownMenuItem
                       key={`collection-${name}`}
@@ -646,8 +671,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             size="icon"
             className={`h-8 w-8 ${showReference ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
             onClick={() => setShowReference((v) => !v)}
-            title="Query dialect reference"
-            aria-label="Query dialect reference"
+            title={t('reference')}
+            aria-label={t('reference')}
             data-tour="project-sql-js-reference"
           >
             <HelpCircle className="h-4 w-4" />
@@ -663,8 +688,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             }}
             disabled={savedQueries.length === 0}
           >
-            <SelectTrigger aria-label="Saved queries" className="h-8 w-[200px] text-xs" data-tour="project-sql-js-saved">
-              <SelectValue placeholder={savedQueries.length === 0 ? 'No saved queries' : 'Saved queries'} />
+            <SelectTrigger aria-label={tc('savedQueries')} className="h-8 w-[200px] text-xs" data-tour="project-sql-js-saved">
+              <SelectValue placeholder={savedQueries.length === 0 ? t('noSaved') : tc('savedQueries')} />
             </SelectTrigger>
             <SelectContent>
               {savedQueries.map((item) => (
@@ -681,8 +706,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             className="h-8 w-8 text-muted-foreground hover:text-destructive"
             onClick={deleteSelectedSaved}
             disabled={!selectedSavedId}
-            title="Delete selected saved query"
-            aria-label="Delete selected saved query"
+            title={t('deleteSelected')}
+            aria-label={t('deleteSelected')}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
@@ -698,20 +723,19 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             data-tour="project-sql-js-save"
           >
             <Save className="mr-1.5 h-3.5 w-3.5" />
-            Save
+            {tc('save')}
           </Button>
         </div>
       </div>
 
       {showReference && tabMode === 'aggregation' && (
         <div className="space-y-2 rounded-md border bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
-          <p className="font-medium text-foreground">Aggregation pipeline reference</p>
+          <p className="font-medium text-foreground">{t('pipelineReference')}</p>
           <p>
-            The editor holds a JSON array of stages, executed in order against the selected entity.
+            {t('pipelineIntro')}
           </p>
           <p>
-            Stages:{' '}
-            <code className="font-mono text-foreground">$match $project $unwind $group $sort $limit $skip</code>
+            {t.rich('stages', { code, stages: '$match $project $unwind $group $sort $limit $skip' })}
           </p>
           <p>
             <code className="font-mono text-foreground">{'{ "$match": { "status": "active", "total": { "$gt": 100 } } }'}</code>
@@ -726,29 +750,27 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             · <code className="font-mono text-foreground">{'{ "$project": { "name": 1, "city": "customer.city" } }'}</code>
           </p>
           <p>
-            Accumulators: <code className="font-mono text-foreground">$count $sum $avg $min $max</code> — blocked
-            stages: <code className="font-mono text-foreground">$lookup $out $merge $function $where</code>
+            {t.rich('accumulators', { code, accumulators: '$count $sum $avg $min $max', blocked: '$lookup $out $merge $function $where' })}
           </p>
         </div>
       )}
 
       {showReference && tabMode === 'js' && (
         <div className="space-y-2 rounded-md border bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
-          <p className="font-medium text-foreground">Query dialect reference</p>
+          <p className="font-medium text-foreground">{t('reference')}</p>
           <p>
-            Root: <code className="font-mono text-foreground">collection(&apos;name&apos;)</code> or{' '}
-            <code className="font-mono text-foreground">db.name</code>
+            {t.rich('root', { code, first: "collection('name')", second: 'db.name' })}
           </p>
           <p>
-            <code className="font-mono text-foreground">.find({'{...}'})</code> — operators:{' '}
-            <code className="font-mono text-foreground">
-              $eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike
-            </code>{' '}
-            and logical <code className="font-mono text-foreground">$and / $or / $not</code>
+            {t.rich('operators', {
+              code,
+              method: '.find({...})',
+              operators: '$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike',
+              logical: '$and / $or / $not',
+            })}
           </p>
           <p>
-            <code className="font-mono text-foreground">.sort({'{field: 1 | -1}'})</code> or{' '}
-            <code className="font-mono text-foreground">.sort(&apos;field&apos;, &apos;asc&apos;)</code>
+            {t.rich('either', { code, first: '.sort({field: 1 | -1})', second: ".sort('field', 'asc')" })}
           </p>
           <p>
             <code className="font-mono text-foreground">.limit(n)</code> ·{' '}
@@ -757,8 +779,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             <code className="font-mono text-foreground">.count()</code>
           </p>
           <p>
-            Use dotted paths for nested fields:{' '}
-            <code className="font-mono text-foreground">&apos;customer.address.city&apos;</code>
+            {t.rich('dotted', { code, example: "'customer.address.city'" })}
           </p>
         </div>
       )}
@@ -777,7 +798,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
           placeholder={
             tabMode === 'aggregation'
               ? '[\n  { "$match": { "status": "active" } },\n  { "$limit": 50 }\n]'
-              : "collection('orders').find({ status: 'paid' }).sort({ _createdAt: -1 }).limit(50)"
+              : EXAMPLE_QUERY
           }
           spellCheck={false}
           data-tour="project-sql-js-editor"
@@ -792,7 +813,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             disabled={running || (!query && !result && !error)}
           >
             <Trash2 className="mr-2 h-4 w-4" />
-            Clear
+            {tc('clear')}
           </Button>
           <Button onClick={() => execute()} disabled={running || !query.trim()} size="sm" data-tour="project-sql-js-run">
             {running ? (
@@ -800,7 +821,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             ) : (
               <Play className="mr-2 h-4 w-4" />
             )}
-            Run ({runKey})
+            {tc('run', { key: runKey })}
           </Button>
         </div>
       </div>
@@ -812,12 +833,12 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             variant="ghost"
             size="icon"
             className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-            onClick={() => {
-              navigator.clipboard.writeText(error);
+            onClick={async () => {
+              if (!(await copyText(error))) return;
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}
-            title="Copy error"
+            title={tc('copyError')}
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
@@ -830,20 +851,26 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             <div className="flex flex-wrap items-center gap-4">
               <span>
                 {result.paginated && (result.total ?? null) !== null
-                  ? `${result.total}${result.totalIsApprox ? '+' : ''} total · page ${result.page ?? 1}`
-                  : `${result.rowCount ?? 0} rows${result.paginated ? ` (page ${result.page ?? 1})` : ''}`}
+                  ? tc('totalPage', {
+                      total: String(result.total),
+                      approximate: result.totalIsApprox ? 'yes' : 'no',
+                      page: String(result.page ?? 1),
+                    })
+                  : result.paginated
+                    ? t('rowsPage', { count: String(result.rowCount ?? 0), page: String(result.page ?? 1) })
+                    : t('rows', { count: String(result.rowCount ?? 0) })}
               </span>
               <span>{result.duration}ms</span>
               {result.paginated && (
                 <div className="flex items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" disabled={running || (result.page ?? 1) <= 1} onClick={() => goToPage((result.page ?? 1) - 1)}>Prev</Button>
-                  <Button type="button" variant="outline" size="sm" disabled={running || ((result.rows?.length ?? 0) < (result.limit ?? 100))} onClick={() => goToPage((result.page ?? 1) + 1)}>Next</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || (result.page ?? 1) <= 1} onClick={() => goToPage((result.page ?? 1) - 1)}>{tc('prev')}</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || ((result.rows?.length ?? 0) < (result.limit ?? 100))} onClick={() => goToPage((result.page ?? 1) + 1)}>{tc('next')}</Button>
                 </div>
               )}
               <div
                 className="flex items-center rounded-md border bg-muted/30 p-0.5"
                 role="radiogroup"
-                aria-label="Result view"
+                aria-label={t('resultView')}
               >
                 <button
                   type="button"
@@ -854,7 +881,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
                     viewMode === 'table' ? 'bg-background font-medium text-foreground' : 'text-muted-foreground hover:bg-muted'
                   }`}
                 >
-                  Table
+                  {t('table')}
                 </button>
                 <button
                   type="button"
@@ -872,19 +899,19 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={copyResultAsMarkdown}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy as Markdown
+                {tc('copyMarkdown')}
               </Button>
               <Button variant="outline" size="sm" onClick={copyResultAsJson}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy as JSON
+                {tc('copyJson')}
               </Button>
               <Button variant="outline" size="sm" onClick={downloadResultAsCsv}>
                 <FileDown className="mr-1.5 h-3.5 w-3.5" />
-                Download CSV
+                {tc('downloadCsv')}
               </Button>
               <Button variant="outline" size="sm" onClick={downloadResultAsExcel}>
                 <FileDown className="mr-1.5 h-3.5 w-3.5" />
-                Download Excel
+                {tc('downloadExcel')}
               </Button>
             </div>
           </div>
@@ -931,7 +958,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             </div>
           ) : (
             <div className="rounded-md border bg-muted/30 p-4 text-sm text-muted-foreground">
-              Query executed successfully.
+              {tc('executed')}
             </div>
           )}
         </div>
@@ -940,18 +967,18 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
       <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save query</DialogTitle>
+            <DialogTitle>{tc('saveQuery')}</DialogTitle>
             <DialogDescription>
-              Save the active tab&apos;s query so you can reuse it later.
+              {t('saveDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="query-save-name">Name</Label>
+            <Label htmlFor="query-save-name">{tc('name')}</Label>
             <Input
               id="query-save-name"
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
-              placeholder="My query"
+              placeholder={t('namePlaceholder')}
               autoFocus
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -963,11 +990,11 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setSaveDialogOpen(false)} disabled={saving}>
-              Cancel
+              {tc('cancel')}
             </Button>
             <Button type="button" onClick={() => void handleSaveQuery()} disabled={saving || !saveName.trim()}>
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              Save
+              {tc('save')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useSkewRecovery } from '@/lib/use-skew-recovery';
 
@@ -13,6 +14,7 @@ export default function RootError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations('common.crash');
   const { reloading, retry } = useSkewRecovery(error, reset);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function RootError({
   if (reloading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">
-        Updating to the latest version…
+        {t('updating')}
       </div>
     );
   }
@@ -30,10 +32,10 @@ export default function RootError({
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
       <AlertTriangle className="h-10 w-10 text-warning-text" />
-      <p className="text-sm text-muted-foreground">Something went wrong. Please try again.</p>
+      <p className="text-sm text-muted-foreground">{t('message')}</p>
       <Button size="sm" onClick={retry}>
         <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-        Retry
+        {t('retry')}
       </Button>
     </div>
   );

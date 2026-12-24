@@ -63,6 +63,6 @@
     "yes": "Sí",
     "no": "No",
     "noSecrets": "Esta plantilla no necesita secretos.",
-    "authMode": "Modo de Auth: <code>{mode}</code>. Créala desde la plantilla, define los secretos obligatorios y despliega:"
+    "authMode": "Modo de autenticación: <code>{mode}</code>. Créala desde la plantilla, define los secretos obligatorios y despliega:"
   }
 }

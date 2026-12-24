@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Veri API’sini etkinleştir",
+    "help": "public şemasındaki tabloları proje API anahtarlarıyla REST üzerinden sunar. Kapalıyken REST uç noktaları 403 döner; panel, SQL editörü, kimlik doğrulama ve depolama çalışmaya devam eder."
+  },
+  "autoGrantNewTables": {
+    "label": "Yeni tablolara API erişimini otomatik ver",
+    "help": "public şemasındaki yeni tablolar için anon rolüne (salt okuma) ve authenticated rolüne (okuma ve yazma) yetki verilir; böylece API anahtarları onlara erişebilir (satır düzeyinde güvenlik yine uygulanır). Mevcut tablolar yetkilerini korur.",
+    "recommendation": "Erişimi elle yönetmek için bunu kapatmanızı öneririz."
+  },
+  "rlsOnNewTables": {
+    "label": "Yeni tablolarda satır düzeyinde güvenliği etkinleştir",
+    "help": "public şemasındaki her yeni tablo satır düzeyinde güvenlik açık olarak başlar; bu nedenle siz bir politika ekleyene kadar API anahtarlarıyla hiçbir satır okunamaz."
+  }
+}

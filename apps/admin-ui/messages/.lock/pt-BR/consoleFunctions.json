@@ -1,0 +1,282 @@
+{
+  "columns.action": [
+    "64cff1319d2f",
+    "1dfbdde6410a"
+  ],
+  "columns.project": [
+    "985959785319",
+    "4c7877d7558f"
+  ],
+  "consumers.calls": [
+    "b73a5e2ca645",
+    "3a05959609c0"
+  ],
+  "consumers.compute": [
+    "cedc516df056",
+    "fa5742ec76b7"
+  ],
+  "consumers.description": [
+    "6d3c2b16bc9d",
+    "c33925b088c7"
+  ],
+  "consumers.empty": [
+    "1dc4cfb2ee2f",
+    "96134bbeacc7"
+  ],
+  "consumers.freeShare": [
+    "dfd16531af45",
+    "b53b1e8b5ef2"
+  ],
+  "consumers.ofLimit": [
+    "7bdcd0f17acc",
+    "fd5594091081"
+  ],
+  "consumers.plan": [
+    "fa8ed0bdabdd",
+    "6c55806376ab"
+  ],
+  "consumers.title": [
+    "0c28b89b71b0",
+    "24968cc21b37"
+  ],
+  "decision.allow": [
+    "410083735735",
+    "f8d04a500c74"
+  ],
+  "decision.deny": [
+    "3026a0ca485e",
+    "41e6c3fd0321"
+  ],
+  "description": [
+    "73ea17b81a01",
+    "6d314b6496a2"
+  ],
+  "egress.count": [
+    "37bac4952bec",
+    "d7e1086ef66b"
+  ],
+  "egress.decision": [
+    "640ae4baf960",
+    "5d9376a5cefb"
+  ],
+  "egress.description": [
+    "4e100eccb12e",
+    "a918e8698639"
+  ],
+  "egress.empty": [
+    "535e29aaebb0",
+    "14b44d7e1c82"
+  ],
+  "egress.host": [
+    "4a823118b9ba",
+    "4a823118b9ba"
+  ],
+  "egress.loadFailed": [
+    "e249292b46f4",
+    "f74444908eaa"
+  ],
+  "egress.noToken": [
+    "4fb0ec253762",
+    "dc93eb2e0d52"
+  ],
+  "egress.port": [
+    "72e9a59f5a1d",
+    "946d1f8153ce"
+  ],
+  "egress.sevenDays": [
+    "7f920bb639c9",
+    "23060decf8cd"
+  ],
+  "egress.title": [
+    "ed8503b65927",
+    "9c7378ce8ff3"
+  ],
+  "egress.today": [
+    "2b065c7c9ce4",
+    "a46d7cd01bd9"
+  ],
+  "lift.action": [
+    "871eee33f78a",
+    "a3037dc71a43"
+  ],
+  "lift.description": [
+    "27b0d41b1086",
+    "bf9f6b0345bc"
+  ],
+  "lift.done": [
+    "6af05f292f2f",
+    "5439013791fc"
+  ],
+  "lift.failed": [
+    "b4466bbb149a",
+    "777111dcd85f"
+  ],
+  "lift.title": [
+    "0a440d9498a2",
+    "6e83f2fde205"
+  ],
+  "loadFailed": [
+    "c85530f7f36c",
+    "b296103747f9"
+  ],
+  "newProjects.failed": [
+    "df9743577b3b",
+    "24778e2e5983"
+  ],
+  "newProjects.label": [
+    "c3b5aec2256e",
+    "ef567d91a0b5"
+  ],
+  "newProjects.offDescription": [
+    "c7ef63d1b47f",
+    "3f36947c5671"
+  ],
+  "newProjects.offTitle": [
+    "528134fee728",
+    "6e292c5d83b5"
+  ],
+  "newProjects.onDescription": [
+    "5a881f78fcff",
+    "3e75ede7bf3a"
+  ],
+  "newProjects.onTitle": [
+    "7a0b3d62751d",
+    "59b3880d647b"
+  ],
+  "newProjects.summary": [
+    "31e7fda952d8",
+    "c508723cf178"
+  ],
+  "newProjects.title": [
+    "d4b91d59c393",
+    "7b97eb99553d"
+  ],
+  "newProjects.turnOff": [
+    "06f0e210b27d",
+    "4ff6da3720e7"
+  ],
+  "newProjects.turnOn": [
+    "5a1f096a0d8d",
+    "571fe8a52c0c"
+  ],
+  "severity.high": [
+    "6ef7c9b15ecd",
+    "478cc1059b73"
+  ],
+  "severity.info": [
+    "06271baf4953",
+    "06271baf4953"
+  ],
+  "severity.warning": [
+    "4bd9354bb652",
+    "e09e637cd723"
+  ],
+  "signals.description": [
+    "dc9f3252e75f",
+    "cb55e3467c75"
+  ],
+  "signals.detail": [
+    "fb5f27d5457c",
+    "50d45fbcc631"
+  ],
+  "signals.empty": [
+    "3a9f6d5e9572",
+    "64b3a63b3ca8"
+  ],
+  "signals.platform": [
+    "d294fcce0cc8",
+    "f7cb38b14362"
+  ],
+  "signals.severity": [
+    "5e9f98120dbe",
+    "c36efbf6cb58"
+  ],
+  "signals.signal": [
+    "1e9806e4227b",
+    "17999c3b7c9e"
+  ],
+  "signals.subject": [
+    "e3fdc38973c9",
+    "cd1e8026f59b"
+  ],
+  "signals.title": [
+    "2c0fafdcc383",
+    "b314a7377614"
+  ],
+  "stats.closed": [
+    "c21ead0614e7",
+    "8fdbab7042d6"
+  ],
+  "stats.enabledProjects": [
+    "a0368df5ae3b",
+    "3cfbd9a9dc59"
+  ],
+  "stats.inflight": [
+    "4e6b8eb58c9c",
+    "b28b6bee1ade"
+  ],
+  "stats.inflightFree": [
+    "d5f1260e724e",
+    "501cfa9bcb47"
+  ],
+  "stats.open": [
+    "ed077f3d8125",
+    "262ff78c841d"
+  ],
+  "stats.server": [
+    "10cdf8396762",
+    "b1ecb8d5d2d5"
+  ],
+  "stats.suspended": [
+    "e392a3891c07",
+    "25952104102c"
+  ],
+  "suspend.action": [
+    "4948e134182f",
+    "72f47df8c3fa"
+  ],
+  "suspend.description": [
+    "8d6dd1962b6c",
+    "b37732acb932"
+  ],
+  "suspend.done": [
+    "8bc48d3b6bc1",
+    "7a111bd74a7b"
+  ],
+  "suspend.doneLater": [
+    "d7934663c706",
+    "21ef74cf19c6"
+  ],
+  "suspend.failed": [
+    "6fa0ced9e696",
+    "f67c0f32467b"
+  ],
+  "suspend.placeholder": [
+    "cbe27e068718",
+    "fec3ae98e3ee"
+  ],
+  "suspend.title": [
+    "b7f42861e6ad",
+    "d47fd086bb1d"
+  ],
+  "suspended.empty": [
+    "903ea500e7cc",
+    "1d6bd61428a2"
+  ],
+  "suspended.reason": [
+    "f81ab834de5f",
+    "c7b288b1c0bb"
+  ],
+  "suspended.since": [
+    "98af1ed61831",
+    "8b4e93e928df"
+  ],
+  "suspended.title": [
+    "41b836616748",
+    "8d268aa0ee87"
+  ],
+  "title": [
+    "75e942e5b366",
+    "af4d66742601"
+  ]
+}

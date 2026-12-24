@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "État de basefyio",
-    "description": "Disponibilité de basefyio en direct (toutes les 30 s) : API, tableau de bord, auth, base de données, stockage, temps réel. Historique mensuel, incidents."
+    "description": "Disponibilité de basefyio en direct (toutes les 30 s) : API, tableau de bord, authentification, base de données, stockage, temps réel. Historique mensuel, incidents."
   },
   "header": {
     "eyebrow": "État de basefyio",
@@ -127,7 +127,7 @@
     "hoursMinutes": "{hours} h {minutes} min"
   },
   "footer": {
-    "method": "Mesure effectuée toutes les 30 secondes depuis l’intérieur du réseau de la plateforme, et non depuis l’internet public ; une minute est comptée comme indisponible lorsque la majorité des points d’observation échouent. Objectifs par mois calendaire : 99,97 % pour l’API, l’auth et le point d’accès à la base de données ; 99,9 % pour le tableau de bord, le stockage et le temps réel. La maintenance annoncée est exclue ; les déploiements ne le sont pas. Chaque mois est enregistré à sa clôture et reste affiché ici.",
+    "method": "Mesure effectuée toutes les 30 secondes depuis l’intérieur du réseau de la plateforme, et non depuis l’internet public ; une minute est comptée comme indisponible lorsque la majorité des points d’observation échouent. Objectifs par mois calendaire : 99,97 % pour l’API, l’authentification et le point d’accès à la base de données ; 99,9 % pour le tableau de bord, le stockage et le temps réel. La maintenance annoncée est exclue ; les déploiements ne le sont pas. Chaque mois est enregistré à sa clôture et reste affiché ici.",
     "wrong": "Un problème que cette page ne montre pas ? <link>Signalez-le</link>."
   },
   "subscribe": {

@@ -1,15 +1,7 @@
+import { useTranslations } from 'next-intl';
 import { CheckCircle2, Clock, Info, Layers, Loader2, MinusCircle, XCircle } from 'lucide-react';
-import { batchProgressText, batchSizeText, type BatchItem, type BatchNoun, type BatchState } from '@/lib/migration-batch';
+import { batchCounts, batchSizeText, type BatchItem, type BatchNoun, type BatchState } from '@/lib/migration-batch';
 import type { ListedDatabase } from '@/lib/types';
-
-const STATUS_TEXT: Record<BatchItem['status'], string> = {
-  waiting: 'Waiting',
-  validating: 'Testing',
-  running: 'Running',
-  done: 'Done',
-  failed: 'Failed',
-  cancelled: 'Not run',
-};
 
 function StatusIcon({ status }: { status: BatchItem['status'] }) {
   const cls = 'mt-0.5 h-4 w-4 shrink-0';
@@ -44,24 +36,21 @@ export function MigrationBatchPlan({
   /** MongoDB and Couchbase: each database's proposal is used without a review. */
   documents?: boolean;
 }) {
+  const t = useTranslations('migration.batchPlan');
+  const tSize = useTranslations('migration');
   return (
     <div className="space-y-2 rounded-md border p-3" aria-live="polite">
       <p className="flex items-center gap-2 text-sm font-medium">
         <Layers className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        {documents ? `All collections of every picked ${noun} are copied` : `All tables of every picked ${noun} are copied`}
+        {documents ? t('collections', { noun }) : t('tables', { noun })}
       </p>
       <p className="text-xs text-muted-foreground">
-        {batchSizeText(databases, noun)}. Each {noun} becomes its own project, so {databases.length} new projects are
-        created and migrated one after the other. Start tests each {noun} again just before it starts.
+        {t('summary', { noun, size: batchSizeText(databases, tSize, noun), count: databases.length })}
       </p>
       {documents && (
         <div role="note" className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          <p>
-            The proposed layout is used for every collection of every {noun}, without a review; pick a {noun} on its own
-            to review it. A {noun} that needs a review (over the size limit, or with collections that cannot be copied as
-            they are) is not started, and the list says why.
-          </p>
+          <p>{t('noReview', { noun })}</p>
         </div>
       )}
       <ul className="max-h-48 space-y-0.5 overflow-y-auto text-xs">
@@ -79,17 +68,21 @@ export function MigrationBatchPlan({
 
 /** A run over several databases while it goes on and after it ends: one line per database, and the overall count. */
 export function MigrationBatchProgress({ state, running, noun = 'database' }: { state: BatchState; running: boolean; noun?: BatchNoun }) {
+  const t = useTranslations('migration.batchProgress');
+  const counts = batchCounts(state);
+  // Separate figures in a row, not a sentence.
+  const overall = [t('done', { done: counts.done, total: counts.total })];
+  if (counts.failed) overall.push(t('failed', { count: counts.failed }));
+  if (counts.cancelled) overall.push(t('notRun', { count: counts.cancelled }));
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium tabular-nums" aria-live="polite">
-        {batchProgressText(state)}
+        {overall.join(' · ')}
       </p>
       {running && (
         <div role="note" className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          <p>
-            Keep this window open until the last {noun} ends: the next {noun} starts from here, after the one before it.
-          </p>
+          <p>{t('keepOpen', { noun })}</p>
         </div>
       )}
       <ol className="max-h-56 space-y-1.5 overflow-y-auto">
@@ -100,9 +93,9 @@ export function MigrationBatchProgress({ state, running, noun = 'database' }: { 
               <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span className="min-w-0 break-words font-medium">{it.database}</span>
                 <span className="text-muted-foreground">
-                  {STATUS_TEXT[it.status]}
+                  {t(`status.${it.status}`)}
                   {it.status === 'running' && it.jobId ? ` · ${it.percent}%` : ''}
-                  {it.status === 'done' && it.issues ? ` · ${it.issues} message${it.issues === 1 ? '' : 's'} in the console` : ''}
+                  {it.status === 'done' && it.issues ? ` · ${t('messages', { count: it.issues })}` : ''}
                 </span>
               </p>
               <p className="min-w-0 break-words text-muted-foreground">

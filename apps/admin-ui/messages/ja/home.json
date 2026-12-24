@@ -1,0 +1,77 @@
+{
+  "title": "概要",
+  "description": "チームの活動をひと目で確認できます。",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "ExcelやCSVファイルをプロジェクトのデータベーステーブルに変換します",
+  "newProject": "新規プロジェクト",
+  "teamSwitched": "別のチームに切り替えました。以前のチームにはアクセスできません。",
+  "scope": {
+    "all": "{org, select, organization {すべての組織} other {すべてのチーム}}",
+    "select": "{org, select, organization {組織を選択} other {チームを選択}}",
+    "none": "{org, select, organization {組織が見つかりません。} other {チームが見つかりません。}}"
+  },
+  "search": {
+    "placeholder": "すべてのチームのプロジェクトを検索…",
+    "clear": "検索をクリア",
+    "loading": "プロジェクトを読み込み中…",
+    "noMatch": "その名前に一致するプロジェクトはありません。",
+    "none": "チームにはまだプロジェクトがありません。"
+  },
+  "loading": "プロジェクトを読み込み中",
+  "stats": {
+    "total": "総プロジェクト数",
+    "byStatus": {
+      "ACTIVE": "{count, plural, other {稼働中#件}}",
+      "PAUSED": "{count, plural, other {一時停止#件}}",
+      "DEACTIVATED": "{count, plural, other {無効#件}}",
+      "DELETED": "{count, plural, other {削除済み#件}}",
+      "PROVISIONING": "{count, plural, other {準備中#件}}",
+      "FAILED": "{count, plural, other {失敗#件}}"
+    },
+    "active": "稼働中のプロジェクト",
+    "activeShare": "全体の{percent}%",
+    "members": "チームメンバー",
+    "owners": "{count, plural, other {オーナー#人}}・現在のチーム",
+    "activeTeam": "現在のチーム",
+    "thisMonth": "今月",
+    "trend": {
+      "more": "↑ 先月より増加",
+      "less": "↓ 先月より減少",
+      "same": "先月と同じ",
+      "none": "先月はプロジェクトなし"
+    }
+  },
+  "creation": {
+    "title": "プロジェクト作成数",
+    "description": "過去6か月",
+    "projects": "プロジェクト",
+    "month": "{month}：{count, plural, other {プロジェクト#件}}",
+    "createdIn": "{month}に作成",
+    "clear": "クリア",
+    "none": "{month}に作成されたプロジェクトはありません。"
+  },
+  "status": {
+    "title": "ステータス別",
+    "description": "現在の内訳",
+    "none": "プロジェクトはまだありません",
+    "projects": "プロジェクト",
+    "name": {
+      "ACTIVE": "稼働中",
+      "DEACTIVATED": "無効",
+      "DELETED": "削除済み"
+    },
+    "view": {
+      "ACTIVE": "稼働中のプロジェクトを表示",
+      "DEACTIVATED": "無効なプロジェクトを表示",
+      "DELETED": "削除済みプロジェクトを表示"
+    }
+  },
+  "recent": {
+    "title": "最近のプロジェクト",
+    "description": "最終更新順",
+    "viewAll": "すべて表示",
+    "none": "プロジェクトはまだありません",
+    "createFirst": "最初のプロジェクトを作成",
+    "updated": "更新日：{date}"
+  }
+}

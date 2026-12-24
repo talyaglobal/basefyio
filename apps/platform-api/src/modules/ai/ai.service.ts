@@ -1,3 +1,4 @@
+import { getLocale, type LocaleCode } from '@basefyio/i18n';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
@@ -68,6 +69,8 @@ export interface AiContext {
   page?: string;
   allProjects?: { id: string; name: string }[];
   mode?: AiMode;
+  /** The language of the dashboard, checked by the controller. Not sent by older dashboards. */
+  locale?: LocaleCode;
 }
 
 
@@ -162,6 +165,23 @@ export function languageInstruction(language: 'Turkish' | 'English' | null): str
     return `\n\nReply language: use the natural language of the user's latest message. Keep SQL, table, column and policy names and code exactly as written.`;
   }
   return `\n\nReply language (overrides everything above): the user's latest message is in ${language}. Write every sentence of your answer in ${language}, even when this prompt, the schema or earlier turns are in another language. Keep SQL keywords, table, column, policy and function names and code exactly as written; never translate identifiers.${language === 'Turkish' ? ' Comments inside SQL may be in Turkish.' : ''}`;
+}
+
+/** The language a reply takes from the dashboard. English is the default already, so it decides nothing by itself. */
+function interfaceLanguage(locale: LocaleCode | undefined): string | null {
+  return locale && locale !== 'en' ? (getLocale(locale)?.englishName ?? null) : null;
+}
+
+/**
+ * The reply language of one request. A dashboard in another language than English decides it: an English message is
+ * often one the panel wrote itself (the outcome of agent SQL), or a few SQL words. A message in a third language keeps
+ * its own. With an English dashboard, or one that says nothing, the reply follows the message.
+ */
+export function replyLanguage(message: string, history: { role: string; content: string }[], locale?: LocaleCode): string {
+  const written = detectReplyLanguage(languageSource(message, history));
+  const shown = interfaceLanguage(locale);
+  if (!shown || written === 'Turkish') return languageInstruction(written);
+  return `\n\nReply language (overrides everything above): the user's dashboard is in ${shown}. Write every sentence of your answer in ${shown}, even when this prompt, the user's message, the schema or earlier turns are in English. Use another language only when the user asks for it or writes in one that is neither ${shown} nor English. Keep SQL keywords, table, column, policy and function names, code and quoted data exactly as written; never translate identifiers.`;
 }
 
 const OUT_OF_SCOPE_REPLY =
@@ -454,7 +474,7 @@ export class AiService {
     const systemPrompt =
       this.buildSystemPrompt(safeContext, schema) +
       ragContext +
-      languageInstruction(detectReplyLanguage(languageSource(message, history)));
+      replyLanguage(message, history, safeContext.locale);
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
       { role: 'system', content: systemPrompt },
@@ -665,6 +685,11 @@ export class AiService {
 - Give concrete findings from the data and specific recommendations; say plainly when the context is not enough.`,
     };
 
+    const languageRule = interfaceLanguage(context.locale)
+      ? '- The last paragraph of this prompt names the language of your reply. Match tone and formality when reasonable.'
+      : `- Always reply in the same natural language as the user's latest message (Turkish, English, German, etc.). Match tone and formality when reasonable.
+- If the user's language is ambiguous, default to English.`;
+
     let prompt = `You are the basefyio AI assistant. basefyio is a backend platform: every project gets a dedicated PostgreSQL database with an auto-generated REST API, and users manage projects, run SQL and organize teams from the dashboard.
 When asked what basefyio can do, cover the whole platform, not only PostgreSQL: PostgreSQL databases and SQL editor, document (NoSQL) collections through the data engine, Auth (users, providers, MFA), Storage (S3-compatible buckets), Realtime (change events, presence, broadcast), Flows (trigger-and-action automation), embeddings and AI search, backups and export, integrations (GitHub, Vercel), Supabase import, billing and team roles.
 
@@ -672,8 +697,7 @@ Active mode: ${mode.toUpperCase()}
 ${modeInstructions[mode]}
 
 Language (critical):
-- Always reply in the same natural language as the user's latest message (Turkish, English, German, etc.). Match tone and formality when reasonable.
-- If the user's language is ambiguous, default to English.
+${languageRule}
 
 PostgreSQL dialect (critical, SQL is run on a real PostgreSQL database):
 - Write only valid PostgreSQL. Never use MySQL syntax (no "ON UPDATE CURRENT_TIMESTAMP", AUTO_INCREMENT, backticks, INT UNSIGNED). Use "id uuid PRIMARY KEY DEFAULT gen_random_uuid()" or bigint GENERATED ALWAYS AS IDENTITY, timestamptz DEFAULT now(), and a BEFORE UPDATE trigger function when updated_at must refresh.

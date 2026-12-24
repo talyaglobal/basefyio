@@ -127,14 +127,3 @@ export function takeNewValues(
 ): { loaded: Project; draft: SettingsDraft } {
   return { loaded: takeLoaded(loaded, project, fields), draft: takeDraft(draft, project, fields) };
 }
-
-const FIELD_LABELS: Record<SettingsField, string> = {
-  name: 'name',
-  description: 'description',
-  folderId: 'folder',
-  tags: 'tags',
-};
-
-export function describeFields(fields: SettingsField[]): string {
-  return fields.map((f) => FIELD_LABELS[f]).join(', ');
-}

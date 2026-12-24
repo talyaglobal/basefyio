@@ -240,7 +240,7 @@ describe('MCP Functions: scopes follow the routes', () => {
     expect((await call(w.svc, token(CODE, 'member-a'), 'list_functions', { projectId: PROJECT })).isError).toBe(false);
     const r = await call(w.svc, token(CODE, 'member-a'), 'deploy_function', { projectId: PROJECT, slug: 'hello', files: [{ path: 'index.ts', content: HELLO }] });
     expect(r.isError).toBe(true);
-    expect(r.text).toMatch(/credentials permission/);
+    expect(r.text).toMatch(/"Reset database password" permission/);
     expect(w.runtime.build).not.toHaveBeenCalled();
   });
 
@@ -422,7 +422,7 @@ describe('MCP Functions: invoke through the public path', () => {
     expect(without.isError).toBe(true);
     expect(without.text).toMatch(/secrets:read/);
     const member = await call(w.svc, token([...WRITE, 'secrets:read'], 'member-a'), 'invoke_function', { projectId: PROJECT, slug: 'hello', key: 'service' });
-    expect(member.text).toMatch(/credentials permission/);
+    expect(member.text).toMatch(/"Reset database password" permission/);
     expect(w.runtime.invoke).not.toHaveBeenCalled();
     const ok = await call(w.svc, token([...WRITE, 'secrets:read']), 'invoke_function', { projectId: PROJECT, slug: 'hello', key: 'service' });
     expect(ok.json.status).toBe(200);

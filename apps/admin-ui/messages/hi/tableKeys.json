@@ -1,0 +1,41 @@
+{
+  "title": "गायब प्राइमरी key जोड़ें",
+  "description": "<project>{name}</project> में बिना प्राइमरी key इम्पोर्ट हुई टेबल को सोर्स की key मिलती है, जहाँ यहाँ की रो उस पर unique हों। पहले प्रीव्यू करें; \"लागू करें\" तक कुछ नहीं बदलता। इंडेक्स बनते समय हर सुधारी जा रही टेबल थोड़ी देर के लिए लॉक होती है।",
+  "url": "Supabase प्रोजेक्ट URL",
+  "serviceKey": "Service Role Key",
+  "serviceKeyHint": "यह key हर प्रकाशित टेबल की प्राइमरी key बताती है। सीधे सोर्स कैटलॉग से key पढ़ने के लिए डेटाबेस पासवर्ड जोड़ें।",
+  "password": "डेटाबेस पासवर्ड (वैकल्पिक)",
+  "allKeyed": "हर टेबल में पहले से प्राइमरी key है।",
+  "nothing": "जोड़ने को कुछ नहीं",
+  "noneKeyable": "किसी टेबल में अभी key नहीं लग सकती; कारण सूची में देखें।",
+  "added": "{count, plural, one {{count} टेबल में प्राइमरी key जोड़ी गई} other {{count} टेबल में प्राइमरी key जोड़ी गई}}",
+  "waiting": "{count, plural, one {{count} टेबल अभी बाकी है} other {{count} टेबल अभी बाकी हैं}}",
+  "waitingHint": "रन अपनी समय सीमा पर रुक गया। जारी रखने के लिए फिर \"लागू करें\" दबाएँ।",
+  "notKeyed": "{count, plural, one {{count} टेबल में key नहीं लग सकी} other {{count} टेबल में key नहीं लग सकी}}",
+  "failed": "सुधार नहीं चल सका",
+  "summary": {
+    "applied": "लागू: {added} जोड़ी गईं, {skipped} छोड़ी गईं, {failed} विफल",
+    "appliedPending": "लागू: {added} जोड़ी गईं, {skipped} छोड़ी गईं, {failed} विफल, {pending} लंबित",
+    "preview": "प्रीव्यू: {examined} जाँची गई टेबल में से {toAdd} में जोड़नी हैं, {skipped} छोड़ी गईं"
+  },
+  "results": "प्राइमरी key सुधार के नतीजे",
+  "result": {
+    "present": "प्राइमरी key पहले से है",
+    "wouldAdd": "({columns}) पर key जोड़ी जाएगी",
+    "added": "({columns}) पर key जोड़ी गई",
+    "noSourceKey": "सोर्स में इस टेबल की कोई प्राइमरी key नहीं",
+    "columnMissing": "एक key कॉलम यहाँ नहीं है",
+    "notUnique": "({columns}) पर रो unique नहीं हैं",
+    "notUniqueGroups": "({columns}) पर रो unique नहीं हैं: {groups, plural, one {{groups} डुप्लीकेट वैल्यू समूह} other {{groups} डुप्लीकेट वैल्यू समूह}}",
+    "notUniqueNulls": "({columns}) पर रो unique नहीं हैं: {rows, plural, one {{rows} रो में key कॉलम null है} other {{rows} रो में key कॉलम null है}}",
+    "notUniqueBoth": "({columns}) पर रो unique नहीं हैं: {groups, plural, one {{groups} डुप्लीकेट वैल्यू समूह} other {{groups} डुप्लीकेट वैल्यू समूह}}, {rows, plural, one {{rows} रो में key कॉलम null है} other {{rows} रो में key कॉलम null है}}",
+    "failed": "statement अस्वीकार हुआ",
+    "pending": "समय खत्म हो गया; जारी रखने के लिए फिर चलाएँ"
+  },
+  "close": "बंद करें",
+  "preview": "प्रीव्यू",
+  "checking": "जाँच हो रही है…",
+  "apply": "लागू करें",
+  "applyCount": "लागू करें ({count})",
+  "applying": "जोड़ रहे हैं…"
+}

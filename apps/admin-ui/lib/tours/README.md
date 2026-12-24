@@ -97,7 +97,7 @@ a tour has fewer than 2 or more than 12 steps, or copy breaks the rules above. U
 a warning only.
 
 To see it fail: delete one attribute the tours use, e.g. `data-tour="projects-new"` in
-`app/dashboard/projects/page.tsx`, run the command (it names the missing anchor and exits 1),
+`app/dashboard/projects/(list)/page.tsx`, run the command (it names the missing anchor and exits 1),
 then put the attribute back.
 
 ## Runtime notes

@@ -1,0 +1,159 @@
+{
+  "title": "플로우",
+  "description": "트리거와 작업으로 업무를 자동화합니다. 플로우가 트리거되면 작업을 순서대로 실행합니다.",
+  "newFlow": "새 플로우",
+  "loadFailed": "플로우를 불러오지 못했습니다",
+  "loadError": "플로우를 불러올 수 없습니다: {error}",
+  "tryAgain": "다시 시도",
+  "loading": "불러오는 중…",
+  "cancel": "취소",
+  "empty": "아직 플로우가 없습니다. 첫 자동화를 만들어 보세요.",
+  "trigger": {
+    "manual": "수동(실행 버튼 또는 API)",
+    "webhook": "웹훅(서명된 HTTP 호출)",
+    "schedule": "예약(cron)"
+  },
+  "badge": {
+    "manual": "수동",
+    "webhook": "웹훅",
+    "schedule": "예약"
+  },
+  "action": {
+    "log": "로그 한 줄 기록",
+    "http": "HTTP 요청 보내기",
+    "sql": "SQL 실행(읽기 전용)"
+  },
+  "cron": {
+    "quarterHour": "15분마다",
+    "hour": "매시간",
+    "weekdays": "평일 09:00",
+    "midnight": "매일 자정"
+  },
+  "secret": {
+    "title": "웹훅 시크릿",
+    "description": "한 번만 표시됩니다. 지금 저장하세요. 이 플로우의 모든 호출에 서명하는 데 사용되며 다시 읽을 수 없습니다(새 시크릿은 교체로 발급).",
+    "stored": "저장했습니다"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "시크릿",
+    "copyUrl": "웹훅 URL 복사",
+    "copySecret": "웹훅 시크릿 복사",
+    "send": "<signature>{header}</signature> 헤더와 함께 POST를 보내세요. 5분이 지난 요청과 같은 서명 요청의 반복은 거부됩니다. JSON 본문이 실행의 입력이 됩니다. 이전 <old>{legacyHeader}</old> 헤더도 동작하지만 더 이상 권장되지 않습니다."
+  },
+  "card": {
+    "hideDetails": "{name} 상세 정보 숨기기",
+    "showDetails": "{name} 상세 정보 보기",
+    "actions": "{count, plural, other {작업 #개}}",
+    "nextRun": "다음 실행 {date}(cron은 UTC)",
+    "notScheduled": "비활성화 상태라 예약되지 않음",
+    "flowEnabled": "플로우 사용 중",
+    "enabled": "사용",
+    "disabled": "비활성화됨",
+    "run": "실행",
+    "runNameWithInput": "입력과 함께 {name} 실행",
+    "runWithInput": "입력과 함께 실행",
+    "edit": "{name} 편집",
+    "delete": "{name} 삭제",
+    "webhook": "웹훅",
+    "rotate": "시크릿 교체",
+    "recentRuns": "최근 실행",
+    "noRuns": "아직 실행 기록이 없습니다.",
+    "loadOlder": "이전 실행 더 불러오기",
+    "runsFailed": "실행 기록을 불러오지 못했습니다",
+    "olderFailed": "이전 실행 기록을 불러오지 못했습니다",
+    "updateFailed": "플로우를 업데이트하지 못했습니다",
+    "runFailedRequest": "플로우를 실행하지 못했습니다",
+    "deleteFailed": "플로우를 삭제하지 못했습니다",
+    "rotateFailed": "시크릿을 교체하지 못했습니다",
+    "queued": "실행이 대기열에 추가되어 아직 실행 중입니다. 결과는 최근 실행에 표시됩니다.",
+    "succeeded": "실행 성공",
+    "runFailed": "실행 실패",
+    "runFailedWith": "실행 실패: {error}"
+  },
+  "delete": {
+    "title": "플로우 삭제",
+    "description": "‘{name}’을(를) 삭제하시겠습니까? 되돌릴 수 없습니다.",
+    "confirm": "삭제"
+  },
+  "rotate": {
+    "title": "웹훅 시크릿 교체",
+    "description": "지금부터 현재 시크릿을 사용하는 호출은 거부됩니다. 새 시크릿은 한 번만 표시됩니다.",
+    "confirm": "교체"
+  },
+  "input": {
+    "title": "입력과 함께 {name} 실행",
+    "description": "작업은 입력을 <code>{example}</code>(으)로 읽습니다. 입력은 실행과 함께 저장되므로 비밀 값을 넣지 마세요.",
+    "label": "입력(JSON, 선택)",
+    "run": "실행",
+    "notJson": "입력이 올바른 JSON이 아닙니다: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value}초",
+    "hide": "실행 상세 숨기기",
+    "show": "실행 상세 보기",
+    "details": "상세",
+    "noSteps": "기록된 단계 상세 정보가 없습니다.",
+    "ok": "정상",
+    "failed": "실패",
+    "step": "{step}단계",
+    "response": "{step}단계의 응답"
+  },
+  "problem": {
+    "name": "플로우 이름을 입력하세요.",
+    "cron": "5개 필드의 cron 표현식을 입력하세요. 예: {example}.",
+    "message": "기록할 메시지를 입력하세요.",
+    "url": "http(s) URL을 입력하세요.",
+    "query": "SELECT 구문 하나를 입력하세요.",
+    "timeout": "시간 제한은 1~30초입니다.",
+    "emptyHeader": "{header} 헤더의 값을 입력하거나 헤더를 제거하세요.",
+    "body": "본문이 올바른 JSON이 아닙니다."
+  },
+  "header": {
+    "invalid": "헤더 이름에는 공백이나 콜론을 사용할 수 없습니다.",
+    "taken": "이미 목록에 있는 헤더입니다.",
+    "value": "작업 {number}의 {header} 헤더",
+    "hidden": "저장된 값(숨김). 입력하면 교체됩니다",
+    "valuePlaceholder": "값",
+    "remove": "작업 {number}의 {header} 헤더 제거",
+    "needsAgain": "이 URL에는 저장된 값이 없습니다. 저장된 값은 새 URL로 전송되지 않습니다. 값을 입력하거나 헤더를 제거하세요.",
+    "namePlaceholder": "헤더 이름, 예: Authorization",
+    "newName": "작업 {number}의 새 헤더 이름",
+    "add": "헤더 추가"
+  },
+  "dialog": {
+    "discardTitle": "변경 사항을 버리시겠습니까?",
+    "discardDescription": "이 플로우에 저장되지 않은 변경 사항이 있습니다.",
+    "discardConfirm": "변경 사항 버리기",
+    "saved": "플로우가 저장되었습니다",
+    "created": "플로우가 생성되었습니다",
+    "saveFailed": "플로우를 저장하지 못했습니다",
+    "blocked": "{error} 보안을 위해 내부 및 사설 주소는 차단됩니다. 공개 https:// URL을 사용하세요.",
+    "editTitle": "{name} 편집",
+    "newTitle": "새 플로우",
+    "description": "트리거와 순서대로 실행할 작업을 정의하세요.",
+    "name": "이름",
+    "namePlaceholder": "새 주문 알림",
+    "trigger": "실행 방식",
+    "triggerType": "트리거 유형",
+    "cronLabel": "cron 표현식(UTC)",
+    "webhookNote": "저장하면 플로우 URL과 시크릿이 발급됩니다. 호출은 시크릿으로 서명해야 합니다(HMAC-SHA256).",
+    "actions": "작업",
+    "add": "추가",
+    "note": "작업은 순서대로 실행됩니다. 로그 메시지, HTTP URL(경로와 쿼리), 헤더와 본문에서 <mono>{inputExample}</mono>(실행 입력), <mono>{stepExample}</mono>(이전 단계의 <code>{okField}</code>, <code>{statusField}</code> 또는 <code>{detailField}</code>, 0부터 셈), <mono>{runExample}</mono>, <mono>{flowExample}</mono>을 사용할 수 있으며, 없는 값은 빈 값이 됩니다. SQL 쿼리는 템플릿 값을 받지 않습니다. HTTP 호출은 10초 동안 응답이 없거나 설정한 시간 제한(호출 전체 기준 1~30초)을 넘으면 중단됩니다. 리디렉션은 따라가지 않으며 3xx 응답은 단계 실패로 처리됩니다. 실패한 실행은 약 3초 후 첫 작업부터 한 번 다시 시도합니다. 실행에는 각 HTTP 응답의 처음 2000자가 보관되며 팀의 모든 멤버가 볼 수 있습니다. 그 안의 토큰, 비밀번호, 비밀 헤더 값은 가려지지만, 응답이 비공개여야 하는 서비스는 호출하지 마세요.",
+    "noActions": "작업을 하나 이상 추가하세요.",
+    "actionType": "작업 {number} 유형",
+    "removeAction": "작업 {number} 제거",
+    "logPlaceholder": "기록할 메시지, 예: 새 주문 {example}",
+    "sqlLabel": "작업 {number}의 SQL 쿼리",
+    "sqlNote": "이 프로젝트의 데이터베이스에서 실행하는 SELECT, WITH, VALUES, TABLE 또는 EXPLAIN 구문 하나입니다. 읽기 전용이며 롤백되고 SQL 편집기와 같은 검사를 거칩니다. 단계 결과에는 행 수와 처음 몇 행이 표시됩니다.",
+    "method": "HTTP 메서드",
+    "bodyPlaceholder": "요청 본문(선택), 예: {example}",
+    "bodyLabel": "작업 {number}의 요청 본문",
+    "timeout": "시간 제한(초)",
+    "timeoutLabel": "작업 {number}의 시간 제한(초)",
+    "save": "저장",
+    "create": "만들기"
+  }
+}

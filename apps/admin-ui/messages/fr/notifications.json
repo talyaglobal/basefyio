@@ -1,0 +1,69 @@
+{
+  "someone": "Quelqu’un",
+  "unnamedFeedback": "un retour",
+  "unnamedProject": "un projet",
+  "unnamedRole": "un poste",
+  "projectField": {
+    "name": "nom",
+    "description": "description",
+    "folder": "dossier",
+    "tags": "tags"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "Nouveau retour envoyé",
+    "message": "{actor} a envoyé « {title} ».",
+    "messageWithEmail": "{actor} ({email}) a envoyé « {title} »."
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "État du retour mis à jour",
+    "message": "{actor} a marqué « {title} » comme {status, select, OPEN {ouvert} IN_PROGRESS {en cours} AWAITING_REPLY {en attente de réponse} DONE {terminé} CLOSED {fermé} other {mis à jour}}."
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "Retour mis à jour",
+    "message": "{actor} a mis à jour « {title} »."
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "Du nouveau sur votre retour",
+    "message": "« {title} » : {changes}",
+    "autoClosed": "Cet élément a été fermé automatiquement 3 jours après avoir été marqué comme terminé. Répondez pour le rouvrir.",
+    "commented": "{actor} a ajouté un commentaire.",
+    "statusChanged": "L’état est passé de {from, select, OPEN {ouvert} IN_PROGRESS {en cours} AWAITING_REPLY {en attente de réponse} DONE {terminé} CLOSED {fermé} other {un autre état}} à {to, select, OPEN {ouvert} IN_PROGRESS {en cours} AWAITING_REPLY {en attente de réponse} DONE {terminé} CLOSED {fermé} other {un autre état}}.",
+    "replyNeeded": "Nous avons besoin de votre réponse pour continuer.",
+    "edited": "{actor} a modifié le titre ou la description."
+  },
+  "FEEDBACK_DELETED": {
+    "title": "Retour supprimé",
+    "message": "{actor} a supprimé « {title} »."
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "Nouveau commentaire sur un retour",
+    "message": "{actor} a commenté « {title} ».",
+    "messageWithComment": "{actor} sur « {title} » : {comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "Nouvelle candidature",
+    "message": "Une nouvelle candidature pour « {role} » est arrivée.",
+    "messageWithReference": "Une nouvelle candidature pour « {role} » est arrivée ({reference})."
+  },
+  "PROJECT_CREATED": {
+    "title": "Nouveau projet créé",
+    "message": "{actor} a créé « {name} »."
+  },
+  "PROJECT_UPDATED": {
+    "title": "Projet mis à jour",
+    "message": "{actor} a mis à jour « {name} ».",
+    "messageWithChanges": "{actor} a mis à jour « {name} » ({changes})."
+  },
+  "PROJECT_DELETED": {
+    "title": "Projet supprimé",
+    "message": "{actor} a mis « {name} » à la corbeille."
+  },
+  "PROJECT_RESTORED": {
+    "title": "Projet restauré",
+    "message": "{actor} a restauré « {name} »."
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "Un projet de la corbeille va être supprimé",
+    "message": "« {name} » sera définitivement supprimé dans environ {hours, plural, one {# heure} many {# d’heures} other {# heures}}. Restaurez-le depuis la corbeille pour le conserver."
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "Admin",
+  "nav": {
+    "groups": {
+      "platform": "Plateforme",
+      "operations": "Exploitation",
+      "growth": "Croissance"
+    },
+    "overview": "Vue d’ensemble",
+    "projects": "Projets",
+    "storage": "Stockage",
+    "costs": "Coûts d’infrastructure",
+    "manage": "Utilisateurs et facturation",
+    "reliability": "Fiabilité",
+    "capacity": "Capacité",
+    "functions": "Fonctions",
+    "tests": "Tests",
+    "techdocs": "Docs techniques",
+    "marketingStrategy": "Stratégie marketing",
+    "goToMarket": "Mise sur le marché",
+    "productPresentation": "Présentation produit",
+    "investorPresentation": "Présentation investisseurs",
+    "seo": "Gestionnaire SEO",
+    "marketingAgency": "Agence marketing",
+    "gamification": "Ludification",
+    "careers": "Carrières"
+  },
+  "newApplications": "{count, plural, one {{count} nouvelle candidature} many {{count} nouvelles candidatures} other {{count} nouvelles candidatures}}",
+  "openApp": "Ouvrir l’application",
+  "signOut": "Se déconnecter",
+  "load": {
+    "loading": "Chargement de la console",
+    "failed": "Impossible de charger la console.",
+    "profileFailed": "La console n’a pas pu charger votre profil.",
+    "stillSignedIn": "Votre session est toujours ouverte.",
+    "retry": "Réessayer",
+    "signInAgain": "Se reconnecter"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} alerte} many {{count} alertes} other {{count} alertes}}",
+    "acknowledge": "Acquitter",
+    "acknowledgeAll": "Tout acquitter",
+    "acknowledgeFailed": "Impossible d’acquitter : {reason}",
+    "tryAgainReason": "veuillez réessayer",
+    "hide": "Masquer",
+    "details": "Détails",
+    "now": "Actuel",
+    "source": {
+      "storageAutopilot": "pilote automatique de stockage",
+      "platform": "plateforme"
+    }
+  },
+  "status": {
+    "active": "Actif",
+    "deactivated": "Désactivé",
+    "deleted": "Supprimé",
+    "pastDue": "En retard",
+    "canceled": "Résilié",
+    "trialing": "À l’essai"
+  },
+  "tryAgain": "Réessayer",
+  "refreshFailed": "Actualisation impossible, les chiffres ci-dessous datent du dernier chargement réussi. {message}",
+  "time": {
+    "never": "jamais",
+    "justNow": "à l’instant",
+    "minutesAgo": "{count, plural, one {il y a {count} min} many {il y a {count} min} other {il y a {count} min}}",
+    "hoursAgo": "{count, plural, one {il y a {count} h} many {il y a {count} h} other {il y a {count} h}}",
+    "daysAgo": "{count, plural, one {il y a {count} j} many {il y a {count} j} other {il y a {count} j}}"
+  },
+  "title": {
+    "suffix": "Console basefyio",
+    "manage": {
+      "users": "Utilisateurs",
+      "plans": "Offres tarifaires",
+      "organizations": "Organisations",
+      "rootAlerts": "Alertes Root",
+      "audit": "Journaux d’audit",
+      "permissions": "Autorisations",
+      "deletionReasons": "Motifs de suppression de projets",
+      "searchConsole": "Search Console",
+      "analytics": "Analytics",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "Rapports e-mail",
+      "infraCosts": "Coûts d’infrastructure"
+    }
+  }
+}

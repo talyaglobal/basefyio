@@ -10,7 +10,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. Latin names are not declined.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. Latin names are not declined. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Аутентификация, Хранилище, Реальное время, Рекомендации, Потоки, Функции.
 
 - project → проект
 - table, row, column → таблица, строка, столбец ("колонка" is colloquial)
@@ -83,3 +83,10 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - deactivate, activate, trash → деактивировать, активировать, корзина
 - alert, error rate → оповещение, доля ошибок
 - reference (of a request) → номер (отклика, запроса)
+- guided tour → обучающий тур (button «Тур»)
+- audit log → журнал аудита; mark as done → отметить выполненным
+- issue (feedback type) → проблема; idea → идея
+- tag, folder, trash → тег, папка, корзина; status badges use «деактивирован», never «отключён» (kept for disconnect / switch off)
+- page guide (side panel) → подсказки по странице; compute (plan) → вычисления; role permission → право
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/ru/`
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

@@ -1,0 +1,346 @@
+{
+  "cancel": "İptal",
+  "adding": "Ekleniyor...",
+  "columnNameRule": "Sütun adı: yalnızca harf, rakam ve alt çizgi; rakamla başlamaz",
+  "column": {
+    "name": "Ad",
+    "type": "Tür",
+    "defaultValue": "Varsayılan değer",
+    "nullable": "Null olabilir",
+    "unique": "Benzersiz"
+  },
+  "addColumn": {
+    "title": "Sütun ekle",
+    "description": "<table>{name}</table> tablosuna yeni bir sütun ekleyin",
+    "nameRequired": "Sütun adı zorunludur",
+    "optional": "isteğe bağlı",
+    "submit": "Sütun ekle",
+    "added": "“{name}” sütunu eklendi"
+  },
+  "columns": {
+    "title": "Sütunlar",
+    "add": "Sütun ekle",
+    "close": "Kapat",
+    "editing": "Sütun düzenleniyor",
+    "back": "Geri",
+    "noDefault": "yok",
+    "primaryKey": "Birincil anahtar",
+    "saving": "Kaydediliyor...",
+    "save": "Değişiklikleri kaydet",
+    "confirmDelete": "Silmeyi onayla",
+    "delete": "Sütunu sil",
+    "updated": "“{name}” sütunu güncellendi",
+    "deleted": "“{name}” sütunu silindi",
+    "flags": {
+      "generated": "üretilen",
+      "nullable": "null olabilir",
+      "unique": "benzersiz"
+    }
+  },
+  "relations": {
+    "title": "İlişkiler",
+    "add": "Yabancı anahtar ekle",
+    "none": "Yabancı anahtar yok",
+    "remove": "Yabancı anahtarı kaldır",
+    "removed": "Yabancı anahtar kaldırıldı"
+  },
+  "addForeignKey": {
+    "title": "Yabancı anahtar ekle",
+    "description": "<table>{name}</table> tablosundan başka bir tabloya veya kendisine (örneğin bir üst satır) ilişki ekleyin.",
+    "columnsFailed": "“{name}” sütunları yüklenemedi",
+    "required": "Sütun, yabancı tablo ve yabancı sütun zorunludur",
+    "added": "Yabancı anahtar eklendi",
+    "column": "Sütun",
+    "selectColumn": "Sütun seçin",
+    "table": "Başvurulan tablo",
+    "selectTable": "Tablo seçin",
+    "thisTable": "{name} (bu tablo)",
+    "foreignColumn": "Başvurulan sütun",
+    "submit": "Yabancı anahtar ekle"
+  },
+  "list": {
+    "loadFailed": "Tablolar yüklenemedi.",
+    "loadFailedHint": "Tablolarınız yerinde; yalnızca liste yüklenemedi.",
+    "retry": "Tekrar dene",
+    "gone": "“{name}” artık yok; silinmiş veya yeniden adlandırılmış.",
+    "searchPlaceholder": "Tablo ve koleksiyon ara…",
+    "search": "Tabloları ve koleksiyonları ada göre arayın",
+    "clearSearch": "Tablo aramasını temizle",
+    "filter": "Veri türüne göre filtrele",
+    "all": "Tümü",
+    "entities": "Varlıklar",
+    "noMatch": "“{search}” ile eşleşen öğe yok.",
+    "noneOfType": "Bu türde henüz öğe yok.",
+    "resize": "Boyutlandırmak için sürükleyin",
+    "sqlTable": "SQL tablosu",
+    "collection": "NoSQL koleksiyonu",
+    "entity": "Data Engine varlığı",
+    "entityBadge": "VARLIK",
+    "select": "Kenar çubuğundan bir öğe seçin"
+  },
+  "menu": {
+    "table": "Tablo seçenekleri",
+    "collection": "Koleksiyon seçenekleri",
+    "entity": "Varlık seçenekleri",
+    "optionsFor": "{name} seçenekleri",
+    "vectors": "Vektörler",
+    "renameEntity": "Varlığı yeniden adlandır",
+    "deleteEntity": "Varlığı sil",
+    "useSqlEditor": "Bu tabloyu SQL editöründe değiştirin",
+    "editColumns": "Sütunları düzenle",
+    "renameTable": "Tabloyu yeniden adlandır",
+    "policies": "Güvenlik politikaları",
+    "deleteTable": "Tabloyu sil",
+    "deleteCollection": "Koleksiyonu sil"
+  },
+  "start": {
+    "title": "Henüz veri nesnesi yok",
+    "description": "Başlamak için bir SQL tablosu, NoSQL koleksiyonu veya Data Engine varlığı oluşturun.",
+    "create": "Yeni oluştur"
+  },
+  "tabs": {
+    "close": "{name} sekmesini kapat",
+    "refresh": "Yenile",
+    "import": "Veri içe aktar",
+    "dedupe": "Yinelenenleri temizle",
+    "dedupeNoTable": "Önce kenar çubuğundan bir tablo seçin",
+    "dedupeHint": "Seçilen sütunlarda eşleşen satırları kaldırın",
+    "new": "Yeni",
+    "help": "Yardımı göster"
+  },
+  "toolbar": {
+    "rows": "{count, plural, one {# satır} other {# satır}}",
+    "rowsMany": "{count, plural, one {#+ satır} other {#+ satır}}",
+    "rowsMatch": "{count, plural, one {# satır eşleşiyor} other {# satır eşleşiyor}}",
+    "rowsMatchMany": "{count, plural, one {#+ satır eşleşiyor} other {#+ satır eşleşiyor}}",
+    "openPolicies": "Satır düzeyinde güvenlik politikalarını aç",
+    "rlsOn": "açık · {count, plural, one {{count} politika} other {{count} politika}}",
+    "rlsOff": "kapalı",
+    "filterPlaceholder": "Satırları filtrele...",
+    "filter": "Satırları filtrele",
+    "column": "Sütun",
+    "export": "Dışa aktar",
+    "exportCsv": "CSV olarak dışa aktar",
+    "exportJson": "JSON olarak dışa aktar",
+    "row": "Satır",
+    "reload": "Tablo verilerini yeniden yükle"
+  },
+  "rls": {
+    "enable": "RLS’yi etkinleştir",
+    "enabling": "Etkinleştiriliyor…",
+    "confirmTitle": "“{name}” için satır düzeyinde güvenliği etkinleştir"
+  },
+  "grid": {
+    "label": "{name} satırları",
+    "selected": "{count, plural, one {# satır seçili} other {# satır seçili}}",
+    "deleteSelected": "Seçilenleri sil",
+    "clear": "Temizle",
+    "selectAll": "Tüm satırları seç",
+    "selectRow": "{number}. satırı seç",
+    "sortNone": "A→Z sıralamak için tıklayın",
+    "sortAsc": "A→Z sıralı. Çevirmek için tıklayın.",
+    "sortDesc": "Z→A sıralı. Temizlemek için tıklayın.",
+    "editColumns": "Sütunları düzenle",
+    "actions": "İşlemler",
+    "newRow": "YENİ",
+    "auto": "otomatik",
+    "generated": "Veritabanı üretir",
+    "saveRow": "Yeni satırı kaydet",
+    "cancelRow": "Yeni satırı iptal et",
+    "editCell": "{name} düzenle",
+    "readOnlyKey": "Birincil anahtar (salt okunur)",
+    "readOnlyGenerated": "Veritabanı üretir (salt okunur)",
+    "editHint": "Düzenlemek için çift tıklayın veya Enter’a basın",
+    "deleteRow": "Satırı sil",
+    "noMatch": "Filtrenizle eşleşen satır yok",
+    "empty": "Bu tablo boş",
+    "emptyHint": "Bir CSV dosyasından veri içe aktarın veya satırları elle ekleyin",
+    "addRow": "Satır ekle",
+    "importCsv": "CSV’den veri içe aktar",
+    "template": "Şablonu indir",
+    "drop": "veya bir CSV dosyasını buraya sürükleyip bırakın"
+  },
+  "pages": {
+    "position": "{count, plural, one {# satır} other {# satır}}, sayfa {page, number}/{pages, number}",
+    "positionMany": "{count, plural, one {#+ satır} other {#+ satır}}, sayfa {page, number}/{pages, number}+",
+    "matching": "“{filter}” ile eşleşen {count, plural, one {# satır} other {# satır}}, sayfa {page, number}/{pages, number}",
+    "matchingMany": "“{filter}” ile eşleşen {count, plural, one {#+ satır} other {#+ satır}}, sayfa {page, number}/{pages, number}+",
+    "size": "Sayfa başına satır",
+    "perPage": "{count, number} / sayfa",
+    "previous": "Önceki sayfa",
+    "next": "Sonraki sayfa"
+  },
+  "cell": {
+    "generated": "“{name}” sütununu veritabanı üretir; düzenlenemez.",
+    "noPrimaryKey": "Düzenlenemiyor: tablonun birincil anahtarı yok",
+    "wholeNumber": "“{name}” sütunu ({type}) tam sayı olmalıdır",
+    "number": "“{name}” sütunu ({type}) sayı olmalıdır",
+    "notNull": "“{name}” sütunu boş olamaz (NOT NULL)",
+    "updated": "Hücre güncellendi"
+  },
+  "insert": {
+    "missing": "Zorunlu (NOT NULL, varsayılan yok): {columns}",
+    "empty": "En az bir sütuna değer girin",
+    "done": "Satır eklendi"
+  },
+  "deleteRow": {
+    "unidentified": "Silinemiyor: satırın tanımlayıcı sütunu yok",
+    "title": "Satırı sil",
+    "description": "Bu satır “{table}” tablosundan silinsin mi?",
+    "descriptionWhere": "{row} koşulundaki satır “{table}” tablosundan silinsin mi?",
+    "descriptionNamed": "{row} koşulundaki satır (“{name}”) “{table}” tablosundan silinsin mi?",
+    "confirm": "Sil",
+    "done": "Satır silindi"
+  },
+  "deleteRows": {
+    "title": "Satırları sil",
+    "description": "{count, plural, one {# satır silinsin mi?} other {# satır silinsin mi?}}",
+    "failed": "{failed, plural, one {# satır silinemedi. {reason}} other {# satır silinemedi. {reason}}}",
+    "failedSome": "{failed, plural, one {# satır silinemedi, {deleted} satır silindi. {reason}} other {# satır silinemedi, {deleted} satır silindi. {reason}}}",
+    "done": "{count, plural, one {# satır silindi} other {# satır silindi}}"
+  },
+  "dropTable": {
+    "title": "Tabloyu sil",
+    "description": "“{name}” tablosu silinsin mi? Tüm veriler kalıcı olarak silinir. Bu işlem geri alınamaz.",
+    "descriptionRows": "“{name}” tablosu silinsin mi? Tüm veriler kalıcı olarak silinir. {count, plural, one {Tabloda # satır var.} other {Tabloda # satır var.}} Bu işlem geri alınamaz.",
+    "done": "“{name}” tablosu silindi"
+  },
+  "dropCollection": {
+    "title": "Koleksiyonu sil",
+    "description": "“{name}” koleksiyonu silinsin mi? Tüm belgeler kalıcı olarak silinir.",
+    "done": "“{name}” koleksiyonu silindi"
+  },
+  "export": {
+    "running": "{name} dışa aktarılıyor...",
+    "done": "{count, plural, one {{name} tablosundan # satır dışa aktarıldı} other {{name} tablosundan # satır dışa aktarıldı}}",
+    "truncated": "{count, plural, one {{name} tablosunun ilk # satırı dışa aktarıldı; daha fazlası var} other {{name} tablosunun ilk # satırı dışa aktarıldı; daha fazlası var}}"
+  },
+  "rename": {
+    "newName": "Yeni ad",
+    "submit": "Yeniden adlandır",
+    "renaming": "Yeniden adlandırılıyor..."
+  },
+  "renameTable": {
+    "title": "Tabloyu yeniden adlandır",
+    "description": "<table>{name}</table> tablosunu yeniden adlandırın. Politikalar, indeksler ve yabancı anahtarlar tabloyu takip eder; eski adı kullanan sorgular ve API çağrıları güncellenmelidir.",
+    "nameRule": "Tablo adı: yalnızca harf, rakam ve alt çizgi; rakamla başlamaz",
+    "tooLong": "Tablo adı en fazla {max} karakter olmalıdır",
+    "taken": "“{name}” adlı bir tablo zaten var",
+    "done": "“{from}” tablosunun adı “{to}” olarak değiştirildi"
+  },
+  "renameEntity": {
+    "title": "Varlığı yeniden adlandır",
+    "description": "<entity>{name}</entity> varlığını yeniden adlandırın. Belgeleri, vektörleri ve alanları onunla taşınır; API yolu yeni ada değişir, bu yüzden eski adı kullanan çağrılar güncellenmelidir.",
+    "required": "Varlık adı zorunludur",
+    "tooLong": "Varlık adı en fazla {max} karakter olmalıdır",
+    "taken": "“{name}” adlı bir varlık zaten var",
+    "done": "“{from}” varlığının adı “{to}” olarak değiştirildi"
+  },
+  "dbError": {
+    "syntax": "{place, select, column {“{value}”, “{column}” için geçerli değil.} other {“{value}” geçerli değil.}} {expected, select, timestamp {Bir tarih ve saat girin, örneğin 2026-12-31 14:30.} date {Bir tarih girin, örneğin 2026-12-31.} time {Bir saat girin, örneğin 14:30.} wholeNumber {Bir tam sayı girin.} number {Bir sayı girin.} boolean {true veya false girin.} uuid {Bir UUID girin, örneğin 123e4567-e89b-12d3-a456-426614174000.} json {Geçerli bir JSON girin, örneğin {json}.} other {Geçerli bir {type} girin.}}",
+    "syntaxNoValue": "{place, select, column {Bu değer “{column}” için geçerli değil.} other {Bu değer geçerli değil.}} {expected, select, timestamp {Bir tarih ve saat girin, örneğin 2026-12-31 14:30.} date {Bir tarih girin, örneğin 2026-12-31.} time {Bir saat girin, örneğin 14:30.} wholeNumber {Bir tam sayı girin.} number {Bir sayı girin.} boolean {true veya false girin.} uuid {Bir UUID girin, örneğin 123e4567-e89b-12d3-a456-426614174000.} json {Geçerli bir JSON girin, örneğin {json}.} other {Geçerli bir {type} girin.}}",
+    "enum": "{place, select, column {“{value}”, “{column}” için izin verilen değerlerden biri değil (tür {type}).} other {“{value}” izin verilen değerlerden biri değil (tür {type}).}}",
+    "notADate": "{place, select, column {“{value}”, “{column}” için gerçek bir tarih veya saat değil. Yıl-ay-gün biçimini kullanın, örneğin 2026-12-31.} other {“{value}” gerçek bir tarih veya saat değil. Yıl-ay-gün biçimini kullanın, örneğin 2026-12-31.}}",
+    "outOfRange": "{place, select, column {“{value}”, “{column}” ({type}) için çok büyük veya çok küçük.} other {“{value}” çok büyük veya çok küçük ({type}).}}",
+    "tooManyDigits": "{place, select, column {Bu sayıda “{column}” için çok fazla basamak var.} other {Bu sayıda çok fazla basamak var.}}",
+    "tooLong": "{place, select, column {Metin “{column}” için çok uzun: en fazla {max} karakter.} other {Metin çok uzun: en fazla {max} karakter.}}",
+    "duplicate": "Başka bir satırda bu değer zaten var ve benzersiz olmalı (kısıtlama {constraint}).",
+    "empty": "“{name}” sütunu boş olamaz.",
+    "noReferencedRow": "Başvurulan satır yok. Bağlı tabloda bulunan bir değer girin (kısıtlama {constraint}).",
+    "stillReferenced": "“{table}” tablosundaki satırlar hâlâ bu satırı gösteriyor. Önce onları değiştirin veya silin.",
+    "check": "Bu değer “{constraint}” tablo kuralını ihlal ediyor."
+  },
+  "fieldTypes": {
+    "select": "Tür seçin...",
+    "search": "Tür ara...",
+    "none": "Tür bulunamadı.",
+    "list": "Öneriler",
+    "category": {
+      "id": "Kimlik ve anahtarlar",
+      "numbers": "Sayılar",
+      "text": "Metin",
+      "dateTime": "Tarih ve saat",
+      "boolean": "Boolean",
+      "json": "JSON",
+      "binary": "İkili"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "Otomatik üretilen benzersiz kimlik"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "Otomatik artan tam sayı (1, 2, 3...)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "Otomatik artan büyük tam sayı"
+      },
+      "integer": {
+        "label": "Tam sayı",
+        "description": "Tam sayı (-2 milyar ile 2 milyar arası)"
+      },
+      "bigint": {
+        "label": "Büyük tam sayı",
+        "description": "Büyük tam sayı"
+      },
+      "smallint": {
+        "label": "Küçük tam sayı",
+        "description": "Küçük tam sayı (-32 bin ile 32 bin arası)"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "Tam ondalık sayı (para, hassas hesap)"
+      },
+      "real": {
+        "label": "Float",
+        "description": "Yaklaşık ondalık sayı (6 basamak)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "Yüksek duyarlıklı ondalık sayı (15 basamak)"
+      },
+      "text": {
+        "label": "Metin",
+        "description": "Sınırsız uzunlukta metin"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "En fazla 255 karakterlik metin"
+      },
+      "timestamptz": {
+        "label": "Timestamp (TZ)",
+        "description": "Saat dilimli tarih + saat"
+      },
+      "timestamp": {
+        "label": "Timestamp",
+        "description": "Saat dilimsiz tarih + saat"
+      },
+      "date": {
+        "label": "Tarih",
+        "description": "Yalnızca tarih (yıl-ay-gün)"
+      },
+      "time": {
+        "label": "Saat",
+        "description": "Yalnızca saat (saat:dk:sn)"
+      },
+      "boolean": {
+        "label": "Boolean",
+        "description": "Doğru veya yanlış"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "İkili JSON (aranabilir, indekslenir)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Ham JSON metni"
+      },
+      "bytea": {
+        "label": "İkili",
+        "description": "Ham ikili veri"
+      }
+    }
+  }
+}

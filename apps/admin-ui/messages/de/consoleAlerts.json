@@ -1,0 +1,90 @@
+{
+  "markRead": "Als gelesen",
+  "markDone": "Erledigen",
+  "reopen": "Wieder öffnen",
+  "failed": {
+    "read": "Die Warnung konnte nicht als gelesen markiert werden",
+    "done": "Die Warnung konnte nicht als erledigt markiert werden",
+    "reopen": "Die Warnung konnte nicht wieder geöffnet werden"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Root-Warnungen: # offen} other {Root-Warnungen: # offen}}",
+    "noneOpen": "Root-Warnungen: keine offen",
+    "title": "Root-Warnungen",
+    "counts": "{open, plural, one {# offen} other {# offen}} · {unread, plural, one {# ungelesen} other {# ungelesen}}",
+    "none": "Keine offenen Warnungen.",
+    "unread": "Ungelesen:",
+    "showing": "{shown, number} von {total, number} angezeigt",
+    "all": "Alle Warnungen"
+  },
+  "panel": {
+    "title": "Root-Warnungen",
+    "titleUnread": "Root-Warnungen (ungelesen)",
+    "markAllReadDone": "Gelesene erledigen",
+    "markAllReadDoneHint": "Alle gelesenen, noch offenen Warnungen als erledigt markieren",
+    "refresh": "Aktualisieren",
+    "statusLabel": "Status der Warnungen",
+    "status": {
+      "open": "Offen",
+      "resolved": "Erledigt",
+      "all": "Alle"
+    },
+    "none": {
+      "open": "Keine offenen Warnungen.",
+      "resolved": "Noch keine Warnungen als erledigt markiert.",
+      "all": "Keine Warnungen."
+    },
+    "loading": "Warnungen werden geladen …",
+    "loadFailed": "Root-Warnungen konnten nicht geladen werden",
+    "actor": "Auslöser:",
+    "target": "Ziel:",
+    "resolved": "Erledigt",
+    "resolvedBy": "Erledigt von {name}",
+    "details": "Details",
+    "done": "Erledigen",
+    "bulkDone": "{count, plural, one {# Warnung als erledigt markiert} other {# Warnungen als erledigt markiert}}",
+    "bulkFailed": "Gelesene Warnungen konnten nicht als erledigt markiert werden"
+  },
+  "details": {
+    "title": "Details zur Root-Warnung",
+    "description": "Vollständiger Kontext der Warnung bzw. des Fehlers samt zugehörigem Audit-Verlauf.",
+    "loadFailed": "Details zur Warnung konnten nicht geladen werden",
+    "kind": "Art:",
+    "created": "Erstellt:",
+    "read": "Gelesen:",
+    "done": "Erledigt:",
+    "yes": "Ja",
+    "no": "Nein",
+    "doneAt": "Ja, {date}",
+    "doneBy": "Ja, von {name}",
+    "doneByAt": "Ja, von {name}, {date}",
+    "doneByYouAt": "Ja, von Ihnen, {date}",
+    "note": "Notiz:",
+    "id": "ID:",
+    "auditId": "Zugehörige Audit-ID:",
+    "noAuditId": "(keine)",
+    "whoActed": "Wer gehandelt hat:",
+    "whoAffected": "Wer / was betroffen war:",
+    "noteLabel": "Notiz beim Erledigen (optional)",
+    "notePlaceholder": "Was unternommen wurde",
+    "noAudit": "Zu dieser Warnung gibt es kein zugehöriges Audit-Log.",
+    "auditMissing": "Das zugehörige Audit-Log wurde im Zeitfenster der letzten Einträge nicht gefunden."
+  },
+  "audit": {
+    "title": "Zugehöriges Audit",
+    "traceId": "Trace-ID:",
+    "action": "Aktion:",
+    "actor": "Auslöser:",
+    "role": "Rolle:",
+    "resource": "Ressource:",
+    "result": "Ergebnis:",
+    "success": "ERFOLG",
+    "fail": "FEHLER",
+    "severity": "Schweregrad:",
+    "time": "Zeit:",
+    "before": "Vorher",
+    "after": "Nachher",
+    "metadata": "Metadaten",
+    "notStored": "(keine – Altdatensatz oder Feld nicht gespeichert)"
+  }
+}

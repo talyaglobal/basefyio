@@ -64,6 +64,7 @@ describe('ProjectTrashNoticeService (#262)', () => {
     expect(email.sendProjectPurgeWarning).toHaveBeenCalledWith('owner@example.com', 'Shop <db>', 5, { userId: expect.any(String) });
     const row = prisma.notification.createMany.mock.calls[0][0].data[0];
     expect(row.href).toBe('/dashboard/projects?view=trash');
+    expect(row).toMatchObject({ kind: 'PROJECT_PURGE_WARNING', params: { name: 'Shop <db>', hours: 5 } });
     expect(row.dedupeKey).toBe(purgeWarningKey('p1', project(19).deletedAt));
     const where = prisma.teamMember.findMany.mock.calls[0][0].where;
     expect(where.OR).toEqual([{ role: 'OWNER' }, { userId: 'u-creator' }]);

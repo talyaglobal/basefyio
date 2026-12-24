@@ -1,0 +1,11 @@
+{
+  "title": "Technical docs",
+  "description": "How basefyio is built and run: hosts and URLs, backend, frontend, data stores, deploy flow, environment, observability, runbooks. Updated with every shipped change.",
+  "loadFailed": "Could not load the technical docs",
+  "pageFailed": "Could not load the page",
+  "empty": "No pages yet. Run the techdocs sync to publish them.",
+  "search": "Search pages",
+  "noMatch": "Nothing matches.",
+  "updated": "Updated {date} ({ago})",
+  "fromCommit": "from commit {commit}"
+}

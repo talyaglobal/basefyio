@@ -1,0 +1,25 @@
+{
+  "title": "Lansman fiyatlandırması",
+  "description": "Bitiş tarihi ileride olduğu sürece web sitesinin fiyat sayfası lansman fiyatlarını, yanlarında normal fiyatla gösterir. Sonrasında kartlar normal fiyatları gösterir. Pro planın fiyatının kendisi (Stripe’ın tahsil ettiği) burada değil, planda düzenlenir.",
+  "chargedPrices": "Tahsil edilen Enterprise ve Pro plan fiyatları “Fiyat planları” sekmesinde ayarlanır; lansman bitince orada normal fiyatlara güncelleyin.",
+  "loadFailedTitle": "Yüklenemedi.",
+  "loadFailed": "Lansman fiyatlandırması yüklenemedi.",
+  "nowWithEnd": "Şu an: {state, select, launch {lansman fiyatları gösteriliyor} other {normal fiyatlar gösteriliyor}} (bitiş {end} UTC).",
+  "nowWithoutEnd": "Şu an: {state, select, launch {lansman fiyatları gösteriliyor} other {normal fiyatlar gösteriliyor}} (bitiş tarihi yok).",
+  "endDate": "Bitiş tarihi (UTC)",
+  "noEndDate": "Bitiş tarihi yok",
+  "price": {
+    "proRegularUsd": "Pro normal fiyatı (USD/ay)",
+    "enterpriseLaunchFromUsd": "Enterprise lansman başlangıç fiyatı (USD/ay)",
+    "enterpriseRegularFromUsd": "Enterprise normal başlangıç fiyatı (USD/ay)"
+  },
+  "endMissing": "Bir tarih ve saat (UTC) girin veya “Bitiş tarihi yok” kutusunu işaretleyin.",
+  "endInFuture": "Bitiş tarihi gelecekte olmalı.",
+  "priceRange": "1 ile {max} arasında tam bir USD tutarı girin.",
+  "notSavedTitle": "Kaydedilmedi.",
+  "saveFailed": "Lansman fiyatlandırması kaydedilemedi.",
+  "savedTitle": "Kaydedildi.",
+  "saved": "Web sitesi değişikliği yaklaşık iki dakika içinde gösterir.",
+  "saving": "Kaydediliyor...",
+  "save": "Lansman fiyatlandırmasını kaydet"
+}

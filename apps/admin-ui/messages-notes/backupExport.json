@@ -1,0 +1,18 @@
+{
+  "export.title": "What the exported archive holds.",
+  "export.start": "Button.",
+  "export.hint": "Download ZIP and Cloud Backups & Restore are names on this page: write them as in status.download and backups.title.",
+  "export.projectFallback": "Name of a project that could not be read; {id} is the start of its id.",
+  "queue.open": "Button: opens the window Export Status.",
+  "status.projects": "Heading above the projects whose export is queued.",
+  "status.state": "State of a background job. {name} is the server's own word for a state that is not listed.",
+  "status.failed": "{reason} comes from the server.",
+  "status.missing": "storage/not-exported.json is a file name.",
+  "backups.auto": "Small badge: made automatically.",
+  "backups.offsite": "Small badge: a copy is kept in another place.",
+  "backups.daily": "Line under a file name. {size} is a file size, {time} a date and time; taken means when the backup was made.",
+  "backups.manual": "Line under a file name. {size} is a file size, {time} a date and time; taken means when the backup was made.",
+  "backups.stored": "Tooltip: when the file was stored.",
+  "restore.doneHere": "The restore went into the project that is open.",
+  "restore.team": "Label of a picker."
+}

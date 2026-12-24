@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "{name}をごみ箱に移動",
+    "description": "{hours, plural, other {プロジェクトはすぐに停止し、#時間ごみ箱に残ります。それまではチームのオーナーが「プロジェクト → ごみ箱」から復元できます。その後は、すべてのデータとともに完全に削除されます。}}",
+    "warning": "{hours, plural, other {ごみ箱で#時間が経過すると、{name}のデータベース、ファイル、ユーザー、設定は復元できなくなります。}}",
+    "branches": "{count, plural, other {#件のプレビューブランチも一緒にごみ箱に移動されます：}}",
+    "branchesNote": "後でプロジェクトを復元しても、ブランチは戻りません。各ブランチは個別に復元します。",
+    "why": "削除する理由は何ですか？（任意）",
+    "details": "その他お伝えいただけること",
+    "detailsPlaceholder": "その他お伝えいただけることがあれば入力してください（任意）",
+    "typeName": "確認のため<strong>{name}</strong>と入力してください。",
+    "namePlaceholder": "プロジェクト名",
+    "cancel": "キャンセル",
+    "confirm": "ごみ箱に移動",
+    "moving": "移動中…",
+    "moved": "「{name}」をごみ箱に移動しました",
+    "failed": "プロジェクトをごみ箱に移動できませんでした"
+  },
+  "reasons": {
+    "performance": "パフォーマンスや信頼性が不十分だった。",
+    "trust": "会社や今後の方向性への信頼を失った。",
+    "exploring": "試していただけ、または趣味・学生のプロジェクトだった。",
+    "cancelled": "プロジェクトが中止または保留になった。",
+    "support": "カスタマーサポートに満足できなかった。",
+    "pricing_unpredictable": "料金が予測しづらく、予算が立てにくい。",
+    "too_expensive": "料金が高すぎる",
+    "missing_feature": "basefyioに必要な機能がない。",
+    "company_closed": "会社が廃業した、または買収された。",
+    "difficult": "使い方や開発が難しかった。",
+    "none": "上記のいずれでもない"
+  }
+}

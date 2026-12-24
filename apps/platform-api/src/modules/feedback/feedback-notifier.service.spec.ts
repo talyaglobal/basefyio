@@ -26,6 +26,20 @@ describe('FeedbackNotifierService', () => {
     expect(w.email.sendFeedbackUpdate).not.toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(2_000);
     expect(w.email.sendFeedbackUpdate).toHaveBeenCalledTimes(1);
+    expect(w.realtime.publish.mock.calls[0][0].payload).toEqual({
+      title: 'Button',
+      summary: 'Ada commented. Status changed from open to done.',
+      change: { autoClosed: false, commented: true, from: 'OPEN', to: 'DONE', edited: false },
+      actorName: 'Ada',
+    });
+  });
+
+  it('writes the mail in the saved language of the reporter', async () => {
+    const w = world();
+    w.prisma.user.findUnique.mockResolvedValue({ email: 'r@example.com', locale: 'tr' });
+    w.service.notify(item(), 'admin', { actorName: 'Ada', comments: ['Fixed'] });
+    await jest.advanceTimersByTimeAsync(21_000);
+    expect(w.email.sendFeedbackUpdate.mock.calls[0][2]).toEqual({ userLocale: 'tr' });
   });
 
   it('sends the notices it still holds when the process stops, each once', async () => {

@@ -43,22 +43,22 @@
         "text": "Cada tabela pode ser lida e gravada via REST assim que você a cria. Nada para compilar nem fazer deploy."
       },
       "auth": {
-        "label": "Auth",
+        "label": "Autenticação",
         "alt": "A página de provedores de login do projeto de exemplo todo-app, com Google, Microsoft, Apple, GitHub e GitLab.",
         "title": "Login já incluído",
         "text": "Usuários, sessões e provedores sociais vêm em todos os projetos. Ative um provedor e seu app já pode usá-lo."
       },
       "storage": {
-        "label": "Storage",
+        "label": "Armazenamento",
         "alt": "Um bucket de armazenamento do projeto de exemplo todo-app com três arquivos enviados.",
         "title": "Arquivos ao lado dos seus dados",
         "text": "Guarde os uploads em buckets, privados ou públicos, e compartilhe um arquivo por link quando precisar."
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "Tempo real",
         "alt": "A página de tempo real do projeto de exemplo todo-app, com a tabela todos ativada e a visualização de eventos ao vivo.",
         "title": "Mudanças no momento em que acontecem",
-        "text": "Ative o Realtime em uma tabela e seu app recebe cada insert, update e delete, com a segurança em nível de linha aplicada."
+        "text": "Ative o tempo real em uma tabela e seu app recebe cada insert, update e delete, com a segurança em nível de linha aplicada."
       },
       "backup": {
         "label": "Backups",
@@ -67,10 +67,10 @@
         "text": "Os backups noturnos são copiados para fora do servidor, e você pode exportar seu banco de dados, usuários e arquivos quando quiser."
       },
       "advisors": {
-        "label": "Advisors",
-        "alt": "A página Advisors do projeto de exemplo todo-app, com um alerta de segurança e a correção sugerida.",
+        "label": "Recomendações",
+        "alt": "A página Recomendações do projeto de exemplo todo-app, com um alerta de segurança e a correção sugerida.",
         "title": "Verificações antes que os problemas comecem",
-        "text": "O Advisors analisa seu schema em busca de problemas de segurança e desempenho e entrega o SQL para corrigir cada um."
+        "text": "As Recomendações analisam seu schema em busca de problemas de segurança e desempenho e entregam o SQL para corrigir cada um."
       }
     }
   },
@@ -78,10 +78,10 @@
     "menu": {
       "data": "Dados",
       "sqlEditor": "Editor SQL",
-      "auth": "Auth",
-      "storage": "Storage",
-      "realtime": "Realtime",
-      "flows": "Flows",
+      "auth": "Autenticação",
+      "storage": "Armazenamento",
+      "realtime": "Tempo real",
+      "flows": "Fluxos",
       "backupExport": "Backup e exportação"
     },
     "sampleProject": "Projeto de exemplo",
@@ -141,22 +141,22 @@
         "worthKnowing": "No máximo 1.000 linhas por requisição. Somente JSON. Ainda sem descrição OpenAPI."
       },
       "auth": {
-        "name": "Auth",
+        "name": "Autenticação",
         "does": "E-mail e senha, link mágico, login anônimo, 8 provedores OAuth, passkeys, TOTP como segundo fator.",
         "worthKnowing": "Cada provedor OAuth e as passkeys são ativados por projeto."
       },
       "functions": {
-        "name": "Functions",
+        "name": "Funções",
         "does": "Seu próprio TypeScript no servidor: webhooks, tarefas agendadas, triggers e chamadas que precisam de uma chave secreta.",
         "worthKnowing": "Liberação gradual, projeto por projeto. Incluído em todos os planos, até os limites de cada um."
       },
       "storage": {
-        "name": "Storage",
+        "name": "Armazenamento",
         "does": "Buckets públicos e privados, URLs assinadas, transformações de imagem, uploads retomáveis.",
         "worthKnowing": "URLs de download assinadas duram de 60 s a 7 dias."
       },
       "realtime": {
-        "name": "Realtime",
+        "name": "Tempo real",
         "does": "Mudanças no banco de dados, broadcast e presença via server-sent events.",
         "worthKnowing": "A presença lista até 1.000 membros; 4 filtros por inscrição."
       },
@@ -171,7 +171,7 @@
         "worthKnowing": "Você traz a chave do provedor."
       },
       "flows": {
-        "name": "Flows",
+        "name": "Fluxos",
         "does": "Execuções agendadas e acionadas por webhook.",
         "worthKnowing": "Ações disponíveis hoje: log, requisição HTTP, SQL somente leitura."
       },

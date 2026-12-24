@@ -1,0 +1,198 @@
+{
+  "ago.days": [
+    "2f30450b6198",
+    "c2f9761b536a"
+  ],
+  "ago.hours": [
+    "3eedde74aa0d",
+    "072068a41e5e"
+  ],
+  "ago.minutes": [
+    "1bd3dd9791c8",
+    "c492da06bda9"
+  ],
+  "ago.now": [
+    "7ddb44d8a533",
+    "60bb92e984a4"
+  ],
+  "card.count": [
+    "1eb9964e9518",
+    "fa9b9e264418"
+  ],
+  "card.noneHint": [
+    "b546ed01c132",
+    "0c993eef8fd8"
+  ],
+  "card.noneTitle": [
+    "5692d9827c09",
+    "46f4701672c9"
+  ],
+  "card.subtitle": [
+    "fd0ab3f7a270",
+    "c65f07091e08"
+  ],
+  "card.title": [
+    "28da8c1f9ede",
+    "c07c456b2431"
+  ],
+  "items.deactivated.body": [
+    "51ef66f698e9",
+    "ee51ef424554"
+  ],
+  "items.deactivated.title": [
+    "0ce24db7a9ab",
+    "f7630b37e8d2"
+  ],
+  "items.github.action": [
+    "090512d93fcc",
+    "a1d4a449291b"
+  ],
+  "items.github.body": [
+    "9b4476732c1c",
+    "9665b3c0da98"
+  ],
+  "items.github.title": [
+    "4027e5b24418",
+    "8e26bfd584a7"
+  ],
+  "items.noImport.action": [
+    "7a2e619fe428",
+    "e6a8601491bd"
+  ],
+  "items.noImport.body": [
+    "a521dec79814",
+    "cb8c58ef8d45"
+  ],
+  "items.noImport.title": [
+    "13a14ca0856d",
+    "86eaaac5dbb1"
+  ],
+  "items.tableFailed.action": [
+    "7106b896e2e8",
+    "9681d469f305"
+  ],
+  "items.tableFailed.body": [
+    "d29fb9e8bd57",
+    "083cd93283a8"
+  ],
+  "items.tableFailed.title": [
+    "2eb3dea38141",
+    "723b82d26d85"
+  ],
+  "items.usersSkipped.action": [
+    "b980baa837e5",
+    "af67f8ff4ad2"
+  ],
+  "items.usersSkipped.body": [
+    "1fc80583502c",
+    "52f97adb7d7f"
+  ],
+  "items.usersSkipped.title": [
+    "dad0eefb7d48",
+    "e4536ced3ce3"
+  ],
+  "items.vercel.action": [
+    "090512d93fcc",
+    "a1d4a449291b"
+  ],
+  "items.vercel.body": [
+    "4a63a7807e00",
+    "ed599ff81408"
+  ],
+  "items.vercel.title": [
+    "d2e643754c12",
+    "227c11234ed7"
+  ],
+  "items.warning.action": [
+    "ccab918cba38",
+    "e5ffff3115a8"
+  ],
+  "items.warning.other": [
+    "f6b44b458824",
+    "8d69e3bf6d9f"
+  ],
+  "items.warning.performance": [
+    "10e85148509a",
+    "9dd3a364436d"
+  ],
+  "items.warning.security": [
+    "d13695c4fb43",
+    "cf3c7387a635"
+  ],
+  "marker.AUTH.label": [
+    "1468c2f4df4f",
+    "d6b0aed7d446"
+  ],
+  "marker.AUTH.title": [
+    "3d9b5579c864",
+    "dc7b11008d18"
+  ],
+  "marker.DATABASE.label": [
+    "95bdb22d536b",
+    "7c31c89d5b6c"
+  ],
+  "marker.DATABASE.title": [
+    "808f21bfab36",
+    "67539a5efdc3"
+  ],
+  "marker.INTEGRATIONS.label": [
+    "3b49dad195dc",
+    "611d8d9aefc4"
+  ],
+  "marker.INTEGRATIONS.title": [
+    "8c28ff691594",
+    "cf035aee109d"
+  ],
+  "marker.PERFORMANCE.label": [
+    "015185105fe3",
+    "d1fe5759a5d2"
+  ],
+  "marker.PERFORMANCE.title": [
+    "3952a10f7fbd",
+    "91817d6e55b3"
+  ],
+  "marker.SECURITY.label": [
+    "c26dff099d3e",
+    "9922af6206ea"
+  ],
+  "marker.SECURITY.title": [
+    "e494df504689",
+    "a300c65f7bbd"
+  ],
+  "tiles.checkFailed": [
+    "9411f8b80382",
+    "f173549d7aae"
+  ],
+  "tiles.integrations": [
+    "090512d93fcc",
+    "a1d4a449291b"
+  ],
+  "tiles.lastBackup": [
+    "8462b632f3ab",
+    "d1b6393a9d24"
+  ],
+  "tiles.lastImport": [
+    "d3e33f4df043",
+    "8b2c9f07c029"
+  ],
+  "tiles.noBackup": [
+    "73db33085e5e",
+    "ce7abeee02c3"
+  ],
+  "tiles.noneLinked": [
+    "92a3b82ba3f5",
+    "03ceba99566e"
+  ],
+  "tiles.snapshot": [
+    "43820ac7556a",
+    "43139a33112f"
+  ],
+  "tiles.snapshotImport": [
+    "8f3f02242f48",
+    "64ffd444afed"
+  ],
+  "tiles.snapshotValue": [
+    "693aad58d47e",
+    "2a89789acdaa"
+  ]
+}

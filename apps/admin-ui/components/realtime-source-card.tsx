@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Database } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import type { RealtimeDatabaseStatus } from '@/lib/realtime-types';
 import { Button } from '@/components/ui/button';
@@ -17,6 +19,8 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
   const [tables, setTables] = useState<string[]>([]);
   const [bound, setBound] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const t = useTranslations('realtime.source');
+  const tErrors = useTranslations('errors');
 
   const load = useCallback(async () => {
     try {
@@ -46,10 +50,10 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
     setBusy(true);
     try {
       await api.projects.setRealtimeSource(projectId, source);
-      toast.success(source === 'database_log' ? 'Events now come from the database log' : 'Events now come from the API');
+      toast.success(source === 'database_log' ? t('nowLog') : t('nowApi'));
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not change the source');
+      toast.error(errorText(err, tErrors, { fallback: t('changeFailed') }));
     } finally {
       setBusy(false);
     }
@@ -59,10 +63,9 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
     if (
       enabled &&
       !(await confirmDialog({
-        title: `Keep previous values for ${entity}?`,
-        description:
-          'UPDATE and DELETE events will carry the whole old row. This sets REPLICA IDENTITY FULL on the table, so Postgres writes the full old row to its log for every update and delete: more log volume, disk and I/O. A DELETE on a table with row level security still reaches only subscribers who could read the row.',
-        confirmText: 'Turn on',
+        title: t('previousTitle', { name: entity }),
+        description: t('previousDescription'),
+        confirmText: t('turnOn'),
       }))
     )
       return;
@@ -71,7 +74,7 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
       await api.projects.setRealtimePreviousValues(projectId, { entity, enabled });
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not change previous values');
+      toast.error(errorText(err, tErrors, { fallback: t('previousFailed') }));
     } finally {
       setBusy(false);
     }
@@ -85,19 +88,19 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
       <div className="flex items-center gap-2">
         <Database className="h-5 w-5 text-primary" />
         <h2 id="realtime-source-title" className="text-lg font-semibold">
-          Event source
+          {t('title')}
         </h2>
       </div>
       <p className="text-sm text-muted-foreground">
-        With the database log, changes made by any SQL client are delivered too, not only writes through the API.
-        Delivery is best effort: if the stream restarts or falls behind, subscribers receive a <code>stream_gap</code>{' '}
-        warning and should reload what they show. After a reconnect an event can arrive more than once, so handle
-        events idempotently.
+        {t.rich('intro', { code: (chunks) => <code>{chunks}</code> })}
       </p>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span>
-          Current source: <strong>{db.source === 'database_log' ? 'database log' : 'API'}</strong>
-          {db.stream ? ` (stream ${db.stream.state})` : ''}
+          {t.rich(db.stream ? 'currentStream' : 'current', {
+            source: db.source,
+            state: db.stream?.state ?? '',
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </span>
         <Button
           type="button"
@@ -106,23 +109,26 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
           disabled={busy}
           onClick={() => switchTo(onLog ? 'api' : 'database_log')}
         >
-          {onLog ? 'Use the API' : 'Use the database log'}
+          {onLog ? t('useApi') : t('useLog')}
         </Button>
       </div>
       {db.lastGap && (
         <p className="text-xs text-muted-foreground">
-          Last announced gap: {new Date(db.lastGap.at).toLocaleString()} ({db.lastGap.reason})
+          {t('lastGap', { time: new Date(db.lastGap.at).toLocaleString(), reason: db.lastGap.reason })}
         </p>
       )}
       {db.limits && (
         <p className="text-xs text-muted-foreground">
-          Up to {db.limits.eventsPerSecond} events per second per project (burst {db.limits.burst}), and{' '}
-          {db.limits.changesPerTransactionPerTable} changes per table in one transaction.
+          {t('rate', {
+            events: String(db.limits.eventsPerSecond),
+            burst: String(db.limits.burst),
+            changes: String(db.limits.changesPerTransactionPerTable),
+          })}
         </p>
       )}
       {names.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Previous values</h3>
+          <h3 className="text-sm font-medium">{t('previous')}</h3>
           <ul className="divide-y rounded-md border text-sm">
             {names.map((n) => (
               <li key={n.entity} className="flex items-center justify-between px-3 py-2">
@@ -134,7 +140,7 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
                     disabled={busy}
                     onChange={(e) => togglePrevious(n.entity, e.target.checked)}
                   />
-                  Keep old row
+                  {t('keepOld')}
                 </label>
               </li>
             ))}

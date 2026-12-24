@@ -1,0 +1,106 @@
+{
+  "notFound": "Project not found.",
+  "name": {
+    "label": "Project name",
+    "rename": "Rename",
+    "required": "Name is required",
+    "tooLong": "{max, plural, one {Name is too long (max # character)} other {Name is too long (max # characters)}}",
+    "renamed": "Project renamed",
+    "renameFailed": "Failed to rename project"
+  },
+  "created": "Created {date}",
+  "previewBranch": {
+    "of": "Preview branch of {parent}",
+    "ofAnother": "Preview branch of another project",
+    "hint": "Preview branch \"{branch}\" — open the parent project"
+  },
+  "actions": {
+    "changeStatus": "Change project status",
+    "sync": "Sync Changes",
+    "syncHint": "Fetch only what the source has gained since the last import",
+    "menuLabel": "More project actions",
+    "menuTitle": "More actions",
+    "moveToTeam": "Move to Team",
+    "reimportZip": "Re-import from ZIP",
+    "reimportSupabase": "Re-import Supabase",
+    "activate": "Activate",
+    "deactivate": "Deactivate"
+  },
+  "cards": {
+    "database": "Database",
+    "authRealm": "Auth Realm",
+    "anonKey": "Anon Key",
+    "loading": "Loading...",
+    "commits": "Recent Commits",
+    "deployments": "Recent Deployments",
+    "noCommitMessage": "No commit message",
+    "justNow": "just now"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "Copy database name",
+      "done": "Database name copied"
+    },
+    "host": {
+      "button": "Copy host",
+      "done": "Host copied"
+    },
+    "authRealm": {
+      "button": "Copy auth realm",
+      "done": "Auth realm copied"
+    },
+    "anonKey": {
+      "button": "Copy anon key",
+      "done": "Anon key copied"
+    },
+    "failed": "Could not copy to clipboard"
+  },
+  "status": {
+    "title": "Change project status",
+    "description": "{status, select, ACTIVE {“{name}” is active. Choose what it should be.} PAUSED {“{name}” is deactivated. Choose what it should be.} DELETED {“{name}” is deleted. Choose what it should be.} PROVISIONING {“{name}” is provisioning. Choose what it should be.} FAILED {“{name}” is setup failed. Choose what it should be.} other {Choose what “{name}” should be.}}",
+    "current": "current",
+    "options": {
+      "ACTIVE": {
+        "label": "Active",
+        "hint": "Serving requests. Activating a deactivated project restores it exactly as it was."
+      },
+      "PAUSED": {
+        "label": "Deactivated",
+        "hint": "Its API, sign-in, storage and realtime answer 423 until a team member activates it again; requests do not activate it. Nothing is deleted, ever."
+      },
+      "DELETE": {
+        "label": "Delete",
+        "hint": "Move the project to the trash. You will be asked to type its name first."
+      }
+    },
+    "cancel": "Cancel",
+    "apply": "Apply",
+    "applying": "Applying…",
+    "continueToDelete": "Continue to delete",
+    "activated": "Project is active again",
+    "deactivated": "Project deactivated. Its API answers 423 until a team member activates it.",
+    "failed": "Failed to change the project status"
+  },
+  "moveToTeam": {
+    "title": "Move Project to Team",
+    "description": "Select a team to move <strong>\"{name}\"</strong> to. The project will be removed from the current team and its folder assignment will be cleared.",
+    "cancel": "Cancel",
+    "confirm": "Move Project",
+    "moving": "Moving…",
+    "moved": "\"{name}\" moved to \"{team}\"",
+    "failed": "Failed to move project"
+  },
+  "resources": {
+    "title": "Resources",
+    "titleOnPlan": "Resources · {plan} plan",
+    "unavailable": "Resource details are not available right now.",
+    "loading": "Loading...",
+    "connection": "Connection",
+    "shared": "Shared.",
+    "inProject": "{size} in this project",
+    "ofLimit": "{used} of {limit} across the organization",
+    "ofUnlimited": "{used} of Unlimited across the organization",
+    "measured": "Measured {date}.",
+    "uncapped": "Your plan has no database or file storage cap."
+  }
+}

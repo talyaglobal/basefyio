@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Über basefyio",
-    "description": "basefyio: Open-Source-Backend-Plattform von Talya Smart mit eigener SQL-Datenbank, Auth, Speicher und REST-API je Projekt. Für wen sie ist, plus Kontakt."
+    "description": "basefyio: Open-Source-Backend-Plattform von Talya Smart mit eigener SQL-Datenbank, Anmeldung, Speicher und REST-API je Projekt. Für wen sie ist, plus Kontakt."
   },
   "page": {
     "breadcrumbHome": "Start",
@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "Was es ist",
-    "body": "basefyio ist eine mandantenfähige Plattform: Eine Installation verwaltet viele Projekte, jedes von den anderen isoliert. Neben Datenbank, Auth, Speicher und REST-API gehören dazu Echtzeit-Änderungsereignisse, Automatisierungs-Flows, KI-Suche (Embeddings und RAG-Abfragen), ein App Builder, der eine Tabellenkalkulation in Tabellen verwandelt, ein Dashboard mit SQL-Editor, ein JavaScript/TypeScript-SDK und ein Kommandozeilenwerkzeug. Das Produkt ist allgemein verfügbar."
+    "body": "basefyio ist eine mandantenfähige Plattform: Eine Installation verwaltet viele Projekte, jedes von den anderen isoliert. Neben Datenbank, Anmeldung, Speicher und REST-API gehören dazu Echtzeit-Änderungsereignisse, Automatisierungsabläufe, KI-Suche (Embeddings und RAG-Abfragen), ein App Builder, der eine Tabellenkalkulation in Tabellen verwandelt, ein Dashboard mit SQL-Editor, ein JavaScript/TypeScript-SDK und ein Kommandozeilenwerkzeug. Das Produkt ist allgemein verfügbar."
   },
   "audience": {
     "title": "Für wen es ist",

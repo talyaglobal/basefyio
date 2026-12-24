@@ -1,15 +1,17 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { browserStores, stripStoredQueryResults } from '@/lib/query-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/i18n/error-text';
 import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
 import { api } from '@/lib/api';
 import { rowsForJson } from '@/lib/result-json';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { countOf } from '@/lib/utils';
 import { separateRunSummary, separateRunToast, skippedStatements, statementOutcome } from '@/lib/sql-separate-run';
 import type { SqlResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -48,13 +50,14 @@ interface SqlTab {
 }
 
 function renderResultTable(
+  executed: string,
   fields?: { name: string; dataTypeId: number }[],
   rows?: Record<string, unknown>[],
 ) {
   if (!fields?.length) {
     return (
       <div className="rounded-md border bg-muted/30 p-4 text-sm text-muted-foreground">
-        Query executed successfully.
+        {executed}
       </div>
     );
   }
@@ -126,6 +129,10 @@ function createTab(index: number): SqlTab {
 }
 
 export function SqlEditor({ projectId }: SqlEditorProps) {
+  const t = useTranslations('sqlWorkbench.sql');
+  const tc = useTranslations('sqlWorkbench.common');
+  const tSeparate = useTranslations('sqlWorkbench.sql.separate');
+  const tErrors = useTranslations('errors');
   const runKey = useRunShortcutLabel();
   const storageKey = `basefyio_sql_editor_tabs_${projectId}`;
   const [tabs, setTabs] = useState<SqlTab[]>([createTab(1)]);
@@ -138,7 +145,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   const [panel, setPanel] = useState<null | 'history' | 'saved'>(null);
   const [history, setHistory] = useState<SqlHistoryEntry[] | null>(null);
   const [saved, setSaved] = useState<SqlSavedQuery[] | null>(null);
-  const [panelError, setPanelError] = useState<string | null>(null);
+  const [panelError, setPanelError] = useState<{ failure: unknown; kind: 'history' | 'saved' } | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -199,7 +206,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
 
   function buildMarkdownTable(sqlResult: SqlResult): string {
     if (!sqlResult.fields?.length) {
-      return 'Query executed successfully.';
+      return tc('executed');
     }
     const headers = sqlResult.fields.map((f) => f.name);
     const head = `| ${headers.join(' | ')} |`;
@@ -231,7 +238,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     if (!file) return;
     const check = checkSqlFile(file);
     if (!check.ok) {
-      toast.error(check.message);
+      toast.error(check.problem === 'tooBig' ? t('file.tooBig', { name: check.name, size: check.size }) : t('file.notSql', { name: check.name }));
       return;
     }
     try {
@@ -239,9 +246,9 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       const next = { ...createTab(tabs.length + 1), title: check.title, query: text };
       setTabs((prev) => [...prev, next]);
       setActiveTabId(next.id);
-      toast.success(`Opened ${file.name} in a new tab. Review it, then run it.`);
+      toast.success(t('opened', { name: file.name }));
     } catch {
-      toast.error(`Could not read ${file.name}.`);
+      toast.error(t('readFailed', { name: file.name }));
     }
   }
 
@@ -250,9 +257,9 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     const q = tab?.query.trim() ?? '';
     if (tab && (tab.result || (q !== '' && q !== DEFAULT_QUERY))) {
       const ok = await confirmDialog({
-        title: 'Close tab',
-        description: `Close "${tab.title}"? Its query and result will be lost.`,
-        confirmText: 'Close tab',
+        title: tc('closeTabTitle'),
+        description: tc('closeTabDescription', { title: tab.title }),
+        confirmText: tc('closeTabConfirm'),
         destructive: true,
       });
       if (!ok) return;
@@ -328,7 +335,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           ? { separateStatements: true, runId }
           : { page, limit: 100, countTotal: page === 1, runId },
       );
-      const separateNote = data.mode === 'separate' ? separateRunToast(data) : null;
+      const separateNote = data.mode === 'separate' ? separateRunToast(data, tSeparate) : null;
       if (separateNote) toast.warning(separateNote);
       // Only page 1 counts rows; later pages carry the count forward.
       if (page > 1 && data.total == null && result?.total != null) {
@@ -338,16 +345,20 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       updateActiveTab((t) => ({ ...t, result: data, executedQuery: q }));
     } catch (err: any) {
       if (isCancelledRunError(err)) {
-        updateActiveTab((t) => ({ ...t, error: 'Query cancelled. Nothing it was doing was kept.' }));
-        toast.message('Query cancelled');
+        const note = t('cancelledError');
+        updateActiveTab((tab) => ({ ...tab, error: note }));
+        toast.message(t('cancelled'));
         return;
       }
       // Postgres says where it stopped; show the line and column with the message.
       const d = (err.details ?? {}) as { line?: number; column?: number; hint?: string; detail?: string };
-      const where = d.line ? `Line ${d.line}, column ${d.column ?? 1}: ` : '';
-      const extra = [d.detail, d.hint ? `Hint: ${d.hint}` : ''].filter(Boolean).join('\n');
-      updateActiveTab((t) => ({ ...t, error: `${where}${err.message}${extra ? `\n${extra}` : ''}` }));
-      toast.error(err.message);
+      const text = errorText(err, tErrors);
+      const message = d.line
+        ? t('errorAt', { line: String(d.line), column: String(d.column ?? 1), message: text })
+        : text;
+      const extra = [d.detail, d.hint ? t('errorHint', { hint: d.hint }) : ''].filter(Boolean).join('\n');
+      updateActiveTab((tab) => ({ ...tab, error: `${message}${extra ? `\n${extra}` : ''}` }));
+      toast.error(text);
     } finally {
       runs.end(tabId);
       if (panel === 'history') void loadHistory();
@@ -361,9 +372,9 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     if (!runId) return;
     try {
       const r = await api.sql.cancel(projectId, runId);
-      if (!r.cancelled) toast.message('The query had already finished.');
-    } catch (err: any) {
-      toast.error(err.message || 'Could not cancel the query');
+      if (!r.cancelled) toast.message(t('alreadyFinished'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('cancelFailed') }));
       runs.cancelFailed(tabId);
     }
   }
@@ -378,8 +389,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     setPanelError(null);
     try {
       setHistory(collapseHistory(await api.sql.history(projectId)));
-    } catch (err: any) {
-      setPanelError(err.message || 'Could not load the history');
+    } catch (err) {
+      setPanelError({ failure: err, kind: 'history' });
     }
   }
 
@@ -387,8 +398,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     setPanelError(null);
     try {
       setSaved(await api.sql.listSaved(projectId));
-    } catch (err: any) {
-      setPanelError(err.message || 'Could not load saved queries');
+    } catch (err) {
+      setPanelError({ failure: err, kind: 'saved' });
     }
   }
 
@@ -420,7 +431,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     if (!activeTab) return;
     const name = saveName.trim();
     if (!name) {
-      toast.error('Give the query a name.');
+      toast.error(t('nameRequired'));
       return;
     }
     setSaving(true);
@@ -431,10 +442,10 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           : await api.sql.createSaved(projectId, name, query);
       updateActiveTab((t) => ({ ...t, savedId: row.id, title: row.name }));
       setSaveOpen(false);
-      toast.success(activeTab.savedId && !asNew ? 'Saved query updated' : 'Query saved');
+      toast.success(activeTab.savedId && !asNew ? t('savedUpdated') : tc('querySaved'));
       void loadSaved();
-    } catch (err: any) {
-      toast.error(err.message || 'Could not save the query');
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -442,9 +453,9 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
 
   async function deleteSaved(row: SqlSavedQuery) {
     const ok = await confirmDialog({
-      title: 'Delete saved query',
-      description: `Delete "${row.name}" for everyone on the project? Open tabs keep their text.`,
-      confirmText: 'Delete',
+      title: tc('deleteSavedTitle'),
+      description: t('deleteSavedDescription', { name: row.name }),
+      confirmText: t('delete'),
       destructive: true,
     });
     if (!ok) return;
@@ -452,9 +463,9 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       await api.sql.deleteSaved(projectId, row.id);
       setTabs((prev) => prev.map((t) => (t.savedId === row.id ? { ...t, savedId: undefined } : t)));
       setSaved((prev) => (prev ?? []).filter((x) => x.id !== row.id));
-      toast.success('Saved query deleted');
-    } catch (err: any) {
-      toast.error(err.message || 'Could not delete the saved query');
+      toast.success(tc('savedDeleted'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     }
   }
 
@@ -470,20 +481,19 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
 
   function copyResultAsMarkdown() {
     if (!result) return;
-    navigator.clipboard.writeText(buildMarkdownTable(result));
-    toast.success('Result copied as Markdown');
+    void copyText(buildMarkdownTable(result), tc('resultCopiedMarkdown'));
   }
 
   function copyResultAsJson() {
     if (!result) return;
-    navigator.clipboard.writeText(JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2));
-    toast.success('Result copied as JSON');
+    const json = JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2);
+    void copyText(json, tc('resultCopiedJson'));
   }
 
   function downloadResultAsCsv() {
     if (!result) return;
     if (!result.fields?.length) {
-      toast.error('No tabular result to export');
+      toast.error(tc('nothingToExport'));
       return;
     }
     downloadCsv(
@@ -491,13 +501,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       result.fields.map((f) => f.name),
       (result.rows ?? []) as Record<string, unknown>[],
     );
-    toast.success('CSV downloaded');
+    toast.success(tc('csvDownloaded'));
   }
 
   function downloadResultAsExcel() {
     if (!result) return;
     if (!result.fields?.length) {
-      toast.error('No tabular result to export');
+      toast.error(tc('nothingToExport'));
       return;
     }
     const headers = result.fields.map((f) => f.name);
@@ -514,7 +524,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       workbook,
       `sql-result-${new Date().toISOString().replace(/[:.]/g, '-')}.xlsx`,
     );
-    toast.success('Excel downloaded');
+    toast.success(tc('excelDownloaded'));
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -531,7 +541,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-md border bg-muted/30 p-1" data-tour="project-sql-tabs">
         {tabs.map((tab) => (
           <div
@@ -569,7 +579,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                   startRenaming(tab);
                 }}
                 className="max-w-[140px] truncate text-left"
-                title="Double-click to rename"
+                title={tc('renameHint')}
               >
                 {tab.title}
               </button>
@@ -581,13 +591,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                 void closeTab(tab.id);
               }}
               className="-m-1 rounded p-2 hover:bg-muted"
-              aria-label={`Close ${tab.title}`}
+              aria-label={tc('closeTab', { title: tab.title })}
             >
               <X className="h-3 w-3" />
             </button>
           </div>
         ))}
-        <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab} data-tour="project-sql-new-tab" aria-label="New tab" title="New tab">
+        <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab} data-tour="project-sql-new-tab" aria-label={t('newTab')} title={t('newTab')}>
           <Plus className="h-3.5 w-3.5" />
         </Button>
         <Button
@@ -596,11 +606,11 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           size="sm"
           className="h-7 shrink-0 gap-1 px-2 text-xs"
           onClick={() => fileInputRef.current?.click()}
-          title="Load a .sql file (up to 2 MB) into a new tab. It is not run until you press Run."
+          title={t('openFileTitle')}
           data-testid="sql-open-file"
         >
           <FileUp className="h-3.5 w-3.5" />
-          Open .sql file
+          {t('openFile')}
         </Button>
         <input
           ref={fileInputRef}
@@ -622,41 +632,39 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             onChange={(e) => toggleSeparate(e.target.checked)}
             data-testid="sql-separate-statements"
           />
-          Run statements separately (continue past errors)
+          {t('separately')}
         </label>
         <span>
-          {separateStatements
-            ? 'Each statement commits on its own; a failing one is reported and the next still runs. GRANT, REVOKE and other statements the editor refuses are skipped and listed.'
-            : 'The script runs as one transaction: if any statement fails, none of it is kept.'}
+          {separateStatements ? t('separateHint') : t('transactionHint')}
         </span>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-1.5" data-testid="sql-toolbar">
         <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={formatQuery}
-          disabled={!query.trim()} title="Format the query (Shift+Alt+F)" data-testid="sql-format">
+          disabled={!query.trim()} title={t('formatTitle')} data-testid="sql-format">
           <AlignLeft className="h-3.5 w-3.5" />
-          Format
+          {t('format')}
         </Button>
         <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={openSaveDialog}
-          disabled={!query.trim()} title="Save this query for everyone on the project" data-testid="sql-save">
+          disabled={!query.trim()} title={t('saveTitle')} data-testid="sql-save">
           <Save className="h-3.5 w-3.5" />
-          Save
+          {tc('save')}
         </Button>
         <Button type="button" variant={panel === 'saved' ? 'secondary' : 'outline'} size="sm" className="h-7 gap-1 px-2 text-xs"
           onClick={() => togglePanel('saved')} aria-pressed={panel === 'saved'} data-testid="sql-saved-toggle">
           <Bookmark className="h-3.5 w-3.5" />
-          Saved queries
+          {tc('savedQueries')}
         </Button>
         <Button type="button" variant={panel === 'history' ? 'secondary' : 'outline'} size="sm" className="h-7 gap-1 px-2 text-xs"
           onClick={() => togglePanel('history')} aria-pressed={panel === 'history'} data-testid="sql-history-toggle">
           <History className="h-3.5 w-3.5" />
-          History
+          {t('history')}
         </Button>
         <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={askAi}
-          disabled={!query.trim()} title={error ? 'Ask the AI assistant why this query failed' : 'Ask the AI assistant to explain or improve this query'}
+          disabled={!query.trim()} title={error ? t('askErrorTitle') : t('askTitle')}
           data-testid="sql-ask-ai">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          {error ? 'Fix with AI' : 'Ask AI'}
+          {error ? t('fixWithAi') : t('askAi')}
         </Button>
       </div>
 
@@ -664,25 +672,25 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
         <div className="max-h-56 shrink-0 overflow-auto rounded-md border bg-muted/20 text-sm" data-testid={`sql-${panel}-panel`}>
           {panelError ? (
             <div role="alert" className="flex items-center justify-between gap-2 p-3 text-destructive">
-              <span>{panelError}</span>
-              <Button size="sm" variant="outline" onClick={() => void (panel === 'history' ? loadHistory() : loadSaved())}>Try again</Button>
+              <span>{errorText(panelError.failure, tErrors, { fallback: t(panelError.kind === 'history' ? 'historyFailed' : 'savedFailed') })}</span>
+              <Button size="sm" variant="outline" onClick={() => void (panel === 'history' ? loadHistory() : loadSaved())}>{t('tryAgain')}</Button>
             </div>
           ) : panel === 'history' ? (
             history === null ? (
               <div className="flex h-16 items-center justify-center"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
             ) : history.length === 0 ? (
-              <p className="p-3 text-muted-foreground">No queries run yet. Your last 50 runs on this project appear here.</p>
+              <p className="p-3 text-muted-foreground">{t('noHistory')}</p>
             ) : (
               <ul className="divide-y">
                 {history.map((h) => (
                   <li key={h.id}>
                     <button type="button" className="flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-muted"
-                      onClick={() => openInNewTab('History', h.query)} title="Open in a new tab">
-                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${h.error ? 'bg-destructive' : 'bg-success'}`} aria-label={h.error ? 'failed' : 'succeeded'} />
+                      onClick={() => openInNewTab(t('history'), h.query)} title={t('openInNewTab')}>
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${h.error ? 'bg-destructive' : 'bg-success'}`} aria-label={h.error ? t('failed') : t('succeeded')} />
                       <span className="min-w-0 flex-1 truncate font-mono text-xs">{queryPreview(h.query)}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {h.error ? 'failed' : h.rowCount != null ? countOf(h.rowCount, 'row') : 'ok'}
-                        {h.duration != null ? ` · ${h.duration}ms` : ''} · {new Date(h.createdAt).toLocaleString()}
+                        {h.error ? t('failed') : h.rowCount != null ? t('rows', { count: h.rowCount }) : t('ok')}
+                        {h.duration != null ? t('duration', { ms: String(h.duration) }) : ''} · {new Date(h.createdAt).toLocaleString()}
                       </span>
                     </button>
                   </li>
@@ -692,18 +700,18 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           ) : saved === null ? (
             <div className="flex h-16 items-center justify-center"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
           ) : saved.length === 0 ? (
-            <p className="p-3 text-muted-foreground">No saved queries yet. Press Save to keep a query for everyone on the project.</p>
+            <p className="p-3 text-muted-foreground">{t('noSaved')}</p>
           ) : (
             <ul className="divide-y">
               {saved.map((row) => (
                 <li key={row.id} className="flex items-center gap-2 px-3 py-1.5 hover:bg-muted">
                   <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                    onClick={() => openInNewTab(row.name, row.query, row.id)} title="Open in a new tab">
+                    onClick={() => openInNewTab(row.name, row.query, row.id)} title={t('openInNewTab')}>
                     <span className="shrink-0 font-medium">{row.name}</span>
                     <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{queryPreview(row.query)}</span>
                   </button>
                   <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0 text-muted-foreground hover:text-destructive"
-                    onClick={() => void deleteSaved(row)} aria-label={`Delete ${row.name}`}>
+                    onClick={() => void deleteSaved(row)} aria-label={t('deleteRow', { name: row.name })}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </li>
@@ -716,23 +724,23 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
         <DialogContent aria-describedby={undefined} className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{activeTab?.savedId ? 'Update saved query' : 'Save query'}</DialogTitle>
+            <DialogTitle>{activeTab?.savedId ? t('updateSaved') : tc('saveQuery')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-1.5">
-            <label htmlFor="sql-save-name" className="text-sm font-medium">Name</label>
+            <label htmlFor="sql-save-name" className="text-sm font-medium">{tc('name')}</label>
             <Input id="sql-save-name" value={saveName} maxLength={200} autoFocus
               onChange={(e) => setSaveName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void saveQuery(false); } }} />
-            <p className="text-xs text-muted-foreground">Saved queries are shared with everyone on this project.</p>
+            <p className="text-xs text-muted-foreground">{t('sharedNote')}</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSaveOpen(false)} disabled={saving}>Cancel</Button>
+            <Button variant="outline" onClick={() => setSaveOpen(false)} disabled={saving}>{tc('cancel')}</Button>
             {activeTab?.savedId && (
-              <Button variant="outline" onClick={() => void saveQuery(true)} disabled={saving}>Save as new</Button>
+              <Button variant="outline" onClick={() => void saveQuery(true)} disabled={saving}>{t('saveAsNew')}</Button>
             )}
             <Button onClick={() => void saveQuery(false)} disabled={saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {activeTab?.savedId ? 'Update' : 'Save'}
+              {activeTab?.savedId ? t('update') : tc('save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -749,7 +757,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           }
           onKeyDown={handleKeyDown}
           className="h-[38vh] min-h-[260px] w-full resize-y rounded-md border bg-muted/30 p-4 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          aria-label="SQL query"
+          aria-label={t('editorLabel')}
           placeholder="SELECT * FROM ..."
           data-tour="project-sql-editor"
           spellCheck={false}
@@ -764,13 +772,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             disabled={running || (!query && !result && !error)}
           >
             <Trash2 className="mr-2 h-4 w-4" />
-            Clear
+            {tc('clear')}
           </Button>
           {running && (
             <Button variant="outline" size="sm" onClick={() => void cancelRun()} disabled={cancelling}
-              title="Stop the running query (Esc)" data-testid="sql-cancel">
+              title={t('stopTitle')} data-testid="sql-cancel">
               {cancelling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Square className="mr-2 h-4 w-4" />}
-              {cancelling ? 'Cancelling…' : 'Cancel'}
+              {cancelling ? t('cancelling') : tc('cancel')}
             </Button>
           )}
           <Button onClick={() => execute()} disabled={running || !query.trim()} size="sm" data-tour="project-sql-run">
@@ -779,7 +787,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             ) : (
               <Play className="mr-2 h-4 w-4" />
             )}
-            Run ({runKey})
+            {tc('run', { key: runKey })}
           </Button>
         </div>
       </div>
@@ -791,12 +799,12 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             variant="ghost"
             size="icon"
             className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-            onClick={() => {
-              navigator.clipboard.writeText(error);
+            onClick={async () => {
+              if (!(await copyText(error))) return;
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}
-            title="Copy error"
+            title={tc('copyError')}
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
@@ -805,13 +813,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
 
       {result?.notices && result.notices.length > 0 && (
         <div className="rounded-md border border-border bg-muted/40 p-3 text-sm" data-testid="sql-notices">
-          <div className="mb-1 text-xs font-medium text-muted-foreground">Messages</div>
+          <div className="mb-1 text-xs font-medium text-muted-foreground">{t('messages')}</div>
           <ul className="space-y-0.5 font-mono text-xs">
             {result.notices.map((n, i) => (
               <li key={i} className="whitespace-pre-wrap">
                 <span className="text-muted-foreground">{n.severity}:</span> {n.message}
                 {n.detail ? ` — ${n.detail}` : ''}
-                {n.hint ? ` (hint: ${n.hint})` : ''}
+                {n.hint ? ` ${t('noticeHint', { hint: n.hint })}` : ''}
               </li>
             ))}
           </ul>
@@ -824,35 +832,46 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             <div className="flex flex-wrap items-center gap-4">
               <span>
                 {result.resultSets && (result.statements ?? result.resultSets).length > 1
-                  ? `${(result.statements ?? result.resultSets).length} statements${result.capped ? ' (first 1,000 rows of each result shown)' : ''}`
+                  ? t('statementCount', {
+                      count: (result.statements ?? result.resultSets).length,
+                      capped: result.capped ? 'yes' : 'no',
+                    })
                   : result.paginated && (result.total ?? null) !== null
-                    ? `${result.total}${result.totalIsApprox ? '+' : ''} total · page ${result.page ?? 1}`
-                    : `${countOf(result.rowCount ?? 0, 'row')}${result.paginated ? ` (page ${result.page ?? 1})` : ''}`}
+                    ? tc('totalPage', {
+                        total: String(result.total),
+                        approximate: result.totalIsApprox ? 'yes' : 'no',
+                        page: String(result.page ?? 1),
+                      })
+                    : t('rowsPage', {
+                        count: result.rowCount ?? 0,
+                        paginated: result.paginated ? 'yes' : 'no',
+                        page: String(result.page ?? 1),
+                      })}
               </span>
               <span>{result.duration}ms</span>
               {result.paginated && (
                 <div className="flex items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" disabled={running || (result.page ?? 1) <= 1} title="Runs the query again for the previous page" onClick={() => goToPage((result.page ?? 1) - 1)}>Prev</Button>
-                  <Button type="button" variant="outline" size="sm" disabled={running || ((result.rows?.length ?? 0) < (result.limit ?? 100))} title="Runs the query again for the next page" onClick={() => goToPage((result.page ?? 1) + 1)}>Next</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || (result.page ?? 1) <= 1} title={t('previousTitle')} onClick={() => goToPage((result.page ?? 1) - 1)}>{tc('prev')}</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || ((result.rows?.length ?? 0) < (result.limit ?? 100))} title={t('nextTitle')} onClick={() => goToPage((result.page ?? 1) + 1)}>{tc('next')}</Button>
                 </div>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={copyResultAsMarkdown}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy as Markdown
+                {tc('copyMarkdown')}
               </Button>
               <Button variant="outline" size="sm" onClick={copyResultAsJson}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
-                Copy as JSON
+                {tc('copyJson')}
               </Button>
               <Button variant="outline" size="sm" onClick={downloadResultAsCsv}>
                 <FileDown className="mr-1.5 h-3.5 w-3.5" />
-                Download CSV
+                {tc('downloadCsv')}
               </Button>
               <Button variant="outline" size="sm" onClick={downloadResultAsExcel}>
                 <FileDown className="mr-1.5 h-3.5 w-3.5" />
-                Download Excel
+                {tc('downloadExcel')}
               </Button>
             </div>
           </div>
@@ -860,7 +879,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           {result.mode === 'separate' && result.statements ? (
             // Run separately: every statement with its outcome, in order (#325).
             <div className="space-y-4" data-testid="sql-statement-results">
-              <div className="text-xs font-medium">{separateRunSummary(result)}</div>
+              <div className="text-xs font-medium">{separateRunSummary(result, tSeparate)}</div>
               {(() => {
                 // Statements the SQL guard refused were not sent to the database (#24).
                 const { items, reasons } = skippedStatements(result);
@@ -871,13 +890,14 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                     data-testid="sql-skipped-statements"
                   >
                     <div className="font-medium">
-                      Skipped {countOf(items.length, 'statement')}: the SQL editor does not run them
+                      {t('skipped', { count: items.length })}
                     </div>
                     <ul className="space-y-0.5">
                       {items.map((st) => (
                         <li key={st.index}>
-                          Statement {st.index}
-                          {st.line ? ` (line ${st.line})` : ''}
+                          {st.line
+                            ? t('statementLine', { number: String(st.index), line: String(st.line) })
+                            : t('statement', { number: String(st.index) })}
                           <span className="ml-2 font-mono">{st.statement}</span>
                         </li>
                       ))}
@@ -898,13 +918,19 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                   return (
                     <div key={st.index} className="space-y-1">
                       <div className={`text-xs font-medium ${tone}`}>
-                        Statement {st.index}
-                        {st.line ? ` (line ${st.line})` : ''} ·{' '}
-                        {outcome === 'ok' ? (st.rowCount != null ? countOf(st.rowCount, 'row') : 'executed') : outcome}
+                        {st.line
+                          ? t('statementLine', { number: String(st.index), line: String(st.line) })
+                          : t('statement', { number: String(st.index) })}{' '}
+                        ·{' '}
+                        {outcome === 'ok'
+                          ? st.rowCount != null
+                            ? t('rows', { count: st.rowCount })
+                            : t('executed')
+                          : t(`outcome.${outcome}`)}
                         <span className="ml-2 font-mono font-normal">{st.statement}</span>
                       </div>
                       {outcome === 'failed' && <div className="whitespace-pre-wrap text-xs text-destructive">{st.error}</div>}
-                      {rs?.fields?.length ? renderResultTable(rs.fields, rs.rows) : null}
+                      {rs?.fields?.length ? renderResultTable(tc('executed'), rs.fields, rs.rows) : null}
                     </div>
                   );
                 });
@@ -916,19 +942,20 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
               {result.resultSets.map((rs, i) => (
                 <div key={i} className="space-y-1">
                   <div className="text-xs font-medium text-muted-foreground">
-                    Statement {i + 1}
+                    {t('statement', { number: String(i + 1) })}
+                    {' · '}
                     {rs.fields?.length
-                      ? ` · ${rs.rows?.length ?? 0} ${(rs.rows?.length ?? 0) === 1 ? 'row' : 'rows'}`
+                      ? t('resultRows', { count: rs.rows?.length ?? 0, shown: String(rs.rows?.length ?? 0) })
                       : rs.rowCount != null
-                        ? ` · ${rs.rowCount} ${rs.rowCount === 1 ? 'row' : 'rows'} affected`
-                        : ' · executed'}
+                        ? t('rowsAffected', { count: rs.rowCount, shown: String(rs.rowCount) })
+                        : t('executed')}
                   </div>
-                  {renderResultTable(rs.fields, rs.rows)}
+                  {renderResultTable(tc('executed'), rs.fields, rs.rows)}
                 </div>
               ))}
             </div>
           ) : (
-            renderResultTable(result.fields, result.rows)
+            renderResultTable(tc('executed'), result.fields, result.rows)
           )}
         </div>
       )}

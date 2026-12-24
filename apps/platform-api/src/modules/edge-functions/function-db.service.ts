@@ -8,6 +8,7 @@ import { ProjectExtraRoleService, type ExtraRoleMember } from '../projects/proje
 import { ProjectProvisioningService } from '../projects/project-provisioning.service';
 import { FunctionEnvStampService } from './function-env-stamp.service';
 import { auditFunctions } from './functions-audit';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The direct database path of a project's functions (Stage 17, owner decision O4 of 2026-12-17).
@@ -110,7 +111,7 @@ export class FunctionDbService {
       await auditFunctions(this.prisma, this.logger, { userId, via, action: 'functions.db_path_off', projectId, severity: 'HIGH' });
       return this.state(projectId);
     }
-    if (!this.available()) throw new ForbiddenException('The database path for functions is not available on this server.');
+    if (!this.available()) throw new ForbiddenException(coded('FUNCTION_DB_NOT_AVAILABLE', 'The database path for functions is not available on this server.'));
     const access = b.access === undefined ? 'rls' : b.access;
     if (access !== 'rls' && access !== 'service') throw new BadRequestException('access must be "rls" (row-level security, starts as anon) or "service" (starts as service_role).');
     await this.enable(projectId, access);
@@ -123,20 +124,20 @@ export class FunctionDbService {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, dbName: true, dbUser: true, dbHost: true, dbPort: true, status: true, rlsBootstrappedAt: true, modules: true, infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project;
   }
 
   private async enable(projectId: string, access: DbAccess): Promise<void> {
     const project = await this.project(projectId);
-    if (project.status !== 'ACTIVE') throw new BadRequestException('The project is not active.');
-    if (!project.rlsBootstrappedAt) throw new BadRequestException('The database roles (anon, authenticated, service_role) are not installed in this project yet; open the Data API page once, then try again.');
-    if (!IDENT.test(project.dbName)) throw new BadRequestException('This project database cannot be reached by the functions path.');
+    if (project.status !== 'ACTIVE') throw new BadRequestException(coded('FUNCTION_PROJECT_NOT_ACTIVE', 'The project is not active.'));
+    if (!project.rlsBootstrappedAt) throw new BadRequestException(coded('FUNCTION_DB_ROLES_MISSING', 'The database roles (anon, authenticated, service_role) are not installed in this project yet; open the Data API page once, then try again.'));
+    if (!IDENT.test(project.dbName)) throw new BadRequestException(coded('FUNCTION_DB_UNREACHABLE', 'This project database cannot be reached by the functions path.'));
     // The pooler serves the shared cluster only; a project on a dedicated database host is not behind it.
     const sharedHost = this.config.get<string>('database.host') || 'localhost';
     const sharedPort = Number(this.config.get<number>('database.port') ?? 5432);
     if (project.dbHost !== sharedHost || Number(project.dbPort) !== sharedPort) {
-      throw new BadRequestException('The database path for functions is available for projects on the shared database cluster only.');
+      throw new BadRequestException(coded('FUNCTION_DB_SHARED_ONLY', 'The database path for functions is available for projects on the shared database cluster only.'));
     }
     const target = this.provisioning.resolveAdminTarget(project as any);
     const existing = await this.prisma.projectExtraRole.findFirst({ where: { projectId, kind: DB_ROLE_KIND } });
@@ -164,7 +165,7 @@ export class FunctionDbService {
       }
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
-      throw new InternalServerErrorException(`The functions database role could not be set up: ${err?.message ?? err}`);
+      throw new InternalServerErrorException(coded('FUNCTION_DB_ROLE_FAILED', `The functions database role could not be set up: ${err?.message ?? err}`, { reason: err?.message ?? err }));
     }
     const data = { label: 'Functions database path (managed)', roleName, password, memberOf: MEMBERS[access].join(','), settings: FUNCTION_DB_ROLE_SETTINGS as any, kind: DB_ROLE_KIND };
     if (existing) await this.prisma.projectExtraRole.update({ where: { id: existing.id }, data });

@@ -1,0 +1,102 @@
+{
+  "back": [
+    "29a40861bafe",
+    "e0236ea3bced"
+  ],
+  "category.crawlability": [
+    "707543741bee",
+    "dcb3cc21ad9c"
+  ],
+  "category.geo": [
+    "f297c4797b35",
+    "b48554ed2db0"
+  ],
+  "category.on-page": [
+    "9af1b5928f8d",
+    "9af1b5928f8d"
+  ],
+  "category.performance": [
+    "442aded87a55",
+    "0fb6f5157a90"
+  ],
+  "checked": [
+    "a0264cd54509",
+    "ff0d766cc55a"
+  ],
+  "failed": [
+    "892c84891df2",
+    "375bb889e9a8"
+  ],
+  "failedStatus": [
+    "043b13ea9b1c",
+    "1ef25079b644"
+  ],
+  "incomplete": [
+    "c37b1ed8d320",
+    "aa0421c84b14"
+  ],
+  "intro": [
+    "7f9c23a2e065",
+    "c4de945558f1"
+  ],
+  "noFindings": [
+    "c8a2f5bb3161",
+    "66624e2e1919"
+  ],
+  "none": [
+    "a3d887bbfc2c",
+    "87c164babc56"
+  ],
+  "openPage": [
+    "af0303342a01",
+    "10c4c06b9542"
+  ],
+  "pagesSampled": [
+    "71bfd3172d50",
+    "e95347fd54d1"
+  ],
+  "run": [
+    "954b8f823bf0",
+    "87ce3e8f964b"
+  ],
+  "serving": [
+    "f55e53f9f5d1",
+    "b3a55cbce839"
+  ],
+  "severity.high": [
+    "c4ebc6d4a583",
+    "42719229fd62"
+  ],
+  "severity.low": [
+    "f793de205ead",
+    "0b6af7d377da"
+  ],
+  "severity.medium": [
+    "8e588cd18774",
+    "d357175cfe89"
+  ],
+  "severityCount.high": [
+    "959bb10ed8b1",
+    "f8138173ec73"
+  ],
+  "severityCount.low": [
+    "a3f279709de9",
+    "0677b2225fdd"
+  ],
+  "severityCount.medium": [
+    "200b5d2da32e",
+    "7b0c5c81d563"
+  ],
+  "sitemapUrls": [
+    "87500239ffa8",
+    "3e977d88c9d7"
+  ],
+  "slowest": [
+    "e82f2d246182",
+    "8b20575b0c9d"
+  ],
+  "title": [
+    "e9a5a9964fe8",
+    "d9bb0f4701a3"
+  ]
+}

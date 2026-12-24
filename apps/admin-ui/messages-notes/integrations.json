@@ -1,0 +1,16 @@
+{
+  "page.expired": "Chip with the GitHub account name whose connection has expired.",
+  "page.manage": "Button, verb.",
+  "card.team": "Badge: the connection belongs to the team.",
+  "card.view": "Link, verb: opens the project on the other service.",
+  "card.change": "Button, verb.",
+  "card.unread": "{service} is GitHub, Vercel or Buildfyio.",
+  "card.disconnected": "{service} is GitHub, Vercel or Buildfyio.",
+  "time.minutes": "Short relative time: minutes ago.",
+  "time.hours": "Short relative time: hours ago.",
+  "time.days": "Short relative time: days ago.",
+  "env.synced": "{created} and {updated} are counts of variables.",
+  "env.skip": "Button, verb.",
+  "github.askConnect": "'Manage integrations' is the name of a permission.",
+  "buildfyio.tokenHelp": "{read} and {write} are permission names, shown as code. 'Settings' and 'API tokens' are menu names in Buildfyio, another product."
+}

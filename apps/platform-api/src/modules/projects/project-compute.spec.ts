@@ -12,15 +12,15 @@ describe('compute tiers', () => {
   });
 
   it('refuse a dedicated size on a plan without one, naming the plan', () => {
-    expect(computeTierRefusal('micro', { planDedicated: false, planDisplayName: 'Free', regionHasCapacity: true })).toBe(
+    expect(computeTierRefusal('micro', { planDedicated: false, planDisplayName: 'Free', regionHasCapacity: true })?.message).toBe(
       'Dedicated compute is not available on the Free plan',
     );
   });
 
   it('refuse a dedicated size where no host can run one, on every plan, before naming the plan', () => {
     const msg = 'Dedicated compute is not available yet. Create the project with Shared compute.';
-    expect(computeTierRefusal('small', { planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: false })).toBe(msg);
-    expect(computeTierRefusal('micro', { planDedicated: false, planDisplayName: 'Free', regionHasCapacity: false })).toBe(msg);
+    expect(computeTierRefusal('small', { planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: false })?.message).toBe(msg);
+    expect(computeTierRefusal('micro', { planDedicated: false, planDisplayName: 'Free', regionHasCapacity: false })?.message).toBe(msg);
     expect(computeTierRefusal('small', { planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: true })).toBeNull();
   });
 

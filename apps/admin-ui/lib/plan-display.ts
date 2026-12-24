@@ -13,6 +13,9 @@ export interface DisplayPlan {
   maxMau?: number | null;
 }
 
+/** The plan names the interface writes itself. They are never translated: messages take them as an argument. */
+export const PLAN_NAME = { free: 'Free', enterprise: 'Enterprise' } as const;
+
 const GB = 1024 * 1024 * 1024;
 
 /** Whole dollars from cents: 2000 -> "$20", 2050 -> "$20.50". */

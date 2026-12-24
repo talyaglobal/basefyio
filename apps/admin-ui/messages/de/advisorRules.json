@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {Row Level Security ist aus} other {Öffentlicher Schreibzugriff ohne Row Level Security}}",
+    "detail": "{writers, select, both {Row Level Security ist für {entity} aus, und die Rollen anon und authenticated dürfen Zeilen einfügen, ändern oder löschen. Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann diese Tabelle über die Data API ändern.} anon {Row Level Security ist für {entity} aus, und die Rolle anon darf Zeilen einfügen, ändern oder löschen. Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann diese Tabelle über die Data API ändern.} authenticated {Row Level Security ist für {entity} aus, und die Rolle authenticated darf Zeilen einfügen, ändern oder löschen. Jeder angemeldete Nutzer (die Rolle authenticated) kann diese Tabelle über die Data API ändern; mit dem öffentlichen (anon-)Schlüssel lässt sie sich nur lesen.} other {Row Level Security ist für {entity} aus, daher sieht jede Rolle mit einer Berechtigung darauf alle Zeilen. Schalten Sie sie ein und legen Sie Richtlinien an, bevor Sie die Tabelle über die Data API bereitstellen.}}{policies, plural, =0 {} one { Sie hat # Richtlinie, die aber erst gilt, wenn Row Level Security eingeschaltet ist.} other { Sie hat # Richtlinien, die aber erst gelten, wenn Row Level Security eingeschaltet ist.}}",
+    "hint": "Mit aktiviertem RLS und ohne Richtlinie kann nur der Tabelleneigentümer die Tabelle lesen. Legen Sie je Rolle und Befehl eine Richtlinie an."
+  },
+  "rls_enabled_no_policy": {
+    "title": "Row Level Security ist an, aber es gibt keine Richtlinie",
+    "detail": "{entity} hat Row Level Security aktiviert, aber keine Richtlinie; die Data API liefert daher keine Zeilen und lehnt jeden Schreibzugriff für anon und authenticated ab. Wenn das so gewollt ist, muss nichts geändert werden.",
+    "hint": "Richtlinien werden je Befehl (SELECT, INSERT, UPDATE, DELETE) und Rolle angelegt. Die Seite „Datenbank“ listet sie je Tabelle auf."
+  },
+  "unindexed_foreign_key": {
+    "title": "Fremdschlüssel ohne Index",
+    "detail": "Für den Fremdschlüssel {constraint} auf {entity} ({columns}) gibt es keinen Index, der mit seinen Spalten beginnt. Joins darüber und jedes Löschen oder Ändern von Schlüsseln in der referenzierten Tabelle durchsuchen die gesamte Tabelle {table}.",
+    "hint": "Führen Sie sie bei einer großen, stark genutzten Tabelle als CREATE INDEX CONCURRENTLY (außerhalb einer Transaktion) aus, damit Schreibzugriffe während des Aufbaus nicht blockiert werden."
+  },
+  "security_definer_search_path": {
+    "title": "SECURITY DEFINER-Funktion ohne festen search_path",
+    "detail": "{entity} läuft mit den Rechten ihres Eigentümers, löst Namen aber über den search_path des Aufrufers auf. Ein Aufrufer, der in einem Schema auf diesem Pfad Objekte anlegen kann, kann sie dazu bringen, seinen Code mit diesen Rechten auszuführen.",
+    "hint": "Geben Sie jedes Schema an, das der Funktionsrumpf ohne qualifizierte Namen verwendet, und lassen Sie pg_temp am Ende."
+  },
+  "unused_index": {
+    "title": "Unbenutzter Index",
+    "detail": "{entity} auf {table} ({indexBytes}) wurde seit {since} von keiner Abfrage verwendet. Er belegt weiterhin Speicherplatz und verlangsamt jeden Schreibzugriff auf {table}.",
+    "hint": "Prüfen Sie zuerst, dass kein seltener Job (ein Monatsbericht, ein Replikat) darauf angewiesen ist; die Statistik zählt nur diese Datenbank."
+  },
+  "no_primary_key": {
+    "title": "Tabelle ohne Primärschlüssel",
+    "detail": "{entity} hat keinen Primärschlüssel. Zeilen lassen sich nicht einzeln ansprechen: Der Tabelleneditor, Echtzeit-Updates und die logische Replikation brauchen einen.",
+    "hint": "Das Hinzufügen eines Schlüssels schreibt die Tabelle neu oder durchsucht sie; bei einer großen Tabelle tun Sie das zu einer ruhigen Zeit."
+  },
+  "security_definer_view": {
+    "title": "View umgeht Row Level Security",
+    "detail": "{tableCount, plural, one {{entity} liest {tables}, das Row Level Security hat, aber die View läuft mit den Rechten ihres Eigentümers, daher werden die Richtlinien nicht auf den Lesenden angewendet.} other {{entity} liest {tables}, die Row Level Security haben, aber die View läuft mit den Rechten ihres Eigentümers, daher werden die Richtlinien nicht auf den Lesenden angewendet.}} {readers, select, both {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann jede Zeile über die Data API lesen.} anon {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann jede Zeile über die Data API lesen.} authenticated {Jeder angemeldete Nutzer (die Rolle authenticated) kann jede Zeile über die Data API lesen.} other {Die API-Rollen können sie heute nicht lesen, aber sobald anon oder authenticated SELECT darauf erhält (von Hand oder durch „Neuen Tabellen automatisch API-Zugriff gewähren“, wenn sie neu erstellt wird), ist jede Zeile über die Data API lesbar.}}",
+    "hint": "Mit security_invoker = true prüft die View Berechtigungen und Richtlinien als der Lesende, sodass die Richtlinien der Tabellen greifen. Legen Sie neue Views als CREATE VIEW … WITH (security_invoker = true) AS … an."
+  },
+  "security_definer_view_chain": {
+    "title": "View liest eine RLS-geschützte Tabelle über eine View, die RLS umgeht",
+    "detail": "{viewCount, plural, one {{entity} liest {views}, die mit den Rechten des Eigentümers auf eine Tabelle mit Row Level Security zugreift, daher werden die Richtlinien nicht auf den Lesenden von {entity} angewendet, selbst wenn sie mit security_invoker = true erstellt wurde.} other {{entity} liest {views}, die mit den Rechten des Eigentümers auf eine Tabelle mit Row Level Security zugreifen, daher werden die Richtlinien nicht auf den Lesenden von {entity} angewendet, selbst wenn sie mit security_invoker = true erstellt wurde.}} {readers, select, both {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann jede Zeile über die Data API lesen.} anon {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann jede Zeile über die Data API lesen.} authenticated {Jeder angemeldete Nutzer (die Rolle authenticated) kann jede Zeile über die Data API lesen.} other {Die API-Rollen können sie heute nicht lesen, aber sobald anon oder authenticated SELECT darauf erhält, ist jede Zeile über die Data API lesbar.}}",
+    "hint": "Jede View in der Kette braucht security_invoker = true; nur die äußere View zu korrigieren wendet die Richtlinien der Tabelle nicht an."
+  },
+  "extension_relation_exposed": {
+    "title": "Tabelle oder View einer Erweiterung für API-Nutzer lesbar",
+    "detail": "{entity} gehört zur Erweiterung {extension}, und {readers, select, both {anon und authenticated dürfen} anon {anon darf} authenticated {authenticated darf} other {die API-Rollen dürfen}} sie lesen, daher wird sie von der Data API wie eine Ihrer Tabellen ausgeliefert. Objekte von Erweiterungen haben keine Row Level Security.",
+    "hint": "{owned, select, no {In neuen Projekten sind diese Objekte für die API-Rollen gesperrt; in einem bestehenden Projekt sperrt sie die Plattform.} other {Lassen Sie die Erweiterung möglichst im Schema extensions: CREATE EXTENSION … WITH SCHEMA extensions. Dieses Schema wird von der Data API nicht ausgeliefert.}}",
+    "fix": "{target} gehört der Plattform, nicht Ihrer Datenbankrolle, daher ändert ein REVOKE von hier aus nichts.\nMelden Sie es dem Support; die Plattform sperrt es."
+  },
+  "security_definer_exposed": {
+    "title": "SECURITY DEFINER-Funktion von API-Nutzern aufrufbar",
+    "detail": "{entity} läuft mit den Rechten ihres Eigentümers, die Row Level Security umgehen, und {callers, select, both {anon und authenticated dürfen} anon {anon darf} authenticated {authenticated darf} other {die API-Rollen dürfen}} sie ausführen. {callers, select, anon {Die API lehnt Aufrufe von SECURITY DEFINER-Funktionen mit dem öffentlichen (anon-)Schlüssel ab, die Berechtigung erlaubt der Rolle anon aber dennoch die Ausführung.} other {Jeder angemeldete Nutzer Ihrer App kann sie über /rpc aufrufen. Soll sie nur von Ihrem Server aus laufen, entziehen Sie die Berechtigung; sollen Nutzer sie aufrufen, stellen Sie sicher, dass sie selbst auth.uid() prüft.}}",
+    "hint": "Neue Funktionen dürfen standardmäßig von anon und authenticated ausgeführt werden. So ändern Sie das für künftig erstellte Funktionen: {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "Materialisierte View zeigt Zeilen, die Richtlinien verbergen",
+    "detail": "{tableCount, plural, one {{entity} speichert Zeilen von {tables}, das Row Level Security hat.} other {{entity} speichert Zeilen von {tables}, die Row Level Security haben.}} Eine materialisierte View hat keine eigenen Richtlinien, daher wird jede gespeicherte Zeile an jeden ausgeliefert, der sie liest. {readers, select, both {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann sie über die Data API lesen.} anon {Jeder, der den öffentlichen (anon-)Schlüssel des Projekts besitzt, kann sie über die Data API lesen.} other {Jeder angemeldete Nutzer (die Rolle authenticated) kann sie über die Data API lesen.}}",
+    "hint": "Ihr Server kann sie weiterhin mit dem Service-Schlüssel lesen. Enthält sie nur Summen, die jeder sehen darf, können Sie sie so lassen. Um Nutzern ihre eigenen Zeilen zu zeigen, lesen Sie sie über eine Funktion, die nach auth.uid() filtert."
+  },
+  "duplicate_index": {
+    "title": "Doppelter Index",
+    "detail": "{entity} ({indexBytes}) deckt dieselben Spalten von {table} in derselben Reihenfolge ab wie {keep}. Keine Abfrage braucht beide, und jeder Schreibzugriff auf {table} aktualisiert jeden davon.",
+    "hint": "{keep} bleibt und bedient dieselben Abfragen. Bei einer stark genutzten Tabelle verwenden Sie DROP INDEX CONCURRENTLY (außerhalb einer Transaktion)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Privater Bucket ohne Zugriffsregel",
+    "detail": "Der private Bucket „{bucket}“ hat keine Zugriffsregel, daher kann jeder angemeldete Nutzer Ihrer App alle Dateien darin auflisten, hochladen, überschreiben und löschen, auch die anderer Nutzer. Wählen Sie eine Regel: „Nur Eigentümer“ beschränkt jede Datei auf den Nutzer, der sie hochgeladen hat; „Lesen angemeldet, Schreiben Eigentümer“ erlaubt jedem angemeldeten Nutzer das Lesen, ändern oder löschen darf eine Datei aber nur, wer sie hochgeladen hat; „Nur angemeldete Nutzer“ behält den gemeinsamen Zugriff (jeder angemeldete Nutzer darf auch jede Datei ändern oder löschen), lehnt aber den öffentlichen Schlüssel ab.",
+    "hint": "Regeln gelten für Aufrufe mit API-Schlüssel; der Service-Schlüssel und Dashboard-Mitglieder werden nie eingeschränkt.",
+    "fix": "Kein SQL: Legen Sie die Regel unter Speicher → {bucket} → Einstellungen fest oder mit dem Service-Schlüssel:\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "Schutz vor Brute-Force ist aus",
+    "detail": "Fehlgeschlagene Anmeldungen sperren nie ein Konto, sodass jeder immer weiter das Passwort eines Nutzers erraten kann. Mit aktiviertem Schutz wird ein Konto nach wiederholten Fehlversuchen für eine Weile gesperrt, und die Anmeldung antwortet bis dahin mit 429 und Retry-After.",
+    "hint": "Neue Projekte starten mit aktiviertem Schutz (10 Fehlversuche, danach eine Sperre, die von 60 s auf bis zu 15 Min. wächst).",
+    "fix": "Kein SQL: Aktivieren Sie ihn unter Anmeldung → Richtlinien → Schutz vor Brute-Force."
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "unavailable": {
+    "title": "AI 助手不可用",
+    "message": "此处无法使用 AI 助手。",
+    "upgradeOrOwnKey": "<link>升级套餐</link>，或在项目的 AI 设置中添加你自己的 AI 提供商密钥。",
+    "proFeature": "AI 助手是 Pro 功能",
+    "upgrade": "升级套餐",
+    "orOwnKey": "或在项目的 AI 设置中添加你自己的 AI 提供商密钥。",
+    "reason": {
+      "AI_PLAN_REQUIRED": "basefyio AI 助手需要 Pro 或更高套餐。请在“计费”页面升级团队套餐后使用。",
+      "AI_NOT_CONFIGURED": "此平台未配置 AI 助手。",
+      "AI_KEY_UNREADABLE": "无法读取此项目保存的 AI 密钥。请打开项目的 AI 设置，重新输入密钥并保存。"
+    }
+  },
+  "panel": {
+    "newChat": "新建对话",
+    "open": "打开 AI 助手",
+    "resize": "拖动以调整宽度",
+    "closeTitle": "关闭 AI 面板（对话会保留）",
+    "close": "关闭 AI 面板",
+    "conversation": "对话",
+    "deleteChatLabel": "删除对话 {title}",
+    "deleteChatTitle": "删除此对话及其历史记录",
+    "clearChat": "清空对话",
+    "stopLabel": "停止生成",
+    "stopTitle": "停止（Esc）",
+    "send": "发送消息",
+    "agentHint": "Agent 模式会自行运行只读查询；数据或 schema 的更改需等待你批准",
+    "jumpToLatest": "跳到最新",
+    "loadingData": "正在加载项目数据…",
+    "preparing": "正在准备回复…",
+    "mentionHint": "按名称提及项目即可加载其上下文 — 例如 <example>“{name}”</example>",
+    "modeHeading": "{mode, select, ask {提问模式} plan {计划模式} other {Agent 模式}}",
+    "projectDescription": "“{project}” · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "提问",
+      "description": "快速问答",
+      "placeholder": "想问什么都可以…"
+    },
+    "plan": {
+      "label": "计划",
+      "description": "分步规划",
+      "placeholder": "你想规划什么？"
+    },
+    "agent": {
+      "label": "Agent",
+      "description": "自动运行 SQL",
+      "placeholder": "要我分析什么？"
+    }
+  },
+  "badge": {
+    "ask": "提问",
+    "plan": "计划",
+    "agent": "Agent"
+  },
+  "suggestion": {
+    "tables": "有哪些表？",
+    "rls": "如何设置 RLS？",
+    "indexes": "什么时候需要索引？",
+    "whatCanDo": "basefyio 能做什么？",
+    "connect": "如何连接到 PostgreSQL？",
+    "migrationPlan": "为我的 schema 起草迁移计划",
+    "softDelete": "规划软删除策略",
+    "newSchema": "规划一个新项目的 schema",
+    "auth": "认证应该如何设计？",
+    "analyze": "分析所有表并总结",
+    "missingIndexes": "查找缺失的索引",
+    "review": "审查我的项目并列出建议",
+    "healthCheck": "运行数据库健康检查"
+  },
+  "confirm": {
+    "deleteTitle": "删除此对话",
+    "deleteDescription": "这会删除对话及其历史记录。如要保留，请改为关闭 AI 面板。",
+    "deleteConfirm": "删除对话",
+    "publicWriteTitle": "这将允许任何人写入",
+    "publicWriteDescription": "这些策略中有一条在写入时使用 USING (true) 或 WITH CHECK (true)，因此任何持有公开密钥的访问者都可以更改这些行。仍要运行吗？",
+    "publicWriteConfirm": "仍然运行",
+    "runsOn": "{description}它将在“{project}”上运行。"
+  },
+  "confirmRun": {
+    "destructiveTitle": "要运行破坏性 SQL 吗？",
+    "changeTitle": "要运行会更改数据库的 SQL 吗？",
+    "run": "运行",
+    "destructive": "{publicWrite, select, yes {此 SQL 会删除数据或 schema 对象。除非有备份，否则无法撤销。其中一条策略在写入时使用 USING (true) 或 WITH CHECK (true)，因此任何持有公开密钥的人都可以更改这些行。运行前请审阅。} other {此 SQL 会删除数据或 schema 对象。除非有备份，否则无法撤销。运行前请审阅。}}",
+    "change": "{publicWrite, select, yes {此 SQL 会更改你的数据库（数据、schema 或权限）。其中一条策略在写入时使用 USING (true) 或 WITH CHECK (true)，因此任何持有公开密钥的人都可以更改这些行。运行前请审阅。} other {此 SQL 会更改你的数据库（数据、schema 或权限）。运行前请审阅。}}",
+    "readThatWrites": "此查询看似读取，但会更改数据库（例如执行写入的函数或序列更新）。运行前请审阅。"
+  },
+  "run": {
+    "openProject": "打开项目以运行 SQL",
+    "finished": "查询完成 — {count, plural, other {# 行}}",
+    "ok": "查询运行成功。",
+    "result": "**结果**（{count, plural, other {# 行}}）：",
+    "sqlError": "SQL 错误：{message}",
+    "sendToChat": "发送到对话",
+    "aiError": "AI 错误：{message}"
+  },
+  "notify": {
+    "title": "AI 已回复",
+    "message": "助手中有新的 AI 回复。"
+  },
+  "status": {
+    "generating": "正在生成查询…",
+    "analyzing": "正在分析结果…",
+    "readOnly": "正在运行只读查询…（{step}/{total}）",
+    "approved": "正在运行已批准的 SQL…（{step}/{total}）"
+  },
+  "reply": {
+    "openProject": "打开项目以运行此计划。",
+    "handoffAwaiting": "以下是上述计划的 SQL 代码块。读取操作已自行运行；下面的更改需等待你批准。",
+    "stopped": "_已停止。_",
+    "cutOff": "_回复被截断。请重新发送消息重试。_"
+  },
+  "announce": {
+    "generating": "正在生成回复",
+    "waiting": "Agent 正在等待你批准",
+    "ready": "回复已就绪",
+    "stopped": "已停止",
+    "cutOff": "回复被截断",
+    "failed": "助手无法回答"
+  },
+  "error": {
+    "planRequired": "AI 助手仅在 Pro 及以上套餐中提供。",
+    "forbidden": "你无权在此使用 AI 助手。",
+    "failedWith": "助手无法回答：{message}",
+    "failed": "助手无法回答。请重试。"
+  },
+  "project": {
+    "writtenFor": "这是为“{name}”编写的。请打开该项目后运行。",
+    "writtenForOther": "这是为另一个项目编写的。请打开该项目后运行。"
+  },
+  "handoff": {
+    "notAPlan": "只有已完成的计划才能交给 Agent 模式。",
+    "tooMany": "此计划有 {count} 个 SQL 代码块；Agent 模式一次最多处理 {max} 个。请要求生成更短的计划，或逐个运行代码块。",
+    "runPlan": "在 Agent 模式中运行上述计划（{count} 个 SQL {count, plural, other {代码块}}）。",
+    "carryOut": "在 Agent 模式中执行上述计划。",
+    "titleSql": "切换到 Agent 模式并按顺序运行此计划的 SQL。读取立即运行；更改需等待你批准。",
+    "title": "切换到 Agent 模式，让它执行此计划。更改需等待你批准。",
+    "button": "在 Agent 模式中运行（{count} 个 SQL）",
+    "buttonNoSql": "交给 Agent"
+  },
+  "outcome": {
+    "sentence": "{total, plural, other {# 条语句}}：{parts}。",
+    "ran": "{count} 条成功",
+    "failed": "{count} 条失败且未更改任何内容",
+    "skipped": "{count} 条因之前的语句失败而未运行",
+    "cancelled": "{count} 条由用户取消",
+    "pending": "{count} 条等待批准",
+    "none": "没有运行任何语句"
+  },
+  "trace": {
+    "awaitingHeading": "Agent 想要更改你的数据库 — {outcome}",
+    "heading": "Agent — {outcome}",
+    "failedNote": "{count, plural, other {# 条语句}}失败。无论下面的总结怎么说，失败的语句都不会更改任何内容。",
+    "step": {
+      "ran": "成功",
+      "failed": "失败，未更改任何内容",
+      "pending": "等待你批准",
+      "skipped": "未运行（之前的语句失败）",
+      "cancelled": "已取消"
+    },
+    "restored": "此前正在等待批准；之后是否运行未被保存。再次运行前请检查数据。",
+    "affected": "成功 · 影响了 {count, plural, other {# 行}}",
+    "returned": "返回了 {count, plural, other {# 行}}",
+    "publicWarning": "警告：此策略允许任何持有公开密钥的人写入这些行。",
+    "run": "运行 {count, plural, other {# 条语句}}",
+    "cancel": "取消",
+    "nothingChanged": "{named, select, yes {尚未发生任何更改。它们将按顺序在“{project}”上运行，遇到第一个错误即停止。} other {尚未发生任何更改。它们将按顺序运行，遇到第一个错误即停止。}}"
+  },
+  "message": {
+    "showLess": "收起",
+    "showFull": "展开全部",
+    "editResend": "编辑并重新发送",
+    "cancel": "取消",
+    "sendAgain": "重新发送"
+  },
+  "code": {
+    "code": "代码",
+    "copy": "复制",
+    "copied": "已复制",
+    "copySql": "复制 SQL",
+    "copyCode": "复制代码",
+    "run": "运行",
+    "running": "正在运行…"
+  },
+  "sqlCheck": {
+    "checking": "正在检查…",
+    "valid": "有效",
+    "error": "错误",
+    "notChecked": "未检查",
+    "retry": "检查失败，重试",
+    "check": "检查",
+    "checkTitle": "在项目数据库上检查此 SQL，但不运行",
+    "invalidTitle": "检查发现错误；运行很可能会失败",
+    "askFix": "让 AI 修复"
+  }
+}

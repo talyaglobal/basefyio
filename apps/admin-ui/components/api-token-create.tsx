@@ -1,10 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
+import { errorText } from '@/lib/i18n/error-text';
 import { PageHeader } from '@/components/ui/page-header';
 import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,10 @@ const MCP_ONLY_SCOPES = new Set(['sql:read', 'storage:read']);
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
+  const t = useTranslations('apiTokens.form');
+  const tErrors = useTranslations('errors');
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const router = useRouter();
   const isEdit = !!tokenId;
   const [groups, setGroups] = useState<ApiTokenScopeGroup[]>([]);
@@ -32,13 +38,15 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   const [name, setName] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [scopes, setScopes] = useState<Set<string>>(new Set());
+  // The day the saved token ends: the field holds a day only, so an unchanged one is not sent back.
+  const [savedExpiry, setSavedExpiry] = useState('');
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
   // A token reaches every organization of its owner unless it is tied to one (#535). New tokens
   // start tied to the active organization; "all" is an explicit choice.
   const { teams, activeTeamId } = useDashboard();
   const [orgChoice, setOrgChoice] = useState<string | null>(null);
-  const orgId = orgChoice ?? (teams.some((t) => t.id === activeTeamId) ? activeTeamId : 'all');
+  const orgId = orgChoice ?? (teams.some((team) => team.id === activeTeamId) ? activeTeamId : 'all');
 
   const load = useCallback(async () => {
     try {
@@ -55,18 +63,20 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
         setName((n) => n || 'mcp-agent');
       }
       if (isEdit) {
-        const t = existing.find((x) => x.id === tokenId);
-        if (!t) {
-          toast.error('Token not found');
+        const token = existing.find((x) => x.id === tokenId);
+        if (!token) {
+          toast.error(text.current.t('notFound'));
           router.push('/dashboard/account/api-tokens');
           return;
         }
-        setName(t.name);
-        setScopes(new Set(t.scopes));
-        setExpiresAt(t.expiresAt ? new Date(t.expiresAt).toISOString().slice(0, 10) : '');
+        setName(token.name);
+        setScopes(new Set(token.scopes));
+        const day = token.expiresAt ? new Date(token.expiresAt).toISOString().slice(0, 10) : '';
+        setExpiresAt(day);
+        setSavedExpiry(day);
       }
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to load token');
+      toast.error(errorText(e, text.current.tErrors, { fallback: text.current.t('loadFailed') }));
     } finally {
       setLoading(false);
     }
@@ -128,10 +138,11 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
 
   const save = async () => {
     toast.dismiss(FORM_TOAST);
-    if (!name.trim()) return toast.error('Name is required', { id: FORM_TOAST });
-    if (scopes.size === 0) return toast.error('Enable at least one scope', { id: FORM_TOAST });
-    if (expiresAt && expiresAt < tomorrow()) {
-      return toast.error('Choose an expiry date in the future, or leave it empty.', { id: FORM_TOAST });
+    if (!name.trim()) return toast.error(t('nameRequired'), { id: FORM_TOAST });
+    if (scopes.size === 0) return toast.error(t('scopeRequired'), { id: FORM_TOAST });
+    const expiryChanged = expiresAt !== savedExpiry;
+    if (expiryChanged && expiresAt && expiresAt < tomorrow()) {
+      return toast.error(t('expiryPast'), { id: FORM_TOAST });
     }
     setSaving(true);
     try {
@@ -139,9 +150,9 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
         await api.apiTokens.update(tokenId, {
           name: name.trim(),
           scopes: [...scopes],
-          expiresAt: expiresAt || null,
+          ...(expiryChanged ? { expiresAt: expiresAt || null } : {}),
         });
-        toast.success('Token updated');
+        toast.success(t('updated'));
         router.push('/dashboard/account/api-tokens');
       } else {
         const res = await api.apiTokens.create({
@@ -153,7 +164,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
         setCreated(res);
       }
     } catch (e: any) {
-      toast.error(e?.message || (isEdit ? 'Update failed' : 'Create failed'), { id: FORM_TOAST });
+      toast.error(errorText(e, tErrors, { fallback: isEdit ? t('updateFailed') : t('createFailed') }), { id: FORM_TOAST });
     } finally {
       setSaving(false);
     }
@@ -166,15 +177,15 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        breadcrumb={[{ label: 'API Tokens', href: '/dashboard/account/api-tokens' }, { label: isEdit ? 'Edit API token' : 'Create API token' }]}
-        title={isEdit ? 'Edit API token' : 'Create API token'}
+        breadcrumb={[{ label: t('breadcrumb'), href: '/dashboard/account/api-tokens' }, { label: isEdit ? t('editTitle') : t('createTitle') }]}
+        title={isEdit ? t('editTitle') : t('createTitle')}
         description={isEdit
-          ? 'Change the name, permissions or expiry. The token secret stays the same.'
-          : 'Turn on only the permissions this token needs.'}
+          ? t('editDescription')
+          : t('createDescription')}
       />
 
       <div className="space-y-1.5">
-        <Label htmlFor="token-name">Token name</Label>
+        <Label htmlFor="token-name">{t('name')}</Label>
         <Input
           id="token-name"
           value={name}
@@ -187,29 +198,29 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
 
       {!isEdit && teams.length > 0 && (
         <div className="space-y-1.5">
-          <Label htmlFor="token-org">Organization</Label>
+          <Label htmlFor="token-org">{t('organization')}</Label>
           <Select value={orgId} onValueChange={setOrgChoice}>
             <SelectTrigger id="token-org" className="max-w-md">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {teams.map((t) => (
-                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+              {teams.map((team) => (
+                <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
               ))}
-              <SelectItem value="all">All my organizations</SelectItem>
+              <SelectItem value="all">{t('allOrganizations')}</SelectItem>
             </SelectContent>
           </Select>
           <p className="max-w-md text-xs text-muted-foreground">
             {orgId === 'all'
-              ? 'This token can reach the projects of every organization you belong to.'
-              : 'This token can only reach projects and settings of this organization.'}
+              ? t('reachAll')
+              : t('reachOne')}
           </p>
         </div>
       )}
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading permissions…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
         </div>
       ) : (
         <div className="space-y-4">
@@ -217,11 +228,10 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
             <div className="flex flex-col gap-3 rounded-md border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-tour="api-token-form-preset">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm font-semibold">
-                  <Bot className="h-4 w-4 text-primary" /> MCP (read-only)
+                  <Bot className="h-4 w-4 text-primary" /> {t('preset.title')}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  For an AI agent on the MCP server: reads teams, projects, tables, rows, storage listings,
-                  auth users, functions and logs, and runs read-only SQL. Nothing that can change data.
+                  {t('preset.text')}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -233,11 +243,11 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                   disabled={mcpPresetOn}
                 >
                   {mcpPresetOn ? <Check className="mr-1 h-3.5 w-3.5" /> : null}
-                  {mcpPresetOn ? 'Preset applied' : 'Use preset'}
+                  {mcpPresetOn ? t('preset.applied') : t('preset.use')}
                 </Button>
                 {mcpPresetOn && (
                   <Button type="button" size="sm" variant="ghost" onClick={() => setScopes(new Set())}>
-                    Clear
+                    {t('preset.clear')}
                   </Button>
                 )}
               </div>
@@ -247,15 +257,15 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           {/* Master toggle */}
           <div className="flex items-center justify-between rounded-md border bg-muted/40 px-4 py-3" data-tour="api-token-form-all">
             <div>
-              <p className="text-sm font-semibold">All permissions</p>
+              <p className="text-sm font-semibold">{t('all')}</p>
               <p className="text-xs text-muted-foreground">
-                {scopes.size} of {allScopes.length} enabled
+                {t('enabled', { count: scopes.size, total: allScopes.length })}
               </p>
             </div>
             <Switch
               checked={allOn}
               onCheckedChange={(on) => setMany(allScopes, on)}
-              aria-label="All permissions"
+              aria-label={t('all')}
             />
           </div>
 
@@ -274,7 +284,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                     onClick={() => setMany(catScopes, !catAllOn)}
                     className="text-xs font-medium text-link hover:underline"
                   >
-                    {catAllOn ? 'Disable all' : catSome ? 'Enable rest' : 'Enable all'}
+                    {catAllOn ? t('disableAll') : catSome ? t('enableRest') : t('enableAll')}
                   </button>
                 </div>
 
@@ -292,11 +302,11 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                             )}
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            <span className="text-xs text-muted-foreground">All</span>
+                            <span className="text-xs text-muted-foreground">{t('groupAll')}</span>
                             <Switch
                               checked={gAllOn}
                               onCheckedChange={(on) => setMany(gScopes, on)}
-                              aria-label={`All ${g.label} permissions`}
+                              aria-label={t('groupAllLabel', { group: g.label })}
                             />
                           </div>
                         </div>
@@ -313,9 +323,9 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                                     <Badge
                                       variant="neutral"
                                       icon={false}
-                                      title="Works on the MCP server only. The REST routes for SQL and storage take project keys and refuse API tokens."
+                                      title={t('mcpOnlyHint')}
                                     >
-                                      MCP only
+                                      {t('mcpOnly')}
                                     </Badge>
                                   )}
                                 </div>
@@ -341,7 +351,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
 
           {/* Expiry */}
           <div className="space-y-1.5" data-tour="api-token-form-expiry">
-            <Label htmlFor="token-exp">Expiry (optional)</Label>
+            <Label htmlFor="token-exp">{t('expiry')}</Label>
             <DateInput
               id="token-exp"
               min={tomorrow()}
@@ -350,7 +360,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
               className="max-w-[220px]"
             />
             <p className="text-xs text-muted-foreground">
-              Leave empty for a token that never expires.
+              {t('expiryHint')}
             </p>
           </div>
         </div>
@@ -358,14 +368,14 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
 
       <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t bg-background/95 py-3">
         <span className="text-xs text-muted-foreground">
-          {scopes.size} scope{scopes.size === 1 ? '' : 's'} selected
+          {t('selected', { count: scopes.size })}
         </span>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.push('/dashboard/account/api-tokens')} disabled={saving}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button onClick={save} disabled={saving || loading} data-tour="api-token-form-save">
-            {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} {isEdit ? 'Save changes' : 'Create token'}
+            {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />} {isEdit ? t('save') : t('create')}
           </Button>
         </div>
       </div>
@@ -374,24 +384,30 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
 }
 
 function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () => void }) {
+  const t = useTranslations('apiTokens.created');
   const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard.writeText(token.token);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(token.token);
+    } catch {
+      // The token is shown once: never claim a copy that did not happen.
+      toast.error(t('copyFailed'));
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
   return (
     <div className="max-w-3xl space-y-5">
-      <PageHeader icon={<ShieldCheck className="text-success-text" />} title="Token created" />
+      <PageHeader icon={<ShieldCheck className="text-success-text" />} title={t('title')} />
       <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
-        This is the only time the token is shown. Copy and store it securely — you won&apos;t be
-        able to see it again.
+        {t('warning')}
       </div>
       <div>
-        <Label className="mb-1.5 block">Token “{token.name}”</Label>
+        <Label className="mb-1.5 block">{t('token', { name: token.name })}</Label>
         <div className="flex items-center gap-2 rounded-md border bg-muted/50 p-2">
           <code className="min-w-0 flex-1 break-all text-xs">{token.token}</code>
-          <Button aria-label="Copy token" size="sm" variant="outline" onClick={copy}>
+          <Button aria-label={t('copy')} size="sm" variant="outline" onClick={copy}>
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
         </div>
@@ -404,7 +420,7 @@ function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () =>
         ))}
       </div>
       {holdsMcpScope(token.scopes) && <McpSetupBlocks />}
-      <Button onClick={onDone}>Done</Button>
+      <Button onClick={onDone}>{t('done')}</Button>
     </div>
   );
 }

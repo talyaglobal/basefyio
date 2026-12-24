@@ -15,6 +15,8 @@ const t = translator({
   NETWORK_ERROR: 'Server nicht erreichbar',
   REQUEST_FAILED: 'Anfrage fehlgeschlagen: {status}',
   auth_service_unavailable: 'In {retryAfterSeconds, number} s erneut versuchen',
+  EDIT_CONFLICT: 'Geändert: {changed}',
+  EDIT_CONFLICT_ITEM: '{item, select, name {Name} tags {Tags} other {{item}}}',
   captcha_failed: '{form, select, signup {Registrieren} other {Anmelden}}',
 });
 /** An error as request() in lib/api.ts throws it: without a code of its own, `code` repeats the message. */
@@ -49,6 +51,12 @@ describe('errorText', () => {
     const captcha = thrown('The human check failed.', { code: 'captcha_failed' });
     expect(errorText(captcha, t, { values: { form: 'signup' } })).toBe('Registrieren');
     expect(errorText(captcha, t, { values: { form: 'login' } })).toBe('Anmelden');
+  });
+
+  it('writes a list of ids with the message of one item', () => {
+    const conflict = (changed: unknown) => thrown('name and tags were changed', { code: 'EDIT_CONFLICT', details: { changed } });
+    expect(errorText(conflict(['name', 'tags', 'color']), t)).toBe('Geändert: Name, Tags, color');
+    for (const other of [[], [1, 2], undefined]) expect(errorText(conflict(other), t)).toBe('name and tags were changed');
   });
 
   it.each(['production', 'test'])('shows the text of the server when a message cannot be written (%s)', (env) => {

@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { sectionTitle, tabTitle } from './section-title';
+import { createTranslator } from 'next-intl';
+import shell from '../messages/en/shell.json';
+import { sectionOf, tabTitle as title } from './section-title';
 
-describe('sectionTitle', () => {
+const t = createTranslator({ locale: 'en', messages: { shell }, namespace: 'shell.tab' });
+const tabTitle = (path: string, names: Parameters<typeof title>[1]) => title(path, names, t);
+/** The title without a project or an organization name. */
+const sectionTitle = (path: string) => tabTitle(path, {})?.replace(' | basefyio', '') ?? null;
+
+describe('sectionOf', () => {
+  it('knows which pages are tools of a project', () => {
+    expect(sectionOf('/dashboard/projects/1/sql')).toEqual({ key: 'sqlEditor', inProject: true });
+    expect(sectionOf('/dashboard/projects/1')).toEqual({ key: 'projectOverview', inProject: false });
+  });
+
   it('names each organization tab', () => {
     expect(sectionTitle('/dashboard/org/abc123')).toBe('Organization');
     expect(sectionTitle('/dashboard/org/abc123/members')).toBe('Members');

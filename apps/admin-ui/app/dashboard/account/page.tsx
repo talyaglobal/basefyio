@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import Cookies from 'js-cookie';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -47,6 +49,17 @@ export default function AccountPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tourPrefs = useTourPrefs();
   const [savingTours, setSavingTours] = useState<null | 'auto' | 'reset'>(null);
+  const t = useTranslations('account.page');
+  const tInfo = useTranslations('account.info');
+  const tPlatformRole = useTranslations('account.platformRole');
+  const tEmails = useTranslations('account.emails');
+  const tBrowser = useTranslations('account.browser');
+  const tTours = useTranslations('account.tours');
+  const tSecurity = useTranslations('account.security');
+  const tPassword = useTranslations('account.password');
+  const tSessions = useTranslations('account.sessions');
+  const tSharedSessions = useTranslations('common.sessions');
+  const tErrors = useTranslations('errors');
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -111,7 +124,7 @@ export default function AccountPage() {
         setNotifyTeamInvite(p.notifyTeamInvite);
         setNotifyBrowserPush(p.notifyBrowserPush ?? false);
       })
-      .catch(() => toast.error('Failed to load account'))
+      .catch(() => toast.error(t('loadFailed')))
       .finally(() => setLoading(false));
     api.auth
       .getProductNews()
@@ -126,9 +139,9 @@ export default function AccountPage() {
     try {
       const r = await api.auth.setProductNews(next);
       setProductNews(r.productNews);
-      toast.success(r.productNews ? 'You will get product news emails' : 'Product news emails turned off');
+      toast.success(r.productNews ? tEmails('productNewsOn') : tEmails('productNewsOff'));
     } catch {
-      toast.error('Could not save your email preference');
+      toast.error(tEmails('productNewsFailed'));
     } finally {
       setSavingProductNews(false);
     }
@@ -138,11 +151,11 @@ export default function AccountPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error(tInfo('notImage'));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image must be smaller than 2MB');
+      toast.error(tInfo('imageTooLarge'));
       return;
     }
     const reader = new FileReader();
@@ -184,17 +197,10 @@ export default function AccountPage() {
     setNotifySignIn(mode === 'every');
     setNotifySignInNewDevice(mode === 'newDevice');
   };
-  const permissionLabel: Record<typeof browserPermission, string> = {
-    default: 'Not asked yet',
-    granted: 'Allowed',
-    denied: 'Blocked in your browser settings',
-    unsupported: 'Not supported on this device',
-  };
-
   const handleSaveProfile = async () => {
     if (!hasProfileChanges) return;
     if (!firstName.trim() && profile?.firstName) {
-      toast.error('First name is required');
+      toast.error(tInfo('firstNameRequired'));
       return;
     }
     setSaving(true);
@@ -213,9 +219,9 @@ export default function AccountPage() {
       setLastName(updated.lastName ?? '');
       refreshUser();
       refreshProfile();
-      toast.success('Account updated');
+      toast.success(tInfo('updated'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update account');
+      toast.error(errorText(err, tErrors, { fallback: tInfo('updateFailed') }));
     } finally {
       setSaving(false);
     }
@@ -248,10 +254,10 @@ export default function AccountPage() {
       }
       const updated = await api.auth.updateProfile(updates);
       setProfile(updated);
-      toast.success('Notification preferences saved');
+      toast.success(tBrowser('saved'));
       refreshProfile();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to save');
+      toast.error(errorText(err, tErrors, { fallback: tBrowser('saveFailed') }));
     } finally {
       setSavingNotifs(false);
     }
@@ -260,13 +266,13 @@ export default function AccountPage() {
   const requestBrowserPermission = async (): Promise<boolean> => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
       setBrowserPermission('unsupported');
-      toast.error('Browser notifications are not supported on this device.');
+      toast.error(tBrowser('unsupported'));
       return false;
     }
     const next = await Notification.requestPermission();
     setBrowserPermission(next);
     if (next !== 'granted') {
-      toast.error('Browser notification permission was not granted.');
+      toast.error(tBrowser('notGranted'));
       return false;
     }
     return true;
@@ -284,13 +290,13 @@ export default function AccountPage() {
     const granted = await requestBrowserPermission();
     if (granted) {
       setNotifyBrowserPush(true);
-      toast.success('Browser notifications enabled');
+      toast.success(tBrowser('enabled'));
     }
   };
 
   const handleSendBrowserTest = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      toast.error('Browser notifications are not supported on this device.');
+      toast.error(tBrowser('unsupported'));
       return;
     }
     if (Notification.permission !== 'granted') {
@@ -298,10 +304,10 @@ export default function AccountPage() {
       if (!granted) return;
     }
     new Notification('basefyio', {
-      body: 'Browser notifications are active for this account.',
+      body: tBrowser('testBody'),
       tag: 'basefyio-browser-notification-test',
     });
-    toast.success('Test browser notification sent');
+    toast.success(tBrowser('testSent'));
   };
 
   // An administrator's forced reset and an account without a password need no current password.
@@ -311,23 +317,23 @@ export default function AccountPage() {
 
   const handleChangePassword = async () => {
     if (isExternalAuth) {
-      toast.error(`This account signs in with ${providerLabel}. Password change is disabled.`);
+      toast.error(tPassword('external', { provider: providerLabel }));
       return;
     }
     if (needsCurrentPassword && !currentPassword) {
-      toast.error('Enter your current password');
+      toast.error(tPassword('enterCurrent'));
       return;
     }
     if (needsTotp && !/^\d{6,8}$/.test(totpCode.trim())) {
-      toast.error('Enter the code from your authenticator app');
+      toast.error(tPassword('enterTotp'));
       return;
     }
     if (newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters and include uppercase, lowercase, number, and special character.');
+      toast.error(tPassword('tooShort'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(tPassword('mismatch'));
       return;
     }
     setChangingPassword(true);
@@ -343,10 +349,10 @@ export default function AccountPage() {
         return;
       }
       if (next.warning) {
-        toast.success('Password changed');
-        toast.warning(next.warning);
+        toast.success(tPassword('changed'));
+        toast.warning(tSharedSessions('othersNotEnded'));
       } else {
-        toast.success('Password changed. Your other devices are signed out.');
+        toast.success(tPassword('changedAll'));
       }
       setCurrentPassword('');
       setTotpCode('');
@@ -358,7 +364,7 @@ export default function AccountPage() {
     } catch (err: any) {
       if (err?.code === 'CURRENT_PASSWORD_REQUIRED') setAskCurrentPassword(true);
       if (err?.code === 'TOTP_REQUIRED') setAskTotp(true);
-      toast.error(err.message || 'Failed to change password');
+      toast.error(errorText(err, tErrors, { fallback: tPassword('failed') }));
     } finally {
       setChangingPassword(false);
     }
@@ -366,10 +372,9 @@ export default function AccountPage() {
 
   const handleSignOutEverywhere = async () => {
     const ok = await confirmDialog({
-      title: 'Sign out of all devices?',
-      description:
-        'This ends every session of your account: other browsers, the basefyio CLI, and this tab. You will need to sign in again.',
-      confirmText: 'Sign out of all devices',
+      title: tSessions('confirmTitle'),
+      description: tSessions('confirmDescription'),
+      confirmText: tSessions('confirm'),
       destructive: true,
     });
     if (!ok) return;
@@ -378,7 +383,7 @@ export default function AccountPage() {
       await api.auth.logoutAll();
       signOutThisTab(LOGIN_NOTICE.signedOutEverywhere);
     } catch (err: any) {
-      toast.error(err.message || 'We could not sign you out of all devices. Please try again.');
+      toast.error(errorText(err, tErrors, { fallback: tSessions('failed') }));
       setSigningOutEverywhere(false);
     }
   };
@@ -394,19 +399,19 @@ export default function AccountPage() {
   if (!profile) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground">
-        Account not found
+        {t('notFound')}
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Account" description="Manage your account settings and preferences" />
+      <PageHeader title={t('title')} description={t('description')} />
 
       <div className="rounded-lg border bg-card p-6 space-y-6">
         <h2 className="flex items-center gap-2 text-sm font-medium">
           <User className="h-4 w-4" />
-          Account information
+          {tInfo('title')}
         </h2>
 
         <div className="flex items-center gap-5" data-tour="account-photo">
@@ -414,7 +419,7 @@ export default function AccountPage() {
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-muted ring-2 ring-border">
               {avatarPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarPreview} alt="Avatar" className="h-full w-full object-cover" />
+                <img src={avatarPreview} alt={tInfo('avatarAlt')} className="h-full w-full object-cover" />
               ) : (
                 <User className="h-8 w-8 text-primary" />
               )}
@@ -422,18 +427,18 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Change profile photo"
+              aria-label={tInfo('changePhoto')}
               className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Camera className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-medium">Profile photo</p>
-            <p className="text-xs text-muted-foreground">JPG, PNG or GIF. Max 2MB.</p>
+            <p className="text-sm font-medium">{tInfo('photo')}</p>
+            <p className="text-xs text-muted-foreground">{tInfo('photoHint')}</p>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => fileInputRef.current?.click()}>
-                Upload
+                {tInfo('upload')}
               </Button>
               {avatarPreview && (
                 <Button
@@ -443,7 +448,7 @@ export default function AccountPage() {
                   onClick={handleRemoveAvatar}
                 >
                   <X className="mr-1 h-3 w-3" />
-                  Remove
+                  {tInfo('removePhoto')}
                 </Button>
               )}
             </div>
@@ -454,7 +459,7 @@ export default function AccountPage() {
         <Separator />
 
         <div className="space-y-2">
-          <Label htmlFor="account-email">Email</Label>
+          <Label htmlFor="account-email">{tInfo('email')}</Label>
           <Input
             id="account-email"
             type="email"
@@ -464,25 +469,25 @@ export default function AccountPage() {
             className="bg-muted/50 text-muted-foreground"
           />
           <p id="account-email-hint" className="text-xs text-muted-foreground">
-            Your sign-in email address cannot be changed here.
+            {tInfo('emailHint')}
           </p>
         </div>
         {isExternalAuth && !canEditIdentity && (
           <div className="flex items-center justify-between gap-3 rounded-md border border-info-border bg-info-subtle px-3.5 py-2.5 text-xs text-info-text">
             <span>
-              This account signs in with {providerLabel}. Your name, email and password are managed there.
+              {tInfo('managedBy', { provider: providerLabel })}
             </span>
           </div>
         )}
 
         <div className="grid gap-4 sm:grid-cols-2" data-tour="account-name">
           <div className="space-y-2">
-            <Label htmlFor="account-first">First name <span className="text-destructive" aria-hidden>*</span></Label>
+            <Label htmlFor="account-first">{tInfo('firstName')}{' '}<span className="text-destructive" aria-hidden>*</span></Label>
             <Input
               id="account-first"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              placeholder="First name"
+              placeholder={tInfo('firstName')}
               readOnly={firstNameLocked}
               aria-readonly={firstNameLocked || undefined}
               className={firstNameLocked ? 'bg-muted/50 text-muted-foreground' : undefined}
@@ -492,12 +497,12 @@ export default function AccountPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="account-last">Last name</Label>
+            <Label htmlFor="account-last">{tInfo('lastName')}</Label>
             <Input
               id="account-last"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
-              placeholder="Last name"
+              placeholder={tInfo('lastName')}
               readOnly={lastNameLocked}
               aria-readonly={lastNameLocked || undefined}
               className={lastNameLocked ? 'bg-muted/50 text-muted-foreground' : undefined}
@@ -511,17 +516,17 @@ export default function AccountPage() {
           {/* Labelled, so the role and sign-in method under the name fields are not read as their values (#341). */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              Platform role
-              <Badge variant="secondary" className="text-xs">{profile.role.charAt(0) + profile.role.slice(1).toLowerCase()}</Badge>
+              {tInfo('platformRole')}
+              <Badge variant="secondary" className="text-xs">{tPlatformRole.has(profile.role as 'USER') ? tPlatformRole(profile.role as 'USER') : profile.role.charAt(0) + profile.role.slice(1).toLowerCase()}</Badge>
             </span>
             <span className="flex items-center gap-1.5">
-              Signs in with
-              <Badge variant="outline" className="text-xs">{providerLabel === 'local' ? 'Email and password' : providerLabel}</Badge>
+              {tInfo('signsInWith')}
+              <Badge variant="outline" className="text-xs">{providerLabel === 'local' ? tInfo('emailAndPassword') : providerLabel}</Badge>
             </span>
           </div>
           <Button onClick={handleSaveProfile} disabled={!hasProfileChanges || saving} size="sm" data-tour="account-save">
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-            Save changes
+            {tInfo('save')}
           </Button>
         </div>
       </div>
@@ -608,22 +613,16 @@ export default function AccountPage() {
       <div className="rounded-lg border bg-card p-6 space-y-4">
         <h2 className="flex items-center gap-2 text-sm font-medium">
           <Bell className="h-4 w-4" />
-          Email notifications
+          {tEmails('title')}
         </h2>
         <p className="text-xs text-muted-foreground">
-          Choose which email notifications you want to receive.
+          {tEmails('description')}
         </p>
 
         <div className="space-y-3">
           <fieldset className="space-y-2 rounded-md border px-4 py-3" data-tour="account-signin-emails">
-            <legend className="px-1 text-sm font-medium">Sign-in emails</legend>
-            {(
-              [
-                ['never', 'Never', 'Do not email me when my account signs in.'],
-                ['newDevice', 'New device or browser only', 'Email me only when the sign-in comes from a device or browser I have not used before.'],
-                ['every', 'Every sign-in', 'Email me each time my account signs in.'],
-              ] as const
-            ).map(([value, label, hint]) => (
+            <legend className="px-1 text-sm font-medium">{tEmails('signIn')}</legend>
+            {(['never', 'newDevice', 'every'] as const).map((value) => (
               <label key={value} className="flex cursor-pointer items-start gap-3 py-1">
                 <input
                   type="radio"
@@ -634,8 +633,8 @@ export default function AccountPage() {
                   className="mt-1 h-4 w-4 accent-primary"
                 />
                 <span>
-                  <span className="block text-sm font-medium">{label}</span>
-                  <span className="block text-xs text-muted-foreground">{hint}</span>
+                  <span className="block text-sm font-medium">{tEmails(`${value}.label`)}</span>
+                  <span className="block text-xs text-muted-foreground">{tEmails(`${value}.hint`)}</span>
                 </span>
               </label>
             ))}
@@ -643,16 +642,16 @@ export default function AccountPage() {
 
           <div className="flex items-center justify-between rounded-md border px-4 py-3">
             <div>
-              <p className="text-sm font-medium">Team invitations</p>
+              <p className="text-sm font-medium">{tEmails('invites')}</p>
               <p className="text-xs text-muted-foreground">
-                Get notified when you are invited to a team
+                {tEmails('invitesHint')}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={notifyTeamInvite}
-              aria-label="Team invitations"
+              aria-label={tEmails('invites')}
               onClick={() => setNotifyTeamInvite(!notifyTeamInvite)}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                 notifyTeamInvite ? 'bg-primary' : 'bg-muted'
@@ -668,16 +667,16 @@ export default function AccountPage() {
 
           <div className="flex items-center justify-between rounded-md border px-4 py-3">
             <div>
-              <p className="text-sm font-medium">Product news and feature announcements</p>
+              <p className="text-sm font-medium">{tEmails('productNews')}</p>
               <p className="text-xs text-muted-foreground">
-                Off until you switch it on; switching it on is your consent to at most one email a week about new features, and you can withdraw it here at any time. Saved as soon as you switch it.
+                {tEmails('productNewsHint')}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={productNews === true}
-              aria-label="Product news and feature announcements"
+              aria-label={tEmails('productNews')}
               onClick={() => void handleToggleProductNews()}
               disabled={productNews === null || savingProductNews}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -697,21 +696,21 @@ export default function AccountPage() {
       <div className="rounded-lg border bg-card p-6 space-y-4" data-tour="account-browser-alerts">
         <h2 className="flex items-center gap-2 text-sm font-medium">
           <BellRing className="h-4 w-4" />
-          Browser notifications
+          {tBrowser('title')}
         </h2>
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="pr-4">
-              <p className="text-sm font-medium">Show security alerts in this browser</p>
+              <p className="text-sm font-medium">{tBrowser('alerts')}</p>
               <p className="text-xs text-muted-foreground">
-                Show in-browser notifications for account security events.
+                {tBrowser('alertsHint')}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={notifyBrowserPush}
-              aria-label="Browser notifications"
+              aria-label={tBrowser('title')}
               onClick={() => void handleToggleBrowserPush()}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                 notifyBrowserPush ? 'bg-primary' : 'bg-muted'
@@ -728,7 +727,7 @@ export default function AccountPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Laptop className="h-3.5 w-3.5" />
-              Browser permission: {permissionLabel[browserPermission]}
+              {tBrowser('permission', { state: tBrowser(`state.${browserPermission}`) })}
             </span>
             <Button
               type="button"
@@ -738,7 +737,7 @@ export default function AccountPage() {
               onClick={() => void handleSendBrowserTest()}
               disabled={browserPermission === 'unsupported'}
             >
-              Send test
+              {tBrowser('sendTest')}
             </Button>
           </div>
         </div>
@@ -747,7 +746,7 @@ export default function AccountPage() {
       <div className="flex justify-end">
         <Button onClick={handleSaveNotifications} disabled={!hasNotifChanges || savingNotifs} size="sm" data-tour="account-save-notifications">
           {savingNotifs ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
-          Save notification preferences
+          {tBrowser('save')}
         </Button>
       </div>
 
@@ -755,25 +754,25 @@ export default function AccountPage() {
         <div id="guided-tours" className="rounded-lg border bg-card p-6 space-y-4" data-tour="account-tours">
           <h2 className="flex items-center gap-2 text-sm font-medium">
             <Compass className="h-4 w-4" />
-            Guided tours
+            {tTours('title')}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Each page has a short tour that points out its main buttons. A tour starts by itself the first time you open a page.
+            {tTours('description')}
           </p>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-md border px-4 py-3">
               <div className="pr-4">
-                <p className="text-sm font-medium">Start tours automatically</p>
+                <p className="text-sm font-medium">{tTours('auto')}</p>
                 <p className="text-xs text-muted-foreground">
-                  Show each page&apos;s tour the first time you open that page.
+                  {tTours('autoHint')}
                 </p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={tourPrefs.autoEnabled}
-                aria-label="Start tours automatically"
+                aria-label={tTours('auto')}
                 disabled={savingTours !== null}
                 onClick={async () => {
                   const next = !tourPrefs.autoEnabled;
@@ -781,9 +780,9 @@ export default function AccountPage() {
                   try {
                     const saved = await tourPrefs.setAutoEnabled(next);
                     if (saved) {
-                      toast.success(next ? 'Automatic tours turned on' : 'Automatic tours turned off');
+                      toast.success(next ? tTours('autoOn') : tTours('autoOff'));
                     } else {
-                      toast.error('Could not save right now. Your choice applies here, and saving will be retried shortly.');
+                      toast.error(tTours('autoFailed'));
                     }
                   } finally {
                     setSavingTours(null);
@@ -803,16 +802,12 @@ export default function AccountPage() {
 
             <div className="flex items-center justify-between gap-3 rounded-md border px-4 py-3">
               <div className="pr-4">
-                <p className="text-sm font-medium">Show tours again</p>
+                <p className="text-sm font-medium">{tTours('again')}</p>
                 <p className="text-xs text-muted-foreground">
-                  Forget which tours you have seen and turn automatic tours back on. Each page shows its tour once more.
+                  {tTours('againHint')}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {tourPrefs.seen.length === 0
-                    ? 'No tours seen yet.'
-                    : tourPrefs.seen.length === 1
-                      ? '1 tour seen.'
-                      : `${tourPrefs.seen.length} tours seen.`}
+                  {tTours('seen', { count: tourPrefs.seen.length })}
                 </p>
               </div>
               <Button
@@ -825,21 +820,21 @@ export default function AccountPage() {
                   setSavingTours('reset');
                   try {
                     const ok = await tourPrefs.resetSeen();
-                    if (ok) toast.success('Tours will show again on each page');
-                    else toast.error('Could not reset the tours. Try again.');
+                    if (ok) toast.success(tTours('resetDone'));
+                    else toast.error(tTours('resetFailed'));
                   } finally {
                     setSavingTours(null);
                   }
                 }}
               >
                 {savingTours === 'reset' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="mr-1.5 h-3.5 w-3.5" />}
-                Show tours again
+                {tTours('again')}
               </Button>
             </div>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            To replay the tour of the page you are on, use the Tour button in the header.
+            {tTours('replay')}
           </p>
         </div>
       )}
@@ -848,11 +843,10 @@ export default function AccountPage() {
         <div className="rounded-lg border bg-card p-6 space-y-2">
           <h2 className="flex items-center gap-2 text-sm font-medium">
             <KeyRound className="h-4 w-4" />
-            Sign-in and security
+            {tSecurity('title')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            You sign in with {providerLabel}, so your password, two-step verification and active sessions are
-            managed in your {providerLabel} account.
+            {tSecurity('managed', { provider: providerLabel })}
           </p>
         </div>
       )}
@@ -861,35 +855,34 @@ export default function AccountPage() {
       <div className="rounded-lg border bg-card p-6 space-y-4" data-tour="account-password">
         <h2 className="flex items-center gap-2 text-sm font-medium">
           <KeyRound className="h-4 w-4" />
-          Change password
+          {tPassword('title')}
         </h2>
         {forcePasswordChange && (
           <div className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning-text">
-            Your password was reset by an administrator. You must set a new password to continue.
+            {tPassword('forced')}
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          {needsCurrentPassword ? 'Enter your current password, then set a new one' : 'Set a new password'} (minimum 8
-          characters, with uppercase, lowercase, number, and special character).
+          {needsCurrentPassword ? tPassword('rulesWithCurrent') : tPassword('rules')}
         </p>
 
         <div className="space-y-4">
           {needsCurrentPassword && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="account-current-pw">Current password</Label>
+                <Label htmlFor="account-current-pw">{tPassword('current')}</Label>
                 <div className="relative">
                   <Input
                     id="account-current-pw"
                     type={showCurrentPw ? 'text' : 'password'}
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Enter current password"
+                    placeholder={tPassword('currentPlaceholder')}
                     className="pr-10"
                     autoComplete="current-password"
                   />
                   <Button
-                    aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
+                    aria-label={showCurrentPw ? tPassword('hideCurrent') : tPassword('showCurrent')}
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -902,12 +895,12 @@ export default function AccountPage() {
               </div>
               {needsTotp && (
                 <div className="space-y-2">
-                  <Label htmlFor="account-pw-totp">Authenticator code</Label>
+                  <Label htmlFor="account-pw-totp">{tPassword('totp')}</Label>
                   <Input
                     id="account-pw-totp"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                    placeholder="6-digit code"
+                    placeholder={tPassword('totpPlaceholder')}
                     inputMode="numeric"
                     autoComplete="one-time-code"
                   />
@@ -917,18 +910,18 @@ export default function AccountPage() {
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="account-new-pw">New password</Label>
+              <Label htmlFor="account-new-pw">{tPassword('new')}</Label>
               <div className="relative">
                 <Input
                   id="account-new-pw"
                   type={showNewPw ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Min 8 chars + uppercase/lowercase/number/special"
+                  placeholder={tPassword('newPlaceholder')}
                   className="pr-10"
                   autoComplete="new-password"
                 />
-                <button aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+                <button aria-label={showNewPw ? tPassword('hideNew') : tPassword('showNew')}
                   type="button"
                   onClick={() => setShowNewPw(!showNewPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -938,18 +931,18 @@ export default function AccountPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="account-confirm-pw">Confirm new password</Label>
+              <Label htmlFor="account-confirm-pw">{tPassword('confirm')}</Label>
               <div className="relative">
                 <Input
                   id="account-confirm-pw"
                   type={showConfirmPw ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repeat new password"
+                  placeholder={tPassword('confirmPlaceholder')}
                   className="pr-10"
                   autoComplete="new-password"
                 />
-                <button aria-label={showConfirmPw ? 'Hide password confirmation' : 'Show password confirmation'}
+                <button aria-label={showConfirmPw ? tPassword('hideConfirm') : tPassword('showConfirm')}
                   type="button"
                   onClick={() => setShowConfirmPw(!showConfirmPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -960,7 +953,7 @@ export default function AccountPage() {
             </div>
           </div>
           {newPassword && confirmPassword && newPassword !== confirmPassword && (
-            <p className="text-xs text-destructive">Passwords do not match</p>
+            <p className="text-xs text-destructive">{tPassword('mismatch')}</p>
           )}
         </div>
 
@@ -976,7 +969,7 @@ export default function AccountPage() {
             size="sm"
           >
             {changingPassword ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <KeyRound className="mr-1.5 h-3.5 w-3.5" />}
-            Change password
+            {tPassword('submit')}
           </Button>
         </div>
       </div>
@@ -985,11 +978,10 @@ export default function AccountPage() {
       <div className="rounded-lg border bg-card p-6 space-y-4">
         <h2 className="flex items-center gap-2 text-sm font-medium">
           <LogOut className="h-4 w-4" />
-          Sessions
+          {tSessions('title')}
         </h2>
         <p className="text-xs text-muted-foreground">
-          Signed in somewhere you no longer use, or lost a device? End every session of your account, including
-          the basefyio CLI. You will be signed out here too.
+          {tSessions('description')}
         </p>
         <div className="flex justify-end">
           <Button variant="destructive" size="sm" onClick={handleSignOutEverywhere} disabled={signingOutEverywhere}>
@@ -998,7 +990,7 @@ export default function AccountPage() {
             ) : (
               <LogOut className="mr-1.5 h-3.5 w-3.5" />
             )}
-            Sign out of all devices
+            {tSessions('signOutAll')}
           </Button>
         </div>
       </div>

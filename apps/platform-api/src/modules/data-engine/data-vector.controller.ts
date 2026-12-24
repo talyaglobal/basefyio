@@ -34,6 +34,7 @@ import { MAX_VECTOR_DIMENSIONS, SetVectorConfigDto, SetVectorDto, SetVectorsDto,
 import { DataVectorEmbedderService } from './data-vector-embedder.service';
 import { validateSourcePaths } from './vector-source';
 import { ProjectEmbeddingService } from '../embedding/project-embedding.service';
+import { coded } from '../../common/errors/coded';
 
 /** Default maximum cosine distance of a search, the same as the embeddings API. */
 const DEFAULT_THRESHOLD = 0.5;
@@ -182,7 +183,7 @@ export class DataVectorController {
       throw new BadRequestException({
         statusCode: 400,
         code: 'VECTOR_MODEL_TOO_WIDE',
-        message: `${resolved.tag} produces ${dimensions}-dimensional vectors; the Data Engine stores at most ${MAX_VECTOR_DIMENSIONS}. Choose a narrower model for the project.`,
+        message: `${resolved.tag} produces ${dimensions}-dimensional vectors; the Data Engine stores at most ${MAX_VECTOR_DIMENSIONS}. Choose a narrower model for the project.`, details: { model: resolved.tag, dimensions, max: MAX_VECTOR_DIMENSIONS },
       });
     }
     const config: PlatformVectorConfig = {
@@ -225,7 +226,7 @@ export class DataVectorController {
   ): Promise<EntityVectorConfig> {
     await this.collection(projectId, entity);
     const config = await this.dataEngine.getVectorConfig(projectId, entity);
-    if (!config) throw new NotFoundException(`Entity "${entity}" has no vector config`);
+    if (!config) throw new NotFoundException(coded('ENTITY_HAS_NO_VECTORS', `Entity "${entity}" has no vector config`, { entity }));
     return config;
   }
 
@@ -237,7 +238,7 @@ export class DataVectorController {
   ): Promise<{ deleted: true; cleared: number }> {
     const col = await this.vectorCollection(projectId, entity);
     const config = await this.dataEngine.getVectorConfig(projectId, entity);
-    if (!config) throw new NotFoundException(`Entity "${entity}" has no vector config`);
+    if (!config) throw new NotFoundException(coded('ENTITY_HAS_NO_VECTORS', `Entity "${entity}" has no vector config`, { entity }));
     try {
       const { embedded } = await col.vectorStats();
       if (embedded > 0 && purge !== 'true') {
@@ -342,7 +343,7 @@ export class DataVectorController {
     } catch (err) {
       throw toHttpError(err);
     }
-    if (!info) throw new NotFoundException(`Document "${id}" has no vector`);
+    if (!info) throw new NotFoundException(coded('DOCUMENT_HAS_NO_VECTOR', `Document "${id}" has no vector`, { id }));
     return info;
   }
 
@@ -459,7 +460,7 @@ export class DataVectorController {
       code: 'VECTOR_MODEL_MISMATCH',
       message:
         `The vectors of "${entity}" were made with ${stored}, but the project now embeds with ${current}. ` +
-        `Re-embed the entity (POST .../entities/${entity}/reembed) and search again when it finishes.`,
+        `Re-embed the entity (POST .../entities/${entity}/reembed) and search again when it finishes.`, details: { entity, stored, current },
     });
   }
 
@@ -516,7 +517,7 @@ export class DataVectorController {
   private async collection(projectId: string, entity: string): Promise<EntityCollection> {
     if (!this.dataEngine.isAvailable()) {
       throw new ServiceUnavailableException(
-        'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.',
+        coded('DATA_ENGINE_STARTING', 'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.'),
       );
     }
     try {
@@ -525,7 +526,7 @@ export class DataVectorController {
       const mapped = toHttpError(err);
       if (mapped instanceof HttpException) throw mapped;
       if (typeof err?.status === 'number') throw err;
-      throw new ServiceUnavailableException('The data engine is unavailable right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('DATA_ENGINE_UNAVAILABLE', 'The data engine is unavailable right now. Try again shortly.'));
     }
   }
 }

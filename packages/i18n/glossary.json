@@ -10,7 +10,7 @@
     ],
     "warn": [
       "Free", "Pro", "Enterprise",
-      "Data Engine", "Functions", "Flows", "Realtime", "Auth", "Storage", "Blueprints", "Advisors", "webhook", "schema"
+      "Data Engine", "Blueprints", "webhook", "schema"
     ]
   },
   "banned": [

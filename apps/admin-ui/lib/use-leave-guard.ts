@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { leavingPath } from '@/lib/leave-guard';
 
@@ -12,17 +13,19 @@ import { leavingPath } from '@/lib/leave-guard';
  */
 export function useLeaveGuard(dirty: boolean): () => Promise<boolean> {
   const router = useRouter();
+  const t = useTranslations('common.leaveGuard');
+  // A new `t` (a change of language) only changes the words of the question asked next.
 
   const confirmLeave = useCallback(
     async () =>
       !dirty ||
       (await confirmDialog({
-        title: 'Discard unsaved changes?',
-        description: 'You have changes that are not saved. They are lost if you leave this page.',
-        confirmText: 'Discard changes',
+        title: t('title'),
+        description: t('text'),
+        confirmText: t('confirm'),
         destructive: true,
       })),
-    [dirty],
+    [dirty, t],
   );
 
   useEffect(() => {

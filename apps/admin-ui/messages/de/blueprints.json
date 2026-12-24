@@ -1,0 +1,117 @@
+{
+  "title": "Sheet to App",
+  "loading": "Wird geladen …",
+  "retry": "Erneut versuchen",
+  "cancel": "Abbrechen",
+  "genericDomain": "allgemein",
+  "list": {
+    "description": "Laden Sie eine Excel-/CSV-Datei hoch und machen Sie daraus echte Datenbanktabellen für ein Projekt.",
+    "template": "Startvorlage",
+    "new": "Neu aus Excel",
+    "name": "Name des Blueprints",
+    "analyze": "Analysieren",
+    "loadFailed": "Die Blueprints konnten nicht geladen werden.",
+    "empty": "Noch keine Blueprints. Laden Sie eine Excel-Datei hoch, um zu beginnen."
+  },
+  "file": {
+    "wrongType": "Es können nur .xlsx-, .xls- und .csv-Dateien importiert werden.",
+    "noSheetsHint": "Keine verwendbaren Blätter gefunden (Kopfzeile + Daten erforderlich)",
+    "noSheets": "Keine verwendbaren Blätter gefunden",
+    "overLimit": "Von einem Blatt können nur die ersten {limit, number} Zeilen importiert werden, daher {left, plural, one {wird {left, number} Zeile ausgelassen} other {werden {left, number} Zeilen ausgelassen}}. Blätter über dem Limit: {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} Zeile} other {{count, number} Zeilen}})"
+  },
+  "toast": {
+    "listFailed": "Blueprints konnten nicht geladen werden",
+    "loadFailed": "Blueprint konnte nicht geladen werden",
+    "analyzed": "{sheets, plural, one {{sheets} Blatt} other {{sheets} Blätter}} analysiert, {rows, plural, one {{rows, number} Datenzeile} other {{rows, number} Datenzeilen}} gefunden",
+    "analyzeFailed": "Datei konnte nicht analysiert werden",
+    "synced": "Datenmodell aktualisiert – Sie können jetzt eine Migration planen",
+    "syncFailed": "Synchronisieren fehlgeschlagen",
+    "readFailed": "Datei konnte nicht gelesen werden",
+    "noChanges": "Keine Schemaänderungen erkannt",
+    "planFailed": "Migration konnte nicht geplant werden",
+    "applied": "Migration angewendet ({count, plural, one {{count} Änderung} other {{count} Änderungen}})",
+    "applyFailed": "Migration konnte nicht angewendet werden",
+    "saved": "Datenmodell gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "approved": "Freigegeben",
+    "approveFailed": "Freigabe fehlgeschlagen",
+    "chooseProject": "Wählen Sie zuerst ein Zielprojekt",
+    "generated": "Erzeugt: {created} erstellt, {skipped} übersprungen",
+    "generatedWithRows": "Erzeugt: {created} erstellt, {skipped} übersprungen, {rows, plural, one {{rows} Zeile importiert} other {{rows} Zeilen importiert}}",
+    "noRows": "Es wurden keine Zeilen importiert. Die Hinweise unten nennen je Tabelle den Grund.",
+    "pendingChanges": "Das Modell weicht von den vorhandenen Tabellen ab. Wenden Sie es mit „Änderungen planen“ unter Schemamigrationen an.",
+    "generateFailed": "Erzeugen fehlgeschlagen",
+    "deleted": "Blueprint gelöscht",
+    "deleteFailed": "Löschen fehlgeschlagen"
+  },
+  "applyDialog": {
+    "title": "Destruktive Migration anwenden",
+    "text": "Dieser Plan enthält destruktive Änderungen (gelöschte Tabellen/Spalten oder Typänderungen), bei denen Daten verloren gehen können. Trotzdem anwenden?",
+    "confirm": "Anwenden (erzwingen)"
+  },
+  "generateDialog": {
+    "title": "Tabellen erzeugen",
+    "text": "{count, plural, one {{count} Tabelle} other {{count} Tabellen}} in der Datenbank von „{project}“ erstellen? Vorhandene Tabellen mit gleichem Namen bleiben unverändert; ändern Sie diese mit „Änderungen planen“.",
+    "textWithRows": "{count, plural, one {{count} Tabelle} other {{count} Tabellen}} in der Datenbank von „{project}“ erstellen und die Zeilen der gewählten Datei importieren? Vorhandene Tabellen mit gleichem Namen bleiben unverändert; ändern Sie diese mit „Änderungen planen“.",
+    "selectedProject": "dem ausgewählten Projekt",
+    "confirm": "Erzeugen"
+  },
+  "deleteDialog": {
+    "title": "Blueprint löschen",
+    "text": "Diesen Blueprint löschen? Erzeugte Tabellen werden nicht entfernt.",
+    "confirm": "Löschen"
+  },
+  "detail": {
+    "loadFailed": "Dieser Blueprint konnte nicht geladen werden.",
+    "back": "Zurück zur Liste",
+    "editsFirst": "Speichern oder verwerfen Sie zuerst Ihre Änderungen",
+    "sync": "Aus Excel synchronisieren",
+    "delete": "Blueprint löschen",
+    "dataModel": "Datenmodell ({count, plural, one {{count} Tabelle} other {{count} Tabellen}})",
+    "save": "Änderungen speichern",
+    "edit": "Bearbeiten",
+    "links": "Verknüpfungen: {links}"
+  },
+  "editor": {
+    "tableName": "Tabellenname",
+    "primaryKey": "Primärschlüssel",
+    "primaryKeyOf": "Primärschlüssel von {table}",
+    "generatedKey": "id (generiert)",
+    "columnName": "Spaltenname",
+    "columnType": "Spaltentyp",
+    "nullable": "NULL erlaubt",
+    "linkOf": "Verknüpfung von {column}",
+    "noLink": "Keine Verknüpfung",
+    "linkGenerated": "{column} (generiert)",
+    "linkOtherType": "{column} (Typ ist {type})",
+    "removeColumnNamed": "Spalte {column} entfernen",
+    "removeColumn": "Spalte entfernen",
+    "lastColumn": "Eine Tabelle braucht mindestens eine Spalte",
+    "example": "z. B. {values}",
+    "addColumn": "Spalte hinzufügen"
+  },
+  "column": {
+    "generatedId": "id: uuid (Primärschlüssel, generiert)",
+    "primaryKey": "{name}: {type} (Primärschlüssel)",
+    "required": "{name}: {type} (Pflichtfeld)"
+  },
+  "generate": {
+    "approve": "Freigeben",
+    "selectProject": "Zielprojekt wählen",
+    "searchProjects": "Projekte suchen …",
+    "again": "Neu erzeugen",
+    "first": "Tabellen erzeugen",
+    "withRows": "Zeilen mit importieren",
+    "chooseAgain": "Die Analyse hat nur eine Stichprobe der Zeilen behalten; wählen Sie dieselbe Datei erneut, um alle zu importieren.",
+    "sheetsReady": "{count, plural, one {{count} Blatt bereit} other {{count} Blätter bereit}}",
+    "chooseFile": "Datei wählen"
+  },
+  "migrations": {
+    "title": "Schemamigrationen",
+    "plan": "Änderungen planen",
+    "intro": "Bearbeiten Sie das Modell oder nutzen Sie „Aus Excel synchronisieren“ und planen Sie dann eine Migration, um den Unterschied auf die erzeugten Tabellen anzuwenden. Eine umbenannte Spalte gilt als entfernte und neue Spalte, ihre Werte bleiben also nicht erhalten.",
+    "none": "Keine Änderungen – die erzeugten Tabellen entsprechen dem aktuellen Modell.",
+    "apply": "Migration anwenden"
+  }
+}

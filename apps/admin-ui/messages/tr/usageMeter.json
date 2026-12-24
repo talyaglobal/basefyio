@@ -1,0 +1,5 @@
+{
+  "unlimited": "Sınırsız",
+  "atLimit": "Limite ulaşıldı. Artırmak için <link>planı yükseltin</link>.",
+  "nearLimit": "Limitin %{percent} kadarı kullanıldı. Dolmadan önce <link>planı yükseltin</link>."
+}

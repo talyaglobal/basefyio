@@ -16,19 +16,19 @@
         "description": "Отдельная SQL-база на каждый проект"
       },
       "auth": {
-        "label": "Auth",
+        "label": "Аутентификация",
         "description": "Вход для пользователей вашего приложения"
       },
       "storage": {
-        "label": "Storage",
+        "label": "Хранилище",
         "description": "Бакеты, папки и подписанные URL"
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "Реальное время",
         "description": "Изменения строк, broadcast, presence"
       },
       "functions": {
-        "label": "Functions",
+        "label": "Функции",
         "description": "Ваш TypeScript на сервере"
       },
       "documents": {
@@ -40,7 +40,7 @@
         "description": "Эмбеддинги и векторный поиск"
       },
       "flows": {
-        "label": "Flows",
+        "label": "Потоки",
         "description": "Запуски по расписанию и webhook"
       },
       "backups": {

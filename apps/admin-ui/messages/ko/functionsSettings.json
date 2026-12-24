@@ -1,0 +1,15 @@
+{
+  "offTitle": "함수를 끄시겠습니까?",
+  "offDescription": "이 프로젝트의 모든 함수가 즉시 응답을 중단하고 예약 실행도 중지됩니다. 코드, 버전, 시크릿은 보관되며 다시 켜면 복원됩니다.",
+  "offConfirm": "끄기",
+  "turnedOn": "함수를 켰습니다",
+  "turnedOff": "함수를 껐습니다",
+  "changeFailed": "함수 설정을 변경할 수 없습니다",
+  "title": "함수",
+  "description": "<code>{address}</code>에서 직접 작성한 TypeScript를 실행하세요. 현재 플랜({plan})에서는 {functions, plural, other {함수 #개}}, {calls, plural, other {월 #회 호출}}, 호출당 {seconds}초, {concurrency, plural, other {동시 호출 #개}}까지 사용할 수 있습니다. 한도에 도달하면 1일에 카운터가 초기화되거나 업그레이드할 때까지 호출이 거부되며, 함수 사용에는 별도 요금이 없습니다.",
+  "suspended": "이 프로젝트의 함수가 정지되었습니다. {email}(으)로 문의하세요.",
+  "suspendedReason": "이 프로젝트의 함수가 정지되었습니다: {reason}. {email}(으)로 문의하세요.",
+  "notInPlan": "이 팀의 플랜에는 함수가 포함되어 있지 않습니다.",
+  "freeTier": "Free 플랜에서는 {cap, plural, other {계정당 프로젝트 #개에서 함수를 켤 수 있습니다}}(현재 다른 프로젝트에서 {used}개 사용 중).",
+  "enabled": "이 프로젝트에서 함수 켜짐"
+}

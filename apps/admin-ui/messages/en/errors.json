@@ -30,5 +30,19 @@
   "captcha_required": "Please complete the human check and try again.",
   "captcha_failed": "{form, select, signup {The human check failed. Please complete it again and press Sign up.} other {The human check failed. Please complete it again and press Sign in.}}",
   "captcha_expired": "{form, select, signup {The human check expired. It has been refreshed; please press Sign up again.} other {The human check expired. It has been refreshed; please press Sign in again.}}",
-  "captcha_unavailable": "{form, select, signup {Email sign-up is briefly unavailable on our side. Please try again in a few minutes, or sign up with Google or GitHub.} other {The human check is briefly unavailable on our side. Please try again in a few minutes, reset your password, or sign in with Google or GitHub.}}"
+  "captcha_unavailable": "{form, select, signup {Email sign-up is briefly unavailable on our side. Please try again in a few minutes, or sign up with Google or GitHub.} other {The human check is briefly unavailable on our side. Please try again in a few minutes, reset your password, or sign in with Google or GitHub.}}",
+  "PROXY_INVALID_PATH": "Invalid path",
+  "PROXY_FORBIDDEN": "Forbidden",
+  "PROXY_NO_SESSION": "No session",
+  "BACKEND_UNREACHABLE": "Backend unreachable",
+  "DATA_IMPORT_STREAM_FAILED": "Failed to connect to data-import job stream",
+  "EXPORT_STREAM_FAILED": "Failed to connect to export job stream",
+  "REALTIME_INSPECTOR_FAILED": "Failed to connect to realtime inspector",
+  "IMPORT_STREAM_FAILED": "Failed to connect to import job stream",
+  "REALTIME_STREAM_FAILED": "Failed to connect to realtime stream",
+  "PROXY_FAILURE": "Proxy failure forwarding to platform-api: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Unauthorized",
+  "SEO_AUDIT_FORBIDDEN": "Forbidden",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Could not verify session",
+  "SEO_AUDIT_FAILED": "Audit failed"
 }

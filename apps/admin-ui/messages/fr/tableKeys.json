@@ -1,0 +1,41 @@
+{
+  "title": "Ajouter les clés primaires manquantes",
+  "description": "Les tables importées dans <project>{name}</project> sans clé primaire reçoivent la clé de la source, là où les lignes présentes ici sont uniques dessus. Prévisualisez d’abord ; rien ne change tant que vous n’appliquez pas. Chaque table réparée est brièvement verrouillée pendant la construction de son index.",
+  "url": "URL du projet Supabase",
+  "serviceKey": "Clé service role",
+  "serviceKeyHint": "La clé nomme la clé primaire de chaque table publiée. Ajoutez le mot de passe de la base pour lire les clés directement dans le catalogue source.",
+  "password": "Mot de passe de la base (facultatif)",
+  "allKeyed": "Chaque table a déjà une clé primaire.",
+  "nothing": "Rien à ajouter",
+  "noneKeyable": "Aucune table ne peut recevoir de clé en l’état ; voyez la liste pour les raisons.",
+  "added": "{count, plural, one {Clé primaire ajoutée à {count} table} many {Clé primaire ajoutée à {count} de tables} other {Clé primaire ajoutée à {count} tables}}",
+  "waiting": "{count, plural, one {{count} table encore en attente} many {{count} de tables encore en attente} other {{count} tables encore en attente}}",
+  "waitingHint": "L’exécution s’est arrêtée à sa limite de temps. Appliquez à nouveau pour continuer.",
+  "notKeyed": "{count, plural, one {{count} table n’a pas pu recevoir de clé} many {{count} de tables n’ont pas pu recevoir de clé} other {{count} tables n’ont pas pu recevoir de clé}}",
+  "failed": "La réparation n’a pas pu être exécutée",
+  "summary": {
+    "applied": "Appliqué : {added} ajoutées, {skipped} ignorées, {failed} échouées",
+    "appliedPending": "Appliqué : {added} ajoutées, {skipped} ignorées, {failed} échouées, {pending} en attente",
+    "preview": "Aperçu : {toAdd} à ajouter, {skipped} ignorées sur {examined} examinées"
+  },
+  "results": "Résultats de la réparation des clés primaires",
+  "result": {
+    "present": "a déjà une clé primaire",
+    "wouldAdd": "ajoutera une clé sur ({columns})",
+    "added": "clé ajoutée sur ({columns})",
+    "noSourceKey": "la source n’a pas de clé primaire pour cette table",
+    "columnMissing": "une colonne clé manque ici",
+    "notUnique": "les lignes ne sont pas uniques sur ({columns})",
+    "notUniqueGroups": "les lignes ne sont pas uniques sur ({columns}) : {groups, plural, one {{groups} groupe de valeurs en double} many {{groups} de groupes de valeurs en double} other {{groups} groupes de valeurs en double}}",
+    "notUniqueNulls": "les lignes ne sont pas uniques sur ({columns}) : {rows, plural, one {{rows} ligne avec une colonne clé nulle} many {{rows} de lignes avec une colonne clé nulle} other {{rows} lignes avec une colonne clé nulle}}",
+    "notUniqueBoth": "les lignes ne sont pas uniques sur ({columns}) : {groups, plural, one {{groups} groupe de valeurs en double} many {{groups} de groupes de valeurs en double} other {{groups} groupes de valeurs en double}}, {rows, plural, one {{rows} ligne avec une colonne clé nulle} many {{rows} de lignes avec une colonne clé nulle} other {{rows} lignes avec une colonne clé nulle}}",
+    "failed": "l’instruction a été refusée",
+    "pending": "temps écoulé ; relancez pour continuer"
+  },
+  "close": "Fermer",
+  "preview": "Aperçu",
+  "checking": "Vérification…",
+  "apply": "Appliquer",
+  "applyCount": "Appliquer ({count})",
+  "applying": "Ajout…"
+}

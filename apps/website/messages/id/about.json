@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Tentang basefyio",
-    "description": "basefyio adalah platform backend open source dari Talya Smart: database SQL sendiri, auth, penyimpanan, dan REST API untuk setiap proyek. Untuk siapa dan cara menghubungi kami."
+    "description": "basefyio adalah platform backend open source dari Talya Smart: database SQL sendiri, autentikasi, penyimpanan, dan REST API untuk setiap proyek. Untuk siapa dan cara menghubungi kami."
   },
   "page": {
     "breadcrumbHome": "Beranda",
@@ -33,7 +33,7 @@
   },
   "what": {
     "title": "Apa itu basefyio",
-    "body": "basefyio adalah platform multi-tenant: satu instalasi mengelola banyak proyek, masing-masing terisolasi dari yang lain. Selain database, auth, penyimpanan, dan REST API, platform ini mencakup event perubahan realtime, flow otomatisasi, pencarian AI (embedding dan query RAG), App Builder yang mengubah spreadsheet menjadi tabel, dashboard dengan editor SQL, SDK JavaScript/TypeScript, dan alat command line. Produk ini tersedia untuk umum."
+    "body": "basefyio adalah platform multi-tenant: satu instalasi mengelola banyak proyek, masing-masing terisolasi dari yang lain. Selain database, autentikasi, penyimpanan, dan REST API, platform ini mencakup event perubahan waktu nyata, alur otomatisasi, pencarian AI (embedding dan query RAG), App Builder yang mengubah spreadsheet menjadi tabel, dashboard dengan editor SQL, SDK JavaScript/TypeScript, dan alat command line. Produk ini tersedia untuk umum."
   },
   "audience": {
     "title": "Untuk siapa",

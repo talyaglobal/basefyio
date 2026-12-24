@@ -15,6 +15,7 @@ import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
 import { ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Access rules for buckets and prefixes. Administration only: the service key
@@ -47,7 +48,7 @@ export class StoragePolicyController {
     const { minioBucket } = await this.storage.resolveBucket(projectId, user?.sub, bucketName);
     if (await this.storage.bucketIsPublic(minioBucket)) {
       throw new BadRequestException(
-        'Make the bucket private first. A public bucket is readable at its direct storage URL regardless of access rules.',
+        coded('STORAGE_BUCKET_MUST_BE_PRIVATE', 'Make the bucket private first. A public bucket is readable at its direct storage URL regardless of access rules.'),
       );
     }
     const policy = await this.access.setPolicy(projectId, bucketName, body ?? {}, user?.sub);

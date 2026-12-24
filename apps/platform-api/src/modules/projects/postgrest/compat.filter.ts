@@ -1,7 +1,7 @@
 import { RATE_LIMITED } from '../../../common/errors/auth-errors';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { AllExceptionsFilter } from '../../../common/filters/all-exceptions.filter';
+import { AllExceptionsFilter, type ErrorBody } from '../../../common/filters/all-exceptions.filter';
 import { mapRestError } from '../pg-error.util';
 import { isSupabaseCompat } from './compat';
 import {
@@ -14,6 +14,16 @@ import {
   postgrestBody,
 } from './errors';
 import { PostgrestParseError } from './types';
+import { hasDashboardCode } from '../../../common/errors/coded';
+
+/** The platform's body as this API has always sent it: the codes given to texts for the dashboard stay out. */
+class PlainFilter extends AllExceptionsFilter {
+  protected body(body: ErrorBody, exception?: unknown): ErrorBody {
+    if (!(exception instanceof HttpException && hasDashboardCode(exception.getResponse()))) return body;
+    const { code: _code, details: _details, ...plain } = body;
+    return plain;
+  }
+}
 
 /**
  * Error rendering for the REST data API.
@@ -28,7 +38,7 @@ import { PostgrestParseError } from './types';
 @Catch()
 export class PostgrestCompatFilter implements ExceptionFilter {
   private readonly logger = new Logger(PostgrestCompatFilter.name);
-  private readonly fallback = new AllExceptionsFilter();
+  private readonly fallback = new PlainFilter();
 
   catch(exception: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp();
@@ -64,7 +74,7 @@ export class PostgrestCompatFilter implements ExceptionFilter {
       }
       const o = (r ?? {}) as Record<string, unknown>;
       // The platform's own rate-limit code is for its dashboard: clients of this API keep the code they know.
-      const code = typeof o.code === 'string' && o.code !== RATE_LIMITED ? o.code : undefined;
+      const code = typeof o.code === 'string' && o.code !== RATE_LIMITED && !hasDashboardCode(o) ? o.code : undefined;
       if (code && PGRST_STATUS[code] !== undefined) status = PGRST_STATUS[code];
       const message = Array.isArray(o.message)
         ? o.message.join('; ')

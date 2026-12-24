@@ -1,0 +1,70 @@
+{
+  "label": "Projekt",
+  "sections": "Projektbereiche",
+  "nav": {
+    "overview": "Übersicht",
+    "data": "Daten",
+    "sqlEditor": "SQL-Editor",
+    "query": "Abfrage",
+    "database": "Datenbank",
+    "advisors": "Empfehlungen",
+    "storage": "Speicher",
+    "auth": "Anmeldung",
+    "restApi": "REST-API",
+    "realtime": "Echtzeit",
+    "connection": "Verbindung",
+    "backup": "Backup & Export",
+    "branches": "Branches",
+    "integrations": "Integrationen",
+    "flows": "Abläufe",
+    "functions": "Funktionen",
+    "embeddings": "KI / Embeddings",
+    "settings": "Einstellungen",
+    "logs": "Projekt-Logs",
+    "documentation": "Dokumentation"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "Projekt",
+  "apiKeys": {
+    "title": "API-Schlüssel",
+    "copy": "anon-Schlüssel kopieren",
+    "copied": "anon-Schlüssel kopiert",
+    "copyFailed": "Kopieren in die Zwischenablage nicht möglich"
+  },
+  "menu": {
+    "open": "Projektmenü öffnen",
+    "button": "Menü",
+    "resize": "Breite der Seitenleiste ändern"
+  },
+  "refreshFailed": "Projekt konnte nicht aktualisiert werden",
+  "movedToTrash": "Dieses Projekt wurde in den Papierkorb verschoben",
+  "missing": {
+    "title": "Projekt nicht gefunden",
+    "description": "Dieses Projekt existiert nicht, oder Sie haben keinen Zugriff darauf."
+  },
+  "loadFailed": {
+    "title": "Das Projekt konnte nicht geladen werden",
+    "description": "Beim Laden dieses Projekts ist ein Fehler aufgetreten. Versuchen Sie es gleich noch einmal."
+  },
+  "allProjects": "Alle Projekte",
+  "wake": {
+    "title": "Dieses Projekt ist deaktiviert",
+    "byMember": "Ein Teammitglied hat „{name}“ deaktiviert. API, Anmeldung, Speicher und Echtzeit antworten erst wieder, wenn das Projekt aktiviert wird. Nichts wurde gelöscht. Möchten Sie es jetzt aktivieren?",
+    "idle": "„{name}“ hatte eine Zeit lang keine Anfragen und wurde deshalb deaktiviert. Nichts wurde gelöscht. Möchten Sie es jetzt aktivieren?",
+    "confirm": "Ja, aktivieren",
+    "cancel": "Nein, nicht jetzt",
+    "done": "Das Projekt ist wieder aktiv",
+    "failed": "Projekt konnte nicht aktiviert werden"
+  },
+  "paused": {
+    "notice": "<strong>Dieses Projekt ist deaktiviert.</strong> API, Anmeldung, Speicher und Echtzeit antworten nicht. Teammitglieder können es weiterhin hier öffnen und SQL im Dashboard ausführen.",
+    "activate": "Aktivieren",
+    "activating": "Wird aktiviert …"
+  },
+  "crashed": "Beim Laden dieses Projekts ist ein Fehler aufgetreten.",
+  "dbTlsNotice": {
+    "title": "Aktivieren Sie TLS für Ihre Datenbankverbindung.",
+    "text": "Datenbankverbindungen zu db.basefyio.com erfordern jetzt TLS. Apps, die unverschlüsselt verbinden, werden abgelehnt. Fügen Sie <code>sslmode=require</code> zu Ihrer Verbindungszeichenfolge hinzu; Host, Port, Benutzer und Passwort bleiben gleich.",
+    "guide": "Anleitung zur Verbindung"
+  }
+}

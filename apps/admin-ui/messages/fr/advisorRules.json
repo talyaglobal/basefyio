@@ -1,0 +1,75 @@
+{
+  "rls_disabled": {
+    "title": "{writers, select, none {La sécurité au niveau des lignes est désactivée} other {Écriture publique sans sécurité au niveau des lignes}}",
+    "detail": "{writers, select, both {La sécurité au niveau des lignes est désactivée sur {entity} et les rôles anon et authenticated peuvent insérer, modifier ou supprimer ses lignes. Toute personne détenant la clé publique (anon) du projet peut modifier cette table via l’API de données.} anon {La sécurité au niveau des lignes est désactivée sur {entity} et le rôle anon peut insérer, modifier ou supprimer ses lignes. Toute personne détenant la clé publique (anon) du projet peut modifier cette table via l’API de données.} authenticated {La sécurité au niveau des lignes est désactivée sur {entity} et le rôle authenticated peut insérer, modifier ou supprimer ses lignes. Tout utilisateur connecté (le rôle authenticated) peut modifier cette table via l’API de données ; la clé publique (anon) permet seulement de la lire.} other {La sécurité au niveau des lignes est désactivée sur {entity} : chaque rôle disposant d’un droit dessus voit toutes les lignes. Activez-la et ajoutez des politiques avant d’exposer la table via l’API de données.}}{policies, plural, =0 {} one { Elle a # politique, mais celle-ci n’est pas appliquée tant que la sécurité au niveau des lignes n’est pas activée.} many { Elle a # de politiques, mais elles ne sont pas appliquées tant que la sécurité au niveau des lignes n’est pas activée.} other { Elle a # politiques, mais elles ne sont pas appliquées tant que la sécurité au niveau des lignes n’est pas activée.}}",
+    "hint": "Avec RLS activée et sans politique, seul le propriétaire de la table peut la lire. Ajoutez une politique par rôle et par commande."
+  },
+  "rls_enabled_no_policy": {
+    "title": "La sécurité au niveau des lignes est activée mais aucune politique n’existe",
+    "detail": "{entity} a la sécurité au niveau des lignes activée et aucune politique : l’API de données ne renvoie donc aucune ligne et refuse toute écriture pour anon et authenticated. Si c’est voulu, rien n’est à changer.",
+    "hint": "Les politiques s’ajoutent par commande (SELECT, INSERT, UPDATE, DELETE) et par rôle. La page Base de données les liste par table."
+  },
+  "unindexed_foreign_key": {
+    "title": "Clé étrangère sans index",
+    "detail": "La clé étrangère {constraint} sur {entity} ({columns}) n’a aucun index commençant par ses colonnes. Les jointures qui l’utilisent, ainsi que chaque suppression ou modification de clé dans la table référencée, parcourent toute la table {table}.",
+    "hint": "Sur une grande table très sollicitée, exécutez-la sous la forme CREATE INDEX CONCURRENTLY (hors transaction) pour ne pas bloquer les écritures pendant la construction."
+  },
+  "security_definer_search_path": {
+    "title": "Fonction SECURITY DEFINER sans search_path fixe",
+    "detail": "{entity} s’exécute avec les droits de son propriétaire mais résout les noms avec le search_path de l’appelant. Un appelant capable de créer des objets dans un schéma de ce chemin peut lui faire exécuter son code avec ces droits.",
+    "hint": "Incluez chaque schéma que le corps de la fonction utilise sans qualifier les noms, et gardez pg_temp en dernier."
+  },
+  "unused_index": {
+    "title": "Index inutilisé",
+    "detail": "{entity} sur {table} ({indexBytes}) n’a été utilisé par aucune requête depuis {since}. Il occupe toujours de l’espace disque et ralentit chaque écriture dans {table}.",
+    "hint": "Vérifiez d’abord qu’aucune tâche rare (un rapport mensuel, une réplique) ne s’appuie dessus ; les statistiques ne comptent que cette base."
+  },
+  "no_primary_key": {
+    "title": "Table sans clé primaire",
+    "detail": "{entity} n’a pas de clé primaire. Les lignes ne peuvent pas être désignées une à une : l’éditeur de table, les mises à jour en temps réel et la réplication logique en ont besoin.",
+    "hint": "L’ajout d’une clé réécrit ou parcourt la table ; sur une grande table, faites-le à une heure creuse."
+  },
+  "security_definer_view": {
+    "title": "La vue contourne la sécurité au niveau des lignes",
+    "detail": "{tableCount, plural, one {{entity} lit {tables}, qui a la sécurité au niveau des lignes, mais la vue s’exécute avec les droits de son propriétaire : les politiques ne s’appliquent donc pas à la personne qui la lit.} many {{entity} lit {tables}, qui ont la sécurité au niveau des lignes, mais la vue s’exécute avec les droits de son propriétaire : les politiques ne s’appliquent donc pas à la personne qui la lit.} other {{entity} lit {tables}, qui ont la sécurité au niveau des lignes, mais la vue s’exécute avec les droits de son propriétaire : les politiques ne s’appliquent donc pas à la personne qui la lit.}} {readers, select, both {Toute personne détenant la clé publique (anon) du projet peut en lire chaque ligne via l’API de données.} anon {Toute personne détenant la clé publique (anon) du projet peut en lire chaque ligne via l’API de données.} authenticated {Tout utilisateur connecté (le rôle authenticated) peut en lire chaque ligne via l’API de données.} other {Les rôles de l’API ne peuvent pas la lire aujourd’hui, mais dès que anon ou authenticated reçoit SELECT dessus (à la main, ou par « Accorder automatiquement l’accès API aux nouvelles tables » lorsqu’elle est recréée), chaque ligne devient lisible via l’API de données.}}",
+    "hint": "Avec security_invoker = true, la vue vérifie les privilèges et les politiques en tant que lecteur : les politiques des tables s’appliquent donc. Créez les nouvelles vues sous la forme CREATE VIEW … WITH (security_invoker = true) AS …"
+  },
+  "security_definer_view_chain": {
+    "title": "La vue lit la sécurité au niveau des lignes à travers une vue qui la contourne",
+    "detail": "{viewCount, plural, one {{entity} lit {views}, qui s’exécute avec les droits du propriétaire sur une table ayant la sécurité au niveau des lignes : les politiques ne s’appliquent donc pas à la personne qui lit {entity}, même si elle a été créée avec security_invoker = true.} many {{entity} lit {views}, qui s’exécutent avec les droits du propriétaire sur une table ayant la sécurité au niveau des lignes : les politiques ne s’appliquent donc pas à la personne qui lit {entity}, même si elle a été créée avec security_invoker = true.} other {{entity} lit {views}, qui s’exécutent avec les droits du propriétaire sur une table ayant la sécurité au niveau des lignes : les politiques ne s’appliquent donc pas à la personne qui lit {entity}, même si elle a été créée avec security_invoker = true.}} {readers, select, both {Toute personne détenant la clé publique (anon) du projet peut en lire chaque ligne via l’API de données.} anon {Toute personne détenant la clé publique (anon) du projet peut en lire chaque ligne via l’API de données.} authenticated {Tout utilisateur connecté (le rôle authenticated) peut en lire chaque ligne via l’API de données.} other {Les rôles de l’API ne peuvent pas la lire aujourd’hui, mais dès que anon ou authenticated reçoit SELECT dessus, chaque ligne devient lisible via l’API de données.}}",
+    "hint": "Chaque vue de la chaîne a besoin de security_invoker = true ; corriger seulement la vue externe n’applique pas les politiques de la table."
+  },
+  "extension_relation_exposed": {
+    "title": "Table ou vue d’extension lisible par les utilisateurs de l’API",
+    "detail": "{entity} appartient à l’extension {extension} et {readers, select, both {anon et authenticated peuvent} anon {anon peut} authenticated {authenticated peut} other {les rôles de l’API peuvent}} la lire : elle est donc servie par l’API de données comme l’une de vos tables. Les objets d’extension n’ont pas de sécurité au niveau des lignes.",
+    "hint": "{owned, select, no {Dans les nouveaux projets, ces objets sont fermés aux rôles de l’API ; pour un projet existant, c’est la plateforme qui les ferme.} other {Placez si possible l’extension dans le schéma extensions : CREATE EXTENSION … WITH SCHEMA extensions. Ce schéma n’est pas servi par l’API de données.}}",
+    "fix": "{target} appartient à la plateforme, pas à votre rôle de base de données : un REVOKE d’ici ne change donc rien.\nSignalez-le à l’assistance ; c’est la plateforme qui le ferme."
+  },
+  "security_definer_exposed": {
+    "title": "Fonction SECURITY DEFINER appelable par les utilisateurs de l’API",
+    "detail": "{entity} s’exécute avec les droits de son propriétaire, qui contournent la sécurité au niveau des lignes, et {callers, select, both {anon et authenticated peuvent} anon {anon peut} authenticated {authenticated peut} other {les rôles de l’API peuvent}} l’exécuter. {callers, select, anon {L’API refuse les appels aux fonctions SECURITY DEFINER avec la clé publique (anon), mais le droit permet tout de même au rôle anon de l’exécuter.} other {Tout utilisateur connecté de votre application peut l’appeler via /rpc. Si elle ne doit s’exécuter que depuis votre serveur, révoquez ce droit ; si les utilisateurs doivent l’appeler, assurez-vous qu’elle vérifie elle-même auth.uid().}}",
+    "hint": "Par défaut, les nouvelles fonctions sont exécutables par anon et authenticated. Pour changer cela pour les fonctions que vous créerez désormais : {sql}"
+  },
+  "materialized_view_exposed": {
+    "title": "La vue matérialisée affiche des lignes que les politiques masquent",
+    "detail": "{tableCount, plural, one {{entity} stocke des lignes de {tables}, qui a la sécurité au niveau des lignes.} many {{entity} stocke des lignes de {tables}, qui ont la sécurité au niveau des lignes.} other {{entity} stocke des lignes de {tables}, qui ont la sécurité au niveau des lignes.}} Une vue matérialisée n’a pas de politiques propres : chaque ligne stockée est donc renvoyée à quiconque la lit. {readers, select, both {Toute personne détenant la clé publique (anon) du projet peut la lire via l’API de données.} anon {Toute personne détenant la clé publique (anon) du projet peut la lire via l’API de données.} other {Tout utilisateur connecté (le rôle authenticated) peut la lire via l’API de données.}}",
+    "hint": "Votre serveur peut toujours la lire avec la clé de service. Si elle ne contient que des totaux que tout le monde peut voir, vous pouvez la laisser telle quelle. Pour montrer aux utilisateurs leurs propres lignes, lisez-la via une fonction qui filtre sur auth.uid()."
+  },
+  "duplicate_index": {
+    "title": "Index en double",
+    "detail": "{entity} ({indexBytes}) couvre les mêmes colonnes de {table} que {keep}, dans le même ordre. Aucune requête n’a besoin des deux, et chaque écriture dans {table} met à jour chacun d’eux.",
+    "hint": "{keep} reste et sert les mêmes requêtes. Sur une table très sollicitée, utilisez DROP INDEX CONCURRENTLY (hors transaction)."
+  },
+  "private_bucket_no_rule": {
+    "title": "Bucket privé sans règle d’accès",
+    "detail": "Le bucket privé « {bucket} » n’a aucune règle d’accès : tout utilisateur connecté de votre application peut donc lister, envoyer, écraser et supprimer tous ses fichiers, y compris ceux des autres utilisateurs. Choisissez une règle : « Propriétaire uniquement » limite chaque fichier à l’utilisateur qui l’a envoyé ; « Lecture connectée, écriture propriétaire » permet à tout utilisateur connecté de lire, mais seul l’expéditeur peut modifier ou supprimer un fichier ; « Utilisateurs connectés uniquement » conserve l’accès partagé (tout utilisateur connecté peut aussi modifier ou supprimer n’importe quel fichier) mais refuse la clé publique.",
+    "hint": "Les règles s’appliquent aux appels avec une clé d’API ; la clé de service et les membres du tableau de bord ne sont jamais restreints.",
+    "fix": "Pas du SQL : définissez la règle dans Stockage → {bucket} → Paramètres, ou avec la clé de service :\n{request}"
+  },
+  "auth_brute_force_disabled": {
+    "title": "La protection contre la force brute est désactivée",
+    "detail": "Les connexions échouées ne verrouillent jamais un compte : n’importe qui peut donc continuer à deviner le mot de passe d’un utilisateur. Avec la protection activée, un compte est verrouillé quelque temps après des échecs répétés et la connexion répond 429 avec Retry-After jusque-là.",
+    "hint": "Les nouveaux projets démarrent avec la protection activée (10 échecs, puis un verrouillage qui passe de 60 s à 15 min au maximum).",
+    "fix": "Pas du SQL : activez-la dans Authentification → Politiques → Protection contre la force brute."
+  }
+}

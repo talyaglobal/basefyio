@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Data API aktivieren",
+    "help": "Die Tabellen im Schema public mit den API-Schlüsseln des Projekts über REST bereitstellen. Ist sie aus, antworten die REST-Endpunkte mit 403; Dashboard, SQL-Editor, Anmeldung und Speicher funktionieren weiter."
+  },
+  "autoGrantNewTables": {
+    "label": "Neuen Tabellen automatisch API-Zugriff gewähren",
+    "help": "Neue Tabellen im Schema public werden der Rolle anon (nur lesen) und der Rolle authenticated (lesen und schreiben) freigegeben, damit die API-Schlüssel sie erreichen (Row-Level Security gilt weiterhin). Bereits vorhandene Tabellen behalten ihre Grants.",
+    "recommendation": "Wir empfehlen, dies auszuschalten, um den Zugriff manuell zu steuern."
+  },
+  "rlsOnNewTables": {
+    "label": "Row-Level Security für neue Tabellen aktivieren",
+    "help": "Jede neue Tabelle im Schema public startet mit aktiver Row-Level Security, sodass keine Zeile über die API-Schlüssel lesbar ist, bis Sie eine Richtlinie hinzufügen."
+  }
+}

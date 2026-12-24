@@ -1,0 +1,106 @@
+{
+  "notFound": "프로젝트를 찾을 수 없습니다.",
+  "name": {
+    "label": "프로젝트 이름",
+    "rename": "이름 변경",
+    "required": "이름을 입력하세요",
+    "tooLong": "{max, plural, other {이름이 너무 깁니다(최대 #자)}}",
+    "renamed": "프로젝트 이름을 변경했습니다",
+    "renameFailed": "프로젝트 이름을 변경하지 못했습니다"
+  },
+  "created": "생성일: {date}",
+  "previewBranch": {
+    "of": "{parent}의 프리뷰 브랜치",
+    "ofAnother": "다른 프로젝트의 프리뷰 브랜치",
+    "hint": "프리뷰 브랜치 ‘{branch}’ — 상위 프로젝트 열기"
+  },
+  "actions": {
+    "changeStatus": "프로젝트 상태 변경",
+    "sync": "변경 사항 동기화",
+    "syncHint": "마지막 가져오기 이후 원본에 추가된 내용만 가져옵니다",
+    "menuLabel": "프로젝트 추가 작업",
+    "menuTitle": "추가 작업",
+    "moveToTeam": "팀으로 이동",
+    "reimportZip": "ZIP에서 다시 가져오기",
+    "reimportSupabase": "Supabase 다시 가져오기",
+    "activate": "활성화",
+    "deactivate": "비활성화"
+  },
+  "cards": {
+    "database": "데이터베이스",
+    "authRealm": "인증 영역(realm)",
+    "anonKey": "Anon 키",
+    "loading": "불러오는 중…",
+    "commits": "최근 커밋",
+    "deployments": "최근 배포",
+    "noCommitMessage": "커밋 메시지 없음",
+    "justNow": "방금"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "데이터베이스 이름 복사",
+      "done": "데이터베이스 이름을 복사했습니다"
+    },
+    "host": {
+      "button": "호스트 복사",
+      "done": "호스트를 복사했습니다"
+    },
+    "authRealm": {
+      "button": "인증 영역(realm) 복사",
+      "done": "인증 영역(realm)을 복사했습니다"
+    },
+    "anonKey": {
+      "button": "anon 키 복사",
+      "done": "anon 키를 복사했습니다"
+    },
+    "failed": "클립보드에 복사하지 못했습니다"
+  },
+  "status": {
+    "title": "프로젝트 상태 변경",
+    "description": "{status, select, ACTIVE {‘{name}’ 프로젝트는 활성 상태입니다. 원하는 상태를 선택하세요.} PAUSED {‘{name}’ 프로젝트는 비활성화되어 있습니다. 원하는 상태를 선택하세요.} DELETED {‘{name}’ 프로젝트는 삭제되었습니다. 원하는 상태를 선택하세요.} PROVISIONING {‘{name}’ 프로젝트는 생성 중입니다. 원하는 상태를 선택하세요.} FAILED {‘{name}’ 프로젝트는 설정에 실패했습니다. 원하는 상태를 선택하세요.} other {‘{name}’ 프로젝트의 원하는 상태를 선택하세요.}}",
+    "current": "현재",
+    "options": {
+      "ACTIVE": {
+        "label": "활성",
+        "hint": "요청을 처리합니다. 비활성화된 프로젝트를 활성화하면 이전 상태 그대로 복원됩니다."
+      },
+      "PAUSED": {
+        "label": "비활성",
+        "hint": "팀 멤버가 다시 활성화할 때까지 API, 로그인, 스토리지, 실시간은 423을 응답하며, 요청으로는 활성화되지 않습니다. 어떤 것도 절대 삭제되지 않습니다."
+      },
+      "DELETE": {
+        "label": "삭제",
+        "hint": "프로젝트를 휴지통으로 이동합니다. 먼저 프로젝트 이름을 입력해야 합니다."
+      }
+    },
+    "cancel": "취소",
+    "apply": "적용",
+    "applying": "적용 중…",
+    "continueToDelete": "삭제 계속",
+    "activated": "프로젝트가 다시 활성화되었습니다",
+    "deactivated": "프로젝트를 비활성화했습니다. 팀 멤버가 활성화할 때까지 API는 423을 응답합니다.",
+    "failed": "프로젝트 상태를 변경하지 못했습니다"
+  },
+  "moveToTeam": {
+    "title": "프로젝트를 팀으로 이동",
+    "description": "<strong>‘{name}’</strong> 프로젝트를 이동할 팀을 선택하세요. 프로젝트가 현재 팀에서 제거되고 폴더 지정은 해제됩니다.",
+    "cancel": "취소",
+    "confirm": "프로젝트 이동",
+    "moving": "이동 중…",
+    "moved": "‘{name}’ 프로젝트를 ‘{team}’ 팀으로 이동했습니다",
+    "failed": "프로젝트를 이동하지 못했습니다"
+  },
+  "resources": {
+    "title": "리소스",
+    "titleOnPlan": "리소스 · {plan} 플랜",
+    "unavailable": "지금은 리소스 세부 정보를 표시할 수 없습니다.",
+    "loading": "불러오는 중…",
+    "connection": "연결",
+    "shared": "공유.",
+    "inProject": "이 프로젝트 {size}",
+    "ofLimit": "조직 전체 {limit} 중 {used}",
+    "ofUnlimited": "조직 전체 {used} 사용(무제한)",
+    "measured": "측정 시각: {date}.",
+    "uncapped": "현재 플랜에는 데이터베이스나 파일 스토리지 용량 한도가 없습니다."
+  }
+}

@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { canonicalHostPort, isHostPortGrant, MAIL_PORTS, SAFE_TCP_PORTS, validHostPattern } from '../../common/net/fn-wire';
 import { isPublicAddress } from '../../common/net/public-address';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The per-project egress allow-list (owner, 2026-12-15: egress only through the per-project allow-listed
@@ -54,23 +55,23 @@ export function tcpGrantProblem(entry: string): string | null {
 export function parseEgressAllowList(body: unknown, opts: { tcp?: boolean } = {}): string[] {
   const list = (body as { hosts?: unknown })?.hosts;
   if (!Array.isArray(list)) throw new BadRequestException('Send { "hosts": ["api.example.com", "*.example.org"] } or { "hosts": ["*"] } for any public host.');
-  if (list.length > MAX_EGRESS_PATTERNS) throw new BadRequestException(`At most ${MAX_EGRESS_PATTERNS} host patterns.`);
+  if (list.length > MAX_EGRESS_PATTERNS) throw new BadRequestException(coded('FUNCTION_HOSTS_LIMIT', `At most ${MAX_EGRESS_PATTERNS} host patterns.`, { max: MAX_EGRESS_PATTERNS }));
   const out: string[] = [];
   let tcpCount = 0;
   for (const raw of list) {
     const p = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
     if (isHostPortGrant(p)) {
-      if (!opts.tcp) throw new BadRequestException(`${JSON.stringify(raw)}: host:port grants (ports other than 80 and 443) are not available on this server.`);
+      if (!opts.tcp) throw new BadRequestException(coded('FUNCTION_HOST_PORT_NOT_AVAILABLE', `${JSON.stringify(raw)}: host:port grants (ports other than 80 and 443) are not available on this server.`, { host: raw }));
       const why = tcpGrantProblem(p);
       if (why) throw new BadRequestException(why);
       const g = canonicalHostPort(p)!.key;
       if (!out.includes(g)) {
         out.push(g);
-        if (++tcpCount > MAX_TCP_GRANTS) throw new BadRequestException(`At most ${MAX_TCP_GRANTS} host:port grants.`);
+        if (++tcpCount > MAX_TCP_GRANTS) throw new BadRequestException(coded('FUNCTION_HOST_PORT_LIMIT', `At most ${MAX_TCP_GRANTS} host:port grants.`, { max: MAX_TCP_GRANTS }));
       }
       continue;
     }
-    if (!validHostPattern(p)) throw new BadRequestException(`${JSON.stringify(raw)} is not a host name, a pattern like *.example.com, or an exact host:port.`);
+    if (!validHostPattern(p)) throw new BadRequestException(coded('FUNCTION_HOST_INVALID', `${JSON.stringify(raw)} is not a host name, a pattern like *.example.com, or an exact host:port.`, { host: raw }));
     if (!out.includes(p)) out.push(p);
   }
   return out;

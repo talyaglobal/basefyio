@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementKey, planAllows } from './entitlement-key';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Plan-scoped feature gating. Resolves project → team → active subscription →
@@ -66,9 +67,9 @@ export class EntitlementService {
   /** Throws 404 if the project is unknown, 403 if the plan disables the feature. */
   async assertCan(projectId: string, key: EntitlementKey): Promise<void> {
     const plan = await this.planOf(projectId);
-    if (plan === null) throw new NotFoundException('Project not found');
+    if (plan === null) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (!planAllows(plan.features, key, plan.name)) {
-      throw new ForbiddenException(`Your plan does not include this feature (${key})`);
+      throw new ForbiddenException(coded('PLAN_FEATURE_REQUIRED', `Your plan does not include this feature (${key})`, { feature: key }));
     }
   }
 

@@ -1,0 +1,85 @@
+{
+  "loadFailed": "QuickBooks konnte nicht geladen werden",
+  "connected": "QuickBooks verbunden",
+  "connectionFailed": "QuickBooks-Verbindung fehlgeschlagen: {reason}",
+  "startFailed": "Verbindung konnte nicht gestartet werden",
+  "disconnectDialog": {
+    "title": "QuickBooks trennen",
+    "description": "Für neue Verkäufe werden keine Sales Receipts mehr erstellt, bis Sie erneut verbinden. Vorhandene Belege bleiben in QuickBooks.",
+    "confirm": "Trennen"
+  },
+  "disconnected": "Getrennt",
+  "retryDialog": {
+    "title": "Diese Synchronisierung wiederholen",
+    "description": "Damit wird ein Sales Receipt für die Rechnung {invoice} ({amount}) an QuickBooks gesendet. Existiert bereits ein Beleg zu dieser Rechnung, wird nichts Neues erstellt.",
+    "confirm": "Erneut synchronisieren"
+  },
+  "receiptCreated": "Sales Receipt erstellt",
+  "alreadyInQuickbooks": "Bereits in QuickBooks, nichts Neues erstellt",
+  "retryFailed": "Erneuter Versuch fehlgeschlagen",
+  "testDialog": {
+    "title": "Testbeleg erstellen",
+    "description": "Damit wird ein echtes Sales Receipt im verbundenen QuickBooks-Unternehmen erstellt.",
+    "confirm": "Testbeleg erstellen"
+  },
+  "testCreated": "Test-Sales-Receipt erstellt (#{number})",
+  "testFailed": "Test fehlgeschlagen",
+  "notConfigured": "QuickBooks ist nicht konfiguriert",
+  "notConfiguredHint": "Setzen Sie QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI in der API und verbinden Sie dann.",
+  "redirecting": "Weiterleitung…",
+  "connect": "QuickBooks verbinden",
+  "connectedTo": "Verbunden mit <b>{company}</b>",
+  "connectedToYours": "Verbunden mit <b>Ihrem Unternehmen</b>",
+  "since": "seit {date}",
+  "creating": "Wird erstellt…",
+  "runTest": "Testbeleg ausführen",
+  "refresh": "Aktualisieren",
+  "reconnect": "Neu verbinden",
+  "disconnect": "Trennen",
+  "stats": {
+    "inQuickbooks": "In QuickBooks",
+    "deleted": "In QB gelöscht",
+    "failed": "Fehlgeschlagen",
+    "total": "Synchronisierter Gesamtbetrag"
+  },
+  "autoCreate": "Bei jedem Verkauf ein Sales Receipt erstellen",
+  "autoCreateHint": "Wenn aus, werden keine Dokumente an QuickBooks übertragen. Letzte Synchronisierung: {date}",
+  "autoCreateLabel": "QuickBooks-Einträge automatisch erstellen",
+  "receiptsTitle": "Sales Receipts in QuickBooks",
+  "shown": "{count, plural, one {{count} angezeigt} other {{count} angezeigt}}",
+  "liveUnavailableReason": "Live-Daten aus QuickBooks konnten nicht gelesen werden: {error}.",
+  "liveUnavailable": "Live-Daten aus QuickBooks konnten nicht gelesen werden.",
+  "noReceipts": "Noch keine Sales Receipts in QuickBooks. Nutzen Sie „Testbeleg ausführen“ oder warten Sie auf den nächsten bezahlten Verkauf.",
+  "columns": {
+    "date": "Datum",
+    "docNumber": "Belegnr.",
+    "customer": "Kunde",
+    "amount": "Betrag",
+    "note": "Notiz",
+    "when": "Wann",
+    "invoice": "Rechnung",
+    "status": "Status",
+    "receipt": "Beleg"
+  },
+  "openInQuickbooks": "In QuickBooks öffnen ↗",
+  "suspect": {
+    "title": "{count, plural, one {Verdächtige frühere Synchronisierung: # ({amount})} other {Verdächtige frühere Synchronisierungen: # ({amount})}}",
+    "description": "Diese wurden als erfolgreich protokolliert, haben aber keine Beleg-ID aus QuickBooks, also wurde kein Beleg erstellt. Die Liste ist schreibgeschützt; nichts wird automatisch erneut gesendet. Prüfen Sie jede Rechnung in QuickBooks und buchen Sie sie bei Bedarf manuell.",
+    "latest": "{count, plural, one {Die letzte Synchronisierung (#) wird angezeigt.} other {Die letzten # Synchronisierungen werden angezeigt.}}",
+    "receiptElsewhere": "Ein anderer Logeintrag hat einen Beleg zu dieser Rechnung",
+    "noReceipt": "Kein Beleg erfasst"
+  },
+  "invoiceId": "Rechnungs-ID",
+  "intuitId": "Intuit-ID",
+  "activity": "Synchronisierungsaktivität (basefyio → QuickBooks)",
+  "noActivity": "Noch keine Synchronisierungen.",
+  "status": {
+    "success": "erfolgreich",
+    "deleted": "in QuickBooks gelöscht",
+    "failed": "fehlgeschlagen"
+  },
+  "noReason": "Kein Grund erfasst",
+  "retrying": "Erneuter Versuch…",
+  "retry": "Wiederholen",
+  "intro": "Für jeden erfolgreichen, bezahlten Verkauf wird in QuickBooks ein <b>Sales Receipt</b> erstellt (der korrekte Beleg nach US-Rechnungslegung für eine bereits bezahlte Belastung). Die Live-Daten unten kommen direkt aus QuickBooks."
+}

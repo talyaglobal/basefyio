@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import {
   type FunctionLogLine,
   type LogLevel,
 } from '@/lib/functions';
+import { errorText } from '@/lib/i18n/error-text';
 import { LogLines } from './log-lines';
 
 const POLL_MS = 2000;
@@ -27,9 +29,11 @@ const SEARCH_DEBOUNCE_MS = 400;
  * after that the tab follows the log by line id every 2 s while it is visible and live.
  */
 export function LogsTab({ projectId, slug }: { projectId: string; slug: string }) {
+  const t = useTranslations('functions.logs');
+  const tErrors = useTranslations('errors');
   const [lines, setLines] = useState<FunctionLogLine[]>([]);
   const [dropped, setDropped] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ cause: unknown } | null>(null);
   const [paused, setPaused] = useState(false);
   const [levels, setLevels] = useState<LogLevel[]>(LOG_LEVELS);
   const [search, setSearch] = useState('');
@@ -77,8 +81,8 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
         if (page.dropped > 0) setDropped((d) => d + page.dropped);
         afterRef.current = nextAfterCursor(page, afterRef.current);
         if (page.items.length > 0) setLines((prev) => mergeLogLines(prev, page.items));
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Could not read logs.');
+      } catch (e) {
+        if (!cancelled) setError({ cause: e });
       } finally {
         inFlight = false;
       }
@@ -126,7 +130,7 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
-          {paused ? 'Resume' : 'Pause'}
+          {paused ? t('resume') : t('pause')}
         </Button>
         <Button
           variant="ghost"
@@ -135,14 +139,14 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
             setDropped(0);
           }}
         >
-          Clear
+          {t('clear')}
         </Button>
         <span className="text-sm text-muted-foreground" role="status">
-          {paused ? 'Paused' : 'Live: checks every 2 seconds while this page is visible'}
+          {paused ? t('paused') : t('live')}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Log levels" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('levels')} className="flex flex-wrap gap-2">
           {LOG_LEVELS.map((l) => (
             <Chip key={l} variant="filter" selected={levels.includes(l)} onClick={() => toggleLevel(l)}>
               {l}
@@ -150,33 +154,33 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
           ))}
         </div>
         <div className="min-w-56 flex-1 sm:max-w-sm">
-          <label htmlFor="logs-search" className="sr-only">Search log messages</label>
+          <label htmlFor="logs-search" className="sr-only">{t('searchLabel')}</label>
           <Input
             id="logs-search"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             maxLength={LOG_SEARCH_MAX}
-            placeholder="Search messages"
+            placeholder={t('searchPlaceholder')}
             autoComplete="off"
             spellCheck={false}
           />
         </div>
       </div>
       {error && (
-        <Alert variant="warning" title="Could not read logs.">
-          {error} Trying again.
+        <Alert variant="warning" title={t('readFailed')}>
+          {t('tryingAgain', { error: errorText(error.cause, tErrors, { fallback: t('readFailed') }) })}
         </Alert>
       )}
       {dropped > 0 && (
-        <Alert variant="warning" title={`${dropped.toLocaleString('en-US')} log line${dropped === 1 ? ' was' : 's were'} dropped.`}>
-          The function wrote faster than the log limit allows.
+        <Alert variant="warning" title={t('dropped', { count: dropped })}>
+          {t('droppedDescription')}
         </Alert>
       )}
       <LogLines
         lines={lines}
-        empty={filtered ? 'No log lines match these filters in the last hour.' : 'No logs yet. Call the function and they appear here.'}
-        label="Function logs"
+        empty={filtered ? t('noMatch') : t('empty')}
+        label={t('label')}
         innerRef={boxRef}
         className="h-[28rem]"
       />

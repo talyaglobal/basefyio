@@ -11,7 +11,7 @@ export class ChangePasswordDto {
   /** The authenticator code, required when the account has two-factor authentication. */
   @IsOptional()
   @IsString()
-  @Matches(/^\d{6,8}$/, { message: 'totp must be the 6 to 8 digit code from your authenticator' })
+  @Matches(/^\d{6,8}$/, { message: 'totp must be the 6 to 8 digit code from your authenticator', context: { code: 'AUTHENTICATOR_CODE_FORMAT' } })
   totp?: string;
 
   @IsNotEmpty()

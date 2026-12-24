@@ -98,12 +98,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ...(code ? { code } : {}),
         ...(details ? { details } : {}),
         timestamp: new Date().toISOString(),
-      }),
+      }, exception),
     );
   }
 
   /** The answer as it is sent. A surface with a stricter error contract overrides this (modules/mobile). */
-  protected body(body: ErrorBody): ErrorBody {
+  protected body(body: ErrorBody, _exception?: unknown): ErrorBody {
     return body;
   }
 }

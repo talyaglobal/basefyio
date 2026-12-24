@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "Exporter les utilisateurs auth des projets (CSV)",
+    "busy": "Exportation...",
+    "partial": "{count, plural, one {{count} projet n’a pas pu être lu et manque dans le fichier} many {{count} projets n’ont pas pu être lus et manquent dans le fichier} other {{count} projets n’ont pas pu être lus et manquent dans le fichier}}",
+    "failed": "Échec de l’exportation"
+  },
+  "password": {
+    "required": "Veuillez saisir un mot de passe",
+    "done": "Mot de passe réinitialisé pour {email}",
+    "sessionsKept": "Ses sessions n’ont pas pu être fermées. Demandez à cette personne d’utiliser « Se déconnecter de tous les appareils » sur la page de son compte.",
+    "failed": "Impossible de réinitialiser le mot de passe",
+    "external": "La réinitialisation du mot de passe est désactivée, car cet utilisateur s’est inscrit avec {provider}.",
+    "reset": "Réinitialiser",
+    "title": "Réinitialiser le mot de passe de l’utilisateur",
+    "placeholder": "Saisissez un nouveau mot de passe",
+    "copy": "Copier le mot de passe",
+    "nothingToCopy": "Aucun mot de passe à copier",
+    "copied": "Mot de passe copié",
+    "copyFailed": "Impossible de copier le mot de passe",
+    "generate": "Générer un mot de passe",
+    "unknownSignIn": "La réinitialisation du mot de passe est désactivée, car le mode de connexion de cet utilisateur est inconnu pour le moment."
+  },
+  "title": "Utilisateurs",
+  "search": "Rechercher par e-mail ou nom…",
+  "searchLabel": "Rechercher des utilisateurs",
+  "pager": "Page {page, number} / {pages, number}",
+  "pagerTotal": "Page {page, number} / {pages, number} · {total, number} au total",
+  "signInUnavailable": "{count, plural, one {Le mode de connexion de {count} utilisateur n’a pas pu être lu pour le moment ; il apparaît comme « Inconnu ». Rechargez la page pour réessayer.} many {Le mode de connexion de {count} utilisateurs n’a pas pu être lu pour le moment ; ils apparaissent comme « Inconnu ». Rechargez la page pour réessayer.} other {Le mode de connexion de {count} utilisateurs n’a pas pu être lu pour le moment ; ils apparaissent comme « Inconnu ». Rechargez la page pour réessayer.}}",
+  "column": {
+    "name": "Nom",
+    "email": "E-mail",
+    "signIn": "Connexion",
+    "organizations": "Organisations",
+    "package": "Offre",
+    "created": "Créé le",
+    "role": "Rôle",
+    "status": "Statut",
+    "password": "Mot de passe"
+  },
+  "loadFailed": "Impossible de charger les utilisateurs. Rechargez la page pour réessayer.",
+  "empty": "Aucun utilisateur.",
+  "noMatch": "Aucun utilisateur ne correspond à « {search} ».",
+  "signIn": {
+    "unknownHint": "Keycloak n’a pas répondu à temps pour cet utilisateur.",
+    "unknown": "Inconnu",
+    "password": "Mot de passe"
+  },
+  "package": {
+    "label": "Offre de {email}",
+    "confirmTitle": "Changer d’offre",
+    "confirm": "Changer d’offre",
+    "confirmDescription": "Passer {email} à l’offre {plan} ? Les limites et la facturation changent immédiatement.",
+    "updated": "Offre de {email} mise à jour",
+    "failed": "Impossible de mettre à jour l’offre",
+    "select": "Choisir une offre"
+  },
+  "role": {
+    "label": "Rôle de {email}",
+    "confirmTitle": "Changer de rôle",
+    "confirm": "Changer de rôle",
+    "confirmDescription": "Faire passer {email} de {from} à {to} ?",
+    "updated": "Rôle remplacé par {role}",
+    "failed": "Impossible de mettre à jour le rôle"
+  },
+  "status": {
+    "unknown": "Inconnu",
+    "inactive": "Inactif",
+    "active": "Actif",
+    "activateTitle": "Activer l’utilisateur",
+    "deactivateTitle": "Désactiver l’utilisateur",
+    "activateDescription": "Autoriser de nouveau {email} à se connecter ?",
+    "deactivateDescription": "Désactiver {email} ? Cette personne ne pourra plus se connecter.",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "activated": "{email} activé",
+    "deactivated": "{email} désactivé",
+    "failed": "Impossible de mettre à jour le statut de l’utilisateur"
+  },
+  "lock": {
+    "hint": "Verrouillé après trop d’échecs de connexion jusqu’à {time}",
+    "locked": "Verrouillé",
+    "unlocked": "{email} déverrouillé",
+    "failed": "Impossible de déverrouiller l’utilisateur",
+    "unlocking": "Déverrouillage…",
+    "unlock": "Déverrouiller"
+  }
+}

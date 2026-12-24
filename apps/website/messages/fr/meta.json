@@ -1,10 +1,10 @@
 {
   "defaultTitle": "basefyio — Backend-as-a-Service et API REST pour développeurs",
-  "defaultDescription": "basefyio : base SQL hébergée, auth, stockage et API REST générée automatiquement pour les développeurs, avec un SDK JavaScript et une CLI.",
+  "defaultDescription": "basefyio : base SQL hébergée, authentification, stockage et API REST générée automatiquement pour les développeurs, avec un SDK JavaScript et une CLI.",
   "schema": {
     "organization": "Plateforme backend-as-a-service pour les développeurs : base de données, authentification, stockage et API REST générée automatiquement.",
-    "webSite": "Base de données hébergée, auth, API REST, SDK et CLI pour créer des backends de production.",
-    "product": "Plateforme backend avec une base de données SQL dédiée par projet, auth, stockage compatible S3, API REST, SDK JavaScript et CLI.",
+    "webSite": "Base de données hébergée, authentification, API REST, SDK et CLI pour créer des backends de production.",
+    "product": "Plateforme backend avec une base de données SQL dédiée par projet, authentification, stockage compatible S3, API REST, SDK JavaScript et CLI.",
     "offers": "Offre Free et offres payantes disponibles",
     "features": {
       "database": "Sa propre base de données SQL par projet",

@@ -15,6 +15,9 @@ export function isRealtimePhase1Enabled() {
 
 type ChannelHub = {
   listeners: Set<(event: RealtimeEventEnvelope) => void>;
+  /** Called when the stream is back after a drop: events sent in between never arrive. */
+  reconnectListeners: Set<() => void>;
+  dropped: boolean;
   source: EventStreamHandle | null;
   retryMs: number;
   retryTimer: ReturnType<typeof setTimeout> | null;
@@ -36,6 +39,15 @@ function attachHub(channelName: string, hub: ChannelHub) {
     silenceMs: 75_000,
     onOpen: () => {
       hub.retryMs = 1000;
+      if (!hub.dropped) return;
+      hub.dropped = false;
+      for (const fn of [...hub.reconnectListeners]) {
+        try {
+          fn();
+        } catch (err) {
+          console.error('A realtime reconnect listener failed', err);
+        }
+      }
     },
     onEvent: (type, data) => {
       if (type !== 'kb_event') return;
@@ -65,6 +77,7 @@ function attachHub(channelName: string, hub: ChannelHub) {
       if (hub.source !== source) return;
       source.close();
       hub.source = null;
+      hub.dropped = true;
       if (hub.listeners.size === 0) return;
       if (hub.retryTimer) clearTimeout(hub.retryTimer);
       hub.retryTimer = setTimeout(() => {
@@ -80,21 +93,24 @@ function attachHub(channelName: string, hub: ChannelHub) {
 export function subscribebasefyioRealtime(
   channelName: string,
   onEvent: (event: RealtimeEventEnvelope) => void,
+  onReconnect?: () => void,
 ): (() => void) | null {
   if (!isRealtimePhase1Enabled()) return null;
   if (!getAccessToken()) return null;
 
   let hub = hubs.get(channelName);
   if (!hub) {
-    hub = { listeners: new Set(), source: null, retryMs: 1000, retryTimer: null, seenEventIds: new Set() };
+    hub = { listeners: new Set(), reconnectListeners: new Set(), dropped: false, source: null, retryMs: 1000, retryTimer: null, seenEventIds: new Set() };
     hubs.set(channelName, hub);
   }
   const mine = hub;
   mine.listeners.add(onEvent);
+  if (onReconnect) mine.reconnectListeners.add(onReconnect);
   if (!mine.source && !mine.retryTimer) attachHub(channelName, mine);
 
   return () => {
     mine.listeners.delete(onEvent);
+    if (onReconnect) mine.reconnectListeners.delete(onReconnect);
     if (mine.listeners.size > 0) return;
     if (mine.retryTimer) clearTimeout(mine.retryTimer);
     mine.retryTimer = null;

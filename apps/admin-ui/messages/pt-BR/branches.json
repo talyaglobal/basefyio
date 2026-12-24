@@ -1,0 +1,127 @@
+{
+  "pageTitle": "Branches",
+  "panel": {
+    "title": "Branches de preview",
+    "intro": "Uma branch é um projeto separado, com o próprio banco de dados, domínio de autenticação e chaves de API, criada a partir do schema deste projeto (e opcionalmente dos dados). Teste uma migration ou um recurso nela; este projeto nunca é tocado.",
+    "new": "Nova branch",
+    "isBranch": "Este projeto é ele próprio uma branch de preview de <parent>{name}</parent>. Branches têm um só nível; crie novas branches a partir do projeto principal.",
+    "itsParent": "seu projeto principal",
+    "postgresOnly": "Branches de preview estão disponíveis apenas para projetos PostgreSQL.",
+    "stale": "A lista abaixo pode estar desatualizada. {error}",
+    "notLoaded": "Não foi possível carregar as branches de preview. {error}",
+    "loadFailed": "Não foi possível carregar as branches de preview",
+    "tryAgain": "Tentar de novo",
+    "loading": "Carregando branches…",
+    "empty": "Nenhuma branch de preview ainda.",
+    "columns": {
+      "branch": "Branch",
+      "copied": "Copiado",
+      "status": "Status",
+      "created": "Criada em",
+      "actions": "Ações"
+    },
+    "setupFailed": "{error} Tentar de novo a configura novamente; Excluir a remove.",
+    "setupFailedNoReason": "A configuração falhou.",
+    "copyFailed": "{error} Redefinir a copia novamente deste projeto.",
+    "dataMode": {
+      "full": "Schema + dados",
+      "schema": "Somente schema"
+    },
+    "retryTitle": "Configurar esta branch de novo com o mesmo nome e modo de cópia",
+    "retry": "Tentar de novo",
+    "open": "Abrir",
+    "diffTitle": "Comparar o schema desta branch com o deste projeto",
+    "diff": "Diferenças",
+    "resetTitle": "Recriar esta branch a partir do schema atual deste projeto",
+    "resetLabel": "Redefinir {name} a partir deste projeto",
+    "deleteLabel": "Excluir {name}",
+    "deleteWhenSetUp": "Pode ser excluída quando a configuração terminar ou falhar",
+    "removeFailed": "Remover esta branch com falha",
+    "moveToTrash": "Mover esta branch para a lixeira",
+    "limits": "Branches não contam para o limite de projetos do plano; cada projeto pode ter algumas branches ativas ao mesmo tempo. Excluir este projeto também move as branches para a lixeira; restaurá-lo não as traz de volta."
+  },
+  "chip": {
+    "settingUp": "Configurando",
+    "setupFailed": "Falha na configuração",
+    "copying": "Copiando",
+    "failed": "Falhas",
+    "partial": "Parcial",
+    "ready": "Pronta"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Iniciando a configuração} one {Configurando {first}} other {Configurando {first} e {second}}}… {seconds} s",
+    "slow": "{phase, select, starting {Iniciando a configuração} one {Configurando {first}} other {Configurando {first} e {second}}}… {seconds} s, mais lento que o normal; é marcada como falha se não terminar em {minutes} min",
+    "overdue": "{phase, select, starting {Iniciando a configuração} one {Configurando {first}} other {Configurando {first} e {second}}}… {seconds} s, passou do limite; está sendo marcada como falha"
+  },
+  "messages": {
+    "creating": "Criando a branch de preview “{name}”. O progresso aparece na lista; você pode sair desta página.",
+    "createFailed": "Não foi possível criar a branch de preview",
+    "accepted": "A branch de preview “{name}” foi aceita; o progresso aparece na lista.",
+    "unknown": "O servidor não respondeu ao criar “{name}”. Ela pode já existir: confira a lista aqui antes de tentar de novo.",
+    "notListed": "O servidor não respondeu ao criar “{name}” ({reason}). Ela não está na lista; tente de novo.",
+    "noResponse": "sem resposta",
+    "retrying": "Configurando “{name}” novamente. O progresso aparece na lista.",
+    "retryFailed": "Não foi possível tentar novamente a branch de preview",
+    "movedToTrash": "Branch de preview “{name}” movida para a lixeira",
+    "deleteFailed": "Não foi possível excluir a branch de preview",
+    "reset": "Branch de preview “{name}” redefinida. A nova está sendo configurada; o progresso aparece na lista.",
+    "resetFailed": "Não foi possível redefinir a branch de preview"
+  },
+  "delete": {
+    "title": "Excluir a branch de preview “{name}”?",
+    "setupFailed": "A configuração falhou, então ela não guarda dados; é removida imediatamente. Este projeto não é afetado.",
+    "description": "O projeto da branch, o banco de dados e o domínio de autenticação vão para a lixeira e são eliminados após 24 horas. Este projeto não é afetado.",
+    "confirm": "Excluir branch"
+  },
+  "reset": {
+    "title": "Redefinir “{name}” a partir deste projeto?",
+    "description": "{mode, select, full {A branch é recriada a partir do schema e dos dados atuais de {project}.} other {A branch é recriada a partir do schema atual de {project}.}} Tudo o que foi alterado na branch é perdido. A branch atual vai para a lixeira (restaurável por 24 horas) e a nova ganha a própria URL e chaves de API. Este projeto é apenas lido.",
+    "thisProject": "este projeto",
+    "typeToConfirm": "Digite <name>{name}</name> para confirmar.",
+    "moving": "Movendo a branch para a lixeira e iniciando a nova…",
+    "cancel": "Cancelar",
+    "resetting": "Redefinindo…",
+    "confirm": "Redefinir branch"
+  },
+  "create": {
+    "title": "Nova branch de preview",
+    "description": "{mode, select, full {Cria um projeto separado a partir de {project}. A janela fecha na hora e a branch aparece na lista como “Configurando” (banco de dados e autenticação, geralmente de 20 a 60 segundos) e depois “Copiando” enquanto o schema e os dados são copiados. Uma configuração que não termina em 5 minutos é marcada como falha e você pode tentar de novo ou excluí-la.} other {Cria um projeto separado a partir de {project}. A janela fecha na hora e a branch aparece na lista como “Configurando” (banco de dados e autenticação, geralmente de 20 a 60 segundos) e depois “Copiando” enquanto o schema é copiado. Uma configuração que não termina em 5 minutos é marcada como falha e você pode tentar de novo ou excluí-la.}}",
+    "name": "Nome da branch",
+    "nameRule": "De 2 a 40 caracteres: letras minúsculas, dígitos e hifens, começando e terminando com letra ou dígito.",
+    "whatToCopy": "O que copiar",
+    "schemaOnly": "Somente schema",
+    "schemaOnlyHint": "Tabelas, views, funções e políticas, sem linhas. Rápido em qualquer tamanho.",
+    "schemaAndData": "Schema e dados",
+    "schemaAndDataHint": "Todas as linhas neste momento. Bancos grandes são recusados; crie uma branch só com o schema.",
+    "notCopied": "Não são copiados: usuários de autenticação, arquivos de armazenamento, fluxos e configurações de tempo real. A branch começa com um domínio de autenticação vazio e buckets vazios e ganha as próprias chaves de API.",
+    "cancel": "Cancelar",
+    "creating": "Criando…",
+    "confirm": "Criar branch"
+  },
+  "diff": {
+    "title": "Mudanças de schema em “{name}”",
+    "description": "Comparado com o schema atual deste projeto. Somente leitura: nada é aplicado. Para levar uma mudança, execute a definição dela no editor SQL deste projeto.",
+    "failed": "Não foi possível comparar os schemas",
+    "comparing": "Comparando schemas…",
+    "identical": "A branch tem o mesmo schema deste projeto.",
+    "summary": "{added} só na branch · {removed} só neste projeto · {changed} alterados · comparado {time}",
+    "branchOnly": "Só na branch",
+    "missing": "Ausente na branch",
+    "changed": "Alterado",
+    "thisProject": "Este projeto",
+    "branch": "Branch",
+    "truncated": "Há outras diferenças não listadas.",
+    "category": {
+      "tables": "Tabelas",
+      "columns": "Colunas",
+      "constraints": "Constraints",
+      "indexes": "Índices",
+      "views": "Views",
+      "functions": "Funções do banco de dados",
+      "triggers": "Triggers",
+      "policies": "Políticas",
+      "enums": "Enums",
+      "extensions": "Extensões"
+    }
+  }
+}

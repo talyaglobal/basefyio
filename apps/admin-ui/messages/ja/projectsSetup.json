@@ -1,0 +1,38 @@
+{
+  "title": "プロジェクトをセットアップしています",
+  "progress": "通常は1分もかかりません。このページを離れても、セットアップは続きます。{total, number}ステップ中{done, number}ステップが完了しました。",
+  "failedTitle": "プロジェクトのセットアップに失敗しました",
+  "failedDescription": "残ったものはありません。このプロジェクト用に作成されたものはすべて削除されました。",
+  "failedReason": "プロジェクトのセットアップに失敗しました。",
+  "ready": "プロジェクト「{name}」の準備ができました",
+  "steps": {
+    "database": {
+      "label": "データベース",
+      "description": "PostgreSQLデータベース、ロール、行レベルセキュリティ"
+    },
+    "authentication": {
+      "label": "認証",
+      "description": "ログイン用レルムとAPIキー"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST APIと接続プーラー"
+    }
+  },
+  "state": {
+    "pending": "待機中",
+    "running": "処理中",
+    "done": "完了",
+    "failed": "失敗"
+  },
+  "retry": "セットアップを再試行",
+  "retryFailed": "セットアップを再試行できませんでした",
+  "delete": {
+    "button": "プロジェクトを削除",
+    "title": "このプロジェクトを削除しますか？",
+    "description": "「{name}」はセットアップできませんでした。削除するとすぐに削除され、ごみ箱には移動されません。",
+    "confirm": "削除",
+    "done": "プロジェクトを削除しました",
+    "failed": "プロジェクトを削除できませんでした"
+  }
+}

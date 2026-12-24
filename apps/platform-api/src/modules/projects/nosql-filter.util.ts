@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Translates a MongoDB-like filter object into a PostgreSQL WHERE clause
@@ -45,7 +46,7 @@ const VALID_FIELD_RE = /^[a-zA-Z_][a-zA-Z0-9_.]*$/;
 
 function validateFieldName(field: string): void {
   if (!VALID_FIELD_RE.test(field)) {
-    throw new BadRequestException(`Invalid field name in filter: "${field}"`);
+    throw new BadRequestException(coded('FILTER_FIELD_INVALID', `Invalid field name in filter: "${field}"`, { field }));
   }
 }
 
@@ -78,11 +79,11 @@ const SELF = '\u0000self';
 
 /** The conditions of a `$and` / `$or`: each one an object with at least one condition in it. */
 function conditionList(op: string, value: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(value)) throw new BadRequestException(`${op} must be an array`);
-  if (value.length === 0) throw new BadRequestException(`${op} needs at least one condition`);
+  if (!Array.isArray(value)) throw new BadRequestException(coded('FILTER_OPERATOR_NEEDS_LIST', `${op} must be an array`, { operator: op }));
+  if (value.length === 0) throw new BadRequestException(coded('FILTER_OPERATOR_NEEDS_CONDITION', `${op} needs at least one condition`, { operator: op }));
   for (const f of value) {
     if (!f || typeof f !== 'object' || Array.isArray(f) || Object.keys(f).length === 0) {
-      throw new BadRequestException(`Every entry of ${op} must be an object with at least one condition`);
+      throw new BadRequestException(coded('FILTER_CONDITION_NOT_OBJECT', `Every entry of ${op} must be an object with at least one condition`, { operator: op }));
     }
   }
   return value as Record<string, unknown>[];
@@ -91,7 +92,7 @@ function conditionList(op: string, value: unknown): Record<string, unknown>[] {
 /** One entry of a `$and` / `$or` as a single expression. */
 function joined(op: string, clauses: string[]): string {
   // `{ "a": {} }` holds no condition: as an entry it would read as "everything" or as broken SQL.
-  if (clauses.length === 0) throw new BadRequestException(`Every entry of ${op} must be an object with at least one condition`);
+  if (clauses.length === 0) throw new BadRequestException(coded('FILTER_CONDITION_NOT_OBJECT', `Every entry of ${op} must be an object with at least one condition`, { operator: op }));
   return clauses.length === 1 ? clauses[0] : `(${clauses.join(' AND ')})`;
 }
 
@@ -199,7 +200,7 @@ function buildClauses(
         }
         case '$in': {
           if (!Array.isArray(opVal) || opVal.length === 0) {
-            throw new BadRequestException('$in requires a non-empty array');
+            throw new BadRequestException(coded('FILTER_IN_EMPTY', '$in requires a non-empty array'));
           }
           const placeholders = opVal.map((v) => {
             params.push(v);
@@ -212,7 +213,7 @@ function buildClauses(
         }
         case '$nin': {
           if (!Array.isArray(opVal) || opVal.length === 0) {
-            throw new BadRequestException('$nin requires a non-empty array');
+            throw new BadRequestException(coded('FILTER_NIN_EMPTY', '$nin requires a non-empty array'));
           }
           const ninPlaceholders = opVal.map((v) => {
             params.push(v);
@@ -234,7 +235,7 @@ function buildClauses(
         case '$exists': {
           if (key === SELF) throw new BadRequestException('$exists needs a field inside $elemMatch');
           // Anything else used to read as `false`: `$exists: 1` matched exactly the wrong documents.
-          if (![true, false, 1, 0].includes(opVal as any)) throw new BadRequestException('$exists must be true or false');
+          if (![true, false, 1, 0].includes(opVal as any)) throw new BadRequestException(coded('FILTER_EXISTS_NOT_BOOLEAN', '$exists must be true or false'));
           // `?` knows top-level keys only; "a.b" is a path, and asking for it as a key matched no document.
           const present = key.includes('.') ? `${jsonb(key)} IS NOT NULL` : `${root} ? '${key}'`;
           clauses.push(opVal ? `(${present})` : `NOT (${present})`);
@@ -252,14 +253,14 @@ function buildClauses(
         }
         case '$like':
         case '$ilike': {
-          if (typeof opVal !== 'string') throw new BadRequestException(`${op} requires a string pattern`);
+          if (typeof opVal !== 'string') throw new BadRequestException(coded('FILTER_NEEDS_TEXT_PATTERN', `${op} requires a string pattern`, { operator: op }));
           params.push(opVal);
           clauses.push(`${text(key)} ${op === '$like' ? 'LIKE' : 'ILIKE'} $${params.length}`);
           break;
         }
         case '$all': {
           if (!Array.isArray(opVal) || opVal.length === 0) {
-            throw new BadRequestException('$all requires a non-empty array');
+            throw new BadRequestException(coded('FILTER_ALL_EMPTY', '$all requires a non-empty array'));
           }
           params.push(JSON.stringify(opVal));
           clauses.push(`${jsonb(key)} @> $${params.length}::jsonb`);
@@ -283,7 +284,7 @@ function buildClauses(
           break;
         }
         default:
-          throw new BadRequestException(`Unknown filter operator: ${op}`);
+          throw new BadRequestException(coded('FILTER_OPERATOR_UNKNOWN', `Unknown filter operator: ${op}`, { operator: op }));
       }
     }
   }
@@ -382,7 +383,7 @@ export function assertEveryFieldFiltered(filter: Record<string, unknown>, path =
       for (const f of conditionList(key, value)) assertEveryFieldFiltered(f, path);
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       const here = path ? `${path}.${key}` : key;
-      if (Object.keys(value).length === 0) throw new BadRequestException(`The filter on "${here}" has no condition`);
+      if (Object.keys(value).length === 0) throw new BadRequestException(coded('FILTER_FIELD_WITHOUT_CONDITION', `The filter on "${here}" has no condition`, { field: here }));
       const inner = value as Record<string, unknown>;
       if (!Object.keys(inner).some((k) => k.startsWith('$'))) assertEveryFieldFiltered(inner, here);
       else if (inner.$elemMatch && typeof inner.$elemMatch === 'object') {

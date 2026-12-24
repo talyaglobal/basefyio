@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Retours",
+    "totalRoot": "{count, plural, one {{count} retour au total} many {{count} de retours au total} other {{count} retours au total}}",
+    "totalOwn": "Suivez tous vos retours et les actions du développeur ({count})",
+    "refresh": "Actualiser",
+    "search": "Rechercher : description, utilisateur, e-mail...",
+    "empty": "Aucun retour trouvé.",
+    "showMore": "Afficher plus",
+    "showMoreRemaining": "Afficher plus (restants : {count})",
+    "loadFailed": "Impossible de charger les retours",
+    "loadMoreFailed": "Impossible de charger d’autres retours"
+  },
+  "filter": {
+    "all": "Tous ({count})",
+    "allTypes": "Tous les types",
+    "issues": "Problèmes ({count})",
+    "ideas": "Idées ({count})",
+    "showDeleted": "Afficher les supprimés ({count})",
+    "hideDeleted": "Masquer les supprimés ({count})",
+    "unread": "Non lus : {count}"
+  },
+  "status": {
+    "OPEN": "Ouvert",
+    "IN_PROGRESS": "En cours",
+    "AWAITING_REPLY": "Réponse attendue",
+    "DONE": "Terminé",
+    "CLOSED": "Fermé"
+  },
+  "type": {
+    "BUG": "Problème",
+    "FEATURE": "Idée",
+    "GENERAL": "Problème"
+  },
+  "typeCounts": {
+    "every": "Les compteurs Problèmes et Idées incluent les retours de tous les statuts.",
+    "one": "{status, select, OPEN {Problèmes et Idées ne comptent que les retours au statut Ouvert.} IN_PROGRESS {Problèmes et Idées ne comptent que les retours au statut En cours.} AWAITING_REPLY {Problèmes et Idées ne comptent que les retours au statut Réponse attendue.} DONE {Problèmes et Idées ne comptent que les retours au statut Terminé.} CLOSED {Problèmes et Idées ne comptent que les retours au statut Fermé.} other {Problèmes et Idées ne comptent que les retours au statut {status}.}}"
+  },
+  "card": {
+    "deleted": "Supprimé",
+    "title": "Titre",
+    "description": "Description",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "showLess": "Afficher moins",
+    "showMore": "Afficher plus",
+    "page": "Page",
+    "history": "Ouvrir l’historique d’activité : {title}",
+    "developerAction": "Action du développeur :",
+    "statusLabel": "Statut : {title}",
+    "close": "Clore le ticket",
+    "markDone": "Terminer",
+    "edit": "Modifier",
+    "more": "Autres actions",
+    "moreFor": "Autres actions : {title}",
+    "delete": "Supprimer",
+    "imagePreview": "Ouvrir l’aperçu de l’image jointe",
+    "updated": "Retour mis à jour",
+    "updateFailed": "Impossible de mettre à jour",
+    "statusUpdated": "Statut mis à jour",
+    "statusFailed": "Impossible de mettre à jour le statut",
+    "deleteTitle": "Supprimer le retour",
+    "deleteDescription": "Voulez-vous vraiment supprimer ce retour ?",
+    "deletedToast": "Retour supprimé",
+    "deleteFailed": "Échec de la suppression"
+  },
+  "developerState": {
+    "deleted": "Supprimé",
+    "OPEN": "En attente d’examen",
+    "IN_PROGRESS": "Le développeur y travaille",
+    "AWAITING_REPLY": "En attente de votre réponse",
+    "DONE": "Marqué comme terminé",
+    "CLOSED": "Clos par le développeur"
+  },
+  "comment": {
+    "heading": "Commentaires",
+    "edited": "modifié",
+    "reply": "Répondre",
+    "replyLabel": "Répondre au commentaire de {author}",
+    "edit": "Modifier",
+    "editLabel": "Modifier le commentaire de {author}",
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer le commentaire de {author}",
+    "replyTo": "Répondre à <strong>{author}</strong>",
+    "replyingTo": "Réponse à <strong>{author}</strong>",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "placeholder": "Écrivez un commentaire sur cette tâche (vous pouvez coller une capture avec Ctrl+V)",
+    "addMedia": "Ajouter un média",
+    "submit": "Commenter",
+    "filesSelected": "{count, plural, one {{count} fichier sélectionné} many {{count} de fichiers sélectionnés} other {{count} fichiers sélectionnés}}",
+    "previewFile": "Aperçu du fichier",
+    "previewNamed": "Aperçu du fichier {name}",
+    "removeFile": "Retirer le fichier {name}",
+    "remove": "Retirer",
+    "added": "Commentaire ajouté",
+    "addFailed": "Impossible de commenter",
+    "updated": "Commentaire mis à jour",
+    "updateFailed": "Impossible de mettre à jour le commentaire",
+    "deleteTitle": "Supprimer le commentaire",
+    "deleteDescription": "Voulez-vous vraiment supprimer ce commentaire ? Les réponses seront conservées.",
+    "deleted": "Commentaire supprimé",
+    "deleteFailed": "Impossible de supprimer le commentaire"
+  },
+  "preview": {
+    "title": "Aperçu de la pièce jointe",
+    "openTab": "Ouvrir dans un nouvel onglet",
+    "download": "Télécharger"
+  },
+  "history": {
+    "title": "Historique d’activité du retour",
+    "empty": "Aucune activité pour l’instant.",
+    "unknown": "Inconnu",
+    "loadFailed": "Impossible de charger l’historique d’activité"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "Ouvert",
+      "IN_PROGRESS": "En cours",
+      "AWAITING_REPLY": "Réponse attendue",
+      "DONE": "Terminé",
+      "CLOSED": "Fermé"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "Retour créé",
+      "STATUS_CHANGED": "Statut modifié",
+      "FEEDBACK_EDITED": "Retour modifié",
+      "FEEDBACK_DELETED": "Retour supprimé",
+      "COMMENT_ADDED": "Commentaire ajouté",
+      "COMMENT_REPLIED": "Réponse à un commentaire",
+      "COMMENT_EDITED": "Commentaire modifié",
+      "COMMENT_DELETED": "Commentaire supprimé"
+    }
+  }
+}

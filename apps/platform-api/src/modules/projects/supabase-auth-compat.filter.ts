@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { hasDashboardCode } from '../../common/errors/coded';
 
 /**
  * Errors in the shape GoTrue answers with, for `/auth/v1/*` only.
@@ -139,7 +140,7 @@ export class GoTrueExceptionFilter implements ExceptionFilter {
       const res = exception.getResponse();
       const message = typeof res === 'string' ? res : (res as any)?.message;
       const text = Array.isArray(message) ? message.join('; ') : typeof message === 'string' ? message : exception.message;
-      const code = typeof res === 'object' && res && typeof (res as any).code === 'string' ? (res as any).code : undefined;
+      const code = typeof res === 'object' && res && !hasDashboardCode(res) && typeof (res as any).code === 'string' ? (res as any).code : undefined;
       t = translate(exception.getStatus(), text, code);
     } else {
       if (exception instanceof Error) this.logger.error(exception.message, exception.stack);

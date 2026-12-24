@@ -1,0 +1,9 @@
+{
+  "regionDefault": "Name of the only region there is. An adjective: the standard one.",
+  "dedicatedCompute": "{size} is the name of a server size.",
+  "databaseLimit": "Stands under the database size in one place and after the file storage sentence in another.",
+  "sharedCompute": "In one place “Shared.” stands in front of it.",
+  "summary.title": "Heading of a box that sums up what a plan brings.",
+  "summary.limitUnknown": "“Billing” is the name of a page.",
+  "summary.atLimit": "Label: what happens when a limit is reached."
+}

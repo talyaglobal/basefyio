@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "Actualiser",
+    "saving": "Enregistrement...",
+    "cancel": "Annuler",
+    "delete": "Supprimer l’utilisateur",
+    "deleteConfirm": "Supprimer l’utilisateur \"{email}\" ?",
+    "deleted": "Utilisateur supprimé",
+    "active": "Actif",
+    "disabled": "Désactivé",
+    "anonymous": "Anonyme",
+    "saved": "••••••••  (enregistré)",
+    "noSessions": "Aucune session active",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer la session",
+    "revokeConfirm": "Déconnecter \"{name}\" de cette session ? Son refresh token cesse de fonctionner immédiatement.",
+    "revokeConfirmUnnamed": "Déconnecter cet utilisateur de cette session ? Son refresh token cesse de fonctionner immédiatement.",
+    "revoked": "Session révoquée",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "emailRequired": "E-mail *",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "passwordTooShort": "Le mot de passe doit comporter au moins 6 caractères"
+  },
+  "page": {
+    "title": "Authentification",
+    "loadingUsers": "Chargement des utilisateurs…",
+    "unavailable": {
+      "title": "Service d’authentification indisponible",
+      "text": "L’authentification de ce projet n’a pas pu être chargée. C’est souvent temporaire : réessayez d’abord. Si cela persiste, réparez-la : vos utilisateurs sont conservés et on vous demande confirmation avant de retirer quoi que ce soit.",
+      "retry": "Réessayer",
+      "repair": "Réparer l’authentification",
+      "repairing": "Réparation…"
+    },
+    "repair": {
+      "title": "Remplacer le realm d’authentification ?",
+      "description": "Le realm existe mais ne fonctionne pas. Le remplacer supprime tous les utilisateurs de ce projet : ils devront s’inscrire à nouveau. Action irréversible. Vos clés d’API ne changent pas.",
+      "confirm": "Remplacer et supprimer les utilisateurs",
+      "done": "Authentification réparée",
+      "failed": "Échec de la réparation",
+      "withProblems": "L’authentification a été réparée, mais certaines vérifications échouent encore : {problems}",
+      "replaced": "L’authentification a été remplacée. Les utilisateurs doivent s’inscrire à nouveau."
+    },
+    "purge": {
+      "button": "Purger les anonymes",
+      "busy": "Purge…",
+      "hint": "Supprimer les utilisateurs anonymes créés il y a plus de 30 jours",
+      "none": "Aucun utilisateur anonyme de plus de 30 jours",
+      "title": "Purger les utilisateurs anonymes",
+      "confirm": "{count, plural, one {Supprimer # utilisateur anonyme créé il y a plus de 30 jours ? Ses sessions ont déjà expiré. Action irréversible.} many {Supprimer # d’utilisateurs anonymes créés il y a plus de 30 jours ? Leurs sessions ont déjà expiré. Action irréversible.} other {Supprimer # utilisateurs anonymes créés il y a plus de 30 jours ? Leurs sessions ont déjà expiré. Action irréversible.}}",
+      "done": "{count, plural, one {# utilisateur anonyme supprimé} many {# d’utilisateurs anonymes supprimés} other {# utilisateurs anonymes supprimés}}",
+      "failed": "Échec de la purge"
+    },
+    "addUser": "Ajouter un utilisateur",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "Activé",
+      "disabled": "Désactivé",
+      "users": "Utilisateurs",
+      "endpoints": "Points de terminaison d’authentification du SDK",
+      "signup": "Inscription : <endpoint>{path}</endpoint>",
+      "signin": "Connexion : <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "Utilisateurs",
+      "sessions": "Sessions",
+      "mfa": "MFA",
+      "policies": "Politiques",
+      "settings": "Paramètres",
+      "providers": "Fournisseurs",
+      "email": "E-mail"
+    }
+  },
+  "users": {
+    "searchFailed": "Échec de la recherche",
+    "moreFailed": "Impossible de charger d’autres utilisateurs",
+    "emptyTitle": "Aucun utilisateur pour l’instant",
+    "emptyText": "Les utilisateurs peuvent s’inscrire via le SDK ou être ajoutés à la main ci-dessus.",
+    "searchPlaceholder": "Rechercher par e-mail, nom ou identifiant",
+    "searchLabel": "Rechercher des utilisateurs",
+    "anonymousOnly": "Anonymes seulement",
+    "searching": "Recherche…",
+    "matching": "{count, plural, one {# correspondant} many {# de correspondants} other {# correspondants}}",
+    "matchingMore": "{count, plural, one {#+ correspondant} many {#+ de correspondants} other {#+ correspondants}}",
+    "showing": "{shown} affichés sur {total}",
+    "count": "{count, plural, one {# utilisateur} many {# d’utilisateurs} other {# utilisateurs}}",
+    "noMatch": "Aucun utilisateur ne correspond à « {term} ».",
+    "column": {
+      "user": "Utilisateur",
+      "uid": "UID",
+      "phone": "Téléphone",
+      "confirmed": "Confirmé",
+      "created": "Créé",
+      "status": "État",
+      "actions": "Actions"
+    },
+    "anonymousHint": "Créé par connexion anonyme ; pas de véritable e-mail",
+    "copyId": "Copier l’ID utilisateur",
+    "confirmed": "Confirmé",
+    "unconfirmed": "Non confirmé",
+    "view": "Voir le détail",
+    "edit": "Modifier l’utilisateur",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "loading": "Chargement…",
+    "more": "Charger plus"
+  },
+  "detail": {
+    "loadFailed": "Impossible de charger l’utilisateur",
+    "close": "Fermer",
+    "copied": "Copié",
+    "yes": "Oui",
+    "no": "Non",
+    "uid": "UID utilisateur",
+    "emailConfirmed": "E-mail confirmé",
+    "phone": "Téléphone",
+    "phoneVerified": "Téléphone vérifié",
+    "status": "État",
+    "created": "Créé",
+    "lastSignIn": "Dernière connexion",
+    "activeSessions": "Sessions actives",
+    "providers": "Fournisseurs de connexion",
+    "passwordProvider": "mot de passe",
+    "edit": "Modifier",
+    "anonymousNote": "Utilisateur anonyme : ni véritable e-mail ni mot de passe. Les e-mails de récupération et de vérification sont indisponibles tant qu’il n’est pas transformé en compte réel.",
+    "setPassword": "Définir le mot de passe",
+    "sendRecovery": "Envoyer la récupération",
+    "recoverySent": "E-mail de récupération envoyé",
+    "sendVerify": "Envoyer la vérification",
+    "verifySent": "E-mail de vérification envoyé",
+    "mfa": {
+      "enrolled": "MFA : configurée",
+      "required": "MFA : obligatoire, pas encore configurée. L’utilisateur sera sollicité à sa prochaine connexion.",
+      "off": "MFA : non configurée, non obligatoire",
+      "remove": "Retirer l’obligation de MFA",
+      "removed": "Obligation de MFA retirée",
+      "require": "Exiger l’inscription à la MFA",
+      "requireDone": "L’utilisateur devra configurer la MFA à sa prochaine connexion"
+    },
+    "sessions": "Sessions",
+    "signOutAll": "Tout déconnecter",
+    "signedOut": "Déconnecté de toutes les sessions",
+    "unknownIp": "IP inconnue",
+    "session": "{clients} · dernière fois {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, one {# session active pour tous les utilisateurs} many {# de sessions actives pour tous les utilisateurs} other {# sessions actives pour tous les utilisateurs}}",
+    "column": {
+      "user": "Utilisateur",
+      "ip": "IP",
+      "location": "Lieu",
+      "clients": "Clients",
+      "started": "Début",
+      "lastAccess": "Dernier accès",
+      "actions": "Actions"
+    }
+  },
+  "mfa": {
+    "intro": "Utilisateurs avec un facteur MFA inscrit : applications d’authentification inscrites via le SDK (client.auth.enrollMfa) et facteurs configurés dans la connexion hébergée (application d’authentification / clé de sécurité). Retirer un facteur oblige à se réinscrire à la prochaine connexion.",
+    "count": "{count, plural, one {# utilisateur avec MFA} many {# d’utilisateurs avec MFA} other {# utilisateurs avec MFA}}",
+    "empty": "Aucun utilisateur n’a inscrit la MFA",
+    "sdk": "SDK",
+    "hosted": "Connexion hébergée",
+    "enrolled": " · inscrit {date}",
+    "remove": "Retirer",
+    "resetTitle": "Réinitialiser la MFA",
+    "resetConfirm": "Retirer ce facteur MFA pour \"{email}\" ? Une nouvelle inscription sera nécessaire.",
+    "removed": "Facteur MFA retiré"
+  },
+  "policies": {
+    "saved": "Politiques enregistrées",
+    "save": "Enregistrer les politiques",
+    "saving": "Enregistrement…",
+    "bruteForce": "Protection contre la force brute",
+    "bruteForceHint": "Verrouiller temporairement les comptes après des échecs de connexion répétés.",
+    "maxFailures": "Échecs de connexion maximum",
+    "waitIncrement": "Augmentation de l’attente (secondes)",
+    "maxWait": "Attente maximale (secondes)",
+    "lockout": "Verrouillage permanent",
+    "singleUse": "Refresh tokens à usage unique",
+    "singleUseHint": "Chaque refresh token ne sert qu’une fois ; un token déjà utilisé est refusé, donc un token volé cesse de fonctionner après le prochain renouvellement. Désactivé par défaut. Avant de l’activer, assurez-vous que votre application renouvelle depuis un seul endroit à la fois : deux onglets ou requêtes utilisant le même token en même temps en déconnecteront un.",
+    "password": "Politique de mot de passe",
+    "passwordHint": "Règles de complexité appliquées quand les utilisateurs définissent un mot de passe.",
+    "minLength": "Longueur minimale (6-128)",
+    "history": "Historique des mots de passe (mémorisés)",
+    "expiry": "Expiration (jours, 0 = jamais)",
+    "uppercase": "Exiger une majuscule",
+    "lowercase": "Exiger une minuscule",
+    "digit": "Exiger un chiffre",
+    "special": "Exiger un caractère spécial",
+    "number": "Saisissez un nombre entier.",
+    "numberBetween": "Saisissez un nombre entier entre {min} et {max}."
+  },
+  "providers": {
+    "intro": "Configurez les fournisseurs de connexion de votre application. Les utilisateurs peuvent se connecter avec les fournisseurs activés via le SDK d’authentification basefyio.",
+    "redirect": {
+      "title": "URL de redirection",
+      "hint": "Les adresses vers lesquelles une connexion sociale peut renvoyer le navigateur. Passez-en une en <code>redirect_to</code> et les tokens arrivent dans le fragment de cette URL.",
+      "empty": "Aucune pour l’instant : sans elle, la connexion ne peut revenir qu’à un chemin de l’hôte de l’API, ce qui ne sert à rien à une application sur son propre domaine.",
+      "remove": "Retirer {url}",
+      "add": "Ajouter",
+      "scope": "Une URL couvre aussi les chemins en dessous : <code>https://app.example.com</code> autorise donc tout callback sur cette origine. Tout ce qui n’est pas listé revient à l’hôte de l’API.",
+      "saved": "URL de redirection enregistrées",
+      "needsHttps": "Utilisez https. Le http simple n’est permis que pour localhost, car les tokens voyagent dans l’URL.",
+      "invalid": "Saisissez une URL http(s) complète, par ex. https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "Permettre aux utilisateurs de se connecter avec {provider}",
+      "enable": "Activer la connexion {provider}",
+      "enabled": "Fournisseur {provider} activé",
+      "disabled": "Fournisseur {provider} désactivé",
+      "callback": "URL de callback",
+      "copyCallback": "Copier l’URL de callback",
+      "callbackHint": "Ajoutez cette URL aux URI de redirection autorisées de votre application OAuth {provider}.",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "Client ID {provider}",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "Saisissez le client secret",
+      "trust": "Faire confiance à l’adresse e-mail de {provider}",
+      "trustHint": "Les utilisateurs qui se connectent avec {provider} reçoivent <code>email_verified: true</code> sans e-mail de vérification. {provider} ne partage que des adresses qu’il a vérifiées. Désactivez pour exiger votre propre vérification.",
+      "save": "Enregistrer les réglages {provider}",
+      "disable": "Désactiver {provider}"
+    }
+  },
+  "settings": {
+    "saved": "Paramètres enregistrés",
+    "save": "Enregistrer les paramètres",
+    "registration": "Inscription",
+    "signup": {
+      "label": "Autoriser l’inscription libre",
+      "description": "Les utilisateurs peuvent créer un compte via le SDK (client.auth.signUp)"
+    },
+    "anonymous": {
+      "label": "Autoriser la connexion anonyme",
+      "description": "client.auth.signInAnonymously() crée un utilisateur temporaire dont les tokens portent is_anonymous: true (lisible dans les politiques via auth.jwt()). Il peut ensuite devenir un compte réel avec upgradeAnonymous(), en gardant le même identifiant. Désactivé par défaut."
+    },
+    "savedBelow": "Enregistré avec « Enregistrer les paramètres » en bas de cette page.",
+    "mfa": {
+      "title": "Authentification multifacteur",
+      "label": "Imposer l’inscription à la MFA à la connexion",
+      "description": "Les utilisateurs marqués « Exiger l’inscription à la MFA » n’obtiennent pas de session tant qu’ils n’ont pas inscrit une application d’authentification via le SDK (un défi d’inscription est renvoyé à la place). Désactivé : ils se connectent et la réponse porte mfaEnrollmentRequired pour que votre application le leur propose."
+    },
+    "verification": {
+      "title": "Vérification de l’e-mail",
+      "label": "Envoyer un code de vérification par e-mail à l’inscription",
+      "description": "Envoyer un code à 6 chiffres quand les utilisateurs s’inscrivent via le SDK ou l’API. Ils peuvent quand même se connecter ; emailVerified reste false tant qu’ils n’ont pas saisi le code. Les inscriptions sur la page de connexion hébergée ne reçoivent pas le code : envoyez-leur-en un avec verify-email/resend (resendVerification dans le SDK)."
+    },
+    "password": {
+      "title": "Politique de mot de passe",
+      "minLength": "Longueur minimale",
+      "minLengthError": "Saisissez un nombre entier entre 6 et 128.",
+      "expiry": "Expiration du token (secondes)",
+      "expiryPlaceholder": "Vide : jusqu’à la déconnexion",
+      "expiryError": "Laissez vide pour rester connecté jusqu’à la déconnexion, ou saisissez au moins 300 secondes.",
+      "expiryEmpty": "Les utilisateurs restent connectés jusqu’à leur déconnexion. Les access tokens se renouvellent en arrière-plan toutes les heures."
+    },
+    "note": "Les réglages sont enregistrés par projet. Les changements s’appliquent immédiatement aux nouvelles requêtes d’authentification.",
+    "bot": {
+      "title": "Protection contre les robots",
+      "label": "Exiger un CAPTCHA",
+      "description": "Activé, l’inscription, la connexion, la connexion anonyme, le lien magique, la réinitialisation du mot de passe et le renvoi de vérification sont refusés sauf si la requête porte un captchaToken que votre application a obtenu du widget (SDK : option captchaToken ; supabase-js : options.captchaToken). Si le fournisseur est injoignable, ces requêtes sont aussi refusées. Désactivé par défaut.",
+      "provider": "Fournisseur",
+      "siteKey": "Clé de site (publique)",
+      "siteKeyPlaceholder": "Utilisée par le widget de votre application",
+      "secretKey": "Clé secrète",
+      "secretKeep": "Définie. Laissez vide pour la garder, ou collez-en une nouvelle",
+      "secretPaste": "Collez la clé secrète de votre fournisseur",
+      "secretStored": "Une clé secrète est enregistrée (chiffrée). Elle n’est plus jamais affichée.",
+      "secretNote": "Stockée chiffrée et plus jamais affichée.",
+      "secretMissing": "Une clé secrète est nécessaire pour activer ceci.",
+      "saved": "Protection contre les robots enregistrée",
+      "save": "Enregistrer la protection",
+      "removed": "Clé secrète retirée ; la protection contre les robots est désactivée",
+      "remove": "Retirer la clé secrète",
+      "saveNote": "N’enregistre que les réglages de protection ci-dessus."
+    },
+    "hosted": {
+      "title": "Page de connexion hébergée",
+      "intro": "La connexion sociale, les passkeys et la configuration des applications d’authentification (MFA) s’exécutent sur la page de connexion hébergée de ce projet, servie par basefyio.",
+      "introHost": "La connexion sociale, les passkeys et la configuration des applications d’authentification (MFA) s’exécutent sur la page de connexion hébergée de ce projet, servie par basefyio sur <code>{host}</code>.",
+      "usage": "Votre application ne renvoie pas vers une page fixe : elle lance une connexion avec le SDK (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) ou avec <code>{request}</code> et la clé anon, qui répond avec l’adresse de la page pour cette tentative. Ensuite le navigateur revient à <code>redirect_to</code>, qui doit figurer sous « Fournisseurs » → « URL de redirection ». Une passkey appartient au nom d’hôte de la page de connexion : elle fonctionne là, pas sur votre propre domaine.",
+      "requestUrl": "votre URL",
+      "failed": "L’adresse n’a pas pu être chargée. Rechargez la page pour réessayer.",
+      "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le à la place.",
+      "page": {
+        "label": "Page de connexion hébergée",
+        "copy": "Copier la page de connexion hébergée",
+        "copied": "Page de connexion hébergée copiée"
+      },
+      "passkey": {
+        "label": "Démarrer une connexion par passkey",
+        "copy": "Copier « Démarrer une connexion par passkey »",
+        "copied": "« Démarrer une connexion par passkey » copié"
+      }
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "label": "Autoriser la connexion avec une passkey",
+      "description": "Les utilisateurs enregistrent et utilisent des passkeys sur la page de connexion hébergée de ce projet (SDK : signInWithPasskey, registerPasskey), pas dans un formulaire de votre site. Une passkey appartient au nom d’hôte de cette page, celui de la plateforme, et ne peut donc pas servir sur votre domaine. La connexion par mot de passe et sociale continue de fonctionner. Désactiver rétablit le parcours précédent ; les passkeys enregistrées sont conservées. Désactivé par défaut.",
+      "on": "Les passkeys sont activées",
+      "off": "Les passkeys sont désactivées",
+      "save": "Enregistrer les passkeys"
+    },
+    "usersTable": {
+      "title": "Table auth.users",
+      "failed": "Impossible de charger ce réglage. Rechargez la page pour réessayer.",
+      "loading": "Chargement...",
+      "label": "Conserver une copie de vos utilisateurs dans la base",
+      "description": "Crée auth.users dans la base de ce projet et la tient à jour avec vos utilisateurs, pour que les clés étrangères et triggers d’inscription qui la référencent fonctionnent. Considérez-la en lecture seule : gérez les utilisateurs ici ou via le SDK. Les rôles anon et authenticated ne peuvent pas la lire. La désactiver arrête les mises à jour et conserve la table et ses lignes. Désactivé par défaut.",
+      "rows": "{count, plural, one {# ligne} many {# de lignes} other {# lignes}}",
+      "rowsSynced": "{count, plural, one {# ligne, dernière copie complète {date}} many {# de lignes, dernière copie complète {date}} other {# lignes, dernière copie complète {date}}}",
+      "on": "La table auth.users est activée",
+      "off": "La table auth.users est désactivée",
+      "save": "Enregistrer la table des utilisateurs"
+    }
+  },
+  "email": {
+    "title": "Fournisseur d’e-mail",
+    "optional": "Facultatif",
+    "intro": "Par défaut, les e-mails sont envoyés par le service e-mail intégré de basefyio. Configurez un fournisseur personnalisé pour envoyer depuis votre domaine.",
+    "provider": "Fournisseur",
+    "providers": {
+      "default": "Plateforme par défaut (basefyio)",
+      "smtp": "SMTP personnalisé",
+      "tsmartsend": "API e-mail",
+      "resend": "Resend (actuel)",
+      "none": "Aucun : mon application envoie les e-mails"
+    },
+    "noneNote": "Aucun e-mail d’authentification n’est envoyé pour ce projet : vérification, réinitialisation du mot de passe, lien magique, invitation, changement d’e-mail et bienvenue sont ignorés. Créez les liens et codes sur votre serveur avec la clé de service (<code>POST /api/auth/v1/admin/generate_link</code>) et envoyez-les avec votre propre outil.",
+    "smtp": {
+      "host": "Hôte SMTP",
+      "port": "Port SMTP",
+      "user": "Nom d’utilisateur",
+      "pass": "Mot de passe",
+      "passPlaceholder": "Saisissez le mot de passe"
+    },
+    "error": {
+      "hostRequired": "L’hôte est obligatoire",
+      "hostInvalid": "Saisissez un nom d’hôte valide, par exemple smtp.example.com",
+      "portRequired": "Le port est obligatoire",
+      "portInvalid": "Le port doit être un nombre de 1 à 65535",
+      "userRequired": "Le nom d’utilisateur est obligatoire",
+      "passRequired": "Le mot de passe est obligatoire",
+      "senderInvalid": "Saisissez une adresse e-mail valide, par exemple noreply@yourapp.com"
+    },
+    "emailApiKey": "Clé d’API e-mail",
+    "emailApiHelp": "Pas encore de projet de service e-mail ? <link>Créez-en un</link>, copiez sa clé d’API ici et vérifiez-y le domaine de votre adresse d’expéditeur : les e-mails d’un domaine non vérifié sont refusés.",
+    "resendKey": "Clé d’API Resend",
+    "sendgridKey": "Clé d’API SendGrid",
+    "keyFrom": "Obtenez votre clé d’API sur <link>{place}</link>",
+    "sendgridHelp": "Obtenez votre clé d’API dans <link>les réglages SendGrid</link>",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "Saisissez la clé secrète",
+    "region": "Région",
+    "regions": {
+      "us-east-1": "US East (N. Virginia)",
+      "us-east-2": "US East (Ohio)",
+      "us-west-2": "US West (Oregon)",
+      "eu-west-1": "EU (Ireland)",
+      "eu-central-1": "EU (Frankfurt)",
+      "ap-south-1": "Asia Pacific (Mumbai)",
+      "ap-southeast-1": "Asia Pacific (Singapore)",
+      "ap-southeast-2": "Asia Pacific (Sydney)",
+      "ap-northeast-1": "Asia Pacific (Tokyo)"
+    },
+    "senderEmail": "E-mail de l’expéditeur",
+    "senderName": "Nom de l’expéditeur",
+    "senderNamePlaceholder": "Mon application",
+    "saved": "Réglages du fournisseur d’e-mail enregistrés",
+    "save": "Enregistrer les réglages e-mail",
+    "fixFields": "Remplissez les champs marqués * et corrigez les champs en surbrillance pour enregistrer les réglages e-mail.",
+    "builtIn": "Les e-mails sont envoyés par le service intégré de basefyio. Choisissez un fournisseur ci-dessus pour utiliser le vôtre.",
+    "sdkUsage": "Utilisation du SDK",
+    "codeCopied": "Copié",
+    "copyCode": "Copier le code"
+  },
+  "templates": {
+    "title": "Modèles d’e-mail",
+    "intro": "Personnalisez les e-mails envoyés aux utilisateurs de votre projet. Variables : <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "Personnalisé",
+    "customize": "Personnaliser",
+    "item": {
+      "verify": {
+        "name": "Confirmer l’inscription",
+        "description": "Envoyé à l’inscription pour confirmer l’adresse e-mail."
+      },
+      "invite": {
+        "name": "Inviter un utilisateur",
+        "description": "Inviter à s’inscrire des personnes sans compte."
+      },
+      "magic_link": {
+        "name": "Lien magique",
+        "description": "Se connecter avec un lien à usage unique envoyé par e-mail."
+      },
+      "change_email": {
+        "name": "Changement d’adresse e-mail",
+        "description": "Demander de vérifier la nouvelle adresse e-mail après un changement."
+      },
+      "reset": {
+        "name": "Réinitialiser le mot de passe",
+        "description": "Permettre de réinitialiser un mot de passe oublié."
+      },
+      "reauth": {
+        "name": "Nouvelle authentification",
+        "description": "Demander une nouvelle authentification avant une action sensible."
+      },
+      "welcome": {
+        "name": "E-mail de bienvenue",
+        "description": "Envoyé après la vérification de l’e-mail."
+      }
+    },
+    "editor": {
+      "title": "Personnaliser le modèle {template}",
+      "saved": "Modèle {template} enregistré",
+      "variables": "Variables disponibles :",
+      "subject": "Objet",
+      "body": "Corps (HTML)",
+      "edit": "Modifier",
+      "preview": "Aperçu",
+      "previewSubject": "Objet : {subject}",
+      "previewTitle": "Aperçu de l’e-mail",
+      "bodyPlaceholder": "Votre modèle HTML ici...",
+      "reset": "Rétablir le défaut",
+      "save": "Enregistrer le modèle"
+    }
+  },
+  "editUser": {
+    "title": "Modifier l’utilisateur",
+    "description": "Mettre à jour les informations de <strong>{email}</strong>",
+    "updated": "Utilisateur mis à jour",
+    "phone": "Téléphone",
+    "phoneVerified": "Téléphone vérifié",
+    "status": "État du compte",
+    "statusHint": "Activer ou désactiver ce compte",
+    "enabled": "Compte activé",
+    "save": "Enregistrer les modifications"
+  },
+  "resetPassword": {
+    "title": "Réinitialiser le mot de passe",
+    "description": "Définir un nouveau mot de passe pour <strong>{email}</strong>",
+    "done": "Mot de passe réinitialisé",
+    "new": "Nouveau mot de passe *",
+    "placeholder": "6 caractères min.",
+    "submit": "Réinitialiser le mot de passe",
+    "busy": "Réinitialisation..."
+  },
+  "createUser": {
+    "title": "Créer un utilisateur",
+    "description": "Ajoutez un utilisateur au realm d’authentification de ce projet. Il aura emailVerified: true (créé par un administrateur).",
+    "emailMissing": "L’e-mail est obligatoire",
+    "emailInvalid": "Saisissez une adresse e-mail valide",
+    "password": "Mot de passe *",
+    "passwordMissing": "Le mot de passe est obligatoire",
+    "created": "Utilisateur créé",
+    "submit": "Créer l’utilisateur",
+    "busy": "Création..."
+  }
+}

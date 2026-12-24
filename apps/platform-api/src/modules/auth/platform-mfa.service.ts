@@ -33,7 +33,7 @@ export interface LoginMfaState {
 }
 
 /** The refusal both enrolment and the team policy give when the server cannot verify codes. */
-export function mfaUnavailable(what: string): ServiceUnavailableException {
+export function mfaUnavailable(what: 'two-factor authentication cannot be enabled'): ServiceUnavailableException {
   return new ServiceUnavailableException({
     code: 'MFA_UNAVAILABLE',
     message: `The sign-in flow on this server does not verify authenticator codes, so ${what}.`,

@@ -1,0 +1,70 @@
+{
+  "label": "プロジェクト",
+  "sections": "プロジェクトのセクション",
+  "nav": {
+    "overview": "概要",
+    "data": "データ",
+    "sqlEditor": "SQLエディター",
+    "query": "クエリ",
+    "database": "データベース",
+    "advisors": "改善提案",
+    "storage": "ストレージ",
+    "auth": "認証",
+    "restApi": "REST API",
+    "realtime": "リアルタイム",
+    "connection": "接続",
+    "backup": "バックアップ・出力",
+    "branches": "ブランチ",
+    "integrations": "連携",
+    "flows": "フロー",
+    "functions": "関数",
+    "embeddings": "AI / 埋め込み",
+    "settings": "設定",
+    "logs": "プロジェクトログ",
+    "documentation": "ドキュメント"
+  },
+  "heading": "{page}・{project}",
+  "headingFallback": "プロジェクト",
+  "apiKeys": {
+    "title": "APIキー",
+    "copy": "anonキーをコピー",
+    "copied": "anonキーをコピーしました",
+    "copyFailed": "クリップボードにコピーできませんでした"
+  },
+  "menu": {
+    "open": "プロジェクトメニューを開く",
+    "button": "メニュー",
+    "resize": "サイドバーの幅を変更"
+  },
+  "refreshFailed": "プロジェクトを更新できませんでした",
+  "movedToTrash": "このプロジェクトはごみ箱に移動されました",
+  "missing": {
+    "title": "プロジェクトが見つかりません",
+    "description": "このプロジェクトは存在しないか、アクセス権がありません。"
+  },
+  "loadFailed": {
+    "title": "プロジェクトを読み込めませんでした",
+    "description": "このプロジェクトの読み込み中に問題が発生しました。しばらくしてからもう一度お試しください。"
+  },
+  "allProjects": "すべてのプロジェクト",
+  "wake": {
+    "title": "このプロジェクトは無効になっています",
+    "byMember": "チームメンバーが「{name}」を無効にしました。有効化するまで、API、ログイン、ストレージ、リアルタイムは一切応答しません。何も削除されていません。今すぐ有効化しますか？",
+    "idle": "「{name}」はしばらくリクエストがなかったため、無効になりました。何も削除されていません。今すぐ有効化しますか？",
+    "confirm": "はい、有効化する",
+    "cancel": "今はしない",
+    "done": "プロジェクトが再び有効になりました",
+    "failed": "プロジェクトを有効化できませんでした"
+  },
+  "paused": {
+    "notice": "<strong>このプロジェクトは無効になっています。</strong>API、ログイン、ストレージ、リアルタイムは応答しません。チームメンバーは引き続きここで開き、ダッシュボードからSQLを実行できます。",
+    "activate": "有効化",
+    "activating": "有効化中…"
+  },
+  "crashed": "このプロジェクトの読み込み中に問題が発生しました。",
+  "dbTlsNotice": {
+    "title": "データベース接続のTLSを有効にしてください。",
+    "text": "db.basefyio.comへのデータベース接続はTLSが必須になりました。暗号化せずに接続するアプリは拒否されます。接続文字列に<code>sslmode=require</code>を追加してください。ホスト、ポート、ユーザー、パスワードは変わりません。",
+    "guide": "接続ガイド"
+  }
+}

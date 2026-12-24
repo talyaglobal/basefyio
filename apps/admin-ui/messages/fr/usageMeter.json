@@ -1,0 +1,5 @@
+{
+  "unlimited": "Illimité",
+  "atLimit": "Limite atteinte. <link>Changez d’offre</link> pour l’augmenter.",
+  "nearLimit": "{percent} % de la limite utilisés. <link>Changez d’offre</link> avant de l’atteindre."
+}

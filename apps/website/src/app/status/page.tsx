@@ -33,7 +33,7 @@ import type {
 import { SubscribeUpdates, type SubscribeText } from "./subscribe-form";
 import { byState, dayTitle, durationLabel, impactText, incidentStatus, knownState, updateStatus } from "./words";
 
-const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@talyasmart.com";
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@basefyio.com";
 
 export const dynamic = "force-dynamic";
 
@@ -87,7 +87,9 @@ async function loadJson<T>(path: string, accept: (v: T) => boolean): Promise<{ d
     { next: { revalidate: 30 }, headers: { "User-Agent": "basefyio-website/1.0 (+status page)" } },
     UPSTREAM_BUDGET_MS,
     accept,
-    0, // No old answer passed off as current: the snapshot below says that it is one.
+    // No old answer passed off as current: the snapshot below says that it is one. The current month is kept warm
+    // while the page has readers; a month from the address is not, since a visitor chooses it.
+    { staleOnErrorMs: 0, warmMs: path.includes("?") ? 0 : 15 * 60_000 },
   );
   if (data) {
     remember(path, data);

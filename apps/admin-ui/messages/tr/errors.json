@@ -30,5 +30,19 @@
   "captcha_required": "Lütfen insan doğrulamasını tamamlayıp tekrar deneyin.",
   "captcha_failed": "{form, select, signup {İnsan doğrulaması başarısız oldu. Lütfen doğrulamayı yeniden tamamlayıp “Kaydol” düğmesine basın.} other {İnsan doğrulaması başarısız oldu. Lütfen doğrulamayı yeniden tamamlayıp “Giriş yap” düğmesine basın.}}",
   "captcha_expired": "{form, select, signup {İnsan doğrulamasının süresi doldu. Doğrulama yenilendi; lütfen “Kaydol” düğmesine yeniden basın.} other {İnsan doğrulamasının süresi doldu. Doğrulama yenilendi; lütfen “Giriş yap” düğmesine yeniden basın.}}",
-  "captcha_unavailable": "{form, select, signup {E-postayla kayıt, bizden kaynaklanan bir sorun nedeniyle kısa süreliğine kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin veya Google ya da GitHub ile kaydolun.} other {İnsan doğrulaması, bizden kaynaklanan bir sorun nedeniyle kısa süreliğine kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin, parolanızı sıfırlayın veya Google ya da GitHub ile giriş yapın.}}"
+  "captcha_unavailable": "{form, select, signup {E-postayla kayıt, bizden kaynaklanan bir sorun nedeniyle kısa süreliğine kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin veya Google ya da GitHub ile kaydolun.} other {İnsan doğrulaması, bizden kaynaklanan bir sorun nedeniyle kısa süreliğine kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin, parolanızı sıfırlayın veya Google ya da GitHub ile giriş yapın.}}",
+  "PROXY_INVALID_PATH": "Geçersiz yol",
+  "PROXY_FORBIDDEN": "Yasak",
+  "PROXY_NO_SESSION": "Oturum yok",
+  "BACKEND_UNREACHABLE": "Backend’e ulaşılamıyor",
+  "DATA_IMPORT_STREAM_FAILED": "Veri içe aktarma iş akışına bağlanılamadı",
+  "EXPORT_STREAM_FAILED": "Dışa aktarma iş akışına bağlanılamadı",
+  "REALTIME_INSPECTOR_FAILED": "Gerçek zamanlı denetleyiciye bağlanılamadı",
+  "IMPORT_STREAM_FAILED": "İçe aktarma iş akışına bağlanılamadı",
+  "REALTIME_STREAM_FAILED": "Gerçek zamanlı akışa bağlanılamadı",
+  "PROXY_FAILURE": "platform-api’ye iletirken proxy hatası: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Yetkisiz",
+  "SEO_AUDIT_FORBIDDEN": "Erişim engellendi",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Oturum doğrulanamadı",
+  "SEO_AUDIT_FAILED": "Denetim başarısız"
 }

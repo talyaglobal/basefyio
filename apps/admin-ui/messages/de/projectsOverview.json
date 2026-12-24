@@ -1,0 +1,106 @@
+{
+  "notFound": "Projekt nicht gefunden.",
+  "name": {
+    "label": "Projektname",
+    "rename": "Umbenennen",
+    "required": "Ein Name ist erforderlich",
+    "tooLong": "{max, plural, one {Name ist zu lang (max. # Zeichen)} other {Name ist zu lang (max. # Zeichen)}}",
+    "renamed": "Projekt umbenannt",
+    "renameFailed": "Projekt konnte nicht umbenannt werden"
+  },
+  "created": "Erstellt {date}",
+  "previewBranch": {
+    "of": "Preview-Branch von {parent}",
+    "ofAnother": "Preview-Branch eines anderen Projekts",
+    "hint": "Preview-Branch „{branch}“ – übergeordnetes Projekt öffnen"
+  },
+  "actions": {
+    "changeStatus": "Projektstatus ändern",
+    "sync": "Synchronisieren",
+    "syncHint": "Nur abrufen, was in der Quelle seit dem letzten Import hinzugekommen ist",
+    "menuLabel": "Weitere Projektaktionen",
+    "menuTitle": "Weitere Aktionen",
+    "moveToTeam": "In Team verschieben",
+    "reimportZip": "Erneut aus ZIP importieren",
+    "reimportSupabase": "Supabase neu importieren",
+    "activate": "Aktivieren",
+    "deactivate": "Deaktivieren"
+  },
+  "cards": {
+    "database": "Datenbank",
+    "authRealm": "Auth-Realm",
+    "anonKey": "anon-Schlüssel",
+    "loading": "Wird geladen...",
+    "commits": "Neueste Commits",
+    "deployments": "Neueste Deployments",
+    "noCommitMessage": "Keine Commit-Nachricht",
+    "justNow": "gerade eben"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "Datenbanknamen kopieren",
+      "done": "Datenbankname kopiert"
+    },
+    "host": {
+      "button": "Host kopieren",
+      "done": "Host kopiert"
+    },
+    "authRealm": {
+      "button": "Auth-Realm kopieren",
+      "done": "Auth-Realm kopiert"
+    },
+    "anonKey": {
+      "button": "anon-Schlüssel kopieren",
+      "done": "anon-Schlüssel kopiert"
+    },
+    "failed": "Kopieren in die Zwischenablage nicht möglich"
+  },
+  "status": {
+    "title": "Projektstatus ändern",
+    "description": "{status, select, ACTIVE {„{name}“ ist aktiv. Wählen Sie den neuen Zustand.} PAUSED {„{name}“ ist deaktiviert. Wählen Sie den neuen Zustand.} DELETED {„{name}“ ist gelöscht. Wählen Sie den neuen Zustand.} PROVISIONING {„{name}“ wird eingerichtet. Wählen Sie den neuen Zustand.} FAILED {Die Einrichtung von „{name}“ ist fehlgeschlagen. Wählen Sie den neuen Zustand.} other {Wählen Sie den neuen Zustand von „{name}“.}}",
+    "current": "aktuell",
+    "options": {
+      "ACTIVE": {
+        "label": "Aktiv",
+        "hint": "Beantwortet Anfragen. Beim Aktivieren wird ein deaktiviertes Projekt genau so wiederhergestellt, wie es war."
+      },
+      "PAUSED": {
+        "label": "Deaktiviert",
+        "hint": "API, Anmeldung, Speicher und Echtzeit antworten mit 423, bis ein Teammitglied das Projekt wieder aktiviert; Anfragen aktivieren es nicht. Nichts wird jemals gelöscht."
+      },
+      "DELETE": {
+        "label": "Löschen",
+        "hint": "Das Projekt in den Papierkorb verschieben. Zuerst müssen Sie seinen Namen eingeben."
+      }
+    },
+    "cancel": "Abbrechen",
+    "apply": "Anwenden",
+    "applying": "Wird angewendet …",
+    "continueToDelete": "Weiter zum Löschen",
+    "activated": "Das Projekt ist wieder aktiv",
+    "deactivated": "Projekt deaktiviert. Seine API antwortet mit 423, bis ein Teammitglied es aktiviert.",
+    "failed": "Projektstatus konnte nicht geändert werden"
+  },
+  "moveToTeam": {
+    "title": "Projekt in Team verschieben",
+    "description": "Wählen Sie das Team, in das <strong>„{name}“</strong> verschoben werden soll. Das Projekt wird aus dem aktuellen Team entfernt und seine Ordnerzuordnung wird aufgehoben.",
+    "cancel": "Abbrechen",
+    "confirm": "Projekt verschieben",
+    "moving": "Wird verschoben …",
+    "moved": "„{name}“ nach „{team}“ verschoben",
+    "failed": "Projekt konnte nicht verschoben werden"
+  },
+  "resources": {
+    "title": "Ressourcen",
+    "titleOnPlan": "Ressourcen · Tarif {plan}",
+    "unavailable": "Ressourcendetails sind gerade nicht verfügbar.",
+    "loading": "Wird geladen...",
+    "connection": "Verbindung",
+    "shared": "Geteilt.",
+    "inProject": "{size} in diesem Projekt",
+    "ofLimit": "{used} von {limit} in der gesamten Organisation",
+    "ofUnlimited": "{used} von unbegrenzt in der gesamten Organisation",
+    "measured": "Gemessen am {date}.",
+    "uncapped": "Ihr Tarif hat keine Obergrenze für Datenbank oder Dateispeicher."
+  }
+}

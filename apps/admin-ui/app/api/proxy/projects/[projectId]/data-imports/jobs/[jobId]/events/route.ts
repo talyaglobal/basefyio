@@ -39,7 +39,7 @@ export async function GET(
 
   if (!upstream.ok || !upstream.body) {
     return new Response(
-      JSON.stringify({ message: 'Failed to connect to data-import job stream' }),
+      JSON.stringify({ message: 'Failed to connect to data-import job stream', code: 'DATA_IMPORT_STREAM_FAILED' }), // i18n-lint-disable-line -- translated by its code (errors catalog)
       { status: upstream.status || 502, headers: { 'Content-Type': 'application/json' } },
     );
   }

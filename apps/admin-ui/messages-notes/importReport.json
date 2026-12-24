@@ -1,0 +1,11 @@
+{
+  "card.passwordsKept": "Follows the number of users added; keep the dot and spaces.",
+  "card.aiButtonShort": "Very narrow button on a phone.",
+  "table.source": "Column heading: the number of rows in the source database.",
+  "table.here": "Column heading: the number of rows now in basefyio.",
+  "table.key": "Column heading: whether the table has a primary key.",
+  "table.missing": "Rows the copy lacks, in a narrow column.",
+  "table.extra": "Rows the copy has in addition, in a narrow column.",
+  "table.match": "Status of a row: the counts are equal.",
+  "table.keyAdded": "Status in the column “Key”."
+}

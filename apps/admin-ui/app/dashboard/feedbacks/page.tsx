@@ -6,7 +6,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { markFeedbackSeen, readSeenSnapshot, useFeedbackUpdateCount } from '@/lib/feedback-updates';
 import { feedbackIsNew, newCommentIds } from '@/lib/feedback-format';
 import { api } from '@/lib/api';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -38,6 +38,9 @@ import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { MarkdownView } from '@/components/markdown-view';
 import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor, typeCountsNote } from '@/lib/feedback-format';
+import { useTranslations } from 'next-intl';
+import { feedbackErrorText } from '@/lib/feedback-error-text';
+import { errorText } from '@/lib/i18n/error-text';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
 import { FormSelect } from '@/components/ui/form-select';
 import { readPreference, savePreference } from '@/lib/preferences';
@@ -65,18 +68,18 @@ const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'AWAITING_REPLY', 'DONE', 'CLOSED
 const FEEDBACK_STATUS_FILTER_KEY = 'basefyio_feedbacks_status_filter';
 const FEEDBACK_TYPE_FILTER_KEY = 'basefyio_feedbacks_type_filter';
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  OPEN: { label: 'Open', color: 'bg-info-subtle text-info-text border-info-border', icon: <Circle className="h-3 w-3" /> },
-  IN_PROGRESS: { label: 'In Progress', color: 'bg-warning-subtle text-warning-text border-warning-border', icon: <Clock className="h-3 w-3" /> },
-  AWAITING_REPLY: { label: 'Awaiting reply', color: 'bg-brand-subtle text-brand-text border-brand-border', icon: <MessageSquare className="h-3 w-3" /> },
-  DONE: { label: 'Done', color: 'bg-success-subtle text-success-text border-success-border', icon: <CheckCircle2 className="h-3 w-3" /> },
-  CLOSED: { label: 'Closed', color: 'bg-muted text-muted-foreground border-border', icon: <XCircle className="h-3 w-3" /> },
+const STATUS_CONFIG: Record<(typeof STATUS_OPTIONS)[number], { color: string; icon: React.ReactNode }> = {
+  OPEN: { color: 'bg-info-subtle text-info-text border-info-border', icon: <Circle className="h-3 w-3" /> },
+  IN_PROGRESS: { color: 'bg-warning-subtle text-warning-text border-warning-border', icon: <Clock className="h-3 w-3" /> },
+  AWAITING_REPLY: { color: 'bg-brand-subtle text-brand-text border-brand-border', icon: <MessageSquare className="h-3 w-3" /> },
+  DONE: { color: 'bg-success-subtle text-success-text border-success-border', icon: <CheckCircle2 className="h-3 w-3" /> },
+  CLOSED: { color: 'bg-muted text-muted-foreground border-border', icon: <XCircle className="h-3 w-3" /> },
 };
 
-const TYPE_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = {
-  BUG: { label: 'Issue', icon: <Bug className="h-3.5 w-3.5 text-danger-text" /> },
-  FEATURE: { label: 'Idea', icon: <Lightbulb className="h-3.5 w-3.5 text-info-text" /> },
-  GENERAL: { label: 'Issue', icon: <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" /> },
+const TYPE_ICONS: Record<string, React.ReactNode> = {
+  BUG: <Bug className="h-3.5 w-3.5 text-danger-text" />,
+  FEATURE: <Lightbulb className="h-3.5 w-3.5 text-info-text" />,
+  GENERAL: <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />,
 };
 const MAX_COMMENT_FILES = MAX_FEEDBACK_FILES;
 
@@ -89,6 +92,23 @@ function FileThumb({ file }: { file: File }) {
 }
 
 export default function FeedbacksPage() {
+  const tFile = useTranslations('feedbackComposer.file');
+  const tComposer = useTranslations('feedbackComposer');
+  const tErrors = useTranslations('errors');
+  const t = useTranslations('feedbacks.page');
+  const tFilter = useTranslations('feedbacks.filter');
+  const tStatus = useTranslations('feedbacks.status');
+  const tTypeCounts = useTranslations('feedbacks.typeCounts');
+  const tCard = useTranslations('feedbacks.card');
+  const tDeveloper = useTranslations('feedbacks.developerState');
+  const tComment = useTranslations('feedbacks.comment');
+  const tPreview = useTranslations('feedbacks.preview');
+  const tHistory = useTranslations('feedbacks.history');
+  const tActivity = useTranslations('feedbacks.activity');
+  // `t` changes when the time zone becomes known and with the language: the loading callback reads it
+  // from here, so it is not made again and does not load the list twice.
+  const loadText = useRef({ t, tErrors });
+  loadText.current = { t, tErrors };
   const { profile } = useDashboard();
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,7 +122,7 @@ export default function FeedbacksPage() {
   const [commentByFeedback, setCommentByFeedback] = useState<Record<string, string>>({});
   const [commentFiles, setCommentFiles] = useState<Record<string, File[]>>({});
   const [commentLoadingId, setCommentLoadingId] = useState<string | null>(null);
-  const [commentUploadStatus, setCommentUploadStatus] = useState('');
+  const [commentUpload, setCommentUpload] = useState<{ current: number; total: number } | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
   const [counts, setCounts] = useState<FeedbackCounts | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -160,7 +180,7 @@ export default function FeedbacksPage() {
       setNextCursor(data.nextCursor);
       setCounts(data.counts);
     } catch (err: any) {
-      if (!silent && seq === requestSeq.current) toast.error(err.message || 'Failed to load feedbacks');
+      if (!silent && seq === requestSeq.current) toast.error(errorText(err, loadText.current.tErrors, { fallback: loadText.current.t('loadFailed') }));
     } finally {
       if (!silent && seq === requestSeq.current) setLoading(false);
     }
@@ -180,15 +200,15 @@ export default function FeedbacksPage() {
       setNextCursor(data.nextCursor);
       setCounts(data.counts);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to load more feedbacks');
+      toast.error(errorText(err, tErrors, { fallback: t('loadMoreFailed') }));
     } finally {
       setLoadingMore(false);
     }
   };
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
   }, [search]);
 
   // The list does not need the profile (#338): a slow or failed profile left this page
@@ -253,11 +273,11 @@ export default function FeedbacksPage() {
       setFeedbacks((prev) =>
         prev.map((f) => (f.id === id ? { ...f, status } : f)),
       );
-      toast.success('Status updated');
+      toast.success(tCard('statusUpdated'));
       // The counters come from the server; refresh them quietly.
       void load({ silent: true });
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update status');
+      toast.error(errorText(err, tErrors, { fallback: tCard('statusFailed') }));
     } finally {
       setUpdatingId(null);
     }
@@ -271,7 +291,7 @@ export default function FeedbacksPage() {
     for (const f of incoming) {
       const problem = feedbackFileProblem(f);
       if (problem) {
-        toast.error(problem);
+        toast.error(tFile(problem.key, { name: problem.name }));
         continue;
       }
       if (next.length >= MAX_COMMENT_FILES) {
@@ -281,7 +301,7 @@ export default function FeedbacksPage() {
       next.push(f);
       added += 1;
     }
-    if (skippedForLimit) toast.message(`At most ${MAX_COMMENT_FILES} files`);
+    if (skippedForLimit) toast.message(tFile('skipped', { max: MAX_COMMENT_FILES }));
     setCommentFiles((prev) => ({ ...prev, [feedbackId]: next }));
     return added;
   }
@@ -295,7 +315,7 @@ export default function FeedbacksPage() {
     if (!pastedFiles.length) return;
     const added = appendCommentFiles(feedbackId, pastedFiles);
     if (added > 0) {
-      toast.success(`${added} media pasted`);
+      toast.success(tFile('pasted', { count: added }));
       e.preventDefault();
     }
   }
@@ -335,7 +355,7 @@ export default function FeedbacksPage() {
       const items = await api.feedback.history(feedbackId);
       setHistoryItems(items);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to load activity history');
+      toast.error(errorText(err, tErrors, { fallback: tHistory('loadFailed') }));
       setHistoryItems([]);
     } finally {
       setHistoryLoading(false);
@@ -361,7 +381,7 @@ export default function FeedbacksPage() {
   // buttons match what a click will show.
   const unreadChip = (n: number) =>
     n > 0 ? (
-      <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-danger px-1 text-caption font-semibold leading-none text-danger-foreground" title={`${n} unread`}>
+      <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-danger px-1 text-caption font-semibold leading-none text-danger-foreground" title={tFilter('unread', { count: n })}>
         {n}
       </span>
     ) : null;
@@ -378,14 +398,14 @@ export default function FeedbacksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Feedback"
+        title={t('title')}
         description={isRoot
-          ? `${totalCount} total feedback${totalCount !== 1 ? 's' : ''}`
-          : `Track all your feedbacks and developer actions (${totalCount})`}
+          ? t('totalRoot', { count: totalCount })
+          : t('totalOwn', { count: totalCount })}
         actions={
           <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
             <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            {t('refresh')}
           </Button>
         }
       />
@@ -398,7 +418,7 @@ export default function FeedbacksPage() {
             !filterStatus ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
           }`}
         >
-          All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)})
+          {tFilter('all', { count: Object.values(statusCounts).reduce((a, b) => a + b, 0) })}
         </button>
         {STATUS_OPTIONS.map((s) => {
           const cfg = STATUS_CONFIG[s];
@@ -412,7 +432,7 @@ export default function FeedbacksPage() {
               }`}
             >
               {cfg.icon}
-              {cfg.label} ({statusCounts[s] || 0}){unreadChip(unread.byStatus[s] ?? 0)}
+              {tStatus(s)} ({statusCounts[s] || 0}){unreadChip(unread.byStatus[s] ?? 0)}
             </button>
           );
         })}
@@ -427,7 +447,7 @@ export default function FeedbacksPage() {
               !filterType ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
             }`}
           >
-            All Types
+            {tFilter('allTypes')}
           </button>
           <button
             onClick={() => setFilterType(filterType === 'ISSUE' ? null : 'ISSUE')}
@@ -437,7 +457,7 @@ export default function FeedbacksPage() {
             }`}
           >
             <Bug className="h-3 w-3 text-danger-text" />
-            Issues ({issueCount})
+            {tFilter('issues', { count: issueCount })}
           </button>
           <button
             onClick={() => setFilterType(filterType === 'IDEA' ? null : 'IDEA')}
@@ -447,7 +467,7 @@ export default function FeedbacksPage() {
             }`}
           >
             <Lightbulb className="h-3 w-3 text-info-text" />
-            Ideas ({ideaCount})
+            {tFilter('ideas', { count: ideaCount })}
           </button>
           {deletedCount > 0 && (
             <button
@@ -457,10 +477,10 @@ export default function FeedbacksPage() {
                 showDeleted ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
               }`}
             >
-              {showDeleted ? 'Hide' : 'Show'} deleted ({deletedCount})
+              {showDeleted ? tFilter('hideDeleted', { count: deletedCount }) : tFilter('showDeleted', { count: deletedCount })}
             </button>
           )}
-          <span className="text-xs text-muted-foreground">{typeCountsNote(filterStatus)}</span>
+          <span className="text-xs text-muted-foreground">{typeCountsNote(filterStatus, tTypeCounts)}</span>
         </div>
       )}
 
@@ -468,7 +488,7 @@ export default function FeedbacksPage() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search feedback description, user, email..."
+          placeholder={t('search')}
         />
       </div>
 
@@ -478,13 +498,14 @@ export default function FeedbacksPage() {
         </div>
       ) : visible.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center text-muted-foreground" data-tour="feedbacks-list">
-          No feedbacks found.
+          {t('empty')}
         </div>
       ) : (
         <div className="space-y-3">
           {visible.map((fb, fbIndex) => {
-            const typeCfg = TYPE_CONFIG[fb.type] || TYPE_CONFIG.GENERAL;
-            const statusCfg = STATUS_CONFIG[fb.status] || STATUS_CONFIG.OPEN;
+            const typeIcon = TYPE_ICONS[fb.type] || TYPE_ICONS.GENERAL;
+            const status = fb.status in STATUS_CONFIG ? (fb.status as keyof typeof STATUS_CONFIG) : 'OPEN';
+            const statusCfg = STATUS_CONFIG[status];
             const attachments = parseAttachments(fb.attachments);
             const comments = Array.isArray(fb.comments) ? fb.comments : [];
             const isOwner = profile?.id === fb.userId;
@@ -519,7 +540,7 @@ export default function FeedbacksPage() {
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span>
                         <strong>{node.user?.email ?? node.userId}</strong> · {formatDateTime(node.createdAt)}
-                        {node.editedAt && <span className="text-muted-foreground"> · edited</span>}
+                        {node.editedAt && <span className="text-muted-foreground"> · {tComment('edited')}</span>}
                       </span>
                       <span className="flex items-center">
                         {canComment && (
@@ -527,7 +548,7 @@ export default function FeedbacksPage() {
                             size="sm"
                             variant="ghost"
                             className="h-6 px-2 text-xs"
-                            aria-label={`Reply to comment by ${node.user?.email ?? node.userId}`}
+                            aria-label={tComment('replyLabel', { author: node.user?.email ?? node.userId })}
                             onClick={() => {
                               setReplyToByFeedback((prev) => ({
                                 ...prev,
@@ -540,7 +561,7 @@ export default function FeedbacksPage() {
                               }, 0);
                             }}
                           >
-                            Reply
+                            {tComment('reply')}
                           </Button>
                         )}
                         {!isDeleted && profile?.id === node.userId && (
@@ -548,10 +569,10 @@ export default function FeedbacksPage() {
                             size="sm"
                             variant="ghost"
                             className="h-6 px-2 text-xs"
-                            aria-label={`Edit comment by ${node.user?.email ?? node.userId}`}
+                            aria-label={tComment('editLabel', { author: node.user?.email ?? node.userId })}
                             onClick={() => setEditingComment({ id: node.id, text: node.comment })}
                           >
-                            Edit
+                            {tComment('edit')}
                           </Button>
                         )}
                         {!isDeleted && (isRoot || profile?.id === node.userId) && (
@@ -559,28 +580,31 @@ export default function FeedbacksPage() {
                             size="sm"
                             variant="ghost"
                             className="h-6 px-2 text-xs text-destructive hover:text-destructive"
-                            aria-label={`Delete comment by ${node.user?.email ?? node.userId}`}
+                            aria-label={tComment('deleteLabel', { author: node.user?.email ?? node.userId })}
                             onClick={async () => {
-                              if (!(await confirmDialog({ title: 'Delete comment', description: 'Are you sure you want to delete this comment? Replies to it will be kept.', destructive: true }))) {
+                              if (!(await confirmDialog({ title: tComment('deleteTitle'), description: tComment('deleteDescription'), destructive: true }))) {
                                 return;
                               }
                               try {
                                 await api.feedback.removeComment(fb.id, node.id);
-                                toast.success('Comment deleted');
+                                toast.success(tComment('deleted'));
                                 void load({ silent: true });
                               } catch (err: any) {
-                                toast.error(err.message || 'Failed to delete comment');
+                                toast.error(errorText(err, tErrors, { fallback: tComment('deleteFailed') }));
                               }
                             }}
                           >
-                            Delete
+                            {tComment('delete')}
                           </Button>
                         )}
                       </span>
                     </div>
                     {node.parentCommentId && commentById[node.parentCommentId] && (
                       <p className="text-xs text-muted-foreground">
-                        Reply to <strong>{commentById[node.parentCommentId].user?.email ?? commentById[node.parentCommentId].userId}</strong>
+                        {tComment.rich('replyTo', {
+                          author: commentById[node.parentCommentId].user?.email ?? commentById[node.parentCommentId].userId,
+                          strong: (words) => <strong>{words}</strong>,
+                        })}
                       </p>
                     )}
                     {editingComment?.id === node.id ? (
@@ -601,20 +625,20 @@ export default function FeedbacksPage() {
                               try {
                                 await api.feedback.updateComment(fb.id, node.id, editingComment.text.trim());
                                 setEditingComment(null);
-                                toast.success('Comment updated');
+                                toast.success(tComment('updated'));
                                 void load({ silent: true });
                               } catch (err: any) {
-                                toast.error(err.message || 'Failed to update comment');
+                                toast.error(errorText(err, tErrors, { fallback: tComment('updateFailed') }));
                               } finally {
                                 setSavingComment(false);
                               }
                             }}
                           >
                             {savingComment ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
-                            Save
+                            {tComment('save')}
                           </Button>
                           <Button size="sm" variant="ghost" className="h-7" onClick={() => setEditingComment(null)}>
-                            Cancel
+                            {tComment('cancel')}
                           </Button>
                         </div>
                       </div>
@@ -636,7 +660,7 @@ export default function FeedbacksPage() {
                             <button
                               key={`${node.id}-i-${i}`}
                               type="button"
-                              aria-label="Open image attachment preview"
+                              aria-label={tCard('imagePreview')}
                               onClick={() => openPreview(a.url, false)}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -671,17 +695,17 @@ export default function FeedbacksPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-3">
                     <div className="flex items-center gap-2">
-                      {typeCfg.icon}
+                      {typeIcon}
                       <Badge
                         variant="outline"
                         className={`${statusCfg.color} flex items-center gap-1 border text-xs ${statusChanged ? "ring-2 ring-warning/60" : ""}`}
                       >
                         {statusCfg.icon}
-                        {statusCfg.label}
+                        {tStatus(status)}
                       </Badge>
                       {isDeleted && (
                         <Badge variant="outline" className="border-danger-border bg-danger-subtle text-danger-text text-xs">
-                          Deleted
+                          {tCard('deleted')}
                         </Badge>
                       )}
                     </div>
@@ -691,13 +715,13 @@ export default function FeedbacksPage() {
                         <Input
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          placeholder="Title"
+                          placeholder={tCard('title')}
                         />
                         <Textarea
                           value={editDescription}
                           onChange={(e) => setEditDescription(e.target.value)}
                           rows={3}
-                          placeholder="Description"
+                          placeholder={tCard('description')}
                         />
                         <div className="flex gap-2">
                           <Button
@@ -715,16 +739,16 @@ export default function FeedbacksPage() {
                                   ),
                                 );
                                 setEditingId(null);
-                                toast.success('Feedback updated');
+                                toast.success(tCard('updated'));
                               } catch (err: any) {
-                                toast.error(err.message || 'Failed to update');
+                                toast.error(errorText(err, tErrors, { fallback: tCard('updateFailed') }));
                               }
                             }}
                           >
-                            Save
+                            {tCard('save')}
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>
-                            Cancel
+                            {tCard('cancel')}
                           </Button>
                         </div>
                       </div>
@@ -747,7 +771,7 @@ export default function FeedbacksPage() {
                               setExpandedDescriptions((prev) => ({ ...prev, [fb.id]: !prev[fb.id] }))
                             }
                           >
-                            {expandedDescriptions[fb.id] ? 'Show less' : 'Show more'}
+                            {expandedDescriptions[fb.id] ? tCard('showLess') : tCard('showMore')}
                           </button>
                         )}
                       </div>
@@ -768,7 +792,7 @@ export default function FeedbacksPage() {
                             <button
                               type="button"
                               key={`${fb.id}-i-${i}`}
-                              aria-label="Open image attachment preview"
+                              aria-label={tCard('imagePreview')}
                               onClick={() => openPreview(a.url, false)}
                               className="block"
                             >
@@ -808,33 +832,29 @@ export default function FeedbacksPage() {
                         className="flex items-center gap-1 hover:text-primary"
                       >
                         <ExternalLink className="h-3 w-3" />
-                        Page
+                        {tCard('page')}
                       </a>
                     </div>
                     <button
                       type="button"
                       onClick={() => openHistory(fb.id)}
-                      aria-label={`Open activity history: ${fb.title}`}
+                      aria-label={tCard('history', { title: fb.title })}
                       className="w-full rounded-md border bg-muted/30 px-3 py-2 text-left text-xs hover:bg-muted/50"
                       data-tour={fbIndex === 0 ? 'feedbacks-dev-action' : undefined}
                     >
-                      <span className="font-medium text-foreground">Developer action:</span>{' '}
+                      <span className="font-medium text-foreground">{tCard('developerAction')}</span>{' '}
                       {isDeleted
-                        ? 'Deleted'
-                        : fb.status === 'OPEN'
-                          ? 'Waiting for review'
-                          : fb.status === 'IN_PROGRESS'
-                            ? 'Developer is working on it'
-                            : fb.status === 'AWAITING_REPLY'
-                              ? 'Waiting for your reply'
-                              : fb.status === 'DONE'
-                                ? 'Marked as completed'
-                                : 'Closed by developer'}
+                        ? tDeveloper('deleted')
+                        : tDeveloper(
+                            fb.status === 'OPEN' || fb.status === 'IN_PROGRESS' || fb.status === 'AWAITING_REPLY' || fb.status === 'DONE'
+                              ? fb.status
+                              : 'CLOSED',
+                          )}
                     </button>
 
                     {comments.length > 0 && (
                       <div className="space-y-2 rounded-md border bg-muted/30 p-3">
-                        <p className="text-xs font-medium text-muted-foreground">Comments</p>
+                        <p className="text-xs font-medium text-muted-foreground">{tComment('heading')}</p>
                         {rootComments
                           .sort(
                             (a, b) =>
@@ -849,7 +869,10 @@ export default function FeedbacksPage() {
                         {replyToByFeedback[fb.id] && (
                           <div className="flex items-center justify-between rounded-md border bg-muted/30 px-2 py-1 text-xs">
                             <span>
-                              Replying to <strong>{replyToByFeedback[fb.id]?.email}</strong>
+                              {tComment.rich('replyingTo', {
+                                author: replyToByFeedback[fb.id]?.email ?? '',
+                                strong: (words) => <strong>{words}</strong>,
+                              })}
                             </span>
                             <Button
                               size="sm"
@@ -862,7 +885,7 @@ export default function FeedbacksPage() {
                                 }))
                               }
                             >
-                              Cancel
+                              {tComment('cancel')}
                             </Button>
                           </div>
                         )}
@@ -880,7 +903,7 @@ export default function FeedbacksPage() {
                           }
                           onPaste={(e) => handleCommentPaste(fb.id, e)}
                           rows={2}
-                          placeholder="Write a comment for this task (you can paste screenshot with Ctrl+V)"
+                          placeholder={tComment('placeholder')}
                         />
                         <div className="flex items-center gap-2">
                           <input
@@ -902,7 +925,7 @@ export default function FeedbacksPage() {
                             onClick={() => document.getElementById(`comment-files-${fb.id}`)?.click()}
                           >
                             <Paperclip className="mr-1 h-3.5 w-3.5" />
-                            Add media
+                            {tComment('addMedia')}
                           </Button>
                           <Button
                             id={`comment-submit-${fb.id}`}
@@ -913,7 +936,7 @@ export default function FeedbacksPage() {
                               try {
                                 const files = commentFiles[fb.id] || [];
                                 const attachments = await uploadFeedbackFiles(files, api.feedback.uploadAttachment, (done, total) =>
-                                  setCommentUploadStatus(`Uploading ${done + 1} of ${total}…`),
+                                  setCommentUpload({ current: done + 1, total }),
                                 );
                                 const comment = await api.feedback.addComment(fb.id, {
                                   comment: (commentByFeedback[fb.id] || '').trim(),
@@ -931,17 +954,17 @@ export default function FeedbacksPage() {
                                 setCommentFiles((prev) => ({ ...prev, [fb.id]: [] }));
                                 setSelectedFilesOpenByFeedback((prev) => ({ ...prev, [fb.id]: false }));
                                 setReplyToByFeedback((prev) => ({ ...prev, [fb.id]: null }));
-                                toast.success('Comment added');
+                                toast.success(tComment('added'));
                               } catch (err: any) {
-                                toast.error(err.message || 'Failed to comment');
+                                toast.error(feedbackErrorText(err, tFile, tErrors, tComment('addFailed')));
                               } finally {
                                 setCommentLoadingId(null);
-                                setCommentUploadStatus('');
+                                setCommentUpload(null);
                               }
                             }}
                           >
                             <Send className="mr-1 h-3.5 w-3.5" />
-                            {commentLoadingId === fb.id && commentUploadStatus ? commentUploadStatus : 'Comment'}
+                            {commentLoadingId === fb.id && commentUpload ? tComposer('uploading', commentUpload) : tComment('submit')}
                           </Button>
                           {(commentFiles[fb.id]?.length || 0) > 0 && (
                             <button
@@ -955,7 +978,7 @@ export default function FeedbacksPage() {
                                 }))
                               }
                             >
-                              {(commentFiles[fb.id] || []).length} file(s) selected
+                              {tComment('filesSelected', { count: (commentFiles[fb.id] || []).length })}
                             </button>
                           )}
                         </div>
@@ -970,8 +993,8 @@ export default function FeedbacksPage() {
                                   type="button"
                                   className="h-8 w-8 shrink-0 overflow-hidden rounded border bg-muted/30"
                                   onClick={() => openLocalFilePreview(file)}
-                                  title="Preview file"
-                                  aria-label={`Preview file ${file.name}`}
+                                  title={tComment('previewFile')}
+                                  aria-label={tComment('previewNamed', { name: file.name })}
                                 >
                                   {file.type.startsWith('video/') ? (
                                     <div className="flex h-full w-full items-center justify-center">
@@ -997,10 +1020,10 @@ export default function FeedbacksPage() {
                                   size="sm"
                                   variant="ghost"
                                   className="h-6 px-2 text-xs text-destructive hover:text-destructive"
-                                  aria-label={`Remove file ${file.name}`}
+                                  aria-label={tComment('removeFile', { name: file.name })}
                                   onClick={() => removeCommentFile(fb.id, index)}
                                 >
-                                  Remove
+                                  {tComment('remove')}
                                 </Button>
                               </div>
                             ))}
@@ -1013,7 +1036,7 @@ export default function FeedbacksPage() {
                   <div className="flex-shrink-0">
                     <div className="flex flex-col gap-2">
                       {isRoot ? (
-                        <FormSelect aria-label={`Status: ${fb.title}`}
+                        <FormSelect aria-label={tCard('statusLabel', { title: fb.title })}
                           value={fb.status}
                           onChange={(e) => handleStatusChange(fb.id, e.target.value)}
                           disabled={updatingId === fb.id || isDeleted}
@@ -1021,7 +1044,7 @@ export default function FeedbacksPage() {
 >
                           {STATUS_OPTIONS.map((s) => (
                             <option key={s} value={s}>
-                              {STATUS_CONFIG[s].label}
+                              {tStatus(s)}
                             </option>
                           ))}
                         </FormSelect>
@@ -1038,7 +1061,7 @@ export default function FeedbacksPage() {
                             )
                           }
                         >
-                          {fb.status === 'DONE' ? 'Close Ticket' : 'Mark done'}
+                          {fb.status === 'DONE' ? tCard('close') : tCard('markDone')}
                         </Button>
                       )}
                       {canManage && (
@@ -1053,12 +1076,12 @@ export default function FeedbacksPage() {
                             }}
                           >
                             <Pencil className="mr-1 h-3.5 w-3.5" />
-                            Edit
+                            {tCard('edit')}
                           </Button>
                           {/* Delete lives in the more menu, never as a red filled button on every item. */}
                           <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
-                              <Button size="sm" variant="outline" aria-label={`More actions: ${fb.title}`} title="More actions">
+                              <Button size="sm" variant="outline" aria-label={tCard('moreFor', { title: fb.title })} title={tCard('more')}>
                                 <MoreHorizontal className="h-3.5 w-3.5" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -1066,20 +1089,20 @@ export default function FeedbacksPage() {
                               <DropdownMenuItem
                                 className="text-danger-text focus:text-danger-text"
                                 onSelect={async () => {
-                                  if (!(await confirmDialog({ title: 'Delete feedback', description: 'Are you sure you want to delete this feedback?', destructive: true }))) {
+                                  if (!(await confirmDialog({ title: tCard('deleteTitle'), description: tCard('deleteDescription'), destructive: true }))) {
                                     return;
                                   }
                                   try {
                                     await api.feedback.remove(fb.id);
                                     setFeedbacks((prev) => prev.filter((x) => x.id !== fb.id));
-                                    toast.success('Feedback deleted');
+                                    toast.success(tCard('deletedToast'));
                                   } catch (err: any) {
-                                    toast.error(err.message || 'Delete failed');
+                                    toast.error(errorText(err, tErrors, { fallback: tCard('deleteFailed') }));
                                   }
                                 }}
                               >
                                 <Trash2 className="mr-2 h-3.5 w-3.5" />
-                                Delete
+                                {tCard('delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -1095,7 +1118,7 @@ export default function FeedbacksPage() {
             <div className="flex justify-center pt-2">
               <Button variant="outline" size="sm" onClick={() => void loadMore()} disabled={loadingMore}>
                 {loadingMore && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                Show more{remaining ? ` (${remaining} remaining)` : ''}
+                {remaining ? t('showMoreRemaining', { count: remaining }) : t('showMore')}
               </Button>
             </div>
           )}
@@ -1104,7 +1127,7 @@ export default function FeedbacksPage() {
 
       <Dialog open={!!preview} onOpenChange={(open) => !open && closePreview()}>
         <DialogContent aria-describedby={undefined} className="max-h-[90vh] w-[95vw] max-w-5xl p-2 sm:p-3">
-          <DialogTitle className="sr-only">Attachment preview</DialogTitle>
+          <DialogTitle className="sr-only">{tPreview('title')}</DialogTitle>
           {preview?.isVideo ? (
             <video
               src={preview.url}
@@ -1116,17 +1139,17 @@ export default function FeedbacksPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={preview?.url}
-              alt="Attachment preview"
+              alt={tPreview('title')}
               className="mx-auto max-h-[82vh] w-auto max-w-full rounded-md object-contain"
             />
           )}
           {preview && !preview.revokeOnClose && (
             <div className="flex justify-center gap-4 text-xs">
               <a href={preview.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
-                Open in new tab
+                {tPreview('openTab')}
               </a>
               <a href={preview.url} download className="text-link hover:underline">
-                Download
+                {tPreview('download')}
               </a>
             </div>
           )}
@@ -1135,24 +1158,24 @@ export default function FeedbacksPage() {
 
       <Dialog open={!!historyFeedbackId} onOpenChange={(open) => !open && setHistoryFeedbackId(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[85vh] w-[95vw] max-w-2xl">
-          <DialogTitle>Feedback activity history</DialogTitle>
+          <DialogTitle>{tHistory('title')}</DialogTitle>
           {historyLoading ? (
             <div className="flex items-center justify-center py-10">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
           ) : historyItems.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">No activity yet.</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">{tHistory('empty')}</div>
           ) : (
             <div className="max-h-[65vh] space-y-2 overflow-y-auto pr-1">
               {historyItems.map((item) => (
                 <div key={item.id} className="rounded-md border bg-muted/20 px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold">{item.user?.email ?? 'Unknown'}</span>
+                    <span className="font-semibold">{item.user?.email ?? tHistory('unknown')}</span>
                     <span className="text-muted-foreground">·</span>
                     <span className="text-muted-foreground">{formatDateTime(item.createdAt)}</span>
                   </div>
-                  <p className="mt-1 text-sm font-medium">{activityActionLabel(item.action)}</p>
-                  {item.detail && <p className="text-xs text-muted-foreground">{activityDetailLabel(item.detail)}</p>}
+                  <p className="mt-1 text-sm font-medium">{activityActionLabel(item.action, tActivity)}</p>
+                  {item.detail && <p className="text-xs text-muted-foreground">{activityDetailLabel(item.detail, tActivity)}</p>}
                 </div>
               ))}
             </div>

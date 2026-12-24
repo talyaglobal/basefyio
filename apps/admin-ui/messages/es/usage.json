@@ -1,0 +1,29 @@
+{
+  "title": "Uso",
+  "description": "Uso actual de los límites de tu plan",
+  "upgrade": "Mejorar plan",
+  "notAvailable": "El uso no está disponible para esta organización.",
+  "metric": {
+    "projects": "Proyectos",
+    "members": "Miembros del equipo",
+    "storage": "Almacenamiento",
+    "database": "Tamaño de la base de datos",
+    "apiRequests": "Solicitudes de API (este mes)",
+    "bandwidth": "Ancho de banda (este mes)",
+    "activeUsers": "Usuarios activos mensuales"
+  },
+  "measuring": "El tamaño de la base de datos se mide cada hora y el almacenamiento de archivos cada 6 horas (y tras una importación); las solicitudes, el ancho de banda y los usuarios activos mensuales se actualizan continuamente. Los tamaños usan unidades binarias: 1 GB = 1024 MB = 1.073.741.824 bytes.",
+  "lastMeasured": "Última medición: <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "Solicitudes de API: el límite se aplica. Se envía correo a los propietarios al 80 % y al 100 %; superado el límite más un 10 % de margen, las solicitudes de API se rechazan (HTTP 429) hasta que el contador se reinicie el día 1 (UTC).",
+    "egress": "Tráfico saliente: el límite se aplica. Se envía correo a los propietarios al 80 % y al 100 %; superado el límite más un 10 % de margen, las solicitudes se rechazan (HTTP 429) hasta que el contador se reinicie el día 1 (UTC).",
+    "mau": "Usuarios activos mensuales: el límite se aplica. Se envía correo a los propietarios al 80 % y al 100 %; superado el límite más un 10 % de margen, los registros nuevos en tus proyectos se rechazan (HTTP 402); los usuarios existentes siguen iniciando sesión.",
+    "db_size": "Tamaño de la base de datos: el límite se aplica. Se envía correo a los propietarios al 80 % y al 100 %; superado el límite más un 10 % de margen, las escrituras que añaden datos se rechazan (HTTP 402); leer y eliminar siguen funcionando."
+  },
+  "counted": {
+    "api_requests": "Solicitudes de API: se cuentan y se muestran frente al límite; por ahora no se rechazan.",
+    "egress": "Tráfico saliente: se cuenta y se muestra frente al límite; por ahora no se rechaza.",
+    "mau": "Usuarios activos mensuales: se cuentan y se muestran frente al límite; por ahora no se rechazan.",
+    "db_size": "Tamaño de la base de datos: se cuenta y se muestra frente al límite; por ahora no se rechaza."
+  }
+}

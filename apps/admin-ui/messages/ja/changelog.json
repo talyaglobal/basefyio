@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "変更履歴",
+    "description": "basefyioの最新のアップデート、新機能、改善。リリース内容を確認できます。"
+  },
+  "list": {
+    "title": "変更履歴",
+    "description": "basefyioの最新のアップデート、新機能、改善。",
+    "empty": "まだ記事はありません。",
+    "readMore": "続きを読む →"
+  },
+  "kind": {
+    "feature": "新機能",
+    "bugfix": "不具合の修正",
+    "improvement": "改善",
+    "breaking": "破壊的変更"
+  },
+  "article": {
+    "allUpdates": "すべての更新",
+    "nav": "リリースノート",
+    "older": "前の版",
+    "newer": "次の版"
+  }
+}

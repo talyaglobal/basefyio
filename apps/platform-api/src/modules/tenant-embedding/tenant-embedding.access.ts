@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Dashboard routes under /projects/:projectId: the caller must belong to the
@@ -14,7 +15,7 @@ export async function assertProjectTeamMember(
     where: { id: projectId, status: { not: 'DELETED' } },
     select: { teamId: true },
   });
-  if (!project) throw new NotFoundException('Project not found');
+  if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
   const member = await prisma.teamMember.findFirst({
     where: { teamId: project.teamId, userId },

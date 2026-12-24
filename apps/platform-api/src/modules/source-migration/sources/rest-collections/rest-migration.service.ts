@@ -47,6 +47,8 @@ import { EXTEND_IF_OWNER, REPLACE_IF_EQUAL, ADD_DISTINCT_TARGET, releasePostgres
 import { migrationTeamLockKey } from '../../job/team-lock';
 import { buildRestSchema, RestValueError, type RestColumn, type RestTable } from './rest-schema';
 import { RestCopyStopped, type RestCopyOptions, type RestCopyResult } from './rest-copy';
+import { coded } from '../../../../common/errors/coded';
+import { migrationRefusal } from '../../migration-error-codes';
 
 /**
  * The run of a source reached over a REST API whose collections have typed fields (PocketBase, Appwrite), into a new
@@ -209,7 +211,7 @@ export interface RestStartCheckTable {
 
 /** The probe's answer as start-check tables: names and sizes only, at most `max`. */
 export function startCheckTables(value: unknown, max = 5000): RestStartCheckTable[] {
-  if (!Array.isArray(value) || value.length > max) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+  if (!Array.isArray(value) || value.length > max) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
   return value
     .filter((t): t is { name: string; bytes: unknown } => !!t && typeof (t as { name?: unknown }).name === 'string')
     .map((t) => ({ name: t.name, bytes: typeof t.bytes === 'number' && Number.isFinite(t.bytes) ? t.bytes : null }));
@@ -299,11 +301,11 @@ export abstract class RestCollectionMigrationService<C> {
 
   private async assertMember(teamId: string, userId: string): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new NotFoundException('Team not found');
+    if (!member) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
   }
 
   private redisClient(): RedisLike {
-    if (!this.redis) throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    if (!this.redis) throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     return this.redis.getClient() as unknown as RedisLike;
   }
 
@@ -312,7 +314,7 @@ export abstract class RestCollectionMigrationService<C> {
     try {
       return Number(await this.redisClient().eval(COUNT_HIT, 1, key, String(windowS)));
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
   }
 
@@ -328,16 +330,16 @@ export abstract class RestCollectionMigrationService<C> {
         String(RestCollectionMigrationService.TARGET_TEAM_MAX),
       );
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
-    if (Number(ok) !== 1) throw new HttpException(RestCollectionMigrationService.TARGETS_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+    if (Number(ok) !== 1) throw new HttpException(migrationRefusal(RestCollectionMigrationService.TARGETS_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
   }
 
   /** A source session slot: at most one per team and MAX_CONCURRENT_SESSIONS in all, per source, in this process. */
   private takeSessionSlot(teamId: string, message: string): () => void {
     const s = slotsOf(this.profile.kind);
-    if (s.teams.has(teamId)) throw new HttpException(RestCollectionMigrationService.TEAM_BUSY, HttpStatus.TOO_MANY_REQUESTS);
-    if (s.sessions >= this.statics.MAX_CONCURRENT_SESSIONS) throw new ServiceUnavailableException(message);
+    if (s.teams.has(teamId)) throw new HttpException(migrationRefusal(RestCollectionMigrationService.TEAM_BUSY), HttpStatus.TOO_MANY_REQUESTS);
+    if (s.sessions >= this.statics.MAX_CONCURRENT_SESSIONS) throw new ServiceUnavailableException(migrationRefusal(message));
     s.sessions++;
     s.teams.add(teamId);
     let released = false;
@@ -370,7 +372,7 @@ export abstract class RestCollectionMigrationService<C> {
     try {
       return this.profile.credentials.fromInput(dto);
     } catch (err) {
-      if (this.profile.credentials.isInputError(err)) throw new BadRequestException((err as Error).message);
+      if (this.profile.credentials.isInputError(err)) throw new BadRequestException(migrationRefusal((err as Error).message));
       throw err;
     }
   }
@@ -393,18 +395,18 @@ export abstract class RestCollectionMigrationService<C> {
 
   private userFacing(err: unknown): HttpException {
     if (err instanceof HttpException) return err;
-    return new BadRequestException(err instanceof SourceError ? err.message : SOURCE_CONNECT_FAILED);
+    return new BadRequestException(migrationRefusal(err instanceof SourceError ? err.message : SOURCE_CONNECT_FAILED));
   }
 
   // ── Validate ─────────────────────────────────────────────
 
   async validate(dto: { teamId: string }, userId: string) {
-    if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_CHECK_MEMBER_ONLY', 'A connection can only be checked by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, `${this.profile.route}/validate`);
     const creds = this.parseCredentials(dto);
     const users = slotsOf(this.profile.kind).validating;
-    if (users.has(userId)) throw new HttpException(RestCollectionMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    if (users.has(userId)) throw new HttpException(migrationRefusal(RestCollectionMigrationService.VALIDATE_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
     users.add(userId);
     try {
@@ -412,12 +414,12 @@ export abstract class RestCollectionMigrationService<C> {
         (await this.count(`rl:${this.profile.kind}-validate:user:${userId}`, RestCollectionMigrationService.VALIDATE_WINDOW_S)) >
         RestCollectionMigrationService.VALIDATE_USER_MAX
       ) {
-        throw new HttpException(RestCollectionMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(RestCollectionMigrationService.VALIDATE_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       // MIGRATION_WORKER=off: the check runs in the migration worker (job/remote-probe.ts), never in this process.
       if (usesRemoteProbe()) {
-        if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+        if (!this.probe) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
         return await this.probe.run<Awaited<ReturnType<RestCollectionMigrationService<C>['validateInSlot']>>>(
           `${this.profile.kind}-validate` as ProbeKind,
           { teamId: dto.teamId, source: this.profile.credentials.serialize(creds) },
@@ -495,7 +497,7 @@ export abstract class RestCollectionMigrationService<C> {
   // ── Start ────────────────────────────────────────────────
 
   async start(dto: RestStartDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_START_MEMBER_ONLY', 'A migration can only be started by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, this.profile.route);
     const creds = this.parseCredentials(dto);
@@ -503,7 +505,7 @@ export abstract class RestCollectionMigrationService<C> {
     try {
       selection = parseRestTableSelection(dto.tables);
     } catch (err: any) {
-      throw new BadRequestException(String(err?.message ?? err));
+      throw new BadRequestException(migrationRefusal(String(err?.message ?? err)));
     }
     const release = this.takeSessionSlot(dto.teamId, 'The migration cannot be started right now. Try again shortly.');
     try {
@@ -512,7 +514,7 @@ export abstract class RestCollectionMigrationService<C> {
         (await this.count(`rl:${this.profile.kind}-start:user:${userId}`, S.START_WINDOW_S)) > S.START_USER_MAX ||
         (await this.count(`rl:${this.profile.kind}-start:team:${dto.teamId}`, S.START_WINDOW_S)) > S.START_TEAM_MAX
       ) {
-        throw new HttpException(S.START_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(S.START_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       const lockToken = await this.acquireTeamLock(dto.teamId);
@@ -529,7 +531,7 @@ export abstract class RestCollectionMigrationService<C> {
 
   /** One migration per team (owner decision 3), on the lock common to every source: SET NX, stale lock taken over. */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
+    const busy = () => new ConflictException(migrationRefusal(MIGRATION_TEAM_BUSY));
     const client = this.redisClient();
     const key = migrationTeamLockKey(teamId);
     const token = randomUUID();
@@ -550,7 +552,7 @@ export abstract class RestCollectionMigrationService<C> {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     }
     throw busy();
   }
@@ -561,17 +563,17 @@ export abstract class RestCollectionMigrationService<C> {
     const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
     let tables: RestStartCheckTable[];
     if (usesRemoteProbe()) {
-      if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+      if (!this.probe) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
       tables = startCheckTables(await this.probe.run<unknown>(`${this.profile.kind}-start-check` as ProbeKind, { source: codec.serialize(creds) }));
     } else {
       tables = await this.startCheck(creds);
     }
     const picked = selection ? tables.filter((t) => selection.has(t.name)) : tables;
-    if (selection && picked.length === 0) throw new BadRequestException('None of the selected collections exist at the source any more. Test the connection again.');
+    if (selection && picked.length === 0) throw new BadRequestException(coded('MIGRATION_COLLECTIONS_GONE', 'None of the selected collections exist at the source any more. Test the connection again.'));
     const bytes = picked.reduce((n, t) => n + (t.bytes ?? 0), 0);
     if (maxSourceBytes !== null && bytes > maxSourceBytes) {
       throw new BadRequestException(
-        `The selected collections hold about ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Pick fewer collections, or move to a larger plan.`,
+        coded('MIGRATION_COLLECTIONS_TOO_LARGE', `The selected collections hold about ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Pick fewer collections, or move to a larger plan.`, { size: formatBytes(bytes), max: formatBytes(maxSourceBytes) }),
       );
     }
 
@@ -609,7 +611,7 @@ export abstract class RestCollectionMigrationService<C> {
       await this.projectsService.forceDelete(project.id).catch((err: any) => {
         this.logger.error(`Could not remove project ${project.id} after its ${this.profile.label} start lost the team lock: ${err?.message}`);
       });
-      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+      throw new ConflictException(coded('MIGRATION_LOCK_FAILED', 'The migration could not hold its team lock, so it was not started. Start it again.'));
     }
     this.logger.log(`${this.profile.label} migration job ${job.id} enqueued for project ${project.id}`);
     return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };

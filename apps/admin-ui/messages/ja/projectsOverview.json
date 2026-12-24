@@ -1,0 +1,106 @@
+{
+  "notFound": "プロジェクトが見つかりません。",
+  "name": {
+    "label": "プロジェクト名",
+    "rename": "名前を変更",
+    "required": "名前を入力してください",
+    "tooLong": "{max, plural, other {名前が長すぎます（最大#文字）}}",
+    "renamed": "プロジェクト名を変更しました",
+    "renameFailed": "プロジェクト名を変更できませんでした"
+  },
+  "created": "作成日：{date}",
+  "previewBranch": {
+    "of": "{parent}のプレビューブランチ",
+    "ofAnother": "別のプロジェクトのプレビューブランチ",
+    "hint": "プレビューブランチ「{branch}」：親プロジェクトを開く"
+  },
+  "actions": {
+    "changeStatus": "プロジェクトのステータスを変更",
+    "sync": "変更を同期",
+    "syncHint": "前回のインポート以降にソースで追加された分だけを取得します",
+    "menuLabel": "その他のプロジェクト操作",
+    "menuTitle": "その他の操作",
+    "moveToTeam": "チームに移動",
+    "reimportZip": "ZIPから再インポート",
+    "reimportSupabase": "Supabaseを再インポート",
+    "activate": "有効化",
+    "deactivate": "無効化"
+  },
+  "cards": {
+    "database": "データベース",
+    "authRealm": "認証レルム",
+    "anonKey": "Anonキー",
+    "loading": "読み込み中…",
+    "commits": "最近のコミット",
+    "deployments": "最近のデプロイ",
+    "noCommitMessage": "コミットメッセージなし",
+    "justNow": "たった今"
+  },
+  "copy": {
+    "databaseName": {
+      "button": "データベース名をコピー",
+      "done": "データベース名をコピーしました"
+    },
+    "host": {
+      "button": "ホストをコピー",
+      "done": "ホストをコピーしました"
+    },
+    "authRealm": {
+      "button": "認証レルムをコピー",
+      "done": "認証レルムをコピーしました"
+    },
+    "anonKey": {
+      "button": "anonキーをコピー",
+      "done": "anonキーをコピーしました"
+    },
+    "failed": "クリップボードにコピーできませんでした"
+  },
+  "status": {
+    "title": "プロジェクトのステータスを変更",
+    "description": "{status, select, ACTIVE {「{name}」は稼働中です。変更後の状態を選択してください。} PAUSED {「{name}」は無効です。変更後の状態を選択してください。} DELETED {「{name}」は削除されています。変更後の状態を選択してください。} PROVISIONING {「{name}」は準備中です。変更後の状態を選択してください。} FAILED {「{name}」はセットアップに失敗しています。変更後の状態を選択してください。} other {「{name}」の変更後の状態を選択してください。}}",
+    "current": "現在",
+    "options": {
+      "ACTIVE": {
+        "label": "稼働中",
+        "hint": "リクエストを処理します。無効なプロジェクトを有効化すると、そのままの状態で元に戻ります。"
+      },
+      "PAUSED": {
+        "label": "無効",
+        "hint": "チームメンバーが再び有効化するまで、API、ログイン、ストレージ、リアルタイムは423を返します。リクエストでは有効化されません。何かが削除されることは一切ありません。"
+      },
+      "DELETE": {
+        "label": "削除",
+        "hint": "プロジェクトをごみ箱に移動します。先にプロジェクト名の入力が求められます。"
+      }
+    },
+    "cancel": "キャンセル",
+    "apply": "適用",
+    "applying": "適用中…",
+    "continueToDelete": "削除に進む",
+    "activated": "プロジェクトが再び有効になりました",
+    "deactivated": "プロジェクトを無効化しました。チームメンバーが有効化するまで、APIは423を返します。",
+    "failed": "プロジェクトのステータスを変更できませんでした"
+  },
+  "moveToTeam": {
+    "title": "プロジェクトをチームに移動",
+    "description": "<strong>「{name}」</strong>の移動先のチームを選択してください。プロジェクトは現在のチームから外れ、フォルダーの割り当ては解除されます。",
+    "cancel": "キャンセル",
+    "confirm": "プロジェクトを移動",
+    "moving": "移動中…",
+    "moved": "「{name}」を「{team}」に移動しました",
+    "failed": "プロジェクトを移動できませんでした"
+  },
+  "resources": {
+    "title": "リソース",
+    "titleOnPlan": "リソース・{plan}プラン",
+    "unavailable": "現在、リソースの詳細を表示できません。",
+    "loading": "読み込み中…",
+    "connection": "接続",
+    "shared": "共有。",
+    "inProject": "このプロジェクト：{size}",
+    "ofLimit": "組織全体で{limit}中{used}",
+    "ofUnlimited": "組織全体で{used}（無制限）",
+    "measured": "計測日時：{date}。",
+    "uncapped": "ご利用のプランでは、データベースとファイルストレージの容量に上限はありません。"
+  }
+}

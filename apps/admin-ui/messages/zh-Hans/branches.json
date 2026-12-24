@@ -1,0 +1,127 @@
+{
+  "pageTitle": "分支",
+  "panel": {
+    "title": "预览分支",
+    "intro": "分支是一个独立项目，拥有自己的数据库、认证 realm 和 API 密钥，基于此项目的 schema（以及可选的数据）创建。可在其中尝试迁移或功能；此项目完全不受影响。",
+    "new": "新建分支",
+    "isBranch": "此项目本身是 <parent>{name}</parent> 的预览分支。分支只有一层；请从父项目创建新分支。",
+    "itsParent": "其父项目",
+    "postgresOnly": "预览分支仅适用于 PostgreSQL 项目。",
+    "stale": "下面的列表可能不是最新的。{error}",
+    "notLoaded": "无法加载预览分支。{error}",
+    "loadFailed": "无法加载预览分支",
+    "tryAgain": "重试",
+    "loading": "正在加载分支…",
+    "empty": "还没有预览分支。",
+    "columns": {
+      "branch": "分支",
+      "copied": "已复制",
+      "status": "状态",
+      "created": "创建时间",
+      "actions": "操作"
+    },
+    "setupFailed": "{error} “重试”会重新设置；“删除”会移除它。",
+    "setupFailedNoReason": "设置失败。",
+    "copyFailed": "{error} “重置”会从此项目重新复制。",
+    "dataMode": {
+      "full": "Schema + 数据",
+      "schema": "仅 Schema"
+    },
+    "retryTitle": "使用相同的名称和复制模式重新设置此分支",
+    "retry": "重试",
+    "open": "打开",
+    "diffTitle": "将此分支的 schema 与此项目进行比较",
+    "diff": "差异",
+    "resetTitle": "基于此项目当前的 schema 重新创建此分支",
+    "resetLabel": "从此项目重置 {name}",
+    "deleteLabel": "删除 {name}",
+    "deleteWhenSetUp": "设置完成或失败后即可删除",
+    "removeFailed": "移除这个失败的分支",
+    "moveToTrash": "将此分支移至回收站",
+    "limits": "分支不计入套餐的项目限额；每个项目同时可保留少量活跃分支。删除此项目时，其分支也会移至回收站；恢复项目不会找回它们。"
+  },
+  "chip": {
+    "settingUp": "设置中",
+    "setupFailed": "设置失败",
+    "copying": "复制中",
+    "failed": "失败",
+    "partial": "部分完成",
+    "ready": "就绪"
+  },
+  "progress": {
+    "running": "{phase, select, starting {正在开始设置} one {正在设置{first}} other {正在设置{first}和{second}}}…{seconds} 秒",
+    "slow": "{phase, select, starting {正在开始设置} one {正在设置{first}} other {正在设置{first}和{second}}}…{seconds} 秒，比平时慢；如果 {minutes} 分钟内未完成，将标记为失败",
+    "overdue": "{phase, select, starting {正在开始设置} one {正在设置{first}} other {正在设置{first}和{second}}}…{seconds} 秒，已超时；正在标记为失败"
+  },
+  "messages": {
+    "creating": "正在创建预览分支“{name}”。进度会显示在列表中，你可以离开此页面。",
+    "createFailed": "无法创建预览分支",
+    "accepted": "预览分支“{name}”已受理，进度会显示在列表中。",
+    "unknown": "创建“{name}”时服务器没有响应。它可能已经存在：请先在此处查看列表，再重试。",
+    "notListed": "创建“{name}”时服务器没有响应（{reason}）。它不在列表中，请重试。",
+    "noResponse": "无响应",
+    "retrying": "正在重新设置“{name}”。进度会显示在列表中。",
+    "retryFailed": "无法重试预览分支",
+    "movedToTrash": "预览分支“{name}”已移至回收站",
+    "deleteFailed": "无法删除预览分支",
+    "reset": "预览分支“{name}”已重置。正在设置新分支，进度会显示在列表中。",
+    "resetFailed": "无法重置预览分支"
+  },
+  "delete": {
+    "title": "要删除预览分支“{name}”吗？",
+    "setupFailed": "它的设置失败了，不包含任何数据，会立即移除。此项目不受影响。",
+    "description": "分支项目及其数据库和认证 realm 将移至回收站，并在 24 小时后清除。此项目不受影响。",
+    "confirm": "删除分支"
+  },
+  "reset": {
+    "title": "要从此项目重置“{name}”吗？",
+    "description": "{mode, select, full {将基于 {project} 当前的 schema 和数据重新创建分支。} other {将基于 {project} 当前的 schema 重新创建分支。}}分支中的所有更改都会丢失。当前分支移至回收站（24 小时内可恢复），新分支会获得自己的 URL 和 API 密钥。此项目仅被读取。",
+    "thisProject": "此项目",
+    "typeToConfirm": "输入 <name>{name}</name> 以确认。",
+    "moving": "正在将分支移至回收站并启动新分支…",
+    "cancel": "取消",
+    "resetting": "正在重置…",
+    "confirm": "重置分支"
+  },
+  "create": {
+    "title": "新建预览分支",
+    "description": "{mode, select, full {基于 {project} 创建一个独立项目。对话框会立即关闭，分支先以“设置中”出现在列表中（创建数据库和认证，通常需要 20 到 60 秒），然后以“复制中”复制 schema 和数据。5 分钟内未完成的设置会标记为失败，你可以重试或删除。} other {基于 {project} 创建一个独立项目。对话框会立即关闭，分支先以“设置中”出现在列表中（创建数据库和认证，通常需要 20 到 60 秒），然后以“复制中”复制 schema。5 分钟内未完成的设置会标记为失败，你可以重试或删除。}}",
+    "name": "分支名称",
+    "nameRule": "2-40 个字符：小写字母、数字和连字符，以字母或数字开头和结尾。",
+    "whatToCopy": "复制内容",
+    "schemaOnly": "仅 Schema",
+    "schemaOnlyHint": "表、视图、函数和策略，不含任何行。任何规模都很快。",
+    "schemaAndData": "Schema 和数据",
+    "schemaAndDataHint": "当前时刻的所有行。大型数据库会被拒绝；请改为仅复制 schema 创建分支。",
+    "notCopied": "不复制：认证用户、存储文件、流程和实时设置。分支从空的认证 realm 和空存储桶开始，并获得自己的 API 密钥。",
+    "cancel": "取消",
+    "creating": "正在创建…",
+    "confirm": "创建分支"
+  },
+  "diff": {
+    "title": "“{name}”中的 schema 变更",
+    "description": "与此项目当前的 schema 比较。只读：不会应用任何内容。要引入某项变更，请在此项目的 SQL 编辑器中运行其定义。",
+    "failed": "无法比较 schema",
+    "comparing": "正在比较 schema…",
+    "identical": "该分支的 schema 与此项目相同。",
+    "summary": "{added} 项仅在分支中 · {removed} 项仅在此项目中 · {changed} 项已更改 · 比较时间：{time}",
+    "branchOnly": "仅分支",
+    "missing": "分支中缺失",
+    "changed": "已更改",
+    "thisProject": "此项目",
+    "branch": "分支",
+    "truncated": "还有更多差异未列出。",
+    "category": {
+      "tables": "表",
+      "columns": "列",
+      "constraints": "约束",
+      "indexes": "索引",
+      "views": "视图",
+      "functions": "数据库函数",
+      "triggers": "触发器",
+      "policies": "策略",
+      "enums": "枚举",
+      "extensions": "扩展"
+    }
+  }
+}

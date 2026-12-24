@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveArea, useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import Link from 'next/link';
+import { useFormatter, useTranslations } from 'next-intl';
+import type { Translator } from '@/lib/i18n/translator';
 import type {
   CloudBackupItem,
   Project,
@@ -23,20 +25,21 @@ import {
   Github,
   Lightbulb,
 } from 'lucide-react';
-import { cn, projectStatusLabel } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 
-function ago(iso: string): string {
+function ago(iso: string, t: Translator<'advisorSection.ago'>): string {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (s < 90) return 'just now';
+  if (s < 90) return t('now');
   const m = Math.round(s / 60);
-  if (m < 90) return `${m} minutes ago`;
+  if (m < 90) return t('minutes', { count: m });
   const h = Math.round(m / 60);
-  if (h < 36) return `${h} hours ago`;
-  return `${Math.round(h / 24)} days ago`;
+  if (h < 36) return t('hours', { count: h });
+  return t('days', { count: Math.round(h / 24) });
 }
 import { api } from '@/lib/api';
 import { userTableSnapshot } from '@/lib/user-tables';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 type AdvisorCategory = 'SECURITY' | 'PERFORMANCE' | 'DATABASE' | 'AUTH' | 'INTEGRATIONS';
 
@@ -50,12 +53,12 @@ export interface AdvisorItem {
 
 // Severity of each category, shown as an 8px dot: red for security, orange for database and
 // performance notes, blue for suggestions. Gold is never a severity colour.
-const categoryStyles: Record<AdvisorCategory, { dot: string; severity: string }> = {
-  SECURITY: { dot: 'text-danger', severity: 'High' },
-  PERFORMANCE: { dot: 'text-warning', severity: 'Medium' },
-  DATABASE: { dot: 'text-warning', severity: 'Medium' },
-  AUTH: { dot: 'text-primary', severity: 'Low' },
-  INTEGRATIONS: { dot: 'text-primary', severity: 'Low' },
+const categoryStyles: Record<AdvisorCategory, string> = {
+  SECURITY: 'text-danger',
+  PERFORMANCE: 'text-warning',
+  DATABASE: 'text-warning',
+  AUTH: 'text-primary',
+  INTEGRATIONS: 'text-primary',
 };
 
 function classifyWarning(text: string): AdvisorCategory {
@@ -80,6 +83,9 @@ export function buildAdvisorItems(
   project: Project,
   importLog: ProjectSupabaseImportLog | null,
   basePath: string,
+  t: Translator<'advisorSection.items'>,
+  /** A line of the import log in the language of the interface. */
+  shown: (line: string) => string = (line) => line,
 ): AdvisorItem[] {
   const items: AdvisorItem[] = [];
 
@@ -87,8 +93,8 @@ export function buildAdvisorItems(
     items.push({
       id: 'state-deactivated',
       category: 'PERFORMANCE',
-      title: 'Project is deactivated',
-      body: 'Its API, sign-in, storage and realtime do not answer until it is activated again.',
+      title: t('deactivated.title'),
+      body: t('deactivated.body'),
     });
   }
 
@@ -98,9 +104,9 @@ export function buildAdvisorItems(
     items.push({
       id: 'no-import',
       category: 'INTEGRATIONS',
-      title: 'Import from Supabase',
-      body: 'Copy tables, auth users, and storage from your Supabase project into basefyio for a hosted mirror.',
-      cta: { label: 'Connection & import', href: `${basePath}/connect` },
+      title: t('noImport.title'),
+      body: t('noImport.body'),
+      cta: { label: t('noImport.action'), href: `${basePath}/connect` },
     });
   }
 
@@ -109,9 +115,9 @@ export function buildAdvisorItems(
       items.push({
         id: `fail-${table}`,
         category: 'DATABASE',
-        title: `Table “${table}” failed to import`,
-        body: 'Check Supabase RLS, service role access, or add the database password on re-import for a direct database copy.',
-        cta: { label: 'Re-import', href: basePath },
+        title: t('tableFailed.title', { table }),
+        body: t('tableFailed.body'),
+        cta: { label: t('tableFailed.action'), href: basePath },
       });
     }
   }
@@ -120,28 +126,26 @@ export function buildAdvisorItems(
     items.push({
       id: 'auth-skipped',
       category: 'AUTH',
-      title: `${importLog.auth.skipped} auth user(s) skipped`,
-      body: 'Users that already exist in this project or lack an email are skipped. Review import warnings for details.',
-      cta: { label: 'Auth settings', href: `${basePath}/auth` },
+      title: t('usersSkipped.title', { count: String(importLog.auth.skipped) }),
+      body: t('usersSkipped.body'),
+      cta: { label: t('usersSkipped.action'), href: `${basePath}/auth` },
     });
   }
 
   if (importLog?.warnings?.length) {
     importLog.warnings.slice(0, 6).forEach((w, i) => {
       const cat = classifyWarning(w);
+      const line = shown(w);
       const short =
-        w.length > 140 ? `${w.slice(0, 137)}…` : w;
+        line.length > 140 ? `${line.slice(0, 137)}…` : line;
       items.push({
         id: `warn-${i}-${w.slice(0, 24)}`,
         category: cat,
-        title:
-          cat === 'SECURITY'
-            ? 'Security / access note'
-            : cat === 'PERFORMANCE'
-              ? 'Import performance note'
-              : 'Import note',
+        title: t(
+          cat === 'SECURITY' ? 'warning.security' : cat === 'PERFORMANCE' ? 'warning.performance' : 'warning.other',
+        ),
         body: short,
-        cta: { label: 'View log', href: `${basePath}/logs` },
+        cta: { label: t('warning.action'), href: `${basePath}/logs` },
       });
     });
   }
@@ -150,9 +154,9 @@ export function buildAdvisorItems(
     items.push({
       id: 'github',
       category: 'INTEGRATIONS',
-      title: 'Connect GitHub',
-      body: 'Link a repository to track commits and enable deploy workflows from the Integrations page.',
-      cta: { label: 'Integrations', href: `${basePath}/integrations` },
+      title: t('github.title'),
+      body: t('github.body'),
+      cta: { label: t('github.action'), href: `${basePath}/integrations` },
     });
   }
 
@@ -160,9 +164,9 @@ export function buildAdvisorItems(
     items.push({
       id: 'vercel',
       category: 'INTEGRATIONS',
-      title: 'Connect Vercel',
-      body: 'See deployment status next to your project and open the Vercel dashboard in one click.',
-      cta: { label: 'Integrations', href: `${basePath}/integrations` },
+      title: t('vercel.title'),
+      body: t('vercel.body'),
+      cta: { label: t('vercel.action'), href: `${basePath}/integrations` },
     });
   }
 
@@ -209,9 +213,15 @@ export function ProjectAdvisorSection({
   githubIntegration?: GitHubIntegration | null;
   vercelIntegration?: VercelIntegration | null;
 }) {
+  const t = useTranslations('advisorSection');
+  const format = useFormatter();
+  const tItems = useTranslations('advisorSection.items');
+  const tAgo = useTranslations('advisorSection.ago');
+  const serverTexts = useServerTexts(!!importLog?.warnings?.length);
   const [liveGh, setLiveGh] = useState<GitHubIntegration | null>(null);
   const [liveVc, setLiveVc] = useState<VercelIntegration | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null | undefined>(undefined);
+  const backupTime = lastBackupAt && lastBackupAt !== 'unknown' ? lastBackupAt : null;
   // The project record does not always carry the connection state, so ask the integrations themselves.
   const loadTiles = useCallback(() => {
     api.integrations.getGitHub(project.id).then((s) => setLiveGh(s as GitHubIntegration)).catch(() => {});
@@ -222,7 +232,8 @@ export function ProjectAdvisorSection({
         const times = list.map((b) => b.takenAt ?? b.lastModified).filter(Boolean).sort();
         setLastBackupAt(times.length ? times[times.length - 1] : null);
       })
-      .catch(() => setLastBackupAt(null));
+      // A failed check is not "no backup": keep the last known time, or say that it is unknown.
+      .catch(() => setLastBackupAt((known) => known ?? 'unknown'));
   }, [project.id]);
   useEffect(() => { loadTiles(); }, [loadTiles]);
   useLiveArea({ project: project.id }, ['integrations', 'backups', 'export', 'pitr'], loadTiles);
@@ -246,11 +257,14 @@ export function ProjectAdvisorSection({
   const items = useMemo(
     () =>
       buildAdvisorItems(
-        project,
+        // The same connection state as the tile above, so a linked repository is not suggested again.
+        { ...project, github: gh ?? undefined, vercel: vc ?? undefined },
         importLog,
         `/dashboard/projects/${project.id}`,
+        tItems,
+        (line) => serverTexts.line(line, importLog?.textCodes),
       ),
-    [project, importLog],
+    [project, importLog, gh, vc, tItems, serverTexts],
   );
 
   return (
@@ -259,15 +273,15 @@ export function ProjectAdvisorSection({
         <StatusTile
           icon={DatabaseBackup}
           tone="success"
-          label="Last backup"
+          label={t('tiles.lastBackup')}
           href={`${base}/backup`}
-          value={lastBackupAt === undefined ? '…' : lastBackupAt ? ago(lastBackupAt) : 'No backup yet'}
-          sub={lastBackupAt ? formatDateTime(lastBackupAt) : undefined}
+          value={lastBackupAt === undefined ? '…' : lastBackupAt === 'unknown' ? t('tiles.checkFailed') : backupTime ? ago(backupTime, tAgo) : t('tiles.noBackup')}
+          sub={backupTime ? formatDateTime(backupTime) : undefined}
         />
         <StatusTile
           icon={History}
           tone="info"
-          label="Last import"
+          label={t('tiles.lastImport')}
           href={`${base}/connect`}
           value={
             importLog?.completedAt || project.lastImportAt
@@ -275,7 +289,7 @@ export function ProjectAdvisorSection({
               : '—'
           }
         />
-        <StatusTile icon={Plug} tone="brand" label="Integrations" href={integrationsPath}>
+        <StatusTile icon={Plug} tone="brand" label={t('tiles.integrations')} href={integrationsPath}>
           {gh?.connected || vc?.connected ? (
             <div className="mt-2 flex flex-col gap-1 text-body font-medium text-foreground">
               {gh?.connected && (
@@ -292,22 +306,25 @@ export function ProjectAdvisorSection({
               )}
             </div>
           ) : (
-            <p className="mt-2 text-title text-muted-foreground">None linked</p>
+            <p className="mt-2 text-title text-muted-foreground">{t('tiles.noneLinked')}</p>
           )}
         </StatusTile>
         <StatusTile
           icon={Table2}
           tone="brand"
-          label="Data snapshot"
+          label={t('tiles.snapshot')}
           href={`${base}/tables`}
           value={
             liveTables
-              ? `${liveTables.count.toLocaleString('en-US')} ${liveTables.count === 1 ? 'table' : 'tables'} · ~${liveTables.rows.toLocaleString('en-US')} rows`
+              ? t('tiles.snapshotValue', { tables: liveTables.count, rows: format.number(liveTables.rows) })
               : '—'
           }
           sub={
             importLog
-              ? `Last import: ${importLog.database.tables} tables · ${importLog.database.rows.toLocaleString('en-US')} rows copied`
+              ? t('tiles.snapshotImport', {
+                  tables: String(importLog.database.tables),
+                  rows: format.number(importLog.database.rows),
+                })
               : undefined
           }
         />
@@ -317,14 +334,14 @@ export function ProjectAdvisorSection({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-subtle px-4 py-3">
           <div className="flex items-center gap-2.5">
             <IconTile icon={Lightbulb} tone="brand" size="sm" />
-            <h2 className="text-title-sm">Advisor</h2>
+            <h2 className="text-title-sm">{t('card.title')}</h2>
             <span className="rounded-xs border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              {items.length} {items.length === 1 ? 'item' : 'items'}
+              {t('card.count', { count: items.length })}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Activity className="h-3.5 w-3.5" />
-            Suggestions for this project
+            {t('card.subtitle')}
           </div>
         </div>
 
@@ -332,28 +349,25 @@ export function ProjectAdvisorSection({
           <div className="flex items-center gap-3 px-4 py-8 text-sm text-muted-foreground">
             <IconTile icon={CheckCircle2} tone="success" size="lg" />
             <div>
-              <p className="font-medium text-foreground">No issues detected</p>
+              <p className="font-medium text-foreground">{t('card.noneTitle')}</p>
               <p className="mt-0.5 text-xs">
-                Import data and connect integrations to get deeper checks. Re-import after
-                changing Supabase to refresh this list.
+                {t('card.noneHint')}
               </p>
             </div>
           </div>
         ) : (
           <ul className="divide-y">
             {items.map((item) => {
-              const cfg = categoryStyles[item.category];
-              const category = item.category.charAt(0) + item.category.slice(1).toLowerCase();
               return (
                 <li key={item.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <svg
                       viewBox="0 0 8 8"
-                      className={cn('mt-1.5 size-2 shrink-0', cfg.dot)}
+                      className={cn('mt-1.5 size-2 shrink-0', categoryStyles[item.category])}
                       role="img"
-                      aria-label={`${cfg.severity} · ${category}`}
+                      aria-label={t(`marker.${item.category}.label`)}
                     >
-                      <title>{`${category} · ${cfg.severity.toLowerCase()}`}</title>
+                      <title>{t(`marker.${item.category}.title`)}</title>
                       <circle cx="4" cy="4" r="4" fill="currentColor" />
                     </svg>
                     <div className="min-w-0 flex-1">

@@ -1,0 +1,38 @@
+{
+  "title": "Ihr Projekt wird eingerichtet",
+  "progress": "Das dauert meist weniger als eine Minute. Sie können diese Seite verlassen; das Projekt wird weiter eingerichtet. {done, number} von {total, number} Schritten erledigt.",
+  "failedTitle": "Die Projekteinrichtung ist fehlgeschlagen",
+  "failedDescription": "Es ist nichts zurückgeblieben: Alles, was für dieses Projekt angelegt wurde, wurde entfernt.",
+  "failedReason": "Die Projekteinrichtung ist fehlgeschlagen.",
+  "ready": "Projekt „{name}“ ist bereit",
+  "steps": {
+    "database": {
+      "label": "Datenbank",
+      "description": "PostgreSQL-Datenbank, Rollen und Row Level Security"
+    },
+    "authentication": {
+      "label": "Authentifizierung",
+      "description": "Anmelde-Realm und API-Schlüssel"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST-API und Connection-Pooler"
+    }
+  },
+  "state": {
+    "pending": "Wartet",
+    "running": "In Arbeit",
+    "done": "Fertig",
+    "failed": "Fehlgeschlagen"
+  },
+  "retry": "Erneut einrichten",
+  "retryFailed": "Die Einrichtung konnte nicht erneut gestartet werden",
+  "delete": {
+    "button": "Projekt löschen",
+    "title": "Dieses Projekt löschen?",
+    "description": "„{name}“ konnte nicht eingerichtet werden. Beim Löschen wird es sofort entfernt; nichts landet im Papierkorb.",
+    "confirm": "Löschen",
+    "done": "Projekt gelöscht",
+    "failed": "Das Projekt konnte nicht gelöscht werden"
+  }
+}

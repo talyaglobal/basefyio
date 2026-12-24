@@ -8,7 +8,7 @@
 
 ## Terms
 
-Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. basefyio takes the masculine article ("o basefyio", "no basefyio").
+Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. basefyio takes the masculine article ("o basefyio", "no basefyio"). The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autenticação, Armazenamento, Tempo real, Recomendações, Fluxos, Funções.
 
 - project → projeto
 - table, row, column → tabela, linha, coluna
@@ -19,7 +19,7 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - branch → branch, feminine ("branches de preview")
 - deploy → deploy ("fazer deploy"; "implantação" is not used by developers)
 - release, changelog → versão, Changelog
-- dashboard → painel (the menu path "Dashboard > Billing" stays in English)
+- dashboard → painel
 - team, organization → equipe, organização (never swap them); company → empresa
 - team member → membro da equipe
 - plan, limit, usage → plano, limite, uso
@@ -28,7 +28,7 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - price, pricing → preço, "Preços"
 - launch price, regular price → preço de lançamento, preço normal
 - sign in, sign up → entrar ("Entrar"), criar conta; sign-in as a feature → login
-- authentication → autenticação (also lowercase "auth" in running text; "auth" only where a meta description has no room)
+- authentication → autenticação (also where English writes "auth")
 - session → sessão
 - OAuth provider → provedor OAuth
 - magic link, passkey → link mágico, passkey
@@ -68,7 +68,7 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - Learn (section name) → Aprender
 - GDPR → GDPR (not the European Portuguese "RGPD")
 - "being opened project by project" → "Liberação gradual, projeto por projeto"
-- sign out → sair ("Sair de todos os dispositivos" in prose; a dashboard button keeps its English label)
+- sign out → sair; the "Sign out of all devices" button → “Sair de todos os dispositivos”
 - sign-up (the process) → cadastro; to sign up (running text) → cadastrar-se / fazer o cadastro
 - password reset → redefinição de senha; reset (verb) → redefinir
 - verification code → código de verificação
@@ -87,3 +87,10 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - punctuation character → caractere de pontuação
 - upgrade (a plan) → subir de plano; monthly active users → usuários ativos por mês
 - the plural branch `many` reads like `other` with "de" ("# de dias")
+- feedback statuses → Aberto, Em andamento, Aguardando resposta, Concluído, Fechado; Issue, Idea → Problema, Ideia
+- dashboard page names → Visão geral, Projetos, Configurações, Uso, Administração, Novidades, Backup e exportação, Editor SQL, Explorador de API; roles → Proprietário, Admin, Membro
+- log, audit log → logs, log de auditoria; folder, tag, trash → pasta, tag, lixeira
+- page guide, tour → guia da página, tour
+- database role (PostgreSQL) → role; role of a person → função
+- live (database, project) → em produção
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/pt-BR/`

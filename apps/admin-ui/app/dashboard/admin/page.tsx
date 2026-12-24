@@ -28,15 +28,20 @@ import {
   YAxis,
 } from 'recharts';
 import { toast } from 'sonner';
-import { countryName } from '@/lib/country-names';
+import { A3_TO_A2, countryName } from '@/lib/country-names';
 import { formatChartDate, utcTimeWithLocal } from '@/lib/chart-dates';
 import { StatCard } from '@/components/console/ui';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
+import { isPlanDraftDirty, planChanges, planToDraft, priceInCents, type ByteUnit, type PlanChanges, type PlanDraft } from '@/lib/plan-draft';
+import { planDraftProblem } from '@/lib/plan-draft-problem';
+import { strongPassword } from '@/lib/strong-password';
 import { auditFilterKey } from '@/lib/audit-log-filters';
 import { getDisplayName } from '@/lib/display-name';
-import { OrganizationKindBadge, SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
+import { useTranslations } from 'next-intl';
+import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
+import { OrganizationKindBadge } from '@/components/organization-kind-badge';
 import { Switch } from '@/components/ui/switch';
 import type { FeatureFlags, FeatureFlagManagement } from '@/lib/types';
 import type {
@@ -55,21 +60,21 @@ import type {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
-import { signInStateNotice } from '@/lib/management-users';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/ui/date-input';
 import { CopyableId } from '@/components/ui/copyable-id';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { RootAlertsPanel } from '@/components/root-alerts-panel';
+import { RootAlertsPanel } from '@/components/root-alerts-on-demand';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
 import { LaunchPricingCard } from '@/components/launch-pricing-card';
 import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
-import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
+import { formatDate, formatDateTime, humanizeCode, uiLocale } from '@/lib/format';
+import { formatFixed } from '@/lib/billing-format';
+import { errorText } from '@/lib/i18n/error-text';
 import { FormSelect } from '@/components/ui/form-select';
 
 const ROLE_OPTIONS = ['USER', 'ADMIN', 'ROOT'] as const;
 const BYTE_UNITS = ['MB', 'GB'] as const;
-type ByteUnit = (typeof BYTE_UNITS)[number];
 
 // "INDEXING_ALLOWED" -> "Indexing allowed"
 function humanizeIssue(v: string): string {
@@ -89,87 +94,57 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-type PlanDraft = {
-  id: string;
-  name: string;
-  displayName: string;
-  priceMonthlyDollars: string;
-  maxProjects: string;
-  maxStorageValue: string;
-  maxStorageUnit: ByteUnit;
-  maxDbValue: string;
-  maxDbUnit: ByteUnit;
-  maxTeamMembers: string;
-  maxApiRequests: string;
-  maxBandwidthValue: string;
-  maxBandwidthUnit: ByteUnit;
-  isPublic: boolean;
-};
-
-function toBigIntString(value: string, unit: ByteUnit): string | null {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
-  const multiplier = unit === 'GB' ? 1024 ** 3 : 1024 ** 2;
-  return String(Math.round(n * multiplier));
-}
-
-function fromBytes(value: string | number | null): { amount: string; unit: ByteUnit } {
-  if (value === null || value === undefined || value === '') return { amount: '', unit: 'GB' };
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return { amount: '', unit: 'GB' };
-  const gb = 1024 ** 3;
-  const mb = 1024 ** 2;
-  if (n >= gb) return { amount: String(Math.round((n / gb) * 100) / 100), unit: 'GB' };
-  return { amount: String(Math.round((n / mb) * 100) / 100), unit: 'MB' };
-}
-
-function planToDraft(p: ManagementPlan): PlanDraft {
-  const storage = fromBytes(p.maxStorageBytes);
-  const db = fromBytes(p.maxDbSizeBytes);
-  const bandwidth = fromBytes(p.maxBandwidthBytes);
-  return {
-    id: p.id,
-    name: p.name,
-    displayName: p.displayName,
-    priceMonthlyDollars: String((p.priceMonthly || 0) / 100),
-    maxProjects: p.maxProjects === null ? '' : String(p.maxProjects),
-    maxStorageValue: storage.amount,
-    maxStorageUnit: storage.unit,
-    maxDbValue: db.amount,
-    maxDbUnit: db.unit,
-    maxTeamMembers: p.maxTeamMembers === null ? '' : String(p.maxTeamMembers),
-    maxApiRequests: p.maxApiRequests === null ? '' : String(p.maxApiRequests),
-    maxBandwidthValue: bandwidth.amount,
-    maxBandwidthUnit: bandwidth.unit,
-    isPublic: p.isPublic,
-  };
-}
-
-/** True when the draft differs from the plan as loaded; unedited rows are neither highlighted nor sent. */
-function isPlanDraftDirty(p: ManagementPlan, draft: PlanDraft | undefined): boolean {
-  if (!draft) return false;
-  const base = planToDraft(p);
-  return (Object.keys(base) as (keyof PlanDraft)[]).some((k) => base[k] !== draft[k]);
-}
-
 // The old ?tab=infraCosts link now lives at /console/costs; the page redirects there.
 const LEGACY_COSTS_TAB = 'infraCosts';
 
 // Granting these hands a role control over customer accounts, plans or billing, so it is confirmed.
 const SENSITIVE_PERMISSIONS = new Set<string>(['canManageUsers', 'canManagePlans', 'canManageUserPackages']);
 
+/** The metrics of the Analytics summary that have a text in the catalog (marketing-insights.service.ts asks for these). */
+const GA_METRICS = ['sessions', 'activeUsers', 'screenPageViews', 'newUsers', 'bounceRate', 'averageSessionDuration', 'engagedSessions'] as const;
+
+// The email reports: when they are sent and what they hold. The keys are those of the API and of the catalog.
+const REPORT_SCHEDULES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
+const REPORT_CONTENTS = ['newUsers', 'newProjects', 'deletedProjects', 'newTeams', 'deletedTeams', 'searchConsole', 'analytics', 'stripe'] as const;
+
+/** Search Console's country code in the language of the interface; countryName() alone is English. */
+function countryLabel(code: string): string {
+  const upper = code.trim().toUpperCase();
+  const region = A3_TO_A2[upper] ?? (upper.length === 2 ? upper : null);
+  try {
+    return (region && new Intl.DisplayNames([uiLocale()], { type: 'region' }).of(region)) || countryName(code);
+  } catch {
+    return countryName(code);
+  }
+}
+
 const ROLE_PERMISSION_COLUMNS = [
-  ['canAccessManagement', 'Admin Access'],
-  ['canManageUsers', 'Manage Users'],
-  ['canManageTeams', 'Manage Organizations'],
-  ['canManagePlans', 'Manage Plans'],
-  ['canManageUserPackages', 'Manage User Packages'],
-  ['canModerateFeedback', 'Moderate Feedback'],
-  ['canViewAuditLogs', 'View Audit Logs'],
-  ['canViewRootAlerts', 'View Root Alerts'],
+  'canAccessManagement',
+  'canManageUsers',
+  'canManageTeams',
+  'canManagePlans',
+  'canManageUserPackages',
+  'canModerateFeedback',
+  'canViewAuditLogs',
+  'canViewRootAlerts',
 ] as const;
 
 export default function ManagementPage() {
+  const tKind = useTranslations('organizations.kind');
+  const tPage = useTranslations('consoleAdmin');
+  const tUsers = useTranslations('consoleAdminUsers');
+  const tPlans = useTranslations('consoleAdminPlans');
+  const tOrgs = useTranslations('consoleAdminOrganizations');
+  const tAudit = useTranslations('consoleAdminAudit');
+  const tPerms = useTranslations('consoleAdminPermissions');
+  const tTraffic = useTranslations('consoleAdminTraffic');
+  const tStripe = useTranslations('consoleAdminStripe');
+  const tReports = useTranslations('consoleAdminReports');
+  const tErrors = useTranslations('errors');
+  // The two loaders below are effect dependencies: with a translator in their lists a change of language
+  // would load again, so they read the texts from here.
+  const loadText = useRef({ tErrors, tPage, tAudit });
+  loadText.current = { tErrors, tPage, tAudit };
   const router = useRouter();
   const { profile } = useDashboard();
   const plansHydratedRef = useRef(false);
@@ -191,9 +166,9 @@ export default function ManagementPage() {
       a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
-      if (errors > 0) toast.warning(`${errors} project(s) could not be read and are missing from the file`);
+      if (errors > 0) toast.warning(tUsers('export.partial', { count: errors }));
     } catch (err: any) {
-      toast.error(err?.message || 'Export failed');
+      toast.error(errorText(err, tErrors, { fallback: tUsers('export.failed') }));
     } finally {
       setExportingUsers(false);
     }
@@ -339,7 +314,7 @@ export default function ManagementPage() {
       if (requestId !== auditRequestRef.current) return;
       setAuditLogs([]);
       setAuditShownKey(null);
-      setAuditError(err?.message || 'The audit log service could not be reached.');
+      setAuditError(errorText(err, loadText.current.tErrors, { fallback: loadText.current.tAudit('logs.unreachable') }));
     } finally {
       if (requestId === auditRequestRef.current) setAuditLoading(false);
     }
@@ -408,7 +383,7 @@ export default function ManagementPage() {
       const myPermissions = await api.auth.managementMyPermissions();
       setManagementPermissions(myPermissions);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to load management data');
+      toast.error(errorText(err, tErrors, { fallback: tPage('loadFailed') }));
     } finally {
       setLoading(false);
     }
@@ -450,39 +425,35 @@ export default function ManagementPage() {
           const data = await api.auth.managementSearchConsole();
           setGscData(data);
         } catch (e: any) {
-          setGscData({ configured: true, error: e.message || 'Failed to fetch Search Console data' } as any);
+          setGscData({ configured: true, error: errorText(e, tErrors, { fallback: tTraffic('searchConsole.fetchFailed') }) } as any);
         }
       } else if (tab === 'analytics' && canAccessManagement) {
         try {
           const data = await api.auth.managementAnalyticsTraffic();
           setGaData(data);
         } catch (e: any) {
-          setGaData({ configured: true, error: e.message || 'Failed to fetch Analytics data' } as any);
+          setGaData({ configured: true, error: errorText(e, tErrors, { fallback: tTraffic('analytics.fetchFailed') }) } as any);
         }
         try {
           setDistData(await api.auth.managementDistribution());
         } catch (e: any) {
-          setDistData({ error: e.message || 'Failed to fetch distribution data' } as any);
+          setDistData({ error: errorText(e, tErrors, { fallback: tTraffic('distribution.fetchFailed') }) } as any);
         }
       } else if (tab === 'stripe' && (managementPermissions?.canManagePlans || isRoot)) {
         try {
           const data = await api.billing.managementStripeOverview();
           setStripeData(data);
         } catch (e: any) {
-          setStripeData({ configured: false, error: e.message || 'Failed to fetch Stripe data' });
+          setStripeData({ configured: false, error: errorText(e, tErrors, { fallback: tStripe('fetchFailed') }) });
         }
       } else if (tab === 'emailReports' && (managementPermissions?.canManagePlans || isRoot)) {
-        try {
-          const data = await api.billing.managementEmailReports();
-          setEmailReportsConfig(data);
-        } catch {
-          setEmailReportsConfig({ schedule: {}, content: {} });
-        }
+        // A failed read goes to the tab's error line: an empty form would show every report as switched off.
+        setEmailReportsConfig(await api.billing.managementEmailReports());
       }
       setLoadedTabs((prev) => new Set(prev).add(tab));
     } catch (err: any) {
-      setTabLoadError(err.message || 'Failed to load management data');
-      toast.error(err.message || 'Failed to load management data');
+      setTabLoadError(errorText(err, tErrors, { fallback: tPage('loadFailed') }));
+      toast.error(errorText(err, tErrors, { fallback: tPage('loadFailed') }));
     } finally {
       setTabLoading(false);
     }
@@ -546,7 +517,7 @@ export default function ManagementPage() {
       } catch (err: any) {
         if (requestId !== usersRequestRef.current) return;
         setUsersLoadFailed(true);
-        toast.error(err.message || 'Failed to load management data');
+        toast.error(errorText(err, loadText.current.tErrors, { fallback: loadText.current.tPage('loadFailed') }));
       } finally {
         if (requestId === usersRequestRef.current) setTabLoading(false);
       }
@@ -571,19 +542,13 @@ export default function ManagementPage() {
   }, [usersSearchQ]);
 
   function generatePassword() {
-    const chars =
-      'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+';
-    let out = '';
-    for (let i = 0; i < 16; i += 1) {
-      out += chars[Math.floor(Math.random() * chars.length)];
-    }
-    setNewPassword(out);
+    setNewPassword(strongPassword(16, '!@#$%^&*()-_=+'));
   }
 
   async function handleResetPassword() {
     if (!passwordDialogUser) return;
     if (!newPassword.trim()) {
-      toast.error('Please enter a password');
+      toast.error(tUsers('password.required'));
       return;
     }
     setSavingPassword(true);
@@ -592,14 +557,14 @@ export default function ManagementPage() {
         newPassword: newPassword.trim(),
         forceChangeOnFirstLogin: false,
       });
-      toast.success(`Password reset for ${passwordDialogUser.email}`);
+      toast.success(tUsers('password.done', { email: passwordDialogUser.email }));
       if (result?.sessionsRevoked === false) {
-        toast.warning('Their sessions could not be ended. Ask them to use Sign out of all devices on their account page.');
+        toast.warning(tUsers('password.sessionsKept'));
       }
       setPasswordDialogUser(null);
       setNewPassword('');
     } catch (err: any) {
-      toast.error(err.message || 'Failed to reset password');
+      toast.error(errorText(err, tErrors, { fallback: tUsers('password.failed') }));
     } finally {
       setSavingPassword(false);
     }
@@ -644,43 +609,26 @@ export default function ManagementPage() {
   const plansDirty = plans.some((p) => isPlanDraftDirty(p, planDrafts[p.id]));
 
   async function handleSavePlanChanges() {
+    // Every row is read before the first one is sent: a typing mistake must not save half of the edits.
+    const updates: { name: string; changes: PlanChanges }[] = [];
+    for (const plan of plans) {
+      const draft = planDrafts[plan.id];
+      if (!draft || !isPlanDraftDirty(plan, draft)) continue;
+      const read = planChanges(plan, draft);
+      if ('error' in read) {
+        const problem = planDraftProblem(plan, draft);
+        toast.error(problem ? tPlans(`problem.${problem}`, { plan: plan.displayName || plan.name }) : read.error);
+        return;
+      }
+      if (Object.keys(read.changes).length > 0) updates.push({ name: plan.name, changes: read.changes });
+    }
     setSavingAllPlans(true);
     try {
-      const originalById = plans.reduce<Record<string, ManagementPlan>>((acc, p) => {
-        acc[p.id] = p;
-        return acc;
-      }, {});
-      for (const draft of Object.values(planDrafts)) {
-        const original = originalById[draft.id];
-        if (!original || !isPlanDraftDirty(original, draft)) continue;
-        const payload = {
-          displayName: draft.displayName.trim(),
-          priceMonthly: Math.round((Number(draft.priceMonthlyDollars || '0') || 0) * 100),
-          maxProjects: draft.maxProjects.trim() === '' ? null : Number(draft.maxProjects),
-          maxStorageBytes:
-            draft.maxStorageValue.trim() === ''
-              ? null
-              : toBigIntString(draft.maxStorageValue, draft.maxStorageUnit),
-          maxDbSizeBytes:
-            draft.maxDbValue.trim() === ''
-              ? null
-              : toBigIntString(draft.maxDbValue, draft.maxDbUnit),
-          maxTeamMembers:
-            draft.maxTeamMembers.trim() === '' ? null : Number(draft.maxTeamMembers),
-          maxApiRequests:
-            draft.maxApiRequests.trim() === '' ? null : Number(draft.maxApiRequests),
-          maxBandwidthBytes:
-            draft.maxBandwidthValue.trim() === ''
-              ? null
-              : toBigIntString(draft.maxBandwidthValue, draft.maxBandwidthUnit),
-          isPublic: draft.isPublic,
-        };
-        await api.billing.updateManagementPlan(original.name, payload);
-      }
-      toast.success('Plan changes saved');
+      for (const u of updates) await api.billing.updateManagementPlan(u.name, u.changes);
+      toast.success(tPlans('saved'));
       await loadTabData('plans', true);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to save plan changes');
+      toast.error(errorText(err, tErrors, { fallback: tPlans('saveFailed') }));
     } finally {
       setSavingAllPlans(false);
     }
@@ -688,7 +636,12 @@ export default function ManagementPage() {
 
   async function handleCreatePlan() {
     if (!newPlan.name.trim() || !newPlan.displayName.trim()) {
-      toast.error('Plan name and display name are required');
+      toast.error(tPlans('new.incomplete'));
+      return;
+    }
+    const priceMonthly = priceInCents(newPlan.priceMonthlyDollars);
+    if (priceMonthly === null) {
+      toast.error(tPlans('new.priceMissing'));
       return;
     }
     setCreatingPlan(true);
@@ -696,14 +649,14 @@ export default function ManagementPage() {
       await api.billing.createManagementPlan({
         name: newPlan.name.trim().toLowerCase(),
         displayName: newPlan.displayName.trim(),
-        priceMonthly: Math.round((Number(newPlan.priceMonthlyDollars || '0') || 0) * 100),
+        priceMonthly,
         isPublic: true,
       });
-      toast.success('New plan created');
+      toast.success(tPlans('new.created'));
       setNewPlan({ name: '', displayName: '', priceMonthlyDollars: '0' });
       await loadTabData('plans', true);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create plan');
+      toast.error(errorText(err, tErrors, { fallback: tPlans('new.failed') }));
     } finally {
       setCreatingPlan(false);
     }
@@ -712,14 +665,12 @@ export default function ManagementPage() {
   // A global flag changes the dashboard for ALL users, so it is confirmed first (on and off alike).
   async function changeGlobalFlag(
     key: 'organizations_ui' | 'nav_v2' | 'guided_tours',
-    label: string,
     next: boolean,
-    doneMessage: string,
   ) {
     const ok = await confirmDialog({
-      title: `${next ? 'Switch on' : 'Switch off'} ${label}?`,
-      description: `This applies to ALL users of the dashboard within about 30 seconds, not just your account. You can switch it ${next ? 'off' : 'on'} again at any time.`,
-      confirmText: next ? 'Switch on for everyone' : 'Switch off for everyone',
+      title: tOrgs(next ? `flags.${key}.onTitle` : `flags.${key}.offTitle`),
+      description: tOrgs(next ? 'flags.onDescription' : 'flags.offDescription'),
+      confirmText: tOrgs(next ? 'flags.onConfirm' : 'flags.offConfirm'),
       destructive: !next,
     });
     if (!ok) return;
@@ -727,9 +678,9 @@ export default function ManagementPage() {
     try {
       const flags = await api.features.set(key, next);
       setFeatureFlags(flags);
-      toast.success(doneMessage);
+      toast.success(tOrgs(next ? `flags.${key}.onDone` : `flags.${key}.offDone`));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not change the flag');
+      toast.error(errorText(err, tErrors, { fallback: tOrgs('flags.failed') }));
     } finally {
       setSavingFlag(false);
     }
@@ -755,7 +706,7 @@ export default function ManagementPage() {
     return (
       <div className="mx-auto max-w-6xl space-y-4" style={{ minHeight: '50vh' }}>
         <Skeleton className="h-7 w-48" />
-        <TableSkeleton rows={6} columns={5} label="Loading…" />
+        <TableSkeleton rows={6} columns={5} label={tPage('loading')} />
       </div>
     );
   }
@@ -768,22 +719,21 @@ export default function ManagementPage() {
     <div className="relative mx-auto max-w-6xl space-y-6" style={{ minHeight: '50vh' }}>
       {tabLoading && loadedTabs.has(activeTab) && (
         <div className="pointer-events-none fixed right-6 top-20 z-30 flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Refreshing…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {tPage('refreshing')}
         </div>
       )}
       <div className="flex items-center justify-between">
         <div className="flex items-start gap-3">
-          <Button variant="ghost" size="icon" className="mt-0.5 shrink-0" aria-label="Back to console overview" onClick={() => router.push('/console')}>
+          <Button variant="ghost" size="icon" className="mt-0.5 shrink-0" aria-label={tPage('back')} onClick={() => router.push('/console')}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
             <h1 className="flex items-center gap-2 font-display text-title-lg tracking-normal">
               <ShieldCheck className="h-6 w-6 text-primary" />
-              Users &amp; billing
+              {tPage('title')}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Users, organizations, plans and payments, plus audit logs, alerts and traffic reports.
-              What each role can open is set by ROOT. Infrastructure costs are in the console.
+              {tPage('intro')}
             </p>
           </div>
         </div>
@@ -791,11 +741,11 @@ export default function ManagementPage() {
           variant="outline"
           onClick={() => void handleRefresh()}
         >
-          Refresh
+          {tPage('refresh')}
         </Button>
       </div>
 
-      <div role="tablist" aria-label="Admin sections" className="inline-flex flex-wrap rounded-lg border bg-muted p-1">
+      <div role="tablist" aria-label={tPage('tabs.label')} className="inline-flex flex-wrap rounded-lg border bg-muted p-1">
         {(managementPermissions?.canManageUsers || isRoot) && (
         <button
           type="button"
@@ -808,7 +758,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('users')}
         >
-          Users
+          {tPage('tabs.users')}
         </button>
         )}
         {isRoot && (
@@ -823,7 +773,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('permissions')}
         >
-          Permissions
+          {tPage('tabs.permissions')}
         </button>
         )}
         {(managementPermissions?.canManagePlans || isRoot) && (
@@ -838,7 +788,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('plans')}
         >
-          Pricing Plans
+          {tPage('tabs.plans')}
         </button>
         )}
         {(managementPermissions?.canManageTeams || isRoot) && (
@@ -853,7 +803,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('organizations')}
         >
-          Organizations
+          {tPage('tabs.organizations')}
         </button>
         )}
         {(managementPermissions?.canViewAuditLogs || isRoot) && (
@@ -868,7 +818,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('deletionReasons')}
         >
-          Project Deletion Reasons
+          {tPage('tabs.deletionReasons')}
         </button>
         )}
         {(managementPermissions?.canViewRootAlerts || isRoot) && (
@@ -883,7 +833,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('rootAlerts')}
         >
-          Root Alerts
+          {tPage('tabs.rootAlerts')}
         </button>
         )}
         {(managementPermissions?.canViewAuditLogs || isRoot) && (
@@ -898,7 +848,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('audit')}
         >
-          Audit Logs
+          {tPage('tabs.audit')}
         </button>
         )}
         {canAccessManagement && (
@@ -913,7 +863,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('searchConsole')}
         >
-          Search Console
+          {tPage('tabs.searchConsole')}
         </button>
         )}
         {canAccessManagement && (
@@ -928,7 +878,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('analytics')}
         >
-          Analytics
+          {tPage('tabs.analytics')}
         </button>
         )}
         {(managementPermissions?.canManagePlans || isRoot) && (
@@ -943,7 +893,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('stripe')}
         >
-          Stripe
+          {tPage('tabs.stripe')}
         </button>
         )}
         {isRoot && (
@@ -958,7 +908,7 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('quickbooks')}
         >
-          QuickBooks
+          {tPage('tabs.quickbooks')}
         </button>
         )}
         {(managementPermissions?.canManagePlans || isRoot) && (
@@ -973,17 +923,17 @@ export default function ManagementPage() {
           }`}
           onClick={() => setActiveTab('emailReports')}
         >
-          Email Reports
+          {tPage('tabs.emailReports')}
         </button>
         )}
       </div>
 
       {/* The tab's own skeleton: it sits in the content area, so the sidebar stays clickable. */}
-      {showTabSkeleton && <TableSkeleton rows={6} columns={5} label="Loading…" />}
+      {showTabSkeleton && <TableSkeleton rows={6} columns={5} label={tPage('loading')} />}
       {tabLoadError && !tabLoading && !loadedTabs.has(activeTab) && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
-          <span>This section could not be loaded: {tabLoadError}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void handleRefresh()}>Retry</Button>
+          <span>{tPage('sectionFailed', { reason: tabLoadError })}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void handleRefresh()}>{tPage('retry')}</Button>
         </div>
       )}
       <div className={showTabSkeleton ? 'hidden' : 'space-y-6'}>
@@ -992,9 +942,9 @@ export default function ManagementPage() {
           <div className="flex items-center gap-2">
             <Search className="h-5 w-5 text-muted-foreground" />
             <div>
-              <h2 className="text-base font-semibold">Google Search Console</h2>
+              <h2 className="text-base font-semibold">{tTraffic('searchConsole.title')}</h2>
               <p className="text-sm text-muted-foreground">
-                Sitemap warnings, URL inspection hints, and 28-day search performance.
+                {tTraffic('searchConsole.intro')}
               </p>
             </div>
           </div>
@@ -1002,17 +952,21 @@ export default function ManagementPage() {
             null
           ) : gscData && !gscData.configured ? (
             <div className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-4 text-sm text-amber-900 dark:text-amber-100">
-              <p className="font-medium">Not configured</p>
+              <p className="font-medium">{tTraffic('notConfigured')}</p>
               <p className="mt-2 text-muted-foreground">{gscData.message}</p>
               <p className="mt-3 text-xs text-muted-foreground">
-                Set GOOGLE_MARKETING_SERVICE_ACCOUNT_JSON (or GOOGLE_MARKETING_SA_JSON_B64),
-                GOOGLE_SEARCH_CONSOLE_SITE_URL (property URL or sc-domain:…), and optionally
-                GOOGLE_SEARCH_CONSOLE_INSPECT_URL for domain properties.
+                {tTraffic('searchConsole.setup', {
+                  accountVariable: 'GOOGLE_MARKETING_SERVICE_ACCOUNT_JSON',
+                  encodedVariable: 'GOOGLE_MARKETING_SA_JSON_B64',
+                  siteVariable: 'GOOGLE_SEARCH_CONSOLE_SITE_URL',
+                  domainPrefix: 'sc-domain:…',
+                  inspectVariable: 'GOOGLE_SEARCH_CONSOLE_INSPECT_URL',
+                })}
               </p>
             </div>
           ) : gscData && gscData.configured && (gscData as any).error ? (
             <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
-              <p className="font-medium">Failed to load Search Console data</p>
+              <p className="font-medium">{tTraffic('searchConsole.failed')}</p>
               <p className="mt-2 text-muted-foreground">{(gscData as any).error}</p>
             </div>
           ) : gscData && gscData.configured ? (() => {
@@ -1020,18 +974,21 @@ export default function ManagementPage() {
             return (
             <div className="space-y-6">
               <p className="text-xs text-muted-foreground">
-                Property: <span className="font-mono text-foreground">{gscData.siteUrl}</span>
+                {tTraffic.rich('searchConsole.property', {
+                  siteUrl: gscData.siteUrl,
+                  url: (words) => <span className="font-mono text-foreground">{words}</span>,
+                })}
               </p>
 
               {/* Summary + URL inspection badges */}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {sp && [
-                  { label: 'Clicks', value: sp.totals.clicks.toLocaleString('en-US'), tone: 'default' as const },
-                  { label: 'Impressions', value: sp.totals.impressions.toLocaleString('en-US'), tone: 'default' as const },
-                  { label: 'Avg CTR', value: `${sp.totals.ctr}%`, tone: 'default' as const },
-                  { label: 'Avg Position', value: String(sp.totals.avgPosition), tone: 'default' as const },
+                  { id: 'clicks', label: tTraffic('searchConsole.clicks'), value: sp.totals.clicks.toLocaleString(uiLocale()), tone: 'default' as const },
+                  { id: 'impressions', label: tTraffic('searchConsole.impressions'), value: sp.totals.impressions.toLocaleString(uiLocale()), tone: 'default' as const },
+                  { id: 'avgCtr', label: tTraffic('searchConsole.avgCtr'), value: `${sp.totals.ctr}%`, tone: 'default' as const },
+                  { id: 'avgPosition', label: tTraffic('searchConsole.avgPosition'), value: String(sp.totals.avgPosition), tone: 'default' as const },
                 ].map((c) => (
-                  <StatCard key={c.label} compact label={c.label} value={c.value} tone={c.tone} />
+                  <StatCard key={c.id} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
                 {gscData.urlInspection &&
                   typeof gscData.urlInspection === 'object' &&
@@ -1054,12 +1011,12 @@ export default function ManagementPage() {
               {/* Clicks & Impressions chart */}
               {sp && sp.byDate.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Search traffic (28 days)</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('searchConsole.traffic')}</h3>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={sp.byDate.map((row) => ({
-                          label: formatChartDate(row.date),
+                          label: formatChartDate(row.date, uiLocale()),
                           clicks: row.clicks,
                           impressions: row.impressions,
                         }))}
@@ -1070,8 +1027,8 @@ export default function ManagementPage() {
                         <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} />
                         <Tooltip contentStyle={{ fontSize: 12 }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Area type="monotone" dataKey="clicks" name="Clicks" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.2} />
-                        <Area type="monotone" dataKey="impressions" name="Impressions" stroke="hsl(210 76% 60%)" fill="hsl(210 76% 60%)" fillOpacity={0.08} />
+                        <Area type="monotone" dataKey="clicks" name={tTraffic('searchConsole.clicks')} stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.2} />
+                        <Area type="monotone" dataKey="impressions" name={tTraffic('searchConsole.impressions')} stroke="hsl(210 76% 60%)" fill="hsl(210 76% 60%)" fillOpacity={0.08} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1081,12 +1038,12 @@ export default function ManagementPage() {
               {/* CTR & Position chart */}
               {sp && sp.byDate.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">CTR & Average Position</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('searchConsole.ctrAndPosition')}</h3>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={sp.byDate.map((row) => ({
-                          label: formatChartDate(row.date),
+                          label: formatChartDate(row.date, uiLocale()),
                           ctr: row.ctr,
                           position: row.position,
                         }))}
@@ -1098,8 +1055,8 @@ export default function ManagementPage() {
                         <YAxis yAxisId="pos" orientation="right" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} reversed />
                         <Tooltip contentStyle={{ fontSize: 12 }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Area yAxisId="ctr" type="monotone" dataKey="ctr" name="CTR (%)" stroke="hsl(142 76% 36%)" fill="hsl(142 76% 36%)" fillOpacity={0.12} />
-                        <Area yAxisId="pos" type="monotone" dataKey="position" name="Avg Position" stroke="hsl(38 92% 50%)" fill="hsl(38 92% 50%)" fillOpacity={0.1} />
+                        <Area yAxisId="ctr" type="monotone" dataKey="ctr" name={tTraffic('searchConsole.ctrPercent')} stroke="hsl(142 76% 36%)" fill="hsl(142 76% 36%)" fillOpacity={0.12} />
+                        <Area yAxisId="pos" type="monotone" dataKey="position" name={tTraffic('searchConsole.avgPosition')} stroke="hsl(38 92% 50%)" fill="hsl(38 92% 50%)" fillOpacity={0.1} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1109,16 +1066,16 @@ export default function ManagementPage() {
               {/* Top Queries */}
               {sp && sp.topQueries?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Top Queries</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('searchConsole.topQueries')}</h3>
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Query</th>
-                          <th className="px-3 py-2 text-right">Clicks</th>
-                          <th className="px-3 py-2 text-right">Impressions</th>
-                          <th className="px-3 py-2 text-right">CTR</th>
-                          <th className="px-3 py-2 text-right">Position</th>
+                          <th className="px-3 py-2">{tTraffic('searchConsole.query')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.clicks')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.impressions')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.ctr')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.position')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1140,16 +1097,16 @@ export default function ManagementPage() {
               {/* Top Pages */}
               {sp && sp.topPages?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Top Pages</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('topPages')}</h3>
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Page</th>
-                          <th className="px-3 py-2 text-right">Clicks</th>
-                          <th className="px-3 py-2 text-right">Impressions</th>
-                          <th className="px-3 py-2 text-right">CTR</th>
-                          <th className="px-3 py-2 text-right">Position</th>
+                          <th className="px-3 py-2">{tTraffic('page')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.clicks')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.impressions')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.ctr')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('searchConsole.position')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1173,7 +1130,7 @@ export default function ManagementPage() {
                 <div className="grid gap-6 md:grid-cols-2">
                   {sp.byDevice?.length > 0 && (
                     <div>
-                      <h3 className="mb-2 text-sm font-medium">Clicks by device</h3>
+                      <h3 className="mb-2 text-sm font-medium">{tTraffic('searchConsole.byDevice')}</h3>
                       <div className="h-48 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={sp.byDevice} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
@@ -1181,7 +1138,7 @@ export default function ManagementPage() {
                             <XAxis dataKey="device" tick={{ fontSize: 11 }} className="text-muted-foreground" />
                             <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
                             <Tooltip contentStyle={{ fontSize: 12 }} />
-                            <Bar dataKey="clicks" name="Clicks" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="clicks" name={tTraffic('searchConsole.clicks')} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -1189,15 +1146,15 @@ export default function ManagementPage() {
                   )}
                   {sp.byCountry?.length > 0 && (
                     <div>
-                      <h3 className="mb-2 text-sm font-medium">Clicks by country</h3>
+                      <h3 className="mb-2 text-sm font-medium">{tTraffic('searchConsole.byCountry')}</h3>
                       <div className="h-48 w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={sp.byCountry.slice(0, 8).map((c) => ({ ...c, country: countryName(c.country) }))} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                          <BarChart data={sp.byCountry.slice(0, 8).map((c) => ({ ...c, country: countryLabel(c.country) }))} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                             <XAxis dataKey="country" tick={{ fontSize: 11 }} className="text-muted-foreground" />
                             <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
                             <Tooltip contentStyle={{ fontSize: 12 }} />
-                            <Bar dataKey="clicks" name="Clicks" fill="hsl(210 76% 60%)" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="clicks" name={tTraffic('searchConsole.clicks')} fill="hsl(210 76% 60%)" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -1208,16 +1165,16 @@ export default function ManagementPage() {
 
               {/* Sitemaps */}
               <div>
-                <h3 className="mb-2 text-sm font-medium">Sitemaps</h3>
+                <h3 className="mb-2 text-sm font-medium">{tTraffic('searchConsole.sitemaps')}</h3>
                 {gscData.sitemaps.some((s) => s.warnings > 0 || s.errors > 0) && (
                   <div className="mb-3 rounded-lg border border-red-800/40 bg-red-950/20 p-3">
                     <div className="flex items-center gap-2 text-sm font-medium text-red-700 dark:text-red-200">
                       <AlertTriangle className="h-4 w-4 shrink-0" />
-                      Sitemap issues
+                      {tTraffic('searchConsole.sitemapIssues')}
                     </div>
                     <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-red-700 dark:text-red-100/90">
                       {gscData.sitemaps.filter((s) => s.warnings > 0 || s.errors > 0).map((s) => (
-                        <li key={s.path}>{s.path}: {s.errors} error(s), {s.warnings} warning(s)</li>
+                        <li key={s.path}>{tTraffic('searchConsole.sitemapProblem', { path: s.path, errors: s.errors, warnings: s.warnings })}</li>
                       ))}
                     </ul>
                   </div>
@@ -1226,15 +1183,15 @@ export default function ManagementPage() {
                   <table className="w-full text-left text-sm">
                     <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                       <tr>
-                        <th className="px-3 py-2">Path</th>
-                        <th className="px-3 py-2">Warnings</th>
-                        <th className="px-3 py-2">Errors</th>
-                        <th className="px-3 py-2">Last downloaded</th>
+                        <th className="px-3 py-2">{tTraffic('searchConsole.path')}</th>
+                        <th className="px-3 py-2">{tTraffic('searchConsole.warnings')}</th>
+                        <th className="px-3 py-2">{tTraffic('searchConsole.errors')}</th>
+                        <th className="px-3 py-2">{tTraffic('searchConsole.lastDownloaded')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {gscData.sitemaps.length === 0 ? (
-                        <tr><td colSpan={4} className="px-3 py-4 text-muted-foreground">No sitemaps submitted for this property.</td></tr>
+                        <tr><td colSpan={4} className="px-3 py-4 text-muted-foreground">{tTraffic('searchConsole.noSitemaps')}</td></tr>
                       ) : gscData.sitemaps.map((s) => (
                         <tr key={s.path} className="border-b border-border/60 last:border-0">
                           <td className="max-w-[280px] truncate px-3 py-2 font-mono text-xs">{s.path}</td>
@@ -1258,34 +1215,37 @@ export default function ManagementPage() {
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-muted-foreground" />
             <div>
-              <h2 className="text-base font-semibold">Google Analytics (GA4)</h2>
-              <p className="text-sm text-muted-foreground">Sessions and page views for the last 28 days.</p>
+              <h2 className="text-base font-semibold">{tTraffic('analytics.title')}</h2>
+              <p className="text-sm text-muted-foreground">{tTraffic('analytics.intro')}</p>
             </div>
           </div>
           {!gaData ? (
-            <p className="text-sm text-muted-foreground">Loading Analytics…</p>
+            <p className="text-sm text-muted-foreground">{tTraffic('analytics.loading')}</p>
           ) : gaData && !gaData.configured ? (
             <div className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-4 text-sm text-amber-900 dark:text-amber-100">
-              <p className="font-medium">Not configured</p>
+              <p className="font-medium">{tTraffic('notConfigured')}</p>
               <p className="mt-2 text-muted-foreground">{gaData.message}</p>
               <p className="mt-3 text-xs text-muted-foreground">
-                Grant the service account at least Viewer on the GA4 property, then set
-                GOOGLE_ANALYTICS_PROPERTY_ID.
+                {tTraffic('analytics.setup', { variable: 'GOOGLE_ANALYTICS_PROPERTY_ID' })}
               </p>
             </div>
           ) : gaData && gaData.configured ? (() => {
             // GA4 days arrive as 20260924 or 2026-09-24; formatChartDate shows "Sep 24" like every other chart
-            const fmtLabel = formatChartDate;
-            const fmtMetric = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+            const fmtLabel = (day: string) => formatChartDate(day, uiLocale());
+            const fmtMetric = (k: string) => {
+              const metric = GA_METRICS.find((m) => m === k);
+              // A metric without a text of its own: "eventCount" -> "Event Count"
+              return metric ? tTraffic(`analytics.metric.${metric}`) : k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+            };
             const fmtDuration = (s: number) => {
               const m = Math.floor(s / 60);
               const sec = Math.round(s % 60);
-              return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+              return m > 0 ? tTraffic('analytics.minutes', { minutes: m, seconds: sec }) : tTraffic('analytics.seconds', { seconds: sec });
             };
             const fmtSummary = (k: string, v: number) => {
               if (k === 'bounceRate') return `${Math.round(v * 100)}%`;
               if (k === 'averageSessionDuration') return fmtDuration(v);
-              return v.toLocaleString('en-US');
+              return v.toLocaleString(uiLocale());
             };
             return (
             <div className="space-y-6">
@@ -1297,9 +1257,7 @@ export default function ManagementPage() {
 
               {!gaData.error && Object.keys(gaData.summary || {}).length === 0 && (
                 <p className="rounded-lg border p-3 text-sm text-muted-foreground">
-                  Google Analytics returned no data for the last 28 days for property {gaData.propertyId}. If the
-                  site is receiving visits, check that this property is the one the site&apos;s measurement ID
-                  (NEXT_PUBLIC_GA_MEASUREMENT_ID) belongs to.
+                  {tTraffic('analytics.noData', { propertyId: gaData.propertyId, variable: 'NEXT_PUBLIC_GA_MEASUREMENT_ID' })}
                 </p>
               )}
 
@@ -1313,7 +1271,7 @@ export default function ManagementPage() {
               {/* Sessions & Page Views chart */}
               {(gaData.byDate || []).length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Sessions & Page Views</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('analytics.sessionsAndViews')}</h3>
                   <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
@@ -1330,9 +1288,9 @@ export default function ManagementPage() {
                         <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} />
                         <Tooltip contentStyle={{ fontSize: 12 }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Area type="monotone" dataKey="sessions" name="Sessions" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.15} />
-                        <Area type="monotone" dataKey="activeUsers" name="Active Users" stroke="hsl(262 83% 58%)" fill="hsl(262 83% 58%)" fillOpacity={0.08} />
-                        <Area type="monotone" dataKey="screenPageViews" name="Page Views" stroke="hsl(142 76% 36%)" fill="hsl(142 76% 36%)" fillOpacity={0.08} />
+                        <Area type="monotone" dataKey="sessions" name={tTraffic('analytics.metric.sessions')} stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.15} />
+                        <Area type="monotone" dataKey="activeUsers" name={tTraffic('analytics.metric.activeUsers')} stroke="hsl(262 83% 58%)" fill="hsl(262 83% 58%)" fillOpacity={0.08} />
+                        <Area type="monotone" dataKey="screenPageViews" name={tTraffic('analytics.pageViews')} stroke="hsl(142 76% 36%)" fill="hsl(142 76% 36%)" fillOpacity={0.08} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1342,7 +1300,7 @@ export default function ManagementPage() {
               {/* Bounce Rate & Avg Session Duration chart */}
               {(gaData.byDate || []).length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Engagement</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('analytics.engagement')}</h3>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
@@ -1359,8 +1317,8 @@ export default function ManagementPage() {
                         <YAxis yAxisId="dur" orientation="right" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} unit="s" />
                         <Tooltip contentStyle={{ fontSize: 12 }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Area yAxisId="bounce" type="monotone" dataKey="bounceRate" name="Bounce Rate (%)" stroke="hsl(0 72% 51%)" fill="hsl(0 72% 51%)" fillOpacity={0.1} />
-                        <Area yAxisId="dur" type="monotone" dataKey="avgDuration" name="Avg Duration (s)" stroke="hsl(38 92% 50%)" fill="hsl(38 92% 50%)" fillOpacity={0.1} />
+                        <Area yAxisId="bounce" type="monotone" dataKey="bounceRate" name={tTraffic('analytics.bounceRatePercent')} stroke="hsl(0 72% 51%)" fill="hsl(0 72% 51%)" fillOpacity={0.1} />
+                        <Area yAxisId="dur" type="monotone" dataKey="avgDuration" name={tTraffic('analytics.avgDurationSeconds')} stroke="hsl(38 92% 50%)" fill="hsl(38 92% 50%)" fillOpacity={0.1} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1370,23 +1328,23 @@ export default function ManagementPage() {
               {/* Top Pages */}
               {gaData.topPages && gaData.topPages.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Top Pages</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tTraffic('topPages')}</h3>
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Page</th>
-                          <th className="px-3 py-2 text-right">Views</th>
-                          <th className="px-3 py-2 text-right">Users</th>
-                          <th className="px-3 py-2 text-right">Avg Duration</th>
+                          <th className="px-3 py-2">{tTraffic('page')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('analytics.views')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('analytics.users')}</th>
+                          <th className="px-3 py-2 text-right">{tTraffic('analytics.avgDuration')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {gaData.topPages.map((p) => (
                           <tr key={String(p.dimension)} className="border-b border-border/60 last:border-0">
                             <td className="max-w-[320px] truncate px-3 py-2 font-mono text-xs">{String(p.dimension)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{Number(p.screenPageViews || 0).toLocaleString('en-US')}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{Number(p.activeUsers || 0).toLocaleString('en-US')}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{Number(p.screenPageViews || 0).toLocaleString(uiLocale())}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{Number(p.activeUsers || 0).toLocaleString(uiLocale())}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{fmtDuration(Number(p.averageSessionDuration || 0))}</td>
                           </tr>
                         ))}
@@ -1401,7 +1359,7 @@ export default function ManagementPage() {
                 {/* Traffic Sources */}
                 {gaData.trafficSources && gaData.trafficSources.length > 0 && (
                   <div>
-                    <h3 className="mb-2 text-sm font-medium">Traffic Sources</h3>
+                    <h3 className="mb-2 text-sm font-medium">{tTraffic('analytics.sources')}</h3>
                     <div className="h-52 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={gaData.trafficSources.slice(0, 8)} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} layout="vertical">
@@ -1409,7 +1367,7 @@ export default function ManagementPage() {
                           <XAxis type="number" tick={{ fontSize: 10 }} className="text-muted-foreground" />
                           <YAxis type="category" dataKey="dimension" tick={{ fontSize: 10 }} className="text-muted-foreground" width={80} />
                           <Tooltip contentStyle={{ fontSize: 12 }} />
-                          <Bar dataKey="sessions" name="Sessions" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                          <Bar dataKey="sessions" name={tTraffic('analytics.metric.sessions')} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -1419,7 +1377,7 @@ export default function ManagementPage() {
                 {/* By Device */}
                 {gaData.byDevice && gaData.byDevice.length > 0 && (
                   <div>
-                    <h3 className="mb-2 text-sm font-medium">Sessions by device</h3>
+                    <h3 className="mb-2 text-sm font-medium">{tTraffic('analytics.byDevice')}</h3>
                     <div className="h-52 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={gaData.byDevice} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
@@ -1427,7 +1385,7 @@ export default function ManagementPage() {
                           <XAxis dataKey="dimension" tick={{ fontSize: 11 }} className="text-muted-foreground" />
                           <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
                           <Tooltip contentStyle={{ fontSize: 12 }} />
-                          <Bar dataKey="sessions" name="Sessions" fill="hsl(262 83% 58%)" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="sessions" name={tTraffic('analytics.metric.sessions')} fill="hsl(262 83% 58%)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -1437,7 +1395,7 @@ export default function ManagementPage() {
                 {/* By Country */}
                 {gaData.byCountry && gaData.byCountry.length > 0 && (
                   <div>
-                    <h3 className="mb-2 text-sm font-medium">Sessions by country</h3>
+                    <h3 className="mb-2 text-sm font-medium">{tTraffic('analytics.byCountry')}</h3>
                     <div className="h-52 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={gaData.byCountry.slice(0, 8)} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
@@ -1445,7 +1403,7 @@ export default function ManagementPage() {
                           <XAxis dataKey="dimension" tick={{ fontSize: 10 }} className="text-muted-foreground" />
                           <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
                           <Tooltip contentStyle={{ fontSize: 12 }} />
-                          <Bar dataKey="sessions" name="Sessions" fill="hsl(210 76% 60%)" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="sessions" name={tTraffic('analytics.metric.sessions')} fill="hsl(210 76% 60%)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -1461,9 +1419,9 @@ export default function ManagementPage() {
       {activeTab === 'analytics' && canAccessManagement && distData && (
         <section className="space-y-5 rounded-xl border bg-card p-4">
           <div>
-            <h2 className="text-base font-semibold">Open-source distribution</h2>
+            <h2 className="text-base font-semibold">{tTraffic('distribution.title')}</h2>
             <p className="text-sm text-muted-foreground">
-              GitHub repository traffic and npm downloads.
+              {tTraffic('distribution.intro')}
             </p>
           </div>
 
@@ -1480,13 +1438,13 @@ export default function ManagementPage() {
                   </h3>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
-                      { label: 'Stars', value: distData.github.stars },
-                      { label: 'Forks', value: distData.github.forks },
-                      { label: 'Watchers', value: distData.github.watchers },
-                      { label: 'Open issues', value: distData.github.openIssues },
+                      { id: 'stars', label: tTraffic('distribution.stars'), value: distData.github.stars },
+                      { id: 'forks', label: tTraffic('distribution.forks'), value: distData.github.forks },
+                      { id: 'watchers', label: tTraffic('distribution.watchers'), value: distData.github.watchers },
+                      { id: 'openIssues', label: tTraffic('distribution.openIssues'), value: distData.github.openIssues },
                     ].map((s) => (
-                      <div key={s.label} className="rounded-lg border p-3">
-                        <div className="text-xl font-semibold">{(s.value ?? 0).toLocaleString('en-US')}</div>
+                      <div key={s.id} className="rounded-lg border p-3">
+                        <div className="text-xl font-semibold">{(s.value ?? 0).toLocaleString(uiLocale())}</div>
                         <div className="text-xs text-muted-foreground">{s.label}</div>
                       </div>
                     ))}
@@ -1495,18 +1453,18 @@ export default function ManagementPage() {
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <div className="rounded-lg border p-3">
                         <div className="text-xl font-semibold">
-                          {(distData.github.clones?.count ?? 0).toLocaleString('en-US')}
+                          {(distData.github.clones?.count ?? 0).toLocaleString(uiLocale())}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          Clones (14d) · {distData.github.clones?.uniques ?? 0} unique
+                          {tTraffic('distribution.clones', { count: distData.github.clones?.uniques ?? 0 })}
                         </div>
                       </div>
                       <div className="rounded-lg border p-3">
                         <div className="text-xl font-semibold">
-                          {(distData.github.views?.count ?? 0).toLocaleString('en-US')}
+                          {(distData.github.views?.count ?? 0).toLocaleString(uiLocale())}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          Views (14d) · {distData.github.views?.uniques ?? 0} unique
+                          {tTraffic('distribution.views', { count: distData.github.views?.uniques ?? 0 })}
                         </div>
                       </div>
                     </div>
@@ -1518,14 +1476,14 @@ export default function ManagementPage() {
                   {(distData.github.referrers?.length ?? 0) > 0 && (
                     <div className="rounded-lg border p-3">
                       <div className="mb-2 text-xs font-medium text-muted-foreground">
-                        Top referrers (14d)
+                        {tTraffic('distribution.referrers')}
                       </div>
                       <div className="space-y-1">
                         {distData.github.referrers!.map((r) => (
                           <div key={r.referrer} className="flex justify-between text-sm">
                             <span className="truncate">{r.referrer}</span>
                             <span className="text-muted-foreground">
-                              {r.count} ({r.uniques} uniq)
+                              {tTraffic('distribution.referrer', { total: r.count, unique: r.uniques })}
                             </span>
                           </div>
                         ))}
@@ -1537,7 +1495,7 @@ export default function ManagementPage() {
 
               {(distData.npm?.length ?? 0) > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-medium">npm downloads</h3>
+                  <h3 className="text-sm font-medium">{tTraffic('distribution.npm')}</h3>
                   {distData.npm!.map((p) => (
                     <div key={p.package} className="rounded-lg border p-3">
                       <div className="font-mono text-sm">{p.package}</div>
@@ -1546,13 +1504,13 @@ export default function ManagementPage() {
                       ) : (
                         <div className="mt-2 grid grid-cols-3 gap-3">
                           {[
-                            { label: 'Today', value: p.lastDay },
-                            { label: 'Last 7 days', value: p.lastWeek },
-                            { label: 'Last 30 days', value: p.lastMonth },
+                            { id: 'today', label: tTraffic('distribution.today'), value: p.lastDay },
+                            { id: 'week', label: tTraffic('distribution.week'), value: p.lastWeek },
+                            { id: 'month', label: tTraffic('distribution.month'), value: p.lastMonth },
                           ].map((s) => (
-                            <div key={s.label}>
+                            <div key={s.id}>
                               <div className="text-lg font-semibold">
-                                {(s.value ?? 0).toLocaleString('en-US')}
+                                {(s.value ?? 0).toLocaleString(uiLocale())}
                               </div>
                               <div className="text-xs text-muted-foreground">{s.label}</div>
                             </div>
@@ -1584,10 +1542,10 @@ export default function ManagementPage() {
             <div className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-muted-foreground" />
               <div>
-                <h2 className="text-base font-semibold">Stripe Overview</h2>
+                <h2 className="text-base font-semibold">{tStripe('title')}</h2>
                 <p className="text-sm text-muted-foreground">
-                  Billed revenue, subscriptions, charges, and invoices for basefyio organizations only. MRR here is what Stripe bills; the Overview shows the plans' list price.
-                  {stripeData?.summary?.otherProductSubscriptions > 0 && ` ${stripeData.summary.otherProductSubscriptions} subscriptions in this Stripe account belong to no basefyio organization and are left out.`}
+                  {tStripe('intro')}
+                  {stripeData?.summary?.otherProductSubscriptions > 0 && ` ${tStripe('otherProducts', { count: stripeData.summary.otherProductSubscriptions })}`}
                 </p>
               </div>
             </div>
@@ -1597,45 +1555,45 @@ export default function ManagementPage() {
             null
           ) : stripeData?.error || (stripeData && !stripeData.configured) ? (
             <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
-              <p className="font-medium">Stripe not available</p>
-              <p className="mt-2 text-muted-foreground">{stripeData?.error || stripeData?.message || 'Stripe is not configured.'}</p>
+              <p className="font-medium">{tStripe('unavailable')}</p>
+              <p className="mt-2 text-muted-foreground">{stripeData?.error || stripeData?.message || tStripe('notConfigured')}</p>
             </div>
           ) : stripeData?.configured ? (() => {
             const s = stripeData.summary;
-            const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+            const fmt = (cents: number) => `$${formatFixed(cents / 100, 2)}`;
             return (
             <div className="space-y-6">
               {/* Summary cards */}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {([
-                  { label: 'Net Revenue', value: fmt(s.totalRevenue), tone: 'good' },
-                  { label: 'Gross', value: fmt(s.totalGross), tone: 'default' },
-                  { label: 'Stripe Fees', value: fmt(s.totalFees), tone: 'bad' },
-                  { label: 'MRR', value: fmt(s.mrr), tone: 'default' },
-                  { label: 'Active Subs', value: String(s.activeSubscriptions), tone: 'default' },
-                  { label: 'Past Due', value: String(s.pastDueSubscriptions), tone: s.pastDueSubscriptions > 0 ? 'warn' : 'default' },
-                  { label: 'Canceled', value: String(s.canceledSubscriptions), tone: 'default' },
-                  { label: 'Customers', value: String(s.totalCustomers), tone: 'default' },
+                  { id: 'net', label: tStripe('summary.net'), value: fmt(s.totalRevenue), tone: 'good' },
+                  { id: 'gross', label: tStripe('summary.gross'), value: fmt(s.totalGross), tone: 'default' },
+                  { id: 'fees', label: tStripe('summary.fees'), value: fmt(s.totalFees), tone: 'bad' },
+                  { id: 'mrr', label: tStripe('summary.mrr'), value: fmt(s.mrr), tone: 'default' },
+                  { id: 'active', label: tStripe('summary.active'), value: String(s.activeSubscriptions), tone: 'default' },
+                  { id: 'pastDue', label: tStripe('summary.pastDue'), value: String(s.pastDueSubscriptions), tone: s.pastDueSubscriptions > 0 ? 'warn' : 'default' },
+                  { id: 'canceled', label: tStripe('summary.canceled'), value: String(s.canceledSubscriptions), tone: 'default' },
+                  { id: 'customers', label: tStripe('summary.customers'), value: String(s.totalCustomers), tone: 'default' },
                 ] as const).map((c) => (
-                  <StatCard key={c.label} compact label={c.label} value={c.value} tone={c.tone} />
+                  <StatCard key={c.id} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
               </div>
 
               {/* Monthly Revenue chart */}
               {stripeData.revenueByMonth?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Monthly Revenue</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tStripe('chart.title')}</h3>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={stripeData.revenueByMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                         <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={50} tickFormatter={(v: number) => `$${(v / 100).toFixed(0)}`} />
+                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={50} tickFormatter={(v: number) => `$${formatFixed(v / 100, 0)}`} />
                         <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => fmt(Number(v))} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Bar dataKey="gross" name="Gross" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="net" name="Net" fill="hsl(142 76% 36%)" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="fees" name="Fees" fill="hsl(0 72% 51%)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="gross" name={tStripe('chart.gross')} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="net" name={tStripe('chart.net')} fill="hsl(142 76% 36%)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="fees" name={tStripe('chart.fees')} fill="hsl(0 72% 51%)" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -1645,17 +1603,17 @@ export default function ManagementPage() {
               {/* Active Subscriptions */}
               {stripeData.activeSubscriptions?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Active Subscriptions ({stripeData.activeSubscriptions.length})</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tStripe('subscriptions.title', { count: stripeData.activeSubscriptions.length })}</h3>
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Organization</th>
-                          <th className="px-3 py-2">Customer</th>
-                          <th className="px-3 py-2">Plan</th>
-                          <th className="px-3 py-2 text-right">Amount</th>
-                          <th className="px-3 py-2">Status</th>
-                          <th className="px-3 py-2">Period End</th>
+                          <th className="px-3 py-2">{tStripe('column.organization')}</th>
+                          <th className="px-3 py-2">{tStripe('column.customer')}</th>
+                          <th className="px-3 py-2">{tStripe('column.plan')}</th>
+                          <th className="px-3 py-2 text-right">{tStripe('column.amount')}</th>
+                          <th className="px-3 py-2">{tStripe('column.status')}</th>
+                          <th className="px-3 py-2">{tStripe('column.periodEnd')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1669,7 +1627,7 @@ export default function ManagementPage() {
                               )}
                             </td>
                             <td className="px-3 py-2">{sub.planName || '—'}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{fmt(sub.amount)}/mo</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{tStripe('subscriptions.perMonth', { amount: fmt(sub.amount) })}</td>
                             <td className="px-3 py-2">
                               <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 sub.status === 'active' ? 'bg-green-950/40 text-green-300' :
@@ -1678,7 +1636,7 @@ export default function ManagementPage() {
                               }`}>
                                 {sub.status}
                               </span>
-                              {sub.cancelAtPeriodEnd && <span className="ml-1 text-xs text-amber-400">canceling</span>}
+                              {sub.cancelAtPeriodEnd && <span className="ml-1 text-xs text-amber-400">{tStripe('subscriptions.canceling')}</span>}
                             </td>
                             <td className="px-3 py-2 text-xs text-muted-foreground">{sub.currentPeriodEnd ? formatDate(sub.currentPeriodEnd) : '—'}</td>
                           </tr>
@@ -1692,16 +1650,16 @@ export default function ManagementPage() {
               {/* Recent Charges */}
               {stripeData.recentCharges?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Recent Charges</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tStripe('charges.title')}</h3>
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Date</th>
-                          <th className="px-3 py-2">Customer</th>
-                          <th className="px-3 py-2 text-right">Amount</th>
-                          <th className="px-3 py-2">Status</th>
-                          <th className="px-3 py-2">Description</th>
+                          <th className="px-3 py-2">{tStripe('column.date')}</th>
+                          <th className="px-3 py-2">{tStripe('column.customer')}</th>
+                          <th className="px-3 py-2 text-right">{tStripe('column.amount')}</th>
+                          <th className="px-3 py-2">{tStripe('column.status')}</th>
+                          <th className="px-3 py-2">{tStripe('column.description')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1711,7 +1669,7 @@ export default function ManagementPage() {
                             <td className="px-3 py-2 truncate max-w-[180px]">{c.customerName || c.customerEmail || '—'}</td>
                             <td className="px-3 py-2 text-right tabular-nums">
                               {fmt(c.amount)}
-                              {c.refunded && <span className="ml-1 text-xs text-red-400">refunded {fmt(c.amountRefunded)}</span>}
+                              {c.refunded && <span className="ml-1 text-xs text-red-400">{tStripe('charges.refunded', { amount: fmt(c.amountRefunded) })}</span>}
                             </td>
                             <td className="px-3 py-2">
                               <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -1737,17 +1695,17 @@ export default function ManagementPage() {
               {/* Recent Invoices */}
               {stripeData.recentInvoices?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-medium">Recent Invoices</h3>
+                  <h3 className="mb-2 text-sm font-medium">{tStripe('invoices.title')}</h3>
                   <div className="overflow-x-auto rounded-md border">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Invoice</th>
-                          <th className="px-3 py-2">Customer</th>
-                          <th className="px-3 py-2 text-right">Amount</th>
-                          <th className="px-3 py-2">Status</th>
-                          <th className="px-3 py-2">Date</th>
-                          <th className="px-3 py-2">Actions</th>
+                          <th className="px-3 py-2">{tStripe('column.invoice')}</th>
+                          <th className="px-3 py-2">{tStripe('column.customer')}</th>
+                          <th className="px-3 py-2 text-right">{tStripe('column.amount')}</th>
+                          <th className="px-3 py-2">{tStripe('column.status')}</th>
+                          <th className="px-3 py-2">{tStripe('column.date')}</th>
+                          <th className="px-3 py-2">{tStripe('column.actions')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1770,7 +1728,7 @@ export default function ManagementPage() {
                             <td className="px-3 py-2">
                               <div className="flex gap-2">
                                 {inv.hostedUrl && (
-                                  <a href={inv.hostedUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">View</a>
+                                  <a href={inv.hostedUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">{tStripe('invoices.view')}</a>
                                 )}
                                 {inv.pdf && (
                                   <a href={inv.pdf} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">PDF</a>
@@ -1795,8 +1753,8 @@ export default function ManagementPage() {
           <div className="flex items-center gap-2">
             <Mail className="h-5 w-5 text-muted-foreground" />
             <div>
-              <h2 className="text-base font-semibold">Email Reports</h2>
-              <p className="text-sm text-muted-foreground">Configure automated email summaries sent to support@talyasmart.com</p>
+              <h2 className="text-base font-semibold">{tReports('title')}</h2>
+              <p className="text-sm text-muted-foreground">{tReports('intro', { email: 'support@basefyio.com' })}</p>
             </div>
           </div>
 
@@ -1804,104 +1762,88 @@ export default function ManagementPage() {
             const schedule = emailReportsConfig.schedule || {};
             const content = emailReportsConfig.content || {};
 
-            const updateSchedule = async (key: string, val: boolean) => {
-              const next = { ...emailReportsConfig, schedule: { ...schedule, [key]: val } };
-              setEmailReportsConfig(next);
+            const updateSchedule = async (key: (typeof REPORT_SCHEDULES)[number], val: boolean) => {
+              const before = schedule[key];
+              setEmailReportsConfig((c: any) => ({ ...c, schedule: { ...c?.schedule, [key]: val } }));
               try {
                 await api.billing.updateManagementEmailReports({ schedule: { [key]: val } });
-                toast.success(`${key.charAt(0).toUpperCase() + key.slice(1)} report ${val ? 'enabled' : 'disabled'}`);
+                toast.success(tReports(val ? `schedule.${key}.enabled` : `schedule.${key}.disabled`));
               } catch {
-                setEmailReportsConfig(emailReportsConfig);
-                toast.error('Failed to update');
+                // Only this box goes back: another one may have been saved meanwhile.
+                setEmailReportsConfig((c: any) => ({ ...c, schedule: { ...c?.schedule, [key]: before } }));
+                toast.error(tReports('updateFailed'));
               }
             };
 
             const updateContent = async (key: string, val: boolean) => {
-              const next = { ...emailReportsConfig, content: { ...content, [key]: val } };
-              setEmailReportsConfig(next);
+              const before = content[key];
+              setEmailReportsConfig((c: any) => ({ ...c, content: { ...c?.content, [key]: val } }));
               try {
                 await api.billing.updateManagementEmailReports({ content: { [key]: val } });
-                toast.success('Report content saved');
+                toast.success(tReports('content.saved'));
               } catch {
-                setEmailReportsConfig(emailReportsConfig);
-                toast.error('Failed to update');
+                // Only this box goes back: another one may have been saved meanwhile.
+                setEmailReportsConfig((c: any) => ({ ...c, content: { ...c?.content, [key]: before } }));
+                toast.error(tReports('updateFailed'));
               }
             };
 
             // The server sends at 08:00 UTC; print that and the same moment in the browser's zone.
-            const sendAt = utcTimeWithLocal(8);
-            const scheduleItems = [
-              { key: 'daily', label: 'Daily', desc: `Every day at ${sendAt}` },
-              { key: 'weekly', label: 'Weekly', desc: `Every Friday at ${sendAt}` },
-              { key: 'monthly', label: 'Monthly', desc: `Last day of every month at ${sendAt}` },
-              { key: 'yearly', label: 'Yearly', desc: `December 31st at ${sendAt}` },
-            ];
-
-            const contentItems = [
-              { key: 'newUsers', label: 'New Users', desc: 'User signups in the period' },
-              { key: 'newProjects', label: 'New Projects', desc: 'Projects created in the period' },
-              { key: 'deletedProjects', label: 'Deleted Projects', desc: 'Projects deleted in the period' },
-              { key: 'newTeams', label: 'New Organizations', desc: 'Organizations created in the period' },
-              { key: 'deletedTeams', label: 'Deleted Organizations', desc: 'Organizations deleted in the period' },
-              { key: 'searchConsole', label: 'Search Console', desc: 'Google Search Console summary' },
-              { key: 'analytics', label: 'Analytics', desc: 'Google Analytics (GA4) summary' },
-              { key: 'stripe', label: 'Stripe', desc: 'Revenue, subscriptions, charges overview' },
-            ];
-
+            const sendAt = utcTimeWithLocal(8, undefined, uiLocale());
             const anyScheduleOn = Object.values(schedule).some(Boolean);
 
             return (
               <div className="grid gap-6 lg:grid-cols-2">
                 {/* Schedule */}
                 <div>
-                  <h3 className="mb-1 text-sm font-semibold">Schedule</h3>
-                  <p className="mb-3 text-xs text-muted-foreground">Changes save as soon as you tick a box. Reports go to the address set in BILLING_SUMMARY_RECIPIENT on the server.</p>
+                  <h3 className="mb-1 text-sm font-semibold">{tReports('schedule.title')}</h3>
+                  <p className="mb-3 text-xs text-muted-foreground">{tReports('schedule.hint', { variable: 'BILLING_SUMMARY_RECIPIENT' })}</p>
                   <div className="space-y-2">
-                    {scheduleItems.map((item) => (
+                    {REPORT_SCHEDULES.map((item) => (
                       <label
-                        key={item.key}
+                        key={item}
                         className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-                          schedule[item.key] ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'
+                          schedule[item] ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'
                         }`}
                       >
                         <input
                           type="checkbox"
-                          checked={!!schedule[item.key]}
-                          onChange={(e) => void updateSchedule(item.key, e.target.checked)}
+                          checked={!!schedule[item]}
+                          onChange={(e) => void updateSchedule(item, e.target.checked)}
                           className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium">{item.label}</div>
-                          <div className="text-xs text-muted-foreground">{item.desc}</div>
+                          <div className="text-sm font-medium">{tReports(`schedule.${item}.label`)}</div>
+                          <div className="text-xs text-muted-foreground">{tReports(`schedule.${item}.description`, { time: sendAt })}</div>
                         </div>
                       </label>
                     ))}
                   </div>
                   {!anyScheduleOn && (
-                    <p className="mt-3 text-xs text-amber-500">No schedule enabled. Enable at least one to receive reports.</p>
+                    <p className="mt-3 text-xs text-amber-500">{tReports('schedule.none')}</p>
                   )}
                 </div>
 
                 {/* Content */}
                 <div>
-                  <h3 className="mb-3 text-sm font-semibold">Report Content</h3>
+                  <h3 className="mb-3 text-sm font-semibold">{tReports('content.title')}</h3>
                   <div className="space-y-2">
-                    {contentItems.map((item) => (
+                    {REPORT_CONTENTS.map((item) => (
                       <label
-                        key={item.key}
+                        key={item}
                         className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-                          content[item.key] ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'
+                          content[item] !== false ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'
                         }`}
                       >
                         <input
                           type="checkbox"
-                          checked={content[item.key] !== false}
-                          onChange={(e) => void updateContent(item.key, e.target.checked)}
+                          checked={content[item] !== false}
+                          onChange={(e) => void updateContent(item, e.target.checked)}
                           className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium">{item.label}</div>
-                          <div className="text-xs text-muted-foreground">{item.desc}</div>
+                          <div className="text-sm font-medium">{tReports(`content.${item}.label`)}</div>
+                          <div className="text-xs text-muted-foreground">{tReports(`content.${item}.description`)}</div>
                         </div>
                       </label>
                     ))}
@@ -1914,25 +1856,24 @@ export default function ManagementPage() {
       )}
 
       {activeTab === 'rootAlerts' && (managementPermissions?.canViewRootAlerts || isRoot) && (
-      <RootAlertsPanel title="Root Alerts (All)" />
+      <RootAlertsPanel title={tPage('rootAlertsAll')} />
       )}
 
       {activeTab === 'permissions' && isRoot && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div>
-          <h2 className="text-base font-semibold">Role Permission Matrix</h2>
+          <h2 className="text-base font-semibold">{tPerms('title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Root user can configure what USER and ADMIN can do. ROOT permissions stay fixed.
-            Each change is saved the moment you tick the box.
+            {tPerms('intro')}
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-2">Role</th>
-                {ROLE_PERMISSION_COLUMNS.map(([key, label]) => (
-                  <th key={key} className="px-2 py-2 align-bottom font-medium">{label}</th>
+                <th className="px-2 py-2">{tPerms('role')}</th>
+                {ROLE_PERMISSION_COLUMNS.map((key) => (
+                  <th key={key} className="px-2 py-2 align-bottom font-medium">{tPerms(`column.${key}`)}</th>
                 ))}
               </tr>
             </thead>
@@ -1945,12 +1886,12 @@ export default function ManagementPage() {
                   nextValue: boolean,
                 ) => {
                   if (isRootRow) return;
-                  const label = ROLE_PERMISSION_COLUMNS.find(([k]) => k === key)?.[1] ?? key;
+                  const label = tPerms(`column.${key}`);
                   if (nextValue && SENSITIVE_PERMISSIONS.has(key)) {
                     const ok = await confirmDialog({
-                      title: `Grant "${label}" to ${row.role}?`,
-                      description: `Every ${row.role} account will be able to use "${label}" straight away. This affects customer accounts, plans and billing.`,
-                      confirmText: 'Grant permission',
+                      title: tPerms('grant.title', { permission: label, role: row.role }),
+                      description: tPerms('grant.description', { permission: label, role: row.role }),
+                      confirmText: tPerms('grant.confirm'),
                     });
                     if (!ok) return;
                   }
@@ -1967,11 +1908,11 @@ export default function ManagementPage() {
                     setRolePermissions((prev) =>
                       prev.map((x) => (x.role === row.role ? updated : x)),
                     );
-                    showStatus(true, 'Saved');
-                    toast.success(`${row.role} permissions updated`);
+                    showStatus(true, tPerms('saved'));
+                    toast.success(tPerms('updated', { role: row.role }));
                   } catch (err: any) {
-                    showStatus(false, err.message || 'Failed to update role permissions');
-                    toast.error(err.message || 'Failed to update role permissions');
+                    showStatus(false, errorText(err, tErrors, { fallback: tPerms('failed') }));
+                    toast.error(errorText(err, tErrors, { fallback: tPerms('failed') }));
                   } finally {
                     setSavingRoleMatrixRole(null);
                   }
@@ -1983,7 +1924,7 @@ export default function ManagementPage() {
                       {row.role}
                       <span role="status" aria-live="polite" className="ml-2 text-xs font-normal">
                         {isSaving ? (
-                          <span className="text-muted-foreground">Saving…</span>
+                          <span className="text-muted-foreground">{tPerms('saving')}</span>
                         ) : roleMatrixStatus?.role === row.role ? (
                           <span className={roleMatrixStatus.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
                             {roleMatrixStatus.message}
@@ -1991,11 +1932,11 @@ export default function ManagementPage() {
                         ) : null}
                       </span>
                     </td>
-                    {ROLE_PERMISSION_COLUMNS.map(([permissionKey, label]) => (
+                    {ROLE_PERMISSION_COLUMNS.map((permissionKey) => (
                       <td key={permissionKey} className="px-2 py-2">
                         <input
                           type="checkbox"
-                          aria-label={`${row.role}: ${label}`}
+                          aria-label={tPerms('checkbox', { role: row.role, permission: tPerms(`column.${permissionKey}`) })}
                           checked={row[permissionKey]}
                           disabled={isRootRow || isSaving}
                           onChange={(e) => {
@@ -2016,35 +1957,34 @@ export default function ManagementPage() {
       {activeTab === 'deletionReasons' && (managementPermissions?.canViewAuditLogs || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">Project Deletion Reasons</h2>
+          <h2 className="text-base font-semibold">{tAudit('deletions.title')}</h2>
           <p className="text-xs text-muted-foreground">
-            Last {projectDeletionReasons.length} events. A deleted project stays in the trash for 24 hours and is then
-            removed for good; both events are listed, and permanently deleted projects stay in this list.
+            {tAudit('deletions.intro', { count: projectDeletionReasons.length })}
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1100px] text-left text-sm">
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-2">By</th>
-                <th className="px-2 py-2">Organization</th>
-                <th className="px-2 py-2">Project</th>
-                <th className="px-2 py-2">Event</th>
-                <th className="px-2 py-2">Reason</th>
-                <th className="px-2 py-2">Details</th>
-                <th className="px-2 py-2">Status</th>
-                <th className="whitespace-nowrap px-2 py-2">Time</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.by')}</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.organization')}</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.project')}</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.event')}</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.reason')}</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.details')}</th>
+                <th className="px-2 py-2">{tAudit('deletions.column.status')}</th>
+                <th className="whitespace-nowrap px-2 py-2">{tAudit('deletions.column.time')}</th>
               </tr>
             </thead>
             <tbody>
               {projectDeletionReasons.length === 0 && !loadedTabs.has('deletionReasons') ? (
                 <tr>
-                  <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>Loading…</td>
+                  <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>{tPage('loading')}</td>
                 </tr>
               ) : projectDeletionReasons.length === 0 ? (
                 <tr>
                   <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>
-                    No project deletion reason records yet.
+                    {tAudit('deletions.empty')}
                   </td>
                 </tr>
               ) : (
@@ -2052,7 +1992,7 @@ export default function ManagementPage() {
                   <tr key={row.id} className="border-b last:border-0">
                     <td className="px-2 py-2">
                       <div className="font-medium" title={row.actorUserId || undefined}>
-                        {row.actorName || (row.kind === 'permanent' && !row.actorUserId ? 'System (24 h purge)' : '-')}
+                        {row.actorName || (row.kind === 'permanent' && !row.actorUserId ? tAudit('deletions.system') : '-')}
                       </div>
                     </td>
                     <td className="px-2 py-2">
@@ -2067,19 +2007,19 @@ export default function ManagementPage() {
                       </p>
                       <p className="font-mono text-[11px] text-muted-foreground" title={row.projectId}>
                         {row.projectId.slice(0, 8)}
-                        {row.isPreviewBranch ? ' · preview branch' : ''}
+                        {row.isPreviewBranch ? ` · ${tAudit('deletions.previewBranch')}` : ''}
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-2 py-2">
                       {row.kind === 'permanent'
-                        ? 'Permanently deleted'
+                        ? tAudit('deletions.event.permanent')
                         : row.kind === 'restored'
-                          ? 'Restored'
-                          : 'Moved to trash'}
+                          ? tAudit('deletions.event.restored')
+                          : tAudit('deletions.event.trashed')}
                     </td>
                     <td className="px-2 py-2">
                       {row.reasonCode ? row.reasonLabel || row.reasonCode : (
-                        <span className="text-muted-foreground">No reason given</span>
+                        <span className="text-muted-foreground">{tAudit('deletions.noReason')}</span>
                       )}
                     </td>
                     <td
@@ -2090,10 +2030,10 @@ export default function ManagementPage() {
                     </td>
                     <td className="whitespace-nowrap px-2 py-2 text-xs text-muted-foreground">
                       {row.projectStatus === 'DELETED'
-                        ? 'In trash (24 h)'
+                        ? tAudit('deletions.status.trashed')
                         : row.projectStatus
-                          ? 'Restored'
-                          : 'Permanently deleted'}
+                          ? tAudit('deletions.status.restored')
+                          : tAudit('deletions.status.permanent')}
                     </td>
                     <td className="whitespace-nowrap px-2 py-2 text-muted-foreground">
                       {formatDateTime(row.createdAt)}
@@ -2110,11 +2050,11 @@ export default function ManagementPage() {
       {activeTab === 'users' && (managementPermissions?.canManageUsers || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-base font-semibold">Users</h2>
+          <h2 className="text-base font-semibold">{tUsers('title')}</h2>
           {isRoot && (
             <Button variant="outline" size="sm" onClick={exportAuthUsers} disabled={exportingUsers}>
               <Download className="mr-2 h-3.5 w-3.5" />
-              {exportingUsers ? 'Exporting...' : 'Export project auth users (CSV)'}
+              {tUsers(exportingUsers ? 'export.busy' : 'export.button')}
             </Button>
           )}
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -2123,9 +2063,9 @@ export default function ManagementPage() {
               <Input
                 value={usersSearchInput}
                 onChange={(e) => setUsersSearchInput(e.target.value)}
-                placeholder="Search by email or name…"
+                placeholder={tUsers('search')}
                 className="h-9 pl-8"
-                aria-label="Search users"
+                aria-label={tUsers('searchLabel')}
               />
             </div>
             <div className="flex items-center justify-end gap-2">
@@ -2135,11 +2075,10 @@ export default function ManagementPage() {
                 disabled={usersPage <= 1 || tabLoading}
                 onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
               >
-                Prev
+                {tPage('previous')}
               </Button>
               <span className="text-xs text-muted-foreground whitespace-nowrap">
-                Page {usersPage.toLocaleString('en-US')} / {usersTotalPages.toLocaleString('en-US')}
-                {usersTotal > 0 ? ` · ${usersTotal.toLocaleString('en-US')} total` : ''}
+                {tUsers(usersTotal > 0 ? 'pagerTotal' : 'pager', { page: usersPage, pages: usersTotalPages, total: usersTotal })}
               </span>
               <Button
                 variant="outline"
@@ -2147,30 +2086,30 @@ export default function ManagementPage() {
                 disabled={usersPage >= usersTotalPages || tabLoading}
                 onClick={() => setUsersPage((p) => Math.min(usersTotalPages, p + 1))}
               >
-                Next
+                {tPage('next')}
               </Button>
             </div>
           </div>
         </div>
-        {signInStateNotice(usersSignInUnavailable) && !tabLoading && (
+        {usersSignInUnavailable > 0 && !tabLoading && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {signInStateNotice(usersSignInUnavailable)}
+            {tUsers('signInUnavailable', { count: usersSignInUnavailable })}
           </p>
         )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left text-sm" aria-busy={tabLoading}>
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-2">Name</th>
-                <th className="px-2 py-2">Email</th>
-                <th className="px-2 py-2">Sign In</th>
-                <th className="px-2 py-2">Organizations</th>
-                <th className="px-2 py-2">Package</th>
-                <th className="px-2 py-2">Created</th>
-                <th className="px-2 py-2">Role</th>
-                <th className="px-2 py-2">Status</th>
-                <th className="px-2 py-2">Password</th>
+                <th className="px-2 py-2">{tUsers('column.name')}</th>
+                <th className="px-2 py-2">{tUsers('column.email')}</th>
+                <th className="px-2 py-2">{tUsers('column.signIn')}</th>
+                <th className="px-2 py-2">{tUsers('column.organizations')}</th>
+                <th className="px-2 py-2">{tUsers('column.package')}</th>
+                <th className="px-2 py-2">{tUsers('column.created')}</th>
+                <th className="px-2 py-2">{tUsers('column.role')}</th>
+                <th className="px-2 py-2">{tUsers('column.status')}</th>
+                <th className="px-2 py-2">{tUsers('column.password')}</th>
               </tr>
             </thead>
             <tbody className={tabLoading && users.length > 0 ? 'opacity-60' : undefined}>
@@ -2178,10 +2117,10 @@ export default function ManagementPage() {
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
                     {usersLoadFailed
-                      ? 'Users could not be loaded. Reload the page to try again.'
+                      ? tUsers('loadFailed')
                       : usersSearchQ
-                        ? `No users match “${usersSearchQ}”.`
-                        : 'No users.'}
+                        ? tUsers('noMatch', { search: usersSearchQ })
+                        : tUsers('empty')}
                   </td>
                 </tr>
               )}
@@ -2207,8 +2146,8 @@ export default function ManagementPage() {
                   <td className="px-2 py-2 text-muted-foreground">{u.email}</td>
                   <td className="px-2 py-2">
                     {u.signInStateUnavailable ? (
-                      <span className="text-xs text-muted-foreground" title="Keycloak did not answer in time for this user.">
-                        Unknown
+                      <span className="text-xs text-muted-foreground" title={tUsers('signIn.unknownHint')}>
+                        {tUsers('signIn.unknown')}
                       </span>
                     ) : (
                     <div className="flex items-center gap-2">
@@ -2220,7 +2159,7 @@ export default function ManagementPage() {
                         <KeyRound className="h-4 w-4 text-emerald-700" aria-hidden="true" />
                       )}
                       <span className="text-xs text-muted-foreground">
-                        {u.signOnMethod === 'google' ? 'Google' : u.signOnMethod === 'github' ? 'GitHub' : 'Password'}
+                        {u.signOnMethod === 'google' ? 'Google' : u.signOnMethod === 'github' ? 'GitHub' : tUsers('signIn.password')}
                       </span>
                     </div>
                     )}
@@ -2229,9 +2168,9 @@ export default function ManagementPage() {
                   <td className="px-2 py-2">
                     {(() => {
                       const p = userPackages.find((x) => x.userId === u.id);
-                      if (!p) return 'N/A';
+                      if (!p) return tPage('notAvailable');
                       return (
-                        <FormSelect aria-label={`Package for ${u.email}`}
+                        <FormSelect aria-label={tUsers('package.label', { email: u.email })}
                           value={p.planName || ''}
                           disabled={savingPackageUserId === u.id || !p.teamId}
                           onChange={async (e) => {
@@ -2239,9 +2178,9 @@ export default function ManagementPage() {
                             if (!nextPlanName) return;
                             const nextDisplay = plans.find((x) => x.name === nextPlanName)?.displayName || nextPlanName;
                             if (!(await confirmDialog({
-                              title: 'Change package',
-                              description: `Move ${u.email} to the ${nextDisplay} package? Limits and billing change immediately.`,
-                              confirmText: 'Change package',
+                              title: tUsers('package.confirmTitle'),
+                              description: tUsers('package.confirmDescription', { email: u.email, plan: nextDisplay }),
+                              confirmText: tUsers('package.confirm'),
                             }))) return;
                             setSavingPackageUserId(u.id);
                             try {
@@ -2258,9 +2197,9 @@ export default function ManagementPage() {
                                     : x,
                                 ),
                               );
-                              toast.success(`${u.email} package updated`);
+                              toast.success(tUsers('package.updated', { email: u.email }));
                             } catch (err: any) {
-                              toast.error(err.message || 'Failed to update package');
+                              toast.error(errorText(err, tErrors, { fallback: tUsers('package.failed') }));
                             } finally {
                               setSavingPackageUserId(null);
                             }
@@ -2268,7 +2207,7 @@ export default function ManagementPage() {
                           className="text-xs font-medium"
 >
                           <option value="" disabled>
-                            Select package
+                            {tUsers('package.select')}
                           </option>
                           {plans.map((plan) => (
                             <option key={plan.id} value={plan.name}>
@@ -2283,15 +2222,15 @@ export default function ManagementPage() {
                     {formatDate(u.createdAt)}
                   </td>
                   <td className="px-2 py-2">
-                    <FormSelect aria-label={`Role for ${u.email}`}
+                    <FormSelect aria-label={tUsers('role.label', { email: u.email })}
                       value={u.role}
                       disabled={savingRoleUserId === u.id}
                       onChange={async (e) => {
                         const nextRole = e.target.value as (typeof ROLE_OPTIONS)[number];
                         if (!(await confirmDialog({
-                          title: 'Change role',
-                          description: `Change ${u.email} from ${u.role} to ${nextRole}?`,
-                          confirmText: 'Change role',
+                          title: tUsers('role.confirmTitle'),
+                          description: tUsers('role.confirmDescription', { email: u.email, from: u.role, to: nextRole }),
+                          confirmText: tUsers('role.confirm'),
                           destructive: nextRole === 'ROOT',
                         }))) return;
                         setSavingRoleUserId(u.id);
@@ -2300,9 +2239,9 @@ export default function ManagementPage() {
                           setUsers((prev) =>
                             prev.map((x) => (x.id === u.id ? { ...x, role: updated.role } : x)),
                           );
-                          toast.success(`Role updated to ${updated.role}`);
+                          toast.success(tUsers('role.updated', { role: updated.role }));
                         } catch (err: any) {
-                          toast.error(err.message || 'Failed to update role');
+                          toast.error(errorText(err, tErrors, { fallback: tUsers('role.failed') }));
                         } finally {
                           setSavingRoleUserId(null);
                         }
@@ -2327,7 +2266,7 @@ export default function ManagementPage() {
                               : 'bg-emerald-100 text-emerald-700'
                         }`}
                       >
-                        {u.signInStateUnavailable ? 'Unknown' : u.isActive === false ? 'Inactive' : 'Active'}
+                        {u.signInStateUnavailable ? tUsers('status.unknown') : u.isActive === false ? tUsers('status.inactive') : tUsers('status.active')}
                       </span>
                       {!u.signInStateUnavailable && (
                       <Button
@@ -2337,11 +2276,11 @@ export default function ManagementPage() {
                         onClick={async () => {
                           const next = !(u.isActive !== false);
                           if (!(await confirmDialog({
-                            title: next ? 'Activate user' : 'Deactivate user',
+                            title: tUsers(next ? 'status.activateTitle' : 'status.deactivateTitle'),
                             description: next
-                              ? `Let ${u.email} sign in again?`
-                              : `Deactivate ${u.email}? They can no longer sign in.`,
-                            confirmText: next ? 'Activate' : 'Deactivate',
+                              ? tUsers('status.activateDescription', { email: u.email })
+                              : tUsers('status.deactivateDescription', { email: u.email }),
+                            confirmText: next ? tUsers('status.activate') : tUsers('status.deactivate'),
                             destructive: !next,
                           }))) return;
                           setSavingActiveUserId(u.id);
@@ -2354,26 +2293,26 @@ export default function ManagementPage() {
                             );
                             toast.success(
                               updated.isActive
-                                ? `${u.email} activated`
-                                : `${u.email} deactivated`,
+                                ? tUsers('status.activated', { email: u.email })
+                                : tUsers('status.deactivated', { email: u.email }),
                             );
                           } catch (err: any) {
-                            toast.error(err.message || 'Failed to update user status');
+                            toast.error(errorText(err, tErrors, { fallback: tUsers('status.failed') }));
                           } finally {
                             setSavingActiveUserId(null);
                           }
                         }}
                       >
-                        {u.isActive === false ? 'Activate' : 'Deactivate'}
+                        {u.isActive === false ? tUsers('status.activate') : tUsers('status.deactivate')}
                       </Button>
                       )}
                       {u.lockedUntil && new Date(u.lockedUntil) > new Date() && (
                         <>
                           <span
                             className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-                            title={`Locked after too many failed logins until ${formatDateTime(u.lockedUntil)}`}
+                            title={tUsers('lock.hint', { time: formatDateTime(u.lockedUntil) })}
                           >
-                            Locked
+                            {tUsers('lock.locked')}
                           </span>
                           <Button
                             size="sm"
@@ -2388,15 +2327,15 @@ export default function ManagementPage() {
                                     x.id === u.id ? { ...x, lockedUntil: null } : x,
                                   ),
                                 );
-                                toast.success(`${u.email} unlocked`);
+                                toast.success(tUsers('lock.unlocked', { email: u.email }));
                               } catch (err: any) {
-                                toast.error(err.message || 'Failed to unlock user');
+                                toast.error(errorText(err, tErrors, { fallback: tUsers('lock.failed') }));
                               } finally {
                                 setUnlockingUserId(null);
                               }
                             }}
                           >
-                            {unlockingUserId === u.id ? 'Unlocking…' : 'Unlock'}
+                            {unlockingUserId === u.id ? tUsers('lock.unlocking') : tUsers('lock.unlock')}
                           </Button>
                         </>
                       )}
@@ -2406,9 +2345,9 @@ export default function ManagementPage() {
                     {u.signOnMethod !== 'local' ? (
                       <span
                         className="inline-block cursor-not-allowed whitespace-nowrap rounded-md border border-muted px-3 py-1.5 text-xs text-muted-foreground"
-                        title={`Password reset is disabled because this user signed up with ${u.signOnMethod}.`}
+                        title={u.signOnMethod ? tUsers('password.external', { provider: u.signOnMethod }) : tUsers('password.unknownSignIn')}
                       >
-                        Reset Password
+                        {tUsers('password.reset')}
                       </span>
                     ) : (
                     <Button
@@ -2420,7 +2359,7 @@ export default function ManagementPage() {
                         setNewPassword('');
                       }}
                     >
-                      Reset Password
+                      {tUsers('password.reset')}
                     </Button>
                     )}
                   </td>
@@ -2436,50 +2375,50 @@ export default function ManagementPage() {
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold">Pricing Plans</h2>
+            <h2 className="text-base font-semibold">{tPlans('title')}</h2>
             <p className="text-sm text-muted-foreground">
-              Edit the rows, then press Save Changes. A limit left empty means unlimited.
+              {tPlans('intro')}
             </p>
           </div>
           <Button onClick={handleSavePlanChanges} disabled={savingAllPlans || !!savingPlanName || !plansDirty}>
-            {savingAllPlans ? 'Saving...' : plansDirty ? 'Save Changes' : 'No changes'}
+            {savingAllPlans ? tPage('saving') : plansDirty ? tPlans('save') : tPlans('noChanges')}
           </Button>
         </div>
         <div className="grid gap-2 rounded-lg border p-3 md:grid-cols-4">
           <Input
-            placeholder="plan-name (e.g. enterprise)"
+            placeholder={tPlans('new.name')}
             value={newPlan.name}
             onChange={(e) => setNewPlan((p) => ({ ...p, name: e.target.value }))}
           />
           <Input
-            placeholder="Display name"
+            placeholder={tPlans('new.displayName')}
             value={newPlan.displayName}
             onChange={(e) => setNewPlan((p) => ({ ...p, displayName: e.target.value }))}
           />
           <Input
             type="number"
-            placeholder="Monthly USD"
+            placeholder={tPlans('new.price')}
             value={newPlan.priceMonthlyDollars}
             onChange={(e) => setNewPlan((p) => ({ ...p, priceMonthlyDollars: e.target.value }))}
           />
           <Button onClick={handleCreatePlan} disabled={creatingPlan}>
-            {creatingPlan ? 'Creating...' : 'Add New Plan'}
+            {creatingPlan ? tPlans('new.creating') : tPlans('new.add')}
           </Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1320px] text-left text-sm">
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-2">Plan Name</th>
-                <th className="px-2 py-2">Price Monthly (USD)</th>
-                <th className="px-2 py-2">Projects</th>
-                <th className="px-2 py-2">Storage (MB/GB)</th>
-                <th className="px-2 py-2">DB Size (MB/GB)</th>
-                <th className="px-2 py-2">Organization Members</th>
-                <th className="px-2 py-2">API Req / Mo</th>
-                <th className="px-2 py-2">Bandwidth (MB/GB)</th>
-                <th className="px-2 py-2">Public</th>
-                <th className="px-2 py-2">Delete</th>
+                <th className="px-2 py-2">{tPlans('column.name')}</th>
+                <th className="px-2 py-2">{tPlans('column.price')}</th>
+                <th className="px-2 py-2">{tPlans('column.projects')}</th>
+                <th className="px-2 py-2">{tPlans('column.storage')}</th>
+                <th className="px-2 py-2">{tPlans('column.database')}</th>
+                <th className="px-2 py-2">{tPlans('column.members')}</th>
+                <th className="px-2 py-2">{tPlans('column.apiRequests')}</th>
+                <th className="px-2 py-2">{tPlans('column.bandwidth')}</th>
+                <th className="px-2 py-2">{tPlans('column.public')}</th>
+                <th className="px-2 py-2">{tPlans('column.delete')}</th>
               </tr>
             </thead>
             <tbody>
@@ -2495,7 +2434,7 @@ export default function ManagementPage() {
                   <td className="px-2 py-2">
                     <Input
                       value={d.displayName}
-                      aria-label={`${p.displayName}: Display name`}
+                      aria-label={tPlans('field.displayName', { plan: p.displayName })}
                       className="h-8 w-40"
                       onChange={(e) =>
                         setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, displayName: e.target.value } }))
@@ -2507,7 +2446,7 @@ export default function ManagementPage() {
                     <Input
                       type="number"
                       value={d.priceMonthlyDollars}
-                      aria-label={`${p.displayName}: Monthly price (USD)`}
+                      aria-label={tPlans('field.price', { plan: p.displayName })}
                       className="h-8 w-24"
                       onChange={(e) =>
                         setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, priceMonthlyDollars: e.target.value } }))
@@ -2519,8 +2458,8 @@ export default function ManagementPage() {
                     <Input
                       type="number"
                       value={d.maxProjects}
-                      aria-label={`${p.displayName}: Projects`}
-                      placeholder="Unlimited"
+                      aria-label={tPlans('field.projects', { plan: p.displayName })}
+                      placeholder={tPlans('unlimited')}
                       className="h-8 w-28"
                       onChange={(e) =>
                         setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxProjects: e.target.value } }))
@@ -2533,8 +2472,8 @@ export default function ManagementPage() {
                       <Input
                         type="number"
                         value={d.maxStorageValue}
-                      aria-label={`${p.displayName}: Storage`}
-                        placeholder="Unlimited"
+                      aria-label={tPlans('field.storage', { plan: p.displayName })}
+                        placeholder={tPlans('unlimited')}
                         className="h-8 w-28"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxStorageValue: e.target.value } }))
@@ -2542,7 +2481,7 @@ export default function ManagementPage() {
                       />
                       <FormSelect
                         value={d.maxStorageUnit}
-                      aria-label={`${p.displayName}: Storage unit`}
+                      aria-label={tPlans('field.storageUnit', { plan: p.displayName })}
                         className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxStorageUnit: e.target.value as ByteUnit } }))
@@ -2557,8 +2496,8 @@ export default function ManagementPage() {
                       <Input
                         type="number"
                         value={d.maxDbValue}
-                      aria-label={`${p.displayName}: DB size`}
-                        placeholder="Unlimited"
+                      aria-label={tPlans('field.database', { plan: p.displayName })}
+                        placeholder={tPlans('unlimited')}
                         className="h-8 w-28"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxDbValue: e.target.value } }))
@@ -2566,7 +2505,7 @@ export default function ManagementPage() {
                       />
                       <FormSelect
                         value={d.maxDbUnit}
-                      aria-label={`${p.displayName}: DB size unit`}
+                      aria-label={tPlans('field.databaseUnit', { plan: p.displayName })}
                         className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxDbUnit: e.target.value as ByteUnit } }))
@@ -2580,8 +2519,8 @@ export default function ManagementPage() {
                     <Input
                       type="number"
                       value={d.maxTeamMembers}
-                      aria-label={`${p.displayName}: Organization members`}
-                      placeholder="Unlimited"
+                      aria-label={tPlans('field.members', { plan: p.displayName })}
+                      placeholder={tPlans('unlimited')}
                       className="h-8 w-28"
                       onChange={(e) =>
                         setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxTeamMembers: e.target.value } }))
@@ -2593,8 +2532,8 @@ export default function ManagementPage() {
                     <Input
                       type="number"
                       value={d.maxApiRequests}
-                      aria-label={`${p.displayName}: API requests per month`}
-                      placeholder="Unlimited"
+                      aria-label={tPlans('field.apiRequests', { plan: p.displayName })}
+                      placeholder={tPlans('unlimited')}
                       className="h-8 w-28"
                       onChange={(e) =>
                         setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxApiRequests: e.target.value } }))
@@ -2607,8 +2546,8 @@ export default function ManagementPage() {
                       <Input
                         type="number"
                         value={d.maxBandwidthValue}
-                      aria-label={`${p.displayName}: Bandwidth`}
-                        placeholder="Unlimited"
+                      aria-label={tPlans('field.bandwidth', { plan: p.displayName })}
+                        placeholder={tPlans('unlimited')}
                         className="h-8 w-28"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxBandwidthValue: e.target.value } }))
@@ -2616,7 +2555,7 @@ export default function ManagementPage() {
                       />
                       <FormSelect
                         value={d.maxBandwidthUnit}
-                      aria-label={`${p.displayName}: Bandwidth unit`}
+                      aria-label={tPlans('field.bandwidthUnit', { plan: p.displayName })}
                         className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxBandwidthUnit: e.target.value as ByteUnit } }))
@@ -2631,13 +2570,13 @@ export default function ManagementPage() {
                       <input
                         type="checkbox"
                         checked={d.isPublic}
-                        aria-label={`${p.displayName}: Public`}
+                        aria-label={tPlans('field.public', { plan: p.displayName })}
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, isPublic: e.target.checked } }))
                         }
                         disabled={savingPlanName === p.name}
                       />
-                      {d.isPublic ? 'Yes' : 'No'}
+                      {d.isPublic ? tPlans('public.yes') : tPlans('public.no')}
                     </label>
                   </td>
                   <td className="px-2 py-2">
@@ -2648,28 +2587,28 @@ export default function ManagementPage() {
                       disabled={p.name === 'free' || (p.subscriptionCount ?? 0) > 0}
                       title={
                         (p.subscriptionCount ?? 0) > 0
-                          ? `${p.subscriptionCount} organization(s) are on this plan; move them to another plan first.`
+                          ? tPlans('delete.inUse', { count: p.subscriptionCount ?? 0 })
                           : undefined
                       }
                       onClick={async () => {
                         if (p.name === 'free') return;
                         const ok = await confirmDialog({
-                          title: 'Delete plan',
-                          description: `Delete "${p.displayName}" plan? This cannot be undone.`,
-                          confirmText: 'Delete plan',
+                          title: tPlans('delete.title'),
+                          description: tPlans('delete.description', { plan: p.displayName }),
+                          confirmText: tPlans('delete.confirm'),
                           destructive: true,
                         });
                         if (!ok) return;
                         try {
                           const res = await api.billing.deleteManagementPlan(p.name);
-                          toast.success(`${res.deletedPlan} deleted.`);
+                          toast.success(tPlans('delete.done', { plan: res.deletedPlan }));
                           await loadTabData('plans', true);
                         } catch (err: any) {
-                          toast.error(err.message || 'Failed to delete plan');
+                          toast.error(errorText(err, tErrors, { fallback: tPlans('delete.failed') }));
                         }
                       }}
                     >
-                      Delete
+                      {tPlans('delete.button')}
                     </Button>
                   </td>
                       </>
@@ -2688,69 +2627,69 @@ export default function ManagementPage() {
       {activeTab === 'organizations' && (managementPermissions?.canManageTeams || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Organizations</h2>
+          <h2 className="text-base font-semibold">{tOrgs('title')}</h2>
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative w-56">
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={teamSearch}
                 onChange={(e) => setTeamSearch(e.target.value)}
-                placeholder="Search name, owner, id…"
+                placeholder={tOrgs('search')}
                 className="h-8 pl-8 text-xs"
-                aria-label="Search organizations"
+                aria-label={tOrgs('searchLabel')}
               />
             </div>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Sort
+              {tOrgs('sort.label')}
               <FormSelect
                 value={teamSort}
                 onChange={(e) => setTeamSort(e.target.value as typeof teamSort)}
                 className="h-8 text-xs"
 >
-                <option value="newest">Newest</option>
-                <option value="name">Name</option>
-                <option value="projects">Most projects</option>
-                <option value="members">Most members</option>
+                <option value="newest">{tOrgs('sort.newest')}</option>
+                <option value="name">{tOrgs('sort.name')}</option>
+                <option value="projects">{tOrgs('sort.projects')}</option>
+                <option value="members">{tOrgs('sort.members')}</option>
               </FormSelect>
             </label>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Kind
+              {tOrgs('kind.label')}
               <FormSelect
                 value={teamKindFilter}
                 onChange={(e) => setTeamKindFilter(e.target.value)}
                 className="h-8 text-xs"
 >
-                <option value="all">All</option>
-                <option value="PERSONAL">Personal</option>
+                <option value="all">{tOrgs('kind.all')}</option>
+                <option value="PERSONAL">{tKind('PERSONAL.label')}</option>
                 {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
-                  <option key={k.value} value={k.value}>{k.label}</option>
+                  <option key={k.value} value={k.value}>{tKind(`${k.value}.label`)}</option>
                 ))}
               </FormSelect>
             </label>
             {isRoot && (
               <label
                 className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
-                title="Switches the organization pages, the creation wizard and the header switcher on for every dashboard user within 30 seconds. The API routes are always on."
+                title={tOrgs('flags.organizations_ui.hint')}
               >
-                <Switch aria-label="Organizations UI"
+                <Switch aria-label={tOrgs('flags.organizations_ui.switch')}
                   checked={!!featureFlags?.organizations_ui}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={(next) => void changeGlobalFlag('organizations_ui', 'Organization pages', next, next ? 'Organization pages switched on' : 'Organization pages switched off')}
+                  onCheckedChange={(next) => void changeGlobalFlag('organizations_ui', next)}
                 />
-                Organization pages in the dashboard
+                {tOrgs('flags.organizations_ui.label')}
               </label>
             )}
             {isRoot && (
               <label
                 className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
-                title="Phase 1 of the simplification: one sidebar, grouped project menu, Connect button, ⌘K. On for everyone within 30 seconds; off brings the current navigation back."
+                title={tOrgs('flags.nav_v2.hint')}
               >
-                <Switch aria-label="New navigation"
+                <Switch aria-label={tOrgs('flags.nav_v2.switch')}
                   checked={!!featureFlags?.nav_v2}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={(next) => void changeGlobalFlag('nav_v2', 'New navigation', next, next ? 'New navigation switched on for everyone' : 'New navigation switched off')}
+                  onCheckedChange={(next) => void changeGlobalFlag('nav_v2', next)}
                 />
-                New navigation (nav_v2) for everyone
+                {tOrgs('flags.nav_v2.label')}
               </label>
             )}
             {isRoot && profile?.id && (
@@ -2758,7 +2697,7 @@ export default function ManagementPage() {
                 type="button"
                 className="rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
                 disabled={flagUsers === null || savingFlag}
-                title="Try the new navigation on this account only, ahead of everyone. Reload the dashboard afterwards."
+                title={tOrgs('mine.nav_v2.hint')}
                 onClick={async () => {
                   if (!flagUsers) return;
                   const mine = flagUsers.nav_v2.includes(profile.id);
@@ -2767,29 +2706,29 @@ export default function ManagementPage() {
                   try {
                     const users = await api.features.setUsers('nav_v2', next);
                     setFlagUsers(users);
-                    toast.success(mine ? 'New navigation off for your account' : 'New navigation on for your account (reload the dashboard)');
+                    toast.success(tOrgs(mine ? 'mine.nav_v2.offDone' : 'mine.nav_v2.onDone'));
                   } catch (err: any) {
-                    toast.error(err?.message || 'Could not change the flag');
+                    toast.error(errorText(err, tErrors, { fallback: tOrgs('flags.failed') }));
                   } finally {
                     setSavingFlag(false);
                   }
                 }}
               >
-                {flagUsers?.nav_v2.includes(profile.id) ? 'New navigation: on for me' : 'New navigation: try it on my account'}
-                {flagUsers && flagUsers.nav_v2.length > 0 && <> ({flagUsers.nav_v2.length} enrolled)</>}
+                {flagUsers?.nav_v2.includes(profile.id) ? tOrgs('mine.nav_v2.on') : tOrgs('mine.nav_v2.try')}
+                {flagUsers && flagUsers.nav_v2.length > 0 && <> {tOrgs('mine.enrolled', { count: flagUsers.nav_v2.length })}</>}
               </button>
             )}
             {isRoot && (
               <label
                 className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
-                title="Automatic page tours, the header Tour button and the Account card. On for everyone within 30 seconds; off hides them again."
+                title={tOrgs('flags.guided_tours.hint')}
               >
-                <Switch aria-label="Guided tours"
+                <Switch aria-label={tOrgs('flags.guided_tours.switch')}
                   checked={!!featureFlags?.guided_tours}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={(next) => void changeGlobalFlag('guided_tours', 'Guided tours', next, next ? 'Guided tours switched on for everyone' : 'Guided tours switched off')}
+                  onCheckedChange={(next) => void changeGlobalFlag('guided_tours', next)}
                 />
-                Guided tours for everyone
+                {tOrgs('flags.guided_tours.label')}
               </label>
             )}
             {isRoot && profile?.id && (
@@ -2797,7 +2736,7 @@ export default function ManagementPage() {
                 type="button"
                 className="rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
                 disabled={flagUsers === null || savingFlag}
-                title="Try guided tours on this account only, ahead of everyone. Reload the dashboard afterwards."
+                title={tOrgs('mine.guided_tours.hint')}
                 onClick={async () => {
                   if (!flagUsers) return;
                   const current = flagUsers.guided_tours ?? [];
@@ -2807,16 +2746,16 @@ export default function ManagementPage() {
                   try {
                     const users = await api.features.setUsers('guided_tours', next);
                     setFlagUsers(users);
-                    toast.success(mine ? 'Guided tours off for your account' : 'Guided tours on for your account (reload the dashboard)');
+                    toast.success(tOrgs(mine ? 'mine.guided_tours.offDone' : 'mine.guided_tours.onDone'));
                   } catch (err: any) {
-                    toast.error(err?.message || 'Could not change the flag');
+                    toast.error(errorText(err, tErrors, { fallback: tOrgs('flags.failed') }));
                   } finally {
                     setSavingFlag(false);
                   }
                 }}
               >
-                {flagUsers?.guided_tours?.includes(profile.id) ? 'Guided tours: on for me' : 'Guided tours: try it on my account'}
-                {flagUsers && (flagUsers.guided_tours?.length ?? 0) > 0 && <> ({flagUsers.guided_tours.length} enrolled)</>}
+                {flagUsers?.guided_tours?.includes(profile.id) ? tOrgs('mine.guided_tours.on') : tOrgs('mine.guided_tours.try')}
+                {flagUsers && (flagUsers.guided_tours?.length ?? 0) > 0 && <> {tOrgs('mine.enrolled', { count: flagUsers.guided_tours.length })}</>}
               </button>
             )}
             {isRoot && profile?.id && (
@@ -2824,7 +2763,7 @@ export default function ManagementPage() {
                 type="button"
                 className="rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
                 disabled={flagUsers === null || savingFlag}
-                title="Try the new AI assistant panel on this account only, ahead of everyone. Reload the dashboard afterwards."
+                title={tOrgs('mine.ai_panel_v2.hint')}
                 onClick={async () => {
                   if (!flagUsers) return;
                   const current = flagUsers.ai_panel_v2 ?? [];
@@ -2834,16 +2773,16 @@ export default function ManagementPage() {
                   try {
                     const users = await api.features.setUsers('ai_panel_v2', next);
                     setFlagUsers(users);
-                    toast.success(mine ? 'New AI panel off for your account' : 'New AI panel on for your account (reload the dashboard)');
+                    toast.success(tOrgs(mine ? 'mine.ai_panel_v2.offDone' : 'mine.ai_panel_v2.onDone'));
                   } catch (err: any) {
-                    toast.error(err?.message || 'Could not change the flag');
+                    toast.error(errorText(err, tErrors, { fallback: tOrgs('flags.failed') }));
                   } finally {
                     setSavingFlag(false);
                   }
                 }}
               >
-                {flagUsers?.ai_panel_v2?.includes(profile.id) ? 'New AI panel: on for me' : 'New AI panel: try it on my account'}
-                {flagUsers && (flagUsers.ai_panel_v2?.length ?? 0) > 0 && <> ({flagUsers.ai_panel_v2.length} enrolled)</>}
+                {flagUsers?.ai_panel_v2?.includes(profile.id) ? tOrgs('mine.ai_panel_v2.on') : tOrgs('mine.ai_panel_v2.try')}
+                {flagUsers && (flagUsers.ai_panel_v2?.length ?? 0) > 0 && <> {tOrgs('mine.enrolled', { count: flagUsers.ai_panel_v2.length })}</>}
               </button>
             )}
           </div>
@@ -2852,22 +2791,22 @@ export default function ManagementPage() {
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-2">Organization</th>
-                <th className="px-2 py-2">Kind</th>
-                <th className="px-2 py-2">Plan</th>
-                <th className="px-2 py-2">Owner</th>
-                <th className="px-2 py-2">Members</th>
-                <th className="px-2 py-2">Projects</th>
-                <th className="px-2 py-2">Public id</th>
-                <th className="px-2 py-2">Created</th>
-                <th className="px-2 py-2">Action</th>
+                <th className="px-2 py-2">{tOrgs('column.organization')}</th>
+                <th className="px-2 py-2">{tOrgs('column.kind')}</th>
+                <th className="px-2 py-2">{tOrgs('column.plan')}</th>
+                <th className="px-2 py-2">{tOrgs('column.owner')}</th>
+                <th className="px-2 py-2">{tOrgs('column.members')}</th>
+                <th className="px-2 py-2">{tOrgs('column.projects')}</th>
+                <th className="px-2 py-2">{tOrgs('column.publicId')}</th>
+                <th className="px-2 py-2">{tOrgs('column.created')}</th>
+                <th className="px-2 py-2">{tOrgs('column.action')}</th>
               </tr>
             </thead>
             <tbody>
               {visibleTeams.length === 0 && loadedTabs.has('organizations') && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
-                    No organizations match.
+                    {tOrgs('noMatch')}
                   </td>
                 </tr>
               )}
@@ -2879,10 +2818,10 @@ export default function ManagementPage() {
                       {t.isInternal && (
                         <Badge
                           variant="warning"
-                          title="Internal organization: left out of the customer KPIs (MRR, paying organizations, customer counts, capacity profile)"
+                          title={tOrgs('internal.badgeHint')}
                           data-testid={`internal-badge-${t.id}`}
                         >
-                          Internal
+                          {tOrgs('internal.badge')}
                         </Badge>
                       )}
                     </div>
@@ -2891,18 +2830,18 @@ export default function ManagementPage() {
                   <td className="px-2 py-2"><OrganizationKindBadge kind={t.kind ?? (t.isPersonal ? 'PERSONAL' : 'COMPANY')} /></td>
                   <td className="px-2 py-2">{t.plan?.displayName ?? <span className="text-muted-foreground">—</span>}</td>
                   <td className="px-2 py-2">
-                    {t.owner ? `${getDisplayName({ firstName: t.owner.firstName, lastName: t.owner.lastName, email: t.owner.email })} (${t.owner.email})` : 'N/A'}
+                    {t.owner ? `${getDisplayName({ firstName: t.owner.firstName, lastName: t.owner.lastName, email: t.owner.email })} (${t.owner.email})` : tPage('notAvailable')}
                   </td>
                   <td className="px-2 py-2">{t.memberCount}</td>
                   <td className="px-2 py-2">
                     {t.projectCount}
                     {(t.projectsDeactivated ?? 0) > 0 && (
-                      <span className="ml-1 text-xs text-muted-foreground" title="Active · Deactivated">
-                        ({t.projectsAwake ?? 0} · {t.projectsDeactivated} deactivated)
+                      <span className="ml-1 text-xs text-muted-foreground" title={tOrgs('projects.hint')}>
+                        {tOrgs('projects.counts', { active: t.projectsAwake ?? 0, deactivated: t.projectsDeactivated ?? 0 })}
                       </span>
                     )}
                   </td>
-                  <td className="px-2 py-2 font-mono text-xs text-muted-foreground" title={t.organizationMigratedAt ? `Migrated ${formatDate(t.organizationMigratedAt)}` : 'Not migrated yet'}>
+                  <td className="px-2 py-2 font-mono text-xs text-muted-foreground" title={t.organizationMigratedAt ? tOrgs('migrated', { date: formatDate(t.organizationMigratedAt) }) : tOrgs('notMigrated')}>
                     {t.publicId ?? '—'}
                     {!t.organizationMigratedAt && <span className="ml-1 text-amber-600">·</span>}
                   </td>
@@ -2920,26 +2859,26 @@ export default function ManagementPage() {
                         onClick={async () => {
                           const next = !t.isInternal;
                           const ok = await confirmDialog({
-                            title: next ? 'Mark organization as internal' : 'Mark organization as customer',
+                            title: tOrgs(next ? 'internal.markTitle' : 'internal.unmarkTitle'),
                             description: next
-                              ? `Mark "${t.name}" as internal? It is removed from the customer KPIs: contracted MRR, paying organizations, customer counts and the capacity profile no longer include it (its projects and subscriptions too). It stays visible, counted on the "Internal (excluded from KPIs)" line, and nothing about its billing or its members changes.`
-                              : `Mark "${t.name}" as a customer organization again? It is counted in the customer KPIs (contracted MRR, paying organizations, customer counts and the capacity profile) from now on.`,
-                            confirmText: next ? 'Mark internal' : 'Mark as customer',
+                              ? tOrgs('internal.markDescription', { name: t.name })
+                              : tOrgs('internal.unmarkDescription', { name: t.name }),
+                            confirmText: tOrgs(next ? 'internal.markConfirm' : 'internal.unmarkConfirm'),
                           });
                           if (!ok) return;
                           setInternalTeamId(t.id);
                           try {
                             await api.console.setTeamInternal(t.id, next);
                             setTeams((prev) => prev.map((x) => (x.id === t.id ? { ...x, isInternal: next } : x)));
-                            toast.success(next ? `"${t.name}" is now internal (excluded from customer KPIs)` : `"${t.name}" is now counted as a customer`);
+                            toast.success(tOrgs(next ? 'internal.marked' : 'internal.unmarked', { name: t.name }));
                           } catch (err: any) {
-                            toast.error(err?.message || 'Could not change the organization');
+                            toast.error(errorText(err, tErrors, { fallback: tOrgs('internal.failed') }));
                           } finally {
                             setInternalTeamId(null);
                           }
                         }}
                       >
-                        {internalTeamId === t.id ? 'Saving...' : t.isInternal ? 'Mark as customer' : 'Mark internal'}
+                        {internalTeamId === t.id ? tPage('saving') : t.isInternal ? tOrgs('internal.unmark') : tOrgs('internal.mark')}
                       </Button>
                     )}
                     <Button
@@ -2949,14 +2888,14 @@ export default function ManagementPage() {
                       disabled={deletingTeamId === t.id || t.projectCount > 0}
                       title={
                         t.projectCount > 0
-                          ? 'Delete projects first to remove this organization'
+                          ? tOrgs('delete.hasProjects')
                           : undefined
                       }
                       onClick={async () => {
                         const ok = await confirmDialog({
-                          title: 'Delete organization',
-                          description: `Delete "${t.name}"? This action cannot be undone.`,
-                          confirmText: 'Delete organization',
+                          title: tOrgs('delete.title'),
+                          description: tOrgs('delete.description', { name: t.name }),
+                          confirmText: tOrgs('delete.confirm'),
                           destructive: true,
                         });
                         if (!ok) return;
@@ -2964,15 +2903,15 @@ export default function ManagementPage() {
                         try {
                           await api.auth.deleteManagementTeam(t.id);
                           setTeams((prev) => prev.filter((x) => x.id !== t.id));
-                          toast.success(`Organization "${t.name}" deleted`);
+                          toast.success(tOrgs('delete.done', { name: t.name }));
                         } catch (err: any) {
-                          toast.error(err.message || 'Failed to delete organization');
+                          toast.error(errorText(err, tErrors, { fallback: tOrgs('delete.failed') }));
                         } finally {
                           setDeletingTeamId(null);
                         }
                       }}
                     >
-                      {deletingTeamId === t.id ? 'Deleting...' : 'Delete'}
+                      {deletingTeamId === t.id ? tOrgs('delete.busy') : tOrgs('delete.button')}
                     </Button>
                   </td>
                 </tr>
@@ -2986,39 +2925,44 @@ export default function ManagementPage() {
       {activeTab === 'audit' && (managementPermissions?.canViewAuditLogs || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">Audit Logs</h2>
+          <h2 className="text-base font-semibold">{tAudit('logs.title')}</h2>
           <p className="text-xs text-muted-foreground">
             {auditRowsCurrent
-              ? `${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage.toLocaleString('en-US')} of ${auditTotalExact ? auditTotalPages.toLocaleString('en-US') : `${auditTotalPages.toLocaleString('en-US')}+`}${auditLoading ? ' · loading…' : ''}`
+              ? tAudit(auditTotalExact ? 'logs.summary' : 'logs.summaryAbout', {
+                  count: auditTotal,
+                  page: auditPage,
+                  pages: auditTotalPages,
+                  loading: auditLoading ? 'yes' : 'no',
+                })
               : auditLoading
-                ? 'Loading…'
+                ? tPage('loading')
                 : auditError
-                  ? 'Not loaded'
+                  ? tAudit('logs.notLoaded')
                   : ''}
           </p>
         </div>
         {auditRowsCurrent && auditWindowDays !== null && (
           <p className="text-xs text-muted-foreground" data-testid="audit-search-window">
-            Searching the last {auditWindowDays} days. Pick a start date to search further back.
+            {tAudit('logs.window', { count: auditWindowDays })}
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Input
             value={auditSearch}
             onChange={(e) => setAuditSearch(e.target.value)}
-            placeholder="Search action, actor, resource, trace id..."
+            placeholder={tAudit('logs.search')}
             className="h-9 w-full max-w-sm"
           />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              From
-              <DateInput aria-label="From date" value={auditDateFrom} onChange={setAuditDateFrom} className="h-9" />
+              {tAudit('logs.from')}
+              <DateInput aria-label={tAudit('logs.fromDate')} value={auditDateFrom} onChange={setAuditDateFrom} className="h-9" />
             </label>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              To
-              <DateInput aria-label="To date" value={auditDateTo} onChange={setAuditDateTo} className="h-9" />
+              {tAudit('logs.to')}
+              <DateInput aria-label={tAudit('logs.toDate')} value={auditDateTo} onChange={setAuditDateTo} className="h-9" />
             </label>
-            <FormSelect aria-label="Severity filter"
+            <FormSelect aria-label={tAudit('logs.severityFilter')}
               value={auditSeverityFilter}
               onChange={(e) =>
                 setAuditSeverityFilter(
@@ -3027,22 +2971,22 @@ export default function ManagementPage() {
               }
               className="h-9"
 >
-              <option value="ALL">Severity: All</option>
-              <option value="LOW">Severity: Low</option>
-              <option value="MEDIUM">Severity: Medium</option>
-              <option value="HIGH">Severity: High</option>
-              <option value="CRITICAL">Severity: Critical</option>
+              <option value="ALL">{tAudit('logs.severity.ALL')}</option>
+              <option value="LOW">{tAudit('logs.severity.LOW')}</option>
+              <option value="MEDIUM">{tAudit('logs.severity.MEDIUM')}</option>
+              <option value="HIGH">{tAudit('logs.severity.HIGH')}</option>
+              <option value="CRITICAL">{tAudit('logs.severity.CRITICAL')}</option>
             </FormSelect>
-            <FormSelect aria-label="Result filter"
+            <FormSelect aria-label={tAudit('logs.resultFilter')}
               value={auditResultFilter}
               onChange={(e) =>
                 setAuditResultFilter(e.target.value as 'ALL' | 'SUCCESS' | 'FAILED')
               }
               className="h-9"
 >
-              <option value="ALL">Result: All</option>
-              <option value="SUCCESS">Result: Success</option>
-              <option value="FAILED">Result: Failed</option>
+              <option value="ALL">{tAudit('logs.result.ALL')}</option>
+              <option value="SUCCESS">{tAudit('logs.result.SUCCESS')}</option>
+              <option value="FAILED">{tAudit('logs.result.FAILED')}</option>
             </FormSelect>
             <Button
               variant="outline"
@@ -3056,7 +3000,7 @@ export default function ManagementPage() {
                 setAuditPage(1);
               }}
             >
-              Clear Filters
+              {tAudit('logs.clear')}
             </Button>
           </div>
         </div>
@@ -3064,31 +3008,31 @@ export default function ManagementPage() {
           <table className="w-full min-w-[1220px] text-left text-sm">
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
-                <th className="px-2 py-2" title="Shown in your browser's time zone">
-                  Time{' '}
-                  <span className="font-normal">
-                    ({(() => {
+                <th className="px-2 py-2" title={tAudit('logs.timeZoneHint')}>
+                  {tAudit.rich('logs.column.time', {
+                    timeZone: (() => {
                       try {
                         return Intl.DateTimeFormat().resolvedOptions().timeZone;
                       } catch {
-                        return 'local time';
+                        return tAudit('logs.localTime');
                       }
-                    })()})
-                  </span>
+                    })(),
+                    zone: (words) => <span className="font-normal">{words}</span>,
+                  })}
                 </th>
-                <th className="px-2 py-2">Severity</th>
-                <th className="px-2 py-2">Result</th>
-                <th className="px-2 py-2">Action</th>
-                <th className="px-2 py-2">Actor</th>
-                <th className="px-2 py-2">Resource</th>
-                <th className="px-2 py-2">Trace ID</th>
+                <th className="px-2 py-2">{tAudit('logs.column.severity')}</th>
+                <th className="px-2 py-2">{tAudit('logs.column.result')}</th>
+                <th className="px-2 py-2">{tAudit('logs.column.action')}</th>
+                <th className="px-2 py-2">{tAudit('logs.column.actor')}</th>
+                <th className="px-2 py-2">{tAudit('logs.column.resource')}</th>
+                <th className="px-2 py-2">{tAudit('logs.column.trace')}</th>
               </tr>
             </thead>
             <tbody>
               {auditError && !auditLoading ? (
                 <tr>
                   <td className="px-2 py-6 text-center" colSpan={7} role="alert">
-                    <p className="text-sm text-destructive">Audit logs could not be loaded: {auditError}</p>
+                    <p className="text-sm text-destructive">{tAudit('logs.failed', { reason: auditError })}</p>
                     <Button
                       type="button"
                       variant="outline"
@@ -3096,7 +3040,7 @@ export default function ManagementPage() {
                       className="mt-2"
                       onClick={() => void fetchAuditLogs(auditPage)}
                     >
-                      Retry
+                      {tPage('retry')}
                     </Button>
                   </td>
                 </tr>
@@ -3104,10 +3048,10 @@ export default function ManagementPage() {
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={7}>
                     {auditRangeInvalid
-                      ? 'The "From" date is after the "To" date.'
+                      ? tAudit('logs.rangeInvalid')
                       : auditLoading || auditShownKey === null
-                        ? 'Loading…'
-                        : 'No matching audit records.'}
+                        ? tPage('loading')
+                        : tAudit('logs.empty')}
                   </td>
                 </tr>
               ) : (
@@ -3137,14 +3081,14 @@ export default function ManagementPage() {
                           log.success ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
                         }`}
                       >
-                        {log.success ? 'SUCCESS' : 'FAILED'}
+                        {log.success ? tAudit('logs.success') : tAudit('logs.failure')}
                       </span>
                     </td>
                     <td className="max-w-[280px] px-2 py-2">
                       <button
                         type="button"
                         className="w-full truncate text-left font-medium hover:underline"
-                        title={`${log.action} — click for details`}
+                        title={tAudit('logs.openDetails', { action: log.action })}
                         onClick={() => setAuditActionPreview({ log })}
                       >
                         {humanizeCode(log.action)}
@@ -3156,7 +3100,7 @@ export default function ManagementPage() {
                           {log.actorDisplayName}
                         </div>
                       ) : (
-                        <CopyableId value={log.actorUserId} label="Actor ID" />
+                        <CopyableId value={log.actorUserId} label={tAudit('logs.actorId')} />
                       )}
                     </td>
                     <td className="max-w-[240px] px-2 py-2">
@@ -3169,14 +3113,14 @@ export default function ManagementPage() {
                           {log.resourceType}
                           {log.resourceId ? (
                             <>
-                              :<CopyableId value={log.resourceId} label="Resource ID" />
+                              :<CopyableId value={log.resourceId} label={tAudit('logs.resourceId')} />
                             </>
                           ) : null}
                         </div>
                       )}
                     </td>
                     <td className="max-w-[260px] truncate px-2 py-2">
-                      <CopyableId value={log.traceId} label="Trace ID" />
+                      <CopyableId value={log.traceId} label={tAudit('logs.traceId')} />
                     </td>
                   </tr>
                 ))
@@ -3187,7 +3131,11 @@ export default function ManagementPage() {
         {auditTotalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
             <p className="text-xs text-muted-foreground">
-              Showing {(((auditPage - 1) * AUDIT_PAGE_SIZE) + 1).toLocaleString('en-US')}–{Math.min(auditPage * AUDIT_PAGE_SIZE, auditTotal).toLocaleString('en-US')} of {auditTotal.toLocaleString('en-US')}
+              {tAudit('logs.range', {
+                from: (auditPage - 1) * AUDIT_PAGE_SIZE + 1,
+                to: Math.min(auditPage * AUDIT_PAGE_SIZE, auditTotal),
+                total: auditTotal,
+              })}
             </p>
             <div className="flex items-center gap-1">
               <Button
@@ -3196,7 +3144,7 @@ export default function ManagementPage() {
                 disabled={auditPage <= 1 || auditLoading}
                 onClick={() => fetchAuditLogs(1)}
               >
-                First
+                {tPage('first')}
               </Button>
               <Button
                 variant="outline"
@@ -3204,10 +3152,10 @@ export default function ManagementPage() {
                 disabled={auditPage <= 1 || auditLoading}
                 onClick={() => fetchAuditLogs(auditPage - 1)}
               >
-                Prev
+                {tPage('previous')}
               </Button>
               <span className="px-2 text-sm">
-                {auditPage.toLocaleString('en-US')} / {auditTotalPages.toLocaleString('en-US')}
+                {auditPage.toLocaleString(uiLocale())} / {auditTotalPages.toLocaleString(uiLocale())}
               </span>
               <Button
                 variant="outline"
@@ -3215,7 +3163,7 @@ export default function ManagementPage() {
                 disabled={auditPage >= auditTotalPages || auditLoading}
                 onClick={() => fetchAuditLogs(auditPage + 1)}
               >
-                Next
+                {tPage('next')}
               </Button>
               <Button
                 variant="outline"
@@ -3223,7 +3171,7 @@ export default function ManagementPage() {
                 disabled={auditPage >= auditTotalPages || auditLoading}
                 onClick={() => fetchAuditLogs(auditTotalPages)}
               >
-                Last
+                {tPage('last')}
               </Button>
             </div>
           </div>
@@ -3240,7 +3188,7 @@ export default function ManagementPage() {
         }}
       >
         <DialogContent aria-describedby={undefined} className="max-w-lg">
-          <DialogTitle>Audit Action</DialogTitle>
+          <DialogTitle>{tAudit('entry.title')}</DialogTitle>
           <div className="space-y-3">
             {(() => {
               const log = auditActionPreview?.log;
@@ -3285,30 +3233,30 @@ export default function ManagementPage() {
 
                   <div className="grid gap-2 text-sm">
                     <p>
-                      <span className="font-medium">Who:</span>{' '}
+                      <span className="font-medium">{tAudit('entry.who')}</span>{' '}
                       {log.actorDisplayName ||
                         (actor
                           ? `${getDisplayName({ firstName: actor.firstName, lastName: actor.lastName, email: actor.email })}${actor.email ? ` (${actor.email})` : ''}`
                           : log.actorUserId)}
                     </p>
-                    <p><span className="font-medium">When:</span> {formatDateTime(log.createdAt)}</p>
-                    <p><span className="font-medium">Organization:</span> {teamName || '-'} {teamId ? `(${teamId})` : ''}</p>
-                    <p><span className="font-medium">Project:</span> {projectName || '-'} {projectId ? `(${projectId})` : ''}</p>
+                    <p><span className="font-medium">{tAudit('entry.when')}</span> {formatDateTime(log.createdAt)}</p>
+                    <p><span className="font-medium">{tAudit('entry.organization')}</span> {teamName || '-'} {teamId ? `(${teamId})` : ''}</p>
+                    <p><span className="font-medium">{tAudit('entry.project')}</span> {projectName || '-'} {projectId ? `(${projectId})` : ''}</p>
                     <p>
-                      <span className="font-medium">Resource:</span>{' '}
+                      <span className="font-medium">{tAudit('entry.resource')}</span>{' '}
                       {log.resourceDisplayName ||
                         `${log.resourceType}${log.resourceId ? `:${log.resourceId}` : ''}`}
                     </p>
-                    <p><span className="font-medium">Trace:</span> <span className="font-mono text-xs">{log.traceId}</span></p>
+                    <p><span className="font-medium">{tAudit('entry.trace')}</span> <span className="font-mono text-xs">{log.traceId}</span></p>
                     {(method || url) && (
-                      <p><span className="font-medium">HTTP:</span> {method} {url} {statusCode ? `(${statusCode})` : ''}</p>
+                      <p><span className="font-medium">{tAudit('entry.http')}</span> {method} {url} {statusCode ? `(${statusCode})` : ''}</p>
                     )}
-                    <p><span className="font-medium">Latency:</span> {Number.isFinite(latencyMs as number) ? `${latencyMs} ms` : '-'}</p>
+                    <p><span className="font-medium">{tAudit('entry.latency')}</span> {Number.isFinite(latencyMs as number) ? `${latencyMs} ms` : '-'}</p>
                   </div>
 
                   {nested && (
                     <div className="space-y-1">
-                      <p className="text-xs font-medium text-muted-foreground">Extra Metadata</p>
+                      <p className="text-xs font-medium text-muted-foreground">{tAudit('entry.metadata')}</p>
                       <pre className="max-h-48 overflow-auto rounded-md border bg-muted/20 p-2 text-xs">
                         {JSON.stringify(nested, null, 2)}
                       </pre>
@@ -3319,7 +3267,7 @@ export default function ManagementPage() {
             })()}
             <div className="rounded-md border bg-muted/10 p-2">
               <p className="text-xs text-muted-foreground">
-                Log ID: {auditActionPreview?.log.id}
+                {tAudit('entry.logId', { id: auditActionPreview?.log.id ?? '' })}
               </p>
             </div>
           </div>
@@ -3336,7 +3284,7 @@ export default function ManagementPage() {
         }}
       >
         <DialogContent aria-describedby={undefined} className="max-w-md">
-          <DialogTitle>Reset User Password</DialogTitle>
+          <DialogTitle>{tUsers('password.title')}</DialogTitle>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               {passwordDialogUser?.email}
@@ -3346,24 +3294,24 @@ export default function ManagementPage() {
                 <Input
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password"
+                  placeholder={tUsers('password.placeholder')}
                   className="pr-10"
                 />
                 <button
                   type="button"
-                  aria-label="Copy password"
-                  title="Copy password"
+                  aria-label={tUsers('password.copy')}
+                  title={tUsers('password.copy')}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={async () => {
                     if (!newPassword) {
-                      toast.error('No password to copy');
+                      toast.error(tUsers('password.nothingToCopy'));
                       return;
                     }
                     try {
                       await navigator.clipboard.writeText(newPassword);
-                      toast.success('Password copied');
+                      toast.success(tUsers('password.copied'));
                     } catch {
-                      toast.error('Could not copy password');
+                      toast.error(tUsers('password.copyFailed'));
                     }
                   }}
                 >
@@ -3371,7 +3319,7 @@ export default function ManagementPage() {
                 </button>
               </div>
               <Button type="button" variant="outline" onClick={generatePassword}>
-                Generate Password
+                {tUsers('password.generate')}
               </Button>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -3382,10 +3330,10 @@ export default function ManagementPage() {
                   setNewPassword('');
                 }}
               >
-                Cancel
+                {tPage('cancel')}
               </Button>
               <Button onClick={handleResetPassword} disabled={savingPassword}>
-                {savingPassword ? 'Saving...' : 'Reset Password'}
+                {savingPassword ? tPage('saving') : tUsers('password.reset')}
               </Button>
             </div>
           </div>

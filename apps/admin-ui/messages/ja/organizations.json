@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {組織を選択} other {チームを選択}}",
+    "usage": "{org, select, organization {使用量は組織ごとに計測されます。使用量を確認する組織を選択してください。上部バーの組織メニューも選択に合わせて切り替わります。} other {使用量はチームごとに計測されます。使用量を確認するチームを選択してください。上部バーのチームメニューも選択に合わせて切り替わります。}}",
+    "billing": "{org, select, organization {プラン、カード、請求書は組織ごとに管理されます。請求情報を開く組織を選択してください。上部バーの組織メニューも選択に合わせて切り替わります。} other {プラン、カード、請求書はチームごとに管理されます。請求情報を開くチームを選択してください。上部バーのチームメニューも選択に合わせて切り替わります。}}",
+    "organization": "{org, select, organization {メンバー、ロール、設定は1つの組織に属します。開く組織を選択してください。上部バーの組織メニューも選択に合わせて切り替わります。} other {メンバー、ロール、設定は1つのチームに属します。開くチームを選択してください。上部バーのチームメニューも選択に合わせて切り替わります。}}",
+    "list": "{org, select, organization {所属する組織} other {所属するチーム}}",
+    "personal": "個人",
+    "counts": "{projects, plural, other {プロジェクト#件}}・{members, plural, other {メンバー#人}}",
+    "switchFailed": "{org, select, organization {この組織に切り替えられませんでした} other {このチームに切り替えられませんでした}}"
+  },
+  "role": {
+    "OWNER": "オーナー",
+    "ADMIN": "管理者",
+    "MEMBER": "メンバー"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "会社",
+      "description": "チームと顧客を持つ事業者"
+    },
+    "STARTUP": {
+      "label": "スタートアップ",
+      "description": "アーリーステージでスピード重視"
+    },
+    "AGENCY": {
+      "label": "代理店・制作会社",
+      "description": "クライアント向けの開発"
+    },
+    "EDUCATION": {
+      "label": "教育機関",
+      "description": "学校、講座、研究グループ"
+    },
+    "NONPROFIT": {
+      "label": "非営利団体",
+      "description": "製品ではなく社会的な目的のための活動"
+    },
+    "OPEN_SOURCE": {
+      "label": "オープンソース",
+      "description": "公開プロジェクトとコントリビューター"
+    },
+    "OTHER": {
+      "label": "その他",
+      "description": "上記のいずれでもない"
+    },
+    "PERSONAL": {
+      "label": "個人",
+      "description": "登録時に作成された自分用の組織"
+    }
+  },
+  "personalNote": "個人：登録時に作成された自分用の組織です。会社やチーム向けには、別の組織を作成してください。"
+}

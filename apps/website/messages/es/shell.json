@@ -12,13 +12,13 @@
     },
     "items": {
       "database": { "label": "Base de datos", "description": "Base de datos SQL propia por proyecto" },
-      "auth": { "label": "Auth", "description": "Inicio de sesión para los usuarios de tu app" },
-      "storage": { "label": "Storage", "description": "Buckets, carpetas y URL firmadas" },
-      "realtime": { "label": "Realtime", "description": "Cambios en filas, broadcast, presencia" },
-      "functions": { "label": "Functions", "description": "Tu propio TypeScript en el servidor" },
+      "auth": { "label": "Autenticación", "description": "Inicio de sesión para los usuarios de tu app" },
+      "storage": { "label": "Almacenamiento", "description": "Buckets, carpetas y URL firmadas" },
+      "realtime": { "label": "Tiempo real", "description": "Cambios en filas, broadcast, presencia" },
+      "functions": { "label": "Funciones", "description": "Tu propio TypeScript en el servidor" },
       "documents": { "label": "Almacenes de documentos", "description": "Colecciones de documentos JSON" },
       "vectors": { "label": "IA y vectores", "description": "Embeddings y búsqueda vectorial" },
-      "flows": { "label": "Flows", "description": "Ejecuciones programadas y por webhook" },
+      "flows": { "label": "Flujos", "description": "Ejecuciones programadas y por webhook" },
       "backups": { "label": "Copias de seguridad", "description": "Copias nocturnas, guardadas 14 días" },
       "limits": { "label": "Todas las funciones y sus límites" },
       "compare": { "label": "Comparar", "description": "basefyio junto a otras plataformas backend" },
@@ -83,7 +83,7 @@
     "docs": "Leer la documentación"
   },
   "footer": {
-    "tagline": "Cada proyecto tiene su propia base de datos SQL, con auth, almacenamiento, tiempo real y búsqueda vectorial.",
+    "tagline": "Cada proyecto tiene su propia base de datos SQL, con autenticación, almacenamiento, tiempo real y búsqueda vectorial.",
     "source": "Código en GitHub",
     "status": "Estado",
     "licences": "Servidor AGPL-3.0, bibliotecas cliente MIT",

@@ -1,0 +1,346 @@
+{
+  "cancel": "キャンセル",
+  "adding": "追加中…",
+  "columnNameRule": "カラム名：英字、数字、アンダースコアのみで、数字で始めないでください",
+  "column": {
+    "name": "名前",
+    "type": "種類",
+    "defaultValue": "既定値",
+    "nullable": "NULL可",
+    "unique": "一意"
+  },
+  "addColumn": {
+    "title": "カラムを追加",
+    "description": "<table>{name}</table>に新しいカラムを追加します",
+    "nameRequired": "カラム名は必須です",
+    "optional": "任意",
+    "submit": "カラムを追加",
+    "added": "カラム「{name}」を追加しました"
+  },
+  "columns": {
+    "title": "カラム",
+    "add": "カラムを追加",
+    "close": "閉じる",
+    "editing": "カラムを編集中",
+    "back": "戻る",
+    "noDefault": "なし",
+    "primaryKey": "主キー",
+    "saving": "保存中…",
+    "save": "変更を保存",
+    "confirmDelete": "削除の確認",
+    "delete": "カラムを削除",
+    "updated": "カラム「{name}」を更新しました",
+    "deleted": "カラム「{name}」を削除しました",
+    "flags": {
+      "generated": "生成列",
+      "nullable": "NULL可",
+      "unique": "一意"
+    }
+  },
+  "relations": {
+    "title": "リレーション",
+    "add": "外部キーを追加",
+    "none": "外部キーはありません",
+    "remove": "外部キーを削除",
+    "removed": "外部キーを削除しました"
+  },
+  "addForeignKey": {
+    "title": "外部キーを追加",
+    "description": "<table>{name}</table>から別のテーブル、または自身（親の行など）へのリレーションを追加します。",
+    "columnsFailed": "「{name}」のカラムを読み込めませんでした",
+    "required": "カラム、参照先テーブル、参照先カラムは必須です",
+    "added": "外部キーを追加しました",
+    "column": "カラム",
+    "selectColumn": "カラムを選択",
+    "table": "参照先テーブル",
+    "selectTable": "テーブルを選択",
+    "thisTable": "{name}（このテーブル）",
+    "foreignColumn": "参照先カラム",
+    "submit": "外部キーを追加"
+  },
+  "list": {
+    "loadFailed": "テーブルを読み込めませんでした。",
+    "loadFailedHint": "テーブルは残っています。一覧が読み込めなかっただけです。",
+    "retry": "もう一度試す",
+    "gone": "「{name}」は存在しません。削除または名前変更されました。",
+    "searchPlaceholder": "テーブルとコレクションを検索…",
+    "search": "名前でテーブルとコレクションを検索",
+    "clearSearch": "テーブル検索をクリア",
+    "filter": "データの種類で絞り込み",
+    "all": "すべて",
+    "entities": "エンティティ",
+    "noMatch": "「{search}」に一致する項目はありません。",
+    "noneOfType": "この種類の項目はまだありません。",
+    "resize": "ドラッグしてサイズ変更",
+    "sqlTable": "SQLテーブル",
+    "collection": "NoSQLコレクション",
+    "entity": "Data Engineエンティティ",
+    "entityBadge": "エンティティ",
+    "select": "サイドバーから項目を選択してください"
+  },
+  "menu": {
+    "table": "テーブルのオプション",
+    "collection": "コレクションのオプション",
+    "entity": "エンティティのオプション",
+    "optionsFor": "{name}のオプション",
+    "vectors": "ベクトル",
+    "renameEntity": "エンティティ名を変更",
+    "deleteEntity": "エンティティを削除",
+    "useSqlEditor": "このテーブルはSQLエディターで変更してください",
+    "editColumns": "カラムを編集",
+    "renameTable": "テーブル名を変更",
+    "policies": "セキュリティポリシー",
+    "deleteTable": "テーブルを削除",
+    "deleteCollection": "コレクションを削除"
+  },
+  "start": {
+    "title": "データオブジェクトはまだありません",
+    "description": "SQLテーブル、NoSQLコレクション、Data Engineエンティティを作成して始めましょう。",
+    "create": "新規作成"
+  },
+  "tabs": {
+    "close": "{name}を閉じる",
+    "refresh": "更新",
+    "import": "データをインポート",
+    "dedupe": "重複を整理",
+    "dedupeNoTable": "先にサイドバーでテーブルを選択してください",
+    "dedupeHint": "選んだカラムが一致する行を削除します",
+    "new": "新規",
+    "help": "ヘルプを表示"
+  },
+  "toolbar": {
+    "rows": "{count, plural, other {#行}}",
+    "rowsMany": "{count, plural, other {#行以上}}",
+    "rowsMatch": "{count, plural, other {#行が一致}}",
+    "rowsMatchMany": "{count, plural, other {#行以上が一致}}",
+    "openPolicies": "行レベルセキュリティのポリシーを開く",
+    "rlsOn": "オン · {count, plural, other {ポリシー{count}件}}",
+    "rlsOff": "オフ",
+    "filterPlaceholder": "行を絞り込み…",
+    "filter": "行を絞り込み",
+    "column": "カラム",
+    "export": "エクスポート",
+    "exportCsv": "CSVでエクスポート",
+    "exportJson": "JSONでエクスポート",
+    "row": "行",
+    "reload": "テーブルのデータを再読み込み"
+  },
+  "rls": {
+    "enable": "RLSを有効にする",
+    "enabling": "有効化中…",
+    "confirmTitle": "「{name}」の行レベルセキュリティを有効にする"
+  },
+  "grid": {
+    "label": "{name}の行",
+    "selected": "{count, plural, other {#行を選択中}}",
+    "deleteSelected": "選択を削除",
+    "clear": "クリア",
+    "selectAll": "すべての行を選択",
+    "selectRow": "{number}行目を選択",
+    "sortNone": "クリックでA→Z順に並べ替え",
+    "sortAsc": "A→Z順。クリックで反転。",
+    "sortDesc": "Z→A順。クリックで解除。",
+    "editColumns": "カラムを編集",
+    "actions": "操作",
+    "newRow": "新規",
+    "auto": "自動",
+    "generated": "データベースが生成",
+    "saveRow": "新しい行を保存",
+    "cancelRow": "新しい行をキャンセル",
+    "editCell": "{name}を編集",
+    "readOnlyKey": "主キー（読み取り専用）",
+    "readOnlyGenerated": "データベースが生成（読み取り専用）",
+    "editHint": "ダブルクリックかEnterで編集",
+    "deleteRow": "行を削除",
+    "noMatch": "条件に一致する行はありません",
+    "empty": "このテーブルは空です",
+    "emptyHint": "CSVファイルからインポートするか、行を手動で追加してください",
+    "addRow": "行を追加",
+    "importCsv": "CSVからデータをインポート",
+    "template": "テンプレートをダウンロード",
+    "drop": "またはCSVファイルをここにドラッグ＆ドロップ"
+  },
+  "pages": {
+    "position": "{count, plural, other {#行}}：{page, number}/{pages, number}ページ",
+    "positionMany": "{count, plural, other {#行以上}}：{page, number}/{pages, number}+ページ",
+    "matching": "「{filter}」に一致する{count, plural, other {#行}}：{page, number}/{pages, number}ページ",
+    "matchingMany": "「{filter}」に一致する{count, plural, other {#行以上}}：{page, number}/{pages, number}+ページ",
+    "size": "1ページの行数",
+    "perPage": "{count, number}件／ページ",
+    "previous": "前のページ",
+    "next": "次のページ"
+  },
+  "cell": {
+    "generated": "カラム「{name}」はデータベースが生成するため編集できません。",
+    "noPrimaryKey": "編集できません：テーブルに主キーがありません",
+    "wholeNumber": "カラム「{name}」（{type}）は整数にしてください",
+    "number": "カラム「{name}」（{type}）は数値にしてください",
+    "notNull": "カラム「{name}」は空にできません（NOT NULL）",
+    "updated": "セルを更新しました"
+  },
+  "insert": {
+    "missing": "必須（NOT NULL、既定値なし）：{columns}",
+    "empty": "1つ以上のカラムに値を入力してください",
+    "done": "行を挿入しました"
+  },
+  "deleteRow": {
+    "unidentified": "削除できません：行を特定できるカラムがありません",
+    "title": "行を削除",
+    "description": "「{table}」からこの行を削除しますか？",
+    "descriptionWhere": "「{table}」から{row}の行を削除しますか？",
+    "descriptionNamed": "「{table}」から{row}（「{name}」）の行を削除しますか？",
+    "confirm": "削除",
+    "done": "行を削除しました"
+  },
+  "deleteRows": {
+    "title": "行を削除",
+    "description": "{count, plural, other {#行を削除しますか？}}",
+    "failed": "{failed, plural, other {#行を削除できませんでした。{reason}}}",
+    "failedSome": "{failed, plural, other {#行を削除できませんでした（{deleted}行は削除）。{reason}}}",
+    "done": "{count, plural, other {#行を削除しました}}"
+  },
+  "dropTable": {
+    "title": "テーブルを削除",
+    "description": "テーブル「{name}」を削除しますか？すべてのデータが完全に削除され、元に戻せません。",
+    "descriptionRows": "テーブル「{name}」を削除しますか？すべてのデータが完全に削除されます。{count, plural, other {#行あります。}}元に戻せません。",
+    "done": "テーブル「{name}」を削除しました"
+  },
+  "dropCollection": {
+    "title": "コレクションを削除",
+    "description": "コレクション「{name}」を削除しますか？すべてのドキュメントが完全に削除されます。",
+    "done": "コレクション「{name}」を削除しました"
+  },
+  "export": {
+    "running": "{name}をエクスポート中…",
+    "done": "{count, plural, other {{name}から#行をエクスポートしました}}",
+    "truncated": "{count, plural, other {{name}の最初の#行のみエクスポートしました。実際はさらに多くあります}}"
+  },
+  "rename": {
+    "newName": "新しい名前",
+    "submit": "名前を変更",
+    "renaming": "名前を変更中…"
+  },
+  "renameTable": {
+    "title": "テーブル名を変更",
+    "description": "<table>{name}</table>の名前を変更します。ポリシー、インデックス、外部キーはテーブルに従います。古い名前を使うクエリやAPI呼び出しは更新が必要です。",
+    "nameRule": "テーブル名：英字、数字、アンダースコアのみで、数字で始めないでください",
+    "tooLong": "テーブル名は{max}文字以内にしてください",
+    "taken": "「{name}」という名前のテーブルはすでにあります",
+    "done": "テーブル「{from}」の名前を「{to}」に変更しました"
+  },
+  "renameEntity": {
+    "title": "エンティティ名を変更",
+    "description": "<entity>{name}</entity>の名前を変更します。ドキュメント、ベクトル、フィールドも一緒に移ります。APIのパスは新しい名前になるため、古い名前を使う呼び出しは更新が必要です。",
+    "required": "エンティティ名は必須です",
+    "tooLong": "エンティティ名は{max}文字以内にしてください",
+    "taken": "「{name}」という名前のエンティティはすでにあります",
+    "done": "エンティティ「{from}」の名前を「{to}」に変更しました"
+  },
+  "dbError": {
+    "syntax": "{place, select, column {「{value}」は「{column}」に使えません。} other {「{value}」は使えません。}}{expected, select, timestamp {2026-12-31 14:30のように日時を入力してください。} date {2026-12-31のように日付を入力してください。} time {14:30のように時刻を入力してください。} wholeNumber {整数を入力してください。} number {数値を入力してください。} boolean {trueかfalseを入力してください。} uuid {123e4567-e89b-12d3-a456-426614174000のようなUUIDを入力してください。} json {{json}のような有効なJSONを入力してください。} other {有効な{type}を入力してください。}}",
+    "syntaxNoValue": "{place, select, column {その値は「{column}」に使えません。} other {その値は使えません。}}{expected, select, timestamp {2026-12-31 14:30のように日時を入力してください。} date {2026-12-31のように日付を入力してください。} time {14:30のように時刻を入力してください。} wholeNumber {整数を入力してください。} number {数値を入力してください。} boolean {trueかfalseを入力してください。} uuid {123e4567-e89b-12d3-a456-426614174000のようなUUIDを入力してください。} json {{json}のような有効なJSONを入力してください。} other {有効な{type}を入力してください。}}",
+    "enum": "{place, select, column {「{value}」は「{column}」（型 {type}）で許可された値ではありません。} other {「{value}」は許可された値ではありません（型 {type}）。}}",
+    "notADate": "{place, select, column {「{value}」は「{column}」に指定できる実在の日時ではありません。2026-12-31のように年-月-日で入力してください。} other {「{value}」は実在の日時ではありません。2026-12-31のように年-月-日で入力してください。}}",
+    "outOfRange": "{place, select, column {「{value}」は「{column}」（{type}）には大きすぎるか小さすぎます。} other {「{value}」は大きすぎるか小さすぎます（{type}）。}}",
+    "tooManyDigits": "{place, select, column {その数値は「{column}」には桁数が多すぎます。} other {その数値は桁数が多すぎます。}}",
+    "tooLong": "{place, select, column {「{column}」のテキストが長すぎます：{max}文字までです。} other {テキストが長すぎます：{max}文字までです。}}",
+    "duplicate": "この値は別の行にすでにあり、一意である必要があります（制約 {constraint}）。",
+    "empty": "カラム「{name}」は空にできません。",
+    "noReferencedRow": "参照先の行が存在しません。リンク先テーブルにある値を入力してください（制約 {constraint}）。",
+    "stillReferenced": "「{table}」の行がまだこの行を参照しています。先にそれらを変更または削除してください。",
+    "check": "この値はテーブルのルール「{constraint}」に違反しています。"
+  },
+  "fieldTypes": {
+    "select": "型を選択…",
+    "search": "型を検索…",
+    "none": "型が見つかりません。",
+    "list": "候補",
+    "category": {
+      "id": "IDとキー",
+      "numbers": "数値",
+      "text": "テキスト",
+      "dateTime": "日付と時刻",
+      "boolean": "真偽値",
+      "json": "JSON",
+      "binary": "バイナリ"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "自動生成される一意のID"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "自動採番の整数（1、2、3…）"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "自動採番の大きな整数"
+      },
+      "integer": {
+        "label": "Integer",
+        "description": "整数（-21億〜21億）"
+      },
+      "bigint": {
+        "label": "Big Integer",
+        "description": "大きな整数"
+      },
+      "smallint": {
+        "label": "Small Integer",
+        "description": "小さな整数（-32K〜32K）"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "正確な小数（金額、精密な計算）"
+      },
+      "real": {
+        "label": "Float",
+        "description": "近似の小数（6桁）"
+      },
+      "double": {
+        "label": "Double",
+        "description": "高精度の小数（15桁）"
+      },
+      "text": {
+        "label": "テキスト",
+        "description": "長さ無制限のテキスト"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "255文字までのテキスト"
+      },
+      "timestamptz": {
+        "label": "Timestamp (TZ)",
+        "description": "タイムゾーン付きの日時"
+      },
+      "timestamp": {
+        "label": "Timestamp",
+        "description": "タイムゾーンなしの日時"
+      },
+      "date": {
+        "label": "日付",
+        "description": "日付のみ（年-月-日）"
+      },
+      "time": {
+        "label": "時刻",
+        "description": "時刻のみ（時:分:秒）"
+      },
+      "boolean": {
+        "label": "真偽値",
+        "description": "trueまたはfalse"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "バイナリJSON（検索・インデックス可）"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "生のJSONテキスト"
+      },
+      "bytea": {
+        "label": "バイナリ",
+        "description": "生のバイナリデータ"
+      }
+    }
+  }
+}

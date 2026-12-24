@@ -1,0 +1,90 @@
+{
+  "markRead": "Mark read",
+  "markDone": "Mark done",
+  "reopen": "Reopen",
+  "failed": {
+    "read": "Failed to mark the alert as read",
+    "done": "Failed to mark the alert as done",
+    "reopen": "Failed to reopen the alert"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Root alerts: # open} other {Root alerts: # open}}",
+    "noneOpen": "Root alerts: none open",
+    "title": "Root alerts",
+    "counts": "{open, plural, one {# open} other {# open}} · {unread, plural, one {# unread} other {# unread}}",
+    "none": "No open alerts.",
+    "unread": "Unread:",
+    "showing": "Showing {shown, number} of {total, number}",
+    "all": "All alerts"
+  },
+  "panel": {
+    "title": "Root Alerts",
+    "titleUnread": "Root Alerts (Unread)",
+    "markAllReadDone": "Mark read ones done",
+    "markAllReadDoneHint": "Mark every alert that was read and is still open as done",
+    "refresh": "Refresh",
+    "statusLabel": "Alert status",
+    "status": {
+      "open": "Open",
+      "resolved": "Done",
+      "all": "All"
+    },
+    "none": {
+      "open": "No open alerts.",
+      "resolved": "No alerts marked as done yet.",
+      "all": "No alerts."
+    },
+    "loading": "Loading alerts…",
+    "loadFailed": "Failed to load Root alerts",
+    "actor": "Actor:",
+    "target": "Target:",
+    "resolved": "Done",
+    "resolvedBy": "Done by {name}",
+    "details": "Details",
+    "done": "Done",
+    "bulkDone": "{count, plural, one {# alert marked as done} other {# alerts marked as done}}",
+    "bulkFailed": "Failed to mark read alerts as done"
+  },
+  "details": {
+    "title": "Root Alert Details",
+    "description": "Full warning/error context including related audit trail.",
+    "loadFailed": "Failed to load alert details",
+    "kind": "Kind:",
+    "created": "Created:",
+    "read": "Read:",
+    "done": "Done:",
+    "yes": "Yes",
+    "no": "No",
+    "doneAt": "Yes, {date}",
+    "doneBy": "Yes, by {name}",
+    "doneByAt": "Yes, by {name}, {date}",
+    "doneByYouAt": "Yes, by you, {date}",
+    "note": "Note:",
+    "id": "ID:",
+    "auditId": "Related Audit ID:",
+    "noAuditId": "(none)",
+    "whoActed": "Who acted:",
+    "whoAffected": "Who / what was affected:",
+    "noteLabel": "Note when marking done (optional)",
+    "notePlaceholder": "What was done about it",
+    "noAudit": "This alert has no related audit log.",
+    "auditMissing": "Related audit log could not be found in the recent records window."
+  },
+  "audit": {
+    "title": "Related Audit",
+    "traceId": "Trace ID:",
+    "action": "Action:",
+    "actor": "Actor:",
+    "role": "Role:",
+    "resource": "Resource:",
+    "result": "Result:",
+    "success": "SUCCESS",
+    "fail": "FAIL",
+    "severity": "Severity:",
+    "time": "Time:",
+    "before": "Before",
+    "after": "After",
+    "metadata": "Metadata",
+    "notStored": "(none — legacy row or field not stored)"
+  }
+}

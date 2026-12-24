@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "Impossible de joindre le service de journal d’audit.",
+    "title": "Journaux d’audit",
+    "summary": "{count, plural, one {# enregistrement} many {# enregistrements} other {# enregistrements}} · Page {page, number} sur {pages, number}{loading, select, yes { · chargement…} other {}}",
+    "summaryAbout": "{count, plural, one {environ # enregistrement} many {environ # enregistrements} other {environ # enregistrements}} · Page {page, number} sur {pages, number}+{loading, select, yes { · chargement…} other {}}",
+    "notLoaded": "Non chargé",
+    "window": "{count, plural, one {Recherche sur le dernier {count} jour. Choisissez une date de début pour remonter plus loin.} many {Recherche sur les {count} derniers jours. Choisissez une date de début pour remonter plus loin.} other {Recherche sur les {count} derniers jours. Choisissez une date de début pour remonter plus loin.}}",
+    "search": "Rechercher action, auteur, ressource, ID de trace...",
+    "from": "Du",
+    "fromDate": "Date de début",
+    "to": "Au",
+    "toDate": "Date de fin",
+    "severityFilter": "Filtre de gravité",
+    "severity": {
+      "ALL": "Gravité : toutes",
+      "LOW": "Gravité : faible",
+      "MEDIUM": "Gravité : moyenne",
+      "HIGH": "Gravité : élevée",
+      "CRITICAL": "Gravité : critique"
+    },
+    "resultFilter": "Filtre de résultat",
+    "result": {
+      "ALL": "Résultat : tous",
+      "SUCCESS": "Résultat : réussite",
+      "FAILED": "Résultat : échec"
+    },
+    "clear": "Effacer les filtres",
+    "timeZoneHint": "Affiché dans le fuseau horaire de votre navigateur",
+    "column": {
+      "time": "Heure <zone>({timeZone})</zone>",
+      "severity": "Gravité",
+      "result": "Résultat",
+      "action": "Action",
+      "actor": "Auteur",
+      "resource": "Ressource",
+      "trace": "ID de trace"
+    },
+    "localTime": "heure locale",
+    "failed": "Impossible de charger les journaux d’audit : {reason}",
+    "rangeInvalid": "La date « Du » est postérieure à la date « Au ».",
+    "empty": "Aucun enregistrement d’audit correspondant.",
+    "success": "RÉUSSITE",
+    "failure": "ÉCHEC",
+    "openDetails": "{action} — cliquez pour voir les détails",
+    "actorId": "ID de l’auteur",
+    "resourceId": "ID de la ressource",
+    "traceId": "ID de trace",
+    "range": "{from, number}–{to, number} sur {total, number} affichés"
+  },
+  "deletions": {
+    "title": "Motifs de suppression de projets",
+    "intro": "{count, plural, one {Dernier {count} événement. Un projet supprimé reste 24 heures dans la corbeille, puis est supprimé définitivement ; les deux événements sont listés, et les projets supprimés définitivement restent dans cette liste.} many {{count} derniers événements. Un projet supprimé reste 24 heures dans la corbeille, puis est supprimé définitivement ; les deux événements sont listés, et les projets supprimés définitivement restent dans cette liste.} other {{count} derniers événements. Un projet supprimé reste 24 heures dans la corbeille, puis est supprimé définitivement ; les deux événements sont listés, et les projets supprimés définitivement restent dans cette liste.}}",
+    "column": {
+      "by": "Par",
+      "organization": "Organisation",
+      "project": "Projet",
+      "event": "Événement",
+      "reason": "Motif",
+      "details": "Détails",
+      "status": "Statut",
+      "time": "Heure"
+    },
+    "empty": "Aucun motif de suppression de projet enregistré pour l’instant.",
+    "system": "Système (purge à 24 h)",
+    "previewBranch": "branche de prévisualisation",
+    "event": {
+      "permanent": "Supprimé définitivement",
+      "restored": "Restauré",
+      "trashed": "Mis à la corbeille"
+    },
+    "status": {
+      "trashed": "Dans la corbeille (24 h)",
+      "restored": "Restauré",
+      "permanent": "Supprimé définitivement"
+    },
+    "noReason": "Aucun motif indiqué"
+  },
+  "entry": {
+    "title": "Action auditée",
+    "who": "Qui :",
+    "when": "Quand :",
+    "organization": "Organisation :",
+    "project": "Projet :",
+    "resource": "Ressource :",
+    "trace": "Trace :",
+    "http": "HTTP :",
+    "latency": "Latence :",
+    "metadata": "Métadonnées supplémentaires",
+    "logId": "ID du journal : {id}"
+  }
+}

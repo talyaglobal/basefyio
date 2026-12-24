@@ -6,12 +6,16 @@
  * `onGone` is called, once, and nothing is reported after it or after `stop()`.
  */
 
+import { refusalTextsReady } from './refusal-texts';
+import type { TextCode } from './types';
+
 /** Answer of a job's status route; an unknown job answers `{ error }` without a state. */
 export interface TrackedJobStatus {
   state?: string;
   progress?: unknown;
   result?: unknown;
   failedReason?: string;
+  failedCode?: TextCode;
   error?: string;
 }
 
@@ -19,7 +23,8 @@ export interface TrackedJobStream {
   onState: (state: string) => void;
   onProgress: (progress: unknown) => void;
   onCompleted: (result: unknown) => void;
-  onFailed: (error: string) => void;
+  /** `code` says the reason in machine-readable form (lib/i18n/server-texts.ts); absent for an error without one. */
+  onFailed: (error: string, code?: TextCode) => void;
 }
 
 export interface TrackJobOptions {
@@ -33,7 +38,8 @@ export interface TrackJobOptions {
   onProgress?: (progress: unknown) => void;
   /** `progress` is the last known one when the poll saw the ending. */
   onCompleted: (result: unknown, progress?: unknown) => void;
-  onFailed: (error: string) => void;
+  /** `code` says the reason in machine-readable form (lib/i18n/server-texts.ts); absent for an error without one. */
+  onFailed: (error: string, code?: TextCode) => void;
   /** The server no longer knows the job, or the person can no longer read it. */
   onGone: () => void;
 }
@@ -59,8 +65,8 @@ export function trackJob(opts: TrackJobOptions): { stop(): void } {
     stop();
     report();
   };
-  const failed = (error?: string) =>
-    end(() => (error === JOB_NOT_FOUND ? opts.onGone() : opts.onFailed(error || opts.failedFallback)));
+  const failed = (error?: string, code?: TextCode) =>
+    end(() => (error === JOB_NOT_FOUND ? opts.onGone() : opts.onFailed(error || opts.failedFallback, code)));
 
   const opened = opts.openStream({
     onState: (state) => { if (!ended) opts.onState?.(state); },
@@ -86,7 +92,11 @@ export function trackJob(opts: TrackJobOptions): { stop(): void } {
         return;
       }
       if (status.state === 'completed') return end(() => opts.onCompleted(status.result, status.progress));
-      if (status.state === 'failed') return failed(status.failedReason);
+      if (status.state === 'failed') {
+        // A reason can be a text of a refused request, whose catalog comes with the first one.
+        if (status.failedCode) await refusalTextsReady();
+        return failed(status.failedReason, status.failedCode);
+      }
       opts.onState?.(status.state);
       if (status.progress && typeof status.progress === 'object') opts.onProgress?.(status.progress);
     } catch (err) {

@@ -102,6 +102,7 @@ describe('PlanEnforcementService decisions', () => {
     expect(r!.retryAfterSeconds).toBeGreaterThan(0);
     expect(r!.body).toMatchObject({ code: 'plan_limit_exceeded', resource: 'api_requests', upgradeUrl: 'https://app.example.test/dashboard/billing' });
     expect(r!.body.message).toMatch(/50,000 API requests/);
+    expect(r!.body).toMatchObject({ details: { metric: 'api_requests', limit: '50,000', plan: expect.any(String), url: r!.body.upgradeUrl } });
   });
 
   it('switching the mode back to warn stops refusing without a deploy', async () => {

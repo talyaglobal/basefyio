@@ -1,0 +1,90 @@
+{
+  "markRead": "Marquer lue",
+  "markDone": "Marquer traitée",
+  "reopen": "Rouvrir",
+  "failed": {
+    "read": "Impossible de marquer l’alerte comme lue",
+    "done": "Impossible de marquer l’alerte comme traitée",
+    "reopen": "Impossible de rouvrir l’alerte"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Alertes Root : # ouverte} many {Alertes Root : # ouvertes} other {Alertes Root : # ouvertes}}",
+    "noneOpen": "Alertes Root : aucune ouverte",
+    "title": "Alertes Root",
+    "counts": "{open, plural, one {# ouverte} many {# ouvertes} other {# ouvertes}} · {unread, plural, one {# non lue} many {# non lues} other {# non lues}}",
+    "none": "Aucune alerte ouverte.",
+    "unread": "Non lue :",
+    "showing": "{shown, number} sur {total, number} affichées",
+    "all": "Toutes les alertes"
+  },
+  "panel": {
+    "title": "Alertes Root",
+    "titleUnread": "Alertes Root (non lues)",
+    "markAllReadDone": "Traiter les lues",
+    "markAllReadDoneHint": "Marquer comme traitées toutes les alertes lues encore ouvertes",
+    "refresh": "Actualiser",
+    "statusLabel": "Statut des alertes",
+    "status": {
+      "open": "Ouvertes",
+      "resolved": "Traitées",
+      "all": "Toutes"
+    },
+    "none": {
+      "open": "Aucune alerte ouverte.",
+      "resolved": "Aucune alerte marquée comme traitée pour l’instant.",
+      "all": "Aucune alerte."
+    },
+    "loading": "Chargement des alertes…",
+    "loadFailed": "Impossible de charger les alertes Root",
+    "actor": "Auteur :",
+    "target": "Cible :",
+    "resolved": "Traitée",
+    "resolvedBy": "Traitée par {name}",
+    "details": "Détails",
+    "done": "Marquer traitée",
+    "bulkDone": "{count, plural, one {# alerte marquée comme traitée} many {# d’alertes marquées comme traitées} other {# alertes marquées comme traitées}}",
+    "bulkFailed": "Impossible de marquer les alertes lues comme traitées"
+  },
+  "details": {
+    "title": "Détails de l’alerte Root",
+    "description": "Contexte complet de l’avertissement ou de l’erreur, avec la piste d’audit associée.",
+    "loadFailed": "Impossible de charger les détails de l’alerte",
+    "kind": "Type :",
+    "created": "Créée :",
+    "read": "Lue :",
+    "done": "Traitée :",
+    "yes": "Oui",
+    "no": "Non",
+    "doneAt": "Oui, {date}",
+    "doneBy": "Oui, par {name}",
+    "doneByAt": "Oui, par {name}, {date}",
+    "doneByYouAt": "Oui, par vous, {date}",
+    "note": "Note :",
+    "id": "ID :",
+    "auditId": "ID d’audit associé :",
+    "noAuditId": "(aucun)",
+    "whoActed": "Qui a agi :",
+    "whoAffected": "Qui / quoi a été touché :",
+    "noteLabel": "Note lors du traitement (facultatif)",
+    "notePlaceholder": "Ce qui a été fait",
+    "noAudit": "Cette alerte n’a aucun journal d’audit associé.",
+    "auditMissing": "Le journal d’audit associé est introuvable dans la fenêtre des enregistrements récents."
+  },
+  "audit": {
+    "title": "Audit associé",
+    "traceId": "ID de trace :",
+    "action": "Action :",
+    "actor": "Auteur :",
+    "role": "Rôle :",
+    "resource": "Ressource :",
+    "result": "Résultat :",
+    "success": "SUCCÈS",
+    "fail": "ÉCHEC",
+    "severity": "Gravité :",
+    "time": "Heure :",
+    "before": "Avant",
+    "after": "Après",
+    "metadata": "Métadonnées",
+    "notStored": "(aucune : ancienne ligne ou champ non enregistré)"
+  }
+}
