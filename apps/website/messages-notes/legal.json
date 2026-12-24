@@ -1,0 +1,13 @@
+{
+  "updated": "{date} is a date, already in the reader's format.",
+  "binding": "The line above every translated legal page. It must say clearly that the English text is the one that applies.",
+  "privacy": "A legal text. Translate the meaning exactly, add and soften nothing. Names of companies, laws and products stay. Where the law has an official name for a term in the target language (data controller, legitimate interest, data processor), use it.",
+  "terms": "A legal text. Translate the meaning exactly, add and soften nothing. Plan names, company names and AGPL-3.0-or-later stay.",
+  "careersPrivacy": "A legal text for people who apply for a job. Translate the meaning exactly.",
+  "subprocessors": "The list of companies that process data for us. Company names are not in this file.",
+  "privacy.analytics.text": "<cookieSettings></cookieSettings> becomes a button (\"Cookie settings\"); leave the tag empty.",
+  "privacy.regional.turkiye.text": "<kvkk> holds the name of a Turkish document; keep the name as it is.",
+  "careersPrivacy.meta.description": "The last sentence names the languages of the page. In a translation say that it is a translation of the English notice, with a Turkish notice.",
+  "careersPrivacy.intro.text": "\"It is in English\" is only true of the English page. In a translation write that this is a translation of the English notice instead. The name inside <turkish> stays Turkish. {version} is a version date.",
+  "careersPrivacy.rights.text": "BF-7K3M9Q is a sample reference code; keep it."
+}

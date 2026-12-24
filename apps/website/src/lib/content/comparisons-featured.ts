@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 import type { Comparison } from "./comparisons";
 
 /**

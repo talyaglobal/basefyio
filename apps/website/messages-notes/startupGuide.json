@@ -1,0 +1,8 @@
+{
+  "written": "{date} is a date. \"Our own entry\" is the row about basefyio in the table.",
+  "options.columns.selfHost": "Column heading above \"Yes, via Docker\" and the like: whether you can run it on your own servers.",
+  "options.columns.included": "Column heading: what comes with the product.",
+  "options.source": "Follows \"Source:\" under the table.",
+  "options.rows": "Cells of the comparison table, short. Names of products, databases and tools stay.",
+  "next": "The closing band: title, one line, button."
+}

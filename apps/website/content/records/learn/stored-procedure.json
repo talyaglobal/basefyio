@@ -1,0 +1,7 @@
+{
+  "term": "Stored Procedure",
+  "definition": "A stored procedure (or function) is logic stored and executed inside the database, letting you run complex operations close to the data in a single call.",
+  "body.0": "Stored procedures and functions encapsulate multi-step logic — validation, calculations, multiple writes — on the database server. They run in one round trip and can enforce invariants centrally.",
+  "body.1": "Database functions can be written in SQL or PL/pgSQL and called from queries or APIs. They're useful for atomic operations and for logic that must always run regardless of the client.",
+  "body.2": "Used judiciously, they reduce network chatter and keep critical rules next to the data; overused, they can scatter business logic, so balance is key."
+}

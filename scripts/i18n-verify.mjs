@@ -6,25 +6,25 @@
 //   node scripts/i18n-verify.mjs [--locales tr,es] [--app website] [--structure-only] [--json]
 //   node scripts/i18n-verify.mjs --missing [--json] [--locales tr]   keys to translate (missing or stale)
 //   node scripts/i18n-verify.mjs --lock [--accept-unchanged]         record what was translated from what
+//   --only catalogs | --only content                                 one half: the messages, or the long texts
+// The long texts (documentation, changelog entries, blog posts, SEO records) are compared by i18n/long-content.mjs.
 // See docs/ops/i18n-guards.md.
 
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { longestReading, parseIcu, visibleText } from './i18n/icu.mjs';
+import { verifyLong, writeLongLocks, writeManifest, MANIFEST } from './i18n/long-content.mjs';
 import { SOURCE_ONLY_FILE, sourceOnlyFiles } from './i18n/source-only.mjs';
+import { checkTerms, checkWording, hash } from './i18n/wording.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const REGISTRY = readJson(path.join(REPO, 'packages/i18n/data/locales.json'));
-const GLOSSARY = readJson(path.join(REPO, 'packages/i18n/glossary.json'));
 const APPS = ['admin-ui', 'website', 'platform-api'];
 const SOURCE = 'en';
 const PSEUDO = REGISTRY.pseudo.code;
 const LOCALES = [...REGISTRY.locales.map((l) => l.code), PSEUDO];
-
-export const hash = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 12);
 
 // ---------- catalogs ----------
 
@@ -195,29 +195,7 @@ export function quoteTraps(message) {
 
 // ---------- glossary and length ----------
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wholeWord = (term) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(term)}(?![\\p{L}\\p{N}_])`, 'u');
-const BANNED = GLOSSARY.banned.map((b) => ({ ...b, re: new RegExp(b.pattern, 'iu') }));
-
-/** Rules for any language: brand casing and banned phrasings. */
-export function checkWording(text) {
-  const errors = [];
-  // BASEFYIO_URL and similar names are code, not the brand.
-  for (const m of text.matchAll(/(?<![\w-])base[- ]?fy[. ]?io(?!_)/giu)) if (m[0] !== GLOSSARY.brand.name) errors.push(`the product name is "basefyio", found "${m[0]}"`);
-  for (const b of BANNED) {
-    const m = b.re.exec(text);
-    if (m) errors.push(`banned phrasing (${b.id}): "${m[0]}". ${b.why}`);
-  }
-  return errors;
-}
-
-export function checkTerms(source, target) {
-  const lost = (list) => list.filter((t) => wholeWord(t).test(source) && !target.includes(t));
-  return {
-    errors: lost(GLOSSARY.neverTranslate.error).map((t) => `"${t}" is never translated and is missing`),
-    warnings: lost(GLOSSARY.neverTranslate.warn).map((t) => `"${t}" is a product term and is missing`),
-  };
-}
+export { checkTerms, checkWording, hash };
 
 const DENSE = new Set(['zh-Hans', 'ja', 'ko']);
 
@@ -380,7 +358,7 @@ export function writeLocks(app, { root = REPO, locales = null, acceptUnchanged =
 // ---------- CLI ----------
 
 function parseArgs(argv) {
-  const args = { json: false, missing: false, lock: false, acceptUnchanged: false, structureOnly: false, locales: null, app: null };
+  const args = { json: false, missing: false, lock: false, acceptUnchanged: false, structureOnly: false, locales: null, app: null, only: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') args.json = true;
@@ -389,10 +367,12 @@ function parseArgs(argv) {
     else if (a === '--accept-unchanged') args.acceptUnchanged = true;
     else if (a === '--structure-only') args.structureOnly = true;
     else if (a === '--app') args.app = argv[++i];
+    else if (a === '--only') args.only = argv[++i];
     else if (a === '--locales') args.locales = String(argv[++i] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     else throw new Error(`unknown argument: ${a}`);
   }
   if (args.app !== null && !APPS.includes(args.app)) throw new Error(`unknown app: ${args.app} (known: ${APPS.join(', ')})`);
+  if (args.only !== null && !['catalogs', 'content'].includes(args.only)) throw new Error('--only takes catalogs or content');
   if (args.locales && !args.locales.length) throw new Error('--locales needs a value');
   for (const l of args.locales ?? []) if (!LOCALES.includes(l)) throw new Error(`unknown locale: ${l}`);
   return args;
@@ -407,34 +387,47 @@ export function main(argv = process.argv.slice(2), { root = REPO, log = console.
     return 1;
   }
   const apps = args.app ? [args.app] : APPS;
+  const catalogs = args.only !== 'content';
+  const content = args.only !== 'catalogs';
 
   if (args.lock) {
     let files = 0;
-    for (const app of apps) {
+    for (const app of catalogs ? apps : []) {
       const { written, stillStale } = writeLocks(app, { root, locales: args.locales, acceptUnchanged: args.acceptUnchanged });
       files += written;
       for (const s of stillStale) err(`still stale, the English text changed and the translation did not: ${s}`);
     }
+    if (content) {
+      const { written, stillStale } = writeLongLocks({ root, locales: args.locales, apps, acceptUnchanged: args.acceptUnchanged });
+      files += written;
+      for (const s of stillStale) err(`still stale, the English text changed and the translation did not: ${s}`);
+    }
+    // Both halves decide which pages are offered in a language: the legal pages are catalogs.
+    if (fs.existsSync(path.join(root, MANIFEST))) writeManifest(root);
     log(`i18n-verify: ${files} lock file(s) written`);
     return 0;
   }
 
-  const results = apps.map((app) => verifyApp(app, { root, locales: args.locales }));
-  const problems = results.flatMap((r) => r.problems);
+  const results = catalogs ? apps.map((app) => verifyApp(app, { root, locales: args.locales })) : [];
+  const long = content ? verifyLong({ root, locales: args.locales, apps }) : { problems: [], todo: [] };
+  const problems = [...results.flatMap((r) => r.problems), ...long.problems];
   const todo = results.flatMap((r) => r.todo);
 
   if (args.missing) {
-    if (args.json) log(JSON.stringify({ todo }, null, 2));
-    else if (!todo.length) log('i18n-verify: nothing to translate');
-    else for (const t of todo) for (const k of t.keys) log(`${t.app}/${t.locale}/${t.namespace}  ${k.reason.padEnd(7)}  ${k.key}`);
+    if (args.json) log(JSON.stringify({ todo, content: long.todo }, null, 2));
+    else if (!todo.length && !long.todo.length) log('i18n-verify: nothing to translate');
+    else {
+      for (const t of todo) for (const k of t.keys) log(`${t.app}/${t.locale}/${t.namespace}  ${k.reason.padEnd(7)}  ${k.key}`);
+      for (const t of long.todo) log(`${t.file}  ${t.reason.padEnd(7)}  ${t.words} words${t.changed?.length ? `  changed: ${t.changed.join(', ')}` : ''}`);
+    }
     return 0;
   }
 
   const errors = problems.filter((p) => p.level === 'error');
   const warnings = problems.filter((p) => p.level === 'warning');
-  const ok = !errors.length && (args.structureOnly || !todo.length);
+  const ok = !errors.length && (args.structureOnly || (!todo.length && !long.todo.length));
   if (args.json) {
-    log(JSON.stringify({ ok, errors, warnings, todo }, null, 2));
+    log(JSON.stringify({ ok, errors, warnings, todo, content: long.todo }, null, 2));
     return ok ? 0 : 1;
   }
   const line = (p) => `  ${p.file}${p.key ? `  ${p.key}` : ''}  ${p.message}`;
@@ -450,6 +443,13 @@ export function main(argv = process.argv.slice(2), { root = REPO, log = console.
     const n = (reason) => t.keys.filter((k) => k.reason === reason).length;
     (args.structureOnly ? log : err)(`  ${t.app}/${t.locale}/${t.namespace}: ${n('missing')} missing, ${n('stale')} stale (list them with --missing)`);
   }
+  const kinds = new Map();
+  for (const t of long.todo) {
+    const at = `${t.app}/${t.locale}/${t.kind}`;
+    if (!kinds.has(at)) kinds.set(at, { missing: 0, stale: 0 });
+    kinds.get(at)[t.reason]++;
+  }
+  for (const [at, n] of kinds) (args.structureOnly ? log : err)(`  ${at} (long content): ${n.missing} missing, ${n.stale} stale (list them with --missing)`);
   if (ok) log('i18n-verify: ok');
   return ok ? 0 : 1;
 }

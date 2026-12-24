@@ -1,0 +1,7 @@
+{
+  "term": "Database Schema",
+  "definition": "A database schema is the structure of a database — its tables, columns, types, relationships, and constraints — that defines how data is organized and validated.",
+  "body.0": "The schema is the blueprint of your data. It includes tables and columns, data types, primary and foreign keys, indexes, and constraints that enforce integrity.",
+  "body.1": "A well-designed relational schema models real relationships with foreign keys, preventing inconsistent data at the source instead of relying on application code.",
+  "body.2": "With auto-generated REST API tooling, the schema also becomes the API surface — adding a table exposes a corresponding endpoint."
+}

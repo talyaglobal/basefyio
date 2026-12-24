@@ -12,12 +12,14 @@ import enterprise from "../../messages/en/enterprise.json";
 import errors from "../../messages/en/errors.json";
 import home from "../../messages/en/home.json";
 import language from "../../messages/en/language.json";
+import legal from "../../messages/en/legal.json";
 import llms from "../../messages/en/llms.json";
 import meta from "../../messages/en/meta.json";
 import pricing from "../../messages/en/pricing.json";
 import service from "../../messages/en/service.json";
 import shell from "../../messages/en/shell.json";
+import startupGuide from "../../messages/en/startupGuide.json";
 import status from "../../messages/en/status.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { about, careers, cliConnect, content, docs, enterprise, errors, home, language, llms, meta, pricing, service, shell, status, ui };
+export const ENGLISH = { about, careers, cliConnect, content, docs, enterprise, errors, home, language, legal, llms, meta, pricing, service, shell, startupGuide, status, ui };

@@ -10,7 +10,9 @@
 import { formatFigure, formatNumber, formatUsd } from "@/lib/i18n/numbers";
 import type { Translator } from "@/i18n/translator";
 import planFacts from "@/lib/content/plan-facts.json";
-import { readRelease, type ReleaseRead } from "@/lib/changelog-read";
+import { readRelease, withTranslatedReleases, type ReleaseRead } from "@/lib/changelog-read";
+import { englishText, type EnglishText } from "@/lib/i18n/text-language";
+import { hasTranslation, hasTranslations } from "@/lib/i18n/translations";
 import { offeredPlans } from "@/lib/offered-plans";
 import { fetchFirstJson, type UpstreamOptions } from "@/lib/upstream-json";
 import { PRODUCTION_APP_URL, getApiFetchEndpoints, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
@@ -182,39 +184,69 @@ export function planTableRows(plans: PublicPlan[], t: PlanTranslator, locale: st
 
 // ── Changelog ───────────────────────────────────────────────────────────────
 
-export type ChangelogEntry = { slug: string; date: string; title: string; version?: string; summary?: string; kind?: "feature" | "bugfix" | "improvement" | "breaking" };
+export type ChangelogEntry = {
+  slug: string;
+  date: string;
+  title: string;
+  version?: string;
+  summary?: string;
+  kind?: "feature" | "bugfix" | "improvement" | "breaking";
+  /** The language the words are in, when it is not English. */
+  lang?: string;
+};
 
 export type ChangelogReading = { entries: ChangelogEntry[]; origin: string; readAt: string };
 
-/** The changelog lives in the dashboard app; its list endpoint is public. Newest first. */
-export async function getChangelog(): Promise<ChangelogReading | null> {
-  const origins = Array.from(new Set([getAppPortalUrl(), PRODUCTION_APP_URL]));
-  const entries = await fetchFirstJson<ChangelogEntry[]>(
-    "changelog",
-    origins.map((o) => `${o}/api/changelog`),
-    { next: { revalidate: 60 } },
-    UPSTREAM_BUDGET_MS,
-    (v) => Array.isArray(v) && v.length > 0 && typeof v[0]?.slug === "string",
-    WARM,
-  );
+const changelogOrigins = () => Array.from(new Set([getAppPortalUrl(), PRODUCTION_APP_URL]));
+
+/**
+ * The changelog lives in the dashboard app; its list endpoint is public. Newest first, in `locale` where an entry is
+ * translated: those come in a short list of their own, laid over the English one. When it does not answer in time, or
+ * comes from a dashboard that does not know languages, the entries stay English and say so (releaseLanguage()).
+ */
+export async function getChangelog(locale = "en"): Promise<ChangelogReading | null> {
+  const [entries, translated] = await Promise.all([
+    fetchFirstJson<ChangelogEntry[]>(
+      "changelog",
+      changelogOrigins().map((o) => `${o}/api/changelog`),
+      { next: { revalidate: 60 } },
+      UPSTREAM_BUDGET_MS,
+      (v) => Array.isArray(v) && v.length > 0 && typeof v[0]?.slug === "string",
+      WARM,
+    ),
+    hasTranslations("changelog", locale)
+      ? fetchFirstJson<ChangelogEntry[]>(
+          "changelog-translated",
+          changelogOrigins().map((o) => `${o}/api/changelog?lang=${locale}&only=translated`),
+          { next: { revalidate: 60 } },
+          UPSTREAM_BUDGET_MS,
+          (v) => Array.isArray(v),
+          WARM,
+        )
+      : null,
+  ]);
   if (!entries) return null;
-  return { entries, origin: getAppPortalUrl(), readAt: new Date().toISOString() };
+  return { entries: withTranslatedReleases(entries, translated, locale), origin: getAppPortalUrl(), readAt: new Date().toISOString() };
+}
+
+/** Attributes for the element that shows a release's own words to a reader of `locale`. */
+export function releaseLanguage(entry: ChangelogEntry, locale: string): EnglishText {
+  return entry.lang === locale ? {} : englishText(locale);
 }
 
 export type ReleaseNotes = ChangelogEntry & { body: string };
 
 /** One release (`GET /api/changelog/:slug` of the dashboard app); a slow server is not reported as a missing release. */
-export async function getRelease(slug: string): Promise<ReleaseRead<ReleaseNotes, ChangelogEntry>> {
+export async function getRelease(slug: string, locale = "en"): Promise<ReleaseRead<ReleaseNotes, ChangelogEntry>> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return { state: "missing" };
-  const [entry, list] = await Promise.all([getReleaseNotes(slug), getChangelog()]);
+  const [entry, list] = await Promise.all([getReleaseNotes(slug, hasTranslation("changelog", slug, locale) ? locale : "en"), getChangelog(locale)]);
   return readRelease(slug, entry, list?.entries ?? null);
 }
 
-async function getReleaseNotes(slug: string): Promise<ReleaseNotes | null> {
-  const origins = Array.from(new Set([getAppPortalUrl(), PRODUCTION_APP_URL]));
+async function getReleaseNotes(slug: string, locale: string): Promise<ReleaseNotes | null> {
   return fetchFirstJson<ReleaseNotes>(
     `changelog-${slug}`,
-    origins.map((o) => `${o}/api/changelog/${slug}`),
+    changelogOrigins().map((o) => `${o}/api/changelog/${slug}${locale === "en" ? "" : `?lang=${locale}`}`),
     { next: { revalidate: 60 } },
     UPSTREAM_BUDGET_MS,
     (v) => typeof v?.slug === "string" && typeof v?.body === "string",

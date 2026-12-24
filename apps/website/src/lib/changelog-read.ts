@@ -11,3 +11,9 @@ export function readRelease<E, L extends { slug: string }>(slug: string, entry: 
   const listed = list.find((e) => e.slug === slug);
   return listed ? { state: "unanswered", listed } : { state: "missing" };
 }
+
+/** The list with the entries of `translated` in the place of their English ones. Only those that say they are in `locale` count. */
+export function withTranslatedReleases<E extends { slug: string; lang?: string }>(entries: E[], translated: E[] | null, locale: string): E[] {
+  const bySlug = new Map((translated ?? []).filter((e) => e.lang === locale).map((e) => [e.slug, e]));
+  return bySlug.size ? entries.map((e) => bySlug.get(e.slug) ?? e) : entries;
+}

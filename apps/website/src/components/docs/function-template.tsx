@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
-import { frameText } from "@/lib/i18n/text-language";
+import { englishText, frameText } from "@/lib/i18n/text-language";
+import { translatedTexts } from "@/lib/i18n/translated-text";
 import { CodeBlock } from "@/ui/code-block";
 import { ProseTable } from "@/ui/prose-table";
 import { GENERATED_FUNCTION_TEMPLATES } from "@/lib/function-templates.generated";
@@ -10,12 +11,15 @@ import { GENERATED_FUNCTION_TEMPLATES } from "@/lib/function-templates.generated
  * the generated module, so a page never carries hand-written function code.
  *
  *   <FunctionTemplate id="payment-webhook" />
+ *
+ * `locale` is the language of the page's text; what a secret is for is said in it where it is translated.
  */
-export function FunctionTemplate({ id }: { id: string }) {
+export function FunctionTemplate({ id, locale = "en" }: { id: string; locale?: string }) {
   const t = useTranslations("docs.template");
   const frame = frameText(useLocale());
   const template = GENERATED_FUNCTION_TEMPLATES.find((t) => t.id === id);
   if (!template) throw new Error(`FunctionTemplate: unknown template id "${id}"`);
+  const help = translatedTexts("function-templates", id, locale);
   const file = template.files.find((f) => f.path === "index.ts") ?? template.files[0];
   const required = template.secrets.filter((s) => !s.optional);
   const deploy = `basefyio functions deploy ${template.id}${template.authMode === "key" ? "" : ` --auth ${template.authMode}`}`;
@@ -45,7 +49,7 @@ export function FunctionTemplate({ id }: { id: string }) {
                     <code>{s.name}</code>
                   </td>
                   <td {...frame}>{s.optional ? t("no") : t("yes")}</td>
-                  <td>{s.help}</td>
+                  <td {...(help ? {} : englishText(locale))}>{help?.[s.name] ?? s.help}</td>
                 </tr>
               ))}
             </tbody>

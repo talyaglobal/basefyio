@@ -182,11 +182,11 @@ export function FaqList({ faqs, language }: { faqs: Array<{ question: string; an
 }
 
 /** Plain links in a row, for "more comparisons" and "related terms". */
-export function LinkRow({ items, language }: { items: Array<{ href: string; label: string }>; language?: TextLanguage }) {
+export function LinkRow({ items, language }: { items: Array<{ href: string; label: string; language?: TextLanguage }>; language?: TextLanguage }) {
   return (
     <ul className="flex flex-wrap gap-2" {...language}>
       {items.map((item) => (
-        <li key={item.href}>
+        <li key={item.href} {...item.language}>
           <LocaleLink
             href={item.href}
             className="inline-flex h-control items-center rounded-[10px] border border-border bg-background px-3 text-body text-foreground transition-colors duration-fast ease-site hover:border-brand-border hover:text-brand-text"

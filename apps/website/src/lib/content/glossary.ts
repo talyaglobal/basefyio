@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 /**
  * Data registry powering the programmatic `/learn/[slug]` glossary. Each term is
  * a long-tail SEO landing page: a real definition plus related terms for

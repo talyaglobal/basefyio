@@ -1,69 +1,59 @@
 import type { Metadata } from "next";
-import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { SiteShell } from "@/components/site-shell";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { formatDate } from "@/lib/i18n/dates";
+import { bodyLanguage, getSiteLocale } from "@/lib/i18n/server";
 import { SUBPROCESSORS, SUBPROCESSORS_UPDATED } from "@/lib/subprocessors";
+import { LegalLanguageNotice, legalTags } from "@/components/page/legal-parts";
 import { Container } from "@/ui/container";
-import { Link } from "@/ui/link";
 import { Prose } from "@/ui/prose";
 import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
 
-const TITLE = "Sub-processors";
-const DESCRIPTION =
-  "The service providers that process personal data on behalf of basefyio: what each one does and what data it receives.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/subprocessors", title: TITLE, description: DESCRIPTION });
+  const t = await getHeadTranslations("legal.subprocessors.meta");
+  return buildMetadata({ path: "/subprocessors", title: t("title"), description: t("description") });
 }
 
 export default async function SubprocessorsPage() {
-  const body = await bodyLanguage("/subprocessors");
+  // The language of the text, translated as a whole or not at all: never half a legal text in each language.
+  const [body, { contentLocale }, legal, t] = await Promise.all([bodyLanguage("/subprocessors"), getSiteLocale(), getHeadTranslations("legal"), getHeadTranslations("legal.subprocessors")]);
   return (
     <SiteShell>
       <Container {...body} className="py-10 md:py-14">
-        <EnglishOnlyNotice className="mb-6" />
-        <PageHeader title={TITLE} meta={`Last updated: ${SUBPROCESSORS_UPDATED}`} />
+        <LegalLanguageNotice className="mb-6" />
+        <PageHeader title={t("meta.title")} meta={legal("updated", { date: formatDate(SUBPROCESSORS_UPDATED, contentLocale) })} />
 
         <Measure className="max-w-none">
           <Prose className="max-w-[45rem]">
-            <p>
-              These providers process personal data for basefyio, operated by Talya Smart, to deliver
-              the Service. They are named in the <Link href="/privacy">Privacy Policy</Link> and the{" "}
-              <Link href="/kvkk">KVKK notice</Link>. A provider marked as conditional receives data only
-              in the case described.
-            </p>
+            <p>{t.rich("text", legalTags)}</p>
           </Prose>
           <div className="mt-8">
-            <Table caption="Providers that process personal data for basefyio" density="prose">
+            <Table caption={t("caption")} density="prose">
               <THead>
                 <Tr>
-                  <Th>Provider</Th>
-                  <Th>Purpose</Th>
-                  <Th>Data</Th>
+                  <Th>{t("columns.provider")}</Th>
+                  <Th>{t("columns.purpose")}</Th>
+                  <Th>{t("columns.data")}</Th>
                 </Tr>
               </THead>
               <TBody>
                 {SUBPROCESSORS.map((p) => (
-                  <Tr key={p.name}>
+                  <Tr key={p}>
                     <Th scope="row" className="whitespace-nowrap">
-                      {p.name}
+                      {t(`providers.${p}.name`)}
                     </Th>
-                    <Td>{p.purpose}</Td>
-                    <Td className="text-muted-foreground">
-                      {p.data}
-                      {p.condition ? ` (${p.condition}.)` : null}
-                    </Td>
+                    <Td>{t(`providers.${p}.purpose`)}</Td>
+                    <Td className="text-muted-foreground">{t(`providers.${p}.data`)}</Td>
                   </Tr>
                 ))}
               </TBody>
             </Table>
           </div>
           <Prose className="mt-8 max-w-[45rem]">
-            <p>
-              Questions: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
-            </p>
+            <p>{t.rich("contact", legalTags)}</p>
           </Prose>
         </Measure>
       </Container>

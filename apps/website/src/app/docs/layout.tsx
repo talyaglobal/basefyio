@@ -7,6 +7,8 @@ import { SiteHeader } from "@/components/site/site-header";
 import { siteNav } from "@/components/site/nav";
 import { DocsBar } from "@/components/docs/docs-bar";
 import { DocsSidebar } from "@/components/docs/docs-sidebar";
+import { DocsTreeProvider } from "@/components/docs/docs-tree-context";
+import { docsNavTree } from "@/lib/docs/nav";
 import { getDocsOrigin, statusUrl } from "@/lib/public-hosts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * On docs.<apex> links to the main site are absolute (the middleware rewrites "/" to the docs).
  */
 export default async function DocsLayout({ children }: { children: React.ReactNode }) {
-  const [t, pages] = await Promise.all([getTranslations("docs"), getTranslations("shell.nav.items")]);
+  const [t, pages, navTree] = await Promise.all([getTranslations("docs"), getTranslations("shell.nav.items"), docsNavTree()]);
   // The bar, the tree and the search run in the browser, so they get their words from here. A message
   // with a value known only there is handed over with the {place} still in it (lib/fill-text.ts).
   const tree = { tabPages: t("tree.tabPages", { tab: "{tab}" }), allPages: t("tree.allPages") };
@@ -70,16 +72,18 @@ export default async function DocsLayout({ children }: { children: React.ReactNo
     <div className="flex min-h-screen flex-col">
       <SkipLink />
       <SiteHeader onApex={onApex} wide />
-      <DocsBar changelogUrl={nav.changelog} statusUrl={statusUrl()} text={barText} />
+      <DocsTreeProvider tree={navTree}>
+        <DocsBar changelogUrl={nav.changelog} statusUrl={statusUrl()} text={barText} />
 
-      <div className="mx-auto flex w-full max-w-[88rem] flex-1 px-6">
-        <aside data-docs-scroll className="sticky top-[6.5rem] hidden h-[calc(100vh-6.5rem)] w-[248px] shrink-0 overflow-y-auto border-r border-border py-6 pr-4 lg:block print:hidden">
-          <DocsSidebar text={tree} />
-        </aside>
-        <main id="main" className="min-w-0 flex-1 lg:pl-10">
-          {children}
-        </main>
-      </div>
+        <div className="mx-auto flex w-full max-w-[88rem] flex-1 px-6">
+          <aside data-docs-scroll className="sticky top-[6.5rem] hidden h-[calc(100vh-6.5rem)] w-[248px] shrink-0 overflow-y-auto border-r border-border py-6 pr-4 lg:block print:hidden">
+            <DocsSidebar text={tree} />
+          </aside>
+          <main id="main" className="min-w-0 flex-1 lg:pl-10">
+            {children}
+          </main>
+        </div>
+      </DocsTreeProvider>
 
       <div className="print:hidden">
         <SiteFooter onApex={onApex} />

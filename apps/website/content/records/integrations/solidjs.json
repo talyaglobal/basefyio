@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SolidJS: Backend for Solid Apps",
+  "description": "Use basefyio with SolidJS for database access, auth, and storage. The basefyio-js SDK pairs cleanly with Solid resources and signals.",
+  "intro": "SolidJS gives you fine-grained reactivity; basefyio gives it a backend. Load data with createResource and the basefyio-js SDK.",
+  "setupTitle": "Create the client",
+  "setupNote": "Use the anon key in the browser; row-level security enforces access at the database.",
+  "usageTitle": "Load data with a resource",
+  "benefits.0.title": "Works with resources",
+  "benefits.0.body": "createResource pairs naturally with async SDK calls for data fetching.",
+  "benefits.1.title": "Full backend included",
+  "benefits.1.body": "Database, auth, and storage in one SDK.",
+  "benefits.2.title": "Standard SQL",
+  "benefits.2.body": "Real SQL and row-level security, fully portable with pg_dump.",
+  "faqs.0.question": "Does basefyio-js work with SolidStart?",
+  "faqs.0.answer": "Yes. SolidStart supports server and client code, and the SDK runs in both. Use the anon key on the client and a service key only in server functions.",
+  "faqs.1.question": "How do I handle auth in SolidJS?",
+  "faqs.1.answer": "Wrap bf.auth in a context or store, and use bf.auth.onAuthStateChange to keep the current user reactive."
+}

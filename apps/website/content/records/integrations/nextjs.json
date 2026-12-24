@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Next.js: Database Backend for Your App",
+  "description": "Use basefyio with Next.js for a database backend, auth, storage, and a REST API. Works in Server Components, Route Handlers, and the client with the basefyio-js SDK.",
+  "intro": "Next.js handles the frontend and server rendering; basefyio gives it a backend — database, authentication, storage, and a REST API — without standing up your own server.",
+  "setupTitle": "Create the client",
+  "setupNote": "Use the public anon key (gated by row-level security) in the browser and Server Components. For trusted server-only code, use a service key from a non-public env variable instead.",
+  "usageTitle": "Fetch data in a Server Component",
+  "benefits.0.title": "Server and client ready",
+  "benefits.0.body": "The SDK runs in Server Components, Route Handlers, and the browser, so you query the same backend everywhere.",
+  "benefits.1.title": "No API layer to build",
+  "benefits.1.body": "Define a table and read it directly — skip writing Next.js API routes for basic CRUD.",
+  "benefits.2.title": "Auth included",
+  "benefits.2.body": "Add sign-in with bf.auth and scope data with row-level security.",
+  "faqs.0.question": "Does basefyio work with the Next.js App Router?",
+  "faqs.0.answer": "Yes. The basefyio-js SDK works in Server Components, Route Handlers, and Client Components. Use the public anon key on the client and a service key only in server-only code.",
+  "faqs.1.question": "Where do I put my basefyio keys in Next.js?",
+  "faqs.1.answer": "Public anon keys go in NEXT_PUBLIC_ environment variables for client use. Keep service keys in non-public env variables, accessed only on the server."
+}

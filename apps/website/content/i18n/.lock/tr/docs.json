@@ -1,0 +1,21 @@
+{
+ "quickstart": {
+  "source": "bbd541b69611",
+  "translation": "a9cdeddf5b20",
+  "parts": {
+   "front matter: title": "43dcb95e1ac7",
+   "front matter: heading": "43dcb95e1ac7",
+   "front matter: description": "b68b497a3aff",
+   "front matter: nav": "43dcb95e1ac7",
+   "front matter: keywords": "a8b63320ec98",
+   "#start": "7985e3aa4826",
+   "#1-create-a-project": "d0b282ec30be",
+   "#2-add-a-table-and-a-policy": "c778a51f92dc",
+   "#3-get-your-keys": "5429fc22fd36",
+   "#4-read-it": "37e281a8a1c3",
+   "#5-write-to-it": "4ce5df05559d",
+   "#dashboard-language": "431b471995ed",
+   "#next-steps": "a11ef9c898e3"
+  }
+ }
+}

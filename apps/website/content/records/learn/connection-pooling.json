@@ -1,0 +1,7 @@
+{
+  "term": "Connection Pooling",
+  "definition": "Connection pooling reuses a set of open database connections across many requests, avoiding the cost of opening a new connection each time and protecting the database from overload.",
+  "body.0": "Opening a database connection is relatively expensive, and the database has a finite connection limit. A pool keeps a fixed number of connections open and hands them out to requests as needed.",
+  "body.1": "Pooling is essential for serverless and high-concurrency apps, where thousands of short-lived requests would otherwise exhaust the database's connections.",
+  "body.2": "Connection poolers sit between the app and the database, multiplexing many client connections onto fewer server connections."
+}

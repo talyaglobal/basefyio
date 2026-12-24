@@ -1,0 +1,21 @@
+{
+  "title": "Semantic search and RAG inside your backend",
+  "description": "How to add semantic search and retrieval over your own documents without a separate vector service, using the project database and storage in basefyio.",
+  "answer": "You can add semantic search by storing text as vectors in your project's own database and searching by meaning rather than keywords, and add retrieval by indexing files already in your storage buckets. basefyio provides both, with a choice of embedding provider per project, so you do not need a separate vector service.",
+  "sections.0.heading": "What you get",
+  "sections.0.bullets.0": "Vector search in the project database: enable it from the dashboard's AI / Embeddings page, and the required tables are created for you.",
+  "sections.0.bullets.1": "Embedding provider choice: pick the provider and model for the project, or use your own key for it.",
+  "sections.0.bullets.2": "Retrieval over documents: files in your storage buckets can be indexed so your application can search and cite them.",
+  "sections.0.bullets.3": "A REST API: store text, then search by meaning with the anon key and a signed-in user's token, or with the service key.",
+  "sections.0.bullets.4": "Clarity on data flow: the dashboard shows where text is sent and the provider's retention statement, so you can show the same to your users.",
+  "sections.1.heading": "The dashboard assistant",
+  "sections.1.paragraphs.0": "The dashboard also has an AI assistant with ask, plan and agent modes, included in the Pro plan and above. In agent mode, read-only queries run on their own inside a read-only transaction; every statement that changes data or schema is shown to you first and runs only when you approve it.",
+  "faqs.0.question": "Do I need a separate vector database?",
+  "faqs.0.answer": "Not with basefyio. Vectors are stored in your project's own database, next to the rest of your data.",
+  "faqs.1.question": "Can I choose the embedding provider?",
+  "faqs.1.answer": "Yes. The provider and model are set for the platform and can be overridden per project, including with your own provider key.",
+  "faqs.2.question": "Is the AI assistant on the free plan?",
+  "faqs.2.answer": "No. The dashboard assistant is part of the Pro plan and above. Embeddings and retrieval over your own documents are not limited by that.",
+  "related.0.0": "AI and embeddings docs",
+  "related.1.0": "Storage docs"
+}

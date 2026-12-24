@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "title": "Best Backend and Database for Startups",
+    "description": "How to pick a database and backend platform for a startup: Supabase, Firebase, Appwrite, PocketBase, Neon and basefyio compared, with who each one suits."
+  },
+  "title": "Best database and backend for startups",
+  "summary": "How to pick a database and backend platform for a startup, and who each option suits.",
+  "lead": "For most startups the best choice is a managed SQL database wrapped in a backend platform that already provides authentication, file storage and an API. Supabase is the most established option; Firebase suits mobile-first apps with document data; basefyio, Appwrite and PocketBase suit teams that want to self-host.",
+  "written": "Last updated: <time>{date}</time>. Written by the basefyio team, so read our own entry with that in mind.",
+  "options": {
+    "title": "The options at a glance",
+    "caption": "Six backend options for a startup",
+    "source": "Each project's public documentation, linked in the first column",
+    "columns": {
+      "option": "Option",
+      "bestFor": "Best for",
+      "data": "Data model",
+      "selfHost": "Self-host",
+      "included": "Included"
+    },
+    "rows": {
+      "basefyio": {
+        "bestFor": "Teams that want SQL per project and the option to self-host",
+        "data": "Its own SQL database per project, plus optional document collections",
+        "selfHost": "Yes, Docker Compose",
+        "included": "Auth, storage, REST API, realtime, SDK, CLI"
+      },
+      "supabase": {
+        "bestFor": "Teams that want the most established SQL-based platform",
+        "data": "SQL database per project",
+        "selfHost": "Yes, via Docker",
+        "included": "Auth, storage, realtime, edge functions"
+      },
+      "firebase": {
+        "bestFor": "Mobile-first apps with document-shaped data",
+        "data": "NoSQL databases (Firestore, Realtime Database)",
+        "selfHost": "No, Google-managed; emulators are for local development",
+        "included": "Auth, storage, functions, hosting, mobile SDKs"
+      },
+      "appwrite": {
+        "bestFor": "Multi-platform apps that want many client SDKs",
+        "data": "Managed databases behind its API and SDKs; native SQL engines on dedicated infrastructure",
+        "selfHost": "Yes, via Docker",
+        "included": "Auth, storage, functions, realtime, messaging"
+      },
+      "pocketbase": {
+        "bestFor": "Small projects and prototypes on one server",
+        "data": "Embedded SQLite",
+        "selfHost": "Yes, that is the model",
+        "included": "Auth, files, realtime, admin UI"
+      },
+      "neon": {
+        "bestFor": "Teams that want a managed, serverless database with branching",
+        "data": "Managed SQL database with branching",
+        "selfHost": "Managed service",
+        "included": "Database plus managed auth, Data API, realtime, functions and object storage (per its docs)"
+      }
+    },
+    "note": "Competitor details come from each project's public documentation (linked above) and change over time. Check pricing and limits on their pages."
+  },
+  "choose": {
+    "title": "How to choose",
+    "item1": "<strong>Pick SQL unless you have a reason not to.</strong> Relational data, reporting and migrations are easier, and SQL data is portable.",
+    "item2": "<strong>Check how you would leave.</strong> Standard SQL data and a self-hosting option keep the cost of switching low.",
+    "item3": "<strong>Match the SDKs to your client.</strong> Native mobile teams often prefer Firebase or Appwrite SDKs; web teams are well served by all of them.",
+    "item4": "<strong>Price the second year, not the first.</strong> Compare what database size, egress and requests cost once you have users, on each pricing page.",
+    "item5": "<strong>Weigh maturity honestly.</strong> A younger platform can fit better, but it carries more risk than an established one."
+  },
+  "fit": {
+    "title": "Where basefyio fits, and where it does not",
+    "text": "basefyio gives every project its own SQL database, an isolated authentication realm, S3-compatible object storage and an auto-generated REST API, with a JavaScript/TypeScript SDK and a CLI. The server is open source under AGPL-3.0-or-later and runs on your own infrastructure with Docker Compose, or you can use the hosted service. It also adds automation flows, AI search and an App Builder, and it can import an existing Supabase project.",
+    "text2": "It is not the right pick if you need the largest community and ecosystem today, or native mobile SDKs. See the head-to-head pages: <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase> and <appwrite>basefyio vs. Appwrite</appwrite>, or browse <compare>all comparisons</compare>."
+  },
+  "faqTitle": "Frequently asked questions",
+  "faqs": {
+    "best": {
+      "question": "What is the best database for a startup?",
+      "answer": "For most startups with structured data, a managed SQL database is the safest default because the data model survives product changes and every tool speaks SQL. Add a backend platform on top if you also want auth, storage and an API without building them."
+    },
+    "sqlOrNosql": {
+      "question": "Should a startup use SQL or NoSQL?",
+      "answer": "Start with SQL unless your data is genuinely document-shaped or you depend on offline mobile sync. Relational data, reporting and migrations are easier on SQL, and you can still store JSON where you need flexibility."
+    },
+    "worthIt": {
+      "question": "Is a backend-as-a-service worth it for an early-stage startup?",
+      "answer": "Usually yes. Authentication, file storage and an API are the same work for every product, and a BaaS lets a small team ship them in days. Check how hard it is to leave before you commit: standard SQL data and a self-hosting option keep that cost low."
+    },
+    "basefyio": {
+      "question": "Where does basefyio fit?",
+      "answer": "basefyio suits teams that want its own SQL database per project, a self-hostable stack, and built-in AI search and automation. It is newer than the big names, so weigh the smaller community against your risk tolerance."
+    }
+  },
+  "next": {
+    "title": "Try basefyio on the free plan",
+    "text": "Create a project and get a database, auth, storage and a REST API.",
+    "action": "Start a project"
+  }
+}

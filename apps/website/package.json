@@ -29,6 +29,7 @@
     "new:use-case": "node scripts/new-content.mjs use-case",
     "new:term": "node scripts/new-content.mjs term",
     "indexnow": "node scripts/indexnow.mjs",
+    "records:export": "node scripts/export-records.mjs",
     "home:check": "node scripts/check-home-cache.mjs",
     "geo:probe": "node scripts/geo-probe/run.mjs"
   },

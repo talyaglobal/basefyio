@@ -1,0 +1,385 @@
+{
+  "updated": "Last updated: {date}",
+  "binding": "This is a translation, provided for information. The English text is the binding one; choose English in the language menu to read it.",
+  "privacy": {
+    "meta": {
+      "title": "Privacy Policy",
+      "description": "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information."
+    },
+    "intro": {
+      "text": "This Privacy Policy explains how basefyio (\"basefyio\", \"we\", \"us\"), operated by Talya Smart, handles personal data when you use our website, dashboard, APIs, SDK, and CLI (together, the \"Service\"). We act as a <strong>data controller</strong> for your account data and as a <strong>data processor</strong> for the end-user data you store in your projects."
+    },
+    "collect": {
+      "title": "1. Data we collect",
+      "item1": "<strong>Account data:</strong> name, email, password (stored hashed via our identity provider), and team membership. If you sign in with Google or GitHub, we receive the name and email address that provider shares with us.",
+      "item2": "<strong>Billing data:</strong> plan, subscription status, and invoices. Card details are handled directly by our payment processors (Stripe, PayPal and payfyio, depending on how you pay) and are never stored on our servers.",
+      "item3": "<strong>Project data:</strong> the databases, files, authentication users, and other content you create in your projects.",
+      "item4": "<strong>Usage & technical data:</strong> log records, IP address, device/browser information, and audit events needed to operate and secure the Service."
+    },
+    "use": {
+      "title": "2. How we use data",
+      "item1": "To provide, maintain, and secure the Service and your projects.",
+      "item2": "To process payments and manage subscriptions.",
+      "item3": "To communicate service, security, and account notices.",
+      "item4": "To detect, prevent, and investigate abuse, fraud, and security incidents.",
+      "item5": "To comply with legal obligations."
+    },
+    "bases": {
+      "title": "3. Legal bases",
+      "text": "We process personal data to perform our contract with you, to pursue our legitimate interests in running a secure service, to comply with legal obligations, and — where required — based on your consent."
+    },
+    "processors": {
+      "title": "4. Sub-processors",
+      "text": "We rely on a limited set of infrastructure and service providers. They process data only as needed to deliver the Service:",
+      "item1": "<strong>Payments:</strong> Stripe, PayPal and payfyio.",
+      "item2": "<strong>Human verification at sign-up:</strong> Cloudflare Turnstile.",
+      "item3": "<strong>Network in front of the website and the dashboard:</strong> Cloudflare.",
+      "item4": "<strong>Sign-in with a social account:</strong> Google and GitHub, only if you choose them.",
+      "item5": "<strong>Transactional e-mail:</strong> our mail provider, tsmartSend.",
+      "item6": "<strong>Hosting:</strong> Hetzner.",
+      "item7": "<strong>Database backups:</strong> Cloudflare (R2 storage).",
+      "item8": "<strong>AI features:</strong> Anthropic, OpenAI and Google (Gemini), only if you use an AI feature that runs on them.",
+      "item9": "<strong>Website analytics:</strong> Google Analytics and DataFast.",
+      "text2": "The current list, with the purpose and the data of each, is on the <subprocessors>sub-processors page</subprocessors>."
+    },
+    "analytics": {
+      "title": "Analytics and AI providers",
+      "text": "Our website uses Google Analytics and DataFast to measure visits; these tools set cookies or similar identifiers in your browser. They load only if you accept, except for visitors whose browser time zone is in the United States, where they load until you turn them off. A browser with an unrecognised time zone is asked like everyone else. We honor Global Privacy Control everywhere. You can change your choice at any time: <cookieSettings></cookieSettings>. When you use an AI feature, the content you send to it is processed by an AI model provider (Anthropic, OpenAI or Google Gemini, depending on the feature)."
+    },
+    "storage": {
+      "title": "Cookies and storage",
+      "text": "What the website and the dashboard keep in your browser. Only the analytics rows are optional; the others are needed to sign you in, remember a choice or run the page.",
+      "text2": "The website opens in the language you chose in the language menu. If you have not chosen one, it picks the language from the country your connection comes from, and then from your browser's language. The country is used for that request only and is not stored.",
+      "columns": {
+        "name": "Name",
+        "kind": "Kind",
+        "purpose": "Purpose",
+        "consent": "Needs consent"
+      },
+      "caption": "Cookies and browser storage",
+      "no": "No",
+      "yesOutsideUs": "Yes, except where the time zone is in the United States",
+      "rows": {
+        "analyticsConsent": {
+          "kind": "Local storage, website",
+          "purpose": "Your analytics choice (granted or denied). Kept until you clear it."
+        },
+        "theme": {
+          "kind": "Local storage, website",
+          "purpose": "Your colour theme (system, light or dark)."
+        },
+        "locale": {
+          "kind": "Cookie, website and dashboard",
+          "purpose": "The language you chose in the language menu, kept for one year so every page opens in it."
+        },
+        "siteLocale": {
+          "kind": "Session cookie, website and dashboard",
+          "purpose": "The language the website was showing when you followed a link to the dashboard, so the sign-in page opens in the same language. It holds the language code only and ends when you close the browser."
+        },
+        "tzLocale": {
+          "kind": "Session cookie, dashboard",
+          "purpose": "The language that matches your browser's time zone, used only when neither a choice nor your browser's language settles it. It ends when you close the browser."
+        },
+        "tabs": {
+          "kind": "Local storage, website",
+          "purpose": "The tab you picked in code samples, so the same tab opens elsewhere."
+        },
+        "careersDraft": {
+          "kind": "Local storage, website",
+          "purpose": "A draft of a job application you have started, so it is not lost."
+        },
+        "accessToken": {
+          "kind": "Local storage, dashboard",
+          "purpose": "Keeps you signed in (short-lived access token)."
+        },
+        "refreshToken": {
+          "kind": "HttpOnly cookie, dashboard",
+          "purpose": "The refresh token that renews your session, for up to 30 days. Sent only to the sign-in endpoints."
+        },
+        "sessionMarkers": {
+          "kind": "Cookies, dashboard",
+          "purpose": "Markers that a session exists, so the dashboard and the website can show the right links."
+        },
+        "mobileLogin": {
+          "kind": "Session storage, dashboard",
+          "purpose": "Remembers that a sign-in request from the mobile app is waiting, so that signing in returns to it. It holds a page address and a time, is used for 15 minutes and ends with the tab."
+        },
+        "turnstile": {
+          "name": "Cloudflare Turnstile",
+          "kind": "Set by Cloudflare, sign-up form",
+          "purpose": "Tells people from bots on the sign-up form. Cloudflare may store its own identifiers for this."
+        },
+        "googleAnalytics": {
+          "kind": "Cookies, Google Analytics",
+          "purpose": "Counts visits and pages on the website."
+        },
+        "datafast": {
+          "kind": "Cookies, DataFast",
+          "purpose": "Counts visits and pages on the website."
+        }
+      }
+    },
+    "retention": {
+      "title": "5. Data retention",
+      "text": "We keep account and billing data for as long as your account is active and as required by law. Project data is retained until you delete it; deleted projects are held briefly in a recoverable state before permanent removal. Backups are rotated on a regular schedule."
+    },
+    "security": {
+      "title": "6. Security",
+      "text": "We use encryption in transit, access controls, a separate database and login role for each project, an optional IP allow list, and audit logging. No method of transmission or storage is completely secure, but we work to protect your data using industry-standard safeguards."
+    },
+    "rights": {
+      "title": "7. Your rights",
+      "text": "Depending on your jurisdiction, you may have the right to access, correct, export, restrict, or delete your personal data, and to object to certain processing. To exercise these rights, contact us at the address below."
+    },
+    "transfers": {
+      "title": "8. International transfers",
+      "text": "Project data is stored in the region the project runs in, and we do not move it to another region on our own. Where data is transferred across borders, we apply appropriate safeguards consistent with applicable data-protection law."
+    },
+    "children": {
+      "title": "9. Children",
+      "text": "The Service is not directed to children under 16, and we do not knowingly collect their data."
+    },
+    "changes": {
+      "title": "10. Changes",
+      "text": "We may update this policy from time to time. Material changes will be reflected by the \"Last updated\" date above."
+    },
+    "contact": {
+      "title": "11. Contact",
+      "text": "Questions or requests: <mail>support@talyasmart.com</mail>."
+    },
+    "marketing": {
+      "title": "Marketing communications",
+      "text": "Creating an account is not consent to marketing. The sign-up form has a separate, optional box that is not ticked by default. Only if you tick it do we use your account data (name and email address) to send you promotional communications about basefyio and about related products and services operated by the same company, Talya Smart. We record when you gave that consent, where you gave it and the version of this policy in force. We do not sell your data for this purpose. You can withdraw consent at any time by using the unsubscribe option in a message or by writing to <mail>support@talyasmart.com</mail>; withdrawing consent does not affect the lawfulness of earlier processing, and we will keep sending service, security, billing, and account notices, which are not marketing.",
+      "text2": "This document is provided for transparency and may be updated to reflect legal review for your jurisdiction."
+    },
+    "regional": {
+      "title": "Your region",
+      "text": "Additional information for some regions. The notice matching your browser's time zone is opened for you; you can read any of them.",
+      "gdpr": {
+        "title": "European Economic Area and United Kingdom (GDPR)",
+        "text": "Talya Smart is the controller of your account data. We rely on these legal bases under Article 6(1) GDPR: performing our contract with you, our legitimate interests in running a secure service, our legal obligations and, where required, your consent.",
+        "text2": "You may ask for access to your personal data, its correction or erasure, restriction of processing and a portable copy, and you may object to processing. You may withdraw a consent at any time, which does not affect earlier processing. You also have the right to complain to your data protection authority.",
+        "text3": "To use these rights, write to <mail>support@talyasmart.com</mail>."
+      },
+      "us": {
+        "title": "United States, including California",
+        "text": "We collect identifiers (such as name, email and IP address), billing and subscription records, internet activity on our website and service, and the content you store in your projects, for the purposes described above.",
+        "text2": "Depending on your state, you may ask to know and access the personal information we hold, to correct or delete it, to receive a portable copy, and to opt out of its sale, its sharing or targeted advertising. We do not sell your personal information for money, and we will not treat you differently for using these rights.",
+        "text3": "To make a request, write to <mail>support@talyasmart.com</mail>. We may need to verify your identity, and an authorized agent may act for you."
+      },
+      "turkiye": {
+        "title": "Türkiye (KVKK)",
+        "text": "Personal data of people in Türkiye is processed under Law No. 6698 (KVKK). The full notice, in Turkish, is on the <kvkk>KVKK Aydınlatma Metni</kvkk> page."
+      }
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "Terms of Service",
+      "description": "The terms that govern your use of basefyio — accounts, acceptable use, billing, liability, and termination."
+    },
+    "intro": {
+      "text": "These Terms of Service (\"Terms\") govern your access to and use of basefyio (the \"Service\"), operated by Talya Smart. By creating an account or using the Service, you agree to these Terms."
+    },
+    "accounts": {
+      "title": "1. Accounts",
+      "text": "You must provide accurate information and are responsible for safeguarding your credentials and for all activity under your account. You must be at least 16 years old to use the Service."
+    },
+    "acceptableUse": {
+      "title": "2. Acceptable use",
+      "item1": "No illegal, infringing, or harmful content or activity.",
+      "item2": "No attempts to breach security, disrupt, or overload the Service.",
+      "item3": "No use that violates the rights or privacy of others.",
+      "item4": "You are responsible for the data you store and for obtaining any consents required from your own end users."
+    },
+    "billing": {
+      "title": "3. Plans & billing",
+      "item1": "Paid plans are billed in advance, at a flat monthly price in US dollars, on a recurring basis until cancelled. Prices exclude applicable taxes.",
+      "item2": "Fees are charged to your payment method on file via our payment processors.",
+      "item3": "Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).",
+      "item4": "You can cancel any time in Dashboard > Billing. A cancellation, or a move to a cheaper plan, takes effect at the end of the current paid period.",
+      "item5": "If a renewal payment fails and is still unpaid after 3 days, the organization's account is frozen until the payment goes through.",
+      "item6": "Except where required by law, fees are non-refundable."
+    },
+    "content": {
+      "title": "4. Your content",
+      "text": "You retain ownership of the data and content you store. You grant us the limited rights needed to host and operate the Service on your behalf. You are responsible for keeping your own backups where appropriate."
+    },
+    "availability": {
+      "title": "5. Availability",
+      "text": "We strive for high availability but do not guarantee uninterrupted service. We may perform maintenance and may modify or discontinue features with reasonable notice where practical."
+    },
+    "termination": {
+      "title": "6. Termination",
+      "text": "You may stop using the Service at any time. We may suspend or terminate access for breach of these Terms or to protect the Service. Upon termination, your data may be deleted after a reasonable period."
+    },
+    "liability": {
+      "title": "7. Disclaimers & liability",
+      "text": "The Service is provided \"as is\" without warranties of any kind. To the maximum extent permitted by law, we are not liable for indirect, incidental, or consequential damages, and our total liability is limited to the amounts you paid in the 12 months preceding the claim."
+    },
+    "changes": {
+      "title": "8. Changes",
+      "text": "We may update these Terms; material changes will be reflected by the \"Last updated\" date. Continued use after changes constitutes acceptance."
+    },
+    "contact": {
+      "title": "9. Contact",
+      "text": "Questions: <mail>support@talyasmart.com</mail>."
+    },
+    "marketing": {
+      "title": "Marketing communications",
+      "text": "Creating an account does not by itself mean you agree to receive promotional communications. We send promotional messages about basefyio, and about related products and services operated by the same company, only if you ticked the separate, optional marketing box when you signed up. You can withdraw that consent at any time by using the unsubscribe option in a message or by writing to <mail>support@talyasmart.com</mail>. Service, security, billing, and account notices are not marketing and we continue to send them.",
+      "text2": "This document is provided for transparency and may be updated to reflect legal review for your jurisdiction."
+    }
+  },
+  "subprocessors": {
+    "meta": {
+      "title": "Sub-processors",
+      "description": "The service providers that process personal data on behalf of basefyio: what each one does and what data it receives."
+    },
+    "text": "These providers process personal data for basefyio, operated by Talya Smart, to deliver the Service. They are named in the <privacy>Privacy Policy</privacy> and the <kvkk>KVKK notice</kvkk>. A provider marked as conditional receives data only in the case described.",
+    "caption": "Providers that process personal data for basefyio",
+    "columns": {
+      "provider": "Provider",
+      "purpose": "Purpose",
+      "data": "Data"
+    },
+    "providers": {
+      "stripe": {
+        "name": "Stripe",
+        "purpose": "Card payments and subscription billing",
+        "data": "Name, e-mail address, billing details, payment card details (entered with Stripe, not stored by us), invoices"
+      },
+      "paypal": {
+        "name": "PayPal",
+        "purpose": "Payments made with PayPal",
+        "data": "Name, e-mail address, order and payment details (Only if you pay with PayPal.)"
+      },
+      "payfyio": {
+        "name": "payfyio",
+        "purpose": "Payment processing for local payment methods",
+        "data": "Order and payment details, amount and currency, payment status (Only if you pay through a payment method it provides.)"
+      },
+      "turnstile": {
+        "name": "Cloudflare (Turnstile)",
+        "purpose": "Human verification on the sign-up form",
+        "data": "IP address and browser signals sent with the challenge"
+      },
+      "cloudflareNetwork": {
+        "name": "Cloudflare (network)",
+        "purpose": "Carries and protects the requests to the website and the dashboard",
+        "data": "IP address, browser information and the content of requests and answers while they pass through, on basefyio.com, docs.basefyio.com, status.basefyio.com and app.basefyio.com"
+      },
+      "googleSignIn": {
+        "name": "Google (Sign in with Google)",
+        "purpose": "Signing in or signing up with a Google account",
+        "data": "Name, e-mail address and profile information Google shares with the sign-in (Only if you choose Google sign-in.)"
+      },
+      "githubSignIn": {
+        "name": "GitHub (Sign in with GitHub)",
+        "purpose": "Signing in or signing up with a GitHub account",
+        "data": "Name, e-mail address and profile information GitHub shares with the sign-in (Only if you choose GitHub sign-in.)"
+      },
+      "tsmartSend": {
+        "name": "tsmartSend",
+        "purpose": "Transactional e-mail: verification codes, invoices, account and security notices",
+        "data": "E-mail address, name, message content"
+      },
+      "hetzner": {
+        "name": "Hetzner",
+        "purpose": "Server hosting for the platform and its projects",
+        "data": "All data the Service stores, in the region the project runs in"
+      },
+      "cloudflareR2": {
+        "name": "Cloudflare (R2 storage)",
+        "purpose": "Keeps backups of the platform's databases outside the hosting cluster",
+        "data": "Backup copies of the PostgreSQL databases: account and sign-in data and the contents of project databases"
+      },
+      "anthropic": {
+        "name": "Anthropic",
+        "purpose": "AI model provider for AI features",
+        "data": "The content you send to an AI feature (Only if you use an AI feature that runs on this provider.)"
+      },
+      "openai": {
+        "name": "OpenAI",
+        "purpose": "AI model and embedding provider for AI features",
+        "data": "The content you send to an AI feature (Only if you use an AI feature that runs on this provider.)"
+      },
+      "gemini": {
+        "name": "Google (Gemini)",
+        "purpose": "AI embedding provider for AI features",
+        "data": "The content you send to an AI feature (Only if you use an AI feature that runs on this provider.)"
+      },
+      "googleAnalytics": {
+        "name": "Google Analytics",
+        "purpose": "Website analytics",
+        "data": "Cookie identifier, pages visited, device and browser information, approximate location (Only after you accept analytics where a yes is required, and never with Global Privacy Control on.)"
+      },
+      "datafast": {
+        "name": "DataFast",
+        "purpose": "Website analytics",
+        "data": "Cookie identifier, pages visited, device and browser information (Only after you accept analytics where a yes is required, and never with Global Privacy Control on.)"
+      }
+    },
+    "contact": "Questions: <mail>support@talyasmart.com</mail>."
+  },
+  "careersPrivacy": {
+    "meta": {
+      "title": "Applicant privacy notice",
+      "description": "What basefyio collects when you apply for a role, why, for how long it is kept, and how to have it corrected or erased. English, with a Turkish notice (Çalışan Adayı Aydınlatma Metni)."
+    },
+    "intro": {
+      "text": "Version {version}. This notice applies to people who apply for a role at basefyio. It is in English; the Turkish notice, <turkish>Çalışan Adayı Aydınlatma Metni</turkish>, follows it."
+    },
+    "controller": {
+      "title": "Who is responsible",
+      "text": "Talya Smart, which builds and operates basefyio, is the controller of the personal data you give us when you apply. You can reach us about anything in this notice at <mail>{email}</mail>, the same address as in our general <privacy>privacy policy</privacy>."
+    },
+    "data": {
+      "title": "What we collect",
+      "text": "Only what the application form asks for, plus the technical data any web request carries:",
+      "item1": "<strong>About you:</strong> full name, e-mail address, where you are based, and a phone number if you give one.",
+      "item2": "<strong>Your work:</strong> your CV (a PDF or DOCX file), links to your GitHub, LinkedIn or website if you give them, your answer to what you built and are proud of, and, on an open application, what you would like to work on.",
+      "item3": "<strong>Practical:</strong> when you could start, anything else you chose to tell us, and how you heard about basefyio, if you answer.",
+      "item4": "<strong>Your choices:</strong> that you confirmed this notice, the version of it, the time, and whether you agreed to the talent pool.",
+      "item5": "<strong>Technical data:</strong> the time of the application, your browser's user-agent text, and a one-way hash of your IP address (made with a secret key, so the address itself is not stored with your application). When the human check is switched on, Cloudflare Turnstile reads signals from your browser to tell people from automated programs.",
+      "text2": "We do not ask for, and you should not put in your CV or answers: date of birth or age, gender, marital status, a photo, nationality, military service status, health information, religion, political opinions, ethnic origin, trade-union membership, criminal records, national identity numbers or salary expectations. If a CV contains such details, we do not use them to assess you."
+    },
+    "purposes": {
+      "title": "Why we use it, and on what basis",
+      "item1": "<strong>To assess your application and to contact you about it</strong> (read it, talk with you, set a work sample, tell you our decision). Legal basis: taking steps at your request before a possible contract, and our legitimate interest in running a fair hiring process.",
+      "item2": "<strong>To protect the form from abuse</strong> (limits per address, the human check, the hidden field). Legal basis: our legitimate interest in keeping the service secure.",
+      "item3": "<strong>To keep your application for future roles</strong>, only if you tick the talent-pool box. Legal basis: your consent, which you can withdraw at any time.",
+      "text": "We do not use automated decision-making to reject or rank applicants, and we do not sell your data."
+    },
+    "recipients": {
+      "title": "Who sees it",
+      "text": "The people at basefyio who take part in hiring can read your application and open your CV. Our service providers process data for us under contract: the provider that hosts the application and stores the CV file, the provider that sends e-mail (we send you a confirmation and notify our team that an application arrived; the CV is never attached), and Cloudflare for the human check. We share your data with others only when the law requires it."
+    },
+    "where": {
+      "title": "Where it is stored",
+      "text": "Applications and CV files are stored in a private storage area that is not open to the public, in the region where we host the application. If you apply from outside that region, your data is sent there to be processed. If you apply from Türkiye, see the Turkish notice below for how that transfer is covered."
+    },
+    "retention": {
+      "title": "How long we keep it",
+      "item1": "<strong>Unsuccessful applications:</strong> deleted 180 days after the application.",
+      "item2": "<strong>With your talent-pool consent:</strong> kept for up to 24 months after the application, then deleted. You can withdraw the consent earlier and we delete the application.",
+      "item3": "<strong>If we hire you:</strong> the application becomes part of your employment records, which have their own notice."
+    },
+    "rights": {
+      "title": "Your rights",
+      "text": "You can ask us to show you the data we hold about you, correct it, erase it, restrict its use, or give it back to you in a portable form. You can object to processing that rests on our legitimate interest, and withdraw consent (for the talent pool) at any time. Write to <mail>{email}</mail> and quote your reference code (it looks like BF-7K3M9Q); we honour an erasure request within 30 days. You may also complain to your data protection authority, and if you are in Türkiye to the Personal Data Protection Authority (KVKK)."
+    },
+    "changes": {
+      "title": "Changes to this notice",
+      "text": "When we change this notice, we change its version and date. Each application stores the version you confirmed."
+    }
+  },
+  "company": {
+    "legalName": "Company",
+    "address": "Address",
+    "registrationNumber": "Registration number",
+    "taxId": "Tax details",
+    "registeredEmail": "Registered e-mail",
+    "phone": "Telephone"
+  }
+}

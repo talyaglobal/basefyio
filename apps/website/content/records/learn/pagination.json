@@ -1,0 +1,7 @@
+{
+  "term": "Pagination",
+  "definition": "Pagination splits a large result set into smaller pages, returning a slice at a time so APIs and UIs stay fast and memory-efficient.",
+  "body.0": "Rather than returning thousands of rows at once, pagination returns a bounded page. The two common approaches are offset-based (limit/offset) and cursor- or keyset-based (fetch rows after a known value).",
+  "body.1": "Offset pagination is simple but gets slower on deep pages and can skip or repeat rows when data changes. Keyset pagination is more efficient and stable for large, frequently-updated datasets.",
+  "body.2": "A good REST API exposes pagination through query parameters, so clients control page size and position without custom endpoints."
+}

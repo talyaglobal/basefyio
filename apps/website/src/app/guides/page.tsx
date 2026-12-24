@@ -7,9 +7,11 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
-import { recordLanguage } from "@/lib/i18n/server";
+import { getPageTranslations } from "@/i18n/head-translations";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
-import { GUIDES, STATIC_GUIDES } from "@/lib/content/guides";
+import { GUIDES } from "@/lib/content/guides";
 import { Container } from "@/ui/container";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,8 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function GuidesIndex() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
-  const [t, language] = await Promise.all([getTranslations("content.guides"), recordLanguage()]);
-  const all = [...STATIC_GUIDES, ...GUIDES];
+  const [t, startup, language, { locale }] = await Promise.all([
+    getTranslations("content.guides"),
+    getPageTranslations("guides", "best-backend-database-for-startups", "startupGuide"),
+    recordLanguage(),
+    getSiteLocale(),
+  ]);
+  const all = [
+    { slug: "best-backend-database-for-startups", title: startup("title"), description: startup("summary") },
+    ...GUIDES.map((g) => localizeRecord("guides", g, locale)),
+  ];
 
   return (
     <SiteShell>

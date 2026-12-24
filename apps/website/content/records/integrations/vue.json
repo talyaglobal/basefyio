@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Vue: Database Backend for Vue Apps",
+  "description": "Use basefyio with Vue 3 for a database backend, auth, and storage. The basefyio-js SDK works cleanly with the Composition API.",
+  "intro": "Pair Vue's reactivity with a basefyio backend. The basefyio-js SDK fits naturally into composables for data, auth, and storage.",
+  "setupTitle": "Create the client",
+  "setupNote": "Use the anon key in the browser; row-level security enforces access at the database.",
+  "usageTitle": "A data composable",
+  "benefits.0.title": "Composition-API friendly",
+  "benefits.0.body": "Wrap queries in composables and return reactive refs your components consume.",
+  "benefits.1.title": "Full backend included",
+  "benefits.1.body": "Database, auth, and storage in one SDK — no separate services to wire.",
+  "benefits.2.title": "Standard SQL",
+  "benefits.2.body": "Real SQL and row-level security, fully portable with pg_dump.",
+  "faqs.0.question": "Does basefyio work with Nuxt?",
+  "faqs.0.answer": "Yes. Nuxt is built on Vue, and basefyio-js runs in both server and client contexts. Use the anon key on the client and a service key only in server routes.",
+  "faqs.1.question": "How do I track the logged-in user in Vue?",
+  "faqs.1.answer": "Create a composable around bf.auth.getUser and bf.auth.onAuthStateChange and provide it app-wide."
+}

@@ -1,0 +1,7 @@
+{
+  "term": "Soft Delete",
+  "definition": "A soft delete marks a row as deleted (e.g. with a deleted_at timestamp) instead of removing it, so data can be recovered, audited, or filtered out.",
+  "body.0": "Instead of a destructive DELETE, a soft delete sets a flag or timestamp. Application queries then exclude 'deleted' rows, while the data remains for recovery and history.",
+  "body.1": "It's useful for undo, audit trails, and compliance, but it adds complexity: every query must filter deleted rows, and unique constraints and storage must account for them.",
+  "body.2": "Row-level security and views can help enforce that 'deleted' rows stay hidden from normal access while remaining available to admins."
+}

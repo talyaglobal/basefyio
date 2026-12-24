@@ -34,5 +34,7 @@
   "integrations.intro.steps": "The anon key is the public key of a project; keep \"anon\".",
   "integrations.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows.",
   "terms.meta.title": "Learn is the name of the section, as in the menu.",
-  "terms.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows."
+  "terms.windowTitle": "Title bar of a screenshot: the page of the dashboard, then whose project it shows.",
+  "planLine": "One sentence that sums up the plans, inside answers and descriptions. Free and Pro are plan names; the prices are dollar amounts.",
+  "useCases.capability": "Names of parts of the product, as in the menu."
 }

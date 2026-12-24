@@ -8,6 +8,9 @@
  * prefix. Every term must match (in the title, the page name, the keywords or the text).
  * When nothing matches, a term that is not a word anywhere in the docs is corrected to the
  * nearest word that is (one letter off, two for long words): "conection" finds "connection".
+ *
+ * Every language: accents and the Turkish ı/İ do not have to be typed ("baglanti" finds "bağlantı"), and in Chinese,
+ * Japanese and Korean, which run words together, a term matches anywhere.
  */
 
 export interface SearchRecord {
@@ -18,6 +21,8 @@ export interface SearchRecord {
   title: string;
   text: string;
   keywords?: string;
+  /** "en" on an English record in the index of another language: the page has no translation. */
+  lang?: string;
 }
 
 export interface Hit {
@@ -42,7 +47,7 @@ export function chunkText(text: string, max = CHUNK_LENGTH): string[] {
   let rest = text.trim();
   while (rest.length > max) {
     const window = rest.slice(0, max);
-    let cut = Math.max(window.lastIndexOf(". "), window.lastIndexOf("? "), window.lastIndexOf("! "));
+    let cut = Math.max(...[". ", "? ", "! ", "。", "？", "！", "।"].map((end) => window.lastIndexOf(end)));
     if (cut < max * 0.5) cut = window.lastIndexOf(" ");
     if (cut < max * 0.5) cut = max;
     else cut += 1;
@@ -53,15 +58,43 @@ export function chunkText(text: string, max = CHUNK_LENGTH): string[] {
   return out;
 }
 
-const isAlnum = (c: string | undefined): boolean => !!c && /[a-z0-9]/i.test(c);
+const isAlnum = (c: string | undefined): boolean => !!c && /[\p{L}\p{N}\p{M}]/u.test(c);
 const isUpper = (c: string) => c !== c.toLowerCase();
+/** Scripts written without spaces between words, or with endings attached to them. */
+const isDense = (c: string | undefined): boolean => !!c && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]/u.test(c);
+
+const folds = new Map<string, string>([["ı", "i"]]);
+/** Lower case without accents, for Latin, Greek and Cyrillic letters. One character stays one, so positions hold in the original. */
+export function fold(text: string): string {
+  if (/^[\x00-\x7f]*$/.test(text)) return text.toLowerCase();
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    let f = folds.get(c);
+    if (f === undefined) {
+      const lower = c.toLowerCase();
+      const base = lower.normalize("NFD").replace(/\p{M}/gu, "");
+      f = /^[a-z\u0370-\u04ff]$/.test(base) ? base : lower.length === 1 ? lower : c;
+      folds.set(c, f);
+    }
+    out += f;
+  }
+  return out;
+}
 
 /** Whether a word, or a camelCase part of one, starts at index `i` of the original text. */
 function wordStartsAt(orig: string, i: number): boolean {
   if (i === 0) return true;
   const prev = orig[i - 1];
-  if (!isAlnum(prev)) return true;
+  if (!isAlnum(prev) || isDense(prev) || isDense(orig[i])) return true;
   return isUpper(orig[i]) && prev === prev.toLowerCase() && prev !== prev.toUpperCase();
+}
+
+/** Whether a word, or a camelCase part of one, ends before index `end`. */
+function wordEndsAt(orig: string, end: number): boolean {
+  const next = orig[end];
+  if (!isAlnum(next) || isDense(next) || isDense(orig[end - 1])) return true;
+  return isUpper(next) && orig[end - 1] === orig[end - 1].toLowerCase();
 }
 
 /** Index of the first occurrence of `term` that starts a word, or -1; `whole` is set when a word also ends there. */
@@ -72,8 +105,7 @@ function findWord(orig: string, lower: string, term: string): { at: number; whol
     const at = lower.indexOf(term, from);
     if (at < 0) return best;
     if (wordStartsAt(orig, at)) {
-      const end = at + term.length;
-      const whole = !isAlnum(orig[end]) || (isUpper(orig[end]) && orig[end - 1] === orig[end - 1].toLowerCase());
+      const whole = wordEndsAt(orig, at + term.length);
       if (whole) return { at, whole };
       best ??= { at, whole };
     }
@@ -95,10 +127,10 @@ function prepare(records: SearchRecord[]): Prepared[] {
     p = records.map((record) => ({
       record,
       fields: [
-        { orig: record.title, lower: record.title.toLowerCase(), weight: WEIGHTS.title },
-        { orig: record.page, lower: record.page.toLowerCase(), weight: WEIGHTS.page },
-        { orig: record.keywords ?? "", lower: (record.keywords ?? "").toLowerCase(), weight: WEIGHTS.keywords },
-        { orig: record.text, lower: record.text.toLowerCase(), weight: WEIGHTS.text },
+        { orig: record.title, lower: fold(record.title), weight: WEIGHTS.title },
+        { orig: record.page, lower: fold(record.page), weight: WEIGHTS.page },
+        { orig: record.keywords ?? "", lower: fold(record.keywords ?? ""), weight: WEIGHTS.keywords },
+        { orig: record.text, lower: fold(record.text), weight: WEIGHTS.text },
       ],
     }));
     preparedCache.set(records, p);
@@ -107,11 +139,32 @@ function prepare(records: SearchRecord[]): Prepared[] {
 }
 
 export function queryTerms(query: string): string[] {
-  return query.toLowerCase().split(/\s+/).filter(Boolean);
+  return fold(query).split(/\s+/).filter(Boolean);
+}
+
+/** The text cut at every match of the query, for the bold parts of a result. */
+export function markMatches(text: string, query: string): Array<{ text: string; match: boolean }> {
+  const terms = queryTerms(query).sort((a, b) => b.length - a.length);
+  const lower = fold(text);
+  const out: Array<{ text: string; match: boolean }> = [];
+  let from = 0;
+  for (let i = 0; i < text.length; ) {
+    const term = terms.find((t) => lower.startsWith(t, i));
+    if (!term || !wordStartsAt(text, i)) {
+      i++;
+      continue;
+    }
+    if (i > from) out.push({ text: text.slice(from, i), match: false });
+    out.push({ text: text.slice(i, i + term.length), match: true });
+    i += term.length;
+    from = i;
+  }
+  if (from < text.length) out.push({ text: text.slice(from), match: false });
+  return out;
 }
 
 function snippetOf(text: string, terms: string[]): string {
-  const lower = text.toLowerCase();
+  const lower = fold(text);
   const orig = text;
   const at =
     terms
@@ -142,7 +195,7 @@ function run(records: SearchRecord[], terms: string[]): Hit[] {
     }
     if (!all) continue;
     if (!record.anchor) score += 2;
-    if (record.title.toLowerCase().startsWith(terms[0])) score += 3;
+    if (fold(record.title).startsWith(terms[0])) score += 3;
     // A long section is several records: the best of them stands for the section.
     const key = `${record.href}#${record.anchor ?? ""}`;
     const hit = { record, score, snippet: snippetOf(record.text, terms) };
@@ -154,14 +207,19 @@ function run(records: SearchRecord[], terms: string[]): Hit[] {
 
 // ── Typo correction ────────────────────────────────────────────────────────
 
-const vocabularyCache = new WeakMap<SearchRecord[], Map<string, number>>();
-function vocabulary(records: SearchRecord[]): Map<string, number> {
+/** Every word of the docs as it is compared, with how often it occurs and how it is written. */
+type Vocabulary = Map<string, { count: number; written: string }>;
+const vocabularyCache = new WeakMap<SearchRecord[], Vocabulary>();
+function vocabulary(records: SearchRecord[]): Vocabulary {
   let v = vocabularyCache.get(records);
   if (!v) {
     v = new Map();
     for (const r of records) {
-      for (const w of `${r.title} ${r.page} ${r.keywords ?? ""} ${r.text}`.toLowerCase().match(/[a-z][a-z0-9]{3,23}/g) ?? []) {
-        v.set(w, (v.get(w) ?? 0) + 1);
+      for (const written of `${r.title} ${r.page} ${r.keywords ?? ""} ${r.text}`.match(/\p{L}[\p{L}\p{M}\p{N}]{3,23}/gu) ?? []) {
+        const w = fold(written);
+        const known = v.get(w);
+        if (known) known.count++;
+        else v.set(w, { count: 1, written: written.toLowerCase() });
       }
     }
     vocabularyCache.set(records, v);
@@ -191,15 +249,15 @@ function distance(a: string, b: string, limit: number): number {
 }
 
 /** The nearest docs word for a term that is not one, or null. Terms under 5 characters are never corrected. */
-function correct(records: SearchRecord[], term: string): string | null {
-  if (term.length < 5 || !/^[a-z0-9]+$/.test(term)) return null;
+function correct(records: SearchRecord[], term: string): { term: string; written: string } | null {
+  if (term.length < 5 || !/^[\p{L}\p{M}\p{N}]+$/u.test(term) || [...term].some(isDense)) return null;
   const vocab = vocabulary(records);
   if ([...vocab.keys()].some((w) => w.startsWith(term))) return null;
   const limit = term.length >= 8 ? 2 : 1;
   let bestWord: string | null = null;
   let bestDistance = limit + 1;
   let bestCount = 0;
-  for (const [w, count] of vocab) {
+  for (const [w, { count }] of vocab) {
     const d = distance(term, w, limit);
     if (d < bestDistance || (d === bestDistance && count > bestCount)) {
       bestWord = w;
@@ -207,7 +265,7 @@ function correct(records: SearchRecord[], term: string): string | null {
       bestCount = count;
     }
   }
-  return bestDistance <= limit ? bestWord : null;
+  return bestWord && bestDistance <= limit ? { term: bestWord, written: vocab.get(bestWord)!.written } : null;
 }
 
 export function searchDocs(records: SearchRecord[], query: string): SearchResult {
@@ -215,8 +273,8 @@ export function searchDocs(records: SearchRecord[], query: string): SearchResult
   if (!terms.length) return { hits: [] };
   const hits = run(records, terms);
   if (hits.length) return { hits };
-  const fixed = terms.map((t) => correct(records, t) ?? t);
-  if (fixed.every((t, i) => t === terms[i])) return { hits: [] };
-  const again = run(records, fixed);
-  return again.length ? { hits: again, correctedTo: fixed.join(" ") } : { hits: [] };
+  const fixed = terms.map((t) => correct(records, t) ?? { term: t, written: t });
+  if (fixed.every((t, i) => t.term === terms[i])) return { hits: [] };
+  const again = run(records, fixed.map((t) => t.term));
+  return again.length ? { hits: again, correctedTo: fixed.map((t) => t.written).join(" ") } : { hits: [] };
 }

@@ -1,0 +1,23 @@
+{
+  "title": "Why give every project its own database",
+  "description": "A separate database per project isolates data, limits the blast radius of mistakes and simplifies backups. What it costs, and how basefyio does it.",
+  "answer": "Giving each project its own database means one project's data, load and mistakes cannot reach another's, and each can be backed up, restored or moved on its own. The cost is more databases to run and a little more overhead per project. basefyio creates its own SQL database and an isolated authentication realm for every project.",
+  "sections.0.heading": "What you gain",
+  "sections.0.bullets.0": "Isolation: there are no shared tables between projects, so a bad query or migration in one project cannot touch another.",
+  "sections.0.bullets.1": "Independent recovery: a project can be restored to a new project or rewound to a point in time without affecting any other.",
+  "sections.0.bullets.2": "Clear access: each project has its own credentials, and a read-only role for BI and reporting tools.",
+  "sections.0.bullets.3": "Simpler compliance conversations: a customer's data lives in its own database.",
+  "sections.1.heading": "What it costs",
+  "sections.1.paragraphs.0": "More databases means more to provision, monitor and size. A platform has to automate creation, connection pooling and backups for it to stay manageable, which is the part basefyio takes on. For tiny projects a single shared database can be simpler and cheaper.",
+  "sections.2.heading": "How basefyio does it",
+  "sections.2.paragraphs.0": "When you create a project, basefyio provisions its database, its authentication realm and its storage, and issues an anon key and a service key. You query the database with a REST API generated from your tables, with the JavaScript SDK, or with SQL in the dashboard's SQL editor. New projects also get a SELECT-only database role for reporting tools.",
+  "faqs.0.question": "Is a database per project the same as a schema per project?",
+  "faqs.0.answer": "No. A schema per project shares one database, so credentials, load and backups are shared. A database per project separates them completely.",
+  "faqs.1.question": "Can I still query across projects?",
+  "faqs.1.answer": "Projects are isolated on purpose, so there is no built-in cross-project query. Combine data in your own application or a reporting tool that connects to each project's read-only role.",
+  "faqs.2.question": "Does every basefyio project get a database?",
+  "faqs.2.answer": "Yes. Every project is provisioned with its own SQL database and its own authentication realm. Plan limits set how many projects you can create.",
+  "related.0.0": "Backups and point-in-time recovery",
+  "related.1.0": "Connecting to a project",
+  "related.2.0": "Pricing and limits"
+}

@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 import type { FaqItem } from "@/lib/seo/json-ld";
 import { ENTERPRISE, LAUNCH, PLAN, TEAM_MEMBER_LIMITS } from "@/lib/content/plan-facts";
 
@@ -8,8 +9,8 @@ import { ENTERPRISE, LAUNCH, PLAN, TEAM_MEMBER_LIMITS } from "@/lib/content/plan
  * re-checked. Public copy does not name basefyio's internal components or its
  * database engine (owner decision): it says "SQL database".
  *
- * /guides/best-backend-database-for-startups is a hand-built page and is
- * listed on the index through STATIC_GUIDES.
+ * /guides/best-backend-database-for-startups is a hand-built page: its
+ * words are in messages/en/startupGuide.json, and /guides lists it by name.
  */
 export type GuideTable = { headers: string[]; rows: string[][] };
 
@@ -39,16 +40,6 @@ export type Guide = {
 };
 
 const UPDATED = "2026-11-26";
-
-export const STATIC_GUIDES = [
-  {
-    slug: "best-backend-database-for-startups",
-    title: "Best database and backend for startups",
-    description:
-      "How to pick a database and backend platform for a startup, and who each option suits.",
-    updated: "2026-11-25",
-  },
-];
 
 export const GUIDES: Guide[] = [
   {
