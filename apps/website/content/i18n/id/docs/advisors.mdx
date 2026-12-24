@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Teks sebuah temuan berbahasa Inggris. Untuk menampilkan temuan dalam bahasa lain, susun teks Anda sendiri dari `ruleId`, `entity`, dan `params` (nama dan angka dalam teks), seperti yang dilakukan dashboard, dan gunakan `title` dan `detail` untuk aturan yang tidak Anda kenal.
+
 Keduanya hanya membaca dan memerlukan sesi dashboard atau token API dengan scope `schema:read` (lihat [Token API](/docs/api-tokens)).

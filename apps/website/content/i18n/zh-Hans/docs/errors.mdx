@@ -22,7 +22,9 @@ API 返回的每个错误都是同一结构的 JSON，因此应用里的一个�
 
 - `message` 是一个字符串；当请求体校验失败时是字符串列表（`"property foo should not exist"`，每条未通过的规则占一项）。
 - 部分错误会在消息旁附带一个稳定的 `code`（例如 `invalid_json`、`payload_too_large`、`rate_limited`、`too_many_attempts`、`weak_password`、`project_deactivated`）。有这个字段时，请根据 `code` 做分支判断，而不是根据英文文本。
-- 部分错误会附带包含结构化信息的 `details`；知道何时可以重试的 `429` 或 `503` 会发送 `Retry-After` 响应头。
+- 控制台使用的管理路由（项目、表、团队、计费）会为大多数拒绝附带一个大写的 `code`，例如 `TABLE_NOT_FOUND`，句子中可变的部分放在 `details` 中。消息本身保持不变。
+- 未通过校验的请求体会在 `details.fields` 中列出违反的规则，每条都带有 `field`，通常还有一个 `code`（例如 `FIELD_TOO_BIG`），限制值在 `params` 中。
+- 部分错误会附带包含其他结构化信息的 `details`；知道何时可以重试的 `429` 或 `503` 会发送 `Retry-After` 响应头。
 - 任何并非有意抛出的错误都会记录在服务器上，并以 `500` 和消息 `Internal server error` 作答，除此之外什么都没有：没有堆栈信息，也没有数据库错误。
 
 ## 状态码 \{#status-codes\}

@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+发现的文本是英文。要以其他语言显示发现，请像控制台那样，用 `ruleId`、`entity` 和 `params`（文本中的名称和数字）生成你自己的文本；遇到不认识的规则时，使用 `title` 和 `detail`。
+
 两者都是只读的，需要控制台会话或带有 `schema:read` 权限范围的 API 令牌（见 [API 令牌](/docs/api-tokens)）。

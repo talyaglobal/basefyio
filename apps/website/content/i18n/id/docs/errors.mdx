@@ -22,7 +22,9 @@ Setiap error yang dikembalikan API berupa JSON dengan bentuk yang sama, sehingga
 
 - `message` berupa string, atau daftar string bila body request gagal divalidasi (`"property foo should not exist"`, satu entri per aturan yang gagal).
 - Sebagian error menambahkan `code` yang stabil di samping pesan (misalnya `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Jika ada, buat percabangan berdasarkan `code`, bukan teks berbahasa Inggrisnya.
-- Sebagian menambahkan `details` berisi informasi terstruktur, dan `429` atau `503` yang tahu kapan harus mencoba lagi mengirim header `Retry-After`.
+- Route pengelolaan yang dipakai dashboard (proyek, tabel, tim, penagihan) menambahkan `code` berhuruf besar seperti `TABLE_NOT_FOUND` pada sebagian besar penolakan, dengan bagian kalimat yang berubah-ubah di `details`. Pesannya sendiri tetap sama.
+- Body request yang gagal divalidasi mencantumkan aturan yang dilanggar di `details.fields`, masing-masing dengan `field`, biasanya sebuah `code` seperti `FIELD_TOO_BIG`, dan batasnya di `params`.
+- Sebagian menambahkan `details` berisi informasi terstruktur lainnya, dan `429` atau `503` yang tahu kapan harus mencoba lagi mengirim header `Retry-After`.
 - Apa pun yang bukan error yang disengaja dicatat di server dan dijawab sebagai `500` dengan pesan `Internal server error` tanpa hal lain: tanpa stack trace, tanpa error database.
 
 ## Kode status \{#status-codes\}

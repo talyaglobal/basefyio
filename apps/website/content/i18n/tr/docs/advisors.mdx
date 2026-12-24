@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Bir bulgunun metinleri İngilizcedir. Bulguları başka bir dilde göstermek için panelin yaptığı gibi `ruleId`, `entity` ve `params` (metindeki adlar ve sayılar) alanlarından kendi metninizi oluşturun; tanımadığınız bir kural için `title` ve `detail` alanlarına dönün.
+
 İkisi de salt okunurdur ve bir panel oturumu ya da `schema:read` kapsamına sahip bir API token'ı gerektirir ([API token'ları](/docs/api-tokens) sayfasına bakın).

@@ -22,7 +22,9 @@ Todo erro que a API retorna é um JSON com o mesmo formato, então um único tra
 
 - `message` é uma string, ou uma lista de strings quando o corpo da requisição falhou na validação (`"property foo should not exist"`, uma entrada por regra que falhou).
 - Alguns erros acrescentam um `code` estável ao lado da mensagem (por exemplo `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Quando ele existir, decida com base em `code`, não no texto em inglês.
-- Alguns acrescentam `details` com informações estruturadas, e um `429` ou `503` que sabe quando tentar de novo envia um cabeçalho `Retry-After`.
+- As rotas de gerenciamento que o painel usa (projetos, tabelas, equipes, cobrança) acrescentam à maioria das recusas um `code` em maiúsculas, como `TABLE_NOT_FOUND`, com as partes variáveis da frase em `details`. A mensagem em si não muda.
+- Um corpo de requisição que falhou na validação lista as regras violadas em `details.fields`, cada uma com o `field`, normalmente um `code` como `FIELD_TOO_BIG`, e o limite em `params`.
+- Alguns acrescentam `details` com outras informações estruturadas, e um `429` ou `503` que sabe quando tentar de novo envia um cabeçalho `Retry-After`.
 - Tudo o que não é um erro intencional é registrado nos logs do servidor e respondido como `500` com a mensagem `Internal server error` e nada mais: sem stack trace, sem erro do banco de dados.
 
 ## Códigos de status \{#status-codes\}

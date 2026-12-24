@@ -22,7 +22,9 @@ API가 반환하는 모든 오류는 동일한 형태의 JSON이므로, 앱의 �
 
 - `message`는 문자열이며, 요청 본문이 유효성 검사에 실패하면 문자열 목록입니다(`"property foo should not exist"`, 실패한 규칙마다 항목 하나).
 - 일부 오류는 메시지와 함께 변하지 않는 `code`를 추가합니다(예: `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). 이 값이 있으면 영어 문구가 아니라 `code`로 분기하세요.
-- 일부 오류는 구조화된 정보를 담은 `details`를 추가하며, 재시도 시점을 알 수 있는 `429`나 `503`은 `Retry-After` 헤더를 보냅니다.
+- 대시보드가 사용하는 관리 라우트(프로젝트, 테이블, 팀, 결제)는 대부분의 거절에 `TABLE_NOT_FOUND`처럼 대문자로 된 `code`를 추가하고, 문장에서 바뀌는 부분은 `details`에 담습니다. 메시지 자체는 그대로입니다.
+- 유효성 검사에 실패한 요청 본문은 위반한 규칙을 `details.fields`에 나열하며, 각 항목에는 `field`, 보통 `FIELD_TOO_BIG` 같은 `code`, 그리고 `params`에 한도가 들어 있습니다.
+- 일부 오류는 그 밖의 구조화된 정보를 담은 `details`를 추가하며, 재시도 시점을 알 수 있는 `429`나 `503`은 `Retry-After` 헤더를 보냅니다.
 - 의도된 오류가 아닌 것은 모두 서버에 기록되고 `500`과 메시지 `Internal server error`만으로 응답합니다. 스택 트레이스도, 데이터베이스 오류도 포함되지 않습니다.
 
 ## 상태 코드 \{#status-codes\}

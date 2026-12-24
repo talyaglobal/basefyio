@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Los textos de un hallazgo están en inglés. Para mostrar los hallazgos en otro idioma, crea tu propio texto a partir de `ruleId`, `entity` y `params` (los nombres y números del texto), como hace el panel, y recurre a `title` y `detail` para una regla que no conozcas.
+
 Las dos son de solo lectura y requieren una sesión del panel o un token de API con el permiso `schema:read` (consulta [Tokens de API](/docs/api-tokens)).

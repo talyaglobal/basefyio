@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+नतीजों के टेक्स्ट अंग्रेज़ी में होते हैं। नतीजों को किसी दूसरी भाषा में दिखाने के लिए, डैशबोर्ड की तरह `ruleId`, `entity` और `params` (टेक्स्ट में आने वाले नाम और संख्याएँ) से अपना टेक्स्ट बनाएँ, और जिस नियम को आप नहीं पहचानते उसके लिए `title` और `detail` का इस्तेमाल करें।
+
 दोनों read-only हैं और इनके लिए डैशबोर्ड सेशन या `schema:read` scope वाला API टोकन चाहिए ([API टोकन](/docs/api-tokens) देखें)।

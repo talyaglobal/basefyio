@@ -36,7 +36,7 @@
   "faqs.0.question": "What is the cheapest way for a small business to get a database?",
   "faqs.0.answer": "Start on a free plan. basefyio's Free plan costs $0 with 2 projects and a 1 GB database per organization, and Supabase has a free plan with a 500 MB database. Move to a paid plan when you hit a limit.",
   "faqs.1.question": "Do I need a developer to use basefyio?",
-  "faqs.1.answer": "Some technical skill helps. The dashboard has a SQL editor and an App Builder that turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
+  "faqs.1.answer": "Some technical skill helps. The dashboard has a SQL editor and Sheet to App, which turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
   "faqs.2.question": "Is basefyio priced per user?",
   "faqs.2.answer": "No. Pro is a flat $20 per month at launch pricing (the regular price of $45 per month applies when launch pricing ends), with team member limits per plan (2 on Free, 10 on Pro). Enterprise is priced per organization, starting at $450 per month.",
   "faqs.3.question": "Can I self-host to avoid monthly fees?",

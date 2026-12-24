@@ -22,7 +22,9 @@ Toutes les erreurs renvoyées par l’API sont du JSON de même forme : un seul
 
 - `message` est une chaîne, ou une liste de chaînes quand le corps de la requête a échoué à la validation (`"property foo should not exist"`, une entrée par règle non respectée).
 - Certaines erreurs ajoutent un `code` stable à côté du message (par exemple `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Quand il est présent, branchez votre code sur `code`, pas sur le texte anglais.
-- Certaines ajoutent `details` avec des informations structurées, et un `429` ou un `503` qui sait quand réessayer envoie un en-tête `Retry-After`.
+- Les routes de gestion qu’utilise le tableau de bord (projets, tables, équipes, facturation) ajoutent à la plupart des refus un `code` en majuscules comme `TABLE_NOT_FOUND`, avec les parties variables de la phrase dans `details`. Le message lui-même ne change pas.
+- Un corps de requête qui a échoué à la validation liste les règles non respectées dans `details.fields`, chacune avec le `field`, en général un `code` comme `FIELD_TOO_BIG`, et la limite dans `params`.
+- Certaines ajoutent `details` avec d’autres informations structurées, et un `429` ou un `503` qui sait quand réessayer envoie un en-tête `Retry-After`.
 - Tout ce qui n’est pas une erreur volontaire est journalisé sur le serveur et reçoit la réponse `500` avec le message `Internal server error` et rien d’autre : ni trace de pile, ni erreur de base de données.
 
 ## Codes d’état \{#status-codes\}

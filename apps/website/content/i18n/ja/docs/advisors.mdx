@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+検出結果の文面は英語です。別の言語で表示するには、ダッシュボードと同じように、`ruleId`、`entity`、`params`（文面に入る名前と数値）から独自の文面を組み立て、知らないルールには`title`と`detail`を使ってください。
+
 どちらも読み取り専用で、ダッシュボードのセッションか、`schema:read`スコープを持つAPIトークンが必要です（[APIトークン](/docs/api-tokens)を参照）。

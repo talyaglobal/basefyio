@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Die Texte eines Befunds sind auf Englisch. Um Befunde in einer anderen Sprache anzuzeigen, bilden Sie einen eigenen Text aus `ruleId`, `entity` und `params` (den Namen und Zahlen im Text), wie es das Dashboard tut, und greifen Sie bei einer unbekannten Regel auf `title` und `detail` zurück.
+
 Beide sind rein lesend und erfordern eine Dashboard-Sitzung oder ein API-Token mit dem Scope `schema:read` (siehe [API-Token](/docs/api-tokens)).

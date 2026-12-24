@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+발견 항목의 문구는 영어입니다. 다른 언어로 보여 주려면 대시보드처럼 `ruleId`, `entity`, `params`(문구에 들어가는 이름과 숫자)로 직접 문구를 만들고, 모르는 규칙에는 `title`과 `detail`을 사용하세요.
+
 둘 다 읽기 전용이며 대시보드 세션 또는 `schema:read` 범위를 가진 API 토큰이 필요합니다([API 토큰](/docs/api-tokens) 참고).

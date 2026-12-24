@@ -22,7 +22,9 @@ API'nin döndürdüğü her hata aynı yapıda bir JSON'dur; bu yüzden uygulama
 
 - `message` bir dizgedir veya istek gövdesi doğrulamadan geçemediyse bir dizge listesidir (`"property foo should not exist"`, başarısız olan her kural için bir girdi).
 - Bazı hatalar mesajın yanına sabit bir `code` ekler (örneğin `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Bu alan varsa İngilizce metne göre değil `code` değerine göre dallanın.
-- Bazıları yapılandırılmış bilgi içeren `details` ekler; ne zaman yeniden deneneceğini bilen bir `429` veya `503` ise `Retry-After` başlığı gönderir.
+- Panelin kullandığı yönetim rotaları (projeler, tablolar, ekipler, faturalandırma) retlerin çoğuna `TABLE_NOT_FOUND` gibi büyük harfli bir `code` ekler; cümlenin değişen kısımları `details` içindedir. Mesajın kendisi aynı kalır.
+- Doğrulamadan geçemeyen bir istek gövdesi, ihlal ettiği kuralları `details.fields` içinde listeler; her birinde `field`, genellikle `FIELD_TOO_BIG` gibi bir `code` ve `params` içinde sınır bulunur.
+- Bazıları başka yapılandırılmış bilgiler içeren `details` ekler; ne zaman yeniden deneneceğini bilen bir `429` veya `503` ise `Retry-After` başlığı gönderir.
 - Kasıtlı olmayan her hata sunucuda günlüğe yazılır ve `Internal server error` mesajıyla `500` olarak yanıtlanır, başka hiçbir şey dönmez: yığın izi yok, veritabanı hatası yok.
 
 ## Durum kodları \{#status-codes\}

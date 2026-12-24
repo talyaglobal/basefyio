@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Les textes d’un constat sont en anglais. Pour afficher les constats dans une autre langue, composez votre propre texte à partir de `ruleId`, `entity` et `params` (les noms et les nombres du texte), comme le fait le tableau de bord, et repliez-vous sur `title` et `detail` pour une règle que vous ne connaissez pas.
+
 Les deux sont en lecture seule et nécessitent une session du tableau de bord ou un token d’API avec le scope `schema:read` (consultez [Tokens d’API](/docs/api-tokens)).

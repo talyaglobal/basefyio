@@ -22,7 +22,9 @@ APIが返すエラーはすべて同じ形のJSONなので、アプリの1つの
 
 - `message`は文字列です。リクエスト本文がバリデーションに失敗した場合は文字列のリストになります（`"property foo should not exist"`のように、失敗したルールごとに1件）。
 - 一部のエラーは、メッセージの隣に安定した`code`を付けます（例：`invalid_json`、`payload_too_large`、`rate_limited`、`too_many_attempts`、`weak_password`、`project_deactivated`）。付いている場合は、英語の文面ではなく`code`で分岐してください。
-- 構造化された情報を持つ`details`が付くものもあり、再試行できる時期が分かる`429`や`503`は`Retry-After`ヘッダーを送ります。
+- ダッシュボードが使う管理ルート（プロジェクト、テーブル、チーム、請求）は、ほとんどの拒否に`TABLE_NOT_FOUND`のような大文字の`code`を付け、文中の変わる部分を`details`に入れます。メッセージ自体は変わりません。
+- バリデーションに失敗したリクエスト本文は、違反したルールを`details.fields`に列挙します。それぞれに`field`、通常は`FIELD_TOO_BIG`のような`code`、そして`params`に上限値が入ります。
+- そのほかの構造化された情報を持つ`details`が付くものもあり、再試行できる時期が分かる`429`や`503`は`Retry-After`ヘッダーを送ります。
 - 意図したエラーでないものはすべてサーバーにログが残り、`Internal server error`というメッセージだけを持つ`500`が返されます。スタックトレースもデータベースのエラーも含まれません。
 
 ## ステータスコード \{#status-codes\}

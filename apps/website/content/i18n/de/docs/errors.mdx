@@ -22,7 +22,9 @@ Jeder Fehler, den die API zurückgibt, ist JSON in derselben Form, sodass ein ei
 
 - `message` ist eine Zeichenfolge oder eine Liste von Zeichenfolgen, wenn der Request-Body die Validierung nicht bestanden hat (`"property foo should not exist"`, ein Eintrag je verletzter Regel).
 - Manche Fehler ergänzen neben der Meldung einen stabilen `code` (zum Beispiel `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Ist er vorhanden, verzweigen Sie anhand von `code`, nicht anhand des englischen Texts.
-- Manche ergänzen `details` mit strukturierten Informationen, und ein `429` oder `503`, das weiß, wann ein neuer Versuch sinnvoll ist, sendet einen `Retry-After`-Header.
+- Die Verwaltungsrouten, die das Dashboard verwendet (Projekte, Tabellen, Teams, Abrechnung), ergänzen die meisten Ablehnungen um einen `code` in Großbuchstaben wie `TABLE_NOT_FOUND`; die variablen Teile des Satzes stehen in `details`. Die Meldung selbst bleibt gleich.
+- Ein Request-Body, der die Validierung nicht bestanden hat, listet die verletzten Regeln in `details.fields` auf, jeweils mit dem `field`, meist einem `code` wie `FIELD_TOO_BIG` und dem Grenzwert in `params`.
+- Manche ergänzen `details` mit anderen strukturierten Informationen, und ein `429` oder `503`, das weiß, wann ein neuer Versuch sinnvoll ist, sendet einen `Retry-After`-Header.
 - Alles, was kein bewusst ausgelöster Fehler ist, wird auf dem Server protokolliert und als `500` mit der Meldung `Internal server error` und sonst nichts beantwortet: kein Stacktrace, kein Datenbankfehler.
 
 ## Statuscodes \{#status-codes\}

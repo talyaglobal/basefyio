@@ -1,7 +1,7 @@
 {
   "title": "Best database app for project tracking",
   "description": "Which database app to use for project tracking: ClickUp, Notion and Airtable for ready-made tracking, basefyio when you build your own on SQL.",
-  "answer": "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: the App Builder turns a spreadsheet into tables and the REST API connects them to your own interface.",
+  "answer": "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: Sheet to App turns a spreadsheet into tables and the REST API connects them to your own interface.",
   "sections.0.heading": "Ready-made or build your own",
   "sections.0.bullets.0": "Ready-made tools give you boards, views and notifications on day one, at a per-seat price.",
   "sections.0.bullets.1": "Building your own on a database costs developer time, but you own the data model and pay a flat price.",
@@ -33,7 +33,7 @@
   "sections.1.table.rows.4.3": "Developers who want a hosted SQL database backend",
   "sections.1.paragraphs.0": "Competitor prices are taken from each vendor's public pricing page and can change; check the linked pages for the current state. basefyio numbers are the default plan limits and can differ on a given installation.",
   "sections.2.heading": "Building a tracker on basefyio",
-  "sections.2.paragraphs.0": "Create a project, import a spreadsheet with the App Builder to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
+  "sections.2.paragraphs.0": "Create a project, import a spreadsheet with Sheet to App to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
   "faqs.0.question": "What is the best app for tracking projects?",
   "faqs.0.answer": "For most teams a ready-made tool: ClickUp has a free plan with unlimited tasks and members, Notion and Airtable are strong for flexible views.",
   "faqs.1.question": "When should I use a database instead of a tracking tool?",
@@ -46,7 +46,7 @@
   "sources.1.label": "Notion pricing",
   "sources.2.label": "ClickUp pricing",
   "sources.3.label": "Supabase pricing",
-  "related.0.0": "App Builder and data engine docs",
+  "related.0.0": "Sheet to App and data engine docs",
   "related.1.0": "Row-level security and API keys",
   "related.2.0": "Use cases",
   "related.3.0": "Pricing and limits"

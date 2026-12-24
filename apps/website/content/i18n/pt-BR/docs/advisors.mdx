@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Os textos de um item estão em inglês. Para mostrar os itens em outro idioma, monte seu próprio texto a partir de `ruleId`, `entity` e `params` (os nomes e números do texto), como o painel faz, e recorra a `title` e `detail` para uma regra que você não conhece.
+
 Ambas são somente leitura e precisam de uma sessão do painel ou de um token de API com o escopo `schema:read` (veja [Tokens de API](/docs/api-tokens)).

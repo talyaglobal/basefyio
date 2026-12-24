@@ -60,4 +60,6 @@ GET /api/projects/{projectId}/advisors?category=security
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
 
+Тексты замечаний — на английском. Чтобы показать замечания на другом языке, составьте свой текст из `ruleId`, `entity` и `params` (имена и числа в тексте), как это делает панель управления, а для незнакомого правила используйте `title` и `detail`.
+
 Оба запроса работают только на чтение и требуют сессии панели управления или API-токена с разрешением `schema:read` (см. [API-токены](/docs/api-tokens)).
