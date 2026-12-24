@@ -4,11 +4,11 @@ import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.de
 import { JwtAuthGuard, bearerOf } from '../../common/guards/jwt-auth.guard';
 import { RateLimit, RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { AuthService } from '../auth/auth.service';
+import type { AuditAs } from '../../common/interceptors/audit-log.interceptor';
 import { MobileLoginService } from '../auth/mobile-login.service';
 import {
   ConfirmMobileLoginDto,
   ExchangeMobileCodeDto,
-  MobileLoginConfirmIdDto,
   MobileLoginStartedDto,
   MobileLoginStateDto,
   MobileSessionDto,
@@ -24,8 +24,8 @@ import { MobileApiEnabledGuard } from './mobile.guards';
  * travels in a URL.
  *
  * 1. `start` (app): stores the app's nonce, answers with the dashboard page to open.
- * 2. `request`, `authorize`, `deny`, `confirm`, `use-provider` (dashboard page /mobile-authorize, signed in): the user
- *    decides, and proves once more who they are, which makes the device's own session.
+ * 2. `request`, `authorize`, `deny`, `confirm` (dashboard page /mobile-authorize, signed in): the user decides, and
+ *    proves once more who they are, which makes the device's own session.
  * 3. `exchange` (app): one-time code + nonce for the tokens.
  */
 @ApiTags('Sign-in')
@@ -52,7 +52,8 @@ export class MobileAuthController {
   }
 
   @Get('request')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(120, 60)
   @ApiExcludeEndpoint()
   getMobileLoginRequest(@Query() query: MobileLoginStateDto) {
     return this.login.request(query.state);
@@ -80,7 +81,8 @@ export class MobileAuthController {
 
   @Post('deny')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(120, 60)
   @ApiExcludeEndpoint()
   denyMobileLogin(@Body() dto: MobileLoginStateDto) {
     return this.login.deny(dto.state);
@@ -92,30 +94,31 @@ export class MobileAuthController {
   @UseGuards(JwtAuthGuard, RateLimitGuard)
   @RateLimit(10, 60, 'user')
   @ApiExcludeEndpoint()
-  confirmMobileLogin(@Body() dto: ConfirmMobileLoginDto, @CurrentUser() user: JwtPayload) {
-    return this.login.confirmPassword(dto.id, user.sub, dto.password, dto.totp);
-  }
-
-  @Post('use-provider')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
-  @ApiExcludeEndpoint()
-  useMobileLoginProvider(@Body() dto: MobileLoginConfirmIdDto, @CurrentUser() user: JwtPayload) {
-    return this.login.useProvider(dto.id, user.sub);
+  confirmMobileLogin(@Body() dto: ConfirmMobileLoginDto, @CurrentUser() user: JwtPayload, @Req() req: { ip?: string }) {
+    const { id, password, totp, captchaAnswer, turnstileToken } = dto;
+    return this.login.confirmPassword(id, user.sub, password, { totp, captchaAnswer, turnstileToken, ip: req.ip });
   }
 
   @Post('exchange')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(120, 60) // per IP, as `start`
   @ApiOperation({
     summary: 'Turn the one-time code into the session of this device',
-    description: 'Any failure is 404 `login_code_invalid`, and the code is spent either way: start again.',
+    description:
+      'A refused code is 404 `login_code_invalid`, and it is spent either way: start again. 429 `rate_limited` does not spend it: send it again after `Retry-After`.',
   })
   @ApiOkResponse({ type: MobileSessionDto })
-  async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto): Promise<MobileSessionDto> {
+  async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto, @Req() req: { ip?: string; auditAs?: AuditAs }): Promise<MobileSessionDto> {
     const { tokens, login, discard } = await this.login.exchange(dto.code, dto.nonce);
+    req.auditAs = { actorUserId: login.userId };
     try {
-      return { deviceId: await this.devices.register(login, dto.device), ...tokens };
+      const { id, isNew } = await this.devices.register(login, dto.device);
+      req.auditAs.resourceId = id;
+      // Not awaited: the sign-in does not depend on it.
+      if (isNew) void this.devices.announce(login, req.ip);
+      return { deviceId: id, ...tokens };
     } catch (err) {
       // The code is spent and the app gets no tokens: do not leave a session behind that no device list shows.
       await discard();

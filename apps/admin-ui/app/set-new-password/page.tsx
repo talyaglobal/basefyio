@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { validatePlatformPassword } from '@/lib/password-policy';
-import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
+import { passwordChangeFollowUp, passwordChangedNotice } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
 
 /** The messages of `auth.setNewPassword.rules`, in the order they are shown. */
@@ -65,7 +65,7 @@ export default function SetNewPasswordPage() {
       Cookies.remove('basefyio_force_password_change', { path: '/' });
       if (next.signOut) {
         // Every session ended with the old password, this one too.
-        signOutThisTab(LOGIN_NOTICE.passwordChanged);
+        signOutThisTab(passwordChangedNotice(next));
         return;
       }
       toast.success(t('updatedToast'));

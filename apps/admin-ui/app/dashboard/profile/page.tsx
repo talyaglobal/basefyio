@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
+import { passwordChangeFollowUp, passwordChangedNotice } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
 import {
   ArrowLeft,
@@ -242,7 +242,7 @@ export default function ProfilePage() {
         }),
       );
       if (next.signOut) {
-        signOutThisTab(LOGIN_NOTICE.passwordChanged);
+        signOutThisTab(passwordChangedNotice(next));
         return;
       }
       if (next.warning) {

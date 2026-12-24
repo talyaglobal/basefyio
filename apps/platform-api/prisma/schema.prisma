@@ -126,7 +126,8 @@ model Device {
   locale          String?   @db.VarChar(64)
   timezone        String?   @db.VarChar(64)
   pushToken       String?   @map("push_token")
-  /// SHA-256 of push_token, hex. Indexed in its place: a long token does not fit in an index entry.
+  /// SHA-256 of push_token, hex. Indexed in its place: a long token does not fit in an index entry. One row that is
+  /// not revoked per value: constraint devices_live_push_token_excl, which Prisma cannot express.
   pushTokenHash   String?   @map("push_token_hash") @db.Char(64)
   /// sandbox or production (APNs).
   pushEnvironment String?   @map("push_environment") @db.VarChar(16)

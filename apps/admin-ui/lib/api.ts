@@ -200,6 +200,7 @@ import type {
   InfraCostConfig,
   QuickbooksSuspectSyncs,
   QuickbooksRetryResult,
+  LoginChallenge,
 } from './types';
 import type {
   DeployResult,
@@ -1080,7 +1081,7 @@ export const api = {
     },
     /** End every session of the account: other browsers, the CLI, and this one. */
     logoutAll() {
-      return request<{ message: string }>('/auth/logout-all', { method: 'POST' });
+      return request<{ message: string } & PasswordChangeSessions>('/auth/logout-all', { method: 'POST' });
     },
     /** "Download my data": how to confirm, when the next export is allowed, the latest export. */
     accountExportOverview() {
@@ -1182,18 +1183,16 @@ export const api = {
     },
     authorizeMobileLogin(state: string) {
       return request<
-        | { next: 'password'; confirmId: string; totp: boolean; provider: 'google' | 'github' | null }
+        | { next: 'password'; confirmId: string; totp: boolean; challenge: LoginChallenge | null }
         | { next: 'redirect'; url: string }
       >('/auth/mobile/authorize', { method: 'POST', body: JSON.stringify({ state }) });
     },
-    confirmMobileLogin(id: string, password: string, totp?: string) {
+    /** A refusal (400) carries the human check that is due for the next try in `details.challenge`. */
+    confirmMobileLogin(id: string, password: string, proof: { totp?: string; turnstileToken?: string; captchaAnswer?: string }) {
       return request<{ redirectUrl: string }>('/auth/mobile/confirm', {
         method: 'POST',
-        body: JSON.stringify({ id, password, ...(totp ? { totp } : {}) }),
+        body: JSON.stringify({ id, password, ...proof }),
       });
-    },
-    useMobileLoginProvider(id: string) {
-      return request<{ redirectUrl: string }>('/auth/mobile/use-provider', { method: 'POST', body: JSON.stringify({ id }) });
     },
     denyMobileLogin(state: string) {
       return request<{ redirectUrl: string }>('/auth/mobile/deny', { method: 'POST', body: JSON.stringify({ state }) });

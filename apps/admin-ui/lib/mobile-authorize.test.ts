@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createRequire } from 'node:module';
 import {
+  dropQuery,
   forgetMobileLogin,
   isMobileCallbackUrl,
   mobileAuthorizePath,
@@ -76,5 +78,38 @@ describe('mobileCallback', () => {
     for (const q of ['', 'code=<script>', 'error=Call+0800+now', 'error=toString']) {
       expect(of(q)).toEqual({ kind: 'session_not_created', appUrl: 'basefyio://auth/callback?error=session_not_created' });
     }
+  });
+});
+
+describe('the pages of the mobile sign-in', () => {
+  it('the code leaves the address and the history entry, also past the replaceState of Next.js', () => {
+    class BrowserHistory {
+      state: unknown = { __PRIVATE_NEXTJS_INTERNALS_TREE: { renderedSearch: `?code=${CODE}` } };
+      url = `/mobile-callback?code=${CODE}`;
+      replaceState(state: unknown, _title: string, url: string) {
+        Object.assign(this, { state, url });
+      }
+    }
+    const history = new BrowserHistory();
+    // Next.js puts one of its own on the object, which copies its part of the old state over.
+    history.replaceState = (state, title, url) =>
+      BrowserHistory.prototype.replaceState.call(history, { ...(state as object), ...(history.state as object) }, title, url);
+    dropQuery({ history, location: { pathname: '/mobile-callback', search: `?code=${CODE}` } } as never);
+    expect(history.url).toBe('/mobile-callback');
+    expect(history.state).toBeNull();
+  });
+
+  it.each(['/mobile-authorize', '/mobile-callback'])('%s is never stored and sends no referrer', async (page) => {
+    const config = createRequire(import.meta.url)('../next.config.js');
+    const rules: Array<{ source: string; headers: Array<{ key: string; value: string }> }> = await config.headers();
+    // The last matching rule wins in Next.js.
+    const sent = new Map(
+      rules
+        .filter(({ source }) => source === page || source === '/(.*)' || source.startsWith('/((?!'))
+        .flatMap(({ headers }) => headers.map(({ key, value }) => [key.toLowerCase(), value] as const)),
+    );
+    expect(sent.get('cache-control')).toBe('no-store');
+    expect(sent.get('referrer-policy')).toBe('no-referrer');
+    expect(sent.get('x-frame-options')).toBe('SAMEORIGIN');
   });
 });

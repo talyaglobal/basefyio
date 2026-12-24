@@ -187,11 +187,11 @@ describe('AuthService.login — common path (no two-factor involved)', () => {
       'prisma.loginSecurityState.upsert',
       'prisma.loginSecurityState.findUnique',
       'http.post',
-      'prisma.loginSecurityState.update',
+      'prisma.loginSecurityState.upsert',
     ]);
-    expect((prisma.loginSecurityState.update.mock.calls[0] as unknown as [unknown])[0]).toMatchObject({
+    expect((prisma.loginSecurityState.upsert.mock.calls[1] as unknown as [unknown])[0]).toMatchObject({
       where: { email: 'user@example.com' },
-      data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
+      update: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
     });
     expect(keycloak.getUserCredentials).not.toHaveBeenCalled();
   });

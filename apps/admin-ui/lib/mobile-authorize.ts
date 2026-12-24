@@ -80,6 +80,15 @@ export function isMobileCallbackUrl(raw: string, origin: string): boolean {
   }
 }
 
+/**
+ * Takes the query out of the address bar and of this history entry. The entry's state goes too: Next.js keeps the
+ * whole address in it, and its own replaceState (an own property of `history`) would copy that over, hence the
+ * browser's.
+ */
+export function dropQuery({ location, history }: Pick<Window, 'location' | 'history'>): void {
+  if (location.search) Object.getPrototypeOf(history).replaceState.call(history, null, '', location.pathname);
+}
+
 const CALLBACK_ERRORS = [
   'access_denied',
   'account_locked',

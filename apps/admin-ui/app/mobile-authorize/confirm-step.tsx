@@ -1,19 +1,22 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Loader2, Smartphone } from 'lucide-react';
 import { api } from '@/lib/api';
-import { providerName } from '@/lib/i18n/provider-name';
+import type { LoginChallenge } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
+import { TurnstileWidget } from '@/components/turnstile-widget';
 
 export interface Confirmation {
   confirmId: string;
   totp: boolean;
-  provider: 'google' | 'github' | null;
+  /** After repeated failed sign-ins: the human check of the sign-in page, before the password is looked at. */
+  challenge: LoginChallenge | null;
 }
 
 /**
@@ -21,7 +24,7 @@ export interface Confirmation {
  * around it, because a phone never shares the dashboard's session.
  */
 export function ConfirmStep({
-  confirmation: { confirmId, totp, provider },
+  confirmation: { confirmId, totp, challenge: firstChallenge },
   follow,
   onExpired,
 }: {
@@ -32,21 +35,47 @@ export function ConfirmStep({
   const t = useTranslations('auth.mobile.confirm');
   const tMobile = useTranslations('auth.mobile');
   const tShared = useTranslations('auth.shared');
+  const tLogin = useTranslations('auth.login');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState(firstChallenge);
+  // Turnstile token or answer to the question. It works once, so every attempt renders a new check.
+  const [humanAnswer, setHumanAnswer] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [checkFailed, setCheckFailed] = useState(false);
 
-  async function run(step: () => Promise<{ redirectUrl: string }>) {
+  const ready = !!password && (!totp || code.length >= 6) && (!challenge || !!humanAnswer.trim());
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !ready) return;
     setBusy(true);
     setMessage(null);
     try {
-      follow((await step()).redirectUrl);
+      const { redirectUrl } = await api.auth.confirmMobileLogin(confirmId, password, {
+        ...(totp ? { totp: code } : {}),
+        ...(challenge?.provider === 'turnstile' ? { turnstileToken: humanAnswer } : {}),
+        ...(challenge?.provider === 'question' ? { captchaAnswer: humanAnswer } : {}),
+      });
+      follow(redirectUrl);
     } catch (err) {
-      const e = err as Error & { code?: string; status?: number; details?: { triesLeft?: number } };
+      const e = err as Error & {
+        code?: string;
+        status?: number;
+        details?: { triesLeft?: number; challenge?: LoginChallenge | null };
+      };
       setBusy(false);
-      setPassword('');
       setCode('');
+      setHumanAnswer('');
+      setCheckFailed(false);
+      setAttempt((n) => n + 1);
+      if (e.details?.challenge !== undefined) setChallenge(e.details.challenge);
+      // The password was not looked at: keep it.
+      if (e.code === 'human_check_required') return setMessage(tLogin('humanCheck.required'));
+      if (e.code === 'human_check_failed') return setMessage(t('humanCheckFailed'));
+      setPassword('');
       if (e.status === 404) onExpired();
       else if (e.code === 'password_invalid') {
         const count = e.details?.triesLeft ?? 0;
@@ -54,11 +83,6 @@ export function ConfirmStep({
       } else if (e.status === 429) setMessage(t('tooManyAttempts'));
       else setMessage(tMobile('failed'));
     }
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (password && (!totp || code)) void run(() => api.auth.confirmMobileLogin(confirmId, password, code || undefined));
   }
 
   return (
@@ -107,29 +131,59 @@ export function ConfirmStep({
             </p>
           </div>
         )}
+        {challenge?.provider === 'turnstile' && (
+          <div className="space-y-2" role="group" aria-labelledby="mobile-human-check">
+            <p id="mobile-human-check" className="text-sm font-medium leading-none">
+              {tLogin('humanCheck.label')}
+            </p>
+            <TurnstileWidget
+              key={attempt}
+              siteKey={challenge.siteKey}
+              action="login"
+              onToken={(token) => {
+                setHumanAnswer(token ?? '');
+                if (token) setCheckFailed(false);
+              }}
+              onError={() => setCheckFailed(true)}
+            />
+            {checkFailed && (
+              <p role="alert" className="text-xs text-destructive">
+                {tLogin.rich('humanCheck.unavailable', {
+                  providers: 'none',
+                  link: (words) => (
+                    <Link href="/forgot-password" className="font-medium text-link hover:underline">
+                      {words}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
+          </div>
+        )}
+        {challenge?.provider === 'question' && (
+          <div className="space-y-2">
+            <Label htmlFor="mobile-captcha">{tLogin('captcha.label', { question: challenge.question })}</Label>
+            <Input
+              id="mobile-captcha"
+              autoComplete="off"
+              maxLength={16}
+              placeholder={tLogin('captcha.placeholder')}
+              value={humanAnswer}
+              onChange={(e) => setHumanAnswer(e.target.value)}
+              disabled={busy}
+            />
+          </div>
+        )}
         {message && (
           <p id="mobile-confirm-message" role="alert" className="text-sm text-destructive">
             {message}
           </p>
         )}
 
-        <div className="flex flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={busy || !password || (totp && code.length < 6)}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {t('submit')}
-          </Button>
-          {provider && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-full"
-              disabled={busy}
-              onClick={() => void run(() => api.auth.useMobileLoginProvider(confirmId))}
-            >
-              {t('useProvider', { provider: providerName(provider) })}
-            </Button>
-          )}
-        </div>
+        <Button type="submit" className="w-full" disabled={busy || !ready}>
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {t('submit')}
+        </Button>
       </form>
     </div>
   );
