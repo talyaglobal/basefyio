@@ -78,7 +78,8 @@
     "title": "全般",
     "name": "プロジェクト名",
     "description": "説明",
-    "optional": "任意"
+    "optional": "任意",
+    "needsRole": "名前や説明を変更するには、オーナーまたは管理者のロールか、プロジェクトの作成者である必要があります。"
   },
   "organization": {
     "title": "組織",

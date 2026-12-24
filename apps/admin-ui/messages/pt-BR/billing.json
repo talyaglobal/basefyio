@@ -300,5 +300,6 @@
     "move": "Mudar para {plan}",
     "scheduling": "Agendando…",
     "failed": "Não foi possível mudar o plano"
-  }
+  },
+  "noAccess": "Seu papel não pode ver o faturamento desta organização. Um proprietário pode ativar a permissão de ver o faturamento para o seu papel."
 }

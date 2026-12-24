@@ -78,7 +78,8 @@
     "title": "Genel",
     "name": "Proje adı",
     "description": "Açıklama",
-    "optional": "İsteğe bağlı"
+    "optional": "İsteğe bağlı",
+    "needsRole": "Adı veya açıklamayı değiştirmek için Sahip ya da Yönetici rolünde olmanız veya projeyi oluşturan kişi olmanız gerekir."
   },
   "organization": {
     "title": "Organizasyon",

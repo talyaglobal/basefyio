@@ -16,7 +16,8 @@
     "selectSection": "Sélectionnez au moins une section à exporter",
     "started": "Export démarré",
     "startFailed": "Impossible de démarrer l’export",
-    "projectFallback": "Projet {id}"
+    "projectFallback": "Projet {id}",
+    "needsRole": "Pour exporter un projet entier, il faut le rôle de Propriétaire ou Admin, ou avoir créé le projet."
   },
   "queue": {
     "title": "File des exports actifs",

@@ -300,5 +300,6 @@
     "move": "Cambiar a {plan}",
     "scheduling": "Programando…",
     "failed": "No se pudo cambiar el plan"
-  }
+  },
+  "noAccess": "Tu rol no puede ver la facturación de esta organización. Un propietario puede activar el permiso para ver la facturación en tu rol."
 }
