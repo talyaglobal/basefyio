@@ -1,0 +1,163 @@
+{
+ "ai-applications": {
+  "source": "7cf0d81a5c52",
+  "translation": "d01bd6b10346",
+  "parts": {
+   "label": "5b32bd121e50",
+   "title": "3ce83678de27",
+   "description": "95f39edc5264",
+   "intro": "0cf2745d3beb",
+   "benefits.0.title": "831993ccb08c",
+   "benefits.0.body": "cf2202e92dd8",
+   "benefits.1.title": "5ed4dec39f62",
+   "benefits.1.body": "9f4c4c6281f3",
+   "benefits.2.title": "a613340351f4",
+   "benefits.2.body": "34a9b4cc4250",
+   "benefits.3.title": "b53fe9d69b71",
+   "benefits.3.body": "9034bf75a8f3",
+   "codeTitle": "1046121b27d3",
+   "faqs.0.question": "53111b5e2284",
+   "faqs.0.answer": "aa22db261498",
+   "faqs.1.question": "462f237d4069",
+   "faqs.1.answer": "be928783f6a0"
+  }
+ },
+ "analytics-dashboards": {
+  "source": "97f4907f043b",
+  "translation": "35104136a7bf",
+  "parts": {
+   "label": "b4395d8d804b",
+   "title": "b9405873adfe",
+   "description": "7b663fbe8325",
+   "intro": "231afd87f7c5",
+   "benefits.0.title": "17611ce9bd05",
+   "benefits.0.body": "449490a0c0cc",
+   "benefits.1.title": "f403b96ccc0b",
+   "benefits.1.body": "17f4f376cabd",
+   "benefits.2.title": "bbb8c71aa2b2",
+   "benefits.2.body": "4206fc943eab",
+   "benefits.3.title": "dee106f6b79d",
+   "benefits.3.body": "765e5a7728fd",
+   "codeTitle": "c44bc0a67f10",
+   "faqs.0.question": "15d9f2383fba",
+   "faqs.0.answer": "b08b0f04ae6e",
+   "faqs.1.question": "c941de93927b",
+   "faqs.1.answer": "12e795e554f6"
+  }
+ },
+ "ecommerce": {
+  "source": "ceee0c9e46f8",
+  "translation": "f499f53c7d67",
+  "parts": {
+   "label": "02d9be75b85e",
+   "title": "18aa4fb0cd90",
+   "description": "8c9bae1d8062",
+   "intro": "a3551566ca81",
+   "benefits.0.title": "7b382fdfad50",
+   "benefits.0.body": "11184bb8770d",
+   "benefits.1.title": "180592a3e526",
+   "benefits.1.body": "cb1f978ac5b7",
+   "benefits.2.title": "da0ed903d3b5",
+   "benefits.2.body": "1b8ff349c21d",
+   "benefits.3.title": "ab09c396a874",
+   "benefits.3.body": "832e23fa082e",
+   "codeTitle": "c3ebdf0484cb",
+   "faqs.0.question": "42256ff7bcef",
+   "faqs.0.answer": "f761be6e9fcb",
+   "faqs.1.question": "0459f8d56033",
+   "faqs.1.answer": "4f79d59074a2"
+  }
+ },
+ "internal-tools": {
+  "source": "fb4002176863",
+  "translation": "9d34d2e929d0",
+  "parts": {
+   "label": "c0e8320aee6a",
+   "title": "a5b3e1a969ed",
+   "description": "67a5d4518819",
+   "intro": "b73080948075",
+   "benefits.0.title": "76686fa23bb4",
+   "benefits.0.body": "3a79e687d736",
+   "benefits.1.title": "f94d231989f2",
+   "benefits.1.body": "d77245da423d",
+   "benefits.2.title": "d3a92980f4ce",
+   "benefits.2.body": "c7e15907c258",
+   "benefits.3.title": "1deb1a74e92d",
+   "benefits.3.body": "e01531ee5c8d",
+   "codeTitle": "54abe7b29f15",
+   "faqs.0.question": "a6b0e2e09967",
+   "faqs.0.answer": "9ebbc275a4eb",
+   "faqs.1.question": "8fc3e703e7e4",
+   "faqs.1.answer": "16253c1da8ec"
+  }
+ },
+ "mobile-apps": {
+  "source": "c6b9afd20888",
+  "translation": "866b43c24d2c",
+  "parts": {
+   "label": "9cb722f21098",
+   "title": "380533cefc67",
+   "description": "bb8911ee980e",
+   "intro": "08015607dd5c",
+   "benefits.0.title": "c5f5f9629c46",
+   "benefits.0.body": "2f733d009969",
+   "benefits.1.title": "3c172d95179f",
+   "benefits.1.body": "178205d85487",
+   "benefits.2.title": "4387297fd7e1",
+   "benefits.2.body": "1b708c969e04",
+   "benefits.3.title": "8ee4de7f0d96",
+   "benefits.3.body": "bff2c7d6c128",
+   "codeTitle": "65202c555a82",
+   "faqs.0.question": "e9cf8fa31575",
+   "faqs.0.answer": "11538dfd297d",
+   "faqs.1.question": "a46991dfd39a",
+   "faqs.1.answer": "3d920413838c"
+  }
+ },
+ "realtime-chat": {
+  "source": "e6fae3caa690",
+  "translation": "76717a801951",
+  "parts": {
+   "label": "6415ae8414d3",
+   "title": "1900d18fec18",
+   "description": "59fb925855f7",
+   "intro": "d8e85c118c3b",
+   "benefits.0.title": "353f7f0d1b95",
+   "benefits.0.body": "bfd266d08b32",
+   "benefits.1.title": "8172d4d765d5",
+   "benefits.1.body": "ecabd839b79d",
+   "benefits.2.title": "c5990eb07e9f",
+   "benefits.2.body": "25dd1727fea7",
+   "benefits.3.title": "7bb56da554f5",
+   "benefits.3.body": "4a69302d4952",
+   "codeTitle": "9494ba28fdef",
+   "faqs.0.question": "90fdfe7852f9",
+   "faqs.0.answer": "b73e6b901224",
+   "faqs.1.question": "46e3d2b09e2c",
+   "faqs.1.answer": "11dcd460a7cc"
+  }
+ },
+ "saas-applications": {
+  "source": "9c5b584111f9",
+  "translation": "0fe76206fc86",
+  "parts": {
+   "label": "22464fe73210",
+   "title": "f56e8c90ce26",
+   "description": "a49f90941707",
+   "intro": "aee6f3eca184",
+   "benefits.0.title": "05631c6ddb12",
+   "benefits.0.body": "47933cd1f7fe",
+   "benefits.1.title": "45fa65c9c1fe",
+   "benefits.1.body": "f85bac13c381",
+   "benefits.2.title": "fefdb3c3312a",
+   "benefits.2.body": "82cfc7323ce8",
+   "benefits.3.title": "a1890775fc4b",
+   "benefits.3.body": "e8c97b1ab949",
+   "codeTitle": "625c22b711e9",
+   "faqs.0.question": "30155fe77a8f",
+   "faqs.0.answer": "47ba7ec8f7a2",
+   "faqs.1.question": "6f23dc775a19",
+   "faqs.1.answer": "405c7a2de865"
+  }
+ }
+}

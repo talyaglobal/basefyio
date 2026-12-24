@@ -347,6 +347,10 @@
     "e3ebaa16dd9d",
     "003cb1620582"
   ],
+  "planLine": [
+    "696f4aac6dcd",
+    "b7bfd78b4b86"
+  ],
   "sources": [
     "caf85b0888d7",
     "dd5e2f140e71"
@@ -458,6 +462,22 @@
   "useCase.nextTitle": [
     "c5d0453e23e4",
     "52b8882d10e5"
+  ],
+  "useCases.capability.auth": [
+    "8eb3ea9bbde6",
+    "ec4bc93a2731"
+  ],
+  "useCases.capability.database": [
+    "fa7fe67124e9",
+    "096e3b013afa"
+  ],
+  "useCases.capability.restApi": [
+    "41a52587276c",
+    "2a3450d2f7f2"
+  ],
+  "useCases.capability.storage": [
+    "a69c4dece144",
+    "43e23bd36cc6"
   ],
   "useCases.intro.blocks": [
     "d64eedbe1ea1",
