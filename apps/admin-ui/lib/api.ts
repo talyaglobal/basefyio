@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
 import { retryTransientRead } from './transient-read';
 import { createSseParser } from './sse-parser';
+import { aiChatBody } from './ai-chat-request';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
@@ -785,6 +786,9 @@ export type ApiNotification = {
   type: string;
   title: string;
   message: string;
+  /** What it says as data, for lib/i18n/notification-text.ts; null on older rows, missing from an older API. */
+  kind?: string | null;
+  params?: Record<string, unknown> | null;
   href: string | null;
   readAt: string | null;
   createdAt: string;
@@ -4096,7 +4100,7 @@ export const api = {
     ) {
       return request<{ reply: string }>('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ message, history, context }),
+        body: aiChatBody(message, history, context),
       });
     },
     /**
@@ -4128,7 +4132,7 @@ export const api = {
         res = await authorizedFetch('/api/proxy/ai/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-          body: JSON.stringify({ message, history, context }),
+          body: aiChatBody(message, history, context),
           signal: opts.signal,
         });
       } catch (err) {

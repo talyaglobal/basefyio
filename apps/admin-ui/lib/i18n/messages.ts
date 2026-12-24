@@ -42,6 +42,7 @@ import migration from '../../messages/en/migration.json';
 import migrationConsole from '../../messages/en/migrationConsole.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
 import migrationScreen from '../../messages/en/migrationScreen.json';
+import notifications from '../../messages/en/notifications.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -116,6 +117,7 @@ const ENGLISH = {
   migrationConsole,
   migrationRepo,
   migrationScreen,
+  notifications,
   org,
   organizations,
   pageGuide,
@@ -151,7 +153,7 @@ export type Namespace = keyof AppMessages;
  * What the root layout gives to every page. Everything else belongs to a segment
  * (components/segment-messages.tsx) or comes with a component that opens later (components/on-demand.tsx).
  */
-export const ROOT_NAMESPACES = ['common', 'errors'] as const satisfies readonly Namespace[];
+export const ROOT_NAMESPACES = ['common', 'errors', 'notifications'] as const satisfies readonly Namespace[];
 
 async function loadNamespace(locale: AnyLocaleCode, namespace: string): Promise<unknown> {
   try {

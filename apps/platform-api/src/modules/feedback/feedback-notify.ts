@@ -29,7 +29,17 @@ export function mergeChange(a: FeedbackChange | undefined, b: FeedbackChange): F
   };
 }
 
-/** What changed, one sentence each, as plain text. The mail passes the reporter's language; the live notice in the dashboard is English. */
+/** The change behind the sentences of describeChange, as data: the dashboard writes them in the reader's language. */
+export function changeParams(c: FeedbackChange) {
+  return {
+    autoClosed: !!c.autoClosed,
+    commented: !!c.comments?.length,
+    ...(c.status && c.status.from !== c.status.to ? { from: c.status.from, to: c.status.to } : {}),
+    edited: !!c.edited,
+  };
+}
+
+/** What changed, one sentence each, as plain text. The mail passes the reporter's language; the text stored for the bell is English. */
 export function describeChange(c: FeedbackChange, locale = 'en'): string[] {
   const t = mailText(locale, 'feedback.update').text;
   const lines: string[] = [];

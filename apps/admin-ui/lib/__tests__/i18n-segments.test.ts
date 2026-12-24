@@ -164,7 +164,7 @@ describe('segments', () => {
 describe('pickMessages', () => {
   it('hands over the named namespaces and nothing else', async () => {
     expect(Object.keys(await pickMessages('en', ['auth']))).toEqual(['auth']);
-    expect(Object.keys(await pickMessages('en', ROOT_NAMESPACES))).toEqual(['common', 'errors']);
+    expect(Object.keys(await pickMessages('en', ROOT_NAMESPACES))).toEqual(['common', 'errors', 'notifications']);
   });
 
   it('lays English under a partial translation', async () => {
