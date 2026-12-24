@@ -138,6 +138,12 @@ capture and the run exits 1. Output: `<name>-<theme>.webp` at 2208px wide (about
 and `manifest.json` with size, capture time and platform version, which the site prints under
 each shot. Read-only: nothing is created, changed or deleted.
 
+So that captures read alike wherever and whenever they run: the browser's time zone is UTC, the
+notification list is answered empty (no unread number on the bell; nothing is marked read), and
+animations are stopped (the logo's blinking underscore is always drawn). A page is captured only
+once it has finished loading (no request in flight, no spinner or skeleton for two seconds); it is
+tried three times and refused after that.
+
 ### Screenshots in other languages
 
 ```bash
