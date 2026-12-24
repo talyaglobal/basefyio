@@ -1,0 +1,7 @@
+{
+  "term": "Paginación",
+  "definition": "La paginación divide un conjunto de resultados grande en páginas más pequeñas y devuelve una porción cada vez, para que las API y las interfaces sigan siendo rápidas y usen poca memoria.",
+  "body.0": "En lugar de devolver miles de filas a la vez, la paginación devuelve una página acotada. Los dos enfoques habituales son por desplazamiento (limit/offset) y por cursor o clave (obtener las filas posteriores a un valor conocido).",
+  "body.1": "La paginación por desplazamiento es sencilla, pero se ralentiza en páginas profundas y puede saltarse o repetir filas cuando los datos cambian. La paginación por clave es más eficiente y estable en conjuntos grandes que se actualizan a menudo.",
+  "body.2": "Una buena API REST ofrece la paginación mediante parámetros de consulta, para que los clientes controlen el tamaño de página y la posición sin endpoints a medida."
+}

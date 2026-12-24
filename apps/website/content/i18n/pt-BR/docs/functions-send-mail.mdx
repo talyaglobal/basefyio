@@ -1,0 +1,35 @@
+---
+title: "Funções: envio de e-mail"
+heading: "Envio de e-mail"
+description: "Envie e-mails transacionais a partir de uma função do basefyio pela API HTTPS do seu provedor de e-mail. As portas de e-mail de saída estão fechadas; o caminho é HTTPS."
+nav: "Envio de e-mail"
+icon: "cloud"
+keywords: ["funções","e-mail","mail","smtp","transacional","api https","domínio do remetente"]
+appliesTo: "Hosted"
+---
+
+Uma função pode enviar e-mail, mas não por SMTP: as portas de e-mail de saída (25, 465, 587) estão fechadas, e uma função acessa a internet somente nas portas 80 e 443. Use a API HTTPS do seu provedor de e-mail, que todo provedor que atende aplicações oferece.
+
+## A função \{#the-function\}
+
+O modelo envia uma mensagem pelo endpoint HTTPS de um provedor, com a sua chave como token bearer.
+
+<FunctionTemplate id="send-mail" />
+
+Defina `MAIL_API_URL` com o endpoint de envio do seu provedor, `MAIL_API_KEY` com a sua chave e `MAIL_FROM` com um endereço de remetente em um domínio que você verificou no provedor. O corpo é `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`; `subject` e pelo menos um entre `text` e `html` são obrigatórios.
+
+A maioria dos provedores aceita esse formato JSON. Se o seu nomear os campos de outra forma, altere o objeto `message` na função. Se você restringiu a [lista de saída permitida](/docs/functions#outbound-calls-and-the-egress-allow-list), adicione o host do provedor.
+
+## Quem pode chamar \{#who-may-call-it\}
+
+O modelo é publicado no modo `key`, então qualquer pessoa com a chave anon do projeto, que é distribuída dentro do seu app, poderia pedir que ele envie e-mail. Para evitar que seja usado para enviar spam, faça o deploy com `--auth user`, limite o que ele envia (um modelo fixo e apenas para o endereço do próprio usuário conectado, por exemplo) ou chame-o somente a partir de outras funções e agendamentos com a chave de serviço. Enviar spam pelas Funções não é permitido; veja o [uso aceitável](/docs/functions-acceptable-use#acceptable-use).
+
+## Chame-a do seu app \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Os clientes Flutter e iOS enviam o mesmo corpo; veja o [início rápido](/docs/functions-quickstart). Falhas do provedor voltam como 502 `provider_rejected` com o status do provedor.

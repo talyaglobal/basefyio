@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "Эндпоинт токенов провайдера.",
+  "OAUTH_CLIENT_ID": "Client id из настроек приложения у провайдера.",
+  "OAUTH_CLIENT_SECRET": "Client secret из настроек приложения у провайдера."
+}

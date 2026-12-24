@@ -1,0 +1,3 @@
+{
+  "FCM_SERVICE_ACCOUNT": "你的 Firebase 项目的服务账号密钥文件（整个 JSON 作为一个值）。"
+}

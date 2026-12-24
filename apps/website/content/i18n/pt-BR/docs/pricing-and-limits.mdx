@@ -1,0 +1,105 @@
+---
+title: "Preços e limites"
+heading: "Preços e limites"
+description: "O que um projeto do basefyio recebe e quanto custa: limites dos planos, como o armazenamento é cobrado, computação, região, Enterprise e o que acontece em cada limite e em cada modo de liberação."
+nav: "Preços e limites"
+icon: "book"
+keywords: ["preços","preço","plano","planos","limites","disco","armazenamento","gb","mb","ilimitado","ram","cpu","computação","região","localização","ip","host","faturamento","free","pro","enterprise","lançamento","legacy","cota"]
+appliesTo: "Hosted"
+---
+
+O que um projeto recebe, quanto custa e o que acontece em um limite. Primeiro, duas respostas curtas.
+
+- **O disco é cobrado por MB ou por pacote?** Por pacote. Um plano é cobrado pelo preço mensal fixo. O tamanho do banco de dados e o armazenamento de arquivos não são medidos na fatura: estão cobertos pelo plano, até os limites do plano.
+- **É ilimitado?** Não. Free e Pro têm, cada um, um limite de tamanho do banco de dados e de armazenamento de arquivos. O **Enterprise** começa com limites maiores, e para mais do que isso fazemos um orçamento (veja abaixo).
+
+Os valores abaixo são os números do serviço hospedado em 2026-11-23. A página Faturamento do painel e a rota pública `GET /api/billing/plans` mostram os valores em vigor, e são eles que valem se forem diferentes. Uma instalação self-hosted começa com padrões diferentes.
+
+## Limites por plano \{#limits-per-plan\}
+
+<PlanLimitsTable />
+
+**Preço de lançamento.** O preço do Pro na tabela é o preço de lançamento; quando o preço de lançamento terminar, passa a valer o preço normal de {{PRO_REGULAR_PER_MONTH}}. A página de preços mostra se o preço de lançamento ainda está valendo; a data de término está no endpoint público `GET /api/billing/launch-pricing`.
+
+O **Enterprise** começa em {{ENTERPRISE_FROM}} no preço de lançamento (preço inicial normal {{ENTERPRISE_REGULAR_FROM}}). Você pode escolhê-lo imediatamente, no cadastro ou em Faturamento, com os limites iniciais da tabela. Se o seu uso ultrapassar esses limites, o plano pode ter um preço maior: [solicite uma avaliação](https://basefyio.com/enterprise), conte o que você executa e fazemos o orçamento da diferença. Nada é acrescentado à fatura automaticamente. Ele inclui tudo do Pro e suporte prioritário.
+
+**Os limites são por organização**, não por projeto: o limite do banco de dados é comparado com a soma dos tamanhos de todos os projetos da organização, e o limite de armazenamento de arquivos com todos os arquivos deles. A Visão geral do projeto mostra os dois números.
+
+**Embeddings.** O cálculo de embeddings com a chave da plataforma (embeddings pgvector, e vetores do Data Engine que a plataforma calcula a partir do texto dos seus registros) está incluído no Pro e no Enterprise, até 1.000.000 de tokens por projeto por dia UTC. Com a chave do próprio provedor de embeddings do projeto, está disponível em todos os planos, sem limite.
+
+## O que um projeto recebe \{#what-a-project-gets\}
+
+- **Região** — hoje o serviço hospedado funciona em uma única região padrão.
+- **Computação** — cada projeto é executado no servidor de banco de dados compartilhado da plataforma, junto com outros projetos. Ele recebe uma parte da CPU e da memória do servidor; nenhuma CPU ou RAM é reservada para ele, então não há um número de RAM por projeto para informar. Tamanhos dedicados (Micro a XL, com vCPU e RAM declarados) estão planejados, mas **ainda não estão disponíveis** em nenhum plano; a caixa de diálogo Novo projeto os mostra como desativados. Quando forem liberados, a Visão geral mostrará o tamanho, a vCPU e a RAM do contêiner.
+- **Conexão** — o host e a porta nas páginas Visão geral e Conexão do projeto. O host é um nome DNS do pooler de conexões (PgBouncer, porta `6432`, a menos que o operador a tenha mudado), não um endereço IP fixo: use o nome, porque o endereço por trás dele pode mudar.
+- **Banco de dados e armazenamento de arquivos em relação ao limite** — o cartão da Visão geral mostra o tamanho deste projeto, o total da organização e o limite do plano. A palavra *Ilimitado* aparece apenas em um plano sem teto.
+
+## Como o armazenamento é cobrado \{#how-storage-is-billed\}
+
+Um plano é cobrado uma vez por período de faturamento pelo preço mensal fixo. O armazenamento de banco de dados e de arquivos não acrescenta nada a esse valor. O Faturamento também mostra uma tabela **Custos dos projetos**: uma **estimativa** contínua do que o uso de cada projeto custaria nas tarifas padrão (computação por hora, armazenamento por GB-mês, tráfego de saída por GB). É uma informação, não uma fatura, e nada nela é cobrado além do plano. As tarifas padrão são públicas em `GET /api/billing/rates` e na seção de preços da página inicial. No Free o plano custa $0, então nada disso é cobrado.
+
+## O que acontece em um limite \{#what-happens-at-a-limit\}
+
+| Recurso | No limite |
+| --- | --- |
+| Projetos | Criar, importar, reativar, restaurar da lixeira ou mover outro projeto para a organização é recusado com `402` até você excluir ou desativar um, ou subir de plano. Projetos ativos e em repouso ocupam uma vaga; projetos desativados e branches de preview, não. |
+| Membros da equipe | Convidar mais um membro é recusado. |
+| Armazenamento de arquivos | Um upload que faria a organização ultrapassar o limite é recusado (HTTP `402`, `Quota Exceeded`) até você excluir arquivos ou subir de plano. |
+| Tamanho do banco de dados | A mudança para um plano cujo limite os seus bancos de dados ultrapassam é bloqueada até você excluir dados. O crescimento além do limite segue o modo de liberação abaixo. |
+| Requisições de API, tráfego de saída, usuários ativos por mês, tamanho do banco de dados | Seguem o modo de liberação de cada limite, abaixo. |
+
+### Requisições de API, tráfego de saída, usuários ativos por mês e tamanho do banco de dados \{#api-requests-egress-monthly-active-users-and-database-size\}
+
+Cada um destes quatro limites tem um modo de liberação, definido pelo operador para toda a plataforma e mostrado na página Faturamento ao lado de cada número:
+
+- **warn** (o padrão hoje): nada é recusado. O uso é contado e exibido em relação ao limite; a plataforma registra quais organizações seriam recusadas.
+- **enforce**: os proprietários da organização recebem um e-mail uma vez por mês em **80%** e em **100%** do limite, e o Faturamento mostra um aviso. Acima do limite mais uma **tolerância de 10%**, a requisição é recusada (tabela abaixo).
+- **off**: o limite não é avaliado.
+
+| Limite (enforce, acima da tolerância) | O que é recusado | Resposta |
+| --- | --- | --- |
+| Requisições de API por mês | Toda requisição que cita um projeto, até o contador ser zerado no dia 1º (UTC) ou você subir de plano. | `429`, `Retry-After` até o dia 1º |
+| Banda (tráfego de saída) por mês | O mesmo. | `429`, `Retry-After` até o dia 1º |
+| Usuários ativos por mês | **Novos cadastros** de usuários finais dos seus projetos (cadastro por e-mail/senha, login anônimo). Usuários existentes continuam entrando e renovando as sessões. | `402` |
+| Tamanho do banco de dados | Escritas que acrescentam dados pela API: inserções e atualizações em `/rest/v1` e coleções, o editor de tabelas, importações e scripts SQL com `INSERT`, `UPDATE`, `MERGE`, `CREATE`, `ALTER` ou `COPY`. Leitura, `DELETE`, `TRUNCATE`, `DROP` e `VACUUM` continuam funcionando, então você sempre pode liberar espaço. | `402` |
+
+Uma recusa é um JSON com `code: "plan_limit_exceeded"`, o `resource`, os números `current` e `limit`, uma `message` e uma `upgradeUrl`. Subir de plano remove a recusa em até um minuto.
+
+Nunca são recusados, em nenhum modo: verificações de integridade, as rotas de Faturamento e pagamento (você sempre pode pagar e subir de plano), o próprio painel (só as escritas dele que acrescentam dados entram no limite de tamanho do banco de dados) e as rotas de login e de renovação de sessão do projeto. Limites deixados em branco, e um número mensal que ainda pertence ao mês anterior, nunca são aplicados.
+
+O que o limite de tamanho do banco de dados não consegue impedir: conexões diretas ao banco de dados pelo pooler de conexões (`db.basefyio.com:6432`) não passam pela API, então as escritas feitas assim não são recusadas; elas ainda contam para o tamanho, que é medido a cada hora. Funções do banco de dados chamadas por `/rest/v1/rpc` e um `SELECT` que chama uma função que grava também não são recusados. Primeiros logins por um provedor de identidade externo (OAuth) não são contados como cadastros para o limite de MAU.
+
+## Faturamento, renovações e impostos \{#billing-renewals-and-taxes\}
+
+Os planos pagos são cobrados mensalmente em dólares americanos por um preço fixo, no dia em que você subiu de plano (um dia
+que não existe em um mês curto renova no último dia dele). Os preços não incluem os impostos
+aplicáveis. Você pode cancelar a qualquer momento na página **Faturamento** do painel; o cancelamento passa a valer no
+fim do período pago. Mudanças para um plano superior são cobradas proporcionalmente.
+
+Se uma renovação falhar, enviamos um e-mail aos proprietários da organização após cada tentativa, com um link para o
+Faturamento. Uma conta cujo pagamento continue falhando depois do período de carência é suspensa até
+a fatura ser paga.
+
+## Com que frequência o uso é medido \{#how-often-usage-is-measured\}
+
+| Número | Medição |
+| --- | --- |
+| Tamanho do banco de dados | Pelo tamanho do banco informado pelo próprio motor de banco de dados, a cada hora, para todos os projetos. A Visão geral também mede novamente quando o valor armazenado tem mais de uma hora. |
+| Armazenamento de arquivos | A cada seis horas, e logo após uma importação. Os uploads são conferidos com o último total medido, então um limite pode ser ultrapassado por um pouco antes da próxima medição. |
+| Requisições de API e tráfego de saída | Toda requisição que cita um projeto (a chave de API dele ou `x-project-id`) pela API, em todos os caminhos que os SDKs usam (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`; os limites por mensagem do tempo real estão em [Limites do tempo real](/docs/realtime#limits)); o tráfego de saída são apenas os bytes das respostas (uploads e outros corpos de requisição não são contados). Contado continuamente, gravado no banco de dados a cada poucas horas; zerado no primeiro dia de cada mês (UTC). |
+| Usuários ativos por mês | Usuários finais distintos dos projetos da organização que entraram, renovaram uma sessão ou chamaram a API com o token de usuário durante o mês do calendário (UTC); logins anônimos também contam. Atualizado a cada hora; zerado no primeiro dia de cada mês. |
+
+## A página Uso \{#usage-page\}
+
+**Uso** no menu do painel mostra o uso atual dos limites do seu plano na organização selecionada, com um medidor por limite: Projetos, Membros da equipe, Armazenamento, Tamanho do banco de dados, Requisições de API (neste mês), Banda (neste mês) e Usuários ativos por mês. Um medidor mostra o número atual em relação ao limite do plano, uma barra e um link **Subir de plano** com a parcela usada quando você está perto do limite ou nele. Os números são da organização inteira, não de um projeto, e usam unidades binárias (1 GB = 1.024 MB). O rodapé informa quando os números foram medidos pela última vez; a frequência de medição de cada um está na tabela acima.
+
+Abaixo dos medidores, uma linha por limite diz o que acontece no limite hoje, conforme o [modo de liberação](#api-requests-egress-monthly-active-users-and-database-size) daquele limite:
+
+- *contado e exibido em relação ao limite; não é recusado no momento*: o limite está no modo `warn` (ou `off`). O uso é exibido e nada é recusado quando você o ultrapassa.
+- *o limite é aplicado. Os proprietários recebem e-mail em 80% e em 100%; acima do limite mais uma tolerância de 10%, …*: o limite está no modo `enforce`, seguido do que é recusado (requisições de API e tráfego de saída: `429` até o contador ser zerado no dia 1º, UTC; novos cadastros dos seus usuários finais: `402`; escritas que acrescentam dados: `402`, enquanto leitura e exclusão continuam funcionando).
+
+Um medidor de um limite sem teto mostra *Ilimitado*, e nenhuma linha é escrita para ele. Um cartão **Funções** abaixo dos medidores mostra as chamadas feitas neste mês por cada projeto com as Funções ativadas, em relação ao plano. **Subir de plano** abre o Faturamento. Os números vêm de `GET /api/billing/usage?teamId=` e o modo de liberação de cada limite de `GET /api/billing/limits?teamId=`, ambos com uma sessão do painel.
+
+## Pela API \{#over-the-api\}
+
+`GET /api/projects/{id}/resources` (somente com sessão do painel) retorna o que o cartão da Visão geral mostra: `region`, `compute` (`mode`: `shared` ou `dedicated`, com `vcpu` e `memoryGb` para um contêiner dedicado), `plan`, `uncapped`, e `database` e `storage`, cada um com `projectBytes`, `organizationBytes`, `limitBytes` (`null` = sem teto) e `measuredAt`.

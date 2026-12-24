@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine: स्कीमा पर चलने वाला डॉक्यूमेंट स्टोरेज, नेस्टेड क्वेरी, वर्शनिंग, मल्टी-टेनेंट आइसोलेशन और रिकॉर्ड के साथ रखे वेक्टर।"
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","डॉक्यूमेंट","कलेक्शन","json","टेबल","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**basefyio Data Engine** एक डॉक्यूमेंट डेटा प्लेन है जो आपके मौजूदा डेटाबेस के साथ-साथ चलता है। नेस्टेड ऑब्जेक्ट, array, वर्शनिंग, सॉफ़्ट-डिलीट और अपने-आप होने वाले मल्टी-टेनेंट आइसोलेशन वाले लचीले, स्कीमा पर चलने वाले डॉक्यूमेंट रखें।
+
+डॉक्यूमेंट स्टोर ऑपरेटर चुनता है: **MongoDB**, **Couchbase**, **CouchDB**, या प्लेटफ़ॉर्म के SQL डेटाबेस में JSONB टेबल। सभी एक ही इंटरफ़ेस लागू करते हैं, इसलिए कोई भी सक्रिय हो, आपका ऐप्लिकेशन कोड एक जैसा काम करता है। कुछ क्षमताएँ स्टोर पर निर्भर हैं (aggregation pipeline और वेक्टर को MongoDB चाहिए); `GET /api/v1/projects/:projectId/data-query/capabilities` आपके ऐप्लिकेशन को बताता है कि सक्रिय स्टोर क्या सपोर्ट करता है।
+
+## कलेक्शन या एंटिटी? \{#collections-or-entities\}
+
+एक प्रोजेक्ट में दो डॉक्यूमेंट स्टोर होते हैं, और वे डेटा साझा नहीं करते। **NoSQL कलेक्शन** (`/api/rest/v1/collections`) प्रोजेक्ट के अपने SQL डेटाबेस में JSONB टेबल हैं: डैशबोर्ड का *नया → NoSQL Collection* इन्हें बनाता है, और वे रो-लेवल सिक्योरिटी के तहत anon key से काम करते हैं। **Data Engine एंटिटी** (यह पेज) डॉक्यूमेंट स्टोर में रहती हैं, उनकी घोषित फ़ील्ड सूची, वर्शन, सॉफ़्ट डिलीट और वेक्टर सर्च होती है, और उन्हें service key चाहिए: *नया → Entity* इन्हें बनाता है। कलेक्शन का नाम कोई एंटिटी नहीं है, इसलिए यह API उस पर `404 Entity "…" is not registered` देता है। आमने-सामने तुलना और कौन-सा चुनें, इसके लिए [कलेक्शन बनाम एंटिटी](/docs/document-stores) देखें।
+
+## मुख्य फ़ीचर \{#key-features\}
+
+- **स्कीमा पर चलने वाले डॉक्यूमेंट** — typed फ़ील्ड वाली एंटिटी परिभाषित करें। हर लिखने पर डॉक्यूमेंट आपके स्कीमा से जाँचे जाते हैं।
+- **नेस्टेड डेटा** — ऑब्जेक्ट के अंदर ऑब्जेक्ट, ऑब्जेक्ट की array, दोहराए जा सकने वाले सेक्शन। flatten करने की ज़रूरत नहीं।
+- **डॉक्यूमेंट वर्शनिंग** — हर डॉक्यूमेंट में `_version` और `_eventSequence` होता है। Optimistic concurrency: PATCH या PUT पर `If-Match: "<_version>"` भेजें और पुराने वर्शन पर `409` मिलता है, और एक ही वर्शन भेजने वाले कई लिखने वालों में से सिर्फ़ एक सफल होता है; पढ़ने और लिखने पर वर्शन `ETag` के रूप में लौटता है।
+- **सॉफ़्ट डिलीट** — डिलीट किए डॉक्यूमेंट रखे जाते हैं। `?includeSoftDeleted=true` से उनकी सूची देखें और `POST /api/v1/projects/:projectId/data/:entity/:id/restore` से वापस लाएँ।
+- **मल्टी-टेनेंट आइसोलेशन** — हर क्वेरी में `_projectId` सर्वर पर जोड़ा जाता है। प्रोजेक्ट A कभी प्रोजेक्ट B का डेटा नहीं पढ़ सकता।
+- **इवेंट सिस्टम** — हर लिखना एक outbox इवेंट बनाता है: `document.created`, `document.updated`, `document.deleted`।
+- **रिकॉर्ड के साथ वेक्टर** — MongoDB पर रिकॉर्ड अपने फ़ील्ड के साथ एक वेक्टर एम्बेडिंग रख सकता है, और एंटिटी में समानता से खोज हो सकती है। [वेक्टर](#vectors) देखें।
+- **प्रोवाइडर से स्वतंत्र** — ऑपरेटर एक environment variable से डॉक्यूमेंट स्टोर बदलता है।
+
+## डॉक्यूमेंट envelope \{#document-envelope\}
+
+रखे गए हर डॉक्यूमेंट में ये आरक्षित फ़ील्ड अपने-आप होते हैं:
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| फ़ील्ड | टाइप | विवरण |
+| --- | --- | --- |
+| `_id` | string | डॉक्यूमेंट की अनोखी पहचान |
+| `_entity` | string | एंटिटी टाइप का नाम |
+| `_projectId` | string | मालिक प्रोजेक्ट (सर्वर पर जोड़ा जाता है, बदला नहीं जा सकता) |
+| `_schemaVersion` | number | वह स्कीमा वर्शन जिसके तहत डॉक्यूमेंट लिखा गया |
+| `_version` | number | Optimistic concurrency टोकन (CAS) |
+| `_eventSequence` | number | हर डॉक्यूमेंट का बढ़ता काउंटर (ऑफ़लाइन sync के लिए) |
+| `_status` | string | `active`, `draft`, `archived`, `deleted`, या `pending_approval` |
+| `_createdAt` | ISO 8601 | बनाने का समय |
+| `_updatedAt` | ISO 8601 | आखिरी बदलाव का समय |
+| `_createdBy` | string | डॉक्यूमेंट बनाने वाले यूज़र की ID |
+| `_deletedAt` | ISO 8601 \| null | सॉफ़्ट-डिलीट का समय (सक्रिय हो तो null) |
+
+यूज़र स्कीमा `_` से शुरू होने वाले फ़ील्ड परिभाषित नहीं कर सकते। सिस्टम उन्हें HTTP 422 से अस्वीकार करता है। यही आपके लिखे डॉक्यूमेंट की सबसे ऊपरी स्तर की key पर भी लागू है: ऊपर के सिस्टम फ़ील्ड भेजे जाने पर अनदेखे कर दिए जाते हैं (ताकि पढ़ा हुआ डॉक्यूमेंट वापस लिखा जा सके), और `_` से शुरू होने वाली कोई और key, जैसे `_deleted`, HTTP 422 से अस्वीकार होती है।
+
+## REST API \{#rest-api\}
+
+बेस पाथ: `{{API_URL}}/api/v1/projects/:projectId`
+
+ऑथेंटिकेशन प्रोजेक्ट की **service key** (`apikey` हेडर) या डैशबोर्ड सेशन से होता है। anon key, यूज़र टोकन के साथ हो या बिना, `GET /data-engine/health` को छोड़कर हर रूट पर `403` देती है: एंटिटी में कोई रो-लेवल सिक्योरिटी नहीं है, इसलिए उन्हें अपने बैकएंड से कॉल करें। क्लाइंट-साइड एक्सेस के लिए [कलेक्शन](/docs/document-stores) इस्तेमाल करें। ये रूट हर क्लाइंट पते पर हर मिनट 300 रिक्वेस्ट की प्लेटफ़ॉर्म लिमिट साझा करते हैं (उससे ऊपर `429`), इसलिए कई रिकॉर्ड अलग-अलग रिक्वेस्ट के बजाय `POST /data/:entity/bulk` से लिखें।
+
+### एंटिटी मैनेजमेंट \{#entity-management\}
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| `GET` | `/entities` | सभी एंटिटी परिभाषाओं की सूची |
+| `POST` | `/entities` | एंटिटी परिभाषा बनाएँ |
+| `GET` | `/entities/:entity` | फ़ील्ड और नियमों वाली एंटिटी परिभाषा पाएँ |
+| `PATCH` | `/entities/:entity` | `displayName` और `description` बदलें |
+| `POST` | `/entities/:entity/fields` | वैकल्पिक फ़ील्ड जोड़ें (अगला स्कीमा वर्शन) |
+| `POST` | `/entities/:entity/rename` | एंटिटी का नाम बदलें: `{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | खाली एंटिटी डिलीट करें |
+
+हर फ़ील्ड परिभाषा को `name` और `validationRules` (array, कोई न हो तो `[]`) चाहिए; कोई गायब हो तो उसका नाम बताने वाला `400` मिलता है, जैसे `fields[0].validationRules is required`। एंटिटी को `logicalName` और `displayName` भी चाहिए। नियम `{ "type": "maxLength", "config": { "value": 5 } }` होता है; टाइप `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` और `customExpression` हैं। अनजान टाइप या गायब `value` पर नियम का नाम बताने वाला `400` मिलता है। 14 दिसंबर 2026 से बनी एंटिटी पर हर लिखावट नियमों से जाँची जाती है (`lookupExists` और `customExpression` को छोड़कर) और नियम तोड़ने वाली वैल्यू पर फ़ील्ड का नाम बताने वाला `400` मिलता है; पुरानी एंटिटी के नियम रखे जाते हैं पर लागू नहीं होते। डॉक्यूमेंट रहते एंटिटी डिलीट करने पर `409` मिलता है; पहले `DELETE /data/:entity/:id?purge=true` से उन्हें purge करें।
+
+### डॉक्यूमेंट CRUD \{#document-crud\}
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | डॉक्यूमेंट बनाएँ |
+| `GET` | `/data/:entity` | डॉक्यूमेंट की सूची/क्वेरी (फ़िल्टर, क्रम, पेजिंग) |
+| `GET` | `/data/:entity/:id` | ID से डॉक्यूमेंट पाएँ |
+| `PATCH` | `/data/:entity/:id` | आंशिक अपडेट: सिर्फ़ सबसे ऊपरी स्तर के फ़ील्ड मिलाता है (body का नेस्टेड ऑब्जेक्ट रखे हुए को पूरा बदल देता है) |
+| `PUT` | `/data/:entity/:id` | पूरा बदलें |
+| `DELETE` | `/data/:entity/:id` | सॉफ़्ट डिलीट; `?purge=true` डॉक्यूमेंट और उसके वेक्टर को हमेशा के लिए हटा देता है (सारे डॉक्यूमेंट purge होने पर एंटिटी डिलीट की जा सकती है) |
+
+फ़िल्टर Mongo जैसे operator इस्तेमाल करते हैं: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`, जो `$and`, `$or` और `$not` से जोड़े जा सकते हैं; अनजान operator पर उसका नाम बताने वाला `400` मिलता है। `sort` array रूप या `{"field":-1}` (1, -1, `"asc"` या `"desc"`) स्वीकार करता है, ज़्यादा से ज़्यादा 5 फ़ील्ड। सूची `{ data, total, hasMore, nextCursor? }` लौटाती है। गलत बना फ़िल्टर या sort `400` देता है। लिखावट एंटिटी के फ़ील्ड (ज़रूरी फ़ील्ड और scalar टाइप) से जाँची जाती है, body 1 MB तक का JSON ऑब्जेक्ट होनी चाहिए (उससे ऊपर `413`), array 1000 आइटम और नेस्टिंग 8 स्तर तक सीमित हैं।
+
+### क्वेरी पैरामीटर \{#query-parameters\}
+
+| पैरामीटर | टाइप | उदाहरण |
+| --- | --- | --- |
+| `filter` | JSON string | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | JSON string | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50` (1 से 1000; बाकी कुछ भी `400`) |
+| `offset` | number | `0` |
+| `cursor` | string | पिछले पेज का `nextCursor` (`offset` की जगह इस्तेमाल करें) |
+
+## वेक्टर \{#vectors\}
+
+MongoDB में ऑपरेशनल डॉक्यूमेंट डेटा के साथ वेक्टर एम्बेडिंग रखें: एंटिटी का हर रिकॉर्ड अपने फ़ील्ड के साथ एक वेक्टर रख सकता है, और एंटिटी में किसी क्वेरी वेक्टर या टेक्स्ट क्वेरी के सबसे करीबी रिकॉर्ड खोजे जा सकते हैं। वेक्टर को MongoDB प्रोवाइडर चाहिए; दूसरे प्रोवाइडर `501 VECTOR_NOT_SUPPORTED` देते हैं। रिकॉर्ड रूट की तरह सिर्फ़ service key। एंटिटी के वेक्टर दो में से एक मोड से आते हैं:
+
+- **`platform`** — प्लेटफ़ॉर्म हर रिकॉर्ड का वेक्टर आपके बताए फ़ील्ड के टेक्स्ट से (`sourcePaths`, 1 से 8 dot पाथ जैसे `title` या `body.text`), आपके प्रोजेक्ट के एम्बेडिंग मॉडल से निकालता है। हर create, update, replace या restore के बाद वेक्टर बैकग्राउंड में निकलता है, आपकी रिक्वेस्ट के अंदर कभी नहीं; जो लिखावट उन फ़ील्ड का टेक्स्ट नहीं बदलती उसका कोई खर्च नहीं। `query` (टेक्स्ट) से खोजें।
+- **`client`** — आप अपनी पसंद के मॉडल से वेक्टर निकालकर भेजते हैं; प्लेटफ़ॉर्म इन एंटिटी के लिए कभी एम्बेडिंग मॉडल नहीं बुलाता।
+
+**client मोड में वेक्टर भेजना।** वेक्टर रिकॉर्ड का फ़ील्ड नहीं है: insert में `_vector` जैसी key सादे डेटा के रूप में रखी जाती है और उसमें कभी खोज नहीं होती। पहले रिकॉर्ड बनाएँ, फिर उसका वेक्टर `PUT /data/:entity/:id/vector` पर (या एक साथ 100 तक `POST /data/:entity/vectors` पर) लिखें, वेक्टर कॉन्फ़िग में सेट चौड़ाई के बिल्कुल बराबर। basefyio-js में: `bf.data.collection('notes').setVector(id, vector)` और `.search({ vector, limit })`। *मैं वेक्टर भेजूँ* चुनने पर डैशबोर्ड का वेक्टर डायलॉग एंटिटी के लिए ये कॉल दिखाता है।
+
+- **रिकॉर्ड के साथ रखा जाता है** — वेक्टर रिकॉर्ड वाले ही डॉक्यूमेंट में, उसके फ़ील्ड के बगल में, unit length पर स्केल किए packed float32 के रूप में रहता है।
+- **रिकॉर्ड पढ़ने में कभी नहीं** — `GET`, सूची, `PATCH`, `PUT` और aggregation के रिज़ल्ट में यह नहीं होता, और वेक्टर लिखने से रिकॉर्ड का `_version` (ETag) नहीं बदलता।
+- **सॉफ़्ट डिलीट** — डिलीट रिकॉर्ड अपना वेक्टर रखता है पर खोज में कभी नहीं आता; रीस्टोर करने पर फिर खोजा जा सकता है।
+- **चालू करने तक बंद** — एंटिटी वेक्टर तभी रखती है जब उसका वेक्टर कॉन्फ़िग सेट हो; उससे पहले लिखने और खोजने पर `409` मिलता है।
+
+| मेथड | पाथ | विवरण |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | वेक्टर चालू करें: `{ "mode": "platform", "sourcePaths": ["title", "body"] }` या `{ "mode": "client", "dimensions": 1536 }` (1 से 2048); `?purge=true` पहले मौजूदा वेक्टर डिलीट करता है (वेक्टर रहते मोड बदलने के लिए ज़रूरी) |
+| `GET` | `/entities/:entity/vector-config` | एंटिटी का वेक्टर कॉन्फ़िग (platform मोड `sourcePaths` और `modelTag` जोड़ता है) |
+| `DELETE` | `/entities/:entity/vector-config` | वेक्टर बंद करें; वेक्टर मौजूद हों तो `?purge=true` ज़रूरी है और वह उन्हें डिलीट करता है |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | platform मोड: हर रिकॉर्ड को प्रोजेक्ट के मौजूदा मॉडल से दोबारा एम्बेड करें (`202`; एक चलते हुए `409`) |
+| `PUT` | `/data/:entity/:id/vector` | रिकॉर्ड का वेक्टर सेट करें: `{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | रखा हुआ (unit-length) वेक्टर |
+| `DELETE` | `/data/:entity/:id/vector` | रिकॉर्ड का वेक्टर हटाएँ |
+| `POST` | `/data/:entity/vectors` | एक साथ 100 तक: `{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | सबसे करीबी रिकॉर्ड: `{ vector \| query, filter?, limit?, threshold? }` — `vector` और `query` में से ठीक एक |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter` सूची रूट वाली ही grammar इस्तेमाल करता है और स्कोरिंग से पहले लागू होता है; `limit` 1 से 100 (डिफ़ॉल्ट 10); `threshold` अधिकतम cosine distance है, 0 से 2 (डिफ़ॉल्ट 0.5)। `_distance` cosine distance है (0 = एक ही दिशा) और `_score` `1 - _distance` है।
+
+खोज **सटीक** है: यह क्वेरी की तुलना हर उम्मीदवार से करती है (एंटिटी के वे लाइव रिकॉर्ड जो फ़िल्टर से मेल खाते हैं और जिनका वेक्टर है)। एक खोज डिफ़ॉल्ट रूप से ज़्यादा से ज़्यादा 10 000 वेक्टर की तुलना करती है; जब ज़्यादा रिकॉर्ड उम्मीदवार हों तो यह एंटिटी के एक हिस्से से रिज़ल्ट लौटाने के बजाय `422 VECTOR_SCAN_LIMIT` देती है। `filter` से दायरा घटाएँ। गलत चौड़ाई के वेक्टर पर `400` मिलता है।
+
+**platform मोड के नियम।** टेक्स्ट `query` सिर्फ़ platform मोड वाली एंटिटी पर काम करती है (client मोड वाली एंटिटी पर `400`: आपके वेक्टर और प्लेटफ़ॉर्म की क्वेरी अलग मॉडल से आएँगे)। जब आपके प्रोजेक्ट का एम्बेडिंग मॉडल बदलता है, तो अपने-आप कुछ दोबारा एम्बेड नहीं होता: `vector-status` `mismatch: true` दिखाता है और `reembed` कॉल करके उसके पूरा होने तक टेक्स्ट खोज `409 VECTOR_MODEL_MISMATCH` देती है। `pending` वेक्टर का इंतज़ार कर रहे रिकॉर्ड गिनता है, `failed` वे जिनकी पिछली एम्बेडिंग विफल रही। प्लेटफ़ॉर्म की key से एम्बेडिंग निकालने के लिए **Pro प्लान या उससे ऊपर** चाहिए (वरना `403 EMBEDDING_PLAN_REQUIRED`, platform मोड सेट करते ही) और यह **हर प्रोजेक्ट के लिए रोज़ 10,00,000 टोकन** तक सीमित है (`429 EMBEDDING_DAILY_LIMIT`)। अपनी प्रोवाइडर key से यह हर प्लान पर, बिना लिमिट के काम करता है। [प्लान और रोज़ाना लिमिट](/docs/ai#plans-and-the-daily-limit) देखें।
+
+रिकॉर्ड और वेक्टर समेत पूरे डॉक्यूमेंट स्टोर का हर रात बैकअप होता है और हर बैकअप 14 दिन रखा जाता है। रिकवरी अनुरोध पर ऑपरेटर की मदद से होती है; कोई self-service रीस्टोर और कोई पॉइंट-इन-टाइम रिकवरी नहीं है, इसलिए रीस्टोर किसी एक रात के बैकअप की स्थिति लाता है। platform मोड के वेक्टर `reembed` से दोबारा भी निकाले जा सकते हैं।
+
+### SDK में वेक्टर \{#vectors-in-the-sdk\}
+
+हर वेक्टर रूट का एक basefyio-js मेथड है। सभी SDK कॉल की तरह वे `{ data, error }` लौटाते हैं, और उन्हें service key चाहिए। इन्हें सिर्फ़ अपने सर्वर पर इस्तेमाल करें।
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+रिकॉर्ड का वेक्टर न हो तो `getVector` `404` देता है। एक साथ 100 तक वेक्टर भेजने के लिए HTTP रूट `POST /data/:entity/vectors` इस्तेमाल करें; SDK में इसका कोई मेथड नहीं है।
+
+### एक साथ डालना और एक साथ डिलीट करना \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk` एक रिक्वेस्ट में `{ "documents": [ ... ] }` (1 से 500 ऑब्जेक्ट) लेता है। पहले हर डॉक्यूमेंट की जाँच होती है: एक भी गलत हो, उसके index से बताया गया, तो पूरा बैच `400` से अस्वीकार होता है और कुछ नहीं लिखा जाता। अगर लिखना बीच में विफल हो तो जवाब `inserted`, `failedIndex` और `error` के साथ `207` होता है।
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete` `{ "ids": [ ... ], "purge": false }` (1 से 500 id) लेता है। `purge` के बिना रिकॉर्ड सॉफ़्ट-डिलीट होते हैं और रीस्टोर किए जा सकते हैं; `"purge": true` उन्हें हमेशा के लिए हटा देता है। जिन id का कोई रिकॉर्ड नहीं वे `notFound` में लौटती हैं और बैच को विफल नहीं करतीं; जवाब `{ deleted, purged, notFound }` होता है।
+
+### Projection और गिनती \{#projection-and-counting\}
+
+`GET /data/:entity` या `GET /data/:entity/:id` में `fields=name,address.city` जोड़ें ताकि सिर्फ़ वे पाथ लौटें (ज़्यादा से ज़्यादा 50, नेस्टेड फ़ील्ड के लिए dot पाथ)। envelope फ़ील्ड (`_id`, `_version`, …) हमेशा लौटते हैं, इसलिए projected रिकॉर्ड को भी `If-Match` से अपडेट किया जा सकता है। `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` मेल खाने वाले लाइव रिकॉर्ड के लिए `{ "count": n }` देता है।
+
+### एंटिटी अपडेट और डिलीट करना \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity` `displayName` और `description` बदलता है; logical name (API पाथ) और फ़ील्ड सूची वैसी ही रहती हैं। `{ "name": "orders_2026" }` के साथ `POST /api/v1/projects/:projectId/entities/:entity/rename` logical name बदलता है: रिकॉर्ड (सॉफ़्ट-डिलीट वाले भी), वेक्टर, फ़ील्ड और स्कीमा वर्शन उसके साथ जाते हैं, और API पाथ `data/orders_2026` हो जाता है, इसलिए पुराना नाम इस्तेमाल करने वाली कॉल बाद में `404` देती हैं (उन्हें और एंटिटी का नाम लेने वाली सेव की क्वेरी को अपडेट करें)। नाम लिया हुआ हो, वेक्टर re-embed चल रहा हो, या नए नाम के तहत स्टोर में अब भी डॉक्यूमेंट हों तो `409` मिलता है, और 1,00,000 से ज़्यादा डॉक्यूमेंट वाली एंटिटी पर `422` (इसके बजाय नई एंटिटी बनाएँ और bulk insert से रिकॉर्ड कॉपी करें)। जिन इंस्टॉलेशन पर `DATA_ENGINE_ENTITY_RENAME` `on` नहीं है (डिफ़ॉल्ट) वहाँ `403` मिलता है। नाम बदलना ऑडिट लॉग में `data.entity.renamed` के रूप में दर्ज होता है। `DELETE /api/v1/projects/:projectId/entities/:entity` खाली एंटिटी के लिए `204` और डॉक्यूमेंट (सॉफ़्ट-डिलीट वाले समेत) रहते `409` देता है: पहले उन्हें purge करें।
+
+## SDK का इस्तेमाल \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()` `PUT /data/:entity/:id` की SDK कॉल है। NoSQL कलेक्शन पर यही काम `bf.collection('posts').replaceById(id, doc)` है, `updateById` और `deleteById` के साथ ([कलेक्शन बनाम एंटिटी](/docs/document-stores) देखें)।
+
+## एंटिटी स्कीमा सिस्टम \{#entity-schema-system\}
+
+एंटिटी परिभाषाएँ डेटाबेस metadata में रहती हैं, डॉक्यूमेंट स्टोर में नहीं। हर एंटिटी में typed फ़ील्ड होते हैं जो जाँच के लिए JSON Schema में compile होते हैं।
+
+### फ़ील्ड के प्रकार \{#field-kinds\}
+
+| प्रकार | विवरण | उदाहरण |
+| --- | --- | --- |
+| `scalar` | सादी वैल्यू (text, number, boolean, date, email, phone, url) | `firstName: text` |
+| `object` | child फ़ील्ड वाला नेस्टेड ऑब्जेक्ट | `address: { city, country }` |
+| `array` | item स्कीमा वाली array | `tags: [text]` |
+| `lookup` | किसी दूसरी एंटिटी का रेफ़रेंस | `doctorId → doctors` |
+| `media` | रिच मीडिया (url, dimensions, duration) | `avatar: media` |
+| `counter` | इवेंट से अपडेट होने वाला संख्या काउंटर | `views: counter` |
+| `attachment` | फ़ाइल रेफ़रेंस (url, mimeType, size) | `report: attachment` |
+
+### नेस्टेड डेटा का उदाहरण \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## स्टोरेज प्रोवाइडर \{#storage-providers\}
+
+| प्रोवाइडर | कब इस्तेमाल करें | कॉन्फ़िगरेशन |
+| --- | --- | --- |
+| **MongoDB** | डॉक्यूमेंट वर्कलोड; aggregation pipeline और वेक्टर वाला एकमात्र प्रोवाइडर | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | मौजूदा Couchbase क्लस्टर पर डॉक्यूमेंट वर्कलोड | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | CouchDB पर डॉक्यूमेंट वर्कलोड (सादा HTTP, कोई ड्राइवर नहीं) | `DATA_ENGINE_PROVIDER=couchdb` |
+| **SQL डेटाबेस** | कोई अतिरिक्त इंफ़्रास्ट्रक्चर नहीं: प्लेटफ़ॉर्म डेटाबेस में JSONB टेबल | `DATA_ENGINE_PROVIDER=postgres` |
+| **बंद** | Data Engine को पूरी तरह छोड़ दें (मौजूदा फ़ीचर पर असर नहीं); हर रूट 503 देता है | `DATA_ENGINE_PROVIDER=disabled` |
+
+## कॉन्फ़िगरेशन \{#configuration\}
+
+| वेरिएबल | डिफ़ॉल्ट | विवरण |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | प्रोवाइडर: `mongodb`, `nosql` (Couchbase), `couchdb`, `postgres`, या `disabled` |
+| `NOSQL_CONNSTR` | — | डॉक्यूमेंट स्टोर की कनेक्शन स्ट्रिंग |
+| `NOSQL_USERNAME` | — | स्टोर एडमिन का यूज़रनेम |
+| `NOSQL_PASSWORD` | — | स्टोर एडमिन का पासवर्ड |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | सबसे ऊपरी container का नाम |
+| `DATA_ENGINE_NAMESPACE` | `projects` | डिफ़ॉल्ट namespace |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | डॉक्यूमेंट का अधिकतम साइज़ (KB) |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | स्कीमा नेस्टिंग की अधिकतम गहराई |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | हर फ़ील्ड में अधिकतम array आइटम |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | एक खोज ज़्यादा से ज़्यादा इतने वेक्टर की तुलना करती है (उससे ऊपर: `422 VECTOR_SCAN_LIMIT`) |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | एक वेक्टर खोज की सर्वर-साइड समय सीमा |
+
+## एडमिन डैशबोर्ड — डेटा टैब \{#admin-dashboard-data-tab\}
+
+डैशबोर्ड में हर प्रोजेक्ट का **डेटा** टैब देता है:
+
+- **एंटिटी साइडबार** — सभी एंटिटी देखें, AI से बने बैज देखें, नाम से खोजें
+- **डॉक्यूमेंट ब्राउज़र** — envelope metadata (वर्शन, स्टेटस, समय) वाले खुलने वाले JSON कार्ड
+- **JSON फ़िल्टर** — JSON सिंटैक्स से डॉक्यूमेंट फ़िल्टर करें, जैसे `{"status":"active"}`
+- **जोड़ें / एडिट करें / डिलीट करें** — JSON एडिटर के साथ पूरा CRUD
+- **एंटिटी डिलीट करें** — एंटिटी हेडर में; सिर्फ़ खाली एंटिटी डिलीट हो सकती है (डॉक्यूमेंट रहते API 409 देता है)
+- **API पाथ** — हेडर एंटिटी का रिकॉर्ड रूट दिखाता है, `/api/v1/projects/<project-id>/data/<entity>`
+- **पेजिंग** — सर्वर-साइड, हर पेज पर 50 डॉक्यूमेंट
+- **इंजन लेबल** — सिर्फ़ पढ़ने वाला "basefyio Data Engine" बैज

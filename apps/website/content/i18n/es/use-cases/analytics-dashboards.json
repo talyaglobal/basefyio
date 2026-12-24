@@ -1,0 +1,19 @@
+{
+  "label": "Paneles de analítica",
+  "title": "Un backend para paneles de analítica: toda la potencia de SQL",
+  "description": "Crea paneles de analítica sobre basefyio: agrega datos con SQL completo, expón métricas con una API REST y controla el acceso con roles y seguridad a nivel de fila.",
+  "intro": "Los paneles viven de la agregación: sumas, group by, intervalos de tiempo y joins. basefyio te da SQL completo para esas consultas, además de API REST y control de acceso, para que publiques métricas sin montar un backend de analítica aparte.",
+  "benefits.0.title": "Agregación SQL de verdad",
+  "benefits.0.body": "Usa group by, funciones de ventana y agrupación por fechas en SQL para calcular las métricas que necesita tu panel.",
+  "benefits.1.title": "Vistas como endpoints",
+  "benefits.1.body": "Define vistas SQL para métricas complejas y léelas con la API REST como cualquier tabla.",
+  "benefits.2.title": "Acceso delimitado",
+  "benefits.2.body": "La seguridad a nivel de fila y los roles garantizan que cada usuario o tenant solo vea su propia analítica.",
+  "benefits.3.title": "Tus datos son tuyos",
+  "benefits.3.body": "Autoaloja en tu infraestructura y mantén los datos de analítica bajo tu control.",
+  "codeTitle": "Usuarios activos diarios mediante una vista",
+  "faqs.0.question": "¿Puedo crear paneles sobre basefyio?",
+  "faqs.0.answer": "Sí. Con SQL completo puedes escribir consultas y vistas de agregación y leerlas después con la API REST para alimentar gráficos y métricas.",
+  "faqs.1.question": "¿Cómo expongo una métrica compleja al frontend?",
+  "faqs.1.answer": "Crea una vista SQL que encapsule la consulta y quedará disponible en la API REST igual que una tabla, con el acceso controlado por la seguridad a nivel de fila."
+}

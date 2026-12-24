@@ -1,0 +1,246 @@
+---
+title: "Documentation"
+heading: "Documentation"
+description: "basefyio est une plateforme de backend-as-a-service. Créez un projet et obtenez sa propre base de données (relationnelle + SQL complet) avec une base de documents facultative, l’authentification, le stockage de fichiers, une API REST générée automatiquement, des événements en temps réel, la gestion d’équipe et la facturation, pour chaque projet."
+nav: "Vue d’ensemble"
+icon: "book"
+keywords: ["bien démarrer","introduction","démarrage rapide"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio est une **plateforme de backend-as-a-service**. Chaque projet obtient sa propre **base de données SQL** (des tables relationnelles avec le SQL complet), plus une **base de documents facultative** pour des données souples et peu contraintes par un schema, un système d’authentification, le stockage de fichiers et une API REST générée automatiquement. Gérez-le depuis le tableau de bord d’administration et créez des applications avec le SDK ou la CLI. Vous préférez l’héberger vous-même ? Voir [Auto-hébergement](/docs/self-hosting).
+
+## Démarrage rapide \{#quick-start\}
+
+Créez un compte gratuit sur [{{APP_HOST}}]({{SIGNUP_URL}}), créez un projet et commencez à développer.
+
+### 1. Installer le SDK \{#1-install-the-sdk\}
+
+```bash
+npm install basefyio-js
+```
+
+Vous n’utilisez pas JavaScript ? Les clients pour Python, Go, Dart / Flutter, Swift et Kotlin sont présentés dans [Bibliothèques clientes](/docs/sdk#client-libraries), avec l’étape d’installation et une première requête pour chacun.
+
+### 2. Initialiser le client \{#2-initialize-the-client\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+### 3. Commencer à développer \{#3-start-building\}
+
+Le [démarrage rapide](/docs/quickstart) crée d’abord une table et une politique, afin que ces appels aient quelque chose à lire.
+
+```ts
+// Query relational data (database). Row-level security decides which rows the anon key sees.
+const { data: posts } = await bf.from('posts').select().eq('status', 'published')
+
+// Sign up a user
+const { data: user } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Upload a file
+await bf.storage.from('avatars').upload('user-123.jpg', file)
+
+// Get a signed URL (valid for one hour); data is { url, expiresIn }
+const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg', 3600)
+console.log(data?.url)
+```
+
+Les entités de Data Engine sont côté serveur : créez-y le client avec la clé de service, jamais dans un navigateur.
+
+```ts
+// Insert a document (Data Engine, service key)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+```
+
+## Explorer \{#explore\}
+
+| Page | Ce qu’elle couvre |
+| --- | --- |
+| [Data Engine](/docs/data-engine) | Stockage de documents NoSQL avec validation de schema et requêtes imbriquées |
+| [Accès externe](/docs/connect) | Se connecter avec pgAdmin, DBeaver, DataGrip, psql ou tout client SQL |
+| [Référence de l’API](/docs/api) | Points de terminaison REST pour les données, l’authentification, le stockage et Data Engine |
+| [Référence du SDK](/docs/sdk) | Client JavaScript/TypeScript, plus les clients Python, Go, Dart, Swift et Kotlin |
+| [Référence de la CLI](/docs/cli) | Gestion de projet, migrations, génération de types |
+| [Serveur MCP](/docs/mcp) | Donner à un agent d’IA un accès limité à vos projets via le Model Context Protocol |
+| [Projets](/docs/projects) | Dossiers, tags, désactivation d’un projet, corbeille et Sheet to App |
+| [Équipe et rôles](/docs/teams) | Inviter des personnes, annuler des invitations et ce que peuvent faire les Owners, Admins et Members |
+| [Sécurité et RLS](/docs/security) | Sécurité au niveau des lignes, clés d’API, authentification par JWT |
+| [Auto-hébergement](/docs/self-hosting) | Déploiement avec Docker Compose, configuration et exploitation |
+
+## Présentation de la plateforme \{#platform-overview\}
+
+Chaque projet basefyio est un backend complet, isolé des autres projets. Quand vous créez un projet, vous obtenez :
+
+| Composant | Technologie | Ce qu’il fait |
+| --- | --- | --- |
+| **Base de données** | PostgreSQL 16 | Données relationnelles avec SQL complet, RLS, pgvector, clés étrangères, triggers |
+| **Data Engine** | Base NoSQL + repli sur PG | Stockage de documents piloté par schema pour les enregistrements d’application, les données imbriquées, les schémas flexibles |
+| **Authentification** | Keycloak 24 | E-mail/mot de passe, liens magiques, clés d’accès (passkeys), connexion sociale (Google, GitHub), connexion en deux étapes, tokens JWT, realms par projet |
+| **Stockage** | stockage objet (compatible S3) | Envoi et téléchargement de fichiers, URL signées, buckets publics et privés |
+| **API REST** | Générée automatiquement | Points de terminaison CRUD générés automatiquement, filtrage, pagination, tri |
+| **Temps réel** | Server-Sent Events | Mises à jour en direct de l’activité du projet et des changements de données |
+| **Tableau de bord d’administration** | Next.js | Gestion visuelle : éditeur de données, éditeur SQL, navigateur de stockage, configuration de l’authentification |
+| **Mise en commun des connexions** | PgBouncer | Réutilisation efficace des connexions à la base pour une forte concurrence |
+
+## Concepts essentiels \{#core-concepts\}
+
+### Projets et équipes \{#projects-teams\}
+
+Les projets sont l’unité fondamentale d’isolation. Chaque projet appartient à une **équipe**, et les membres de l’équipe ont un accès selon leur rôle : `OWNER`, `ADMIN` ou `MEMBER`. Chaque rôle a des autorisations détaillées pour la gestion des projets, des membres, de la facturation et des intégrations. Une équipe personnelle est créée automatiquement pour chaque utilisateur. Voir [Équipe et rôles](/docs/teams) pour les invitations et le tableau des autorisations, et [Projets](/docs/projects) pour les dossiers, les tags, la désactivation et la corbeille.
+
+### Deux plans de données \{#two-data-planes\}
+
+basefyio vous offre deux façons de stocker des données, toutes deux accessibles depuis le même SDK :
+
+- **base de données (relationnelle)** : toute la puissance du SQL. Utilisez `bf.from('table')` pour des données structurées avec relations, contraintes, politiques RLS et jointures. Idéal pour : utilisateurs, commandes, produits, tout ce qui a des schémas et des relations stricts.
+- **Data Engine (documents)** : NoSQL piloté par schema. Utilisez `bf.data.collection('entity')` pour des documents flexibles avec objets imbriqués, tableaux, gestion des versions et suppression logique. Idéal pour : contenu de CMS, envois de formulaires, données générées par IA, enregistrements d’applications mobiles, événements IoT.
+
+Les deux plans sont disponibles en même temps. La base de données SQL gère les métadonnées système et les données relationnelles ; Data Engine gère les enregistrements d’application et les charges documentaires. Voir le [guide Data Engine](/docs/data-engine) pour les détails.
+
+### Clés d’API \{#api-keys\}
+
+Chaque projet a une clé anon et une clé de service, et vous pouvez ajouter des clés secrètes :
+
+- **Clé anon** : peut être utilisée dans le code côté client. Elle donne accès aux points de terminaison publics et respecte les politiques de sécurité au niveau des lignes. Placez-la dans l’en-tête `apikey`.
+- **Clé de service** : privée, accès complet. Contourne la RLS. À utiliser uniquement côté serveur ; ne l’exposez jamais dans le code client ni dans un dépôt public.
+- **Clés secrètes** : des clés serveur que vous créez, nommez et révoquez vous-même sous **Connexion → Clés API**, une par service ou environnement. Mêmes règles que la clé de service.
+
+### Authentification \{#authentication\}
+
+Chaque projet a son propre realm d’authentification, avec des utilisateurs, des sessions et des fournisseurs OAuth indépendants. Méthodes d’authentification prises en charge :
+
+- **E-mail/mot de passe** : inscription, connexion, vérification de l’e-mail par OTP, réinitialisation du mot de passe
+- **Liens magiques** : authentification par e-mail sans mot de passe
+- **Connexion sociale** : Google et GitHub (configurables par projet depuis le tableau de bord) ; voir [Authentification](/docs/auth) pour la liste à jour
+- **Clés d’accès** (passkeys) et **connexion en deux étapes** (application d’authentification)
+- **Tokens JWT** : tokens d’accès (de courte durée) + tokens de rafraîchissement (de longue durée). Le SDK gère le rafraîchissement automatiquement.
+
+Configurez les fournisseurs, les durées de vie des tokens, les modèles d’e-mail et les politiques de mot de passe dans l’onglet **Authentification** du projet dans le tableau de bord.
+
+### Stockage \{#storage\}
+
+Stockage de fichiers compatible S3, propulsé par un stockage objet. Chaque projet peut avoir plusieurs buckets de stockage :
+
+- **Buckets privés** : fichiers accessibles via une URL signée à durée limitée, le token d’accès d’un utilisateur connecté (restreint par la règle d’accès du bucket) ou la clé de service
+- **Buckets publics** : fichiers accessibles via des URL publiques permanentes
+- Une seule requête d’envoi accepte par défaut des fichiers jusqu’à 500 MB (une installation auto-hébergée peut modifier cette limite) ; les fichiers plus volumineux passent par des envois reprenables
+- Organisez les fichiers en dossiers au sein des buckets
+
+### Sécurité au niveau des lignes (RLS) \{#row-level-security-rls\}
+
+Chaque base de données de projet est livrée avec des rôles RLS préinstallés : `anon`, `authenticated` et `service_role`. Écrivez des politiques RLS dans la base de données pour contrôler quelles lignes chaque rôle peut voir, insérer, mettre à jour ou supprimer. L’API passe automatiquement au bon rôle en fonction du token JWT. Voir le [guide Sécurité et RLS](/docs/security).
+
+### Éditeur SQL \{#sql-editor\}
+
+Exécutez des requêtes SQL libres sur la base de données de votre projet depuis le tableau de bord. Fonctionnalités : coloration syntaxique, historique des requêtes, suivi du temps d’exécution, export des résultats et journal d’audit complet de chaque requête.
+
+### Migrations de schema \{#schema-migrations\}
+
+Les clés de projet sont des identifiants de données. Les rôles de base de données `anon`, `authenticated` et `service_role` ne détiennent que des privilèges sur les tables et les fonctions : aucune clé, clé de service secrète comprise, ne peut donc exécuter de DDL. Un outil de migration qui envoie `CREATE TABLE` ou `CREATE VIEW` via l’API avec la clé de service obtient `permission denied for schema public`.
+
+Exécutez plutôt les migrations en tant que propriétaire de la base de données, via une connexion directe à la base. La page « Connexion » du projet dans le tableau de bord vous donne l’URI du propriétaire passant par le pooler de connexions : pointez votre outil de migration (Prisma, Drizzle, Flyway, psql, votre propre outil) dessus. Le pooler présente un certificat auto-signé, utilisez donc `sslmode=require`. Les membres de l’équipe peuvent aussi appliquer des changements de schema depuis l’Éditeur SQL ou l’éditeur de tables du tableau de bord, qui s’exécutent en tant que propriétaire.
+
+### Éditeur de tables \{#table-editor\}
+
+Un éditeur visuel de type tableur pour les tables de votre base de données. Créez des tables, ajoutez, modifiez et supprimez des colonnes, insérez des lignes, modifiez les cellules sur place, gérez les clés étrangères, triez, filtrez, paginez et dédoublonnez, le tout sans écrire de SQL.
+
+### Base de données : schemas, colonnes et enums \{#database-schemas-columns-and-enums\}
+
+La page « Base de données » d’un projet comporte un onglet pour chaque type d’objet : « Schemas », « Columns », « Enums », « Indexes », « Triggers », « Functions », « Extensions », « Policies » et « Roles ». **« Schemas »**, **« Columns »** et **« Enums »** sont des listes en lecture seule avec un champ de filtre. **« Enums »** montre tous les types enum des schemas utilisateur du projet : leur schema, leur nom, leurs valeurs dans l’ordre et leur commentaire. Un enum se crée en SQL, par exemple `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')` dans l’Éditeur SQL, puis s’utilise comme type de colonne.
+
+### Événements en temps réel \{#real-time-events\}
+
+basefyio diffuse les événements d’activité du projet via des Server-Sent Events (SSE). Abonnez-vous à des canaux pour recevoir en temps réel les changements de données, les modifications de schema, les événements d’authentification, etc. Le tableau de bord d’administration utilise les événements en temps réel pour afficher des fils d’activité en direct et des notifications.
+
+### Intégrations \{#integrations\}
+
+Connectez votre projet à des services externes :
+
+- **GitHub** : associez un dépôt pour la gestion des versions du schema et la CI/CD
+- **Vercel** : déployez automatiquement des applications front-end
+- **Buildfyio** : liez un projet Buildfyio, consultez ses déploiements et synchronisez les variables d’environnement
+
+### Facturation et offres \{#billing-plans\}
+
+Des abonnements au niveau de l’équipe, gérés via Stripe. Les offres définissent des limites pour : les projets, le stockage, la taille de la base de données, les membres de l’équipe, les requêtes d’API, la bande passante et les utilisateurs actifs mensuels. La consommation est suivie en temps réel et visible depuis le tableau de bord.
+
+Une organisation peut enregistrer plusieurs cartes et choisir celle par défaut. Les offres payantes conservent toujours au moins une carte, et le choix d’une offre payante nécessite une carte par défaut. Le passage à Free se déroule en trois étapes : les factures en attente sont payées avec la carte par défaut, la consommation est ramenée dans les limites de Free (projets, membres, stockage et taille de la base de données ; rien n’est supprimé à votre place), puis l’offre change à la fin de la période payée.
+
+## Architecture \{#architecture\}
+
+```text
+Client (browser, mobile, server)
+  SDK (basefyio-js) or direct REST
+        │  HTTPS
+        ▼
+Platform API (NestJS)
+  ├── REST API      /api/rest/v1
+  ├── Data Engine   /api/v1/projects/:id
+  ├── Auth          /api/rest/v1/auth
+  ├── Storage       buckets and files
+  ├── SQL           /api/sql/execute
+  └── Admin         /api/projects, /api/teams, …
+        │
+        ├──► PgBouncer ──► PostgreSQL 16
+        ├──► Document store (Data Engine)
+        ├──► Keycloak 24 (auth realms)
+        └──► Object storage (S3-compatible)
+```
+
+## Tableau de bord d’administration \{#admin-dashboard\}
+
+Le tableau de bord d’administration sur [{{APP_HOST}}]({{SIGNUP_URL}}) est votre interface de gestion visuelle. Chaque projet comporte ces sections :
+
+| Onglet | Ce que vous pouvez faire |
+| --- | --- |
+| **Vue d’ensemble** | Informations du projet, statistiques d’utilisation, activité récente |
+| **Données** | Un éditeur unique pour les tables, les collections NoSQL et les entités de Data Engine : créer et modifier des tables, des lignes et des colonnes, clés étrangères, dédoublonnage, filtres JSON, gestion des versions du schema |
+| **Éditeur SQL** | Exécuter du SQL, voir les résultats, historique des requêtes, journal d’audit |
+| **Base de données** | Schemas, colonnes, enums, index, triggers, fonctions, extensions, politiques et rôles |
+| **Conseils** | Contrôles de sécurité et de performance de la base de données |
+| **Stockage** | Gérer les buckets, envoyer et télécharger des fichiers, URL signées, bascule d’accès public |
+| **Authentification** | Gestion des utilisateurs, configuration des fournisseurs, paramètres d’e-mail, politiques de mot de passe |
+| **API REST** | Explorateur d’API avec documentation et test des points de terminaison |
+| **Temps réel** | Événements INSERT, UPDATE et DELETE en direct pour les tables et les collections |
+| **Connexion** | URI de base de données, URI du pooler, points de terminaison d’API, clés d’API, informations sur le realm d’authentification |
+| **Sauvegarde et export** | Sauvegardes, restauration à un instant donné et export complet du projet (base de données + authentification + stockage) au format ZIP |
+| **Branches** | Projets de prévisualisation jetables créés à partir du schema du projet |
+| **Intégrations** | Connexions à GitHub, Vercel et Buildfyio |
+| **Flux** | Automatisations lancées à la main, par un webhook ou selon une planification |
+| **Fonctions** | TypeScript côté serveur à côté de votre projet (ouvert projet par projet) |
+| **IA / Embeddings** | Embeddings pgvector, recherche sémantique, indexation du schema |
+| **Paramètres** | Nom du projet, accès aux données, zone de danger (supprimer/restaurer) |
+
+### E-mails d’actualités produit \{#product-news-emails\}
+
+basefyio peut envoyer un court e-mail, au maximum une fois par semaine, sur les nouveautés et les améliorations. Pour les arrêter, utilisez le lien **Se désabonner des actualités produit** au bas de l’un de ces e-mails (il fonctionne sans connexion), ou désactivez **Actualités produit et annonces de fonctionnalités** dans le tableau de bord sous **Compte** > « Notifications par e-mail ». Le même interrupteur les réactive. Les e-mails de compte, de facturation et de sécurité ne sont pas concernés.
+
+## Et ensuite \{#whats-next\}
+
+- [Guide Data Engine](/docs/data-engine) : découvrir le plan de données documentaire NoSQL
+- [Référence de l’API](/docs/api) : documentation complète de l’API REST
+- [Référence du SDK](/docs/sdk) : bibliothèque cliente JavaScript/TypeScript et les autres bibliothèques clientes
+- [Conseils](/docs/advisors) : contrôles de sécurité et de performance de votre base de données
+- [Référence de la CLI](/docs/cli) : gestion de projet en ligne de commande
+- [Sécurité et RLS](/docs/security) : sécurité au niveau des lignes et contrôle d’accès
+- [Auto-hébergement](/docs/self-hosting) : déployer basefyio avec Docker Compose

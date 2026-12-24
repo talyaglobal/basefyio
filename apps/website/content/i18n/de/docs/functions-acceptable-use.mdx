@@ -1,0 +1,57 @@
+---
+title: "Funktionen: Limits und zulässige Nutzung"
+heading: "Funktionen: Limits und zulässige Nutzung"
+description: "Wofür basefyio Funktionen verwendet werden dürfen und wofür nicht, die Limits jedes Tarifs, was beim Erreichen eines Limits passiert (Aufrufe stoppen, nichts wird berechnet) und wie mit Missbrauch umgegangen wird."
+nav: "Funktionen: Nutzung"
+icon: "shield"
+keywords: ["Funktionen","Edge Functions","Serverless","Limits","Kontingent","zulässige Nutzung","Missbrauch","Free-Tarif","gesperrt","Egress","Mining"]
+appliesTo: "Hosted"
+---
+
+Funktionen führen Ihr eigenes TypeScript neben Ihrem Projekt unter `/functions/v1/<name>` aus; beginnen Sie mit der [Übersicht](/docs/functions). Funktionen werden Projekt für Projekt freigeschaltet; wo sie aktiv sind, gelten die Regeln dieser Seite. Jeder Tarif, auch Free, enthält Funktionen bis zu den folgenden Limits.
+
+## Limits je Tarif \{#limits-per-plan\}
+
+| Limit | Free | Pro | Enterprise |
+| --- | --- | --- | --- |
+| Aufrufe pro Projekt und Monat | 100.000 | 2.000.000 | 50.000.000 |
+| Funktionen pro Projekt | 10 | 50 | 100 |
+| Zeit pro Aufruf (Gesamtlaufzeit, Body eingeschlossen) | 30 s | 150 s | 150 s |
+| CPU-Zeit pro Aufruf | 1 s | 2 s | 2 s |
+| Arbeitsspeicher pro Funktion | 128 MB | 256 MB | 256 MB |
+| Gleichzeitig laufende Aufrufe pro Projekt | 2 | 10 | 30 |
+| Request- und Response-Body | 10 MB | 10 MB | 10 MB |
+| Kürzestes Zeitplanintervall | 5 Min. | 1 Min. | 1 Min. |
+
+Der bestandsgeschützte Legacy-Tarif hat die Pro-Limits. Die Spalte Enterprise zeigt die Standardwerte, die je Organisation abweichend vereinbart werden können. Limits, die in jedem Tarif gleich sind (Body-Größe, Deployments, Archive, Secrets, Aufbewahrung der Protokolle, Zeitpläne), stehen unter [Funktionen: Limits](/docs/functions-limits). Die Seite der Projekteinstellungen und die Seite „Nutzung“ zeigen die für Ihr Projekt geltenden Limits und sind maßgeblich, wenn sie von dieser Tabelle abweichen.
+
+**Im Free-Tarif** können Funktionen in 2 Projekten pro Konto aktiv sein, gezählt über die Free-Organisationen, deren Eigentümer das Konto ist. Free-Projekte teilen sich außerdem einen Teil der Kapazität der Plattform: Ist dieser Teil ausgelastet, wird ein Aufruf mit HTTP 429 `rate_limited` abgelehnt und kann kurz darauf wiederholt werden.
+
+## Was beim Erreichen eines Limits passiert \{#what-happens-at-a-limit\}
+
+Die Limits sind ein harter Stopp. Für Funktionen wird nichts berechnet, und es gibt keine Gebühr für Mehrverbrauch.
+
+- **Monatliche Aufrufe.** Erreicht ein Projekt seine monatlichen Aufrufe, werden weitere Aufrufe mit HTTP 429 und dem Code `quota_exceeded` abgelehnt, bis der Zähler am 1. des Monats (UTC) zurückgesetzt wird oder die Organisation in einen größeren Tarif wechselt. Die Eigentümer der Organisation erhalten bei 80 % und bei 100 % eine E-Mail.
+- **Zeit, CPU und Arbeitsspeicher.** Ein Aufruf, der sein Zeit-, CPU- oder Speicherlimit überschreitet, wird gestoppt und mit einem Relay-Fehler beantwortet (`function_timeout` oder `function_crashed`). Andere Funktionen antworten weiter.
+- **Gleichzeitig laufende Aufrufe.** Über die Zahl der Aufrufe hinaus, die ein Projekt gleichzeitig laufen haben darf, erhalten neue Aufrufe HTTP 429 `rate_limited`.
+
+## Zulässige Nutzung \{#acceptable-use\}
+
+Funktionen sind für das Backend Ihrer eigenen Anwendung gedacht: Webhooks, Zahlungen und Abonnements, Push-Benachrichtigungen, Aufrufe bei Modell- und Mail-Anbietern, geplante Bereinigungen, Bildverarbeitung und ähnliche Arbeiten für Ihre Nutzer.
+
+Nicht erlaubt:
+
+- Das Mining von Kryptowährungen oder jede Arbeit, deren Zweck der Verbrauch von Rechenleistung ist (Benchmarks der Plattform, Lasterzeugung gegen Dritte).
+- Das Scannen, Ausforschen oder Angreifen anderer Hosts oder Netzwerke, einschließlich Portscans, Credential Stuffing und Denial-of-Service-Verkehr.
+- Das Versenden von Spam oder unerwünschten Massennachrichten sowie das Betreiben offener Proxys, Relays oder VPN-Endpunkte.
+- Das Hosten von Phishing-Seiten, Schadsoftware oder Inhalten, die rechtswidrig sind oder die Rechte anderer verletzen.
+- Das Umgehen der Limits, zum Beispiel durch Verteilen einer Arbeitslast auf viele Free-Konten oder Organisationen.
+- Der Versuch, aus einer Funktion heraus die eigenen Systeme der Plattform oder die Projekte anderer Kunden zu erreichen.
+
+Die allgemeinen [AGB](/terms) gelten ebenfalls.
+
+## Wie mit Missbrauch umgegangen wird \{#how-abuse-is-handled\}
+
+Ausgehender Verkehr läuft über einen Proxy, der öffentliche Hosts auf den Ports 80 und 443 zulässt und andere Datenbank- und Cache-Ports nur zu genau dem Host und Port, den ein Projekt freigegeben hat. Mail-Ports (25, 465, 587, 2525) sind nie erreichbar: Versenden Sie E-Mails über eine HTTPS-Mail-API. Der Proxy zeichnet den Hostnamen und die Anzahl der Anfragen und Verbindungen je Projekt auf. Pfade, Header und Bodys werden nie aufgezeichnet. Der Proxy, die Aufrufzahlen, abgelehnte Aufrufe und die Deployment-Aktivität werden auf Anzeichen von Missbrauch überwacht.
+
+Verstößt ein Projekt gegen diese Regeln, können seine Funktionen **gesperrt** werden: Jeder Aufruf, jeder Zeitplan und jedes Deployment des Projekts wird sofort abgelehnt, der Code, die Versionen und die Secrets des Projekts bleiben erhalten, und die Seite der Projekteinstellungen zeigt den Grund. Der Rest des Projekts (Datenbank, Anmeldung, Speicher) funktioniert weiter. Wenden Sie sich an [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions%20suspension), um eine Sperre zu klären.

@@ -1,0 +1,7 @@
+{
+  "term": "Stored procedure",
+  "definition": "Uma stored procedure (ou função) é uma lógica armazenada e executada dentro do banco de dados, que permite rodar operações complexas perto dos dados em uma única chamada.",
+  "body.0": "Stored procedures e funções encapsulam lógica em várias etapas — validação, cálculos, várias gravações — no servidor de banco de dados. Elas rodam em uma única ida e volta e podem impor invariantes de forma centralizada.",
+  "body.1": "As funções de banco de dados podem ser escritas em SQL ou PL/pgSQL e chamadas por consultas ou APIs. São úteis para operações atômicas e para lógica que precisa sempre ser executada, seja qual for o cliente.",
+  "body.2": "Usadas com critério, elas reduzem o tráfego de rede e mantêm as regras críticas junto dos dados; em excesso, podem espalhar a lógica de negócio, então o equilíbrio é essencial."
+}

@@ -1,0 +1,19 @@
+{
+  "label": "内部工具",
+  "title": "内部工具的后端：架在数据之上的 API",
+  "description": "用 basefyio 支撑仪表板、管理面板和内部工具：独立数据库、基于表生成的 REST API、认证和基于角色的访问，无需构建后端。",
+  "intro": "内部工具通常需要同样的东西：数据库、其上的 API 和访问控制。basefyio 把数据库 schema 变为受保护的 REST API，让你专注于工具的界面而不是管道。",
+  "benefits.0.title": "基于表的 CRUD API",
+  "benefits.0.body": "定义表即可获得带过滤和分页的端点，适合管理面板和仪表板。",
+  "benefits.1.title": "基于角色的访问",
+  "benefits.1.body": "用数据库角色和行级安全，让团队对内部数据拥有恰当的访问级别。",
+  "benefits.2.title": "用于报表的真正 SQL",
+  "benefits.2.body": "直接在数据库中运行临时查询、视图和聚合，得到团队需要的指标。",
+  "benefits.3.title": "为合规而自托管",
+  "benefits.3.body": "通过 Docker Compose 部署，把内部数据保留在你自己的基础设施上。",
+  "codeTitle": "为管理仪表板查询数据",
+  "faqs.0.question": "basefyio 适合管理面板和仪表板吗？",
+  "faqs.0.answer": "适合。从数据库生成的 REST API 非常适合内部 CRUD 工具，完整的 SQL 访问让报表和聚合变得直接。",
+  "faqs.1.question": "能限制哪些团队成员看到哪些数据吗？",
+  "faqs.1.answer": "能。把身份认证与数据库角色和行级安全结合起来，按团队、按行控制访问。"
+}

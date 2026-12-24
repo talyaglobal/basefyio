@@ -1,0 +1,7 @@
+{
+  "term": "Rate Limiting",
+  "definition": "Rate limiting membatasi jumlah request yang bisa dibuat klien ke sebuah API dalam jendela waktu tertentu, melindungi backend dari penyalahgunaan, kelebihan beban, dan biaya yang tak terkendali.",
+  "body.0": "Rate limiter menghitung request per klien (berdasarkan API key, IP, atau pengguna) dan menolak atau menunda request yang melewati ambang, sering kali dengan response 429 Too Many Requests.",
+  "body.1": "Algoritma yang umum meliputi fixed window, sliding window, dan token bucket. Batas melindungi sumber daya bersama, menjaga keadilan antarklien, dan membendung dampak pemanggil yang berperilaku buruk atau berniat jahat.",
+  "body.2": "Rate limiting melengkapi autentikasi dan kontrol akses: key mengidentifikasi pemanggil, policy menentukan apa yang boleh disentuh, dan batas membatasi seberapa sering mereka bisa meminta."
+}

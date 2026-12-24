@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Nuxt: Backend Database untuk Aplikasi Nuxt",
+  "description": "Gunakan basefyio dengan Nuxt 3 untuk backend database, autentikasi, dan penyimpanan. SDK basefyio-js berfungsi di composable, server route, dan plugin.",
+  "intro": "Nuxt menangani rendering dan routing di atas Vue; basefyio menyediakan backend — database, autentikasi, dan penyimpanan — lewat SDK basefyio-js di server maupun klien.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Sediakan anon key lewat runtimeConfig.public untuk dipakai klien. Untuk server route yang memerlukan akses lebih tinggi, baca service key dari runtimeConfig privat.",
+  "usageTitle": "Ambil data di komponen",
+  "benefits.0.title": "Server dan klien",
+  "benefits.0.body": "Gunakan SDK di composable, server route (/server/api), dan plugin dengan satu penyiapan.",
+  "benefits.1.title": "Tanpa boilerplate backend",
+  "benefits.1.body": "Lakukan query ke database langsung, alih-alih menulis server route untuk CRUD dasar.",
+  "benefits.2.title": "Autentikasi dan penyimpanan sudah termasuk",
+  "benefits.2.body": "bf.auth dan bf.storage mencakup login dan unggahan tanpa penyiapan tambahan.",
+  "faqs.0.question": "Apakah basefyio berfungsi dengan server route Nuxt 3?",
+  "faqs.0.answer": "Ya. Buat klien sisi server dengan service key di route /server/api untuk operasi tepercaya, dan klien publik untuk browser.",
+  "faqs.1.question": "Di mana key basefyio ditaruh di Nuxt?",
+  "faqs.1.answer": "Anon key publik ditaruh di runtimeConfig.public; service key ditaruh di runtimeConfig privat, yang hanya diakses di server route."
+}

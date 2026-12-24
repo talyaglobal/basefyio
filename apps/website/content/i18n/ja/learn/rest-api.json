@@ -1,0 +1,10 @@
+{
+  "term": "REST API",
+  "definition": "REST APIは、標準のメソッド（GET、POST、PUT、DELETE）とJSONを使ってHTTP経由でリソースを公開するWebインターフェースで、データの読み取り、キャッシュ、連携が容易です。",
+  "body.0": "REST（Representational State Transfer）は、APIの設計様式です。ユーザーや注文などのリソースはURLで指定し、HTTPの動詞で操作します。素のHTTPとJSONなので、あらゆる言語とツールがすでに理解できます。",
+  "body.1": "RESTの大きな利点はキャッシュです。GETのレスポンスは、追加の作業なしでブラウザー、CDN、プロキシの各層でキャッシュされます。そのため、読み取りの多い処理でREST APIは高速で拡張しやすくなります。",
+  "body.2": "現代のREST APIはデータベーススキーマから直接生成でき、手書きのコントローラーなしで、絞り込み、並べ替え、ページネーション、関連リソースの埋め込みが加わります。",
+  "seeAlso.0.label": "定型コードなしでデータベースのREST API",
+  "seeAlso.1.label": "2026年のRESTとGraphQL",
+  "seeAlso.2.label": "basefyioとHasura"
+}

@@ -1,0 +1,8 @@
+{
+  "term": "ORM",
+  "aka": "Object-Relational Mapping",
+  "definition": "Ein ORM (objektrelationales Mapping) ist eine Bibliothek, die Datenbanktabellen auf Objekte Ihrer Programmiersprache abbildet, sodass Sie Daten abfragen und speichern, ohne rohes SQL zu schreiben.",
+  "body.0": "ORMs übersetzen zwischen Zeilen und Sprachobjekten und übernehmen CRUD, Beziehungen und Migrationen über eine typisierte API. Sie beschleunigen die Entwicklung und reduzieren Boilerplate.",
+  "body.1": "Der Preis ist eine Abstraktionsschicht, die verbergen kann, welches SQL tatsächlich läuft, was zu Leistungsüberraschungen wie N+1-Abfragen führen kann. Viele Teams mischen ein ORM für den üblichen Zugriff mit rohem SQL für komplexe Abfragen.",
+  "body.2": "Eine automatisch erzeugte REST-API bietet einen anderen Weg: Sie bekommen eine Abfrageschnittstelle über Ihr Schema ohne ORM und behalten rohes SQL für Fälle, in denen Sie es brauchen."
+}

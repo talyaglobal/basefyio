@@ -1,0 +1,115 @@
+---
+title: "エラーとステータスコード"
+heading: "エラーとステータスコード"
+description: "basefyio APIのすべてのエラーが返すJSON、各ステータスコードの意味、そしてキーの欠落、誤ったキー、権限不足、行レベルセキュリティ、保留されたプロジェクトの正確なメッセージと、それぞれの対処法。"
+nav: "エラー"
+icon: "shield"
+keywords: ["エラー", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "row-level security", "rls", "レート制限", "statusCode", "トラブルシューティング"]
+appliesTo: "Hosted and self-hosted"
+---
+
+APIが返すエラーはすべて同じ形のJSONなので、アプリの1つのハンドラーですべて読み取れます。このページでは、その形、ステータスコード、よく目にするメッセージを、原因と直すべき点とともにまとめます。
+
+## エラー本文 \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message`は文字列です。リクエスト本文がバリデーションに失敗した場合は文字列のリストになります（`"property foo should not exist"`のように、失敗したルールごとに1件）。
+- 一部のエラーは、メッセージの隣に安定した`code`を付けます（例：`invalid_json`、`payload_too_large`、`rate_limited`、`too_many_attempts`、`weak_password`、`project_deactivated`）。付いている場合は、英語の文面ではなく`code`で分岐してください。
+- 構造化された情報を持つ`details`が付くものもあり、再試行できる時期が分かる`429`や`503`は`Retry-After`ヘッダーを送ります。
+- 意図したエラーでないものはすべてサーバーにログが残り、`Internal server error`というメッセージだけを持つ`500`が返されます。スタックトレースもデータベースのエラーも含まれません。
+
+## ステータスコード \{#status-codes\}
+
+| ステータス | 意味 |
+| --- | --- |
+| `400` | リクエストの形式が不正か、ルールにより拒否されました：バリデーション、不正なフィルター、拒否されたSQLパターン、エラーを起こした関数など。 |
+| `401` | 使える認証情報がありません：キーまたはアクセストークンがないか、不明か、期限切れです。 |
+| `403` | 認証情報は有効ですが、ここでは許可されていません：キーの種類の誤り、別のプロジェクト、トークンの権限不足、データベースの権限。 |
+| `404` | 指定されたもの（プロジェクト、バケット、オブジェクト、テーブル）は、この呼び出し元にとって存在しません。 |
+| `409` | 既存のデータとの競合です（すでに使われている一意の値など）。 |
+| `413` | JSON本文が10 MBを超えています（`code`は`payload_too_large`）。 |
+| `423` | プロジェクトが無効化されています（`code`は`project_deactivated`）。 |
+| `429` | レート制限（`code`は`rate_limited`、`Retry-After`付き）、またはログインやコードの失敗回数が多すぎます（`code`は`too_many_attempts`）。 |
+| `500` | 当社側の予期しない障害です。 |
+| `503` | 依存先が利用できないか、APIが同時実行数の上限に達しています（`code`は`overloaded`、`Retry-After`付き）。 |
+
+`Content-Type: application/json`として送られた本文が有効なJSONでない場合、どのルートが実行されるよりも前に、`"code": "invalid_json"`と`Request body is not valid JSON`というメッセージを持つ`400`が返されます。すべてのエラーレスポンスにはCORSヘッダーが付くため、ブラウザーにはネットワークエラーではなくステータスと本文が見えます。
+
+## 「Missing apikey」 \{#missing-apikey\}
+
+`401`。プロジェクトキーなしでリクエストがプロジェクトのルートに届きました。`apikey`ヘッダーでキーを送ってください（ブラウザーやアプリからはanonキー、サーバーからはサーバー用キー）。`<img src>`のようにヘッダーを設定できない場所では、anonキーを`?apikey=`として渡すこともできます。
+
+## 「Invalid API key」 \{#invalid-api-key\}
+
+`401`。キーは送られましたが、そのキーを持つプロジェクトがありません：入力ミス、削除されたプロジェクトのキー、またはローテーションされたキーです。ダッシュボードの**接続 → APIキー**から現在のキーをコピーしてください。
+
+## 「The service key must be sent in the apikey header, not the query string」 \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`。サーバー用キーがURLに入っていました。アドレスはログ、ブラウザーの履歴、リファラーに残るため、サーバー用キーは`apikey`ヘッダーでのみ受け付けます。ヘッダーに移し、サーバー側で保管してください。
+
+## 「Invalid or expired access token」 \{#invalid-or-expired-access-token\}
+
+`401`。リクエストにはanonキーとBearerトークンが含まれていましたが、そのトークンはこのプロジェクトのユーザーの有効な現行トークンではありません：期限切れ、ユーザーがそのセッションからログアウトした、または別のプロジェクトのものです。APIは呼び出し元を匿名として扱うのではなく、拒否します。セッションを更新するか（SDKは自動で行います）、ユーザーに再ログインしてもらってください。プロジェクトキーそのものと同じBearerトークンはエラーではありません。多くのクライアントはキーを`Authorization`にコピーするため、anonキーとして扱われます。
+
+## 「This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.」 \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`。このルートはサーバー用キーだけを受け付けます。`apikey`ヘッダーにserviceキーまたはシークレットキーを指定して、バックエンドから呼び出してください。これらのキーをブラウザーやアプリに絶対に含めないでください。
+
+## 「This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.」 \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`。このルートはユーザーに代わって動作しますが、リクエストにはユーザートークンがなくanonキーだけがありました。ユーザーをログインさせ、anonキーとともにアクセストークンを`Authorization: Bearer <token>`として送るか、サーバー用キーを使ってサーバーからルートを呼び出してください。
+
+## 「This API key does not belong to the requested project」 \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`。キーは有効ですが、パス、本文、クエリで指定されたプロジェクトとは別のプロジェクトのものです。呼び出すプロジェクトのキーを使ってください。複数のプロジェクトがある場合は、各クライアントがどの環境変数を読むかを確認してください。
+
+## 「API token is missing required scope(s)」 \{#api-token-is-missing-required-scopes\}
+
+`403`。個人用APIトークン（`bf_pat_…`）を、そのトークンが持たない権限を必要とする管理ルートで使いました。メッセージに不足している権限が示されます。必要な権限を持つトークンを作成してください（[APIトークン](/docs/api-tokens)を参照）。
+
+## 「API tokens are not accepted on this route; it needs a dashboard session.」 \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`。一部のアカウント関連ルートは、ログインしたダッシュボードセッションのみを受け付け、APIトークンは受け付けません。その操作はダッシュボードで行ってください。
+
+## 「This API token is limited to another team.」 \{#this-api-token-is-limited-to-another-team\}
+
+`403`。トークンはあるチーム用に作成されたもので、リクエストは別のチームのプロジェクトやリソースを指定しています。そのチームのトークンを使ってください。
+
+## 「Permission denied by row-level security policy」 \{#permission-denied-by-row-level-security-policy\}
+
+`403`。REST API経由の書き込みが行レベルセキュリティのポリシーにより拒否されました。挿入または変更しようとした行が、使用中のロールに対するテーブルのポリシーを満たしていません。テーブルのポリシーと、リクエストがどのロールで実行されたか（anonキーのみなら`anon`、ユーザートークンがあれば`authenticated`）を確認してください。[セキュリティとRLS](/docs/security)を参照してください。
+
+ポリシーによって読み取りがブロックされてもエラーにはなりません。返る行が少なくなり、多くの場合ゼロになります。匿名の読み取りで想定外の行が返る場合は、そのテーブルで行レベルセキュリティがオンになっていません。
+
+## 「permission denied for table …: the role has no privilege for this operation (a grant is missing)」 \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`。ポリシーを調べる以前に、リクエストを実行したロールがテーブルに対する権限をまったく持っていません。そのロールに操作を付与するか（例：`GRANT SELECT ON posts TO anon`）、サーバーからサーバー用キーを使ってください。
+
+## 「This project is deactivated. A team member can activate it again from the dashboard.」 \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+
+`423`、`code`は`project_deactivated`。チームメンバーがプロジェクトを無効化したため、キーを使うリクエスト（REST、RPC、認証、ストレージ、リアルタイム）と、公開または署名付きのストレージURLは保留され、それらによってプロジェクトが起動することはありません。チームメンバーがダッシュボードから再び有効化します。
+
+## too_many_attempts \{#too-many-attempts\}
+
+`429`（場合によっては`401`または`403`、下記参照）、`code`は`too_many_attempts`。エンドユーザー認証のルートが、失敗の繰り返しを理由にリクエストを拒否しました。待つべき時間はメッセージと`Retry-After`ヘッダーで分かります。
+
+- **ログイン。** パスワードの誤りがプロジェクトで定めた回数（新規プロジェクトでは10回）に達すると、アカウントはしばらくロックされ、`POST /api/rest/v1/auth/signin`は`429` `Too many failed sign-in attempts. Try again in N seconds.`を`Retry-After`（既定は60秒）付きで返します。正しいパスワードでも同じです。待ってから再試行してください。上限は**認証 → ポリシー**で設定します。[パスワードポリシーとログインのロックアウト](/docs/auth#password-policy)を参照してください。
+- **ワンタイムコード。** 1つのアドレスでコードを5回誤るか、1時間に1つのアドレスへの確認、パスワード再設定、マジックリンクのメールが3通を超える（1つのクライアントIPからは20通）と、`429`が返ります。メールの上限は、そのアドレスにアカウントがあるかどうかに関係なく数えられます。後で新しいコードを要求してください。Supabase互換APIでは、メールの上限は`code: "over_email_send_rate_limit"`を持つ`429`です。
+- **二要素目。** コードの誤りが多すぎるログインチャレンジは`401`で終了します。新しいチャレンジのために再度ログインしてください。`mfa/disable`または`mfa/recovery-codes`で15分間に10回を超えて誤ったコードを送ると`403`が返ります。
+
+## weak_password \{#weak-password\}
+
+`400`、`code`は`weak_password`。`POST /api/rest/v1/auth/signup`は、パスワードがプロジェクトのパスワードポリシーを満たさないため拒否しました。（最小文字数に満たないパスワードでの再設定や匿名ユーザーのアップグレードも`400`になり、メッセージは付きますが`code`はありません。）メッセージには、満たされなかったルールが示されます。例：`Password must be at least 8 characters`や`Password must contain at least 1 digit`。ユーザーにより強いパスワードを求めてください。ルール（最小文字数、大文字、小文字、数字、記号、履歴）は**認証 → ポリシー**で設定し、[パスワードポリシーとログインのロックアウト](/docs/auth#password-policy)で説明しています。`/api/auth/v1`配下のSupabase互換APIでは、同じ拒否は`code: "weak_password"`を持つ`422`です。
+
+## 関連ページ \{#related-pages\}
+
+- [APIリファレンス](/docs/api)：ヘッダー、キー、すべてのルート。
+- [セキュリティとRLS](/docs/security)：キー、ロール、ポリシー。
+- [料金と上限](/docs/pricing-and-limits)：各プランの上限に達したときの動作。

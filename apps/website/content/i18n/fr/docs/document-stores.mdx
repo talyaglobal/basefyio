@@ -1,0 +1,80 @@
+---
+title: "Collections et entités"
+heading: "Collections et entités"
+description: "basefyio a deux bases de documents : les collections NoSQL dans la base de données de votre projet et les entités Data Engine. Ce qu’est chacune, en quoi elles diffèrent et laquelle choisir."
+nav: "Collections et entités"
+icon: "database"
+keywords: ["collection nosql","entité","data engine","documents","jsonb","comparaison","laquelle choisir","différence"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Un projet basefyio peut stocker des documents JSON à deux endroits. Ce sont des systèmes distincts avec des API distinctes, et ils ne partagent pas de données : un document écrit dans l’un n’est jamais visible dans l’autre.
+
+- Les **collections NoSQL** sont des tables JSONB dans la base de données propre à votre projet (schéma `nosql`). *Nouveau → Collection NoSQL* dans le tableau de bord en crée une.
+- Les **entités Data Engine** résident dans la base de documents de la plateforme et ont une liste de champs déclarée. *Nouveau → Entité* dans le tableau de bord en crée une. Voir [Data Engine](/docs/data-engine).
+
+## Laquelle utiliser ? \{#which-one-should-i-use\}
+
+- **Choisissez une collection** quand une application web ou mobile lit et écrit directement les documents avec la clé anon, sous la protection de politiques de sécurité au niveau des lignes, ou quand vous voulez les documents en temps réel, dans les sauvegardes et les branches de la base de données, ou à côté de vos tables SQL.
+- **Choisissez une entité** pour des enregistrements côté serveur qui nécessitent un schéma vérifié à chaque écriture, des versions avec `If-Match`, la suppression logique et la restauration, ou la recherche vectorielle à côté de l’enregistrement. Les entités nécessitent la clé de service : appelez-les depuis votre backend, jamais depuis un navigateur.
+
+## Côte à côte \{#side-by-side\}
+
+|  | Collection NoSQL | Entité Data Engine |
+| --- | --- | --- |
+| Où elle est stockée | Une table JSONB dans la base de données de votre projet | La base de documents de la plateforme |
+| API publique | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| Création / suppression | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| Clés | Clé anon (avec des politiques), token d’utilisateur, clé de service | Clé de service ou session du tableau de bord uniquement |
+| Contrôle d’accès | Politiques de sécurité au niveau des lignes par rôle | Au niveau du projet : quiconque détient la clé de service |
+| Schéma | Sans schéma | Champs déclarés, validés à chaque écriture |
+| ID de document | UUID dans `id` ; vos champs sous `data` | `_id` ; vos champs au premier niveau, à côté de l’enveloppe `_` |
+| Versions | Non | `_version`, `ETag`, `If-Match` (409 sur une écriture périmée) |
+| Suppression | Définitive | Suppression logique avec restauration ; `?purge=true` pour une suppression définitive |
+| Filtres | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Tri | `sort={"views":-1}` | `sort={"views":-1}` ou `[{"path":"views","direction":"desc"}]`, 5 champs au maximum |
+| `PATCH` | Fusionne les clés de premier niveau de `data` | Fusionne les champs de premier niveau |
+| Réponse d’une liste | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Limite de débit | Les routes publiques sont exemptées de la limite par IP | 300 requêtes par minute et par IP (`429`) ; utilisez les routes en masse |
+| Projection | `project={"title":1}` | `fields=title,address.city` |
+| Comptage | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| Écriture en masse | `POST` d’un tableau de documents | `POST …/data/:entity/bulk` (de 1 à 500), `POST …/bulk-delete` |
+| Taille de page | 50 par défaut, 1000 au maximum | 1000 au maximum ; `cursor` ou `offset` |
+| Temps réel | Oui, `collection:<name>` | Non (événements outbox uniquement) |
+| Recherche vectorielle | Non | Oui (base MongoDB) |
+| Sauvegardes | Avec la base de données du projet (voir [Sauvegardes et PITR](/docs/backups)) | Sauvegarde nocturne de la base de documents, conservée 14 jours, restauration sur demande |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## Lire des documents avec le SDK JS \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users` équivaut à `bf.collection('users')` (basefyio-js 2.13.0 et versions ultérieures).
+
+Temps réel : `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (collections) et
+`bf.tables.orders.on({ ... })` (tables SQL) diffusent les changements. `then` y est un écouteur qui s’exécute à chaque changement
+correspondant jusqu’à `unsubscribe()` (ce n’est pas une promesse à usage unique ; `await sub` se résout une fois avec l’événement suivant). Le temps réel doit être activé pour
+l’entité ; le filtre est appliqué dans le client (le flux ne peut pas filtrer sur les champs des documents), un document qui cesse de correspondre après un
+UPDATE n’est pas signalé, et `previous` lors d’un UPDATE ne contient que la clé.
+
+## Erreurs courantes \{#common-mistakes\}
+
+- Appeler l’API du Data Engine avec le nom d’une collection répond `404 Entity "…" is not registered` : une collection n’est pas une entité. Utilisez `/api/rest/v1/collections` pour elle.
+- Appeler l’API du Data Engine avec la clé anon répond `403` sur toutes les routes sauf `data-engine/health`. Les entités sont destinées à votre backend.
+- `PATCH` ne fusionne que les champs de premier niveau, sur les collections comme sur les entités : envoyer `{ "address": { "city": "Izmir" } }` remplace tout l’objet `address` et supprime `address.country`. Envoyez l’objet entier ou utilisez `PUT`.
+- Une collection créée à partir de la version 5.4.6 refuse les clés de document qui contiennent un point ou commencent par `$` (`{ "a.b": 1 }`, `{ "$x": 1 }`), à n’importe quelle profondeur, avec `400 invalid_document_key` : les filtres, le tri et les index lisent une telle clé comme un chemin ou un opérateur et ne pourraient jamais l’atteindre. Les collections créées auparavant continuent de les accepter.
+- Un index de collection est un simple index de champ (`POST …/collections/:name/indexes` avec `{ "fieldPath": "status" }`). Les index uniques ne sont pas pris en charge : une requête avec `"unique": true` est refusée avec `400` (« Unique indexes are not supported on collections »), pour que rien ne paraisse appliqué alors que ce n’est pas le cas. Pour garder une valeur unique, cherchez un document existant avant d’insérer, ou conservez les données dans une table avec une contrainte `UNIQUE`.
+
+## Déplacer des documents de l’une à l’autre \{#moving-documents-from-one-to-the-other\}
+
+Il n’existe pas de déplacement intégré entre les deux bases. Pour déplacer des documents, lisez-les page par page dans la source (`limit` jusqu’à 1000) et écrivez-les dans la destination : une collection accepte un tableau en un seul `POST`, une entité accepte jusqu’à 500 documents par `POST …/data/:entity/bulk`. Créez d’abord les champs de l’entité pour que chaque document soit validé à l’arrivée.
+
+## Référence \{#reference\}
+
+- [Data Engine](/docs/data-engine) : entités, enregistrements, vecteurs, requêtes.
+- [Référence de l’API des collections](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md) : toutes les routes de collections, les opérateurs de filtre et les erreurs.
+- [Sécurité et RLS](/docs/security) : écrire des politiques pour les collections.

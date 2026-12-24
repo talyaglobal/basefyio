@@ -1,0 +1,229 @@
+---
+title: "Akses database eksternal"
+heading: "Akses database eksternal"
+description: "Hubungkan ke database proyek basefyio Anda dari alat eksternal seperti pgAdmin, DBeaver, DataGrip, TablePlus, atau terminal."
+nav: "Hubungkan"
+icon: "link"
+keywords: ["database url","postgres","psql","pgadmin","dbeaver","connection string","koneksi langsung"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Setiap proyek basefyio memiliki database sendiri yang bisa Anda akses dari klien SQL standar mana pun. Gunakan pgAdmin, DBeaver, DataGrip, TablePlus, atau terminal `psql` biasa — tanpa vendor lock-in.
+
+## Menemukan detail koneksi Anda \{#finding-your-connection-details\}
+
+Buka proyek Anda di [dashboard basefyio]({{APP_URL}}), lalu masuk ke **Koneksi** di sidebar. Anda akan melihat:
+
+| Isian | Deskripsi |
+| --- | --- |
+| **Host** | Nama host database eksternal (misalnya `db.basefyio.com`) |
+| **Port** | Port connection pooler (bawaan `6432`) |
+| **Database** | Nama database proyek Anda |
+| **Pengguna** | Nama pengguna database untuk proyek Anda |
+| **Kata sandi** | Kata sandi database, disamarkan sampai Anda mengklik **Tampilkan** atau **Salin** (bisa direset dari halaman Koneksi) |
+| **URI koneksi** | Connection string lengkap, disamarkan dengan cara yang sama — salin dan tempel langsung |
+
+### Menampilkan kata sandi dan key \{#revealing-the-password-and-keys\}
+
+Kata sandi database, kata sandi role read-only dan role tambahan, URI yang memuatnya, dan service key disembunyikan di halaman Koneksi. **Tampilkan** memperlihatkan sebuah nilai dan **Salin** menaruhnya di clipboard; **Salin ENV** menyalin blok environment dengan nilai sebenarnya. Detail proyek yang dibaca dashboard, API, dan alat MCP tidak pernah memuatnya.
+
+- Pemilik dan admin tim bisa menampilkannya, begitu juga role mana pun dengan izin *reset database password*. Anggota lain melihat detail yang disamarkan.
+- Setiap penampilan dicatat di log aktivitas proyek beserta siapa yang melakukannya.
+- Service key hanya ditampilkan sampai sebuah aplikasi pertama kali memakainya; setelah itu, rotasi atau buat secret key di **API Key**.
+- **AI prompt** di halaman Koneksi tidak pernah menyertakan kata sandi atau service key: isinya placeholder, sehingga menempelkannya ke asisten tidak menyerahkan kredensial Anda.
+- Untuk skrip, `POST /api/projects/:id/secrets/reveal` dengan sesi dashboard mengembalikan nilainya; token API ditolak. `basefyio link` dan `basefyio status --show-keys` di CLI memakainya.
+
+## pgAdmin \{#pgadmin\}
+
+1. Buka pgAdmin dan klik kanan **Servers** → **Register** → **Server**
+2. Di tab **General**, beri nama (misalnya nama proyek Anda)
+3. Di tab **Connection**, isi:
+
+   - **Host:** Host Anda dari halaman Koneksi
+   - **Port:** `6432`
+   - **Maintenance database:** nama Database Anda
+   - **Username:** Pengguna Anda
+   - **Password:** Kata sandi Anda (centang "Save password")
+4. Klik **Save**
+
+## DBeaver \{#dbeaver\}
+
+1. Klik **New Database Connection** (atau <kbd>Ctrl+Shift+N</kbd>)
+2. Pilih **PostgreSQL** dan klik **Next**
+3. Isi:
+
+   - **Host:** Host Anda
+   - **Port:** `6432`
+   - **Database:** nama Database Anda
+   - **Username:** Pengguna Anda
+   - **Password:** Kata sandi Anda
+4. Klik **Test Connection** untuk memverifikasi, lalu **Finish**
+
+## DataGrip / TablePlus \{#datagrip-tableplus\}
+
+Kedua alat mendukung penempelan URI koneksi lengkap. Salin **URI Koneksi Pooler** dari halaman Koneksi dan tempel ke isian "URL" atau "Import from URL".
+
+## Terminal (psql) \{#terminal-psql\}
+
+Salin URI koneksi dari dashboard dan jalankan:
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+Ganti URI dengan **URI Koneksi Pooler** yang sebenarnya dari halaman Koneksi Anda.
+
+**TLS wajib.** Koneksi ke `db.basefyio.com` tanpa enkripsi ditolak. Tambahkan `sslmode=require` ke setiap connection string (seperti pada contoh di halaman ini); host, port, pengguna, dan kata sandi tetap sama. `require` mengenkripsi koneksi tetapi tidak memeriksa siapa yang menjawab. Untuk memeriksanya juga, gunakan CA proyek seperti dijelaskan di [Memverifikasi server](#verify-full).
+
+## Memverifikasi server (verify-full) \{#verify-full\}
+
+Setiap proyek memiliki certificate authority (CA) sendiri, dibuat hanya untuk proyek itu. Dengan CA tersebut, klien Anda memeriksa bahwa ia berbicara dengan database proyek Anda dan bukan dengan pihak di tengah. Ini penting karena pooler meminta kata sandi di dalam koneksi terenkripsi: klien yang tidak memverifikasi server akan menyerahkannya kepada siapa pun yang menjawab.
+
+Halaman Koneksi menampilkan bagian **Koneksi terverifikasi** (tab **Editor Raw** memiliki pemberitahuan dengan tombol yang membukanya), dan **Pengaturan → TLS database** menampilkan fingerprint serta masa berlaku CA. Role read-only proyek dan pengguna database tambahan mendapat string terverifikasi yang sama di entri masing-masing. Semua ini muncul setelah proyek Anda memiliki sertifikat dan alamat terverifikasi tersedia; sampai saat itu halaman terlihat seperti sebelumnya dan connection string di atas tetap berfungsi tanpa perubahan.
+
+1. Klik **Unduh sertifikat CA** (atau ambil dalam skrip, tanpa perlu masuk):
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
+   ```
+
+2. Opsional: bandingkan **fingerprint SHA-256** di halaman dengan salinan Anda:
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. Salin string dari bagian **Koneksi terverifikasi** dan hubungkan dengan `sslmode=verify-full` dan `sslrootcert=basefyio-ca.crt`.
+
+CA hanya berlaku untuk alamat proyek Anda sendiri, `<project-id>.db.basefyio.com`, sehingga tidak bisa menjamin host lain. Sertifikat server diperbarui otomatis setiap tahun di bawah CA yang sama; Anda tidak perlu mengunduh apa pun lagi. String di halaman memakai alamat proyek itu sendiri, bukan `db.basefyio.com`; string lama tetap berfungsi.
+
+### Koneksi mana yang bisa diverifikasi \{#which-connections-can-be-verified\}
+
+Pada layanan hosted, kedua koneksi bisa diverifikasi dengan CA proyek Anda, masing-masing pada alamat proyek Anda sendiri: **Pooler** di port `6432` dan **Langsung** di port `5432`. Pilih salah satu di **Koneksi terverifikasi**.
+
+Alamat lama `db.basefyio.com:6432` tetap berfungsi. Alamat ini menyajikan satu sertifikat yang dipakai bersama semua proyek, sehingga koneksinya terenkripsi (`sslmode=require`) tetapi tidak bisa diperiksa terhadap CA proyek Anda. Untuk memverifikasi pooler, ganti host ke alamat proyek Anda dan gunakan `sslmode=verify-full`; port, pengguna, kata sandi, dan database tetap sama.
+
+| | Pooler | Langsung |
+| --- | --- | --- |
+| Port | `6432` | `5432` |
+| Diverifikasi dengan CA proyek | Ya, pada alamat proyek | Ya |
+| Koneksi | Di-pool, mode transaksi | Satu sesi langsung ke PostgreSQL |
+| Gunakan untuk | Lalu lintas aplikasi | Migrasi, `LISTEN`/`NOTIFY`, advisory lock, prepared statement tingkat sesi |
+| Batas | Batas pooler paket Anda | Pembatasan sesi serentak per proyek, ditampilkan di halaman |
+
+Biarkan lalu lintas aplikasi tetap di pooler: sesi langsung dibatasi agar satu proyek tidak menghabiskan koneksi database. Halaman Koneksi menyebutkan batas untuk proyek Anda. Batas dihitung per replika API yang menerima koneksi langsung, dan pembatasan sesi langsung tingkat platform juga berlaku, jadi anggaplah sebagai batas atas, bukan jaminan. Koneksi yang melampaui batas ditolak dengan SQLSTATE `53300` (terlalu banyak koneksi); pooler tidak memiliki pembatasan seperti itu. Pilihan Langsung hanya muncul jika tersedia untuk proyek Anda. Koneksi yang tidak memakai TLS, atau untuk role atau database di luar proyek Anda, ditolak.
+
+### Contoh klien \{#client-examples\}
+
+Contoh memakai koneksi Langsung; untuk pooler hanya port yang berubah (`6432`). Contoh membaca string dari `DIRECT_URL` dan mengharapkan `basefyio-ca.crt` di folder tempat Anda memulai. Ganti `[YOUR-PASSWORD]` dengan kata sandi dari halaman Koneksi.
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+Untuk **Prisma**, gunakan bentuk string yang berbeda. Prisma tidak memverifikasi server saat diberi `sslmode=verify-full`; ia memverifikasi saat diberi `sslmode=require` bersama `sslcert` dan `sslaccept=strict`:
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+Path `sslcert` relatif dibaca dari folder yang berisi `schema.prisma`, bukan dari direktori kerja. Ini berlaku untuk `prisma migrate` dan untuk klien saat runtime (diperiksa dengan Prisma 5.22). Aplikasi yang sudah di-deploy, tempat file skema mungkin tidak ikut bersama kode, sebaiknya memakai path absolut.
+
+Untuk **JDBC**, driver pgjdbc menerima dua parameter yang sama di URL-nya (diperiksa dengan pgjdbc 42.7 di Java 21):
+
+```text
+jdbc:postgresql://<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+Kirim pengguna dan kata sandi sebagai properti driver. `sslrootcert` dibaca dari direktori kerja kecuali Anda memberikan path lengkap. CA proyek lain dan nama host yang salah sama-sama ditolak.
+
+Jangan mengatur `channel_binding=require` (`channelBinding=require` di pgjdbc); tidak berfungsi dengan endpoint ini, sedangkan nilai bawaan berfungsi.
+
+Kedua alamat juga menerima `sslnegotiation=direct` (psql dan libpq 17 ke atas) dan `max_protocol_version=latest` (psql dan libpq 18). Kedua opsi ini tidak wajib.
+
+## Prisma, Drizzle, dan ORM \{#prisma-drizzle-and-orms\}
+
+Gunakan connection string dari tab **Editor Raw** di halaman Koneksi. Disediakan dua variabel environment:
+
+- `DATABASE_URL` — Connection pooler (untuk query saat runtime)
+- `DIRECT_URL` — Koneksi untuk migrasi dan push skema. Pada layanan hosted alamatnya sama dengan pooler di `DATABASE_URL`; kedua variabel ini tidak diubah oleh koneksi terverifikasi. Untuk string yang memverifikasi server, di-pool atau Langsung, lihat [Memverifikasi server](#verify-full)
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+Di skema Prisma Anda:
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## Connection pooling \{#connection-pooling\}
+
+Semua koneksi eksternal melewati connection pooler yang berjalan dalam **mode transaksi**. Artinya:
+
+- Ribuan koneksi klien dimultipleks ke kumpulan koneksi database yang lebih kecil
+- Setiap transaksi mendapat koneksi database khusus selama transaksi berlangsung
+- Koneksi yang menganggur dikembalikan ke pool secara otomatis
+
+Untuk sebagian besar use case (query, ORM, alat GUI), pooler bekerja secara transparan. Fitur tingkat sesi (misalnya `LISTEN`/`NOTIFY`, advisory lock, `SET` yang harus bertahan melampaui transaksi, prepared statement lintas transaksi) tidak tersedia lewat pooler. Jika halaman Koneksi menampilkan pilihan **Langsung** di **Koneksi terverifikasi**, gunakan itu untuk hal tersebut (lihat [Memverifikasi server](#verify-full)). Jika tidak ada, gunakan [Waktu nyata](/docs/realtime) untuk notifikasi perubahan dan editor SQL untuk perubahan skema. Pada instalasi yang operatornya sudah mengonfigurasi endpoint langsung, halaman Koneksi menampilkannya sebagai **Koneksi langsung (tanpa pooler)**.
+
+**Batas sesi.** Pada proyek yang dibuat sejak rilis 5.4.6, pengguna database proyek memiliki `statement_timeout = 60s` dan `idle_in_transaction_session_timeout = 5min`: pernyataan yang lebih lama dibatalkan, dan sesi yang dibiarkan menganggur di dalam transaksi terbuka ditutup. Sebuah sesi bisa menaikkan batasnya sendiri dengan `SET statement_timeout = '5min'` (atau `0` untuk tanpa batas), misalnya untuk migrasi yang lama. Proyek lama tidak memiliki batas seperti itu.
+
+## Pengelolaan kata sandi \{#password-management\}
+
+Anda bisa mereset kata sandi database dari halaman **Koneksi** di dashboard. Buat kata sandi kuat secara otomatis atau tentukan sendiri. Setelah direset:
+
+- Perbarui kata sandi di file `.env` dan alat yang terhubung
+- Koneksi aktif yang memakai kata sandi lama akan diputus
+- Kata sandi baru langsung berlaku
+
+## Keamanan \{#security\}
+
+- Jangan pernah meng-commit kata sandi database ke version control
+- Gunakan file `.env` (ditambahkan ke `.gitignore`) untuk pengembangan lokal
+- Gunakan pengelolaan secret milik platform hosting Anda untuk deployment produksi
+- Koneksi wajib memakai TLS (`sslmode=require`); koneksi plaintext ditolak
+- Verifikasi server dengan CA proyek Anda (`sslmode=verify-full`) sebisa mungkin; lihat [Memverifikasi server](#verify-full)
+
+---
+
+Untuk akses REST API tanpa klien database, lihat [Referensi API](/docs/api). Untuk integrasi SDK, lihat [dokumentasi SDK](/docs/sdk).

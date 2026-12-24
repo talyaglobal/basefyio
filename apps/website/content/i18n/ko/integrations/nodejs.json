@@ -1,0 +1,19 @@
+{
+  "category": "런타임",
+  "title": "basefyio + Node.js: 서버에서의 백엔드 데이터 접근",
+  "description": "Node.js에서 basefyio로 데이터베이스 쿼리, 인증, 스토리지를 사용하세요. basefyio-js SDK로 서버 측 로직, 백그라운드 작업, 스크립트에 적합합니다.",
+  "intro": "Node.js에서는 전체 접근 권한이 있는 service 키를 사용해 basefyio에 대한 신뢰된 서버 측 로직(백그라운드 작업, 웹훅, 스크립트, API)을 실행할 수 있습니다.",
+  "setupTitle": "서버 클라이언트 만들기",
+  "setupNote": "서버에서는 행 수준 보안을 우회하는 신뢰된 작업에 service 키를 사용할 수 있습니다. service 키를 브라우저에 절대 노출하지 마세요.",
+  "usageTitle": "쿼리 또는 원시 SQL 실행",
+  "benefits.0.title": "신뢰된 서버 접근",
+  "benefits.0.body": "행 수준 보안을 우회해야 하는 작업과 관리 작업에는 service 키를 사용하세요.",
+  "benefits.1.title": "필요할 때 원시 SQL",
+  "benefits.1.body": "쿼리 빌더 외에 bf.sql로 보고서와 복잡한 쿼리를 실행하세요.",
+  "benefits.2.title": "어디서나 같은 SDK",
+  "benefits.2.body": "적절한 경우 서버와 클라이언트 사이에서 데이터 접근 코드를 공유하세요.",
+  "faqs.0.question": "basefyio를 대상으로 백그라운드 작업을 실행할 수 있나요?",
+  "faqs.0.answer": "예. service 키를 가진 Node.js 프로세스로 예약 작업 실행, 웹훅 처리, 관리 작업을 수행하세요.",
+  "faqs.1.question": "service 키와 anon 키는 각각 언제 쓰나요?",
+  "faqs.1.answer": "service 키는 행 수준 보안을 우회해야 하는 작업에 한해 신뢰된 서버에서만 사용하세요. 브라우저에서 접근할 수 있는 것에는 anon 키를 사용하세요."
+}

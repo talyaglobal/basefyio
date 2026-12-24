@@ -1,0 +1,301 @@
+---
+title: "स्टोरेज"
+heading: "स्टोरेज"
+description: "basefyio स्टोरेज: पब्लिक/प्राइवेट बकेट, फ़ोल्डर, अपलोड, डाउनलोड, signed URL और पब्लिक लिंक वाली S3-compatible फ़ाइल स्टोरेज — SDK या REST API से।"
+nav: "स्टोरेज"
+icon: "harddrive"
+keywords: ["फ़ाइलें","बकेट","अपलोड","डाउनलोड","फ़ोल्डर","पब्लिक","signed url","s3","objects","avatars","assets"]
+appliesTo: "Hosted and self-hosted"
+---
+
+हर प्रोजेक्ट को **S3-compatible object storage** मिलती है। आप फ़ाइलों को **बकेट** में व्यवस्थित करते हैं, और हर बकेट **प्राइवेट** (आपके ऐप / signed URL से ऐक्सेस) या **पब्लिक** (फ़ाइलें स्थायी URL पर सीधे परोसी जाती हैं) हो सकती है। इसे avatar, अपलोड, एक्सपोर्ट, static assets और बहुत कुछ के लिए इस्तेमाल करें।
+
+## अवधारणाएँ \{#concepts\}
+
+| शब्द | मतलब |
+| --- | --- |
+| **बकेट** | फ़ाइलों के लिए सबसे ऊपरी स्तर का container। पब्लिक या प्राइवेट बनाया जाता है। |
+| **Object** | एक अकेली फ़ाइल, उसके path से पहचानी जाती है (जैसे `user-123/avatar.png`)। |
+| **फ़ोल्डर** | path का एक prefix। असली directory नहीं होतीं — path में `/` फ़ाइलों को समूहों में रखता है। `avatars/2026/pic.png` `avatars/2026/` फ़ोल्डर में है। |
+| **पब्लिक बकेट** | object को स्थायी URL पर कोई भी, बिना टोकन, पढ़ सकता है। assets के लिए अच्छा। बकेट खुद सूचीबद्ध नहीं होती: फ़ाइल का URL रखने वाला ही उसे पढ़ सकता है। पेज, SVG, XML और script डाउनलोड के रूप में परोसे जाते हैं, ब्राउज़र में कभी नहीं चलते। |
+| **प्राइवेट बकेट** | object के लिए आपके ऐप का सेशन या समय-सीमित *signed URL* चाहिए। |
+
+## बकेट \{#buckets\}
+
+`bf.storage` से बकेट संभालें।
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets (service key or dashboard session)
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+बकेट के नाम 1–63 कैरेक्टर के होते हैं: लोअरकेस अक्षर, अंक, hyphen, underscore, बिंदु और space, जो किसी अक्षर या अंक से शुरू और खत्म हों। जो नाम सिर्फ़ इन separators में अलग हों, जैसे `user_files` और `user-files`, वे एक ही नाम गिने जाते हैं।
+
+### अपलोड लिमिट \{#upload-limits\}
+
+बकेट एक फ़ाइल के आकार (`fileSizeLimit`: bytes, या `"5MB"` अथवा `"1.5 GB"` जैसा आकार; 1 MB = 1024 KB) और स्वीकार किए जाने वाले media type (`allowedMimeTypes`: `image/png`,`image/*`, `*/*`) को सीमित कर सकती है। `null` लिमिट हटा देता है। फ़ाइल आने पर हर अपलोड route इनकी जाँच करता है: SDK और REST अपलोड, signed upload URL, resumable अपलोड, डैशबोर्ड, और दूसरी बकेट में copy या move। लिमिट से बड़ी फ़ाइल `413` के साथ, सूची से बाहर का टाइप `415` के साथ अस्वीकार होता है, और संदेश में बकेट और उसकी लिमिट का नाम होता है। लिमिट कड़ी करने पर बकेट में पहले से मौजूद फ़ाइलें दोबारा कभी नहीं जाँची जातीं। आपके प्लान का स्टोरेज कोटा और हर अपलोड की अधिकतम सीमा फिर भी लागू होती है, इसलिए सबसे कड़ी लिमिट लागू होती है। API के लिए अनजान फ़ील्ड वाली बकेट body `400` के साथ अस्वीकार होती है। डैशबोर्ड (स्टोरेज, बकेट, सेटिंग) में आकार `0.5` MB जैसे दशमलव लेता है, और जिस वैल्यू को फ़ॉर्म इस्तेमाल नहीं कर सकता वह फ़ील्ड के नीचे दिखाई जाती है। सेव की गई लिमिट बकेट सूची और सेटिंग टैब पर दिखती हैं।
+
+बकेट उस प्रोजेक्ट की होती है जिसने उसे बनाया, और हर route कुछ भी पढ़ने या लिखने से पहले यह जाँचता है। जो बकेट आपके प्रोजेक्ट की नहीं है, वह ठीक वैसा ही जवाब देती है जैसा मौजूद न होने वाली (`404 Bucket "name" not found`)। जो नाम किसी दूसरे प्रोजेक्ट के स्टोरेज namespace में पहुँचता, वह 409 के साथ अस्वीकार होता है; कोई दूसरा नाम चुनें।
+
+## फ़ाइलें अपलोड करना \{#uploading-files\}
+
+`bf.storage.from(bucket)` से operations को किसी बकेट तक सीमित करें। फ़ाइल को किसी फ़ोल्डर में रखने के लिए path में `/` हो सकता है — parent फ़ोल्डर अपने-आप बन जाते हैं।
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> एक अपलोड रिक्वेस्ट डिफ़ॉल्ट रूप से 500 MB तक की फ़ाइल स्वीकार करती है (सेल्फ़-होस्टेड इंस्टॉल `STORAGE_MAX_UPLOAD_MB` से इसे बदल सकता है); इससे बड़ी फ़ाइल 413 के साथ अस्वीकार होती है। बड़ी फ़ाइलों के लिए `uploadResumable()` इस्तेमाल करें, जो उन्हें chunk में भेजता है और कनेक्शन टूटने के बाद सर्वर के आखिरी सेव किए chunk से आगे बढ़ता है। फ़ोल्डर के लिए नीचे डैशबोर्ड का **फ़ोल्डर अपलोड करें** action देखें।
+
+TUS protocol एंडपॉइंट (`/storage/v1/upload/resumable`) और `/storage/v1/s3` के नीचे का S3 path उपलब्ध नहीं हैं: resumable अपलोड के लिए `uploadResumable()`, या storage host पर [S3 access key](#s3-access-keys) इस्तेमाल करें, जो S3 multipart अपलोड स्वीकार करती है।
+
+## Resumable अपलोड \{#resumable-uploads\}
+
+`uploadResumable()` एक अपलोड सेशन खोलता है, फ़ाइल को chunk में भेजता है और object पूरा करता है। विफल chunk को सर्वर से यह पूछने के बाद दोबारा भेजा जाता है कि उसके पास पहले से कितने bytes हैं, इसलिए कनेक्शन टूटने पर पूरी फ़ाइल नहीं, सिर्फ़ एक chunk का नुकसान होता है। इन कॉल के लिए साइन-इन किया यूज़र या service key चाहिए।
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+बाद में जारी रखने के लिए, जैसे पेज रीलोड के बाद, सेशन id रखें और वही फ़ाइल फिर दें। फ़ाइल का आकार ठीक वही होना चाहिए जिससे सेशन बना था; अलग आकार वाली को SDK status 400 के साथ अस्वीकार करता है।
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+बकेट की [अपलोड लिमिट](#upload-limits) सेशन बनाते समय, आपके बताए आकार और टाइप के साथ, जाँची जाती है। HTTP route [स्टोरेज रेफ़रेंस](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads) में, Resumable uploads के नीचे सूचीबद्ध हैं।
+
+## प्राइवेट बकेट के ऐक्सेस नियम \{#access-rules\}
+
+प्राइवेट बकेट पर ऐक्सेस नियम हो सकता है जो तय करे कि API key से उसकी फ़ाइलें कौन पढ़, डिलीट या overwrite कर सकता है। `setBucketPolicy()` और `removeBucketPolicy()` को **service key** चाहिए, इसलिए इन्हें अपने सर्वर से कॉल करें। बकेट प्राइवेट होनी चाहिए: पब्लिक बकेट अपने स्टोरेज पते पर पढ़ी जा सकती है, चाहे नियम कुछ भी कहे, और कॉल 400 जवाब देती है।
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | असर |
+| --- | --- |
+| `public-read` | कोई भी वैध प्रोजेक्ट key पढ़ सकती है। बिना नियम वाली बकेट यही करती है; किसी सख़्त बकेट के अंदर एक फ़ोल्डर खोलने के लिए इस्तेमाल करें। |
+| `authenticated-read` | पढ़ने के लिए साइन-इन किया end user चाहिए; सिर्फ़ anon key अस्वीकार होती है। कोई भी साइन-इन किया end user हर फ़ाइल को overwrite, move और डिलीट भी कर सकता है, दूसरे यूज़र की अपलोड की हुई फ़ाइलें भी। |
+| `owner-write` | पढ़ना `authenticated-read` जैसा; सिर्फ़ फ़ाइल अपलोड करने वाला यूज़र उसे overwrite, move या डिलीट कर सकता है। उन फ़ाइलों के लिए इस्तेमाल करें जो हर साइन-इन यूज़र देख सकता है पर सिर्फ़ अपलोड करने वाला बदल सकता है। |
+| `owner-only` | पढ़ना, डिलीट करना और overwrite करना object अपलोड करने वाले यूज़र तक सीमित है। |
+
+सबसे लंबा मेल खाने वाला `pathPrefix` लागू होता है; खाली prefix पूरी बकेट है। service key और डैशबोर्ड टीम के सदस्यों पर कभी पाबंदी नहीं होती। नई प्राइवेट बकेट `owner-only` नियम से शुरू होती है; मौजूदा बकेट अपने मौजूदा नियम रखती हैं।
+
+## फ़ाइलें और फ़ोल्डर सूचीबद्ध करना \{#listing-files-folders\}
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## फ़ाइलें डाउनलोड करना \{#downloading-files\}
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## पब्लिक लिंक और signed URL \{#public-links-signed-urls\}
+
+**पब्लिक बकेट** — object बिना टोकन, स्थायी URL पर सीधे परोसे जाते हैं:
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+डैशबोर्ड (**स्टोरेज** टैब) से आप पूरी बकेट, किसी भी फ़ोल्डर या किसी एक फ़ाइल का पब्लिक लिंक कॉपी कर सकते हैं — और बकेट को पब्लिक/प्राइवेट बदल सकते हैं। प्राइवेट बकेट के लिए इसके बजाय **समय-सीमित signed URL** बनाएँ:
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> फ़ोल्डर/बकेट का पब्लिक लिंक उसके object का *बेस URL* है — फ़ाइल path जोड़ने से चालू लिंक बनता है। Object storage में बिना पहचान directory listing नहीं होती, इसलिए सिर्फ़ बेस URL से सामग्री की सूची नहीं मिलेगी।
+
+## इमेज ट्रांसफ़ॉर्मेशन \{#image-transformations\}
+
+ऊपर वाला पब्लिक लिंक फ़ाइल को ठीक वैसे ही परोसता है जैसी वह स्टोर है: उसके पीछे का object store क्वेरी पैरामीटर अनदेखा करता है, इसलिए उस URL पर `?width=` या `?format=webp` मूल इमेज ही लौटाता है। आकार बदलना और दोबारा encode करना API के render route पर होता है, जो हर प्रोजेक्ट के लिए काम करता है और हमेशा एक key लेता है:
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### बिना key के (Supabase-compatible storage API) \{#without-a-key-supabase-compatible-storage-api\}
+
+एक दूसरा route पब्लिक बकेट को बिल्कुल बिना key के परोसता है। यह Supabase-compatible storage API का हिस्सा है, जो **डिफ़ॉल्ट रूप से बंद** है: डैशबोर्ड में इसका कोई स्विच नहीं, और सिर्फ़ प्लेटफ़ॉर्म एडमिनिस्ट्रेटर इसे किसी प्रोजेक्ट के लिए चालू कर सकता है। तब तक route *The Supabase-compatible API is not enabled for this project* जवाब देता है। प्रोजेक्ट id path का हिस्सा है; `/api/p/<project-id>` prefix के बिना जवाब *Project reference missing* होता है।
+
+```text
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`, `height`: pixel, हर एक अधिकतम 4096।
+- `fit` (या storage v1 route पर `resize`): `cover` (डिफ़ॉल्ट), `contain`, `fill`, `inside`, `outside`।
+- `format`: `jpeg`, `png`, `webp`, `avif`; न देने पर source का format रहता है।
+- `quality`: lossy format के लिए 1–100।
+
+source इमेज होनी चाहिए (वरना 415) और अधिकतम 25 MB (413)। render एक घंटे तक cache होता है और मेल खाते `If-None-Match` पर `304` जवाब देता है। अमान्य पैरामीटर पर उसका नाम बताता हुआ `400` आता है, कभी चुपचाप मूल इमेज नहीं।
+
+## पब्लिक फ़ाइलों की caching \{#caching-public-files\}
+
+**पब्लिक** बकेट से डाउनलोड में basefyio cloud पर `Cache-Control: public, max-age=60, stale-while-revalidate=60` होता है (सेल्फ़-होस्ट करने पर डिफ़ॉल्ट 300; ऑपरेटर इसे बदल सकता है), एक `ETag` और एक `Last-Modified`, और मेल खाते `If-None-Match` पर `304` जवाब मिलता है। प्राइवेट बकेट और ऐक्सेस नियम वाली कोई भी फ़ाइल `private, no-cache` जवाब देती है, इसलिए आगे का cache उन्हें कभी किसी और को नहीं परोसता। बदली गई फ़ाइल अपना `max-age` खत्म होने तक cache से परोसी जा सकती है, और `stale-while-revalidate` मानने वाला cache नई कॉपी लाते समय पुरानी कॉपी उतने सेकंड और परोस सकता है: basefyio cloud पर लगभग 120 सेकंड तक (`max-age` 60 और 60)। cache समय `0` रखने पर हेडर `public, max-age=0, must-revalidate` होता है और हर read दोबारा जाँचता है। `createClient` को `cdnUrl` देकर अपनी फ़ाइलें किसी cache host से जोड़ें: तब `getPublicUrl()` उस host के लिंक लौटाता है।
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## डैशबोर्ड में \{#in-the-dashboard\}
+
+**स्टोरेज** टैब SDK से आगे के काम जोड़ता है:
+
+- **नया फ़ोल्डर** — मौजूदा जगह में खाली फ़ोल्डर बनाएँ।
+- **फ़ोल्डर अपलोड करें** — पूरा लोकल फ़ोल्डर, उसकी बनावट बनाए रखते हुए, अपलोड करें; फ़ाइलें पहले से हों तो overwrite या skip करने को पूछा जाता है।
+- **पब्लिक लिंक** — पब्लिक बकेट, फ़ोल्डर या फ़ाइल का साझा करने योग्य URL कॉपी करें।
+- बकेट को **पब्लिक** और **प्राइवेट** के बीच बदलें।
+- **प्रीव्यू** — किसी फ़ाइल पर क्लिक करके उसे डाउनलोड बटन वाले viewer में खोलें। इमेज, PDF और टेक्स्ट फ़ाइलों का प्रीव्यू है; दूसरे टाइप बताते हैं कि उनका कोई प्रीव्यू नहीं।
+- **सूची या ग्रिड** — फ़ाइल ब्राउज़र को दोनों व्यू के बीच बदलें; चुनाव आपके ब्राउज़र में याद रखा जाता है।
+- **बकेट सेटिंग** — आकार की लिमिट (इकाई के साथ) और स्वीकार्य फ़ाइल टाइप सेट करें; बकेट सूची दोनों दिखाती है।
+
+## REST API \{#rest-api\}
+
+सभी route `{{API_URL}}/api/projects/:projectId/storage` के नीचे हैं और आपकी API key / सेशन माँगते हैं।
+
+| Method | Path | विवरण |
+| --- | --- | --- |
+| GET | `/buckets` | बकेट की सूची। service key और डैशबोर्ड सदस्यों को `objectCount` और `totalSize` के साथ हर बकेट मिलती है; end-user टोकन को सिर्फ़ पब्लिक बकेट, बिना गिनती या आकार के |
+| POST | `/buckets` | बकेट बनाएँ `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`। प्राइवेट बकेट `owner-only` ऐक्सेस नियम से शुरू होती है, जब तक `accessRule` कोई दूसरा न बताए (`authenticated-read`, `public-read`, या बिना नियम के लिए `default`) |
+| PATCH | `/buckets/:bucket` | visibility और अपलोड लिमिट `{ public, fileSizeLimit, allowedMimeTypes }`; कम से कम एक भेजें, अनजान फ़ील्ड पर 400 |
+| DELETE | `/buckets/:bucket` | बकेट डिलीट करें |
+| GET | `/buckets/:bucket/public-url?path=` | पब्लिक URL (पब्लिक बकेट) |
+| POST | `/buckets/:bucket/folders` | फ़ोल्डर बनाएँ `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | object/फ़ोल्डर की सूची; वैकल्पिक `limit` (1-1000), `offset`, `sortBy` (`name`, `size`, `lastModified`), `order` |
+| POST | `/buckets/:bucket/objects?path=` | अपलोड (multipart `file`) |
+| POST | `/buckets/:bucket/objects/exists` | `{ paths }` में से कौन-से मौजूद हैं |
+| GET | `/buckets/:bucket/objects/download?path=` | फ़ाइल डाउनलोड करें |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | Signed URL: `expiry` (या `expiresIn`) 60 से 604800 सेकंड (डिफ़ॉल्ट 3600); मौजूद न होने वाले object पर 404 |
+| POST | `/buckets/:bucket/objects/move` | फ़ोल्डर में move `{ sources, destFolder }`; destination मौजूद हो तो 409, source न मिले तो 404 |
+| POST | `/buckets/:bucket/objects/copy` | एक object कॉपी करें `{ source, destination }` (source न मिले तो 404, destination मौजूद हो तो 409) |
+| POST | `/buckets/:bucket/objects/rename` | एक object का नाम बदलें `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | `{ paths }` डिलीट करें; गिनती उन object की है जो मौजूद थे |
+
+object path खाली नहीं होना चाहिए, उसमें NUL कैरेक्टर या `.`/`..` segment नहीं होने चाहिए (backslash को separator माना जाता है), और वह 1024 bytes से लंबा नहीं होना चाहिए; नए object के path में backslash नहीं होने चाहिए। ऊपर का हर route इस नियम को तोड़ने वाले path पर इसी नियम के साथ `400` जवाब देता है।
+
+## S3 access key \{#s3-access-keys\}
+
+जो सर्वर पहले से S3 बोलता है (कोई AWS SDK, `rclone`, कोई बैकअप टूल) वह **S3 access key** से आपके प्रोजेक्ट की बकेट में सीधे लिख सकता है: मानक AWS Signature V4, path-style addressing, `https://storage.basefyio.com` पर। हर key सिर्फ़ इस प्रोजेक्ट की बकेट तक, सटीक नाम से, पहुँचती है। जब यह सर्वर S3 key देता हो, तो `basefyio storage create-key`, `create_s3_key` MCP टूल या नीचे के REST route से एक बनाएँ। key संभालने के लिए आपकी टीम की credentials अनुमति चाहिए।
+
+- secret **एक बार** दिखता है, key बनाते समय। basefyio उसकी कॉपी नहीं रखता; खो जाए तो key रद्द करें और नई बनाएँ।
+- S3 क्लाइंट **physical बकेट नाम** इस्तेमाल करते हैं, `bf-<project prefix>-<bucket>`; `basefyio storage status` इन्हें सूचीबद्ध करता है।
+- key object पढ़ती, लिखती, सूचीबद्ध और डिलीट करती हैं। वे बकेट बना या डिलीट नहीं कर सकतीं, बकेट की visibility नहीं बदल सकतीं और दूसरी बकेट सूचीबद्ध नहीं कर सकतीं; वह API से करें।
+- key रद्द करने से वह अपनी अगली रिक्वेस्ट पर बंद हो जाती है। एक प्रोजेक्ट में एक साथ 5 key हो सकती हैं।
+
+**सेवा-स्तर का credential।** key सीधे object store से बात करती है, इसलिए स्टोरेज के ऐक्सेस नियम, हर बकेट की आकार और फ़ाइल-टाइप लिमिट, अपलोड कोटा की जाँच और अपलोड ऐक्टिविटी उस पर लागू नहीं होतीं (स्टोर किए bytes बिलिंग के लिए फिर भी मापे जाते हैं)। इसे service key की तरह मानें: सिर्फ़ सर्वर पर, ब्राउज़र या मोबाइल ऐप में कभी नहीं। जो प्रोजेक्ट डेटाबेस policy से स्टोरेज की अनुमति देते हैं, वे key नहीं बना सकते।
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| Method | Path | विवरण |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | एंडपॉइंट, region, path-style, physical बकेट नाम; key उपलब्ध हैं या नहीं (`secrets:read`) |
+| GET | `/s3-keys` | key: id, नाम, access key id, secret के आखिरी चार अक्षर (`secrets:read`) |
+| POST | `/s3-keys` | `{ name }` बनाएँ; जवाब में `secretAccessKey` होता है, एक बार (`secrets:write`) |
+| DELETE | `/s3-keys/:keyId` | रद्द करें (`secrets:write`) |

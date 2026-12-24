@@ -1,0 +1,122 @@
+---
+title: "Integraciones"
+heading: "Integraciones"
+description: "Integraciones de basefyio: conecta un proyecto con GitHub, Vercel y Buildfyio, consulta commits y despliegues, y sincroniza las variables de entorno de tu proyecto con Vercel o Buildfyio."
+nav: "Integraciones"
+icon: "link"
+keywords: ["github","migraciones","supabase/migrations","vercel","despliegues","commits","variables de entorno","sincronizar variables","repositorio"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Conecta un proyecto con las herramientas con las que publicas. Hoy hay tres proveedores: **GitHub**, **Vercel** y **Buildfyio**. Cada conexión pertenece a un solo proyecto; GitHub, Vercel y Buildfyio también se pueden conectar una vez para todo tu **equipo** y reutilizarse en varios proyectos.
+
+## Proveedores \{#providers\}
+
+| Proveedor | Qué obtienes |
+| --- | --- |
+| **GitHub** | Vincula un repositorio y una rama al proyecto, ve sus commits y ramas recientes en el panel y aplica los archivos de migración SQL de una de sus carpetas. |
+| **Vercel** | Vincula un proyecto de Vercel, ve sus despliegues y **sincroniza tus variables de entorno de basefyio** con él en un clic. |
+| **Buildfyio** | Vincula un proyecto de Buildfyio con un token de API, ve sus despliegues y **sincroniza tus variables de entorno de basefyio** con él en un clic. |
+
+## En el panel \{#in-the-dashboard\}
+
+Abre tu proyecto y elige **Integraciones**.
+
+- **GitHub**: usa la conexión de GitHub del equipo o proporciona un token, selecciona un repositorio y después elige una rama (de forma predeterminada `main`). **Desconectar** quita el vínculo.
+- **Vercel**: usa la conexión de Vercel del equipo o proporciona un token y selecciona un proyecto de Vercel. **Guardar variables de entorno** envía las variables de abajo a ese proyecto; **Desconectar** quita el vínculo.
+- **Buildfyio**: pega un token de API de Buildfyio (creado en Buildfyio en **Settings → API tokens** con los permisos `read` y `env:write`), pulsa **Cargar proyectos**, elige el espacio de trabajo y el proyecto y después **Conectar proyecto**. Si tu equipo tiene una conexión de Buildfyio y el proyecto no tiene un token propio, la tarjeta dice **Se usa la conexión de Buildfyio de tu equipo** y muestra los proyectos directamente; **Usar en su lugar un token de API del proyecto** cambia a un token propio del proyecto, que siempre tiene prioridad sobre la conexión del equipo. El token se guarda cifrado y no se vuelve a mostrar. **Sincronizar variables** envía las variables de abajo; **Cambiar** cambia de proyecto con el token guardado; **Desconectar** quita el vínculo y el token.
+- **Conexiones de equipo**: un equipo puede conectar GitHub (OAuth o un token de acceso personal), Vercel y Buildfyio una sola vez, y cada proyecto elige entonces la conexión del equipo en lugar de un token propio. La conexión está en la página **Miembros** de la organización, en **Integraciones**; la página «Integraciones» de un proyecto enlaza allí. Solo los miembros que pueden gestionar integraciones (propietarios y administradores de forma predeterminada) pueden conectarlas o desconectarlas. Desconectar la conexión de Buildfyio del equipo desvincula los proyectos que la usaban; los proyectos con su propio token de Buildfyio no se ven afectados. Pulsar **Cancelar** en la pantalla de GitHub te devuelve con un aviso de que se canceló la conexión y no cambia nada.
+- **Conectar con Buildfyio**: en la tarjeta de Buildfyio del equipo, **Conectar con Buildfyio** te envía a Buildfyio para iniciar sesión, elegir el espacio de trabajo y aprobar; vuelves conectado, y la tarjeta muestra la cuenta y **Conectado con OAuth**. basefyio pide únicamente los permisos `read`, `env:read` y `env:write` (espacios de trabajo, proyectos, despliegues y la sincronización de variables de entorno; nada que despliegue). El token de acceso dura poco y basefyio lo renueva automáticamente; los dos tokens se guardan cifrados y nunca se muestran. Para terminar la conexión, pulsa **Desconectar Buildfyio** (basefyio también la revoca en Buildfyio) o revócala en Buildfyio en **Settings → API tokens**; la tarjeta muestra entonces **Hay que reconectar**, igual que tras 30 días sin uso. **Usar un token de API en su lugar** conserva la opción de pegar un token (un token comprobado contra Buildfyio, guardado cifrado y que no se vuelve a mostrar); es la única opción en los servidores donde no está configurado el inicio de sesión con Buildfyio.
+
+### Variables sincronizadas con Vercel y Buildfyio \{#variables-synced-to-vercel-and-buildfyio\}
+
+| Variable | Valor |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | La URL base de la API del proyecto |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | La clave anon |
+| `BASEFYIO_SERVICE_ROLE_KEY` | La clave de servicio: mantenla en el servidor |
+| `DATABASE_URL` | La cadena de conexión a la base de datos a través del pool |
+| `DIRECT_URL` | La cadena de conexión para migraciones; en el servicio alojado es la misma dirección del pool |
+| `PROJECT_ID` | El id del proyecto |
+
+Las variables existentes con el mismo nombre se actualizan; la respuesta indica cuántas se crearon y cuántas se actualizaron. La clave de servicio y las dos URL de la base de datos solo las sincronizan los miembros que pueden ver las credenciales del proyecto (propietarios, administradores y roles con el permiso de credenciales; un token de API necesita además el permiso `secrets:read`). Cualquier otra persona sincroniza las otras tres variables, y la respuesta enumera las omitidas en `skipped`. En Buildfyio cada variable se escribe en los destinos de producción, preview y desarrollo, y la clave de servicio y las dos URL de la base de datos se guardan como variables secretas.
+
+## Migraciones desde tu repositorio \{#repo-migrations\}
+
+Una vez vinculado un repositorio de GitHub, la misma página **Integraciones** muestra **Migraciones de este repositorio**. Lee los archivos `.sql` de una carpeta de la rama vinculada y ejecuta los que elijas en la base de datos del proyecto. **Nada se ejecuta por sí solo**: un push al repositorio nunca cambia la base de datos; cada ejecución la inicias tú.
+
+1. Escribe la carpeta (de forma predeterminada `supabase/migrations`) y pulsa **Listar archivos**. Los archivos `.sql` se listan por orden de nombre, que es el orden por marca de tiempo que usan la mayoría de las herramientas (`20240101120000_create_todos.sql`). Los archivos ya aplicados muestran cuándo se ejecutaron; si alguno ha cambiado en el repositorio desde entonces, la lista lo indica.
+2. Selecciona los archivos que quieras ejecutar y pulsa **Prueba en seco**. Se ejecutan en orden dentro de una transacción que **se revierte**, así que ves qué sentencia fallaría y no se conserva nada. **Aplicar** permanece desactivado hasta que la prueba en seco de exactamente esa selección se haya superado.
+3. Pulsa **Aplicar**. La selección se prueba en seco una vez más y después cada archivo se ejecuta **por orden de nombre**, cada uno en su propia transacción. El primer fallo detiene la ejecución: los archivos anteriores quedan aplicados, y el que falló y los demás figuran como no ejecutados.
+4. Cada archivo que se ejecutó queda **registrado** en el proyecto (ruta del archivo, commit de Git del archivo, suma de verificación, quién y cuándo). No se puede volver a seleccionar, así que aplicar la carpeta una segunda vez solo ofrece los archivos nuevos.
+
+Un ejemplo para un proyecto que ya guarda su esquema en `supabase/migrations`:
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+Vincula el repositorio, pulsa **Listar archivos** (la carpeta predeterminada ya es `supabase/migrations`), selecciona los tres archivos y pulsa **Prueba en seco**. Si se supera, pulsa **Aplicar**: los tres archivos se ejecutan en ese orden y quedan marcados como aplicados. La semana siguiente se fusiona un cuarto archivo `20240210100000_add_tags.sql`: **Listar archivos** muestra «1 sin aplicar»; selecciónalo, haz la prueba en seco y aplícalo. También sirve cualquier otra carpeta, por ejemplo `db/migrations`.
+
+Conviene saber:
+
+- El SQL pasa por la misma protección que el editor SQL del panel y aparece en el registro de actividad del proyecto. Una sentencia que el editor rechace (por ejemplo un `GRANT` o `REVOKE` sobre roles) también se rechaza aquí; ejecútalas aparte a través de una conexión directa a la base de datos.
+- Límites por ejecución: 100 archivos, 2 MB por archivo y 8 MB para la selección. Aplica los conjuntos más grandes por partes.
+- Los nombres de carpeta solo pueden usar letras, dígitos, `.`, `-`, `_` y `/`.
+- Las pruebas en seco ejecutan tus scripts en la base de datos dentro de una transacción revertida, así que necesitan el mismo permiso que aplicar.
+- El token de GitHub del equipo debe seguir siendo válido; si la lista responde con un error, vuelve a conectar GitHub primero.
+
+## API REST \{#rest-api\}
+
+Las rutas están bajo `{{API_URL}}/api/projects/:projectId/integrations` y necesitan una sesión del panel.
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| PUT | `/github` | Conectar `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | Estado de la conexión |
+| DELETE | `/github` | Desconectar |
+| GET | `/github/repos` | Listar los repositorios del token (token en la cabecera `x-provider-token`) |
+| GET | `/github/commits` | Commits recientes del repositorio vinculado |
+| GET | `/github/branches` | Ramas del repositorio vinculado |
+| GET | `/github/migrations` | Los archivos `.sql` de una carpeta (`?path=`, de forma predeterminada `supabase/migrations`) por orden de nombre, con `applied` en cada uno y un recuento `pending` |
+| POST | `/github/migrations/dry-run` | Prueba en seco (revertida) de `{ path?, files: [name, ...] }` |
+| POST | `/github/migrations/apply` | Aplicar `{ path?, files: [name, ...] }` por orden de nombre; primero hace la prueba en seco de toda la selección y se detiene en el primer fallo |
+| PUT | `/vercel` | Conectar `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | Estado de la conexión |
+| DELETE | `/vercel` | Desconectar |
+| GET | `/vercel/projects` | Listar proyectos de Vercel (token en la cabecera `x-provider-token`, `?teamId=` opcional) |
+| GET | `/vercel/deployments` | Despliegues recientes |
+| POST | `/vercel/sync-env` | Enviar las variables de arriba al proyecto de Vercel vinculado |
+| PUT | `/buildfyio` | Conectar `{ orgId, projectId, token? }` (sin `token` se usa el token guardado del proyecto y, si no, la conexión de Buildfyio del equipo) |
+| GET | `/buildfyio` | Estado de la conexión (nunca incluye el token) |
+| DELETE | `/buildfyio` | Desconectar y eliminar el token guardado |
+| GET | `/buildfyio/projects` | Espacios de trabajo y proyectos a los que llega el token (`?orgId=`; token en la cabecera `X-Buildfyio-Token`, si no el guardado, si no la conexión del equipo) |
+| GET | `/buildfyio/deployments` | Despliegues recientes |
+| POST | `/buildfyio/sync-env` | Enviar las variables de arriba al proyecto de Buildfyio vinculado |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## Notas \{#notes\}
+
+- Para conectar se necesita un token con acceso al repositorio o al proyecto de Vercel, o una conexión de equipo que ya lo tenga.
+- Vincular un proyecto con Vercel o Buildfyio, y desvincularlo, requiere el permiso **gestionar integraciones** (propietarios y administradores de forma predeterminada).
+- Una conexión de equipo de GitHub, Vercel o Buildfyio la completa la persona que pulsó **Conectar**: tras la pantalla del proveedor vuelves al panel, que termina la conexión con tu sesión.
+- La sincronización escribe tu **clave de servicio** en Vercel o Buildfyio; vincula solo un proyecto al que se la confíes.
+- Las integraciones se gestionan desde la sesión del panel; no están disponibles con una clave de API de proyecto.

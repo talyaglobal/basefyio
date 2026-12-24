@@ -1,0 +1,215 @@
+---
+title: "自托管指南"
+heading: "自托管指南"
+description: "用 Docker Compose 在自己的服务器上运行 basefyio：PostgreSQL、Keycloak、MinIO、Redis、PgBouncer、Data Engine 存储和 Traefik。"
+nav: "自托管"
+icon: "cloud"
+keywords: ["docker","compose","部署","自托管","本地部署"]
+appliesTo: "Self-hosted"
+---
+
+basefyio 为自托管而构建。代码仓库提供两个 Compose 文件：`docker-compose.yml` 从源码构建各应用（用于开发、单台机器；控制台、API 和 PgBouncer 端口监听所有网络接口，因此在共享网络上请用防火墙保护它们），`docker-compose.prod.yml` 在 Traefik 后运行预构建镜像，并使用 Let's Encrypt 证书（生产环境）。本页介绍这两种方式。完整的分步版本位于代码仓库中：[docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md)。另有土耳其语安装指南：[docs/guides/self-hosting-tr.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-tr.md)。
+
+## 运行哪些服务 \{#what-runs\}
+
+| 服务 | 镜像 | 用途 | 端口（开发文件） |
+| --- | --- | --- | --- |
+| **postgres** | `pgvector/pgvector:pg16`（开发）· `ghcr.io/<owner>/basefyio-postgres`（生产，增加 PostGIS） | 平台数据库和所有项目数据库 | 5433 |
+| **keycloak** | `quay.io/keycloak/keycloak:24.0` | 身份认证：控制台认证域和每个项目各一个认证域 | 8080 |
+| **redis** | `redis:7-alpine` | 缓存、一次性验证码、速率限制、实时事件分发（**redis-queue**：任务队列和用量计数器）；两者都要求密码 | 6379 |
+| **docker-proxy** | `tecnativa/docker-socket-proxy`（按摘要锁定版本） | API 访问 Docker 的唯一途径：仅内部网络上的经过过滤的 Engine API | 无 |
+| **minio** | `minio/minio` | 兼容 S3 的对象存储 | 9000 / 9001（控制台） |
+| **pgbouncer** | `edoburu/pgbouncer` | 连接池；客户的 SQL 工具连接的主机 | 6432 |
+| **mongodb**（生产）· **nosql**/**couchdb**（开发） | `mongo:7` · `couchbase/server:community-7.6.2` · `apache/couchdb:3` | Data Engine 背后的文档存储；可选（`DATA_ENGINE_PROVIDER`） | 8091 / 5984 |
+| **traefik**（生产） | `traefik:v3.1` | 反向代理、TLS 终止、HTTP→HTTPS 重定向 | 80 / 443 |
+| **platform-api** | 从 `apps/platform-api/Dockerfile` 构建 · `ghcr.io/<owner>/basefyio-api` | 位于 `/api` 的 API（NestJS）；启动时应用自身的 schema | 4000 |
+| **admin-ui** | 从 `apps/admin-ui/Dockerfile` 构建 · `ghcr.io/<owner>/basefyio-ui` | 控制台（Next.js） | 3000 |
+| **website** | 从 `apps/website/Dockerfile` 构建 · `ghcr.io/<owner>/basefyio-website` | 本网站 | 3002 |
+
+## 安装程序 \{#the-installer\}
+
+`scripts/install.sh` 用于安装、重新配置、升级和回滚自托管技术栈。它会询问要运行哪个版本（按标签列出，最新的在前）以及哪些组件：Keycloak 24、26 或外部服务器；PgBouncer 之外是否使用带 `CREATEDB`/`CREATEROLE` 的直连 PostgreSQL 角色；PgBouncer 监听何处（所有接口、仅本机或完全不监听）；是否运行文档存储；是否开启 AI 功能；以及平台邮件是通过 HTTP API 还是 SMTP 服务器发送。每个问题的默认值都是当前安装的现状，因此一路按回车不会改变任何内容。
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio && cd basefyio
+scripts/install.sh            # interactive
+scripts/install.sh --yes --answers answers.env   # unattended
+./basefyio ps                 # docker compose for this installation
+scripts/install.sh root you@example.com          # after signing up: the first administrator
+```
+
+答案也可以来自环境变量（`BASEFYIO_KEYCLOAK=26`、`BASEFYIO_AI=off`、`BASEFYIO_MAIL=smtp` 等）；它们存储在 env 文件中，因此升级时不会再问已回答过的问题。新安装会把每个组件镜像锁定到该版本所测试过的版本，安装程序完成时会打印这些版本，并说明该版本是否更改了数据库。在没有互联网访问的主机上，它会加载一个镜像包，启动时不发起任何镜像仓库请求。完整指南：[docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md)。
+
+## 开发环境：所有服务在一台机器上 \{#development-everything-on-one-machine\}
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio
+cd basefyio
+cp .env.example .env
+
+# Generate a value for every secret in .env. DB_CRED_ENC_KEY is required: the API refuses
+# to store a project's database credential it cannot encrypt, so project creation fails without it.
+openssl rand -base64 32   # run once per secret and paste the value
+
+docker compose up -d --build
+```
+
+`docker compose up -d --build` 还会启动占用资源较多的 Couchbase `nosql` 服务。如果不需要文档存储，可按名称启动所需的服务：
+
+```bash
+docker compose up -d --build postgres keycloak redis redis-queue minio pgbouncer platform-api admin-ui
+```
+
+打开 `http://localhost:3000/login`，使用 `.env` 中的 `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` 登录（`.env.example` 附带一个占位密码：请在首次启动前修改）。控制台针对 Keycloak master 认证域登录，因此 Keycloak 管理员就是第一个平台账户。API 在 `http://localhost:4000/api/health` 响应。
+
+## 生产环境：Traefik、TLS 和预构建镜像 \{#production-traefik-tls-and-pre-built-images\}
+
+### 1. DNS \{#1-dns\}
+
+为以下名称创建 A 记录（把 `example.com` 换成你的 `DOMAIN`）：
+
+| 名称 | 服务 |
+| --- | --- |
+| `example.com` | 网站 |
+| `app.example.com` | 控制台（管理控制台还需 `admin.example.com`） |
+| `api.example.com` | 平台 API |
+| `auth.example.com` | Keycloak |
+| `storage.example.com` | MinIO S3 API（公开文件 URL） |
+| `minio-console.example.com` | MinIO 控制台 |
+| `db.example.com` | PgBouncer，端口 6432（客户的 SQL 客户端） |
+| `traefik.example.com` | Traefik 仪表板（基本认证） |
+
+端口 80 和 443 必须能访问到该主机；Traefik 通过 HTTP 质询获取证书。
+
+### 2. 环境变量 \{#2-environment\}
+
+代码仓库中没有 `.env.production`（该模式被 git 忽略）。请从模板创建它，并添加 compose 文件会插入的生产专用变量：
+
+```bash
+cp .env.example .env.production
+
+# Added for production (docker-compose.prod.yml reads them):
+DOMAIN=example.com
+ACME_EMAIL=ops@example.com
+TRAEFIK_DASHBOARD_AUTH='admin:$apr1$...'      # htpasswd line; quote it
+GHCR_OWNER=talyaglobal                         # namespace of the images below
+DATA_ENGINE_PROVIDER=mongodb                   # or disabled
+NOSQL_USERNAME=basefyio
+NOSQL_PASSWORD=<strong random>
+NOSQL_CONNSTR=mongodb://basefyio:<password>@mongodb:27017/?replicaSet=rs0&authSource=admin
+PGBOUNCER_ADMIN_PASSWORD=<strong random>
+METRICS_TOKEN=<strong random>                  # optional: publishes /api/metrics
+REDIS_PASSWORD=<openssl rand -hex 32>          # required: redis starts with AUTH
+REDIS_QUEUE_PASSWORD=<openssl rand -hex 32>    # required: redis-queue, a different value
+RABBITMQ_USER=basefyio                         # required
+RABBITMQ_PASSWORD=<openssl rand -hex 32>       # required; see "Internal services" below
+
+# From the template, now with real values: POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
+# MINIO_ROOT_PASSWORD, DB_CRED_ENC_KEY, RESEND_* (mail), STRIPE_* (optional), OAuth client ids (optional)
+```
+
+任何包含 `<`、`>`、`&`、`|` 或空格的值都必须加引号，否则加载该文件的 shell 会在该行停止读取。MongoDB 以单节点副本集运行，需要一次性创建 keyfile：`bash scripts/init-mongo-keyfile.sh` 会写入 `secrets/mongo-keyfile`。
+
+### 3. 镜像 \{#3-images\}
+
+生产文件使用 `image:`，从不构建。可以拉取某个发布版本并打上 compose 文件所要求的 `:latest` 标签，或用这些名称自行构建相同的 Dockerfile：
+
+```bash
+# Option A — a release (images are tagged with the 12-character commit of the release)
+VERSION=vX.Y.Z   # any tag from the releases page; scripts/install.sh lists them for you
+git fetch --tags && git checkout $VERSION
+TAG=$(git rev-parse --short=12 $VERSION)
+for i in api ui website postgres; do
+  docker pull ghcr.io/talyaglobal/basefyio-$i:$TAG
+  docker tag  ghcr.io/talyaglobal/basefyio-$i:$TAG ghcr.io/$GHCR_OWNER/basefyio-$i:latest
+done
+
+# Option B — build locally
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-postgres:latest docker/postgres
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-api:latest      -f apps/platform-api/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       -f apps/admin-ui/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-website:latest  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -f apps/website/Dockerfile .
+```
+
+生产版本的 API、控制台和网站镜像都经过签名，并附带软件物料清单（SBOM）；见[验证镜像](#verify-images)。`postgres` 镜像由 `docker/postgres` 构建，在 pgvector 之上增加 PostGIS 3，因此带 `geometry` 列的导入 schema 无需额外步骤即可创建。开发文件使用不含 PostGIS 的原版 `pgvector/pgvector:pg16` 镜像。
+
+### 4. 启动并验证 \{#4-start-and-verify\}
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+
+docker compose -f docker-compose.prod.yml --env-file .env.production ps
+curl -s https://api.example.com/api/health      # {"status":"ok", ...}
+open https://app.example.com/login
+```
+
+务必始终传入 `-f docker-compose.prod.yml --env-file .env.production`。直接运行 `docker compose` 会选中开发文件，使用不同的网络和默认密码。
+
+### 5. 内部服务 \{#5-internal-services\}
+
+内部网络上的任何内容，没有凭据都无法访问。两个 Compose 文件都用 `--requirepass` 启动 `redis` 和 `redis-queue`，用 `RABBITMQ_USER` / `RABBITMQ_PASSWORD` 启动 RabbitMQ，缺少其中任何一个时会拒绝启动（`required variable REDIS_PASSWORD is missing a value`），而不是在没有它的情况下运行。API 会自行把密码填入 `REDIS_URL`、`REDIS_QUEUE_URL` 和 `MESSAGE_BUS_URL`。安装程序会为新安装生成这些密码，并为现有安装添加那一对 Redis 密码。RabbitMQ 只在数据卷为空时应用其凭据：对已存在的消息代理，请在写入新值之前用 `rabbitmqctl change_password` 修改密码（[docs/ops/internal-network-hardening.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/internal-network-hardening.md)）。
+
+API 不再挂载 Docker socket。它通过一个只有两者加入的网络，以 `tcp://docker-proxy:2375` 与 `docker-proxy` 通信，代理只转发平台使用的 API 部分（容器、卷、exec、镜像拉取、info 和磁盘用量）；其他一切返回 403。无法运行该代理的主机，可以像以前一样挂载 socket，方法是在每个 compose 命令中添加 `-f deploy/compose/docker-socket-direct.yml`。
+
+## 验证镜像 \{#verify-images\}
+
+生产版本的每个应用镜像（`basefyio-api`、`basefyio-ui`、`basefyio-website`）都在部署后用 [cosign](https://docs.sigstore.dev/cosign/overview/) 签名。签名是无密钥的：它证明该镜像是由本代码仓库的 `sign-images.yml` 工作流签名的。请按 12 位提交标签或按摘要验证，不要按 `latest`：
+
+```bash
+cosign verify ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Read the SBOM (SPDX JSON) attached as a signed attestation
+cosign verify-attestation --type spdxjson ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload' | base64 -d | jq '.predicate' > sbom.spdx.json
+```
+
+验证失败意味着该镜像没有经过该工作流签名：不要部署它。签名从不阻塞部署，因此非常新的镜像可能在签名出现前几分钟就已上线。第三方基础镜像（Postgres、Keycloak、Traefik、PgBouncer、MinIO）不会在此重新签名。更多内容：[docs/guides/verify-images.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/verify-images.md)。
+
+## 更新 \{#updating\}
+
+使用安装程序时，`scripts/install.sh upgrade` 会备份所有数据库，升级到你选择的版本，如果 API 无法启动，会自行回退到上一个版本；`scripts/install.sh rollback` 和 `scripts/install.sh restore <backup>` 是明确的回退方式。手动操作：
+
+```bash
+# new images (pull + retag, or rebuild as above), then:
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+API 在每次启动时应用其带版本号的 schema 迁移（`prisma migrate deploy`），因此没有单独的迁移步骤；如果某个迁移失败，API 容器会停止，而不是在应用了一半的 schema 上启动。由较早版本创建的数据库会在首次启动时自动建立基线。Compose 只会重新创建镜像或配置发生变化的容器；应用更新时请避免重新创建 Keycloak，因为那会使所有控制台用户退出登录。
+
+## 备份 \{#backups\}
+
+- **项目导出**——控制台 → 项目 → 备份与导出，或 `POST /api/projects/:id/export`，生成一个包含数据库转储、认证域用户和存储对象的 ZIP。
+- **每日自动备份**——每个项目保留 14 天，可从同一页面恢复（`GET /api/projects/:id/backups`）。
+- **时间点恢复**——在 Docker Compose 上持续归档 WAL，窗口为七天；见 [point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md) 和 `scripts/enable-pitr.sh`。
+- **异地副本与恢复检查**——加密副本存到你自己的 S3 存储桶，并每天进行一次恢复演练；见[备份页面](/docs/backups)。
+
+## 监控 \{#monitoring\}
+
+- `GET /api/health`——公开、无需密钥、始终返回 200；读取 `status`（`ok` 或 `degraded`）、`release.version` 和单词形式的 `checks`（email、database、redis、keycloak、storage、documentStore、bus）。当数据库不可用或 API 正在排空时，`GET /api/health/ready` 返回 503。见[平台健康状态](/docs/api#platform-health)。
+- `GET /api/metrics`——Prometheus 文本格式，仅在设置了 `METRICS_TOKEN` 时发布，需以 bearer 令牌发送。
+- `GET /api/v1/projects/:id/data-engine/health`（anon 密钥）——文档存储是否可达。
+- `docker compose ps`——每个有状态服务都有健康检查；API 启动时会等待它们。
+
+详情：[docs/guides/health-and-metrics.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md)。
+
+## 故障排查 \{#troubleshooting\}
+
+### 创建项目失败 \{#creating-a-project-fails\}
+
+API 日志显示 `DB_CRED_ENC_KEY is not set`。请在 `.env` / `.env.production` 中设置它（32 个随机字节，base64 或 64 个十六进制字符），然后重新创建 API 容器。请妥善保管该密钥：项目数据库密码用它加密，没有它将无法恢复。
+
+### Keycloak 无法启动 \{#keycloak-does-not-start\}
+
+它需要健康的 Postgres 和自己的 `keycloak` 数据库，后者由 `scripts/init-db.sql` 在空数据卷首次启动时创建。查看 `docker compose logs keycloak --tail=50`。
+
+### API 一直无法启动 \{#the-api-stays-down\}
+
+在生产环境中，它会等待 Postgres、Keycloak、Redis 和 MongoDB 报告健康。MongoDB 的健康检查会在首次启动时初始化副本集；请等待 30 秒，并查看 `docker compose logs mongodb --tail=50`。
+
+### 没有证书 \{#no-certificate\}
+
+Traefik 需要端口 80 可访问，且 DNS 名称解析到本主机。查看 `docker compose logs traefik --tail=50`。

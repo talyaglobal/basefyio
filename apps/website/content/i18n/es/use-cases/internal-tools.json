@@ -1,0 +1,19 @@
+{
+  "label": "Herramientas internas",
+  "title": "Un backend para herramientas internas: una API sobre tus datos",
+  "description": "Impulsa paneles, herramientas de administración e internas con basefyio: su propia base de datos, una API REST generada desde tus tablas, autenticación y acceso por roles sin crear un backend.",
+  "intro": "Las herramientas internas suelen necesitar lo mismo: una base de datos, una API sobre ella y control de acceso. basefyio convierte el esquema de tu base de datos en una API REST protegida, para que te centres en la interfaz de la herramienta y no en la fontanería.",
+  "benefits.0.title": "Una API CRUD desde tus tablas",
+  "benefits.0.body": "Define tablas y obtén endpoints con filtros y paginación, adecuados para paneles de administración y de métricas.",
+  "benefits.1.title": "Acceso por roles",
+  "benefits.1.body": "Usa roles de base de datos y seguridad a nivel de fila para dar a los equipos el nivel de acceso adecuado a los datos internos.",
+  "benefits.2.title": "SQL real para informes",
+  "benefits.2.body": "Ejecuta consultas puntuales, vistas y agregados directamente en la base de datos para las métricas que necesite tu equipo.",
+  "benefits.3.title": "Autoalojamiento para cumplir normativas",
+  "benefits.3.body": "Mantén los datos internos en tu propia infraestructura con un despliegue de Docker Compose.",
+  "codeTitle": "Consultar datos para un panel de administración",
+  "faqs.0.question": "¿Sirve basefyio para paneles de administración?",
+  "faqs.0.answer": "Sí. La API REST generada desde tu base de datos es ideal para herramientas CRUD internas, y el acceso SQL completo facilita los informes y las agregaciones.",
+  "faqs.1.question": "¿Puedo restringir qué miembros del equipo ven qué datos?",
+  "faqs.1.answer": "Sí. Combina la autenticación con roles de base de datos y seguridad a nivel de fila para controlar el acceso por equipo y por fila."
+}

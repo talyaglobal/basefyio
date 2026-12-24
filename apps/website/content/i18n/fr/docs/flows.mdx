@@ -1,0 +1,101 @@
+---
+title: "Flux"
+heading: "Flux"
+description: "basefyio Flux : un déclencheur nommé et une liste ordonnée d’actions (journal, requête HTTP), exécutés en arrière-plan avec un résultat enregistré pour chaque étape, depuis le tableau de bord ou l’API REST."
+nav: "Flux"
+icon: "code"
+keywords: ["automatisation","workflow","déclencheur","actions","requête http","webhook","exécutions","tâches en arrière-plan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Un **flux** est un **déclencheur** nommé accompagné d’une liste ordonnée d’**actions**. Quand le flux est déclenché, ses actions s’exécutent dans l’ordre dans la file de tâches en arrière-plan de la plateforme, et chaque exécution est enregistrée avec le résultat de chaque étape. Utilisez les flux pour appeler un webhook après un événement dans votre application, ou pour automatiser un appel courant sans faire tourner votre propre worker.
+
+## Concepts \{#concepts\}
+
+| Terme | Signification |
+| --- | --- |
+| **Déclencheur** | `manual`, `webhook` ou `schedule`. Un flux `manual` s’exécute depuis le bouton « Exécuter » du tableau de bord ou la route `trigger`. Un flux `webhook` reçoit sa propre URL, `POST /api/webhooks/flows/:flowId`, et un secret affiché une seule fois à l’enregistrement ; chaque appel doit porter `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`, et le corps JSON devient l’entrée de l’exécution. Un horodatage qui s’écarte de plus de 300 secondes de l’horloge du serveur, ou la répétition d’une requête déjà acceptée, est refusé avec 401 : une requête interceptée ne peut donc pas être rejouée. L’ancien en-tête `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` est encore accepté mais obsolète (ses réponses portent un en-tête `Deprecation`). Un flux `schedule` nécessite une expression cron à 5 champs en UTC (`trigger.cron`) et est vérifié chaque minute. |
+| **Action** | Une étape. `log` écrit un message ; `http.request` appelle une URL (`method`, `url`, `headers` et `body` facultatifs) ; `sql.read` exécute un `SELECT` en lecture seule sur la base de données du projet (`query`) et indique le nombre de lignes et les premières lignes. |
+| **Exécution** | Un passage du flux. Elle conserve son état, l’entrée reçue et un résultat `{ type, ok, status?, detail? }` par action. |
+
+## Dans le tableau de bord \{#in-the-dashboard\}
+
+Ouvrez votre projet et choisissez **Flux**.
+
+- **« Nouveau flux »** : donnez-lui un nom, choisissez un déclencheur et ajoutez une ou plusieurs actions (un message à journaliser, ou une méthode et une URL à appeler).
+- **« Exécuter »** : déclenchez un flux maintenant. Un flux désactivé ne peut pas être exécuté.
+- Activez ou désactivez un flux, consultez ses exécutions récentes ou supprimez-le.
+
+## Définition \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` est obligatoire, et il faut au moins une action.
+- Si une action échoue, l’exécution s’arrête, sauf si cette action définit `continueOnError`.
+- L’URL d’un `http.request` est vérifiée deux fois : à l’enregistrement du flux et de nouveau à son exécution. Les adresses de bouclage, privées et link-local (comme `127.0.0.1` ou `169.254.169.254`) ainsi que les hôtes internes de la plateforme sont refusés : un flux ne peut donc pas servir à atteindre des services internes. À l’enregistrement, la réponse est `400` avec `url host is not allowed`, ou `could not be resolved` quand le nom d’hôte n’a pas d’adresse.
+- Pour exécuter un flux depuis du code, appelez la route `trigger` ci-dessous. Il n’existe pas de route `/run`.
+
+## Ce qui s’exécute, et ce qui ne s’exécute pas (encore) \{#what-flows-do-not-do\}
+
+- **Valeurs de modèle.** Le `message` d’un log, l’URL d’un `http.request` (chemin et requête uniquement, jamais l’hôte), ses valeurs d’en-tête et son corps peuvent utiliser `{{input.who}}` (l’entrée de l’exécution : le corps du webhook, ou l’`input` de la route trigger), `{{steps.0.status}}` (`ok`, `status`, `detail` ou `type` d’une étape précédente, en comptant à partir de 0), `{{run.id}}`, `{{flow.id}}` et `{{flow.name}}`. Une valeur manquante est vide, un objet devient son JSON, et les valeurs sont encodées pour les URL à l’intérieur d’une URL. Une chaîne de corps qui est exactement un espace réservé (`"{{input.order}}"`) conserve le type de la valeur. Tout autre texte `{{…}}` est envoyé tel quel, et les requêtes SQL n’acceptent aucune valeur de modèle.
+- **Détails d’exécution.** Ouvrez un flux, puis une ligne sous « Exécutions récentes » : chaque étape indique si elle a réussi, son état HTTP, son détail (le message journalisé, ou les lignes lues par une étape SQL) et sa durée. La fin de chaque exécution est aussi écrite dans le journal du projet (`flow.run_finished`).
+- **Exécuter maintenant avec une entrée.** Le bouton « Exécuter » du tableau de bord n’envoie aucune entrée. Le bouton **« Exécuter avec une entrée »** (`{ }`) à côté accepte une valeur JSON facultative. Depuis du code, appelez la route trigger avec la clé de service : `POST /api/projects/:projectId/flows/:id/trigger` avec `{ "input": { … } }`.
+- **Nouvelles tentatives et délais.** Une exécution qui échoue (une action échoue sans `continueOnError`) est retentée une fois, depuis la première action, après environ 3 secondes ; l’exécution affiche son numéro de tentative. Chaque `http.request` attend jusqu’à 10 secondes, ou le `timeoutMs` que vous définissez (1000 à 30000). Les redirections ne sont pas suivies et une réponse 3xx fait échouer l’étape. Une réponse de plus de 1 MB fait échouer l’étape. Le détail d’une exécution montre les 2 000 premiers caractères de chaque réponse à tous les membres de l’équipe ; les tokens, mots de passe, clés, cookies et valeurs d’en-tête secrètes y sont masqués, mais n’utilisez pas un flux pour appeler un service dont la réponse doit rester privée. Les en-têtes dont le nom désigne une information d’identification (`Authorization`, `apikey`, `Cookie`, tout ce qui contient `token`, `secret` ou `key`) s’affichent `***` une fois enregistrés.
+- **Déclencheurs et actions.** Les déclencheurs sont `manual`, `webhook` et `schedule` ; il n’existe pas de déclencheur sur un changement de la base de données ni sur un événement d’authentification. Les actions sont `log`, `http.request` et `sql.read` (lecture seule) ; il n’existe pas d’action d’écriture ni d’e-mail. Pour réagir aux changements de lignes, abonnez-vous avec [Temps réel](/docs/realtime) depuis un serveur et appelez le webhook du flux.
+
+## API REST \{#rest-api\}
+
+Toutes les routes se trouvent sous `{{API_URL}}/api/projects/:projectId/flows`. Elles nécessitent la **clé de service** de votre projet (en-tête `apikey`) ou une session du tableau de bord ; la clé anon est refusée avec 403.
+
+| Méthode | Chemin | Description |
+| --- | --- | --- |
+| GET | `/` | Lister les flux |
+| POST | `/` | Créer un flux |
+| GET | `/:id` | Un flux |
+| PATCH | `/:id` | Remplacer la définition |
+| DELETE | `/:id` | Supprimer (renvoie `{ deleted: true }`) |
+| POST | `/:id/enable` | Activer |
+| POST | `/:id/disable` | Désactiver |
+| POST | `/:id/trigger` | Exécuter maintenant. Corps facultatif `{ "input": … }` ; renvoie `{ runId, status }` |
+| GET | `/:id/runs` | Les 50 dernières exécutions, les plus récentes d’abord |
+
+### Exemple \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Erreurs \{#errors\}
+
+- **400** : `name` manquant, type de déclencheur ou d’action inconnu, aucune action, `http.request` sans `url`, ou déclenchement d’un flux désactivé (`Flow is disabled`).
+- **403** : la clé anon, ou un appelant qui n’est pas membre de l’équipe du projet.
+- **404** : `Flow not found`.

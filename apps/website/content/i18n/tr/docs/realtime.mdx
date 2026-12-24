@@ -1,0 +1,204 @@
+---
+title: "Gerçek zamanlı"
+heading: "Gerçek zamanlı"
+description: "basefyio tablolarınızdaki ve koleksiyonlarınızdaki canlı INSERT/UPDATE/DELETE olaylarına SDK veya düz EventSource ile abone olun."
+nav: "Gerçek zamanlı"
+icon: "radio"
+keywords: ["abone olma","canlı","olaylar","insert","update","delete","websocket","sse"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Canlı veri değişikliklerine abone olun: etkinleştirilmiş bir tablo veya koleksiyondaki her INSERT, UPDATE ve DELETE, gerçekleştiği anda bağlı istemcilere gönderilir. Sürekli yoklama (polling) gerekmez.
+
+## 1. Gerçek zamanlıyı tablo bazında etkinleştirin \{#1-enable-realtime-per-table\}
+
+Varsayılan olarak hiçbir şey yayınlanmaz. Projenizin **Gerçek zamanlı** sayfasını (sol menü) açın ve uygulamanızın yayınlaması gereken tablo veya koleksiyonları açın. Bu bilinçli bir tercihtir: değişiklik olayları yazılan satırı taşır (bkz. Değişiklik veri yükü). Satır düzeyinde güvenliği olan bir tabloda her abone kendi rolüyle kontrol edilir: bir `anon` veya `authenticated` abone yalnızca SELECT politikalarının izin verdiği değişiklikleri alır. DELETE de aynı şekilde kontrol edilir: silinen satır her abone için tablonun SELECT politikalarına göre değerlendirilir ve olayı, silinen satırın tamamıyla birlikte, yalnızca o satırı okuyabilecek abone alır. Servis anahtarı her değişikliği alır. Satır düzeyinde güvenliği olup birincil anahtarı olmayan bir tablo kontrol edilemez, bu yüzden değişiklikleri yalnızca servis anahtarına ulaşır. Satır düzeyinde güvenliği olmayan bir tablo, proje API anahtarına sahip her aboneye yayın yapar. Kendi sunucunuzda çalıştırıyorsanız: API’deki `REALTIME_RLS_FILTER` ayarı kimin kontrol edileceğini belirler (`all` varsayılandır ve anon anahtarı dahil her aboneyi kontrol eder; `jwt` yalnızca access token gönderen aboneleri kontrol eder; `off` kontrolü kapatır). SQL yalnızca Olayları ne tetikler bölümünde anlatıldığı gibi yayın yapar (`RETURNING` ile biten tek bir yazma); platform dışından gelen ham SQL, proje olaylarını veritabanı günlüğünden okumadıkça yayınlanmaz.
+
+## 2. SDK ile abone olun \{#2-subscribe-with-the-sdk\}
+
+```ts
+import { createClient } from 'basefyio-js';
+
+const bf = createClient({ apiUrl, projectId, apiKey });
+
+const sub = bf.realtime.subscribe(
+  { table: 'orders', event: 'INSERT' },
+  (change) => {
+    console.log('new order:', change.new);
+  },
+);
+
+// NoSQL collections work the same way:
+bf.realtime.subscribe({ collection: 'messages' }, (change) => {
+  console.log(change.type, change.new ?? change.old);
+});
+
+// Stop listening:
+sub.unsubscribe();
+```
+
+`event` değişiklik türüne göre süzer (`INSERT`, `UPDATE`, `DELETE` veya tümü için `*`; varsayılan budur). Etkinleştirilmiş her varlığın olaylarını almak için `table`/`collection` değerini belirtmeyin. SDK üstel geri çekilmeyle otomatik yeniden bağlanır ve 2.14.1 sürümünden itibaren kaçırdığı olayları da alır (bkz. [Kanallar, uyarılar ve sürdürme](#channels-warnings-and-resuming)).
+
+`filter` aboneliği sunucu tarafında daraltır, yani yalnızca eşleşen satırlar gönderilir: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operatörler `eq`, `neq` ve `in.(a,b)`; birden çok filtre için dizi verin (hepsi eşleşmelidir, en fazla dört). Ağ üzerinde bu, akışın tekrarlanabilen `filter` sorgu parametresidir. Koleksiyon belgesi `data` içindeki alanına göre eşleşir. Satırı süzülen sütunu taşımayan bir olay (`partial` işaretli olan, örneğin SQL `DELETE … RETURNING id`) eşleşmez; bu yüzden aboneler süzüyorsa `RETURNING *` ile yazın (SDK’nın varsayılanı). Filtreler servis anahtarı dahil her anahtar için geçerlidir. Filtreler yalnızca daraltır: her abonenin ne görebileceğine yine satır düzeyinde güvenlik karar verir.
+
+## Değişiklik veri yükü \{#change-payload\}
+
+```text
+{
+  "eventId": "9b2f…",
+  "type": "UPDATE",            // INSERT | UPDATE | DELETE
+  "kind": "table",             // table | collection
+  "entity": "orders",
+  "new": { "id": 42, "status": "paid", … },   // null on DELETE
+  "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
+}
+```
+
+Bir `UPDATE` olayındaki `old` yalnızca birincil anahtarı taşır, önceki değerleri asla taşımaz; `DELETE` olayında ise yazmanın döndürdüğü haliyle silinen satırdır. REST, SDK sorgu oluşturucu, Tablo editörü ve koleksiyon yazmaları satırın tamamını döndürür. SQL yazması yalnızca `RETURNING` içinde adı geçen sütunları döndürür, yani `DELETE … RETURNING id` `old: { "id": 7 }` yayınlar; olay eksik sütunları `partial` içinde listeler. Aboneler satırın tamamına ihtiyaç duyuyorsa `RETURNING *` kullanın. Satır düzeyinde güvenliği olan bir tabloda `partial` işaretli bir `DELETE` yalnızca servis anahtarına ulaşır: politikaları eksik değerler üzerinde değerlendirilemez. `*` ve düz sütun adları dışında bir şey içeren bir `RETURNING` listesi (bir ifade, `RETURNING 7 AS id` gibi bir takma ad), `UPDATE … FROM` ve `DELETE … USING` hiçbir şey yayınlamaz; böylece bir olay her zaman tablonun kendi değerlerini taşır. Olaylar, platform değişikliği yazarken platform tarafından yayınlanır, write-ahead log’dan okunmaz; bu yüzden tablonun `REPLICA IDENTITY` ayarı onları değiştirmez. REST API ile yazılan bir `bigint` değeri JSON sayısı olarak gelir; panelin Tablo editöründe yazılan değer string (`"1001"`) olarak gelebilir, bu yüzden kimlikleri `String(id)` ile karşılaştırın veya ayrıştırın.
+
+## Düz EventSource (SDK’sız) \{#plain-eventsource-no-sdk\}
+
+```ts
+const url = '{{API_URL}}/api/realtime/v1/stream'
+  + '?apikey=<anon-key>'
+  + '&channels=table:orders,collection:messages';
+
+const es = new EventSource(url);
+es.addEventListener('data_change', (e) => {
+  const change = JSON.parse(e.data);
+  console.log(change.type, change.entity, change.new);
+});
+```
+
+EventSource başlık ayarlayamadığı için API anahtarı sorgu parametresi olarak taşınır; bu yüzden burada anon anahtarını kullanın: service-role anahtarı sorgu dizesinde reddedilir (401) ve yalnızca `apikey` başlığında gönderilebilir, düz EventSource ise bunu yapamaz. Bağlantıyı canlı tutmak için her 25 saniyede bir `ping` olayı gelir.
+
+## Giriş yapmış kullanıcılar: akış biletleri ve token süresi \{#signed-in-users-stream-tickets-and-token-expiry\}
+
+Access token’ı bir URL’ye koymadan (URL’ler proxy günlüklerine ve tarayıcı geçmişine düşer) giriş yapmış kullanıcı olarak abone olmak için önce onu bir biletle takas edin:
+
+```ts
+const { ticket } = await fetch('{{API_URL}}/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  '{{API_URL}}/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);
+```
+
+Bilet bir kez ve yalnızca 60 saniye geçerlidir; her bağlantı için yenisini alın. `?access_token=` hâlâ çalışır. SDK, EventSource aktarımında bilet kullanır, fetch aktarımında ise token’ı başlık olarak gönderir.
+
+Bir kullanıcının token’ıyla açılan akış, o token’ın süresi dolunca sona erer: son çerçeve `token_expired` olur ve yeniden bağlanmak için yeni bir token gerekir (süresi dolmuş token `401` ile reddedilir). `ready` çerçevesi bunun ne zaman olacağını `expiresAt` olarak bildirir. SDK yenilenen token ile kendiliğinden yeniden bağlanır. Çıkış yapmak (veya oturumu panelden iptal etmek) de oturumun açık akışlarını yaklaşık 30 saniye içinde, `reason` değeri `session_revoked` olan bir `token_expired` çerçevesiyle sonlandırır.
+
+## Kanallar, uyarılar ve sürdürme \{#channels-warnings-and-resuming\}
+
+- `channels` değerleri `table:<name>`, `collection:<name>` veya `broadcast:<name>` olmalıdır. Başka her şey hatalı girdiyi adıyla belirten `400` döndürür; artık “her tablo” olarak okunmaz.
+- Gerçek zamanlısı etkin olmayan (veya var olmayan) bir tablo ya da koleksiyon kabul edilir: `ready` olayı onu `inactive` altında listeler ve bir `warning` olayı gönderilir. Bunun yerine `404` almak için `&strict=true` ekleyin.
+- Projenin Data API’si kapatıldığında, `table:` veya `collection:` kanalı olan ya da hiç `channels` içermeyen bir akış, servis anahtarı dahil her anahtar için `DATA_API_DISABLED` koduyla `403` döndürür. Tüm kanalları `broadcast:` olan akışlar çalışmaya devam eder.
+- Veri değişiklikleri ve yayınlar bir SSE `id:` taşır. Bağlantı koptuktan sonra tarayıcının EventSource’u `Last-Event-ID` ile yeniden bağlanır ve kaçırdıklarını alır (yaklaşık iki dakika, proje başına en fazla 500 olay saklanır); diğer istemciler sorgu parametresi olarak `last_event_id` gönderebilir. Kimlik çok eskiyse `replay_gap` kodlu bir `warning` alırsınız: gösterdiğiniz veriyi yeniden yükleyin.
+- Sürdürme, `GET /api/realtime/v1/stream` (SDK’nın kullandığı akış) üzerinde, aynı pencere içinde hem tablo ve koleksiyon olaylarını hem de yayın mesajlarını kapsar. Bunun ötesinde hiçbir şey saklanmaz: yayın gönder ve unut türündedir, kimse dinlemezken gönderilen mesaj pencere geçince kaybolur ve yaklaşık iki dakikadan uzun süre sonra veya projede 500’den fazla yeni olaydan sonra yeniden bağlanan istemci durumunu yeniden yüklemelidir. Panelin kendi *Canlı olaylar* denetleyicisi, sürdürme yapmayan ayrı bir akış kullanır.
+
+## Olayları ne tetikler \{#what-triggers-events\}
+
+- REST API yazmaları (`POST/PATCH/DELETE /api/rest/v1/{table}`)
+- SDK yazmaları (`bf.from(...)` ekleme, güncelleme, upsert ve silme işlemleri)
+- Panelin tablo editörü ve koleksiyon belgesi düzenlemeleri
+- Koleksiyon REST yazmaları (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); ekleme, yeni belgelerin kimlikleriyle `{ count, ids }` yanıtlar
+- SQL API’si (`bf.sql()`, SQL editörü) üzerinden gönderilen ve `RETURNING` ile biten tek bir `INSERT`, `UPDATE` veya `DELETE`: döndürülen her satır için bir olay
+
+Varsayılan olarak olaylar API katmanında yazmanın döndürdüğü satırlardan üretilir, write-ahead log’dan değil (aşağıdaki isteğe bağlı veritabanı günlüğü kaynağı bunu değiştirir). `RETURNING` içermeyen (veya düz sütun olmayan bir `RETURNING` içeren) SQL, birden çok ifadeli bir betik, `WITH … INSERT`, `public` şeması dışındaki bir tablo (Tablo editörü yazmaları dahil) ve dışarıdaki bir SQL istemcisinden yapılan yazmalar (psql, bağlantı dizesi üzerinden bir ORM, bir trigger) yayın **yapmaz**. Abonelere ulaşması gereken elle yazılmış bir yazmaya `RETURNING *` ekleyin. Bir veritabanı trigger’ı veya fonksiyonu tarafından yazılan satırlar da yayınlanmaz. Upsert, `upsert: true` olan bir `INSERT` olarak bildirilir: satır zaten var olabilir, bu yüzden listeye eklemek yerine birincil anahtara göre değiştirin.
+
+### Veritabanı günlüğünden olaylar (isteğe bağlı) \{#events-from-the-database-log-opt-in\}
+
+Bir proje olaylarını bunun yerine veritabanının değişiklik günlüğünden okuyabilir; böylece psql, ORM, trigger ve fonksiyonlardan yapılan yazmalar da iletilir. Proje bazındadır, varsayılan olarak kapalıdır ve panelin Gerçek zamanlı sayfasında yalnızca planınız ve sunucu izin verdiğinde görünür. İletim, bildirilen boşluklarla en iyi çaba esasına dayanır: yeniden başlatma veya aşırı yük `stream_gap` ya da `changes_skipped` kodlu bir `warning` olayı gönderir ve gösterdiğiniz veriyi yeniden yüklemelisiniz. Yeniden bağlandıktan sonra bir olay birden fazla gelebilir, bu yüzden olayları idempotent biçimde işleyin.
+
+```ts
+bf.realtime.subscribe(
+  { table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() },
+  (change) => refresh(change),
+);
+```
+
+“Önceki değerler”, UPDATE ve DELETE olaylarında eski satırın tamamını `old` içine koyan tablo bazında bir anahtardır. `REPLICA IDENTITY FULL` ayarlar, yani Postgres o tablodaki her güncelleme ve silme için eski satırın tamamını günlüğüne yazar: daha fazla günlük hacmi ve I/O. Satır düzeyinde güvenliği olan bir tabloda DELETE yine yalnızca satırı okuyabilecek abonelere ulaşır. Kendi sunucunuzdaki Postgres, siz etkinleştirmedikçe `wal_level=replica` olarak kalır (yapılandırma başvurusuna bakın).
+
+## Presence \{#presence\}
+
+Akışın her kanalına üye olarak katılmak için akışa `presence=<key>` ekleyin (veya giriş yapmış kullanıcıyla, kullanıcının kimliğini kullanan `presence=auto`); `presence_meta` diğerlerine gösterilen, en fazla 1 KB’lık bir JSON nesnesidir. Anahtar `^[A-Za-z0-9_.:@-]{1,128}$` ile eşleşir ve presence açıkça `channels` belirtilmesini gerektirir. Kanaldaki herkes `presence` olayları alır: `join` ve `leave` (`{ type, channel, key, meta, at }`), katılan kişi ise ayrıca `members` içeren bir `sync` alır. Heartbeat’leri duran bir üye yaklaşık 90 saniye sonra ayrılır.
+
+Anahtarı istemci seçer, bu yüzden hiçbir şeyi kanıtlamaz: giriş yapmış bir kullanıcı, başka bir kullanıcının kimliği dahil istediği anahtarı seçebilir ve aynı anahtarlı iki bağlantı tek üye sayılır. Giriş yapmış üye için sunucu `meta` alanına `verified_user_id` ekler (istemcinin gönderdiğini de kaldırır): kullanıcıları anahtara göre değil bu alana göre tanımlayın ve anahtarı asla kullanıcının kimliği olarak göstermeyin. Bir kanalın her dinleyicisi, aşağıdaki kanal erişim kuralları uyarınca presence üyesi olamayanlar dahil, presence çerçevelerini alır; `presence_meta` içine her dinleyicinin görmemesi gereken veri koymayın.
+
+### SDK ile presence \{#presence-sdk\}
+
+Kanal nesnesi presence’a katılır ve üye listesini sizin için tutar. `presenceKey` ve `presenceMeta` kanal oluşturulurken ayarlanır; `'auto'` giriş yapmış kullanıcının kimliğini kullanır.
+
+```ts
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => render(room.presenceState()))
+  .on('presence', { event: 'join' }, (e) => console.log('joined', e.key, e.meta))
+  .on('presence', { event: 'leave' }, (e) => console.log('left', e.key))
+await room.subscribe()
+
+room.presenceState()   // [{ key, meta?, lastSeen }]: the members on the channel right now
+
+// Join (or change the meta) after the channel is open, and leave again while staying subscribed
+await room.track({ status: 'typing' })
+await room.untrack()
+```
+
+`track(meta?)` kanalın anahtarıyla (veya `'auto'`) presence’a katılır ve akış zaten açıksa yeniden bağlanır; `untrack()` presence’tan çıkar ama kanal aboneliği sürer. `presenceState()` `sync`, `join` ve `leave` olaylarıyla güncel tutulur. Anahtar, meta boyutu ve üye kuralları yukarıdakilerle aynıdır.
+
+Aynı kanalda bir tablo veya koleksiyon da izlenebilir, böylece tek bağlantı bir ekrana yeter: `room.on('data_change', { table: 'orders', event: 'INSERT' }, cb)`. Kanal adı vermeden istemciden tek bir varlığın satırlarını izlemek için `bf.tables.orders.on(filter, handler)` veya `bf.db.users.on(filter, handler)` kullanın (bkz. [Koleksiyonlar ve varlıklar](/docs/document-stores)).
+
+## Yayın (broadcast) \{#broadcast\}
+
+```http
+POST /api/realtime/v1/broadcast
+apikey: <anon-key>
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
+```
+
+`broadcast:room-1` kanalının her abonesi bir `broadcast` olayı alır: `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` giriş yapmış gönderenin kullanıcı kimliğidir (anon anahtarlı gönderende bulunmaz). `from` kendi bağlantınızın olayı almasını engeller. Kanal adı `^[A-Za-z0-9_.:-]{1,128}$`, olay adı `^[A-Za-z0-9_.:-]{1,64}$` ile eşleşir ve veri yükü en fazla 64 KB’dır (üstü `413`). Hız limitleri: gönderen başına dakikada 600, proje başına dakikada 6000 (`429`). Hiçbir şey saklanmaz.
+
+SDK ile: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, ardından `await room.subscribe()` ve `room.send({ event: 'cursor', payload })`.
+
+## Limitler \{#limits\}
+
+| Limit | Değer | Aşıldığında |
+| --- | --- | --- |
+| Yayın veri yükü | 64 KB (`payload` alanının JSON gövdesi) | `413` |
+| Yayın kanalı / olay adı | kanal `^[A-Za-z0-9_.:-]{1,128}$`, olay `^[A-Za-z0-9_.:-]{1,64}$` | `400` |
+| Gönderen başına yayın | dakikada 600 (giriş yapmış kullanıcı, yoksa istemci IP’si); servis anahtarı gönderen bazında sınırlanmaz | `429` |
+| Proje başına yayın | dakikada 6000 | `429` |
+| Presence anahtarı | `^[A-Za-z0-9_.:@-]{1,128}$` | `400` |
+| Presence meta | 1 KB JSON | `400` |
+| Bir kanalda listelenen presence üyeleri | `sync` olayında 1000; daha büyük bir kanalda olay ilk 1000 üyeyi ve `truncated: true` işaretini taşır | kalanlar listelenmez |
+| Presence zaman aşımı | heartbeat’leri duran üye yaklaşık 90 saniye sonra ayrılır | `leave` olayı |
+| Yeniden oynatma penceresi | yaklaşık 2 dakika (120 sn) ve proje başına en fazla 500 olay | `replay_gap` kodlu `warning` |
+| Akış heartbeat’i | her 25 saniyede bir | yok |
+
+Yayın sayaçları ilk çağrıyla başlayan bir dakikalık pencerelerdir, yani `429` bir dakika içinde kalkar; yayın `429` yanıtı `Retry-After` başlığı taşımaz. Plan trafik retleri gibi `Retry-After` (ve `RateLimit-*`) taşıyan yanıtlar tarayıcı kodundan okunabilir. Kendi sunucunuzda yayın, yeniden oynatma ve presence değerlerini ortam değişkenleriyle değiştirebilirsiniz (`REALTIME_BROADCAST_MAX_BYTES`, `REALTIME_BROADCAST_RATE_PER_MIN`, `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN`, `REALTIME_REPLAY_WINDOW_SEC`, `REALTIME_REPLAY_MAX_EVENTS`, `REALTIME_PRESENCE_TTL_SEC`). Gerçek zamanlı istekleri de planın API isteklerine ve giden trafiğine sayılır; bkz. [Fiyatlandırma ve limitler](/docs/pricing-and-limits).
+
+## Paneldeki canlı olaylar \{#inspector\}
+
+Projenin **Gerçek zamanlı** sayfasında, projenizin yayınladıklarını olduğu anda gösteren bir **Canlı olaylar** paneli vardır: etkin tablo ve koleksiyonların INSERT, UPDATE ve DELETE olayları ile yayın ve presence olayları. Veri yükünü görmek için bir satırı açın. **Duraklat** yeni olayları bekletir (panel kaç tanesinin beklediğini söyler), **Devam et** onları gösterir; **Temizle** listeyi boşaltır. Sayfa açıkken son 100 olayı tutar ve sunucu yeniden başladığında kendiliğinden yeniden bağlanır.
+
+Panel akışı service role olarak okur, bu yüzden satır düzeyinde güvenlikten bağımsız olarak her satırı gösterir. Uygulamanızın aboneleri yine yalnızca politikalarının izin verdiklerini alır; bu yüzden paneli kullanıcının ne göreceğini değil, olayların üretilip üretilmediğini kontrol etmek için kullanın.
+
+## Kanal erişim kuralları \{#channel-access-rules\}
+
+Gerçek zamanlı sayfasında **Kanal erişimi**, bir `broadcast:` kanalını kimin dinleyebileceğine, ona kimin yayın gönderebileceğine ve herhangi bir kanalda kimin presence üyesi olabileceğine kanal adına göre karar verir: servis anahtarı, giriş yapmış kullanıcı veya yalnızca anon anahtarı. Desenler kanalın tam adını verir (`broadcast:private-*`, `table:orders`) ve en fazla üç `*` joker içerebilir; bunlar düzenli ifade değildir ve eşleşen ilk kural belirleyicidir. Bir kural, eşleştiği adların tüm büyük/küçük harf biçimlerini kapsar (`broadcast:private-*`, `broadcast:PRIVATE-X` için de karar verir), yani kanal adının harf büyüklüğünü değiştirmek kuralı asla aşmaz. Varsayılan olarak kapalıdır ve gerçek zamanlı eskisi gibi çalışır: anon anahtarına sahip herkes bir yayın kanalına gönderebilir ve dinleyebilir, bu yüzden oraya özel veri koymayın. Kural olmadan açıldığında güvenli varsayılan uygulanır: herkes dinleyebilir, ancak yalnızca anon anahtarı ile ne yayın gönderilebilir ne de presence üyesi olunabilir. Sunucu her katılımı ve her yayını kontrol eder (`CHANNEL_FORBIDDEN` kodlu `403`) ve açık akışları her 30 saniyede bir yeniden kontrol eder. Tablo ve koleksiyon satırları yine satır düzeyinde güvenlikle yönetilir. API: `GET` ve `PUT /api/projects/<id>/realtime-bindings/channel-access`.
+
+## Node.js \{#nodejs\}
+
+Node’da global bir `EventSource` yoktur (Node 24’te bile). SDK bunu algılar ve akışı bunun yerine `fetch` ile okur, bu yüzden `bf.realtime.subscribe()` Node 18+ üzerinde polyfill olmadan çalışır. Yalnızca yukarıdaki düz EventSource yolu bir polyfill gerektirir (örneğin `globalThis.EventSource` değerine atanan `eventsource` paketi).
+
+---
+
+Tam istemci API’si için [SDK başvurusu](/docs/sdk) sayfasına bakın.

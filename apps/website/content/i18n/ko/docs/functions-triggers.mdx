@@ -1,0 +1,113 @@
+---
+title: "함수: 이벤트 트리거"
+heading: "함수 트리거"
+description: "테이블 행이 바뀌거나, 파일이 저장 또는 삭제되거나, 사용자가 가입, 로그인 또는 삭제될 때 basefyio 함수를 실행합니다. 이벤트 목록, 페이로드, 서명, 재시도, 한도를 설명합니다."
+nav: "트리거"
+icon: "radio"
+keywords: ["함수","트리거","이벤트","데이터베이스 트리거","스토리지 이벤트","인증 이벤트","user.created","object.created","재시도","dead letter","x-bf-event-id","웹훅"]
+appliesTo: "Hosted"
+---
+
+트리거는 앱이 호출하지 않아도 프로젝트에서 어떤 일이 발생하면 함수를 실행합니다. 각 이벤트는 큐에 쌓여 `POST`로 함수에 전달되므로, 느리거나 실패하는 함수가 이벤트를 일으킨 쓰기, 업로드, 로그인을 느리게 하지 않습니다. 전달은 최소 한 번 이루어집니다.
+
+소스는 세 가지입니다.
+
+| 소스 | 선택하는 것 | 이벤트 | 함수가 받는 이벤트 유형 |
+| --- | --- | --- | --- |
+| `database` | 테이블 하나(스키마를 지정하지 않으면 `public`) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | 버킷 하나 또는 모든 버킷 | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | 없음 | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+`events`가 없는 트리거는 해당 소스의 모든 이벤트를 수신합니다. 함수는 테이블당, 버킷(또는 모든 버킷)당, 그리고 인증에 대해 최대 하나의 트리거를 가집니다. 두 번째를 추가하는 대신 이벤트를 변경하세요(`409 TRIGGER_EXISTS`).
+
+## 트리거 추가 \{#add-a-trigger\}
+
+대시보드에서 함수를 열고 트리거 탭을 사용하세요. 터미널에서는 다음과 같이 합니다.
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+또는 API를 사용합니다(함수가 service 키로 실행되므로 범위 `functions:write`와 `secrets:write`).
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+본문은 `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`입니다. `table`은 `database`에 필수이고, `bucket`은 `storage`에서 선택 사항이며, `maxAttempts`는 1~10(기본값 5)이고, `enabled: false`는 꺼진 상태로 트리거를 만듭니다. 트리거를 읽으면 `id`, `state`(`active`, `paused`, `pending` 또는 `error`, `stateReason` 포함), `keyColumns`, `circuit`이 반환됩니다. `PATCH .../triggers/:id`는 `events`, `enabled`, `maxAttempts`를 변경하고, `DELETE .../triggers/:id`는 트리거를 제거합니다.
+
+## 데이터베이스 이벤트 \{#database-events\}
+
+데이터베이스 트리거를 만들면 프로젝트 데이터베이스의 `bf_hooks` 스키마에 작은 행 트리거가 해당 테이블에 설치됩니다. 쓰기와 같은 트랜잭션에서 변경 종류와 행의 기본 키를 기록하므로, 롤백된 쓰기는 아무것도 보내지 않으며 전달 때문에 쓰기가 막히는 일도 없습니다. 규칙:
+
+- 테이블에는 **기본 키**가 필요합니다(`400 PRIMARY_KEY_REQUIRED`). 이벤트는 행이 아니라 키를 담습니다. 함수에 행이 필요하면 service 키로 읽으세요.
+- 뷰와 `auth`, `storage`, `bf_hooks` 같은 플랫폼 스키마의 테이블에는 트리거를 만들 수 없습니다.
+- 트리거가 꺼져 있는 동안의 변경은 수집되지 않습니다.
+- 데이터가 16 KB를 넘는 이벤트는 버려집니다.
+
+## 스토리지 및 인증 이벤트 \{#storage-and-auth-events\}
+
+스토리지 이벤트는 스토리지 라우트(대시보드, SDK, 스토리지 API)를 통한 업로드와 삭제에서 발생합니다. 이동, 그리고 S3 액세스 키로 S3 프로토콜을 통해 직접 수행한 업로드나 삭제는 아무것도 보내지 않습니다. 인증 이벤트는 가입, 관리자 API 또는 익명 로그인으로 생성된 사용자, 비밀번호나 소셜 로그인 제공업체를 통한 각 로그인, 삭제된 사용자에 대해 발생합니다.
+
+## 함수가 받는 내용 \{#what-your-function-receives\}
+
+[예약 실행](/docs/functions-scheduled-jobs)처럼 서비스 역할로 호출되는, JSON 본문의 `POST`입니다.
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data`는 소스에 따라 다릅니다.
+
+| 소스 | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`. `key`에는 기본 키 열이 담깁니다 |
+| `storage` | `{ bucket, name, size?, contentType? }`(`size`와 `contentType`은 생성된 객체에만) |
+| `auth` | `{ userId }` |
+
+헤더: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table`(데이터베이스 이벤트, `schema.table` 형식), `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1`은 프로젝트의 service 키를 키로 한 `"<t>.<raw body>"`의 HMAC-SHA256입니다. 호출자가 함수에 보내는 모든 `x-bf-*` 헤더는 제거되지만, 함수가 다른 곳의 호출도 받는다면 서명을 확인하세요. `key` 또는 `user` 모드의 함수는 service 키가 담겨 있으므로 이 호출을 받아들입니다. 전체 검증 예시는 [함수 API 레퍼런스](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery)에 있습니다.
+
+## 재시도와 죽은 이벤트 \{#retries-and-dead-events\}
+
+- 400 미만의 상태는 이벤트 전달 성공입니다.
+- `5xx`, `408` 또는 `429` 응답, 시간 초과, 충돌, 접속할 수 없는 런타임은 `maxAttempts`회 전달할 때까지 10초, 그다음 20초, 40초 순으로(최대 1시간, 약 20% 지터) 재시도합니다. 그 후 이벤트는 `dead`가 됩니다.
+- 그 밖의 `4xx` 응답이나 함수를 실행할 수 없는 경우(꺼짐, 활성 버전 없음, 플랜 또는 쿼터 없음)는 이벤트가 즉시 `dead`가 됩니다.
+- 함수가 연속 10회 실패하면 60초 동안, 이후 더 길게(두 배씩, 최대 30분) 일시 중지됩니다. 그동안 이벤트는 대기하며 트리거에 `circuit.open`이 표시됩니다.
+- 이벤트의 순서는 보장되지 않으며 두 번 도착할 수 있습니다. `x-bf-event-id`로 중복을 걸러 내세요.
+- 전달된 이벤트는 3일, 죽은 이벤트는 14일 동안 보관됩니다. 함수를 고친 뒤 다시 실행하세요.
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+API에는 `GET .../functions/:slug/events`(`status`, `trigger`, `limit` 1~200, `before`), `GET .../events/:id`, `POST .../events/:id/retry`, `POST .../events/retry-dead`가 있습니다. 읽기에는 `functions:read`, 이벤트를 다시 실행하려면 `functions:write`와 `secrets:write`가 필요합니다. 모든 전달은 [호출 목록](/docs/functions-observability)에 `event` 트리거로 나타나는 함수 호출이며 월간 호출에 계산됩니다.
+
+## 한도 \{#limits\}
+
+| 한도 | Free | 유료 플랜 |
+| --- | --- | --- |
+| 프로젝트당 트리거 | 5 | 50 |
+| 함수당 트리거 | 10 | 10 |
+| 분당 수락 이벤트 | 300 | 3,000 |
+| 전달 대기 이벤트 | 10,000 | 100,000 |
+
+이 한도를 넘는 스토리지 및 인증 이벤트는 버려집니다. 데이터베이스 변경은 대신 프로젝트의 아웃박스에서 대기합니다. 그곳에 100,000개가 넘는 행이 쌓이면 대기열이 50,000 미만이 될 때까지 프로젝트의 데이터베이스 트리거가 일시 중지됩니다.
+
+## 비동기 호출 \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async`(또는 `Prefer: respond-async` 헤더가 있는 호출)는 같은 방식으로 호출을 큐에 넣습니다. 응답은 호출 ID가 담긴 `202`이며, 호출은 이벤트처럼 재시도됩니다. `basefyio functions invocation <id>`로 결과를 확인합니다. [CLI](/docs/cli#functions)를 참조하세요.

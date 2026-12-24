@@ -1,0 +1,418 @@
+---
+title: "CLI başvurusu"
+heading: "CLI başvurusu"
+description: "basefyio CLI: giriş, projeler, migration'lar, tipler ve terminal iş akışları."
+nav: "CLI"
+icon: "terminal"
+keywords: ["komut satırı","bf","basefyio init","bağlama","migration","giriş"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio CLI ile projeleri yönetebilir, şema gönderebilir, migration çalıştırabilir, tip üretebilir ve daha fazlasını doğrudan terminalinizden yapabilirsiniz.
+
+## Kurulum \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+Yayımlanmış en son sürümü kurar. `update` bunun takma adıdır.
+
+```bash
+basefyio upgrade
+```
+
+## Kimlik doğrulama \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+basefyio hesabınıza giriş yapın. CLI varsayılan tarayıcınızı açar ve kimlik doğrulama hizmeti üzerinden giriş yaparsınız. Girişten sonra bir onay sayfası gösterilir: CLI'ı hesabınıza bağlamak için **Allow access**'e, vazgeçmek için **Cancel**'a tıklayın. Terminal giriş yaptığınızı onayladıktan sonra tarayıcı sekmesi kapatılabilir.
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+Kimlik bilgileri, işletim sisteminizin `basefyio-nodejs` yapılandırma klasöründeki `config.json` dosyasında (Linux'ta `~/.config/basefyio-nodejs/`) yalnızca sizin okuyabileceğiniz şekilde saklanır. Hesap değiştirmek için istediğiniz zaman `basefyio login` komutunu yeniden çalıştırın.
+
+CLI normalde kendine ait bir oturum alır: panelden çıkış yapmak onun oturumunu kapatmaz ve en az 30 günde bir kullandığınız sürece oturumu açık kalır. Panele parolayla giriş yaptıysanız tarayıcı, bu ayrı oturumu oluşturmak için parolayı bir kez onaylamanızı isteyebilir; bu adımı atlayıp panel oturumunu paylaşabilirsiniz. Ayrı bir oturum mümkün değilse (örneğin parola girişinden sonra bir doğrulama uygulaması varsa) CLI panel oturumunu paylaşır ve giriş hangisini aldığınızı söyler.
+
+### basefyio logout \{#basefyio-logout\}
+
+Çıkış yapar ve kayıtlı kimlik bilgilerini temizler. CLI'ın kendi oturumu sunucuda sonlandırılır; paneldeki oturumunuz açık kalır.
+
+```bash
+basefyio logout
+```
+
+## Proje kurulumu \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+Yeni bir proje oluşturur ve geçerli dizini ona bağlar.
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+Geçerli dizini mevcut bir projeye bağlar.
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+Geçerli dizindeki proje bağlantısını kaldırır.
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+Proje bilgilerini, kimlik bilgilerini ve bağlantı dizelerini gösterir.
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## Proje yönetimi \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+Etkin ekibinizdeki tüm projeleri listeler.
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## Veritabanı \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+Yerel bir şemayı uzak veritabanına gönderir. `prisma/schema.prisma`, `db/schema.sql` veya `schema.sql` dosyalarından ilk bulunan kullanılır. Kısayolu: `basefyio push`.
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+Uzak veritabanının yapısını `db/schema.sql` dosyasına kaydeder; bu, `db dump` komutunun yazdığı betiğin aynısıdır. `prisma/schema.prisma` bulunan bir projede bunun yerine `prisma db pull` çalıştırır.
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+Proje veritabanındaki tüm tabloları siler (drop).
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+Veritabanına karşı bir seed dosyası çalıştırır.
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+`public` şemasının yapısını SQL olarak dışa aktarır: tipler, anahtarları ve kısıtlamalarıyla tablolar, fonksiyonlar, görünümler, indeksler, tetikleyiciler ve satır düzeyinde güvenlik politikaları. Dosya boş bir projeye uygulanabilir ve aynı projede yeniden çalıştırılabilir. Veri içermez; bunun için `backup create` kullanın. Önce etkinleştirilmesi gereken eklentiler en üstte belirtilir.
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+Yerel Prisma şeması ile uzak veritabanı arasındaki farkları gösterir.
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+İstediğiniz SQL'i çalıştırır.
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+pgvector'ü (embedding'ler) açar veya kapatır.
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+Yeni bir proje veritabanı parolası belirler. Kendinizinkini vermezseniz bir parola üretilir.
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+Kendi girişi olan ek veritabanı rolleri veya NOLOGIN grupları. Adlandırılmış roller oluşturmadan önce proje rol önekini ayarlayın.
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## İnceleme \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+Tabloları satır sayıları ve boyutlarıyla gösterir.
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## Migration'lar \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+Yeni bir migration dosyası oluşturur.
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+Bekleyen migration'ları uygular.
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+Migration'ları geri alır.
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+Uygulanmış ve bekleyen migration'ları gösterir.
+
+```bash
+basefyio migration status
+```
+
+## Kod üretimi \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+Veritabanı şemanızdan TypeScript tip tanımları üretir. Tipler API'nin gönderdikleriyle eşleşir: `bigint` ve `numeric` dizedir, böylece hiçbir basamak kaybolmaz; bir enum ise değerlerinin birleşimidir (union).
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+Proje kimliğinizin doldurulduğu bir istemci dosyası yazar. `--lang`, `typescript` (varsayılan), `javascript` veya `python` olur; `--output` bir dizindir (varsayılan `./lib`). TypeScript ve JavaScript dosyaları [`basefyio-js`](/docs/sdk) paketini yapılandırır (`npm install basefyio-js`); Python dosyası `requests` gerektirir. Anahtar `BASEFYIO_ANON_KEY` değişkeninden okunur.
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## Yardımcı araçlar \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+Bağlı projede CLI ve panelden yaptığınız son SQL çalıştırmalarını gösterir.
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+Bağlı projenin yerel `.env` dosyasındaki değişkenleri yönetir. Platforma hiçbir şey gönderilmez.
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+Bucket'lar ve S3 erişim anahtarları. Bir anahtar herhangi bir standart S3 istemcisiyle çalışır (AWS SigV4, path-style) ve yalnızca bu projenin bucket'larına erişir; gizli kısmı yalnızca oluşturulurken bir kez yazdırılır.
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## Fonksiyonlar \{#functions\}
+
+`basefyio functions` (takma adı `fn`), [Fonksiyonlar](/docs/functions) oluşturur, deploy eder, çağırır ve izler. Fonksiyonlar proje proje açılıyor; kapalı olduğu yerde komutlar bunu söyler.
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+Secret'lar, günlükler, metrikler ve zamanlamalar:
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+Olay tetikleyicileri ve teslimatları (takma adı `trigger`):
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` komutu `--max-attempts` (1 ile 10 arası, varsayılan 5) ve `--disabled` alır; her `triggers` komutu `--project <id>` ve `--json` alır. `invoke --async` çağrıyı sıraya alır ve bir çalıştırma (invocation) kimliğiyle yanıt verir; `invocation <id>` o çağrının nasıl bittiğini, aynı proje anahtarıyla (bağlı `.env` dosyasındaki `BASEFYIO_ANON_KEY` veya `--key service` ile `BASEFYIO_SERVICE_KEY`) okuyarak gösterir. Olaylar, yükler ve yeniden denemeler [Fonksiyon tetikleyicileri](/docs/functions-triggers) sayfasında anlatılır.
+
+`new --template` şunlardan birini alır: `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation` ve `send-mail`; şablonun `index.ts` dosyasını yazar ve gereken secret'ları yazdırır. Her komut, CI'da `BASEFYIO_ACCESS_TOKEN` içindeki bir [API token'ı](/docs/api-tokens) ve `--project <id>` ile çalışabilir; bir deploy token'ı `functions:write` ve `secrets:write` kapsamlarını gerektirir. [Hızlı başlangıç](/docs/functions-quickstart), [Gözlemlenebilirlik](/docs/functions-observability), [Zamanlanmış işler](/docs/functions-scheduled-jobs) ve [Fonksiyon tetikleyicileri](/docs/functions-triggers) sayfalarına bakın.
+
+## Yedekler \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+Projeyi (veritabanı, kimlik doğrulama kullanıcıları, depolama, yapılandırma) .zip arşivi olarak dışa aktarır.
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+Yerel bir arşivden veya bir bulut yedeğinden geri yükler. Arşivdeki tablolar silinip yeniden oluşturulur; komut önce onay ister.
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## Yapılandırma \{#configuration\}
+
+CLI, yapılandırmayı proje dizininizdeki `.basefyio` dosyasında, kimlik bilgilerini ise işletim sisteminizin `basefyio-nodejs` yapılandırma klasöründeki `0600` moduyla yazılan `config.json` dosyasında saklar.
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

@@ -1,0 +1,35 @@
+---
+title: "फ़ंक्शन: इमेज प्रोसेसिंग"
+heading: "इमेज प्रोसेसिंग"
+description: "basefyio फ़ंक्शन में अपलोड की गई फ़ोटो से थंबनेल बनाएँ और बकेट में सेव करें। हर प्लान की memory और CPU लिमिट, और कब डिवाइस पर ही resize करें।"
+nav: "इमेज प्रोसेसिंग"
+icon: "code"
+keywords: ["फ़ंक्शन","इमेज","थंबनेल","jpeg","resize","स्टोरेज","memory","cpu"]
+appliesTo: "Hosted"
+---
+
+फ़ंक्शन अपलोड की गई फ़ोटो को थंबनेल में बदलकर [स्टोरेज](/docs/storage) बकेट में सेव कर सकता है। नीचे का टेम्प्लेट JPEG इमेज पर काम करता है और सिर्फ़ JavaScript इस्तेमाल करता है, इसलिए उसे किसी native लाइब्रेरी की ज़रूरत नहीं।
+
+## फ़ंक्शन \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+इसे JPEG bytes को बॉडी के रूप में और क्वेरी में 32 से 1024 तक की width के साथ कॉल करें: `?width=512`। और कुछ न देने पर फ़ंक्शन थंबनेल `image/jpeg` बॉडी के रूप में लौटाता है। थंबनेल को service key से बकेट में सेव करने के लिए `&store=<bucket>/<path>.jpg` जोड़ें; तब जवाब `{ stored, width, height, bytes }` होता है।
+
+## Memory और CPU \{#memory-and-cpu\}
+
+फ़ोटो decode करने में memory और CPU लगती है, और दोनों हर कॉल पर सीमित हैं: Free पर फ़ंक्शन को हर कॉल में 128 MB memory और 1 सेकंड CPU समय, और पेड प्लान पर 256 MB और 2 सेकंड मिलते हैं (बाकी [लिमिट टेबल](/docs/functions-acceptable-use#limits-per-plan) में है)।
+
+4 megapixel की फ़ोटो को लगभग 100 MB memory और Free प्लान के हर कॉल के 1 सेकंड से ज़्यादा CPU समय चाहिए। किसी भी लिमिट को पार करने वाली कॉल 502 `function_crashed` के साथ रोक दी जाती है। बड़ी फ़ोटो के लिए पेड प्लान लें, या **पहले डिवाइस पर resize करें**: हर फ़ोन और ब्राउज़र अपलोड से पहले इमेज छोटी कर सकता है, जो पूरी फ़ोटो भेजने से सस्ता और तेज़ है। रिक्वेस्ट और जवाब की बॉडी 10 MB तक सीमित है।
+
+## अपने ऐप से कॉल करें \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+दूसरे क्लाइंट bytes इसी तरह भेजते हैं: Dart में typed byte data, Swift में `.data(bytes, contentType: "image/jpeg")`। [क्विकस्टार्ट](/docs/functions-quickstart) देखें।

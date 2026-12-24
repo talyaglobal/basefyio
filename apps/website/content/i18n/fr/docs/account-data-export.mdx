@@ -1,0 +1,44 @@
+---
+title: "Télécharger mes données"
+heading: "Télécharger mes données"
+description: "Obtenez une copie des données personnelles que basefyio conserve sur votre compte dans un seul ZIP de fichiers JSON : comment la demander, comment confirmer votre identité, ce qu’elle contient et combien de temps elle reste disponible."
+nav: "Télécharger mes données"
+icon: "shield"
+keywords: ["export de données","télécharger mes données","rgpd","kvkk","portabilité des données","droit d’accès","données de compte","confidentialité"]
+appliesTo: "Hosted"
+---
+Vous pouvez télécharger à tout moment une copie des données personnelles que basefyio conserve sur votre compte : **Compte → Télécharger mes données**. Il s’agit d’un seul fichier ZIP contenant des fichiers JSON et un README qui explique chacun d’eux. Il couvre le droit d’accès et la portabilité des données (articles 15 et 20 du RGPD) ainsi que vos droits d’information au titre de l’article 11 de la KVKK.
+
+## Demander un export \{#request-an-export\}
+
+1. Ouvrez **Compte** dans le tableau de bord et choisissez **Télécharger mes données**.
+2. Confirmez votre identité. Avec un mot de passe basefyio, saisissez le mot de passe, ainsi que le code d’authentification si l’authentification à deux facteurs est activée. Si vous vous connectez avec Google ou GitHub, basefyio envoie un code à 6 chiffres à l’adresse de votre compte ; il est valable 10 minutes et ne sert qu’une fois.
+3. L’archive est généralement prête peu après votre demande. Vous recevez un e-mail avec un lien vers la page Compte ; le fichier n’est jamais joint à l’e-mail.
+4. Téléchargez-la depuis la page Compte. Elle reste disponible 7 jours, puis elle est supprimée.
+
+Vous pouvez demander un export toutes les 24 heures. Si un export échoue, la limite est levée pour que vous puissiez réessayer. La demande et le téléchargement d’un export sont enregistrés dans le journal d’audit de votre compte.
+
+## Contenu de l’archive \{#what-is-in-the-archive\}
+
+| Fichier | Contenu |
+|---|---|
+| `README.txt` | Ce que contient chaque fichier et ce qui est laissé de côté. |
+| `profile.json` | ID, e-mail, nom, rôle, date d’inscription et de dernière connexion, état de l’authentification à deux facteurs, préférences de notifications et d’actualités produit, visites guidées. |
+| `consent.json` | La date à laquelle vous avez accepté les Conditions d’utilisation et la notice de confidentialité (heure et versions), votre consentement marketing (date et endroit où vous l’avez donné) et son retrait, la date à laquelle un compte a été désactivé et les consentements de migration. |
+| `memberships.json` | Vos organisations et votre rôle dans chacune. |
+| `billing.json` | Pour les organisations dont vous êtes propriétaire : abonnement, montants et périodes des factures. Pour votre organisation personnelle : ses informations de facturation. |
+| `api-tokens.json` | Nom, préfixe, scopes, état, dates de création, de dernière utilisation et d’expiration des tokens. |
+| `audit-log.json` | Les actions dont vous êtes l’auteur (les 50 000 plus récentes) : heure, action, ressource, résultat, méthode de requête, chemin, statut, adresse IP et navigateur. |
+| `feedback.json` | Les retours et les commentaires que vous avez rédigés. |
+
+## Ce qui n’est jamais inclus \{#what-is-never-included\}
+
+Les mots de passe, les secrets d’authentification, les valeurs ou empreintes des tokens, les clés de service, les données de carte, les données personnelles d’autres personnes (par exemple d’autres membres de vos organisations) et les données contenues dans vos projets. Les données de projet ont leur propre export : ouvrez le projet et utilisez **Sauvegarde et export**.
+
+## Avec l’API \{#using-the-api\}
+
+L’export n’est disponible qu’à partir d’une session du tableau de bord ; les tokens d’API personnels sont refusés. Les routes sont `GET /api/auth/me/export`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id` et `GET /api/auth/me/export/:id/download`. Un ID d’export appartient au compte qui l’a lancé ; tout autre compte reçoit `404`, et un téléchargement après 7 jours répond `410`.
+
+## Questions sur vos données \{#questions-about-your-data\}
+
+Pour corriger ou supprimer des données, ou pour toute autre question sur le traitement de vos données, écrivez à [support@talyasmart.com](mailto:support@talyasmart.com). Consultez la [Politique de confidentialité](/privacy) et la [notice KVKK](/kvkk).

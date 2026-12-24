@@ -1,0 +1,19 @@
+{
+  "label": "聊天与消息",
+  "title": "聊天与消息应用的后端",
+  "description": "用 basefyio 构建消息和聊天应用：把会话和消息存入独立数据库、认证用户，并通过 REST API 提供消息历史。",
+  "intro": "消息应用需要持久、可查询的历史和可靠的访问控制。basefyio 把会话和消息存入关系型数据库、认证用户，并通过客户端直接读取的 REST API 开放消息历史。",
+  "benefits.0.title": "持久的消息历史",
+  "benefits.0.body": "把每条消息持久化到数据库，并建立索引以快速检索和分页。",
+  "benefits.1.title": "按会话的访问控制",
+  "benefits.1.body": "行级安全确保用户只能读取自己参与的会话。",
+  "benefits.2.title": "简单的 REST 集成",
+  "benefits.2.body": "从 Web 或移动端用普通 HTTP 加载和发送消息，内置过滤和排序。",
+  "benefits.3.title": "随数据扩展",
+  "benefits.3.body": "通过数据库索引、分区和并发处理不断增长的消息量。",
+  "codeTitle": "加载会话中的消息",
+  "faqs.0.question": "basefyio 能支撑聊天应用吗？",
+  "faqs.0.answer": "能。存储、认证和历史通过 REST 工作，实时功能把你启用的表上的每个 INSERT、UPDATE 和 DELETE 推送给已订阅的客户端（通过 SDK 或普通的 server-sent events），因此无需轮询即可收到新消息。行级安全策略决定每个订阅者收到哪些消息。",
+  "faqs.1.question": "如何保持会话私密？",
+  "faqs.1.answer": "使用与会话成员关系绑定的行级安全策略，使 API 只返回用户被允许看到的消息。"
+}

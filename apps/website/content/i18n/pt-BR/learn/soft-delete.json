@@ -1,0 +1,7 @@
+{
+  "term": "Soft delete",
+  "definition": "Um soft delete marca uma linha como excluída (por exemplo, com um timestamp deleted_at) em vez de removê-la, para que os dados possam ser recuperados, auditados ou filtrados.",
+  "body.0": "Em vez de um DELETE destrutivo, o soft delete define um indicador ou um timestamp. As consultas da aplicação passam então a excluir as linhas “excluídas”, enquanto os dados permanecem para recuperação e histórico.",
+  "body.1": "É útil para desfazer ações, trilhas de auditoria e conformidade, mas acrescenta complexidade: toda consulta precisa filtrar as linhas excluídas, e as restrições de unicidade e o armazenamento precisam levá-las em conta.",
+  "body.2": "A segurança em nível de linha e as views podem ajudar a garantir que as linhas “excluídas” fiquem ocultas do acesso normal, mas continuem disponíveis para administradores."
+}

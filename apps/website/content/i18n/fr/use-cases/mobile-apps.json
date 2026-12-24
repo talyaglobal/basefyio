@@ -1,0 +1,19 @@
+{
+  "label": "Applications mobiles",
+  "title": "Un backend pour les applications mobiles : API REST, authentification et stockage",
+  "description": "Alimentez votre application iOS, Android ou React Native avec basefyio : base, authentification, stockage, API REST via le SDK, sans serveur.",
+  "intro": "Les applications mobiles ont besoin d’un backend, mais vous ne voulez pas exploiter des serveurs pour chaque endpoint. basefyio expose vos données via une API REST sécurisée que votre application appelle directement, avec l’authentification et le stockage de fichiers inclus.",
+  "benefits.0.title": "Parlez directement à vos données",
+  "benefits.0.body": "Le SDK interroge votre base en REST avec filtrage, tri et intégration des tables liées : aucun endpoint sur mesure à déployer par écran.",
+  "benefits.1.title": "Authentification intégrée",
+  "benefits.1.body": "Connectez les utilisateurs par e-mail ou OAuth et délimitez leurs données avec la sécurité au niveau des lignes : le client ne voit que ce qu’il doit voir.",
+  "benefits.2.title": "Stockage de fichiers avec URL signées",
+  "benefits.2.body": "Envoyez avatars et médias vers un stockage compatible S3 et servez-les avec des URL à accès contrôlé.",
+  "benefits.3.title": "Un REST adapté au hors ligne",
+  "benefits.3.body": "HTTP et JSON standard facilitent la mise en cache, les nouvelles tentatives et la synchronisation depuis n’importe quel framework mobile.",
+  "codeTitle": "Récupérer les données d’un utilisateur depuis l’application",
+  "faqs.0.question": "basefyio fonctionne-t-il avec React Native et Flutter ?",
+  "faqs.0.answer": "Oui. L’API REST est du HTTP/JSON simple : n’importe quel framework mobile peut l’appeler. Le SDK basefyio-js fonctionne dans les environnements JavaScript et TypeScript, y compris React Native.",
+  "faqs.1.question": "Comment sécuriser les données accessibles depuis un client mobile ?",
+  "faqs.1.answer": "Utilisez l’authentification et la sécurité au niveau des lignes. Les politiques s’exécutent dans la base : même les appels directs à l’API ne renvoient que les lignes que l’utilisateur connecté a le droit de voir."
+}

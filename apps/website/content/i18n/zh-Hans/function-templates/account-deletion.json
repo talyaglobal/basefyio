@@ -1,0 +1,4 @@
+{
+  "ACCOUNT_TABLES": "保存用户 ID 的“表:列”对，例如 todos:user_id,profiles:id。",
+  "ACCOUNT_BUCKETS": "可选：其中 <user id>/ 文件夹属于该用户的存储桶。"
+}

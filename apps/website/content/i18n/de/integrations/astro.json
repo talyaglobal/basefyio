@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Astro: Ein Backend für Inhalte und Apps",
+  "description": "Nutzen Sie basefyio mit Astro für dynamische Daten, Anmeldung und Speicher. Das SDK basefyio-js funktioniert in Astro-Komponenten und Server-Endpunkten.",
+  "intro": "Astro ist stark für schnelle Content-Websites mit Inseln von Interaktivität. basefyio ergänzt das dynamische Backend — Datenbank, Anmeldung und Speicher —, wenn Sie es brauchen.",
+  "setupTitle": "Den Client erstellen",
+  "setupNote": "Verwenden Sie PUBLIC_-Umgebungsvariablen für den anon-Schlüssel. Für Server-Endpunkte, die erweiterte Rechte brauchen, verwenden Sie einen Service-Schlüssel aus einer nicht öffentlichen Variable.",
+  "usageTitle": "Daten auf einer Seite laden",
+  "benefits.0.title": "Laden beim Build oder pro Anfrage",
+  "benefits.0.body": "Verwenden Sie das SDK im Frontmatter für SSG oder SSR, je nach Ausgabemodus von Astro.",
+  "benefits.1.title": "Ein Backend schrittweise ergänzen",
+  "benefits.1.body": "Behalten Sie die Content-Geschwindigkeit von Astro und greifen Sie nur dort zu basefyio, wo Sie dynamische Daten brauchen.",
+  "benefits.2.title": "Anmeldung und Speicher bereit",
+  "benefits.2.body": "bf.auth und bf.storage stehen in Server-Endpunkten zur Verfügung.",
+  "faqs.0.question": "Funktioniert basefyio mit SSR und SSG in Astro?",
+  "faqs.0.answer": "Ja. Rufen Sie das SDK im Frontmatter von Komponenten oder in Endpunkten auf. Bei SSG werden Daten beim Build geladen, bei SSR bei jeder Anfrage.",
+  "faqs.1.question": "Kann ich interaktive, authentifizierte Inseln ergänzen?",
+  "faqs.1.answer": "Ja. Verwenden Sie eine Framework-Insel (React, Vue, Svelte) mit dem SDK und dem anon-Schlüssel für authentifizierte, interaktive Komponenten."
+}

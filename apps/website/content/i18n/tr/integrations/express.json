@@ -1,0 +1,19 @@
+{
+  "category": "Çalışma ortamı",
+  "title": "basefyio + Express: Node.js API’lerinde backend veri erişimi",
+  "description": "Veritabanı sorguları, kimlik doğrulama ve depolama için basefyio’yu bir Express sunucusundan kullanın. Özel API’ler, webhook’lar ve güvenilen sunucu tarafı mantığı için idealdir.",
+  "intro": "Bir Express API’si mi çalıştırıyorsunuz? Veritabanınızı okuyup yazmak için basefyio-js’i sunucu tarafında, satır düzeyinde güvenliği atlayan güvenilen işlemler için servis anahtarıyla kullanın.",
+  "setupTitle": "Sunucu istemcisi oluşturun",
+  "setupNote": "Servis anahtarını yalnızca sunucuda tutun. Güvenilen işlemler için kullanın; tarayıcıdan ulaşılabilen her şey için satır düzeyinde güvenlikle anon anahtarını kullanın.",
+  "usageTitle": "Bir route handler’da kullanın",
+  "benefits.0.title": "Güvenilen sunucu erişimi",
+  "benefits.0.body": "Satır düzeyinde güvenliği atlaması gereken işlemler için servis anahtarı kullanın.",
+  "benefits.1.title": "Özel bir API yüzeyi ekleyin",
+  "benefits.1.body": "basefyio veri katmanını üstlenirken Express ile kendi endpoint’lerinizi açın.",
+  "benefits.2.title": "Ham SQL kullanılabilir",
+  "benefits.2.body": "Sorgu oluşturucunun ötesindeki raporlar ve karmaşık sorgular için bf.sql kullanın.",
+  "faqs.0.question": "Express ile basefyio üzerinde özel bir REST API kurabilir miyim?",
+  "faqs.0.answer": "Evet. Özel endpoint’ler ve iş mantığı için Express, veri erişimi için servis anahtarlı basefyio-js kullanın.",
+  "faqs.1.question": "Express’te anon anahtarını mı, servis anahtarını mı kullanmalıyım?",
+  "faqs.1.answer": "Güvenilen sunucu işlemleri için servis anahtarını kullanın. İstekleri son kullanıcılar adına iletiyorsanız, satır düzeyinde güvenlik hâlâ uygulansın diye anon anahtarını tercih edin."
+}

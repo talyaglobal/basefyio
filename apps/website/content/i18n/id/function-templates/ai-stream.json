@@ -1,0 +1,5 @@
+{
+  "AI_API_URL": "Endpoint chat dari penyedia model Anda yang mengalirkan server-sent events.",
+  "AI_API_KEY": "Key penyedia Anda, dikirim sebagai bearer token.",
+  "AI_MODEL": "Opsional: nama model yang diharapkan penyedia."
+}

@@ -1,0 +1,19 @@
+{
+  "category": "Entorno de ejecución",
+  "title": "basefyio + Node.js: acceso a datos desde el servidor",
+  "description": "Usa basefyio desde Node.js para consultas a la base de datos, autenticación y almacenamiento. Ideal para lógica de servidor, tareas en segundo plano y scripts con el SDK basefyio-js.",
+  "intro": "Desde Node.js puedes ejecutar lógica de servidor de confianza contra basefyio (tareas en segundo plano, webhooks, scripts y API) usando una clave de servicio con acceso total.",
+  "setupTitle": "Crea un cliente de servidor",
+  "setupNote": "En el servidor puedes usar una clave de servicio para operaciones de confianza que se saltan la seguridad a nivel de fila. No expongas nunca una clave de servicio al navegador.",
+  "usageTitle": "Ejecuta una consulta o SQL puro",
+  "benefits.0.title": "Acceso de confianza desde el servidor",
+  "benefits.0.body": "Usa una clave de servicio para tareas y operaciones de administración que deban saltarse la seguridad a nivel de fila.",
+  "benefits.1.title": "SQL puro cuando lo necesites",
+  "benefits.1.body": "Ejecuta informes y consultas complejas con bf.sql, además del constructor de consultas.",
+  "benefits.2.title": "El mismo SDK en todas partes",
+  "benefits.2.body": "Comparte el código de acceso a datos entre servidor y cliente cuando convenga.",
+  "faqs.0.question": "¿Puedo ejecutar tareas en segundo plano contra basefyio?",
+  "faqs.0.answer": "Sí. Usa un proceso de Node.js con una clave de servicio para ejecutar tareas programadas, procesar webhooks o hacer operaciones de administración.",
+  "faqs.1.question": "¿Cuándo debo usar una clave de servicio y cuándo la clave anon?",
+  "faqs.1.answer": "Usa la clave de servicio solo en servidores de confianza para operaciones que deban saltarse la seguridad a nivel de fila. Usa la clave anon para todo lo accesible desde el navegador."
+}

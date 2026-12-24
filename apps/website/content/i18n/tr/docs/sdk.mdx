@@ -1,0 +1,459 @@
+---
+title: "SDK başvurusu"
+heading: "JavaScript / TypeScript SDK’sı"
+description: "JavaScript / TypeScript SDK’sı (basefyio-js) ile Python, Go, Dart / Flutter, Swift ve Kotlin istemci kütüphaneleri: uygulamanızdan sorgular, kimlik doğrulama ve depolama."
+nav: "SDK"
+icon: "code"
+keywords: ["javascript","typescript","istemci","bf.from","kimlik doğrulama","depolama"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio SDK’sı, projenizin veritabanı, kimlik doğrulama ve depolama özellikleriyle herhangi bir JavaScript veya TypeScript ortamından çalışmak için tür güvenli bir istemci sunar.
+
+## Kurulum \{#installation\}
+
+```bash
+npm install basefyio-js
+```
+
+## İstemciyi başlatma \{#initialization\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+// Reads BASEFYIO_PROJECT_ID, BASEFYIO_ANON_KEY and BASEFYIO_API_URL from the
+// environment automatically — a .env (e.g. written by `basefyio link`) is enough.
+const bf = createClient()
+
+// Or pass them explicitly:
+const bf2 = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+| Ortam değişkeni | Karşılığı |
+| --- | --- |
+| `BASEFYIO_PROJECT_ID` | `projectId` |
+| `BASEFYIO_ANON_KEY` | `apiKey` |
+| `BASEFYIO_API_URL` | `apiUrl` |
+
+| Seçenek | Tür | Açıklama |
+| --- | --- | --- |
+| `apiUrl` | string | basefyio API’sinin temel URL’si |
+| `projectId` | string | Proje kimliğiniz |
+| `apiKey` | string | Anon anahtarı (istemcide güvenli) veya servis anahtarı (yalnızca sunucu) |
+| `autoRefreshToken` | boolean | Kimlik doğrulama token’larını otomatik yeniler (varsayılan: true) |
+| `headers` | object | Her istek için özel başlıklar |
+
+## İstemci kütüphaneleri \{#client-libraries\}
+
+Bu sayfanın geri kalanı JavaScript / TypeScript istemcisini anlatır. Diğer dillerin aynı proje API’si için kendi istemcileri vardır: kullanıcıların oturumunu açar ve oturumu korur, tabloları okuyup yazar, bağlı değerlerle SQL çalıştırır ve depolamayı yönetir. Hepsi proje anahtarınızı `apikey` başlığında, giriş yapmış kullanıcının token’ını Bearer token olarak gönderir, token’ı süresi dolmadan yeniler, hataları HTTP durumu, kod ve mesajla bildirir ve sorgu hatalarını (bilinmeyen bir filtre operatörü, negatif bir limit) istek gönderilmeden önce reddeder.
+
+| Dil | Kurulum | Kapsadıkları |
+| --- | --- | --- |
+| TypeScript / JavaScript | `npm install basefyio-js` (npm registry) | Kimlik doğrulama, tablolar, SQL, depolama, fonksiyonlar, gerçek zamanlı, geçiş anahtarları, bot koruması |
+| Python | Depodan: `pip install packages/sdk-python`. Henüz PyPI’de değil. | Kimlik doğrulama, tablolar, SQL, depolama |
+| Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (bu depodaki bir Go modülü) | Kimlik doğrulama, tablolar, SQL, depolama |
+| Dart / Flutter | `dart pub add basefyio` (veya `flutter pub add basefyio`), [pub.dev üzerindeki `basefyio` 0.2.0](https://pub.dev/packages/basefyio) paketi. | Kimlik doğrulama, tablolar, SQL, depolama, fonksiyonlar; web dahil her Flutter platformu |
+| Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | `https://github.com/talyaglobal/basefyio-swift` adresindeki Swift paketi (`packages/sdk-swift` klasörünün bir aynası), ürün `Basefyio`. Xcode’da veya `Package.swift` içinde ekleyin; bir paket registry’sinde yayımlanmıyor, sürüm etiketleri ilk sürümle başlayacak. | Kimlik doğrulama, tablolar, SQL, depolama, fonksiyonlar |
+| Kotlin (Android, JVM) | Maven Central’dan `implementation("com.basefyio:basefyio-kotlin:0.1.0")`. [Kotlin istemcisi](/docs/kotlin) sayfasına bakın. | Kimlik doğrulama, tablolar, SQL, depolama, fonksiyonlar |
+
+Python, Go, Dart, Swift ve Kotlin istemcileri gerçek zamanlı güncellemeleri ve geçiş anahtarlarını içermez; bunlar için JavaScript istemcisini veya [Gerçek zamanlı](/docs/realtime) ve [Kimlik doğrulama](/docs/auth) dokümanlarındaki HTTP rotalarını kullanın. Bir okuma istek başına en fazla 1000 satır döndürür, bu yüzden aralık veya offset ile sayfalayın.
+
+Her dilde `todos` adlı bir tabloya ilk sorgu:
+
+<CodeTabs>
+
+```python title="Python"
+# Python
+import basefyio
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
+res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
+print(res.data)
+```
+
+```go title="Go"
+// Go
+bf, err := basefyio.NewClient(basefyio.Options{
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
+})
+res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
+```
+
+```dart title="Dart / Flutter"
+# Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
+
+// Dart
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
+final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
+```
+
+```swift title="Swift"
+// Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
+import Basefyio
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
+let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+```kotlin title="Kotlin"
+// Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
+import com.basefyio.BasefyioClient
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
+val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+</CodeTabs>
+
+Bir projenin fonksiyonlarını bu istemcilerden çağırmak için [Fonksiyonlar: hızlı başlangıç](/docs/functions-quickstart) sayfasına bakın. Her paketin `packages/` altında tüm yüzeyi anlatan kendi README’si vardır. Hepsinin başvurusu [docs/reference/client-libraries.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md) dosyasındadır.
+
+## Başlangıç uygulaması \{#starter-app\}
+
+Depo, `examples/nextjs-starter` altında küçük bir Next.js uygulaması içerir. Kullanıcıları kaydeder ve giriş yaptırır, satır düzeyinde güvenlikle korunan kullanıcıya özel bir yapılacaklar listesi tutar, dosya yükler ve diğer sekmeleri canlı olarak yeniler. Klasörü kopyalayın, `schema.sql` dosyasını SQL editöründe çalıştırın, proje kimliğinizi ve anon anahtarınızı `.env.local` dosyasına ekleyin ve `npm run dev` ile başlatın.
+
+## Veritabanı \{#database\}
+
+### Sorgu oluşturucu \{#query-builder\}
+
+`bf.from(table)` zincirlenebilir bir sorgu oluşturucu döndürür.
+
+```ts
+// Select all posts
+const { data, error } = await bf.from('posts').select()
+
+// Select specific columns with filters
+const { data } = await bf.from('posts')
+  .select('id, title, created_at')
+  .eq('status', 'published')
+  .order('created_at', { ascending: false })
+  .limit(10)
+
+// Insert
+const { data } = await bf.from('posts')
+  .insert({ title: 'Hello', body: 'World' })
+
+// Update
+const { data } = await bf.from('posts')
+  .update({ title: 'Updated' })
+  .eq('id', 1)
+
+// Delete
+const { error } = await bf.from('posts')
+  .delete()
+  .eq('id', 1)
+
+// Upsert
+const { data } = await bf.from('posts')
+  .upsert({ id: 1, title: 'Upserted' }, { onConflict: 'id' })
+```
+
+`update()` ve `delete()` en az bir filtre ister. Filtre yoksa çağrı hiçbir şey göndermez ve başarısız olan diğer her çağrı gibi `{ data: null, error }` yanıtlar (mesaj `update() requires at least one filter` ile başlar); yalnızca SQL oluşturucuları `toSQL()` ve `toQuery()` hata fırlatır. Böylece unutulan bir `.eq()` hiçbir zaman tüm tabloyu değiştiremez veya silemez. Her satırı bilerek değiştirmek için ifadeyi `bf.sql()` ile kendiniz yazın.
+
+### İlişkili tablolar \{#related-tables\}
+
+İlişkili bir tabloyu yabancı anahtarı üzerinden yüklemek için sütun listesinde adını verin. Böyle bir select SQL yerine tablo veri API’sine gider; filtreler, `or()`, `order()`, sayfalama ve `single()` aynı şekilde çalışır.
+
+```ts
+const { data } = await bf.from('people')
+  .select('id, name, company:companies(name)')
+  .eq('active', true)
+// [{ id: 1, name: 'Ada', company: { name: 'Acme' } }]
+```
+
+### Filtreler \{#filters\}
+
+| Yöntem | SQL karşılığı | Örnek |
+| --- | --- | --- |
+| `.eq(col, val)` | `= val` | `.eq('status', 'active')` |
+| `.neq(col, val)` | `!= val` | `.neq('role', 'admin')` |
+| `.gt(col, val)` | `> val` | `.gt('age', 18)` |
+| `.gte(col, val)` | `>= val` | `.gte('score', 90)` |
+| `.lt(col, val)` | `< val` | `.lt('price', 100)` |
+| `.lte(col, val)` | `<= val` | `.lte('qty', 0)` |
+| `.like(col, pattern)` | `LIKE` | `.like('name', '%john%')` |
+| `.ilike(col, pattern)` | `ILIKE` | `.ilike('name', '%john%')` |
+| `.is(col, val)` | `IS` | `.is('deleted_at', null)` |
+| `.in(col, vals)` | `IN (...)` | `.in('id', [1,2,3])` |
+| `.not(col, op, val)` | `NOT` | `.not('status', 'eq', 'draft')` |
+| `.or(callback)` | `OR` | `.or(q => q.eq('status', 'active').eq('role', 'admin'))` |
+| `.orRaw(sql)` | ham `OR` grubu | `.orRaw("status = 'active' OR role = 'admin'")` |
+
+`orRaw()` verdiğiniz metni parantez içinde olduğu gibi `WHERE` yan tümcesine koyar ve diğer filtrelere `AND` ile bağlar. Metin **kaçışlanmaz ve bağlanmaz**, bu yüzden ona asla kullanıcı girdisi vermeyin: değerlerini bağlayan `.or()` kullanın. `.maybeSingle()` hiçbir satır eşleşmezse `{ data: null, error: null }`, birden fazlası eşleşirse hata yanıtlar; `.single()` sıfır satırı da hata sayar.
+
+### Değiştiriciler \{#modifiers\}
+
+| Yöntem | Açıklama |
+| --- | --- |
+| `.order(col, opts?)` | Sonuçları sırala. `{ ascending: false }` |
+| `.limit(n)` | Satır sayısını sınırla |
+| `.offset(n)` | Satır atla |
+| `.range(from, to)` | Sayfalama aralığı |
+| `.single()` | Tek nesne döndür (tam olarak bir tane değilse hata) |
+| `.maybeSingle()` | Tek nesne veya null döndür (birden fazlaysa hata) |
+
+### Ham SQL \{#raw-sql\}
+
+```ts
+const { data, error } = await bf.sql('SELECT COUNT(*) FROM users')
+
+const { data } = await bf.listTables()
+const { data } = await bf.getColumns('posts')
+```
+
+### Veritabanı fonksiyonları (rpc) \{#database-functions-rpc\}
+
+`public` şemasındaki bir fonksiyon, argümanları bir nesne olarak verilerek adıyla çağrılabilir. Sonuç fonksiyonun satırlarıdır; başarısız bir çağrı API’nin mesajıyla hata fırlatır.
+
+```ts
+// { data, error }, never throws
+const { data, error } = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 }, { throwOnError: false })
+
+// the rows; throws on failure
+const rows = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 })
+
+try {
+  await bf.rpc('settle_order', { order_id: id })
+} catch (err) {
+  console.error(err.message) // e.g. the function is SECURITY DEFINER and the caller is anonymous
+}
+```
+
+`SECURITY DEFINER` fonksiyonu sahibinin yetkisiyle, satır düzeyinde güvenliğin dışında çalışır; bu yüzden yalnızca anon anahtarıyla çağrılamaz: kullanıcıya giriş yaptırın veya fonksiyonu sunucunuzdan servis anahtarıyla çağırın. Bir fonksiyonu giriş yapmamış ziyaretçilere açmak için (örneğin kaydolmadan önce davet sorgulama), doğrudan veritabanı bağlantısı üzerinden `PUBLIC` yetkisini geri alıp `anon` rolüne verin: `REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;` Yeni bir fonksiyon varsayılan olarak `PUBLIC` tarafından çalıştırılabilir ve bu varsayılan yetki onu anon anahtarına açmaz: revoke yapılmadığı sürece ziyaretçiler yine reddedilir.
+
+## Kimlik doğrulama \{#authentication\}
+
+Tüm kimlik doğrulama yöntemleri `bf.auth` altındadır.
+
+### Kaydolma ve giriş \{#sign-up-sign-in\}
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign out
+await bf.auth.signOut()
+```
+
+### E-posta doğrulama \{#email-verification\}
+
+```ts
+// User receives OTP via email after sign up
+const { data, error } = await bf.auth.verifyEmail('123456', { email: 'ada@example.com' })
+```
+
+### Parola sıfırlama \{#password-reset\}
+
+```ts
+// Request reset
+await bf.auth.forgotPassword('user@example.com')
+
+// Reset with OTP
+await bf.auth.resetPassword('123456', 'newpassword', { email: 'ada@example.com' })
+```
+
+### Sihirli bağlantı \{#magic-link\}
+
+```ts
+// Send magic link
+await bf.auth.sendMagicLink('user@example.com')
+
+// Verify (from email link)
+const { data } = await bf.auth.verifyMagicLink('otp-from-url', { email: 'ada@example.com' })
+```
+
+### OAuth \{#oauth\}
+
+```ts
+// Redirect to Google
+const { data } = await bf.auth.signInWithProvider('google', {
+  redirectTo: 'https://myapp.com/auth/callback',
+})
+// data.url → redirect user to this URL
+
+// On the page the user lands back on: reads the URL, stores the session, clears it.
+// Returns the tokens, or null when the URL carries none (then check the error).
+const tokens = bf.auth.handleProviderCallback()
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()   // { error, description?, state? } or null
+}
+```
+
+### Oturum yönetimi \{#session-management\}
+
+```ts
+const user = await bf.auth.getUser()
+const session = await bf.auth.getSession()
+const token = bf.auth.getAccessToken()
+
+// Listen to auth changes
+bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED'
+})
+```
+
+Varsayılan olarak oturum bellekte durur, bu yüzden sayfa yeniden yüklenince kullanıcının oturumu kapanır. Korumak için kalıcılığı açın: `createClient({ ..., auth: { persistSession: true } })` oturumu tarayıcıda `localStorage` içinde saklar. Sunucu tarafında render için kendi deponuzu verin; `getItem`, `setItem` ve `removeItem` içeren herhangi bir nesne olabilir (her biri Promise döndürebilir). İlk oturumlu çağrıdan önce de `await bf.auth.initialize()` çalıştırın:
+
+```ts
+const bf = createClient({
+  projectId, apiKey,
+  auth: {
+    storage: {
+      getItem: (k) => jar.get(k)?.value ?? null,          // jar = await cookies() in Next.js
+      setItem: (k, v) => jar.set(k, v, { httpOnly: true, secure: true, path: '/' }),
+      removeItem: (k) => jar.delete(k),
+    },
+  },
+})
+await bf.auth.initialize()
+```
+
+### Diğer kimlik doğrulama yöntemleri \{#other-auth-methods\}
+
+| Yöntem | Açıklama |
+| --- | --- |
+| `signOut({ scope? })` | Oturumu sunucuda sonlandırır; diğer cihazlar için `'others'` veya `'global'` |
+| `signInAnonymously()` | Hesapsız oturum (proje anonim girişe izin veriyorsa) |
+| `upgradeAnonymous({ email, password })` | Anonim kullanıcıyı aynı kullanıcı kimliğiyle e-posta/parola hesabına dönüştürür |
+| `isAnonymous()` | Geçerli oturumun anonim olup olmadığı |
+| `enrollMfa()` / `verifyMfaEnrollment(code)` | Doğrulama uygulaması ekler; kurtarma kodları döndürür |
+| `verifyMfa(challengeId, code, { recovery? })` | İkinci faktör isteyen bir girişi tamamlar; kod bir kurtarma koduysa `{ recovery: true }` |
+| `getMfaStatus()` | Giriş yapmış kullanıcının `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` bilgisi |
+| `disableMfa(code, { recovery? })` | Doğrulama uygulamasını kapatır; güncel bir uygulama kodu veya kurtarma kodu gerekir. `{ enabled: false }` yanıtlar |
+| `regenerateRecoveryCodes(code)` | Yeni kurtarma kodları (`{ recoveryCodes }`, bir kez gösterilir); eskileri çalışmaz olur. Güncel bir uygulama kodu gerekir |
+| `signOut({ redirectTo, state? })` | Sosyal girişten sonra tarayıcının giriş oturumunu da sonlandırır ve `redirectTo` adresine (kayıtlı bir yönlendirme URL’si) gider. Adresi `POST /rest/v1/auth/logout-url` ile ister; adres `data.url` olarak da döner |
+| `handleProviderCallback()` / `providerCallbackError()` | Açılış sayfasında sosyal veya geçiş anahtarı girişini tamamlar ya da neden başarısız olduğunu okur |
+| `changeEmail(newEmail)` | E-posta değişikliği ister |
+| `confirmChangeEmail(otp)` | OTP ile onaylar |
+| `requestReauth()` | Yeniden kimlik doğrulama OTP’si ister |
+| `verifyReauth(otp)` | Yeniden kimlik doğrulamayı doğrular |
+| `inviteUser(email)` | Kullanıcı davet eder (yalnızca servis anahtarı) |
+| `refreshSession()` | Token’ları elle yeniler |
+| `setAccessToken(token)` | Token’ı elle ayarlar |
+
+[Bot koruması](/docs/auth#captcha) ile korunabilen yöntemler widget’ın token’ını `captchaToken` olarak alır: `signUp` ve `signIn` için kimlik bilgilerinin içinde, `signInAnonymously`, `sendMagicLink`, `forgotPassword` ve `resendVerification` için son argümanda `{ captchaToken }` olarak. Çok fazla yanlış paroladan sonra kilitlenen bir giriş, `error.code` değeri `too_many_attempts` olan `error.status` 429 yanıtı verir (bkz. [Hatalar](/docs/errors#too-many-attempts)); kaydolurken reddedilen parola `weak_password` olur. Her kimlik doğrulama yönteminin ayrıntıları [Kimlik doğrulama](/docs/auth) sayfasındadır.
+
+## Depolama \{#storage\}
+
+`bf.storage` üzerinden S3 uyumlu dosya depolama.
+
+### Bucket yönetimi \{#bucket-management\}
+
+```ts
+// List buckets
+const { data } = await bf.storage.listBuckets()
+
+// Create bucket
+await bf.storage.createBucket('avatars', { public: true })
+
+// Delete bucket
+await bf.storage.deleteBucket('avatars')
+
+// Update bucket
+await bf.storage.updateBucket('avatars', { public: false })
+
+// Upload limits: largest file and accepted types (413 / 415 on upload)
+await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+```
+
+### Erişim kuralları ve sürdürülebilir yüklemeler \{#access-rules-and-resumable-uploads\}
+
+```ts
+// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+
+// Large files in chunks; a dropped connection costs one chunk
+const bucket = bf.storage.from('videos')
+await bucket.uploadResumable('clips/intro.mp4', file, { onProgress: (p) => console.log(p.percent) })
+const { data: s } = await bucket.createUploadSession('clips/intro.mp4', file.size)
+await bucket.getUploadSession(s.id)
+await bucket.resumeUpload(s.id, file)
+await bucket.abortUpload(s.id)
+```
+
+`updateBucket()` ayrıca `fileSizeLimit` ve `allowedMimeTypes` alır (yukarıda gösterildi). [Depolama](/docs/storage#access-rules) sayfası erişim kurallarını ve [sürdürülebilir yüklemeleri](/docs/storage#resumable-uploads) açıklar.
+
+### Dosya işlemleri \{#file-operations\}
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload
+const { data, error } = await bucket.upload(
+  'user-123/photo.jpg',
+  file,
+  { contentType: 'image/jpeg' }
+)
+
+// Download
+const { data } = await bucket.download('user-123/photo.jpg')
+
+// List files
+const { data } = await bucket.list('user-123/')
+
+// Signed URL (temporary access). data is { url, expiresIn }.
+// The lifetime is in seconds: pass a number or { expiresIn }.
+const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
+
+// Signed upload URL: someone without a key can upload this one object (2 hours).
+// The upload still counts against the plan and the bucket's rules; no overwrite unless upsert.
+const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
+// up.signedUrl to hand out, or upload with the token:
+await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
+// which is off by default and enabled per project by a platform administrator. Until then these two
+// calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
+
+// Download-route URL (a plain string). It carries the anon key as ?apikey=, so a
+// browser can open it for a public object; for a private one use createSignedUrl().
+const url = bucket.getPublicUrl('user-123/photo.jpg')
+
+// Delete
+await bucket.remove(['user-123/photo.jpg', 'user-123/old.jpg'])
+```
+
+## Data Engine \{#data-engine\}
+
+Varlıklara `bf.data` ve servis anahtarıyla erişilir (yalnızca sunucu tarafında). Tüm yüzey [Data Engine](/docs/data-engine#sdk-usage) sayfasındadır; vektör çağrıları şunlardır:
+
+```ts
+const notes = bf.data.collection('notes')
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })   // .get(), .delete({ purge? })
+const { data: status } = await bf.data.vectorStatus('notes')                     // embedded, total, pending, failed, ...
+await notes.setVector(id, vector)
+const { data: stored } = await notes.getVector(id)                               // { id, dims, model, source, hash, updatedAt, vector }
+await notes.deleteVector(id)
+const { data: hits } = await notes.search({ vector, limit: 5 })                  // or { query: 'text' } in platform mode
+await notes.replace(id, doc, { ifMatch: version })                               // PUT; on NoSQL collections: bf.collection('x').replaceById(id, doc)
+```
+
+## Gerçek zamanlı \{#realtime\}
+
+```ts
+// Table or collection changes
+const sub = bf.realtime.subscribe({ table: 'orders', event: 'INSERT' }, (change) => console.log(change.new))
+sub.unsubscribe()
+bf.tables.orders.on({ status: 'open' }, (e) => console.log(e.type, e.document))   // filtered in the client
+
+// A channel with presence and broadcast
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => console.log(room.presenceState()))
+await room.subscribe()
+await room.track({ status: 'typing' })   // join, or change your meta
+await room.untrack()                     // leave presence, stay subscribed
+await room.send({ event: 'cursor', payload: { x: 1, y: 2 } })
+```
+
+`presenceState()` kanalda o anda bulunan üyeleri `{ key, meta?, lastSeen }` olarak döndürür. Kurallar için [Gerçek zamanlı](/docs/realtime#presence-sdk) sayfasına bakın.

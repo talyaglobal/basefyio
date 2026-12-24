@@ -1,0 +1,7 @@
+{
+  "term": "Injeção de SQL",
+  "definition": "A injeção de SQL é uma vulnerabilidade de segurança em que uma entrada não confiável é inserida em uma consulta SQL, permitindo que um atacante leia ou modifique dados que não deveria.",
+  "body.0": "Ela acontece quando a entrada do usuário é concatenada diretamente no SQL. Um atacante pode montar uma entrada que muda o sentido da consulta — burlando a autenticação, despejando tabelas ou excluindo dados.",
+  "body.1": "A correção é usar consultas parametrizadas (variáveis de bind), que mantêm os dados separados do código SQL, além de roles de banco de dados com privilégio mínimo e validação da entrada na fronteira.",
+  "body.2": "Quando for preciso executar SQL dinâmico, nunca interpole entrada bruta do usuário; passe os valores como parâmetros e conte com as permissões do banco de dados e a segurança em nível de linha como defesa em profundidade."
+}

@@ -1,0 +1,179 @@
+---
+title: "MCP sunucusu"
+heading: "MCP sunucusu"
+description: "Bir yapay zekâ ajanını, neyi okuyup değiştirebileceğini izinleri kesin olarak belirleyen bir API token'ı ile Model Context Protocol üzerinden basefyio'ya bağlayın."
+nav: "MCP sunucusu"
+icon: "bot"
+keywords: ["model context protocol","yapay zekâ ajanı","llm","claude","cursor","araçlar","api token","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio bir Model Context Protocol (MCP) sunucusu çalıştırır; böylece Claude Code veya Cursor gibi bir yapay zekâ ajanı projelerinizle çalışabilir: tabloları listeler, satırları okur, SQL çalıştırır, migration uygular, projenin günlüğünü okur, bu dokümanlarda arama yapar, depolamaya göz atar, fonksiyonları deploy eder ve hatalarını ayıklar. Ajan bir API token'ı ile giriş yapar ve hangi araçları göreceğine, okuma olsun yazma olsun her çağrının neler yapabileceğine token'ın izinleri karar verir.
+
+## 1. Bir token oluşturun \{#1-create-a-token\}
+
+Panelde **Hesap → MCP** sayfasını açın, **Salt okunur** veya **Okuma ve yazma** seçeneğini işaretleyip **Token oluştur** düğmesine basın. Dilerseniz **Hesap → API token’ları** sayfasında **Token oluştur** ile boş bir form da açabilirsiniz; orada MCP (salt okunur) kartındaki **Hazır ayarı kullan** düğmesi okuma izinlerini doldurur. Yalnızca ajanın ihtiyaç duyduğu izinleri açın. **MCP (salt okunur)** hazır ayarı; ekipler, projeler, şema, veri, SQL, depolama, auth kullanıcıları, fonksiyonlar ve günlükler için okuma izinlerini seçer ve veriyi değiştirebilecek hiçbir şeyi seçmez. `secrets:read` iznini dışarıda bırakır; bu yüzden bu izni kendiniz açana kadar `list_s3_keys` ve `list_db_roles` gizli kalır. Fonksiyon deploy etmek için `functions:write` ve `secrets:write` ekleyin. Token yalnızca bir kez gösterilir; o anda kopyalayın.
+
+## 2. Token'ı ortamınıza koyun \{#2-put-it-in-your-environment\}
+
+Token'ı commit ettiğiniz dosyaların dışında tutun. Onu projenizin ortamında saklayın ve istemcinin oradan okumasını sağlayın:
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Windows'ta bunun yerine geçerli oturum için ayarlayın (`export` ve `${VAR}` cmd'de çalışmaz):
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+İstemci yapılandırmasında `${BASEFYIO_MCP_TOKEN}` metnini olduğu gibi bırakıyorsa (cmd böyle yapar) gerçek token'ı başlığa kendiniz yazın ve o dosyayı sürüm kontrolünün dışında tutun.
+
+## 3. Sunucuyu istemcinize ekleyin \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### mcpServers ile yapılandırılan istemciler \{#clients-configured-with-mcpservers\}
+
+Örneğin projenizin kökünde bir `.mcp.json`. `${BASEFYIO_MCP_TOKEN}` yer tutucusu, bunu destekleyen istemciler tarafından ortamdan doldurulur; söz dizimi için istemcinizin dokümantasyonuna bakın.
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### Yerel komut başlatan istemciler \{#clients-that-start-a-local-command\}
+
+Claude Desktop gibi bazı istemciler MCP sunucusunu bir komut olarak başlatır ve başlık gönderemez. Onlar için `basefyio-mcp` npm paketi, istemci ile barındırılan sunucu arasında mesajları aktarır (Node.js 18.17 veya daha yenisi):
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+Bu dosya token'ın kendisini içerir; bu yüzden sürüm kontrolünün dışında tutun. Kendi sunucunuzdaki bir kurulumda ayrıca `BASEFYIO_MCP_URL` değerini `https://<your API host>/api/mcp` olarak ayarlayın.
+
+## Araçlar ve her birinin gerektirdiği izin \{#tools-and-the-permission-each-needs\}
+
+Bir araç, ajanın araç listesinde yalnızca token onun iznine sahipse görünür ve izin her çağrıda yeniden kontrol edilir.
+
+| Araç | İzin | Ne yapar |
+| --- | --- | --- |
+| `list_teams` | `team:read` | Ekipleriniz, her birindeki rolünüz ve kaç proje barındırdıkları |
+| `list_projects` | `projects:read` | Bir ekibin veya token'ın ulaşabildiği tüm ekiplerin etkin projeleri |
+| `get_project` | `projects:read` | Tek bir projenin ayrıntıları. Anahtarlar ve parolalar asla döndürülmez |
+| `list_tables` | `schema:read` | Şema ve satır sayısıyla tablolar |
+| `describe_table` | `schema:read` | Bir tablonun sütunları, türleri, birincil anahtarı ve yabancı anahtarları |
+| `select_rows` | `data:read` | Serbest metin araması ve sıralamayla bir sayfa satır (en fazla 200) |
+| `insert_row` | `data:write` | Bir satır ekler ve saklandığı haliyle döndürür |
+| `update_rows` | `data:write` | Eşleşen satırları günceller, ilkini döndürür |
+| `delete_row` | `data:write` | Eşleşen ilk satırı siler |
+| `search_docs` | `projects:read` | Bu dokümantasyonun en iyi eşleşen bölümleri, bağlantılarla |
+| `query_sql` | `sql:read` | Her zaman geri alınan, salt okunur bir işlemde tek bir salt okunur ifade |
+| `run_sql` | `sql:run` | Yazma, DDL ve DROP dahil, veritabanı sahibi olarak herhangi bir SQL |
+| `list_migrations` | `sql:read` | Uygulandı olarak kaydedilen migration'lar, en yenisi önce |
+| `apply_migration` | `sql:run` | Bir migration'ı tek işlemde çalıştırır ve kaydeder. Veri silebiliyorsa `confirm` ister |
+| `rollback_migration` | `sql:run` | Bir migration'ı tersine çeviren SQL'i çalıştırır ve kaydını kaldırır. Her zaman `confirm` ister |
+| `list_buckets` | `storage:read` | Bir projenin depolama bucket'ları |
+| `list_objects` | `storage:read` | Bir bucket'ın tek bir klasör düzeyi (en fazla 1.000 girdi) |
+| `create_bucket` | `storage:write` | Bir bucket oluşturur; public true değilse özeldir |
+| `delete_bucket` | `storage:write` | Bir bucket'ı ve içindeki her dosyayı siler |
+| `list_s3_keys` | `secrets:read` | S3 endpoint’i, bölge, bucket adları ve anahtarlar; asla bir secret değil |
+| `create_s3_key` | `secrets:write` | Bir S3 erişim anahtarı oluşturur; secret yalnızca bu yanıttadır |
+| `revoke_s3_key` | `secrets:write` | Bir S3 erişim anahtarını bir sonraki isteğinden itibaren iptal eder |
+| `list_db_roles` | `secrets:read` | Bir projenin ek veritabanı rolleri; asla bir parola değil |
+| `create_db_role` | `secrets:write` | Ek bir veritabanı rolü oluşturur; parola yalnızca bu yanıttadır |
+| `reset_db_role_password` | `secrets:write` | Bir giriş rolü için üretilmiş yeni parola, yalnızca bu yanıtta |
+| `drop_db_role` | `secrets:write` | Ek bir veritabanı rolünü kaldırır; sahip olduğu her şey proje sahibine geçer |
+| `list_auth_users` | `auth:read` | Projenin kimlik doğrulamasındaki son kullanıcılar, sayfa başına 100 |
+| `get_project_logs` | `logs:read` | Projenin etkinlik geçmişi, en yenisi önce; metne, türe ve tarihlere göre filtrelenir, sayfa başına en fazla 200 girdi |
+
+### Migration'lar \{#migrations\}
+
+Migration araçları ve [CLI](/docs/cli) (`basefyio migration up`), projenizin veritabanındaki `_bf_migrations` tablosu olan tek bir kaydı paylaşır. Bir ajan `20261222093000_add_orders.sql` dosyasını uyguladığında, ajan SQL'i `migrations` klasörünüze aynı adla da kaydettiyse CLI o dosyayı uygulanmış olarak görür.
+
+- **Ya hep ya hiç.** SQL ve kaydı tek bir işlem içinde çalışır. Bir ifade başarısız olursa hiçbir şey kalıcı olmaz. Bu yüzden `BEGIN` ve `COMMIT` reddedilir; `CREATE INDEX CONCURRENTLY` gibi PostgreSQL'in bir işlem içinde izin vermediği ifadeler de öyle.
+- **Bir kez.** Zaten kaydedilmiş bir ad reddedilir.
+- **CLI dosyaları olduğu gibi çalışır.** `-- up` ve `-- down` bölümleri varsa `apply_migration` yalnızca birincisini, `rollback_migration` yalnızca ikincisini çalıştırır. Sunucu ters SQL'i saklamaz; bu yüzden geri alma onu getirmek zorundadır.
+- **Onay.** Bir şeyi silen veya truncate eden, her satırı silen veya güncelleyen ya da `DO` bloğu içeren bir migration, ajan `confirm: true` gönderene kadar reddedilir; geri alma ise her zaman. Ret mesajı ajana önce size sormasını söyler. Bu, kazalara karşı bir korumadır: `sql:run` iznine sahip bir token aynı SQL'i `run_sql` ile çalıştırabilir; bu yüzden o izni yalnızca bu konuda güvendiğiniz ajanlara verin.
+
+Salt okunur bir token (`sql:run` olmadan `sql:read`) yalnızca `list_migrations` aracını görür.
+
+### Günlükler \{#logs\}
+
+`get_project_logs` projenin etkinlik geçmişini, **Günlükler** sayfasındakiyle aynı girdileri okur. Fonksiyonlarınızın çıktısı için `get_function_logs` kullanın. PostgreSQL sunucu günlükleri MCP üzerinden kullanılamaz.
+
+### Fonksiyonlar \{#functions\}
+
+Bu araçlarla bir ajan bir projenin [Fonksiyonlar](/docs/functions)'ını yazabilir, deploy edebilir, çağırabilir ve hatalarını ayıklayabilir. Araçlar Functions API ile aynı kurallara uyar: proje için Fonksiyonlar etkin olmalı, değişiklikler ekibin kimlik bilgileri iznini gerektirir ve kodu yerine koyan veya servis anahtarıyla çalışmasını sağlayan bir araç `secrets:write` iznine de ihtiyaç duyar. İki izin gerektiren bir araç yalnızca token ikisine de sahipse görünür.
+
+| Araç | İzinler | Ne yapar |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | Bir projenin fonksiyonları: ad, auth modu, etkinlik durumu, etkin sürüm |
+| `get_function` | `functions:read` | Tek bir fonksiyon ve saklanan sürümleri, en yeni derleme günlüğüyle |
+| `deploy_function` | `functions:write` + `secrets:write` | Kaynak dosyaları yeni bir sürüm olarak deploy eder (en fazla 200 dosya, 2 MB); ilk deploy'unda fonksiyonu oluşturur |
+| `activate_function_version` | `functions:write` + `secrets:write` | Saklanan bir sürümü çalışan sürüm yapar; geri alma böyle yapılır |
+| `delete_function` | `functions:write` | Bir fonksiyonu, zamanlamalarını ve tüm sürümlerini siler |
+| `invoke_function` | `functions:write` | Bir fonksiyonu projenin anon anahtarıyla (veya `secrets:read` de gerektiren servis anahtarıyla) çağırır; yanıtın ilk 32 KB'ı |
+| `get_function_logs` | `functions:read` | Düzeye, metne, zamana veya çağrıya göre günlük satırları, en fazla 200 |
+| `get_function_metrics` | `functions:read` | 1h, 24h, 7d veya 14d için çağrılar, hatalar, soğuk başlangıçlar ve süreler |
+| `list_function_invocations` | `functions:read` | Çağrı geçmişi veya günlük satırlarıyla tek bir çağrı |
+| `list_function_secrets` | `functions:read` + `secrets:read` | Secret adları ve özetleri, asla değerler |
+| `set_function_secrets` | `functions:write` + `secrets:write` | Secret oluşturur veya değiştirir; yanıtta yalnızca adlar ve özetler bulunur |
+| `unset_function_secret` | `functions:write` + `secrets:write` | Bir secret'ı kaldırır |
+| `list_function_schedules` | `functions:read` | Sonraki ve son çalıştırmalarıyla cron zamanlamaları |
+| `create_function_schedule` | `functions:write` + `secrets:write` | Bir fonksiyonu cron zamanlamasıyla çalıştırır |
+| `update_function_schedule` | `functions:write` + `secrets:write` | Bir zamanlamanın cron ifadesini, saat dilimini, veri yükünü, yeniden denemelerini veya açık/kapalı durumunu değiştirir |
+| `run_function_schedule` | `functions:write` + `secrets:write` | Bir zamanlamayı şimdi bir kez çalıştırır |
+| `delete_function_schedule` | `functions:write` | Bir zamanlamayı siler |
+| `list_function_triggers` | `functions:read` | Bir fonksiyonun veritabanı, depolama ve auth tetikleyicileri |
+| `add_function_trigger` | `functions:write` + `secrets:write` | Bir fonksiyonu veritabanı, depolama veya auth olaylarında çağırır |
+| `remove_function_trigger` | `functions:write` | Bir tetikleyiciyi ve kuyruktaki olaylarını kaldırır |
+| `list_function_events` | `functions:read` | Ölü olaylar (dead letter) dahil, tetikleyicilerin ve asenkron çağrıların teslimatları |
+| `retry_function_events` | `functions:write` + `secrets:write` | Tek bir olayı veya ölü olayların tümünü yeniden çalıştırır |
+
+Deploy, dosyaları yol ve içerik listesi olarak alır (ikili dosyalar için `base64`). Yollar göreli olmalıdır: mutlak bir yol, bir `..` parçası veya ters eğik çizgi, hiçbir şey saklanmadan reddedilir ve yükleme ardından diğerleri gibi denetlenir. Daha büyük fonksiyonları [CLI](/docs/functions-quickstart) ile deploy edin.
+
+`invoke_function` fonksiyonun herkese açık yolundan tam olarak bir uygulamanın geçeceği gibi geçer: auth modu, aylık kota ve istek sınırları uygulanır ve çağrı, çağrı geçmişinde görünür. Kimlik bilgisi veya yönlendirme başlıkları (`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`) gönderemez, en fazla 256 KB'lık bir gövde gönderir ve yanıtta görünen her proje anahtarı `[redacted project key]` ile değiştirilir.
+
+## Erişim nasıl uygulanır \{#how-access-is-enforced\}
+
+- **Her istek baştan kontrol edilir.** Sunucu oturum tutmaz: iptal edilmiş veya süresi dolmuş bir token bir sonraki isteğinde reddedilir.
+- **Projeler her çağrıda kontrol edilir.** Bir proje adlandıran araç yalnızca token'ın sahibi o projenin ekibinin üyesiyse çalışır. Tek bir ekiple sınırlı bir token başka hiçbir ekibin projesine ulaşamaz.
+- **Salt okunur SQL veritabanı tarafından uygulanır.** `query_sql` tek bir SELECT, WITH, VALUES, TABLE veya EXPLAIN ifadesi kabul eder, onu salt okunur bir işlemde çalıştırır ve geri alır; böylece bir fonksiyonun içine gizlenmiş bir yazma da başarısız olur.
+- **Secret yok.** Hiçbir araç veritabanı parolası, proje anahtarı veya bağlantı dizesi döndürmez; hiçbir araç proje anahtarlarını değiştirmez veya açığa çıkarmaz, bir projeyi de silmez. `secrets:write` altındaki istisnalar: `create_s3_key` yeni anahtarın secret'ını bir kez döndürür; `create_db_role` ve `reset_db_role_password` de panelin yaptığı gibi rolün parolasını bir kez döndürür; denetim günlüğü bunları saklamaz. Fonksiyon secret değerleri yazılır, asla geri okunmaz: Functions araçları yalnızca adlar ve özetlerle yanıt verir.
+- **Sahip hakları.** Veri ve SQL araçları, panelde olduğu gibi proje sahibinin haklarıyla hareket eder: satır düzeyinde güvenlik onları filtrelemez. `run_sql` tabloları silebilir; onu yalnızca SQL editöründe güveneceğiniz ajanlara verin.
+- **Limitler.** Token başına dakikada 120 istek, sayfa başına en fazla 200 satır ve 100.000 karakterden uzun bir yanıt kesilir ve bunu belirtir.
+- **Denetim.** Her araç çağrısı token, araç, proje ve sonuçla kaydedilir; argümanlar asla kaydedilmez.
+
+## Protokol ayrıntıları \{#protocol-details\}
+
+- Endpoint: `POST {{API_URL}}/api/mcp` (Streamable HTTP, durumsuz, JSON yanıtlar)
+- `Accept: application/json, text/event-stream` gönderin. Yanıtlar `Content-Length` içeren düz JSON'dur, asla bir olay akışı değil
+- Kimlik doğrulama: `Authorization: Bearer bf_pat_...`; panel oturumları kabul edilmez
+- Eksik, iptal edilmiş veya süresi dolmuş bir token `401` alır; MCP izni olmayan bir token `403` alır; reddedilen bir araç çağrısı nedeni belirten bir hata sonucu döndürür

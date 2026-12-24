@@ -1,0 +1,75 @@
+---
+title: "함수: AI 답변 스트리밍"
+heading: "AI 답변 스트리밍"
+description: "basefyio 함수에서 비밀 키로 모델 API를 호출하고, 생성되는 답변을 웹, Flutter, iOS 또는 Android 앱으로 스트리밍합니다. 키는 앱에 전달되지 않습니다."
+nav: "AI 답변 스트리밍"
+icon: "bot"
+keywords: ["함수","ai","llm","스트리밍","sse","server-sent events","모델","채팅","비밀 키"]
+appliesTo: "Hosted"
+---
+
+모델 제공업체의 키는 앱에 두어서는 안 됩니다. 누구든 가져가 예산을 써 버릴 수 있습니다. 함수는 키를 시크릿으로 보관하고, 사용자의 프롬프트를 받아 제공업체를 호출한 뒤 답변을 조각 단위로 스트리밍하므로, 앱은 첫 단어를 바로 표시할 수 있습니다.
+
+## 함수 \{#the-function\}
+
+이 템플릿은 제공업체의 스트림을 그대로 전달합니다. 제공업체가 보내는 즉시 각 청크가 앱에 도착합니다. 앱 연결이 끊기면 함수도 제공업체 호출을 중단하므로, 아무도 읽지 않는 토큰에 비용을 내지 않습니다.
+
+<FunctionTemplate id="ai-stream" />
+
+`AI_API_URL`에는 server-sent events로 스트리밍하는 제공업체의 채팅 엔드포인트를, `AI_API_KEY`에는 키를 설정하세요. `AI_MODEL`은 선택 사항입니다. 호출 본문은 최대 8,000자의 `{ "prompt": "..." }`입니다. 함수는 `--auth user`로 배포되므로 로그인한 사용자만 모델 예산을 사용할 수 있으며, 클라이언트 라이브러리가 로그인한 사용자의 토큰을 자동으로 보냅니다.
+
+[송신 허용 목록](/docs/functions#outbound-calls-and-the-egress-allow-list)을 좁혀 두었다면 제공업체의 호스트를 추가하세요.
+
+## 스트림에 중요한 한도 \{#limits-that-matter-for-a-stream\}
+
+- **플랜별 실제 경과 시간은 본문을 포함한 전체 스트림에 적용됩니다.** Free는 30초, 유료 플랜은 150초입니다. 한도 시점에 아직 열려 있는 스트림은 끊깁니다. 예를 들어 모델에게 길이를 제한해 달라고 요청해 답변이 그 안에 끝나게 하세요.
+- 열려 있는 스트림은 유지되는 동안 내내 진행 중인 호출로 계산됩니다. 프로젝트는 Free에서 2개, Pro에서 10개, Enterprise에서 30개(기본값)의 호출을 동시에 실행할 수 있으며, 그 이상은 429 `rate_limited`를 받습니다.
+- 메모리와 CPU는 호출당 작게 듭니다. 템플릿은 답변을 메모리에 쌓아 두지 않습니다.
+
+전체 표는 [한도](/docs/functions-acceptable-use#limits-per-plan)를 참조하세요.
+
+## 앱에서 스트림 읽기 \{#read-the-stream-in-your-app\}
+
+답변은 제공업체가 보내는 그대로 도착하며, 보통 server-sent events(`data: ...` 줄)입니다. 제공업체의 문서에 따라 파싱하세요.
+
+웹 또는 React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render`는 텍스트를 화면에 덧붙이는 직접 작성한 코드를 뜻합니다. 시간 한도나 연결 끊김으로 중간에 잘린 스트림은 전송 오류로 끝나며, 완료된 답변처럼 보이는 일은 없습니다. React Native에서 `stream`을 쓰려면 본문을 스트리밍하는 `fetch`가 필요합니다. 지원하지 않는 환경에서는 답변 전체가 한 청크로 도착합니다([함수 빠른 시작](/docs/functions-quickstart#react-native-and-expo) 참조).
+
+호출 거부나 제공업체의 키 거부처럼 첫 바이트 전에 발생한 실패는 스트림이 시작되기 전에 일반 오류로 돌아옵니다. 제공업체가 거부하면 템플릿은 502 `upstream_error`로 응답합니다.

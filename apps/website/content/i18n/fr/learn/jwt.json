@@ -1,0 +1,10 @@
+{
+  "term": "JSON Web Token",
+  "aka": "JWT",
+  "definition": "Un JSON Web Token (JWT) est un token compact et signé qui transporte de manière sûre des claims (comme l’identité d’un utilisateur) entre un client et un serveur, couramment utilisé pour l’authentification sans état.",
+  "body.0": "Un JWT comporte trois parties (en-tête, charge utile et signature), encodées et réunies par des points. La charge utile contient des claims comme l’ID de l’utilisateur et l’expiration ; la signature permet au serveur de vérifier que le token n’a pas été altéré.",
+  "body.1": "Comme le token est autonome et signé, le serveur peut authentifier une requête sans consulter la base de données, ce qui permet une authentification sans état et évolutive. Les tokens doivent avoir une durée de vie courte et être associés à des tokens de rafraîchissement.",
+  "body.2": "Les JWT sont largement utilisés pour l’authentification des API et sont émis par les systèmes d’identité après la connexion d’un utilisateur par e-mail ou OAuth.",
+  "seeAlso.0.label": "Backend pour les applications SaaS",
+  "seeAlso.1.label": "Utiliser basefyio avec Next.js"
+}

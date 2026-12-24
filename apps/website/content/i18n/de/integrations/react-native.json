@@ -1,0 +1,19 @@
+{
+  "category": "Mobil",
+  "title": "basefyio + React Native: Backend für mobile Apps",
+  "description": "Bauen Sie iOS- und Android-Apps mit React Native auf basefyio. Das SDK basefyio-js bietet Datenbankzugriff, Anmeldung und Speicher über eine REST-API.",
+  "intro": "React-Native-Apps brauchen ein Backend, das sie direkt aufrufen können. basefyio-js funktioniert in React Native, um die Datenbank abzufragen, Nutzer zu authentifizieren und Dateien hochzuladen.",
+  "setupTitle": "Den Client erstellen",
+  "setupNote": "Verwenden Sie mit Expo EXPO_PUBLIC_-Umgebungsvariablen für den anon-Schlüssel. Schützen Sie Nutzerdaten mit Row Level Security, damit der mobile Client nur erlaubte Zeilen sieht.",
+  "usageTitle": "Anmelden und Daten laden",
+  "benefits.0.title": "Direkte Aufrufe ohne eigenen Server",
+  "benefits.0.body": "Ihre App spricht per einfachem HTTP/JSON mit dem Backend — kein Server, den Sie pro Bildschirm pflegen müssen.",
+  "benefits.1.title": "Anmeldung eingebaut",
+  "benefits.1.body": "Anmeldung per E-Mail, OAuth und Magic Link über bf.auth, die Sitzungen werden für Sie verwaltet.",
+  "benefits.2.title": "Dateien mit signierten URLs",
+  "benefits.2.body": "Laden Sie Medien in S3-kompatiblen Speicher hoch und liefern Sie sie über zugriffsgesteuerte URLs aus.",
+  "faqs.0.question": "Funktioniert basefyio-js in React Native und Expo?",
+  "faqs.0.answer": "Ja. Es ist ein Standard-JavaScript-SDK, das fetch verwendet, und läuft daher in React Native und Expo. Verwenden Sie öffentliche Umgebungsvariablen für den anon-Schlüssel.",
+  "faqs.1.question": "Wie bleiben mobile Daten geschützt?",
+  "faqs.1.answer": "Authentifizierung plus Row Level Security bedeutet, dass selbst direkte API-Aufrufe nur Zeilen zurückgeben, auf die der angemeldete Nutzer zugreifen darf."
+}

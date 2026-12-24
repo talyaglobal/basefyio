@@ -1,0 +1,301 @@
+---
+title: "存储"
+heading: "存储"
+description: "basefyio 存储：兼容 S3 的文件存储，支持公开/私有存储桶、文件夹、上传、下载、签名 URL 和公开链接——可通过 SDK 或 REST API 使用。"
+nav: "存储"
+icon: "harddrive"
+keywords: ["文件","存储桶","上传","下载","文件夹","公开","签名 url","s3","对象","头像","静态资源"]
+appliesTo: "Hosted and self-hosted"
+---
+
+每个项目都获得**兼容 S3 的对象存储**。你把文件组织到**存储桶**中，每个存储桶可以是**私有的**（通过你的应用 / 签名 URL 访问），也可以是**公开的**（通过永久 URL 直接提供文件）。可用于头像、上传内容、导出文件、静态资源等。
+
+## 概念 \{#concepts\}
+
+| 术语 | 含义 |
+| --- | --- |
+| **存储桶** | 文件的顶层容器。创建时设为公开或私有。 |
+| **对象** | 单个文件，按其路径寻址（例如 `user-123/avatar.png`）。 |
+| **文件夹** | 路径前缀。并不存在真正的目录——路径中的 `/` 用于给文件分组。`avatars/2026/pic.png` 位于 `avatars/2026/` 文件夹中。 |
+| **公开存储桶** | 任何人都可以通过永久 URL 读取对象，无需令牌。适合静态资源。存储桶本身不提供列表：只有拿到文件 URL 的人才能读取它。页面、SVG、XML 和脚本以下载方式提供，绝不在浏览器中运行。 |
+| **私有存储桶** | 对象需要你应用的会话或限时的*签名 URL*。 |
+
+## 存储桶 \{#buckets\}
+
+用 `bf.storage` 管理存储桶。
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets (service key or dashboard session)
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+存储桶名称为 1–63 个字符：小写字母、数字、连字符、下划线、点和空格，以字母或数字开头和结尾。仅在这些分隔符上不同的名称（例如 `user_files` 和 `user-files`）视为同一名称。
+
+### 上传限额 \{#upload-limits\}
+
+存储桶可以限制单个文件的大小（`fileSizeLimit`：字节数，或 `"5MB"`、`"1.5 GB"` 这样的大小；1 MB = 1024 KB）以及它接受的媒体类型（`allowedMimeTypes`：`image/png`、`image/*`、`*/*`）。`null` 移除某项限额。所有上传途径都会在文件到达时检查这些限额：SDK 和 REST 上传、签名上传 URL、断点续传、控制台，以及复制或移动到另一个存储桶。超过限额的文件以 `413` 拒绝，不在清单内的类型以 `415` 拒绝，错误消息会指出存储桶及其限额。收紧限额时，不会重新检查存储桶中已有的文件。套餐的存储配额和单次上传上限仍然适用，因此以最严格的限额为准。包含 API 不认识的字段的存储桶请求体会以 `400` 拒绝。在控制台（存储、存储桶、设置）中，大小可以填小数，例如 `0.5` MB；表单无法使用的值会显示在该字段下方。已保存的限额会显示在存储桶列表和设置标签页中。
+
+存储桶属于创建它的项目，每个路由在读取或写入任何内容之前都会检查这一点。对不属于你项目的存储桶，响应与不存在的存储桶完全一致（`404 Bucket "name" not found`）。会落入另一个项目存储命名空间的名称以 409 拒绝；请另选名称。
+
+## 上传文件 \{#uploading-files\}
+
+用 `bf.storage.from(bucket)` 将操作限定到某个存储桶。路径中可以包含 `/`，把文件放入文件夹——父文件夹会隐式创建。
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> 默认情况下，单次上传请求接受最大 500 MB 的文件（自托管安装可用 `STORAGE_MAX_UPLOAD_MB` 更改）；更大的文件以 413 拒绝。对于更大的文件，请使用 `uploadResumable()`，它分块发送文件，连接中断后从服务器已保存的最后一个分块继续。文件夹请见下文控制台的**上传文件夹**操作。
+
+不提供 TUS 协议端点（`/storage/v1/upload/resumable`）和 `/storage/v1/s3` 下的 S3 路径：断点续传请用 `uploadResumable()`，或对存储主机使用 [S3 访问密钥](#s3-access-keys)，该主机接受 S3 分段上传。
+
+## 断点续传 \{#resumable-uploads\}
+
+`uploadResumable()` 打开一个上传会话，分块发送文件并完成对象。失败的分块会在向服务器询问已保存了多少字节之后重试，因此连接中断只损失一个分块，而不是整个文件。这些调用需要已登录用户或服务密钥。
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+若要稍后继续（例如页面重新加载之后），请保存会话 id 并再次传入同一个文件。文件大小必须与创建会话时完全一致；大小不同的文件会被 SDK 以状态 400 拒绝。
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+创建会话时，会用你声明的大小和类型检查存储桶的[上传限额](#upload-limits)。HTTP 路由列在[存储参考文档](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads)的“Resumable uploads”部分。
+
+## 私有存储桶的访问规则 \{#access-rules\}
+
+私有存储桶可以带有访问规则，限定谁可以用 API 密钥读取、删除或覆盖其文件。`setBucketPolicy()` 和 `removeBucketPolicy()` 需要**服务密钥**，因此请从你的服务器调用。存储桶必须是私有的：公开存储桶无论规则如何都能在其存储地址上读取，此调用返回 400。
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | 效果 |
+| --- | --- |
+| `public-read` | 任何有效的项目密钥都可以读取。这与没有规则的存储桶行为相同；用它在更严格的存储桶内开放某个文件夹。 |
+| `authenticated-read` | 读取需要已登录的最终用户；仅凭 anon 密钥会被拒绝。任何已登录的最终用户还可以覆盖、移动和删除所有文件，包括其他用户上传的文件。 |
+| `owner-write` | 读取方式同 `authenticated-read`；只有上传文件的用户可以覆盖、移动或删除它。适用于所有已登录用户都能看到、但只有上传者能修改的文件。 |
+| `owner-only` | 读取、删除和覆盖仅限上传该对象的用户。 |
+
+匹配的 `pathPrefix` 中最长者生效；空前缀表示整个存储桶。服务密钥和控制台团队成员永远不受限制。新建的私有存储桶默认带有 `owner-only` 规则；现有存储桶保留原有规则。
+
+## 列出文件和文件夹 \{#listing-files-folders\}
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## 下载文件 \{#downloading-files\}
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## 公开链接与签名 URL \{#public-links-signed-urls\}
+
+**公开存储桶**——对象通过永久 URL 直接提供，无需令牌：
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+在控制台（**存储**标签页）中，你可以复制整个存储桶、任意文件夹或单个文件的公开链接，还可以切换存储桶的公开/私有。对于私有存储桶，请改为生成**限时签名 URL**：
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> 文件夹/存储桶的公开链接是其对象的*基础 URL*——在后面追加文件路径即得到可用链接。对象存储没有匿名目录列表，因此仅凭基础 URL 不会列出内容。
+
+## 图像转换 \{#image-transformations\}
+
+上面的公开链接按存储原样提供文件：其背后的对象存储会忽略查询参数，因此在该 URL 上加 `?width=` 或 `?format=webp` 返回的仍是原图。缩放和重新编码在 API 的 render 路由上进行，它适用于每个项目，并且始终需要密钥：
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### 无需密钥（兼容 Supabase 的存储 API） \{#without-a-key-supabase-compatible-storage-api\}
+
+另一个路由完全无需密钥即可提供公开存储桶中的内容。它属于兼容 Supabase 的存储 API，该 API **默认关闭**：控制台中没有它的开关，只有平台管理员可以为项目开启。在此之前，该路由返回 *The Supabase-compatible API is not enabled for this project*。项目 id 是路径的一部分；缺少 `/api/p/<project-id>` 前缀时返回 *Project reference missing*。
+
+```text
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`、`height`：像素，每项最多 4096。
+- `fit`（storage v1 路由上为 `resize`）：`cover`（默认）、`contain`、`fill`、`inside`、`outside`。
+- `format`：`jpeg`、`png`、`webp`、`avif`；不指定则保留源格式。
+- `quality`：有损格式的 1–100。
+
+源文件必须是图像（否则返回 415），且最大 25 MB（否则返回 413）。渲染结果缓存一小时，对匹配的 `If-None-Match` 返回 `304`。无效参数返回指明该参数的 `400`，绝不会悄悄返回原图。
+
+## 缓存公开文件 \{#caching-public-files\}
+
+从**公开**存储桶下载的响应，在 basefyio 云上带有 `Cache-Control: public, max-age=60, stale-while-revalidate=60`（自托管时默认为 300；运营者可以更改），以及 `ETag` 和 `Last-Modified`，并对匹配的 `If-None-Match` 返回 `304`。私有存储桶以及任何受访问规则约束的文件返回 `private, no-cache`，因此前置缓存绝不会把它们提供给他人。被替换的文件在其 `max-age` 结束之前仍可能由缓存提供，遵循 `stale-while-revalidate` 的缓存在获取新副本期间还可能再提供旧副本这么多秒：在 basefyio 云上最长约 120 秒（`max-age` 60 加 60）。缓存时间设为 `0` 时，响应头为 `public, max-age=0, must-revalidate`，每次读取都会重新验证。向 `createClient` 传入 `cdnUrl` 可让你的文件指向缓存主机：`getPublicUrl()` 随后返回该主机上的链接。
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## 在控制台中 \{#in-the-dashboard\}
+
+**存储**标签页提供 SDK 之外的工作流：
+
+- **新建文件夹**——在当前位置创建一个空文件夹。
+- **上传文件夹**——上传整个本地文件夹并保留其结构；如果文件已存在，会询问你是覆盖还是跳过。
+- **公开链接**——复制公开存储桶、文件夹或文件的可分享 URL。
+- 将存储桶在**公开**和**私有**之间切换。
+- **预览**——点击文件即可在带下载按钮的查看器中打开。图像、PDF 和文本文件支持预览；其他类型会显示无法预览。
+- **列表或网格**——在两种视图间切换文件浏览器；该选择会记在你的浏览器中。
+- **存储桶设置**——设置大小限额（带单位）和接受的文件类型；存储桶列表会同时显示两者。
+
+## REST API \{#rest-api\}
+
+所有路由都位于 `{{API_URL}}/api/projects/:projectId/storage` 下，需要你的 API 密钥 / 会话。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/buckets` | 列出存储桶。服务密钥和控制台成员可获得所有存储桶及 `objectCount` 和 `totalSize`；最终用户令牌只能获得公开存储桶，且不含数量和大小 |
+| POST | `/buckets` | 创建存储桶 `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`。私有存储桶默认带 `owner-only` 访问规则，除非 `accessRule` 指定其他值（`authenticated-read`、`public-read`，或表示无规则的 `default`） |
+| PATCH | `/buckets/:bucket` | 可见性和上传限额 `{ public, fileSizeLimit, allowedMimeTypes }`；至少发送一个，未知字段返回 400 |
+| DELETE | `/buckets/:bucket` | 删除存储桶 |
+| GET | `/buckets/:bucket/public-url?path=` | 公开 URL（公开存储桶） |
+| POST | `/buckets/:bucket/folders` | 创建文件夹 `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | 列出对象/文件夹；可选 `limit`（1-1000）、`offset`、`sortBy`（`name`、`size`、`lastModified`）、`order` |
+| POST | `/buckets/:bucket/objects?path=` | 上传（multipart `file`） |
+| POST | `/buckets/:bucket/objects/exists` | `{ paths }` 中哪些存在 |
+| GET | `/buckets/:bucket/objects/download?path=` | 下载文件 |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | 签名 URL：`expiry`（或 `expiresIn`）为 60 到 604800 秒（默认 3600）；对象不存在返回 404 |
+| POST | `/buckets/:bucket/objects/move` | 移入文件夹 `{ sources, destFolder }`；目标已存在返回 409，源缺失返回 404 |
+| POST | `/buckets/:bucket/objects/copy` | 复制单个对象 `{ source, destination }`（源缺失返回 404，目标已存在返回 409） |
+| POST | `/buckets/:bucket/objects/rename` | 重命名单个对象 `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | 删除 `{ paths }`；返回的数量是原本存在的对象数 |
+
+对象路径不能为空，不能包含 NUL 字符或 `.`/`..` 段（反斜杠视为分隔符），且长度不能超过 1024 字节；新对象的路径不能包含反斜杠。对违反该规则的路径，上述所有路由都返回带有此规则说明的 `400`。
+
+## S3 访问密钥 \{#s3-access-keys\}
+
+已经使用 S3 协议的服务器（AWS SDK、`rclone`、备份工具）可以用 **S3 访问密钥**直接写入你项目的存储桶：标准 AWS Signature V4、路径风格寻址，指向 `https://storage.basefyio.com`。每个密钥只能按确切名称访问本项目的存储桶。当此服务器提供 S3 密钥时，可用 `basefyio storage create-key`、MCP 工具 `create_s3_key` 或下面的 REST 路由创建。管理密钥需要你所在团队的凭据权限。
+
+- secret 在创建密钥时**只显示一次**。basefyio 不保留副本；丢失就需撤销并新建。
+- S3 客户端使用**物理存储桶名称** `bf-<project prefix>-<bucket>`；`basefyio storage status` 会列出它们。
+- 密钥可以读、写、列出和删除对象。它们不能创建或删除存储桶、更改存储桶可见性或列出其他存储桶；请通过 API 完成这些操作。
+- 撤销密钥后，从它的下一个请求起即停止生效。一个项目最多同时持有 5 个密钥。
+
+**服务级凭据**。密钥直接与对象存储通信，因此存储访问规则、按存储桶的大小和文件类型限额、上传配额检查以及上传活动记录都不适用于它（已存储的字节仍会为计费而计量）。请像对待服务密钥一样对待它：只用于服务器，绝不放进浏览器或移动应用。使用数据库策略来授权存储的项目不能创建密钥。
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | 端点、区域、路径风格、物理存储桶名称；是否可使用密钥（`secrets:read`） |
+| GET | `/s3-keys` | 密钥：id、名称、access key id、secret 后四位（`secrets:read`） |
+| POST | `/s3-keys` | 创建 `{ name }`；响应中包含 `secretAccessKey`，仅此一次（`secrets:write`） |
+| DELETE | `/s3-keys/:keyId` | 撤销（`secrets:write`） |

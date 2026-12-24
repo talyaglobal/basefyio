@@ -1,0 +1,420 @@
+---
+title: "प्रमाणीकरण"
+heading: "प्रमाणीकरण"
+description: "basefyio से अपने ऐप में प्रमाणीकरण जोड़ें: ईमेल और पासवर्ड, ईमेल वेरिफ़िकेशन, पासवर्ड रीसेट, मैजिक लिंक और सोशल लॉगिन (Google, GitHub) — SDK या REST API से।"
+nav: "प्रमाणीकरण"
+icon: "key"
+keywords: ["signup","signin","login","पासवर्ड","oauth","google","github","magic link","ईमेल वेरिफ़ाई","पासवर्ड रीसेट","यूज़र","सेशन","प्रमाणीकरण","लॉगिन"]
+appliesTo: "Hosted and self-hosted"
+---
+
+हर basefyio प्रोजेक्ट की अपनी प्रमाणीकरण सेवा होती है — **आपके ऐप के एंड यूज़र्स** के लिए एक अलग, आइसोलेटेड यूज़र डायरेक्टरी। ये आपके basefyio डैशबोर्ड अकाउंट जैसे *नहीं* हैं: आपके ग्राहक *आपके* ऐप्लिकेशन में साइन अप और साइन इन करते हैं, और basefyio उन्हें JSON Web Token (JWT) देता है, जिनसे आप [रो-लेवल सिक्योरिटी](/docs/security) के साथ डेटा सुरक्षित कर सकते हैं।
+
+ईमेल और पासवर्ड, ईमेल वेरिफ़िकेशन, पासवर्ड रीसेट, मैजिक लिंक, सोशल लॉगिन (Google, GitHub) और passkey आपको SDK या REST API से पहले से मिलते हैं।
+
+## सेटअप \{#setup\}
+
+SDK इंस्टॉल करें और अपने प्रोजेक्ट ID और **anon key** से क्लाइंट बनाएँ (यह [डैशबोर्ड]({{APP_URL}}) में **कनेक्शन → API Keys** में मिलती है)। anon key को ब्राउज़र में भेजना सुरक्षित है; डेटा की पहुँच फिर भी आपकी RLS पॉलिसी से तय होती है।
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+प्रमाणीकरण के सभी मेथड `bf.auth` के अंतर्गत हैं।
+
+## ईमेल और पासवर्ड \{#email-password\}
+
+नए यूज़र का साइन अप करें, फिर साइन इन करें। SDK सेशन रखता है और उसे अपने-आप रीफ़्रेश करता है।
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+हर मेथड `{ data, error }` लौटाता है — `data` इस्तेमाल करने से पहले `error` जाँचें। हर प्रोजेक्ट में एक ईमेल पर एक ही अकाउंट हो सकता है, इसलिए दोहराया गया `signUp` एरर लौटाता है।
+
+## सेशन और टोकन \{#sessions-and-tokens\}
+
+साइन इन के बाद SDK सेशन मेमोरी में रखता है और एक्सेस टोकन के एक्सपायर होने से पहले उसे रीफ़्रेश कर देता है। इसे कभी भी पढ़ें, अपनी बैकएंड कॉल में टोकन लगाएँ, या प्रमाणीकरण के बदलावों पर प्रतिक्रिया दें:
+
+**एक बार इस्तेमाल होने वाले रीफ़्रेश टोकन।** प्रमाणीकरण > नीतियाँ में आप हर रीफ़्रेश टोकन को सिर्फ़ एक बार काम करने वाला बना सकते हैं: पहले इस्तेमाल हो चुका टोकन अस्वीकार होता है, इसलिए चुराया हुआ टोकन अगले रीफ़्रेश के बाद काम करना बंद कर देता है। इस्तेमाल हो चुका टोकन दोबारा देने पर उसका सेशन भी खत्म हो जाता है, पिछले रीफ़्रेश से मिले टोकन समेत, इसलिए यूज़र को फिर साइन इन करना पड़ता है; सिर्फ़ वह दोहराव जो उस रीफ़्रेश के चलते समय या उसके 2 सेकंड के भीतर आता है, वही नए टोकन पाता है (एक साथ रीफ़्रेश करते दो टैब)। रिलीज़ 5.4.6 से बने प्रोजेक्ट में यह शुरू से चालू होता है, जैसे वे brute-force सुरक्षा और कम से कम 8 कैरेक्टर के पासवर्ड के साथ शुरू होते हैं; पुराने प्रोजेक्ट में यह तब तक बंद रहता है जब तक आप इसे चालू न करें। चालू होने पर एक बार में एक ही जगह से रीफ़्रेश करें; basefyio-js 2.4.0 और बाद के वर्शन एक ही पल में की गई कॉल के बीच एक ही रीफ़्रेश साझा करते हैं, और नेटवर्क एरर पर सेशन बनाए रखते हैं।
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## ईमेल वेरिफ़िकेशन \{#email-verification\}
+
+अगर **साइन अप पर ईमेल वेरिफ़िकेशन कोड भेजें** चालू है (प्रोजेक्ट → **प्रमाणीकरण → सेटिंग**), तो SDK या API से साइन अप करने वाले यूज़र को ईमेल से कोड मिलता है। होस्टेड लॉगिन पेज (आइडेंटिटी सर्वर का अपना Register फ़ॉर्म) पर रजिस्टर करने वालों को यह अपने-आप नहीं मिलता: `resendVerification` से उन्हें भेजें। ऐसी कोई सेटिंग नहीं है जो पता कन्फ़र्म होने तक साइन-इन रोके रखे: यूज़र वेरिफ़ाई करने से पहले `emailVerified: false` के साथ साइन इन कर सकते हैं। उनका डाला कोड कन्फ़र्म करें। पता कन्फ़र्म होने तक उस यूज़र का टोकन आपके डेटा के लिए anon key जैसा गिना जाता है: REST डेटा रूट, SQL, रीयलटाइम स्ट्रीम टिकट और `user` मोड के फ़ंक्शन कॉल करने वाले को `anon` मानते हैं, इसलिए `auth.uid()` null होता है और साइन इन यूज़र के लिए लिखी रो पॉलिसी किसी से मेल नहीं खातीं। टोकन `/auth/...` रूट पर फिर भी काम करता है, ताकि व्यक्ति कोड कन्फ़र्म कर सके, नया माँग सके या साइन आउट कर सके। `verifyEmail` के बाद सामान्य साइन-इन टोकन पाने के लिए फिर साइन इन करें:
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+`resendVerification` एक जैसा जवाब देता है, चाहे उस पते का अकाउंट हो या न हो, इसलिए इससे यह पता नहीं लगाया जा सकता कि किसने साइन अप किया। एक घंटे में एक पते के लिए तीन अनुरोधों के बाद यह 429 देता है।
+
+## पासवर्ड रीसेट \{#password-reset\}
+
+यूज़र के ईमेल पर रीसेट कोड भेजें, फिर उस कोड से नया पासवर्ड सेट करें:
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+वह पता दें जिस पर कोड भेजा गया था (basefyio-js 2.6.0)। तब कोड सिर्फ़ उसी अकाउंट पर काम करता है, और पाँच गलत कोड के बाद यूज़र को नया कोड माँगना पड़ता है।
+
+## साइन आउट करना \{#sign-out\}
+
+`signOut()` सर्वर पर भी सेशन खत्म करता है: रीफ़्रेश टोकन रद्द हो जाता है, इसलिए वह नए टोकन नहीं बना सकता। `{ scope: 'others' }` बाकी सभी डिवाइस से साइन आउट करता है, `{ scope: 'global' }` इस वाले समेत हर सेशन से। खत्म हुए सेशन के एक्सेस टोकन REST API और रीयलटाइम तुरंत अस्वीकार करते हैं, सिर्फ़ एक्सपायर होने पर नहीं। सर्वर तक पहुँच न भी हो, लोकल सेशन साफ़ कर दिया जाता है।
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## अनाम यूज़र \{#anonymous-users\}
+
+विज़िटर को अकाउंट बनाए बिना आपका ऐप इस्तेमाल करने दें। इसे प्रमाणीकरण > सेटिंग ("अनाम साइन-इन की अनुमति दें") में चालू करें; तब तक कॉल 403 से अस्वीकार होती है। हर साइन-इन `anon_<random>` नाम का एक यूज़र बनाता है; टोकन में `is_anonymous` claim होता है, ताकि पॉलिसी इन यूज़र को अलग पहचान सके। साइन-इन पर हर क्लाइंट IP और हर प्रोजेक्ट के लिए रोज़ाना rate limit है (429)।
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+अनाम यूज़र को सिर्फ़ पढ़ने तक सीमित रखने वाली पॉलिसी: `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`।
+
+## मैजिक लिंक (बिना पासवर्ड) \{#magic-links-passwordless\}
+
+एक बार इस्तेमाल होने वाला साइन-इन कोड ईमेल करें, फिर उसे सेशन से बदलें:
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+कोड के साथ पता भेजें: तभी जवाब में `userId` और `email` होते हैं। मेल के लिंक में एक बार इस्तेमाल होने वाला टोकन होता है और कोई API key नहीं। गलत कोड पर हर IP पते और हर प्रोजेक्ट के लिए लिमिट है, और बहुत ज़्यादा होने पर `Retry-After` के साथ `429` मिलता है।
+
+## सोशल लॉगिन (Google और GitHub) \{#social-login-google-github\}
+
+जब आपके प्रोजेक्ट में कोई प्रोवाइडर चालू हो (नीचे देखें), तो `signInWithProvider` से फ़्लो शुरू करें। ब्राउज़र प्रोवाइडर पर और वापस आपके ऐप पर रीडायरेक्ट होता है:
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+विकल्प: `prompt` (`login` से फिर साइन इन, `select_account` से अकाउंट चुनने की स्क्रीन, `consent`, या `none`: कोई पेज नहीं, सेशन न होने पर `login_required`) और `state`, आपकी अपनी वैल्यू (`A-Z a-z 0-9 - . _ ~` के ज़्यादा से ज़्यादा 512), जो callback में लौटती है। `redirectTo` की क्वेरी स्ट्रिंग बनी रहती है।
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+आपके यूज़र को आइडेंटिटी सर्वर का कोई पेज कभी नहीं दिखता: पहला नाम और उपनाम वैकल्पिक हैं और प्रोवाइडर के पास होने पर उसी से भरे जाते हैं। जब साइन-इन पूरा न हो सके, तो ब्राउज़र फिर भी `redirectTo` पर टोकन की जगह एक एरर कोड के साथ लौटता है। Google और GitHub के पते वेरिफ़ाई किए हुए माने जाते हैं (`email_verified: true`); हर प्रोवाइडर के लिए प्रोवाइडर पैनल में इसे बंद कर सकते हैं ("Google से आए ईमेल पते पर भरोसा करें", या GitHub के लिए वैसा ही)।
+
+### ब्राउज़र सेशन से साइन आउट करना \{#signing-out-of-the-browser-session\}
+
+सोशल साइन-इन के बाद ब्राउज़र में भी एक साइन-इन सेशन रहता है। उसे भी खत्म करने के लिए `redirectTo` (एक रजिस्टर किया हुआ redirect URL) दें; कोई पुष्टि पेज नहीं दिखाया जाता:
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### प्रोवाइडर चालू करना \{#enabling-a-provider\}
+
+[डैशबोर्ड]({{APP_URL}}) में अपना प्रोजेक्ट खोलें → **प्रमाणीकरण → प्रोवाइडर**, Google या GitHub चुनें, प्रोवाइडर के डेवलपर कंसोल से **Client ID** और **Client Secret** चिपकाएँ, और इसे चालू करें।
+
+<Callout tone="warning" label="ज़रूरी — redirect URI">
+
+आपके Google Cloud Console / GitHub OAuth ऐप में **Authorized redirect URI** बिल्कुल वही URL होना चाहिए जो प्रोवाइडर पैनल में दिखता है। basefyio लॉगिन को अपनी प्रमाणीकरण सेवा के ज़रिए कराता है, इसलिए वह URL ऐसा दिखता है:
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+इसे सीधे प्रोवाइडर पैनल से कॉपी करें (वहाँ कॉपी बटन है) — यहाँ मेल न खाना सोशल लॉगिन के `redirect_uri_mismatch` से विफल होने की सबसे बड़ी वजह है।
+
+</Callout>
+
+## मल्टी-फ़ैक्टर ऑथेंटिकेशन (ऑथेंटिकेटर ऐप) \{#mfa\}
+
+यूज़र साइन-इन पर दूसरे चरण के रूप में ऑथेंटिकेटर ऐप (TOTP) जोड़ सकता है। जब किसी अकाउंट में यह हो, तो `signIn` कोई सेशन नहीं लौटाता: `data` null होता है, `error.code` `mfa_required` होता है और `mfa` में चैलेंज होता है। ऐप के कोड से, या एक बार इस्तेमाल होने वाले recovery कोड से पूरा करें।
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+ऑथेंटिकेटर कन्फ़र्म करने पर यूज़र बाकी हर जगह से साइन आउट हो जाता है: उसके दूसरे सेशन नए फ़ैक्टर से कभी नहीं गुज़रे, इसलिए वे खत्म हो जाते हैं, और जिस सेशन ने एनरोल किया वह बना रहता है। उन्हें रखने के लिए `verifyMfaEnrollment` को `{ signOutOtherSessions: false }` दें।
+
+सोशल साइन-इन और passkey भी कोड माँगते हैं। ऑथेंटिकेटर वाले अकाउंट के लिए ब्राउज़र आपके `redirectTo` पर बिना सेशन के लौटता है; `providerCallbackError()` उसी `mfa` चैलेंज के साथ `error: 'mfa_required'` देता है:
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+SDK के बिना, fragment में `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in` और `mfa_enrollment_required` होते हैं; `POST /api/rest/v1/auth/mfa/challenge` से पूरा करें।
+
+बाद में इसे तीन और कॉल से संभालें। ये सब साइन इन किए यूज़र पर काम करती हैं:
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+REST रूट `GET /api/rest/v1/auth/mfa`, `POST …/mfa/disable` और `POST …/mfa/recovery-codes` हैं, anon key और यूज़र के एक्सेस टोकन के साथ। गलत कोड `code: "invalid_code"` के साथ `401` है। इन कॉल पर गलत कोड हर यूज़र के हिसाब से गिने जाते हैं: 15 मिनट में 10 से ज़्यादा कोशिश पर `code: "too_many_attempts"` के साथ `403` मिलता है। जिस साइन-इन चैलेंज पर बहुत ज़्यादा गलत कोड आएँ, वह `401` और उसी कोड के साथ खत्म होता है, और यूज़र फिर साइन इन करता है। service key से, `{ userId }` के साथ `POST …/mfa/disable` एक यूज़र के लिए बिना कोड के इसे बंद कर देता है (जैसे जब उसने ऐप और recovery कोड खो दिए हों)।
+
+आप किसी यूज़र से एनरोल करने को भी कह सकते हैं (डैशबोर्ड में प्रमाणीकरण → MFA) और एनरोलमेंट को साइन इन की शर्त बना सकते हैं (प्रमाणीकरण → सेटिंग → **साइन-इन पर MFA एनरोलमेंट लागू करें**)। इसके बिना साइन-इन के जवाब में `mfaEnrollmentRequired` होता है, जिस पर आपका ऐप कार्रवाई करे।
+
+## होस्टेड लॉगिन पेज और passkey \{#hosted-login\}
+
+सोशल साइन-इन, passkey और ऑथेंटिकेटर ऐप का सेटअप आपके प्रोजेक्ट के **होस्टेड लॉगिन पेज** पर चलते हैं, जिसे basefyio देता है। उसका पता डैशबोर्ड में प्रमाणीकरण → सेटिंग → **होस्टेड लॉगिन पेज** में कॉपी बटन के साथ दिखता है। आपका ऐप कभी किसी तय पेज का लिंक नहीं देता: हर साइन-इन SDK शुरू करता है (या anon key के साथ `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…`, जो उस कोशिश के लिए `{ url }` देता है), और ब्राउज़र `redirect_to` पर लौटता है, जो प्रोवाइडर → Redirect URL में दर्ज होना चाहिए।
+
+Passkey डिफ़ॉल्ट रूप से बंद हैं। इन्हें प्रमाणीकरण → सेटिंग → **Passkey** में चालू करें; पासवर्ड और सोशल साइन-इन काम करते रहते हैं। passkey होस्टेड लॉगिन पेज के होस्ट नाम से जुड़ी होती है, इसलिए वह वहीं इस्तेमाल होती है, आपके अपने डोमेन के किसी फ़ॉर्म में कभी नहीं।
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST: `GET /api/rest/v1/auth/signin/passkey` (passkey बंद होने पर 400), `POST /api/rest/v1/auth/passkey/register`, `GET /api/rest/v1/auth/passkeys` और `DELETE /api/rest/v1/auth/passkeys/:id`, आखिरी तीन यूज़र के एक्सेस टोकन के साथ। होस्टेड पेज पर सेट किए ऑथेंटिकेटर ऐप प्रमाणीकरण → MFA में “होस्टेड लॉगिन” के रूप में दिखते हैं।
+
+## Bot सुरक्षा (CAPTCHA) \{#captcha\}
+
+हर प्रोजेक्ट अपने एंड यूज़र्स से CAPTCHA माँग सकता है, **Cloudflare Turnstile** या **hCaptcha** से। यह **डिफ़ॉल्ट रूप से बंद** है और आपके अपने प्रोवाइडर अकाउंट का इस्तेमाल करता है।
+
+1. प्रोवाइडर पर एक widget बनाएँ और उसकी **site key** और **secret key** नोट करें।
+2. प्रोजेक्ट खोलें → **प्रमाणीकरण → सेटिंग → Bot सुरक्षा**, **CAPTCHA ज़रूरी करें** चालू करें, प्रोवाइडर चुनें और दोनों key सेव करें। secret key एन्क्रिप्ट करके रखी जाती है और फिर कभी नहीं दिखाई जाती; उसे हटाने पर सुरक्षा बंद हो जाती है।
+3. अपने ऐप में site key से प्रोवाइडर का widget दिखाएँ और उससे मिला टोकन हर रिक्वेस्ट के साथ भेजें।
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+REST API पर `signup`, `signin`, `signin/anonymous`, `magic-link`, `forgot-password` और `verify-email/resend` के लिए टोकन JSON body में `captchaToken` के रूप में जाता है। टोकन न हो, अस्वीकार हो या एक्सपायर हो तो `code: "captcha_failed"` के साथ `400` मिलता है। अगर पाँच सेकंड के भीतर प्रोवाइडर तक पहुँच न हो, तो रिक्वेस्ट भी अस्वीकार की जाती है, ताकि आउटेज का इंतज़ार करके जाँच से बचा न जा सके।
+
+## किसी दूसरी सेवा में टोकन वेरिफ़ाई करें \{#jwks\}
+
+एक्सेस टोकन आपके प्रोजेक्ट के अपने प्रमाणीकरण realm से **RS256** से साइन किए JWT हैं। कोई भी सेवा basefyio को कॉल किए बिना, प्रोजेक्ट की पब्लिक साइनिंग key से उन्हें जाँच सकती है। ये हर प्रोजेक्ट के लिए काम करते हैं:
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+अगर आपने प्रोजेक्ट के लिए Supabase-कंपैटिबल API चालू किया है, तो वही key `/api/auth/v1/.well-known/jwks.json` पर भी मिलती हैं (anon key को `apikey` के रूप में भेजें)। उस सेटिंग के बिना यह पता 404 देता है, इसलिए ऊपर वाला realm पता बेहतर है।
+
+realm का नाम वही है जो **प्रमाणीकरण → प्रोवाइडर** में दिखाए redirect URI में है। सिग्नेचर को उस key से जाँचें जिसका `kid` टोकन हेडर से मेल खाए, `RS256` ज़रूरी रखें, जाँचें कि `iss` realm URL के बराबर है और टोकन एक्सपायर नहीं हुआ है। key rotate होने पर key सेट बदलता है, इसलिए अनजान `kid` मिलने पर उसे हमेशा के लिए पिन रखने के बजाय दोबारा लाएँ।
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## पासवर्ड पॉलिसी और साइन-इन लॉकआउट \{#password-policy\}
+
+अपने एंड यूज़र्स के पासवर्ड के नियम और बार-बार गलत पासवर्ड पर क्या हो, यह तय करने के लिए डैशबोर्ड में **प्रमाणीकरण → नीतियाँ** खोलें।
+
+| सेटिंग | मतलब |
+| --- | --- |
+| न्यूनतम लंबाई | 6 से 128 कैरेक्टर। रिलीज़ 5.4.6 से बने प्रोजेक्ट **8** से शुरू होते हैं; पुराने प्रोजेक्ट अपनी वैल्यू रखते हैं (बदली न हो तो 6)। यही न्यूनतम प्रमाणीकरण → सेटिंग → पासवर्ड नीति में दिखता है। |
+| अपरकेस, लोअरकेस, अंक, विशेष कैरेक्टर ज़रूरी | आपके चालू करने तक हर एक बंद रहता है। |
+| पासवर्ड इतिहास | 0 से 24 पिछले पासवर्ड जिन्हें यूज़र दोबारा इस्तेमाल नहीं कर सकता। |
+| समाप्ति (दिन) | 0 का मतलब पासवर्ड कभी एक्सपायर नहीं होते। |
+| Brute-force सुरक्षा | बार-बार विफलता के बाद अकाउंट को कुछ देर के लिए लॉक करता है। नए प्रोजेक्ट में चालू: 10 विफलताएँ (`Max login failures`), 60 सेकंड का इंतज़ार बढ़ाव और ज़्यादा से ज़्यादा 900 सेकंड का इंतज़ार, सब बदले जा सकते हैं, साथ में वैकल्पिक स्थायी लॉकआउट। |
+| एक बार इस्तेमाल वाले रीफ़्रेश टोकन | [सेशन और टोकन](#sessions-and-tokens) देखें। |
+
+साइन अप पर पॉलिसी जिस पासवर्ड को अस्वीकार करती है, उस पर `code: "weak_password"` और विफल नियम के साथ `400` मिलता है, जैसे `Password must be at least 8 characters`। न्यूनतम से छोटे पासवर्ड से पासवर्ड रीसेट या अनाम अपग्रेड भी `400` है, संदेश के साथ पर उस कोड के बिना। `/api/auth/v1` के अंतर्गत Supabase-कंपैटिबल API पर यह अस्वीकृति `422 weak_password` है।
+
+**साइन-इन लॉकआउट।** जब brute-force सुरक्षा अकाउंट लॉक कर दे, तो `signin` `code: "too_many_attempts"`, संदेश `Too many failed sign-in attempts. Try again in N seconds.` और प्रोजेक्ट के इंतज़ार बढ़ाव (डिफ़ॉल्ट 60 सेकंड) वाले `Retry-After` हेडर के साथ `429` देता है। लॉक रहने तक सही पासवर्ड पर भी यही जवाब मिलता है, और बिना अकाउंट वाले पते को भी उतनी ही विफलताओं के बाद यही मिलता है, इसलिए पता नहीं चलता कि किन पतों के अकाउंट हैं। यूज़र को इंतज़ार दिखाएँ और उसके बाद फिर कोशिश करें:
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+यही कोड, `too_many_attempts`, एक बार वाले कोड की लिमिट पर भी इस्तेमाल होता है (हर पते पर घंटे में तीन वेरिफ़िकेशन, पासवर्ड-रीसेट या मैजिक-लिंक मेल, हर क्लाइंट IP पर घंटे में हर प्रकार के बीस, हर पते पर पाँच गलत कोड)। मेल लिमिट पते को गिनती हैं, चाहे उसका अकाउंट हो या न हो, इसलिए 429 से यह पता नहीं चलता कि किसने साइन अप किया। [एरर](/docs/errors#too-many-attempts) देखें।
+
+## डैशबोर्ड में सेशन \{#sessions-dashboard\}
+
+**प्रमाणीकरण → सेशन** प्रोजेक्ट के एंड यूज़र्स का हर सक्रिय सेशन दिखाता है: यूज़र, IP पता, जगह, उसे इस्तेमाल करने वाले क्लाइंट, वह कब शुरू हुआ और आखिरी बार कब इस्तेमाल हुआ। **रद्द करें** एक सेशन खत्म करता है: उसका रीफ़्रेश टोकन तुरंत काम करना बंद कर देता है (अगला रीफ़्रेश `401` देता है), और उसके एक्सेस टोकन REST API और रीयलटाइम तुरंत अस्वीकार करते हैं। **प्रमाणीकरण → यूज़र** के अंतर्गत किसी यूज़र का विवरण पैनल उसी एक यूज़र के वही सेशन, उसी रद्द करें बटन के साथ दिखाता है। रद्द किया गया यूज़र नया सेशन पाने के लिए फिर साइन इन करता है।
+
+## डैशबोर्ड से यूज़र संभालना \{#managing-users-from-the-dashboard\}
+
+प्रोजेक्ट → **प्रमाणीकरण → यूज़र** में साइन अप करने वाले सभी दिखते हैं। आप खुद यूज़र जोड़ सकते हैं (**यूज़र जोड़ें**), पासवर्ड रीसेट कर सकते हैं, उनकी प्रोफ़ाइल एडिट कर सकते हैं, या उन्हें हटा सकते हैं। पहले से मौजूद ईमेल से यूज़र जोड़ना अस्वीकार किया जाता है।
+
+## Supabase से इंपोर्ट किए यूज़र \{#imported-users\}
+
+जब कोई प्रोजेक्ट Supabase से इंपोर्ट होता है, तो उसके यूज़र वहाँ वाली ही user id के साथ आते हैं। `auth.users` को रेफ़र करने वाली रो और `auth.uid()` से तुलना करने वाली पॉलिसी उन्हीं लोगों से मेल खाती रहती हैं, इसलिए साइन इन यूज़र को ठीक वही डेटा दिखता है जो पहले दिखता था।
+
+इंपोर्ट को अपना Supabase **डेटाबेस पासवर्ड** (Supabase → Settings → Database) दें और पासवर्ड भी साथ आते हैं: यूज़र अपने पहले वाले ईमेल और पासवर्ड से साइन इन करते हैं, बिना रीसेट और आपकी तरफ़ से बिना किसी ईमेल के। पहला सफल `bf.auth.signIn` पासवर्ड को Supabase में रखे पासवर्ड से मिलाता है और तब से उसे रखता है। डेटाबेस पासवर्ड के बिना भी अकाउंट और id आ जाते हैं, पर हर यूज़र को साइन इन करने से पहले पासवर्ड रीसेट करना होगा।
+
+- ईमेल पुष्टि, ban और साइन-अप तारीखें साथ आती हैं। बिना ईमेल पते वाले यूज़र (सिर्फ़ फ़ोन या अनाम) इंपोर्ट नहीं होते।
+- जिस यूज़र ने Supabase में Google या किसी दूसरे प्रोवाइडर से साइन इन किया था, वह प्रोजेक्ट में प्रोवाइडर चालू होने पर यहाँ भी वैसे ही साइन इन करता है।
+- अगर प्रोजेक्ट के पासवर्ड नियम Supabase से सख़्त हों, तो जिस यूज़र का पुराना पासवर्ड कम पड़े, उसे `password_reset_required` एरर कोड मिलता है और वह [पासवर्ड रीसेट](#password-reset) फ़्लो से नया चुन सकता है।
+- बाद में चलाया गया sync इंपोर्ट के बाद Supabase में बने यूज़र जोड़ता है और वहाँ बदले पासवर्ड लाता है, उन यूज़र के लिए जिन्होंने अभी तक यहाँ साइन इन नहीं किया है।
+
+## auth.users टेबल \{#auth-users-table\}
+
+आपके यूज़र प्रोजेक्ट की प्रमाणीकरण सेवा में रहते हैं, इसलिए नए प्रोजेक्ट में `auth.users` टेबल नहीं होती। अगर आपके स्कीमा को foreign key या साइन-अप trigger के लिए इसकी ज़रूरत हो, तो प्रोजेक्ट का **प्रमाणीकरण → सेटिंग → auth.users टेबल** खोलें, इसे चालू करें और सेव करें। basefyio टेबल बनाता है, उसमें आपके यूज़र कॉपी करता है और उसे अपडेट रखता है। यह डिफ़ॉल्ट रूप से बंद है।
+
+- इसे सिर्फ़ पढ़ने के लिए मानें: यूज़र डैशबोर्ड या SDK से बनाएँ, एडिट करें और डिलीट करें।
+- `anon` और `authenticated` रोल इसे नहीं पढ़ सकते; `service_role` पढ़ सकता है।
+- इसे बंद करने पर अपडेट रुक जाते हैं और टेबल व उसकी रो बनी रहती हैं।
+- आपका कोई साइन-अप trigger या constraint किसी एक यूज़र के लिए विफल हो, तो सिर्फ़ वही यूज़र छूटता है; बाकी कॉपी हो जाते हैं, और उस यूज़र के लिए हर घंटे फिर कोशिश होती है। अगर आपका डेटाबेस हर यूज़र को अस्वीकार करे, तो इसे चालू करने पर कारण के साथ जवाब मिलता है।
+
+REST API में यही स्विच, आपकी service key से:
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## REST API \{#rest-api\}
+
+JavaScript इस्तेमाल नहीं कर रहे? हर मेथड `/api/rest/v1/auth/` के अंतर्गत एक REST एंडपॉइंट से मेल खाता है। अपनी anon key `apikey` हेडर में भेजें। key को URL में न डालें: क्वेरी स्ट्रिंग लॉग और referrer में पहुँच जाती हैं।
+
+| मेथड और पाथ | Body | उद्देश्य |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | यूज़र बनाएँ और सेशन शुरू करें; `verificationRequired: true` होने पर पता अभी कन्फ़र्म नहीं है |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | साइन इन करें, टोकन लौटाता है |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | ईमेल कोड कन्फ़र्म करें |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | नया वेरिफ़िकेशन कोड भेजें |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | रीसेट कोड ईमेल करें; घंटे में हर पते पर तीन (या हर IP पर बीस) के बाद 429 |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | नया पासवर्ड सेट करें |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | मैजिक-लिंक कोड ईमेल करें; घंटे में हर पते पर तीन (या हर IP पर बीस) के बाद 429 |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | कोड के बदले टोकन पाएँ |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | एक्सेस टोकन रीफ़्रेश करें |
+| `GET /api/rest/v1/auth/me` | — | मौजूदा यूज़र (Bearer टोकन), `provider` और `providers` के साथ |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | सोशल-लॉगिन redirect शुरू करें |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }` या `{ scope: "others" \| "global" }` | सर्वर पर सेशन खत्म करें (204) |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | बिना अकाउंट के सेशन (प्रोजेक्ट अनुमति न दे तो बंद) |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | अनाम यूज़र को ईमेल/पासवर्ड अकाउंट में बदलें (Bearer टोकन) |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | ऑथेंटिकेटर ऐप एनरोल करना शुरू करें |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | पहला कोड कन्फ़र्म करें; recovery कोड लौटाता है |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | दूसरा फ़ैक्टर माँगने वाला साइन-इन पूरा करें |
+| `GET /api/rest/v1/auth/mfa` | — | साइन इन यूज़र के दूसरे फ़ैक्टर का स्टेटस (Bearer टोकन) |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` या `{ recoveryCode }` | ऑथेंटिकेटर बंद करें (Bearer टोकन) |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | recovery कोड बदलें (Bearer टोकन) |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | ब्राउज़र सेशन खत्म करने वाला URL |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## डेटा सुरक्षित करने के लिए टोकन का इस्तेमाल \{#using-the-token-to-protect-data\}
+
+अपनी डेटा रिक्वेस्ट के साथ यूज़र का एक्सेस टोकन भेजें और basefyio आपकी [रो-लेवल सिक्योरिटी](/docs/security) पॉलिसी को उसी यूज़र के रूप में जाँचता है — इसलिए लोग सिर्फ़ वही रो पढ़ते और लिखते हैं जिनकी उन्हें अनुमति है। यूज़र के साइन इन होने पर SDK टोकन अपने-आप लगाता है।

@@ -1,0 +1,10 @@
+{
+  "term": "GraphQL",
+  "definition": "GraphQL 是一种用于 API 的查询语言和运行时，让客户端从单一端点精确请求所需字段，返回可预期、带类型的响应。",
+  "body.0": "GraphQL 开放一个带类型的 schema 和单一端点。客户端发送精确描述所需数据及其结构的查询，避免固定端点可能带来的过度获取和获取不足。",
+  "body.1": "当许多不同客户端使用同一数据图，或 UI 嵌套很深时，它表现出色。代价是 HTTP 缓存更难（通常是单个 POST 端点），以及运行和保护 GraphQL 服务器的运维成本。",
+  "body.2": "REST 和 GraphQL 都很好用；选择取决于你的客户端、缓存需求以及愿意运行多少基础设施。自动生成的 REST 常在简单性和缓存上胜出。",
+  "seeAlso.0.label": "2026 年的 REST 与 GraphQL",
+  "seeAlso.1.label": "basefyio 与 Nhost 对比",
+  "seeAlso.2.label": "basefyio 与 Hasura 对比"
+}

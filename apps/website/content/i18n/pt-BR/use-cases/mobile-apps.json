@@ -1,0 +1,19 @@
+{
+  "label": "Apps mobile",
+  "title": "Um backend para apps mobile — API REST, autenticação e armazenamento",
+  "description": "Sustente seu app iOS, Android ou React Native com o basefyio: banco de dados próprio, autenticação, armazenamento de arquivos e uma API REST com a qual o SDK fala diretamente. Sem código de servidor para manter.",
+  "intro": "Apps mobile precisam de um backend, mas você não quer operar servidores para cada endpoint. O basefyio expõe os seus dados por uma API REST segura que o app chama diretamente, com autenticação e armazenamento de arquivos incluídos.",
+  "benefits.0.title": "Fale direto com os seus dados",
+  "benefits.0.body": "O SDK consulta o banco de dados por REST com filtros, ordenação e incorporação de tabelas relacionadas — sem endpoints personalizados para publicar a cada tela.",
+  "benefits.1.title": "Autenticação integrada",
+  "benefits.1.body": "Faça o login dos usuários por e-mail ou OAuth e delimite os dados deles com segurança em nível de linha, para que o cliente veja somente o que deve.",
+  "benefits.2.title": "Armazenamento de arquivos com URLs assinadas",
+  "benefits.2.body": "Envie avatares e mídia para um armazenamento compatível com S3 e sirva-os com URLs de acesso controlado.",
+  "benefits.3.title": "REST que convive bem com o offline",
+  "benefits.3.body": "HTTP e JSON padrão facilitam armazenar em cache, repetir tentativas e sincronizar a partir de qualquer framework mobile.",
+  "codeTitle": "Buscar os dados de um usuário no app",
+  "faqs.0.question": "O basefyio funciona com React Native e Flutter?",
+  "faqs.0.answer": "Sim. A API REST é HTTP/JSON simples, então qualquer framework mobile pode chamá-la. O SDK basefyio-js funciona em ambientes JavaScript e TypeScript, incluindo React Native.",
+  "faqs.1.question": "Como protejo os dados acessados por um cliente mobile?",
+  "faqs.1.answer": "Use autenticação e segurança em nível de linha. As políticas são executadas no banco de dados, então mesmo chamadas diretas à API só retornam as linhas que o usuário conectado tem permissão de ver."
+}

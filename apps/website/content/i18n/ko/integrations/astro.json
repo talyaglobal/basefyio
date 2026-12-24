@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + Astro: 콘텐츠와 앱을 위한 백엔드",
+  "description": "Astro와 함께 basefyio로 동적 데이터, 인증, 스토리지를 구현하세요. basefyio-js SDK는 Astro 컴포넌트와 서버 엔드포인트에서 동작합니다.",
+  "intro": "Astro는 인터랙티브 아일랜드를 갖춘 빠른 콘텐츠 사이트에 뛰어납니다. basefyio는 필요할 때 동적 백엔드(데이터베이스, 인증, 스토리지)를 더합니다.",
+  "setupTitle": "클라이언트 만들기",
+  "setupNote": "anon 키에는 PUBLIC_ 환경 변수를 사용하세요. 상승된 권한이 필요한 서버 엔드포인트에는 비공개 변수의 service 키를 사용하세요.",
+  "usageTitle": "페이지에서 데이터 가져오기",
+  "benefits.0.title": "빌드 시점 또는 요청 시점에 가져오기",
+  "benefits.0.body": "Astro 출력 모드에 따라 SSG 또는 SSR용으로 frontmatter에서 SDK를 사용하세요.",
+  "benefits.1.title": "백엔드를 점진적으로 추가",
+  "benefits.1.body": "Astro의 콘텐츠 속도는 유지하고, 동적 데이터가 필요한 곳에만 basefyio를 사용하세요.",
+  "benefits.2.title": "인증과 스토리지 준비 완료",
+  "benefits.2.body": "서버 엔드포인트에서 bf.auth와 bf.storage를 사용할 수 있습니다.",
+  "faqs.0.question": "basefyio는 Astro SSR 및 SSG와 함께 동작하나요?",
+  "faqs.0.answer": "예. 컴포넌트 frontmatter나 엔드포인트에서 SDK를 호출하세요. SSG는 빌드 시점에, SSR은 요청마다 데이터를 가져옵니다.",
+  "faqs.1.question": "인증이 필요한 인터랙티브 아일랜드를 추가할 수 있나요?",
+  "faqs.1.answer": "예. 인증된 인터랙티브 컴포넌트에는 SDK와 anon 키를 사용하는 프레임워크 아일랜드(React, Vue, Svelte)를 사용하세요."
+}

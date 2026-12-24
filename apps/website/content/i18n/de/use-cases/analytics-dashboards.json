@@ -1,0 +1,19 @@
+{
+  "label": "Analyse-Dashboards",
+  "title": "Ein Backend für Analyse-Dashboards — volle SQL-Power",
+  "description": "Bauen Sie Analyse-Dashboards auf basefyio: Daten mit vollem SQL aggregieren, Kennzahlen über eine REST-API bereitstellen, Zugriff mit Rollen und RLS steuern.",
+  "intro": "Dashboards leben von Aggregation — Summen, Group-bys, Zeitintervalle und Joins. basefyio gibt Ihnen für diese Abfragen volles SQL sowie REST-API und Zugriffskontrolle, sodass Sie Kennzahlen liefern, ohne ein separates Analytics-Backend aufzusetzen.",
+  "benefits.0.title": "Echte SQL-Aggregation",
+  "benefits.0.body": "Nutzen Sie Group-by, Fensterfunktionen und Datums-Bucketing in SQL, um die Kennzahlen für Ihr Dashboard zu berechnen.",
+  "benefits.1.title": "Views als Endpunkte",
+  "benefits.1.body": "Definieren Sie SQL-Views für komplexe Kennzahlen und lesen Sie sie wie jede Tabelle über die REST-API.",
+  "benefits.2.title": "Begrenzter Zugriff",
+  "benefits.2.body": "Row Level Security und Rollen stellen sicher, dass jeder Nutzer oder Mandant nur seine eigenen Auswertungen sieht.",
+  "benefits.3.title": "Ihre Daten gehören Ihnen",
+  "benefits.3.body": "Hosten Sie auf Ihrer Infrastruktur selbst und behalten Sie Analysedaten unter Ihrer Kontrolle.",
+  "codeTitle": "Täglich aktive Nutzer über einen View",
+  "faqs.0.question": "Kann ich Dashboards auf basefyio bauen?",
+  "faqs.0.answer": "Ja. Mit vollem SQL schreiben Sie Aggregationsabfragen und Views und lesen sie über die REST-API, um Diagramme und Kennzahlen zu speisen.",
+  "faqs.1.question": "Wie stelle ich dem Frontend eine komplexe Kennzahl bereit?",
+  "faqs.1.answer": "Erstellen Sie einen SQL-View, der die Abfrage kapselt, und er ist wie eine Tabelle über die REST-API verfügbar, wobei der Zugriff durch Row Level Security gesteuert wird."
+}

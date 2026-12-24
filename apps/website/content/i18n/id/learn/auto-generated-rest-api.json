@@ -1,0 +1,9 @@
+{
+  "term": "REST API yang dibuat otomatis",
+  "definition": "REST API yang dibuat otomatis mengubah database langsung menjadi API RESTful, menghasilkan endpoint dari skema Anda dan menerapkan akses dengan izin database.",
+  "body.0": "API yang dibuat otomatis membuka tabel dan view database Anda sebagai endpoint REST secara otomatis. Query, filter, pengurutan, dan paginasi dikendalikan lewat URL, sehingga Anda tidak perlu menulis controller CRUD.",
+  "body.1": "Keamanan tetap berada di database: role database dan policy row-level security menentukan apa yang bisa dibaca atau ditulis setiap request, alih-alih menyebarkan pemeriksaan izin di seluruh kode aplikasi.",
+  "body.2": "Pola ini secara drastis mengurangi boilerplate backend sambil menjaga SQL standar sebagai satu-satunya sumber kebenaran untuk data maupun kontrol akses.",
+  "seeAlso.0.label": "REST API di atas database Anda tanpa boilerplate",
+  "seeAlso.1.label": "basefyio vs. Hasura"
+}

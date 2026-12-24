@@ -1,0 +1,19 @@
+{
+  "label": "Tableaux de bord analytiques",
+  "title": "Un backend pour les tableaux de bord analytiques : toute la puissance du SQL",
+  "description": "Créez des tableaux de bord analytiques sur basefyio : agrégez en SQL complet, exposez les métriques par API REST, contrôlez l’accès avec les rôles et la RLS.",
+  "intro": "Les tableaux de bord vivent d’agrégations : sommes, group-by, tranches temporelles et jointures. basefyio vous offre le SQL complet pour ces requêtes, plus une API REST et le contrôle d’accès, pour publier des métriques sans monter un backend analytique distinct.",
+  "benefits.0.title": "Une véritable agrégation SQL",
+  "benefits.0.body": "Utilisez group-by, les fonctions de fenêtrage et le regroupement par date en SQL pour calculer les métriques dont votre tableau de bord a besoin.",
+  "benefits.1.title": "Des vues comme endpoints",
+  "benefits.1.body": "Définissez des vues SQL pour les métriques complexes et lisez-les via l’API REST comme n’importe quelle table.",
+  "benefits.2.title": "Accès délimité",
+  "benefits.2.body": "La sécurité au niveau des lignes et les rôles garantissent que chaque utilisateur ou tenant ne voit que ses propres analyses.",
+  "benefits.3.title": "Vos données vous appartiennent",
+  "benefits.3.body": "Auto-hébergez sur votre infrastructure et gardez la maîtrise des données analytiques.",
+  "codeTitle": "Utilisateurs actifs quotidiens via une vue",
+  "faqs.0.question": "Puis-je créer des tableaux de bord sur basefyio ?",
+  "faqs.0.answer": "Oui. Avec le SQL complet, vous pouvez écrire des requêtes d’agrégation et des vues, puis les lire via l’API REST pour alimenter graphiques et métriques.",
+  "faqs.1.question": "Comment exposer une métrique complexe au front-end ?",
+  "faqs.1.answer": "Créez une vue SQL qui encapsule la requête : elle devient disponible via l’API REST comme une table, avec un accès contrôlé par la sécurité au niveau des lignes."
+}

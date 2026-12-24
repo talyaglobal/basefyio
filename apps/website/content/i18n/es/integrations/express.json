@@ -1,0 +1,19 @@
+{
+  "category": "Entorno de ejecución",
+  "title": "basefyio + Express: acceso a datos en API Node.js",
+  "description": "Usa basefyio desde un servidor Express para consultas a la base de datos, autenticación y almacenamiento. Ideal para API a medida, webhooks y lógica de servidor de confianza.",
+  "intro": "¿Tienes una API en Express? Usa basefyio-js en el servidor para leer y escribir en tu base de datos, con una clave de servicio para operaciones de confianza que se saltan la seguridad a nivel de fila.",
+  "setupTitle": "Crea un cliente de servidor",
+  "setupNote": "Mantén la clave de servicio solo en el servidor. Úsala para operaciones de confianza; para todo lo accesible desde el navegador, usa la clave anon con seguridad a nivel de fila.",
+  "usageTitle": "Úsalo en un manejador de ruta",
+  "benefits.0.title": "Acceso de confianza desde el servidor",
+  "benefits.0.body": "Usa una clave de servicio para las operaciones que deban saltarse la seguridad a nivel de fila.",
+  "benefits.1.title": "Añade tu propia API",
+  "benefits.1.body": "Expón tus propios endpoints con Express mientras basefyio se ocupa de la capa de datos.",
+  "benefits.2.title": "SQL puro disponible",
+  "benefits.2.body": "Usa bf.sql para informes y consultas complejas que van más allá del constructor de consultas.",
+  "faqs.0.question": "¿Puedo crear una API REST a medida sobre basefyio con Express?",
+  "faqs.0.answer": "Sí. Usa Express para endpoints y lógica de negocio a medida, y basefyio-js con una clave de servicio para el acceso a los datos.",
+  "faqs.1.question": "¿Debo usar la clave anon o la de servicio en Express?",
+  "faqs.1.answer": "Usa la clave de servicio para operaciones de confianza del servidor. Si reenvías solicitudes en nombre de usuarios finales, prefiere la clave anon para que la seguridad a nivel de fila siga aplicándose."
+}

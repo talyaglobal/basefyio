@@ -1,0 +1,19 @@
+{
+  "label": "KI-Apps",
+  "title": "Ein Backend für KI-Anwendungen — Datenbank, Anmeldung und Speicher für LLM-Apps",
+  "description": "Bauen Sie KI- und LLM-Anwendungen auf basefyio: Nutzer, Unterhaltungen und Dokumente in eigener Datenbank, Anmeldung und Datei-Uploads, alles über eine REST-API.",
+  "intro": "KI-Apps brauchen trotzdem ein normales Backend: Nutzerkonten, Gesprächsverlauf, hochgeladene Dokumente und Nutzungserfassung. basefyio übernimmt dieses Fundament — Datenbank, Anmeldung, Speicher und REST-API —, sodass Sie sich auf Modell und Produkt konzentrieren können.",
+  "benefits.0.title": "Chats und Verlauf speichern",
+  "benefits.0.body": "Halten Sie Unterhaltungen, Nachrichten und Prompts in einer relationalen Datenbank mit Struktur und schnellen Abfragen.",
+  "benefits.1.title": "Dokumentspeicher für RAG",
+  "benefits.1.body": "Laden Sie Quelldateien in S3-kompatiblen Speicher hoch und erfassen Sie ihre Metadaten in der Datenbank für Retrieval-Pipelines.",
+  "benefits.2.title": "Anmeldung und Kontingente",
+  "benefits.2.body": "Authentifizieren Sie Nutzer und bilden Sie Nutzungslimits in Ihrem Schema ab, durchgesetzt mit Row Level Security.",
+  "benefits.3.title": "Standard-SQL, erweiterbar",
+  "benefits.3.body": "Weil es eine echte SQL-Datenbank ist, können Sie Erweiterungen und Muster übernehmen, die das Ökosystem bereits unterstützt.",
+  "codeTitle": "Einen Gesprächsschritt speichern",
+  "faqs.0.question": "Kann ich ein Backend für einen Chatbot oder eine LLM-App auf basefyio bauen?",
+  "faqs.0.answer": "Ja. Speichern Sie Nutzer, Unterhaltungen, Nachrichten und Dokumente in Ihrer Datenbank, übernehmen Sie Anmeldung und Datei-Uploads und liefern Sie alles über die REST-API aus, während Ihre App das Modell aufruft.",
+  "faqs.1.question": "Eignet sich basefyio für Retrieval-Augmented Generation (RAG)?",
+  "faqs.1.answer": "Sie können Dokumente im Objektspeicher und ihre Metadaten in der Datenbank speichern. Da es Standard-SQL ist, steht Ihnen das breitere Ökosystem an Erweiterungen und Werkzeugen offen."
+}

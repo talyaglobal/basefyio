@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Angular: um backend para apps Angular",
+  "description": "Conecte um app Angular ao basefyio para acesso ao banco de dados, autenticação e armazenamento com o SDK basefyio-js, encapsulado em um serviço injetável.",
+  "intro": "Dê um backend ao seu app Angular sem construir um. Encapsule o SDK basefyio-js em um serviço injetável e use-o em componentes e resolvers.",
+  "setupTitle": "Crie um cliente injetável",
+  "setupNote": "Coloque a chave anon em environment.ts. A segurança em nível de linha a mantém segura no navegador. Nunca inclua uma chave service em um bundle Angular.",
+  "usageTitle": "Use o serviço em um componente",
+  "benefits.0.title": "Compatível com injeção de dependência",
+  "benefits.0.body": "Exponha o cliente por um serviço injetável e use-o onde a DI do Angular chegar.",
+  "benefits.1.title": "Backend completo incluído",
+  "benefits.1.body": "Banco de dados, autenticação e armazenamento em um único SDK — sem serviços separados para conectar.",
+  "benefits.2.title": "Protegido pelo banco de dados",
+  "benefits.2.body": "A segurança em nível de linha torna a chave anon segura para ser enviada ao navegador.",
+  "faqs.0.question": "É seguro usar o basefyio em um app Angular?",
+  "faqs.0.answer": "Sim, com a chave anon e a segurança em nível de linha ativada. As políticas são executadas no banco de dados, então os usuários só acessam as linhas permitidas a eles.",
+  "faqs.1.question": "Como acompanho o usuário atual no Angular?",
+  "faqs.1.answer": "Exponha bf.auth.getUser e bf.auth.onAuthStateChange no seu serviço e guarde o usuário em um signal ou em um subject do RxJS."
+}

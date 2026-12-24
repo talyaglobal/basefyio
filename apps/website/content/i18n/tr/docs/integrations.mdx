@@ -1,0 +1,122 @@
+---
+title: "Entegrasyonlar"
+heading: "Entegrasyonlar"
+description: "basefyio Entegrasyonlar: bir projeyi GitHub, Vercel ve Buildfyio'ya bağlayın, commit'leri ve deployment'ları görün ve projenizin ortam değişkenlerini Vercel veya Buildfyio ile eşitleyin."
+nav: "Entegrasyonlar"
+icon: "link"
+keywords: ["github","migration","supabase/migrations","vercel","deployment","commit","ortam değişkenleri","env eşitleme","depo"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Bir projeyi yayın araçlarınıza bağlayın. Bugün üç sağlayıcı desteklenir: **GitHub**, **Vercel** ve **Buildfyio**. Her bağlantı tek bir projeye aittir; GitHub, Vercel ve Buildfyio ayrıca tüm **ekibiniz** için bir kez bağlanıp projeler arasında yeniden kullanılabilir.
+
+## Sağlayıcılar \{#providers\}
+
+| Sağlayıcı | Ne elde edersiniz |
+| --- | --- |
+| **GitHub** | Projeye bir depo ve branch bağlayın, ardından panelde son commit'leri ve branch'leri görün ve klasörlerinden birindeki SQL migration dosyalarını uygulayın. |
+| **Vercel** | Bir Vercel projesi bağlayın, deployment'larını görün ve **basefyio ortam değişkenlerinizi** tek tıkla ona **eşitleyin**. |
+| **Buildfyio** | API token'ı ile bir Buildfyio projesi bağlayın, deployment'larını görün ve **basefyio ortam değişkenlerinizi** tek tıkla ona **eşitleyin**. |
+
+## Panelde \{#in-the-dashboard\}
+
+Projenizi açın ve **Entegrasyonlar**'ı seçin.
+
+- **GitHub** — ekibin GitHub bağlantısını kullanın veya bir token verin, bir depo seçin, ardından bir branch seçin (varsayılan `main`). **Bağlantıyı kes** bağlantıyı kaldırır.
+- **Vercel** — ekibin Vercel bağlantısını kullanın veya bir token verin, ardından bir Vercel projesi seçin. **Ortam değişkenlerini kaydet** aşağıdaki değişkenleri o projeye gönderir; **Bağlantıyı kes** bağlantıyı kaldırır.
+- **Buildfyio** — bir Buildfyio API token'ı yapıştırın (Buildfyio'da **Settings → API tokens** altında `read` ve `env:write` izinleriyle oluşturulur), **Projeleri yükle** düğmesine basın, çalışma alanını ve projeyi seçin, ardından **Projeyi bağla** düğmesine basın. Ekibinizin bir Buildfyio bağlantısı varsa ve projenin kendi token'ı yoksa kartta **Ekibinizin Buildfyio bağlantısı kullanılıyor** yazar ve projeler hemen listelenir; **Bunun yerine proje API token’ı kullan** seçeneği projenin kendi token'ına geçer ve bu her zaman ekip bağlantısına göre önceliklidir. Token şifrelenmiş olarak saklanır ve bir daha asla gösterilmez. **Env eşitle** aşağıdaki değişkenleri gönderir; **Değiştir** saklanan token ile projeyi değiştirir; **Bağlantıyı kes** bağlantıyı ve token'ı kaldırır.
+- **Ekip bağlantıları** — bir ekip GitHub'ı (OAuth veya kişisel erişim token'ı), Vercel'i ve Buildfyio'yu bir kez bağlayabilir; her proje kendi token'ı yerine ekip bağlantısını seçer. Bağlantı, organizasyonun **Üyeler** sayfasında **Entegrasyonlar** altında bulunur; projenin Entegrasyonlar sayfası oraya bağlantı verir. Yalnızca entegrasyonları yönetebilen üyeler (varsayılan olarak sahipler ve yöneticiler) bunları bağlayabilir veya bağlantısını kesebilir. Ekibin Buildfyio bağlantısını kesmek, onu kullanan projelerin bağlantısını kaldırır; kendi Buildfyio token'ı olan projeler etkilenmez. GitHub'ın ekranında **Cancel** düğmesine basmak sizi bağlantının iptal edildiğini bildiren bir notla geri getirir ve hiçbir şeyi değiştirmez.
+- **Buildfyio ile bağlan** — ekibin Buildfyio kartında **Buildfyio ile bağlan**, giriş yapmanız, çalışma alanını seçmeniz ve onaylamanız için sizi Buildfyio'ya gönderir; bağlanmış olarak geri dönersiniz ve kartta hesap ile **OAuth ile bağlandı** görünür. basefyio yalnızca `read`, `env:read` ve `env:write` izinlerini ister (çalışma alanları, projeler, deployment'lar ve ortam değişkeni eşitlemesi; deploy eden hiçbir şey yok). Access token kısa ömürlüdür ve basefyio onu otomatik yeniler; iki token da şifrelenmiş saklanır ve asla gösterilmez. Bağlantıyı sonlandırmak için **Buildfyio bağlantısını kes** düğmesine basın (basefyio bağlantıyı Buildfyio tarafında da iptal eder) veya Buildfyio'da **Settings → API tokens** altında iptal edin; kart o zaman, 30 gün kullanılmadığında olduğu gibi, **Yeniden bağlanmalı** gösterir. **Bunun yerine API token kullanın**, token yapıştırma seçeneğini korur (Buildfyio üzerinden doğrulanan, şifrelenmiş saklanan ve bir daha gösterilmeyen bir token); Buildfyio girişinin kurulu olmadığı sunucularda tek seçenek budur.
+
+### Vercel ve Buildfyio'ya eşitlenen değişkenler \{#variables-synced-to-vercel-and-buildfyio\}
+
+| Değişken | Değer |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | Projenin API temel URL'si |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | Anon anahtarı |
+| `BASEFYIO_SERVICE_ROLE_KEY` | Servis anahtarı — sunucu tarafında tutun |
+| `DATABASE_URL` | Havuzlanmış veritabanı bağlantı dizesi |
+| `DIRECT_URL` | Migration'lar için bağlantı dizesi; barındırılan hizmette aynı havuz adresidir |
+| `PROJECT_ID` | Proje kimliği |
+
+Aynı adlı mevcut değişkenler güncellenir; yanıt kaç tanesinin oluşturulduğunu ve güncellendiğini bildirir. Servis anahtarıyla iki veritabanı URL'si yalnızca projenin kimlik bilgilerini görebilen üyeler (sahipler, yöneticiler ve kimlik bilgisi iznine sahip roller; API token'ı için ayrıca `secrets:read` kapsamı gerekir) tarafından eşitlenir. Diğer herkes kalan üç değişkeni eşitler ve yanıt, dışarıda bırakılanları `skipped` altında listeler. Buildfyio'da her değişken production, preview ve development hedeflerine yazılır; servis anahtarıyla iki veritabanı URL'si gizli (secret) değişken olarak kaydedilir.
+
+## Deponuzdan migration'lar \{#repo-migrations\}
+
+Bir GitHub deposu bağlandığında aynı **Entegrasyonlar** sayfası **Bu depodaki migration’lar** bölümünü gösterir. Bağlı branch'in bir klasöründeki `.sql` dosyalarını okur ve seçtiklerinizi projenin veritabanında çalıştırır. **Hiçbir şey kendiliğinden çalışmaz**: depoya yapılan bir push veritabanını asla değiştirmez; her çalıştırmayı siz başlatırsınız.
+
+1. Klasörü girin (varsayılan `supabase/migrations`) ve **Dosyaları listele** düğmesine basın. `.sql` dosyaları ad sırasıyla listelenir; bu, çoğu aracın kullandığı zaman damgası sırasıdır (`20240101120000_create_todos.sql`). Zaten uygulanmış dosyalar ne zaman çalıştıklarını gösterir; bir dosya o zamandan beri depoda değiştiyse liste bunu belirtir.
+2. Çalıştırılacak dosyaları seçin ve **Deneme çalıştırması** düğmesine basın. Dosyalar **geri alınan** (rolled back) bir işlem içinde sırayla çalıştırılır; böylece hangi ifadenin başarısız olacağını görürsünüz ve hiçbir şey kalıcı olmaz. Tam olarak bu seçimin deneme çalıştırması başarılı olana kadar **Uygula** devre dışı kalır.
+3. **Uygula** düğmesine basın. Seçim bir kez daha denenir, ardından her dosya **ad sırasıyla**, her biri kendi işleminde çalışır. İlk başarısızlık çalıştırmayı durdurur: ondan önceki dosyalar uygulanmış kalır, başarısız olan ve geri kalanlar çalıştırılmadı olarak bildirilir.
+4. Çalışan her dosya projeye **kaydedilir** (dosya yolu, dosyanın Git commit'i, sağlama toplamı, kim, ne zaman). Yeniden seçilemez; böylece klasörü ikinci kez uygulamak yalnızca yeni dosyaları sunar.
+
+Şemasını zaten `supabase/migrations` içinde tutan bir proje için örnek:
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+Depoyu bağlayın, **Dosyaları listele** düğmesine basın (varsayılan klasör zaten `supabase/migrations`'tır), üç dosyayı da seçin ve **Deneme çalıştırması** düğmesine basın. Başarılı olursa **Uygula** düğmesine basın: üç dosya bu sırayla çalışır ve uygulandı olarak işaretlenir. Gelecek hafta dördüncü bir dosya `20240210100000_add_tags.sql` birleştirilir: **Dosyaları listele** “1 uygulanmadı” gösterir; dosyayı seçin, deneme çalıştırması yapın, uygulayın. Başka herhangi bir klasör de olur, örneğin `db/migrations`.
+
+Bilmeniz iyi olur:
+
+- SQL, panelin SQL editörüyle aynı korumadan geçer ve projenin etkinlik günlüğünde görünür. Editörün reddettiği bir ifade (örneğin roller üzerinde `GRANT` veya `REVOKE`) burada da reddedilir; bunları doğrudan veritabanı bağlantısıyla ayrıca çalıştırın.
+- Çalıştırma başına limitler: 100 dosya, dosya başına 2 MB ve seçim için 8 MB. Daha büyük kümeleri parçalar halinde uygulayın.
+- Klasör adlarında yalnızca harf, rakam, `.`, `-`, `_` ve `/` kullanılabilir.
+- Deneme çalıştırmaları betiklerinizi geri alınan bir işlem içinde veritabanında çalıştırır; bu yüzden uygulamayla aynı izni gerektirir.
+- Ekibin GitHub token'ı hâlâ geçerli olmalıdır; liste hata döndürürse önce GitHub'ı yeniden bağlayın.
+
+## REST API \{#rest-api\}
+
+Rotalar `{{API_URL}}/api/projects/:projectId/integrations` altındadır ve bir panel oturumu gerektirir.
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| PUT | `/github` | Bağlar `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | Bağlantı durumu |
+| DELETE | `/github` | Bağlantıyı keser |
+| GET | `/github/repos` | Token'ın depolarını listeler (token `x-provider-token` başlığında) |
+| GET | `/github/commits` | Bağlı deponun son commit'leri |
+| GET | `/github/branches` | Bağlı deponun branch'leri |
+| GET | `/github/migrations` | Bir klasörün `.sql` dosyaları (`?path=`, varsayılan `supabase/migrations`), ad sırasıyla, her biri için `applied` ve bir `pending` sayısıyla |
+| POST | `/github/migrations/dry-run` | `{ path?, files: [name, ...] }` için deneme çalıştırması (geri alınır) |
+| POST | `/github/migrations/apply` | `{ path?, files: [name, ...] }` dosyalarını ad sırasıyla uygular; önce tüm seçimin deneme çalıştırmasını yapar ve ilk başarısızlıkta durur |
+| PUT | `/vercel` | Bağlar `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | Bağlantı durumu |
+| DELETE | `/vercel` | Bağlantıyı keser |
+| GET | `/vercel/projects` | Vercel projelerini listeler (token `x-provider-token` başlığında, isteğe bağlı `?teamId=`) |
+| GET | `/vercel/deployments` | Son deployment'lar |
+| POST | `/vercel/sync-env` | Yukarıdaki değişkenleri bağlı Vercel projesine gönderir |
+| PUT | `/buildfyio` | Bağlar `{ orgId, projectId, token? }` (`token` yoksa projenin saklanan token'ı, o da yoksa ekibin Buildfyio bağlantısı kullanılır) |
+| GET | `/buildfyio` | Bağlantı durumu (token'ı asla içermez) |
+| DELETE | `/buildfyio` | Bağlantıyı keser ve saklanan token'ı siler |
+| GET | `/buildfyio/projects` | Token'ın ulaştığı çalışma alanları ve projeler (`?orgId=`; token `X-Buildfyio-Token` başlığında, yoksa saklanan, yoksa ekip bağlantısı) |
+| GET | `/buildfyio/deployments` | Son deployment'lar |
+| POST | `/buildfyio/sync-env` | Yukarıdaki değişkenleri bağlı Buildfyio projesine gönderir |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## Notlar \{#notes\}
+
+- Bağlanmak için depoya veya Vercel projesine erişimi olan bir token ya da zaten böyle bir token'ı olan bir ekip bağlantısı gerekir.
+- Bir projeyi Vercel veya Buildfyio'ya bağlamak ve bağlantısını kaldırmak **entegrasyonları yönetme** iznini gerektirir (varsayılan olarak sahipler ve yöneticiler).
+- Bir ekip GitHub, Vercel veya Buildfyio bağlantısını **Connect** düğmesine basan kişi tamamlar: sağlayıcının ekranından sonra panele dönersiniz ve panel bağlantıyı oturumunuzla tamamlar.
+- Eşitleme **servis anahtarınızı** Vercel veya Buildfyio'ya yazar; yalnızca bu konuda güvendiğiniz bir projeyi bağlayın.
+- Entegrasyonlar panel oturumundan yönetilir; proje API anahtarıyla kullanılamaz.

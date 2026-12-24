@@ -1,0 +1,5 @@
+{
+  "AI_API_URL": "El endpoint de chat de tu proveedor de modelos que transmite eventos enviados por el servidor.",
+  "AI_API_KEY": "Tu clave del proveedor, enviada como token bearer.",
+  "AI_MODEL": "Opcional: el nombre de modelo que espera el proveedor."
+}

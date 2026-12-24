@@ -1,0 +1,246 @@
+---
+title: "डॉक्यूमेंटेशन"
+heading: "डॉक्यूमेंटेशन"
+description: "basefyio एक backend-as-a-service प्लेटफ़ॉर्म है। प्रोजेक्ट बनाएँ और हर प्रोजेक्ट के लिए पाएँ अपना डेटाबेस (relational + पूरा SQL) वैकल्पिक डॉक्यूमेंट स्टोर के साथ, प्रमाणीकरण, फ़ाइल स्टोरेज, अपने-आप बनी REST API, रीयलटाइम इवेंट, टीम प्रबंधन और बिलिंग।"
+nav: "ओवरव्यू"
+icon: "book"
+keywords: ["शुरुआत","परिचय","क्विकस्टार्ट"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio एक **backend-as-a-service प्लेटफ़ॉर्म** है। हर प्रोजेक्ट को अपना **SQL डेटाबेस** मिलता है — पूरे SQL वाली relational टेबल — साथ में लचीले, कम-schema डेटा के लिए एक **वैकल्पिक डॉक्यूमेंट स्टोर**, एक ऑथेंटिकेशन सिस्टम, फ़ाइल स्टोरेज और अपने-आप बनी REST API। इसे Admin डैशबोर्ड से संभालें और SDK या CLI से ऐप्लिकेशन बनाएँ। खुद चलाना चाहते हैं? [सेल्फ़-होस्टिंग](/docs/self-hosting) देखें।
+
+## क्विकस्टार्ट \{#quick-start\}
+
+[{{APP_HOST}}]({{SIGNUP_URL}}) पर Free अकाउंट बनाएँ, प्रोजेक्ट बनाएँ और बनाना शुरू करें।
+
+### 1. SDK install करें \{#1-install-the-sdk\}
+
+```bash
+npm install basefyio-js
+```
+
+JavaScript इस्तेमाल नहीं करते? Python, Go, Dart / Flutter, Swift और Kotlin के क्लाइंट [क्लाइंट लाइब्रेरी](/docs/sdk#client-libraries) में हैं, हर एक के install चरण और पहली क्वेरी के साथ।
+
+### 2. क्लाइंट initialize करें \{#2-initialize-the-client\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+### 3. बनाना शुरू करें \{#3-start-building\}
+
+[क्विकस्टार्ट](/docs/quickstart) पहले एक टेबल और पॉलिसी बनाता है, ताकि इन कॉल के पास पढ़ने को कुछ हो।
+
+```ts
+// Query relational data (database). Row-level security decides which rows the anon key sees.
+const { data: posts } = await bf.from('posts').select().eq('status', 'published')
+
+// Sign up a user
+const { data: user } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Upload a file
+await bf.storage.from('avatars').upload('user-123.jpg', file)
+
+// Get a signed URL (valid for one hour); data is { url, expiresIn }
+const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg', 3600)
+console.log(data?.url)
+```
+
+Data Engine एंटिटी सर्वर साइड की हैं: वहाँ क्लाइंट service key से बनाएँ, ब्राउज़र में कभी नहीं।
+
+```ts
+// Insert a document (Data Engine, service key)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+```
+
+## आगे देखें \{#explore\}
+
+| पेज | क्या शामिल है |
+| --- | --- |
+| [Data Engine](/docs/data-engine) | schema validation और nested क्वेरी वाला NoSQL डॉक्यूमेंट स्टोरेज |
+| [बाहरी डेटाबेस ऐक्सेस](/docs/connect) | pgAdmin, DBeaver, DataGrip, psql या किसी भी SQL क्लाइंट से जुड़ें |
+| [API रेफ़रेंस](/docs/api) | डेटा, प्रमाणीकरण, स्टोरेज और data engine के REST एंडपॉइंट |
+| [SDK रेफ़रेंस](/docs/sdk) | JavaScript/TypeScript क्लाइंट, साथ में Python, Go, Dart, Swift और Kotlin क्लाइंट |
+| [CLI रेफ़रेंस](/docs/cli) | प्रोजेक्ट प्रबंधन, माइग्रेशन, type generation |
+| [MCP सर्वर](/docs/mcp) | Model Context Protocol पर किसी AI एजेंट को अपने प्रोजेक्ट का सीमित ऐक्सेस दें |
+| [प्रोजेक्ट](/docs/projects) | फ़ोल्डर, टैग, प्रोजेक्ट डीऐक्टिवेट करना, ट्रैश और Sheet to App |
+| [टीम और रोल](/docs/teams) | लोगों को आमंत्रित करें, निमंत्रण रद्द करें, और ओनर, एडमिन और सदस्य क्या कर सकते हैं |
+| [Security & RLS](/docs/security) | रो-लेवल सिक्योरिटी, API key, JWT ऑथेंटिकेशन |
+| [सेल्फ़-होस्टिंग](/docs/self-hosting) | Docker Compose डिप्लॉयमेंट, कॉन्फ़िगरेशन और संचालन |
+
+## प्लेटफ़ॉर्म का ओवरव्यू \{#platform-overview\}
+
+हर basefyio प्रोजेक्ट एक पूरा बैकएंड है, जो दूसरे प्रोजेक्ट से अलग रखा जाता है। प्रोजेक्ट बनाने पर आपको मिलता है:
+
+| Component | तकनीक | क्या करता है |
+| --- | --- | --- |
+| **डेटाबेस** | PostgreSQL 16 | पूरे SQL, RLS, pgvector, foreign key, trigger वाला relational डेटा |
+| **Data Engine** | NoSQL स्टोर + PG fallback | ऐप्लिकेशन रिकॉर्ड, nested डेटा और लचीले schema के लिए schema-आधारित डॉक्यूमेंट स्टोरेज |
+| **प्रमाणीकरण** | Keycloak 24 | ईमेल/पासवर्ड, magic link, passkey, social login (Google, GitHub), दो-चरण साइन-इन, JWT टोकन, हर प्रोजेक्ट का अपना realm |
+| **स्टोरेज** | object storage (S3-compatible) | फ़ाइल अपलोड, डाउनलोड, signed URL, पब्लिक/प्राइवेट बकेट |
+| **REST API** | अपने-आप बनी | अपने-आप बने CRUD एंडपॉइंट, फ़िल्टरिंग, pagination, ordering |
+| **रीयलटाइम** | Server-Sent Events | प्रोजेक्ट गतिविधि और डेटा बदलावों के लाइव अपडेट |
+| **Admin डैशबोर्ड** | Next.js | विज़ुअल प्रबंधन: डेटा एडिटर, SQL एडिटर, स्टोरेज ब्राउज़र, auth कॉन्फ़िग |
+| **Connection Pooling** | PgBouncer | ज़्यादा concurrency के लिए डेटाबेस कनेक्शन का कुशल दोबारा इस्तेमाल |
+
+## मुख्य अवधारणाएँ \{#core-concepts\}
+
+### प्रोजेक्ट और टीम \{#projects-teams\}
+
+प्रोजेक्ट अलगाव की मूल इकाई है। हर प्रोजेक्ट एक **टीम** का होता है, और टीम सदस्यों का रोल-आधारित ऐक्सेस होता है: `OWNER`, `ADMIN` या `MEMBER`। हर रोल के पास प्रोजेक्ट प्रबंधन, सदस्य प्रबंधन, बिलिंग और इंटीग्रेशन की बारीक अनुमतियाँ होती हैं। हर यूज़र के लिए एक निजी टीम अपने-आप बनती है। निमंत्रण और अनुमतियों की टेबल के लिए [टीम और रोल](/docs/teams), और फ़ोल्डर, टैग, डीऐक्टिवेशन और ट्रैश के लिए [प्रोजेक्ट](/docs/projects) देखें।
+
+### दो डेटा प्लेन \{#two-data-planes\}
+
+basefyio डेटा रखने के दो तरीके देता है, दोनों एक ही SDK से पहुँचे जा सकते हैं:
+
+- **डेटाबेस (relational)** — SQL की पूरी ताकत। relation, constraint, RLS पॉलिसी और join वाले संरचित डेटा के लिए `bf.from('table')` इस्तेमाल करें। सबसे उपयुक्त: यूज़र, ऑर्डर, प्रोडक्ट, और मज़बूत schema व relationship वाली कोई भी चीज़।
+- **Data Engine (डॉक्यूमेंट)** — schema-आधारित NoSQL। nested object, array, versioning और soft-delete वाले लचीले डॉक्यूमेंट के लिए `bf.data.collection('entity')` इस्तेमाल करें। सबसे उपयुक्त: CMS कंटेंट, फ़ॉर्म सबमिशन, AI से बना डेटा, मोबाइल ऐप रिकॉर्ड, IoT इवेंट।
+
+दोनों प्लेन एक साथ उपलब्ध हैं। SQL डेटाबेस सिस्टम metadata और relational डेटा संभालता है; Data Engine ऐप्लिकेशन रिकॉर्ड और डॉक्यूमेंट workload। विवरण के लिए [Data Engine गाइड](/docs/data-engine) देखें।
+
+### API key \{#api-keys\}
+
+हर प्रोजेक्ट में एक anon key और एक service key होती है, और आप सीक्रेट key जोड़ सकते हैं:
+
+- **Anon key** — क्लाइंट साइड कोड के लिए सुरक्षित। पब्लिक एंडपॉइंट तक पहुँच देती है और रो-लेवल सिक्योरिटी पॉलिसी का पालन करती है। इसे `apikey` हेडर में भेजें।
+- **Service key** — निजी, पूरा ऐक्सेस। RLS को बायपास करती है। सिर्फ़ सर्वर साइड इस्तेमाल करें, क्लाइंट कोड या पब्लिक रिपॉज़िटरी में कभी न रखें।
+- **सीक्रेट key** — सर्वर key जिन्हें आप **कनेक्शन → API Keys** में खुद बनाते, नाम देते और रद्द करते हैं, हर सेवा या environment के लिए एक। नियम service key वाले ही हैं।
+
+### प्रमाणीकरण \{#authentication\}
+
+हर प्रोजेक्ट का अपना auth realm होता है, जिसमें अलग यूज़र, सेशन और OAuth प्रोवाइडर होते हैं। समर्थित ऑथेंटिकेशन तरीके:
+
+- **ईमेल/पासवर्ड** — साइन अप, साइन इन, OTP से ईमेल वेरिफ़िकेशन, पासवर्ड रीसेट
+- **Magic link** — बिना पासवर्ड का ईमेल-आधारित ऑथेंटिकेशन
+- **Social login** — Google और GitHub (हर प्रोजेक्ट के लिए डैशबोर्ड से कॉन्फ़िगर); मौजूदा सूची के लिए [प्रमाणीकरण](/docs/auth) देखें
+- **Passkey** और **दो-चरण साइन-इन** (ऑथेंटिकेटर ऐप)
+- **JWT टोकन** — ऐक्सेस टोकन (कम अवधि) + refresh token (लंबी अवधि)। SDK refresh अपने-आप करता है।
+
+प्रोवाइडर, टोकन की अवधि, ईमेल टेम्प्लेट और पासवर्ड पॉलिसी डैशबोर्ड में प्रोजेक्ट के **प्रमाणीकरण** टैब से कॉन्फ़िगर करें।
+
+### स्टोरेज \{#storage\}
+
+object storage पर चलने वाला S3-compatible फ़ाइल स्टोरेज। हर प्रोजेक्ट के कई स्टोरेज बकेट हो सकते हैं:
+
+- **प्राइवेट बकेट** — फ़ाइलें समय-सीमित signed URL, साइन इन किए यूज़र के ऐक्सेस टोकन (बकेट के ऐक्सेस नियम से सीमित) या service key से मिलती हैं
+- **पब्लिक बकेट** — फ़ाइलें स्थायी पब्लिक URL से मिलती हैं
+- एक अपलोड रिक्वेस्ट डिफ़ॉल्ट रूप से 500 MB तक की फ़ाइलें स्वीकार करती है (सेल्फ़-होस्टेड इंस्टॉल इसे बदल सकता है); बड़ी फ़ाइलें resumable अपलोड से जाती हैं
+- बकेट के अंदर फ़ाइलें फ़ोल्डर में रखें
+
+### रो-लेवल सिक्योरिटी (RLS) \{#row-level-security-rls\}
+
+हर प्रोजेक्ट डेटाबेस में RLS रोल पहले से होते हैं: `anon`, `authenticated` और `service_role`। हर रोल कौन सी रो देख, जोड़, बदल या डिलीट कर सकता है, यह तय करने के लिए डेटाबेस RLS पॉलिसी लिखें। API JWT टोकन के आधार पर अपने-आप सही रोल पर जाता है। [Security & RLS गाइड](/docs/security) देखें।
+
+### SQL एडिटर \{#sql-editor\}
+
+डैशबोर्ड से अपने प्रोजेक्ट डेटाबेस पर कोई भी SQL क्वेरी चलाएँ। फ़ीचर: syntax highlighting, क्वेरी हिस्ट्री, execution समय, नतीजे एक्सपोर्ट और हर क्वेरी का पूरा audit लॉग।
+
+### Schema माइग्रेशन \{#schema-migrations\}
+
+प्रोजेक्ट key डेटा क्रेडेंशियल हैं। `anon`, `authenticated` और `service_role` डेटाबेस रोल के पास सिर्फ़ टेबल और फ़ंक्शन की privilege होती हैं, इसलिए कोई key — सीक्रेट service key भी — DDL नहीं चला सकती। जो migration runner service key से API पर `CREATE TABLE` या `CREATE VIEW` भेजता है, उसे `permission denied for schema public` मिलता है।
+
+माइग्रेशन इसकी जगह डेटाबेस ओनर के रूप में, सीधे डेटाबेस कनेक्शन पर चलाएँ। डैशबोर्ड में प्रोजेक्ट का कनेक्शन पेज connection pooler के ज़रिए owner URI देता है — अपने माइग्रेशन टूल (Prisma, Drizzle, Flyway, psql, आपका अपना runner) को उस पर लगाएँ। pooler self-signed certificate दिखाता है, इसलिए `sslmode=require` इस्तेमाल करें। टीम सदस्य डैशबोर्ड के SQL एडिटर या टेबल एडिटर से भी schema बदलाव लागू कर सकते हैं, जो ओनर के रूप में चलते हैं।
+
+### टेबल एडिटर \{#table-editor\}
+
+आपके डेटाबेस टेबल के लिए spreadsheet जैसा विज़ुअल एडिटर। टेबल बनाएँ, कॉलम जोड़ें/एडिट/डिलीट करें, रो डालें, सेल वहीं एडिट करें, foreign key संभालें, sort, filter, paginate और डुप्लीकेट हटाएँ — सब बिना SQL लिखे।
+
+### डेटाबेस: schema, कॉलम और enum \{#database-schemas-columns-and-enums\}
+
+प्रोजेक्ट के **डेटाबेस** पेज पर हर तरह के object का एक टैब है: स्कीमा, कॉलम, Enum, इंडेक्स, ट्रिगर, फ़ंक्शन, एक्सटेंशन, पॉलिसी और रोल। **स्कीमा**, **कॉलम** और **Enum** फ़िल्टर बॉक्स वाली read-only सूचियाँ हैं। **Enum** प्रोजेक्ट के यूज़र schema का हर enum type दिखाता है: उसका schema, नाम, क्रम में वैल्यू और टिप्पणी। enum SQL से बनता है, जैसे SQL एडिटर में `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')`, और फिर कॉलम type के रूप में इस्तेमाल होता है।
+
+### रीयलटाइम इवेंट \{#real-time-events\}
+
+basefyio प्रोजेक्ट गतिविधि इवेंट Server-Sent Events (SSE) से stream करता है। डेटा बदलाव, schema संशोधन, auth इवेंट आदि के रीयलटाइम अपडेट के लिए channel सब्सक्राइब करें। Admin डैशबोर्ड लाइव गतिविधि फ़ीड और toast सूचनाओं के लिए रीयलटाइम इवेंट इस्तेमाल करता है।
+
+### इंटीग्रेशन \{#integrations\}
+
+अपने प्रोजेक्ट को बाहरी सेवाओं से जोड़ें:
+
+- **GitHub** — schema versioning और CI/CD के लिए रिपॉज़िटरी लिंक करें
+- **Vercel** — frontend ऐप्लिकेशन अपने-आप डिप्लॉय करें
+- **Buildfyio** — Buildfyio प्रोजेक्ट लिंक करें, उसके डिप्लॉयमेंट देखें और environment variables सिंक करें
+
+### बिलिंग और प्लान \{#billing-plans\}
+
+टीम-स्तर के सब्सक्रिप्शन, जो Stripe से संभाले जाते हैं। प्लान इनकी लिमिट तय करते हैं: प्रोजेक्ट, स्टोरेज, डेटाबेस का आकार, टीम सदस्य, API रिक्वेस्ट, bandwidth और महीने के सक्रिय यूज़र। इस्तेमाल रीयलटाइम में ट्रैक होता है और डैशबोर्ड में दिखता है।
+
+ऑर्गनाइज़ेशन कई कार्ड सेव कर सकता है और डिफ़ॉल्ट चुन सकता है। पेड प्लान में हमेशा कम से कम एक कार्ड रहता है, और पेड प्लान चुनने के लिए डिफ़ॉल्ट कार्ड चाहिए। Free पर जाने के तीन चरण हैं: बकाया इनवॉइस डिफ़ॉल्ट कार्ड से चुकाए जाते हैं, इस्तेमाल Free लिमिट के भीतर लाया जाता है (प्रोजेक्ट, सदस्य, स्टोरेज और डेटाबेस का आकार; आपके लिए कुछ डिलीट नहीं किया जाता), फिर पेड अवधि के अंत में प्लान बदलता है।
+
+## आर्किटेक्चर \{#architecture\}
+
+```text
+Client (browser, mobile, server)
+  SDK (basefyio-js) or direct REST
+        │  HTTPS
+        ▼
+Platform API (NestJS)
+  ├── REST API      /api/rest/v1
+  ├── Data Engine   /api/v1/projects/:id
+  ├── Auth          /api/rest/v1/auth
+  ├── Storage       buckets and files
+  ├── SQL           /api/sql/execute
+  └── Admin         /api/projects, /api/teams, …
+        │
+        ├──► PgBouncer ──► PostgreSQL 16
+        ├──► Document store (Data Engine)
+        ├──► Keycloak 24 (auth realms)
+        └──► Object storage (S3-compatible)
+```
+
+## Admin डैशबोर्ड \{#admin-dashboard\}
+
+[{{APP_HOST}}]({{SIGNUP_URL}}) पर Admin डैशबोर्ड आपका विज़ुअल प्रबंधन इंटरफ़ेस है। हर प्रोजेक्ट में ये सेक्शन हैं:
+
+| टैब | आप क्या कर सकते हैं |
+| --- | --- |
+| **ओवरव्यू** | प्रोजेक्ट की जानकारी, इस्तेमाल के आँकड़े, हाल की गतिविधि |
+| **डेटा** | टेबल, NoSQL कलेक्शन और Data Engine एंटिटी के लिए एक एडिटर: टेबल, रो और कॉलम बनाना व एडिट करना, foreign key, डुप्लीकेट हटाना, JSON फ़िल्टर, schema versioning |
+| **SQL एडिटर** | SQL चलाएँ, नतीजे, क्वेरी हिस्ट्री, audit trail देखें |
+| **डेटाबेस** | स्कीमा, कॉलम, enum, इंडेक्स, ट्रिगर, फ़ंक्शन, एक्सटेंशन, पॉलिसी और रोल |
+| **सुझाव** | डेटाबेस के लिए सिक्योरिटी और परफ़ॉर्मेंस जाँच |
+| **स्टोरेज** | बकेट प्रबंधन, फ़ाइल अपलोड/डाउनलोड, signed URL, पब्लिक toggle |
+| **प्रमाणीकरण** | यूज़र प्रबंधन, प्रोवाइडर कॉन्फ़िग, ईमेल सेटिंग, पासवर्ड पॉलिसी |
+| **REST API** | एंडपॉइंट डॉक्यूमेंटेशन और टेस्टिंग वाला API explorer |
+| **रीयलटाइम** | टेबल और कलेक्शन के लाइव INSERT, UPDATE और DELETE इवेंट |
+| **कनेक्शन** | डेटाबेस URI, pooler URI, API एंडपॉइंट, API key, auth realm की जानकारी |
+| **बैकअप और एक्सपोर्ट** | बैकअप, पॉइंट-इन-टाइम रिकवरी और पूरे प्रोजेक्ट का ZIP एक्सपोर्ट (डेटाबेस + auth + स्टोरेज) |
+| **ब्रांच** | प्रोजेक्ट के schema से बने अस्थायी preview प्रोजेक्ट |
+| **इंटीग्रेशन** | GitHub, Vercel और Buildfyio कनेक्शन |
+| **फ़्लो** | हाथ से, वेबहुक से या तय शेड्यूल पर शुरू होने वाले ऑटोमेशन |
+| **फ़ंक्शन** | आपके प्रोजेक्ट के पास सर्वर साइड TypeScript (प्रोजेक्ट-दर-प्रोजेक्ट खोले जा रहे) |
+| **AI / एम्बेडिंग** | pgvector एम्बेडिंग, semantic search, schema indexing |
+| **सेटिंग** | प्रोजेक्ट का नाम, डेटा ऐक्सेस, danger zone (डिलीट/रीस्टोर) |
+
+### प्रोडक्ट की खबरों के ईमेल \{#product-news-emails\}
+
+basefyio नए फ़ीचर और सुधारों के बारे में हफ़्ते में अधिकतम एक बार छोटा ईमेल भेज सकता है। इन्हें रोकने के लिए, किसी भी ऐसे ईमेल के नीचे **प्रोडक्ट की खबरों से अनसब्सक्राइब करें** लिंक इस्तेमाल करें (बिना साइन इन के काम करता है), या डैशबोर्ड में **अकाउंट** > ईमेल सूचनाएँ के नीचे **प्रोडक्ट की खबरें और नए फ़ीचर की घोषणाएँ** बंद करें। वही स्विच उन्हें फिर चालू करता है। अकाउंट, बिलिंग और सिक्योरिटी ईमेल पर कोई असर नहीं होता।
+
+## आगे क्या \{#whats-next\}
+
+- [Data Engine गाइड](/docs/data-engine) — NoSQL डॉक्यूमेंट डेटा प्लेन के बारे में जानें
+- [API रेफ़रेंस](/docs/api) — पूरा REST API डॉक्यूमेंटेशन
+- [SDK रेफ़रेंस](/docs/sdk) — JavaScript/TypeScript क्लाइंट लाइब्रेरी और दूसरी क्लाइंट लाइब्रेरी
+- [सुझाव](/docs/advisors) — आपके डेटाबेस की सिक्योरिटी और परफ़ॉर्मेंस जाँच
+- [CLI रेफ़रेंस](/docs/cli) — कमांड लाइन से प्रोजेक्ट प्रबंधन
+- [Security & RLS](/docs/security) — रो-लेवल सिक्योरिटी और ऐक्सेस कंट्रोल
+- [सेल्फ़-होस्टिंग](/docs/self-hosting) — Docker Compose से basefyio डिप्लॉय करें

@@ -1,0 +1,7 @@
+{
+  "term": "Saklı yordam (stored procedure)",
+  "definition": "Saklı yordam (veya fonksiyon), veritabanının içinde saklanıp çalıştırılan mantıktır; karmaşık işlemleri veriye yakın yerde tek bir çağrıyla çalıştırmanızı sağlar.",
+  "body.0": "Saklı yordamlar ve fonksiyonlar çok adımlı mantığı (doğrulama, hesaplama, birden çok yazma) veritabanı sunucusunda kapsüller. Tek bir gidiş-dönüşte çalışır ve değişmez kuralları merkezî olarak uygulayabilir.",
+  "body.1": "Veritabanı fonksiyonları SQL veya PL/pgSQL ile yazılıp sorgulardan ya da API’lerden çağrılabilir. Atomik işlemler ve istemciden bağımsız olarak her zaman çalışması gereken mantık için yararlıdır.",
+  "body.2": "Ölçülü kullanıldığında ağ trafiğini azaltır ve kritik kuralları verinin yanında tutar; aşırı kullanıldığında iş mantığını dağıtabilir, bu yüzden denge esastır."
+}

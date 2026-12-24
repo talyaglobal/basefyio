@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Angular : un backend pour les applications Angular",
+  "description": "Connectez une application Angular à basefyio pour la base de données, l’authentification et le stockage via le SDK basefyio-js, dans un service injectable.",
+  "intro": "Donnez un backend à votre application Angular sans en construire un. Enveloppez le SDK basefyio-js dans un service injectable et utilisez-le dans vos composants et résolveurs.",
+  "setupTitle": "Créer un client injectable",
+  "setupNote": "Placez la clé anon dans environment.ts. La sécurité au niveau des lignes la rend sûre dans le navigateur. N’intégrez jamais une clé de service dans un bundle Angular.",
+  "usageTitle": "Utiliser le service dans un composant",
+  "benefits.0.title": "Adapté à l’injection de dépendances",
+  "benefits.0.body": "Exposez le client via un service injectable et utilisez-le partout où atteint l’injection de dépendances d’Angular.",
+  "benefits.1.title": "Backend complet inclus",
+  "benefits.1.body": "Base de données, authentification et stockage à partir d’un seul SDK, sans services distincts à raccorder.",
+  "benefits.2.title": "Sécurisé par la base de données",
+  "benefits.2.body": "La sécurité au niveau des lignes permet d’intégrer sans risque la clé anon dans le navigateur.",
+  "faqs.0.question": "Est-il sûr d’utiliser basefyio dans une application Angular ?",
+  "faqs.0.answer": "Oui, avec la clé anon et la sécurité au niveau des lignes activée. Les politiques s’exécutent dans la base de données : les utilisateurs n’accèdent qu’aux lignes autorisées.",
+  "faqs.1.question": "Comment suivre l’utilisateur courant dans Angular ?",
+  "faqs.1.answer": "Exposez bf.auth.getUser et bf.auth.onAuthStateChange depuis votre service et stockez l’utilisateur dans un signal ou un Subject RxJS."
+}

@@ -1,0 +1,57 @@
+---
+title: "Fonctions : limites et utilisation acceptable"
+heading: "Fonctions : limites et utilisation acceptable"
+description: "Ce pour quoi basefyio Fonctions peut ou ne peut pas être utilisé, les limites de chaque offre, ce qui se passe à une limite (les appels s’arrêtent, rien n’est facturé) et la façon dont les abus sont traités."
+nav: "Usage et limites"
+icon: "shield"
+keywords: ["fonctions","edge functions","serverless","limites","quota","utilisation acceptable","abus","offre gratuite","suspendu","trafic sortant","minage"]
+appliesTo: "Hosted"
+---
+
+Les Fonctions exécutent votre propre code TypeScript à côté de votre projet sur `/functions/v1/<name>` ; commencez par la [vue d’ensemble](/docs/functions). Les Fonctions sont ouvertes projet par projet ; là où elles sont activées, les règles de cette page s’appliquent. Toutes les offres, Free comprise, incluent les Fonctions dans les limites ci-dessous.
+
+## Limites par offre \{#limits-per-plan\}
+
+| Limite | Free | Pro | Enterprise |
+| --- | --- | --- | --- |
+| Appels par projet et par mois | 100 000 | 2 000 000 | 50 000 000 |
+| Fonctions par projet | 10 | 50 | 100 |
+| Durée par appel (temps réel écoulé, corps compris) | 30 s | 150 s | 150 s |
+| Temps CPU par appel | 1 s | 2 s | 2 s |
+| Mémoire par fonction | 128 MB | 256 MB | 256 MB |
+| Appels en cours par projet | 2 | 10 | 30 |
+| Corps de requête et de réponse | 10 MB | 10 MB | 10 MB |
+| Intervalle de planification le plus court | 5 min | 1 min | 1 min |
+
+L’offre héritée Legacy a les limites de l’offre Pro. La colonne Enterprise présente les valeurs par défaut, qui peuvent être convenues différemment pour chaque organisation. Les limites identiques sur toutes les offres (taille des corps, déploiements, archives, secrets, conservation des journaux, planifications) figurent dans [Fonctions : limites](/docs/functions-limits). La page des paramètres du projet et la page « Utilisation » affichent les limites en vigueur pour votre projet, et elles font foi si elles diffèrent de ce tableau.
+
+**Sur l’offre Free**, les Fonctions peuvent être activées sur 2 projets par compte, comptés sur l’ensemble des organisations Free que possède le compte. Les projets Free partagent aussi une part de la capacité de la plateforme : quand cette part est occupée, un appel est refusé avec HTTP 429 `rate_limited` et peut être retenté peu après.
+
+## Ce qui se passe à une limite \{#what-happens-at-a-limit\}
+
+Les limites sont un arrêt net. Rien n’est facturé pour les Fonctions et il n’y a pas de frais de dépassement.
+
+- **Appels mensuels.** Quand un projet atteint ses appels mensuels, les appels suivants sont refusés avec HTTP 429 et le code `quota_exceeded` jusqu’à la remise à zéro du compteur le 1er du mois (UTC), ou jusqu’au passage de l’organisation à une offre supérieure. Les propriétaires de l’organisation reçoivent un e-mail à 80 % et à 100 %.
+- **Durée, CPU et mémoire.** Un appel qui dépasse sa limite de durée, de CPU ou de mémoire est arrêté et reçoit une erreur de relais (`function_timeout` ou `function_crashed`). Les autres fonctions continuent de répondre.
+- **Appels en cours.** Au-delà du nombre d’appels qu’un projet peut exécuter simultanément, les nouveaux appels reçoivent HTTP 429 `rate_limited`.
+
+## Utilisation acceptable \{#acceptable-use\}
+
+Les Fonctions servent au backend de votre propre application : webhooks, paiements et abonnements, notifications push, appels à des fournisseurs de modèles et d’e-mails, nettoyages planifiés, traitement d’images et travaux similaires pour vos utilisateurs.
+
+Ne sont pas autorisés :
+
+- Le minage de cryptomonnaie, ou tout travail dont le but est de consommer de la puissance de calcul (bancs d’essai de la plateforme, génération de charge contre des tiers).
+- Le balayage, le sondage ou l’attaque d’autres hôtes ou réseaux, y compris le balayage de ports, le bourrage d’identifiants (credential stuffing) et le trafic de déni de service.
+- L’envoi de spam ou de messages en masse non sollicités, ou l’exploitation de proxys ouverts, de relais ou de points de terminaison VPN.
+- L’hébergement de pages d’hameçonnage, de logiciels malveillants ou de contenus illégaux ou portant atteinte aux droits d’autrui.
+- Le contournement des limites, par exemple en répartissant une même charge de travail sur de nombreux comptes ou organisations Free.
+- Toute tentative d’atteindre depuis une fonction les systèmes propres à la plateforme ou les projets d’autres clients.
+
+Les [conditions](/terms) générales s’appliquent également.
+
+## Comment les abus sont traités \{#how-abuse-is-handled\}
+
+Le trafic sortant passe par un proxy qui autorise les hôtes publics sur les ports 80 et 443, et les autres ports de base de données et de cache uniquement vers l’hôte et le port exacts qu’un projet a autorisés. Les ports de messagerie (25, 465, 587, 2525) ne sont jamais accessibles : envoyez les e-mails via une API d’e-mail en HTTPS. Le proxy enregistre le nom d’hôte et le nombre de requêtes et de connexions par projet. Les chemins, les en-têtes et les corps ne sont jamais enregistrés. Le proxy, le nombre d’appels, les appels refusés et l’activité de déploiement sont surveillés pour détecter les signes d’abus.
+
+Quand un projet enfreint ces règles, ses Fonctions peuvent être **suspendues** : tout appel, planification et déploiement du projet est refusé immédiatement, le code, les versions et les secrets du projet sont conservés, et la page des paramètres du projet indique la raison. Le reste du projet (base de données, authentification, stockage) continue de fonctionner. Contactez [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions%20suspension) pour résoudre une suspension.

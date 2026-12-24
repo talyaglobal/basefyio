@@ -1,0 +1,9 @@
+{
+  "term": "Database Serverless",
+  "definition": "Database serverless menskalakan komputasi secara otomatis dan bisa turun hingga nol saat menganggur, menagih pemakaian nyata, bukan server tetap yang selalu menyala.",
+  "body.0": "Database serverless memisahkan penyimpanan dari komputasi dan menaikkan atau menurunkan sumber daya sesuai beban. Saat trafik berhenti, database bisa turun hingga nol, sehingga Anda membayar sedikit atau tidak sama sekali saat menganggur.",
+  "body.1": "Model ini cocok untuk beban kerja yang melonjak-lonjak atau tidak bisa diprediksi serta lingkungan pengembangan. Fitur seperti branching instan memungkinkan tim membuat salinan database yang terisolasi untuk pengujian.",
+  "body.2": "Pengelolaan koneksi lebih penting dalam konteks serverless, di mana banyak fungsi berumur pendek terhubung sekaligus — sehingga connection pooling menjadi penting.",
+  "seeAlso.0.label": "basefyio vs. Neon",
+  "seeAlso.1.label": "basefyio vs. Xata"
+}

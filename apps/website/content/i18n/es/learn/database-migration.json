@@ -1,0 +1,7 @@
+{
+  "term": "Migración de base de datos",
+  "definition": "Una migración de base de datos es un cambio versionado y repetible del esquema (como añadir una tabla o una columna) que permite a los equipos hacer evolucionar el esquema con seguridad a lo largo del tiempo.",
+  "body.0": "Las migraciones recogen los cambios de esquema como scripts ordenados guardados en el control de versiones, de modo que cualquier entorno (local, preproducción, producción) puede llevarse al mismo estado de forma reproducible.",
+  "body.1": "Una buena práctica de migración incluye hacer cambios compatibles hacia atrás cuando sea posible, probar las reversiones y ejecutar las migraciones como parte del despliegue.",
+  "body.2": "Como las migraciones son SQL contra la base de datos, siguen siendo portables y transparentes, en lugar de ocultarse tras una abstracción propietaria."
+}

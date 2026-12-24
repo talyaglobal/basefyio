@@ -1,0 +1,9 @@
+{
+  "term": "Stockage d’objets",
+  "definition": "Le stockage d’objets est un système qui conserve des fichiers (images, documents, sauvegardes) sous forme d’objets avec des métadonnées, généralement accessibles par une API compatible S3 et servis via des URL signées.",
+  "body.0": "Contrairement à un système de fichiers classique, le stockage d’objets gère les données comme des objets distincts dans un espace de noms plat, chacun avec une clé unique et des métadonnées. Il s’étend à d’immenses quantités de fichiers et constitue la façon standard de stocker les envois et les médias des utilisateurs.",
+  "body.1": "L’API S3 est devenue l’interface de fait, et les serveurs compatibles S3 permettent d’exécuter un stockage d’objets sur votre propre infrastructure avec les mêmes bibliothèques clientes.",
+  "body.2": "L’accès est généralement contrôlé par des URL signées : des liens à durée limitée qui accordent un accès temporaire à un objet privé sans exposer d’identifiants.",
+  "seeAlso.0.label": "Backend pour les applications SaaS",
+  "seeAlso.1.label": "Backend pour les applications d’IA"
+}

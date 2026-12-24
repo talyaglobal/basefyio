@@ -1,0 +1,73 @@
+---
+title: "Miembros del equipo y roles"
+heading: "Miembros del equipo y roles"
+description: "Invita a personas a tu organización de basefyio, cancela o reenvía invitaciones y elige lo que pueden hacer Propietarios, Admins y Miembros con la tabla de permisos por rol."
+nav: "Equipo y roles"
+icon: "key"
+keywords: ["equipo","miembros","invitar","invitación","roles","propietario","admin","miembro","permisos","organización","quitar miembro","transferir la propiedad"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Los proyectos pertenecen a una **organización** (que en algunas partes del panel aparece como equipo). Las personas se unen con una invitación y tienen uno de tres roles. Esta página trata de las personas que construyen con basefyio; los usuarios finales de tu propia aplicación se tratan en [Autenticación](/docs/auth).
+
+## Roles \{#roles\}
+
+| Rol | Quién | Qué puede hacer |
+| --- | --- | --- |
+| **Propietario** | La persona que creó la organización | Todo. Solo un Propietario cambia los roles y la tabla de permisos, y a un Propietario no se le puede quitar (en su lugar, se transfiere la propiedad). |
+| **Admin** | Cualquiera a quien el Propietario haya ascendido | Lo que permite la tabla de permisos de abajo; además, quita Miembros y puede ver las credenciales de la base de datos de un proyecto. |
+| **Miembro** | El rol predeterminado de una persona invitada | Lo que permite la tabla de permisos de abajo. |
+
+## Invitar a alguien \{#invite-someone\}
+
+Abre **Miembros y roles** en el panel y pulsa **Invitar**. Introduce una dirección de correo.
+
+- Si la dirección tiene una cuenta de basefyio, la invitación aparece en el panel de esa persona en **Invitaciones pendientes** y se envía un correo. La persona pulsa **Aceptar** o **Rechazar**.
+- Si no la tiene, recibe un correo y ve la invitación después de registrarse con esa dirección.
+
+Una invitación es válida durante 7 días. Hasta entonces aparece en la lista de miembros como pendiente, con **Volver a invitar** (la envía de nuevo y empieza otro plazo de 7 días) y **Cancelar invitación**. Una invitación caducada lo indica y se puede volver a enviar. No se puede invitar dos veces a una dirección mientras haya una invitación pendiente, ni se puede invitar a una persona que ya es miembro. Invitar se rechaza cuando la organización ha alcanzado el límite de miembros de su plan (consulta [Precios y límites](/docs/pricing-and-limits#what-happens-at-a-limit)); la página muestra entonces el número de miembros frente al límite. El límite es de {{FREE_MAX_MEMBERS}} miembros en el plan Free, {{PRO_MAX_MEMBERS}} en Pro y {{ENTERPRISE_MAX_MEMBERS}} en Enterprise (su límite inicial), y el rechazo dice "You have reached the maximum of {{FREE_MAX_MEMBERS}} team members on the Free plan. Please upgrade to invite more members." El propietario cuenta como miembro.
+
+Un Miembro nuevo entra con los permisos de la tabla de abajo. El Propietario cambia el rol de alguien desde el menú del miembro (**Admin** o **Miembro**); nadie puede cambiar su propio rol.
+
+Para quitar a una persona, usa **Quitar** junto a ella. Un Admin no puede quitar a un Propietario ni a otro Admin.
+
+**Quitar a un miembro no cambia las claves de tu proyecto.** La clave anon pertenece al proyecto, no a la persona: un antiguo miembro que ya la vio puede seguir usándola, y sigue funcionando hasta que la rotes. Si eso importa, rota la clave anon en **Conexión → Claves de API** después de quitar a alguien (las aplicaciones que incluyen la clave necesitarán entonces la nueva). La clave service y las claves secretas funcionan igual, y también las contraseñas de las bases de datos: rótalas o restablécelas también cuando la persona tuvo acceso a ellas. Un Miembro puede usar **Salir** para abandonar la organización por su cuenta; pierde el acceso a sus proyectos hasta que alguien lo vuelva a invitar. El Propietario puede pasar la organización a otro miembro con **Transferir la propiedad**, lo que convierte al Propietario anterior en Miembro.
+
+## Permisos por rol \{#role-permissions\}
+
+El Propietario ve una tabla **Permisos por rol** debajo de la lista de miembros y activa o desactiva cada permiso por rol. El Propietario siempre los tiene todos. Los valores de abajo son los que tiene una organización nueva al empezar.
+
+| Permiso | Admin | Miembro |
+| --- | --- | --- |
+| Cambiar el nombre de la organización | sí | no |
+| Invitar y reinvitar miembros, cancelar invitaciones | sí | no |
+| Quitar miembros | sí | no |
+| Gestionar integraciones | sí | no |
+| Crear proyectos | sí | sí |
+| Eliminar proyectos | sí | no |
+| Restaurar proyectos eliminados | sí | no |
+| Mover proyectos entre organizaciones | sí | no |
+| Restablecer la contraseña de la base de datos de un proyecto | no | no |
+| Ver facturación y facturas | sí | no |
+| Gestionar planes y pagos | sí | no |
+
+Notas:
+
+- Cambiar el nombre, invitar, quitar e integraciones se comprueban siempre con la tabla.
+- Las filas de proyectos y facturación se aplican según el ajuste `ORG_PERMISSIONS_ENFORCED` del servidor: `enforce` concede y deniega según la tabla; `log` (el predeterminado cuando el ajuste no está definido) concede lo que promete la tabla y solo escribe una línea de log donde denegaría; `off` mantiene la regla anterior de que solo el Propietario y quien creó el proyecto pueden hacer esto. La persona que creó un proyecto sigue pudiendo desactivarlo o eliminarlo.
+- Ver la contraseña de la base de datos, la clave service y las cadenas de conexión de un proyecto está permitido a Propietarios y Admins; un Miembro necesita el permiso *Restablecer la contraseña de la base de datos*.
+
+## API \{#api\}
+
+Las mismas acciones están disponibles con un token de API de la plataforma que tenga los permisos `team:read` y `team:write` (consulta [Tokens de API](/docs/api-tokens)), bajo `/api/teams`:
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/:id/members` | Miembros y sus roles |
+| GET | `/:id/invites` | Invitaciones a la espera de respuesta |
+| POST | `/:id/invites` | Invita `{ usernameOrEmail }` (o `{ email }`); las personas invitadas entran como `MEMBER`, así que `role` solo puede ser `MEMBER`; `locale` es opcional (un código de idioma como `en` o `tr`) y pide el correo de invitación en ese idioma donde estén activados los idiomas de correo; los demás campos se rechazan con `400` |
+| POST | `/:id/invites/:inviteId/reinvite` | Envía de nuevo una invitación |
+| DELETE | `/:id/invites/:inviteId` | Cancela una invitación |
+| PATCH | `/:id/members/:userId/role` | Define el rol de un miembro (`ADMIN` o `MEMBER`; solo el Propietario) |
+| DELETE | `/:id/members/:userId` | Quita a un miembro |
+| GET | `/:id/role-permissions` | La tabla de permisos |

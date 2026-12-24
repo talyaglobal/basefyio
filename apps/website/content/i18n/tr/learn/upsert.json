@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "Upsert, bir satır ekler veya aynı anahtara sahip bir satır zaten varsa onu günceller; 'ekle ya da güncelle' anlamına gelen tek bir işlemdir.",
+  "body.0": "Upsert, önce satırı kontrol edip sonra ekleme veya güncelleme yapma şeklindeki yarış durumuna açık deseni ortadan kaldırır. Veritabanı bunu tek bir ifadede atomik olarak yapar.",
+  "body.1": "Bu genellikle INSERT ... ON CONFLICT biçimindedir; çakışan anahtarı ve neyin güncelleneceğini belirtirsiniz. Veri eşitleme, sayaçlar ve idempotent yazmalar için idealdir.",
+  "body.2": "Birçok istemci SDK’sı upsert'i doğrudan sunar; böylece özel işlem mantığı olmadan 'bu kaydı oluştur veya güncelle' diyebilirsiniz."
+}

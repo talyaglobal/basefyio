@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "Signing secret yang ditampilkan penyedia pembayaran Anda untuk endpoint ini.",
+  "WEBHOOK_SIGNATURE_HEADER": "Opsional: header yang membawa tanda tangan (default x-signature)."
+}

@@ -1,0 +1,7 @@
+{
+  "APNS_KEY_P8": "Apple geliştirici hesabınızdaki .p8 anahtar dosyasının içeriği.",
+  "APNS_KEY_ID": "Anahtarın 10 karakterlik kimliği.",
+  "APNS_TEAM_ID": "10 karakterlik ekip kimliğiniz.",
+  "APNS_TOPIC": "Uygulamanızın bundle kimliği.",
+  "APNS_ENV": "İsteğe bağlı: production veya sandbox (varsayılan sandbox)."
+}

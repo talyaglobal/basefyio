@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "वह signing secret जो आपका पेमेंट प्रोवाइडर इस एंडपॉइंट के लिए दिखाता है।",
+  "WEBHOOK_SIGNATURE_HEADER": "वैकल्पिक: signature वाला header (डिफ़ॉल्ट x-signature)।"
+}

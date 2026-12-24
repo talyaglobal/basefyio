@@ -1,0 +1,255 @@
+---
+title: "Güvenlik ve satır düzeyinde güvenlik"
+heading: "Güvenlik ve satır düzeyinde güvenlik"
+description: "basefyio güvenlik modeli: API anahtarları, JWT kimlik doğrulaması, satır düzeyinde güvenlik (RLS) politikaları ve en iyi uygulamalar."
+nav: "Güvenlik ve RLS"
+icon: "shield"
+keywords: ["satır düzeyinde güvenlik","politikalar","kimlik doğrulama","izinler","rls","api anahtarları"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio katmanlı bir güvenlik modeli kullanır: API anahtarları istekleri doğrular, JWT token’ları kullanıcıları tanımlar, veritabanındaki satır düzeyinde güvenlik (RLS) politikaları da veri erişimini veritabanı düzeyinde denetler.
+
+## Kimlik doğrulama akışı \{#authentication-flow\}
+
+```text
+Client → API Key (apikey header) → Platform API
+  │
+  ├── Anonymous access (anon key, no JWT)
+  │   └── database role: anon
+  │
+  └── Authenticated access (anon key + JWT Bearer)
+      └── database role: authenticated
+          └── RLS policies filter rows based on auth.uid()
+
+Server → Service Key (apikey header)
+  └── database role: service_role (bypasses RLS)
+```
+
+## API anahtarları \{#api-keys\}
+
+| Anahtar | Kullanıldığı yer | RLS | Erişim düzeyi |
+| --- | --- | --- | --- |
+| **Anon anahtarı** | İstemci tarafı (tarayıcı, mobil) | Uygulanır | Yalnızca RLS politikalarının izin verdiği satırlar |
+| **Servis anahtarı** | Yalnızca sunucu tarafı | Atlanır | Tüm verilere tam erişim |
+
+**Servis anahtarınızı asla istemci tarafı kodda, herkese açık depolarda veya tarayıcı DevTools’unda açığa çıkarmayın.**
+
+## Herkese açık anon anahtarı hangi SQL’i çalıştırabilir \{#anon-sql\}
+
+Anon anahtarı web sayfanızın veya uygulamanızın içinde dağıtılır, bu yüzden onu herkesin bildiğini varsayın. Bu anahtarla REST API’nin yanı sıra `POST /api/sql/execute` adresine SQL metni de gönderilebilir; `bf.sql()` ve SDK’nın sorgu oluşturucusu bu rotayı kullanır. **Orada verinizi koruyan şey satır düzeyinde güvenlik ve verdiğiniz yetkilerdir; anahtar veya izin verilen ifadeler listesi değil.** `anon` rolünün okuyabildiği ve satır düzeyinde güvenliği kapalı olan bir tabloda herkes her satırı okuyabilir.
+
+İfade, projenizin kendi veritabanında `anon` rolüyle, istek geçerli bir kullanıcı token’ı da taşıyorsa `authenticated` rolüyle çalışır.
+
+| | Anon anahtarı ile, giriş yapılmış olsun ya da olmasın |
+| --- | --- |
+| **İzin verilen ifadeler** | Rolün yetkileri ve politikaları izin verdiği ölçüde `SELECT`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `VALUES`, `TABLE` ve `EXPLAIN`. Otomatik yetkilendirmeyle `anon` yeni bir tabloyu yalnızca okuyabilir, `authenticated` ise okuyup yazabilir. Bir belge koleksiyonu ikisine de okuma ve yazma verir ve satır düzeyinde güvenlik açık olarak başlar, yani kararı yalnızca politikalarınız verir |
+| **Reddedilen: şema ve erişim** | Başka bir sözcükle başlayan her şey: `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `COPY`, `DO`, `CALL`, `SET`, `RESET`, `BEGIN`, `COMMIT` vb. |
+| **Reddedilen: başkasının yerine geçmek** | Rolü veya giriş yapmış kullanıcıyı değiştirmek (`SET ROLE`, `SET LOCAL ROLE`, `set_config()`, `request.jwt.*`). `auth.uid()` sunucunun doğruladığı token’dan gelir |
+| **Reddedilen: yan kapılar** | Metin olarak verilen SQL’i çalıştıran fonksiyonlar (`query_to_xml()`, `ts_stat()`, `crosstab()`, `dblink()`), sunucu dosyaları, büyük nesneler (large objects), `pg_sleep()` ve `pg_settings` |
+| **Reddedilen: `SECURITY DEFINER` fonksiyonları** | `anon` için, fonksiyonu bilerek `anon` rolüne açmadıkça, böyle bir fonksiyonu adıyla çağıran ifade `403` alır |
+| **Diğer projeler** | Bir anahtar yalnızca kendi projesi için çalışır; başka bir projenin kimliği `403` alır |
+
+### Anahtar, satırlarınız dışında neleri görebilir \{#what-the-key-can-see-besides-your-rows\}
+
+PostgreSQL her rolün sistem kataloglarını okumasına izin verir ve yaygın sürücüler ile araçlar bunlara bağlı olduğu için basefyio onları gizlemez. Bu yüzden anon anahtarınıza sahip herkes şunları listeleyebilir:
+
+- **Kendi veritabanınızın yapısı**: tablo, sütun ve fonksiyon adları, politikalarınızın metni ve fonksiyon ile view’ların kaynağı. Satır düzeyinde güvenlik bunlara uygulanmaz. Bir fonksiyona, view’a, politikaya veya yoruma asla parola, API anahtarı ya da başka bir gizli bilgi yazmayın.
+- **Paylaşılan kümedeki veritabanı ve rol adları**: `pg_database` ve `pg_roles` PostgreSQL sunucusunun tamamına aittir, bu yüzden diğer projelerin ve platformun veritabanı ve rollerini de listeler; sizinkiler de onlara görünür. Proje veritabanlarının adları üretilir (`kb_` ve rastgele karakterler), proje veya müşteri adını içermez; kendiniz adlandırdığınız ek bir rol ise seçtiğiniz adı gösterir.
+
+**Bu adlar verilere erişim sağlamaz.** Bir bağlantı yalnızca tek bir veritabanına ulaşır. Bir projenin rolleri o projenin veritabanına bağlanabilir; başka hiçbir projeninkine ve platformun kendi veritabanlarına bağlanamaz; `dblink` ve yabancı sunucular (foreign server) reddedilir; parola özetleri (`pg_authid`, `pg_shadow`) okunamaz.
+
+### Kontrol listesi \{#checklist\}
+
+1. `anon` veya `authenticated` rolünün ulaşabildiği her tabloda satır düzeyinde güvenliği açın ve her erişim türü için bir politika yazın. [Öneriler](/docs/advisors) bunu açmamış tabloları listeler.
+2. Yeni bir tablonun siz yetki verene kadar kapalı kalmasını istiyorsanız [Veri erişimi ayarları](#data-access) altındaki **Yeni tablolara API erişimini otomatik ver** seçeneğini kapatın.
+3. View’ları `security_invoker = true` ile oluşturun; bu olmadan bir view, tablolarının politikalarını atlayarak okur ([Veri erişimi ayarları](#data-access) altındaki nota bakın).
+4. Dışarıdan biri gibi test edin: yalnızca anon anahtarıyla `SELECT * FROM your_table` gönderin ve ne döndüğüne bakın.
+5. Daha fazlasını gerektiren her şeyi sunucunuzda, servis anahtarı veya doğrudan veritabanı bağlantısıyla çalıştırın.
+
+Bu rotadan veritabanına ulaşan her ifade projenin SQL denetim günlüğüne kaydedilir. Tam listeler [SQL API başvurusunda](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md) bulunur.
+
+## JWT token’ları \{#jwt-tokens\}
+
+Bir kullanıcı giriş yaptığında basefyio, kullanıcı kimliğini, e-postasını ve rollerini içeren bir JWT verir. JWT, RS256 ile imzalanır ve projenin kimlik doğrulama realm’inin JWKS endpoint’i üzerinden doğrulanır; bu token’ları başka bir serviste kontrol etmek için [token’ları başka bir serviste doğrulama](/docs/auth#jwks) bölümüne bakın. Claim’ler yardımcı fonksiyonlarla RLS politikalarına sunulur.
+
+| Fonksiyon | Döndürdüğü | Örnek kullanım |
+| --- | --- | --- |
+| `auth.uid()` | Geçerli kullanıcı kimliği (JWT `sub`) | `WHERE user_id = auth.uid()` |
+| `auth.jwt()` | JSON olarak tüm JWT claim’leri | `WHERE auth.jwt()->>'email' = email` |
+| `auth.role()` | Geçerli rol adı | `WHERE auth.role() = 'authenticated'` |
+| `auth.email()` | Geçerli kullanıcının e-postası | `WHERE owner_email = auth.email()` |
+
+## Satır düzeyinde güvenlik (RLS) \{#row-level-security-rls\}
+
+Her proje veritabanında, RLS politikalarınızı yazacağınız üç rol önceden kuruludur. RLS’in kendisi her tablo için ayrı açılır: yeni tablolar için **Ayarlar → Veri erişimi** altındaki **Yeni tablolarda satır düzeyinde güvenliği etkinleştir** anahtarıyla, diğer tablolar için [Bir tabloda RLS’i etkinleştirme](#enable-rls-on-a-table) bölümündeki komutla. Roller:
+
+- `anon` — Kimliği doğrulanmamış kullanıcılar (herkese açık erişim)
+- `authenticated` — Giriş yapmış kullanıcılar (JWT doğrulanmış)
+- `service_role` — Sunucu tarafı veri erişimi (tüm RLS’i atlayarak her satırı okur ve yazar)
+
+API, bir işlem (transaction) içinde `SET LOCAL ROLE` kullanarak isteğin kimlik doğrulama bağlamına göre doğru role otomatik geçer.
+
+Üçü de **veri** rolleridir: tablo ve fonksiyon yetkilerine sahiptirler, şema yetkilerine değil. Hiçbiri — `service_role` dahil — `CREATE TABLE` veya `CREATE VIEW` gibi DDL çalıştıramaz; bu yüzden bir proje anahtarı sızsa bile şemanızı değiştiremez. Şema değişiklikleri veritabanı sahibine aittir; bkz. [şema migration’ları](/docs#schema-migrations).
+
+### RLS politikaları yazma \{#writing-rls-policies\}
+
+Politika oluşturmak için paneldeki SQL editörünü kullanın:
+
+```sql
+-- Users can only read their own data
+CREATE POLICY "Users read own data" ON profiles
+  FOR SELECT
+  TO authenticated
+  USING (user_id = auth.uid());
+
+-- Users can insert their own profile
+CREATE POLICY "Users insert own profile" ON profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+-- Users can update their own profile
+CREATE POLICY "Users update own data" ON profiles
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Public data readable by everyone
+CREATE POLICY "Public posts readable" ON posts
+  FOR SELECT
+  TO anon, authenticated
+  USING (published = true);
+
+-- Only authors can edit their posts
+CREATE POLICY "Authors edit own posts" ON posts
+  FOR UPDATE
+  TO authenticated
+  USING (author_id = auth.uid());
+```
+
+### Bir tabloda RLS’i etkinleştirme \{#enable-rls-on-a-table\}
+
+```sql
+-- Enable RLS (required before policies take effect)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Force RLS for table owner too (recommended)
+ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
+```
+
+### FORCE ROW LEVEL SECURITY olan bir tabloya başlangıç verisi ekleme \{#seeding-forced-rls\}
+
+Zorlanmış (forced) bir tablo politikalarını sahibine de uygular, bu yüzden SQL editöründen yapılan bir `INSERT` reddedilir. Aynı çalıştırmaya `SET LOCAL ROLE service_role;` ile başlayın: RLS’i atlar ve çalıştırmayla birlikte sona erer. (`LOCAL` olmadan `SET ROLE` reddedilir.)
+
+```sql
+SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
+```
+
+## Veri erişimi ayarları \{#data-access\}
+
+**Ayarlar → Veri erişimi** altında, proje anahtarlarının tablolarınıza nasıl ulaşacağını belirleyen üç anahtar vardır. Her biri kendi başına kaydedilir ve **o andan sonra** oluşturulan tablolara uygulanır; mevcut tablolar sahip oldukları yetkileri ve satır düzeyinde güvenlik ayarını korur.
+
+| Anahtar | Ne yapar |
+| --- | --- |
+| **Veri API’sini etkinleştir** | `public` şemasının tabloları proje anahtarlarıyla REST üzerinden sunulur. Kapalıyken: REST endpoint’leri `403` yanıtlar; panel, SQL editörü, kimlik doğrulama ve depolama çalışmaya devam eder. |
+| **Yeni tablolara API erişimini otomatik ver** | `public` içindeki yeni bir tablo `anon` (yalnızca okuma) ve `authenticated` (okuma ve yazma) rollerine, sequence’ları da `authenticated` rolüne yetkilendirilir; böylece anahtarlar ona ulaşabilir. Hangi satırların görüneceğine yine satır düzeyinde güvenlik karar verir. |
+| **Yeni tablolarda satır düzeyinde güvenliği etkinleştir** | `public` içindeki her yeni tablo satır düzeyinde güvenlik açık olarak başlar; siz bir politika ekleyene kadar hiçbir satır anahtarlarla okunamaz. |
+
+Bu anahtarlardan önce var olan bir projede Veri API’si ve otomatik yetkilendirme açık, yeni tablolarda satır düzeyinde güvenlik kapalıdır. **Yeni proje** penceresi, sunucunuzda yeni bir projenin başlayacağı değerleri gösterir; basefyio otomatik yetkilendirmeyi kapatmanızı ve yetkileri kendiniz yönetmenizi önerir. Anahtarların altındaki **Tablo yetkilerini sıkılaştır**, satır düzeyinde güvenliğin yönetmediği yetkileri (tabloyu boşaltma, references, trigger) mevcut ve yeni tablolarda `anon` ve `authenticated` rollerinden alır; satır okuma ve yazma çalışmaya devam eder.
+
+<Callout tone="warning" label="View’lar ve otomatik yetkilendirme">
+
+Otomatik yetkilendirme, `public` içindeki yeni *tablo ve view’lar* için varsayılan bir yetkidir, ancak satır düzeyinde güvenlik anahtarı yalnızca tablolara uygulanır. View, sahibinin yetkileriyle çalışır; bu yüzden `security_invoker = true` olmadıkça altındaki tabloları politikaları olmadan okur. Dolayısıyla otomatik yetkilendirme açıkken bu seçeneği olmayan yeni bir view, anon anahtarıyla `anon` tarafından okunabilir ve politikalarınızın gizleyeceği satırları döndürebilir. View’ları bu seçenekle oluşturun veya API rollerinden yetkilerini alın:
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker` PostgreSQL 15 veya daha yenisini gerektirir. [Öneriler](/docs/advisors) sayfası bu kontrolü (`security_definer_view`) ve eski sunucular için çözümü listeler.
+
+</Callout>
+
+API üzerinden `PATCH /api/projects/:id/data-access`, `{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }` alır; `POST /api/projects/:id/data-access/tighten` ise yetkileri sıkılaştırır (panel oturumu veya `settings:write` izinli bir token).
+
+## Kontrol listesi: Supabase’den şema içe aktarma \{#importing-schemas\}
+
+- **`auth.uid()` uuid döndürür** (Aralık 2026’dan beri oluşturulan projelerde), bu yüzden uuid sütunlarında `DEFAULT auth.uid()` ve `user_id = auth.uid()` değişiklik yapmadan çalışır. Daha eski bir proje metin döndürür: o zaman bir uuid sütununda `user_id = auth.uid()` `operator does not exist: uuid = text` hatasıyla başarısız olur. Henüz hiçbir şey kullanmıyorken **Veritabanı → Politikalar** ekranını açıp *uuid’ye geç* seçeneğini seçin; aksi halde `user_id::text = auth.uid()` ile karşılaştırın. `select pg_typeof(auth.uid())` ile kontrol edin. Supabase’den içe aktarılan projelerde zaten uuid sürümü vardır. Metin sütunu her iki durumda da `owner_id = auth.uid()::text` ile karşılaştırılır.
+- **`auth.email()`**, `auth.jwt()` ve `auth.role()` mevcuttur ve giriş yapmış kullanıcının token’ını okur.
+- **`auth.users` tablosu yoktur.** Kullanıcılar projenin kimlik doğrulama servisinde durur; bu yüzden `REFERENCES auth.users(id)` ifadesini kaldırın ve `user_id uuid NOT NULL DEFAULT auth.uid()` olarak bırakın. İhtiyaç duyduğunuz adları veya e-postaları kendi `profiles` tablonuzda tutun.
+- **`CREATE EXTENSION`**: eklentileri Veritabanı → Eklentiler ekranından açın. Bundan sonra aynı eklenti için `CREATE EXTENSION IF NOT EXISTS` satırı bir bildirimle atlanır, yani betik değiştirilmeden çalışır; diğer tüm biçimler yine reddedilir.
+- **`GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES`** SQL editöründe reddedilir. Ayarlar → Veri erişimi yeni tabloları `anon` ve `authenticated` rollerine yetkilendirir; kendi yetkileriniz için migration’ı doğrudan veritabanı bağlantısı üzerinden psql ile, proje sahibi olarak çalıştırın.
+- **`SET ROLE service_role`**: `SET LOCAL ROLE service_role;` kullanın (yukarıya bakın).
+- **Migration dosyaları**: SQL editöründeki *.sql dosyası aç*, 2 MB’a kadar bir dosyayı yeni bir sekmeye yükler. Siz Çalıştır düğmesine basana kadar çalıştırılmaz, böylece yukarıdaki düzeltmeleri önce uygulayabilirsiniz. Daha büyük dökümler doğrudan veritabanı bağlantısı üzerinden psql ile aktarılır.
+
+## Doğrudan veritabanı bağlantıları için ağ erişimi \{#network-access\}
+
+Bir proje, hangi adreslerin doğrudan veritabanı bağlantısı açabileceğini sınırlayabilir (Bağlantı sayfasındaki sunucu adresi; `psql`, pgAdmin ve benzeri araçlar kullanır). Şifreleme ayrı bir konudur: barındırılan hizmette TLS her proje için her zaman zorunludur. Panel, REST API ve platformun kendi erişimi bu kurallardan hiçbir zaman engellenmez.
+
+Projenin **Ayarlar → Ağ erişimi** bölümünü açın, **Yalnızca listelenen adreslere izin ver** seçeneğini açın, en fazla 50 IPv4 veya IPv6 adresi ya da aralığı girin (CIDR, her satıra bir tane) ve kaydedin. Boş liste her adrese izin verir. Kendi adresinizi içermeyen bir listeyi kaydetmek önce onay ister. Aynı ayarlar projenin `network-restrictions` API rotasında da bulunur.
+
+- **Barındırılan hizmette TLS her zaman zorunludur.** Veritabanı pooler’ı her proje için şifresiz bağlantıları reddeder (hata, şifreli bağlantı gerektiğini söyler), bu yüzden kart **TLS: Zorunlu** gösterir ve anahtar yoktur. Bağlantı dizenize `sslmode=require` ekleyin. Kendi sunucunuzdaki kurulumda **TLS zorunlu olsun** anahtarı proje bazında kullanılabilir, çünkü işletmeci pooler’ı düz metni kabul eden bir modda çalıştırıyor olabilir.
+- **Adres listesi varsayılan olarak kapalıdır.** Listesi olmayan proje, doğru parolayla her yerden bağlantı kabul eder (TLS üzerinden).
+- **Kaydedilen her zaman uygulanmaz.** Adres listesi yalnızca platform işletmecisinin, bağlantı pooler’ının önünde gerçek istemci adresini okuyan veritabanı geçidini (database gate) açtığı kurulumlarda etkili olur. O zamana kadar adres listesi **uygulanmaz**: kaydedebilirsiniz ama kimseyi engellemez. Ayarlar kartı anahtarı **Henüz uygulanmıyor** olarak işaretler ve adres listesinin kaydedildiğini ancak uygulanmadığını ya da henüz istemcileri ayırt edemediğini söyler. Ona bir güvenlik denetimi olarak güvenmeyin; her zaman açık olan koruma TLS’tir.
+- **Kendi sunucunuzda çalıştırma:** işletmeci ayarları `PGBOUNCER_NETWORK_RESTRICTIONS` (pooler’ın kendi kuralları, ona doğrudan ulaşan istemciler için) ve `PGBOUNCER_GATE_RULES` (geçit) değişkenleridir. Ayrıntılar: [docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md).
+
+Reddedilen istemci, reddedilen adresi belirten standart bir SQL bağlantı hatası (`28000`) alır.
+
+## Veritabanı sunucusunu doğrulama \{#database-tls\}
+
+Şifreleme tek başına istemciye karşı tarafta kimin olduğunu söylemez. Her projenin, yalnızca o proje için oluşturulmuş ve yalnızca projenin kendi veritabanı adresi (`<project-id>.db.basefyio.com`) için geçerli kendi sertifika yetkilisi (CA) vardır. Bununla, `sslmode=verify-full` ile bağlanan bir istemci, projenizin veritabanı olmayan bir sunucuyu reddeder; böylece aradaki bir kişi, pooler’ın şifreli bağlantı içinde istediği parolayı ele geçiremez.
+
+- **İndirme:** CA sertifikası herkese açıktır. **CA sertifikasını indir** Bağlantı sayfasında ve **Ayarlar → Veritabanı TLS’i** altında bulunur; `GET /api/public/projects/<project-id>/database-ca.crt` de CI ve sunucular için giriş yapmadan sertifikayı döndürür. CA’nın özel anahtarı platformdan asla çıkmaz.
+- **Parmak izi ve bitiş tarihi:** Veritabanı TLS’i kartı CA’nın SHA-256 parmak izini, CA’nın ne zaman sona erdiğini ve sunucu sertifikasının ne zaman sona erdiğini gösterir. Sunucu sertifikası aynı CA altında otomatik yenilenir, bu yüzden CA’yı tutan istemciler çalışmaya devam eder.
+- **Hangi bağlantılar:** barındırılan hizmette hem pooler (`6432` portu) hem de veritabanına doğrudan, havuzsuz bir oturum (`5432` portu), projenin kendi adresinde projenin CA’sıyla doğrulanabilir. Eski paylaşılan adres `db.basefyio.com:6432` şifreli kalır ama tüm projelerin paylaştığı bir sertifika sunar, bu yüzden doğrulanamaz. Doğrudan bağlantı proje başına sınırlıdır (Bağlantı sayfası sayıyı gösterir; sayım API kopyası başına yapılır ve platform genelinde bir üst sınır da uygulanır) ve migration’lar, `LISTEN`/`NOTIFY` ve advisory lock’lar içindir.
+- **Hazır olana kadar gösterilmez:** kart, bağlantı dizeleri ve indirme yalnızca projenizin sertifikası hazır olduğunda ve doğrulanmış adres yayında olduğunda görünür. Eski bağlantı dizeleri her iki durumda da çalışmaya devam eder.
+- **İstemci ayarları:** psql, node-postgres, postgres.js, Prisma, psycopg, pgx ve JDBC için tam bağlantı dizesi [Dışarıdan veritabanı erişimi](/docs/connect#verify-full) sayfasındadır. Prisma diğerlerinden farklı bir biçim ister, postgres.js ise CA’nın seçenek olarak verilmesini gerektirir.
+
+## Özel alan adları \{#custom-domains\}
+
+Bir kurulum bu özelliği açtığında, proje API’sini kendi ana makine adından (hostname), örneğin `api.example.com`, kendi TLS sertifikasıyla sunabilir. **Platform işletmecisi açana kadar kapalıdır**: kapalıyken proje Ayarlar’ında **Özel alan adları** kartı görünmez, bu yüzden barındırılan hizmette veya kurulumunuzda bulunmayabilir. Ekibiniz için etkinleştirilmesi gereken bir eklentidir; o zamana kadar kart nasıl talep edeceğinizi açıklar.
+
+1. Ana makine adını **Ayarlar → Özel alan adları** bölümüne ekleyin. Panel iki DNS kaydı gösterir: belirttiği hedefe bir `CNAME` ve ana makine adının sizin denetiminizde olduğunu kanıtlayan bir `TXT` kaydı.
+2. Kayıtları ayarlayın ve **Doğrula** düğmesine basın. İki kayıt da bulunmadan sertifika istenmez.
+3. Sertifika verildiğinde alan adı **Etkin** olur. Durum doğrulanıyordan veriliyora, oradan etkine geçer; kayıtlar yedi gün içinde bulunamazsa başarısız olur (yeniden Doğrula demek beklemeyi baştan başlatır).
+
+Proje API anahtarı yalnızca kendi projesinin özel alan adında çalışır: başka bir projenin anahtarı `403` ile reddedilir. Platformun kendi alan adları altındaki adlar talep edilemez. İşletmeci ayarları ve küme adımları: [docs/ops/custom-domains.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md).
+
+## En iyi uygulamalar \{#best-practices\}
+
+- Kullanıcı verisi saklayan tablolarda **RLS’i her zaman etkinleştirin**. RLS olmadan `anon` rolü her şeyi okuyabilir.
+- **İstemcilerde anon anahtarını kullanın**. Servis anahtarı yalnızca sunucu tarafı kodda (backend API’leri, cron işleri, yönetim betikleri) kullanılmalıdır.
+- **Politikaları iyice test edin**. Erişimi doğrulamak için SQL editörünü farklı rollerle kullanın.
+- **Veritabanında gizli bilgi saklamaktan kaçının**. API anahtarları, token’lar ve parolalar için ortam değişkenleri kullanın.
+- **Ele geçirilen anahtarları** proje ayarlarından **yenileyin**. Sızdığından şüpheleniyorsanız anon anahtarını veya servis anahtarını yeniden oluşturun.
+- **HTTPS kullanın**. basefyio canlı ortamda HTTPS’i, otomatik Let’s Encrypt sertifikalarıyla Traefik üzerinden zorunlu tutar.
+
+## Panel için iki adımlı doğrulama \{#dashboard-two-factor-authentication\}
+
+İki adımlı doğrulama isteğe bağlıdır ve her kullanıcı kendi hesabı için karar verir. Hesap altında bir doğrulama uygulaması açın; bundan sonra panele giriş, paroladan sonra 6 haneli kodu ister. Aynı yerden parolanız ve bir kodla yeniden kapatabilirsiniz. Organizasyonlar bunu üyeleri için zorunlu hale getiremez.
+
+## Data Engine güvenliği \{#data-engine-security\}
+
+Data Engine, kiracı yalıtımını RLS’ten farklı biçimde uygular:
+
+- Her sorguya `_projectId`, zorunlu bir filtre olarak sunucu tarafında eklenir
+- Çağıranlar bu filtreyi atlayamaz veya geçersiz kılamaz
+- A projesinin belgeleri, paylaşılan depolamada bile B projesine görünmez
+- Data Engine, REST API ile aynı JWT/API anahtarı kimlik doğrulamasını kullanır
+
+## Denetim günlüğü \{#audit-logging\}
+
+basefyio güvenlikle ilgili olayları günlüğe kaydeder:
+
+- **SQL denetim günlüğü** — Çalıştırılan her SQL sorgusu; kullanıcı, süre ve sonuç sayısıyla
+- **Proje etkinlik günlüğü** — Tablo/sütun/satır değişiklikleri, kimlik doğrulama ayarı değişiklikleri, içe aktarmalar, dışa aktarmalar
+- **Data Engine Outbox** — Her belge oluşturma/güncelleme/silme olayı
+- **Root denetim günlüğü** — Platform düzeyindeki işlemler (kullanıcı yönetimi, ekip değişiklikleri, faturalandırma)

@@ -1,0 +1,9 @@
+{
+  "term": "Serverless-Datenbank",
+  "definition": "Eine Serverless-Datenbank skaliert die Rechenleistung automatisch, kann bei Leerlauf auf null skalieren und rechnet nach tatsächlicher Nutzung statt für einen dauerhaft laufenden Server ab.",
+  "body.0": "Serverless-Datenbanken trennen Speicher und Rechenleistung und fahren Ressourcen je nach Last hoch oder herunter. Bleibt der Verkehr aus, können sie auf null skalieren, sodass Sie im Leerlauf wenig oder nichts zahlen.",
+  "body.1": "Dieses Modell passt zu schwankenden oder unvorhersehbaren Lasten und zu Entwicklungsumgebungen. Funktionen wie sofortiges Branching erlauben Teams, isolierte Kopien einer Datenbank zum Testen anzulegen.",
+  "body.2": "Die Verbindungsverwaltung ist im Serverless-Umfeld wichtiger, weil viele kurzlebige Funktionen gleichzeitig verbinden — deshalb zählt Connection-Pooling.",
+  "seeAlso.0.label": "basefyio vs. Neon",
+  "seeAlso.1.label": "basefyio vs. Xata"
+}

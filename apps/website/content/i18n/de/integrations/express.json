@@ -1,0 +1,19 @@
+{
+  "category": "Laufzeitumgebung",
+  "title": "basefyio + Express: Datenzugriff in Node.js-APIs",
+  "description": "Nutzen Sie basefyio aus einem Express-Server für Datenbankabfragen, Anmeldung und Speicher. Ideal für eigene APIs, Webhooks und vertrauenswürdige Serverlogik.",
+  "intro": "Sie betreiben eine Express-API? Nutzen Sie basefyio-js serverseitig, um Ihre Datenbank zu lesen und zu schreiben, mit einem Service-Schlüssel für vertrauenswürdige Operationen, die Row Level Security umgehen.",
+  "setupTitle": "Einen Server-Client erstellen",
+  "setupNote": "Behalten Sie den Service-Schlüssel nur auf dem Server. Verwenden Sie ihn für vertrauenswürdige Operationen; für alles, was der Browser erreichen kann, verwenden Sie den anon-Schlüssel mit Row Level Security.",
+  "usageTitle": "In einem Route-Handler verwenden",
+  "benefits.0.title": "Vertrauenswürdiger Serverzugriff",
+  "benefits.0.body": "Verwenden Sie einen Service-Schlüssel für Operationen, die Row Level Security umgehen müssen.",
+  "benefits.1.title": "Eine eigene API-Oberfläche ergänzen",
+  "benefits.1.body": "Stellen Sie mit Express eigene Endpunkte bereit, während basefyio die Datenschicht übernimmt.",
+  "benefits.2.title": "Rohes SQL verfügbar",
+  "benefits.2.body": "Nutzen Sie bf.sql für Berichte und komplexe Abfragen jenseits des Query Builders.",
+  "faqs.0.question": "Kann ich mit Express eine eigene REST-API über basefyio bauen?",
+  "faqs.0.answer": "Ja. Verwenden Sie Express für maßgeschneiderte Endpunkte und Geschäftslogik und basefyio-js mit einem Service-Schlüssel für den Datenzugriff.",
+  "faqs.1.question": "Sollte ich in Express den anon- oder den Service-Schlüssel verwenden?",
+  "faqs.1.answer": "Verwenden Sie den Service-Schlüssel für vertrauenswürdige Serveroperationen. Wenn Sie Anfragen im Namen von Endnutzern weiterleiten, bevorzugen Sie den anon-Schlüssel, damit Row Level Security weiterhin greift."
+}

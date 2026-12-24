@@ -1,0 +1,418 @@
+---
+title: "CLI 레퍼런스"
+heading: "CLI 레퍼런스"
+description: "basefyio CLI: 로그인, 프로젝트, 마이그레이션, 타입, 터미널 워크플로."
+nav: "CLI"
+icon: "terminal"
+keywords: ["명령줄","bf","basefyio init","연결","migrate","로그인"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio CLI를 사용하면 프로젝트 관리, 스키마 푸시, 마이그레이션 실행, 타입 생성 등을 모두 터미널에서 할 수 있습니다.
+
+## 설치 \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+게시된 최신 버전을 설치합니다. `update`는 별칭입니다.
+
+```bash
+basefyio upgrade
+```
+
+## 인증 \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+basefyio 계정에 로그인합니다. CLI가 기본 브라우저를 열면 인증 서비스를 통해 인증합니다. 로그인 후 확인 페이지가 표시됩니다. CLI를 계정에 연결하려면 **접근 허용**을, 중단하려면 **취소**를 클릭하세요. 터미널에 로그인되었다고 표시되면 브라우저 탭을 닫아도 됩니다.
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+자격 증명은 OS 설정 폴더의 `basefyio-nodejs`용 `config.json`(Linux에서는 `~/.config/basefyio-nodejs/`)에 저장되며 본인만 읽을 수 있습니다. 계정을 바꾸려면 언제든지 `basefyio login`을 다시 실행하세요.
+
+CLI는 보통 자체 세션을 받습니다. 대시보드에서 로그아웃해도 CLI는 로그아웃되지 않으며, 30일에 한 번 이상 사용하는 동안 로그인 상태가 유지됩니다. 비밀번호로 대시보드에 로그인했다면, 별도 세션을 만들기 위해 브라우저에서 한 번 확인을 요청할 수 있습니다. 이 단계를 건너뛰고 대시보드 세션을 공유할 수도 있습니다. 별도 세션이 불가능한 경우(예: 비밀번호 로그인 후 인증 앱을 사용하는 경우) CLI는 대시보드 세션을 공유하며, 로그인 시 어느 쪽인지 알려 줍니다.
+
+### basefyio logout \{#basefyio-logout\}
+
+로그아웃하고 저장된 자격 증명을 지웁니다. CLI의 자체 세션은 서버에서 종료되며, 대시보드는 로그인 상태가 유지됩니다.
+
+```bash
+basefyio logout
+```
+
+## 프로젝트 설정 \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+새 프로젝트를 만들고 현재 디렉터리를 연결합니다.
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+현재 디렉터리를 기존 프로젝트에 연결합니다.
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+현재 디렉터리에서 프로젝트 연결을 제거합니다.
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+프로젝트 정보, 자격 증명, 연결 문자열을 표시합니다.
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## 프로젝트 관리 \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+활성 팀의 모든 프로젝트를 나열합니다.
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## 데이터베이스 \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+로컬 스키마를 원격 데이터베이스에 푸시합니다. `prisma/schema.prisma`, `db/schema.sql`, `schema.sql` 중 처음 발견되는 것을 사용합니다. 단축 명령: `basefyio push`.
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+원격 데이터베이스의 구조를 `db/schema.sql`에 저장합니다. `db dump`가 작성하는 것과 같은 스크립트입니다. `prisma/schema.prisma`가 있는 프로젝트에서는 대신 `prisma db pull`을 실행합니다.
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+프로젝트 데이터베이스의 모든 테이블을 삭제합니다.
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+데이터베이스에 시드 파일을 실행합니다.
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+`public` 스키마의 구조를 SQL로 내보냅니다. 타입, 키와 제약 조건이 있는 테이블, 함수, 뷰, 인덱스, 트리거, 행 수준 보안 정책이 포함됩니다. 이 파일은 빈 프로젝트에 적용할 수 있고 같은 프로젝트에서 다시 실행할 수도 있습니다. 데이터는 담기지 않습니다. 데이터는 `backup create`를 사용하세요. 먼저 활성화해야 하는 확장은 파일 맨 위에 적혀 있습니다.
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+로컬 Prisma 스키마와 원격 데이터베이스의 차이를 표시합니다.
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+임의의 SQL을 실행합니다.
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+pgvector(임베딩)를 켜거나 끕니다.
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+새 프로젝트 데이터베이스 비밀번호를 설정합니다. 직접 전달하지 않으면 자동 생성됩니다.
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+자체 로그인을 가진 추가 데이터베이스 역할 또는 NOLOGIN 그룹입니다. 이름 있는 역할을 만들기 전에 프로젝트 역할 접두사를 설정하세요.
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## 살펴보기 \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+테이블과 행 수, 크기를 표시합니다.
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## 마이그레이션 \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+새 마이그레이션 파일을 만듭니다.
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+대기 중인 마이그레이션을 적용합니다.
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+마이그레이션을 롤백합니다.
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+적용된 마이그레이션과 대기 중인 마이그레이션을 표시합니다.
+
+```bash
+basefyio migration status
+```
+
+## 코드 생성 \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+데이터베이스 스키마에서 TypeScript 타입 정의를 생성합니다. 타입은 API가 보내는 것과 일치합니다. `bigint`와 `numeric`은 문자열이므로 자릿수가 손실되지 않으며, enum은 값들의 유니온입니다.
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+프로젝트 ID가 채워진 클라이언트 파일을 작성합니다. `--lang`은 `typescript`(기본값), `javascript` 또는 `python`이며, `--output`은 디렉터리입니다(기본값 `./lib`). TypeScript와 JavaScript 파일은 [`basefyio-js`](/docs/sdk)를 구성합니다(`npm install basefyio-js`). Python 파일에는 `requests`가 필요합니다. 키는 `BASEFYIO_ANON_KEY`에서 읽습니다.
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## 유틸리티 \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+연결된 프로젝트에서 CLI와 대시보드로 최근에 실행한 SQL을 표시합니다.
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+연결된 프로젝트의 로컬 `.env` 파일에 있는 변수를 관리합니다. 플랫폼에는 아무것도 전송되지 않습니다.
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+버킷과 S3 액세스 키입니다. 키는 모든 표준 S3 클라이언트(AWS SigV4, path-style)에서 작동하며 이 프로젝트의 버킷에만 접근합니다. 시크릿은 만들 때 한 번만 출력됩니다.
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## 함수 \{#functions\}
+
+`basefyio functions`(별칭 `fn`)는 [함수](/docs/functions)를 만들고, 배포하고, 호출하고, 관찰합니다. 함수는 프로젝트별로 순차적으로 제공 중이며, 꺼져 있는 곳에서는 명령이 그렇게 알려 줍니다.
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+시크릿, 로그, 메트릭, 일정:
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+이벤트 트리거와 그 전달 내역(별칭 `trigger`):
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add`는 `--max-attempts`(1~10, 기본값 5)와 `--disabled`를 받으며, 모든 `triggers` 명령은 `--project <id>`와 `--json`을 받습니다. `invoke --async`는 호출을 대기열에 넣고 호출 ID로 응답합니다. `invocation <id>`는 같은 프로젝트 키(`BASEFYIO_ANON_KEY` 또는 `--key service`인 경우 연결된 `.env`의 `BASEFYIO_SERVICE_KEY`)로 읽어 해당 호출이 어떻게 끝났는지 보여줍니다. 이벤트, 페이로드, 재시도는 [함수 트리거](/docs/functions-triggers)에 설명되어 있습니다.
+
+`new --template`은 `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation`, `send-mail` 중 하나를 받으며, 템플릿의 `index.ts`를 작성하고 필요한 시크릿을 출력합니다. 모든 명령은 `BASEFYIO_ACCESS_TOKEN`의 [API 토큰](/docs/api-tokens)과 `--project <id>`로 CI에서 실행할 수 있습니다. 배포 토큰에는 `functions:write`와 `secrets:write` 범위가 필요합니다. [함수 빠른 시작](/docs/functions-quickstart), [함수: 메트릭, 로그, 경고](/docs/functions-observability), [예약 작업](/docs/functions-scheduled-jobs), [함수 트리거](/docs/functions-triggers)를 참고하세요.
+
+## 백업 \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+프로젝트(데이터베이스, 인증 사용자, 스토리지, 설정)를 .zip 아카이브로 내보냅니다.
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+로컬 아카이브 또는 클라우드 백업에서 복원합니다. 아카이브의 테이블은 삭제 후 다시 생성되며, 명령이 먼저 확인을 요청합니다.
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## 설정 \{#configuration\}
+
+CLI는 설정을 프로젝트 디렉터리의 `.basefyio`에, 자격 증명을 OS 설정 폴더의 `basefyio-nodejs`용 `config.json`에 `0600` 모드로 저장합니다.
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

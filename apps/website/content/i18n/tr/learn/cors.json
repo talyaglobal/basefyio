@@ -1,0 +1,8 @@
+{
+  "term": "CORS",
+  "aka": "Cross-Origin Resource Sharing",
+  "definition": "CORS, bir origin'deki web sayfasının farklı bir origin'deki API’yi çağırıp çağıramayacağını denetleyen, erişimi HTTP başlıklarıyla veren bir tarayıcı güvenlik mekanizmasıdır.",
+  "body.0": "Tarayıcılar güvenlik gereği çapraz origin isteklerini varsayılan olarak engeller. CORS, bir sunucunun hangi origin’lere, yöntemlere ve başlıklara izin verildiğini tarayıcıya söyleyen Access-Control-Allow-Origin gibi başlıklar döndürerek buna açıkça izin vermesini sağlar.",
+  "body.1": "Ön yüzünüz ve API’niz farklı alan adlarında duruyorsa API doğru CORS başlıklarını göndermelidir, yoksa tarayıcı istekleri başarısız olur. CORS'un bir tarayıcı koruması olduğunu unutmayın; API’nin kendisini güvenceye almaz.",
+  "body.2": "Asıl erişim denetimi yine kimlik doğrulamaya ve satır düzeyinde güvenlik gibi veritabanı politikalarına aittir; CORS yalnızca tarayıcının hangi web origin’lerinin çağrı yapmasına izin vereceğini yönetir."
+}

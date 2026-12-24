@@ -1,0 +1,246 @@
+---
+title: "Dokumentasi"
+heading: "Dokumentasi"
+description: "basefyio adalah platform backend-as-a-service. Buat proyek dan dapatkan database-nya sendiri (relasional + SQL penuh) dengan penyimpanan dokumen opsional, autentikasi, penyimpanan file, REST API yang dibuat otomatis, peristiwa realtime, pengelolaan tim, dan penagihan — untuk setiap proyek."
+nav: "Ringkasan"
+icon: "book"
+keywords: ["memulai","pengenalan","quickstart"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio adalah **platform backend-as-a-service**. Setiap proyek mendapat **database SQL** sendiri — tabel relasional dengan SQL penuh — ditambah **penyimpanan dokumen opsional** untuk data yang fleksibel dan ringan skema, sistem autentikasi, penyimpanan file, dan REST API yang dibuat otomatis. Kelola dari Dashboard Admin dan bangun aplikasi dengan SDK atau CLI. Lebih suka menjalankannya sendiri? Lihat [Self-Hosting](/docs/self-hosting).
+
+## Mulai cepat \{#quick-start\}
+
+Buat akun gratis di [{{APP_HOST}}]({{SIGNUP_URL}}), buat proyek, dan mulai membangun.
+
+### 1. Instal SDK \{#1-install-the-sdk\}
+
+```bash
+npm install basefyio-js
+```
+
+Tidak memakai JavaScript? Klien untuk Python, Go, Dart / Flutter, Swift, dan Kotlin dibahas di [Pustaka klien](/docs/sdk#client-libraries), lengkap dengan langkah instalasi dan query pertama untuk masing-masing.
+
+### 2. Inisialisasi klien \{#2-initialize-the-client\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+### 3. Mulai membangun \{#3-start-building\}
+
+[Quickstart](/docs/quickstart) lebih dulu membuat tabel dan policy, sehingga panggilan berikut punya sesuatu untuk dibaca.
+
+```ts
+// Query relational data (database). Row-level security decides which rows the anon key sees.
+const { data: posts } = await bf.from('posts').select().eq('status', 'published')
+
+// Sign up a user
+const { data: user } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Upload a file
+await bf.storage.from('avatars').upload('user-123.jpg', file)
+
+// Get a signed URL (valid for one hour); data is { url, expiresIn }
+const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg', 3600)
+console.log(data?.url)
+```
+
+Entitas Data Engine berada di sisi server: buat klien dengan service key di sana, jangan pernah di browser.
+
+```ts
+// Insert a document (Data Engine, service key)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+```
+
+## Jelajahi \{#explore\}
+
+| Halaman | Isinya |
+| --- | --- |
+| [Data Engine](/docs/data-engine) | Penyimpanan dokumen NoSQL dengan validasi skema dan query bersarang |
+| [Akses eksternal](/docs/connect) | Hubungkan dengan pgAdmin, DBeaver, DataGrip, psql, atau klien SQL apa pun |
+| [Referensi API](/docs/api) | Endpoint REST untuk data, autentikasi, penyimpanan, dan Data Engine |
+| [Referensi SDK](/docs/sdk) | Klien JavaScript/TypeScript, serta klien Python, Go, Dart, Swift, dan Kotlin |
+| [Referensi CLI](/docs/cli) | Pengelolaan proyek, migrasi, pembuatan tipe |
+| [Server MCP](/docs/mcp) | Berikan agen AI akses terbatas ke proyek Anda lewat Model Context Protocol |
+| [Proyek](/docs/projects) | Folder, tag, menonaktifkan proyek, sampah, dan Sheet to App |
+| [Tim dan peran](/docs/teams) | Mengundang orang, membatalkan undangan, serta apa yang boleh dilakukan Pemilik, Admin, dan Anggota |
+| [Keamanan & RLS](/docs/security) | Row level security, API key, autentikasi JWT |
+| [Self-Hosting](/docs/self-hosting) | Deployment Docker Compose, konfigurasi, dan operasional |
+
+## Gambaran platform \{#platform-overview\}
+
+Setiap proyek basefyio adalah backend lengkap, terisolasi dari proyek lain. Saat Anda membuat proyek, Anda mendapat:
+
+| Komponen | Teknologi | Fungsinya |
+| --- | --- | --- |
+| **Database** | PostgreSQL 16 | Data relasional dengan SQL penuh, RLS, pgvector, foreign key, trigger |
+| **Data Engine** | Penyimpanan NoSQL + fallback PG | Penyimpanan dokumen berbasis skema untuk record aplikasi, data bersarang, skema fleksibel |
+| **Autentikasi** | Keycloak 24 | Email/kata sandi, magic link, passkey, login sosial (Google, GitHub), login dua langkah, token JWT, realm per proyek |
+| **Penyimpanan** | object storage (kompatibel S3) | Unggah dan unduh file, signed URL, bucket publik/privat |
+| **REST API** | Dibuat otomatis | Endpoint CRUD yang dibuat otomatis, pemfilteran, paginasi, pengurutan |
+| **Waktu nyata** | Server-Sent Events | Pembaruan langsung untuk aktivitas proyek, perubahan data |
+| **Dashboard Admin** | Next.js | Pengelolaan visual: editor data, editor SQL, penjelajah penyimpanan, konfigurasi autentikasi |
+| **Connection pooling** | PgBouncer | Penggunaan ulang koneksi database yang efisien untuk konkurensi tinggi |
+
+## Konsep inti \{#core-concepts\}
+
+### Proyek & tim \{#projects-teams\}
+
+Proyek adalah unit isolasi dasar. Setiap proyek milik sebuah **tim**, dan anggota tim memiliki akses berbasis peran: `OWNER`, `ADMIN`, atau `MEMBER`. Setiap peran memiliki izin terperinci untuk pengelolaan proyek, pengelolaan anggota, penagihan, dan integrasi. Tim pribadi dibuat otomatis untuk setiap pengguna. Lihat [Tim dan peran](/docs/teams) untuk undangan dan tabel izin, serta [Proyek](/docs/projects) untuk folder, tag, penonaktifan, dan sampah.
+
+### Dua data plane \{#two-data-planes\}
+
+basefyio memberi Anda dua cara menyimpan data, keduanya dapat diakses dari SDK yang sama:
+
+- **database (relasional)** — Kekuatan SQL penuh. Gunakan `bf.from('table')` untuk data terstruktur dengan relasi, constraint, policy RLS, dan join. Paling cocok untuk: pengguna, pesanan, produk, apa pun yang berskema kuat dan memiliki relasi.
+- **Data Engine (dokumen)** — NoSQL berbasis skema. Gunakan `bf.data.collection('entity')` untuk dokumen fleksibel dengan objek bersarang, array, versioning, dan soft delete. Paling cocok untuk: konten CMS, kiriman formulir, data buatan AI, record aplikasi mobile, peristiwa IoT.
+
+Kedua plane tersedia bersamaan. Database SQL menangani metadata sistem dan data relasional; Data Engine menangani record aplikasi dan beban kerja dokumen. Lihat [panduan Data Engine](/docs/data-engine) untuk detailnya.
+
+### API key \{#api-keys\}
+
+Setiap proyek memiliki anon key dan service key, dan Anda dapat menambahkan secret key:
+
+- **Anon key** — Aman untuk kode di sisi klien. Memberi akses ke endpoint publik dan mematuhi policy row level security. Sertakan di header `apikey`.
+- **Service key** — Privat, akses penuh. Melewati RLS. Gunakan hanya di sisi server, jangan pernah diekspos di kode klien atau repositori publik.
+- **Secret key** — Key server yang Anda buat, beri nama, dan cabut sendiri di **Koneksi → API Key**, satu per layanan atau environment. Aturannya sama dengan service key.
+
+### Autentikasi \{#authentication\}
+
+Setiap proyek memiliki realm autentikasi sendiri dengan pengguna, sesi, dan penyedia OAuth yang independen. Metode autentikasi yang didukung:
+
+- **Email/kata sandi** — Daftar, login, verifikasi email dengan OTP, reset kata sandi
+- **Magic link** — Autentikasi berbasis email tanpa kata sandi
+- **Login sosial** — Google dan GitHub (dapat dikonfigurasi per proyek dari dashboard); lihat [Autentikasi](/docs/auth) untuk daftar terkini
+- **Passkey** dan **login dua langkah** (aplikasi autentikator)
+- **Token JWT** — Access token (berumur pendek) + refresh token (berumur panjang). SDK menangani penyegaran secara otomatis.
+
+Konfigurasikan penyedia, masa berlaku token, templat email, dan kebijakan kata sandi dari tab **Autentikasi** proyek di dashboard.
+
+### Penyimpanan \{#storage\}
+
+Penyimpanan file yang kompatibel S3, didukung object storage. Setiap proyek dapat memiliki beberapa bucket penyimpanan:
+
+- **Bucket privat** — File dapat diakses lewat signed URL berbatas waktu, access token pengguna yang login (dipersempit oleh aturan akses bucket), atau service key
+- **Bucket publik** — File dapat diakses lewat URL publik permanen
+- Satu request unggah menerima file hingga 500 MB secara bawaan (instalasi self-hosted dapat mengubahnya); file yang lebih besar dikirim lewat unggahan yang dapat dilanjutkan
+- Susun file ke dalam folder di dalam bucket
+
+### Row level security (RLS) \{#row-level-security-rls\}
+
+Setiap database proyek dilengkapi role RLS yang sudah terpasang: `anon`, `authenticated`, dan `service_role`. Tulis policy RLS di database untuk mengendalikan baris mana yang dapat dilihat, disisipkan, diperbarui, atau dihapus oleh setiap role. API otomatis beralih ke role yang tepat berdasarkan token JWT. Lihat [panduan Keamanan & RLS](/docs/security).
+
+### Editor SQL \{#sql-editor\}
+
+Jalankan query SQL apa pun terhadap database proyek Anda dari dashboard. Fitur: penyorotan sintaks, riwayat query, pencatatan waktu eksekusi, ekspor hasil, dan log audit lengkap untuk setiap query.
+
+### Migrasi skema \{#schema-migrations\}
+
+Key proyek adalah kredensial data. Role database `anon`, `authenticated`, dan `service_role` hanya memegang privilege tabel dan fungsi, sehingga tidak ada key — termasuk secret service key — yang dapat menjalankan DDL. Runner migrasi yang mengirim `CREATE TABLE` atau `CREATE VIEW` lewat API dengan service key mendapat `permission denied for schema public`.
+
+Jalankan migrasi sebagai pemilik database, lewat koneksi database langsung. Halaman Koneksi proyek di dashboard memberi Anda URI pemilik melalui connection pooler — arahkan alat migrasi Anda (Prisma, Drizzle, Flyway, psql, runner Anda sendiri) ke sana. Pooler menyajikan sertifikat self-signed, jadi gunakan `sslmode=require`. Anggota tim juga dapat menerapkan perubahan skema dari Editor SQL atau Editor Tabel di dashboard, yang berjalan sebagai pemilik.
+
+### Editor Tabel \{#table-editor\}
+
+Editor visual bergaya spreadsheet untuk tabel database Anda. Buat tabel, tambah/edit/hapus kolom, sisipkan baris, edit sel langsung, kelola foreign key, urutkan, filter, paginasi, dan hilangkan duplikat — semuanya tanpa menulis SQL.
+
+### Database: skema, kolom, dan enum \{#database-schemas-columns-and-enums\}
+
+Halaman **Database** sebuah proyek memiliki tab untuk setiap jenis objek: Skema, Kolom, Enum, Indeks, Trigger, Fungsi, Extension, Kebijakan, dan Role. **Skema**, **Kolom**, dan **Enum** adalah daftar hanya baca dengan kotak filter. **Enum** menampilkan setiap tipe enum dari skema pengguna proyek: skema, nama, nilai secara berurutan, dan komentarnya. Enum dibuat dengan SQL, misalnya `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')` di Editor SQL, lalu dipakai sebagai tipe kolom.
+
+### Peristiwa realtime \{#real-time-events\}
+
+basefyio mengalirkan peristiwa aktivitas proyek lewat Server-Sent Events (SSE). Berlanggananlah ke channel untuk pembaruan realtime tentang perubahan data, modifikasi skema, peristiwa autentikasi, dan lainnya. Dashboard Admin memakai peristiwa realtime untuk menampilkan umpan aktivitas langsung dan notifikasi toast.
+
+### Integrasi \{#integrations\}
+
+Hubungkan proyek Anda ke layanan eksternal:
+
+- **GitHub** — Tautkan repositori untuk versioning skema dan CI/CD
+- **Vercel** — Deploy otomatis aplikasi frontend
+- **Buildfyio** — Tautkan proyek Buildfyio, lihat deployment-nya, dan sinkronkan variabel lingkungan
+
+### Penagihan & paket \{#billing-plans\}
+
+Langganan di tingkat tim yang dikelola lewat Stripe. Paket menentukan batas untuk: proyek, penyimpanan, ukuran database, anggota tim, request API, bandwidth, dan pengguna aktif bulanan. Pemakaian dilacak secara realtime dan terlihat dari dashboard.
+
+Sebuah organisasi dapat menyimpan beberapa kartu dan memilih kartu utama. Paket berbayar selalu mempertahankan setidaknya satu kartu, dan memilih paket berbayar memerlukan kartu utama. Pindah ke Free berjalan dalam tiga langkah: tagihan yang belum lunas dibayar dengan kartu utama, pemakaian disesuaikan agar berada dalam batas Free (proyek, anggota, penyimpanan, dan ukuran database; tidak ada yang dihapus untuk Anda), lalu paket beralih pada akhir periode yang sudah dibayar.
+
+## Arsitektur \{#architecture\}
+
+```text
+Client (browser, mobile, server)
+  SDK (basefyio-js) or direct REST
+        │  HTTPS
+        ▼
+Platform API (NestJS)
+  ├── REST API      /api/rest/v1
+  ├── Data Engine   /api/v1/projects/:id
+  ├── Auth          /api/rest/v1/auth
+  ├── Storage       buckets and files
+  ├── SQL           /api/sql/execute
+  └── Admin         /api/projects, /api/teams, …
+        │
+        ├──► PgBouncer ──► PostgreSQL 16
+        ├──► Document store (Data Engine)
+        ├──► Keycloak 24 (auth realms)
+        └──► Object storage (S3-compatible)
+```
+
+## Dashboard Admin \{#admin-dashboard\}
+
+Dashboard Admin di [{{APP_HOST}}]({{SIGNUP_URL}}) adalah antarmuka pengelolaan visual Anda. Setiap proyek memiliki bagian berikut:
+
+| Tab | Yang bisa Anda lakukan |
+| --- | --- |
+| **Ringkasan** | Info proyek, statistik pemakaian, aktivitas terbaru |
+| **Data** | Satu editor untuk tabel, koleksi NoSQL, dan entitas Data Engine: membuat dan mengedit tabel, baris, dan kolom, foreign key, deduplikasi, filter JSON, versioning skema |
+| **Editor SQL** | Menjalankan SQL, melihat hasil, riwayat query, jejak audit |
+| **Database** | Skema, kolom, enum, indeks, trigger, fungsi, extension, kebijakan, dan role |
+| **Saran** | Pemeriksaan keamanan dan performa untuk database |
+| **Penyimpanan** | Mengelola bucket, mengunggah/mengunduh file, signed URL, sakelar publik |
+| **Autentikasi** | Pengelolaan pengguna, konfigurasi penyedia, pengaturan email, kebijakan kata sandi |
+| **REST API** | Penjelajah API dengan dokumentasi endpoint dan pengujian |
+| **Waktu nyata** | Peristiwa INSERT, UPDATE, dan DELETE langsung untuk tabel dan koleksi |
+| **Koneksi** | URI database, URI pooler, endpoint API, API key, info realm autentikasi |
+| **Backup & Ekspor** | Backup, point-in-time recovery, dan ekspor proyek lengkap (database + autentikasi + penyimpanan) sebagai ZIP |
+| **Branch** | Proyek pratinjau sekali pakai yang dibuat dari skema proyek |
+| **Integrasi** | Koneksi GitHub, Vercel, dan Buildfyio |
+| **Alur** | Otomatisasi yang dimulai secara manual, oleh webhook, atau sesuai jadwal |
+| **Fungsi** | TypeScript di sisi server di samping proyek Anda (dibuka proyek demi proyek) |
+| **AI / Embedding** | Embedding pgvector, pencarian semantik, pengindeksan skema |
+| **Pengaturan** | Nama proyek, akses data, zona berbahaya (hapus/pulihkan) |
+
+### Email berita produk \{#product-news-emails\}
+
+basefyio dapat mengirim email singkat, paling sering seminggu sekali, tentang fitur baru dan peningkatan. Untuk menghentikannya, gunakan tautan **Berhenti berlangganan berita produk** di bagian bawah salah satu email tersebut (berfungsi tanpa login), atau matikan **Berita produk dan pengumuman fitur** di dashboard pada **Akun** > Notifikasi email. Sakelar yang sama mengaktifkannya kembali. Email akun, penagihan, dan keamanan tidak terpengaruh.
+
+## Selanjutnya \{#whats-next\}
+
+- [Panduan Data Engine](/docs/data-engine) — Pelajari data plane dokumen NoSQL
+- [Referensi API](/docs/api) — Dokumentasi REST API lengkap
+- [Referensi SDK](/docs/sdk) — Pustaka klien JavaScript/TypeScript dan pustaka klien lainnya
+- [Saran](/docs/advisors) — Pemeriksaan keamanan dan performa untuk database Anda
+- [Referensi CLI](/docs/cli) — Pengelolaan proyek lewat command line
+- [Keamanan & RLS](/docs/security) — Row level security dan kendali akses
+- [Self-Hosting](/docs/self-hosting) — Deploy basefyio dengan Docker Compose

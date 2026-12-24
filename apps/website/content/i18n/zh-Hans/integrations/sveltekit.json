@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + SvelteKit：Svelte 应用的后端",
+  "description": "将 basefyio 与 SvelteKit 搭配，实现数据库访问、认证和存储。basefyio-js SDK 可在 load 函数、端点和组件中使用。",
+  "intro": "SvelteKit 负责路由和渲染；basefyio 负责后端。在 load 函数和服务器端点中使用 basefyio-js 获取和修改数据。",
+  "setupTitle": "创建客户端",
+  "setupNote": "客户端/load 代码使用带 anon 密钥的 PUBLIC_ 环境变量。服务密钥保存在私有环境变量中，仅用于服务器端逻辑。",
+  "usageTitle": "为路由加载数据",
+  "benefits.0.title": "可在 load 函数中使用",
+  "benefits.0.body": "用同样的 SDK 调用，在 SSR 期间或客户端获取数据。",
+  "benefits.1.title": "无需后端样板代码",
+  "benefits.1.body": "基本数据访问无需编写端点，直接查询数据库。",
+  "benefits.2.title": "内含认证和存储",
+  "benefits.2.body": "bf.auth 和 bf.storage 开箱即用地覆盖登录和文件上传。",
+  "faqs.0.question": "能在 SvelteKit 服务器端点中使用 basefyio 吗？",
+  "faqs.0.answer": "能。在 +server.ts 或 +page.server.ts 中用服务密钥创建服务器端客户端处理可信操作，浏览器使用公开客户端。",
+  "faqs.1.question": "行级安全仍然生效吗？",
+  "faqs.1.answer": "生效。使用 anon 密钥时，每个查询都受你的行级安全策略约束。"
+}

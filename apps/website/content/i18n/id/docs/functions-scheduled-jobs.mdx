@@ -1,0 +1,69 @@
+---
+title: "Fungsi: job terjadwal"
+heading: "Job terjadwal"
+description: "Jalankan Fungsi basefyio menurut jadwal cron dengan zona waktu, percobaan ulang, dan tombol Jalankan sekarang: bagaimana eksekusi dibuat, dilewati, dan dicoba ulang, serta job pembersihan sebagai contoh."
+nav: "Job terjadwal"
+icon: "terminal"
+keywords: ["fungsi","cron","jadwal","terjadwal","zona waktu","timezone","percobaan ulang","jalankan sekarang","pembersihan","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+Jadwal memanggil fungsi menurut jadwal cron: membersihkan baris lama setiap malam, mengirim ringkasan harian, menyegarkan cache. Eksekusi terjadwal adalah panggilan biasa terhadap fungsi, sehingga semua yang bisa Anda lakukan di fungsi juga bisa Anda lakukan di job.
+
+## Contoh: pembersihan tiap malam \{#an-example-nightly-clean-up\}
+
+Templat ini menghapus baris yang lebih lama dari sejumlah hari dari satu tabel. Ia menolak setiap pemanggil selain jadwal (atau panggilan yang membawa service key), sehingga key proyek saja tidak dapat memulai pembersihan.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Lalu tambahkan jadwalnya. Jadwal ini berjalan pada pukul 03.15 setiap hari di zona waktu Istanbul, mengulang eksekusi yang gagal hingga dua kali, dan meneruskan tabel yang akan dibersihkan:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+Fungsi ini menghapus baris, jadi cobalah dulu pada salinan tabel.
+
+## Bagaimana eksekusi dibuat \{#how-a-run-is-made\}
+
+- Setiap eksekusi memanggil fungsi dengan `POST`. Body JSON-nya adalah `payload` jadwal (hingga 64 KiB) dan header `x-bf-trigger: cron` diatur.
+- Panggilan berjalan sebagai service role: request membawa service key proyek di `apikey` dan `Authorization`. Karena itu fungsi dalam mode `key` atau `user` menerimanya. Fungsi yang harus membedakan jadwal dari pemanggil memeriksa `x-bf-trigger`, seperti yang dilakukan templat.
+- Eksekusi muncul di pemanggilan fungsi dengan pemicu `cron`, dan dihitung dalam panggilan bulanan serta batas seperti panggilan lainnya.
+- Sebuah eksekusi **dilewati** selama eksekusi sebelumnya dari jadwal yang sama masih berjalan.
+- Proyek yang dijeda atau sedang tidur tidak dibangunkan oleh jadwal.
+
+## Cron dan zona waktu \{#cron-and-time-zone\}
+
+Ekspresinya memiliki lima isian: menit, jam, tanggal dalam bulan, bulan, hari dalam minggu. Ekspresi dibaca dalam **zona waktu** jadwal, sebuah nama IANA seperti `Europe/Istanbul` atau `America/New_York`; bawaannya `UTC`.
+
+Perubahan daylight saving mengikuti zona: waktu lokal yang tidak ada (jam yang dilewati pada musim semi) tidak dijalankan, dan waktu lokal yang terjadi dua kali (jam yang berulang pada musim gugur) dijalankan satu kali.
+
+Interval terpendek antara dua eksekusi adalah 5 menit pada Free dan 1 menit pada paket berbayar. Sebuah fungsi dapat memiliki paling banyak 10 jadwal dan sebuah proyek paling banyak 100.
+
+## Percobaan ulang \{#retries\}
+
+Jadwal memiliki `maxRetries` dari 0 hingga 3 (bawaan 0). Hanya kegagalan yang tampak sementara yang dicoba ulang: jawaban 5xx, timeout, crash, dan penolakan karena runtime tidak tersedia. Jawaban 4xx dari kode Anda sendiri **tidak** dicoba ulang, karena menjalankannya lagi akan memberi jawaban yang sama.
+
+Eksekusi yang gagal dicoba lagi setelah 1, 2, dan 4 menit, hingga `maxRetries`. Percobaan ulang yang tertunda dibatalkan saat eksekusi reguler jadwal berikutnya dimulai. Tampilan jadwal menunjukkan `attempt` saat ini, waktu percobaan ulang berikutnya (`retryAt`), dan `lastError`. Eksekusi yang tetap gagal setelah percobaan ulang terakhir dapat mengirim [peringatan](/docs/functions-observability#alerts).
+
+## Jalankan sekarang \{#run-now\}
+
+Jalankan sekarang memulai satu eksekusi seketika, dengan payload jadwal dan pemicu `cron`, sehingga Anda dapat menguji job tanpa menunggu. Tersedia di dashboard (tab Jadwal) dan di API:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+Jalankan sekarang hanya dicoba satu kali: kegagalan tampil di `lastError` tetapi tidak dicoba ulang dan tidak mengirim peringatan, dan jadwal reguler tetap seperti semula. Jika eksekusi sebelumnya dari jadwal itu masih berjalan, jawabannya 409 `SCHEDULE_RUNNING`. Jalankan sekarang memerlukan izin yang sama dengan deploy, karena menjalankan kode Anda dengan service key.
+
+## Mengelola jadwal \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Menghapus fungsi juga menghapus jadwalnya. Route dan kode error (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) ada di [Referensi API Fungsi](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules).

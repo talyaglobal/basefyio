@@ -1,0 +1,37 @@
+---
+title: "Funktionen: Prüfung von In-App-Käufen"
+heading: "Prüfung von In-App-Käufen"
+description: "Prüfen Sie einen Kauf im App Store oder bei Google Play aus einer basefyio-Funktion, damit Ihre App nie dem eigenen Gerät glaubt, dass ein Abonnement aktiv ist."
+nav: "In-App-Kaufprüfung"
+icon: "shield"
+keywords: ["Funktionen","In-App-Kauf","Beleg","Abonnement","App Store","Google Play","StoreKit","Berechtigung"]
+appliesTo: "Hosted"
+---
+
+Eine App auf dem Gerät eines Nutzers kann verändert werden, daher sollte nicht sie entscheiden, ob ein Kauf echt ist. Ihr Backend fragt den Store selbst. Eine Funktion bewahrt die Store-Zugangsdaten als Secrets auf, fragt den Store und antwortet, ob der Kauf gültig und aktuell ist.
+
+## Die Funktion \{#the-function\}
+
+Unter iOS verwendet die Funktion die App Store Server API mit einer Transaktions-ID. Unter Android verwendet sie die Google Play Developer API mit einem Paketnamen und einem Kauf-Token; die Android-Prüfung liest **Abonnements**.
+
+<FunctionTemplate id="receipt-validation" />
+
+Setzen Sie die Secrets für die Plattform, die Sie ausliefern. Für iOS: einen In-App-Purchase-Schlüssel aus App Store Connect (`APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`) und die Bundle-ID Ihrer App; `APPSTORE_ENV` ist `sandbox`, sofern Sie es nicht auf `production` setzen. Für Android: `PLAY_SERVICE_ACCOUNT`, eine Schlüsseldatei eines Dienstkontos mit Zugriff auf die Play Console. Alle sind oben als optional markiert, weil Sie nur den Satz einer Plattform brauchen.
+
+Der Body ist `{ "platform": "ios", "transactionId": "..." }` oder `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }`. Die Antwort ist `{ valid, productId, expiresAt }`. `valid` ist true, solange der Kauf aktiv (unter Android auch während einer Kulanzfrist) und nicht widerrufen ist. Ein Kauf, den der Store nicht kennt, liefert `{ valid: false, reason }`; ein Store, der nicht erreichbar ist oder den Aufruf ablehnt, führt zu 502 `store_rejected`.
+
+Die Funktion wird mit `--auth user` deployt, sodass nur ein angemeldeter Nutzer fragen kann.
+
+## Die Antwort verwenden \{#use-the-answer\}
+
+Zeigen Sie die Antwort nicht nur in der App an. Wenn `valid` true ist, halten Sie die Berechtigung auf dem Server fest (eine Zeile in Ihrer eigenen Tabelle, mit dem Service-Schlüssel aus dieser oder einer anderen Funktion geschrieben) und lassen Sie Ihre Datenbankregeln und Funktionen sie lesen. Prüfen Sie erneut, wenn die App startet und wenn `expiresAt` verstrichen ist. Nutzen Sie zusätzlich die Server-Benachrichtigungen des Stores, wenn Sie von Erstattungen und Kündigungen in dem Moment erfahren müssen, in dem sie geschehen; diese Vorlage prüft auf Anfrage.
+
+## Aus Ihrer App aufrufen \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+In Flutter `bf.functions.invoke('receipt-validation', body: {...})`; in Swift `bf.functions.invoke("receipt-validation", body: .json(...))`. Siehe den [Schnellstart](/docs/functions-quickstart).

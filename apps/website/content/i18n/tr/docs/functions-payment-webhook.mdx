@@ -1,0 +1,50 @@
+---
+title: "Fonksiyonlar: ödeme webhook'u"
+heading: "Ödeme webhook'u"
+description: "Ödeme sağlayıcınızın webhook'larını bir basefyio Fonksiyonu'nda alın ve doğrulayın: ham gövdedeki HMAC imzasını kontrol edin, eski olayları reddedin, her olayı bir kez işleyin ve hızlıca 2xx yanıtı verin."
+nav: "Ödeme webhook'u"
+icon: "code"
+keywords: ["fonksiyonlar","webhook","ödemeler","imza","hmac","idempotency","public","ham gövde"]
+appliesTo: "Hosted"
+---
+
+Ödeme sağlayıcınız, neler olduğunu (bir ödeme başarılı oldu, bir abonelik bitti) backend’inize, ona verdiğiniz adrese bir HTTP isteği göndererek bildirir. Bunu almak için fonksiyon uygun bir yerdir: sabit bir adresi vardır, imzalama secret'ını uygulamanızın dışında tutabilir ve servis anahtarıyla veritabanınıza yazabilir.
+
+## Fonksiyon \{#the-function\}
+
+Aşağıdaki şablon, ham istek gövdesi üzerindeki sağlayıcı imzasını kontrol eder, beş dakikadan eski veya hatalı imzalı olayları reddeder ve ardından olayı kendi mantığınızın yer aldığı `handleEvent` fonksiyonuna verir.
+
+<FunctionTemplate id="payment-webhook" />
+
+Sağlayıcıda proje anahtarınız olmadığı için fonksiyon `--auth public` ile deploy edilir. Çağrının gerçek olduğunu kanıtlayan imzadır; bu yüzden fonksiyon onu kontrol etmeye devam etmelidir.
+
+## Kurulum \{#set-it-up\}
+
+1. Fonksiyonu deploy edin ve adresini not edin: `{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`. Herkese açık bir fonksiyon anahtarsız çağrılır; bu yüzden adres proje kimliğini taşımalıdır (proje kimliği projenin ayarlar sayfasındadır).
+2. Ödeme sağlayıcınızın panelinde bu adresi webhook endpoint’i olarak ekleyin ve gösterdiği imzalama secret'ını kopyalayın.
+3. Secret'ı saklayın: `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. Bir değişiklik fonksiyona bir sonraki çağrısında ulaşır.
+4. Sağlayıcıdan bir test olayı gönderin ve sonucu `basefyio functions logs payment-webhook --follow` ile okuyun.
+
+Şablon imzayı varsayılan olarak `x-signature` başlığından okur. Sağlayıcınız başka bir başlık adı kullanıyorsa `WEBHOOK_SIGNATURE_HEADER` değerini ayarlayın.
+
+## Kontrol nasıl çalışır \{#how-the-check-works\}
+
+- Gövdeyi **ham** metin olarak okur ve JSON'u ayrıştırmadan önce imzayı doğrular. Ayrıştırıp yeniden serileştirmek baytları değiştirir ve imzayı bozar.
+- İmza başlığı `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` biçimindedir. Sağlayıcı secret'ını değiştirirken birden fazla `v1` değeri taşıyabilir; fonksiyon eşleşen herhangi birini kabul eder.
+- Karşılaştırma ilk farklı karakterde durmaz ve zaman damgası fonksiyonun saatinden beş dakikadan fazla sapan bir olay eski sayılıp reddedilir.
+
+Bu yaygın şemadır. Sağlayıcınızın belgelerini okuyun: farklı imzalıyorsa `checkSignature` fonksiyonunu buna göre değiştirin ve gerisini koruyun. basefyio'nun kendi [uyarı webhook'ları](/docs/functions-observability#alerts) tam olarak bu şemayı kullanır; bu yüzden aynı fonksiyon onları da alabilir.
+
+## Her olayı bir kez işleyin \{#handle-each-event-once\}
+
+Sağlayıcılar 2xx yanıtı alana kadar bir olayı yeniden dener ve o durumda bile aynı olayı iki kez teslim edebilir. `handleEvent` fonksiyonunu tek bir olay kimliği için iki kez çalıştırılması güvenli olacak şekilde yazın:
+
+- İşlenen olayların olay kimliğini **benzersizlik kısıtı** olan bir sütunda tutan bir tablo oluşturun.
+- İşin başında kimliği ekleyin. Kimlik zaten var olduğu için ekleme başarısız olursa olay işlenmiştir: 2xx yanıtı verin ve başka bir şey yapmayın.
+- Mümkünse işi ekleme ile aynı işlem (transaction) içinde yapın; böylece bir çökme yarım iş bırakmaz.
+
+## Hızlı yanıt verin \{#answer-fast\}
+
+Olay saklanır saklanmaz 2xx yanıtı verin. Asıl iş yavaşsa (e-posta göndermek, başka hizmetleri çağırmak) olayı kaydedin, yanıt verin ve işlemeyi bir [zamanlanmış işe](/docs/functions-scheduled-jobs) veya ikinci bir fonksiyona bırakın. Bir çağrının süresi plana göre sınırlıdır (bkz. [limitler](/docs/functions-acceptable-use#limits-per-plan)) ve sağlayıcı yavaş yanıtı başarısızlık sayıp yeniden dener.
+
+Fonksiyonunuzun 4xx yanıtı (örneğin şablonun hatalı imza için verdiği 400) platform hatası değil, fonksiyonunuzun yanıtıdır. Sağlayıcılar, 2xx olmayan her yanıtta olduğu gibi bunda da yeniden dener; bkz. [Sorun giderme](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error).

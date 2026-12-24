@@ -1,0 +1,7 @@
+{
+  "term": "SQL-Injection",
+  "definition": "SQL-Injection ist eine Sicherheitslücke, bei der nicht vertrauenswürdige Eingaben in eine SQL-Abfrage eingefügt werden, sodass ein Angreifer Daten lesen oder ändern kann, die er nicht sollte.",
+  "body.0": "Sie entsteht, wenn Nutzereingaben direkt in SQL verkettet werden. Ein Angreifer kann Eingaben so gestalten, dass sie die Bedeutung der Abfrage ändern — Anmeldung umgehen, Tabellen auslesen oder Daten löschen.",
+  "body.1": "Abhilfe schaffen parametrisierte Abfragen (Bind-Variablen), die Daten vom SQL-Code getrennt halten, dazu Datenbankrollen mit geringsten Rechten und Eingabevalidierung an der Grenze.",
+  "body.2": "Wenn Sie dynamisches SQL ausführen müssen, setzen Sie niemals rohe Nutzereingaben ein; übergeben Sie Werte als Parameter und verlassen Sie sich als zusätzliche Verteidigungslinie auf Datenbankberechtigungen und Row Level Security."
+}

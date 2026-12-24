@@ -1,0 +1,418 @@
+---
+title: "CLIリファレンス"
+heading: "CLIリファレンス"
+description: "basefyio CLI：ログイン、プロジェクト、マイグレーション、型、ターミナルでのワークフロー。"
+nav: "CLI"
+icon: "terminal"
+keywords: ["コマンドライン","CLI","bf","basefyio init","link","migrate","ログイン"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio CLIを使うと、プロジェクトの管理、スキーマのプッシュ、マイグレーションの実行、型の生成などを、すべてターミナルから行えます。
+
+## インストール \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+公開されている最新バージョンをインストールします。`update`は別名です。
+
+```bash
+basefyio upgrade
+```
+
+## 認証 \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+basefyioアカウントにログインします。CLIが既定のブラウザーを開くので、そこで認証サービスを通じて認証します。ログインすると確認ページが表示されます。**アクセスを許可**をクリックするとCLIがアカウントに接続され、**キャンセル**をクリックすると中止します。ターミナルでログインの完了が確認できたら、ブラウザーのタブは閉じてかまいません。
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+認証情報は、OSの`basefyio-nodejs`用の設定フォルダー（Linuxでは`~/.config/basefyio-nodejs/`）の`config.json`に保存され、本人のみが読み取れます。アカウントを切り替えるには、いつでも`basefyio login`をもう一度実行してください。
+
+通常、CLIは専用のセッションを持ちます。ダッシュボードからログアウトしてもCLIはログアウトされず、30日に1回以上使っていればログイン状態が保たれます。ダッシュボードにパスワードでログインしていた場合、この別のセッションを作成するために、ブラウザーでパスワードの確認を一度求められることがあります。その手順を省略して、ダッシュボードのセッションを共有することもできます。別のセッションを作れない場合（たとえば、パスワードログインの後に認証アプリを使う場合）、CLIはダッシュボードのセッションを共有し、ログイン時にどちらになったかが示されます。
+
+### basefyio logout \{#basefyio-logout\}
+
+ログアウトして、保存された認証情報を消去します。CLI専用のセッションはサーバー上で終了し、ダッシュボードはログインしたままです。
+
+```bash
+basefyio logout
+```
+
+## プロジェクトのセットアップ \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+新しいプロジェクトを作成し、現在のディレクトリを紐付けます。
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+現在のディレクトリを既存のプロジェクトに紐付けます。
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+現在のディレクトリからプロジェクトの紐付けを解除します。
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+プロジェクトの情報、認証情報、接続文字列を表示します。
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## プロジェクトの管理 \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+アクティブなチームのすべてのプロジェクトを一覧表示します。
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## データベース \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+ローカルのスキーマをリモートのデータベースにプッシュします。`prisma/schema.prisma`、`db/schema.sql`、`schema.sql`のうち、最初に見つかったものを使います。ショートカット：`basefyio push`。
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+リモートのデータベースの構造を`db/schema.sql`に保存します。`db dump`が書き出すものと同じスクリプトです。`prisma/schema.prisma`があるプロジェクトでは、代わりに`prisma db pull`を実行します。
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+プロジェクトのデータベースのすべてのテーブルを削除します。
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+データベースに対してシードファイルを実行します。
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+`public`スキーマの構造をSQLとしてエクスポートします。型、キーと制約を含むテーブル、関数、ビュー、インデックス、トリガー、行レベルセキュリティのポリシーが含まれます。このファイルは空のプロジェクトに適用でき、同じプロジェクトで再実行することもできます。データは含まれません。データには`backup create`を使ってください。先に有効にする拡張機能は、ファイルの先頭に記載されます。
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+ローカルのPrismaスキーマとリモートのデータベースの差分を表示します。
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+任意のSQLを実行します。
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+pgvector（埋め込み）をオンまたはオフにします。
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+プロジェクトのデータベースに新しいパスワードを設定します。自分で指定しない限り、自動生成されます。
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+独自のログインを持つ追加のデータベースロール、またはNOLOGINのグループです。名前付きロールを作成する前に、プロジェクトのロールプレフィックスを設定してください。
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## 調査 \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+テーブルを行数とサイズとともに表示します。
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## マイグレーション \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+新しいマイグレーションファイルを作成します。
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+未適用のマイグレーションを適用します。
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+マイグレーションをロールバックします。
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+適用済みと未適用のマイグレーションを表示します。
+
+```bash
+basefyio migration status
+```
+
+## コード生成 \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+データベースのスキーマからTypeScriptの型定義を生成します。型はAPIが送る内容と一致します。`bigint`と`numeric`は桁が失われないように文字列になり、列挙型（enum）はその値のユニオン型になります。
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+プロジェクトIDを埋め込んだクライアントファイルを書き出します。`--lang`は`typescript`（デフォルト）、`javascript`、`python`のいずれかで、`--output`はディレクトリ（デフォルトは`./lib`）です。TypeScriptとJavaScriptのファイルは[`basefyio-js`](/docs/sdk)（`npm install basefyio-js`）を設定します。Pythonのファイルには`requests`が必要です。キーは`BASEFYIO_ANON_KEY`から読み込まれます。
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## ユーティリティ \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+紐付けたプロジェクトで、CLIとダッシュボードから直近に実行したSQLを表示します。
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+紐付けたプロジェクトのローカルの`.env`ファイル内の変数を管理します。プラットフォームには何も送信されません。
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+バケットとS3アクセスキーを扱います。キーは、標準的なS3クライアント（AWS SigV4、パス形式）で使え、アクセスできるのはこのプロジェクトのバケットだけです。シークレットは作成時に一度だけ表示されます。
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## 関数 \{#functions\}
+
+`basefyio functions`（別名`fn`）は、[関数](/docs/functions)の作成、デプロイ、呼び出し、監視を行います。関数はプロジェクトごとに順次開放しています。利用できないプロジェクトでは、コマンドがその旨を示します。
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+シークレット、ログ、メトリクス、スケジュール：
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+イベントトリガーとその配信（別名`trigger`）：
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add`は`--max-attempts`（1～10、デフォルト5）と`--disabled`を指定できます。すべての`triggers`コマンドは`--project <id>`と`--json`を指定できます。`invoke --async`は呼び出しをキューに追加して呼び出しIDを返します。`invocation <id>`は、同じプロジェクトキー（`BASEFYIO_ANON_KEY`、または`--key service`の場合は紐付けた`.env`の`BASEFYIO_SERVICE_KEY`）で読み取り、その呼び出しの結果を表示します。イベント、ペイロード、再試行については[関数トリガー](/docs/functions-triggers)で説明しています。
+
+`new --template`には、`hello`、`payment-webhook`、`push-fcm`、`push-apns`、`ai-stream`、`oauth-exchange`、`image-thumbnail`、`scheduled-cleanup`、`account-deletion`、`receipt-validation`、`send-mail`のいずれかを指定します。テンプレートの`index.ts`を書き出し、必要なシークレットを表示します。どのコマンドも、`BASEFYIO_ACCESS_TOKEN`に設定した[APIトークン](/docs/api-tokens)と`--project <id>`を使ってCIで実行できます。デプロイ用のトークンには`functions:write`と`secrets:write`のスコープが必要です。[クイックスタート](/docs/functions-quickstart)、[可観測性](/docs/functions-observability)、[定期実行ジョブ](/docs/functions-scheduled-jobs)、[関数トリガー](/docs/functions-triggers)を参照してください。
+
+## バックアップ \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+プロジェクト（データベース、認証ユーザー、ストレージ、設定）を.zipアーカイブとしてエクスポートします。
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+ローカルのアーカイブまたはクラウドバックアップから復元します。アーカイブ内のテーブルは削除して再作成されます。コマンドは先に確認を求めます。
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## 設定 \{#configuration\}
+
+CLIは、設定をプロジェクトディレクトリの`.basefyio`に、認証情報をOSの`basefyio-nodejs`用の設定フォルダーの`config.json`（モード`0600`で書き込み）に保存します。
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

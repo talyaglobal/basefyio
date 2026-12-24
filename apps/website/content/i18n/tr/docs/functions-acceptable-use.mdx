@@ -1,0 +1,57 @@
+---
+title: "Fonksiyonlar: limitler ve kabul edilebilir kullanım"
+heading: "Fonksiyonlar: limitler ve kabul edilebilir kullanım"
+description: "basefyio Fonksiyonlar'ın ne için kullanılabileceği ve kullanılamayacağı, her planın limitleri, limite ulaşıldığında ne olduğu (çağrılar durur, hiçbir şey faturalandırılmaz) ve kötüye kullanımın nasıl ele alındığı."
+nav: "Fonksiyon kuralları"
+icon: "shield"
+keywords: ["fonksiyonlar","edge functions","serverless","limitler","kota","kabul edilebilir kullanım","kötüye kullanım","free plan","askıya alma","egress","madencilik"]
+appliesTo: "Hosted"
+---
+
+Fonksiyonlar, kendi TypeScript kodunuzu `/functions/v1/<name>` adresinde projenizin yanında çalıştırır; [genel bakış](/docs/functions) ile başlayın. Fonksiyonlar proje proje açılıyor; açık olduğu yerde bu sayfadaki kurallar geçerlidir. Free dahil her plan, aşağıdaki limitlere kadar Fonksiyonları içerir.
+
+## Plan başına limitler \{#limits-per-plan\}
+
+| Limit | Free | Pro | Enterprise |
+| --- | --- | --- | --- |
+| Proje başına aylık çağrı | 100.000 | 2.000.000 | 50.000.000 |
+| Proje başına fonksiyon | 10 | 50 | 100 |
+| Çağrı başına süre (gerçek süre, gövde dahil) | 30 sn | 150 sn | 150 sn |
+| Çağrı başına CPU süresi | 1 sn | 2 sn | 2 sn |
+| Fonksiyon başına bellek | 128 MB | 256 MB | 256 MB |
+| Proje başına aynı anda süren çağrı | 2 | 10 | 30 |
+| İstek ve yanıt gövdesi | 10 MB | 10 MB | 10 MB |
+| En kısa zamanlama aralığı | 5 dk | 1 dk | 1 dk |
+
+Korunan eski Legacy planı Pro limitlerine sahiptir. Enterprise sütunu varsayılanları gösterir; bunlar organizasyon bazında farklı kararlaştırılabilir. Her planda aynı olan limitler (gövde boyutu, deploy'lar, arşivler, secret'lar, günlük saklama süresi, zamanlamalar) [Fonksiyonlar: limitler](/docs/functions-limits) sayfasındadır. Proje ayarları sayfası ve Kullanım sayfası projeniz için geçerli limitleri gösterir; bu tablodan farklıysa onlar doğrudur.
+
+**Free planda** Fonksiyonlar hesap başına 2 projede açık olabilir; bu sayı, hesabın sahibi olduğu Free organizasyonların tümünde birlikte sayılır. Free projeler ayrıca platform kapasitesinin bir bölümünü paylaşır: o bölüm meşgulken bir çağrı HTTP 429 `rate_limited` ile reddedilir ve kısa süre sonra yeniden denenebilir.
+
+## Bir limite ulaşıldığında ne olur \{#what-happens-at-a-limit\}
+
+Limite ulaşıldığında çağrılar kesin olarak durur. Fonksiyonlar için hiçbir şey faturalandırılmaz ve aşım ücreti yoktur.
+
+- **Aylık çağrılar.** Bir proje aylık çağrı limitine ulaştığında, sayaç ayın 1'inde (UTC) sıfırlanana veya organizasyon daha büyük bir plana geçene kadar sonraki çağrılar HTTP 429 ve `quota_exceeded` koduyla reddedilir. Organizasyonun sahiplerine %80 ve %100'de e-posta gönderilir.
+- **Süre, CPU ve bellek.** Süre, CPU veya bellek limitini aşan bir çağrı durdurulur ve bir relay hatasıyla (`function_timeout` veya `function_crashed`) yanıtlanır. Diğer fonksiyonlar yanıt vermeye devam eder.
+- **Aynı anda süren çağrılar.** Bir projenin aynı anda çalıştırabileceği çağrı sayısı aşıldığında yeni çağrılar HTTP 429 `rate_limited` alır.
+
+## Kabul edilebilir kullanım \{#acceptable-use\}
+
+Fonksiyonlar kendi uygulamanızın backend’i içindir: webhook'lar, ödemeler ve abonelikler, anlık bildirimler, model ve e-posta sağlayıcılarına yapılan çağrılar, zamanlanmış temizlikler, görsel işleme ve kullanıcılarınız için benzer işler.
+
+İzin verilmeyenler:
+
+- Kripto para madenciliği veya amacı işlem gücü tüketmek olan herhangi bir iş (platform kıyaslamaları, üçüncü taraflara karşı yük üretme).
+- Port taramaları, ele geçirilmiş parola denemeleri (credential stuffing) ve hizmet engelleme (DoS) trafiği dahil, başka sunucuları veya ağları taramak, yoklamak veya saldırmak.
+- İstenmeyen e-posta veya toplu mesaj göndermek ya da açık proxy, relay veya VPN endpoint’i çalıştırmak.
+- Oltalama sayfaları, kötü amaçlı yazılım veya yasa dışı ya da başkalarının haklarını ihlal eden içerik barındırmak.
+- Limitleri dolanmak; örneğin tek bir iş yükünü birçok Free hesaba veya organizasyona yaymak.
+- Bir fonksiyondan platformun kendi sistemlerine veya diğer müşterilerin projelerine ulaşmaya çalışmak.
+
+Genel [kullanım koşulları](/terms) da geçerlidir.
+
+## Kötüye kullanım nasıl ele alınır \{#how-abuse-is-handled\}
+
+Giden trafik, 80 ve 443 portlarında herkese açık sunuculara, diğer veritabanı ve önbellek portlarına ise yalnızca bir projenin izin verdiği tam sunucu ve porta izin veren bir proxy üzerinden çıkar. E-posta portlarına (25, 465, 587, 2525) asla ulaşılamaz: e-postayı bir HTTPS e-posta API'si üzerinden gönderin. Proxy, ana bilgisayar adını ve proje başına istek ve bağlantı sayısını kaydeder. Yollar, başlıklar ve gövdeler asla kaydedilmez. Proxy, çağrı sayıları, reddedilen çağrılar ve deploy etkinliği kötüye kullanım belirtileri için izlenir.
+
+Bir proje bu kuralları ihlal ettiğinde Fonksiyonları **askıya alınabilir**: projenin her çağrısı, zamanlaması ve deploy'u anında reddedilir; projenin kodu, sürümleri ve secret'ları saklanır ve proje ayarları sayfası nedenini gösterir. Projenin geri kalanı (veritabanı, auth, depolama) çalışmaya devam eder. Askıyı çözmek için [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions%20suspension) adresinden destek ekibine başvurun.

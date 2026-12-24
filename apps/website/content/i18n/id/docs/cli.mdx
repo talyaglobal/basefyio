@@ -1,0 +1,418 @@
+---
+title: "Referensi CLI"
+heading: "Referensi CLI"
+description: "CLI basefyio: login, proyek, migrasi, tipe, dan alur kerja terminal."
+nav: "CLI"
+icon: "terminal"
+keywords: ["baris perintah","bf","basefyio init","link","migrate","login"]
+appliesTo: "Hosted and self-hosted"
+---
+
+CLI basefyio memungkinkan Anda mengelola proyek, mendorong skema, menjalankan migrasi, membuat tipe, dan banyak lagi — semuanya dari terminal.
+
+## Instalasi \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+Pasang versi terbaru yang diterbitkan. `update` adalah alias.
+
+```bash
+basefyio upgrade
+```
+
+## Autentikasi \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+Login ke akun basefyio Anda. CLI membuka browser bawaan Anda, tempat Anda melakukan autentikasi lewat layanan autentikasi. Setelah masuk, Anda melihat halaman konfirmasi — klik **Izinkan akses** untuk menghubungkan CLI ke akun Anda, atau **Batal** untuk membatalkan. Tab browser bisa ditutup setelah terminal mengonfirmasi bahwa Anda sudah login.
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+Kredensial disimpan di `config.json` di folder konfigurasi OS Anda untuk `basefyio-nodejs` (`~/.config/basefyio-nodejs/` di Linux), hanya bisa dibaca oleh Anda. Jalankan `basefyio login` lagi kapan saja untuk berganti akun.
+
+CLI biasanya mendapat sesinya sendiri: keluar dari dashboard tidak mengeluarkannya, dan CLI tetap masuk selama Anda memakainya setidaknya sekali setiap 30 hari. Jika Anda masuk ke dashboard dengan kata sandi, browser mungkin meminta Anda mengonfirmasinya sekali untuk membuat sesi terpisah ini; Anda bisa melewati langkah itu dan berbagi sesi dashboard. Jika sesi terpisah tidak memungkinkan (misalnya dengan aplikasi autentikator setelah masuk dengan kata sandi), CLI berbagi sesi dashboard, dan proses login memberi tahu mana yang Anda dapat.
+
+### basefyio logout \{#basefyio-logout\}
+
+Keluar dan hapus kredensial tersimpan. Sesi milik CLI diakhiri di server; dashboard Anda tetap masuk.
+
+```bash
+basefyio logout
+```
+
+## Penyiapan proyek \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+Buat proyek baru dan tautkan direktori saat ini.
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+Tautkan direktori saat ini ke proyek yang sudah ada.
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+Hapus tautan proyek dari direktori saat ini.
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+Tampilkan info proyek, kredensial, dan connection string.
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## Manajemen proyek \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+Daftar semua proyek di tim aktif Anda.
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## Database \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+Dorong skema lokal ke database remote. Yang dipakai adalah yang pertama ditemukan di antara `prisma/schema.prisma`, `db/schema.sql`, atau `schema.sql`. Pintasan: `basefyio push`.
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+Simpan struktur database remote di `db/schema.sql`, skrip yang sama dengan yang ditulis `db dump`. Di proyek dengan `prisma/schema.prisma`, perintah ini menjalankan `prisma db pull`.
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+Hapus semua tabel di database proyek.
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+Jalankan file seed terhadap database.
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+Ekspor struktur skema `public` sebagai SQL: tipe, tabel beserta key dan constraint, fungsi, view, indeks, trigger, dan policy row level security. File ini bisa diterapkan ke proyek kosong dan dijalankan lagi pada proyek yang sama. File tidak berisi data; gunakan `backup create` untuk itu. Extension yang harus diaktifkan lebih dulu disebutkan di bagian atas.
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+Tampilkan perbedaan antara skema Prisma lokal dan database remote.
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+Jalankan SQL apa saja.
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+Aktifkan atau nonaktifkan pgvector (embedding).
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+Atur kata sandi database proyek yang baru. Satu kata sandi dibuatkan kecuali Anda memberikan milik Anda sendiri.
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+Role database tambahan dengan login sendiri, atau grup NOLOGIN. Atur prefiks role proyek sebelum membuat role bernama.
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## Inspeksi \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+Tampilkan tabel beserta jumlah baris dan ukuran.
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## Migrasi \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+Buat file migrasi baru.
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+Terapkan migrasi yang tertunda.
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+Batalkan (rollback) migrasi.
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+Tampilkan migrasi yang sudah diterapkan dan yang tertunda.
+
+```bash
+basefyio migration status
+```
+
+## Pembuatan kode \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+Buat definisi tipe TypeScript dari skema database Anda. Tipenya sesuai dengan yang dikirim API: `bigint` dan `numeric` berupa string, sehingga tidak ada digit yang hilang, dan enum adalah union dari nilai-nilainya.
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+Tulis file klien dengan id proyek Anda sudah terisi. `--lang` adalah `typescript` (bawaan), `javascript`, atau `python`; `--output` adalah direktori (bawaan `./lib`). File TypeScript dan JavaScript mengonfigurasi [`basefyio-js`](/docs/sdk) (`npm install basefyio-js`); file Python memerlukan `requests`. Key dibaca dari `BASEFYIO_ANON_KEY`.
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## Utilitas \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+Tampilkan eksekusi SQL terakhir Anda pada proyek yang tertaut, dari CLI dan dashboard.
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+Kelola variabel di file `.env` lokal proyek yang tertaut. Tidak ada yang dikirim ke platform.
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+Bucket dan access key S3. Sebuah key bekerja dengan klien S3 standar apa pun (AWS SigV4, path-style) dan hanya menjangkau bucket proyek ini; secret-nya dicetak sekali, saat dibuat.
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## Fungsi \{#functions\}
+
+`basefyio functions` (alias `fn`) membuat, men-deploy, memanggil, dan memantau [Fungsi](/docs/functions). Fungsi dibuka proyek demi proyek; jika masih nonaktif, perintahnya menyatakan demikian.
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+Secret, log, metrik, dan jadwal:
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+Trigger event dan pengirimannya (alias `trigger`):
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` menerima `--max-attempts` (1 sampai 10, bawaan 5) dan `--disabled`; setiap perintah `triggers` menerima `--project <id>` dan `--json`. `invoke --async` mengantrekan panggilan dan menjawab dengan id pemanggilan; `invocation <id>` menampilkan bagaimana panggilan itu berakhir, dibaca dengan key proyek yang sama (`BASEFYIO_ANON_KEY` atau, dengan `--key service`, `BASEFYIO_SERVICE_KEY` dari `.env` yang tertaut). Event, payload, dan percobaan ulang dijelaskan di [Trigger fungsi](/docs/functions-triggers).
+
+`new --template` menerima salah satu dari `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation`, dan `send-mail`; perintah ini menulis `index.ts` milik template dan mencetak secret yang diperlukan. Setiap perintah bisa berjalan di CI dengan [token API](/docs/api-tokens) di `BASEFYIO_ACCESS_TOKEN` dan `--project <id>`; token deploy memerlukan scope `functions:write` dan `secrets:write`. Lihat [quickstart](/docs/functions-quickstart), [Observability](/docs/functions-observability), [Job terjadwal](/docs/functions-scheduled-jobs), dan [Trigger fungsi](/docs/functions-triggers).
+
+## Backup \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+Ekspor proyek (database, pengguna autentikasi, penyimpanan, konfigurasi) sebagai arsip .zip.
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+Pulihkan dari arsip lokal atau backup cloud. Tabel dalam arsip dihapus lalu dibuat ulang; perintah meminta konfirmasi terlebih dahulu.
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## Konfigurasi \{#configuration\}
+
+CLI menyimpan konfigurasi di `.basefyio` di direktori proyek Anda dan kredensial di `config.json` di folder konfigurasi OS Anda untuk `basefyio-nodejs`, ditulis dengan mode `0600`.
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

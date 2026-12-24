@@ -1,0 +1,81 @@
+---
+title: "Yedekler ve PITR"
+heading: "Yedekler ve belirli bir ana kurtarma"
+description: "Yedekler ve belirli bir ana kurtarma: gecelik temel yedekler, sürekli değişiklik arşivleme ve bir projeyi geri yükleme ya da tam bir ana geri alma."
+nav: "Yedekler ve PITR"
+icon: "harddrive"
+keywords: ["yedek","geri yükleme","belirli bir ana kurtarma","pitr","kurtarma","wal","anlık görüntü","geri alma"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio her proje veritabanını iki katmanda korur: geri yükleyebileceğiniz bir gecelik yedek ve veritabanını seçtiğiniz bir ana geri alan belirli bir ana kurtarma (point-in-time recovery, PITR). Böylece saat 14:32'de yanlışlıkla çalışan bir `DELETE`, 14:31'e kurtararak geri alınabilir.
+
+> **Barındırılan hizmet.** Etkin projelerin gecelik yedekleri otomatik çalışır ve 14 gün saklanır. Bir projeyi panelden tam bir saniyeye geri yükleme, barındırılan hizmette bugün sunulmuyor: Belirli bir ana kurtarma paneli yeni geri yüklemeleri reddeder ve bir geri yükleme en yakın gecelik anlık görüntüye gider. Veri kurtarmanız gerekiyorsa [support@basefyio.com](mailto:support@basefyio.com) adresine yazın, size hemen yardım edelim. Kendi sunucunuzdaki kurulumlar, aşağıda anlatıldığı gibi tam kurtarma sunar.
+
+## Nasıl çalışır \{#how-it-works\}
+
+- **Gecelik yedekler** — her proje için otomatik alınır; yapılandırılacak bir şey yoktur. Projenin yedekleme sayfası, en yenisinin geri yüklenebildiğinin kanıtlanıp kanıtlanmadığı dahil, sağlık durumlarıyla birlikte onları listeler.
+- **Temel yedekler ve değişiklik arşivi** — temel yedekler her gece çalışır ve tüm veritabanı kümesini kapsar; bu yüzden proje bazında başlatılamaz. Değişiklikler aralarında sürekli arşivlenir.
+- **Elle dışa aktarımlar** — Yedekleme sayfasından başlattığınız bir dışa aktarım 24 saat saklanır ve ardından otomatik olarak kaldırılır; bu süre dolmadan indirin. Yeni bir dışa aktarım öncekini silmez, ancak 24 saatten eski bir dışa aktarım çoktan gitmiştir. Süresi dolmuş bir dışa aktarımı indirmek, bunu söyleyen bir mesajla `410` yanıtı verir.
+- **Saklama süresi** — gecelik proje yedekleri ve belge deposu yedekleri, yedeğin alındığı andan sayılarak 14 gün saklanır ve eski kopyalar takvime göre kaldırılır. Hâlâ var olan bir projenin en yeni yedeği, ne kadar eski olursa olsun her zaman saklanır (örneğin proje duraklatıldığında). Tam kurtarmanın sunulduğu yerlerde (en üstteki nota bakın) belirli bir ana kurtarma aralığı 7 gündür. Yedekleme sayfası her yedeğin ne zaman alındığını gösterir. Kurtarma aralığı panelde başlangıcıyla, tam kurtarmanın geriye uzandığı noktayla, kurtarılabilecek en son anla ve gün cinsinden saklama süresiyle gösterilir.
+
+## Bir yedeği geri yükleme \{#restore-a-backup\}
+
+Projeyi açın ve **Yedekleme ve dışa aktarma** sayfasını seçin, bir yedek seçip geri yükleyin. Geri yükleme varsayılan olarak **yeni bir projeye** yapılır; böylece asıl proje dokunulmadan kalır. Mevcut projenin üzerine yazmak, önce proje adını yazmanızı ister.
+
+- **Ayrıcalıklar olduğu gibi geri gelir.** Tablo ve sütun yetkileri, satır düzeyinde güvenlik ve politikalar aynen geri yüklenir; API'ye kapalı tuttuğunuz bir tablo kapalı kalır. Yetkiler geri yükleyen projenin rollerine eşlenir; proje dışındaki bir role verilmiş yetki atlanır. 7 Aralık 2026 öncesinde alınan yedeklerde yetki bilgisi yoktur: tabloları projenin varsayılan API yetkilerini alır ve geri yükleme bunu belirtir.
+- **Üzerine yazmak projeyi yedeğe döndürür.** Önce mevcut veritabanının bir kopyası Bulut yedeklerine kaydedilir (24 saat saklanır). Ardından yedekte olmayan tablolar, görünümler ve diziler (sequence) kaldırılır ve yedek yeniden uygulanır.
+- **Yeni proje olarak geri yükleme**, asıl projenin Veri erişimi ayarlarını ve gerçek zamanlı anahtarlarını da getirir.
+- **Kullanıcılar olduğu gibi geri gelir** (yedekte varsalar): aynı kimlikle, böylece `user_id` sütunları ve politikalar yine eşleşir; engellenmiş hesaplar engelli, onaylanmamış adresler onaylanmamış kalır, telefon numarası ve üst veriler korunur. Bir kullanıcı kimliği platform genelinde benzersizdir: asıl proje hâlâ varken yeni proje olarak geri yüklerseniz kullanıcılar yeni kimlik alır ve geri yükleme kaç tane olduğunu söyler. 23 Aralık 2026 öncesinde alınan yedeklerde kullanıcı üst verisi yoktur.
+- **Dahil olmayanlar:** kullanıcı parolaları (kullanıcılar parola sıfırladıktan sonra giriş yapar), akışlar, webhook'lar ve secret'lar.
+
+## Belirli bir ana kurtarma \{#recover-to-a-point-in-time\}
+
+1. **Yedekleme** sayfasını açın ve *Belirli bir ana kurtarma* panelini bulun.
+2. Kurtarılacak tarih ve saati seçin. Seçici saniyeleri de içerir ve onay ekranı saat diliminizi gösterir. Kurtarma aralığının dışındaki bir zaman, herhangi bir şey çalışmadan önce işaretlenir.
+3. Onaylamak için `RESTORE` yazın, sonra **Veritabanını kurtar** seçeneğini seçin.
+4. Pencere geri yüklemeyi adım adım izler: sıra bekleme, yedekleri kontrol etme, indirme, değişiklikleri yeniden uygulama, veritabanınızı çıkarma, geri yazma. Genellikle birkaç dakika sürer. Pencereyi kapatabilirsiniz; geri yükleme çalışmaya devam eder ve panel, sayfa yeniden yüklendikten sonra da durumunu gösterir.
+
+Geri yüklemeler arka planda, platform genelinde birer birer çalışır; böylece bir geri yükleme diğer veritabanlarını hiçbir zaman yavaşlatmaz. Proje başına aynı anda bir geri yükleme etkin olabilir ve bir proje saatte en fazla üç tane başlatabilir. Veritabanınıza son yazma ya tümüyle olur ya da hiç olmaz: başarısız olursa veya geri yükleme süre limitini aşarsa geri alınır ve verileriniz olduğu gibi kalır. Başarısız bir geri yükleme, nedenini pencerede ve proje etkinlik günlüğünde belirtir.
+
+### API üzerinden \{#over-the-api\}
+
+Tam kurtarmanın sunulmadığı yerlerde (en üstteki nota bakın) `POST /api/projects/{id}/pitr/restore` `503` ile reddedilir ve panel tam kurtarmanın şu anda kullanılamadığını söyler. Bu bölümün geri kalanı, kurtarma açıkken rotayı anlatır.
+
+`{ "targetTime": "2026-11-20T14:31:00Z" }` ile `POST /api/projects/{id}/pitr/restore`, bir işle (`jobId`, `status`, `phase`, `message`) `202` yanıtı verir. `status` `succeeded` veya `failed` olana kadar `GET /api/projects/{id}/pitr/restore/{jobId}` sorgulayın; `GET /api/projects/{id}/pitr/status` en yeni işi döndürür. Bir geri yükleme etkinken ikincisi, etkin işin kimliğiyle `409` yanıtı alır; saatte üçten fazlası `429` yanıtı alır. Token'lar bir geri yükleme başlatmak için `backups:write`, durumunu okumak için `backups:read` gerektirir. Belirli bir ana kurtarmanın sunulmadığı yerlerde (en üstteki nota bakın) `POST /pitr/restore`, `Point-in-time recovery is paused by the platform team` ile `503` yanıtı verir; `GET /pitr/status` çalışmaya devam eder. Hiçbir şey kaybolmaz: gecelik yedekler sürer ve Yedekleme sayfasından yapılan geri yükleme en yakın gecelik anlık görüntüye gider.
+
+Tam kurtarma, sürekli arşivin başlangıcına kadar geriye uzanır. Daha erken bir zaman için veritabanı bunun yerine en yakın anlık görüntüye geri yüklenir ve panel bunu belirtir. Yeni bir projenin, ilk gecelik çalıştırmaya kadar temel yedeği yoktur; bu yüzden kurtarma ondan sonra kullanılabilir olur.
+
+## Saha dışı kopyalar \{#off-site-copies\}
+
+Saha dışı kopya, yedeklerinizin başka bir yerdeki S3 uyumlu bir bucket'ta duran ikinci kopyasıdır; böylece sunucunun kaybı yedeklerin kaybı olmaz. Bu, operatör bir bucket ve şifreleme anahtarı yapılandırana kadar kapalı kalan bir platform ayarıdır; projenin **Yedekleme** sayfası kopyaların etkin ve şifreli olup olmadığını ve kopyası olan her yedekte bir **Saha dışı** rozeti gösterir.
+
+- **Neler kopyalanır:** gecelik proje arşivleri, küme temel yedekleri ve değişiklik günlüğü segmentleri ve belge deposu yedekleri. Her biri alındıktan hemen sonra kopyalanır ve 05:00 UTC'deki gecelik uzlaştırma, kaçırılanları kopyalar.
+- **Şifreleme:** kopyalar sunucudan ayrılmadan önce AES-256-GCM ile şifrelenir. Operatör açıkça izin vermedikçe hiçbir şey şifresiz yüklenmez. Anahtarı sunucunun dışında saklayın: o olmadan kopyalar okunamaz.
+- **Saklama süresi:** kopyalar basefyio tarafından asla silinmez; ne kadar kalacaklarına bucket'ın yaşam döngüsü kuralı karar verir.
+
+Self-hosting: API'de `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` ve `BACKUP_S3_SECRET_KEY` değişkenlerini ayarlayın. Tam değişken listesi, bucket örnekleri ve bir kopyanın şifresinin nasıl çözüleceği [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md) dosyasındadır.
+
+## Bir yedek şifreli mi? \{#is-a-backup-encrypted\}
+
+`GET /api/projects/{id}/backups` ile dönen her kayıtta bir `encrypted` bayrağı vardır. basefyio o yedek dosyasını saklamadan önce kendisi şifrelediyse (AES-256-GCM) `true` olur. Bu, operatörün bir yedek anahtarı ayarladığı ve yerel şifrelemeyi açtığı sunucularda gecelik arşivlerde olur; elle dışa aktarımlar her zaman indirdiğiniz düz zip dosyalarıdır, bu yüzden onlarda `false` normaldir. Bayrak, altındaki diskin veya nesne deposunun şifrelenmesini anlatmaz ve basefyio bunu bildirmez. Saha dışı kopyalar ayrı bir ayardır ve yukarıda anlatıldığı gibi şifrelenir.
+
+## Geri yükleme doğrulaması \{#restore-verification\}
+
+Kimsenin geri yüklemediği bir yedek yalnızca bir umuttur; bu yüzden geri yükleme kontrolü platform için açık olduğu sürece (aşağıdaki **SKIPPED** maddesine bakın) platform sizin için bir tanesini geri yükler. Her gün 05:00 UTC'de en uzun süredir kontrol edilmemiş dört projeyi seçer, her birinin en yeni gecelik arşivini geçici bir veritabanına geri yükler, tablo satır sayılarını yedek alınırken kaydedilenlerle karşılaştırır, geçici veritabanını siler ve sonucu kaydeder. Her çalıştırmada dört proje olacak şekilde projeler arasında döner; böylece yakın tarihli yedeği olan her proje birkaç gün içinde kontrol edilir.
+
+- **PASSED** — geri yükleme hatası yok ve her tablo ile sayı eşleşiyor.
+- **FAILED** — bir şey eşleşmedi; ayrıntılar eksik tabloları, uyuşmayan sayıları ve ilk hataları listeler ve operatör uyarılır.
+- **SKIPPED** — kontrol çalışmadı: platformda kısıtlı bir yeniden uygulama rolü yapılandırılmamış (`BACKUP_VERIFY_REPLAY_USER` ve `BACKUP_VERIFY_REPLAY_PASSWORD`; bu olmadan hiçbir geri yükleme tatbikatı çalışmaz), henüz bir arşiv yok, arşiv boyut üst sınırının üzerinde veya yeterli disk alanı yoktu. `Verify now` bu durumda `{ "status": "SKIPPED", "message": "restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)" }` ile `202` yanıtı verir ve panel *bu proje için henüz doğrulanmadı* demeye devam eder. Atlanan bir kontrol, yedeğinizin başarısız olduğu anlamına gelmez; yedeğin geri yüklenebildiğini de kanıtlamaz. Kendi sunucunuzdaki kurulumlar iki değişkeni API'de ayarlar ([docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md) dosyasına bakın).
+
+**Yedekleme** sayfası en son sonucu ve geçmişi gösterir. O proje için kontrolü hemen çalıştırmak için **Şimdi doğrula** seçeneğini seçin (API rotası `POST /api/projects/{id}/backups/verify` olup `202` yanıtı verir).
+
+## Self-hosting: Kubernetes geri yükleme sürücüsü \{#self-hosting-kubernetes-restore-driver\}
+
+Docker Compose'da belirli bir ana kurtarma, yukarıda anlatıldığı gibi temel yedekleri ve arşivlenmiş değişiklik günlüklerini kullanır; `scripts/enable-pitr.sh` onu açar. Veritabanını CloudNativePG ile Kubernetes'te çalıştıran kurulumlar için ikinci bir sürücü vardır: diğer projelere dokunmadan tek bir projeyi seçilen bir zamana geri yükler ve önce bir geri alma kopyası kaydeder. Varsayılan olarak kapalıdır ve API'de `PITR_CLUSTER_MODE=on` ile etkinleştirilir; yeni geri yüklemeler `PITR_RESTORE_ENABLED=false` ile de reddedilebilir (API `503` yanıtı verir). Ayrıntılar: [docs/ops/point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md).
+
+## İyi uygulamalar \{#good-practice\}
+
+- Sizin için önemli olanları ayrıca dışa aktarın: projenin **Yedekleme ve dışa aktarma** sayfası kendinizde tutacağınız bir kopya üretir.
+- Riskli bir migration'ı önce bir [branch](/docs/branches) üzerinde deneyin.
+- Kurtarma tüm veritabanını geri alır. Seçilen andan sonra yazılan hiçbir şey sonuçta yer almaz.

@@ -1,0 +1,81 @@
+---
+title: "Funções: limites"
+heading: "Funções: limites"
+description: "Os limites das Funções do basefyio além da tabela por plano: corpo de requisição e resposta, secrets, deploys, tamanho do arquivo compactado, retenção de logs e histórico, agendamentos e a lista de saída."
+nav: "Limites das Funções"
+icon: "shield"
+keywords: ["funções","limites","cota","tamanho do corpo","arquivo compactado","deploy","retenção de logs","agendamentos","secrets","tráfego de saída"]
+appliesTo: "Hosted"
+---
+
+Os limites que dependem do seu plano (chamadas por mês, tempo, CPU, memória, chamadas em andamento, funções por projeto e o menor intervalo de agendamento) estão em uma tabela em [Funções: limites e uso aceitável](/docs/functions-acceptable-use#limits-per-plan), junto com o que acontece quando um limite é atingido. Esta página lista os limites que são iguais em todos os planos. Todos são limites rígidos: nada é cobrado pelas Funções e não há cobrança por excedente.
+
+## Chamadas \{#calls\}
+
+| Limite | Valor |
+| --- | --- |
+| Corpo da requisição | 10 MB; um corpo maior é recusado com 413 `payload_too_large` |
+| Corpo da resposta | 10 MB; um tamanho declarado maior é respondido com 502 `response_too_large`, e um stream que o ultrapasse é cortado |
+| Tempo por chamada | conforme o plano, corpo da resposta incluído; um stream ainda aberto no limite é cortado |
+
+## Deploys e código \{#deploys-and-code\}
+
+| Limite | Valor |
+| --- | --- |
+| Deploys por projeto | 60 por hora (429 `DEPLOY_RATE_LIMITED`), um de cada vez (409 `DEPLOY_IN_PROGRESS`) |
+| Versões mantidas por função | as 10 mais recentes e a ativa |
+| Arquivo compactado, tamanho comprimido | 10 MB |
+| Arquivo compactado, tamanho descomprimido | 50 MB |
+| Arquivos em um arquivo compactado | 1.000 |
+| Proporção entre descomprimido e comprimido | 200 (arquivos compactados com menos de 1 MB são isentos) |
+| Comprimento do caminho | 255 caracteres |
+| Pacote compilado, arquivos estáticos incluídos | 20 MB |
+| Código armazenado por projeto | 256 MB (fontes mais pacotes) |
+
+Um arquivo compactado só pode conter arquivos comuns e diretórios: nada de links simbólicos, hard links ou dispositivos. A CLI compacta o diretório da função para você e deixa de fora `node_modules`, `.git` e arquivos `.env`.
+
+## Secrets e ambiente \{#secrets-and-environment\}
+
+| Limite | Valor |
+| --- | --- |
+| Secrets por projeto | 100 |
+| Nome de secret | de 1 a 64 caracteres entre `A-Z`, `0-9` e `_`, sem começar com um dígito |
+| Valor de secret | 32 KB |
+
+## Saída \{#egress\}
+
+| Limite | Valor |
+| --- | --- |
+| Portas | somente 80 e 443 |
+| Entradas da lista de permitidos | até 50 nomes de host ou padrões `*.domain`; o padrão `*` permite qualquer host público |
+| Endereços privados, de loopback e link-local | nunca acessíveis |
+
+## Logs e histórico \{#logs-and-history\}
+
+| Limite | Valor |
+| --- | --- |
+| Histórico de chamadas (invocações) mantido | 14 dias |
+| Linhas de log mantidas | 7 dias |
+| Linhas de log armazenadas por projeto por dia | 100.000; as linhas além disso são descartadas e contadas |
+| Comprimento de uma linha de log | 10.000 caracteres; as mais longas são cortadas |
+
+A aba Métricas e a rota de métricas são calculadas a partir do histórico de chamadas de 14 dias.
+
+## Agendamentos \{#schedules\}
+
+| Limite | Valor |
+| --- | --- |
+| Agendamentos por função | 10 |
+| Agendamentos por projeto | 100 |
+| Payload de um agendamento | 64 KiB de JSON |
+| Menor intervalo | 5 minutos no Free, 1 minuto nos planos pagos |
+| Novas tentativas por execução | de 0 a 3, após 1, 2 e 4 minutos |
+
+## Alertas \{#alerts\}
+
+| Limite | Valor |
+| --- | --- |
+| Endereços de e-mail extras por projeto | 5 |
+| Webhook | um por projeto, HTTPS para um endereço público; tempo limite de 10 s, sem seguir redirecionamentos, sem nova tentativa |
+
+Quando um limite é atingido, a resposta traz um código; todos estão listados em [Solução de problemas](/docs/functions-troubleshooting).

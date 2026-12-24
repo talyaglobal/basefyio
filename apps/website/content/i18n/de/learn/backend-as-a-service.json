@@ -1,0 +1,11 @@
+{
+  "term": "Backend-as-a-Service",
+  "aka": "BaaS",
+  "definition": "Ein Backend-as-a-Service (BaaS) ist eine Plattform mit fertigen Backend-Bausteinen — Datenbank, Authentifizierung, Speicher und API —, sodass Entwickler sie nicht von Grund auf bauen und betreiben müssen.",
+  "body.0": "Ein Backend-as-a-Service nimmt einem die wenig differenzierende Arbeit ab, ein Backend aufzusetzen. Statt Datenbank, Auth-System, Dateispeicher und API-Schicht selbst zu verdrahten, stellt ein BaaS sie als verwaltete Dienste bereit, die Sie konfigurieren und aufrufen.",
+  "body.1": "Typische BaaS-Funktionen sind eine gehostete Datenbank, Nutzerauthentifizierung (E-Mail und OAuth), Objektspeicher für Dateien und eine automatisch erzeugte API. Viele bieten auch Serverless-Funktionen, Echtzeit-Updates und ein Admin-Dashboard.",
+  "body.2": "BaaS ist am wertvollsten, wenn das Backend undifferenzierte Arbeit ist — die meisten Apps brauchen dieselbe Infrastruktur für Konten, Daten und Speicher. Teams, die auf Standardtechnologien wie SQL-Datenbanken aufbauen, behalten zudem die Portabilität und vermeiden Anbieterbindung.",
+  "seeAlso.0.label": "Backend für SaaS-Anwendungen",
+  "seeAlso.1.label": "Backend selbst bauen oder kaufen",
+  "seeAlso.2.label": "basefyio vs. Supabase"
+}

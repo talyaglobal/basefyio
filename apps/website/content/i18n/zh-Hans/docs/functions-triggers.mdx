@@ -1,0 +1,113 @@
+---
+title: "函数：事件触发器"
+heading: "函数触发器"
+description: "在表行变更、文件存储或删除、用户注册、登录或被删除时运行 basefyio 函数：事件列表、负载、签名、重试和限额。"
+nav: "触发器"
+icon: "radio"
+keywords: ["函数","触发器","事件","数据库触发器","存储事件","认证事件","user.created","object.created","重试","死信","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+触发器在项目中发生某事时运行函数，无需应用来调用。每个事件先放入队列，再以 `POST` 投递给函数，因此缓慢或失败的函数绝不会拖慢引发它的写入、上传或登录。投递语义为至少一次。
+
+有三种来源：
+
+| 来源 | 你选择 | 事件 | 函数看到的事件类型 |
+| --- | --- | --- | --- |
+| `database` | 一张表（除非指定 schema，否则为 `public`） | `insert`、`update`、`delete` | `db.insert`、`db.update`、`db.delete` |
+| `storage` | 一个存储桶，或所有存储桶 | `object.created`、`object.deleted` | `storage.object.created`、`storage.object.deleted` |
+| `auth` | 无需选择 | `user.created`、`user.signed_in`、`user.deleted` | `auth.user.created`、`auth.user.signed_in`、`auth.user.deleted` |
+
+没有 `events` 的触发器监听其来源的所有事件。一个函数对每张表、每个存储桶（或所有存储桶）以及认证最多各有一个触发器：请修改它的事件，而不是再添加一个（`409 TRIGGER_EXISTS`）。
+
+## 添加触发器 \{#add-a-trigger\}
+
+在控制台中打开函数，使用它的“触发器”标签页。在终端中：
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+或者用 API（权限范围 `functions:write` 和 `secrets:write`，因为函数以服务密钥运行）：
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+请求体为 `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`。`database` 必须提供 `table`，`storage` 的 `bucket` 可选，`maxAttempts` 为 1 到 10（默认 5），`enabled: false` 会创建一个关闭状态的触发器。读回触发器时带有 `id`、`state`（`active`、`paused`、`pending` 或 `error`，并附 `stateReason`）、`keyColumns` 和 `circuit`。`PATCH .../triggers/:id` 修改 `events`、`enabled` 和 `maxAttempts`；`DELETE .../triggers/:id` 删除它。
+
+## 数据库事件 \{#database-events\}
+
+创建数据库触发器会在该表上安装一个小型行触发器，位于项目数据库中名为 `bf_hooks` 的 schema。它在与写入相同的事务中记录变更类型和该行的主键，因此回滚的写入什么都不发送，写入也绝不会被投递阻塞。规则：
+
+- 表需要有**主键**（`400 PRIMARY_KEY_REQUIRED`）。事件携带的是键而不是整行：函数需要整行时，请用服务密钥读取。
+- 视图，以及 `auth`、`storage`、`bf_hooks` 等平台 schema 中的表，不能设置触发器。
+- 触发器关闭期间不会捕获变更。
+- 数据超过 16 KB 的事件会被丢弃。
+
+## 存储与认证事件 \{#storage-and-auth-events\}
+
+存储事件在通过存储路由（控制台、SDK 和存储 API）进行上传和删除时触发。移动操作，以及用 S3 访问密钥直接经 S3 协议进行的上传或删除，不发送任何事件。认证事件在用户通过注册、管理 API 或匿名登录被创建时，在每次用密码或社交提供商登录时，以及用户被删除时触发。
+
+## 函数收到什么 \{#what-your-function-receives\}
+
+一个带 JSON 请求体的 `POST`，像[定时运行](/docs/functions-scheduled-jobs)一样以服务角色调用：
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` 取决于来源：
+
+| 来源 | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`，其中 `key` 含主键列 |
+| `storage` | `{ bucket, name, size?, contentType? }`（新建对象带 `size` 和 `contentType`） |
+| `auth` | `{ userId }` |
+
+请求头：`x-bf-trigger: event`、`x-bf-event-id`、`x-bf-event-type`、`x-bf-event-attempt`、`x-bf-event-project`、`x-bf-event-table`（数据库事件，格式为 `schema.table`）以及 `x-bf-event-signature: t=<unix seconds>,v1=<hex>`。`v1` 是以项目服务密钥为密钥对 `"<t>.<raw body>"` 计算的 HMAC-SHA256。调用者发给函数的所有 `x-bf-*` 请求头都会被移除，但当函数也接收来自其他地方的调用时，请检查签名。`key` 或 `user` 模式的函数会接受该调用，因为它携带服务密钥。完整的校验示例见 [Functions API 参考](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery)。
+
+## 重试与已放弃的事件 \{#retries-and-dead-events\}
+
+- 状态码低于 400 表示事件投递成功。
+- `5xx`、`408` 或 `429` 响应、超时、崩溃或运行时不可达，会在 10 秒后重试，然后 20 秒、40 秒，依此类推（最长 1 小时，带约 20% 抖动），直到投递达到 `maxAttempts` 次。之后事件变为 `dead`（已放弃）。
+- 任何其他 `4xx` 响应，或函数无法运行（已关闭、没有当前版本、无套餐或配额），会立即使事件变为 `dead`。
+- 连续失败 10 次的函数会暂停 60 秒，之后更久（翻倍，最长 30 分钟）；其事件在此期间等待，触发器显示 `circuit.open`。
+- 事件不保证顺序，且可能到达两次：请用 `x-bf-event-id` 丢弃重复事件。
+- 已投递事件保留 3 天，已放弃的事件保留 14 天。函数修复后可重新运行：
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+API 提供 `GET .../functions/:slug/events`（`status`、`trigger`、`limit` 1 到 200、`before`）、`GET .../events/:id`、`POST .../events/:id/retry` 和 `POST .../events/retry-dead`。读取需要 `functions:read`；重新运行事件需要 `functions:write` 和 `secrets:write`。每次投递都是一次函数调用，在其[调用记录](/docs/functions-observability)中触发方式为 `event`，并计入每月调用量。
+
+## 限额 \{#limits\}
+
+| 限额 | Free | 付费套餐 |
+| --- | --- | --- |
+| 每个项目的触发器数 | 5 | 50 |
+| 每个函数的触发器数 | 10 | 10 |
+| 每分钟接受的事件数 | 300 | 3,000 |
+| 等待投递的事件数 | 10,000 | 100,000 |
+
+超出这些限额的存储和认证事件会被丢弃。数据库变更则在项目的 outbox 中等待；如果等待的行超过 100,000，项目的数据库触发器会暂停，直到积压降到 50,000 以下。
+
+## 异步调用 \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async`（或带请求头 `Prefer: respond-async` 的调用）以同样方式将调用排队：返回 `202` 和调用 id，并像事件一样重试。`basefyio functions invocation <id>` 显示其结果。参见 [CLI](/docs/cli#functions)。

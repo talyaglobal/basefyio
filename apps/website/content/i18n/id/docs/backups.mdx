@@ -1,0 +1,81 @@
+---
+title: "Backup & PITR"
+heading: "Backup dan pemulihan point-in-time"
+description: "Backup dan pemulihan point-in-time: base backup setiap malam, pengarsipan perubahan secara terus-menerus, dan cara memulihkan proyek atau memundurkannya ke saat yang persis."
+nav: "Backup & PITR"
+icon: "harddrive"
+keywords: ["backup","pulihkan","point in time","pitr","pemulihan","wal","snapshot","batalkan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio melindungi setiap database proyek dalam dua lapisan: backup setiap malam yang bisa Anda pulihkan, dan pemulihan point-in-time (PITR) yang memundurkan database ke saat pilihan Anda, sehingga `DELETE` tidak sengaja pada pukul 14.32 bisa dibatalkan dengan memulihkan ke 14.31.
+
+> **Layanan hosted.** Backup setiap malam untuk proyek aktif berjalan otomatis dan disimpan 14 hari. Memulihkan proyek ke detik yang persis dari dashboard saat ini tidak ditawarkan pada layanan hosted: panel Pemulihan point-in-time menolak pemulihan baru, dan pemulihan jatuh pada snapshot malam terdekat. Jika Anda perlu memulihkan data, tulis ke [support@basefyio.com](mailto:support@basefyio.com) dan kami akan segera membantu. Instalasi self-hosted menawarkan pemulihan yang persis seperti dijelaskan di bawah.
+
+## Cara kerjanya \{#how-it-works\}
+
+- **Backup setiap malam** — diambil otomatis untuk setiap proyek; tidak ada yang perlu dikonfigurasi. Halaman backup proyek mendaftarnya beserta kesehatannya, termasuk apakah backup terbaru sudah terbukti bisa dipulihkan.
+- **Base backup dan arsip perubahan** — base backup berjalan setiap malam dan mencakup seluruh klaster database, sehingga tidak bisa dimulai per proyek. Perubahan diarsipkan terus-menerus di antaranya.
+- **Ekspor manual** — ekspor yang Anda mulai dari halaman Backup disimpan selama 24 jam lalu dihapus otomatis; unduh sebelum itu. Ekspor baru tidak menghapus yang sebelumnya, tetapi ekspor yang berumur lebih dari 24 jam sudah hilang. Mengunduh ekspor yang sudah kedaluwarsa menjawab `410` dengan pesan yang menyatakannya.
+- **Retensi** — backup proyek setiap malam dan backup document store disimpan 14 hari, dihitung sejak backup diambil, dan salinan yang lebih lama dihapus sesuai jadwal. Backup terbaru dari proyek yang masih ada selalu disimpan, berapa pun umurnya, misalnya saat proyek dijeda. Halaman backup menampilkan kapan setiap backup diambil. Bila pemulihan persis ditawarkan (lihat catatan di bagian atas), jendela pemulihan point-in-time adalah 7 hari. Jendela pemulihan ditampilkan di dashboard beserta awalnya, titik terjauh yang bisa dijangkau pemulihan persis, saat terbaru yang bisa dipulihkan, dan retensi dalam hari.
+
+## Memulihkan backup \{#restore-a-backup\}
+
+Buka proyek dan pilih **Backup**, pilih sebuah backup dan pulihkan. Pemulihan secara bawaan dilakukan ke **proyek baru**, sehingga yang asli tidak tersentuh; menimpa proyek yang ada meminta Anda mengetik namanya terlebih dahulu.
+
+- **Privilege kembali seperti semula.** Grant tabel dan kolom, row level security, dan policy dipulihkan persis; tabel yang Anda tutup dari API tetap tertutup. Grant dipetakan ke role proyek yang memulihkan, dan grant kepada role di luar proyek dilewati. Backup yang diambil sebelum 7 Desember 2026 tidak memuat grant: tabelnya mendapat grant API bawaan proyek, dan pemulihan menyatakannya.
+- **Menimpa mengembalikan proyek ke kondisi backup.** Salinan database saat ini disimpan dulu ke Backup Cloud (disimpan 24 jam). Lalu tabel, view, dan sequence yang tidak ada di backup dihapus, dan backup diputar ulang.
+- **Memulihkan sebagai proyek baru** juga membawa pengaturan Akses data dan sakelar realtime proyek asli.
+- **Pengguna kembali seperti semula**, jika backup memuatnya: id yang sama, sehingga kolom `user_id` dan policy tetap cocok, akun yang diblokir tetap diblokir, alamat yang belum dikonfirmasi tetap belum dikonfirmasi, nomor telepon dan metadata dipertahankan. Id pengguna unik di seluruh platform: saat Anda memulihkan sebagai proyek baru sementara yang asli masih ada, pengguna mendapat id baru, dan pemulihan menyebutkan jumlahnya. Backup yang diambil sebelum 23 Desember 2026 tidak memuat metadata pengguna.
+- **Tidak disertakan:** kata sandi pengguna (pengguna masuk setelah reset kata sandi), alur, webhook, dan secret.
+
+## Memulihkan ke titik waktu tertentu \{#recover-to-a-point-in-time\}
+
+1. Buka **Backup** dan temukan panel *Pemulihan point-in-time*.
+2. Pilih tanggal dan waktu tujuan pemulihan. Pemilih mencakup detik dan konfirmasi menampilkan zona waktu Anda. Waktu di luar jendela pemulihan ditandai sebelum apa pun dijalankan.
+3. Ketik `RESTORE` untuk mengonfirmasi, lalu pilih **Pulihkan database**.
+4. Dialog mengikuti pemulihan langkah demi langkah: menunggu slot, memeriksa backup, mengunduh, memutar ulang perubahan, mengekstrak database Anda, menulisnya kembali. Biasanya memakan beberapa menit. Anda boleh menutup dialog; pemulihan tetap berjalan dan panel menampilkan statusnya, juga setelah dimuat ulang.
+
+Pemulihan berjalan di latar belakang, satu per satu di seluruh platform, sehingga pemulihan tidak pernah memperlambat database lain. Hanya satu pemulihan per proyek yang bisa aktif sekaligus, dan sebuah proyek bisa memulai hingga tiga per jam. Penulisan akhir ke database Anda bersifat semua atau tidak sama sekali: jika gagal, atau pemulihan melewati batas waktunya, penulisan di-rollback dan data Anda tetap seperti semula. Pemulihan yang gagal menyebutkan alasannya di dialog dan di log aktivitas proyek.
+
+### Lewat API \{#over-the-api\}
+
+Jika pemulihan persis tidak ditawarkan (lihat catatan di atas), `POST /api/projects/{id}/pitr/restore` ditolak dengan `503` dan panel menyatakan pemulihan persis sedang tidak tersedia. Sisa bagian ini menjelaskan route tersebut ketika pemulihan aktif.
+
+`POST /api/projects/{id}/pitr/restore` dengan `{ "targetTime": "2026-11-20T14:31:00Z" }` menjawab `202` dengan sebuah job (`jobId`, `status`, `phase`, `message`). Lakukan polling `GET /api/projects/{id}/pitr/restore/{jobId}` sampai `status` menjadi `succeeded` atau `failed`; `GET /api/projects/{id}/pitr/status` mengembalikan job terbaru. Pemulihan kedua saat satu masih aktif menjawab `409` dengan id job yang aktif; lebih dari tiga per jam menjawab `429`. Token memerlukan `backups:write` untuk memulai pemulihan dan `backups:read` untuk membaca statusnya. Jika pemulihan point-in-time tidak ditawarkan (lihat catatan di atas), `POST /pitr/restore` menjawab `503` dengan `Point-in-time recovery is paused by the platform team`; `GET /pitr/status` tetap berfungsi. Tidak ada yang hilang: backup setiap malam tetap berjalan, dan pemulihan dari halaman Backup jatuh pada snapshot malam terdekat.
+
+Pemulihan persis menjangkau mundur sampai awal arsip berkelanjutan. Untuk waktu yang lebih awal, database dipulihkan ke snapshot terdekat, dan panel menyatakannya. Proyek baru belum memiliki base backup sampai proses malam pertama, sehingga pemulihan tersedia setelah itu.
+
+## Salinan di luar lokasi \{#off-site-copies\}
+
+Salinan di luar lokasi adalah salinan kedua backup Anda di bucket yang kompatibel dengan S3 di tempat lain, sehingga kehilangan host tidak berarti kehilangan backup. Ini adalah pengaturan platform yang tetap nonaktif sampai operator mengonfigurasi bucket dan kunci enkripsi; halaman **Backup** proyek menampilkan apakah salinan aktif dan terenkripsi, serta penanda **Off-site** pada setiap backup yang memiliki salinan.
+
+- **Apa yang disalin:** arsip proyek setiap malam, base backup klaster dan segmen log perubahan, serta backup document store. Masing-masing disalin tepat setelah dibuat, dan rekonsiliasi setiap malam pukul 05.00 UTC menyalin yang terlewat.
+- **Enkripsi:** salinan dienkripsi dengan AES-256-GCM sebelum meninggalkan server. Tidak ada yang diunggah tanpa enkripsi kecuali operator secara eksplisit mengizinkannya. Simpan kunci di luar server: tanpa kunci itu salinan tidak bisa dibaca.
+- **Retensi:** salinan tidak pernah dihapus oleh basefyio; aturan lifecycle bucket yang menentukan berapa lama salinan bertahan.
+
+Self-hosting: atur `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, dan `BACKUP_S3_SECRET_KEY` pada API. Daftar variabel lengkap, contoh bucket, dan cara mendekripsi salinan ada di [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md).
+
+## Apakah backup dienkripsi? \{#is-a-backup-encrypted\}
+
+Setiap entri yang dikembalikan `GET /api/projects/{id}/backups` memiliki flag `encrypted`. Nilainya `true` jika basefyio sendiri mengenkripsi file backup itu (AES-256-GCM) sebelum menyimpannya. Itu terjadi pada arsip setiap malam di server tempat operator sudah mengatur kunci backup dan mengaktifkan enkripsi lokal; ekspor manual selalu berupa file zip biasa yang Anda unduh, jadi `false` adalah hal normal baginya. Flag ini tidak menggambarkan enkripsi disk atau object store di bawahnya, dan basefyio tidak melaporkannya. Salinan di luar lokasi adalah pengaturan terpisah dan dienkripsi seperti dijelaskan di atas.
+
+## Verifikasi pemulihan \{#restore-verification\}
+
+Backup yang belum pernah dipulihkan siapa pun hanyalah harapan, jadi platform memulihkan satu untuk Anda, selama pemeriksaan pemulihan diaktifkan untuk platform (lihat **SKIPPED** di bawah). Setiap hari pukul 05.00 UTC platform memilih empat proyek yang paling lama tidak diperiksa, memulihkan arsip malam terbaru masing-masing ke database sementara, membandingkan jumlah baris tabel dengan yang dicatat saat backup dibuat, menghapus database sementara itu, dan mencatat hasilnya. Proyek digilir, empat per proses, sehingga setiap proyek dengan backup terbaru diperiksa dalam hitungan hari.
+
+- **PASSED** — tidak ada error pemulihan dan setiap tabel serta jumlahnya cocok.
+- **FAILED** — ada yang tidak cocok; rinciannya mendaftar tabel yang hilang, jumlah yang tidak cocok, dan error pertama, dan operator diberi peringatan.
+- **SKIPPED** — pemeriksaan tidak berjalan: platform belum mengonfigurasi role replay terbatas (`BACKUP_VERIFY_REPLAY_USER` dan `BACKUP_VERIFY_REPLAY_PASSWORD`; tanpanya uji pemulihan sama sekali tidak berjalan), belum ada arsip, arsip melebihi batas ukuran, atau ruang disk tidak cukup. `Verify now` lalu menjawab `202` dengan `{ "status": "SKIPPED", "message": "restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)" }`, dan panel tetap menyatakan *not yet verified for this project*. Pemeriksaan yang dilewati bukan kegagalan backup Anda, dan juga tidak membuktikan backup bisa dipulihkan. Instalasi self-hosted mengatur kedua variabel pada API (lihat [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md)).
+
+Halaman **Backup** menampilkan hasil terbaru dan riwayatnya. Pilih **Verifikasi sekarang** untuk langsung menjalankan pemeriksaan bagi proyek tersebut (route API-nya `POST /api/projects/{id}/backups/verify`, dijawab dengan `202`).
+
+## Self-hosting: driver pemulihan Kubernetes \{#self-hosting-kubernetes-restore-driver\}
+
+Di Docker Compose, pemulihan point-in-time memakai base backup dan log perubahan terarsip seperti dijelaskan di atas; `scripts/enable-pitr.sh` mengaktifkannya. Ada driver kedua untuk instalasi yang menjalankan database di Kubernetes dengan CloudNativePG: driver ini memulihkan satu proyek ke waktu pilihan tanpa menyentuh proyek lain dan menyimpan salinan rollback lebih dulu. Driver ini nonaktif secara bawaan dan diaktifkan dengan `PITR_CLUSTER_MODE=on` pada API; pemulihan baru juga bisa ditolak dengan `PITR_RESTORE_ENABLED=false` (API menjawab `503`). Detail: [docs/ops/point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md).
+
+## Praktik yang baik \{#good-practice\}
+
+- Ekspor juga apa yang penting bagi Anda: halaman **Ekspor** proyek menghasilkan salinan yang Anda pegang sendiri.
+- Coba migrasi berisiko di [branch](/docs/branches) terlebih dahulu.
+- Pemulihan memundurkan seluruh database. Apa pun yang ditulis setelah saat yang dipilih tidak ada dalam hasilnya.

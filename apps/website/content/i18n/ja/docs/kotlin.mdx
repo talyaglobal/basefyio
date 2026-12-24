@@ -1,0 +1,131 @@
+---
+title: "Kotlinクライアント"
+heading: "AndroidとJVM向けのKotlinクライアント"
+description: "AndroidとJVMアプリ向けのbasefyio Kotlinクライアント：Gradleでのインストール、テーブルのクエリ、ユーザーのログイン、ストレージの利用、型付きエラーとFlowによるストリーミング回答での関数呼び出し。"
+nav: "Kotlin"
+icon: "code"
+keywords: ["Kotlin","Android","JVM","Gradle","コルーチン","Flow","Ktor","関数","invoke","ストリーム"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Kotlinクライアントは1つのプロジェクトと通信します。ユーザーをログインさせてセッションを保持し、テーブルを読み書きし、値をバインドしたSQLを実行し、ストレージを管理し、関数を呼び出します。すべての呼び出しは`suspend`関数で、ストリーミング回答は`Flow`、JSONはkotlinx.serializationで扱います。Androidと任意のJVM（Java 8以降）で動作します。ソースはbasefyioリポジトリの`packages/sdk-kotlin`です。
+
+## インストール \{#install\}
+
+パッケージはMaven Centralに`com.basefyio:basefyio-kotlin`（バージョン0.1.0）として公開されています。リポジトリに`mavenCentral()`があることを確認して、モジュールに追加します。
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+Androidでは、マニフェストに`<uses-permission android:name="android.permission.INTERNET" />`を追加し、`viewModelScope`や`lifecycleScope`などのコルーチンからクライアントを呼び出します。ソースからビルドする場合は、`https://github.com/talyaglobal/basefyio`をクローンして`settings.gradle.kts`に`includeBuild("../basefyio/packages/sdk-kotlin")`を追加します（または`packages/sdk-kotlin`で`./gradlew publishToMavenLocal`を実行して`mavenLocal()`を使います）。
+
+## クライアントを作成する \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+アプリ用にクライアントを1つ作成して保持します。プロジェクトキーはすべてのリクエストで`apikey`ヘッダーに乗り、ログイン後はユーザーのトークンが`Authorization: Bearer …`として追加されます。`bf.close()`は開いているストリームを停止し、作成したHTTPクライアントを閉じます。
+
+## テーブル \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+行はkotlinx.serializationの`JsonObject`として返り、`decode<T>()`で独自のクラスに変換します。読み取りは1回のリクエストで最大1000行を返すため、`range`や`offset`でページ分割してください。クエリの誤り（不明なフィルター演算子、負のlimit）は、リクエストを送る前に`execute()`が例外を投げます。
+
+## ユーザーをログインさせる \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+有効期限が近いトークンは使用直前に更新され、複数の呼び出しが同時に必要とする場合も更新は1回です。サーバーが更新を拒否するとセッションは終了します。ネットワーク障害の場合はセッションを保持するため、再試行できます。`signUp`は任意の`firstName`、`lastName`、`captchaToken`を受け付けます。
+
+## ストレージ \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## 関数 \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+失敗した呼び出しは3つの`FunctionsException`サブクラスのいずれかを投げるため、プラットフォームの応答を関数自身の応答と取り違えることはありません。
+
+| 例外 | 意味 |
+| --- | --- |
+| `FunctionsRelayException` | 関数ではなくプラットフォームが応答しました。`code`はリレーコード（`function_not_found`、`rate_limited`、`team_capacity`、`function_timeout`と、[トラブルシューティングのページ](/docs/functions-troubleshooting)にあるその他のもの）で、`RelayErrorCode`がそれらを定義しています |
+| `FunctionsHttpException` | 関数が2xx以外のステータスで応答しました。`response`にステータス、ヘッダー、本文が入ります |
+| `FunctionsTransportException` | 応答がありません：ネットワーク障害またはタイムアウト |
+
+3つはいずれも`BasefyioException`で、`kind`（`RELAY`、`HTTP`、`TRANSPORT`）でも区別できます。型引数を指定しない場合、`invoke`は`status`、`headers`、`data`、`text`、`json()`、`decode<T>()`、`value`を持つ`FunctionResponse`を返します。本文は`FunctionBody.json(...)`（`@Serializable`な値、`JsonElement`、または通常のmapとlist）、`FunctionBody.text(...)`、`FunctionBody.bytes(bytes, contentType)`です。`method`（既定は`POST`）、`query`、`headers`、`timeout`（既定は150秒）を指定できます。自動再試行はありません。
+
+### ストリーミング回答 \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+`stream`はヘッダーが届いた時点で戻り、`timeout`はその待ち時間だけが対象です。`chunks`は届いた断片を順に渡す`Flow<ByteArray>`で、collectできるのは一度だけです。collectを途中でやめるかストリームを閉じると、リクエストは停止します。途中で切れた本文は`FunctionsTransportException`でFlowを終了させ、完全なもののように扱われることはありません。呼び出しを行うコルーチンをキャンセルすると、他のコルーチンと同様にリクエストがキャンセルされ、`CancellationException`が投げられます。
+
+## HTTPエンジン \{#http-engine\}
+
+クライアントはKtorとOkHttpを使い、エンジンに独自のリクエストタイムアウトやソケットタイムアウトを設定しないため、長い呼び出しや無音のストリームが打ち切られることはありません。関数の呼び出しには独自のタイムアウトが適用されます。別のエンジン、プロキシ、独自のプラグインを使う場合は、`httpClient = HttpClient(...)`を渡します。渡したクライアントはそのまま使われるため、最も長い関数呼び出しより短いタイムアウトを設定しないでください。
+
+## まだ含まれていないもの \{#not-included-yet\}
+
+リアルタイムとパスキーです。これらは[リアルタイム](/docs/realtime)と[認証](/docs/auth)のドキュメントにあるHTTPルートを使ってください。

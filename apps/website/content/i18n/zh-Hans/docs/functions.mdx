@@ -1,0 +1,182 @@
+---
+title: "函数"
+heading: "函数"
+description: "basefyio 函数在项目旁的服务器上运行你自己的 TypeScript：webhook、支付、推送通知、定时任务，以及需要密钥的调用。认证模式、密钥、版本、日志、指标、告警和定时任务。"
+nav: "函数概述"
+icon: "cloud"
+keywords: ["函数","边缘函数","无服务器","typescript","deno","webhook","cron","定时任务","密钥","日志","指标","告警","版本","回滚"]
+appliesTo: "Hosted"
+---
+
+函数是一段运行在 basefyio 上、紧邻你项目的 TypeScript 或 JavaScript 代码，在 `/functions/v1/<name>` 响应 HTTP 调用。用它承载不能放在应用里的代码：来自支付提供商的 webhook、推送通知、使用密钥调用模型或邮件提供商、定时清理。
+
+函数功能正在按项目逐个开放；在已开放的项目上，适用[函数：限额与可接受使用](/docs/functions-acceptable-use)中的限额和规则。包括 Free 在内的每个套餐都在这些限额内包含函数。
+
+## 快速上手 \{#quick-path\}
+
+先用 `basefyio link` 关联一次项目，然后在终端里创建、部署并调用函数。
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new` 写入 `basefyio/functions/hello/index.ts`，`deploy` 将其作为新版本上传并设为当前版本，`invoke` 用项目的 anon 密钥调用它。之后应用中就能访问同一个函数，Web、React Native、Flutter、iOS 和 Android 客户端参见[快速入门](/docs/functions-quickstart)。完整命令列表见 [CLI 参考](/docs/cli)。
+
+你也可以在控制台中从模板开始创建函数，并在那里编辑、测试和部署。
+
+## 函数长什么样 \{#what-a-function-looks-like\}
+
+把代码放在一个根目录含 `index.ts`（或 `index.js`、`index.mjs`、`index.tsx`、`index.jsx`）的目录里。处理器可以是带 `fetch` 方法的对象，也可以是 `Deno.serve` 调用：
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+默认导出的函数 `(req, info)` 也可以。没有导出任何处理器的函数返回 500 `no_handler`；抛出异常的函数返回 500 `function_error`，错误写入其日志。`console.log`、`info`、`warn`、`error` 和 `debug` 会作为函数日志收集。HTTP 约定见 [Functions API 参考](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md)。
+
+## 地址与调用 \{#address-and-calls\}
+
+任意 HTTP 方法、子路径和查询字符串都能到达函数：
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+请求体完整读取，最大 10 MB。响应以流式返回，因此 Server-Sent Events 和分块响应体都可用。应用通常通过客户端库调用函数，库会替你附上密钥和已登录用户的令牌。
+
+## 认证模式 \{#auth-modes\}
+
+每个函数都有一个认证模式，在创建或部署时设置，之后可以更改。
+
+| 模式 | 调用必须携带 |
+| --- | --- |
+| `key`（默认） | 项目的 `apikey` 请求头：anon 密钥或服务密钥 |
+| `user` | anon 密钥加已登录用户的访问令牌（`Authorization: Bearer ...`），或服务密钥 |
+| `public` | 无需任何内容；由函数决定谁可以调用（校验签名的 webhook 用此模式） |
+
+调用路径上绝不接受控制台会话令牌或 API 令牌（`bf_pat_...`），也绝不会转发给你的代码。部署时用 `--auth user` 或 `--auth public` 选择模式：`basefyio functions deploy <name> --auth user`。
+
+## 以调用者身份读取数据 \{#reading-data-as-the-caller\}
+
+函数同时获得 anon 密钥和服务密钥。**服务密钥会绕过行级安全**：用它发出的查询会返回所有行，无论是谁调用了函数。当函数代表调用它的用户读写数据时，请改用调用者自己的访问令牌，这样由你的行级安全策略决定该用户能看到什么。
+
+`ctx.asUser(req)` 正是为此提供的：项目地址、anon 密钥，以及请求 `Authorization: Bearer ...` 头中调用者的令牌，可直接用于客户端库。
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)` 返回 `{ url, projectId, apiKey, accessToken, headers, fetch }`。`headers` 为 `{ apikey, Authorization }`；可以传给任意客户端库（用 `@supabase/supabase-js` 时：`createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`）。
+- `fetch(path, init)` 带上这些请求头调用项目的 API，例如 `caller.fetch('/api/rest/v1/todos?select=*')`。它只访问项目自身的 API，因此调用者的令牌绝不会发送到其他主机。
+- 不带令牌，或以 anon 密钥作为令牌的调用，以 **anon** 身份运行，绝不会以服务角色运行。API 会校验令牌，因此伪造的令牌得不到任何东西。发送了服务密钥的调用者保留其原有的服务角色（定时任务就是这样调用的）。
+- 要要求调用者必须登录，请用 `--auth user` 部署函数。
+- 在 `Deno.serve(handler)` 和 `(req) => Response` 这两种没有 `ctx` 的形式中，使用全局的 `basefyio.asUser(req)`。
+
+`ctx.asService()`（以及 `basefyio.asService()`）以服务密钥提供同样的结构。只有在不代表调用者执行的工作中才使用它或 `BASEFYIO_SERVICE_ROLE_KEY`：来自支付提供商的 webhook、定时清理、管理任务。绝不要把它的结果不加过滤地返回给调用者。
+
+## 环境变量与密钥 \{#environment-variables-and-secrets\}
+
+函数能看到项目的密钥，以及以下变量，密钥无法覆盖它们：
+
+| 变量 | 值 |
+| --- | --- |
+| `BASEFYIO_URL` | 项目的 API 基础 URL |
+| `BASEFYIO_ANON_KEY` | anon 密钥 |
+| `BASEFYIO_SERVICE_ROLE_KEY` | 服务密钥：仅限服务器端，绝不要返回它。它**会绕过行级安全**；代表调用者读取数据时请使用 [`ctx.asUser(req)`](#reading-data-as-the-caller) |
+| `BASEFYIO_PROJECT_ID` | 项目 id |
+| `BASEFYIO_FUNCTION_NAME` | 函数名称 |
+
+用 `basefyio functions secrets set NAME=value`、`secrets import --env-file <path>` 或控制台设置你自己的密钥。值以加密方式存储，之后不再显示。更改在函数下一次调用时生效。名称由 1 到 64 个 `A-Z`、`0-9` 和 `_` 字符组成；以 `BASEFYIO_`、`BF_`、`SUPABASE_`、`DENO_`、`NODE_`、`NPM_`、`LD_`、`DYLD_`、`RUST_`、`MALLOC_`、`GLIBC_` 或 `SSL_CERT_` 开头的名称，以及 `PATH`、`HOME`、`TMPDIR`、`HTTP_PROXY` 这类名称为保留名称。一个项目最多保存 100 个密钥，每个最大 32 KB。
+
+### Secrets API \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+读取需要 API 令牌权限范围 `secrets:read`，写入和删除需要 `secrets:write`（控制台会话也可以）。`PUT` 接受映射或列表，在一个事务中创建或替换全部密钥：
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+响应会列出项目中每个密钥的 `{ name, digest, createdAt, updatedAt }`。值写入一次后不会再读回；`digest` 是可用于比对的带密钥摘要，并非值本身。以下情况请求会以 `400` 拒绝：名称不是 1 到 64 个 `A-Z`、`0-9` 和 `_` 字符（且不能以数字开头）、使用保留名称或前缀、同一名称发送两次、值不是字符串或超过 32 KB（32,768 字节），以及项目中的密钥将超过 100 个。`DELETE` 返回 `{ "deleted": true }`，名称未知时返回 `404`。
+
+## 出站调用与出站允许列表 \{#outbound-calls-and-the-egress-allow-list\}
+
+函数通过平台的出站代理访问互联网，仅限端口 80 和 443。私有、回环和链路本地地址永远无法访问。默认允许任意公网主机；你可以在控制台的函数页面或通过 API 的 egress 路由（见下文）把列表收窄到函数需要的主机（主机名或 `*.domain`，最多 50 条）。调用列表之外的主机会失败；参见[故障排查](/docs/functions-troubleshooting#egress-host-not-allowed)。
+
+### 出站允许列表 API \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET` 需要权限范围 `functions:read`，返回 `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`；默认列表为 `["*"]`，即任意公网主机。`PUT` 需要 `functions:write` 和 `secrets:write`，并替换整个列表：
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+请求体必须是 `{ "hosts": [...] }`，最多 50 条，每条为主机名或 `*.domain` 模式，会转为小写；`["*"]` 重新开放列表。请求体缺少 `hosts`、含无效条目或超过 50 条时返回 `400`。当服务器提供到其他端口的 TCP 时，条目也可以是精确的 `host:port`（最多 20 条，不允许通配符，绝不能是邮件端口或 80、443 端口）：`tcp.available` 表示是否支持，`tcp.ports` 列出端口。更改在每个函数下一次调用时生效。
+
+## 版本与回滚 \{#versions-and-rollback\}
+
+每次部署都生成一个新的不可变版本，从 1 开始编号。构建成功的版本会立即启用，除非部署时使用 `--no-activate`。保留最新的 10 个版本。要回退，启用更早的版本即可：
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+构建失败的版本会连同构建日志保存为失败版本，当前版本继续提供服务。每个项目每小时最多部署 60 次。
+
+## 日志、指标与告警 \{#logs-metrics-and-alerts\}
+
+每次调用记录保留 14 天，日志行保留 7 天。控制台显示调用历史、带图表的“指标”标签页和实时日志；CLI 通过 `basefyio functions logs` 和 `basefyio functions stats` 读取同样的数据。当函数错误率上升、定时运行失败或每月调用量即将用尽时，可以通过邮件或 webhook 通知你。参见[可观测性](/docs/functions-observability)。
+
+## 定时任务 \{#schedules\}
+
+定时任务按你选择的时区、依照 cron 时间表调用函数，可设置重试，并带“立即运行”按钮。定时运行就是一次普通调用，带有请求头 `x-bf-trigger: cron`，因此很容易与其他调用者区分。参见[定时任务](/docs/functions-scheduled-jobs)。
+
+## 事件触发器 \{#event-triggers\}
+
+触发器在项目中发生某事时运行函数：插入、更新或删除行，存储或删除文件，用户注册、登录或被删除。投递经过排队并会重试。事件列表、负载和重试规则参见[函数触发器](/docs/functions-triggers)，[CLI](/docs/cli#functions) 中的命令为 `basefyio functions triggers`。
+
+## 接下来 \{#where-to-go-next\}
+
+- [快速入门](/docs/functions-quickstart)：从 Web、React Native、Flutter、iOS 或 Android 应用调用函数。
+- 附带现成函数的指南：[支付 webhook](/docs/functions-payment-webhook)、[推送通知](/docs/functions-push-notifications)、[流式 AI 回答](/docs/functions-ai-stream)、[OAuth 授权码交换](/docs/functions-oauth-exchange)、[图像处理](/docs/functions-image-processing)、[定时任务](/docs/functions-scheduled-jobs)、[账户删除](/docs/functions-account-deletion)、[应用内购买校验](/docs/functions-in-app-purchases)和[发送邮件](/docs/functions-send-mail)。
+- [限额](/docs/functions-limits)和[可接受使用](/docs/functions-acceptable-use)。
+- [兼容性](/docs/functions-compatibility)：什么能运行、什么不能。
+- [故障排查](/docs/functions-troubleshooting)和[错误代码](/docs/functions-troubleshooting#relay-errors)。

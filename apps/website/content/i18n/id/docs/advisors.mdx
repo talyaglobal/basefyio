@@ -1,0 +1,63 @@
+---
+title: "Saran"
+heading: "Saran"
+description: "Saran memindai database proyek untuk mencari masalah keamanan dan performa: tabel tanpa row level security, view yang melewatinya, indeks yang hilang, dan query lambat, masing-masing dengan perbaikan yang bisa Anda salin."
+nav: "Saran"
+icon: "shield"
+keywords: ["saran","advisor","lint","pemeriksaan keamanan","performa","query lambat","pg_stat_statements","indeks","rls dinonaktifkan","security definer","security invoker","view","materialized view","indeks duplikat","primary key"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Saran membaca katalog database proyek Anda dan mendaftar hal-hal yang berpotensi merugikan: data yang bisa diubah siapa pun yang memegang public key Anda, dan tabel yang akan menjadi lambat. Buka **Saran** di menu proyek. Pemindaian tidak mengubah apa pun; setiap temuan disertai perbaikan yang bisa Anda salin dan jalankan sendiri di editor SQL.
+
+## Cara kerja pemindaian \{#how-a-scan-works\}
+
+- Setiap aturan adalah satu query katalog yang hanya membaca. Hanya skema milik Anda yang diperiksa; skema milik platform atau engine database dilewati, begitu juga tabel yang merupakan bagian dari extension.
+- Satu aturan melaporkan hingga 200 temuan. Ketika sebuah aturan mencapai batas itu, halaman menyatakannya ("200+"): perbaiki yang terdaftar lalu pindai lagi.
+- Temuan dikelompokkan per aturan, diurutkan menurut tingkat keparahan, dan dapat disaring. Satu kelompok bisa menyalin semua SQL perbaikannya sekaligus.
+- Hasil disimpan di cache selama 60 detik per proyek; pilih **Segarkan** untuk memindai lagi.
+- Tingkat keparahan adalah **Error** (siapa pun yang memegang public key Anda bisa membaca atau mengubah data), **Peringatan**, atau **Info**.
+
+## Aturan keamanan \{#security-rules\}
+
+| Aturan | Yang diperiksa | Keparahan |
+| --- | --- | --- |
+| Row level security nonaktif | Tabel tanpa row level security. Jika `anon` atau `authenticated` boleh menambah, memperbarui, atau menghapus isinya, temuan menyebut siapa yang bisa mengubah data lewat API. Temuan juga menyatakan jika tabel memiliki policy: policy tidak diterapkan sampai row level security diaktifkan. | Error jika salah satunya bisa menulis, selain itu Peringatan |
+| Row level security aktif tetapi tidak ada policy | Tabel dengan row level security tanpa policy: data API tidak mengembalikan baris apa pun dan menolak setiap penulisan. Tidak masalah jika memang disengaja. | Info |
+| View melewati row level security (`security_definer_view`) | View di atas tabel dengan row level security yang tidak memiliki `security_invoker = true`. View berjalan dengan hak pemiliknya, sehingga policy tabel tidak diterapkan pada pembacanya. Perbaikannya adalah `ALTER VIEW … SET (security_invoker = true)`; pada server yang lebih lama dari PostgreSQL 15, perbaikannya justru mencabut view dari role API. | Error jika `anon` bisa membacanya, Peringatan jika `authenticated` bisa, Info jika keduanya belum bisa |
+| View membaca row level security lewat view yang melewatinya (`security_definer_view_chain`) | View yang membaca tabel dengan row level security melalui view lain yang berjalan dengan hak pemiliknya. View luar bisa dibuat dengan `security_invoker = true` dan tetap menampilkan semua baris, karena view di dalamnya melewati policy. Setel `security_invoker = true` pada setiap view dalam rantai. | Error bila `anon` bisa membacanya, Peringatan bila `authenticated` bisa, Info bila belum ada satu pun |
+| Materialized view menampilkan baris yang disembunyikan policy (`materialized_view_exposed`) | Materialized view yang menyimpan baris dari tabel dengan row level security, langsung atau lewat view lain, dan boleh dibaca `anon` atau `authenticated`. Materialized view tidak memiliki policy, sehingga setiap baris yang tersimpan dikembalikan. Perbaikannya mencabutnya dari role API; server Anda tetap bisa membacanya dengan service key. Biarkan apa adanya jika isinya hanya total yang boleh dilihat semua orang. | Error jika `anon` bisa membacanya, selain itu Peringatan |
+| Tabel atau view milik extension dapat dibaca pengguna API (`extension_relation_exposed`) | Tabel atau view yang dibuat extension di salah satu skema Anda (misalnya `pg_stat_statements` yang dipasang di `public`) dan boleh dibaca `anon` atau `authenticated`, sehingga data API menyajikannya. Tabel referensi PostGIS dikecualikan. Perbaikannya mencabut akses role API; pasang extension dengan `WITH SCHEMA extensions` agar tidak masuk ke API. | Error jika `anon` bisa membacanya, selain itu Peringatan |
+| Fungsi SECURITY DEFINER tanpa search_path tetap | Fungsi yang berjalan dengan hak pemiliknya tetapi mencari nama lewat `search_path` milik pemanggil. | Peringatan |
+
+Editor SQL juga memberi peringatan ketika sebuah skrip membuat view jenis itu. Buat view baru dengan `CREATE VIEW … WITH (security_invoker = true) AS …`. Lihat [Keamanan & RLS](/docs/security) untuk policy.
+
+## Aturan performa \{#performance-rules\}
+
+| Aturan | Yang diperiksa | Keparahan |
+| --- | --- | --- |
+| Foreign key tanpa indeks | Foreign key yang kolomnya tidak memiliki indeks yang diawali kolom tersebut: join dan penghapusan di tabel yang dirujuk memindai seluruh tabel. Perbaikannya adalah `CREATE INDEX`; pada tabel besar yang sibuk, jalankan sebagai `CREATE INDEX CONCURRENTLY`. | Peringatan |
+| Indeks tidak terpakai | Indeks non-unik yang belum pernah dipakai query. Diabaikan: tabel di bawah 1 MB, indeks yang menopang constraint atau foreign key, dan database yang statistiknya berumur kurang dari 7 hari. | Info |
+| Indeks duplikat (`duplicate_index`) | Indeks dengan kolom, urutan, kondisi, dan metode yang sama dengan indeks lain pada tabel itu: tidak ada query yang memerlukan keduanya, dan setiap penulisan memperbarui keduanya. Primary key, constraint, dan indeks unik adalah yang dipertahankan. | Peringatan |
+| Tabel tanpa primary key | Baris tidak bisa dirujuk satu per satu; editor tabel, pembaruan realtime, dan replikasi logis memerlukan key. | Info |
+
+## Query lambat \{#slow-queries\}
+
+Kartu **Query lambat** di halaman Saran, di bawah temuan, mendaftar 20 pernyataan dengan rata-rata waktu jalan tertinggi di database proyek ini: jumlah panggilan, waktu rata-rata, maksimum, dan total, serta jumlah baris yang dikembalikan. Kartu ini membaca `pg_stat_statements`, jadi memerlukan extension tersebut:
+
+- Jika extension belum aktif, halaman akan mengaktifkannya untuk Anda. Anda juga bisa mengaktifkannya di **Database → Extension**.
+- Jika server database tidak memuat library tersebut saat mulai (`shared_preload_libraries`), extension tidak bisa mengumpulkan apa pun dan halaman menyatakannya. Pada server yang di-self-host, tambahkan di sana lalu mulai ulang server database.
+- Pernyataan milik platform (penyiapan sesi, pembacaan katalog, editor tabel, dan pencarian penyimpanan) disembunyikan agar query Anda tidak tertimbun; sebuah sakelar menampilkannya.
+- Statistik dihitung per database dan dimulai saat extension diaktifkan, jadi daftar yang baru diaktifkan masih pendek sampai ada lalu lintas.
+
+## Lewat API \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Keduanya hanya membaca dan memerlukan sesi dashboard atau token API dengan scope `schema:read` (lihat [Token API](/docs/api-tokens)).

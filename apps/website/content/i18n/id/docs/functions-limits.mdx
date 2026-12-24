@@ -1,0 +1,81 @@
+---
+title: "Fungsi: batas"
+heading: "Fungsi: batas"
+description: "Batas Fungsi basefyio di luar tabel per paket: body request dan response, secret, deploy, ukuran arsip, retensi log dan riwayat, jadwal, serta daftar egress."
+nav: "Batas Fungsi"
+icon: "shield"
+keywords: ["fungsi","batas","kuota","ukuran body","arsip","deploy","retensi log","jadwal","secret","egress"]
+appliesTo: "Hosted"
+---
+
+Batas yang bergantung pada paket Anda (panggilan per bulan, waktu, CPU, memori, panggilan yang sedang berjalan, fungsi per proyek, dan interval jadwal terpendek) ada dalam satu tabel di [Fungsi: batas dan penggunaan yang diperbolehkan](/docs/functions-acceptable-use#limits-per-plan), bersama penjelasan apa yang terjadi saat batas tercapai. Halaman ini mencantumkan batas yang sama di setiap paket. Semuanya adalah batas tegas: tidak ada yang ditagih untuk Fungsi dan tidak ada biaya kelebihan pemakaian.
+
+## Panggilan \{#calls\}
+
+| Batas | Nilai |
+| --- | --- |
+| Body request | 10 MB; body yang lebih besar ditolak dengan 413 `payload_too_large` |
+| Body response | 10 MB; ukuran yang dideklarasikan lebih besar dijawab dengan 502 `response_too_large`, dan stream yang melampauinya diputus |
+| Waktu per panggilan | per paket, termasuk body response; stream yang masih terbuka saat batas tercapai diputus |
+
+## Deploy dan kode \{#deploys-and-code\}
+
+| Batas | Nilai |
+| --- | --- |
+| Deploy per proyek | 60 per jam (429 `DEPLOY_RATE_LIMITED`), satu per satu (409 `DEPLOY_IN_PROGRESS`) |
+| Versi yang disimpan per fungsi | 10 terbaru, dan yang aktif |
+| Arsip, ukuran terkemas | 10 MB |
+| Arsip, ukuran setelah diekstrak | 50 MB |
+| File dalam sebuah arsip | 1.000 |
+| Rasio ukuran ekstrak terhadap terkemas | 200 (arsip di bawah 1 MB dikecualikan) |
+| Panjang path | 255 karakter |
+| Bundle hasil build, termasuk file statis | 20 MB |
+| Kode yang disimpan per proyek | 256 MB (sumber ditambah bundle) |
+
+Arsip hanya boleh berisi file biasa dan direktori: tanpa symbolic link, hard link, atau device. CLI mengemas direktori fungsi untuk Anda dan tidak menyertakan `node_modules`, `.git`, serta file `.env`.
+
+## Secret dan lingkungan \{#secrets-and-environment\}
+
+| Batas | Nilai |
+| --- | --- |
+| Secret per proyek | 100 |
+| Nama secret | 1 hingga 64 karakter `A-Z`, `0-9`, dan `_`, tidak diawali angka |
+| Nilai secret | 32 KB |
+
+## Egress \{#egress\}
+
+| Batas | Nilai |
+| --- | --- |
+| Port | hanya 80 dan 443 |
+| Entri allow-list | hingga 50 nama host atau pola `*.domain`; bawaan `*` mengizinkan host publik mana pun |
+| Alamat privat, loopback, dan link-local | tidak pernah dapat dijangkau |
+
+## Log dan riwayat \{#logs-and-history\}
+
+| Batas | Nilai |
+| --- | --- |
+| Riwayat panggilan (pemanggilan) disimpan | 14 hari |
+| Baris log disimpan | 7 hari |
+| Baris log tersimpan per proyek per hari | 100.000; baris di atasnya dibuang dan dihitung |
+| Panjang satu baris log | 10.000 karakter; yang lebih panjang dipotong |
+
+Tab Metrik dan route metrik dihitung dari riwayat panggilan 14 hari.
+
+## Jadwal \{#schedules\}
+
+| Batas | Nilai |
+| --- | --- |
+| Jadwal per fungsi | 10 |
+| Jadwal per proyek | 100 |
+| Payload sebuah jadwal | 64 KiB JSON |
+| Interval terpendek | 5 menit pada Free, 1 menit pada paket berbayar |
+| Percobaan ulang per eksekusi | 0 hingga 3, setelah 1, 2, dan 4 menit |
+
+## Peringatan \{#alerts\}
+
+| Batas | Nilai |
+| --- | --- |
+| Alamat email tambahan per proyek | 5 |
+| Webhook | satu per proyek, HTTPS ke alamat publik; timeout 10 dtk, redirect tidak diikuti, tanpa percobaan ulang |
+
+Saat sebuah batas tercapai, jawabannya membawa kode; semuanya tercantum di [Pemecahan masalah](/docs/functions-troubleshooting).

@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "결제 제공업체가 이 엔드포인트에 대해 보여 주는 서명 시크릿.",
+  "WEBHOOK_SIGNATURE_HEADER": "선택 사항: 서명을 담는 헤더(기본값 x-signature)."
+}

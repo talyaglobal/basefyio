@@ -1,0 +1,101 @@
+---
+title: "流程"
+heading: "流程"
+description: "basefyio 流程：一个命名的触发器加一组有序的动作（记录日志、HTTP 请求），在后台运行，并记录每一步的结果——通过控制台或 REST API。"
+nav: "流程"
+icon: "code"
+keywords: ["自动化","工作流","触发器","动作","http 请求","webhook","运行记录","后台任务"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**流程**是一个命名的**触发器**加一组有序的**动作**。流程被触发后，其动作按顺序在平台的后台任务队列上运行，每次运行都会连同各步骤的结果一并记录。可以用流程在应用中发生某件事之后调用 webhook，或在不运行自己的 worker 的情况下自动化例行调用。
+
+## 概念 \{#concepts\}
+
+| 术语 | 含义 |
+| --- | --- |
+| **触发器** | `manual`、`webhook` 或 `schedule`。`manual` 流程通过控制台的“运行”按钮或 `trigger` 路由运行。`webhook` 流程有自己的 URL `POST /api/webhooks/flows/:flowId`，以及一个在保存时只显示一次的密钥；每次调用必须携带 `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`，JSON 请求体即为本次运行的输入。时间戳与服务器时钟相差超过 300 秒，或重复发送已被接受的请求，都会以 401 拒绝，因此截获的请求无法重放。旧的 `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` 请求头仍被接受，但已弃用（其响应会带 `Deprecation` 头）。`schedule` 流程需要一个 UTC 的 5 字段 cron 表达式（`trigger.cron`），每分钟检查一次。 |
+| **动作** | 一个步骤。`log` 写入一条消息；`http.request` 调用某个 URL（`method`、`url`，可选 `headers` 和 `body`）；`sql.read` 在项目数据库上运行一条只读 `SELECT`（`query`），并报告行数和前几行。 |
+| **运行记录** | 一次执行。它保存状态、收到的输入，以及每个动作的一条 `{ type, ok, status?, detail? }` 结果。 |
+
+## 在控制台中 \{#in-the-dashboard\}
+
+打开项目并选择 **流程**。
+
+- **新建流程** — 为它命名，选择触发器，并添加一个或多个动作（要记录的消息，或要调用的方法和 URL）。
+- **运行** — 立即触发流程。已停用的流程无法运行。
+- 启用或停用流程、查看最近运行，或删除它。
+
+## 定义 \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` 为必填项，且至少要有一个动作。
+- 某个动作失败时，运行会停止——除非该动作设置了 `continueOnError`。
+- `http.request` 的 URL 会检查两次：保存流程时和运行时。回环、私有和链路本地地址（如 `127.0.0.1` 或 `169.254.169.254`）以及平台自身的内部主机会被拒绝，因此无法用流程访问内部服务。保存时的响应为 `400`，带 `url host is not allowed`；若主机名解析不到地址，则为 `could not be resolved`。
+- 要从代码运行流程，请调用下面的 `trigger` 路由。没有 `/run` 路由。
+
+## 哪些功能可用，哪些（暂时）不可用 \{#what-flows-do-not-do\}
+
+- **模板值。** 日志的 `message`、`http.request` 的 URL（仅路径和查询部分，不含主机）、请求头值和请求体可以使用 `{{input.who}}`（本次运行的输入：webhook 请求体，或 trigger 路由的 `input`）、`{{steps.0.status}}`（前面某一步的 `ok`、`status`、`detail` 或 `type`，从 0 开始计数）、`{{run.id}}`、`{{flow.id}}` 和 `{{flow.name}}`。缺失的值为空，对象会变成它的 JSON，放在 URL 中的值会做 URL 编码。请求体中恰好只是一个占位符的字符串（`"{{input.order}}"`）会保留该值的类型。其他 `{{…}}` 文本按原样发送，SQL 查询不接受模板值。
+- **运行详情。** 打开某个流程，再点 *最近运行* 下的一行：每一步都会显示是否通过、HTTP 状态、详情（记录的消息，或 SQL 步骤读取到的行）以及耗时。每次运行结束也会写入项目日志（`flow.run_finished`）。
+- **带输入立即运行。** 控制台的“运行”按钮不发送输入。旁边的 **带输入运行** 按钮（`{ }`）接受一个可选的 JSON 值。从代码中，请用服务密钥调用 trigger 路由：`POST /api/projects/:projectId/flows/:id/trigger`，带 `{ "input": { … } }`。
+- **重试与超时。** 失败的运行（某个动作失败且未设 `continueOnError`）会在约 3 秒后从第一个动作起重试一次；运行记录会显示尝试次数。每个 `http.request` 最多等待 10 秒，或你设置的 `timeoutMs`（1000 到 30000）。不跟随重定向，3xx 响应视为该步骤失败。超过 1 MB 的响应视为该步骤失败。运行详情向团队的每位成员显示每个响应的前 2000 个字符；其中的令牌、密码、密钥、Cookie 和敏感请求头值会被遮盖，但请不要用流程调用响应内容必须保密的服务。名称像凭据的请求头（`Authorization`、`apikey`、`Cookie`，以及任何含 `token`、`secret` 或 `key` 的名称）在保存后显示为 `***`。
+- **触发器与动作。** 触发器有 `manual`、`webhook` 和 `schedule`；没有数据库变更或认证事件触发器。动作有 `log`、`http.request` 和 `sql.read`（只读）；没有写入或发邮件动作。要对行变更做出反应，请从服务器用[实时](/docs/realtime)订阅，再调用该流程的 webhook。
+
+## REST API \{#rest-api\}
+
+所有路由都位于 `{{API_URL}}/api/projects/:projectId/flows` 下。它们需要项目的**服务密钥**（`apikey` 请求头）或控制台会话；anon 密钥会以 403 拒绝。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/` | 列出流程 |
+| POST | `/` | 创建流程 |
+| GET | `/:id` | 单个流程 |
+| PATCH | `/:id` | 替换定义 |
+| DELETE | `/:id` | 删除 — 返回 `{ deleted: true }` |
+| POST | `/:id/enable` | 启用 |
+| POST | `/:id/disable` | 停用 |
+| POST | `/:id/trigger` | 立即运行。可选请求体 `{ "input": … }`；返回 `{ runId, status }` |
+| GET | `/:id/runs` | 最近 50 次运行，最新的在前 |
+
+### 示例 \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## 错误 \{#errors\}
+
+- **400** — 缺少 `name`、未知的触发器或动作类型、没有动作、`http.request` 缺少 `url`，或触发已停用的流程（`Flow is disabled`）。
+- **403** — 使用 anon 密钥，或调用者不是该项目所属团队的成员。
+- **404** — `Flow not found`。

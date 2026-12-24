@@ -1,0 +1,39 @@
+---
+title: "Funktionen: Konto löschen"
+heading: "Konto löschen"
+description: "Lassen Sie angemeldete Nutzer ihr eigenes Konto mit einer basefyio-Funktion direkt in Ihrer App löschen: Zeilen, Dateien und das Anmeldekonto. App Stores verlangen das von Apps mit Registrierung."
+nav: "Konto löschen"
+icon: "shield"
+keywords: ["Funktionen","Konto löschen","Kontolöschung","App Store","Google Play","DSGVO","Datenschutz","Registrierung"]
+appliesTo: "Hosted"
+---
+
+Der App Store und Google Play verlangen von einer App, in der man ein Konto erstellen kann, dass man es auch direkt in der App löschen kann. Unabhängig von den Store-Regeln geben viele Datenschutzgesetze Menschen das Recht, ihre Daten löschen zu lassen. Eine Funktion kann die gesamte Aufgabe in einem Aufruf erledigen.
+
+## Die Funktion \{#the-function\}
+
+Die Vorlage löscht die Zeilen des Aufrufers in den von Ihnen aufgeführten Tabellen, seine Dateien in den von Ihnen aufgeführten Buckets und zuletzt sein Anmeldekonto. Der Nutzer wird aus dem eigenen Access-Token des Aufrufers entnommen und nie aus dem Request-Body, sodass ein Nutzer nur sich selbst löschen kann.
+
+<FunctionTemplate id="account-deletion" />
+
+Setzen Sie `ACCOUNT_TABLES` auf Paare der Form `table:column`, wobei die Spalte die ID des Nutzers enthält, zum Beispiel `todos:user_id,profiles:id`. Führen Sie Kindtabellen vor Elterntabellen auf, wenn Fremdschlüssel diese Reihenfolge erfordern. `ACCOUNT_BUCKETS` nennt die Buckets, deren Ordner `<user id>/` dem Nutzer gehört. Die Funktion verwendet für das Löschen den Service-Schlüssel, weil Regeln auf Zeilenebene Zeilen verbergen würden, die der Nutzer nicht sehen kann, die ihm aber trotzdem gehören.
+
+Die Funktion wird mit `--auth user` deployt: Sie antwortet nur einem angemeldeten Nutzer. Das Anmeldekonto wird **zuletzt** gelöscht, sodass sich derselbe Nutzer anmelden und es erneut versuchen kann, wenn ein vorheriger Schritt fehlschlägt.
+
+## Aus Ihrer App aufrufen \{#call-it-from-your-app\}
+
+Rufen Sie sie mit leerem Body auf, wenn der Nutzer bestätigt:
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+In Flutter lautet der Aufruf `bf.functions.invoke('account-deletion')` und in Swift `bf.functions.invoke("account-deletion")`; melden Sie den Nutzer danach lokal ab. Lassen Sie den Nutzer zuerst bestätigen: Die Löschung kann nicht rückgängig gemacht werden.
+
+## Bevor Sie veröffentlichen \{#before-you-ship\}
+
+- Führen Sie jede Tabelle auf, die Daten eines Nutzers enthält. Eine vergessene Tabelle behält ihre Zeilen.
+- Daten, die Sie gesetzlich aufbewahren müssen, etwa Rechnungen, deckt diese Vorlage nicht ab: Löschen oder anonymisieren Sie nur, was Sie dürfen.
+- Daten außerhalb von basefyio, zum Beispiel bei Ihrem Zahlungsanbieter, erfordern einen Schritt, den Sie der Funktion hinzufügen.
+- Testen Sie zuerst mit einem Wegwerfkonto in einer Kopie Ihres Projekts.

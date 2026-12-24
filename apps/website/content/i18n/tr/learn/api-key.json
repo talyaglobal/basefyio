@@ -1,0 +1,7 @@
+{
+  "term": "API anahtarı",
+  "definition": "API anahtarı, bir API çağrılırken istemciyi tanımlayıp yetkilendiren, erişimi ve çoğu zaman hız limitlerini ve izinleri denetleyen gizli bir token’dır.",
+  "body.0": "API anahtarları, programlı erişimde kimlik doğrulamanın basit bir yoludur. İstemci anahtarı her istekle gönderir, sunucu da veriyi sunmadan önce onu doğrular.",
+  "body.1": "Anahtarların çoğu zaman bir kapsamı vardır: satır düzeyinde güvenlikle sınırlanan, istemci tarafı erişim için herkese açık bir ‘anon’ anahtarı ve bu kısıtlamaları atlayan, güvenilen sunucu tarafı kullanım için gizli bir servis anahtarı.",
+  "body.2": "Anahtarlar kaynak kontrolünün dışında tutulmalı, düzenli olarak yenilenmeli ve sızan bir anahtarın etki alanı sınırlı kalsın diye veritabanı düzeyinde erişim denetimiyle birlikte kullanılmalıdır."
+}

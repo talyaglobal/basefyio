@@ -1,0 +1,35 @@
+---
+title: "Funktionen: Bildverarbeitung"
+heading: "Bildverarbeitung"
+description: "Erzeugen Sie in einer basefyio-Funktion Thumbnails aus hochgeladenen Fotos und speichern Sie sie in einem Bucket. Speicher- und CPU-Limits je Tarif und wann Sie stattdessen auf dem Gerät verkleinern sollten."
+nav: "Bildverarbeitung"
+icon: "code"
+keywords: ["Funktionen","Bild","Thumbnail","JPEG","Verkleinern","Speicher","Arbeitsspeicher","CPU"]
+appliesTo: "Hosted"
+---
+
+Eine Funktion kann aus einem hochgeladenen Foto ein Thumbnail erzeugen und es in einem [Speicher](/docs/storage)-Bucket ablegen. Die folgende Vorlage arbeitet mit JPEG-Bildern und verwendet nur JavaScript, braucht also keine nativen Bibliotheken.
+
+## Die Funktion \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+Rufen Sie sie mit den JPEG-Bytes als Body und einer Breite von 32 bis 1024 in der Query auf: `?width=512`. Ohne weitere Angaben antwortet die Funktion mit dem Thumbnail als Body vom Typ `image/jpeg`. Fügen Sie `&store=<bucket>/<path>.jpg` hinzu, um das Thumbnail stattdessen mit dem Service-Schlüssel in einem Bucket zu speichern; die Antwort ist dann `{ stored, width, height, bytes }`.
+
+## Arbeitsspeicher und CPU \{#memory-and-cpu\}
+
+Das Dekodieren eines Fotos braucht Arbeitsspeicher und CPU, und beides ist pro Aufruf begrenzt: Eine Funktion hat in Free 128 MB Arbeitsspeicher und 1 s CPU-Zeit pro Aufruf, in den bezahlten Tarifen 256 MB und 2 s (die [Limit-Tabelle](/docs/functions-acceptable-use#limits-per-plan) enthält den Rest).
+
+Ein Foto mit 4 Megapixeln braucht etwa 100 MB Arbeitsspeicher und mehr CPU-Zeit als die 1 s pro Aufruf im Free-Tarif. Ein Aufruf, der eines der beiden Limits überschreitet, wird mit 502 `function_crashed` gestoppt. Verwenden Sie für große Fotos einen bezahlten Tarif, oder **verkleinern Sie zuerst auf dem Gerät**: Jedes Smartphone und jeder Browser kann ein Bild vor dem Hochladen skalieren, was günstiger und schneller ist als das Senden des vollen Fotos. Request- und Response-Bodys sind auf 10 MB begrenzt.
+
+## Aus Ihrer App aufrufen \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+Andere Clients senden Bytes auf dieselbe Weise: typisierte Byte-Daten in Dart, `.data(bytes, contentType: "image/jpeg")` in Swift. Siehe den [Schnellstart](/docs/functions-quickstart).

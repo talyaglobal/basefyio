@@ -1,0 +1,19 @@
+{
+  "category": "Runtime",
+  "title": "basefyio + Express: acesso a dados de backend em APIs Node.js",
+  "description": "Use o basefyio em um servidor Express para consultas ao banco de dados, autenticação e armazenamento. Ideal para APIs próprias, webhooks e lógica confiável no servidor.",
+  "intro": "Você opera uma API Express? Use o basefyio-js no servidor para ler e gravar no seu banco de dados, com uma chave service para operações confiáveis que ignoram a segurança em nível de linha.",
+  "setupTitle": "Crie um cliente de servidor",
+  "setupNote": "Mantenha a chave service somente no servidor. Use-a para operações confiáveis; para tudo o que o navegador possa alcançar, use a chave anon com segurança em nível de linha.",
+  "usageTitle": "Use-o em um manipulador de rota",
+  "benefits.0.title": "Acesso confiável no servidor",
+  "benefits.0.body": "Use uma chave service para operações que precisam ignorar a segurança em nível de linha.",
+  "benefits.1.title": "Adicione uma API própria",
+  "benefits.1.body": "Exponha os seus próprios endpoints com o Express enquanto o basefyio cuida da camada de dados.",
+  "benefits.2.title": "SQL puro disponível",
+  "benefits.2.body": "Use bf.sql para relatórios e consultas complexas além do query builder.",
+  "faqs.0.question": "Posso criar uma API REST personalizada sobre o basefyio com o Express?",
+  "faqs.0.answer": "Sim. Use o Express para endpoints sob medida e lógica de negócio, e o basefyio-js com uma chave service para o acesso aos dados.",
+  "faqs.1.question": "Devo usar a chave anon ou a service no Express?",
+  "faqs.1.answer": "Use a chave service para operações confiáveis de servidor. Se você encaminha requisições em nome de usuários finais, prefira a chave anon, para que a segurança em nível de linha continue valendo."
+}

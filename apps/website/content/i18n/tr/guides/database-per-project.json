@@ -1,0 +1,23 @@
+{
+  "title": "Neden her projeye kendi veritabanı verilmeli",
+  "description": "Proje başına ayrı bir veritabanı veriyi yalıtır, hataların etki alanını sınırlar ve yedeklemeyi kolaylaştırır. Bunun maliyeti ve basefyio’nun bunu nasıl yaptığı.",
+  "answer": "Her projeye kendi veritabanını vermek, bir projenin verisinin, yükünün ve hatalarının diğerine ulaşamaması ve her birinin tek başına yedeklenebilmesi, geri yüklenebilmesi veya taşınabilmesi demektir. Bedeli, çalıştırılacak daha çok veritabanı ve proje başına biraz daha fazla ek yüktür. basefyio her proje için kendi SQL veritabanını ve yalıtılmış bir kimlik doğrulama realm’ini oluşturur.",
+  "sections.0.heading": "Ne kazanırsınız",
+  "sections.0.bullets.0": "Yalıtım: projeler arasında paylaşılan tablo yoktur; bu yüzden bir projedeki hatalı bir sorgu veya migration başka birine dokunamaz.",
+  "sections.0.bullets.1": "Bağımsız kurtarma: bir proje, diğerlerini etkilemeden yeni bir projeye geri yüklenebilir ve kendi sunucunuzdaki kurulumlarda belirli bir ana geri sarılabilir.",
+  "sections.0.bullets.2": "Net erişim: her projenin kendi kimlik bilgileri, ayrıca BI ve raporlama araçları için salt okunur bir rolü vardır.",
+  "sections.0.bullets.3": "Daha kolay uyumluluk görüşmeleri: bir müşterinin verisi kendi veritabanında durur.",
+  "sections.1.heading": "Bedeli nedir",
+  "sections.1.paragraphs.0": "Daha çok veritabanı, hazırlanacak, izlenecek ve boyutlandırılacak daha çok şey demektir. Yönetilebilir kalması için bir platformun oluşturmayı, bağlantı havuzlamayı ve yedekleri otomatikleştirmesi gerekir; basefyio’nun üstlendiği kısım budur. Çok küçük projeler için tek bir paylaşılan veritabanı daha basit ve ucuz olabilir.",
+  "sections.2.heading": "basefyio bunu nasıl yapıyor",
+  "sections.2.paragraphs.0": "Bir proje oluşturduğunuzda basefyio veritabanını, kimlik doğrulama realm’ini ve depolamasını hazırlar, bir anon anahtarı ve bir servis anahtarı verir. Veritabanını tablolarınızdan oluşturulan bir REST API ile, JavaScript SDK’sı ile veya panelin SQL editöründe SQL ile sorgularsınız. Yeni projeler ayrıca raporlama araçları için yalnızca SELECT yetkili bir veritabanı rolü alır.",
+  "faqs.0.question": "Proje başına veritabanı, proje başına şema ile aynı şey mi?",
+  "faqs.0.answer": "Hayır. Her projeye ayrı şema verildiğinde veritabanı yine ortaktır; dolayısıyla kimlik bilgileri, yük ve yedekler ortaktır. Proje başına veritabanı onları tamamen ayırır.",
+  "faqs.1.question": "Yine de projeler arası sorgu yapabilir miyim?",
+  "faqs.1.answer": "Projeler bilerek yalıtılmıştır; bu yüzden yerleşik bir projeler arası sorgu yoktur. Veriyi kendi uygulamanızda veya her projenin salt okunur rolüne bağlanan bir raporlama aracında birleştirin.",
+  "faqs.2.question": "Her basefyio projesi bir veritabanı alıyor mu?",
+  "faqs.2.answer": "Evet. Her proje için kendi SQL veritabanı ve kendi kimlik doğrulama realm’i hazırlanır. Kaç proje oluşturabileceğinizi plan limitleri belirler.",
+  "related.0.0": "Yedekler ve belirli bir ana kurtarma",
+  "related.1.0": "Bir projeye bağlanma",
+  "related.2.0": "Fiyatlandırma ve limitler"
+}

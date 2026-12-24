@@ -1,0 +1,113 @@
+---
+title: "Fonksiyonlar: olay tetikleyicileri"
+heading: "Fonksiyon tetikleyicileri"
+description: "Bir tablo satırı değiştiğinde, bir dosya saklandığında veya silindiğinde ya da bir kullanıcı kaydolduğunda, giriş yaptığında veya silindiğinde bir basefyio Fonksiyonu çalıştırın: olay listesi, veri yükü, imza, yeniden denemeler ve limitler."
+nav: "Tetikleyiciler"
+icon: "radio"
+keywords: ["fonksiyonlar","tetikleyiciler","olaylar","veritabanı tetikleyicisi","depolama olayları","auth olayları","user.created","object.created","yeniden deneme","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+Tetikleyici, uygulamanızın çağırması gerekmeden projenizde bir şey olduğunda bir fonksiyonu çalıştırır. Her olay bir kuyruğa konur ve fonksiyona `POST` olarak teslim edilir; böylece yavaş veya başarısız olan bir fonksiyon, ona neden olan yazma, yükleme veya giriş işlemini asla yavaşlatmaz. Teslimat en az bir kezdir.
+
+Üç kaynak vardır:
+
+| Kaynak | Siz seçersiniz | Olaylar | Fonksiyonunuzun gördüğü olay türü |
+| --- | --- | --- | --- |
+| `database` | tek bir tablo (şema belirtmezseniz `public`) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | tek bir bucket veya tüm bucket'lar | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | hiçbir şey | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+`events` belirtilmeyen bir tetikleyici kaynağının her olayını dinler. Bir fonksiyonda tablo başına, bucket (veya tüm bucket'lar) başına ve auth için en fazla bir tetikleyici olur: ikincisini eklemek yerine olaylarını değiştirin (`409 TRIGGER_EXISTS`).
+
+## Tetikleyici ekleyin \{#add-a-trigger\}
+
+Panelde fonksiyonu açın ve Tetikleyiciler sekmesini kullanın. Terminalden:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Veya API ile (fonksiyon servis anahtarıyla çalıştığı için kapsamlar `functions:write` ve `secrets:write`):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+Gövde `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }` biçimindedir. `database` için `table` zorunludur, `storage` için `bucket` isteğe bağlıdır, `maxAttempts` 1 ile 10 arasıdır (varsayılan 5) ve `enabled: false` tetikleyiciyi kapalı oluşturur. Bir tetikleyici `id`, `state` (bir `stateReason` ile `active`, `paused`, `pending` veya `error`), `keyColumns` ve `circuit` alanlarıyla okunur. `PATCH .../triggers/:id` `events`, `enabled` ve `maxAttempts` değerlerini değiştirir; `DELETE .../triggers/:id` tetikleyiciyi kaldırır.
+
+## Veritabanı olayları \{#database-events\}
+
+Bir veritabanı tetikleyicisi oluşturmak, proje veritabanınızın `bf_hooks` adlı şemasında o tabloya küçük bir satır tetikleyicisi kurar. Bu tetikleyici, değişikliğin türünü ve satırın birincil anahtarını yazmayla aynı işlem (transaction) içinde kaydeder; böylece geri alınan bir yazma hiçbir şey göndermez ve yazma asla teslimat yüzünden engellenmez. Kurallar:
+
+- Tablonun **birincil anahtarı** olmalıdır (`400 PRIMARY_KEY_REQUIRED`). Olay satırı değil anahtarı taşır: fonksiyon satıra ihtiyaç duyuyorsa onu servis anahtarıyla okuyun.
+- Görünümler (view) ile `auth`, `storage` ve `bf_hooks` gibi platform şemalarındaki tablolar tetikleyiciye sahip olamaz.
+- Tetikleyici kapalıyken değişiklikler yakalanmaz.
+- Verisi 16 KB'ı aşan bir olay atılır.
+
+## Depolama ve auth olayları \{#storage-and-auth-events\}
+
+Depolama olayları, depolama rotaları (panel, SDK ve depolama API'si) üzerinden yapılan yükleme ve silmeler için tetiklenir. Taşımalar ile bir S3 erişim anahtarıyla doğrudan S3 protokolü üzerinden yapılan yükleme veya silmeler hiçbir şey göndermez. Auth olayları; kaydolma, admin API veya anonim giriş ile oluşturulan kullanıcılar, parola veya sosyal sağlayıcıyla yapılan her giriş ve silinen bir kullanıcı için tetiklenir.
+
+## Fonksiyonunuzun aldığı veri \{#what-your-function-receives\}
+
+[Zamanlanmış bir çalıştırma](/docs/functions-scheduled-jobs) gibi service role olarak çağrılan, JSON gövdeli bir `POST`:
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` kaynağa bağlıdır:
+
+| Kaynak | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`; `key` birincil anahtar sütunlarını tutar |
+| `storage` | `{ bucket, name, size?, contentType? }` (oluşturulan bir nesne için `size` ve `contentType`) |
+| `auth` | `{ userId }` |
+
+Başlıklar: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (veritabanı olayları için `schema.table` biçiminde) ve `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1`, projenin servis anahtarıyla anahtarlanmış `"<t>.<raw body>"` değerinin HMAC-SHA256'sıdır. Bir çağıranın fonksiyona gönderdiği her `x-bf-*` başlığı kaldırılır, ancak fonksiyon başka yerlerden de çağrı alıyorsa imzayı kontrol edin. `key` veya `user` modundaki bir fonksiyon, servis anahtarı taşıdığı için çağrıyı kabul eder. Eksiksiz bir doğrulama örneği [Functions API başvurusu](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery) belgesindedir.
+
+## Yeniden denemeler ve ölü olaylar \{#retries-and-dead-events\}
+
+- 400'ün altındaki bir durum olayı teslim eder.
+- `5xx`, `408` veya `429` yanıtı, zaman aşımı, çökme veya ulaşılamayan bir çalışma ortamı 10 saniye, sonra 20, 40 ve böyle devam ederek (en fazla 1 saat, yaklaşık %20 rastgele sapmayla), `maxAttempts` teslimat yapılana kadar yeniden denenir. Ardından olay `dead` olur.
+- Diğer her `4xx` yanıtı veya çalışamayan bir fonksiyon (kapalı, etkin sürümü yok, planı veya kotası yok) olayı hemen `dead` yapar.
+- Art arda 10 kez başarısız olan bir fonksiyon 60 saniye, sonra daha uzun süre (iki katına çıkarak, en fazla 30 dakika) duraklatılır; olayları bu sırada bekler ve tetikleyici `circuit.open` gösterir.
+- Olayların garantili bir sırası yoktur ve iki kez gelebilir: tekrarı atmak için `x-bf-event-id` kullanın.
+- Teslim edilen olaylar 3 gün, ölü olaylar 14 gün saklanır. Fonksiyon düzeltildiğinde onları yeniden çalıştırın:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+API'de `GET .../functions/:slug/events` (`status`, `trigger`, `limit` 1 ile 200 arası, `before`), `GET .../events/:id`, `POST .../events/:id/retry` ve `POST .../events/retry-dead` vardır. Okumak için `functions:read`, olayları yeniden çalıştırmak için `functions:write` ve `secrets:write` gerekir. Her teslimat, [çağrılarında](/docs/functions-observability) `event` tetikleyicisiyle görünen bir fonksiyon çağrısıdır ve aylık çağrılara sayılır.
+
+## Limitler \{#limits\}
+
+| Limit | Free | Ücretli planlar |
+| --- | --- | --- |
+| Proje başına tetikleyici | 5 | 50 |
+| Fonksiyon başına tetikleyici | 10 | 10 |
+| Dakikada kabul edilen olay | 300 | 3.000 |
+| Teslimat bekleyen olay | 10.000 | 100.000 |
+
+Bu limitleri aşan depolama ve auth olayları atılır. Veritabanı değişiklikleri ise projenin outbox'ında bekler; orada 100.000'den fazla satır beklerse, birikim 50.000'in altına inene kadar projenin veritabanı tetikleyicileri duraklar.
+
+## Asenkron çağrılar \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (veya `Prefer: respond-async` başlıklı bir çağrı) bir çağrıyı aynı şekilde kuyruğa alır: yanıt bir çağrı kimliğiyle `202` olur ve çağrı bir olay gibi yeniden denenir. `basefyio functions invocation <id>` nasıl bittiğini gösterir. Bkz. [CLI](/docs/cli#functions).

@@ -1,0 +1,210 @@
+---
+title: "Quickstart Fungsi"
+heading: "Quickstart Fungsi"
+description: "Deploy sebuah fungsi dan panggil dari aplikasi web, React Native atau Expo, Flutter, iOS, dan Android: instal klien, panggil dengan body, tangani tiga jenis error, dan baca jawaban yang dialirkan."
+nav: "Quickstart Fungsi"
+icon: "terminal"
+keywords: ["fungsi","quickstart","invoke","stream","react native","expo","flutter","dart","swift","ios","kotlin","android","javascript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+Deploy satu fungsi kecil, lalu panggil dari aplikasi Anda. Bagian server sama untuk semua platform; pilih klien Anda di bawah.
+
+## 1. Deploy fungsinya \{#1-deploy-the-function\}
+
+Templat `hello` menjawab dengan sebuah sapaan. Buat, deploy, dan panggil dari terminal terlebih dahulu, sehingga Anda tahu fungsinya berjalan sebelum aplikasi terlibat.
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+Jawabannya `{"message":"Hello, Ada!","function":"hello"}`. Fungsi `hello` memakai mode autentikasi `key`: setiap panggilan membawa anon key proyek Anda, yang dikirim pustaka klien untuk Anda.
+
+## 2. Panggil dari aplikasi Anda \{#2-call-it-from-your-app\}
+
+Setiap klien di bawah melakukan hal yang sama: memanggil `/functions/v1/hello` dengan key proyek Anda dan, bila ada pengguna yang login, token pengguna itu. Masing-masing memisahkan tiga kegagalan, sehingga kode Anda dapat membedakannya:
+
+| Jenis | Arti |
+| --- | --- |
+| relay | yang menjawab platform, bukan fungsi Anda (misalnya `function_not_found` atau `rate_limited`); memiliki `code` |
+| http | fungsi Anda menjawab dengan status non-2xx; status, header, dan body utuh |
+| transport | tidak ada jawaban: kegagalan jaringan, timeout, atau pembatalan |
+
+[Halaman pemecahan masalah](/docs/functions-troubleshooting) mencantumkan kode relay. Klien tidak pernah mencoba ulang panggilan, karena panggilan fungsi tidak diasumsikan aman untuk diulang.
+
+## Web \{#web\}
+
+Instal klien JavaScript:
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke` tidak pernah melempar error untuk panggilan yang gagal: ia mengembalikan `{ data, error, response }`. Body berupa objek JSON, array, angka, atau boolean dikirim sebagai JSON, string sebagai `text/plain`, serta `Uint8Array`, `ArrayBuffer`, atau `Blob` sebagai `application/octet-stream`. Opsi lainnya adalah `method` (bawaan `POST`), `headers`, `query`, `signal`, dan `timeout` (bawaan 150 dtk). Nama fungsi yang salah bentuk melempar `TypeError` sebelum request apa pun.
+
+Untuk membaca jawaban saat tiba, gunakan `stream`. Fungsi `hello` menjawab dalam satu potongan, jadi Anda melihat satu chunk; fungsi yang mengirim jawabannya sepotong-sepotong, seperti [jawaban AI dialirkan](/docs/functions-ai-stream), mengirim banyak.
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data` adalah async iterable berisi `Uint8Array`. Untuk `stream`, `timeout` hanya mencakup waktu menunggu header response. Stream yang terputus melempar `FunctionsTransportError` dari loop.
+
+## React Native dan Expo \{#react-native-and-expo\}
+
+Gunakan klien JavaScript yang sama dan kode yang sama seperti di web:
+
+```bash
+npm install basefyio-js
+```
+
+Teruskan `apiUrl`, `projectId`, dan `apiKey` ke `createClient` secara eksplisit (jalan pintas environment variable ditujukan untuk server). Lalu panggil `bf.functions.invoke` persis seperti contoh web di atas.
+
+`invoke` berfungsi di mana saja. `stream` bergantung pada `fetch` yang disediakan versi React Native atau Expo Anda: ia memerlukan `fetch` yang body response-nya berupa `ReadableStream`. Bila itu tidak ada, `stream` tetap berfungsi tetapi mengirim seluruh body sebagai satu chunk setelah tiba sepenuhnya, sehingga tidak ada yang muncul lebih awal. Jika Anda memerlukan jawaban utuh, gunakan `invoke`; jika Anda memerlukan potongan saat datang, uji `stream` di perangkat asli dengan versi Anda.
+
+## Flutter \{#flutter\}
+
+Tambahkan klien Dart dari pub.dev (berfungsi di setiap platform Flutter, termasuk web):
+
+```bash
+flutter pub add basefyio
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: '<anon-key>',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+Berbeda dengan klien JavaScript, `invoke` melempar `FunctionsException` pada setiap kegagalan. `body` dikirim sebagai JSON untuk map atau list, sebagai `text/plain` untuk `String`, dan sebagai `application/octet-stream` untuk data byte bertipe. Anda dapat meneruskan `method`, `query`, `headers`, dan `timeout` (bawaan 150 dtk).
+
+Untuk membaca jawaban saat tiba, gunakan `invokeStream`:
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS \{#ios\}
+
+Tambahkan paket Swift (iOS 15 ke atas) di Xcode lewat File, Add Package Dependencies, dengan alamat `https://github.com/talyaglobal/basefyio-swift`, lalu tambahkan pustaka `Basefyio` ke target Anda.
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke` melempar `FunctionsError` pada setiap kegagalan. Tanpa argumen tipe, ia mengembalikan `FunctionResponse` dengan `status`, `headers`, `data`, `text`, dan `value`. Body berupa `.json(Encodable)`, `.text(String)`, atau `.data(Data, contentType:)`. Timeout bawaan 150 dtk (`timeout:` untuk mengubahnya), dan membatalkan task akan membatalkan request.
+
+Untuk membaca jawaban saat tiba, gunakan `stream`:
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## Android dan Kotlin \{#android-and-kotlin\}
+
+Tambahkan klien Kotlin dari Maven Central: `implementation("com.basefyio:basefyio-kotlin:0.1.0")` di dependensi modul. Ia berjalan di Android dan di JVM apa pun; halaman [klien Kotlin](/docs/kotlin) memuat detailnya.
+
+```kotlin title="Hello.kt"
+import com.basefyio.*
+import kotlinx.serialization.Serializable
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> println("platform said ${e.code}: ${e.message}")
+        is FunctionsHttpException -> println("function answered ${e.status}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+Panggil dari sebuah coroutine (`viewModelScope`, `lifecycleScope`). `invoke` melempar subclass `FunctionsException` pada setiap kegagalan; tanpa argumen tipe ia mengembalikan `FunctionResponse` dengan `status`, `headers`, `data`, `text`, dan `value`. Body berupa `FunctionBody.json(...)`, `FunctionBody.text(...)`, atau `FunctionBody.bytes(bytes, contentType)`. Timeout bawaan 150 dtk (`timeout = 30.seconds` untuk mengubahnya), dan membatalkan coroutine akan membatalkan request.
+
+Untuk membaca jawaban saat tiba, gunakan `stream` dan kumpulkan flow `chunks`-nya:
+
+```kotlin
+bf.functions.stream("hello", body = FunctionBody.json(HelloRequest("Ada"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+## Langkah berikutnya \{#next-steps\}
+
+- Login-kan pengguna dan deploy dengan `--auth user` agar fungsi tahu siapa yang memanggil; klien mengirim token pengguna yang login dengan sendirinya.
+- Mulai dari fungsi siap pakai: lihat panduan yang tercantum di [ringkasan](/docs/functions#where-to-go-next).
+- Baca log sebuah panggilan dengan `basefyio functions logs hello --follow`, lihat [Observability](/docs/functions-observability).
+- Biarkan agen AI menulis, men-deploy, memanggil, dan men-debug fungsi lewat [server MCP](/docs/mcp#functions): beri tokennya `functions:read`, serta `functions:write` dengan `secrets:write` untuk deploy.

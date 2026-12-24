@@ -1,0 +1,7 @@
+{
+  "term": "Indeks Database",
+  "definition": "Indeks database adalah struktur data yang mempercepat pembacaan dengan memungkinkan database menemukan baris tanpa memindai seluruh tabel, dengan biaya penyimpanan tambahan dan penulisan yang lebih lambat.",
+  "body.0": "Indeks bekerja seperti indeks buku: alih-alih membaca setiap halaman, database langsung melompat ke baris yang cocok. Indeks sangat penting untuk filter, pengurutan, dan join yang cepat pada tabel besar.",
+  "body.1": "Jenis indeks yang umum meliputi B-tree (default, sangat baik untuk kesetaraan dan rentang), GIN (untuk teks penuh dan JSON), serta indeks parsial untuk sebagian baris.",
+  "body.2": "Indeks juga penting bagi keamanan dan performa sekaligus — misalnya, mengindeks kolom yang dirujuk policy row-level security menjaga pemeriksaan policy tetap cepat."
+}

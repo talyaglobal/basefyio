@@ -1,0 +1,35 @@
+---
+title: "Fonksiyonlar: e-posta gönderme"
+heading: "E-posta gönderme"
+description: "Bir basefyio Fonksiyonu'ndan e-posta sağlayıcınızın HTTPS API'si üzerinden işlemsel e-posta gönderin. Giden e-posta portları kapalıdır; yol HTTPS'tir."
+nav: "E-posta gönderme"
+icon: "cloud"
+keywords: ["fonksiyonlar","e-posta","mail","smtp","işlemsel","https api","gönderen alan adı"]
+appliesTo: "Hosted"
+---
+
+Bir fonksiyon e-posta gönderebilir, ancak SMTP üzerinden değil: giden e-posta portları (25, 465, 587) kapalıdır ve bir fonksiyon internete yalnızca 80 ve 443 portlarından ulaşır. Uygulamalara hizmet veren her sağlayıcının sunduğu, e-posta sağlayıcınızın HTTPS API'sini kullanın.
+
+## Fonksiyon \{#the-function\}
+
+Şablon, anahtarınızı bearer token olarak kullanıp sağlayıcının HTTPS endpoint’i üzerinden tek bir mesaj gönderir.
+
+<FunctionTemplate id="send-mail" />
+
+`MAIL_API_URL` değerini sağlayıcınızın gönderme endpoint’ine, `MAIL_API_KEY` değerini anahtarınıza, `MAIL_FROM` değerini de sağlayıcıda doğruladığınız bir alan adındaki gönderen adresine ayarlayın. Gövde `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }` biçimindedir; `subject` ile `text` ve `html` alanlarından en az biri zorunludur.
+
+Çoğu sağlayıcı bu JSON biçimini kabul eder. Sizinki alanları farklı adlandırıyorsa fonksiyondaki `message` nesnesini değiştirin. [Çıkış izin listesini](/docs/functions#outbound-calls-and-the-egress-allow-list) daralttıysanız sağlayıcının sunucusunu ekleyin.
+
+## Kimler çağırabilir \{#who-may-call-it\}
+
+Şablon `key` modunda deploy edilir; bu yüzden uygulamanızın içinde gönderilen projenin anon anahtarına sahip herkes ondan e-posta göndermesini isteyebilir. İstenmeyen e-posta göndermek için kullanılmasını önlemek amacıyla `--auth user` ile deploy edin, gönderdiklerini sınırlayın (örneğin sabit bir şablon ve yalnızca giriş yapmış kullanıcının kendi adresi) ya da onu yalnızca diğer fonksiyonlardan ve zamanlamalardan servis anahtarıyla çağırın. Fonksiyonlar üzerinden istenmeyen e-posta göndermek yasaktır; bkz. [kabul edilebilir kullanım](/docs/functions-acceptable-use#acceptable-use).
+
+## Uygulamanızdan çağırın \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Flutter ve iOS istemcileri aynı gövdeyi gönderir; bkz. [hızlı başlangıç](/docs/functions-quickstart). Sağlayıcıdan gelen başarısızlıklar, sağlayıcının durum koduyla 502 `provider_rejected` olarak döner.

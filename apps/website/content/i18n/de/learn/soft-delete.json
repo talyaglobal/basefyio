@@ -1,0 +1,7 @@
+{
+  "term": "Soft Delete",
+  "definition": "Ein Soft Delete markiert eine Zeile als gelöscht (z. B. mit einem Zeitstempel deleted_at), statt sie zu entfernen, sodass sich Daten wiederherstellen, prüfen oder ausfiltern lassen.",
+  "body.0": "Statt eines destruktiven DELETE setzt ein Soft Delete ein Kennzeichen oder einen Zeitstempel. Abfragen der Anwendung schließen „gelöschte“ Zeilen dann aus, während die Daten für Wiederherstellung und Verlauf erhalten bleiben.",
+  "body.1": "Nützlich ist das für Rückgängig, Audit-Trails und Compliance, macht aber alles komplexer: Jede Abfrage muss gelöschte Zeilen ausfiltern, und Unique-Constraints und Speicher müssen sie berücksichtigen.",
+  "body.2": "Row Level Security und Views können helfen durchzusetzen, dass „gelöschte“ Zeilen beim normalen Zugriff verborgen bleiben und für Admins verfügbar sind."
+}

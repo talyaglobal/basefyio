@@ -1,0 +1,9 @@
+{
+  "term": "Pencarian Teks Penuh",
+  "definition": "Pencarian teks penuh menemukan dokumen yang cocok dengan query bahasa alami dengan mengindeks kata dan variannya, mengurutkan hasil berdasarkan relevansi, bukan kecocokan persis.",
+  "body.0": "Berbeda dengan query LIKE sederhana, pencarian teks penuh memahami batas kata, stemming (mencocokkan 'run' dan 'running'), dan peringkat relevansi. Begitulah kotak pencarian cepat mengembalikan hasil yang berguna dari kolom teks yang besar.",
+  "body.1": "Database di balik proyek basefyio memiliki pencarian teks penuh bawaan yang memakai tipe tsvector dan tsquery serta indeks GIN, sehingga untuk banyak beban kerja Anda bisa menambahkan pencarian ke data tanpa layanan pencarian terpisah.",
+  "body.2": "Untuk produk yang sangat bergantung pada pencarian, mesin pencari khusus mungkin diperlukan, tetapi pencarian teks penuh bawaan mencakup berbagai kebutuhan tanpa infrastruktur tambahan.",
+  "seeAlso.0.label": "basefyio vs. Xata",
+  "seeAlso.1.label": "Backend untuk dashboard analitik"
+}

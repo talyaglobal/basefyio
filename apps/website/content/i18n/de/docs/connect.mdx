@@ -1,0 +1,229 @@
+---
+title: "Externer Datenbankzugriff"
+heading: "Externer Datenbankzugriff"
+description: "Die basefyio-Projektdatenbank aus externen Tools wie pgAdmin, DBeaver, DataGrip, TablePlus oder dem Terminal verbinden."
+nav: "Verbindung"
+icon: "link"
+keywords: ["Datenbank-URL","postgres","psql","pgadmin","dbeaver","Verbindungszeichenfolge","direkt"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Jedes basefyio-Projekt enthält eine eigene Datenbank, auf die Sie mit jedem Standard-SQL-Client zugreifen können. Verwenden Sie pgAdmin, DBeaver, DataGrip, TablePlus oder ein einfaches `psql`-Terminal — ohne Anbieterbindung.
+
+## Ihre Verbindungsdaten finden \{#finding-your-connection-details\}
+
+Öffnen Sie Ihr Projekt im [basefyio-Dashboard]({{APP_URL}}) und gehen Sie in der Seitenleiste zu **Verbindung**. Dort sehen Sie:
+
+| Feld | Beschreibung |
+| --- | --- |
+| **Host** | Externer Hostname der Datenbank (z. B. `db.basefyio.com`) |
+| **Port** | Port des Connection-Poolers (Standard `6432`) |
+| **Datenbank** | Datenbankname Ihres Projekts |
+| **Benutzer** | Datenbankbenutzername Ihres Projekts |
+| **Passwort** | Datenbankpasswort, verborgen, bis Sie auf **Anzeigen** oder **Kopieren** klicken (kann auf der Seite „Verbindung“ zurückgesetzt werden) |
+| **Verbindungs-URI** | Vollständige Verbindungszeichenfolge, ebenso verborgen — direkt kopieren und einfügen |
+
+### Passwort und Schlüssel anzeigen \{#revealing-the-password-and-keys\}
+
+Das Datenbankpasswort, die Passwörter der Nur-Lese- und zusätzlichen Rollen, die URIs, die sie enthalten, und der Service-Schlüssel sind auf der Seite „Verbindung“ verborgen. **Anzeigen** zeigt einen Wert, und **Kopieren** legt ihn in die Zwischenablage; **ENV kopieren** kopiert den Umgebungsblock mit den echten Werten. Die Projektdetails, die das Dashboard, die API und die MCP-Tools lesen, enthalten sie nie.
+
+- Team-Eigentümer und Admins können sie anzeigen, ebenso jede Rolle mit der Berechtigung *Datenbankpasswort zurücksetzen*. Andere Mitglieder sehen die verborgenen Angaben.
+- Jedes Anzeigen wird im Aktivitätsprotokoll des Projekts mit der ausführenden Person festgehalten.
+- Der Service-Schlüssel wird nur angezeigt, bis eine Anwendung ihn erstmals verwendet; danach rotieren Sie ihn oder erstellen Sie unter **API-Schlüssel** einen geheimen Schlüssel.
+- Der **KI-Prompt** auf der Seite „Verbindung“ enthält nie das Passwort oder den Service-Schlüssel: Er enthält Platzhalter, sodass Sie Ihre Zugangsdaten nicht preisgeben, wenn Sie ihn in einen Assistenten einfügen.
+- Für Skripte liefert `POST /api/projects/:id/secrets/reveal` mit einer Dashboard-Sitzung die Werte; ein API-Token wird abgelehnt. `basefyio link` und `basefyio status --show-keys` der CLI verwenden es.
+
+## pgAdmin \{#pgadmin\}
+
+1. Öffnen Sie pgAdmin und klicken Sie mit der rechten Maustaste auf **Servers** → **Register** → **Server**
+2. Geben Sie auf dem Tab **General** einen Namen ein (z. B. Ihren Projektnamen)
+3. Füllen Sie auf dem Tab **Connection** Folgendes aus:
+
+   - **Host:** Ihr Host von der Seite „Verbindung“
+   - **Port:** `6432`
+   - **Maintenance database:** Ihr Datenbankname
+   - **Username:** Ihr Benutzer
+   - **Password:** Ihr Passwort („Save password“ ankreuzen)
+4. Klicken Sie auf **Save**
+
+## DBeaver \{#dbeaver\}
+
+1. Klicken Sie auf **New Database Connection** (oder <kbd>Ctrl+Shift+N</kbd>)
+2. Wählen Sie **PostgreSQL** und klicken Sie auf **Next**
+3. Füllen Sie aus:
+
+   - **Host:** Ihr Host
+   - **Port:** `6432`
+   - **Database:** Ihr Datenbankname
+   - **Username:** Ihr Benutzer
+   - **Password:** Ihr Passwort
+4. Klicken Sie zur Prüfung auf **Test Connection** und dann auf **Finish**
+
+## DataGrip / TablePlus \{#datagrip-tableplus\}
+
+Beide Tools unterstützen das Einfügen einer vollständigen Verbindungs-URI. Kopieren Sie die **Pooler-Verbindungs-URI** von der Seite „Verbindung“ und fügen Sie sie in das Feld „URL“ oder „Import from URL“ ein.
+
+## Terminal (psql) \{#terminal-psql\}
+
+Kopieren Sie die Verbindungs-URI aus dem Dashboard und führen Sie aus:
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+Ersetzen Sie die URI durch die tatsächliche **Pooler-Verbindungs-URI** von Ihrer Seite „Verbindung“.
+
+**TLS ist erforderlich.** Unverschlüsselte Verbindungen zu `db.basefyio.com` werden abgelehnt. Fügen Sie jeder Verbindungszeichenfolge `sslmode=require` hinzu (wie in den Beispielen auf dieser Seite); Host, Port, Benutzer und Passwort bleiben gleich. `require` verschlüsselt die Verbindung, prüft aber nicht, wer antwortet. Um auch das zu prüfen, verwenden Sie die CA des Projekts wie unter [Den Server verifizieren](#verify-full) beschrieben.
+
+## Den Server verifizieren (verify-full) \{#verify-full\}
+
+Jedes Projekt hat eine eigene Zertifizierungsstelle (CA), die nur für dieses Projekt erstellt wurde. Mit der CA prüft Ihr Client, dass er mit der Datenbank Ihres Projekts spricht und nicht mit jemandem dazwischen. Das ist wichtig, weil der Pooler das Passwort innerhalb der verschlüsselten Verbindung abfragt: Ein Client, der den Server nicht prüft, würde es an jeden übergeben, der antwortet.
+
+Die Seite „Verbindung“ zeigt einen Abschnitt **Verifizierte Verbindung** (der Tab **Rohtext-Editor** hat einen Hinweis mit einer Schaltfläche, die ihn öffnet), und **Einstellungen → Datenbank-TLS** zeigt Fingerabdruck und Ablauf der CA. Die Nur-Lese-Rolle des Projekts und alle zusätzlichen Datenbankbenutzer erhalten dieselben verifizierten Zeichenfolgen unter ihren eigenen Einträgen. All dies erscheint, sobald Ihr Projekt sein Zertifikat hat und die verifizierte Adresse verfügbar ist; bis dahin sehen die Seiten wie bisher aus, und die oben genannten Verbindungszeichenfolgen funktionieren unverändert.
+
+1. Klicken Sie auf **CA-Zertifikat herunterladen** (oder holen Sie es per Skript, ohne Anmeldung):
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
+   ```
+
+2. Optional: Vergleichen Sie den **SHA-256-Fingerabdruck** auf der Seite mit Ihrer Kopie:
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. Kopieren Sie die Zeichenfolge aus dem Abschnitt **Verifizierte Verbindung** und verbinden Sie sich mit `sslmode=verify-full` und `sslrootcert=basefyio-ca.crt`.
+
+Die CA ist nur für die eigene Adresse Ihres Projekts gültig, `<project-id>.db.basefyio.com`, sie kann also für keinen anderen Host bürgen. Das Serverzertifikat wird jährlich automatisch unter derselben CA erneuert; Sie müssen nichts erneut herunterladen. Die Zeichenfolgen auf der Seite verwenden die eigene Adresse des Projekts, nicht `db.basefyio.com`; die älteren Zeichenfolgen funktionieren weiter.
+
+### Welche Verbindungen verifiziert werden können \{#which-connections-can-be-verified\}
+
+Im gehosteten Dienst lassen sich beide Verbindungen mit der CA Ihres Projekts verifizieren, jeweils unter der eigenen Adresse Ihres Projekts: der **Pooler** auf Port `6432` und **Direkt** auf Port `5432`. Wählen Sie eine unter **Verifizierte Verbindung**.
+
+Die ältere Adresse `db.basefyio.com:6432` funktioniert weiterhin. Sie legt ein einziges, von allen Projekten geteiltes Zertifikat vor, sodass eine Verbindung dorthin verschlüsselt ist (`sslmode=require`), aber nicht gegen die CA Ihres Projekts geprüft werden kann. Um den Pooler zu verifizieren, ändern Sie den Host auf die Adresse Ihres Projekts und verwenden Sie `sslmode=verify-full`; Port, Benutzer, Passwort und Datenbank bleiben gleich.
+
+| | Pooler | Direkt |
+| --- | --- | --- |
+| Port | `6432` | `5432` |
+| Mit der CA des Projekts verifiziert | Ja, unter der Adresse des Projekts | Ja |
+| Verbindungen | Gepoolt, Transaktionsmodus | Eine Sitzung direkt zu PostgreSQL |
+| Wofür | Datenverkehr der Anwendung | Migrationen, `LISTEN`/`NOTIFY`, Advisory Locks, Prepared Statements auf Sitzungsebene |
+| Limit | Das Pooler-Limit Ihres Tarifs | Eine Obergrenze für gleichzeitige Sitzungen je Projekt, auf der Seite angezeigt |
+
+Lassen Sie den Anwendungsverkehr auf dem Pooler: Direkte Sitzungen sind begrenzt, damit ein Projekt nicht die Verbindungen der Datenbank aufbrauchen kann. Die Seite „Verbindung“ nennt das Limit für Ihr Projekt. Es wird je API-Replik gezählt, die direkte Verbindungen annimmt, und zusätzlich gilt eine plattformweite Obergrenze für direkte Sitzungen; behandeln Sie es also als Höchstwert, nicht als Garantie. Eine Verbindung über einem Limit wird mit SQLSTATE `53300` (too many connections) abgelehnt; der Pooler hat keine solche Obergrenze. Die Auswahl „Direkt“ erscheint nur, wenn sie für Ihr Projekt verfügbar ist. Eine Verbindung ohne TLS oder eine für eine Rolle oder Datenbank außerhalb Ihres Projekts wird abgelehnt.
+
+### Client-Beispiele \{#client-examples\}
+
+Die Beispiele verwenden die direkte Verbindung; für den Pooler ändert sich nur der Port (`6432`). Sie lesen die Zeichenfolge aus `DIRECT_URL` und erwarten `basefyio-ca.crt` in dem Ordner, aus dem Sie starten. Ersetzen Sie `[YOUR-PASSWORD]` durch das Passwort von der Seite „Verbindung“.
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+Verwenden Sie für **Prisma** eine andere Form der Zeichenfolge. Prisma prüft den Server nicht, wenn es `sslmode=verify-full` erhält; es prüft, wenn es `sslmode=require` zusammen mit `sslcert` und `sslaccept=strict` erhält:
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+Ein relativer `sslcert`-Pfad wird von dem Ordner aus gelesen, der `schema.prisma` enthält, nicht vom Arbeitsverzeichnis. Das gilt für `prisma migrate` und für den Client zur Laufzeit (geprüft mit Prisma 5.22). Eine deployte App, bei der die Schemadatei möglicherweise nicht mit dem Code ausgeliefert wird, sollte einen absoluten Pfad verwenden.
+
+Für **JDBC** nimmt der pgjdbc-Treiber dieselben zwei Parameter in seiner URL entgegen (geprüft mit pgjdbc 42.7 unter Java 21):
+
+```text
+jdbc:postgresql://<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+Übergeben Sie Benutzer und Passwort als Treibereigenschaften. `sslrootcert` wird vom Arbeitsverzeichnis aus gelesen, sofern Sie keinen vollständigen Pfad angeben. Die CA eines anderen Projekts und ein falscher Hostname werden beide abgelehnt.
+
+Setzen Sie nicht `channel_binding=require` (`channelBinding=require` in pgjdbc); es funktioniert mit diesen Endpunkten nicht, die Standardeinstellung schon.
+
+Beide Adressen akzeptieren außerdem `sslnegotiation=direct` (psql und libpq 17 und neuer) und `max_protocol_version=latest` (psql und libpq 18). Beide Optionen sind optional.
+
+## Prisma, Drizzle und ORMs \{#prisma-drizzle-and-orms\}
+
+Verwenden Sie die Verbindungszeichenfolgen vom Tab **Rohtext-Editor** auf der Seite „Verbindung“. Zwei Umgebungsvariablen werden bereitgestellt:
+
+- `DATABASE_URL` — Connection-Pooler (für Abfragen zur Laufzeit)
+- `DIRECT_URL` — Die Verbindung für Migrationen und Schema-Pushes. Im gehosteten Dienst ist es dieselbe Pooler-Adresse wie `DATABASE_URL`; diese beiden Variablen werden durch die verifizierte Verbindung nicht geändert. Zu Zeichenfolgen, die den Server verifizieren, gepoolt oder direkt, siehe [Den Server verifizieren](#verify-full)
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+In Ihrem Prisma-Schema:
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## Connection Pooling \{#connection-pooling\}
+
+Alle externen Verbindungen laufen über einen Connection-Pooler im **Transaktionsmodus**. Das bedeutet:
+
+- Tausende Client-Verbindungen werden auf eine kleinere Zahl von Datenbankverbindungen verteilt
+- Jede Transaktion erhält für ihre Dauer eine eigene Datenbankverbindung
+- Ungenutzte Verbindungen gehen automatisch an den Pool zurück
+
+Für die meisten Anwendungsfälle (Abfragen, ORMs, GUI-Tools) arbeitet der Pooler unbemerkt. Funktionen auf Sitzungsebene (zum Beispiel `LISTEN`/`NOTIFY`, Advisory Locks, `SET`, das über eine Transaktion hinaus gelten muss, Prepared Statements über Transaktionen hinweg) sind über den Pooler nicht verfügbar. Wo die Seite „Verbindung“ unter **Verifizierte Verbindung** die Auswahl **Direkt** anbietet, verwenden Sie diese dafür (siehe [Den Server verifizieren](#verify-full)). Ohne sie nutzen Sie [Echtzeit](/docs/realtime) für Änderungsbenachrichtigungen und den SQL-Editor für Schemaänderungen. Auf einer Installation, bei der der Betreiber einen direkten Endpunkt konfiguriert hat, zeigt die Seite „Verbindung“ ihn als **Direkte Verbindung (ohne Pooler)**.
+
+**Sitzungslimits.** Bei Projekten, die ab Release 5.4.6 erstellt wurden, gilt für die Datenbankbenutzer des Projekts `statement_timeout = 60s` und `idle_in_transaction_session_timeout = 5min`: Eine längere Anweisung wird abgebrochen, und eine innerhalb einer offenen Transaktion untätige Sitzung wird geschlossen. Eine Sitzung kann ihr eigenes Limit mit `SET statement_timeout = '5min'` (oder `0` für keines) erhöhen, zum Beispiel für eine lange Migration. Ältere Projekte haben kein solches Limit.
+
+## Passwortverwaltung \{#password-management\}
+
+Sie können Ihr Datenbankpasswort auf der Seite **Verbindung** im Dashboard zurücksetzen. Erzeugen Sie ein starkes Passwort oder legen Sie ein eigenes fest. Nach dem Zurücksetzen:
+
+- Aktualisieren Sie das Passwort in Ihrer Datei `.env` und in allen verbundenen Tools
+- Aktive Verbindungen mit dem alten Passwort werden getrennt
+- Das neue Passwort gilt sofort
+
+## Sicherheit \{#security\}
+
+- Committen Sie Datenbankpasswörter niemals in die Versionsverwaltung
+- Verwenden Sie für die lokale Entwicklung `.env`-Dateien (in `.gitignore` eingetragen)
+- Verwenden Sie für Produktions-Deployments die Secret-Verwaltung Ihrer Hosting-Plattform
+- Verbindungen müssen TLS verwenden (`sslmode=require`); unverschlüsselte Verbindungen werden abgelehnt
+- Verifizieren Sie den Server nach Möglichkeit mit der CA Ihres Projekts (`sslmode=verify-full`); siehe [Den Server verifizieren](#verify-full)
+
+---
+
+Für den Zugriff per REST-API ohne Datenbankclient siehe die [API-Referenz](/docs/api). Zur SDK-Integration siehe die [SDK-Dokumentation](/docs/sdk).

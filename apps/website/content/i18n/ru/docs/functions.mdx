@@ -1,0 +1,182 @@
+---
+title: "Функции"
+heading: "Функции"
+description: "Функции basefyio выполняют ваш собственный TypeScript на сервере рядом с проектом: webhook, платежи, push-уведомления, задания по расписанию и вызовы, которым нужен секретный ключ. Режимы аутентификации, секреты, версии, логи, метрики, оповещения и расписания."
+nav: "Обзор функций"
+icon: "cloud"
+keywords: ["функции","edge-функции","serverless","typescript","deno","webhook","cron","расписание","секреты","логи","метрики","оповещения","версии","откат"]
+appliesTo: "Hosted"
+---
+
+Функция — это фрагмент TypeScript или JavaScript, который выполняется в basefyio рядом с вашим проектом и отвечает на HTTP-вызовы по адресу `/functions/v1/<name>`. Используйте её для кода, которому не место в вашем приложении: webhook от платёжного провайдера, push-уведомление, вызов модели или почтового провайдера с секретным ключом, очистка по расписанию.
+
+Функции открываются постепенно, проект за проектом; там, где они включены, действуют лимиты и правила из раздела [Функции: лимиты и правила использования](/docs/functions-acceptable-use). Все тарифы, включая Free, включают Функции в пределах этих лимитов.
+
+## Быстрый путь \{#quick-path\}
+
+Один раз свяжите проект командой `basefyio link`, затем создайте, разверните и вызовите функцию из терминала.
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new` записывает `basefyio/functions/hello/index.ts`, `deploy` загружает его как новую версию и делает её активной, а `invoke` вызывает функцию с anon-ключом вашего проекта. После этого та же функция доступна из вашего приложения; клиенты для веба, React Native, Flutter, iOS и Android описаны в разделе [Быстрый старт](/docs/functions-quickstart). Полный список команд — в [Справочнике CLI](/docs/cli).
+
+Функцию можно также создать в панели управления, начав с шаблона, и там же редактировать, тестировать и разворачивать.
+
+## Как выглядит функция \{#what-a-function-looks-like\}
+
+Поместите код в каталог, в корне которого лежит `index.ts` (или `index.js`, `index.mjs`, `index.tsx`, `index.jsx`). Обработчик — это либо объект с методом `fetch`, либо вызов `Deno.serve`:
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+Подходит и экспортируемая по умолчанию функция `(req, info)`. Функция, не экспортирующая обработчик, отвечает 500 `no_handler`; функция, выбросившая исключение, отвечает 500 `function_error`, а ошибка попадает в её логи. `console.log`, `info`, `warn`, `error` и `debug` собираются как логи функции. HTTP-контракт описан в [справочнике API функций](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Адрес и вызовы \{#address-and-calls\}
+
+До функции доходят любой HTTP-метод, подпуть и строка запроса:
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+Тело запроса читается целиком до 10 MB. Ответ передаётся потоком, поэтому Server-Sent Events и тела по частям (chunked) работают. Обычно приложение вызывает функцию через клиентскую библиотеку, которая сама добавляет ключ и токен вошедшего пользователя.
+
+## Режимы аутентификации \{#auth-modes\}
+
+У каждой функции есть режим аутентификации: он задаётся при создании или деплое, и его можно изменить позже.
+
+| Режим | Вызов должен содержать |
+| --- | --- |
+| `key` (по умолчанию) | заголовок `apikey` проекта: anon-ключ или сервисный ключ |
+| `user` | anon-ключ и токен доступа вошедшего пользователя в виде `Authorization: Bearer ...` либо сервисный ключ |
+| `public` | ничего; функция сама решает, кто может её вызывать (так работает webhook, проверяющий подпись) |
+
+Токен сессии панели управления или API-токен (`bf_pat_...`) никогда не принимается на пути вызова и никогда не передаётся в ваш код. Режим выбирается при деплое с `--auth user` или `--auth public`: `basefyio functions deploy <name> --auth user`.
+
+## Чтение данных от имени вызывающего \{#reading-data-as-the-caller\}
+
+Функция получает и anon-ключ, и сервисный ключ. **Сервисный ключ обходит защиту на уровне строк**: запрос, выполненный с ним, возвращает все строки, кто бы ни вызвал функцию. Когда функция читает или записывает данные от имени вызвавшего её пользователя, используйте вместо него собственный токен доступа вызывающего, чтобы ваши политики защиты на уровне строк решали, что этому пользователю видно.
+
+`ctx.asUser(req)` даёт ровно это: адрес проекта, anon-ключ и токен вызывающего из заголовка запроса `Authorization: Bearer ...`, готовые для клиентской библиотеки.
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)` возвращает `{ url, projectId, apiKey, accessToken, headers, fetch }`. `headers` — это `{ apikey, Authorization }`; передайте его любой клиентской библиотеке (с `@supabase/supabase-js`: `createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`).
+- `fetch(path, init)` вызывает API проекта с этими заголовками, например `caller.fetch('/api/rest/v1/todos?select=*')`. Он обращается только к собственному API проекта, поэтому токен вызывающего никогда не отправляется на другой хост.
+- Вызов без токена или с anon-ключом в качестве токена выполняется как **anon** и никогда как сервисная роль. API проверяет токен, поэтому поддельный токен ничего не получит. Вызывающий, отправивший сервисный ключ, сохраняет сервисную роль, которая у него уже есть (так вызывается расписание).
+- Чтобы требовать вошедшего вызывающего, разверните функцию с `--auth user`.
+- В формах `Deno.serve(handler)` и `(req) => Response`, которые не получают `ctx`, используйте глобальный `basefyio.asUser(req)`.
+
+`ctx.asService()` (и `basefyio.asService()`) возвращает такой же объект с сервисным ключом. Используйте его или `BASEFYIO_SERVICE_ROLE_KEY` только для работы, которая выполняется не от имени вызывающего: webhook от платёжного провайдера, очистка по расписанию, административная задача. Никогда не возвращайте его результаты вызывающему без фильтрации.
+
+## Переменные окружения и секреты \{#environment-variables-and-secrets\}
+
+Функция видит секреты проекта и следующие переменные, которые секрет не может переопределить:
+
+| Переменная | Значение |
+| --- | --- |
+| `BASEFYIO_URL` | базовый URL API проекта |
+| `BASEFYIO_ANON_KEY` | anon-ключ |
+| `BASEFYIO_SERVICE_ROLE_KEY` | Сервисный ключ: только на стороне сервера, никогда не возвращайте его. Он **обходит защиту на уровне строк**; для данных, читаемых от имени вызывающего, используйте [`ctx.asUser(req)`](#reading-data-as-the-caller) |
+| `BASEFYIO_PROJECT_ID` | ID проекта |
+| `BASEFYIO_FUNCTION_NAME` | имя функции |
+
+Задавайте собственные секреты командой `basefyio functions secrets set NAME=value`, через `secrets import --env-file <path>` или в панели управления. Значения хранятся в зашифрованном виде и больше никогда не показываются. Изменение доходит до функции при следующем вызове. Имена содержат от 1 до 64 символов `A-Z`, `0-9` и `_`; имена, начинающиеся с `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_` или `SSL_CERT_`, а также такие имена, как `PATH`, `HOME`, `TMPDIR` и `HTTP_PROXY`, зарезервированы. Проект вмещает не более 100 секретов размером до 32 KB каждый.
+
+### API секретов \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+Для чтения нужно разрешение API-токена `secrets:read`, для записи и удаления — `secrets:write` (сессия панели управления тоже подходит). `PUT` принимает объект-словарь или список и создаёт или заменяет все секреты в одной транзакции:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+В ответе перечислены `{ name, digest, createdAt, updatedAt }` для каждого секрета проекта. Значение записывается один раз и никогда не читается обратно; `digest` — это дайджест с ключом, который можно сравнивать, но это не само значение. Запрос отклоняется с `400`, если имя не состоит из 1–64 символов `A-Z`, `0-9` и `_` (без цифры в начале), если имя или префикс зарезервированы, если имя отправлено дважды, если значение не является строкой или превышает 32 KB (32 768 байт), а также если в проекте стало бы больше 100 секретов. `DELETE` отвечает `{ "deleted": true }` или `404` для неизвестного имени.
+
+## Исходящие вызовы и список разрешённых хостов \{#outbound-calls-and-the-egress-allow-list\}
+
+Функция выходит в интернет через прокси исходящего трафика платформы и только по портам 80 и 443. Частные, loopback- и link-local-адреса всегда недоступны. По умолчанию разрешён любой публичный хост; список можно сузить до хостов, нужных вашим функциям (имя хоста или `*.domain`, до 50 записей), на странице функций в панели управления или через маршрут egress API (ниже). Вызов хоста вне списка завершается неудачей; см. [Устранение неполадок](/docs/functions-troubleshooting#egress-host-not-allowed).
+
+### API списка разрешённых хостов \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+Для `GET` нужно разрешение `functions:read`, он отвечает `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`; список по умолчанию — `["*"]`, любой публичный хост. Для `PUT` нужны `functions:write` и `secrets:write`, он заменяет весь список:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+Тело должно иметь вид `{ "hosts": [...] }` и содержать не более 50 записей, каждая — имя хоста или шаблон `*.domain` в нижнем регистре; `["*"]` снова открывает список. Тело без `hosts`, недопустимая запись или более 50 записей приводят к ответу `400`. Там, где сервер предлагает TCP на другие порты, записью может быть и точная пара `host:port` (не более 20 таких, без подстановочных знаков, никогда не почтовый порт и не порты 80 и 443): `tcp.available` сообщает, есть ли такая возможность, а `tcp.ports` перечисляет порты. Изменение доходит до каждой функции при следующем вызове.
+
+## Версии и откат \{#versions-and-rollback\}
+
+Каждый деплой — это новая неизменяемая версия с номером, начиная с 1. Собранная версия сразу становится активной, если вы не выполняете деплой с `--no-activate`. Хранятся 10 последних версий. Чтобы вернуться назад, активируйте одну из прежних:
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+Неудачная сборка сохраняется как неудачная версия с логом сборки, а активная версия продолжает обслуживать запросы. Деплои ограничены 60 в час на проект.
+
+## Логи, метрики и оповещения \{#logs-metrics-and-alerts\}
+
+Каждый вызов записывается на 14 дней, а его строки лога — на 7 дней. Панель управления показывает историю вызовов, вкладку «Метрики» с графиками и логи в реальном времени; CLI читает те же данные командами `basefyio functions logs` и `basefyio functions stats`. Вы можете получать уведомления по e-mail или webhook, когда доля ошибок функции растёт, когда запуск по расписанию завершается неудачей или когда месячные вызовы заканчиваются. См. [Наблюдаемость](/docs/functions-observability).
+
+## Расписания \{#schedules\}
+
+Расписание вызывает функцию по cron-графику в выбранном вами часовом поясе, с необязательными повторами и кнопкой «Запустить». Запуск по расписанию — это обычный вызов с заголовком `x-bf-trigger: cron`, поэтому его легко отличить от вызова клиента. См. [Задания по расписанию](/docs/functions-scheduled-jobs).
+
+## Триггеры событий \{#event-triggers\}
+
+Триггер запускает функцию, когда в проекте что-то происходит: строка вставлена, обновлена или удалена, файл сохранён или удалён либо пользователь зарегистрировался, вошёл или был удалён. Доставка ставится в очередь и повторяется. Список событий, формат данных и правила повторов — в разделе [Триггеры функций](/docs/functions-triggers), а команда `basefyio functions triggers` — в [CLI](/docs/cli#functions).
+
+## Что дальше \{#where-to-go-next\}
+
+- [Быстрый старт](/docs/functions-quickstart): вызов функции из веб-приложения, приложения на React Native, Flutter, iOS или Android.
+- Руководства с готовыми функциями: [платёжный webhook](/docs/functions-payment-webhook), [push-уведомления](/docs/functions-push-notifications), [потоковый ответ ИИ](/docs/functions-ai-stream), [обмен OAuth-кода](/docs/functions-oauth-exchange), [обработка изображений](/docs/functions-image-processing), [задания по расписанию](/docs/functions-scheduled-jobs), [удаление аккаунта](/docs/functions-account-deletion), [проверка покупки в приложении](/docs/functions-in-app-purchases) и [отправка писем](/docs/functions-send-mail).
+- [Лимиты](/docs/functions-limits) и [правила использования](/docs/functions-acceptable-use).
+- [Совместимость](/docs/functions-compatibility): что работает, а что нет.
+- [Устранение неполадок](/docs/functions-troubleshooting) и [коды ошибок](/docs/functions-troubleshooting#relay-errors).

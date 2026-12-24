@@ -1,0 +1,44 @@
+---
+title: "Verilerimi indir"
+heading: "Verilerimi indir"
+description: "basefyio'nun hesabınız hakkında tuttuğu kişisel verilerin kopyasını, JSON dosyalarından oluşan tek bir ZIP olarak alın: nasıl istenir, kimlik nasıl doğrulanır, içinde ne var, ne kadar süre erişilebilir."
+nav: "Verilerimi indir"
+icon: "shield"
+keywords: ["veri dışa aktarımı","verilerimi indir","gdpr","kvkk","veri taşınabilirliği","erişim hakkı","hesap verileri","gizlilik"]
+appliesTo: "Hosted"
+---
+basefyio'nun hesabınız hakkında tuttuğu kişisel verilerin bir kopyasını istediğiniz zaman indirebilirsiniz: **Hesap → Verilerimi indir**. Bu, JSON dosyaları ve her birini açıklayan bir README içeren tek bir ZIP dosyasıdır. Erişim hakkını ve veri taşınabilirliğini (GDPR 15. ve 20. maddeler) ve KVKK'nın 11. maddesi kapsamındaki bilgi alma haklarınızı karşılar.
+
+## Dışa aktarım isteme \{#request-an-export\}
+
+1. Panelde **Hesap** sayfasını açın ve **Verilerimi indir** seçeneğini seçin.
+2. Kimliğinizi doğrulayın. basefyio parolanız varsa parolayı ve iki adımlı doğrulama açıksa doğrulama uygulaması kodunu girin. Google veya GitHub ile giriş yapıyorsanız basefyio hesap adresinize 6 haneli bir kod gönderir; kod 10 dakika geçerlidir ve bir kez kullanılır.
+3. Arşiv, isteğinizden kısa süre sonra genellikle hazır olur. Hesap sayfasına giden bir bağlantı içeren bir e-posta alırsınız; dosya e-postaya hiçbir zaman eklenmez.
+4. Dosyayı Hesap sayfasından indirin. 7 gün boyunca erişilebilir kalır, ardından silinir.
+
+24 saatte bir dışa aktarım isteyebilirsiniz. Bir dışa aktarım başarısız olursa yeniden deneyebilmeniz için limit kaldırılır. Dışa aktarım istemek ve indirmek hesabınızın denetim günlüğüne kaydedilir.
+
+## Arşivde neler var \{#what-is-in-the-archive\}
+
+| Dosya | İçerik |
+|---|---|
+| `README.txt` | Her dosyanın ne içerdiği ve nelerin dışarıda bırakıldığı. |
+| `profile.json` | Kimlik numarası (id), e-posta, ad, rol, kayıt ve son giriş zamanı, iki adımlı doğrulama durumu, bildirim ve ürün haberi tercihleri, rehberli turlar. |
+| `consent.json` | Kullanım Koşulları'nı ve gizlilik bildirimini ne zaman kabul ettiğiniz (zaman ve sürümler), pazarlama rızanız (zaman ve nerede verdiğiniz) ve geri alınması, bir hesabın ne zaman devre dışı bırakıldığı ve taşıma onayları. |
+| `memberships.json` | Organizasyonlarınız ve her birindeki rolünüz. |
+| `billing.json` | Sahibi olduğunuz organizasyonlar için: abonelik, fatura tutarları ve dönemleri. Kişisel organizasyonunuz için: faturalandırma bilgileri. |
+| `api-tokens.json` | Token adı, ön eki, kapsamları, durumu, oluşturulma, son kullanım ve bitiş zamanı. |
+| `audit-log.json` | İşlemi yapanın siz olduğu eylemler (en yeni 50.000): zaman, eylem, kaynak, sonuç, istek metodu, yol, durum, IP adresi ve tarayıcı. |
+| `feedback.json` | Yazdığınız geri bildirim kayıtları ve yorumlar. |
+
+## Hiçbir zaman dahil edilmeyenler \{#what-is-never-included\}
+
+Parolalar, doğrulama uygulaması gizli anahtarları, token değerleri veya hash'leri, servis anahtarları, kart verileri, başkalarının kişisel verileri (örneğin organizasyonlarınızın diğer üyeleri) ve projelerinizin içindeki veriler. Proje verilerinin kendi dışa aktarımı vardır: projeyi açın ve **Yedekleme ve dışa aktarma** sayfasını kullanın.
+
+## API'yi kullanma \{#using-the-api\}
+
+Dışa aktarım yalnızca bir panel oturumundan yapılabilir; kişisel API token'ları reddedilir. Rotalar `GET /api/auth/me/export`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id` ve `GET /api/auth/me/export/:id/download` şeklindedir. Bir dışa aktarım kimliği onu başlatan hesaba aittir; başka bir hesap `404` alır ve 7 günden sonraki indirme `410` yanıtı verir.
+
+## Verilerinizle ilgili sorular \{#questions-about-your-data\}
+
+Verileri düzeltmek veya silmek ya da verilerinizin nasıl işlendiğiyle ilgili başka bir şey sormak için [support@talyasmart.com](mailto:support@talyasmart.com) adresine yazın. [Gizlilik Politikası](/privacy) ve [KVKK Aydınlatma Metni](/kvkk) sayfalarına bakın.

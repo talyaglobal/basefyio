@@ -1,0 +1,35 @@
+---
+title: "Funciones: envío de correo"
+heading: "Envío de correo"
+description: "Envía correo transaccional desde una función de basefyio a través de la API HTTPS de tu proveedor de correo. Los puertos de correo saliente están cerrados; el camino es HTTPS."
+nav: "Envío de correo"
+icon: "cloud"
+keywords: ["funciones","correo","email","smtp","transaccional","api https","dominio remitente"]
+appliesTo: "Hosted"
+---
+
+Una función puede enviar correo, pero no por SMTP: los puertos de correo saliente (25, 465, 587) están cerrados, y una función solo llega a internet por los puertos 80 y 443. Usa la API HTTPS de tu proveedor de correo, que ofrecen todos los proveedores que dan servicio a aplicaciones.
+
+## La función \{#the-function\}
+
+La plantilla envía un mensaje a través del endpoint HTTPS de un proveedor con tu clave como token Bearer.
+
+<FunctionTemplate id="send-mail" />
+
+Define `MAIL_API_URL` con el endpoint de envío de tu proveedor, `MAIL_API_KEY` con tu clave y `MAIL_FROM` con una dirección remitente de un dominio que hayas verificado con el proveedor. El cuerpo es `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`; son obligatorios `subject` y al menos uno de `text` y `html`.
+
+La mayoría de los proveedores aceptan esta forma de JSON. Si el tuyo llama a los campos de otra manera, cambia el objeto `message` en la función. Si has restringido la [lista de tráfico saliente permitido](/docs/functions#outbound-calls-and-the-egress-allow-list), añade el host del proveedor.
+
+## Quién puede llamarla \{#who-may-call-it\}
+
+La plantilla se despliega en modo `key`, así que cualquiera que tenga la clave anon del proyecto, que va dentro de tu aplicación, podría pedirle que envíe correo. Para evitar que se use para enviar spam, despliégala con `--auth user`, limita lo que envía (por ejemplo, una plantilla fija y solo a la dirección del propio usuario con sesión iniciada) o llámala solo desde otras funciones y programaciones con la clave de servicio. No está permitido enviar spam mediante las funciones; consulta [uso aceptable](/docs/functions-acceptable-use#acceptable-use).
+
+## Llámala desde tu aplicación \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Los clientes Flutter e iOS envían el mismo cuerpo; consulta el [inicio rápido](/docs/functions-quickstart). Los fallos del proveedor vuelven como 502 `provider_rejected` con el estado del proveedor.

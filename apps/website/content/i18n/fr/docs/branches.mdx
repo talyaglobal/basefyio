@@ -1,0 +1,68 @@
+---
+title: "Branches"
+heading: "Branches"
+description: "Branches basefyio : des projets de prévisualisation jetables créés à partir du schéma d’un projet (et, en option, de ses données), pour essayer une migration ou une fonctionnalité sans toucher à l’original."
+nav: "Branches"
+icon: "database"
+keywords: ["branche de prévisualisation","préproduction","copie","schéma","migration","pull request","environnement"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Une **branche de prévisualisation** est un projet distinct, avec sa propre base de données, son realm d’authentification et ses clés d’API, créé à partir du schéma d’un autre projet (et, en option, de ses données). Essayez-y une migration ou une fonctionnalité ; le projet d’origine n’est jamais touché. Les branches sont conçues pour être jetables : une pull request, une copie de préproduction, une expérimentation.
+
+## Ce que copie une branche \{#what-a-branch-copies\}
+
+| Mode | Copie |
+| --- | --- |
+| **Schéma seul** (par défaut) | Tables, vues, fonctions et politiques, sans aucune ligne. Rapide quelle que soit la taille. |
+| **Schéma et données** | Tout ce qui précède, plus chaque ligne telle qu’elle est au moment de la création. Refusé quand la base de données dépasse la limite de copie complète (2 GB par défaut) : créez plutôt une branche avec le schéma seul. |
+
+**Non copiés :** les utilisateurs d’authentification, les fichiers du stockage, les flux et les réglages temps réel. Une branche démarre avec un realm d’authentification vide et des buckets vides, et reçoit ses propres clés d’API.
+
+## Dans le tableau de bord \{#in-the-dashboard\}
+
+Ouvrez votre projet et choisissez **Branches**.
+
+- **Nouvelle branche** : saisissez un nom tel que `pr-42` ou `staging` et choisissez *Schéma seul* ou *Schéma et données*. La branche apparaît dans la liste pendant son remplissage et affiche `pending`, `ready`, `partial` ou `failed`. Les extensions du parent (par exemple `vector`) sont installées dans la branche avant la copie. `partial` signifie que la branche existe mais que certains objets n’ont pas été copiés ; le message les nomme. Un échec affiche sa raison.
+- Ouvrez une branche comme n’importe quel autre projet, avec ses propres tables, clés et informations de connexion.
+- **Comparer** : compare, en lecture seule, le schéma de la branche avec celui du parent. Pour chaque catégorie (tables, colonnes, contraintes, index, vues, fonctions, déclencheurs, politiques, enums, extensions), elle liste ce qui n’existe que dans la branche, ce qui n’existe que dans le parent et ce qui est défini différemment, avec la définition de chacun pour que vous puissiez reporter un changement à la main. Rien n’est appliqué. Chaque liste affiche au maximum 200 entrées et signale quand d’autres ont été omises. Il faut que la branche soit active et que sa copie soit terminée.
+- **Réinitialiser depuis le parent** : abandonne les changements de la branche et recopie le parent, sous le même nom et avec le même mode de copie. Saisissez le nom de la branche pour confirmer. L’ancienne branche va à la corbeille et peut être restaurée pendant 24 heures, et la nouvelle branche a son propre ID, sa propre adresse et ses propres clés d’API. Le parent est seulement lu. Une branche encore en cours de création ne peut pas être réinitialisée.
+- **Réessayer** : affiché sur une branche dont la mise en place a échoué ; la remet en place sous le même nom.
+- **Supprimer** : place la branche dans la corbeille, comme n’importe quel projet. Elle est purgée après 24 heures, et son nom redevient disponible immédiatement.
+
+## Règles et limites \{#rules-and-limits\}
+
+- Les noms comptent de 2 à 40 caractères : lettres minuscules, chiffres et traits d’union, commençant et finissant par une lettre ou un chiffre. Un nom est unique pour chaque projet parent.
+- Seul un **projet SQL actif** peut avoir des branches. Les projets NoSQL, les projets sur une base de données dédiée et les projets qui ne sont pas actifs sont refusés.
+- Les branches n’ont qu’un niveau : on ne peut pas créer une branche à partir d’une branche ; créez d’autres branches à partir du parent.
+- Jusqu’à **3 branches actives par projet** par défaut ; supprimez-en une pour en créer une autre.
+- Les branches font partie des droits inclus dans votre offre ; la création d’une branche est refusée si l’offre ne les comprend pas.
+- Il n’y a **pas de fusion**. Une branche est une copie pour expérimenter ; pour rapporter un changement, exécutez la même migration sur le projet parent.
+
+## API REST \{#rest-api\}
+
+Les routes se trouvent sous `{{API_URL}}/api/projects/:projectId/branches`, où `:projectId` est le projet **parent**. Elles nécessitent une session du tableau de bord ou un token d’API de la plateforme avec le scope `projects:read` (liste) ou `projects:write` (création, suppression).
+
+| Méthode | Chemin | Description |
+| --- | --- | --- |
+| GET | `/` | Lister les branches (nom, état, mode de données, état de synchronisation et erreur, date de création) |
+| POST | `/` | Créer `{ name, dataMode? }` : `dataMode` vaut `"schema"` (par défaut) ou `"full"` |
+| GET | `/:branchId/schema-diff` | Comparer le schéma de la branche avec celui du parent : `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Réinitialiser depuis le parent : `{ confirm }` doit reprendre le nom de la branche (`projects:write`) ; la réponse est la nouvelle branche accompagnée de `previousBranchId` |
+| POST | `/:branchId/retry` | Remettre en place une branche dont la mise en place a échoué (`projects:write`) |
+| DELETE | `/:branchId` | Placer la branche dans la corbeille |
+
+### Exemple \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+La création répond une fois que la base de données et l’authentification propres à la branche sont en place, ce qui prend généralement de 20 à 60 secondes, avec le nouveau projet et ses informations `previewBranch` ; la copie du schéma (et des données) se poursuit en arrière-plan, interrogez donc la liste jusqu’à ce que l’état de synchronisation soit `ready`. Si la requête expire, la branche peut tout de même être créée : listez les branches avant de réessayer.

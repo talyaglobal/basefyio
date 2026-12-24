@@ -1,0 +1,81 @@
+---
+title: "Funktionen: Limits"
+heading: "Funktionen: Limits"
+description: "Die Limits von basefyio Funktionen über die Tariftabelle hinaus: Request- und Response-Body, Secrets, Deployments, Archivgröße, Aufbewahrung von Protokollen und Verlauf, Zeitpläne und die Egress-Liste."
+nav: "Limits der Funktionen"
+icon: "shield"
+keywords: ["Funktionen","Limits","Kontingent","Body-Größe","Archiv","Deployment","Protokollaufbewahrung","Zeitpläne","Secrets","Egress"]
+appliesTo: "Hosted"
+---
+
+Die Limits, die von Ihrem Tarif abhängen (Aufrufe pro Monat, Zeit, CPU, Arbeitsspeicher, gleichzeitig laufende Aufrufe, Funktionen pro Projekt und das kürzeste Zeitplanintervall), stehen in einer Tabelle unter [Funktionen: Limits und zulässige Nutzung](/docs/functions-acceptable-use#limits-per-plan), zusammen mit dem, was beim Erreichen eines Limits passiert. Diese Seite führt die Limits auf, die in jedem Tarif gleich sind. Sie alle sind harte Limits: Für Funktionen wird nichts berechnet, und es gibt keine Gebühr für Mehrverbrauch.
+
+## Aufrufe \{#calls\}
+
+| Limit | Wert |
+| --- | --- |
+| Request-Body | 10 MB; ein größerer Body wird mit 413 `payload_too_large` abgelehnt |
+| Response-Body | 10 MB; eine größere deklarierte Größe wird mit 502 `response_too_large` beantwortet, und ein Stream darüber hinaus wird abgeschnitten |
+| Zeit pro Aufruf | je Tarif, Response-Body eingeschlossen; ein beim Limit noch offener Stream wird abgeschnitten |
+
+## Deployments und Code \{#deploys-and-code\}
+
+| Limit | Wert |
+| --- | --- |
+| Deployments pro Projekt | 60 pro Stunde (429 `DEPLOY_RATE_LIMITED`), eines nach dem anderen (409 `DEPLOY_IN_PROGRESS`) |
+| Aufbewahrte Versionen pro Funktion | die neuesten 10 und die aktive |
+| Archiv, gepackte Größe | 10 MB |
+| Archiv, entpackte Größe | 50 MB |
+| Dateien in einem Archiv | 1.000 |
+| Verhältnis entpackt zu gepackt | 200 (Archive unter 1 MB sind ausgenommen) |
+| Pfadlänge | 255 Zeichen |
+| Gebautes Bundle, statische Dateien eingeschlossen | 20 MB |
+| Gespeicherter Code pro Projekt | 256 MB (Quellen plus Bundles) |
+
+Ein Archiv darf nur reguläre Dateien und Verzeichnisse enthalten: keine symbolischen Links, Hardlinks oder Gerätedateien. Die CLI packt das Funktionsverzeichnis für Sie und lässt `node_modules`, `.git` und `.env`-Dateien weg.
+
+## Secrets und Umgebung \{#secrets-and-environment\}
+
+| Limit | Wert |
+| --- | --- |
+| Secrets pro Projekt | 100 |
+| Name eines Secrets | 1 bis 64 Zeichen aus `A-Z`, `0-9` und `_`, nicht mit einer Ziffer beginnend |
+| Wert eines Secrets | 32 KB |
+
+## Egress \{#egress\}
+
+| Limit | Wert |
+| --- | --- |
+| Ports | nur 80 und 443 |
+| Einträge der Zulassungsliste | bis zu 50 Hostnamen oder Muster `*.domain`; der Standard `*` erlaubt jeden öffentlichen Host |
+| Private, Loopback- und Link-Local-Adressen | nie erreichbar |
+
+## Protokolle und Verlauf \{#logs-and-history\}
+
+| Limit | Wert |
+| --- | --- |
+| Aufbewahrter Aufrufverlauf (Ausführungen) | 14 Tage |
+| Aufbewahrte Protokollzeilen | 7 Tage |
+| Pro Projekt und Tag gespeicherte Protokollzeilen | 100.000; Zeilen darüber hinaus werden verworfen und gezählt |
+| Länge einer Protokollzeile | 10.000 Zeichen; längere werden abgeschnitten |
+
+Der Tab „Metriken“ und die Metrik-Route werden aus dem Aufrufverlauf der letzten 14 Tage berechnet.
+
+## Zeitpläne \{#schedules\}
+
+| Limit | Wert |
+| --- | --- |
+| Zeitpläne pro Funktion | 10 |
+| Zeitpläne pro Projekt | 100 |
+| Nutzlast eines Zeitplans | 64 KiB JSON |
+| Kürzestes Intervall | 5 Minuten in Free, 1 Minute in bezahlten Tarifen |
+| Wiederholungen pro Lauf | 0 bis 3, nach 1, 2 und 4 Minuten |
+
+## Warnungen \{#alerts\}
+
+| Limit | Wert |
+| --- | --- |
+| Zusätzliche E-Mail-Adressen pro Projekt | 5 |
+| Webhook | einer pro Projekt, HTTPS an eine öffentliche Adresse; 10 s Zeitlimit, Weiterleitungen werden nicht verfolgt, keine Wiederholung |
+
+Wird ein Limit erreicht, enthält die Antwort einen Code; alle sind unter [Fehlerbehebung](/docs/functions-troubleshooting) aufgeführt.

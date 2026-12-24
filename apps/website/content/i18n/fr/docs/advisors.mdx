@@ -1,0 +1,63 @@
+---
+title: "Conseils"
+heading: "Conseils"
+description: "Les conseils analysent la base de données d’un projet à la recherche de problèmes de sécurité et de performance : tables sans sécurité au niveau des lignes, vues qui la contournent, index manquants et requêtes lentes, chacun avec un correctif à copier."
+nav: "Conseils"
+icon: "shield"
+keywords: ["conseils","lint","contrôle de sécurité","performance","requêtes lentes","pg_stat_statements","index","rls désactivé","security definer","security invoker","vue","vue matérialisée","index en double","clé primaire"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Les conseils lisent le catalogue de la base de données de votre projet et répertorient ce qui risque de poser problème : des données que toute personne disposant de votre clé publique peut modifier, et des tables qui vont ralentir. Ouvrez **Conseils** dans le menu du projet. Une analyse ne modifie rien ; chaque constat est accompagné d’un correctif que vous pouvez copier et exécuter vous-même dans l’éditeur SQL.
+
+## Déroulement d’une analyse \{#how-a-scan-works\}
+
+- Chaque règle correspond à une requête en lecture seule sur le catalogue. Seuls vos propres schémas sont examinés ; les schémas appartenant à la plateforme ou au moteur de base de données sont ignorés, ainsi que les tables qui appartiennent à une extension.
+- Une règle remonte jusqu’à 200 constats. Quand une règle atteint ce plafond, la page l’indique (« 200+ ») : corrigez ce qui est listé et relancez l’analyse.
+- Les constats sont regroupés par règle, triés par gravité et filtrables. Un groupe permet de copier en une fois tout son SQL de correction.
+- Les résultats sont mis en cache 60 secondes par projet ; choisissez **Actualiser** pour relancer l’analyse.
+- La gravité est **Erreur** (toute personne disposant de votre clé publique peut lire ou modifier des données), **Avertissement** ou **Info**.
+
+## Règles de sécurité \{#security-rules\}
+
+| Règle | Ce qu’elle vérifie | Gravité |
+| --- | --- | --- |
+| La sécurité au niveau des lignes est désactivée | Une table sans sécurité au niveau des lignes. Si `anon` ou `authenticated` peut y insérer, modifier ou supprimer des données, le constat indique qui peut changer les données via l’API. Il signale aussi quand la table a des politiques : elles ne sont pas appliquées tant que la sécurité au niveau des lignes n’est pas activée. | Erreur quand l’un d’eux peut écrire, Avertissement sinon |
+| La sécurité au niveau des lignes est activée, mais aucune politique n’existe | Une table avec sécurité au niveau des lignes et sans politique : la Data API ne renvoie aucune ligne et refuse toute écriture. Sans problème si c’est voulu. | Info |
+| Une vue contourne la sécurité au niveau des lignes (`security_definer_view`) | Une vue sur une table avec sécurité au niveau des lignes qui n’a pas `security_invoker = true`. La vue s’exécute avec les droits de son propriétaire : les politiques de la table ne s’appliquent donc pas à la personne qui la lit. Le correctif est `ALTER VIEW … SET (security_invoker = true)` ; sur les serveurs antérieurs à PostgreSQL 15, le correctif retire plutôt la vue aux rôles de l’API. | Erreur quand `anon` peut la lire, Avertissement quand `authenticated` le peut, Info quand aucun des deux ne le peut encore |
+| Une vue lit des lignes protégées à travers une vue qui contourne la sécurité (`security_definer_view_chain`) | Une vue qui lit une table avec sécurité au niveau des lignes à travers une autre vue qui s’exécute avec les droits de son propriétaire. La vue extérieure peut être créée avec `security_invoker = true` et afficher quand même toutes les lignes, parce que la vue intérieure ignore les politiques. Définissez `security_invoker = true` sur chaque vue de la chaîne. | Erreur quand `anon` peut la lire, Avertissement quand `authenticated` le peut, Info quand aucun des deux ne le peut encore |
+| Une vue matérialisée affiche des lignes que les politiques masquent (`materialized_view_exposed`) | Une vue matérialisée qui stocke des lignes d’une table avec sécurité au niveau des lignes, directement ou à travers d’autres vues, et que `anon` ou `authenticated` peut lire. Une vue matérialisée n’a pas de politiques : chaque ligne stockée est donc renvoyée. Le correctif la retire aux rôles de l’API ; votre serveur peut toujours la lire avec la clé de service. Laissez-la telle quelle quand elle ne contient que des totaux que tout le monde peut voir. | Erreur quand `anon` peut la lire, Avertissement sinon |
+| Table ou vue d’extension lisible par les utilisateurs de l’API (`extension_relation_exposed`) | Une table ou une vue qu’une extension a créée dans l’un de vos schémas (par exemple `pg_stat_statements` installée dans `public`) et que `anon` ou `authenticated` peut lire : la Data API la sert donc. Les tables de référence de PostGIS sont exclues. Le correctif révoque l’accès des rôles de l’API ; installez les extensions avec `WITH SCHEMA extensions` pour les tenir hors de l’API. | Erreur quand `anon` peut la lire, Avertissement sinon |
+| Fonction SECURITY DEFINER sans search_path fixé | Une fonction qui s’exécute avec les droits de son propriétaire mais qui résout les noms à travers le `search_path` de l’appelant. | Avertissement |
+
+L’éditeur SQL avertit également quand un script crée une vue de ce type. Créez les nouvelles vues avec `CREATE VIEW … WITH (security_invoker = true) AS …`. Consultez [Sécurité et RLS](/docs/security) pour les politiques.
+
+## Règles de performance \{#performance-rules\}
+
+| Règle | Ce qu’elle vérifie | Gravité |
+| --- | --- | --- |
+| Clé étrangère sans index | Une clé étrangère dont aucun index ne commence par les colonnes : les jointures et les suppressions dans la table référencée parcourent toute la table. Le correctif est un `CREATE INDEX` ; sur une grande table très sollicitée, exécutez-le avec `CREATE INDEX CONCURRENTLY`. | Avertissement |
+| Index inutilisé | Un index non unique qu’aucune requête n’a utilisé. Ignorés : les tables de moins de 1 MB, les index qui portent une contrainte ou une clé étrangère, et les bases dont les statistiques ont moins de 7 jours. | Info |
+| Index en double (`duplicate_index`) | Un index avec les mêmes colonnes, le même ordre, la même condition et la même méthode qu’un autre sur la table : aucune requête n’a besoin des deux, et chaque écriture met à jour les deux. La clé primaire, les contraintes et les index uniques sont ceux qui sont conservés. | Avertissement |
+| Table sans clé primaire | Les lignes ne peuvent pas être désignées une par une ; l’éditeur de tables, les mises à jour en temps réel et la réplication logique ont besoin d’une clé. | Info |
+
+## Requêtes lentes \{#slow-queries\}
+
+La carte **Requêtes lentes** de la page Conseils, sous les constats, liste les 20 instructions dont le temps d’exécution moyen est le plus élevé dans la base de données de ce projet : nombre d’appels, temps moyen, maximal et total, et lignes renvoyées. Elle lit `pg_stat_statements`, elle a donc besoin de cette extension :
+
+- Si l’extension n’est pas encore activée, la page l’active pour vous. Vous pouvez aussi l’activer dans **Base de données → Extensions**.
+- Si le serveur de base de données ne charge pas la bibliothèque au démarrage (`shared_preload_libraries`), l’extension ne peut rien collecter et la page l’indique. Sur un serveur auto-hébergé, ajoutez-la à cet endroit et redémarrez le serveur de base de données.
+- Les instructions propres à la plateforme (préparation de session, lectures du catalogue, recherches de l’éditeur de tables et du stockage) sont masquées pour que vos requêtes ne soient pas noyées ; un interrupteur les affiche.
+- Les statistiques sont propres à chaque base de données et commencent à l’activation de l’extension : une liste tout juste activée reste donc courte tant que le trafic n’est pas arrivé.
+
+## Avec l’API \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Les deux sont en lecture seule et nécessitent une session du tableau de bord ou un token d’API avec le scope `schema:read` (consultez [Tokens d’API](/docs/api-tokens)).

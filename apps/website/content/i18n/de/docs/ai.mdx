@@ -1,0 +1,126 @@
+---
+title: "KI / Embeddings"
+heading: "KI / Embeddings"
+description: "basefyio-KI: Vektoren in der Projektdatenbank speichern (pgvector), semantisch suchen, Dokumente abrufen – im Dashboard oder per REST-API."
+nav: "KI / Embeddings"
+icon: "bot"
+keywords: ["Embeddings","Vektor","pgvector","semantische Suche","RAG","Retrieval","openai","ollama","cohere","openrouter","gemini","voyage","mistral","Namespace"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Speichern Sie Text als **Vektoren** in der eigenen Datenbank Ihres Projekts (pgvector) und durchsuchen Sie ihn nach Bedeutung statt nach Stichwörtern. Die Vektoren erzeugt ein **Embedding-Anbieter** — standardmäßig OpenAI, oder OpenRouter, Google Gemini, Voyage AI, Mistral AI, Cohere oder Ollama (selbst gehostet) —, der für die Plattform festgelegt ist und je Projekt überschrieben werden kann. Darauf aufbauend indexiert **Retrieval** Dateien, die bereits in Ihren Speicher-Buckets liegen, damit eine Anwendung sie durchsuchen und zitieren kann.
+
+Sie halten Dokumentdaten in der Data Engine (MongoDB) statt in Tabellen? Speichern Sie dort Vektor-Embeddings neben jedem Datensatz — Vektoren, die Sie selbst berechnen, oder Vektoren, die die Plattform aus dem Text des Datensatzes berechnet — und durchsuchen Sie eine Entität nach Ähnlichkeit oder mit einer Textabfrage: siehe [Vektoren in der Data Engine](/docs/data-engine#vectors). Die Routen auf dieser Seite gelten für relationale Projekte, bei denen die Plattform Ihren Text einbettet und mit pgvector speichert.
+
+## Im Dashboard \{#in-the-dashboard\}
+
+Öffnen Sie Ihr Projekt und wählen Sie **KI / Embeddings**.
+
+- **Vector Search (pgvector)** — aktivieren Sie dies, um die pgvector-Erweiterung und die Embedding-Tabellen in Ihrer Projektdatenbank anzulegen. Beim Deaktivieren bleiben die Tabellen erhalten, sofern Sie nicht ausdrücklich verlangen, sie zu löschen (siehe [Vektorsuche abschalten](#disable-vector-search)).
+- **Embedding-Anbieter** — wählen Sie Anbieter und Modell für dieses Projekt. Ein Modellwechsel kann Ihre vorhandenen Vektoren neu einbetten.
+- **API-Schlüssel** — verwenden Sie für den gewählten Anbieter einen eigenen Schlüssel des Projekts statt den der Plattform.
+- **Wohin Ihre Daten gehen** — Anbieter, Modell, Land, in das der Text gesendet wird, und die Aussage des Anbieters zur Speicherdauer. Ihre Anwendung kann ihren eigenen Nutzern dieselben Informationen anzeigen.
+- **API-Referenz** — Endpunkte, Ihre Schlüssel und ein Schnellstart zum Kopieren.
+
+### Vektorsuche abschalten \{#disable-vector-search\}
+
+Das Abschalten von pgvector löscht standardmäßig nichts. Die Tabellen `kb_embeddings` und `kb_embeddings_store` sowie die Erweiterung `vector` bleiben in Ihrer Datenbank, und beim erneuten Einschalten sind die Embeddings wieder da. Über die API lautet der Aufruf `DELETE /api/projects/:projectId/embeddings/enable` (Sitzung eines Teammitglieds oder ein API-Token mit der Berechtigung `embeddings:write`):
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+Um auch die beiden Tabellen zu entfernen, hängen Sie `?dropData=true` an (oder senden `{ "dropData": true }`). Die Antwort enthält dann `dataPreserved: false` und `tables: []`, und beim erneuten Einschalten von pgvector werden leere Tabellen angelegt. Dies kann nicht rückgängig gemacht werden. Die Erweiterung `vector` bleibt immer erhalten, sodass Ihre eigenen Vektorspalten weiter funktionieren.
+
+### Der KI-Assistent von basefyio \{#the-basefyio-ai-assistant\}
+
+Das Assistenten-Panel im Dashboard (Modi „Fragen“, „Plan“ und „Agent“) ist im **Pro-Tarif und höher** sowie im Legacy-Bestandstarif enthalten. Im Agent-Modus laufen rein lesende Abfragen selbstständig in einer schreibgeschützten Transaktion; jede Anweisung, die Daten oder Schema ändert, wird Ihnen zuerst gezeigt und läuft nur, wenn Sie sie freigeben, in der Reihenfolge und mit Abbruch beim ersten Fehler. Die Antwort wird aus den tatsächlichen Ergebnissen geschrieben, und fehlgeschlagene Anweisungen werden als fehlgeschlagen gemeldet. Im Free-Tarif beantworten Anfragen `403` mit `code: "AI_PLAN_REQUIRED"` und einem Upgrade-Hinweis, und das Panel sagt das schon beim Öffnen: Das Nachrichtenfeld ist deaktiviert und ein Upgrade-Link wird angezeigt, sodass nichts gesendet wird, was nicht beantwortet werden kann. Jede Ablehnung und jeder Fehler wird im Gespräch angezeigt. Das Panel liest dies aus `GET /api/ai/availability?projectId=<id>`, das `{ available, code?, message? }` antwortet. Maßgeblich ist der Tarif des Teams des geöffneten Projekts, sonst der Ihres aktiven Teams. Embeddings und Retrieval über Ihre eigenen Dokumente fallen nicht unter diese Beschränkung.
+
+**Eigener Schlüssel.** Unter *Projekteinstellungen → Anbieter des KI-Assistenten* können Sie einen Schlüssel von OpenAI, Google Gemini oder Anthropic Claude (und optional ein Modell) speichern. Der Schlüssel wird vor dem Speichern mit einer Anfrage über ein Token geprüft, verschlüsselt gespeichert und nie wieder angezeigt (nur seine letzten vier Zeichen). Mit gespeichertem Schlüssel nutzt der Assistent dieses Projekts in jedem Tarif Ihren Anbieter und Ihre Rechnung, und die Pro-Voraussetzung entfällt. Entfernen Sie den Schlüssel, nutzt der Assistent wieder das Modell der Plattform. Der Schlüssel wird über `PUT /api/projects/:projectId/ai-config` (`{ provider, apiKey, model? }`) geändert, mit `GET` gelesen und mit `DELETE` entfernt; dafür ist die Berechtigung für Zugangsdaten im Team des Projekts nötig. `POST /api/projects/:projectId/ai-config/test` prüft einen Schlüssel (den aus der Anfrage oder den gespeicherten), ohne ihn zu speichern, und nennt bei einem Fehlschlag den Grund des Anbieters. Lässt sich ein gespeicherter Schlüssel nicht mehr lesen, sagt der Assistent das und bittet Sie, ihn erneut zu speichern; er wechselt nie von selbst auf den Schlüssel der Plattform, und Fehlermeldungen des Anbieters werden ohne jeden Schlüsseltext angezeigt. Der Schlüssel gilt nur für den Assistenten, nicht für Embeddings.
+
+### Tarife und Tageslimit \{#plans-and-the-daily-limit\}
+
+- **Eigener Anbieterschlüssel: in jedem Tarif unbegrenzt.** Ein Projekt mit eigenem Schlüssel (oder eigenem Endpunkt) wird nie gesperrt oder begrenzt; sein Anbieter rechnet direkt mit Ihnen ab.
+- **Schlüssel der Plattform: ab dem Pro-Tarif** (Enterprise-Teams eingeschlossen). Darunter beantworten Anfragen `403` mit `EMBEDDING_PLAN_REQUIRED`, und nichts wird an den Anbieter gesendet.
+- **1.000.000 Token je Projekt und Tag** über den Schlüssel der Plattform (UTC-Tag). Darüber beantworten Anfragen `429` mit `EMBEDDING_DAILY_LIMIT`, und der Body nennt, wie viel übrig ist (`remaining`) und wann zurückgesetzt wird (`resetsAt`).
+- Das gilt hier für Speichern, Batch, Suche und Neu-Einbetten und für die Vektoren, die die Data Engine für Sie berechnet. `GET /embeddings/status` (Service-Schlüssel) meldet `platformKeyAllowed` und `dailyTokens` (`limit`, `used`, `resetsAt`).
+
+## Text speichern und durchsuchen \{#store-and-search-text\}
+
+Öffentliche Routen liegen unter `{{API_URL}}/api/rest/v1/embeddings` und erwarten Ihren Schlüssel im Header `apikey`. Schreibzugriffe benötigen den **Service-Schlüssel**; die Suche benötigt den anon-Schlüssel zusammen mit dem Token eines angemeldeten Nutzers (oder den Service-Schlüssel).
+
+```bash
+API={{API_URL}}/api/rest/v1
+
+# Store one text (embedded once per content + namespace)
+curl -s -X POST $API/embeddings \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"content":"To reset your password, open Settings > Security.","namespace":"docs","metadata":{"source":"faq"}}'
+
+# Search by meaning
+curl -s -X POST $API/embeddings/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"how do I reset my password","namespace":"docs","limit":10,"threshold":0.5}'
+# [{ id, namespace, content, metadata, distance, score }]
+```
+
+| Methode | Pfad | Schlüssel | Beschreibung |
+| --- | --- | --- | --- |
+| POST | `/embeddings` | service | Einen Text einbetten und speichern `{ content, namespace?, metadata? }` |
+| POST | `/embeddings/batch` | service | Viele einbetten und speichern `{ items: [...] }` |
+| POST | `/embeddings/search` | anon + Nutzer | Semantische Suche `{ query, namespace?, threshold?, limit?, filter? }` |
+| DELETE | `/embeddings` | service | Nach `{ ids }` löschen |
+| DELETE | `/embeddings/namespace` | service | Einen ganzen `{ namespace }` löschen |
+| GET | `/embeddings/status` | anon | Ob pgvector aktiv ist, und die Vektorbreite; mit dem Service-Schlüssel auch Vektoranzahl, Anbieter, Modell und Token-Nutzung |
+| GET | `/embeddings/disclosure` | anon | Anbieter, Modell, Vektorbreite, Land, Speicherdauer |
+
+`threshold` ist die maximale Kosinusdistanz, 0 bis 2 (Standard 0,5), `limit` ist standardmäßig 10 und auf 100 begrenzt, und `filter` ist ein Objekt mit bis zu 10 `metadata`-Schlüsseln, die ein Ergebnis alle mit gleichen Werten haben muss. Wird derselbe Text im selben Namespace erneut gespeichert, wird der vorhandene Datensatz zurückgegeben.
+
+## Retrieval über Ihre Dokumente \{#retrieval-over-your-documents\}
+
+> **Gehosteter Dienst.** Dieser Dokumentindex ist in der basefyio Cloud noch nicht eingeschaltet: Seine Routen antworten `503` mit `code: "FEATURE_NOT_AVAILABLE"`. Die oben beschriebenen Embedding-Routen funktionieren schon heute: Teilen Sie Ihren Text auf, speichern Sie die Stücke mit `POST /embeddings` und finden Sie sie mit `POST /embeddings/search`.
+
+Registrieren Sie Dateien, die bereits in einem Speicher-Bucket liegen; sie werden im Hintergrund in Abschnitte zerlegt und eingebettet, und Sie durchsuchen den gesamten Bestand. Da der Vektorspeicher keine Richtlinie auf Zeilenebene hat, benötigen diese Routen den **Service-Schlüssel** oder eine Dashboard-Sitzung, und Indexieren und Suchen werden auf das Embedding-Budget angerechnet.
+
+```bash
+API={{API_URL}}/api
+
+# Register a storage object (it must already exist in the bucket)
+curl -s -X POST $API/projects/$PROJECT_ID/rag/documents \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"bucketName":"handbooks","objectKey":"hr/leave-policy.pdf","title":"Leave policy"}'
+
+# Search — each hit names its source so you can cite it
+curl -s "$API/projects/$PROJECT_ID/rag/search?q=how+many+days+of+leave&limit=5" \
+  -H "apikey: $SERVICE_KEY"
+# [{ documentId, chunkIndex, title, text, score, distance, bucketName, objectKey }]
+```
+
+Routen unter `{{API_URL}}/api/projects/:projectId/rag`:
+
+| Methode | Pfad | Beschreibung |
+| --- | --- | --- |
+| POST | `/documents` | Ein Speicherobjekt `{ bucketName, objectKey, title?, granularity?, chunkSize?, chunkOverlap? }` registrieren und zum Indexieren einreihen |
+| GET | `/documents` | Dokumente auflisten (`status`, `limit` 1–100, `offset`) |
+| GET | `/index/status` | Anzahl der Dokumente je Status |
+| POST | `/index/reindex` | Ein Dokument oder das ganze Projekt neu indexieren |
+| POST | `/index/reindex-incomplete` | Jedes Dokument einreihen, das nicht `INDEXED` ist |
+| GET | `/search` | `?q=&limit=&threshold=` — `limit` 1–25 (Standard 8), `threshold` Standard 0,45 |
+| GET | `/usage` | Für den Bestand dieses Projekts verbrauchte Embedding-Token |
+
+Ein Dokument durchläuft `PENDING → PROCESSING → INDEXED` oder `FAILED`; ändert sich sein Quellobjekt, wird es `STALE`, bis es neu indexiert ist.
+
+## Hinweise und Limits \{#notes-limits\}
+
+- Vektoren werden mit einer festen Breite von 1536 Dimensionen gespeichert. Ein Modell mit schmaleren Vektoren wird mit Nullen aufgefüllt (die Kosinusdistanz bleibt unverändert); ein breiteres Modell wird abgelehnt.
+- Wird ein Projekt auf ein anderes Modell umgestellt, werden seine vorhandenen Vektoren neu eingebettet, bis zu einer von der Plattform festgelegten Zeilengrenze.
+- Ein `400` mit `No OpenAI API key available` bedeutet, dass weder die Plattform noch das Projekt einen Schlüssel für den gewählten Anbieter hat.
+- Ein anon-Schlüssel bei einem Schreibzugriff liefert `403`; das Löschen eines Namespace erfordert den Service-Schlüssel.
+- Beim Schlüssel der Plattform: `403 EMBEDDING_PLAN_REQUIRED` unterhalb des Pro-Tarifs, `429 EMBEDDING_DAILY_LIMIT` über 1.000.000 Token je Projekt und Tag. Ihr eigener Schlüssel ist nie begrenzt.

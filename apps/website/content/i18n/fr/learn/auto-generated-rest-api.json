@@ -1,0 +1,9 @@
+{
+  "term": "API REST générée automatiquement",
+  "definition": "Une API REST générée automatiquement transforme directement une base de données en API RESTful, en créant des endpoints à partir de votre schéma et en appliquant l’accès avec les permissions de la base.",
+  "body.0": "Les API générées automatiquement exposent vos tables et vos vues comme des endpoints REST. L’interrogation, le filtrage, le tri et la pagination sont pilotés par l’URL : vous n’écrivez donc pas de contrôleurs CRUD.",
+  "body.1": "La sécurité reste dans la base de données : les rôles et les politiques de sécurité au niveau des lignes déterminent ce que chaque requête peut lire ou écrire, au lieu de disperser des vérifications de permissions dans le code applicatif.",
+  "body.2": "Ce modèle réduit considérablement le code répétitif du backend, tout en gardant le SQL standard comme source unique de vérité pour les données comme pour le contrôle d’accès.",
+  "seeAlso.0.label": "API REST sur votre base de données sans code répétitif",
+  "seeAlso.1.label": "basefyio face à Hasura"
+}

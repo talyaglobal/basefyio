@@ -1,0 +1,19 @@
+{
+  "label": "E-commerce",
+  "title": "E-commerce के लिए बैकएंड — प्रोडक्ट, ऑर्डर और Auth",
+  "description": "basefyio से ऑनलाइन स्टोर का बैकएंड बनाएँ: रिलेशनल प्रोडक्ट और ऑर्डर, transactional integrity, ग्राहक auth और आपके storefront के लिए REST API।",
+  "intro": "E-commerce स्वभाव से रिलेशनल है — प्रोडक्ट, variants, cart, ऑर्डर और ग्राहक एक-दूसरे का हवाला देते हैं। basefyio transactions और constraints वाला रिलेशनल डेटाबेस देता है, ताकि आपका catalog और checkout संगत रहें, साथ में storefront के लिए auth और API।",
+  "benefits.0.title": "Transactional checkout",
+  "benefits.0.body": "डेटाबेस transactions इस्तेमाल करें, ताकि ऑर्डर और उसके line items या तो सब commit हों या सब rollback — आधे लिखे cart नहीं।",
+  "benefits.1.title": "रिलेशनल catalog",
+  "benefits.1.body": "नाज़ुक denormalized डॉक्यूमेंट के बजाय असली foreign keys और constraints से प्रोडक्ट, variants, categories और inventory मॉडल करें।",
+  "benefits.2.title": "ग्राहक अकाउंट बिल्ट-इन",
+  "benefits.2.body": "ख़रीदारों के लिए ईमेल और OAuth साइन-इन, रो-लेवल सिक्योरिटी के साथ, ताकि ग्राहक सिर्फ़ अपने ऑर्डर देखें।",
+  "benefits.3.title": "तेज़ storefront क्वेरी",
+  "benefits.3.body": "REST API पर catalog को फ़िल्टर, क्रमबद्ध और paginate करें, और variants जैसा जुड़ा डेटा एक ही रिक्वेस्ट में एम्बेड करें।",
+  "codeTitle": "ऑर्डर atomically दें",
+  "faqs.0.question": "क्या basefyio inventory और ऑर्डर को संगत रूप से संभाल सकता है?",
+  "faqs.0.answer": "हाँ। डेटाबेस transactions और constraints ऑर्डर, line items और inventory को संगत रखते हैं, जिसकी गारंटी डॉक्यूमेंट डेटाबेस पर देना कठिन है।",
+  "faqs.1.question": "ग्राहक सिर्फ़ अपने ऑर्डर कैसे देखें?",
+  "faqs.1.answer": "रो-लेवल सिक्योरिटी चालू करें और ऑथेंटिकेटेड ग्राहक पर आधारित policy लिखें, ताकि REST API हमेशा सिर्फ़ उसी ग्राहक के ऑर्डर लौटाए।"
+}

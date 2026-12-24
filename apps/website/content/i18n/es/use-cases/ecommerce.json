@@ -1,0 +1,19 @@
+{
+  "label": "Comercio electrónico",
+  "title": "Un backend para e-commerce: productos, pedidos y autenticación",
+  "description": "Crea el backend de una tienda online con basefyio: productos y pedidos relacionales, integridad transaccional, autenticación de clientes y una API REST para tu escaparate.",
+  "intro": "El comercio electrónico es relacional por naturaleza: productos, variantes, carritos, pedidos y clientes se referencian entre sí. basefyio te da una base de datos relacional con transacciones y restricciones, para que el catálogo y el pago sigan siendo coherentes, además de autenticación y una API para la tienda.",
+  "benefits.0.title": "Pago transaccional",
+  "benefits.0.body": "Usa transacciones de base de datos para que un pedido y sus líneas se confirmen todos o se reviertan todos: sin carritos a medio escribir.",
+  "benefits.1.title": "Catálogo relacional",
+  "benefits.1.body": "Modela productos, variantes, categorías e inventario con claves foráneas y restricciones reales en lugar de frágiles documentos desnormalizados.",
+  "benefits.2.title": "Cuentas de cliente integradas",
+  "benefits.2.body": "Inicio de sesión con correo y OAuth para los compradores, con seguridad a nivel de fila para que cada cliente solo vea sus pedidos.",
+  "benefits.3.title": "Consultas rápidas en la tienda",
+  "benefits.3.body": "Filtra, ordena y pagina el catálogo con la API REST, e incluye datos relacionados como las variantes en una sola solicitud.",
+  "codeTitle": "Hacer un pedido de forma atómica",
+  "faqs.0.question": "¿Puede basefyio gestionar inventario y pedidos de forma coherente?",
+  "faqs.0.answer": "Sí. Las transacciones y restricciones de la base de datos mantienen coherentes los pedidos, sus líneas y el inventario, algo difícil de garantizar en una base de datos documental.",
+  "faqs.1.question": "¿Cómo ven los clientes solo sus propios pedidos?",
+  "faqs.1.answer": "Activa la seguridad a nivel de fila y escribe una política basada en el cliente autenticado, para que la API REST solo devuelva los pedidos de ese cliente."
+}

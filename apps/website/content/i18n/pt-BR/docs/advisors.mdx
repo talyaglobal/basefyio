@@ -1,0 +1,63 @@
+---
+title: "Recomendações"
+heading: "Recomendações"
+description: "As Recomendações analisam o banco de dados de um projeto em busca de problemas de segurança e desempenho: tabelas sem segurança em nível de linha, views que a contornam, índices ausentes e consultas lentas, cada um com uma correção para copiar."
+nav: "Recomendações"
+icon: "shield"
+keywords: ["recomendações","advisors","lint","verificação de segurança","desempenho","consultas lentas","pg_stat_statements","índice","rls desativado","security definer","security invoker","view","materialized view","índice duplicado","chave primária"]
+appliesTo: "Hosted and self-hosted"
+---
+
+As Recomendações leem o catálogo do banco de dados do seu projeto e listam o que tem chance de causar problemas: dados que qualquer pessoa com a sua chave pública pode alterar e tabelas que vão ficar lentas. Abra **Recomendações** no menu do projeto. Uma análise não altera nada; cada item encontrado vem com uma correção que você pode copiar e executar no editor SQL.
+
+## Como funciona uma análise \{#how-a-scan-works\}
+
+- Cada regra é uma consulta de catálogo somente leitura. Só os seus próprios schemas são examinados; schemas que pertencem à plataforma ou ao motor do banco de dados são ignorados, assim como tabelas que pertencem a uma extensão.
+- Uma regra relata até 200 itens. Quando uma regra atinge esse teto, a página avisa (“200+”): corrija o que está listado e analise de novo.
+- Os itens são agrupados por regra, ordenados por severidade e podem ser filtrados. Um grupo pode copiar de uma vez todo o SQL de correção.
+- Os resultados ficam em cache por 60 segundos por projeto; escolha **Atualizar** para analisar de novo.
+- A severidade é **Erro** (qualquer pessoa com a sua chave pública pode ler ou alterar dados), **Aviso** ou **Informação**.
+
+## Regras de segurança \{#security-rules\}
+
+| Regra | O que verifica | Severidade |
+| --- | --- | --- |
+| Segurança em nível de linha desativada | Uma tabela sem segurança em nível de linha. Se `anon` ou `authenticated` puderem inserir, atualizar ou excluir nela, o item informa quem pode alterar os dados pela API. Também informa quando a tabela tem políticas: elas não são aplicadas enquanto a segurança em nível de linha não for ativada. | Erro quando um deles pode escrever; caso contrário, Aviso |
+| Segurança em nível de linha ativada, mas sem nenhuma política | Uma tabela com segurança em nível de linha e nenhuma política: a API de dados não retorna linhas e recusa toda escrita. Tudo bem se for intencional. | Informação |
+| View contorna a segurança em nível de linha (`security_definer_view`) | Uma view sobre uma tabela com segurança em nível de linha que não tem `security_invoker = true`. A view é executada com os direitos do proprietário dela, então as políticas da tabela não são aplicadas a quem a lê. A correção é `ALTER VIEW … SET (security_invoker = true)`; em servidores anteriores ao PostgreSQL 15, a correção, em vez disso, retira a view das roles da API. | Erro quando `anon` pode lê-la, Aviso quando `authenticated` pode, Informação quando nenhum dos dois pode ainda |
+| View lê a segurança em nível de linha por meio de uma view que a contorna (`security_definer_view_chain`) | Uma view que lê uma tabela com segurança em nível de linha por meio de outra view que é executada com os direitos do proprietário. A view externa pode ter sido criada com `security_invoker = true` e ainda assim mostrar todas as linhas, porque a view interna pula as políticas. Defina `security_invoker = true` em todas as views da cadeia. | Erro quando `anon` pode lê-la, Aviso quando `authenticated` pode, Informação quando nenhum dos dois pode ainda |
+| Materialized view mostra linhas que as políticas escondem (`materialized_view_exposed`) | Uma materialized view que armazena linhas de uma tabela com segurança em nível de linha, diretamente ou por meio de outras views, e que `anon` ou `authenticated` podem ler. Uma materialized view não tem políticas, então todas as linhas armazenadas são retornadas. A correção a retira das roles da API; o seu servidor ainda pode lê-la com a chave de serviço. Deixe como está quando ela guardar apenas totais que todos podem ver. | Erro quando `anon` pode lê-la; caso contrário, Aviso |
+| Tabela ou view de extensão legível por usuários da API (`extension_relation_exposed`) | Uma tabela ou view que uma extensão criou em um dos seus schemas (por exemplo, `pg_stat_statements` instalada em `public`) e que `anon` ou `authenticated` podem ler, de modo que a API de dados a serve. As tabelas de referência do PostGIS ficam de fora. A correção revoga o acesso das roles da API; instale extensões com `WITH SCHEMA extensions` para mantê-las fora da API. | Erro quando `anon` pode lê-la; caso contrário, Aviso |
+| Função SECURITY DEFINER sem search_path fixo | Uma função que é executada com os direitos do proprietário, mas resolve nomes pelo `search_path` de quem a chama. | Aviso |
+
+O editor SQL também avisa quando um script cria uma view desse tipo. Crie novas views com `CREATE VIEW … WITH (security_invoker = true) AS …`. Veja [Segurança e RLS](/docs/security) para saber sobre políticas.
+
+## Regras de desempenho \{#performance-rules\}
+
+| Regra | O que verifica | Severidade |
+| --- | --- | --- |
+| Chave estrangeira sem índice | Uma chave estrangeira cujas colunas não têm um índice que comece por elas: joins e exclusões na tabela referenciada percorrem a tabela inteira. A correção é um `CREATE INDEX`; em uma tabela grande e movimentada, execute-o como `CREATE INDEX CONCURRENTLY`. | Aviso |
+| Índice não utilizado | Um índice não único que nenhuma consulta usou. São ignorados: tabelas com menos de 1 MB, índices que sustentam uma restrição ou uma chave estrangeira e bancos de dados cujas estatísticas têm menos de 7 dias. | Informação |
+| Índice duplicado (`duplicate_index`) | Um índice com as mesmas colunas, ordem, condição e método de outro na mesma tabela: nenhuma consulta precisa dos dois, e cada escrita atualiza ambos. A chave primária, as restrições e os índices únicos são os que ficam. | Aviso |
+| Tabela sem chave primária | Não é possível endereçar as linhas uma a uma; o editor de tabelas, as atualizações em tempo real e a replicação lógica precisam de uma chave. | Informação |
+
+## Consultas lentas \{#slow-queries\}
+
+O cartão **Consultas lentas** na página Recomendações, abaixo dos itens encontrados, lista os 20 comandos com o maior tempo médio de execução no banco de dados deste projeto: número de chamadas, tempo médio, máximo e total e linhas retornadas. Ele lê `pg_stat_statements`, portanto precisa dessa extensão:
+
+- Se a extensão ainda não estiver ativada, a página a ativa para você. Você também pode habilitá-la em **Banco de dados → Extensões**.
+- Se o servidor de banco de dados não carregar a biblioteca na inicialização (`shared_preload_libraries`), a extensão não consegue coletar nada e a página informa isso. Em um servidor self-hosted, adicione-a ali e reinicie o servidor de banco de dados.
+- Os comandos da própria plataforma (configuração de sessão, leituras de catálogo, consultas do editor de tabelas e do armazenamento) ficam ocultos para não soterrar as suas consultas; um botão de alternância os mostra.
+- As estatísticas são por banco de dados e começam quando a extensão é habilitada, então uma lista recém-ativada fica curta até chegar tráfego.
+
+## Pela API \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Ambas são somente leitura e precisam de uma sessão do painel ou de um token de API com o escopo `schema:read` (veja [Tokens de API](/docs/api-tokens)).

@@ -1,0 +1,7 @@
+{
+  "APNS_KEY_P8": "Apple開発者アカウントの.p8キーファイルの内容。",
+  "APNS_KEY_ID": "キーの10文字のID。",
+  "APNS_TEAM_ID": "10文字のチームID。",
+  "APNS_TOPIC": "アプリのバンドルID。",
+  "APNS_ENV": "任意：productionまたはsandbox（既定はsandbox）。"
+}

@@ -1,0 +1,68 @@
+---
+title: "Ramas"
+heading: "Ramas"
+description: "Ramas de basefyio: proyectos de preview desechables creados a partir del esquema de un proyecto (y opcionalmente sus datos), para probar una migración o una función sin tocar el original."
+nav: "Ramas"
+icon: "database"
+keywords: ["rama de preview","staging","copia","esquema","migración","pull request","entorno"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Una **rama de preview** es un proyecto aparte, con su propia base de datos, realm de autenticación y claves de API, creado a partir del esquema de otro proyecto (y opcionalmente sus datos). Prueba allí una migración o una función; el proyecto original no se toca nunca. Las ramas están pensadas para ser desechables: un pull request, una copia de staging, un experimento.
+
+## Qué copia una rama \{#what-a-branch-copies\}
+
+| Modo | Copia |
+| --- | --- |
+| **Solo el esquema** (predeterminado) | Tablas, vistas, funciones y políticas, sin filas. Rápido con cualquier tamaño. |
+| **Esquema y datos** | Todo lo anterior más todas las filas tal como están en el momento de crearla. Se rechaza cuando la base de datos supera el límite de copia completa (2 GB de forma predeterminada): en ese caso, crea la rama solo con el esquema. |
+
+**No se copian:** usuarios de autenticación, archivos de almacenamiento, flujos ni ajustes de tiempo real. Una rama empieza con un realm de autenticación vacío y buckets vacíos, y recibe sus propias claves de API.
+
+## En el panel \{#in-the-dashboard\}
+
+Abre tu proyecto y elige **Ramas**.
+
+- **Rama nueva**: escribe un nombre como `pr-42` o `staging` y elige *Solo el esquema* o *Esquema y datos*. La rama aparece en la lista mientras se rellena y muestra `pending`, `ready`, `partial` o `failed`. Las extensiones del proyecto principal (por ejemplo, `vector`) se instalan en la rama antes de la copia. `partial` significa que la rama existe pero algunos objetos no se copiaron; el mensaje los nombra. Un fallo muestra su motivo.
+- Abre una rama como cualquier otro proyecto, con sus propias tablas, claves y datos de conexión.
+- **Diferencias**: compara el esquema de la rama con el del proyecto principal, en solo lectura. Enumera, por categoría (tablas, columnas, restricciones, índices, vistas, funciones, triggers, políticas, enums, extensiones), lo que existe solo en la rama, lo que existe solo en el principal y lo que está definido de forma distinta, con la definición de cada cosa para que puedas trasladar un cambio a mano. No se aplica nada. Cada lista muestra como máximo 200 entradas e indica cuándo se han omitido más. Requiere que la rama esté activa y su copia terminada.
+- **Restablecer desde el proyecto principal**: descarta los cambios de la rama y copia de nuevo el principal, con el mismo nombre y modo de copia. Escribe el nombre de la rama para confirmar. La rama anterior va a la papelera y se puede restaurar durante 24 horas, y la rama nueva tiene su propio id, dirección y claves de API. El proyecto principal solo se lee. Una rama que aún se está creando no se puede restablecer.
+- **Reintentar**: aparece en una rama cuya configuración falló; vuelve a configurarla con el mismo nombre.
+- **Eliminar**: mueve la rama a la papelera, como cualquier proyecto. Se purga pasadas 24 horas, y su nombre vuelve a estar libre de inmediato.
+
+## Reglas y límites \{#rules-and-limits\}
+
+- Los nombres tienen de 2 a 40 caracteres: letras minúsculas, dígitos y guiones, empezando y terminando por una letra o un dígito. Un nombre es único dentro de cada proyecto principal.
+- Solo se puede crear una rama de un **proyecto SQL activo**. Se rechazan los proyectos NoSQL, los proyectos en una base de datos dedicada y los que no estén activos.
+- Las ramas tienen un solo nivel: no se puede crear una rama de una rama; crea las siguientes a partir del proyecto principal.
+- Hasta **3 ramas activas por proyecto** de forma predeterminada; elimina una para crear otra.
+- La creación de ramas forma parte de lo que incluye tu plan; si el plan no la incluye, se rechaza crear una rama.
+- **No hay fusión**. Una rama es una copia para experimentar; para trasladar un cambio, ejecuta la misma migración en el proyecto principal.
+
+## API REST \{#rest-api\}
+
+Las rutas están bajo `{{API_URL}}/api/projects/:projectId/branches`, donde `:projectId` es el proyecto **principal**. Requieren una sesión del panel o un token de API de la plataforma con el permiso `projects:read` (listar) o `projects:write` (crear, eliminar).
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/` | Listar ramas (nombre, estado, modo de datos, estado y error de sincronización, fecha de creación) |
+| POST | `/` | Crear `{ name, dataMode? }`: `dataMode` es `"schema"` (predeterminado) o `"full"` |
+| GET | `/:branchId/schema-diff` | Comparar el esquema de la rama con el del principal: `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Restablecer desde el principal: `{ confirm }` debe repetir el nombre de la rama (`projects:write`); la respuesta es la rama nueva más `previousBranchId` |
+| POST | `/:branchId/retry` | Volver a configurar una rama cuya configuración falló (`projects:write`) |
+| DELETE | `/:branchId` | Mover la rama a la papelera |
+
+### Ejemplo \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+La creación responde cuando la base de datos y la autenticación propias de la rama están configuradas, lo que suele tardar entre 20 y 60 segundos, con el proyecto nuevo y sus datos `previewBranch`; la copia del esquema (y los datos) continúa en segundo plano, así que consulta la lista hasta que el estado de sincronización sea `ready`. Si la solicitud agota el tiempo de espera, es posible que la rama se cree igualmente: lista las ramas antes de volver a intentarlo.

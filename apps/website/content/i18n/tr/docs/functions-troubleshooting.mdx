@@ -1,0 +1,110 @@
+---
+title: "Fonksiyonlar: sorun giderme ve hata kodları"
+heading: "Fonksiyonlar: sorun giderme ve hata kodları"
+description: "basefyio Fonksiyonlar'ın döndürdüğü her hata kodu, anlamı ve ne yapmanız gerektiği: çağrı yolundaki relay hataları; deploy, secret ve zamanlamalar için kontrol düzlemi kodları; sık sorunlar ve hata ayıklama."
+nav: "Sorun giderme"
+icon: "terminal"
+keywords: ["fonksiyonlar","hatalar","hata kodları","relay error","sorun giderme","function_not_found","function_timeout","quota_exceeded","rate_limited","soğuk başlangıç","hata ayıklama","günlükler"]
+appliesTo: "Hosted"
+---
+
+Bir fonksiyon çağrısı başarısız olduğunda önce **kimin** yanıt verdiğini bulun: platform mu, kendi kodunuz mu. Gerisi buna göre belirlenir.
+
+## Relay hataları \{#relay-errors\}
+
+Bir çağrıyı kodunuz değil platform sonlandırdığında gövde `{ "code": "...", "message": "..." }` olur ve yanıt şu başlıkları taşır: `x-bf-relay-error: true`, `x-relay-error: true` ve `sb-error-code: <CODE IN UPPER CASE>`. Bir fonksiyon bu başlıkları ayarlayamaz; gönderdikleri atılır. İstemci kütüphaneleri böyle bir yanıtı `code` ile birlikte relay hatası olarak bildirir (JavaScript'te `FunctionsRelayError`, Dart ve Swift'te `relay` türü).
+
+| HTTP | `code` | Anlamı | Ne yapmalı |
+| --- | --- | --- | --- |
+| 400 | `bad_request` | anahtar veya token hatalı biçimlendirilmiş | İstemcinizin gönderdiği `apikey` ve `Authorization` başlıklarını kontrol edin. |
+| 401 | `unauthorized` | anahtar yok veya geçersiz; fonksiyon giriş yapmış bir kullanıcı gerektiriyor; bir platform token'ı veya panel oturumu gönderilmiş | Projenin anon veya servis anahtarını gönderin. `user` modundaki bir fonksiyon için önce kullanıcının giriş yapmasını sağlayın. Bir fonksiyona asla API token'ı veya panel oturumu göndermeyin. |
+| 403 | `forbidden` | anahtar başka bir projeye ait veya alan adı başka bir projeye hizmet veriyor | Aynı projenin anahtarını ve adresini kullanın. |
+| 403 | `functions_disabled` | Fonksiyonlar proje için etkin değil veya ekibin planında yok | Projenin Fonksiyonlar durumunu panelde kontrol edin. Fonksiyonlar proje proje açılıyor. |
+| 404 | `function_not_found` | böyle bir fonksiyon yok, kapalı veya etkin sürümü yok | Adı, fonksiyonun etkin olduğunu ve bir sürümün etkin olduğunu kontrol edin (`basefyio functions versions <name>`). |
+| 413 | `payload_too_large` | istek gövdesi 10 MB sınırını aşıyor | Daha az veri gönderin veya dosyayı [Depolama](/docs/storage) alanına yükleyip yolunu iletin. |
+| 429 | `rate_limited` | proje için aynı anda çok fazla çağrı sürüyor veya platform meşgul | Kısa süre sonra yeniden deneyin. Aynı anda süren çağrılar için [limitler](/docs/functions-acceptable-use#limits-per-plan) bölümüne bakın. |
+| 429 | `quota_exceeded` | ayın çağrı kotası dolmuş | Çağrılar ayın 1'inde (UTC) veya daha büyük bir planda yeniden başlar. |
+| 429 | `team_capacity` | ekibin projeleri fonksiyon kapasitesindeki paylarını zaten kullanıyor | Kısa süre sonra yeniden deneyin. |
+| 502 | `function_crashed` | fonksiyon başlayamadı, öldü veya bellek ya da CPU limitini aştı | Çağrının günlüklerini okuyun; bellek veya CPU kullanımını azaltın. |
+| 502 | `response_too_large` | fonksiyonun yanıtı 10 MB'tan büyük | Daha az veri döndürün veya Depolama'daki bir dosyanın bağlantısını döndürün. |
+| 503 | `runtime_unavailable` | çalışma ortamına ulaşılamıyor | Kısa süre sonra yeniden deneyin. [Yeniden denemeli bir zamanlama](/docs/functions-scheduled-jobs#retries) bunu kendiliğinden yeniden dener. |
+| 504 | `function_timeout` | çağrı gerçek süre limitini aştı | İşi kısaltın veya bir [zamanlanmış işe](/docs/functions-scheduled-jobs) taşıyın. Limit plana göredir. |
+
+Devre dışı veya uyuyan bir proje, API'nin geri kalanıyla aynı kurallara tabidir; bkz. [Hatalar](/docs/errors).
+
+## Kendi kodunuzdan gelen 4xx bir relay hatası değildir \{#a-4xx-from-your-own-code-is-not-a-relay-error\}
+
+Relay başlıkları **olmayan** bir yanıt, durum kodu ne olursa olsun fonksiyonunuzdan gelmiştir. Doğrulamanızdan gelen bir 400, kodunuzun döndürdüğü bir 401 veya bir istisna için 500 `function_error` fonksiyonunuzun yanıtlarıdır: istemci bunları durum, başlıklar ve gövde bozulmadan bir http hatası (`FunctionsHttpError`) olarak bildirir. Günlüklerin yardımıyla kodunuzda düzeltin. Platformdan yalnızca yukarıdaki tablodaki kodlar gelir.
+
+Hiçbir işleyici dışa aktarmayan fonksiyon 500 `no_handler` yanıtı verir; hata fırlatan fonksiyon 500 `function_error` yanıtı verir ve hata günlüklerine yazılır.
+
+## Kontrol düzlemindeki hatalar \{#errors-on-the-control-plane\}
+
+Bunlar fonksiyonları deploy etmek ve yönetmek için kullandığınız API'den (CLI, panel, kendi çağrılarınız) gelir ve hata gövdesinde bir `code` taşır.
+
+| HTTP | `code` | Ne zaman |
+| --- | --- | --- |
+| 404 | yok | Fonksiyonlar bu sunucuda kapalı |
+| 403 | `FUNCTIONS_NOT_ENABLED` | projede Fonksiyonlar etkin değil |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | ekibin planında Fonksiyonlar yok |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | planın proje başına fonksiyon sayısına ulaşılmış |
+| 403 | yok | ekibin üyesi değilsiniz veya değiştiren bir rotada kimlik bilgileri izni olmayan bir roldesiniz |
+| 409 | `DEPLOY_IN_PROGRESS` | projede başka bir deploy çalışıyor |
+| 429 | `DEPLOY_RATE_LIMITED` | bir saatte 60'tan fazla deploy |
+| 413, 415, 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | yükleme reddedildi: çok büyük, yanlış medya türü, gzip değil, bozuk, çok fazla dosya, hatalı yol, giriş dosyası yok ve benzerleri |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | sunucu secret'ları şifreleyemiyor |
+| 400 | `INVALID_CRON` | cron ifadesi geçerli değil |
+| 400 | `INVALID_TIMEZONE` | zamanlamanın saat dilimi bir IANA adı değil |
+| 400 | `INVALID_RETRIES` | `maxRetries` 0 ile 3 arasında bir sayı değil |
+| 400 | `SCHEDULE_INTERVAL_TOO_SHORT` | zamanlama planın izin verdiğinden sık çalışıyor |
+| 400 | `TOO_MANY_SCHEDULES` | fonksiyon için 10 veya proje için 100 zamanlama |
+| 400 | `PAYLOAD_TOO_LARGE` | bir zamanlamanın veri yükü 64 KiB'ı aşıyor |
+| 409 | `SCHEDULE_RUNNING` | o zamanlamanın önceki çalıştırması sürerken Şimdi çalıştır istendi |
+| 400 | `INVALID_EMAIL` | bir uyarı adresi geçerli bir e-posta adresi değil veya 5'ten fazla adres var |
+| 400 | `INVALID_WEBHOOK_URL` | uyarı webhook'u herkese açık bir sunucuda HTTPS adresi değil |
+| 400 | `INVALID_THRESHOLD` | bir uyarı eşiği aralık dışında |
+
+Tam sözleşme [Functions API başvurusu](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md) belgesindedir.
+
+## Sık karşılaşılan sorunlar \{#common-problems\}
+
+### Sessiz bir dönemden sonra çağrı yavaş \{#a-call-is-slow-after-a-quiet-period\}
+
+Bir süredir çağrı almayan bir fonksiyon bellekten kaldırılır. Sonraki çağrı onu yeniden yükler; bu, milisaniyeler yerine birkaç saniye süren bir **soğuk başlangıçtır**. Soğuk başlangıçlar [Ölçümler](/docs/functions-observability#metrics) sekmesinde sayılır. Başlangıçtaki işi küçük tutun ve yalnızca kullandığınızı içe aktarın. Fonksiyonu birkaç dakikada bir çağıran bir zamanlama onu yüklü tutar, ancak aylık çağrılarınıza sayılır.
+
+### Yeni bir secret görünmüyor \{#a-new-secret-is-not-visible\}
+
+Bir secret, anahtar veya çıkış listesi değişikliği fonksiyona **bir sonraki çağrısında** ulaşır. Bir çağrı hâlâ eski değeri görüyorsa doğru projede ayarladığınızı, adın tam olduğunu (adlar büyük harflidir) ve `secrets import` komutunun atlayıp bildirdiği ayrılmış bir önekle (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`) başlamadığını kontrol edin.
+
+### Derleme başarısız oluyor \{#the-build-fails\}
+
+Başarısız bir derleme, derleme günlüğüyle bir sürüm olarak saklanır ve etkin sürüm hizmet vermeye devam eder. Günlüğü panelde (Sürümler sekmesi) veya CLI çıktısında okuyun. Olağan nedenler:
+
+- **Lockfile uyuşmuyor.** Hata `deno.lock does not match the function's imports` olur. `deno.lock` dondurulmuş olarak kullanılır: bilgisayarınızda `deno install --entrypoint index.ts` ile güncelleyip yeniden deploy edin ya da derlemenin en yeni sürümleri seçmesi için dosyayı silin.
+- **Bir paket çok yeni.** Son bir gün içinde yayımlanan sürümler alınmaz. Daha eski bir sürüme sabitleyin veya bekleyin.
+- **Bir içe aktarma reddedildi.** Yalnızca `npm:`, `jsr:`, `node:` ve paket registry'lerinden `https:` içe aktarmalarına izin verilir; göreli bir içe aktarma ise yalnızca fonksiyonun kendi dosyalarına ve `../_shared/` klasörüne ulaşabilir.
+- **İki yapılandırma dosyası.** Bir fonksiyonda `deno.json` veya `deno.jsonc` olabilir, ikisi birden olmaz.
+- **Arşiv çok büyük.** Bkz. [limitler](/docs/functions-limits#deploys-and-code).
+
+### Çıkış sunucusuna izin verilmiyor \{#egress-host-not-allowed\}
+
+Çıkış izin listesini daralttıysanız, fonksiyonunuzdan listede olmayan bir sunucuya yapılan çağrı kodunuzun içinde bağlantı hatası olarak başarısız olur ve hata günlüklerde görünür. Sunucuyu (veya bir `*.domain` kalıbını) panelin Fonksiyonlar sayfasında ekleyin. 80 veya 443 dışındaki bir porta ya da özel bir adrese yapılan çağrı, liste ne derse desin başarısız olur.
+
+### Çağrı CPU yüzünden durduruluyor \{#the-call-is-stopped-for-cpu\}
+
+Bir fonksiyonun çağrı başına, gerçek süre limitinden ayrı bir CPU süresi limiti vardır (Free planda 1 sn, ücretli planlarda 2 sn). Ağ yanıtı beklemek CPU harcamaz; büyük bir gövdeyi ayrıştırmak, bir görseli yeniden boyutlandırmak veya özet (hash) hesaplamak çok harcar. Limiti aşan bir çağrı durdurulur ve 502 `function_crashed` ile yanıtlanır. Ölçümler sekmesindeki `avgCpuMs` rakamı limite ne kadar yaklaştığınızı gösterir. Ağır işleri cihazda veya ücretli plandaki bir fonksiyonda yapın.
+
+### Bir webhook imza kontrolünden geçemiyor \{#a-webhook-fails-its-signature-check\}
+
+Ham gövdeyi kontrol edin: JSON'u ayrıştırıp yeniden serileştiren bir çatı baytları değiştirir. Önce `await req.text()` kullanın. Secret'ın bu endpoint’e ait olduğunu ve imza başlığı adının doğru olduğunu kontrol edin. Bkz. [ödeme webhook'u](/docs/functions-payment-webhook).
+
+## Hata ayıklama \{#how-to-debug\}
+
+1. **Kimin yanıt verdiğini bulun.** Başlıklara bakın: `x-bf-relay-error: true` platformun yanıt verdiği anlamına gelir ve `code` nedenini söyler. Bu yoksa yanıtı fonksiyonunuz vermiştir.
+2. **Çağrıyı okuyun.** Her yanıt `x-bf-invocation-id` taşır. O çağrıyı panelde Çağrılar altında açın veya `basefyio functions logs <name> --invocation <id>` komutunu çalıştırın.
+3. **Canlı izleyin.** `basefyio functions logs <name> --follow` yeni satırları geldikçe yazdırır. Panelde Günlükler sekmesinde canlı mod vardır.
+4. **Günlükleri daraltın.** Düzeye ve metne göre filtreleyin: `basefyio functions logs <name> --level warn,error --search timeout --since 2h`. Bkz. [Gözlemlenebilirlik](/docs/functions-observability#logs).
+5. **Eğilime bakın.** `basefyio functions stats <name> --range 24h` çağrıları, hataları, süreleri ve soğuk başlangıçları gösterir; Ölçümler sekmesi bunları çizer.
+6. **Yerelde çalıştırın.** `basefyio functions serve <name>`, fonksiyonu bilgisayarınızda platformun motoruyla çalıştırır.
+
+Günlük satırları çağrı bittikten kısa süre sonra gelebilir ve bir proje günde en fazla 100.000 günlük satırı saklar; bu yüzden çok konuşkan bir fonksiyon satır kaybedebilir. Hâlâ net olmayan bir şey varsa çağrı kimliğiyle birlikte [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions) adresine yazın.

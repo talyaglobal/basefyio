@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Angular: Ein Backend für Angular-Apps",
+  "description": "Verbinden Sie eine Angular-App über das SDK basefyio-js, verpackt in einem injizierbaren Service, mit basefyio für Datenbankzugriff, Anmeldung und Speicher.",
+  "intro": "Geben Sie Ihrer Angular-App ein Backend, ohne eines zu bauen. Verpacken Sie das SDK basefyio-js in einem injizierbaren Service und nutzen Sie es in Komponenten und Resolvern.",
+  "setupTitle": "Einen injizierbaren Client erstellen",
+  "setupNote": "Legen Sie den anon-Schlüssel in environment.ts ab. Row Level Security sorgt dafür, dass er im Browser sicher ist. Liefern Sie niemals einen Service-Schlüssel in einem Angular-Bundle aus.",
+  "usageTitle": "Den Service in einer Komponente verwenden",
+  "benefits.0.title": "Passend zur Dependency Injection",
+  "benefits.0.body": "Stellen Sie den Client über einen injizierbaren Service bereit und nutzen Sie ihn überall, wo die Angular-DI hinreicht.",
+  "benefits.1.title": "Vollständiges Backend inklusive",
+  "benefits.1.body": "Datenbank, Anmeldung und Speicher aus einem SDK — keine separaten Dienste zu verdrahten.",
+  "benefits.2.title": "Von der Datenbank geschützt",
+  "benefits.2.body": "Dank Row Level Security kann der anon-Schlüssel bedenkenlos an den Browser ausgeliefert werden.",
+  "faqs.0.question": "Ist es sicher, basefyio in einer Angular-App zu verwenden?",
+  "faqs.0.answer": "Ja, mit dem anon-Schlüssel und aktivierter Row Level Security. Richtlinien laufen in der Datenbank, sodass Nutzer nur auf erlaubte Zeilen zugreifen.",
+  "faqs.1.question": "Wie verfolge ich den aktuellen Nutzer in Angular?",
+  "faqs.1.answer": "Stellen Sie bf.auth.getUser und bf.auth.onAuthStateChange über Ihren Service bereit und speichern Sie den Nutzer in einem Signal oder RxJS-Subject."
+}

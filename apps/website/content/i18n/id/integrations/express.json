@@ -1,0 +1,19 @@
+{
+  "category": "Runtime",
+  "title": "basefyio + Express: Akses Data Backend di API Node.js",
+  "description": "Gunakan basefyio dari server Express untuk query database, autentikasi, dan penyimpanan. Ideal untuk API kustom, webhook, dan logika sisi server tepercaya.",
+  "intro": "Menjalankan API Express? Gunakan basefyio-js di sisi server untuk membaca dan menulis database, dengan service key untuk operasi tepercaya yang melewati row-level security.",
+  "setupTitle": "Buat klien server",
+  "setupNote": "Simpan service key hanya di server. Gunakan untuk operasi tepercaya; untuk apa pun yang bisa dijangkau browser, gunakan anon key dengan row-level security.",
+  "usageTitle": "Gunakan di route handler",
+  "benefits.0.title": "Akses server tepercaya",
+  "benefits.0.body": "Gunakan service key untuk operasi yang perlu melewati row-level security.",
+  "benefits.1.title": "Tambahkan API kustom",
+  "benefits.1.body": "Buka endpoint Anda sendiri dengan Express sementara basefyio menangani lapisan data.",
+  "benefits.2.title": "SQL mentah tersedia",
+  "benefits.2.body": "Gunakan bf.sql untuk laporan dan query kompleks di luar kemampuan query builder.",
+  "faqs.0.question": "Bisakah saya membangun REST API kustom di atas basefyio dengan Express?",
+  "faqs.0.answer": "Bisa. Gunakan Express untuk endpoint dan logika bisnis khusus, dan basefyio-js dengan service key untuk akses data.",
+  "faqs.1.question": "Sebaiknya memakai anon key atau service key di Express?",
+  "faqs.1.answer": "Gunakan service key untuk operasi server tepercaya. Jika Anda meneruskan request atas nama pengguna akhir, utamakan anon key agar row-level security tetap berlaku."
+}

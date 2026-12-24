@@ -1,0 +1,10 @@
+{
+  "term": "Segurança em nível de linha",
+  "aka": "RLS",
+  "definition": "A segurança em nível de linha (RLS) é um recurso de banco de dados que restringe quais linhas um usuário pode ler ou modificar, usando políticas aplicadas pelo banco de dados a cada consulta.",
+  "body.0": "Com a RLS, você associa políticas a uma tabela. Cada política é uma expressão SQL que decide quais linhas são visíveis ou graváveis para o usuário atual. Depois de ativada, o banco de dados a aplica automaticamente a todas as consultas.",
+  "body.1": "A RLS é a base do multi-tenancy seguro e do acesso por usuário. Uma única política baseada em uma coluna de tenant ou de proprietário é projetada para manter os tenants isolados, não importa qual cliente — API, console SQL ou job em segundo plano — execute a consulta.",
+  "body.2": "Como a regra fica no banco de dados, você define o controle de acesso uma vez, em vez de verificá-lo de novo em cada endpoint, eliminando uma classe inteira de bugs de vazamento de dados.",
+  "seeAlso.0.label": "Backend para aplicações SaaS",
+  "seeAlso.1.label": "Segurança em nível de linha: um guia prático"
+}

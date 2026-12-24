@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine: iç içe sorgular, sürümleme, çok kiracılı yalıtım ve kayıtların yanında saklanan vektörlerle şemaya dayalı belge depolama."
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","belgeler","koleksiyonlar","json","tablolar","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**basefyio Data Engine**, mevcut veritabanlarınızın yanında çalışan bir belge veri katmanıdır. İç içe nesneler, diziler, sürümleme, geçici silme ve otomatik çok kiracılı yalıtım ile esnek, şemaya dayalı belgeler saklayın.
+
+Belge deposunu operatör seçer: **MongoDB**, **Couchbase**, **CouchDB** veya platform SQL veritabanındaki JSONB tabloları. Hepsi aynı arayüzü uygular; böylece hangisi etkin olursa olsun uygulama kodunuz aynı çalışır. Birkaç yetenek depoya bağlıdır (aggregation pipeline'ları ve vektörler MongoDB gerektirir); `GET /api/v1/projects/:projectId/data-query/capabilities`, uygulamanıza etkin deponun neyi desteklediğini söyler.
+
+## Koleksiyon mu, varlık mı? \{#collections-or-entities\}
+
+Bir projenin iki belge deposu vardır ve veri paylaşmazlar. **NoSQL koleksiyonları** (`/api/rest/v1/collections`) projenin kendi SQL veritabanındaki JSONB tablolarıdır: paneldeki *Yeni → NoSQL koleksiyonu* onları oluşturur ve satır düzeyinde güvenlik altında anon anahtarıyla çalışırlar. **Data Engine varlıkları** (bu sayfa) belge deposunda durur, bildirilmiş bir alan listesi, sürümler, geçici silme ve vektör araması taşır ve servis anahtarı gerektirir: onları *Yeni → Varlık* oluşturur. Bir koleksiyonun adı bir varlık değildir; bu yüzden bu API ona `404 Entity "…" is not registered` yanıtı verir. Yan yana bir karşılaştırma ve hangisini seçeceğiniz için [Koleksiyonlar ve varlıklar](/docs/document-stores) sayfasına bakın.
+
+## Temel özellikler \{#key-features\}
+
+- **Şemaya dayalı belgeler** — Tipli alanlara sahip varlıklar tanımlayın. Belgeler her yazmada şemanıza göre doğrulanır.
+- **İç içe veri** — Nesne içinde nesne, nesne dizileri, yinelenebilir bölümler. Düzleştirme gerekmez.
+- **Belge sürümleme** — Her belge bir `_version` ve `_eventSequence` taşır. İyimser eşzamanlılık: PATCH veya PUT isteğinde `If-Match: "<_version>"` gönderin; eski bir sürüm `409` yanıtı alır ve aynı sürümü gönderen birkaç yazandan yalnızca biri başarılı olur; okumalar ve yazmalar sürümü `ETag` olarak döndürür.
+- **Geçici silme (soft delete)** — Silinen belgeler saklanır. Onları `?includeSoftDeleted=true` ile listeleyin ve `POST /api/v1/projects/:projectId/data/:entity/:id/restore` ile geri getirin.
+- **Çok kiracılı yalıtım** — Her sorguya sunucu tarafında `_projectId` eklenir. A projesi B projesinin verisini hiçbir zaman okuyamaz.
+- **Olay sistemi** — Her yazma bir outbox olayı üretir: `document.created`, `document.updated`, `document.deleted`.
+- **Kayıtların yanında vektörler** — MongoDB'de bir kayıt, alanlarının yanında bir vektör embedding'i taşıyabilir ve bir varlık benzerliğe göre aranabilir. [Vektörler](#vectors) bölümüne bakın.
+- **Sağlayıcıdan bağımsız** — Operatör belge deposunu tek bir ortam değişkeniyle değiştirir.
+
+## Belge zarfı \{#document-envelope\}
+
+Saklanan her belge şu ayrılmış alanları otomatik olarak taşır:
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| Alan | Tip | Açıklama |
+| --- | --- | --- |
+| `_id` | string | Benzersiz belge tanımlayıcısı |
+| `_entity` | string | Varlık tipinin adı |
+| `_projectId` | string | Sahibi olan proje (sunucu tarafında eklenir, değiştirilemez) |
+| `_schemaVersion` | number | Bu belgenin yazıldığı şema sürümü |
+| `_version` | number | İyimser eşzamanlılık token'ı (CAS) |
+| `_eventSequence` | number | Belge başına tek yönlü artan sayaç (çevrimdışı eşitleme için) |
+| `_status` | string | `active`, `draft`, `archived`, `deleted` veya `pending_approval` |
+| `_createdAt` | ISO 8601 | Oluşturulma zaman damgası |
+| `_updatedAt` | ISO 8601 | Son değişiklik zaman damgası |
+| `_createdBy` | string | Belgeyi oluşturan kullanıcının kimliği |
+| `_deletedAt` | ISO 8601 \| null | Geçici silme zaman damgası (etkinse null) |
+
+Kullanıcı şemaları `_` ile başlayan alan tanımlayamaz. Sistem bunları HTTP 422 ile reddeder. Aynısı yazdığınız bir belgenin üst düzey anahtarları için de geçerlidir: yukarıdaki sistem alanları gönderildiğinde yok sayılır (böylece okuduğunuz bir belge geri yazılabilir) ve `_deleted` gibi `_` ile başlayan diğer her anahtar HTTP 422 ile reddedilir.
+
+## REST API \{#rest-api\}
+
+Temel yol: `{{API_URL}}/api/v1/projects/:projectId`
+
+Kimlik doğrulama projenin **servis anahtarı** (`apikey` başlığı) veya bir panel oturumudur. Kullanıcı token'ı olsun veya olmasın anon anahtarı, `GET /data-engine/health` dışındaki her rotada `403` yanıtı alır: varlıkların satır düzeyinde güvenliği yoktur, bu yüzden onları backend'inizden çağırın. İstemci tarafı erişim için [koleksiyonları](/docs/document-stores) kullanın. Bu rotalar, istemci adresi başına dakikada 300 istek olan platform limitini paylaşır (üzerinde `429`); bu yüzden çok sayıda kaydı her biri için ayrı istek yerine `POST /data/:entity/bulk` ile yazın.
+
+### Varlık yönetimi \{#entity-management\}
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| `GET` | `/entities` | Tüm varlık tanımlarını listeler |
+| `POST` | `/entities` | Bir varlık tanımı oluşturur |
+| `GET` | `/entities/:entity` | Varlık tanımını alanları ve kurallarıyla alır |
+| `PATCH` | `/entities/:entity` | `displayName` ve `description` değerlerini değiştirir |
+| `POST` | `/entities/:entity/fields` | İsteğe bağlı alanlar ekler (sonraki şema sürümü) |
+| `POST` | `/entities/:entity/rename` | Varlığı yeniden adlandırır: `{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | Boş bir varlığı siler |
+
+Her alan tanımı `name` ve `validationRules` (bir dizi, kural yoksa `[]`) gerektirir; eksik olan, `fields[0].validationRules is required` gibi onu adlandıran bir `400` yanıtıdır. Bir varlık ayrıca `logicalName` ve `displayName` gerektirir. Bir kural `{ "type": "maxLength", "config": { "value": 5 } }` biçimindedir; tipler `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` ve `customExpression`'dır. Bilinmeyen bir tip veya eksik bir `value`, kuralı adlandıran bir `400`'dür. 14 Aralık 2026'dan itibaren oluşturulan varlıklarda her yazma kurallara göre kontrol edilir (`lookupExists` ve `customExpression` hariç) ve bir kuralı bozan değer, alanı adlandıran bir `400`'dür; eski varlıklardaki kurallar saklanır ama uygulanmaz. Hâlâ belge içeren bir varlığı silmek `409` yanıtı verir; önce onları `DELETE /data/:entity/:id?purge=true` ile kalıcı olarak temizleyin.
+
+### Belge CRUD \{#document-crud\}
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | Belge oluşturur |
+| `GET` | `/data/:entity` | Belgeleri listeler/sorgular (filtre, sıralama, sayfalama) |
+| `GET` | `/data/:entity/:id` | Kimliğe göre belge alır |
+| `PATCH` | `/data/:entity/:id` | Kısmi güncelleme: yalnızca üst düzey alanları birleştirir (gövdedeki iç içe nesne, saklananın tamamının yerine geçer) |
+| `PUT` | `/data/:entity/:id` | Tam değiştirme |
+| `DELETE` | `/data/:entity/:id` | Geçici silme; `?purge=true` belgeyi ve vektörünü kalıcı olarak kaldırır (tüm belgeleri temizlendiğinde varlık silinebilir) |
+
+Filtreler Mongo tarzı operatörler kullanır: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`; `$and`, `$or` ve `$not` ile birleştirilir; bilinmeyen bir operatör, onu adlandıran bir `400`'dür. `sort`, dizi biçimini veya `{"field":-1}` biçimini (1, -1, `"asc"` veya `"desc"`) kabul eder, en fazla 5 alan. Bir liste `{ data, total, hasMore, nextCursor? }` yanıtı verir. Hatalı bir filtre veya sıralama `400` döndürür. Yazmalar varlık alanlarına (zorunlu alanlar ve skaler tipler) göre doğrulanır, gövde en fazla 1 MB'lık bir JSON nesnesi olmalıdır (üzerinde `413`), diziler 1000 öğeyle ve iç içe geçme 8 seviyeyle sınırlıdır.
+
+### Sorgu parametreleri \{#query-parameters\}
+
+| Parametre | Tip | Örnek |
+| --- | --- | --- |
+| `filter` | JSON dizesi | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | JSON dizesi | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50` (1 ile 1000 arası; diğer her şey `400`) |
+| `offset` | number | `0` |
+| `cursor` | string | önceki sayfanın `nextCursor` değeri (`offset` yerine kullanın) |
+
+## Vektörler \{#vectors\}
+
+MongoDB'de operasyonel belge verisinin yanında vektör embedding'leri saklayın: bir varlığın her kaydı alanlarının yanında bir vektör taşıyabilir ve varlıkta bir sorgu vektörüne veya metin sorgusuna en yakın kayıtlar aranabilir. Vektörler MongoDB sağlayıcısını gerektirir; diğer sağlayıcılar `501 VECTOR_NOT_SUPPORTED` yanıtı verir. Kayıt rotaları gibi yalnızca servis anahtarı. Bir varlığın vektörleri iki moddan birinden gelir:
+
+- **`platform`** — platform, her kaydın vektörünü adlandırdığınız alanların (`sourcePaths`, `title` veya `body.text` gibi 1 ile 8 arası noktalı yol) metninden projenizin embedding modeliyle hesaplar. Her oluşturma, güncelleme, değiştirme veya geri yükleme sonrasında vektör arka planda hesaplanır, hiçbir zaman isteğinizin içinde değil; bu alanların metnini değiştirmeyen bir yazma hiçbir maliyet oluşturmaz. `query` (metin) ile arayın.
+- **`client`** — vektörleri seçtiğiniz modelle siz hesaplar ve gönderirsiniz; platform bu varlıklar için hiçbir zaman bir embedding modeli çağırmaz.
+
+**İstemci modunda vektör gönderme.** Vektör, kaydın bir alanı değildir: bir eklemedeki `_vector` gibi bir anahtar düz veri olarak saklanır ve hiçbir zaman aranmaz. Önce kaydı oluşturun, sonra vektörünü `PUT /data/:entity/:id/vector` ile (veya bir seferde 100 taneye kadar `POST /data/:entity/vectors` ile), vektör yapılandırmasında ayarlanan genişliğin tam olarak aynısıyla yazın. basefyio-js'de: `bf.data.collection('notes').setVector(id, vector)` ve `.search({ vector, limit })`. Paneldeki Vektörler pencere, *Vektörleri ben gönderirim* seçildiğinde varlık için bu çağrıları gösterir.
+
+- **Kayıtla birlikte saklanır** — vektör, kayıtla aynı belgede, alanlarının yanında, birim uzunluğa ölçeklenmiş paketlenmiş float32 değerleri olarak durur.
+- **Kayıt okumalarında asla yer almaz** — `GET`, liste, `PATCH`, `PUT` ve aggregation sonuçları onu içermez ve bir vektör yazmak kaydın `_version` değerini (ETag) değiştirmez.
+- **Geçici silme** — silinen bir kayıt vektörünü korur ama hiçbir zaman arama sonucu olmaz; geri yüklemek onu yeniden aranabilir yapar.
+- **Siz açana kadar kapalı** — bir varlık, vektör yapılandırması ayarlanmadan vektör saklamaz; bundan önceki yazmalar ve aramalar `409` yanıtı alır.
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | Vektörleri açar: `{ "mode": "platform", "sourcePaths": ["title", "body"] }` veya `{ "mode": "client", "dimensions": 1536 }` (1 ile 2048 arası); `?purge=true` önce mevcut vektörleri siler (vektörler varken mod değiştirmek için gerekir) |
+| `GET` | `/entities/:entity/vector-config` | Varlığın vektör yapılandırması (platform modunda `sourcePaths` ve `modelTag` eklenir) |
+| `DELETE` | `/entities/:entity/vector-config` | Vektörleri kapatır; vektörler varken `?purge=true` zorunludur ve onları siler |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | Platform modu: her kaydı projenin güncel modeliyle yeniden embed eder (`202`; biri çalışırken `409`) |
+| `PUT` | `/data/:entity/:id/vector` | Kaydın vektörünü ayarlar: `{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | Saklanan (birim uzunluklu) vektör |
+| `DELETE` | `/data/:entity/:id/vector` | Kaydın vektörünü kaldırır |
+| `POST` | `/data/:entity/vectors` | Bir seferde 100 taneye kadar: `{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | En yakın kayıtlar: `{ vector \| query, filter?, limit?, threshold? }` — `vector` ve `query` alanlarından tam olarak biri |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter`, liste rotasıyla aynı dil bilgisini kullanır ve puanlamadan önce uygulanır; `limit` 1 ile 100 arasıdır (varsayılan 10); `threshold` 0 ile 2 arasındaki en büyük kosinüs uzaklığıdır (varsayılan 0,5). `_distance` kosinüs uzaklığıdır (0 = aynı yön), `_score` ise `1 - _distance` değeridir.
+
+Arama **kesindir (exact)**: sorguyu her adayla (varlığın filtreyle eşleşen ve vektörü olan canlı kayıtları) karşılaştırır. Tek bir arama varsayılan olarak en fazla 10.000 vektör karşılaştırır; daha fazla aday kayıt varsa varlığın bir bölümünden sonuç döndürmek yerine `422 VECTOR_SCAN_LIMIT` yanıtı verir. `filter` ile daraltın. Yanlış genişlikteki bir vektör `400`'dür.
+
+**Platform modu kuralları.** Metin `query` yalnızca platform modundaki varlıklarda çalışır (istemci modundaki bir varlıkta `400`'dür: vektörleriniz ve platformun sorgusu farklı modellerden gelirdi). Projenizin embedding modeli değiştiğinde hiçbir şey kendiliğinden yeniden embed edilmez: `vector-status`, `mismatch: true` gösterir ve siz `reembed` çağırıp o bitene kadar metin araması `409 VECTOR_MODEL_MISMATCH` yanıtı verir. `pending` hâlâ vektör bekleyen kayıtları, `failed` son embedding'i başarısız olanları sayar. Platformun anahtarıyla embedding hesaplamak **Pro planı veya üzerini** gerektirir (aksi halde platform modunu ayarlarken bile `403 EMBEDDING_PLAN_REQUIRED`) ve **proje başına günde 1.000.000 token** ile sınırlıdır (`429 EMBEDDING_DAILY_LIMIT`). Kendi sağlayıcı anahtarınızla her planda, limitsiz çalışır. [Planlar ve günlük limit](/docs/ai#plans-and-the-daily-limit) bölümüne bakın.
+
+Belge deposu, kayıtlar ve vektörler dahil, her gece yedeklenir ve her yedek 14 gün saklanır. Kurtarma talep üzerine operatör yardımıyla yapılır; self servis geri yükleme ve belirli bir ana kurtarma yoktur, dolayısıyla bir geri yükleme bir gecelik yedeğin durumunu geri getirir. Platform modundaki vektörler `reembed` ile yeniden de hesaplanabilir.
+
+### SDK'da vektörler \{#vectors-in-the-sdk\}
+
+Her vektör rotasının bir basefyio-js metodu vardır. Tüm SDK çağrıları gibi `{ data, error }` döndürürler ve servis anahtarı gerektirirler. Onları yalnızca sunucunuzda kullanın.
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+Kaydın vektörü yoksa `getVector` `404` yanıtı verir. Bir seferde 100 taneye kadar vektör göndermek için `POST /data/:entity/vectors` HTTP rotasını kullanın; SDK'da bunun için bir metot yoktur.
+
+### Toplu ekleme ve toplu silme \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk`, tek istekte `{ "documents": [ ... ] }` (1 ile 500 arası nesne) alır. Önce her belge doğrulanır: indeksiyle belirtilen hatalı bir belge tüm grubu `400` ile reddeder ve hiçbir şey yazılmaz. Bir yazma yarıda başarısız olursa yanıt, `inserted`, `failedIndex` ve `error` içeren `207`'dir.
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete`, `{ "ids": [ ... ], "purge": false }` (1 ile 500 arası kimlik) alır. `purge` olmadan kayıtlar geçici olarak silinir ve geri yüklenebilir; `"purge": true` onları kalıcı olarak kaldırır. Kaydı olmayan kimlikler `notFound` içinde döner ve grubu başarısız kılmaz; yanıt `{ deleted, purged, notFound }` biçimindedir.
+
+### Alan seçimi (projection) ve sayma \{#projection-and-counting\}
+
+Yalnızca o yolları geri almak için `GET /data/:entity` veya `GET /data/:entity/:id` isteğine `fields=name,address.city` ekleyin (en fazla 50; iç içe alanlar için noktalı yollar). Zarf alanları (`_id`, `_version`, …) her zaman döner; böylece alan seçilmiş bir kayıt yine `If-Match` ile güncellenebilir. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…`, eşleşen canlı kayıtlar için `{ "count": n }` yanıtı verir.
+
+### Bir varlığı güncelleme ve silme \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity`, `displayName` ve `description` değerlerini değiştirir; mantıksal ad (API yolu) ve alan listesi olduğu gibi kalır. `{ "name": "orders_2026" }` ile `POST /api/v1/projects/:projectId/entities/:entity/rename` mantıksal adı değiştirir: kayıtlar (geçici olarak silinenler de), vektörler, alanlar ve şema sürümleri onunla birlikte taşınır ve API yolu `data/orders_2026` olur; bu yüzden eski adı kullanan çağrılar sonrasında `404` yanıtı alır (onları ve varlığı adlandıran kayıtlı sorguları güncelleyin). Ad alınmışsa, bir vektör yeniden embedding'i çalışırken veya depoda yeni adın altında hâlâ belge varken `409`; 100.000'den fazla belgesi olan bir varlık için `422` yanıtı verir (bunun yerine yeni bir varlık oluşturup kayıtları toplu eklemeyle kopyalayın). `DATA_ENGINE_ENTITY_RENAME` değerinin `on` olmadığı (varsayılan) kurulumlarda `403` yanıtı verir. Yeniden adlandırma denetim günlüğüne `data.entity.renamed` olarak kaydedilir. `DELETE /api/v1/projects/:projectId/entities/:entity` boş bir varlık için `204`, hâlâ belge içeriyorsa (geçici olarak silinenler dahil) `409` yanıtı verir: önce onları kalıcı olarak temizleyin.
+
+## SDK kullanımı \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()`, `PUT /data/:entity/:id` için SDK çağrısıdır. Aynı işlem bir NoSQL koleksiyonunda `bf.collection('posts').replaceById(id, doc)` şeklindedir; `updateById` ve `deleteById` yanında yer alır ([Koleksiyonlar ve varlıklar](/docs/document-stores) sayfasına bakın).
+
+## Varlık şema sistemi \{#entity-schema-system\}
+
+Varlık tanımları belge deposunda değil, veritabanı üst verisinde durur. Her varlığın, doğrulama için JSON Schema'ya derlenen tipli alanları vardır.
+
+### Alan türleri \{#field-kinds\}
+
+| Tür | Açıklama | Örnek |
+| --- | --- | --- |
+| `scalar` | Basit değer (metin, sayı, boolean, tarih, e-posta, telefon, url) | `firstName: text` |
+| `object` | Alt alanları olan iç içe nesne | `address: { city, country }` |
+| `array` | Öğe şeması olan dizi | `tags: [text]` |
+| `lookup` | Başka bir varlığa başvuru | `doctorId → doctors` |
+| `media` | Zengin medya (url, boyutlar, süre) | `avatar: media` |
+| `counter` | Olaylarla güncellenen sayısal sayaç | `views: counter` |
+| `attachment` | Dosya başvurusu (url, mimeType, size) | `report: attachment` |
+
+### İç içe veri örneği \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## Depolama sağlayıcıları \{#storage-providers\}
+
+| Sağlayıcı | Ne zaman kullanılır | Yapılandırma |
+| --- | --- | --- |
+| **MongoDB** | Belge iş yükleri; aggregation pipeline'ları ve vektörleri olan tek sağlayıcı | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | Mevcut bir Couchbase kümesinde belge iş yükleri | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | CouchDB üzerinde belge iş yükleri (düz HTTP, sürücü yok) | `DATA_ENGINE_PROVIDER=couchdb` |
+| **SQL veritabanı** | Ek altyapı yok: platform veritabanında JSONB tabloları | `DATA_ENGINE_PROVIDER=postgres` |
+| **Devre dışı** | Data Engine'i tümüyle atlar (mevcut özellikler etkilenmez); her rota 503 yanıtı verir | `DATA_ENGINE_PROVIDER=disabled` |
+
+## Yapılandırma \{#configuration\}
+
+| Değişken | Varsayılan | Açıklama |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | Sağlayıcı: `mongodb`, `nosql` (Couchbase), `couchdb`, `postgres` veya `disabled` |
+| `NOSQL_CONNSTR` | — | Belge deposu bağlantı dizesi |
+| `NOSQL_USERNAME` | — | Depo yönetici kullanıcı adı |
+| `NOSQL_PASSWORD` | — | Depo yönetici parolası |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | Üst düzey kapsayıcı adı |
+| `DATA_ENGINE_NAMESPACE` | `projects` | Varsayılan namespace |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | KB cinsinden en büyük belge boyutu |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | En fazla şema iç içe derinliği |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | Alan başına en fazla dizi öğesi |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | Tek bir aramanın karşılaştırdığı en fazla vektör (üzerinde: `422 VECTOR_SCAN_LIMIT`) |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | Tek bir vektör aramasının sunucu tarafı süre limiti |
+
+## Yönetim paneli: Veri sekmesi \{#admin-dashboard-data-tab\}
+
+Paneldeki her projenin **Veri** sekmesi şunları sunar:
+
+- **Varlık kenar çubuğu** — Tüm varlıklara göz atın, yapay zekâ ile üretildi rozetlerini görün, ada göre arayın
+- **Belge tarayıcısı** — Zarf üst verisiyle (sürüm, durum, zaman damgaları) genişletilebilir JSON kartları
+- **JSON filtresi** — Belgeleri JSON söz dizimiyle filtreleyin, örn. `{"status":"active"}`
+- **Ekle / Düzenle / Sil** — JSON düzenleyicileriyle tam CRUD
+- **Varlığı sil** — Varlık başlığında; yalnızca boş bir varlık silinebilir (belge kaldığı sürece API 409 yanıtı verir)
+- **API yolu** — Başlık, varlığın kayıt rotasını gösterir: `/api/v1/projects/<project-id>/data/<entity>`
+- **Sayfalama** — Sunucu tarafında, sayfa başına 50 belge
+- **Motor etiketi** — Salt okunur “basefyio Data Engine” rozeti

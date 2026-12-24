@@ -1,0 +1,122 @@
+---
+title: "Integrações"
+heading: "Integrações"
+description: "Integrações do basefyio: conecte um projeto ao GitHub, à Vercel e ao Buildfyio, veja commits e deploys e sincronize as variáveis de ambiente do projeto com a Vercel ou o Buildfyio."
+nav: "Integrações"
+icon: "link"
+keywords: ["github","migrations","supabase/migrations","vercel","deploys","commits","variáveis de ambiente","sincronizar env","repositório"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Conecte um projeto às ferramentas com que você publica. Três provedores são compatíveis hoje: **GitHub**, **Vercel** e **Buildfyio**. Cada conexão pertence a um único projeto; GitHub, Vercel e Buildfyio também podem ser conectados uma vez para toda a sua **equipe** e reutilizados em vários projetos.
+
+## Provedores \{#providers\}
+
+| Provedor | O que você ganha |
+| --- | --- |
+| **GitHub** | Vincule um repositório e uma branch ao projeto, veja os commits e branches recentes no painel e aplique os arquivos de migration SQL de uma das pastas dele. |
+| **Vercel** | Vincule um projeto da Vercel, veja os deploys dele e **sincronize as variáveis de ambiente do basefyio** com um clique. |
+| **Buildfyio** | Vincule um projeto do Buildfyio com um token de API, veja os deploys dele e **sincronize as variáveis de ambiente do basefyio** com um clique. |
+
+## No painel \{#in-the-dashboard\}
+
+Abra seu projeto e escolha **Integrações**.
+
+- **GitHub** — use a conexão do GitHub da equipe ou informe um token, selecione um repositório e escolha uma branch (o padrão é `main`). **Desconectar** remove o vínculo.
+- **Vercel** — use a conexão da Vercel da equipe ou informe um token e selecione um projeto da Vercel. **Salvar variáveis de ambiente** envia as variáveis abaixo para esse projeto; **Desconectar** remove o vínculo.
+- **Buildfyio** — cole um token de API do Buildfyio (criado no Buildfyio em **Settings → API tokens** com as permissões `read` e `env:write`), clique em **Carregar projetos**, escolha o workspace e o projeto e depois **Conectar projeto**. Se a sua equipe tiver uma conexão do Buildfyio e o projeto não tiver um token próprio, o cartão mostra **Usando a conexão do Buildfyio da sua equipe** e lista os projetos imediatamente; **Usar um token de API do projeto** muda para um token próprio do projeto, que sempre tem prioridade sobre a conexão da equipe. O token é armazenado criptografado e nunca é mostrado novamente. **Sincronizar variáveis** envia as variáveis abaixo; **Alterar** troca de projeto com o token armazenado; **Desconectar** remove o vínculo e o token.
+- **Conexões da equipe** — uma equipe pode conectar o GitHub (OAuth ou um token de acesso pessoal), a Vercel e o Buildfyio uma única vez, e cada projeto então escolhe a conexão da equipe em vez de um token próprio. A conexão fica na página **Membros** da organização, em **Integrações**; a página Integrações de um projeto leva até lá. Só membros que podem gerenciar integrações (proprietários e admins, por padrão) podem conectá-las ou desconectá-las. Desconectar a conexão do Buildfyio da equipe desvincula os projetos que a usavam; projetos com token próprio do Buildfyio não são afetados. Clicar em **Cancel** na tela do GitHub traz você de volta com um aviso de que a conexão foi cancelada e não altera nada.
+- **Conectar com Buildfyio** — no cartão do Buildfyio da equipe, **Conectar com Buildfyio** leva você ao Buildfyio para entrar, escolher o workspace e aprovar; você volta conectado, e o cartão mostra a conta e **Conectado com OAuth**. O basefyio pede apenas as permissões `read`, `env:read` e `env:write` (workspaces, projetos, deploys e a sincronização de variáveis de ambiente; nada que faça deploy). O token de acesso tem curta duração e o basefyio o renova automaticamente; os dois tokens são armazenados criptografados e nunca são mostrados. Para encerrar a conexão, clique em **Desconectar Buildfyio** (o basefyio também a revoga no Buildfyio) ou revogue-a no Buildfyio em **Settings → API tokens**; o cartão então mostra **Reconexão necessária**, como acontece após 30 dias sem uso. **Usar um token de API em vez disso** mantém a opção do token colado (um token verificado junto ao Buildfyio, armazenado criptografado e nunca mais mostrado); é a única opção em servidores em que o login do Buildfyio não está configurado.
+
+### Variáveis sincronizadas com a Vercel e o Buildfyio \{#variables-synced-to-vercel-and-buildfyio\}
+
+| Variável | Valor |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | A URL base da API do projeto |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | A chave anon |
+| `BASEFYIO_SERVICE_ROLE_KEY` | A chave de serviço — mantenha-a no lado do servidor |
+| `DATABASE_URL` | A string de conexão do banco de dados com pool |
+| `DIRECT_URL` | A string de conexão para migrations; no serviço hospedado é o mesmo endereço do pooler |
+| `PROJECT_ID` | O id do projeto |
+
+Variáveis existentes com o mesmo nome são atualizadas; a resposta informa quantas foram criadas e atualizadas. A chave de serviço e as duas URLs do banco de dados são sincronizadas apenas por membros que podem ver as credenciais do projeto (proprietários, admins e funções com a permissão de credenciais; um token de API também precisa do escopo `secrets:read`). Qualquer outra pessoa sincroniza as outras três variáveis, e a resposta lista as omitidas em `skipped`. No Buildfyio, cada variável é gravada nos destinos production, preview e development, e a chave de serviço e as duas URLs do banco de dados são salvas como variáveis secretas.
+
+## Migrations do seu repositório \{#repo-migrations\}
+
+Depois que um repositório do GitHub é vinculado, a mesma página **Integrações** mostra **Migrations deste repositório**. Ela lê os arquivos `.sql` de uma pasta da branch vinculada e executa os que você escolher no banco de dados do projeto. **Nada é executado sozinho**: um push no repositório nunca altera o banco de dados; é você que inicia cada execução.
+
+1. Informe a pasta (o padrão é `supabase/migrations`) e clique em **Listar arquivos**. Os arquivos `.sql` são listados em ordem de nome, que é a ordem de timestamp usada pela maioria das ferramentas (`20240101120000_create_todos.sql`). Arquivos já aplicados mostram quando foram executados; se um deles mudou no repositório desde então, a lista informa.
+2. Selecione os arquivos a executar e clique em **Simulação**. Eles são executados em ordem em uma transação que é **revertida**, então você vê qual instrução falharia e nada é mantido. **Aplicar** fica desativado até que a simulação exatamente desta seleção tenha sido aprovada.
+3. Clique em **Aplicar**. A seleção passa por mais uma simulação e então cada arquivo é executado **em ordem de nome**, cada um na própria transação. A primeira falha interrompe a execução: os arquivos anteriores permanecem aplicados, e o que falhou e os restantes são informados como não executados.
+4. Todo arquivo executado é **registrado** no projeto (caminho do arquivo, commit Git do arquivo, checksum, quem, quando). Ele não pode ser selecionado de novo, então aplicar a pasta uma segunda vez oferece apenas os arquivos novos.
+
+Um exemplo prático para um projeto que já mantém o schema em `supabase/migrations`:
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+Vincule o repositório, clique em **Listar arquivos** (a pasta padrão já é `supabase/migrations`), selecione os três arquivos e clique em **Simulação**. Se passar, clique em **Aplicar**: os três arquivos são executados nessa ordem e marcados como aplicados. Na semana seguinte, um quarto arquivo `20240210100000_add_tags.sql` é incorporado: **Listar arquivos** mostra “1 não aplicadas”; selecione-o, faça a simulação e aplique. Qualquer outra pasta também funciona, por exemplo `db/migrations`.
+
+Bom saber:
+
+- O SQL passa pela mesma proteção do editor SQL do painel e aparece no log de atividades do projeto. Uma instrução que o editor recusa (por exemplo um `GRANT` ou `REVOKE` em roles) também é recusada aqui; execute essas separadamente, por uma conexão direta com o banco de dados.
+- Limites por execução: 100 arquivos, 2 MB por arquivo e 8 MB para a seleção. Aplique conjuntos maiores em partes.
+- Nomes de pasta só podem usar letras, dígitos, `.`, `-`, `_` e `/`.
+- As simulações executam os seus scripts no banco de dados dentro de uma transação revertida, então exigem a mesma permissão que a aplicação.
+- O token do GitHub da equipe precisa continuar válido; se a lista responder com um erro, reconecte o GitHub primeiro.
+
+## API REST \{#rest-api\}
+
+As rotas ficam sob `{{API_URL}}/api/projects/:projectId/integrations` e exigem uma sessão do painel.
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| PUT | `/github` | Conectar `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | Status da conexão |
+| DELETE | `/github` | Desconectar |
+| GET | `/github/repos` | Listar os repositórios do token (token no cabeçalho `x-provider-token`) |
+| GET | `/github/commits` | Commits recentes do repositório vinculado |
+| GET | `/github/branches` | Branches do repositório vinculado |
+| GET | `/github/migrations` | Os arquivos `.sql` de uma pasta (`?path=`, padrão `supabase/migrations`) em ordem de nome, com `applied` para cada um e uma contagem `pending` |
+| POST | `/github/migrations/dry-run` | Simulação (revertida) de `{ path?, files: [name, ...] }` |
+| POST | `/github/migrations/apply` | Aplicar `{ path?, files: [name, ...] }` em ordem de nome; executa primeiro a simulação de toda a seleção e para na primeira falha |
+| PUT | `/vercel` | Conectar `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | Status da conexão |
+| DELETE | `/vercel` | Desconectar |
+| GET | `/vercel/projects` | Listar projetos da Vercel (token no cabeçalho `x-provider-token`, `?teamId=` opcional) |
+| GET | `/vercel/deployments` | Deploys recentes |
+| POST | `/vercel/sync-env` | Enviar as variáveis acima ao projeto da Vercel vinculado |
+| PUT | `/buildfyio` | Conectar `{ orgId, projectId, token? }` (sem `token`, é usado o token armazenado do projeto ou, se não houver, a conexão do Buildfyio da equipe) |
+| GET | `/buildfyio` | Status da conexão (nunca inclui o token) |
+| DELETE | `/buildfyio` | Desconectar e excluir o token armazenado |
+| GET | `/buildfyio/projects` | Workspaces e projetos que o token alcança (`?orgId=`; token no cabeçalho `X-Buildfyio-Token`, senão o armazenado, senão a conexão da equipe) |
+| GET | `/buildfyio/deployments` | Deploys recentes |
+| POST | `/buildfyio/sync-env` | Enviar as variáveis acima ao projeto do Buildfyio vinculado |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## Observações \{#notes\}
+
+- Conectar exige um token com acesso ao repositório ou ao projeto da Vercel, ou uma conexão da equipe que já tenha um.
+- Vincular um projeto à Vercel ou ao Buildfyio, e desvinculá-lo, exige a permissão **gerenciar integrações** (proprietários e admins, por padrão).
+- Uma conexão de equipe com GitHub, Vercel ou Buildfyio é concluída pela pessoa que clicou em **Conectar**: depois da tela do provedor, você volta ao painel, que conclui a conexão com a sua sessão.
+- A sincronização grava a sua **chave de serviço** na Vercel ou no Buildfyio; vincule apenas um projeto em que você confie para isso.
+- As integrações são gerenciadas pela sessão do painel; não estão disponíveis com uma chave de API do projeto.

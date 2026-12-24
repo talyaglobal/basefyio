@@ -1,0 +1,10 @@
+{
+  "term": "GraphQL",
+  "definition": "GraphQL é uma linguagem de consulta e um runtime para APIs que permite aos clientes pedir exatamente os campos de que precisam em um único endpoint, retornando respostas tipadas e previsíveis.",
+  "body.0": "O GraphQL expõe um schema tipado e um único endpoint. Os clientes enviam consultas descrevendo exatamente os dados e o formato que querem, evitando o excesso ou a falta de dados que podem ocorrer com endpoints rígidos.",
+  "body.1": "Ele se destaca quando muitos clientes diferentes consomem o mesmo grafo de dados ou quando as interfaces são profundamente aninhadas. Os pontos negativos são o cache HTTP mais difícil (normalmente é um único endpoint POST) e o custo operacional de rodar e proteger um servidor GraphQL.",
+  "body.2": "REST e GraphQL funcionam bem; a escolha depende dos seus clientes, das necessidades de cache e de quanta infraestrutura você quer operar. O REST gerado automaticamente costuma ganhar em simplicidade e cache.",
+  "seeAlso.0.label": "REST vs. GraphQL em 2026",
+  "seeAlso.1.label": "basefyio vs. Nhost",
+  "seeAlso.2.label": "basefyio vs. Hasura"
+}

@@ -1,0 +1,110 @@
+---
+title: "Funktionen: Fehlerbehebung und Fehlercodes"
+heading: "Funktionen: Fehlerbehebung und Fehlercodes"
+description: "Jeder Fehlercode, den basefyio Funktionen zurückgeben, was er bedeutet und was zu tun ist: Relay-Fehler auf dem Aufrufweg, Codes der Verwaltungsebene für Deployments, Secrets und Zeitpläne, häufige Probleme und wie man debuggt."
+nav: "Fehlerbehebung"
+icon: "terminal"
+keywords: ["Funktionen","Fehler","Fehlercodes","Relay-Fehler","Fehlerbehebung","function_not_found","function_timeout","quota_exceeded","rate_limited","Kaltstart","Debugging","Protokolle"]
+appliesTo: "Hosted"
+---
+
+Wenn ein Aufruf einer Funktion fehlschlägt, finden Sie zuerst heraus, **wer** geantwortet hat: die Plattform oder Ihr eigener Code. Alles Weitere ergibt sich daraus.
+
+## Relay-Fehler \{#relay-errors\}
+
+Beendet die Plattform und nicht Ihr Code einen Aufruf, ist der Body `{ "code": "...", "message": "..." }`, und die Antwort enthält diese Header: `x-bf-relay-error: true`, `x-relay-error: true` und `sb-error-code: <CODE IN UPPER CASE>`. Eine Funktion kann diese Header nicht setzen; von ihr gesendete werden verworfen. Die Client-Bibliotheken melden eine solche Antwort als Relay-Fehler (`FunctionsRelayError` in JavaScript, Art `relay` in Dart und Swift) mit dem `code`.
+
+| HTTP | `code` | Bedeutung | Was zu tun ist |
+| --- | --- | --- | --- |
+| 400 | `bad_request` | der Schlüssel oder das Token war fehlerhaft | Prüfen Sie die Header `apikey` und `Authorization`, die Ihr Client sendet. |
+| 401 | `unauthorized` | kein oder ungültiger Schlüssel; die Funktion braucht einen angemeldeten Nutzer; ein Plattform-Token oder eine Dashboard-Sitzung wurde gesendet | Senden Sie den anon- oder Service-Schlüssel des Projekts. Melden Sie bei einer Funktion im Modus `user` zuerst den Nutzer an. Senden Sie nie ein API-Token oder eine Dashboard-Sitzung an eine Funktion. |
+| 403 | `forbidden` | der Schlüssel gehört zu einem anderen Projekt, oder die Domain bedient ein anderes Projekt | Verwenden Sie Schlüssel und Adresse desselben Projekts. |
+| 403 | `functions_disabled` | Funktionen sind für das Projekt nicht aktiviert oder nicht im Tarif des Teams | Prüfen Sie im Dashboard den Status der Funktionen des Projekts. Funktionen werden Projekt für Projekt freigeschaltet. |
+| 404 | `function_not_found` | die Funktion gibt es nicht, sie ist ausgeschaltet oder hat keine aktive Version | Prüfen Sie den Namen, ob die Funktion aktiviert ist und ob eine Version aktiv ist (`basefyio functions versions <name>`). |
+| 413 | `payload_too_large` | der Request-Body überschreitet die Grenze von 10 MB | Senden Sie weniger, oder laden Sie die Datei in den [Speicher](/docs/storage) hoch und übergeben Sie ihren Pfad. |
+| 429 | `rate_limited` | zu viele gleichzeitig laufende Aufrufe für das Projekt, oder die Plattform ist ausgelastet | Versuchen Sie es kurz darauf erneut. Zu gleichzeitig laufenden Aufrufen siehe [Limits](/docs/functions-acceptable-use#limits-per-plan). |
+| 429 | `quota_exceeded` | das Aufrufkontingent des Monats ist aufgebraucht | Aufrufe laufen am 1. (UTC) oder in einem größeren Tarif wieder. |
+| 429 | `team_capacity` | die Projekte des Teams nutzen bereits ihren Anteil an der Funktionskapazität | Versuchen Sie es kurz darauf erneut. |
+| 502 | `function_crashed` | die Funktion konnte nicht starten, ist abgestürzt oder hat ihr Speicher- oder CPU-Limit überschritten | Lesen Sie die Protokolle des Aufrufs; verringern Sie den Speicher- oder CPU-Verbrauch. |
+| 502 | `response_too_large` | die Antwort der Funktion ist größer als 10 MB | Geben Sie weniger zurück, oder geben Sie einen Link zu einer Datei im Speicher zurück. |
+| 503 | `runtime_unavailable` | die Laufzeit ist nicht erreichbar | Versuchen Sie es kurz darauf erneut. Ein [Zeitplan mit Wiederholungen](/docs/functions-scheduled-jobs#retries) wiederholt dies selbst. |
+| 504 | `function_timeout` | der Aufruf hat sein Zeitlimit überschritten | Verkürzen Sie die Arbeit oder verschieben Sie sie in einen [geplanten Job](/docs/functions-scheduled-jobs). Das Limit gilt je Tarif. |
+
+Für ein deaktiviertes oder schlafendes Projekt gelten dieselben Regeln wie für den Rest der API; siehe [Fehler](/docs/errors).
+
+## Ein 4xx aus Ihrem eigenen Code ist kein Relay-Fehler \{#a-4xx-from-your-own-code-is-not-a-relay-error\}
+
+Eine Antwort **ohne** die Relay-Header kam von Ihrer Funktion, unabhängig vom Status. Ein 400 aus Ihrer Validierung, ein 401, das Ihr Code zurückgegeben hat, oder ein 500 `function_error` wegen einer Ausnahme sind Antworten Ihrer Funktion: Der Client meldet sie als HTTP-Fehler (`FunctionsHttpError`), wobei Status, Header und Body erhalten bleiben. Beheben Sie sie in Ihrem Code mithilfe der Protokolle. Nur die Codes in der Tabelle oben kommen von der Plattform.
+
+Eine Funktion, die keinen Handler exportiert, antwortet mit 500 `no_handler`; eine, die eine Ausnahme wirft, antwortet mit 500 `function_error`, und der Fehler landet in ihren Protokollen.
+
+## Fehler auf der Verwaltungsebene \{#errors-on-the-control-plane\}
+
+Diese kommen von der API, mit der Sie Funktionen deployen und verwalten (CLI, Dashboard, Ihre eigenen Aufrufe), mit einem `code` im Fehler-Body.
+
+| HTTP | `code` | Wann |
+| --- | --- | --- |
+| 404 | keiner | Funktionen sind auf diesem Server ausgeschaltet |
+| 403 | `FUNCTIONS_NOT_ENABLED` | für das Projekt sind Funktionen nicht aktiviert |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | der Tarif des Teams enthält keine Funktionen |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | die Zahl der Funktionen pro Projekt laut Tarif ist erreicht |
+| 403 | keiner | kein Mitglied des Teams oder eine Rolle ohne die Berechtigung für Zugangsdaten auf einer ändernden Route |
+| 409 | `DEPLOY_IN_PROGRESS` | ein anderes Deployment des Projekts läuft |
+| 429 | `DEPLOY_RATE_LIMITED` | mehr als 60 Deployments in einer Stunde |
+| 413, 415, 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | der Upload wurde abgelehnt: zu groß, falscher Medientyp, kein gzip, beschädigt, zu viele Dateien, ein ungültiger Pfad, kein Einstiegspunkt und dergleichen |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | der Server kann Secrets nicht verschlüsseln |
+| 400 | `INVALID_CRON` | der Cron-Ausdruck ist ungültig |
+| 400 | `INVALID_TIMEZONE` | die Zeitzone des Zeitplans ist kein IANA-Name |
+| 400 | `INVALID_RETRIES` | `maxRetries` ist keine Zahl von 0 bis 3 |
+| 400 | `SCHEDULE_INTERVAL_TOO_SHORT` | der Zeitplan läuft häufiger, als der Tarif erlaubt |
+| 400 | `TOO_MANY_SCHEDULES` | 10 Zeitpläne für die Funktion oder 100 für das Projekt |
+| 400 | `PAYLOAD_TOO_LARGE` | die Nutzlast eines Zeitplans ist größer als 64 KiB |
+| 409 | `SCHEDULE_RUNNING` | „Jetzt ausführen“ wurde angefordert, während der vorherige Lauf dieses Zeitplans noch läuft |
+| 400 | `INVALID_EMAIL` | eine Warnadresse ist keine gültige E-Mail-Adresse, oder es sind mehr als 5 |
+| 400 | `INVALID_WEBHOOK_URL` | der Warn-Webhook ist keine HTTPS-Adresse auf einem öffentlichen Host |
+| 400 | `INVALID_THRESHOLD` | ein Schwellenwert einer Warnung liegt außerhalb des Bereichs |
+
+Der vollständige Vertrag steht in der [Functions-API-Referenz](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Häufige Probleme \{#common-problems\}
+
+### Ein Aufruf ist nach einer ruhigen Phase langsam \{#a-call-is-slow-after-a-quiet-period\}
+
+Eine Funktion, die eine Weile keine Aufrufe hatte, wird entladen. Der nächste Aufruf lädt sie wieder, ein **Kaltstart**, der einige Sekunden statt Millisekunden dauert. Kaltstarts werden im Tab [Metriken](/docs/functions-observability#metrics) gezählt. Halten Sie die Arbeit beim Start klein und importieren Sie nur, was Sie verwenden. Ein Zeitplan, der die Funktion alle paar Minuten aufruft, hält sie geladen, zählt aber zu Ihren monatlichen Aufrufen.
+
+### Ein neues Secret ist nicht sichtbar \{#a-new-secret-is-not-visible\}
+
+Eine Änderung an einem Secret, einem Schlüssel oder der Egress-Liste erreicht eine Funktion beim **nächsten Aufruf**. Sieht ein Aufruf noch den alten Wert, prüfen Sie, ob Sie ihn beim richtigen Projekt gesetzt haben, ob der Name exakt stimmt (Namen sind in Großbuchstaben) und ob er nicht mit einem reservierten Präfix beginnt (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`), das `secrets import` überspringt und meldet.
+
+### Der Build schlägt fehl \{#the-build-fails\}
+
+Ein fehlgeschlagener Build wird als Version mit seinem Build-Protokoll gespeichert, und die aktive Version liefert weiter aus. Lesen Sie das Protokoll im Dashboard (Tab „Versionen“) oder in der CLI-Ausgabe. Die üblichen Ursachen:
+
+- **Das Lockfile passt nicht.** Der Fehler lautet `deno.lock does not match the function's imports`. Eine `deno.lock` wird eingefroren verwendet: Aktualisieren Sie sie auf Ihrem Rechner mit `deno install --entrypoint index.ts` und deployen Sie erneut, oder löschen Sie sie, damit der Build die neuesten Versionen wählt.
+- **Ein Paket ist zu neu.** Am letzten Tag veröffentlichte Versionen werden nicht übernommen. Legen Sie eine ältere Version fest oder warten Sie.
+- **Ein Import wird abgelehnt.** Erlaubt sind nur `npm:`-, `jsr:`-, `node:`- und `https:`-Importe aus den Paket-Registries, und ein relativer Import darf nur die eigenen Dateien der Funktion und `../_shared/` erreichen.
+- **Zwei Konfigurationsdateien.** Eine Funktion darf `deno.json` oder `deno.jsonc` haben, nicht beide.
+- **Das Archiv ist zu groß.** Siehe [Limits](/docs/functions-limits#deploys-and-code).
+
+### Egress-Host nicht erlaubt \{#egress-host-not-allowed\}
+
+Haben Sie die Egress-Zulassungsliste eingegrenzt, schlägt ein Aufruf Ihrer Funktion zu einem Host, der nicht darauf steht, innerhalb Ihres Codes als Verbindungsfehler fehl, und der Fehler erscheint in den Protokollen. Fügen Sie den Host (oder ein Muster `*.domain`) auf der Seite „Funktionen“ im Dashboard hinzu. Ein Aufruf eines anderen Ports als 80 oder 443 oder einer privaten Adresse schlägt fehl, egal was die Liste sagt.
+
+### Der Aufruf wird wegen der CPU gestoppt \{#the-call-is-stopped-for-cpu\}
+
+Eine Funktion hat pro Aufruf ein CPU-Zeitlimit, getrennt vom Zeitlimit nach Uhr (1 s in Free, 2 s in bezahlten Tarifen). Das Warten auf eine Netzwerkantwort kostet keine CPU; das Parsen eines großen Bodys, das Verkleinern eines Bildes oder Hashing kostet viel. Ein Aufruf über dem Limit wird gestoppt und mit 502 `function_crashed` beantwortet. Die Kennzahl `avgCpuMs` im Tab „Metriken“ zeigt, wie nah Sie dran sind. Erledigen Sie schwere Arbeit auf dem Gerät oder in einer Funktion in einem bezahlten Tarif.
+
+### Ein Webhook besteht die Signaturprüfung nicht \{#a-webhook-fails-its-signature-check\}
+
+Prüfen Sie den Rohbody: Ein Framework, das JSON parst und neu serialisiert, ändert die Bytes. Verwenden Sie zuerst `await req.text()`. Prüfen Sie, ob das Secret das für diesen Endpunkt ist und der Name des Signatur-Headers stimmt. Siehe [Zahlungs-Webhook](/docs/functions-payment-webhook).
+
+## So debuggen Sie \{#how-to-debug\}
+
+1. **Finden Sie heraus, wer geantwortet hat.** Sehen Sie sich die Header an: `x-bf-relay-error: true` bedeutet, dass es die Plattform war, und der `code` sagt warum. Ohne ihn war es Ihre Funktion.
+2. **Lesen Sie den Aufruf.** Jede Antwort enthält `x-bf-invocation-id`. Öffnen Sie diesen Aufruf im Dashboard unter „Ausführungen“ oder führen Sie `basefyio functions logs <name> --invocation <id>` aus.
+3. **Beobachten Sie live.** `basefyio functions logs <name> --follow` gibt neue Zeilen beim Eintreffen aus. Im Dashboard hat der Tab „Protokolle“ einen Live-Modus.
+4. **Grenzen Sie die Protokolle ein.** Filtern Sie nach Stufe und Text: `basefyio functions logs <name> --level warn,error --search timeout --since 2h`. Siehe [Observability](/docs/functions-observability#logs).
+5. **Sehen Sie sich den Trend an.** `basefyio functions stats <name> --range 24h` zeigt Aufrufe, Fehler, Dauern und Kaltstarts; der Tab „Metriken“ zeichnet sie.
+6. **Führen Sie sie lokal aus.** `basefyio functions serve <name>` führt die Funktion mit der Engine der Plattform auf Ihrem Rechner aus.
+
+Protokollzeilen können kurz nach dem Ende des Aufrufs eintreffen, und ein Projekt speichert höchstens 100.000 Protokollzeilen pro Tag, sodass eine sehr gesprächige Funktion Zeilen verlieren kann. Ist etwas noch unklar, schreiben Sie mit der Ausführungs-ID an [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions).

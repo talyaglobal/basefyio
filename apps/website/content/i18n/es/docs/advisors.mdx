@@ -1,0 +1,63 @@
+---
+title: "Asesores"
+heading: "Asesores"
+description: "Los asesores analizan la base de datos de un proyecto en busca de problemas de seguridad y rendimiento: tablas sin seguridad a nivel de fila, vistas que la eluden, índices que faltan y consultas lentas, cada uno con una corrección que puedes copiar."
+nav: "Asesores"
+icon: "shield"
+keywords: ["asesores","lint","comprobación de seguridad","rendimiento","consultas lentas","pg_stat_statements","índice","rls desactivado","security definer","security invoker","vista","vista materializada","índice duplicado","clave primaria"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Los asesores leen el catálogo de la base de datos de tu proyecto y enumeran lo que probablemente cause daño: datos que cualquiera con tu clave pública puede cambiar y tablas que se volverán lentas. Abre **Asesores** en el menú del proyecto. Un análisis no cambia nada; cada hallazgo trae una corrección que puedes copiar y ejecutar tú mismo en el editor SQL.
+
+## Cómo funciona un análisis \{#how-a-scan-works\}
+
+- Cada regla es una consulta de solo lectura al catálogo. Solo se examinan tus propios esquemas; se omiten los que pertenecen a la plataforma o al motor de base de datos, y también las tablas que pertenecen a una extensión.
+- Una regla informa de hasta 200 hallazgos. Cuando una regla alcanza ese tope, la página lo indica («200+»): corrige lo que aparece y vuelve a analizar.
+- Los hallazgos se agrupan por regla, se ordenan por gravedad y se pueden filtrar. Un grupo permite copiar de una vez todo su SQL de corrección.
+- Los resultados se guardan en caché 60 segundos por proyecto; elige **Actualizar** para analizar de nuevo.
+- La gravedad es **Error** (cualquiera con tu clave pública puede leer o cambiar datos), **Advertencia** o **Información**.
+
+## Reglas de seguridad \{#security-rules\}
+
+| Regla | Qué comprueba | Gravedad |
+| --- | --- | --- |
+| La seguridad a nivel de fila está desactivada | Una tabla sin seguridad a nivel de fila. Si `anon` o `authenticated` pueden insertar, actualizar o eliminar en ella, el hallazgo indica quién puede cambiar los datos a través de la API. También avisa si la tabla tiene políticas: no se aplican hasta que se active la seguridad a nivel de fila. | Error cuando alguno de ellos puede escribir; si no, Advertencia |
+| La seguridad a nivel de fila está activada pero no hay ninguna política | Una tabla con seguridad a nivel de fila y sin políticas: la API de datos no devuelve filas y rechaza toda escritura. Está bien si es intencionado. | Información |
+| La vista elude la seguridad a nivel de fila (`security_definer_view`) | Una vista sobre una tabla con seguridad a nivel de fila que no tiene `security_invoker = true`. La vista se ejecuta con los permisos de su propietario, así que las políticas de la tabla no se aplican a quien la lee. La corrección es `ALTER VIEW … SET (security_invoker = true)`; en servidores anteriores a PostgreSQL 15, la corrección retira la vista a los roles de la API. | Error cuando `anon` puede leerla, Advertencia cuando puede `authenticated`, Información cuando ninguno puede todavía |
+| La vista lee la seguridad a nivel de fila a través de una vista que la elude (`security_definer_view_chain`) | Una vista que lee una tabla con seguridad a nivel de fila a través de otra vista que se ejecuta con los permisos de su propietario. La vista exterior puede crearse con `security_invoker = true` y aun así mostrar todas las filas, porque la vista interior se salta las políticas. Define `security_invoker = true` en todas las vistas de la cadena. | Error cuando `anon` puede leerla, Advertencia cuando puede `authenticated`, Información cuando todavía no puede ninguno |
+| La vista materializada muestra filas que las políticas ocultan (`materialized_view_exposed`) | Una vista materializada que almacena filas de una tabla con seguridad a nivel de fila, directamente o a través de otras vistas, y que `anon` o `authenticated` pueden leer. Una vista materializada no tiene políticas, así que se devuelven todas las filas almacenadas. La corrección la retira a los roles de la API; tu servidor puede seguir leyéndola con la clave de servicio. Déjala como está si solo contiene totales que todos pueden ver. | Error cuando `anon` puede leerla; si no, Advertencia |
+| Tabla o vista de una extensión legible por usuarios de la API (`extension_relation_exposed`) | Una tabla o vista que una extensión creó en uno de tus esquemas (por ejemplo, `pg_stat_statements` instalada en `public`) y que `anon` o `authenticated` pueden leer, de modo que la API de datos la sirve. Las tablas de referencia de PostGIS quedan fuera. La corrección revoca el acceso de los roles de la API; instala las extensiones con `WITH SCHEMA extensions` para mantenerlas fuera de la API. | Error cuando `anon` puede leerla; si no, Advertencia |
+| Función SECURITY DEFINER sin un search_path fijo | Una función que se ejecuta con los permisos de su propietario pero busca los nombres a través del `search_path` de quien la llama. | Advertencia |
+
+El editor SQL también avisa cuando un script crea una vista de ese tipo. Crea las vistas nuevas con `CREATE VIEW … WITH (security_invoker = true) AS …`. Consulta [Seguridad y RLS](/docs/security) para las políticas.
+
+## Reglas de rendimiento \{#performance-rules\}
+
+| Regla | Qué comprueba | Gravedad |
+| --- | --- | --- |
+| Clave foránea sin índice | Una clave foránea cuyas columnas no tienen ningún índice que empiece por ellas: las uniones y las eliminaciones en la tabla referenciada recorren toda la tabla. La corrección es un `CREATE INDEX`; en una tabla grande y con mucha actividad, ejecútalo como `CREATE INDEX CONCURRENTLY`. | Advertencia |
+| Índice sin usar | Un índice no único que ninguna consulta ha usado. Se ignoran: las tablas de menos de 1 MB, los índices que sostienen una restricción o una clave foránea y las bases de datos cuyas estadísticas tienen menos de 7 días. | Información |
+| Índice duplicado (`duplicate_index`) | Un índice con las mismas columnas, orden, condición y método que otro de la tabla: ninguna consulta necesita los dos y cada escritura actualiza ambos. Se conservan la clave primaria, las restricciones y los índices únicos. | Advertencia |
+| Tabla sin clave primaria | Las filas no se pueden direccionar una a una; el editor de tablas, las actualizaciones en tiempo real y la replicación lógica necesitan una clave. | Información |
+
+## Consultas lentas \{#slow-queries\}
+
+La tarjeta **Consultas lentas** de la página de asesores, debajo de los hallazgos, enumera las 20 sentencias con mayor tiempo medio de ejecución en la base de datos de este proyecto: número de llamadas, tiempo medio, máximo y total, y filas devueltas. Lee `pg_stat_statements`, así que necesita esa extensión:
+
+- Si la extensión aún no está activada, la página la activa por ti. También puedes activarla en **Base de datos → Extensiones**.
+- Si el servidor de base de datos no carga la biblioteca al arrancar (`shared_preload_libraries`), la extensión no puede recoger nada y la página lo indica. En un servidor autoalojado, añádela ahí y reinicia el servidor de base de datos.
+- Las sentencias propias de la plataforma (preparación de sesión, lecturas del catálogo, consultas del editor de tablas y del almacenamiento) se ocultan para que no entierren tus consultas; un interruptor las muestra.
+- Las estadísticas son por base de datos y empiezan al activar la extensión, así que una lista recién activada es corta hasta que llega tráfico.
+
+## A través de la API \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Las dos son de solo lectura y requieren una sesión del panel o un token de API con el permiso `schema:read` (consulta [Tokens de API](/docs/api-tokens)).

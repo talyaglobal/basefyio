@@ -1,0 +1,35 @@
+---
+title: "Fonctions : traitement d’images"
+heading: "Traitement d’images"
+description: "Créez des miniatures à partir de photos envoyées dans une Fonction basefyio et stockez-les dans un bucket. Limites de mémoire et de CPU par offre, et quand redimensionner plutôt sur l’appareil."
+nav: "Traitement d’images"
+icon: "code"
+keywords: ["fonctions","image","miniature","jpeg","redimensionnement","stockage","mémoire","cpu"]
+appliesTo: "Hosted"
+---
+
+Une fonction peut transformer une photo envoyée en miniature et l’enregistrer dans un bucket de [stockage](/docs/storage). Le modèle ci-dessous fonctionne sur les images JPEG et n’utilise que du JavaScript : il ne nécessite donc aucune bibliothèque native.
+
+## La fonction \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+Appelez-la avec les octets JPEG comme corps et une largeur de 32 à 1024 dans la requête : `?width=512`. Sans autre paramètre, la fonction répond avec la miniature dans un corps `image/jpeg`. Ajoutez `&store=<bucket>/<path>.jpg` pour enregistrer plutôt la miniature dans un bucket avec la clé de service ; la réponse est alors `{ stored, width, height, bytes }`.
+
+## Mémoire et CPU \{#memory-and-cpu\}
+
+Décoder une photo consomme de la mémoire et du CPU, et les deux sont limités par appel : une fonction dispose de 128 MB de mémoire et de 1 s de temps CPU par appel sur Free, et de 256 MB et 2 s sur les offres payantes (le [tableau des limites](/docs/functions-acceptable-use#limits-per-plan) donne le reste).
+
+Une photo de 4 mégapixels nécessite environ 100 MB de mémoire et plus de temps CPU que la seconde par appel de l’offre Free. Un appel qui dépasse l’une ou l’autre limite est arrêté avec 502 `function_crashed`. Pour les grandes photos, utilisez une offre payante, ou **redimensionnez d’abord sur l’appareil** : chaque téléphone et chaque navigateur peut réduire une image avant l’envoi, ce qui est moins coûteux et plus rapide que d’envoyer la photo entière. Les corps de requête et de réponse sont limités à 10 MB.
+
+## Appelez-la depuis votre application \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+Les autres clients envoient les octets de la même façon : des données d’octets typées en Dart, `.data(bytes, contentType: "image/jpeg")` en Swift. Voir le [démarrage rapide](/docs/functions-quickstart).

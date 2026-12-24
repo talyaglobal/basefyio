@@ -1,0 +1,7 @@
+{
+  "APNS_KEY_P8": "Le contenu du fichier de clé .p8 de votre compte développeur Apple.",
+  "APNS_KEY_ID": "L’ID de la clé, sur 10 caractères.",
+  "APNS_TEAM_ID": "Votre ID d’équipe, sur 10 caractères.",
+  "APNS_TOPIC": "Le bundle ID de votre application.",
+  "APNS_ENV": "Facultatif : production ou sandbox (sandbox par défaut)."
+}

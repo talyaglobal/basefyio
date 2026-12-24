@@ -1,0 +1,81 @@
+---
+title: "Funciones: límites"
+heading: "Funciones: límites"
+description: "Los límites de las funciones de basefyio que no están en la tabla por plan: cuerpo de petición y respuesta, secretos, despliegues, tamaño del archivo comprimido, retención de logs e historial, programaciones y lista de tráfico saliente."
+nav: "Límites de funciones"
+icon: "shield"
+keywords: ["funciones","límites","cuota","tamaño del cuerpo","archivo comprimido","despliegue","retención de logs","programaciones","secretos","tráfico saliente"]
+appliesTo: "Hosted"
+---
+
+Los límites que dependen de tu plan (llamadas al mes, tiempo, CPU, memoria, llamadas en curso, funciones por proyecto e intervalo mínimo entre programaciones) están en una tabla en [Funciones: límites y uso aceptable](/docs/functions-acceptable-use#limits-per-plan), junto con lo que ocurre al llegar a un límite. Esta página enumera los límites que son iguales en todos los planes. Todos son topes estrictos: no se factura nada por las funciones y no hay cargo por exceso.
+
+## Llamadas \{#calls\}
+
+| Límite | Valor |
+| --- | --- |
+| Cuerpo de la petición | 10 MB; un cuerpo mayor se rechaza con 413 `payload_too_large` |
+| Cuerpo de la respuesta | 10 MB; un tamaño declarado mayor recibe 502 `response_too_large`, y un flujo que lo supere se corta |
+| Tiempo por llamada | según el plan, cuerpo de la respuesta incluido; un flujo que siga abierto al llegar al límite se corta |
+
+## Despliegues y código \{#deploys-and-code\}
+
+| Límite | Valor |
+| --- | --- |
+| Despliegues por proyecto | 60 por hora (429 `DEPLOY_RATE_LIMITED`), de uno en uno (409 `DEPLOY_IN_PROGRESS`) |
+| Versiones conservadas por función | las 10 más recientes, y la activa |
+| Archivo comprimido, tamaño empaquetado | 10 MB |
+| Archivo comprimido, tamaño descomprimido | 50 MB |
+| Archivos en un archivo comprimido | 1000 |
+| Proporción entre descomprimido y comprimido | 200 (los archivos de menos de 1 MB están exentos) |
+| Longitud de ruta | 255 caracteres |
+| Paquete compilado, archivos estáticos incluidos | 20 MB |
+| Código almacenado por proyecto | 256 MB (fuentes más paquetes) |
+
+Un archivo comprimido solo puede contener archivos normales y directorios: ni enlaces simbólicos, ni enlaces duros, ni dispositivos. La CLI empaqueta por ti el directorio de la función y deja fuera `node_modules`, `.git` y los archivos `.env`.
+
+## Secretos y entorno \{#secrets-and-environment\}
+
+| Límite | Valor |
+| --- | --- |
+| Secretos por proyecto | 100 |
+| Nombre de secreto | de 1 a 64 caracteres de `A-Z`, `0-9` y `_`, sin empezar por un dígito |
+| Valor de secreto | 32 KB |
+
+## Tráfico saliente \{#egress\}
+
+| Límite | Valor |
+| --- | --- |
+| Puertos | solo 80 y 443 |
+| Entradas de la lista permitida | hasta 50 nombres de host o patrones `*.domain`; el valor predeterminado `*` permite cualquier host público |
+| Direcciones privadas, de bucle local y de enlace local | nunca accesibles |
+
+## Logs e historial \{#logs-and-history\}
+
+| Límite | Valor |
+| --- | --- |
+| Historial de llamadas (invocaciones) conservado | 14 días |
+| Líneas de log conservadas | 7 días |
+| Líneas de log almacenadas por proyecto y día | 100.000; las que sobren se descartan y se cuentan |
+| Longitud de una línea de log | 10.000 caracteres; las más largas se cortan |
+
+La pestaña «Métricas» y la ruta de métricas se calculan a partir del historial de llamadas de 14 días.
+
+## Programaciones \{#schedules\}
+
+| Límite | Valor |
+| --- | --- |
+| Programaciones por función | 10 |
+| Programaciones por proyecto | 100 |
+| Carga útil de una programación | 64 KiB de JSON |
+| Intervalo mínimo | 5 minutos en Free, 1 minuto en los planes de pago |
+| Reintentos por ejecución | de 0 a 3, tras 1, 2 y 4 minutos |
+
+## Alertas \{#alerts\}
+
+| Límite | Valor |
+| --- | --- |
+| Direcciones de correo adicionales por proyecto | 5 |
+| Webhook | uno por proyecto, HTTPS a una dirección pública; tiempo de espera de 10 s, sin seguir redirecciones y sin reintentos |
+
+Cuando se llega a un límite, la respuesta lleva un código; todos figuran en [Solución de problemas](/docs/functions-troubleshooting).

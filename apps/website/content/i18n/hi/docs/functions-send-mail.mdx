@@ -1,0 +1,35 @@
+---
+title: "फ़ंक्शन: ईमेल भेजना"
+heading: "ईमेल भेजना"
+description: "अपने ईमेल प्रोवाइडर के HTTPS API से basefyio फ़ंक्शन से transactional ईमेल भेजें। आउटबाउंड ईमेल पोर्ट बंद हैं; रास्ता HTTPS है।"
+nav: "ईमेल भेजना"
+icon: "cloud"
+keywords: ["फ़ंक्शन","ईमेल","मेल","smtp","transactional","https api","sender domain"]
+appliesTo: "Hosted"
+---
+
+फ़ंक्शन ईमेल भेज सकता है, पर SMTP से नहीं: आउटबाउंड ईमेल पोर्ट (25, 465, 587) बंद हैं, और फ़ंक्शन इंटरनेट तक सिर्फ़ पोर्ट 80 और 443 पर पहुँचता है। अपने ईमेल प्रोवाइडर का HTTPS API इस्तेमाल करें, जो ऐप्लिकेशन को सेवा देने वाला हर प्रोवाइडर देता है।
+
+## फ़ंक्शन \{#the-function\}
+
+यह टेम्प्लेट आपकी key को bearer token के रूप में लेकर प्रोवाइडर के HTTPS एंडपॉइंट से एक संदेश भेजता है।
+
+<FunctionTemplate id="send-mail" />
+
+`MAIL_API_URL` को प्रोवाइडर के send एंडपॉइंट पर, `MAIL_API_KEY` को अपनी key पर और `MAIL_FROM` को प्रोवाइडर से वेरिफ़ाई किए domain के sender पते पर सेट करें। बॉडी `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }` होती है; `subject` और `text` व `html` में से कम से कम एक ज़रूरी है।
+
+ज़्यादातर प्रोवाइडर यह JSON आकार स्वीकार करते हैं। अगर आपका प्रोवाइडर field के नाम अलग रखता है, तो फ़ंक्शन में `message` object बदलें। अगर आपने [egress allow-list](/docs/functions#outbound-calls-and-the-egress-allow-list) सीमित की है, तो प्रोवाइडर का host जोड़ें।
+
+## इसे कौन कॉल कर सकता है \{#who-may-call-it\}
+
+टेम्प्लेट `key` mode में डिप्लॉय होता है, इसलिए प्रोजेक्ट की anon key रखने वाला कोई भी, जो आपके ऐप के अंदर जाती है, इससे ईमेल भेजने को कह सकता है। इसे spam भेजने के लिए इस्तेमाल होने से रोकने के लिए इसे `--auth user` के साथ डिप्लॉय करें, इसके भेजे जाने वाले संदेश सीमित करें (जैसे तय टेम्प्लेट और सिर्फ़ साइन इन किए यूज़र के अपने पते पर), या इसे सिर्फ़ दूसरे फ़ंक्शन और शेड्यूल से service key के साथ कॉल करें। फ़ंक्शन से spam भेजने की अनुमति नहीं है, [स्वीकार्य इस्तेमाल](/docs/functions-acceptable-use#acceptable-use) देखें।
+
+## अपने ऐप से कॉल करें \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Flutter और iOS क्लाइंट वही बॉडी भेजते हैं, [क्विकस्टार्ट](/docs/functions-quickstart) देखें। प्रोवाइडर की विफलताएँ 502 `provider_rejected` के रूप में प्रोवाइडर के स्टेटस के साथ लौटती हैं।

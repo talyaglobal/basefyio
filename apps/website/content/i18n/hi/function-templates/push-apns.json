@@ -1,0 +1,7 @@
+{
+  "APNS_KEY_P8": "आपके Apple developer अकाउंट से मिली .p8 key फ़ाइल की सामग्री।",
+  "APNS_KEY_ID": "key की 10 कैरेक्टर वाली id।",
+  "APNS_TEAM_ID": "आपकी 10 कैरेक्टर वाली team id।",
+  "APNS_TOPIC": "आपके ऐप का bundle id।",
+  "APNS_ENV": "वैकल्पिक: production या sandbox (डिफ़ॉल्ट sandbox)।"
+}

@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine: penyimpanan dokumen berbasis skema dengan query bersarang, versioning, isolasi multi-tenant, dan vektor yang disimpan bersama record."
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","dokumen","koleksi","json","tabel","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**basefyio Data Engine** adalah data plane dokumen yang berjalan berdampingan dengan database Anda yang sudah ada. Simpan dokumen fleksibel berbasis skema dengan objek bersarang, array, versioning, soft delete, dan isolasi multi-tenant otomatis.
+
+Operator memilih document store-nya: **MongoDB**, **Couchbase**, **CouchDB**, atau tabel JSONB di database SQL platform. Semuanya mengimplementasikan antarmuka yang sama, sehingga kode aplikasi Anda bekerja sama apa pun yang aktif. Beberapa kemampuan bergantung pada store (pipeline agregasi dan vektor memerlukan MongoDB); `GET /api/v1/projects/:projectId/data-query/capabilities` memberi tahu aplikasi Anda apa yang didukung oleh yang aktif.
+
+## Koleksi atau entitas? \{#collections-or-entities\}
+
+Sebuah proyek memiliki dua penyimpanan dokumen, dan keduanya tidak berbagi data. **Koleksi NoSQL** (`/api/rest/v1/collections`) adalah tabel JSONB di database SQL milik proyek: dibuat lewat *Baru → Koleksi NoSQL* di dashboard, dan bekerja dengan anon key di bawah row level security. **Entitas Data Engine** (halaman ini) berada di document store, memiliki daftar field yang dideklarasikan, versi, soft delete, dan pencarian vektor, serta memerlukan service key: dibuat lewat *Baru → Entity*. Nama koleksi bukan entitas, sehingga API ini menjawab `404 Entity "…" is not registered` untuknya. Lihat [Koleksi vs Entitas](/docs/document-stores) untuk perbandingan berdampingan dan mana yang dipilih.
+
+## Fitur utama \{#key-features\}
+
+- **Dokumen berbasis skema** — Definisikan entitas dengan field bertipe. Dokumen divalidasi terhadap skema Anda pada setiap penulisan.
+- **Data bersarang** — Objek di dalam objek, array objek, bagian berulang. Tidak perlu diratakan.
+- **Versioning dokumen** — Setiap dokumen membawa `_version` dan `_eventSequence`. Konkurensi optimistis: kirim `If-Match: "<_version>"` pada PATCH atau PUT dan versi usang menjawab `409`, dan dari beberapa penulis yang mengirim versi yang sama hanya satu yang berhasil; baca dan tulis mengembalikan versi sebagai `ETag`.
+- **Soft delete** — Dokumen yang dihapus tetap disimpan. Daftar dengan `?includeSoftDeleted=true` dan kembalikan dengan `POST /api/v1/projects/:projectId/data/:entity/:id/restore`.
+- **Isolasi multi-tenant** — Setiap query mendapat `_projectId` yang disisipkan di sisi server. Proyek A tidak pernah bisa membaca data Proyek B.
+- **Sistem event** — Setiap penulisan menghasilkan event outbox: `document.created`, `document.updated`, `document.deleted`.
+- **Vektor di samping record** — Di MongoDB, sebuah record bisa membawa embedding vektor di samping field-nya, dan entitas bisa dicari berdasarkan kemiripan. Lihat [Vektor](#vectors).
+- **Tidak terikat penyedia** — Operator mengganti document store dengan satu variabel environment.
+
+## Amplop dokumen \{#document-envelope\}
+
+Setiap dokumen yang disimpan otomatis membawa field cadangan berikut:
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| Field | Tipe | Deskripsi |
+| --- | --- | --- |
+| `_id` | string | Pengenal unik dokumen |
+| `_entity` | string | Nama tipe entitas |
+| `_projectId` | string | Proyek pemilik (disisipkan di server, tidak bisa ditimpa) |
+| `_schemaVersion` | number | Versi skema saat dokumen ini ditulis |
+| `_version` | number | Token konkurensi optimistis (CAS) |
+| `_eventSequence` | number | Penghitung monoton per dokumen (untuk sinkronisasi offline) |
+| `_status` | string | `active`, `draft`, `archived`, `deleted`, atau `pending_approval` |
+| `_createdAt` | ISO 8601 | Stempel waktu pembuatan |
+| `_updatedAt` | ISO 8601 | Stempel waktu perubahan terakhir |
+| `_createdBy` | string | ID pengguna yang membuat dokumen |
+| `_deletedAt` | ISO 8601 \| null | Stempel waktu soft delete (null jika aktif) |
+
+Skema pengguna tidak boleh mendefinisikan field yang diawali `_`. Sistem menolaknya dengan HTTP 422. Hal yang sama berlaku untuk key tingkat atas dokumen yang Anda tulis: field sistem di atas diabaikan jika dikirim (sehingga dokumen yang Anda baca bisa ditulis kembali), dan key lain yang diawali `_`, seperti `_deleted`, ditolak dengan HTTP 422.
+
+## REST API \{#rest-api\}
+
+Path dasar: `{{API_URL}}/api/v1/projects/:projectId`
+
+Autentikasinya adalah **service key** proyek (header `apikey`) atau sesi dashboard. Anon key, dengan atau tanpa token pengguna, menjawab `403` di setiap route kecuali `GET /data-engine/health`: entitas tidak memiliki row level security, jadi panggil dari backend Anda. Untuk akses dari sisi klien gunakan [koleksi](/docs/document-stores). Route ini berbagi batas platform 300 request per menit per alamat klien (`429` di atasnya), jadi tulis banyak record dengan `POST /data/:entity/bulk`, bukan satu request untuk tiap record.
+
+### Pengelolaan entitas \{#entity-management\}
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| `GET` | `/entities` | Mendaftar semua definisi entitas |
+| `POST` | `/entities` | Membuat definisi entitas |
+| `GET` | `/entities/:entity` | Mengambil definisi entitas beserta field dan aturannya |
+| `PATCH` | `/entities/:entity` | Mengubah `displayName` dan `description` |
+| `POST` | `/entities/:entity/fields` | Menambah field opsional (versi skema berikutnya) |
+| `POST` | `/entities/:entity/rename` | Mengganti nama entitas: `{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | Menghapus entitas kosong |
+
+Setiap definisi field memerlukan `name` dan `validationRules` (array, `[]` jika tidak ada); yang hilang menghasilkan `400` yang menyebutnya, seperti `fields[0].validationRules is required`. Entitas juga memerlukan `logicalName` dan `displayName`. Sebuah aturan berbentuk `{ "type": "maxLength", "config": { "value": 5 } }`; tipenya adalah `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists`, dan `customExpression`. Tipe yang tidak dikenal atau `value` yang hilang menghasilkan `400` yang menyebut aturannya. Pada entitas yang dibuat sejak 14 Desember 2026, setiap penulisan diperiksa terhadap aturan (kecuali `lookupExists` dan `customExpression`) dan nilai yang melanggarnya menghasilkan `400` yang menyebut field-nya; aturan pada entitas lama disimpan tetapi tidak diterapkan. Menghapus entitas menjawab `409` selama masih berisi dokumen; bersihkan dulu dengan `DELETE /data/:entity/:id?purge=true`.
+
+### CRUD dokumen \{#document-crud\}
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | Membuat dokumen |
+| `GET` | `/data/:entity` | Mendaftar/melakukan query dokumen (filter, urutkan, paginasi) |
+| `GET` | `/data/:entity/:id` | Mengambil dokumen berdasarkan ID |
+| `PATCH` | `/data/:entity/:id` | Pembaruan sebagian: hanya menggabungkan field tingkat atas (objek bersarang di body mengganti seluruh yang tersimpan) |
+| `PUT` | `/data/:entity/:id` | Penggantian penuh |
+| `DELETE` | `/data/:entity/:id` | Soft delete; `?purge=true` menghapus dokumen beserta vektornya secara permanen (entitas bisa dihapus setelah semua dokumennya dibersihkan) |
+
+Filter memakai operator bergaya Mongo: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`, digabung dengan `$and`, `$or`, dan `$not`; operator yang tidak dikenal menghasilkan `400` yang menyebutnya. `sort` menerima bentuk array atau `{"field":-1}` (1, -1, `"asc"`, atau `"desc"`), paling banyak 5 field. Daftar menjawab `{ data, total, hasMore, nextCursor? }`. Filter atau sort yang cacat mengembalikan `400`. Penulisan divalidasi terhadap field entitas (field wajib dan tipe skalar), body harus berupa objek JSON hingga 1 MB (`413` di atasnya), array dibatasi 1000 item, dan penyarangan 8 tingkat.
+
+### Parameter query \{#query-parameters\}
+
+| Parameter | Tipe | Contoh |
+| --- | --- | --- |
+| `filter` | string JSON | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | string JSON | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50` (1 sampai 1000; selain itu `400`) |
+| `offset` | number | `0` |
+| `cursor` | string | `nextCursor` dari halaman sebelumnya (gunakan sebagai pengganti `offset`) |
+
+## Vektor \{#vectors\}
+
+Simpan embedding vektor di samping data dokumen operasional di MongoDB: setiap record sebuah entitas bisa membawa satu vektor di samping field-nya, dan entitas bisa dicari untuk record yang paling dekat dengan vektor query atau query teks. Vektor memerlukan penyedia MongoDB; penyedia lain menjawab `501 VECTOR_NOT_SUPPORTED`. Hanya service key, seperti route record. Vektor sebuah entitas berasal dari salah satu dari dua mode:
+
+- **`platform`** — platform menghitung vektor setiap record dari teks field yang Anda sebutkan (`sourcePaths`, 1 sampai 8 dot path seperti `title` atau `body.text`), dengan model embedding proyek Anda. Setelah setiap pembuatan, pembaruan, penggantian, atau pemulihan, vektor dihitung di latar belakang, tidak pernah di dalam request Anda; penulisan yang tidak mengubah teks field tersebut tidak berbiaya. Cari dengan `query` (teks).
+- **`client`** — Anda menghitung vektor dengan model pilihan Anda dan mengirimnya; platform tidak pernah memanggil model embedding untuk entitas ini.
+
+**Mengirim vektor dalam mode client.** Vektor bukan field record: key seperti `_vector` dalam sebuah insert disimpan sebagai data biasa dan tidak pernah dicari. Buat record dulu, lalu tulis vektornya ke `PUT /data/:entity/:id/vector` (atau hingga 100 sekaligus ke `POST /data/:entity/vectors`), dengan lebar persis seperti yang diatur di konfigurasi vektor. Di basefyio-js: `bf.data.collection('notes').setVector(id, vector)` dan `.search({ vector, limit })`. Dialog Vektor di dashboard menampilkan panggilan ini untuk entitas saat *Saya kirim vektor* dipilih.
+
+- **Disimpan bersama record** — vektor berada di dokumen yang sama dengan record, di samping field-nya, sebagai nilai float32 terkemas yang diskalakan ke panjang satuan.
+- **Tidak pernah ikut saat membaca record** — `GET`, daftar, `PATCH`, `PUT`, dan hasil agregasi tidak memuatnya, dan menulis vektor tidak mengubah `_version` (ETag) record.
+- **Soft delete** — record yang dihapus mempertahankan vektornya tetapi tidak pernah menjadi hasil pencarian; memulihkannya membuatnya bisa dicari lagi.
+- **Nonaktif sampai Anda mengaktifkannya** — entitas menyimpan vektor hanya setelah konfigurasi vektornya diatur; penulisan dan pencarian sebelum itu menjawab `409`.
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | Mengaktifkan vektor: `{ "mode": "platform", "sourcePaths": ["title", "body"] }` atau `{ "mode": "client", "dimensions": 1536 }` (1 sampai 2048); `?purge=true` menghapus vektor yang ada lebih dulu (diperlukan untuk berganti mode selama vektor masih ada) |
+| `GET` | `/entities/:entity/vector-config` | Konfigurasi vektor entitas (mode platform menambahkan `sourcePaths` dan `modelTag`) |
+| `DELETE` | `/entities/:entity/vector-config` | Menonaktifkan vektor; `?purge=true` wajib jika vektor ada dan menghapusnya |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | Mode platform: membuat ulang embedding setiap record dengan model proyek saat ini (`202`; `409` selama satu proses berjalan) |
+| `PUT` | `/data/:entity/:id/vector` | Mengatur vektor record: `{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | Vektor tersimpan (panjang satuan) |
+| `DELETE` | `/data/:entity/:id/vector` | Menghapus vektor record |
+| `POST` | `/data/:entity/vectors` | Hingga 100 sekaligus: `{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | Record terdekat: `{ vector \| query, filter?, limit?, threshold? }` — tepat salah satu dari `vector` dan `query` |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter` memakai tata bahasa yang sama dengan route daftar dan diterapkan sebelum penilaian; `limit` 1 sampai 100 (bawaan 10); `threshold` adalah jarak kosinus maksimum, 0 sampai 2 (bawaan 0,5). `_distance` adalah jarak kosinus (0 = arah sama) dan `_score` adalah `1 - _distance`.
+
+Pencarian bersifat **exact**: membandingkan query dengan setiap kandidat (record aktif entitas yang cocok dengan filter dan memiliki vektor). Satu pencarian membandingkan paling banyak 10.000 vektor secara bawaan; jika kandidatnya lebih banyak, jawabannya `422 VECTOR_SCAN_LIMIT` alih-alih mengembalikan hasil dari sebagian entitas. Persempit dengan `filter`. Vektor dengan lebar yang salah menghasilkan `400`.
+
+**Aturan mode platform.** `query` teks hanya berfungsi pada entitas mode platform (pada entitas mode client hasilnya `400`: vektor Anda dan query platform berasal dari model berbeda). Ketika model embedding proyek Anda berubah, tidak ada yang di-embed ulang dengan sendirinya: `vector-status` menampilkan `mismatch: true` dan pencarian teks menjawab `409 VECTOR_MODEL_MISMATCH` sampai Anda memanggil `reembed` dan prosesnya selesai. `pending` menghitung record yang masih menunggu vektor, `failed` menghitung yang embedding terakhirnya gagal. Dengan key platform, menghitung embedding memerlukan **paket Pro ke atas** (jika tidak, `403 EMBEDDING_PLAN_REQUIRED`, sudah saat Anda mengatur mode platform) dan dibatasi **1.000.000 token per proyek per hari** (`429 EMBEDDING_DAILY_LIMIT`). Dengan key penyedia Anda sendiri, fitur ini berfungsi pada semua paket, tanpa batas. Lihat [paket dan batas harian](/docs/ai#plans-and-the-daily-limit).
+
+Document store, termasuk record dan vektor, di-backup setiap malam dan setiap backup disimpan 14 hari. Pemulihan dilakukan dengan bantuan operator atas permintaan; tidak ada pemulihan swalayan maupun pemulihan point-in-time, sehingga pemulihan mengembalikan keadaan dari satu backup malam. Vektor mode platform juga bisa dihitung ulang dengan `reembed`.
+
+### Vektor di SDK \{#vectors-in-the-sdk\}
+
+Setiap route vektor memiliki metode basefyio-js. Seperti semua panggilan SDK, metode ini mengembalikan `{ data, error }`, dan memerlukan service key. Gunakan hanya di server Anda.
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+`getVector` menjawab `404` jika record tidak memiliki vektor. Untuk mengirim hingga 100 vektor sekaligus gunakan route HTTP `POST /data/:entity/vectors`; SDK tidak memiliki metodenya.
+
+### Insert massal dan hapus massal \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk` menerima `{ "documents": [ ... ] }` (1 sampai 500 objek) dalam satu request. Setiap dokumen divalidasi dulu: satu yang buruk, disebut berdasarkan indeksnya, menolak seluruh batch dengan `400` dan tidak ada yang ditulis. Jika penulisan gagal di tengah jalan, jawabannya `207` dengan `inserted`, `failedIndex`, dan `error`.
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete` menerima `{ "ids": [ ... ], "purge": false }` (1 sampai 500 id). Tanpa `purge`, record dihapus secara soft delete dan bisa dipulihkan; `"purge": true` menghapusnya secara permanen. Id yang tidak memiliki record dikembalikan di `notFound` dan tidak menggagalkan batch; jawabannya `{ deleted, purged, notFound }`.
+
+### Proyeksi dan penghitungan \{#projection-and-counting\}
+
+Tambahkan `fields=name,address.city` ke `GET /data/:entity` atau `GET /data/:entity/:id` untuk hanya mendapatkan path tersebut (paling banyak 50, dot path untuk field bersarang). Field amplop (`_id`, `_version`, …) selalu dikembalikan, sehingga record hasil proyeksi masih bisa diperbarui dengan `If-Match`. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` menjawab `{ "count": n }` untuk record aktif yang cocok.
+
+### Memperbarui dan menghapus entitas \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity` mengubah `displayName` dan `description`; nama logis (path API) dan daftar field tetap seperti semula. `POST /api/v1/projects/:projectId/entities/:entity/rename` dengan `{ "name": "orders_2026" }` mengubah nama logis: record (termasuk yang dihapus secara soft delete), vektor, field, dan versi skema ikut pindah, dan path API menjadi `data/orders_2026`, sehingga panggilan yang memakai nama lama menjawab `404` setelahnya (perbarui panggilan itu, dan query tersimpan yang menyebut entitas). Jawabannya `409` jika nama sudah dipakai, selama proses embedding ulang vektor berjalan, atau jika store masih menyimpan dokumen di bawah nama baru, dan `422` untuk entitas dengan lebih dari 100.000 dokumen (buat entitas baru dan salin record dengan insert massal). Jawabannya `403` pada instalasi yang `DATA_ENGINE_ENTITY_RENAME`-nya bukan `on` (bawaan). Penggantian nama dicatat di log audit sebagai `data.entity.renamed`. `DELETE /api/v1/projects/:projectId/entities/:entity` menjawab `204` untuk entitas kosong dan `409` selama masih berisi dokumen (termasuk yang dihapus secara soft delete): bersihkan dulu.
+
+## Penggunaan SDK \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()` adalah panggilan SDK untuk `PUT /data/:entity/:id`. Operasi yang sama pada koleksi NoSQL adalah `bf.collection('posts').replaceById(id, doc)`, di samping `updateById` dan `deleteById` (lihat [Koleksi vs Entitas](/docs/document-stores)).
+
+## Sistem skema entitas \{#entity-schema-system\}
+
+Definisi entitas berada di metadata database, bukan di document store. Setiap entitas memiliki field bertipe yang dikompilasi menjadi JSON Schema untuk validasi.
+
+### Jenis field \{#field-kinds\}
+
+| Jenis | Deskripsi | Contoh |
+| --- | --- | --- |
+| `scalar` | Nilai sederhana (text, number, boolean, date, email, phone, url) | `firstName: text` |
+| `object` | Objek bersarang dengan field anak | `address: { city, country }` |
+| `array` | Array dengan skema item | `tags: [text]` |
+| `lookup` | Referensi ke entitas lain | `doctorId → doctors` |
+| `media` | Media kaya (url, dimensi, durasi) | `avatar: media` |
+| `counter` | Penghitung numerik yang diperbarui lewat event | `views: counter` |
+| `attachment` | Referensi file (url, mimeType, ukuran) | `report: attachment` |
+
+### Contoh data bersarang \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## Penyedia penyimpanan \{#storage-providers\}
+
+| Penyedia | Kapan digunakan | Konfigurasi |
+| --- | --- | --- |
+| **MongoDB** | Beban kerja dokumen; satu-satunya penyedia dengan pipeline agregasi dan vektor | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | Beban kerja dokumen pada klaster Couchbase yang sudah ada | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | Beban kerja dokumen di CouchDB (HTTP biasa, tanpa driver) | `DATA_ENGINE_PROVIDER=couchdb` |
+| **Database SQL** | Tanpa infrastruktur tambahan: tabel JSONB di database platform | `DATA_ENGINE_PROVIDER=postgres` |
+| **Nonaktif** | Lewati Data Engine sepenuhnya (fitur yang ada tidak terpengaruh); setiap route menjawab 503 | `DATA_ENGINE_PROVIDER=disabled` |
+
+## Konfigurasi \{#configuration\}
+
+| Variabel | Bawaan | Deskripsi |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | Penyedia: `mongodb`, `nosql` (Couchbase), `couchdb`, `postgres`, atau `disabled` |
+| `NOSQL_CONNSTR` | — | Connection string document store |
+| `NOSQL_USERNAME` | — | Nama pengguna admin store |
+| `NOSQL_PASSWORD` | — | Kata sandi admin store |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | Nama container tingkat atas |
+| `DATA_ENGINE_NAMESPACE` | `projects` | Namespace bawaan |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | Ukuran dokumen maksimum dalam KB |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | Kedalaman penyarangan skema maksimum |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | Item array maksimum per field |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | Jumlah vektor terbanyak yang dibandingkan satu pencarian (di atasnya: `422 VECTOR_SCAN_LIMIT`) |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | Batas waktu di sisi server untuk satu pencarian vektor |
+
+## Dashboard admin — tab Data \{#admin-dashboard-data-tab\}
+
+Tab **Data** setiap proyek di dashboard menyediakan:
+
+- **Sidebar entitas** — Telusuri semua entitas, lihat penanda buatan AI, cari berdasarkan nama
+- **Penjelajah dokumen** — Kartu JSON yang bisa diperluas beserta metadata amplop (versi, status, stempel waktu)
+- **Filter JSON** — Saring dokumen dengan sintaks JSON, misalnya `{"status":"active"}`
+- **Insert / Edit / Delete** — CRUD penuh dengan editor JSON
+- **Hapus entitas** — Di header entitas; hanya entitas kosong yang bisa dihapus (API menjawab 409 selama masih ada dokumen)
+- **Path API** — Header menampilkan route record entitas, `/api/v1/projects/<project-id>/data/<entity>`
+- **Paginasi** — Di sisi server, 50 dokumen per halaman
+- **Label engine** — Penanda "basefyio Data Engine" yang hanya bisa dibaca

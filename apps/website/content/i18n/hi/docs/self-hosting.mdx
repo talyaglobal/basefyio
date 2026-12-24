@@ -1,0 +1,215 @@
+---
+title: "सेल्फ़-होस्टिंग गाइड"
+heading: "सेल्फ़-होस्टिंग गाइड"
+description: "Docker Compose से basefyio अपने सर्वर पर चलाएँ: PostgreSQL, Keycloak, MinIO, Redis, PgBouncer, Data Engine स्टोर और Traefik।"
+nav: "सेल्फ़-होस्टिंग"
+icon: "cloud"
+keywords: ["docker","compose","डिप्लॉय","सेल्फ़ होस्ट","on premise"]
+appliesTo: "Self-hosted"
+---
+
+basefyio सेल्फ़-होस्ट किए जाने के लिए बना है। रिपॉज़िटरी में दो Compose फ़ाइलें हैं: `docker-compose.yml` ऐप्लिकेशन को source से बनाती है (डेवलपमेंट, एक मशीन; डैशबोर्ड, API और PgBouncer के port हर interface पर सुनते हैं, इसलिए साझा नेटवर्क पर इन्हें firewall करें), और `docker-compose.prod.yml` Let's Encrypt सर्टिफ़िकेट के साथ Traefik के पीछे पहले से बने image चलाती है (प्रोडक्शन)। इस पेज पर दोनों हैं। पूरा, चरण-दर-चरण वर्शन रिपॉज़िटरी में है: [docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md)। तुर्की में इंस्टॉलेशन गाइड भी उपलब्ध है: [docs/guides/self-hosting-tr.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-tr.md)।
+
+## क्या-क्या चलता है \{#what-runs\}
+
+| सेवा | Image | काम | Port (dev फ़ाइल) |
+| --- | --- | --- | --- |
+| **postgres** | `pgvector/pgvector:pg16` (dev) · `ghcr.io/<owner>/basefyio-postgres` (prod, PostGIS जोड़ता है) | प्लेटफ़ॉर्म डेटाबेस और हर प्रोजेक्ट डेटाबेस | 5433 |
+| **keycloak** | `quay.io/keycloak/keycloak:24.0` | पहचान: डैशबोर्ड realm और हर प्रोजेक्ट का एक realm | 8080 |
+| **redis** | `redis:7-alpine` | कैश, एक बार वाले कोड, रेट लिमिट, रीयलटाइम fan-out (**redis-queue**: job queue और इस्तेमाल के काउंटर); दोनों को पासवर्ड चाहिए | 6379 |
+| **docker-proxy** | `tecnativa/docker-socket-proxy` (digest से pin किया गया) | API के Docker तक पहुँचने का इकलौता रास्ता: सिर्फ़ आंतरिक नेटवर्क पर फ़िल्टर की गई Engine API | कोई नहीं |
+| **minio** | `minio/minio` | S3-compatible object storage | 9000 / 9001 (console) |
+| **pgbouncer** | `edoburu/pgbouncer` | कनेक्शन pooling; वह host जिससे ग्राहक अपने SQL टूल जोड़ते हैं | 6432 |
+| **mongodb** (prod) · **nosql**/**couchdb** (dev) | `mongo:7` · `couchbase/server:community-7.6.2` · `apache/couchdb:3` | Data Engine के पीछे का डॉक्यूमेंट स्टोर; वैकल्पिक (`DATA_ENGINE_PROVIDER`) | 8091 / 5984 |
+| **traefik** (prod) | `traefik:v3.1` | Reverse proxy, TLS termination, HTTP→HTTPS redirect | 80 / 443 |
+| **platform-api** | `apps/platform-api/Dockerfile` से बना · `ghcr.io/<owner>/basefyio-api` | `/api` पर API (NestJS); शुरू होते समय अपना schema लागू करता है | 4000 |
+| **admin-ui** | `apps/admin-ui/Dockerfile` से बना · `ghcr.io/<owner>/basefyio-ui` | डैशबोर्ड (Next.js) | 3000 |
+| **website** | `apps/website/Dockerfile` से बना · `ghcr.io/<owner>/basefyio-website` | यह साइट | 3002 |
+
+## इंस्टॉलर \{#the-installer\}
+
+`scripts/install.sh` सेल्फ़-होस्टेड stack को इंस्टॉल, दोबारा कॉन्फ़िगर, अपग्रेड और roll back करता है। यह पूछता है कि कौन-सी रिलीज़ चलानी है (tag, सबसे नया पहले) और कौन-से components: Keycloak 24, 26 या कोई बाहरी सर्वर, PgBouncer के साथ `CREATEDB`/`CREATEROLE` वाला सीधा PostgreSQL रोल, PgBouncer कहाँ सुने (सभी interface, सिर्फ़ यह host, या बिल्कुल नहीं), डॉक्यूमेंट स्टोर चले या नहीं, AI सुविधाएँ चालू हों या नहीं, और प्लेटफ़ॉर्म की मेल HTTP API से जाए या SMTP सर्वर से। हर सवाल का डिफ़ॉल्ट वही है जो आज इंस्टॉलेशन करता है, इसलिए सब पर Enter दबाने से कुछ नहीं बदलता।
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio && cd basefyio
+scripts/install.sh            # interactive
+scripts/install.sh --yes --answers answers.env   # unattended
+./basefyio ps                 # docker compose for this installation
+scripts/install.sh root you@example.com          # after signing up: the first administrator
+```
+
+जवाब environment variables से भी आ सकते हैं (`BASEFYIO_KEYCLOAK=26`, `BASEFYIO_AI=off`, `BASEFYIO_MAIL=smtp`, …); ये env फ़ाइल में रखे जाते हैं, इसलिए अपग्रेड में पहले जवाब दी जा चुकी बात दोबारा नहीं पूछी जाती। नया इंस्टॉलेशन हर component image को उन वर्शन पर pin करता है जिनके साथ रिलीज़ टेस्ट हुई थी, और इंस्टॉलर खत्म होने पर उन्हें प्रिंट करता है — साथ में यह भी कि रिलीज़ ने डेटाबेस बदला या नहीं। बिना इंटरनेट वाले host पर वह image bundle लोड करता है और एक भी registry कॉल के बिना शुरू होता है। पूरी गाइड: [docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md)।
+
+## डेवलपमेंट: सब कुछ एक मशीन पर \{#development-everything-on-one-machine\}
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio
+cd basefyio
+cp .env.example .env
+
+# Generate a value for every secret in .env. DB_CRED_ENC_KEY is required: the API refuses
+# to store a project's database credential it cannot encrypt, so project creation fails without it.
+openssl rand -base64 32   # run once per secret and paste the value
+
+docker compose up -d --build
+```
+
+`docker compose up -d --build` Couchbase की `nosql` सेवा भी शुरू करता है, जो भारी है। अगर आपको डॉक्यूमेंट स्टोर नहीं चाहिए, तो ज़रूरी सेवाओं को नाम से शुरू करें:
+
+```bash
+docker compose up -d --build postgres keycloak redis redis-queue minio pgbouncer platform-api admin-ui
+```
+
+`http://localhost:3000/login` खोलें और अपनी `.env` के `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` से साइन इन करें (`.env.example` में एक placeholder पासवर्ड है: पहली बार शुरू करने से पहले उसे बदलें)। डैशबोर्ड Keycloak के master realm पर साइन इन करता है, इसलिए Keycloak एडमिन ही पहला प्लेटफ़ॉर्म अकाउंट है। API `http://localhost:4000/api/health` पर जवाब देती है।
+
+## प्रोडक्शन: Traefik, TLS और पहले से बने image \{#production-traefik-tls-and-pre-built-images\}
+
+### 1. DNS \{#1-dns\}
+
+इन नामों के लिए A रिकॉर्ड बनाएँ (`example.com` को अपने `DOMAIN` से बदलें):
+
+| नाम | सेवा |
+| --- | --- |
+| `example.com` | वेबसाइट |
+| `app.example.com` | डैशबोर्ड (एडमिन console के लिए `admin.example.com` भी) |
+| `api.example.com` | प्लेटफ़ॉर्म API |
+| `auth.example.com` | Keycloak |
+| `storage.example.com` | MinIO S3 API (फ़ाइलों के सार्वजनिक URL) |
+| `minio-console.example.com` | MinIO console |
+| `db.example.com` | PgBouncer, port 6432 (ग्राहकों के SQL क्लाइंट) |
+| `traefik.example.com` | Traefik डैशबोर्ड (basic auth) |
+
+port 80 और 443 host तक पहुँचने चाहिए; Traefik HTTP challenge से सर्टिफ़िकेट लेता है।
+
+### 2. एनवायरनमेंट \{#2-environment\}
+
+रिपॉज़िटरी में कोई `.env.production` नहीं है (यह pattern git-ignored है)। इसे template से बनाएँ और वे सिर्फ़-प्रोडक्शन वाले variables जोड़ें जिन्हें compose फ़ाइल interpolate करती है:
+
+```bash
+cp .env.example .env.production
+
+# Added for production (docker-compose.prod.yml reads them):
+DOMAIN=example.com
+ACME_EMAIL=ops@example.com
+TRAEFIK_DASHBOARD_AUTH='admin:$apr1$...'      # htpasswd line; quote it
+GHCR_OWNER=talyaglobal                         # namespace of the images below
+DATA_ENGINE_PROVIDER=mongodb                   # or disabled
+NOSQL_USERNAME=basefyio
+NOSQL_PASSWORD=<strong random>
+NOSQL_CONNSTR=mongodb://basefyio:<password>@mongodb:27017/?replicaSet=rs0&authSource=admin
+PGBOUNCER_ADMIN_PASSWORD=<strong random>
+METRICS_TOKEN=<strong random>                  # optional: publishes /api/metrics
+REDIS_PASSWORD=<openssl rand -hex 32>          # required: redis starts with AUTH
+REDIS_QUEUE_PASSWORD=<openssl rand -hex 32>    # required: redis-queue, a different value
+RABBITMQ_USER=basefyio                         # required
+RABBITMQ_PASSWORD=<openssl rand -hex 32>       # required; see "Internal services" below
+
+# From the template, now with real values: POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
+# MINIO_ROOT_PASSWORD, DB_CRED_ENC_KEY, RESEND_* (mail), STRIPE_* (optional), OAuth client ids (optional)
+```
+
+जिस वैल्यू में `<`, `>`, `&`, `|` या space हो, उसे quote करना ज़रूरी है, वरना फ़ाइल को source करने वाला shell उस लाइन पर पढ़ना रोक देता है। MongoDB एक-node replica set के रूप में चलता है और उसे एक बार keyfile चाहिए: `bash scripts/init-mongo-keyfile.sh` `secrets/mongo-keyfile` लिखता है।
+
+### 3. Image \{#3-images\}
+
+प्रोडक्शन फ़ाइल `image:` इस्तेमाल करती है और कभी build नहीं करती। या तो कोई रिलीज़ pull करके उसे compose फ़ाइल के अपेक्षित `:latest` से tag करें, या वही Dockerfiles उन नामों से खुद build करें:
+
+```bash
+# Option A — a release (images are tagged with the 12-character commit of the release)
+VERSION=vX.Y.Z   # any tag from the releases page; scripts/install.sh lists them for you
+git fetch --tags && git checkout $VERSION
+TAG=$(git rev-parse --short=12 $VERSION)
+for i in api ui website postgres; do
+  docker pull ghcr.io/talyaglobal/basefyio-$i:$TAG
+  docker tag  ghcr.io/talyaglobal/basefyio-$i:$TAG ghcr.io/$GHCR_OWNER/basefyio-$i:latest
+done
+
+# Option B — build locally
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-postgres:latest docker/postgres
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-api:latest      -f apps/platform-api/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       -f apps/admin-ui/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-website:latest  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -f apps/website/Dockerfile .
+```
+
+प्रोडक्शन रिलीज़ के API, डैशबोर्ड और वेबसाइट image sign किए जाते हैं और उनके साथ software bill of materials (SBOM) होता है; [image वेरिफ़ाई करें](#verify-images) देखें। `postgres` image `docker/postgres` से बनता है और pgvector में PostGIS 3 जोड़ता है, इसलिए `geometry` कॉलम वाले इम्पोर्ट किए schema बिना अतिरिक्त कदम के बन जाते हैं। डेवलपमेंट फ़ाइल सादा `pgvector/pgvector:pg16` image इस्तेमाल करती है, जिसमें PostGIS नहीं है।
+
+### 4. शुरू करें और वेरिफ़ाई करें \{#4-start-and-verify\}
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+
+docker compose -f docker-compose.prod.yml --env-file .env.production ps
+curl -s https://api.example.com/api/health      # {"status":"ok", ...}
+open https://app.example.com/login
+```
+
+हमेशा `-f docker-compose.prod.yml --env-file .env.production` दें। सिर्फ़ `docker compose` डेवलपमेंट फ़ाइल चुनता है, जिसमें अलग नेटवर्क और डिफ़ॉल्ट पासवर्ड होते हैं।
+
+### 5. आंतरिक सेवाएँ \{#5-internal-services\}
+
+आंतरिक नेटवर्क पर कुछ भी बिना credential के पहुँच में नहीं है। दोनों Compose फ़ाइलें `redis` और `redis-queue` को `--requirepass` से और RabbitMQ को `RABBITMQ_USER` / `RABBITMQ_PASSWORD` से शुरू करती हैं, और इनमें से कोई गायब हो तो उसके बिना चलने के बजाय शुरू होने से मना कर देती हैं (`required variable REDIS_PASSWORD is missing a value`)। API पासवर्ड खुद `REDIS_URL`, `REDIS_QUEUE_URL` और `MESSAGE_BUS_URL` में भरती है। इंस्टॉलर नए इंस्टॉलेशन के लिए ये बनाता है और मौजूदा में Redis वाली जोड़ी जोड़ता है। RabbitMQ अपने credentials सिर्फ़ खाली data volume पर लागू करता है: पहले से मौजूद broker पर नई वैल्यू लिखने से पहले `rabbitmqctl change_password` से पासवर्ड बदलें ([docs/ops/internal-network-hardening.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/internal-network-hardening.md))।
+
+API अब Docker socket mount नहीं करती। वह सिर्फ़ उन दोनों के जुड़े नेटवर्क पर `tcp://docker-proxy:2375` पर `docker-proxy` से बात करती है, और proxy सिर्फ़ वे API सेक्शन आगे भेजता है जो प्लेटफ़ॉर्म इस्तेमाल करता है (containers, volumes, exec, image pulls, info और disk usage); बाकी सब पर 403 जवाब मिलता है। जो host proxy नहीं चला सकता, वह हर compose कमांड में `-f deploy/compose/docker-socket-direct.yml` जोड़कर पहले की तरह socket mount कर सकता है।
+
+## image वेरिफ़ाई करें \{#verify-images\}
+
+प्रोडक्शन रिलीज़ का हर ऐप्लिकेशन image (`basefyio-api`, `basefyio-ui`, `basefyio-website`) डिप्लॉय के बाद [cosign](https://docs.sigstore.dev/cosign/overview/) से sign होता है। signature keyless है: वह साबित करता है कि image इसी रिपॉज़िटरी के `sign-images.yml` workflow से sign हुआ। `latest` से नहीं, 12-कैरेक्टर वाले commit tag या digest से वेरिफ़ाई करें:
+
+```bash
+cosign verify ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Read the SBOM (SPDX JSON) attached as a signed attestation
+cosign verify-attestation --type spdxjson ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload' | base64 -d | jq '.predicate' > sbom.spdx.json
+```
+
+वेरिफ़िकेशन विफल होने का मतलब है कि image उस workflow से sign नहीं हुआ: उसे डिप्लॉय न करें। signing कभी डिप्लॉय को नहीं रोकती, इसलिए बहुत नया image अपना signature बनने से कुछ मिनट पहले लाइव हो सकता है। तीसरे पक्ष के base image (Postgres, Keycloak, Traefik, PgBouncer, MinIO) यहाँ दोबारा sign नहीं किए जाते। और जानकारी: [docs/guides/verify-images.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/verify-images.md)।
+
+## अपडेट करना \{#updating\}
+
+इंस्टॉलर के साथ, `scripts/install.sh upgrade` हर डेटाबेस का बैकअप लेता है, आपकी चुनी रिलीज़ पर जाता है, और API शुरू न हो तो खुद पिछली रिलीज़ पर लौट आता है; `scripts/install.sh rollback` और `scripts/install.sh restore <backup>` वापस जाने के सीधे तरीके हैं। हाथ से:
+
+```bash
+# new images (pull + retag, or rebuild as above), then:
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+API हर बार शुरू होने पर अपने versioned schema माइग्रेशन लागू करती है (`prisma migrate deploy`), इसलिए अलग से माइग्रेशन का कोई कदम नहीं; कोई माइग्रेशन विफल हो तो API container आधे लागू schema पर शुरू होने के बजाय रुक जाता है। पुरानी रिलीज़ से बने डेटाबेस की पहली बार शुरू होने पर अपने-आप baseline हो जाती है। Compose सिर्फ़ वे container दोबारा बनाता है जिनका image या कॉन्फ़िगरेशन बदला हो; ऐप्लिकेशन अपडेट के लिए Keycloak को दोबारा न बनाएँ, क्योंकि इससे हर डैशबोर्ड यूज़र साइन आउट हो जाता है।
+
+## बैकअप \{#backups\}
+
+- **प्रोजेक्ट एक्सपोर्ट** — डैशबोर्ड → प्रोजेक्ट → बैकअप और एक्सपोर्ट, या `POST /api/projects/:id/export`, डेटाबेस dump, realm यूज़र और स्टोरेज objects वाली ZIP बनाता है।
+- **ऑटोमैटिक दैनिक बैकअप** — हर प्रोजेक्ट के 14 दिन तक रखे जाते हैं और उसी पेज से रीस्टोर किए जा सकते हैं (`GET /api/projects/:id/backups`)।
+- **पॉइंट-इन-टाइम रिकवरी** — Docker Compose पर सात दिन की अवधि के साथ लगातार WAL archiving; [point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md) और `scripts/enable-pitr.sh` देखें।
+- **ऑफ़-साइट कॉपी और रीस्टोर की जाँच** — आपके अपने S3 बकेट में एन्क्रिप्टेड कॉपी और रोज़ाना रीस्टोर अभ्यास; [बैकअप पेज](/docs/backups) देखें।
+
+## मॉनिटरिंग \{#monitoring\}
+
+- `GET /api/health` — सार्वजनिक, कोई key नहीं, हमेशा 200; `status` (`ok` या `degraded`), `release.version` और एक-शब्द वाली `checks` (email, database, redis, keycloak, storage, documentStore, bus) पढ़ें। डेटाबेस डाउन होने या API के drain होने के दौरान `GET /api/health/ready` 503 जवाब देता है। [प्लेटफ़ॉर्म की हेल्थ](/docs/api#platform-health) देखें।
+- `GET /api/metrics` — Prometheus टेक्स्ट, सिर्फ़ तब प्रकाशित होता है जब `METRICS_TOKEN` सेट हो और bearer token के रूप में भेजा जाए।
+- `GET /api/v1/projects/:id/data-engine/health` (anon key) — डॉक्यूमेंट स्टोर पहुँच में है या नहीं।
+- `docker compose ps` — हर stateful सेवा में health check है; API शुरू होते समय उनका इंतज़ार करती है।
+
+विवरण: [docs/guides/health-and-metrics.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md)।
+
+## समस्या निवारण \{#troubleshooting\}
+
+### प्रोजेक्ट बनाना विफल होता है \{#creating-a-project-fails\}
+
+API लॉग में `DB_CRED_ENC_KEY is not set` लिखा है। इसे (32 रैंडम bytes, base64 या 64 hex कैरेक्टर) `.env` / `.env.production` में सेट करें और API container दोबारा बनाएँ। key को सुरक्षित रखें: प्रोजेक्ट के डेटाबेस पासवर्ड इससे एन्क्रिप्ट होते हैं और इसके बिना वापस नहीं पाए जा सकते।
+
+### Keycloak शुरू नहीं होता \{#keycloak-does-not-start\}
+
+उसे स्वस्थ Postgres और अपना `keycloak` डेटाबेस चाहिए, जो खाली data volume की पहली शुरुआत पर `scripts/init-db.sql` बनाता है। `docker compose logs keycloak --tail=50` पढ़ें।
+
+### API डाउन रहती है \{#the-api-stays-down\}
+
+प्रोडक्शन में वह Postgres, Keycloak, Redis और MongoDB के healthy बताने का इंतज़ार करती है। MongoDB का health check पहली शुरुआत पर replica set शुरू करता है; उसे 30 सेकंड दें और `docker compose logs mongodb --tail=50` देखें।
+
+### कोई सर्टिफ़िकेट नहीं \{#no-certificate\}
+
+Traefik को port 80 पहुँच में और DNS नाम इसी host पर resolve होने चाहिए। `docker compose logs traefik --tail=50` देखें।

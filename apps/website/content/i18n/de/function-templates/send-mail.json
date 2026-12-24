@@ -1,0 +1,5 @@
+{
+  "MAIL_API_URL": "Der Versand-Endpunkt des Anbieters.",
+  "MAIL_API_KEY": "Ihr Anbieterschlüssel, gesendet als Bearer-Token.",
+  "MAIL_FROM": "Der Absender, auf einer Domain, die Sie beim Anbieter verifiziert haben."
+}

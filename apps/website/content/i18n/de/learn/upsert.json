@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "Ein Upsert fügt eine Zeile ein oder aktualisiert sie, wenn eine Zeile mit demselben Schlüssel bereits existiert — eine einzige Operation, die „einfügen oder aktualisieren“ bedeutet.",
+  "body.0": "Upserts vermeiden das für Race Conditions anfällige Muster, erst nach einer Zeile zu suchen und dann einzufügen oder zu ändern. Die Datenbank erledigt das atomar in einer Anweisung.",
+  "body.1": "Typisch ist INSERT ... ON CONFLICT, wobei Sie den in Konflikt stehenden Schlüssel und die Änderungen angeben. Ideal zum Synchronisieren von Daten, für Zähler und idempotente Schreibvorgänge.",
+  "body.2": "Viele Client-SDKs bieten Upsert direkt an, sodass Sie „diesen Datensatz anlegen oder aktualisieren“ ohne eigene Transaktionslogik schreiben können."
+}

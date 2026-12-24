@@ -1,0 +1,19 @@
+{
+  "label": "Interne Werkzeuge",
+  "title": "Ein Backend für interne Werkzeuge — eine API über Ihre Daten",
+  "description": "Dashboards, Admin-Panels und interne Werkzeuge mit basefyio: eigene Datenbank, REST-API aus Ihren Tabellen, Anmeldung und Rollenzugriff ohne eigenes Backend.",
+  "intro": "Interne Werkzeuge brauchen meist dasselbe: eine Datenbank, eine API darüber und Zugriffskontrolle. basefyio macht aus Ihrem Datenbankschema eine abgesicherte REST-API, sodass Sie sich auf die Oberfläche des Werkzeugs statt auf den Unterbau konzentrieren.",
+  "benefits.0.title": "Eine CRUD-API aus Ihren Tabellen",
+  "benefits.0.body": "Definieren Sie Tabellen und erhalten Sie gefilterte, paginierte Endpunkte — passend für Admin-Panels und Dashboards.",
+  "benefits.1.title": "Rollenbasierter Zugriff",
+  "benefits.1.body": "Nutzen Sie Datenbankrollen und Row Level Security, um Teams den richtigen Zugriff auf interne Daten zu geben.",
+  "benefits.2.title": "Echtes SQL für Berichte",
+  "benefits.2.body": "Führen Sie Ad-hoc-Abfragen, Views und Aggregate direkt in der Datenbank aus, für die Kennzahlen Ihres Teams.",
+  "benefits.3.title": "Selbst hosten für Compliance",
+  "benefits.3.body": "Behalten Sie interne Daten mit einem Docker-Compose-Deployment auf Ihrer eigenen Infrastruktur.",
+  "codeTitle": "Daten für ein Admin-Dashboard abfragen",
+  "faqs.0.question": "Eignet sich basefyio für Admin-Panels und Dashboards?",
+  "faqs.0.answer": "Ja. Die aus Ihrer Datenbank erzeugte REST-API ist ideal für interne CRUD-Werkzeuge, und der volle SQL-Zugriff macht Berichte und Aggregation unkompliziert.",
+  "faqs.1.question": "Kann ich einschränken, welche Teammitglieder welche Daten sehen?",
+  "faqs.1.answer": "Ja. Kombinieren Sie Authentifizierung mit Datenbankrollen und Row Level Security, um den Zugriff pro Team und pro Zeile zu steuern."
+}

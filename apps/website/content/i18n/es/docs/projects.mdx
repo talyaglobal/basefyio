@@ -1,0 +1,60 @@
+---
+title: "Proyectos: carpetas, etiquetas, desactivación y papelera"
+heading: "Proyectos: carpetas, etiquetas, desactivación y papelera"
+description: "Organiza los proyectos de basefyio con carpetas y etiquetas, pausa uno sin eliminar nada (desactivar, responde 423), restaura un proyecto eliminado desde la papelera y convierte una hoja de cálculo en tablas con Sheet to App."
+nav: "Proyectos"
+icon: "book"
+keywords: ["proyectos","carpetas","etiquetas","papelera","restaurar","desactivar","activar","423","project_deactivated","sheet to app","blueprint","excel","csv"]
+appliesTo: "Hosted and self-hosted"
+---
+
+La página **Proyectos** muestra los proyectos de tu organización. Esta página explica cómo organizarlos, cómo pausar o eliminar uno y cómo empezar un proyecto a partir de una hoja de cálculo. Los [permisos de cada rol](/docs/teams#role-permissions) determinan quién puede hacer qué.
+
+## Carpetas y etiquetas \{#folders-tags\}
+
+- Las **carpetas** agrupan proyectos. Un proyecto está en una carpeta o en ninguna. Elige una carpeta en la lista de la izquierda para ver solo sus proyectos.
+- Las **etiquetas** marcan proyectos. Un proyecto puede tener varias etiquetas y puedes filtrar la lista por una o más de ellas.
+
+Ambas tienen un nombre (hasta 100 caracteres) y un color, y pertenecen a la organización: todos sus miembros ven las mismas carpetas y etiquetas. El nombre de una carpeta es único, y también el de una etiqueta. Al eliminar una carpeta o una etiqueta, se quita de los proyectos que la usaban; los proyectos se conservan.
+
+Con un token de API de la plataforma (`settings:read` y `settings:write`, consulta [Tokens de API](/docs/api-tokens)):
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/project-folders?teamId=` | Lista las carpetas |
+| POST | `/api/project-folders` | Crea `{ teamId, name, color? }` |
+| PATCH / DELETE | `/api/project-folders/:id` | Cambia el nombre o el color, o elimina |
+| GET, POST | `/api/project-tags` | Lo mismo para las etiquetas |
+| PATCH / DELETE | `/api/project-tags/:id` | Lo mismo para las etiquetas |
+| PATCH | `/api/projects/:id` | Pone un proyecto en una carpeta o define sus etiquetas: `{ folderId, tags }` (`tags` es una lista de ids de etiquetas; `folderId: null` lo saca de su carpeta). Requiere `projects:write` |
+
+## Desactivar un proyecto \{#deactivate\}
+
+Desactivar pausa un proyecto sin eliminar nada: **Desactivar** en el menú del proyecto, o selecciona varios proyectos en la lista. Un proyecto desactivado:
+
+- responde a toda solicitud que lleve sus claves con `423` y `code: "project_deactivated"` (REST, RPC, autenticación, almacenamiento, tiempo real), y las solicitudes no lo reactivan. Consulta [Errores](/docs/errors). El panel sigue funcionando;
+- conserva todos sus datos y **nunca se purga**;
+- libera su plaza en el plan, así que no cuenta para el límite de proyectos.
+
+Los encuentras en **Desactivados** en la lista de proyectos; pulsa **Activar** para recuperar uno. Al activarlo se vuelve a comprobar el límite de proyectos del plan y se rechaza con `402` cuando la organización está llena. Las mismas acciones por la API son `POST /api/projects/:id/deactivate` y `POST /api/projects/:id/reactivate`, con el permiso `projects:write`. Solo el Propietario de la organización, quien creó el proyecto o un rol que pueda eliminar proyectos puede desactivar un proyecto.
+
+## La papelera \{#trash\}
+
+**Eliminar** en el menú de un proyecto lo mueve a la **Papelera**: eliges un motivo y escribes el nombre del proyecto para confirmar. Un proyecto permanece en la papelera durante **24 horas** y después se elimina definitivamente, con su base de datos, sus usuarios y sus datos. Hasta entonces:
+
+- **Restaurar** lo recupera como proyecto activo con su nombre original. Vuelve a ocupar una plaza del plan, así que se rechaza con un error de cuota cuando se ha alcanzado el límite. Se rechaza un nombre que otro proyecto haya tomado desde entonces.
+- **Eliminar para siempre** lo elimina de inmediato.
+- Las [ramas de preview](/docs/branches) del proyecto van a la papelera con él.
+
+Por la API: `GET /api/projects/deleted?teamId=` lista la papelera, `POST /api/projects/:id/restore` restaura y `DELETE /api/projects/:id/permanent` elimina definitivamente (todos con una sesión del panel o un token de API con el permiso `projects:` correspondiente). Para eliminar hace falta ser Propietario, quien creó el proyecto o tener un rol que pueda eliminar proyectos; para restaurar, un rol que pueda restaurarlos.
+
+## Sheet to App (blueprints) \{#sheet-to-app\}
+
+**Sheet to App** en el menú del panel convierte un archivo de Excel o CSV (`.xlsx`, `.xls`, `.csv`) en tablas reales de un proyecto.
+
+1. Pulsa **Nuevo desde Excel**, elige el archivo (o empieza desde la **Plantilla inicial**), pon nombre al blueprint y pulsa **Analizar**. basefyio lee la fila de encabezados y los datos y propone un modelo de datos: tablas, columnas y tipos.
+2. Abre el blueprint y pulsa **Editar** para dar forma al modelo: cambia el nombre de tablas y columnas, cambia tipos, añade o quita columnas, elige la **clave primaria** de cada tabla (un `id` generado, salvo que elijas una de sus columnas) y **enlaza** una columna con una columna de otra tabla (una clave foránea; ambas necesitan el mismo tipo). **Guardar cambios** comprueba el modelo. Pulsa **Aprobar** cuando esté bien.
+3. Elige el **proyecto de destino** y pulsa **Generar tablas**. Marca **Importar también las filas** (y vuelve a elegir el archivo si se te pide) para cargar también los datos. Las tablas con el mismo nombre que ya existan se dejan como están.
+4. Cuando cambie la hoja, pulsa **Sincronizar desde Excel** para actualizar el modelo y después **Planificar cambios** en *Migraciones de esquema*. El plan enumera lo que cambiaría en las tablas generadas; los cambios destructivos (tablas o columnas eliminadas, cambios de tipo, una nueva clave primaria) piden confirmación antes de que los apliques.
+
+Eliminar un blueprint no elimina las tablas que generó. Los mismos pasos están disponibles para un token de API de la plataforma con `blueprints:read` y `blueprints:write`: `POST /api/blueprints/analyze`, `PATCH /api/blueprints/:id` (el `dataModel` editado: el `primaryKey` de cada tabla y `relations` para los enlaces), `PATCH /api/blueprints/:id/approve`, `POST /api/blueprints/:id/generate`, `POST /api/blueprints/:id/resync` y, para las migraciones, `POST /api/blueprints/:id/migrations/plan` y `POST /api/migrations/:runId/apply`.

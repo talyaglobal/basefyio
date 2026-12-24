@@ -1,0 +1,113 @@
+---
+title: "関数：イベントトリガー"
+heading: "関数トリガー"
+description: "テーブルの行の変更、ファイルの保存や削除、ユーザーの登録、ログイン、削除のときにbasefyioの関数を実行します：イベント一覧、ペイロード、署名、再試行、上限。"
+nav: "トリガー"
+icon: "radio"
+keywords: ["関数","トリガー","イベント","データベーストリガー","ストレージイベント","認証イベント","user.created","object.created","再試行","デッドレター","x-bf-event-id","Webhook"]
+appliesTo: "Hosted"
+---
+
+トリガーは、アプリから呼び出さなくても、プロジェクトで何かが起きたときに関数を実行します。各イベントはキューに入れられ、`POST`として関数に配信されるため、遅い関数や失敗する関数があっても、その原因となった書き込み、アップロード、ログインが遅くなることはありません。配信は少なくとも1回です。
+
+発生元は3種類です。
+
+| 発生元 | 選ぶもの | イベント | 関数が受け取るイベント型 |
+| --- | --- | --- | --- |
+| `database` | 1つのテーブル（スキーマを指定しない限り`public`） | `insert`、`update`、`delete` | `db.insert`、`db.update`、`db.delete` |
+| `storage` | 1つのバケット、またはすべてのバケット | `object.created`、`object.deleted` | `storage.object.created`、`storage.object.deleted` |
+| `auth` | なし | `user.created`、`user.signed_in`、`user.deleted` | `auth.user.created`、`auth.user.signed_in`、`auth.user.deleted` |
+
+`events`を指定しないトリガーは、発生元のすべてのイベントを受け取ります。関数が持てるトリガーは、テーブルごと、バケット（または全バケット）ごと、認証について、それぞれ最大1つです。2つ目を追加するのではなく、イベントを変更してください（`409 TRIGGER_EXISTS`）。
+
+## トリガーを追加する \{#add-a-trigger\}
+
+ダッシュボードで関数を開き、トリガータブを使います。ターミナルからは次のとおりです。
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+またはAPIを使います（関数はserviceキーで実行されるため、スコープは`functions:write`と`secrets:write`です）。
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+本文は`{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`です。`database`では`table`が必須、`storage`の`bucket`は任意、`maxAttempts`は1〜10（既定は5）で、`enabled: false`を指定するとオフの状態でトリガーを作成します。読み取ったトリガーには、`id`、`state`（`active`、`paused`、`pending`、`error`のいずれかと`stateReason`）、`keyColumns`、`circuit`が含まれます。`PATCH .../triggers/:id`は`events`、`enabled`、`maxAttempts`を変更し、`DELETE .../triggers/:id`はトリガーを削除します。
+
+## データベースイベント \{#database-events\}
+
+データベーストリガーを作成すると、プロジェクトのデータベースの`bf_hooks`というスキーマに、そのテーブル用の小さな行トリガーが設置されます。これは書き込みと同じトランザクション内で変更の種類と行の主キーを記録するため、ロールバックされた書き込みは何も送らず、配信が書き込みを妨げることはありません。ルールは次のとおりです。
+
+- テーブルには**主キー**が必要です（`400 PRIMARY_KEY_REQUIRED`）。イベントが運ぶのは行ではなくキーです。関数が行を必要とする場合は、serviceキーで読み取ってください。
+- ビューや、`auth`、`storage`、`bf_hooks`などのプラットフォームのスキーマにあるテーブルにはトリガーを設定できません。
+- トリガーがオフの間は、変更は記録されません。
+- データが16 KBを超えるイベントは破棄されます。
+
+## ストレージと認証のイベント \{#storage-and-auth-events\}
+
+ストレージイベントは、ストレージのルート（ダッシュボード、SDK、ストレージAPI）経由のアップロードと削除で発生します。移動や、S3アクセスキーを使ってS3プロトコルで直接行ったアップロードや削除は何も送りません。認証イベントは、登録、管理API、匿名ログインで作成されたユーザー、パスワードやソーシャルプロバイダーによる各ログイン、削除されたユーザーで発生します。
+
+## 関数が受け取るもの \{#what-your-function-receives\}
+
+JSON本文を持つ`POST`で、[定期実行](/docs/functions-scheduled-jobs)と同じようにserviceロールとして呼び出されます。
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data`は発生元によって異なります。
+
+| 発生元 | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`。`key`には主キーのカラムが入ります |
+| `storage` | `{ bucket, name, size?, contentType? }`（`size`と`contentType`は作成されたオブジェクトの場合） |
+| `auth` | `{ userId }` |
+
+ヘッダー：`x-bf-trigger: event`、`x-bf-event-id`、`x-bf-event-type`、`x-bf-event-attempt`、`x-bf-event-project`、`x-bf-event-table`（データベースイベントで`schema.table`の形式）、`x-bf-event-signature: t=<unix seconds>,v1=<hex>`。`v1`は、プロジェクトのserviceキーを鍵とする`"<t>.<raw body>"`のHMAC-SHA256です。呼び出し元が関数に送る`x-bf-*`ヘッダーはすべて削除されますが、関数が他の場所からの呼び出しも受ける場合は署名を確認してください。`key`モードや`user`モードの関数は、serviceキーが付いているためこの呼び出しを受け付けます。完全な検証例は[関数APIリファレンス](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery)にあります。
+
+## 再試行と配信を断念したイベント \{#retries-and-dead-events\}
+
+- 400未満のステータスでイベントは配信完了になります。
+- `5xx`、`408`、`429`の応答、タイムアウト、クラッシュ、到達できないランタイムの場合は、10秒後、次に20秒後、40秒後と間隔を延ばして（最大1時間、約20%のゆらぎ付き）、配信が`maxAttempts`回に達するまで再試行します。その後、イベントは`dead`になります。
+- その他の`4xx`の応答や、関数が実行できない場合（オフ、有効なバージョンがない、プランや割り当てがない）は、イベントはただちに`dead`になります。
+- 10回連続で失敗した関数は60秒間停止され、その後はさらに長くなります（2倍ずつ、最大30分）。その間イベントは待機し、トリガーには`circuit.open`が表示されます。
+- イベントの順序は保証されず、2回届くこともあります。重複の排除には`x-bf-event-id`を使ってください。
+- 配信済みのイベントは3日間、断念したイベントは14日間保持されます。関数を修正したら再実行してください。
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+APIには、`GET .../functions/:slug/events`（`status`、`trigger`、1〜200の`limit`、`before`）、`GET .../events/:id`、`POST .../events/:id/retry`、`POST .../events/retry-dead`があります。読み取りには`functions:read`が、イベントの再実行には`functions:write`と`secrets:write`が必要です。各配信は、[呼び出し履歴](/docs/functions-observability)にトリガー`event`として残る関数の呼び出しで、月間の呼び出し数に数えられます。
+
+## 上限 \{#limits\}
+
+| 上限 | Free | 有料プラン |
+| --- | --- | --- |
+| プロジェクトあたりのトリガー | 5 | 50 |
+| 関数あたりのトリガー | 10 | 10 |
+| 1分あたりに受け付けるイベント | 300 | 3,000 |
+| 配信待ちのイベント | 10,000 | 100,000 |
+
+これらの上限を超えたストレージと認証のイベントは破棄されます。データベースの変更は、代わりにプロジェクトの送信待ちテーブルで待機します。そこで待つ行が100,000を超えると、未処理分が50,000未満になるまで、プロジェクトのデータベーストリガーは一時停止します。
+
+## 非同期呼び出し \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async`（またはヘッダー`Prefer: respond-async`を付けた呼び出し）は、同じ方法で呼び出しをキューに入れます。応答は呼び出しIDを含む`202`で、呼び出しはイベントと同じように再試行されます。`basefyio functions invocation <id>`で結果を確認できます。[CLI](/docs/cli#functions)を参照してください。

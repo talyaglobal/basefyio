@@ -1,0 +1,420 @@
+---
+title: "認証"
+heading: "認証"
+description: "basefyioでアプリに認証を追加します。メールとパスワード、メールの確認、パスワードの再設定、マジックリンク、ソーシャルログイン（Google、GitHub）を、SDKまたはREST APIで利用できます。"
+nav: "認証"
+icon: "key"
+keywords: ["アカウント登録","ログイン","認証","パスワード","OAuth","Google","GitHub","マジックリンク","メール確認","パスワードの再設定","ユーザー","セッション"]
+appliesTo: "Hosted and self-hosted"
+---
+
+すべてのbasefyioプロジェクトには、独自の認証サービスが付属します。これは**アプリのエンドユーザー**向けの、分離された別のユーザーディレクトリです。basefyioダッシュボードのアカウントとは*別のもの*です。顧客が登録してログインするのは*お使いのアプリケーション*で、basefyioはJSON Web Token（JWT）を発行します。このトークンを使って、[行レベルセキュリティ](/docs/security)でデータを保護できます。
+
+メールとパスワード、メールの確認、パスワードの再設定、マジックリンク、ソーシャルログイン（Google、GitHub）、パスキーを、SDKやREST APIからすぐに利用できます。
+
+## セットアップ \{#setup\}
+
+SDKをインストールし、プロジェクトIDと**anonキー**（[ダッシュボード]({{APP_URL}})の**接続 → APIキー**で確認できます）を指定してクライアントを作成します。anonキーはブラウザーに含めて配布しても安全です。データへのアクセスは引き続きRLSポリシーで制御されます。
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+認証のメソッドはすべて`bf.auth`の下にあります。
+
+## メールとパスワード \{#email-password\}
+
+新しいユーザーを登録してから、ログインします。SDKはセッションを保存し、自動的に更新します。
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+すべてのメソッドは`{ data, error }`を返します。`data`を使う前に`error`を確認してください。メールアドレス1つにつきアカウント1つがプロジェクトごとに強制されるため、重複する`signUp`はエラーを返します。
+
+## セッションとトークン \{#sessions-and-tokens\}
+
+ログイン後、SDKはセッションをメモリーに保持し、アクセストークンを有効期限の前に更新します。いつでもセッションを読み取り、自分のバックエンドへの呼び出しにトークンを付けたり、認証状態の変化に対応したりできます。
+
+**使い捨てのリフレッシュトークン**。「認証 > ポリシー」で、各リフレッシュトークンを1回だけ有効にできます。使用済みのトークンは拒否されるため、盗まれたトークンは次の更新の後に使えなくなります。使用済みのトークンが再び提示されると、直前の更新で返されたトークンを含めてそのセッションも終了し、ユーザーはもう一度ログインします。ただし、その更新の実行中または完了後2秒以内に届いた繰り返しには、同じ新しいトークンが返されます（2つのタブが同時に更新する場合）。リリース5.4.6以降に作成されたプロジェクトは、総当たり攻撃の防止とパスワード8文字以上の下限と同様に、この設定がオンの状態で始まります。それより古いプロジェクトは、オンにするまでオフのままです。オンの場合は、更新は1か所からのみ行ってください。basefyio-js 2.4.0以降は、同時に行われた呼び出しで1回の更新を共有し、ネットワークエラー時もセッションを保持します。
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## メールの確認 \{#email-verification\}
+
+**登録時に確認コードをメールで送る**がオン（プロジェクト → **認証 → 設定**）の場合、SDKやAPIから登録したユーザーには、コードがメールで届きます。ホスト型ログインページ（IDサーバー自体の登録フォーム）で登録したユーザーには自動的には送られないため、`resendVerification`でメールを送ってください。アドレスを確認するまでログインを保留する設定はありません。ユーザーは確認前でも`emailVerified: false`の状態でログインできます。ユーザーが入力したコードを確認してください。アドレスが確認されるまで、そのユーザーのトークンは、データに対してはanonキーとして扱われます。RESTのデータルート、SQL、リアルタイムのストリームチケット、`user`モードの関数は呼び出し元を`anon`として扱うため、`auth.uid()`はnullになり、ログイン済みユーザー向けに書いた行のポリシーは何にも一致しません。トークンは`/auth/...`ルートでは引き続き有効なので、本人はコードの確認、新しいコードの請求、ログアウトができます。`verifyEmail`の後に、もう一度ログインすると、通常のログイン済みトークンが得られます。
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+`resendVerification`は、アドレスにアカウントがあるかどうかにかかわらず同じ応答を返すため、誰が登録したかを調べるためには使えません。1つのアドレスに対して1時間に3回を超えて請求すると、429が返ります。
+
+## パスワードの再設定 \{#password-reset\}
+
+ユーザーのメールに再設定コードを送り、そのコードで新しいパスワードを設定します。
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+コードを送ったアドレスを渡してください（basefyio-js 2.6.0）。コードはそのアカウントでのみ有効になり、コードを5回間違えると、ユーザーは新しいコードを請求する必要があります。
+
+## ログアウト \{#sign-out\}
+
+`signOut()`はサーバー上のセッションも終了します。リフレッシュトークンが失効するため、新しいトークンは発行できません。`{ scope: 'others' }`は他のすべての端末から、`{ scope: 'global' }`はこのセッションを含むすべてのセッションからログアウトします。終了するセッションのアクセストークンは、有効期限を待たずに、REST APIとリアルタイムですぐに拒否されます。サーバーに接続できない場合でも、ローカルのセッションは消去されます。
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## 匿名ユーザー \{#anonymous-users\}
+
+アカウントを作成する前に、訪問者にアプリを使ってもらえます。「認証 > 設定」でオンにしてください（「匿名ログインを許可」）。それまでは呼び出しは403で拒否されます。ログインのたびに`anon_<random>`という名前のユーザーが作成されます。トークンには`is_anonymous`クレームが含まれるため、ポリシーでこれらのユーザーを区別できます。ログインは、クライアントIPごと、プロジェクトごとに1日単位でレート制限されます（429）。
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+匿名ユーザーを読み取り専用にするポリシー：`coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`。
+
+## マジックリンク（パスワードなし） \{#magic-links-passwordless\}
+
+1回限りのログインコードをメールで送り、セッションと交換します。
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+コードと一緒にアドレスを送ってください。そうした場合にのみ、応答に`userId`と`email`が含まれます。メール内のリンクには使い捨てのトークンが含まれ、APIキーは含まれません。誤ったコードはIPアドレスごと、プロジェクトごとに制限され、回数が多すぎると`Retry-After`を含む`429`が返ります。
+
+## ソーシャルログイン（GoogleとGitHub） \{#social-login-google-github\}
+
+プロジェクトでプロバイダーを有効にしたら（下記参照）、`signInWithProvider`でフローを開始します。ブラウザーはプロバイダーにリダイレクトされ、アプリに戻ります。
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+オプション：`prompt`（もう一度ログインさせる`login`、アカウント選択画面の`select_account`、`consent`、または`none`：ページを表示せず、セッションがない場合は`login_required`）と、`state`（自分で指定する値。`A-Z a-z 0-9 - . _ ~`で最大512文字。コールバックで返されます）。`redirectTo`のクエリ文字列は保持されます。
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+ユーザーにIDサーバーのページが表示されることはありません。名と姓は任意で、プロバイダーが持っていれば取り込まれます。ログインを完了できない場合も、ブラウザーは`redirectTo`に戻り、トークンの代わりにエラーコードを受け取ります。GoogleとGitHubのアドレスは確認済み（`email_verified: true`）として扱います。プロバイダーパネルで、プロバイダーごとにオフにできます（「Googleのメールアドレスを信頼する」、GitHubの場合は同様のGitHubの項目）。
+
+### ブラウザーのセッションからログアウトする \{#signing-out-of-the-browser-session\}
+
+ソーシャルログインの後、ブラウザーもログインセッションを保持します。それも終了するには、`redirectTo`（登録済みのリダイレクトURL）を渡します。確認ページは表示されません。
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### プロバイダーを有効にする \{#enabling-a-provider\}
+
+[ダッシュボード]({{APP_URL}})でプロジェクトを開き、**認証 → プロバイダー**でGoogleまたはGitHubを選び、プロバイダーの開発者コンソールから**Client ID**と**Client Secret**を貼り付けて、有効にします。
+
+<Callout tone="warning" label="重要：リダイレクトURI">
+
+Google Cloud ConsoleまたはGitHubのOAuthアプリで、**Authorized redirect URI**は、プロバイダーパネルに表示されるURLと完全に一致している必要があります。basefyioは認証サービスを介してログインを仲介するため、URLは次のようになります。
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+プロバイダーパネルからそのままコピーしてください（コピーボタンがあります）。ここの不一致が、ソーシャルログインが`redirect_uri_mismatch`で失敗する最大の原因です。
+
+</Callout>
+
+## 多要素認証（認証アプリ） \{#mfa\}
+
+ユーザーは、ログイン時の2つ目のステップとして認証アプリ（TOTP）を追加できます。アカウントに認証アプリがある場合、`signIn`はセッションを返しません。`data`はnull、`error.code`は`mfa_required`で、`mfa`にチャレンジが入ります。アプリのコードか、使い捨てのリカバリーコードで完了します。
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+認証アプリを確認すると、ユーザーは他のすべての場所からログアウトされます。他のセッションは新しい要素を通過していないため終了し、登録を行ったセッションは残ります。他のセッションを残すには、`verifyMfaEnrollment`に`{ signOutOtherSessions: false }`を渡します。
+
+ソーシャルログインとパスキーでもコードが求められます。認証アプリを持つアカウントの場合、ブラウザーはセッションなしで`redirectTo`に戻ります。`providerCallbackError()`は、同じ`mfa`チャレンジとともに`error: 'mfa_required'`を返します。
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+SDKを使わない場合、フラグメントに`error=mfa_required`、`mfa_challenge_id`、`mfa_methods`、`mfa_expires_in`、`mfa_enrollment_required`が含まれます。`POST /api/rest/v1/auth/mfa/challenge`で完了してください。
+
+その後の管理には、さらに3つの呼び出しを使います。いずれもログイン中のユーザーに対して働きます。
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+RESTのルートは`GET /api/rest/v1/auth/mfa`、`POST …/mfa/disable`、`POST …/mfa/recovery-codes`で、anonキーとユーザーのアクセストークンを使います。誤ったコードは`code: "invalid_code"`の`401`です。これらの呼び出しでの誤ったコードはユーザーごとに数えられ、15分間に10回を超えて試すと`code: "too_many_attempts"`の`403`が返ります。誤ったコードが多すぎるログインチャレンジは同じコードの`401`で終了し、ユーザーはもう一度ログインします。serviceキーで`{ userId }`を指定して`POST …/mfa/disable`を呼び出すと、コードなしで1人のユーザーのMFAをオフにできます（たとえば、アプリとリカバリーコードの両方を失った場合）。
+
+ユーザーに登録を求めることもでき（ダッシュボードの「認証 → MFA」）、登録をログインの条件にすることもできます（「認証 → 設定 → **ログイン時にMFA登録を必須にする**」）。条件にしない場合、ログインの応答に`mfaEnrollmentRequired`が含まれるので、アプリ側で対応してください。
+
+## ホスト型ログインページとパスキー \{#hosted-login\}
+
+ソーシャルログイン、パスキー、認証アプリの設定は、basefyioが提供するプロジェクトの**ホスト型ログインページ**で実行されます。そのアドレスは、ダッシュボードの「認証 → 設定 → **ホスト型ログインページ**」に、コピーボタン付きで表示されます。アプリが固定のページへリンクすることはありません。各ログインはSDK（またはanonキーで`GET /api/rest/v1/auth/signin/<provider>?redirect_to=…`。その試行用の`{ url }`が返ります）で開始し、ブラウザーは`redirect_to`に戻ります。これは「プロバイダー → リダイレクトURL」に登録されている必要があります。
+
+パスキーはデフォルトでオフです。「認証 → 設定 → **パスキー**」でオンにします。パスワードログインとソーシャルログインは引き続き使えます。パスキーはホスト型ログインページのホスト名に属するため、そのページで使われ、独自ドメインのフォームで使われることはありません。
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST：`GET /api/rest/v1/auth/signin/passkey`（パスキーがオフの間は400）、`POST /api/rest/v1/auth/passkey/register`、`GET /api/rest/v1/auth/passkeys`、`DELETE /api/rest/v1/auth/passkeys/:id`。後の3つにはユーザーのアクセストークンが必要です。ホスト型ページで設定した認証アプリは、「認証 → MFA」に「ホスト型ログイン」として表示されます。
+
+## ボット対策（CAPTCHA） \{#captcha\}
+
+各プロジェクトは、**Cloudflare Turnstile**または**hCaptcha**を使って、自分のエンドユーザーにCAPTCHAを求められます。**デフォルトはオフ**で、自分のプロバイダーアカウントを使います。
+
+1. プロバイダーでウィジェットを作成し、**サイトキー**と**シークレットキー**を控えます。
+2. プロジェクトを開き、**認証 → 設定 → ボット対策**で**CAPTCHAを必須にする**をオンにして、プロバイダーを選び、両方のキーを保存します。シークレットキーは暗号化して保存され、二度と表示されません。削除すると保護がオフになります。
+3. サイトキーを使ってアプリにプロバイダーのウィジェットを表示し、返されたトークンを各リクエストと一緒に送ります。
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+REST APIでは、`signup`、`signin`、`signin/anonymous`、`magic-link`、`forgot-password`、`verify-email/resend`のJSON本文に、`captchaToken`としてトークンを含めます。トークンがない、拒否された、または期限切れの場合は、`code: "captcha_failed"`の`400`が返ります。プロバイダーに5秒以内に接続できない場合もリクエストは拒否されるため、障害を待って確認をすり抜けることはできません。
+
+## 別のサービスでトークンを検証する \{#jwks\}
+
+アクセストークンは、プロジェクト独自の認証レルムが**RS256**で署名したJWTです。どのサービスも、basefyioを呼び出さずに、プロジェクトの公開署名鍵を使って検証できます。次のアドレスはすべてのプロジェクトで使えます。
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+プロジェクトでSupabase互換APIをオンにした場合は、同じ鍵が`/api/auth/v1/.well-known/jwks.json`でも提供されます（`apikey`としてanonキーを送ります）。この設定がない場合、このアドレスは404を返すため、上記のレルムのアドレスを使ってください。
+
+レルム名は、**認証 → プロバイダー**に表示されるリダイレクトURI内のものです。トークンヘッダーの`kid`に一致する鍵で署名を検証し、`RS256`を必須にして、`iss`がレルムのURLと一致し、トークンが期限切れでないことを確認してください。鍵をローテーションすると鍵のセットが変わるため、固定せず、未知の`kid`に出会ったら再取得してください。
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## パスワードポリシーとログインのロックアウト \{#password-policy\}
+
+ダッシュボードの**認証 → ポリシー**で、エンドユーザーのパスワードの規則と、誤ったパスワードが繰り返された場合の動作を設定します。
+
+| 設定 | 意味 |
+| --- | --- |
+| 最小文字数 | 6から128文字。リリース5.4.6以降に作成されたプロジェクトは**8**で始まります。それより古いプロジェクトは自分の値を維持します（変更していなければ6）。同じ最小文字数は「認証 → 設定 → パスワードポリシー」にも表示されます。 |
+| 大文字、小文字、数字、特殊文字を必須にする | それぞれ、オンにするまでオフです。 |
+| パスワード履歴 | ユーザーが再利用できない過去のパスワードの数（0から24）。 |
+| 有効期限（日数） | 0はパスワードが期限切れにならないことを意味します。 |
+| 総当たり攻撃の防止 | 失敗が繰り返されると、一定時間アカウントをロックします。新しいプロジェクトではオンです。失敗10回（`Max login failures`）、待機時間の増分60秒、最大待機時間900秒で、いずれも編集でき、任意で恒久的なロックアウトも設定できます。 |
+| 使い捨てのリフレッシュトークン | [セッションとトークン](#sessions-and-tokens)を参照してください。 |
+
+登録時にポリシーが拒否するパスワードには、`code: "weak_password"`と、満たさなかった規則を示す`400`が返ります（例：`Password must be at least 8 characters`）。最小文字数に満たないパスワードでの再設定や匿名ユーザーの昇格も`400`で、メッセージは含まれますが、このコードは含まれません。`/api/auth/v1`のSupabase互換APIでは、拒否は`422 weak_password`です。
+
+**ログインのロックアウト**。総当たり攻撃の防止でアカウントがロックされると、`signin`は`code: "too_many_attempts"`、メッセージ`Too many failed sign-in attempts. Try again in N seconds.`、およびプロジェクトの待機時間の増分（デフォルト60秒）を示す`Retry-After`ヘッダーとともに`429`を返します。ロックが続く間は正しいパスワードでも同じ応答で、アカウントのないアドレスも同じ回数の失敗で同じ応答になるため、どのアドレスにアカウントがあるかは分かりません。ユーザーに待ち時間を示し、経過後に再試行してください。
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+同じコード`too_many_attempts`は、使い捨てコードの上限にも使われます（アドレスごとに1時間に確認、パスワード再設定、マジックリンクのメールがそれぞれ3通、クライアントIPごとに1時間にそれぞれ20通、アドレスごとに誤ったコード5回）。メールの上限は、アカウントの有無にかかわらずアドレスを数えるため、429から誰が登録したかは分かりません。[エラー](/docs/errors#too-many-attempts)を参照してください。
+
+## ダッシュボードのセッション \{#sessions-dashboard\}
+
+**認証 → セッション**は、プロジェクトのエンドユーザーの有効なセッションをすべて一覧表示します。ユーザー、IPアドレス、所在地、そのセッションを使うクライアント、開始日時、最終使用日時が表示されます。**失効**は1つのセッションを終了します。そのリフレッシュトークンはすぐに無効になり（次の更新には`401`が返ります）、アクセストークンはREST APIとリアルタイムですぐに拒否されます。**認証 → ユーザー**のユーザー詳細パネルには、そのユーザー1人の同じセッションが、同じ失効ボタン付きで表示されます。失効されたユーザーは、もう一度ログインして新しいセッションを取得します。
+
+## ダッシュボードでユーザーを管理する \{#managing-users-from-the-dashboard\}
+
+プロジェクト → **認証 → ユーザー**は、登録したすべてのユーザーを一覧表示します。手動でユーザーを追加したり（**ユーザーを追加**）、パスワードを再設定したり、プロフィールを編集したり、削除したりできます。すでに存在するメールアドレスのユーザーの追加は拒否されます。
+
+## Supabaseからインポートしたユーザー \{#imported-users\}
+
+Supabaseからプロジェクトをインポートすると、ユーザーは移行元と同じユーザーIDで引き継がれます。`auth.users`を参照する行や、`auth.uid()`と比較するポリシーは、引き続き同じ人に一致するため、ログインしたユーザーには以前とまったく同じデータが表示されます。
+
+インポートにSupabaseの**データベースパスワード**（Supabase → Settings → Database）を渡すと、パスワードも引き継がれます。ユーザーは、再設定もこちらからのメールもなしに、すでに使っているメールアドレスとパスワードでログインできます。最初に成功した`bf.auth.signIn`で、Supabaseに保存されているパスワードと照合し、以降はそのパスワードを保持します。データベースパスワードがない場合も、アカウントとIDは取り込まれますが、各ユーザーはログインする前にパスワードを再設定する必要があります。
+
+- メールの確認状態、利用停止、登録日は引き継がれます。メールアドレスのないユーザー（電話番号のみ、または匿名）はインポートされません。
+- SupabaseでGoogleなどのプロバイダーを使ってログインしていたユーザーは、プロジェクトでそのプロバイダーを有効にすれば、同じ方法でログインできます。
+- プロジェクトのパスワード規則がSupabaseより厳しい場合、古いパスワードが要件を満たさないユーザーには`password_reset_required`のエラーコードが返り、[パスワードの再設定](#password-reset)の流れで新しいパスワードを選べます。
+- その後の同期では、インポート後にSupabaseで作成されたユーザーが追加され、まだここでログインしていないユーザーについては、Supabaseで変更されたパスワードが反映されます。
+
+## auth.usersテーブル \{#auth-users-table\}
+
+ユーザーはプロジェクトの認証サービスに保存されるため、新しいプロジェクトには`auth.users`テーブルがありません。外部キーや登録トリガーのためにスキーマで必要な場合は、プロジェクトの**認証 → 設定 → auth.usersテーブル**を開き、オンにして保存してください。basefyioがテーブルを作成し、ユーザーをコピーして、最新の状態に保ちます。デフォルトはオフです。
+
+- 読み取り専用として扱ってください。ユーザーの作成、編集、削除は、ダッシュボードかSDKで行います。
+- `anon`と`authenticated`ロールは読み取れません。`service_role`は読み取れます。
+- オフにすると更新は停止し、テーブルとその行は残ります。
+- 登録トリガーや独自の制約が1人のユーザーで失敗しても、除外されるのはそのユーザーだけです。他のユーザーは引き続きコピーされ、そのユーザーは1時間ごとに再試行されます。データベースがすべてのユーザーを拒否する場合は、オンにすると理由が返されます。
+
+同じ切り替えは、serviceキーを使ってREST APIでもできます。
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## REST API \{#rest-api\}
+
+JavaScriptを使わない場合も、すべてのメソッドは`/api/rest/v1/auth/`の下のRESTエンドポイントに対応します。anonキーは`apikey`ヘッダーで送ってください。キーをURLに入れないでください。クエリ文字列はログやリファラーに残ります。
+
+| メソッドとパス | 本文 | 目的 |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | ユーザーを作成してセッションを開始する。`verificationRequired: true`の場合、アドレスはまだ未確認 |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | ログインしてトークンを返す |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | メールのコードを確認する |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | 新しい確認コードをメールで送る |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | 再設定コードをメールで送る。1時間にアドレスごと3回（またはIPごと20回）を超えると429 |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | 新しいパスワードを設定する |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | マジックリンクのコードをメールで送る。1時間にアドレスごと3回（またはIPごと20回）を超えると429 |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | コードをトークンと交換する |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | アクセストークンを更新する |
+| `GET /api/rest/v1/auth/me` | — | 現在のユーザー（Bearerトークン）。`provider`と`providers`を含む |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | ソーシャルログインのリダイレクトを開始する |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }`または`{ scope: "others" \| "global" }` | サーバー上のセッションを終了する（204） |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | アカウントなしのセッション（プロジェクトが許可しない限りオフ） |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | 匿名ユーザーをメールとパスワードのアカウントに変える（Bearerトークン） |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | 認証アプリの登録を開始する |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | 最初のコードを確認し、リカバリーコードを返す |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | 二要素目を求めたログインを完了する |
+| `GET /api/rest/v1/auth/mfa` | — | ログイン中のユーザーの二要素目の認証の状態（Bearerトークン） |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }`または`{ recoveryCode }` | 認証アプリをオフにする（Bearerトークン） |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | リカバリーコードを入れ替える（Bearerトークン） |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | ブラウザーのセッションを終了するURL |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## トークンでデータを保護する \{#using-the-token-to-protect-data\}
+
+データのリクエストにユーザーのアクセストークンを付けて送ると、basefyioはそのユーザーとして[行レベルセキュリティ](/docs/security)のポリシーを評価します。そのため、人は許可された行だけを読み書きできます。ユーザーがログインしていれば、SDKはトークンを自動的に付けます。

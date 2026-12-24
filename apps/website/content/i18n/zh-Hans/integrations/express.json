@@ -1,0 +1,19 @@
+{
+  "category": "运行时",
+  "title": "basefyio + Express：Node.js API 中的后端数据访问",
+  "description": "在 Express 服务器中使用 basefyio 进行数据库查询、认证和存储。适合自定义 API、webhook 和可信的服务器端逻辑。",
+  "intro": "在运行 Express API？在服务器端使用 basefyio-js 读写数据库，可信操作使用服务密钥以绕过行级安全。",
+  "setupTitle": "创建服务器端客户端",
+  "setupNote": "服务密钥只留在服务器上。用于可信操作；对浏览器可达的任何内容，使用 anon 密钥加行级安全。",
+  "usageTitle": "在路由处理函数中使用",
+  "benefits.0.title": "可信的服务器访问",
+  "benefits.0.body": "需要绕过行级安全的操作使用服务密钥。",
+  "benefits.1.title": "添加自定义 API 接口",
+  "benefits.1.body": "用 Express 开放你自己的端点，数据层交给 basefyio。",
+  "benefits.2.title": "可用原始 SQL",
+  "benefits.2.body": "对超出查询构造器能力的报表和复杂查询，使用 bf.sql。",
+  "faqs.0.question": "能用 Express 在 basefyio 之上构建自定义 REST API 吗？",
+  "faqs.0.answer": "可以。用 Express 实现定制端点和业务逻辑，用带服务密钥的 basefyio-js 访问数据。",
+  "faqs.1.question": "在 Express 中应该用 anon 密钥还是服务密钥？",
+  "faqs.1.answer": "可信的服务器操作使用服务密钥。如果代表最终用户转发请求，优先使用 anon 密钥，使行级安全仍然生效。"
+}

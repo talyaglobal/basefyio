@@ -1,0 +1,19 @@
+{
+  "label": "SaaS 应用",
+  "title": "SaaS 应用的后端：数据库、认证和 REST API",
+  "description": "用 basefyio 更快构建多租户 SaaS：每个项目一个数据库、行级安全、身份认证和自动生成的 REST API。交付功能，而不是搭管道。",
+  "intro": "SaaS 产品的成败取决于数据模型和访问控制。basefyio 为每个项目提供内置行级安全和认证的独立数据库，因此多租户隔离在数据库层面强制执行，而不是事后在应用代码里拼接。",
+  "benefits.0.title": "用 RLS 实现租户隔离",
+  "benefits.0.body": "使用行级安全，它旨在让每个租户只接触自己的行，由数据库在每次查询时强制执行。",
+  "benefits.1.title": "第一天就可用的认证",
+  "benefits.1.body": "通过每个项目各自的认证域提供邮箱和 OAuth 登录，无需自己构建会话、密码重置或令牌轮换。",
+  "benefits.2.title": "跟随 schema 的 API",
+  "benefits.2.body": "新增一张表，即可通过带过滤和分页的 REST API 访问。无需编写或同步 CRUD 控制器。",
+  "benefits.3.title": "可预期、可自托管",
+  "benefits.3.body": "用 Docker Compose 在你自己的基础设施上运行，以满足合规、数据驻留或成本控制的需要。",
+  "codeTitle": "多租户行级安全",
+  "faqs.0.question": "basefyio 如何处理多租户？",
+  "faqs.0.answer": "你在 schema 中对租户建模（例如 org_id 列），并用行级安全策略强制隔离。REST API 和 SDK 会自动遵守这些策略。",
+  "faqs.1.question": "可以使用我自己的认证提供商吗？",
+  "faqs.1.answer": "basefyio 认证支持邮箱、OAuth 和标准身份提供商。每个项目都有独立隔离的认证域。"
+}

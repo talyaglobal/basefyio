@@ -1,0 +1,35 @@
+---
+title: "함수: 이미지 처리"
+heading: "이미지 처리"
+description: "basefyio 함수에서 업로드한 사진의 썸네일을 만들어 버킷에 저장합니다. 플랜별 메모리와 CPU 한도, 그리고 기기에서 크기를 줄여야 하는 경우를 설명합니다."
+nav: "이미지 처리"
+icon: "code"
+keywords: ["함수","이미지","썸네일","jpeg","크기 조정","스토리지","메모리","cpu"]
+appliesTo: "Hosted"
+---
+
+함수는 업로드한 사진을 썸네일로 만들어 [스토리지](/docs/storage) 버킷에 저장할 수 있습니다. 아래 템플릿은 JPEG 이미지를 처리하며 JavaScript만 사용하므로 네이티브 라이브러리가 필요 없습니다.
+
+## 함수 \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+JPEG 바이트를 본문으로, 32~1024의 너비를 쿼리에 담아 호출하세요(`?width=512`). 그 외의 옵션이 없으면 함수는 썸네일을 `image/jpeg` 본문으로 응답합니다. `&store=<bucket>/<path>.jpg`를 추가하면 service 키로 썸네일을 버킷에 저장하며, 이때 응답은 `{ stored, width, height, bytes }`입니다.
+
+## 메모리와 CPU \{#memory-and-cpu\}
+
+사진 디코딩에는 메모리와 CPU가 들며, 둘 다 호출당 제한됩니다. Free에서는 함수에 호출당 128 MB의 메모리와 1초의 CPU 시간이, 유료 플랜에서는 256 MB와 2초가 주어집니다(나머지는 [한도 표](/docs/functions-acceptable-use#limits-per-plan)를 참조하세요).
+
+4메가픽셀 사진에는 약 100 MB의 메모리가 필요하고, Free 플랜의 호출당 1초보다 많은 CPU 시간이 필요합니다. 어느 한도든 넘는 호출은 502 `function_crashed`로 중단됩니다. 큰 사진에는 유료 플랜을 사용하거나 **먼저 기기에서 크기를 줄이세요.** 모든 휴대전화와 브라우저는 업로드 전에 이미지 크기를 조정할 수 있으며, 원본 사진을 보내는 것보다 저렴하고 빠릅니다. 요청과 응답 본문은 10 MB로 제한됩니다.
+
+## 앱에서 호출하기 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+다른 클라이언트도 같은 방식으로 바이트를 보냅니다. Dart에서는 타입이 지정된 바이트 데이터, Swift에서는 `.data(bytes, contentType: "image/jpeg")`입니다. [함수 빠른 시작](/docs/functions-quickstart)을 참조하세요.

@@ -1,0 +1,21 @@
+{
+  "title": "Búsqueda semántica y RAG dentro de tu backend",
+  "description": "Cómo añadir búsqueda semántica y recuperación sobre tus propios documentos sin un servicio vectorial aparte, usando la base de datos del proyecto y el almacenamiento de basefyio.",
+  "answer": "Puedes añadir búsqueda semántica guardando texto como vectores en la propia base de datos de tu proyecto y buscando por significado en lugar de por palabras clave, y añadir recuperación indexando archivos que ya están en tus buckets de almacenamiento. basefyio ofrece ambas cosas, con proveedor de embeddings a elegir por proyecto, así que no necesitas un servicio vectorial aparte.",
+  "sections.0.heading": "Qué obtienes",
+  "sections.0.bullets.0": "Búsqueda vectorial en la base de datos del proyecto: actívala desde la página IA / Embeddings del panel y las tablas necesarias se crean por ti.",
+  "sections.0.bullets.1": "Proveedor de embeddings a elegir: elige el proveedor y el modelo para el proyecto, o usa tu propia clave.",
+  "sections.0.bullets.2": "Recuperación sobre documentos: los archivos de tus buckets de almacenamiento se pueden indexar para que tu aplicación los busque y los cite.",
+  "sections.0.bullets.3": "Una API REST: guarda texto y luego busca por significado con la clave anon y el token de un usuario con sesión iniciada, o con la clave de servicio.",
+  "sections.0.bullets.4": "Claridad sobre el flujo de datos: el panel muestra a dónde se envía el texto y la declaración de retención del proveedor, para que puedas mostrar lo mismo a tus usuarios.",
+  "sections.1.heading": "El asistente del panel",
+  "sections.1.paragraphs.0": "El panel también tiene un asistente de IA con modos de preguntar, planificar y agente, incluido en el plan Pro y superiores. En modo agente, las consultas de solo lectura se ejecutan solas dentro de una transacción de solo lectura; cada sentencia que cambia datos o esquema se te muestra primero y solo se ejecuta cuando la apruebas.",
+  "faqs.0.question": "¿Necesito una base de datos vectorial aparte?",
+  "faqs.0.answer": "Con basefyio, no. Los vectores se guardan en la propia base de datos de tu proyecto, junto al resto de tus datos.",
+  "faqs.1.question": "¿Puedo elegir el proveedor de embeddings?",
+  "faqs.1.answer": "Sí. El proveedor y el modelo se fijan para la plataforma y se pueden cambiar en cada proyecto, incluso con tu propia clave de proveedor.",
+  "faqs.2.question": "¿El asistente de IA está en el plan gratuito?",
+  "faqs.2.answer": "No. El asistente del panel forma parte del plan Pro y superiores. Los embeddings y la recuperación sobre tus propios documentos no tienen esa limitación.",
+  "related.0.0": "Documentación de IA y embeddings",
+  "related.1.0": "Documentación de Almacenamiento"
+}

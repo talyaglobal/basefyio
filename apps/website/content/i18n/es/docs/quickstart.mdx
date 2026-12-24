@@ -1,0 +1,124 @@
+---
+title: "Inicio rápido"
+heading: "Inicio rápido"
+description: "Inicio rápido: crea un proyecto en basefyio, haz una tabla y léela y escribe en ella desde tu aplicación en pocos minutos."
+nav: "Inicio rápido"
+icon: "book"
+keywords: ["primeros pasos","primer proyecto","crear proyecto","tutorial","hola mundo"]
+appliesTo: "Hosted and self-hosted"
+---
+
+De cero a una API de base de datos en funcionamiento en pocos minutos: crea un proyecto, añade una tabla y después léela y escribe en ella desde tu aplicación.
+
+## 1. Crea un proyecto \{#1-create-a-project\}
+
+[Regístrate]({{SIGNUP_URL}}) y elige **Nuevo proyecto** en el panel. Cada proyecto tiene su propia base de datos, realm de autenticación, almacenamiento y claves de API. Crear uno suele tardar entre 20 y 60 segundos; el cuadro de diálogo muestra lo que está haciendo y cuánto lleva, y después abre el proyecto nuevo, que también aparece en tu lista de proyectos.
+
+El formulario pide:
+
+- **Organización**: dónde vive el proyecto; su plan se muestra junto al nombre.
+- **GitHub** (opcional): conecta la cuenta de GitHub de la organización para enlazar un repositorio más adelante.
+- **Nombre del proyecto**: de 2 a 64 caracteres.
+- **Tamaño de cómputo**: *Compartido* ejecuta tu base de datos en un servidor de base de datos compartido; los tamaños dedicados reservan CPU y memoria para el proyecto donde tu plan y la región lo permiten.
+- **Contraseña de la base de datos**: escribe una o pulsa *Generar*; si lo dejas vacío, se genera una por ti.
+- **Región**: la región predeterminada (la única por ahora).
+- **Acceso a datos**: si la Data API está activada, si a las tablas nuevas se les conceden permisos a las claves de API automáticamente y si las tablas nuevas empiezan con la seguridad a nivel de fila activada. Puedes cambiarlo más tarde en Ajustes.
+- **Configuración avanzada**: una descripción opcional y el tipo de base de datos que elegiste.
+
+## 2. Añade una tabla y una política \{#2-add-a-table-and-a-policy\}
+
+Abre el **Editor SQL** de tu proyecto y ejecuta esto. Crea la tabla, activa la seguridad a nivel de fila, permite que cualquiera lea las publicaciones publicadas y añade dos filas:
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+El Editor SQL se ejecuta como propietario del proyecto, así que la política no frena el `insert`. Las claves de API sí están sujetas a ella: solo ven lo que una política permite.
+
+<Callout tone="note" label="Si la API responde con un error de permisos">
+
+Revisa **Ajustes → Acceso a datos**. **Conceder acceso de API a las tablas nuevas automáticamente** tiene que estar activado cuando se crea la tabla: permite que `anon` lea y que `authenticated` lea y escriba en la tabla, y después tus políticas deciden qué filas. Una tabla que ya existe conserva los permisos con los que se creó, así que activa el ajuste y vuelve a crear la tabla. La seguridad a nivel de fila no necesita ningún interruptor: el `alter table` de arriba lo hace para esta tabla.
+
+</Callout>
+
+## 3. Obtén tus claves \{#3-get-your-keys\}
+
+La página **Conexión** muestra el ID del proyecto, la clave anon (segura en un navegador) y las cadenas de conexión. Desde una terminal, `basefyio login` y `basefyio link --project-id <uuid>` las escriben en un `.env` por ti; consulta la página de la [CLI](/docs/cli).
+
+## 4. Léela \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+La misma tabla está disponible por HTTP sin más:
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+Ambas devuelven la fila `Hello`. El borrador sigue oculto, porque la política solo permite que la clave anon vea las publicaciones publicadas. Sin una política, la respuesta estaría vacía, no devolvería toda la tabla.
+
+## 5. Escribe en ella \{#5-write-to-it\}
+
+Aquí la clave anon puede leer, pero nadie ha iniciado sesión, así que no puede escribir. Permite que los usuarios con sesión iniciada añadan publicaciones con una segunda política (ejecútala en el Editor SQL):
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+Después inicia sesión como uno de los usuarios de tu proyecto e inserta con el mismo cliente:
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+Crea el usuario con `bf.auth.signUp` (consulta [Autenticación](/docs/auth)). Un usuario que no ha confirmado su dirección de correo cuenta como `anon` para tus datos hasta que lo haga (consulta [Verificación del correo](/docs/auth#email-verification)). Desde un servidor también puedes escribir con la clave service, que omite la seguridad a nivel de fila: nunca la pongas en un navegador ni en una aplicación (consulta [Seguridad y RLS](/docs/security)).
+
+¿Usas otro lenguaje? La sección [Bibliotecas cliente](/docs/sdk#client-libraries) de la página del SDK tiene el paso de instalación y una primera consulta para Python, Go, Dart / Flutter, Swift y Kotlin.
+
+Las políticas que vinculan las filas al usuario con sesión iniciada (`user_id = auth.uid()`) están en [Seguridad y RLS](/docs/security).
+
+## Idioma del panel \{#dashboard-language\}
+
+El panel está disponible en inglés, turco, español, portugués (Brasil), francés, alemán, ruso, chino simplificado, japonés, coreano, hindi e indonesio. Elige uno con el botón de idioma del encabezado. La elección se recuerda en este dispositivo en basefyio.com, las Docs, la página de estado y el panel; hasta que elijas, el idioma sigue tu navegador y tu ubicación.
+
+## Siguientes pasos \{#next-steps\}
+
+- [Autenticación](/docs/auth): registra e inicia la sesión de tus propios usuarios.
+- [Almacenamiento](/docs/storage): buckets y subida de archivos.
+- [Tiempo real](/docs/realtime): suscríbete a inserciones, actualizaciones y eliminaciones.
+- [Copias de seguridad y recuperación point-in-time](/docs/backups): aprende a deshacer un error.

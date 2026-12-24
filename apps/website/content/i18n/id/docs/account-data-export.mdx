@@ -1,0 +1,44 @@
+---
+title: "Unduh data saya"
+heading: "Unduh data saya"
+description: "Dapatkan salinan data pribadi yang disimpan basefyio tentang akun Anda sebagai satu ZIP berisi file JSON: cara memintanya, cara mengonfirmasi identitas Anda, isinya, dan berapa lama tersedia."
+nav: "Unduh data saya"
+icon: "shield"
+keywords: ["ekspor data","unduh data saya","gdpr","kvkk","portabilitas data","hak akses","data akun","privasi"]
+appliesTo: "Hosted"
+---
+Anda dapat mengunduh salinan data pribadi yang disimpan basefyio tentang akun Anda kapan saja: **Akun → Unduh data saya**. Hasilnya satu file ZIP berisi file JSON dan README yang menjelaskan masing-masing. Ini mencakup hak akses dan portabilitas data (GDPR Pasal 15 dan 20) serta hak informasi Anda berdasarkan KVKK Pasal 11.
+
+## Meminta ekspor \{#request-an-export\}
+
+1. Buka **Akun** di dashboard dan pilih **Unduh data saya**.
+2. Konfirmasikan identitas Anda. Jika memakai kata sandi basefyio, masukkan kata sandi, serta kode autentikator jika autentikasi dua faktor aktif. Jika Anda masuk dengan Google atau GitHub, basefyio mengirim kode 6 digit ke alamat email akun Anda; kode berlaku selama 10 menit dan hanya bisa dipakai sekali.
+3. Arsip biasanya siap tidak lama setelah Anda memintanya. Anda menerima email berisi tautan ke halaman Akun; file tidak pernah dilampirkan pada email.
+4. Unduh dari halaman Akun. File tersedia selama 7 hari, lalu dihapus.
+
+Anda dapat meminta satu ekspor setiap 24 jam. Jika ekspor gagal, batasan itu dicabut agar Anda bisa mencoba lagi. Permintaan dan pengunduhan ekspor dicatat di log audit akun Anda.
+
+## Isi arsip \{#what-is-in-the-archive\}
+
+| File | Isi |
+|---|---|
+| `README.txt` | Apa isi tiap file dan apa yang tidak disertakan. |
+| `profile.json` | Id, email, nama, peran, waktu pendaftaran dan login terakhir, status dua faktor, preferensi notifikasi dan berita produk, tur terpandu. |
+| `consent.json` | Kapan Anda menyetujui Ketentuan Penggunaan dan pemberitahuan privasi (waktu dan versi), persetujuan pemasaran Anda (waktu dan di mana Anda memberikannya) beserta penarikannya, kapan sebuah akun dinonaktifkan, dan persetujuan migrasi. |
+| `memberships.json` | Organisasi Anda dan peran Anda di masing-masing. |
+| `billing.json` | Untuk organisasi milik Anda: langganan, jumlah dan periode tagihan. Untuk organisasi pribadi Anda: detail penagihannya. |
+| `api-tokens.json` | Nama token, prefiks, scope, status, waktu dibuat, terakhir dipakai, dan kedaluwarsa. |
+| `audit-log.json` | Tindakan dengan Anda sebagai pelaku (50.000 yang terbaru): waktu, tindakan, sumber daya, hasil, metode request, path, status, alamat IP, dan browser. |
+| `feedback.json` | Tiket masukan dan komentar yang Anda tulis. |
+
+## Yang tidak pernah disertakan \{#what-is-never-included\}
+
+Kata sandi, secret autentikator, nilai atau hash token, service key, data kartu, data pribadi orang lain (misalnya anggota lain di organisasi Anda), dan data di dalam proyek Anda. Data proyek memiliki ekspor sendiri: buka proyek dan gunakan **Backup & Ekspor**.
+
+## Menggunakan API \{#using-the-api\}
+
+Ekspor hanya tersedia dari sesi dashboard; token API pribadi ditolak. Route-nya adalah `GET /api/auth/me/export`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id`, dan `GET /api/auth/me/export/:id/download`. Sebuah id ekspor milik akun yang memulainya; akun lain mendapat `404`, dan unduhan setelah 7 hari dijawab `410`.
+
+## Pertanyaan tentang data Anda \{#questions-about-your-data\}
+
+Untuk memperbaiki atau menghapus data, atau menanyakan hal lain tentang cara data Anda ditangani, tulis ke [support@talyasmart.com](mailto:support@talyasmart.com). Lihat [Kebijakan Privasi](/privacy) dan [pemberitahuan KVKK](/kvkk).

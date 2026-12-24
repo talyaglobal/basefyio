@@ -1,0 +1,425 @@
+---
+title: "API 参考"
+heading: "API 参考"
+description: "basefyio REST API：身份认证请求头、自动生成的查询、存储和项目级端点。"
+nav: "API 参考"
+icon: "server"
+keywords: ["rest","端点","http","rpc","查询"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio REST API 位于 `{{API_URL}}/api`。所有项目级端点都需要 JWT 令牌，或通过 `apikey` 请求头传递的 API 密钥。
+
+## 身份认证请求头 \{#authentication-headers\}
+
+| 请求头 | 说明 |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | 登录/注册获得的平台 JWT |
+| `apikey: <anon-key \| service-key \| secret-key>` | SDK/公开端点使用的项目 API 密钥 |
+
+anon 密钥是公开的。服务端密钥拥有完全访问权限，只能放在你的服务器上：服务密钥（`bf_service_…`）和任意数量的 secret 密钥（`bf_secret_…`），后者在 **连接 → API 密钥** 下创建、命名和撤销。secret 密钥仅在创建时显示一次；服务密钥在应用首次使用它之前可以在那里显示，并可随时轮换。anon 密钥也可以在那里轮换；之后内置它的应用需要换用新密钥。服务端密钥只能在 `apikey` 请求头中接受，绝不能放在查询字符串中。
+
+## 公开 REST API（自动生成） \{#public-rest-api-auto-generated\}
+
+这些端点使用 API 密钥，并遵循自动生成的查询接口。基础路径：`/api/rest/v1`。
+
+### 查询行 \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**NULL 排在哪里。** 不带 `.nullsfirst` 或 `.nullslast` 时，basefyio-js 或 basefyio-python 请求在升序中将 NULL 排在最前，在降序中排在最后。PostgREST 风格的请求（supabase-js、postgrest-js）遵循 PostgreSQL：升序时 NULL 排最后，降序时排最前。添加 `.nullsfirst` 或 `.nullslast` 可让两者顺序一致，例如 `order=price.desc.nullslast`。在 basefyio-js 中，向 `order()` 传入 `{ nullsFirst: true }` 或 `{ nullsFirst: false }`。
+
+### 响应格式 \{#response-format\}
+
+同一个 URL 以两种格式之一作答。默认格式（basefyio-js、basefyio-python、原生 `fetch`）读取时为 `{ "data": [...], "count": N }`，写入时为 `{ "count": N }`。PostgREST 客户端得到纯数组、`Content-Range`、`Prefer` 提示和 PostgREST 错误；supabase-js 和 postgrest-js 通过其 `X-Client-Info` 和 `Accept-Profile` 请求头识别。当某个 fetch 封装丢掉了这些请求头时，请自行指定格式：
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+每个响应都带有 `X-Basefyio-Dialect: postgrest` 或 `platform`，可看出由哪种格式作答。名为 `compat` 的列仍可照常过滤（`?compat=eq.1`）。
+
+**CSV。** 带 `Accept: text/csv`（postgrest-js 的 `.csv()`）的表读取或 rpc 调用返回 CSV：一行包含列名的表头，之后每行数据一行（返回单个值的函数给出一列，以函数名命名）。插入时可以用 `Content-Type: text/csv` 以 CSV 发送行：第一行给出列名，空字段是空字符串，`NULL` 是 SQL null，与 PostgREST 一致。单个 CSV 请求体最多 10 MB、100,000 行、1,600 列、500,000 个值（行 × 列），单个值或列名最多 1 MiB（1,048,576 个字符）；超过行数、列数、值数量或值长度限制的请求体返回 400（超过 10 MB 则返回 413），因此请将大批量导入拆成多次插入，超大的值请用 JSON 请求体发送。默认情况下值按存储原样写出，与 PostgREST 相同：以 `=`、`+`、`-` 或 `@` 开头的值不会被转义，因此打开文件时电子表格（Excel、LibreOffice、Google Sheets）可能会将其当作公式执行。当表中保存终端用户可写入的文本时，在电子表格中打开导出文件之前应先清理这类值（例如在前面加单引号 `'`），或将文件按文本导入而不是直接打开。如需让 REST API 代劳，请开启 **设置 → CSV 公式防护**（或以 `{ "formulaGuard": true }` 调用 `PATCH /api/projects/:id/rest-csv`）：之后该项目的 CSV 响应会在以 `=`、`+`、`-`、`@`、制表符或回车符开头的文本值前加 `'`，因此读取该 CSV 的程序拿到的是 `'=x`，而表中保存的是 `=x`。该选项默认关闭。控制台的 CSV 导出（表编辑器、SQL 和查询结果、项目日志）会替你做这件事：以 `=`、`+`、`-`、`@`、制表符或回车符开头的文本值会在前面加 `'`，而像 `-5` 这样的纯数字按原样写出。
+
+### 插入行 \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### 插入或更新行（upsert） \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` 返回时没有响应体（插入为 201，更新或删除为 204）。`limit` 上限为 1000，非整数的值返回 400。
+
+### 更新行 \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### 删除行 \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### 条件请求（ETag） \{#conditional-requests-etag\}
+
+每次读取都会返回浏览器可读取的 `ETag`。在下次读取同一 URL 时将它作为 `If-None-Match` 发回，只要行未发生变化，你就会得到没有响应体的 `304 Not Modified`（跨域请求中允许 `If-None-Match` 和 `If-Modified-Since`；没有 `Last-Modified`，因此单独使用 `If-Modified-Since` 不起作用）。
+
+为避免覆盖他人的修改，请在带相同过滤条件的 `PATCH` 或 `DELETE` 上将读取时得到的 ETag 作为 `If-Match` 发送。如果此后行已发生变化，响应为 `412 Precondition Failed`，且不写入任何内容。该检查会在写入前一刻重新读取行，并以弱比较方式比对标签。不带 `If-Match`（或带 `If-Match: *`）时写入照常执行。
+
+### 调用数据库函数（rpc） \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` 以查询字符串传参调用只读函数；它在只读事务中运行，执行写入的函数返回 405。未知函数返回 404，代码为 `PGRST202`；缺少必填参数返回 400；仅用 anon 密钥调用 `SECURITY DEFINER` 函数返回 403。使用 secret 密钥时，`GET /api/rest/v1/` 返回该密钥可访问的表、视图和可调用函数（`/rpc/<name>`）的 OpenAPI（Swagger 2.0）描述；anon 密钥会得到 403。
+
+### 原生模式和 PostgREST 兼容模式 \{#native-mode-and-postgrest-compatible-mode\}
+
+REST API 以两种格式之一作答。来自 supabase-js 和 postgrest-js 的请求（它们发送 `X-Client-Info`、`Accept-Profile` 或 `vnd.pgrst` 媒体类型）得到 PostgREST 兼容格式；其他调用方（包括 basefyio-js）得到原生格式。在原始 HTTP 请求中添加 `X-Basefyio-Compat: postgrest` 即可选用兼容格式。过滤、排序、分页和嵌套查询在两种格式中行为相同。嵌套查询可以指定表（`author:users(name)`）、外键列（`author:author_id(name)`）或约束，`comments(count)` 返回 `[{ "count": n }]` 而不是行。
+
+- 列表响应体：原生为 `{ "data": [...], "count": n }`；兼容模式为纯数组。
+- 行数：原生模式在响应体中返回且不发送 `Content-Range`；兼容模式在 `Prefer: count=exact` 时发送 `Content-Range: 0-9/n`，部分页返回 206。
+- 返回标量的 `rpc`：原生为行数组（`[{ "add": 5 }]`）；兼容模式为裸值（`5`）。
+- 未知表：原生返回 400，代码 `PGRST205`；兼容模式返回 404 `PGRST205`。
+- `rpc` 中的未知函数：两种模式都返回 404，代码 `PGRST202`。
+- 错误：原生为 `{ statusCode, message, code?, timestamp }`；兼容模式为 `{ code, message, details, hint }`。
+
+### public 以外的 schema \{#schemas-other-than-public\}
+
+REST API 默认提供 `public` schema。项目所有者或管理员可以用 `PATCH /api/projects/:id/rest-schemas` 和 `{ "exposedSchemas": ["r6s"] }` 开放更多 schema（仅限控制台会话）。之后 PostgREST 或 supabase-js 客户端按请求选择其中之一：读取用 `Accept-Profile`，写入和 rpc 用 `Content-Profile`。
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+不带请求头表示 `public`。未开放的 schema 返回 406 `PGRST106` 并列出已开放的 schema。开放 schema 本身不授予任何权限：请自行为 API 角色授予该 schema 的 `USAGE` 及其表上的权限，行级安全与在 `public` 中一样适用。系统 schema（`pg_*`、`information_schema`、`auth`、`storage`、`extensions` 等）不能开放。实时事件仅针对 `public` 中的表发送。
+
+**值格式。** 默认情况下 `numeric` 以字符串返回，`date` / `timestamp` / `timestamptz` 以 UTC 的 ISO 字符串返回。开启 **设置 → REST 值格式**（或以 `{ "postgrestTypes": true }` 调用 `PATCH /api/projects/:id/rest-value-formats`）可获得 PostgREST 的格式：`numeric` 为 JSON 数字，日期为 `"2026-12-13"`，timestamptz 为 `"2026-12-13T10:00:00+00:00"`。该选项默认关闭，因此现有应用不会有任何变化。
+
+## SDK 认证端点 \{#sdk-auth-endpoints\}
+
+项目用户的身份认证。基础路径：`/api/rest/v1/auth`。需要 `apikey` 请求头。
+
+### 注册 \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### 登录 \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### 验证邮箱 \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### 忘记密码 \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### 重置密码 \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### 魔法链接 \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### 刷新令牌 \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### 获取当前用户 \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### 退出登录 \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### 匿名用户 \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+匿名用户的令牌带有 `is_anonymous` 声明；在策略中用 `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)` 读取它。
+
+### 第二重验证（MFA） \{#second-factor-mfa\}
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | 完成返回了 `mfaRequired` 的登录：`{ challengeId, code }` 或 `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | 用户的第二重验证状态 |
+| POST | `/api/rest/v1/auth/mfa/enroll` | 开始绑定身份验证器应用（返回 `otpauthUrl`） |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | 确认首个验证码；返回恢复码 |
+| POST | `/api/rest/v1/auth/mfa/disable` | 关闭该验证因素（需要验证码） |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | 替换恢复码 |
+
+### 其他认证端点 \{#other-auth-endpoints\}
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | 申请更换邮箱 |
+| POST | `/api/rest/v1/auth/change-email/verify` | 确认更换邮箱 |
+| POST | `/api/rest/v1/auth/reauth` | 申请重新认证 |
+| POST | `/api/rest/v1/auth/reauth/verify` | 校验重新认证的 OTP |
+| POST | `/api/rest/v1/auth/invite` | 邀请用户（仅服务密钥） |
+
+## 项目管理 \{#project-management\}
+
+需要平台 JWT。基础路径：`/api/projects`。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/projects` | 创建项目（就绪时返回 201；带 `?async=1` 或 `"async": true` 时，设置过程中返回 202） |
+| GET | `/projects?teamId=...` | 列出项目 |
+| GET | `/projects/:id` | 获取项目详情（绝不包含数据库密码或服务密钥） |
+| GET | `/projects/:id/provisioning` | 异步创建的设置状态和步骤 |
+| POST | `/projects/:id/provisioning/retry` | 重新设置处于 `FAILED` 的项目 |
+| POST | `/projects/:id/secrets/reveal` | 显示连接凭据（控制台会话；所有者、管理员、拥有数据库密码权限者；会记录日志） |
+| DELETE | `/projects/:id` | 删除项目 |
+
+### 异步创建 \{#async-create\}
+
+不带该标志时，`POST /api/projects` 一如既往地在项目就绪后返回。带 `?async=1`（或请求体中 `"async": true`）时，先检查名称、权限、套餐限额和身份服务，项目以 `status: "PROVISIONING"` 保存，调用返回 `202`，附带项目 id 和一个 `provisioning` 对象（`steps`：数据库、认证、API；每项为 `pending`、`running`、`done` 或 `failed`）。每隔几秒轮询 `GET /api/projects/:id/provisioning`，直到 `status` 为 `ACTIVE`，或为 `FAILED` 并带 `error`。设置失败会删除为它创建的一切；可重试或删除该项目。超过 10 分钟仍在进行的设置会标记为 `FAILED`。`PROVISIONING` 的项目计入套餐的项目限额，`FAILED` 的不计入。项目设置期间，其他路由返回 `409`（`PROJECT_PROVISIONING` 或 `PROJECT_PROVISIONING_FAILED`）。专用计算规格始终同步创建，因此请同时接受 `201` 和 `202`。
+
+## 表管理 \{#table-management\}
+
+需要 JWT 或 API 密钥。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | 列出表 |
+| POST | `/projects/:id/tables` | 创建表 |
+| PATCH | `/projects/:id/tables/:name` | 重命名表 |
+| DELETE | `/projects/:id/tables/:name` | 删除表 |
+| GET | `/projects/:id/tables/:name/columns` | 列出列 |
+| POST | `/projects/:id/tables/:name/columns` | 添加列 |
+| PUT | `/projects/:id/tables/:name/columns/:col` | 编辑列 |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | 删除列 |
+| GET | `/projects/:id/tables/:name/rows` | 获取行 |
+| POST | `/projects/:id/tables/:name/rows` | 插入行 |
+| PUT | `/projects/:id/tables/:name/rows` | 更新行（请求体包含 `pkWhere` + `data`） |
+| DELETE | `/projects/:id/tables/:name/rows` | 删除行 |
+| GET | `/projects/:id/tables/:name/foreign-keys` | 列出外键 |
+| POST | `/projects/:id/tables/:name/foreign-keys` | 添加外键 |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | 删除外键 |
+
+### 导入 CSV、Excel 或 JSON 文件 \{#importing-a-csv-excel-or-json-file\}
+
+在控制台中，**表编辑器 → 导入数据** 可从文件创建表，或向现有表添加行。上传端点为 `POST /api/projects/:id/data-imports/inspect`（预览和推断列；没有文件时返回 `400 Missing file`）和 `POST /api/projects/:id/data-imports/jobs`（开始导入）；它们需要用户令牌或带 `data:write` 权限范围的个人访问令牌。
+
+列名为 ASCII。每个表头都会转换为普通标识符：带变音符号的字母转为其 ASCII 基本字母（`şehir` 变为 `sehir`，`açıklama` 变为 `aciklama`），名称转为小写，其他任何字符变为 `_`，开头的数字加 `_` 前缀，名称在 63 字节处截断。有意不支持 Unicode 列名，这样同一名称在 SQL、REST 过滤条件和各 SDK 中无需引号即可使用。导入计划中超出 `a-z`、`0-9` 和 `_` 的目标列名返回 `400`（"not a valid column name"）。如果文件有 `id` 列，它将成为主键，否则会添加自动编号的 `id`。当抽样行中存在空单元格时，该列标记为可空；预览中每列的 *可为空* 复选框可覆盖该设置。
+
+## 存储 \{#storage\}
+
+兼容 S3 的文件存储。需要 JWT 或 API 密钥。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | 列出存储桶 |
+| POST | `/projects/:id/storage/buckets` | 创建存储桶 |
+| DELETE | `/projects/:id/storage/buckets/:name` | 删除存储桶 |
+| PATCH | `/projects/:id/storage/buckets/:name` | 切换公开状态 |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | 列出对象 |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | 上传（multipart） |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | 下载对象 |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | 签名 URL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | 删除对象 |
+
+## SQL 执行 \{#sql-execution\}
+
+以 `RETURNING` 结尾的单条 `INSERT`、`UPDATE` 或 `DELETE`，无论来自哪个客户端（包括控制台 SQL 编辑器），都会为返回的每一行发布一个实时事件。不带 `RETURNING`（以及多语句脚本）时不发布任何事件，因此想静默写入就不要加它。
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### 语句被拒绝时 \{#when-a-statement-is-refused\}
+
+SQL 防护在任何语句运行前检查整个脚本，并返回 `400`，消息中指明被拒绝的模式。脚本中的任何内容都不会执行。常见情况和解决办法：
+
+| 被拒绝 | 改用 |
+| --- | --- |
+| `CREATE EXTENSION` | 在 **数据库 → 扩展** 下开启扩展，并删除该行。 |
+| `GRANT`、`REVOKE`、`ALTER DEFAULT PRIVILEGES` | **设置 → 数据访问** 会把新表授权给 `anon` 和 `authenticated`。如需自行授权，请通过数据库直连运行迁移，此时以项目所有者身份运行。 |
+| `SET ROLE service_role` | 将 `SET LOCAL ROLE service_role;` 作为同一次运行的第一条语句。它随本次运行结束并绕过行级安全，因此可以向强制启用行级安全的表写入初始数据。 |
+| `COPY` | 使用表编辑器的 CSV 导入，或在直连上使用 psql 的 `\copy`。 |
+| `CREATE TABLE`、`CREATE POLICY`、`CREATE VIEW` 及其他 schema 语句 | 控制台所有者和服务密钥可以执行，仅使用 anon 密钥的请求会被拒绝。 |
+
+仅使用 anon 密钥时，指名 `SECURITY DEFINER` 函数的语句返回 `403`，与通过 `/rest/v1/rpc` 调用相同：这类函数以其所有者身份运行，不受行级安全约束。请使用已登录用户的令牌或服务密钥调用它，或仅将该函数开放给 `anon`（在数据库直连上执行 `REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;`）。
+
+脚本作为一个事务运行：任一语句失败，所有内容都不保留。发送 `"separateStatements": true`（SQL 编辑器的 *逐条运行语句（出错后继续）* 开关）可单独运行每条语句；失败的语句会被报告，下一条仍会运行，被 SQL 防护拒绝的语句（`GRANT`、`REVOKE` 等）会被跳过并列出，而不是拒绝整个脚本。语句运行超过 30 秒会被终止。完整列表：[docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md)。
+
+## 平台健康状态 \{#platform-health\}
+
+`GET /api/health` 是公开的，不需要密钥，也不限流。无论平台是否健康它都返回 `200`，因此请读取 `status`：
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` 为 `ok` 或 `degraded`（某项检查失败，或邮件无法送达）。`release` 给出发布阶段和平台版本。每项检查是一个词：`ok`、`failing` 或 `skipped`（未配置），`email` 还可能是 `unchecked` 或 `not-configured`。关闭过程中的响应会增加 `draining: true`。错误文本、延迟以及由哪个副本应答不包含在公开响应中。`GET /api/health/ready` 返回 `200 {"ready":true}`；当平台数据库无响应或进程正在排空时返回 `503`。参见[自托管](/docs/self-hosting#monitoring)和[健康检查指南](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md)。
+
+## 需要处理的错误 \{#errors-to-handle\}
+
+| 状态码 | 含义 | 处理方法 |
+| --- | --- | --- |
+| `400` | 校验错误、SQL 语句被拒绝，或你的 SQL 中出现 Postgres 错误（消息来自数据库）。 | 修正请求。 |
+| `401` / `403` | 密钥或令牌缺失或错误，或该密钥无权执行此操作。 | 检查密钥和用户令牌。 |
+| `413` / `415` | 存储上传超过存储桶的大小限额，或类型不被允许。 | 参见[存储](/docs/storage)。 |
+| `423` | 项目已**停用**（`code: "project_deactivated"`）。REST、RPC、认证、实时和公开存储 URL 全部拒绝，已打开的实时流会被关闭。请求不会唤醒它。 | 团队成员在控制台中重新启用；在此期间控制台仍可使用。 |
+| `429` | 项目用完了其套餐的请求速率（`rate_limited`）。 | 在 `Retry-After` 秒后重试，并加入抖动。 |
+| `503` | API 达到并发限额或正在重启（`overloaded`）。 | 在 `Retry-After` 之后重试幂等请求。 |

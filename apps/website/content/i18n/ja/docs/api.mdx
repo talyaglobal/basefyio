@@ -1,0 +1,425 @@
+---
+title: "APIリファレンス"
+heading: "APIリファレンス"
+description: "basefyioのREST API：認証ヘッダー、自動生成されるクエリ、ストレージ、プロジェクト単位のエンドポイント。"
+nav: "APIリファレンス"
+icon: "server"
+keywords: ["REST","エンドポイント","HTTP","RPC","クエリ","APIリファレンス"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyioのREST APIは`{{API_URL}}/api`で利用できます。プロジェクト単位のすべてのエンドポイントには、JWTトークン、または`apikey`ヘッダーで渡すAPIキーが必要です。
+
+## 認証ヘッダー \{#authentication-headers\}
+
+| ヘッダー | 説明 |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | ログインまたはアカウント登録で取得するプラットフォームJWT |
+| `apikey: <anon-key \| service-key \| secret-key>` | SDKと公開エンドポイント向けのプロジェクトAPIキー |
+
+anonキーは公開されるキーです。サーバー用キーは完全なアクセス権を持つため、サーバー上にのみ置いてください。serviceキー（`bf_service_…`）と、**接続 → APIキー**で作成、命名、失効できる任意の数のシークレットキー（`bf_secret_…`）があります。シークレットキーは作成時に一度だけ表示されます。serviceキーは、アプリケーションが初めて使うまではそこで表示でき、いつでもローテーションできます。anonキーもそこでローテーションできますが、anonキーを組み込んで配布しているアプリには新しいキーが必要になります。サーバー用キーは`apikey`ヘッダーでのみ受け付け、クエリ文字列では一切受け付けません。
+
+## 公開REST API（自動生成） \{#public-rest-api-auto-generated\}
+
+これらのエンドポイントはAPIキーを使い、自動生成されるクエリインターフェースに従います。ベースパスは`/api/rest/v1`です。
+
+### 行を取得する \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**NULLの並び順**。`.nullsfirst`も`.nullslast`も指定しない場合、basefyio-jsまたはbasefyio-pythonのリクエストでは、昇順でNULLが先頭、降順で末尾になります。PostgREST形式のリクエスト（supabase-js、postgrest-js）はPostgreSQLに従い、昇順でNULLが末尾、降順で先頭になります。両方で同じ順序にするには`.nullsfirst`か`.nullslast`を追加します。例：`order=price.desc.nullslast`。basefyio-jsでは、`order()`に`{ nullsFirst: true }`または`{ nullsFirst: false }`を渡します。
+
+### 応答形式 \{#response-format\}
+
+同じURLが2つの形式のいずれかで応答します。デフォルト（basefyio-js、basefyio-python、通常の`fetch`）は、読み取りでは`{ "data": [...], "count": N }`、書き込みでは`{ "count": N }`です。PostgRESTクライアントには、素の配列、`Content-Range`、`Prefer`ヒント、PostgRESTのエラーが返ります。supabase-jsとpostgrest-jsは、`X-Client-Info`と`Accept-Profile`ヘッダーで識別されます。fetchのラッパーがこれらのヘッダーを落とす場合は、形式を自分で指定してください。
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+すべての応答には`X-Basefyio-Dialect: postgrest`または`platform`が含まれるため、どの形式で応答されたかを確認できます。`compat`という名前のカラムは、通常どおり絞り込みに使えます（`?compat=eq.1`）。
+
+**CSV**。`Accept: text/csv`（postgrest-jsの`.csv()`）を付けたテーブルの読み取りやrpc呼び出しは、CSVで応答します。カラム名のヘッダー行の後に、1行につき1レコードが続きます（単一の値を返す関数では、関数名を名前とする1カラムになります）。挿入では、`Content-Type: text/csv`で行をCSVとして送れます。PostgRESTと同様に、1行目がカラム名、空のフィールドは空文字列、`NULL`はSQLのnullです。1つのCSV本文は最大10 MB、100,000行、1,600カラム、500,000個の値（行×カラム）まで、1つの値またはカラム名は最大1 MiB（1,048,576文字）までです。行、カラム、値の数、値の長さの上限を超える本文には400が返ります（10 MBを超える場合は413）。大きなインポートは複数の挿入に分割し、非常に大きな値はJSON本文で送ってください。デフォルトでは、PostgRESTと同様に、値は保存されているとおりに書き出されます。`=`、`+`、`-`、`@`で始まる値はエスケープされないため、表計算ソフト（Excel、LibreOffice、Google Sheets）でファイルを開くと数式として実行される可能性があります。エンドユーザーが書き込めるテキストをテーブルが保持する場合は、表計算ソフトでエクスポートを開く前にそうした値を無害化するか（たとえば先頭にシングルクォート`'`を付ける）、直接開かずにテキストとしてファイルをインポートしてください。REST APIに任せるには、**設定 → CSVの数式対策**をオンにします（または`{ "formulaGuard": true }`を指定して`PATCH /api/projects/:id/rest-csv`）。すると、プロジェクトのCSV応答では、`=`、`+`、`-`、`@`、タブ、キャリッジリターンで始まるテキスト値の先頭に`'`が付きます。そのため、そのCSVを読むプログラムは、テーブルに`=x`がある箇所で`'=x`を受け取ります。デフォルトはオフです。ダッシュボードのCSVエクスポート（テーブルエディター、SQLとクエリの結果、プロジェクトログ）では自動的に行われます。`=`、`+`、`-`、`@`、タブ、キャリッジリターンで始まるテキスト値には先頭に`'`が付き、`-5`のような通常の数値はそのまま書き出されます。
+
+### 行を挿入する \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### 行をupsertする \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal`を指定すると、本文なしで応答します（挿入は201、更新と削除は204）。`limit`の上限は1000で、整数でない値は400になります。
+
+### 行を更新する \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### 行を削除する \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### 条件付きリクエスト（ETag） \{#conditional-requests-etag\}
+
+すべての読み取りは、ブラウザーから読み取れる`ETag`を返します。同じURLを次に読み取るときに`If-None-Match`として送り返すと、行が変わっていなければ、本文のない`304 Not Modified`が返ります（`If-None-Match`と`If-Modified-Since`はクロスオリジンリクエストで許可されます。`Last-Modified`はないため、`If-Modified-Since`だけでは効果がありません）。
+
+他の人の変更を上書きしないようにするには、同じフィルターの`PATCH`または`DELETE`で、読み取り時のETagを`If-Match`として送ります。その後に行が変更されていた場合は`412 Precondition Failed`が返り、何も書き込まれません。この確認では書き込みの直前に行を読み直し、タグを弱い比較で照合します。`If-Match`がない場合（または`If-Match: *`の場合）、書き込みは従来どおり実行されます。
+
+### データベース関数を呼び出す（rpc） \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2`は、引数をクエリ文字列で渡して読み取り専用の関数を呼び出します。読み取り専用トランザクションで実行されるため、書き込みを行う関数には405が返ります。存在しない関数にはコード`PGRST202`の404、必須の引数がない場合は400、anonキーだけで`SECURITY DEFINER`関数を呼び出した場合は403が返ります。シークレットキーを使うと、`GET /api/rest/v1/`は、そのキーで呼び出せるテーブル、ビュー、関数（`/rpc/<name>`）のOpenAPI（Swagger 2.0）記述を返します。anonキーには403が返ります。
+
+### ネイティブモードとPostgREST互換モード \{#native-mode-and-postgrest-compatible-mode\}
+
+REST APIは2つの形式のいずれかで応答します。supabase-jsとpostgrest-jsからのリクエスト（`X-Client-Info`、`Accept-Profile`、または`vnd.pgrst`メディアタイプを送る）にはPostgREST互換の形式が返り、basefyio-jsを含むその他の呼び出し元にはネイティブ形式が返ります。生のHTTPリクエストで互換形式を選ぶには、`X-Basefyio-Compat: postgrest`を追加します。フィルター、並び替え、ページング、埋め込み（embed）はどちらでも同じように動作します。埋め込みでは、テーブル名（`author:users(name)`）、外部キーのカラム（`author:author_id(name)`）、制約名のいずれかを指定でき、`comments(count)`は行の代わりに`[{ "count": n }]`を返します。
+
+- 一覧の本文：ネイティブは`{ "data": [...], "count": n }`、互換は素の配列。
+- 行数：ネイティブは本文で返し、`Content-Range`は送りません。互換は`Prefer: count=exact`で`Content-Range: 0-9/n`を送り、部分的なページには206を返します。
+- スカラーを返す`rpc`：ネイティブは行の配列（`[{ "add": 5 }]`）、互換は素の値（`5`）。
+- 存在しないテーブル：ネイティブはコード`PGRST205`の400、互換は404の`PGRST205`。
+- `rpc`で存在しない関数：どちらもコード`PGRST202`の404。
+- エラー：ネイティブは`{ statusCode, message, code?, timestamp }`、互換は`{ code, message, details, hint }`。
+
+### public以外のスキーマ \{#schemas-other-than-public\}
+
+REST APIは、デフォルトで`public`スキーマを公開します。プロジェクトのオーナーまたは管理者は、`PATCH /api/projects/:id/rest-schemas`と`{ "exposedSchemas": ["r6s"] }`で、ほかのスキーマを公開できます（ダッシュボードのセッションのみ）。PostgRESTやsupabase-jsのクライアントは、リクエストごとにスキーマを選びます。読み取りは`Accept-Profile`、書き込みとrpcは`Content-Profile`です。
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+ヘッダーがない場合は`public`です。公開されていないスキーマには、公開中のスキーマを列挙した406 `PGRST106`が返ります。スキーマを公開しても権限は付与されません。APIロールにそのスキーマの`USAGE`とテーブルの権限を自分で付与してください。行レベルセキュリティは`public`と同じように適用されます。システムスキーマ（`pg_*`、`information_schema`、`auth`、`storage`、`extensions`など）は公開できません。リアルタイムイベントは`public`のテーブルに対してのみ送信されます。
+
+**値の形式**。デフォルトでは、`numeric`は文字列、`date`、`timestamp`、`timestamptz`はUTCのISO文字列として返ります。PostgRESTの形式（`numeric`はJSONの数値、日付は`"2026-12-13"`、timestamptzは`"2026-12-13T10:00:00+00:00"`）にするには、**設定 → RESTの値の形式**をオンにします（または`{ "postgrestTypes": true }`を指定して`PATCH /api/projects/:id/rest-value-formats`）。デフォルトはオフのため、既存のアプリには影響ありません。
+
+## SDKの認証エンドポイント \{#sdk-auth-endpoints\}
+
+プロジェクトのユーザーの認証です。ベースパスは`/api/rest/v1/auth`で、`apikey`ヘッダーが必要です。
+
+### アカウント登録 \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### ログイン \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### メールの確認 \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### パスワードをお忘れの場合 \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### パスワードの再設定 \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### マジックリンク \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### トークンの更新 \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### 現在のユーザーを取得する \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### ログアウト \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### 匿名ユーザー \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+匿名ユーザーのトークンには`is_anonymous`クレームが含まれます。ポリシーでは`coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)`で読み取ります。
+
+### 二要素目の認証（MFA） \{#second-factor-mfa\}
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | `mfaRequired`を返したログインを完了する：`{ challengeId, code }`または`{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | ユーザーの二要素目の認証の状態 |
+| POST | `/api/rest/v1/auth/mfa/enroll` | 認証アプリの登録を開始する（`otpauthUrl`を返す） |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | 最初のコードを確認し、リカバリーコードを返す |
+| POST | `/api/rest/v1/auth/mfa/disable` | 二要素目の認証をオフにする（コードが必要） |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | リカバリーコードを入れ替える |
+
+### その他の認証エンドポイント \{#other-auth-endpoints\}
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | メールアドレスの変更を申請 |
+| POST | `/api/rest/v1/auth/change-email/verify` | メールアドレスの変更を確認 |
+| POST | `/api/rest/v1/auth/reauth` | 再認証を申請 |
+| POST | `/api/rest/v1/auth/reauth/verify` | 再認証のOTPを確認 |
+| POST | `/api/rest/v1/auth/invite` | ユーザーを招待（serviceキーのみ） |
+
+## プロジェクトの管理 \{#project-management\}
+
+プラットフォームJWTが必要です。ベースパスは`/api/projects`です。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| POST | `/projects` | プロジェクトを作成（準備が完了すると201。`?async=1`または`"async": true`の場合は、セットアップ中に202） |
+| GET | `/projects?teamId=...` | プロジェクトを一覧表示 |
+| GET | `/projects/:id` | プロジェクトの詳細を取得（データベースのパスワードやserviceキーは含まれない） |
+| GET | `/projects/:id/provisioning` | 非同期作成のセットアップ状況と手順 |
+| POST | `/projects/:id/provisioning/retry` | `FAILED`のプロジェクトを再セットアップ |
+| POST | `/projects/:id/secrets/reveal` | 接続認証情報を表示（ダッシュボードのセッション。オーナー、管理者、データベースパスワードの権限。ログに記録） |
+| DELETE | `/projects/:id` | プロジェクトを削除 |
+
+### 非同期作成 \{#async-create\}
+
+このフラグがない場合、`POST /api/projects`は従来どおり、プロジェクトの準備ができた時点で応答します。`?async=1`（または本文の`"async": true`）の場合は、まず名前、権限、プランの上限、IDサービスを確認し、プロジェクトを`status: "PROVISIONING"`で保存して、プロジェクトIDと`provisioning`オブジェクトを含む`202`を返します（`steps`：データベース、認証、API。それぞれ`pending`、`running`、`done`、`failed`のいずれか）。`status`が`ACTIVE`、または`error`を含む`FAILED`になるまで、数秒ごとに`GET /api/projects/:id/provisioning`をポーリングしてください。セットアップが失敗すると、そのために作成されたものはすべて削除されます。再試行するか、プロジェクトを削除してください。10分を超えても実行中のセットアップは`FAILED`になります。`PROVISIONING`のプロジェクトはプランのプロジェクト上限に数えられますが、`FAILED`のプロジェクトは数えられません。セットアップ中のプロジェクトの他のルートは`409`（`PROJECT_PROVISIONING`または`PROJECT_PROVISIONING_FAILED`）を返します。専有コンピュートのサイズは常に同期的に作成されるため、`201`と`202`の両方を受け付けるようにしてください。
+
+## テーブルの管理 \{#table-management\}
+
+JWTまたはAPIキーが必要です。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | テーブルを一覧表示 |
+| POST | `/projects/:id/tables` | テーブルを作成 |
+| PATCH | `/projects/:id/tables/:name` | テーブル名を変更 |
+| DELETE | `/projects/:id/tables/:name` | テーブルを削除（drop） |
+| GET | `/projects/:id/tables/:name/columns` | カラムを一覧表示 |
+| POST | `/projects/:id/tables/:name/columns` | カラムを追加 |
+| PUT | `/projects/:id/tables/:name/columns/:col` | カラムを編集 |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | カラムを削除 |
+| GET | `/projects/:id/tables/:name/rows` | 行を取得 |
+| POST | `/projects/:id/tables/:name/rows` | 行を挿入 |
+| PUT | `/projects/:id/tables/:name/rows` | 行を更新（本文に`pkWhere`と`data`を含める） |
+| DELETE | `/projects/:id/tables/:name/rows` | 行を削除 |
+| GET | `/projects/:id/tables/:name/foreign-keys` | 外部キーを一覧表示 |
+| POST | `/projects/:id/tables/:name/foreign-keys` | 外部キーを追加 |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | 外部キーを削除 |
+
+### CSV、Excel、JSONファイルのインポート \{#importing-a-csv-excel-or-json-file\}
+
+ダッシュボードでは、**テーブルエディター → データをインポート**で、ファイルからテーブルを作成したり、既存のテーブルに行を追加したりできます。アップロードのエンドポイントは`POST /api/projects/:id/data-imports/inspect`（プレビューと推定されたカラム。ファイルがない場合は`400 Missing file`）と`POST /api/projects/:id/data-imports/jobs`（インポートを開始）です。ユーザートークン、または`data:write`スコープを持つ個人アクセストークンが必要です。
+
+カラム名はASCIIです。すべての見出しは通常の識別子に変換されます。ダイアクリティカルマーク付きの文字はASCIIの基本文字に置き換えられ（`şehir`は`sehir`、`açıklama`は`aciklama`）、名前は小文字になり、その他の文字は`_`になります。先頭が数字の場合は`_`が付き、名前は63バイトで切り詰められます。同じ名前がSQL、RESTのフィルター、すべてのSDKでクォートなしで使えるように、Unicodeのカラム名は意図的にサポートしていません。インポート計画で、`a-z`、`0-9`、`_`以外を含む対象カラム名には`400`（"not a valid column name"）が返ります。ファイルに`id`カラムがある場合はそれが主キーになり、ない場合は自動採番の`id`が追加されます。サンプリングした行に空のセルがあるカラムはNULL可になります。プレビューの各カラムの*NULL可*チェックボックスで上書きできます。
+
+## ストレージ \{#storage\}
+
+S3互換のファイルストレージです。JWTまたはAPIキーが必要です。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | バケットを一覧表示 |
+| POST | `/projects/:id/storage/buckets` | バケットを作成 |
+| DELETE | `/projects/:id/storage/buckets/:name` | バケットを削除 |
+| PATCH | `/projects/:id/storage/buckets/:name` | 公開設定を切り替え |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | オブジェクトを一覧表示 |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | アップロード（multipart） |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | オブジェクトをダウンロード |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | 署名付きURL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | オブジェクトを削除 |
+
+## SQLの実行 \{#sql-execution\}
+
+`RETURNING`で終わる単一の`INSERT`、`UPDATE`、`DELETE`は、ダッシュボードのSQLエディターを含むどのクライアントから実行しても、返された行ごとにリアルタイムイベントを発行します。`RETURNING`がない場合（および複数ステートメントのスクリプト）は何も発行されないため、通知せずに書き込みたい場合は省略してください。
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### ステートメントが拒否される場合 \{#when-a-statement-is-refused\}
+
+SQLガードは、何かを実行する前にスクリプト全体を確認し、拒否したパターンを示すメッセージとともに`400`を返します。スクリプトは一切実行されません。よくあるケースと対処方法は次のとおりです。
+
+| 拒否されるもの | 代わりの方法 |
+| --- | --- |
+| `CREATE EXTENSION` | **データベース → 拡張機能**で拡張機能をオンにし、その行を削除します。 |
+| `GRANT`、`REVOKE`、`ALTER DEFAULT PRIVILEGES` | **設定 → データアクセス**で、新しいテーブルが`anon`と`authenticated`に付与されます。独自の付与には、データベースへの直接接続でマイグレーションを実行してください。プロジェクトのオーナーとして実行されます。 |
+| `SET ROLE service_role` | 同じ実行の最初のステートメントとして`SET LOCAL ROLE service_role;`を使います。実行の終了とともに解除され、行レベルセキュリティを回避するため、RLSを強制するテーブルにもシードできます。 |
+| `COPY` | テーブルエディターのCSVインポート、または直接接続でのpsqlの`\copy`を使います。 |
+| `CREATE TABLE`、`CREATE POLICY`、`CREATE VIEW`などのスキーマに関するステートメント | ダッシュボードのオーナーとserviceキーには許可され、anonキーだけを使うリクエストには拒否されます。 |
+
+anonキーだけの場合、`SECURITY DEFINER`関数を指定するステートメントには、`/rest/v1/rpc`での同じ呼び出しと同様に`403`が返ります。このような関数は、行レベルセキュリティの外で所有者として実行されるためです。ログイン済みユーザーのトークンかserviceキーで呼び出すか、その関数だけを`anon`に開放してください（データベースへの直接接続で`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;`）。
+
+スクリプトは1つのトランザクションとして実行されます。いずれかのステートメントが失敗すると、何も保持されません。`"separateStatements": true`（SQLエディターの*文を個別に実行*スイッチ）を送ると、各ステートメントが個別に実行されます。失敗したステートメントは報告されて次が実行され、SQLガードが拒否するステートメント（`GRANT`、`REVOKE`など）は、スクリプト全体を拒否せず、スキップして一覧に表示されます。ステートメントは30秒で停止されます。全一覧は[docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md)を参照してください。
+
+## プラットフォームの正常性 \{#platform-health\}
+
+`GET /api/health`は公開されており、キーは不要で、レート制限もありません。プラットフォームが正常かどうかにかかわらず`200`を返すため、`status`を読み取ってください。
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status`は`ok`または`degraded`（チェックの失敗、またはメールが配信できない状態）です。`release`はリリース段階とプラットフォームのバージョンを示します。各チェックは`ok`、`failing`、`skipped`（未設定）の1語で、`email`は`unchecked`または`not-configured`になることもあります。シャットダウン中の応答には`draining: true`が追加されます。エラー文、レイテンシー、応答したレプリカは、公開の応答には含まれません。`GET /api/health/ready`は`200 {"ready":true}`を返し、プラットフォームのデータベースが応答しないか、プロセスが終了処理中の間は`503`を返します。[セルフホスト](/docs/self-hosting#monitoring)と[正常性ガイド](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md)を参照してください。
+
+## 処理すべきエラー \{#errors-to-handle\}
+
+| ステータス | 意味 | 対処 |
+| --- | --- | --- |
+| `400` | 検証エラー、拒否されたSQLステートメント、またはSQL内のPostgresエラー（メッセージはデータベースのもの）。 | リクエストを修正します。 |
+| `401` / `403` | キーまたはトークンがない、誤っている、あるいはこの操作を許可されていないキー。 | キーとユーザーのトークンを確認します。 |
+| `413` / `415` | ストレージへのアップロードがバケットのサイズ上限を超えている、または許可されていない種類。 | [ストレージ](/docs/storage)を参照してください。 |
+| `423` | プロジェクトが**無効化**されています（`code: "project_deactivated"`）。REST、RPC、認証、リアルタイム、公開ストレージURLのすべてが拒否し、開いているリアルタイムストリームは閉じられます。リクエストではプロジェクトは起動しません。 | チームメンバーがダッシュボードから再び有効化します。その間もダッシュボードは利用できます。 |
+| `429` | プロジェクトがプランのリクエストレートを使い切りました（`rate_limited`）。 | `Retry-After`の秒数が経過した後、ジッターを加えて再試行します。 |
+| `503` | APIが同時実行の上限に達しているか、再起動中です（`overloaded`）。 | 冪等なリクエストは`Retry-After`の後に再試行します。 |

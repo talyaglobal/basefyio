@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + Remix: loader와 action을 갖춘 데이터베이스 백엔드",
+  "description": "Remix에서 basefyio로 데이터베이스 접근, 인증, 스토리지를 사용하세요. basefyio-js SDK는 서버 측 데이터 접근을 위한 Remix loader와 action에 잘 맞습니다.",
+  "intro": "Remix의 loader와 action은 백엔드 호출에 자연스러운 자리입니다. 서버 측에서 basefyio-js를 사용해 요청마다 basefyio 데이터를 읽고 변경하세요.",
+  "setupTitle": "서버 클라이언트 만들기",
+  "setupNote": "키가 브라우저에 전달되지 않도록 클라이언트를 .server 파일에 두세요. service 키는 신뢰된 작업에만 사용하세요.",
+  "usageTitle": "라우트에서 데이터 불러오기",
+  "benefits.0.title": "설계부터 서버 측",
+  "benefits.0.body": "loader와 action은 서버에서 실행되므로 키와 쿼리가 클라이언트에 노출되지 않습니다.",
+  "benefits.1.title": "action으로 데이터 변경",
+  "benefits.1.body": "양식 제출 시 action을 사용해 basefyio 데이터를 삽입하고 업데이트하세요.",
+  "benefits.2.title": "완전한 백엔드 포함",
+  "benefits.2.body": "SDK 하나로 데이터베이스, 인증, 스토리지.",
+  "faqs.0.question": "Remix에서 basefyio 클라이언트는 어디에 두어야 하나요?",
+  "faqs.0.answer": "브라우저 번들에 포함되지 않도록 .server 파일에 둡니다. loader와 action이 이를 가져와 데이터에 접근합니다.",
+  "faqs.1.question": "Remix에서 인증은 어떻게 처리하나요?",
+  "faqs.1.answer": "bf.auth로 인증하고 세션을 Remix 쿠키 세션에 저장한 뒤 loader와 action에서 검증하세요."
+}

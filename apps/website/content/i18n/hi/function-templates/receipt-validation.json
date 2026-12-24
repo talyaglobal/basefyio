@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS: App Store Connect से In-App Purchase key (.p8 की सामग्री)।",
+  "APPSTORE_KEY_ID": "iOS: key id।",
+  "APPSTORE_ISSUER_ID": "iOS: issuer id।",
+  "APPSTORE_BUNDLE_ID": "iOS: आपके ऐप का bundle id।",
+  "APPSTORE_ENV": "iOS: production या sandbox (डिफ़ॉल्ट sandbox)।",
+  "PLAY_SERVICE_ACCOUNT": "Android: Play Console ऐक्सेस वाली service-account key फ़ाइल (पूरा JSON)।"
+}

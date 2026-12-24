@@ -1,0 +1,9 @@
+{
+  "term": "Foreign Key",
+  "definition": "Foreign key adalah kolom (atau sekumpulan kolom) yang merujuk primary key tabel lain, menerapkan integritas referensial antara baris yang berkaitan.",
+  "body.0": "Foreign key mengungkapkan relasi — pesanan milik pelanggan, pesan milik percakapan — dan membiarkan database menjamin referensi itu tetap valid. Anda tidak bisa menyisipkan pesanan untuk pelanggan yang tidak ada.",
+  "body.1": "Foreign key juga memungkinkan perilaku berantai, seperti menghapus baris anak saat induknya dihapus, dan mendokumentasikan model data langsung di skema.",
+  "body.2": "Integritas relasional lewat foreign key adalah keunggulan besar database SQL dibanding penyimpanan tanpa skema, di mana relasi harus dijaga di kode aplikasi.",
+  "seeAlso.0.label": "Backend untuk e-commerce",
+  "seeAlso.1.label": "Pola database multi-tenancy"
+}

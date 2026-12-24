@@ -1,0 +1,210 @@
+---
+title: "関数のクイックスタート"
+heading: "関数のクイックスタート"
+description: "関数をデプロイして、Webアプリ、React NativeやExpo、Flutter、iOS、Androidから呼び出します：クライアントのインストール、本文を付けた呼び出し、3種類のエラーの処理、ストリーミング回答の読み取り。"
+nav: "関数のクイックスタート"
+icon: "terminal"
+keywords: ["関数","クイックスタート","invoke","ストリーム","React Native","Expo","Flutter","Dart","Swift","iOS","Kotlin","Android","JavaScript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+小さな関数を1つデプロイして、アプリから呼び出します。サーバー側はすべてのプラットフォームで同じです。下からクライアントを選んでください。
+
+## 1. 関数をデプロイする \{#1-deploy-the-function\}
+
+`hello`テンプレートはあいさつを返します。アプリを関わらせる前に動作を確認できるよう、まず作成、デプロイして、ターミナルから呼び出してください。
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+応答は`{"message":"Hello, Ada!","function":"hello"}`です。`hello`関数は認証モード`key`を使います。すべての呼び出しにプロジェクトのanonキーが付き、クライアントライブラリが自動で送ります。
+
+## 2. アプリから呼び出す \{#2-call-it-from-your-app\}
+
+以下のクライアントはすべて同じことをします。プロジェクトキーと、ユーザーがログインしていればそのユーザーのトークンを付けて、`/functions/v1/hello`を呼び出します。それぞれ3種類の失敗を区別するため、コードで見分けられます。
+
+| 種類 | 意味 |
+| --- | --- |
+| relay | 関数ではなくプラットフォームが応答しました（例：`function_not_found`や`rate_limited`）。`code`があります |
+| http | 関数が2xx以外のステータスで応答しました。ステータス、ヘッダー、本文はそのままです |
+| transport | 応答がありません：ネットワーク障害、タイムアウト、キャンセル |
+
+リレーコードの一覧は[トラブルシューティングのページ](/docs/functions-troubleshooting)にあります。関数呼び出しは繰り返しても安全とはみなせないため、クライアントが呼び出しを再試行することはありません。
+
+## Web \{#web\}
+
+JavaScriptクライアントをインストールします。
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke`は呼び出しに失敗しても例外を投げず、`{ data, error, response }`を返します。JSONのオブジェクト、配列、数値、真偽値の本文はJSONとして、文字列は`text/plain`として、`Uint8Array`、`ArrayBuffer`、`Blob`は`application/octet-stream`として送られます。その他のオプションは、`method`（既定は`POST`）、`headers`、`query`、`signal`、`timeout`（既定は150秒）です。形式が不正な関数名は、リクエストの前に`TypeError`を投げます。
+
+応答を届いた順に読むには`stream`を使います。`hello`関数は一度にまとめて応答するため、チャンクは1つです。[ストリーミングAI回答](/docs/functions-ai-stream)のように回答を分割して送る関数は、多数のチャンクを届けます。
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data`は`Uint8Array`の非同期イテラブルです。`stream`では、`timeout`はレスポンスヘッダーを待つ時間だけが対象です。途中で打ち切られたストリームは、ループから`FunctionsTransportError`を投げます。
+
+## React NativeとExpo \{#react-native-and-expo\}
+
+同じJavaScriptクライアントと、Webと同じコードを使います。
+
+```bash
+npm install basefyio-js
+```
+
+`createClient`には`apiUrl`、`projectId`、`apiKey`を明示的に渡してください（環境変数による省略はサーバー向けです）。その後は、上のWebの例とまったく同じように`bf.functions.invoke`を呼び出します。
+
+`invoke`はどこでも動作します。`stream`は、お使いのReact NativeやExpoのバージョンが提供する`fetch`に依存し、レスポンス本文が`ReadableStream`である`fetch`が必要です。それがない場合も`stream`は動きますが、本文全体が届いた後に1つのチャンクとして渡されるため、早い段階では何も表示されません。回答全体が必要なら`invoke`を使い、届いた順に断片が必要なら、お使いのバージョンの実機で`stream`をテストしてください。
+
+## Flutter \{#flutter\}
+
+pub.devからDartクライアントを追加します（Webを含むすべてのFlutterプラットフォームで動作します）。
+
+```bash
+flutter pub add basefyio
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: '<anon-key>',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+JavaScriptクライアントと違い、`invoke`はどの失敗でも`FunctionsException`を投げます。`body`は、mapやlistはJSONとして、`String`は`text/plain`として、型付きのバイトデータは`application/octet-stream`として送られます。`method`、`query`、`headers`、`timeout`（既定は150秒）を指定できます。
+
+応答を届いた順に読むには`invokeStream`を使います。
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS \{#ios\}
+
+XcodeのFile、Add Package Dependenciesで、アドレス`https://github.com/talyaglobal/basefyio-swift`を指定してSwiftパッケージ（iOS 15以降）を追加し、`Basefyio`ライブラリーをターゲットに追加します。
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke`はどの失敗でも`FunctionsError`を投げます。型引数を指定しない場合は、`status`、`headers`、`data`、`text`、`value`を持つ`FunctionResponse`を返します。本文は`.json(Encodable)`、`.text(String)`、`.data(Data, contentType:)`です。既定のタイムアウトは150秒で（`timeout:`で変更します）、タスクをキャンセルするとリクエストもキャンセルされます。
+
+応答を届いた順に読むには`stream`を使います。
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## AndroidとKotlin \{#android-and-kotlin\}
+
+Maven CentralからKotlinクライアントを追加します：モジュールのdependenciesに`implementation("com.basefyio:basefyio-kotlin:0.1.0")`を指定します。Androidと任意のJVMで動作します。詳細は[Kotlinクライアント](/docs/kotlin)のページをご覧ください。
+
+```kotlin title="Hello.kt"
+import com.basefyio.*
+import kotlinx.serialization.Serializable
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> println("platform said ${e.code}: ${e.message}")
+        is FunctionsHttpException -> println("function answered ${e.status}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+コルーチン（`viewModelScope`、`lifecycleScope`）から呼び出してください。`invoke`はどの失敗でも`FunctionsException`のサブクラスを投げます。型引数を指定しない場合は、`status`、`headers`、`data`、`text`、`value`を持つ`FunctionResponse`を返します。本文は`FunctionBody.json(...)`、`FunctionBody.text(...)`、`FunctionBody.bytes(bytes, contentType)`です。既定のタイムアウトは150秒で（`timeout = 30.seconds`で変更します）、コルーチンをキャンセルするとリクエストもキャンセルされます。
+
+応答を届いた順に読むには、`stream`を使って`chunks`のflowをcollectします。
+
+```kotlin
+bf.functions.stream("hello", body = FunctionBody.json(HelloRequest("Ada"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+## 次のステップ \{#next-steps\}
+
+- ユーザーをログインさせ、`--auth user`でデプロイすると、関数は呼び出し元を把握できます。クライアントはログインユーザーのトークンを自動で送ります。
+- すぐ使える関数から始められます。[概要](/docs/functions#where-to-go-next)に挙げたガイドを参照してください。
+- `basefyio functions logs hello --follow`で呼び出しのログを読めます。[可観測性](/docs/functions-observability)を参照してください。
+- [MCPサーバー](/docs/mcp#functions)を通じて、AIエージェントに関数の作成、デプロイ、呼び出し、デバッグを任せられます。トークンには`functions:read`を付与し、デプロイには`functions:write`と`secrets:write`も付与してください。

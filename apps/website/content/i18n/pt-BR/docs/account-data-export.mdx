@@ -1,0 +1,44 @@
+---
+title: "Baixar meus dados"
+heading: "Baixar meus dados"
+description: "Receba uma cópia dos dados pessoais que o basefyio guarda sobre a sua conta em um ZIP de arquivos JSON: como pedir, como confirmar quem você é, o que vem dentro e por quanto tempo fica disponível."
+nav: "Baixar meus dados"
+icon: "shield"
+keywords: ["exportar dados","baixar meus dados","gdpr","kvkk","portabilidade de dados","direito de acesso","dados da conta","privacidade"]
+appliesTo: "Hosted"
+---
+Você pode baixar a qualquer momento uma cópia dos dados pessoais que o basefyio guarda sobre a sua conta: **Conta → Baixar meus dados**. É um arquivo ZIP com arquivos JSON e um README que explica cada um deles. Ele atende ao direito de acesso e à portabilidade de dados (artigos 15 e 20 do GDPR) e aos seus direitos de informação previstos no artigo 11 da KVKK.
+
+## Pedir uma exportação \{#request-an-export\}
+
+1. Abra **Conta** no painel e escolha **Baixar meus dados**.
+2. Confirme quem você é. Se você usa uma senha do basefyio, digite a senha e o código do app autenticador, caso a autenticação em duas etapas esteja ativada. Se você entra com o Google ou o GitHub, o basefyio envia um código de 6 dígitos para o endereço de e-mail da sua conta; ele vale por 10 minutos e funciona uma única vez.
+3. O arquivo costuma ficar pronto pouco depois do pedido. Você recebe um e-mail com um link para a página Conta; o arquivo nunca vai anexado ao e-mail.
+4. Baixe-o na página Conta. Ele fica disponível por 7 dias e depois é excluído.
+
+Você pode pedir uma exportação a cada 24 horas. Se uma exportação falhar, o limite é retirado para que você possa tentar de novo. O pedido e o download de uma exportação ficam registrados no log de auditoria da sua conta.
+
+## O que há no arquivo \{#what-is-in-the-archive\}
+
+| Arquivo | Conteúdo |
+|---|---|
+| `README.txt` | O que cada arquivo contém e o que fica de fora. |
+| `profile.json` | Id, e-mail, nome, função, data do cadastro e do último login, status da autenticação em duas etapas, preferências de notificações e de novidades do produto, tours guiados. |
+| `consent.json` | Quando você aceitou os Termos de Uso e o aviso de privacidade (horário e versões), o seu consentimento para marketing (quando e onde você o deu) e a revogação dele, quando uma conta foi desativada e os consentimentos de migração. |
+| `memberships.json` | As suas organizações e a sua função em cada uma. |
+| `billing.json` | Para as organizações de que você é proprietário: assinatura, valores e períodos das faturas. Para a sua organização pessoal: os dados de faturamento dela. |
+| `api-tokens.json` | Nome do token, prefixo, escopos, status, data de criação, último uso e validade. |
+| `audit-log.json` | Ações em que você é o autor (as 50.000 mais recentes): horário, ação, recurso, resultado, método da requisição, caminho, status, endereço IP e navegador. |
+| `feedback.json` | Os chamados de feedback e comentários que você escreveu. |
+
+## O que nunca é incluído \{#what-is-never-included\}
+
+Senhas, segredos do app autenticador, valores ou hashes de tokens, chaves de serviço, dados de cartão, dados pessoais de outras pessoas (por exemplo, de outros membros das suas organizações) e os dados dentro dos seus projetos. Os dados de projeto têm uma exportação própria: abra o projeto e use **Backup e exportação**.
+
+## Usando a API \{#using-the-api\}
+
+A exportação está disponível apenas a partir de uma sessão do painel; tokens de API pessoais são recusados. As rotas são `GET /api/auth/me/export`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id` e `GET /api/auth/me/export/:id/download`. Um id de exportação pertence à conta que a iniciou; qualquer outra conta recebe `404`, e um download depois de 7 dias responde `410`.
+
+## Dúvidas sobre os seus dados \{#questions-about-your-data\}
+
+Para corrigir ou excluir dados, ou para perguntar qualquer outra coisa sobre como os seus dados são tratados, escreva para [support@talyasmart.com](mailto:support@talyasmart.com). Veja a [Política de Privacidade](/privacy) e o [aviso KVKK](/kvkk).

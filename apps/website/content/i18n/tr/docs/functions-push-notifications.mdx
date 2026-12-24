@@ -1,0 +1,47 @@
+---
+title: "Fonksiyonlar: anlık bildirimler"
+heading: "Anlık bildirimler"
+description: "Bir basefyio Fonksiyonu'ndan Firebase Cloud Messaging ile Android, iOS ve web'e, Apple Push Notification service ile iPhone'a fetch tabanlı şablonlarla anlık bildirim gönderin."
+nav: "Anlık bildirimler"
+icon: "code"
+keywords: ["fonksiyonlar","anlık bildirim","push","bildirimler","fcm","firebase","apns","apple","ios","android","cihaz token'ı"]
+appliesTo: "Hosted"
+---
+
+Anlık bildirimi arka ucunuz, asla bir uygulamanın içinde gönderilmemesi gereken bir kimlik bilgisiyle gönderir. Fonksiyon bu kimlik bilgisini secret olarak tutar ve uygulamanız veya başka bir fonksiyon istediğinde mesajı gönderir.
+
+Node'un `node:http2` istemcisini kullanan push kütüphaneleri Fonksiyonlar'da çalışmaz (bkz. [uyumluluk](/docs/functions-compatibility)). Aşağıdaki iki şablon bunun yerine 443 portu üzerinden düz `fetch` ve Web Crypto kullanır ve olduğu gibi çalışır.
+
+## Firebase Cloud Messaging (FCM) \{#firebase-cloud-messaging-fcm\}
+
+Android, iOS ve web cihazlarına FCM HTTP v1 API üzerinden gönderir. Hizmet hesabı token'ını fonksiyonda imzalar ve fonksiyon yüklü kaldığı sürece saklar.
+
+<FunctionTemplate id="push-fcm" />
+
+`FCM_SERVICE_ACCOUNT` değerini Firebase projenizin hizmet hesabı anahtar dosyasının tamamına, tek bir değer olarak ayarlayın. Örneğin bir dosyadan: `basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`.
+
+Çağrı gövdesi `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }` biçimindedir. FCM'in reddi, FCM'in durumu `detail` içinde olacak şekilde 502 `fcm_rejected` olarak döner (örneğin token artık geçerli değilse `UNREGISTERED`): bu tür token'ları tablonuzdan kaldırın.
+
+## Apple Push Notification service (APNs) \{#apple-push-notification-service-apns\}
+
+Token tabanlı kimlik doğrulamayla bir iPhone veya iPad'e gönderir: fonksiyonda imzalanan ve 443 portundan HTTPS ile gönderilen bir ES256 sağlayıcı token'ı.
+
+<FunctionTemplate id="push-apns" />
+
+Secret'ları Apple geliştirici hesabınızdan ayarlayın: `.p8` anahtarı (`APNS_KEY_P8`), anahtar kimliği, ekip kimliğiniz ve uygulamanızın bundle kimliği. `APNS_ENV`, `production` yapmadığınız sürece `sandbox`'tır: TestFlight ve App Store üzerinden dağıtılan derlemeler için `production` kullanın.
+
+Çağrı gövdesi `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }` biçimindedir. Ret, Apple'ın `reason` değeriyle 502 `apns_rejected` olarak döner.
+
+## Kimler çağırabilir \{#who-may-call-it\}
+
+İki şablon da `key` modunda deploy edilir: projenin anon anahtarına sahip herkes onları çağırabilir ve anon anahtarı uygulamanızın içinde gönderilir. Yabancıların fonksiyonunuz üzerinden bildirim göndermesini önlemek için yalnızca giriş yapmış kullanıcıların çağırabilmesi amacıyla `--auth user` ile deploy edin ve bir kullanıcının hangi token'lara bildirim gönderebileceğine fonksiyonun karar vermesini sağlayın. En güvenli yöntem, uygulamanızın bir push fonksiyonunu hiç çağırmamasıdır: bir şey olduktan sonra bir veritabanı tetikleyicisi, bir zamanlama veya başka bir fonksiyon onu servis anahtarıyla çağırır.
+
+## Uygulamanızdan çağırın \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+Flutter ve iOS istemcileri aynı gövdeyi alır: Dart'ta `bf.functions.invoke('push-fcm', body: {...})`, Swift'te `bf.functions.invoke("push-apns", body: .json(...))`; bkz. [hızlı başlangıç](/docs/functions-quickstart).

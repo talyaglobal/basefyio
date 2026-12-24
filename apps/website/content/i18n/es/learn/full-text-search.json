@@ -1,0 +1,9 @@
+{
+  "term": "Búsqueda de texto completo",
+  "definition": "La búsqueda de texto completo encuentra documentos que responden a consultas en lenguaje natural indexando las palabras y sus variantes, y ordena los resultados por relevancia en lugar de por coincidencia exacta.",
+  "body.0": "A diferencia de una simple consulta LIKE, la búsqueda de texto completo entiende los límites entre palabras, la lematización (que hace coincidir «run» y «running») y la ordenación por relevancia. Así es como los cuadros de búsqueda devuelven resultados útiles con rapidez sobre grandes columnas de texto.",
+  "body.1": "La base de datos de un proyecto de basefyio tiene búsqueda de texto completo integrada con los tipos tsvector y tsquery e índices GIN, así que en muchas cargas de trabajo puedes añadir búsqueda a tus datos sin un servicio de búsqueda aparte.",
+  "body.2": "En productos muy centrados en la búsqueda puede justificarse un motor de búsqueda dedicado, pero la búsqueda de texto completo integrada cubre una amplia gama de necesidades sin infraestructura adicional.",
+  "seeAlso.0.label": "basefyio frente a Xata",
+  "seeAlso.1.label": "Backend para paneles de analítica"
+}

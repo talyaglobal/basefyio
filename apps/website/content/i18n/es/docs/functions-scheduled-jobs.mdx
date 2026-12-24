@@ -1,0 +1,69 @@
+---
+title: "Funciones: tareas programadas"
+heading: "Tareas programadas"
+description: "Ejecuta una función de basefyio según un calendario cron con zona horaria, reintentos y un botón «Ejecutar ahora»: cómo se lanzan, se omiten y se reintentan las ejecuciones, con una tarea de limpieza como ejemplo."
+nav: "Tareas programadas"
+icon: "terminal"
+keywords: ["funciones","cron","programación","tarea programada","zona horaria","timezone","reintentos","ejecutar ahora","limpieza","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+Una programación llama a una función según un calendario cron: limpiar filas antiguas cada noche, enviar un resumen diario, refrescar una caché. Una ejecución programada es una llamada normal a la función, así que todo lo que puedes hacer en una función lo puedes hacer en una tarea.
+
+## Un ejemplo: limpieza nocturna \{#an-example-nightly-clean-up\}
+
+La plantilla elimina de una tabla las filas que tengan más de un número de días. Rechaza a cualquiera que no sea una programación (o una llamada que lleve la clave de servicio), así que una clave de proyecto por sí sola no puede iniciar una limpieza.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Después añade la programación. Esta se ejecuta todos los días a las 03:15 en la zona horaria de Estambul, reintenta una ejecución fallida hasta dos veces y pasa la tabla que hay que limpiar:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+La función elimina filas, así que pruébala primero en una copia de la tabla.
+
+## Cómo se hace una ejecución \{#how-a-run-is-made\}
+
+- Cada ejecución llama a la función con `POST`. El cuerpo JSON es el `payload` de la programación (hasta 64 KiB) y se define la cabecera `x-bf-trigger: cron`.
+- La llamada se ejecuta con el rol de servicio: la petición lleva la clave de servicio del proyecto en `apikey` y `Authorization`. Por tanto, una función en modo `key` o `user` la acepta. Una función que deba distinguir una programación de un cliente comprueba `x-bf-trigger`, como hace la plantilla.
+- Las ejecuciones aparecen en las invocaciones de la función con el disparador `cron`, y cuentan para las llamadas mensuales y los límites como cualquier llamada.
+- Una ejecución se **omite** mientras la ejecución anterior de la misma programación siga en marcha.
+- Una programación no despierta un proyecto en pausa o dormido.
+
+## Cron y zona horaria \{#cron-and-time-zone\}
+
+La expresión tiene cinco campos: minuto, hora, día del mes, mes y día de la semana. Se interpreta en la **zona horaria** de la programación, un nombre IANA como `Europe/Istanbul` o `America/New_York`; la predeterminada es `UTC`.
+
+Los cambios de horario de verano siguen a la zona: una hora local que no existe (la hora que se salta en primavera) no se ejecuta, y una hora local que ocurre dos veces (la que se repite en otoño) se ejecuta una vez.
+
+El intervalo mínimo entre dos ejecuciones es de 5 minutos en Free y de 1 minuto en los planes de pago. Una función puede tener como máximo 10 programaciones y un proyecto, como máximo 100.
+
+## Reintentos \{#retries\}
+
+Una programación tiene `maxRetries` de 0 a 3 (de forma predeterminada 0). Solo se reintentan los fallos que parecen temporales: una respuesta 5xx, un tiempo de espera agotado, una caída y un rechazo porque el runtime no estaba disponible. Una respuesta 4xx de tu propio código **no** se reintenta, porque volver a ejecutarlo daría la misma respuesta.
+
+Una ejecución fallida se vuelve a intentar tras 1, 2 y 4 minutos, hasta `maxRetries`. Un reintento pendiente se descarta cuando empieza la siguiente ejecución normal de la programación. La vista de la programación muestra el `attempt` actual, la hora del siguiente reintento (`retryAt`) y el `lastError`. Una ejecución que siguió fallando tras su último reintento puede enviar una [alerta](/docs/functions-observability#alerts).
+
+## Ejecutar ahora \{#run-now\}
+
+«Ejecutar ahora» inicia una ejecución al momento, con el payload de la programación y el disparador `cron`, para que pruebes una tarea sin esperar. Está en el panel (pestaña «Programaciones») y en la API:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+Una ejecución manual se intenta una sola vez: un fallo aparece en `lastError`, pero no se reintenta ni envía ninguna alerta, y el calendario habitual queda como estaba. Si la ejecución anterior de esa programación sigue en marcha, la respuesta es 409 `SCHEDULE_RUNNING`. «Ejecutar ahora» necesita los mismos permisos que un despliegue, porque ejecuta tu código con la clave de servicio.
+
+## Gestiona las programaciones \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Eliminar una función elimina sus programaciones. Las rutas y los códigos de error (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) están en la [referencia de la API de funciones](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules).

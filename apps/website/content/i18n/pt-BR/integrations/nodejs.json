@@ -1,0 +1,19 @@
+{
+  "category": "Runtime",
+  "title": "basefyio + Node.js: acesso a dados de backend pelo servidor",
+  "description": "Use o basefyio no Node.js para consultas ao banco de dados, autenticação e armazenamento. Ideal para lógica de servidor, jobs em segundo plano e scripts com o SDK basefyio-js.",
+  "intro": "No Node.js você pode executar lógica confiável de servidor sobre o basefyio — jobs em segundo plano, webhooks, scripts e APIs — usando uma chave service com acesso total.",
+  "setupTitle": "Crie um cliente de servidor",
+  "setupNote": "No servidor, você pode usar uma chave service para operações confiáveis que ignoram a segurança em nível de linha. Nunca exponha uma chave service ao navegador.",
+  "usageTitle": "Execute uma consulta ou SQL puro",
+  "benefits.0.title": "Acesso confiável no servidor",
+  "benefits.0.body": "Use uma chave service para jobs e tarefas administrativas que precisam ignorar a segurança em nível de linha.",
+  "benefits.1.title": "SQL puro quando precisar",
+  "benefits.1.body": "Execute relatórios e consultas complexas com bf.sql, além do query builder.",
+  "benefits.2.title": "O mesmo SDK em todo lugar",
+  "benefits.2.body": "Compartilhe o código de acesso a dados entre servidor e cliente onde fizer sentido.",
+  "faqs.0.question": "Posso executar jobs em segundo plano sobre o basefyio?",
+  "faqs.0.answer": "Sim. Use um processo Node.js com uma chave service para executar jobs agendados, processar webhooks ou realizar operações administrativas.",
+  "faqs.1.question": "Quando devo usar a chave service e quando a chave anon?",
+  "faqs.1.answer": "Use a chave service somente em servidores confiáveis, para operações que precisam ignorar a segurança em nível de linha. Use a chave anon para tudo o que o navegador possa alcançar."
+}

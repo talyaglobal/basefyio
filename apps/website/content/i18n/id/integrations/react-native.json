@@ -1,0 +1,19 @@
+{
+  "category": "Seluler",
+  "title": "basefyio + React Native: Backend untuk Aplikasi Seluler",
+  "description": "Bangun aplikasi iOS dan Android di atas basefyio dengan React Native. SDK basefyio-js menyediakan akses database, autentikasi, dan penyimpanan lewat REST API.",
+  "intro": "Aplikasi React Native membutuhkan backend yang bisa dipanggil langsung. basefyio-js berfungsi di React Native untuk melakukan query ke database, mengautentikasi pengguna, dan mengunggah file.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Dengan Expo, gunakan variabel env EXPO_PUBLIC_ untuk anon key. Amankan data pengguna dengan row-level security agar klien seluler hanya melihat baris yang diizinkan.",
+  "usageTitle": "Masuk dan muat data",
+  "benefits.0.title": "Panggilan langsung tanpa server",
+  "benefits.0.body": "Aplikasi Anda berbicara dengan backend lewat HTTP/JSON biasa — tidak perlu memelihara server untuk setiap layar.",
+  "benefits.1.title": "Autentikasi bawaan",
+  "benefits.1.body": "Login email, OAuth, dan magic link lewat bf.auth, dengan sesi yang ditangani untuk Anda.",
+  "benefits.2.title": "File dengan signed URL",
+  "benefits.2.body": "Unggah media ke penyimpanan yang kompatibel dengan S3 dan sajikan dengan URL yang aksesnya terkendali.",
+  "faqs.0.question": "Apakah basefyio-js berfungsi di React Native dan Expo?",
+  "faqs.0.answer": "Ya. Ini SDK JavaScript standar yang memakai fetch, sehingga berjalan di React Native dan Expo. Gunakan variabel env publik untuk anon key.",
+  "faqs.1.question": "Bagaimana data seluler dijaga keamanannya?",
+  "faqs.1.answer": "Autentikasi ditambah row-level security berarti panggilan API langsung pun hanya mengembalikan baris yang boleh diakses pengguna yang sedang login."
+}

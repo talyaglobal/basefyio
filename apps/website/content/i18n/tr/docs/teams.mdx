@@ -1,0 +1,73 @@
+---
+title: "Ekip üyeleri ve roller"
+heading: "Ekip üyeleri ve roller"
+description: "basefyio organizasyonunuza kişi davet edin, davetleri iptal edin veya yeniden gönderin ve rol izinleri tablosuyla Sahip, Yönetici ve Üyelerin neler yapabileceğini belirleyin."
+nav: "Ekip ve roller"
+icon: "key"
+keywords: ["ekip","üyeler","davet","roller","sahip","yönetici","üye","izinler","organizasyon","üyeyi çıkarma","sahipliği devretme"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Projeler bir **organizasyona** aittir (panelin bazı yerlerinde ekip olarak gösterilir). Kişiler davetle katılır ve üç rolden birine sahip olur. Bu sayfa basefyio ile geliştirme yapan kişiler hakkındadır; uygulamanızın kendi son kullanıcıları [Kimlik doğrulama](/docs/auth) altında anlatılır.
+
+## Roller \{#roles\}
+
+| Rol | Kim | Ne yapabilir |
+| --- | --- | --- |
+| **Sahip** | Organizasyonu oluşturan kişi | Her şey. Rolleri ve izin tablosunu yalnızca Sahip değiştirir; bir Sahip çıkarılamaz (bunun yerine sahiplik devredilir). |
+| **Yönetici** | Sahibin yükselttiği herkes | Aşağıdaki izin tablosunun izin verdikleri; ayrıca Üyeleri çıkarır ve projenin veritabanı kimlik bilgilerini görüntüler. |
+| **Üye** | Davet edilen kişi için varsayılan | Aşağıdaki izin tablosunun izin verdikleri. |
+
+## Birini davet edin \{#invite-someone\}
+
+Panelde **Üyeler ve roller** ekranını açın ve **Davet et** düğmesine basın. Bir e-posta adresi girin.
+
+- Adresin bir basefyio hesabı varsa davet o kişinin panelinde **Bekleyen davetler** altında görünür ve bir e-posta gönderilir. **Kabul et** veya **Reddet** seçeneğini kullanır.
+- Hesabı yoksa bir e-posta alır ve o adresle kaydolduktan sonra daveti görür.
+
+Davet 7 gün geçerlidir. O zamana kadar üye listesinde beklemede olarak görünür; **Yeniden davet et** (tekrar gönderir ve yeni bir 7 günlük süre başlatır) ve **Daveti iptal et** seçenekleri vardır. Süresi dolan davet bunu belirtir ve yeniden gönderilebilir. Bir davet beklerken aynı adres iki kez davet edilemez ve zaten üye olan biri davet edilemez. Organizasyon planının üye limitine ulaştığında davet reddedilir (bkz. [Fiyatlandırma ve limitler](/docs/pricing-and-limits#what-happens-at-a-limit)); sayfa bu durumda üye sayısını limitle birlikte gösterir. Limit Free planda {{FREE_MAX_MEMBERS}} üye, Pro’da {{PRO_MAX_MEMBERS}}, Enterprise’da {{ENTERPRISE_MAX_MEMBERS}} üyedir (başlangıç limiti) ve ret mesajı şöyledir: “You have reached the maximum of {{FREE_MAX_MEMBERS}} team members on the Free plan. Please upgrade to invite more members.” Sahip de üye sayılır.
+
+Yeni bir Üye, aşağıdaki tablodaki izinlerle başlar. Sahip, bir kişinin rolünü üyenin menüsünden değiştirir (**Yönetici** veya **Üye**); kimse kendi rolünü değiştiremez.
+
+Bir kişiyi çıkarmak için yanındaki **Çıkar** düğmesini kullanın. Yönetici, bir Sahibi veya başka bir Yöneticiyi çıkaramaz.
+
+**Bir üyeyi çıkarmak proje anahtarlarınızı değiştirmez.** Anon anahtarı kişiye değil projeye aittir: onu daha önce görmüş eski bir üye hâlâ kullanabilir ve siz yenileyene kadar çalışmaya devam eder. Bu sizin için önemliyse birini çıkardıktan sonra **Bağlantı → API anahtarları** altında anon anahtarını yenileyin (anahtarı içinde taşıyan uygulamaların yenisine ihtiyacı olur). Servis anahtarı ve secret anahtarlar da aynı şekilde çalışır, veritabanı parolaları da: kişinin bunlara erişimi olduysa onları da yenileyin veya sıfırlayın. Bir Üye organizasyondan kendisi **Ayrıl** seçeneğiyle ayrılabilir; biri onu yeniden davet edene kadar projelere erişimini kaybeder. Sahip, **Sahipliği devret** ile organizasyonu başka bir üyeye verebilir; bu, eski Sahibi Üye yapar.
+
+## Rol izinleri \{#role-permissions\}
+
+Sahip, üye listesinin altında bir **Rol izinleri** tablosu görür ve her izni rol bazında açar veya kapatır. Sahip her zaman hepsine sahiptir. Aşağıdaki değerler yeni bir organizasyonun başladığı değerlerdir.
+
+| İzin | Yönetici | Üye |
+| --- | --- | --- |
+| Organizasyonu yeniden adlandırma | evet | hayır |
+| Üye davet etme ve yeniden davet etme, davetleri iptal etme | evet | hayır |
+| Üyeleri çıkarma | evet | hayır |
+| Entegrasyonları yönetme | evet | hayır |
+| Proje oluşturma | evet | evet |
+| Proje silme | evet | hayır |
+| Silinen projeleri geri yükleme | evet | hayır |
+| Projeleri organizasyonlar arasında taşıma | evet | hayır |
+| Bir projenin veritabanı parolasını sıfırlama | hayır | hayır |
+| Faturalandırmayı ve faturaları görüntüleme | evet | hayır |
+| Planları ve ödemeleri yönetme | evet | hayır |
+
+Notlar:
+
+- Yeniden adlandırma, davet, çıkarma ve entegrasyonlar her zaman tabloya göre kontrol edilir.
+- Proje ve faturalandırma satırları, sunucunun `ORG_PERMISSIONS_ENFORCED` ayarına göre uygulanır: `enforce` tabloya göre izin verir ve reddeder; `log` (ayar yapılmadığında varsayılan) tablonun vaat ettiğine izin verir ve reddedeceği yerde yalnızca bir günlük satırı yazar; `off` bunları yalnızca Sahibin ve projeyi oluşturanın yapabildiği eski kuralı korur. Bir projeyi oluşturan kişi onu yine devre dışı bırakabilir veya silebilir.
+- Bir projenin veritabanı parolasını, servis anahtarını ve bağlantı dizelerini görüntüleme Sahip ve Yöneticilere açıktır; bir Üyenin *Veritabanı parolasını sıfırla* iznine ihtiyacı vardır.
+
+## API \{#api\}
+
+Aynı işlemler, `team:read` ve `team:write` izinlerine sahip bir platform API token’ı ile (bkz. [API token’ları](/docs/api-tokens)) `/api/teams` altında yapılabilir:
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/:id/members` | Üyeler ve rolleri |
+| GET | `/:id/invites` | Yanıt bekleyen davetler |
+| POST | `/:id/invites` | Davet `{ usernameOrEmail }` (veya `{ email }`); davetliler `MEMBER` olarak katılır, bu yüzden `role` yalnızca `MEMBER` olabilir; `locale` isteğe bağlıdır (`en` veya `tr` gibi bir dil kodu) ve e-posta dilleri açıkken davet e-postasını o dilde ister; diğer alanlar `400` ile reddedilir |
+| POST | `/:id/invites/:inviteId/reinvite` | Daveti yeniden gönder |
+| DELETE | `/:id/invites/:inviteId` | Daveti iptal et |
+| PATCH | `/:id/members/:userId/role` | Bir üyenin rolünü ayarla (`ADMIN` veya `MEMBER`; yalnızca Sahip) |
+| DELETE | `/:id/members/:userId` | Üyeyi çıkar |
+| GET | `/:id/role-permissions` | İzin tablosu |

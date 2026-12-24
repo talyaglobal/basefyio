@@ -1,0 +1,9 @@
+{
+  "term": "Penyimpanan Objek",
+  "definition": "Penyimpanan objek adalah sistem untuk menyimpan file (gambar, dokumen, backup) sebagai objek beserta metadata, biasanya diakses lewat API yang kompatibel dengan S3 dan disajikan lewat signed URL.",
+  "body.0": "Berbeda dengan sistem file tradisional, penyimpanan objek mengelola data sebagai objek terpisah dalam namespace datar, masing-masing dengan key unik dan metadata. Ia mampu menampung file dalam jumlah sangat besar dan merupakan cara standar aplikasi menyimpan unggahan pengguna dan media.",
+  "body.1": "API S3 telah menjadi antarmuka standar de facto, dan server yang kompatibel dengan S3 memungkinkan Anda menjalankan penyimpanan objek di infrastruktur sendiri dengan library klien yang sama.",
+  "body.2": "Akses biasanya dikendalikan dengan signed URL — tautan berbatas waktu yang memberi akses sementara ke objek privat tanpa membuka kredensial.",
+  "seeAlso.0.label": "Backend untuk aplikasi SaaS",
+  "seeAlso.1.label": "Backend untuk aplikasi AI"
+}

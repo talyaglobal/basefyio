@@ -1,0 +1,7 @@
+{
+  "term": "Clave de API",
+  "definition": "Una clave de API es un token secreto que identifica y autoriza a un cliente al llamar a una API, controlando el acceso y, a menudo, los límites de solicitudes y los permisos.",
+  "body.0": "Las claves de API son una forma sencilla de autenticar el acceso mediante programas. El cliente incluye la clave en cada solicitud y el servidor la valida antes de entregar datos.",
+  "body.1": "A menudo las claves tienen un alcance: una clave «anon» pública para el acceso desde el cliente, limitada por la seguridad a nivel de fila, y una clave de servicio secreta para el uso de confianza en el servidor, que se salta esas restricciones.",
+  "body.2": "Las claves deben quedar fuera del control de versiones, rotarse periódicamente y combinarse con control de acceso en la base de datos, para que una clave filtrada tenga un alcance limitado."
+}

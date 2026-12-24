@@ -1,0 +1,9 @@
+{
+  "term": "OAuth",
+  "definition": "OAuth 是一种用于委托授权的开放标准，让用户无需分享密码即可授予应用对其账户的有限访问权限（例如“使用 Google 登录”）。",
+  "body.0": "OAuth 2.0 让用户通过身份提供商授权应用代表自己操作。应用拿到的是令牌而非用户凭据，从而限制了暴露面。",
+  "body.1": "它支撑着熟悉的“使用 Google/GitHub 登录”流程，是社交登录的基石。与 OpenID Connect 结合时，它传递的不仅是授权，还有身份。",
+  "body.2": "后端通常通过认证服务或身份提供商集成 OAuth，然后为后续 API 调用签发自己的会话或 JWT。",
+  "seeAlso.0.label": "SaaS 应用的后端",
+  "seeAlso.1.label": "在 React Native 中使用 basefyio"
+}

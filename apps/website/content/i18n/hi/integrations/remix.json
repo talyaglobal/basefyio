@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + Remix: Loaders और Actions वाला डेटाबेस बैकएंड",
+  "description": "डेटाबेस ऐक्सेस, auth और स्टोरेज के लिए basefyio को Remix के साथ इस्तेमाल करें। basefyio-js SDK सर्वर-साइड डेटा ऐक्सेस के लिए Remix loaders और actions में सही बैठता है।",
+  "intro": "Remix के loaders और actions बैकएंड कॉल के लिए स्वाभाविक जगह हैं। हर रिक्वेस्ट पर basefyio डेटा पढ़ने और बदलने के लिए सर्वर-साइड basefyio-js इस्तेमाल करें।",
+  "setupTitle": "सर्वर क्लाइंट बनाएँ",
+  "setupNote": "क्लाइंट को .server फ़ाइल में रखें, ताकि keys कभी ब्राउज़र तक न पहुँचें। service key सिर्फ़ भरोसेमंद ऑपरेशन के लिए इस्तेमाल करें।",
+  "usageTitle": "route में डेटा लोड करें",
+  "benefits.0.title": "डिज़ाइन से सर्वर-साइड",
+  "benefits.0.body": "loaders और actions सर्वर पर चलते हैं, इसलिए keys और क्वेरी क्लाइंट से दूर रहती हैं।",
+  "benefits.1.title": "actions से बदलाव",
+  "benefits.1.body": "फ़ॉर्म जमा होने पर basefyio डेटा डालने और अपडेट करने के लिए actions इस्तेमाल करें।",
+  "benefits.2.title": "पूरा बैकएंड शामिल",
+  "benefits.2.body": "डेटाबेस, auth और स्टोरेज एक ही SDK से।",
+  "faqs.0.question": "Remix में basefyio क्लाइंट कहाँ रखें?",
+  "faqs.0.answer": ".server फ़ाइल में, ताकि वह कभी ब्राउज़र के bundle में न जाए। loaders और actions डेटा ऐक्सेस के लिए उसे import करते हैं।",
+  "faqs.1.question": "Remix में auth कैसे संभालें?",
+  "faqs.1.answer": "bf.auth से ऑथेंटिकेट करें और सेशन को Remix cookie session में रखें, और loaders व actions में उसे वेरिफ़ाई करें।"
+}

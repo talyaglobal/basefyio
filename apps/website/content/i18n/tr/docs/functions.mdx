@@ -1,0 +1,182 @@
+---
+title: "Fonksiyonlar"
+heading: "Fonksiyonlar"
+description: "basefyio Fonksiyonlar, kendi TypeScript kodunuzu projenizin yanında sunucuda çalıştırır: webhook'lar, ödemeler, anlık bildirimler, zamanlanmış işler ve gizli anahtar gerektiren çağrılar. Auth modları, secret'lar, sürümler, günlükler, ölçümler, uyarılar ve zamanlamalar."
+nav: "Fonksiyonlar: genel bakış"
+icon: "cloud"
+keywords: ["fonksiyonlar","edge functions","serverless","typescript","deno","webhook","cron","zamanlama","secret","günlük","ölçüm","metrik","uyarı","sürüm","geri alma"]
+appliesTo: "Hosted"
+---
+
+Fonksiyon, basefyio üzerinde projenizin yanında çalışan ve `/functions/v1/<name>` adresindeki HTTP çağrılarını yanıtlayan bir TypeScript veya JavaScript kod parçasıdır. Uygulamanızda yaşamaması gereken kod için kullanın: ödeme sağlayıcınızdan gelen bir webhook, bir anlık bildirim, gizli anahtarla bir modele veya e-posta sağlayıcısına yapılan çağrı, zamanlanmış bir temizlik.
+
+Fonksiyonlar proje proje açılıyor; açık olduğu yerde [Fonksiyonlar: limitler ve kabul edilebilir kullanım](/docs/functions-acceptable-use) sayfasındaki limitler ve kurallar geçerlidir. Free dahil her plan, bu limitlere kadar Fonksiyonları içerir.
+
+## Kısa yol \{#quick-path\}
+
+Projenizi `basefyio link` ile bir kez bağlayın, ardından terminalinizden bir fonksiyon oluşturun, deploy edin ve çağırın.
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new`, `basefyio/functions/hello/index.ts` dosyasını yazar; `deploy` onu yeni bir sürüm olarak yükler ve etkin sürüm yapar; `invoke` ise onu projenizin anon anahtarıyla çağırır. Aynı fonksiyona uygulamanızdan da ulaşılabilir; web, React Native, Flutter, iOS ve Android istemcileri için [hızlı başlangıç](/docs/functions-quickstart) sayfasına bakın. Komutların tam listesi [CLI başvurusu](/docs/cli) sayfasındadır.
+
+Panelde bir şablondan başlayarak da fonksiyon oluşturabilir, onu orada düzenleyebilir, test edebilir ve deploy edebilirsiniz.
+
+## Bir fonksiyon neye benzer \{#what-a-function-looks-like\}
+
+Kodu, kök dizininde `index.ts` (veya `index.js`, `index.mjs`, `index.tsx`, `index.jsx`) bulunan bir klasöre koyun. İşleyici ya `fetch` yöntemi olan bir nesnedir ya da bir `Deno.serve` çağrısıdır:
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+Varsayılan olarak dışa aktarılan bir `(req, info)` fonksiyonu da çalışır. Hiçbir işleyici dışa aktarmayan fonksiyon 500 `no_handler` yanıtı verir; hata fırlatan fonksiyon 500 `function_error` yanıtı verir ve hata günlüklerine yazılır. `console.log`, `info`, `warn`, `error` ve `debug` çıktıları fonksiyonun günlükleri olarak toplanır. HTTP sözleşmesi [Functions API başvurusu](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md) belgesindedir.
+
+## Adres ve çağrılar \{#address-and-calls\}
+
+Her HTTP yöntemi, alt yol ve sorgu dizgesi fonksiyona ulaşır:
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+İstek gövdesi 10 MB'a kadar tamamen okunur. Yanıt akış olarak gönderilir; bu yüzden Server-Sent Events ve parçalı gövdeler çalışır. Uygulamanız normalde bir fonksiyonu, anahtarı ve giriş yapmış kullanıcının token'ını sizin için ekleyen bir istemci kütüphanesiyle çağırır.
+
+## Auth modları \{#auth-modes\}
+
+Her fonksiyonun, onu oluştururken veya deploy ederken belirlediğiniz ve sonradan değiştirebileceğiniz bir auth modu vardır.
+
+| Mod | Çağrının taşıması gereken |
+| --- | --- |
+| `key` (varsayılan) | projenin `apikey` başlığı: anon anahtarı veya servis anahtarı |
+| `user` | anon anahtarı ile birlikte giriş yapmış kullanıcının `Authorization: Bearer ...` biçimindeki access token'ı ya da servis anahtarı |
+| `public` | hiçbir şey; kimin çağırabileceğine fonksiyon karar verir (imza doğrulayan bir webhook bunu kullanır) |
+
+Panel oturum token'ı veya API token'ı (`bf_pat_...`) çağrı yolunda asla kabul edilmez ve kodunuza asla iletilmez. Modu seçmek için `--auth user` veya `--auth public` ile deploy edin: `basefyio functions deploy <name> --auth user`.
+
+## Veriyi çağıran olarak okumak \{#reading-data-as-the-caller\}
+
+Bir fonksiyon hem anon anahtarını hem de servis anahtarını alır. **Servis anahtarı satır düzeyinde güvenliği atlar**: onunla yapılan bir sorgu, fonksiyonu kim çağırmış olursa olsun her satırı döndürür. Bir fonksiyon onu çağıran kullanıcı adına veri okuyor veya yazıyorsa bunun yerine çağıranın kendi access token'ını kullanın; böylece o kullanıcının neyi görebileceğine satır düzeyinde güvenlik politikalarınız karar verir.
+
+`ctx.asUser(req)` tam olarak bunu verir: projenin adresi, anon anahtarı ve isteğin `Authorization: Bearer ...` başlığındaki çağıran token'ı, bir istemci kütüphanesine hazır halde.
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)`, `{ url, projectId, apiKey, accessToken, headers, fetch }` döndürür. `headers` `{ apikey, Authorization }` biçimindedir; bunu herhangi bir istemci kütüphanesine verin (`@supabase/supabase-js` ile: `createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`).
+- `fetch(path, init)`, projenin API'sini bu başlıklarla çağırır; örneğin `caller.fetch('/api/rest/v1/todos?select=*')`. Yalnızca projenin kendi API'sine ulaşır; bu yüzden çağıranın token'ı asla başka bir sunucuya gönderilmez.
+- Token'sız veya token olarak anon anahtarıyla yapılan bir çağrı **anon** olarak çalışır, asla service role olarak çalışmaz. API token'ı denetler; bu yüzden sahte bir token hiçbir şey elde edemez. Servis anahtarı göndermiş bir çağıran, zaten sahip olduğu service role'ü korur (bir zamanlama bu şekilde çağrılır).
+- Giriş yapmış bir çağıran zorunlu olsun istiyorsanız fonksiyonu `--auth user` ile deploy edin.
+- `ctx` almayan `Deno.serve(handler)` ve `(req) => Response` biçimlerinde genel `basefyio.asUser(req)` nesnesini kullanın.
+
+`ctx.asService()` (ve `basefyio.asService()`) aynı yapıyı servis anahtarıyla verir. Onu veya `BASEFYIO_SERVICE_ROLE_KEY` değerini yalnızca bir çağıran adına yapılmayan işler için kullanın: bir ödeme sağlayıcısından gelen webhook, zamanlanmış bir temizlik, bir yönetim görevi. Sonuçlarını asla filtrelemeden bir çağırana döndürmeyin.
+
+## Ortam değişkenleri ve secret'lar \{#environment-variables-and-secrets\}
+
+Bir fonksiyon, projenin secret'larını ve bir secret'ın geçersiz kılamayacağı şu değişkenleri görür:
+
+| Değişken | Değer |
+| --- | --- |
+| `BASEFYIO_URL` | projenin API temel URL'si |
+| `BASEFYIO_ANON_KEY` | anon anahtarı |
+| `BASEFYIO_SERVICE_ROLE_KEY` | servis anahtarı: yalnızca sunucu tarafında, asla döndürmeyin. **Satır düzeyinde güvenliği atlar**; çağıran adına okunan veriler için [`ctx.asUser(req)`](#reading-data-as-the-caller) kullanın |
+| `BASEFYIO_PROJECT_ID` | proje kimliği |
+| `BASEFYIO_FUNCTION_NAME` | fonksiyonun adı |
+
+Kendi secret'larınızı `basefyio functions secrets set NAME=value`, `secrets import --env-file <path>` komutlarıyla veya panelden ayarlayın. Değerler şifrelenmiş olarak saklanır ve bir daha asla gösterilmez. Bir değişiklik, fonksiyona bir sonraki çağrısında ulaşır. Adlar `A-Z`, `0-9` ve `_` karakterlerinden 1 ila 64 karakterdir; `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_` veya `SSL_CERT_` ile başlayan adlar ile `PATH`, `HOME`, `TMPDIR` ve `HTTP_PROXY` gibi adlar ayrılmıştır. Bir proje, her biri en fazla 32 KB olan en çok 100 secret tutar.
+
+### Secrets API \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+Okumak için `secrets:read`, yazmak ve silmek için `secrets:write` API token kapsamı gerekir (panel oturumu da çalışır). `PUT` bir harita veya liste alır ve her secret'ı tek bir işlemde (transaction) oluşturur ya da değiştirir:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+Yanıt, projenin her secret'ı için `{ name, digest, createdAt, updatedAt }` listeler. Bir değer bir kez yazılır ve asla geri okunmaz; `digest` değerin kendisi değil, karşılaştırabileceğiniz anahtarlı bir özettir. Şu durumlarda istek `400` ile reddedilir: `A-Z`, `0-9` ve `_` karakterlerinden 1 ila 64 karakter olmayan veya rakamla başlayan bir ad, ayrılmış bir ad veya önek, iki kez gönderilen bir ad, dizge olmayan veya 32 KB'ı (32.768 bayt) aşan bir değer ve 100'den fazla secret tutacak bir proje. `DELETE`, `{ "deleted": true }` veya bilinmeyen bir ad için `404` yanıtı verir.
+
+## Dışarıya yapılan çağrılar ve çıkış izin listesi \{#outbound-calls-and-the-egress-allow-list\}
+
+Bir fonksiyon internete platformun çıkış (egress) proxy'si üzerinden, yalnızca 80 ve 443 portlarından ulaşır. Özel, loopback ve link-local adreslere asla ulaşılamaz. Varsayılan olarak herkese açık her sunucuya izin verilir; listeyi panelin Fonksiyonlar sayfasında veya API'nin egress rotasıyla (aşağıda) fonksiyonlarınızın ihtiyaç duyduğu sunuculara daraltabilirsiniz (bir ana bilgisayar adı veya `*.domain`, en fazla 50 girdi). Liste dışındaki bir sunucuya yapılan çağrı başarısız olur; bkz. [Sorun giderme](/docs/functions-troubleshooting#egress-host-not-allowed).
+
+### Çıkış izin listesi API'si \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET`, `functions:read` kapsamını gerektirir ve `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }` yanıtını verir; varsayılan liste `["*"]`, yani herkese açık her sunucudur. `PUT`, `functions:write` ve `secrets:write` gerektirir ve listenin tamamını değiştirir:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+Gövde, küçük harfe çevrilen, her biri bir ana bilgisayar adı veya `*.domain` kalıbı olan en fazla 50 girdiyle `{ "hosts": [...] }` olmalıdır; `["*"]` listeyi yeniden açar. `hosts` içermeyen bir gövde, geçersiz bir girdi veya 50'den fazla girdi `400` yanıtı alır. Sunucu diğer portlara TCP sunuyorsa bir girdi tam bir `host:port` da olabilir (en fazla 20 tane, joker karakter yok, asla bir e-posta portu veya 80 ve 443 portları değil): `tcp.available` bunun sunulup sunulmadığını, `tcp.ports` ise portları bildirir. Bir değişiklik her fonksiyona bir sonraki çağrısında ulaşır.
+
+## Sürümler ve geri alma \{#versions-and-rollback\}
+
+Her deploy, 1'den başlayarak numaralandırılan yeni ve değiştirilemez bir sürümdür. Derlenen sürüm, `--no-activate` ile deploy etmediyseniz hemen etkin olur. En yeni 10 sürüm saklanır. Geri dönmek için daha eski bir sürümü etkinleştirin:
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+Başarısız olan bir derleme, derleme günlüğüyle birlikte başarısız sürüm olarak saklanır ve etkin sürüm hizmet vermeye devam eder. Deploy sayısı proje başına saatte 60 ile sınırlıdır.
+
+## Günlükler, ölçümler ve uyarılar \{#logs-metrics-and-alerts\}
+
+Her çağrı 14 gün, günlük satırları 7 gün boyunca kaydedilir. Panel çağrı geçmişini, grafikli bir Ölçümler sekmesini ve canlı günlükleri gösterir; CLI aynı verileri `basefyio functions logs` ve `basefyio functions stats` ile okur. Bir fonksiyonun hata oranı yükseldiğinde, zamanlanmış bir çalıştırma başarısız olduğunda veya aylık çağrı hakkı azaldığında e-posta veya webhook ile haber alabilirsiniz. Bkz. [Gözlemlenebilirlik](/docs/functions-observability).
+
+## Zamanlamalar \{#schedules\}
+
+Zamanlama, bir fonksiyonu seçtiğiniz saat diliminde bir cron takvimine göre, isteğe bağlı yeniden denemeler ve bir Şimdi çalıştır düğmesiyle çağırır. Zamanlanmış bir çalıştırma, `x-bf-trigger: cron` başlığını taşıyan normal bir çağrıdır; bu yüzden bir çağırandan kolayca ayırt edilir. Bkz. [Zamanlanmış işler](/docs/functions-scheduled-jobs).
+
+## Olay tetikleyicileri \{#event-triggers\}
+
+Tetikleyici, projede bir şey olduğunda bir fonksiyonu çalıştırır: bir satır eklenir, güncellenir veya silinir, bir dosya saklanır veya kaldırılır, bir kullanıcı kaydolur, giriş yapar veya silinir. Teslimat kuyruğa alınır ve yeniden denenir. Olay listesi, veri yükü ve yeniden deneme kuralları için [Fonksiyon tetikleyicileri](/docs/functions-triggers) sayfasına ve [CLI](/docs/cli#functions) içindeki `basefyio functions triggers` komutuna bakın.
+
+## Sırada ne var \{#where-to-go-next\}
+
+- [Hızlı başlangıç](/docs/functions-quickstart): web, React Native, Flutter, iOS veya Android uygulamasından bir fonksiyon çağırın.
+- Hazır fonksiyonlu rehberler: [ödeme webhook'u](/docs/functions-payment-webhook), [anlık bildirimler](/docs/functions-push-notifications), [akışlı yapay zekâ yanıtı](/docs/functions-ai-stream), [OAuth kod takası](/docs/functions-oauth-exchange), [görsel işleme](/docs/functions-image-processing), [zamanlanmış işler](/docs/functions-scheduled-jobs), [hesap silme](/docs/functions-account-deletion), [uygulama içi satın alma doğrulama](/docs/functions-in-app-purchases) ve [e-posta gönderme](/docs/functions-send-mail).
+- [Limitler](/docs/functions-limits) ve [kabul edilebilir kullanım](/docs/functions-acceptable-use).
+- [Uyumluluk](/docs/functions-compatibility): neler çalışır, neler çalışmaz.
+- [Sorun giderme](/docs/functions-troubleshooting) ve [hata kodları](/docs/functions-troubleshooting#relay-errors).

@@ -1,0 +1,7 @@
+{
+  "term": "Connection Pooling",
+  "definition": "Connection pooling memakai ulang sekumpulan koneksi database yang terbuka untuk banyak request, menghindari biaya membuka koneksi baru setiap kali dan melindungi database dari kelebihan beban.",
+  "body.0": "Membuka koneksi database relatif mahal, dan database memiliki batas koneksi yang terbatas. Sebuah pool menjaga sejumlah koneksi tetap terbuka dan membagikannya kepada request sesuai kebutuhan.",
+  "body.1": "Pooling sangat penting untuk aplikasi serverless dan berkonkurensi tinggi, di mana ribuan request berumur pendek akan menghabiskan koneksi database jika tanpa pooling.",
+  "body.2": "Connection pooler berada di antara aplikasi dan database, melakukan multiplexing banyak koneksi klien ke koneksi server yang lebih sedikit."
+}

@@ -1,0 +1,110 @@
+---
+title: "Funciones: solución de problemas y códigos de error"
+heading: "Funciones: solución de problemas y códigos de error"
+description: "Cada código de error que devuelven las funciones de basefyio, qué significa y qué hacer: errores del relay en la ruta de llamada, códigos del plano de control para despliegues, secretos y programaciones, problemas habituales y cómo depurar."
+nav: "Solución de problemas"
+icon: "terminal"
+keywords: ["funciones","errores","códigos de error","error del relay","solución de problemas","function_not_found","function_timeout","quota_exceeded","rate_limited","arranque en frío","depurar","logs"]
+appliesTo: "Hosted"
+---
+
+Cuando falla una llamada a una función, averigua primero **quién** respondió: la plataforma o tu propio código. El resto se deduce de ahí.
+
+## Errores del relay \{#relay-errors\}
+
+Cuando es la plataforma, y no tu código, quien termina una llamada, el cuerpo es `{ "code": "...", "message": "..." }` y la respuesta lleva estas cabeceras: `x-bf-relay-error: true`, `x-relay-error: true` y `sb-error-code: <CODE IN UPPER CASE>`. Una función no puede definir estas cabeceras; las que envíe se descartan. Las bibliotecas cliente presentan una respuesta así como un error del relay (`FunctionsRelayError` en JavaScript, tipo `relay` en Dart y Swift) con su `code`.
+
+| HTTP | `code` | Significado | Qué hacer |
+| --- | --- | --- | --- |
+| 400 | `bad_request` | la clave o el token estaban mal formados | Revisa las cabeceras `apikey` y `Authorization` que envía tu cliente. |
+| 401 | `unauthorized` | no hay clave o no es válida; la función necesita un usuario con sesión iniciada; se envió un token de la plataforma o una sesión del panel | Envía la clave anon o la de servicio del proyecto. Para una función en modo `user`, haz antes que el usuario inicie sesión. Nunca envíes a una función un token de API ni una sesión del panel. |
+| 403 | `forbidden` | la clave pertenece a otro proyecto, o el dominio sirve a otro proyecto | Usa la clave y la dirección del mismo proyecto. |
+| 403 | `functions_disabled` | las funciones no están activadas para el proyecto, o no están en el plan del equipo | Comprueba en el panel el estado de las funciones del proyecto. Las funciones se están abriendo proyecto a proyecto. |
+| 404 | `function_not_found` | no existe esa función, está desactivada o no tiene ninguna versión activa | Comprueba el nombre, que la función esté activada y que haya una versión activa (`basefyio functions versions <name>`). |
+| 413 | `payload_too_large` | el cuerpo de la petición supera el máximo de 10 MB | Envía menos, o sube el archivo a [Almacenamiento](/docs/storage) y pasa su ruta. |
+| 429 | `rate_limited` | demasiadas llamadas en curso del proyecto, o la plataforma está ocupada | Reintenta al poco rato. Consulta en los [límites](/docs/functions-acceptable-use#limits-per-plan) las llamadas en curso. |
+| 429 | `quota_exceeded` | la cuota de llamadas del mes está agotada | Las llamadas se reanudan el día 1 (UTC) o con un plan superior. |
+| 429 | `team_capacity` | los proyectos del equipo ya usan su parte de la capacidad de funciones | Reintenta al poco rato. |
+| 502 | `function_crashed` | la función no arrancó, murió o superó su límite de memoria o CPU | Lee los logs de la llamada; reduce el uso de memoria o CPU. |
+| 502 | `response_too_large` | la respuesta de la función supera los 10 MB | Devuelve menos, o devuelve un enlace a un archivo en Almacenamiento. |
+| 503 | `runtime_unavailable` | no se puede llegar al runtime | Reintenta al poco rato. Una [programación con reintentos](/docs/functions-scheduled-jobs#retries) lo reintenta por sí sola. |
+| 504 | `function_timeout` | la llamada superó su límite de tiempo real | Acorta el trabajo o pásalo a una [tarea programada](/docs/functions-scheduled-jobs). El límite depende del plan. |
+
+Un proyecto desactivado o dormido sigue las mismas reglas que el resto de la API; consulta [Errores](/docs/errors).
+
+## Un 4xx de tu propio código no es un error del relay \{#a-4xx-from-your-own-code-is-not-a-relay-error\}
+
+Una respuesta **sin** las cabeceras del relay vino de tu función, sea cual sea su estado. Un 400 de tu validación, un 401 que devolvió tu código o un 500 `function_error` por una excepción son respuestas de tu función: el cliente las presenta como un error http (`FunctionsHttpError`), con el estado, las cabeceras y el cuerpo intactos. Arréglalos en tu código, con ayuda de los logs. Solo los códigos de la tabla de arriba vienen de la plataforma.
+
+Una función que no exporta ningún manejador responde 500 `no_handler`; una que lanza un error responde 500 `function_error` y el error va a sus logs.
+
+## Errores del plano de control \{#errors-on-the-control-plane\}
+
+Vienen de la API que usas para desplegar y gestionar funciones (la CLI, el panel, tus propias llamadas), con un `code` en el cuerpo del error.
+
+| HTTP | `code` | Cuándo |
+| --- | --- | --- |
+| 404 | ninguno | las funciones están desactivadas en este servidor |
+| 403 | `FUNCTIONS_NOT_ENABLED` | el proyecto no tiene las funciones activadas |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | el plan del equipo no incluye las funciones |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | se ha llegado al número de funciones por proyecto del plan |
+| 403 | ninguno | no eres miembro del equipo, o tu rol no tiene el permiso de credenciales en una ruta que modifica |
+| 409 | `DEPLOY_IN_PROGRESS` | hay otro despliegue del proyecto en curso |
+| 429 | `DEPLOY_RATE_LIMITED` | más de 60 despliegues en una hora |
+| 413, 415, 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | la subida se rechazó: demasiado grande, tipo de contenido incorrecto, no es gzip, está dañado, demasiados archivos, una ruta incorrecta, sin punto de entrada y similares |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | el servidor no puede cifrar secretos |
+| 400 | `INVALID_CRON` | la expresión cron no es válida |
+| 400 | `INVALID_TIMEZONE` | la zona horaria de la programación no es un nombre IANA |
+| 400 | `INVALID_RETRIES` | `maxRetries` no es un número de 0 a 3 |
+| 400 | `SCHEDULE_INTERVAL_TOO_SHORT` | la programación se ejecuta más a menudo de lo que permite el plan |
+| 400 | `TOO_MANY_SCHEDULES` | 10 programaciones de la función o 100 del proyecto |
+| 400 | `PAYLOAD_TOO_LARGE` | la carga útil de una programación supera los 64 KiB |
+| 409 | `SCHEDULE_RUNNING` | se pidió «Ejecutar ahora» mientras la ejecución anterior de esa programación seguía en marcha |
+| 400 | `INVALID_EMAIL` | una dirección de alerta no es un correo válido, o hay más de 5 |
+| 400 | `INVALID_WEBHOOK_URL` | el webhook de alerta no es una dirección HTTPS en un host público |
+| 400 | `INVALID_THRESHOLD` | un umbral de alerta está fuera de rango |
+
+El contrato completo está en la [referencia de la API de funciones](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Problemas habituales \{#common-problems\}
+
+### Una llamada es lenta tras un rato sin uso \{#a-call-is-slow-after-a-quiet-period\}
+
+Una función que lleva un tiempo sin recibir llamadas se descarga. La siguiente llamada la carga de nuevo: un **arranque en frío** que tarda unos segundos en lugar de milisegundos. Los arranques en frío se cuentan en la pestaña [Métricas](/docs/functions-observability#metrics). Mantén pequeño el trabajo del arranque e importa solo lo que uses. Una programación que llame a la función cada pocos minutos la mantiene cargada, pero cuenta para tus llamadas mensuales.
+
+### Un secreto nuevo no se ve \{#a-new-secret-is-not-visible\}
+
+Un cambio en un secreto, una clave o la lista de tráfico saliente llega a una función en su **siguiente llamada**. Si una llamada sigue viendo el valor antiguo, comprueba que lo definiste en el proyecto correcto, que el nombre es exacto (los nombres van en mayúsculas) y que no empieza por un prefijo reservado (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`), que `secrets import` omite y notifica.
+
+### La compilación falla \{#the-build-fails\}
+
+Una compilación fallida se guarda como una versión con su log de compilación, y la versión activa sigue sirviendo. Lee el log en el panel (pestaña «Versiones») o en la salida de la CLI. Las causas habituales:
+
+- **El lockfile no coincide.** El error es `deno.lock does not match the function's imports`. Un `deno.lock` se usa congelado: actualízalo en tu equipo con `deno install --entrypoint index.ts` y vuelve a desplegar, o elimínalo para que la compilación elija las versiones más recientes.
+- **Un paquete es demasiado nuevo.** No se toman las versiones publicadas en el último día. Fija una versión anterior o espera.
+- **Se rechaza una importación.** Solo se permiten importaciones `npm:`, `jsr:`, `node:` y `https:` desde los registros de paquetes, y una importación relativa solo puede llegar a los archivos de la propia función y a `../_shared/`.
+- **Dos archivos de configuración.** Una función puede tener `deno.json` o `deno.jsonc`, no los dos.
+- **El archivo comprimido es demasiado grande.** Consulta los [límites](/docs/functions-limits#deploys-and-code).
+
+### Host de tráfico saliente no permitido \{#egress-host-not-allowed\}
+
+Si has restringido la lista de tráfico saliente permitido, una llamada de tu función a un host que no esté en ella falla dentro de tu código como un error de conexión, y el error aparece en los logs. Añade el host (o un patrón `*.domain`) en la página Funciones del panel. Una llamada a un puerto distinto de 80 o 443, o a una dirección privada, falla diga lo que diga la lista.
+
+### La llamada se detiene por CPU \{#the-call-is-stopped-for-cpu\}
+
+Una función tiene un límite de tiempo de CPU por llamada, independiente del límite de tiempo real (1 s en Free, 2 s en los planes de pago). Esperar una respuesta de red no consume CPU; analizar un cuerpo grande, redimensionar una imagen o calcular hashes consume mucha. Una llamada que supere el límite se detiene y recibe 502 `function_crashed`. La cifra `avgCpuMs` de la pestaña «Métricas» muestra cuánto te acercas. Haz el trabajo pesado en el dispositivo o en una función de un plan de pago.
+
+### Un webhook no supera la comprobación de la firma \{#a-webhook-fails-its-signature-check\}
+
+Revisa el cuerpo sin procesar: un framework que analice el JSON y lo vuelva a serializar cambia los bytes. Usa primero `await req.text()`. Comprueba que el secreto sea el de este endpoint y que el nombre de la cabecera de firma sea correcto. Consulta [webhook de pago](/docs/functions-payment-webhook).
+
+## Cómo depurar \{#how-to-debug\}
+
+1. **Averigua quién respondió.** Mira las cabeceras: `x-bf-relay-error: true` significa que fue la plataforma, y el `code` dice por qué. Si no está, fue tu función.
+2. **Lee la llamada.** Todas las respuestas llevan `x-bf-invocation-id`. Abre esa llamada en «Invocaciones» en el panel, o ejecuta `basefyio functions logs <name> --invocation <id>`.
+3. **Obsérvalo en directo.** `basefyio functions logs <name> --follow` imprime las líneas nuevas según llegan. En el panel, la pestaña «Logs» tiene un modo en directo.
+4. **Acota los logs.** Filtra por nivel y texto: `basefyio functions logs <name> --level warn,error --search timeout --since 2h`. Consulta [Observabilidad](/docs/functions-observability#logs).
+5. **Mira la tendencia.** `basefyio functions stats <name> --range 24h` muestra llamadas, errores, duraciones y arranques en frío; la pestaña «Métricas» los dibuja.
+6. **Ejecútala en local.** `basefyio functions serve <name>` ejecuta la función en tu equipo con el motor de la plataforma.
+
+Las líneas de log pueden llegar un momento después de que termine la llamada, y un proyecto almacena como máximo 100.000 líneas de log al día, así que una función muy habladora puede perder líneas. Si algo sigue sin estar claro, escribe a [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions) con el id de invocación.

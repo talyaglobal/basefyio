@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + React: React uygulamanız için backend",
+  "description": "Bir React uygulamasını veritabanı erişimi, kimlik doğrulama ve depolama için basefyio-js SDK’sı ile basefyio’ya bağlayın; özel backend gerekmez.",
+  "intro": "React uygulamanıza gerçek bir backend verin. basefyio-js ile veritabanını sorgular, kullanıcıların kimliğini doğrular ve dosyaları doğrudan bileşenlerinizden saklarsınız.",
+  "setupTitle": "Paylaşılan bir istemci oluşturun",
+  "setupNote": "Tarayıcıda her zaman istemcide güvenli olan anon anahtarını kullanın. Her kullanıcının neyi okuyup yazabileceğine satır düzeyinde güvenlik politikaları karar verir.",
+  "usageTitle": "Bileşende veri yükleyin",
+  "benefits.0.title": "Backend ile doğrudan konuşun",
+  "benefits.0.body": "Veritabanınızı bileşenlerden, yerleşik filtreleme, sıralama ve sayfalamayla sorgulayın.",
+  "benefits.1.title": "Yerleşik kimlik doğrulama durumu",
+  "benefits.1.body": "Arayüzünüzde giriş ve çıkışa tepki vermek için bf.auth.onAuthStateChange kullanın.",
+  "benefits.2.title": "Veritabanı tarafından güvence altında",
+  "benefits.2.body": "Satır düzeyinde güvenlik, anon anahtarını tarayıcıya göndermeyi güvenli kılar.",
+  "faqs.0.question": "basefyio’yu tarayıcıda kullanmak güvenli mi?",
+  "faqs.0.answer": "Evet, anon anahtarı ve etkin satır düzeyinde güvenlikle. Politikalar veritabanında çalışır; böylece kullanıcılar yalnızca izin verilen satırları okuyabilir veya yazabilir.",
+  "faqs.1.question": "Özel bir kimlik doğrulama hook’u yazabilir miyim?",
+  "faqs.1.answer": "Evet. Geçerli kullanıcıyı uygulamanız genelinde sunmak için bf.auth.getUser ve bf.auth.onAuthStateChange’i bir React context’ine sarın."
+}

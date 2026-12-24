@@ -1,0 +1,7 @@
+{
+  "term": "Webhook",
+  "definition": "Sebuah webhook adalah callback HTTP yang dikirim sebuah layanan ke URL yang Anda berikan saat suatu peristiwa terjadi, sehingga sistem bisa bereaksi terhadap perubahan secara realtime tanpa polling.",
+  "body.0": "Alih-alih berulang kali bertanya 'apakah ada yang berubah?', webhook mengirim request ke endpoint Anda saat peristiwa terjadi — pembayaran berhasil, baris berubah, file diunggah.",
+  "body.1": "Penerima sebaiknya memverifikasi tanda tangan webhook, membalas cepat dengan 2xx, dan memproses pekerjaan secara asinkron agar tetap andal saat beban tinggi.",
+  "body.2": "Webhook adalah cara umum untuk menghubungkan backend ke layanan eksternal dan memicu otomatisasi lanjutan."
+}

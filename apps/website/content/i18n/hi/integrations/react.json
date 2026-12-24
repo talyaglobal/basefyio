@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + React: आपके React ऐप के लिए बैकएंड",
+  "description": "डेटाबेस ऐक्सेस, ऑथेंटिकेशन और स्टोरेज के लिए basefyio-js SDK से React ऐप को basefyio से जोड़ें — कस्टम बैकएंड की ज़रूरत नहीं।",
+  "intro": "अपने React ऐप को असली बैकएंड दें। basefyio-js से आप सीधे अपने components से डेटाबेस क्वेरी करते, यूज़र ऑथेंटिकेट करते और फ़ाइलें सेव करते हैं।",
+  "setupTitle": "साझा क्लाइंट बनाएँ",
+  "setupNote": "ब्राउज़र में हमेशा क्लाइंट के लिए सुरक्षित anon key इस्तेमाल करें। रो-लेवल सिक्योरिटी policies तय करती हैं कि हर यूज़र क्या पढ़ या लिख सकता है।",
+  "usageTitle": "component में डेटा लोड करें",
+  "benefits.0.title": "बैकएंड से सीधे बात करें",
+  "benefits.0.body": "बिल्ट-इन फ़िल्टर, क्रम और pagination के साथ components से अपना डेटाबेस क्वेरी करें।",
+  "benefits.1.title": "बिल्ट-इन auth स्थिति",
+  "benefits.1.body": "अपने UI में साइन-इन और साइन-आउट पर प्रतिक्रिया देने के लिए bf.auth.onAuthStateChange इस्तेमाल करें।",
+  "benefits.2.title": "डेटाबेस से सुरक्षित",
+  "benefits.2.body": "रो-लेवल सिक्योरिटी anon key को ब्राउज़र में भेजना सुरक्षित रखती है।",
+  "faqs.0.question": "क्या ब्राउज़र में basefyio इस्तेमाल करना सुरक्षित है?",
+  "faqs.0.answer": "हाँ, anon key और रो-लेवल सिक्योरिटी चालू होने पर। policies डेटाबेस में चलती हैं, इसलिए यूज़र सिर्फ़ वही रो पढ़ या लिख पाते हैं जिनकी उन्हें अनुमति है।",
+  "faqs.1.question": "क्या मैं कस्टम auth hook बना सकता हूँ?",
+  "faqs.1.answer": "हाँ। पूरे ऐप में मौजूदा यूज़र देने के लिए bf.auth.getUser और bf.auth.onAuthStateChange को एक React context में लपेटें।"
+}

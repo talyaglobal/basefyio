@@ -1,0 +1,10 @@
+{
+  "term": "GraphQL",
+  "definition": "GraphQL adalah bahasa query dan runtime untuk API yang memungkinkan klien meminta persis isian yang dibutuhkan dari satu endpoint, dengan response yang bisa diprediksi dan bertipe.",
+  "body.0": "GraphQL membuka skema bertipe dan satu endpoint. Klien mengirim query yang menjabarkan dengan tepat data dan bentuk yang diinginkan, menghindari over-fetching dan under-fetching yang bisa terjadi pada endpoint yang kaku.",
+  "body.1": "GraphQL unggul saat banyak klien berbeda memakai graf data yang sama atau saat UI bersarang dalam. Komprominya adalah caching HTTP yang lebih sulit (biasanya hanya satu endpoint POST) dan biaya operasional menjalankan serta mengamankan server GraphQL.",
+  "body.2": "REST dan GraphQL sama-sama bekerja dengan baik; pilihannya bergantung pada klien Anda, kebutuhan caching, dan seberapa banyak infrastruktur yang ingin Anda jalankan. REST yang dibuat otomatis sering unggul dalam kesederhanaan dan caching.",
+  "seeAlso.0.label": "REST vs. GraphQL di 2026",
+  "seeAlso.1.label": "basefyio vs. Nhost",
+  "seeAlso.2.label": "basefyio vs. Hasura"
+}

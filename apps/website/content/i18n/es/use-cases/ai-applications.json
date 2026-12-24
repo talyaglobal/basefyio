@@ -1,0 +1,19 @@
+{
+  "label": "Apps de IA",
+  "title": "Un backend para aplicaciones de IA: datos y auth para apps LLM",
+  "description": "Crea aplicaciones de IA y LLM sobre basefyio: guarda usuarios, conversaciones y documentos en su propia base de datos, gestiona autenticación y subidas, y sírvelo con una API REST.",
+  "intro": "Las aplicaciones de IA siguen necesitando un backend normal: cuentas de usuario, historial de conversaciones, documentos subidos y control de uso. basefyio se ocupa de esa base (base de datos, autenticación, almacenamiento y API REST) para que te centres en el modelo y el producto.",
+  "benefits.0.title": "Guarda chats e historial",
+  "benefits.0.body": "Conserva conversaciones, mensajes y prompts en una base de datos relacional con estructura y consultas rápidas.",
+  "benefits.1.title": "Almacén de documentos para RAG",
+  "benefits.1.body": "Sube archivos fuente a un almacenamiento compatible con S3 y registra sus metadatos en la base de datos para las canalizaciones de recuperación.",
+  "benefits.2.title": "Autenticación y cuotas de usuario",
+  "benefits.2.body": "Autentica usuarios y modela límites de uso en tu esquema, aplicados con seguridad a nivel de fila.",
+  "benefits.3.title": "SQL estándar, ampliable",
+  "benefits.3.body": "Como es una base de datos SQL real, puedes adoptar extensiones y patrones que el ecosistema ya admite.",
+  "codeTitle": "Guardar un turno de conversación",
+  "faqs.0.question": "¿Puedo crear sobre basefyio el backend de un chatbot o de una app LLM?",
+  "faqs.0.answer": "Sí. Guarda usuarios, conversaciones, mensajes y documentos en tu base de datos, gestiona la autenticación y la subida de archivos, y sírvelo todo con la API REST mientras tu aplicación llama al modelo.",
+  "faqs.1.question": "¿basefyio sirve para la generación aumentada por recuperación (RAG)?",
+  "faqs.1.answer": "Puedes guardar documentos en el almacenamiento de objetos y sus metadatos en la base de datos. Como es SQL estándar, puedes usar el amplio ecosistema de extensiones y herramientas que lo rodea."
+}

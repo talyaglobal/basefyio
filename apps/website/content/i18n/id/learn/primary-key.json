@@ -1,0 +1,7 @@
+{
+  "term": "Primary Key",
+  "definition": "Primary key adalah kolom (atau sekumpulan kolom) yang mengidentifikasi setiap baris dalam tabel secara unik, dan database mewajibkannya unik dan tidak null.",
+  "body.0": "Setiap tabel yang dirancang baik memiliki primary key sehingga setiap baris bisa dirujuk tanpa ambigu. Database menolak nilai duplikat atau null pada key tersebut, menjamin identitas.",
+  "body.1": "Key sering kali berupa surrogate (identity yang dibuat otomatis atau UUID) atau natural (nilai unik dari dunia nyata seperti email). Surrogate key umum dipakai karena stabil dan ringkas.",
+  "body.2": "Primary key adalah sasaran yang dirujuk foreign key, sehingga menjadi tulang punggung integritas relasional."
+}

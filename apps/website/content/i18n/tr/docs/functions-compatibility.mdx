@@ -1,0 +1,62 @@
+---
+title: "Fonksiyonlar: uyumluluk"
+heading: "Fonksiyonlar: uyumluluk"
+description: "basefyio Fonksiyonlar'da neler çalışır, neler çalışmaz: Deno 2 çalışma ortamı, npm, jsr ve node içe aktarmaları, deno.json, lockfile, statik dosyalar, paylaşılan kod ve bir fonksiyonun yapamadıkları."
+nav: "Uyumluluk"
+icon: "code"
+keywords: ["fonksiyonlar","deno","çalışma ortamı","npm","jsr","node","içe aktarma","deno.json","deno.lock","lockfile","http2","tcp","veritabanı sürücüsü","websocket","uyumluluk"]
+appliesTo: "Hosted"
+---
+
+Fonksiyonlar **Deno 2** üzerinde çalışır: standart web API'leri (`fetch`, `Request`, `Response`, `crypto.subtle`, `URL`, akışlar) ve korumalı alanın (sandbox) izin verdiği Deno API'leri ile TypeScript ve JavaScript. `fetch` tarzı işleyiciler için yazılmış sunucu kodunun çoğu olduğu gibi çalışır. Bu sayfa neyin çalışıp neyin çalışmadığını tam olarak anlatır.
+
+## Neler çalışır \{#what-works\}
+
+- **TypeScript ve JavaScript** giriş dosyaları: fonksiyonun kökünde `index.ts`, `index.js`, `index.mjs`, `index.tsx` veya `index.jsx`. JSX, `deno.json` dosyanızdaki derleyici seçenekleriyle derlenir.
+- `npm:` ve `jsr:` paketlerinin (`import { z } from 'npm:zod@3'`) ve çalışma ortamının sağladığı `node:` modüllerinin **içe aktarılması**. Paketler her çağrıda değil, **deploy ettiğinizde** çözümlenip paketlenir; böylece bir çağrı kurulum beklemez. Bir `https:` içe aktarması rastgele bir sunucudan değil, yalnızca derlemenin ulaşabildiği paket registry'lerinden (`deno.land` ve `esm.sh` gibi) çalışır; `npm:` ve `jsr:` tercih edin. `file:` URL'leri ve mutlak yollar reddedilir.
+- `deno.json` veya `deno.jsonc` içinde bir **import map** (yorumlara ve sondaki virgüllere izin verilir; iki dosya birden olmaz). Yalnızca import map (`imports`, `scopes`), JSX derleyici seçenekleri ve `minimumDependencyAge` okunur; diğer anahtarlar atılır. Registry bağımlılıkları olan bir `package.json` da okunur.
+- **Bir lockfile**: fonksiyonun kökündeki `deno.lock` (sürüm 4 veya 5) **dondurulmuş** olarak kullanılır. Derleme tam olarak sabitlediği sürümleri kurar ve lockfile ile içe aktarmalarınız uyuşmadığında `deno.lock does not match the function's imports` hatasıyla başarısız olur. Bilgisayarınızda `deno install --entrypoint index.ts` ile güncelleyip yeniden deploy edin veya dosyayı kaldırın. Bir lockfile yalnızca paket registry'lerini adlandırabilir.
+- **Bağımlılık yaşı**: `deno.json` dosyanız daha uzun bir süre (örneğin `P3D`) istemedikçe derleme `minimumDependencyAge` değerini bir güne (`P1D`) ayarlar. Son bir gün içinde yayımlanan bir paket sürümü alınmaz. Hiçbir bağımlılık yaşam döngüsü betiği çalışmaz.
+- **Statik dosyalar**: fonksiyonun kod olmayan her dosyası (JSON, metin, HTML, görseller, `.wasm`) paketin yanında **salt okunur** olarak gelir. Bunları giriş dosyasına göre `new URL('./file.json', import.meta.url)` ile okuyun.
+- **Paylaşılan kod**: birden fazla fonksiyonun kullandığı kodu `functions/_shared/` içine koyun ve `../_shared/<file>` olarak içe aktarın. `basefyio functions deploy` onu arşive ekler; böylece her deploy kendi kopyasını taşır. Bir içe aktarma fonksiyonun kendi dosyalarına ve `_shared` klasörüne ulaşabilir, başka hiçbir şeye değil.
+- **İşleyiciler**: `export default { fetch(req, env, ctx) }`, varsayılan olarak dışa aktarılan bir fonksiyon veya `Deno.serve(handler)`. `Deno.serve` yakalanır: hiçbir port açılmaz.
+- Server-sent events dahil **akışlı** yanıtlar.
+
+Deploy etmeden önce bir fonksiyonu kendi bilgisayarınızda platformun motoruyla çalıştırın: `basefyio functions serve` (Deno 2'nin kurulu olması gerekir).
+
+## Neler çalışmaz \{#what-does-not-work\}
+
+| Kullanılamayan | Bunun yerine ne yapmalı |
+| --- | --- |
+| UDP soketleri ve projenin izin vermediği bir sunucu ile porta TCP | TCP istemcileri ve veritabanı sürücüleri (Postgres, MySQL, Redis istemcileri) `node:net`, `node:tls` veya `node:http2` nasıl içe aktarılırsa aktarılsın, TLS ile çıkış (egress) proxy'sinden geçer. 80 ve 443 dışındaki bir port, sunucu bunu sunuyorsa tam bir `host:port` izni gerektirir. Aksi halde projenin HTTPS üzerinden REST ve SQL API'sini veya `basefyio-js` kullanın. |
+| Alt süreçler (`Deno.Command`, `child_process`) | İşi kodda yapın veya HTTPS üzerinden bir hizmet çağırın. |
+| FFI ve yerel eklentiler | JavaScript veya WebAssembly ile yazılmış bir paket kullanın. |
+| `Deno.resolveDns` ve diğer ad sorguları | Korumalı alanın içinde ad sorgusu yoktur; bir ana bilgisayar adına `fetch` çalışır, çünkü platformun çıkış proxy'si onu çözümler. |
+| Özel, loopback ve link-local adresler | Hizmete herkese açık bir adres üzerinden ulaşın. |
+| Gelen WebSocket'ler | Bir fonksiyon HTTP çağrılarını yanıtlar; gerçek zamanlı için [Gerçek zamanlı](/docs/realtime) kullanın. |
+| Kodunuzun yanına yazmak | Kod salt okunurdur. Çalışma dizini, çağrılar arasında silinebilecek geçici bir alandır: diskte durum tutmayın. |
+| SMTP ve diğer e-posta portları | E-posta sağlayıcınızın HTTPS API'sini kullanın; bkz. [E-posta gönderme](/docs/functions-send-mail). |
+
+## Yanıttan sonraki işler \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)`, yanıt gönderildikten sonra bir promise'in çalışmaya devam etmesini sağlar. Bu **sınırlıdır**: fonksiyon süreci her an durdurulabilir, çağrı dışındaki işlerin CPU payı küçüktür ve çağrının süre ve CPU limitleri yine geçerlidir. Bunu günlük yazmak gibi kısa, elden geldiğince yapılacak işler için kullanın. Mutlaka gerçekleşmesi gereken her şeyi yanıt vermeden önce bitirin ya da kaydedip bir [zamanlanmış işe](/docs/functions-scheduled-jobs) veya ikinci bir çağrıya bırakın.
+
+## Çağrılar arasında durum \{#state-between-calls\}
+
+Bir fonksiyon çağrılar arasında bir süre yüklü kalır ve bir süre çağrı gelmezse bellekten kaldırılır. Modül düzeyindeki bir değişken bir çağrıdan diğerine kalabilir (anlık bildirim şablonları bunu bir token'ı yeniden kullanmak için yapar), ancak buna güvenemezsiniz: yeni bir çağrı yeni bir sürece düşebilir ve bir fonksiyon aynı anda birden fazla süreçte çalışabilir. Kalıcı durumu veritabanınızda tutun.
+
+## Paylaşılan API sunucusundaki yanıtlar \{#responses-on-the-shared-api-host\}
+
+Paylaşılan API sunucusunda bir fonksiyon, platformun kendi kökeninde (origin) bir sayfa gibi davranamamalıdır. Bu yüzden:
+
+- Fonksiyondan gelen `Set-Cookie` atılır ve `Cookie` istek başlıkları iletilmez.
+- Bir tarayıcının görüntüleyeceği veya çalıştıracağı türde bir yanıt (`text/html`, XHTML, SVG, XML, JavaScript, XSL) `text/plain` olarak sunulur.
+- Her yanıt `Content-Security-Policy: sandbox; default-src 'none'` ve `X-Content-Type-Options: nosniff` taşır.
+- Tüm kökene etki eden başlıklar (`Strict-Transport-Security`, `Alt-Svc`, `Clear-Site-Data`, `Refresh`, `Link` ve benzerleri) atılır.
+- Bir `Location` başlığı yalnızca aynı sunucudaki bir yol ise korunur, asla başka bir site değil.
+
+Bir projenin özel alan adında `Set-Cookie` ve `Cookie` geçer. Bir fonksiyondan JSON veya ikili veri döndürün; sayfaları kendi alan adınızdan sunun.
+
+## Ortam \{#environment\}
+
+Deno sürümü 2.x'tir; yerel sürümünüz platformunkinden farklıysa `basefyio functions serve` uyarır. Bir fonksiyonun her zaman aldığı ortam değişkenleri [genel bakış](/docs/functions#environment-variables-and-secrets) sayfasında listelenir.

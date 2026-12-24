@@ -1,0 +1,7 @@
+{
+  "term": "Replicação de banco de dados",
+  "definition": "A replicação de banco de dados copia os dados de um banco primário para uma ou mais réplicas, melhorando a disponibilidade, a escalabilidade de leitura e a recuperação de desastres.",
+  "body.0": "A replicação transmite as alterações do primário para as réplicas. As réplicas de leitura absorvem o tráfego de leitura e servem como standbys que podem ser promovidos se o primário falhar.",
+  "body.1": "Ela pode ser síncrona (a gravação espera pelas réplicas, com durabilidade mais forte e latência maior) ou assíncrona (mais rápida, com um pequeno atraso). Os bancos de dados SQL oferecem replicação por streaming de forma nativa.",
+  "body.2": "A replicação sustenta a alta disponibilidade e é parte essencial de operar um banco de dados com confiabilidade, junto com os backups e o planejamento de failover."
+}

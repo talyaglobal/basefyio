@@ -1,0 +1,122 @@
+---
+title: "इंटीग्रेशन"
+heading: "इंटीग्रेशन"
+description: "basefyio इंटीग्रेशन: प्रोजेक्ट को GitHub, Vercel और Buildfyio से जोड़ें, commit और डिप्लॉयमेंट देखें, और अपने प्रोजेक्ट के environment variable Vercel या Buildfyio से सिंक करें।"
+nav: "इंटीग्रेशन"
+icon: "link"
+keywords: ["github","माइग्रेशन","supabase/migrations","vercel","डिप्लॉयमेंट","commits","environment variables","sync env","रिपॉज़िटरी"]
+appliesTo: "Hosted and self-hosted"
+---
+
+प्रोजेक्ट को उन टूल से जोड़ें जिनसे आप रिलीज़ करते हैं। आज तीन प्रोवाइडर समर्थित हैं: **GitHub**, **Vercel** और **Buildfyio**। हर कनेक्शन एक ही प्रोजेक्ट का होता है; GitHub, Vercel और Buildfyio को पूरी **टीम** के लिए एक बार भी जोड़कर प्रोजेक्ट में दोबारा इस्तेमाल किया जा सकता है।
+
+## प्रोवाइडर \{#providers\}
+
+| प्रोवाइडर | आपको क्या मिलता है |
+| --- | --- |
+| **GitHub** | प्रोजेक्ट से रिपॉज़िटरी और ब्रांच लिंक करें, फिर डैशबोर्ड में उसके हाल के commit और ब्रांच देखें, और उसके किसी फ़ोल्डर की SQL माइग्रेशन फ़ाइलें लागू करें। |
+| **Vercel** | Vercel प्रोजेक्ट लिंक करें, उसके डिप्लॉयमेंट देखें, और एक क्लिक में **अपने basefyio environment variable सिंक करें**। |
+| **Buildfyio** | API टोकन से Buildfyio प्रोजेक्ट लिंक करें, उसके डिप्लॉयमेंट देखें, और एक क्लिक में **अपने basefyio environment variable सिंक करें**। |
+
+## डैशबोर्ड में \{#in-the-dashboard\}
+
+अपना प्रोजेक्ट खोलें और **इंटीग्रेशन** चुनें।
+
+- **GitHub** — टीम का GitHub कनेक्शन इस्तेमाल करें या टोकन दें, रिपॉज़िटरी चुनें, फिर ब्रांच चुनें (डिफ़ॉल्ट `main`)। **डिस्कनेक्ट करें** लिंक हटा देता है।
+- **Vercel** — टीम का Vercel कनेक्शन इस्तेमाल करें या टोकन दें, फिर Vercel प्रोजेक्ट चुनें। **एनवायरनमेंट वेरिएबल सेव करें** नीचे के variable उस प्रोजेक्ट पर भेजता है; **डिस्कनेक्ट करें** लिंक हटा देता है।
+- **Buildfyio** — Buildfyio API टोकन पेस्ट करें (Buildfyio में **Settings → API tokens** के नीचे `read` और `env:write` अनुमतियों के साथ बना), **प्रोजेक्ट लोड करें** दबाएँ, workspace और प्रोजेक्ट चुनें, फिर **प्रोजेक्ट कनेक्ट करें**। अगर आपकी टीम का Buildfyio कनेक्शन है और प्रोजेक्ट का अपना टोकन नहीं, तो कार्ड पर **आपकी टीम का Buildfyio कनेक्शन इस्तेमाल हो रहा है** लिखा होता है और प्रोजेक्ट सीधे सूची में आ जाते हैं; **इसके बजाय प्रोजेक्ट API टोकन इस्तेमाल करें** प्रोजेक्ट के अपने टोकन पर ले जाता है, जो हमेशा टीम कनेक्शन पर भारी पड़ता है। टोकन एन्क्रिप्ट करके सेव होता है और दोबारा कभी नहीं दिखाया जाता। **Env सिंक करें** नीचे के variable भेजता है; **बदलें** सेव टोकन से प्रोजेक्ट बदलता है; **डिस्कनेक्ट करें** लिंक और टोकन हटा देता है।
+- **टीम कनेक्शन** — टीम GitHub (OAuth या personal access token), Vercel और Buildfyio को एक बार जोड़ सकती है, और फिर हर प्रोजेक्ट अपने टोकन की जगह टीम कनेक्शन चुनता है। कनेक्शन ऑर्गनाइज़ेशन के **सदस्य** पेज पर **इंटीग्रेशन** के नीचे रहता है; प्रोजेक्ट का इंटीग्रेशन पेज वहाँ का लिंक देता है। सिर्फ़ इंटीग्रेशन प्रबंधित कर सकने वाले सदस्य (डिफ़ॉल्ट रूप से ओनर और एडमिन) उन्हें जोड़ या हटा सकते हैं। टीम का Buildfyio कनेक्शन डिस्कनेक्ट करने से उसे इस्तेमाल करने वाले प्रोजेक्ट अनलिंक हो जाते हैं; अपने Buildfyio टोकन वाले प्रोजेक्ट पर असर नहीं होता। GitHub की स्क्रीन पर **Cancel** दबाने से आप “connection was cancelled” नोट के साथ लौटते हैं और कुछ नहीं बदलता।
+- **Buildfyio से कनेक्ट करें** — टीम के Buildfyio कार्ड पर **Buildfyio से कनेक्ट करें** आपको साइन इन करने, workspace चुनने और मंज़ूरी देने के लिए Buildfyio भेजता है; आप जुड़े हुए लौटते हैं, और कार्ड पर अकाउंट और **OAuth से कनेक्टेड** दिखता है। basefyio सिर्फ़ `read`, `env:read` और `env:write` अनुमतियाँ माँगता है (workspace, प्रोजेक्ट, डिप्लॉयमेंट और environment variable सिंक; डिप्लॉय करने वाली कोई अनुमति नहीं)। ऐक्सेस टोकन कम अवधि का होता है और basefyio उसे अपने-आप रिन्यू करता है; दोनों टोकन एन्क्रिप्ट करके सेव होते हैं और कभी नहीं दिखाए जाते। कनेक्शन खत्म करने के लिए **Buildfyio डिस्कनेक्ट करें** दबाएँ (basefyio उसे Buildfyio पर भी रद्द करता है) या Buildfyio में **Settings → API tokens** के नीचे रद्द करें; तब कार्ड **फिर कनेक्ट करना ज़रूरी** दिखाता है, जैसा 30 दिन इस्तेमाल न होने पर भी होता है। **इसके बजाय API टोकन इस्तेमाल करें** टोकन पेस्ट करने का विकल्प बनाए रखता है (Buildfyio से जाँचा हुआ टोकन, एन्क्रिप्ट करके सेव और दोबारा कभी नहीं दिखाया जाता); जिन सर्वर पर Buildfyio साइन-इन सेट नहीं है, वहाँ यही एकमात्र विकल्प है।
+
+### Vercel और Buildfyio से सिंक होने वाले variable \{#variables-synced-to-vercel-and-buildfyio\}
+
+| Variable | वैल्यू |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | प्रोजेक्ट का API base URL |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | service key — इसे सर्वर पर ही रखें |
+| `DATABASE_URL` | pooled डेटाबेस connection string |
+| `DIRECT_URL` | माइग्रेशन के लिए connection string; होस्टेड सेवा पर यह वही pooler पता है |
+| `PROJECT_ID` | प्रोजेक्ट id |
+
+इसी नाम के मौजूदा variable अपडेट होते हैं; जवाब बताता है कि कितने बने और कितने अपडेट हुए। service key और दोनों डेटाबेस URL सिर्फ़ वे सदस्य सिंक करते हैं जो प्रोजेक्ट के क्रेडेंशियल देख सकते हैं (ओनर, एडमिन और क्रेडेंशियल अनुमति वाले रोल; API टोकन को `secrets:read` scope भी चाहिए)। बाकी लोग अन्य तीन variable सिंक करते हैं, और जवाब छोड़े गए variable `skipped` में बताता है। Buildfyio पर हर variable production, preview और development target में लिखा जाता है, और service key व दोनों डेटाबेस URL secret variable के रूप में सेव होते हैं।
+
+## आपकी रिपॉज़िटरी से माइग्रेशन \{#repo-migrations\}
+
+GitHub रिपॉज़िटरी लिंक होने पर वही **इंटीग्रेशन** पेज **इस रिपॉज़िटरी से माइग्रेशन** दिखाता है। वह लिंक की गई ब्रांच के एक फ़ोल्डर की `.sql` फ़ाइलें पढ़ता है और आपकी चुनी हुई फ़ाइलें प्रोजेक्ट के डेटाबेस पर चलाता है। **कुछ भी अपने-आप नहीं चलता**: रिपॉज़िटरी पर push से डेटाबेस कभी नहीं बदलता; हर run आप शुरू करते हैं।
+
+1. फ़ोल्डर डालें (डिफ़ॉल्ट `supabase/migrations`) और **फ़ाइलें दिखाएँ** दबाएँ। `.sql` फ़ाइलें नाम के क्रम में दिखती हैं, जो ज़्यादातर टूल का timestamp क्रम है (`20240101120000_create_todos.sql`)। पहले से लागू फ़ाइलें बताती हैं कि कब चलीं; अगर तब से रिपॉज़िटरी में कोई बदल गई हो, तो सूची यह बताती है।
+2. चलाने वाली फ़ाइलें चुनें और **ड्राई रन** दबाएँ। वे क्रम से एक ऐसे transaction में चलती हैं जिसे **roll back** कर दिया जाता है, इसलिए दिख जाता है कि कौन सा statement विफल होगा और कुछ नहीं रखा जाता। जब तक ठीक इसी चयन का dry run पास न हो, **लागू करें** बंद रहता है।
+3. **लागू करें** दबाएँ। चयन का एक बार और dry run होता है, फिर हर फ़ाइल **नाम के क्रम में**, अपने अलग transaction में चलती है। पहली विफलता run रोक देती है: उससे पहले की फ़ाइलें लागू रहती हैं, विफल और बाकी फ़ाइलें न चली हुई बताई जाती हैं।
+4. जो फ़ाइल चली, वह प्रोजेक्ट के लिए **रिकॉर्ड** होती है (फ़ाइल path, फ़ाइल का Git commit, checksum, किसने, कब)। उसे दोबारा नहीं चुना जा सकता, इसलिए फ़ोल्डर दूसरी बार लागू करने पर सिर्फ़ नई फ़ाइलें मिलती हैं।
+
+ऐसे प्रोजेक्ट का एक पूरा उदाहरण जो अपना schema पहले से `supabase/migrations` में रखता है:
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+रिपॉज़िटरी लिंक करें, **फ़ाइलें दिखाएँ** दबाएँ (डिफ़ॉल्ट फ़ोल्डर पहले से `supabase/migrations` है), तीनों फ़ाइलें चुनें और **ड्राई रन** दबाएँ। पास हो तो **लागू करें** दबाएँ: तीनों फ़ाइलें इसी क्रम में चलती हैं और लागू चिह्नित होती हैं। अगले हफ़्ते चौथी फ़ाइल `20240210100000_add_tags.sql` merge होती है: **फ़ाइलें दिखाएँ** “1 लागू नहीं” दिखाता है; उसे चुनें, dry run करें, लागू करें। कोई और फ़ोल्डर भी चलता है, जैसे `db/migrations`।
+
+जानने लायक बातें:
+
+- SQL डैशबोर्ड के SQL एडिटर वाले ही guard से गुज़रता है, और प्रोजेक्ट के गतिविधि लॉग में दिखता है। जिस statement को एडिटर अस्वीकार करता है (जैसे रोल पर `GRANT` या `REVOKE`), वह यहाँ भी अस्वीकार होता है; उन्हें अलग से सीधे डेटाबेस कनेक्शन पर चलाएँ।
+- हर run की लिमिट: 100 फ़ाइलें, हर फ़ाइल 2 MB और चयन के लिए 8 MB। बड़े सेट हिस्सों में लागू करें।
+- फ़ोल्डर के नाम में सिर्फ़ अक्षर, अंक, `.`, `-`, `_` और `/` हो सकते हैं।
+- dry run आपकी script को rollback होने वाले transaction में डेटाबेस पर चलाता है, इसलिए उसे लागू करने जैसी ही अनुमति चाहिए।
+- टीम का GitHub टोकन वैध होना चाहिए; सूची एरर दे तो पहले GitHub दोबारा कनेक्ट करें।
+
+## REST API \{#rest-api\}
+
+route `{{API_URL}}/api/projects/:projectId/integrations` के नीचे हैं और डैशबोर्ड सेशन चाहते हैं।
+
+| Method | Path | विवरण |
+| --- | --- | --- |
+| PUT | `/github` | कनेक्ट `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | कनेक्शन स्टेटस |
+| DELETE | `/github` | डिस्कनेक्ट |
+| GET | `/github/repos` | टोकन की रिपॉज़िटरी की सूची (टोकन `x-provider-token` हेडर में) |
+| GET | `/github/commits` | लिंक की गई रिपॉज़िटरी के हाल के commit |
+| GET | `/github/branches` | लिंक की गई रिपॉज़िटरी की ब्रांच |
+| GET | `/github/migrations` | किसी फ़ोल्डर की `.sql` फ़ाइलें (`?path=`, डिफ़ॉल्ट `supabase/migrations`) नाम के क्रम में, हर एक के लिए `applied` और `pending` गिनती के साथ |
+| POST | `/github/migrations/dry-run` | `{ path?, files: [name, ...] }` का dry run (rollback होता है) |
+| POST | `/github/migrations/apply` | `{ path?, files: [name, ...] }` को नाम के क्रम में लागू करें; पहले पूरे चयन का dry run होता है और पहली विफलता पर रुक जाता है |
+| PUT | `/vercel` | कनेक्ट `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | कनेक्शन स्टेटस |
+| DELETE | `/vercel` | डिस्कनेक्ट |
+| GET | `/vercel/projects` | Vercel प्रोजेक्ट की सूची (टोकन `x-provider-token` हेडर में, वैकल्पिक `?teamId=`) |
+| GET | `/vercel/deployments` | हाल के डिप्लॉयमेंट |
+| POST | `/vercel/sync-env` | ऊपर के variable लिंक किए Vercel प्रोजेक्ट पर भेजें |
+| PUT | `/buildfyio` | कनेक्ट `{ orgId, projectId, token? }` (`token` के बिना प्रोजेक्ट का सेव टोकन इस्तेमाल होता है, वरना टीम का Buildfyio कनेक्शन) |
+| GET | `/buildfyio` | कनेक्शन स्टेटस (इसमें टोकन कभी नहीं होता) |
+| DELETE | `/buildfyio` | डिस्कनेक्ट करें और सेव टोकन डिलीट करें |
+| GET | `/buildfyio/projects` | वे workspace और प्रोजेक्ट जहाँ टोकन पहुँचता है (`?orgId=`; टोकन `X-Buildfyio-Token` हेडर में, वरना सेव वाला, वरना टीम कनेक्शन) |
+| GET | `/buildfyio/deployments` | हाल के डिप्लॉयमेंट |
+| POST | `/buildfyio/sync-env` | ऊपर के variable लिंक किए Buildfyio प्रोजेक्ट पर भेजें |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## नोट \{#notes\}
+
+- कनेक्ट करने के लिए रिपॉज़िटरी या Vercel प्रोजेक्ट तक पहुँच वाला टोकन चाहिए, या ऐसा टीम कनेक्शन जिसमें पहले से हो।
+- प्रोजेक्ट को Vercel या Buildfyio से लिंक और अनलिंक करने के लिए **इंटीग्रेशन प्रबंधित करने** की अनुमति चाहिए (डिफ़ॉल्ट रूप से ओनर और एडमिन)।
+- टीम का GitHub, Vercel या Buildfyio कनेक्शन वही व्यक्ति पूरा करता है जिसने **कनेक्ट करें** दबाया: प्रोवाइडर की स्क्रीन के बाद आप डैशबोर्ड पर लौटते हैं, जो आपके सेशन से कनेक्शन पूरा करता है।
+- सिंक करने से आपकी **service key** Vercel या Buildfyio में लिखी जाती है; सिर्फ़ भरोसेमंद प्रोजेक्ट लिंक करें।
+- इंटीग्रेशन डैशबोर्ड सेशन से प्रबंधित होते हैं; प्रोजेक्ट API key से उपलब्ध नहीं हैं।

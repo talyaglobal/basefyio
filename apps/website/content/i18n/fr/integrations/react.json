@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + React : un backend pour votre application React",
+  "description": "Connectez une application React à basefyio pour la base de données, l’authentification et le stockage via le SDK basefyio-js, sans backend sur mesure.",
+  "intro": "Donnez un vrai backend à votre application React. Avec basefyio-js, vous interrogez la base, authentifiez les utilisateurs et stockez des fichiers directement depuis vos composants.",
+  "setupTitle": "Créer un client partagé",
+  "setupNote": "Utilisez toujours la clé anon, sûre côté client, dans le navigateur. Les politiques de sécurité au niveau des lignes décident de ce que chaque utilisateur peut lire ou écrire.",
+  "usageTitle": "Charger des données dans un composant",
+  "benefits.0.title": "Parler directement au backend",
+  "benefits.0.body": "Interrogez votre base depuis les composants avec filtrage, tri et pagination intégrés.",
+  "benefits.1.title": "État d’authentification intégré",
+  "benefits.1.body": "Utilisez bf.auth.onAuthStateChange pour réagir à la connexion et à la déconnexion dans votre interface.",
+  "benefits.2.title": "Sécurisé par la base de données",
+  "benefits.2.body": "La sécurité au niveau des lignes permet d’intégrer sans risque la clé anon dans le navigateur.",
+  "faqs.0.question": "Est-il sûr d’utiliser basefyio dans le navigateur ?",
+  "faqs.0.answer": "Oui, avec la clé anon et la sécurité au niveau des lignes activée. Les politiques s’exécutent dans la base de données : les utilisateurs ne lisent ou n’écrivent que les lignes autorisées.",
+  "faqs.1.question": "Puis-je créer un hook d’authentification sur mesure ?",
+  "faqs.1.answer": "Oui. Enveloppez bf.auth.getUser et bf.auth.onAuthStateChange dans un contexte React pour exposer l’utilisateur courant dans toute votre application."
+}

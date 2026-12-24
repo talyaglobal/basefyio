@@ -1,0 +1,81 @@
+---
+title: "Copias de seguridad y PITR"
+heading: "Copias de seguridad y recuperación point-in-time"
+description: "Copias de seguridad y recuperación point-in-time: copias base nocturnas, archivo continuo de cambios y cómo restaurar un proyecto o rebobinarlo a un momento exacto."
+nav: "Copias y PITR"
+icon: "harddrive"
+keywords: ["copia de seguridad","backup","restaurar","recuperación point-in-time","pitr","recuperación","wal","instantánea","deshacer"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio protege la base de datos de cada proyecto en dos capas: una copia de seguridad nocturna desde la que puedes restaurar y la recuperación point-in-time (PITR), que rebobina la base de datos al momento que elijas, de modo que un `DELETE` accidental a las 14:32 se puede deshacer recuperando a las 14:31.
+
+> **Servicio alojado.** Las copias nocturnas de los proyectos activos se hacen automáticamente y se conservan 14 días. Restaurar desde el panel un proyecto a un segundo exacto no se ofrece hoy en el servicio alojado: el panel de recuperación point-in-time rechaza restauraciones nuevas, y una restauración llega a la instantánea nocturna más cercana. Si necesitas recuperar datos, escribe a [support@basefyio.com](mailto:support@basefyio.com) y te ayudaremos enseguida. Las instalaciones autoalojadas ofrecen la recuperación exacta que se describe más abajo.
+
+## Cómo funciona \{#how-it-works\}
+
+- **Copias nocturnas**: se hacen automáticamente para todos los proyectos; no hay nada que configurar. La página de copias de un proyecto las enumera con su estado, incluido si la más reciente se ha comprobado que se puede restaurar.
+- **Copias base y archivo de cambios**: las copias base se hacen cada noche y abarcan todo el clúster de bases de datos, así que no se pueden iniciar por proyecto. Entre ellas, los cambios se archivan de forma continua.
+- **Exportaciones manuales**: una exportación que inicias desde la página de copias se conserva 24 horas y después se elimina automáticamente; descárgala antes. Una exportación nueva no elimina la anterior, pero una exportación de más de 24 horas ya no existe. Descargar una exportación caducada responde `410` con un mensaje que lo indica.
+- **Retención**: las copias nocturnas de los proyectos y las de los almacenes de documentos se conservan 14 días, contados desde que se hizo la copia, y las más antiguas se eliminan según lo programado. La copia más reciente de un proyecto que sigue existiendo se conserva siempre, por antigua que sea, por ejemplo cuando el proyecto está en pausa. La página de copias muestra cuándo se hizo cada copia. Donde se ofrece la recuperación exacta (consulta la nota del principio), la ventana de recuperación point-in-time es de 7 días. La ventana de recuperación se muestra en el panel con su inicio, el punto hasta el que llega la recuperación exacta, el último momento recuperable y la retención en días.
+
+## Restaurar una copia \{#restore-a-backup\}
+
+Abre el proyecto y elige **Copias**, selecciona una copia y restáurala. De forma predeterminada se restaura como un **proyecto nuevo**, así que el original queda intacto; para sobrescribir el proyecto existente se te pide que escribas antes su nombre.
+
+- **Los privilegios vuelven como estaban.** Los permisos sobre tablas y columnas, la seguridad a nivel de fila y las políticas se restauran exactamente; una tabla que mantenías cerrada a la API sigue cerrada. Los permisos se asignan a los roles del proyecto que se restaura, y se omite un permiso concedido a cualquier rol ajeno al proyecto. Las copias hechas antes del 7 de diciembre de 2026 no contienen permisos: sus tablas reciben los permisos de API predeterminados del proyecto, y la restauración lo indica.
+- **Sobrescribir devuelve el proyecto al estado de la copia.** Primero se guarda en Copias en la nube una copia de la base de datos actual (se conserva 24 horas). Después se eliminan las tablas, vistas y secuencias que no están en la copia, y se reproduce la copia.
+- **Restaurar como proyecto nuevo** trae además los ajustes de acceso a datos y los interruptores de tiempo real del proyecto original.
+- **Los usuarios vuelven como estaban**, cuando la copia los contiene: el mismo id, así que las columnas `user_id` y las políticas siguen coincidiendo; las cuentas bloqueadas siguen bloqueadas, las direcciones sin confirmar siguen sin confirmar, y se conservan el número de teléfono y los metadatos. Un id de usuario es único en toda la plataforma: cuando restauras como proyecto nuevo mientras el original sigue existiendo, los usuarios reciben ids nuevos, y la restauración indica cuántos. Las copias hechas antes del 23 de diciembre de 2026 no contienen metadatos de usuario.
+- **No se incluyen:** las contraseñas de los usuarios (inician sesión tras restablecer la contraseña), los flujos, los webhooks ni los secretos.
+
+## Recuperar a un momento concreto \{#recover-to-a-point-in-time\}
+
+1. Abre **Copias** y busca el panel *Recuperación point-in-time*.
+2. Elige la fecha y la hora a las que recuperar. El selector incluye los segundos y la confirmación muestra tu zona horaria. Una hora fuera de la ventana de recuperación se señala antes de que se ejecute nada.
+3. Escribe `RESTORE` para confirmar y elige **Recuperar base de datos**.
+4. El diálogo sigue la restauración paso a paso: esperar un hueco, comprobar las copias, descargar, reproducir los cambios, extraer tu base de datos y escribirla de vuelta. Suele tardar varios minutos. Puedes cerrar el diálogo; la restauración sigue en marcha y el panel muestra su estado, también después de recargar.
+
+Las restauraciones se ejecutan en segundo plano, de una en una en toda la plataforma, así que una restauración nunca ralentiza otras bases de datos. Puede haber una restauración activa por proyecto a la vez, y un proyecto puede iniciar hasta tres por hora. La escritura final en tu base de datos es todo o nada: si falla, o la restauración supera su límite de tiempo, se revierte y tus datos quedan como estaban. Una restauración fallida explica el motivo en el diálogo y en el registro de actividad del proyecto.
+
+### A través de la API \{#over-the-api\}
+
+Donde no se ofrece la recuperación exacta (consulta la nota del principio), `POST /api/projects/{id}/pitr/restore` se rechaza con `503` y el panel indica que la recuperación exacta no está disponible ahora. El resto de esta sección describe la ruta cuando la recuperación está activada.
+
+`POST /api/projects/{id}/pitr/restore` con `{ "targetTime": "2026-11-20T14:31:00Z" }` responde `202` con un trabajo (`jobId`, `status`, `phase`, `message`). Consulta `GET /api/projects/{id}/pitr/restore/{jobId}` hasta que `status` sea `succeeded` o `failed`; `GET /api/projects/{id}/pitr/status` devuelve el trabajo más reciente. Una segunda restauración mientras hay una activa responde `409` con el id del trabajo activo; más de tres por hora responden `429`. Los tokens necesitan `backups:write` para iniciar una restauración y `backups:read` para leer su estado. Donde no se ofrece la recuperación point-in-time (consulta la nota del principio), `POST /pitr/restore` responde `503` con `Point-in-time recovery is paused by the platform team`; `GET /pitr/status` sigue funcionando. No se pierde nada: las copias nocturnas continúan, y una restauración desde la página de copias llega a la instantánea nocturna más cercana.
+
+La recuperación exacta llega hasta el inicio del archivo continuo. Para una hora anterior, la base de datos se restaura en cambio a la instantánea más cercana, y el panel lo indica. Un proyecto nuevo no tiene copia base hasta la primera ejecución nocturna, así que la recuperación está disponible a partir de entonces.
+
+## Copias externas \{#off-site-copies\}
+
+Una copia externa es una segunda copia de tus copias de seguridad en un bucket compatible con S3 situado en otro lugar, para que perder el host no signifique perder las copias. Es un ajuste de la plataforma que permanece desactivado hasta que el operador configura un bucket y una clave de cifrado; la página **Copias** del proyecto muestra si las copias están activadas y cifradas, y una etiqueta **Externa** en cada copia de seguridad que tiene una.
+
+- **Qué se copia:** los archivos nocturnos de los proyectos, las copias base y los segmentos del registro de cambios del clúster, y las copias de los almacenes de documentos. Cada uno se copia justo después de crearse, y una conciliación nocturna a las 05:00 UTC copia lo que haya faltado.
+- **Cifrado:** las copias se cifran con AES-256-GCM antes de salir del servidor. No se sube nada sin cifrar a menos que el operador lo permita expresamente. Guarda la clave fuera del servidor: sin ella, las copias no se pueden leer.
+- **Retención:** basefyio nunca elimina las copias; la regla de ciclo de vida del bucket decide cuánto tiempo permanecen.
+
+Autoalojamiento: define `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` y `BACKUP_S3_SECRET_KEY` en la API. La lista completa de variables, los ejemplos de buckets y cómo descifrar una copia están en [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md).
+
+## ¿Está cifrada una copia? \{#is-a-backup-encrypted\}
+
+Cada entrada que devuelve `GET /api/projects/{id}/backups` tiene un indicador `encrypted`. Es `true` cuando el propio basefyio cifró ese archivo de copia (AES-256-GCM) antes de guardarlo. Eso ocurre con los archivos nocturnos en servidores donde el operador ha definido una clave de copia y ha activado el cifrado local; las exportaciones manuales son siempre archivos zip sin cifrar que descargas, así que en ellas `false` es lo normal. El indicador no describe el cifrado del disco ni del almacén de objetos subyacente, y basefyio no informa sobre él. Las copias externas son un ajuste aparte y se cifran como se describe arriba.
+
+## Verificación de restauración \{#restore-verification\}
+
+Una copia que nadie ha restaurado es solo una esperanza, así que la plataforma restaura una por ti, siempre que la comprobación de restauración esté activada en la plataforma (consulta **SKIPPED** más abajo). Cada día a las 05:00 UTC elige los cuatro proyectos que llevan más tiempo sin comprobarse, restaura el archivo nocturno más reciente de cada uno en una base de datos desechable, compara el número de filas de las tablas con el registrado al hacer la copia, elimina la base de datos desechable y registra el resultado. Va rotando entre los proyectos, cuatro en cada ejecución, así que todo proyecto con una copia reciente se comprueba en cuestión de días.
+
+- **PASSED**: sin errores de restauración y todas las tablas y recuentos coinciden.
+- **FAILED**: algo no ha coincidido; los detalles enumeran las tablas que faltan, los recuentos que no coinciden y los primeros errores, y se avisa al operador.
+- **SKIPPED**: la comprobación no se ha ejecutado: la plataforma no tiene configurado un rol de reproducción restringido (`BACKUP_VERIFY_REPLAY_USER` y `BACKUP_VERIFY_REPLAY_PASSWORD`; sin él no se ejecuta ningún simulacro de restauración), todavía no hay archivo, el archivo supera el tamaño máximo o no había espacio suficiente en disco. `Verify now` responde entonces `202` con `{ "status": "SKIPPED", "message": "restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)" }`, y el panel sigue diciendo *aún no verificada para este proyecto*. Una comprobación omitida no es un fallo de tu copia, y tampoco demuestra que se pueda restaurar. Las instalaciones autoalojadas definen las dos variables en la API (consulta [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md)).
+
+La página **Copias** muestra el último resultado y el historial. Elige **Verificar ahora** para ejecutar de inmediato la comprobación de ese proyecto (la ruta de la API es `POST /api/projects/{id}/backups/verify`, que responde `202`).
+
+## Autoalojamiento: controlador de restauración para Kubernetes \{#self-hosting-kubernetes-restore-driver\}
+
+En Docker Compose, la recuperación point-in-time usa copias base y registros de cambios archivados como se describe arriba; `scripts/enable-pitr.sh` la activa. Existe un segundo controlador para las instalaciones que ejecutan la base de datos en Kubernetes con CloudNativePG: restaura un solo proyecto a la hora elegida sin tocar los demás y guarda antes una copia para revertir. Está desactivado de forma predeterminada y se activa con `PITR_CLUSTER_MODE=on` en la API; también se pueden rechazar las restauraciones nuevas con `PITR_RESTORE_ENABLED=false` (la API responde `503`). Detalles: [docs/ops/point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md).
+
+## Buenas prácticas \{#good-practice\}
+
+- Exporta también lo que te importa: la página **Exportación** del proyecto genera una copia que guardas tú.
+- Prueba antes en una [rama](/docs/branches) una migración arriesgada.
+- La recuperación rebobina toda la base de datos. Lo escrito después del momento elegido no está en el resultado.

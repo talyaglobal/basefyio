@@ -1,0 +1,19 @@
+{
+  "category": "Runtime",
+  "title": "basefyio + Node.js: सर्वर से बैकएंड डेटा ऐक्सेस",
+  "description": "डेटाबेस क्वेरी, auth और स्टोरेज के लिए Node.js से basefyio इस्तेमाल करें। basefyio-js SDK से सर्वर-साइड logic, बैकग्राउंड जॉब और scripts के लिए आदर्श।",
+  "intro": "Node.js से आप basefyio के साथ भरोसेमंद सर्वर-साइड logic — बैकग्राउंड जॉब, webhooks, scripts और API — पूरे ऐक्सेस के लिए service key के साथ चला सकते हैं।",
+  "setupTitle": "सर्वर क्लाइंट बनाएँ",
+  "setupNote": "सर्वर पर आप रो-लेवल सिक्योरिटी बायपास करने वाले भरोसेमंद ऑपरेशन के लिए service key इस्तेमाल कर सकते हैं। service key कभी ब्राउज़र को न दें।",
+  "usageTitle": "क्वेरी या कच्चा SQL चलाएँ",
+  "benefits.0.title": "भरोसेमंद सर्वर ऐक्सेस",
+  "benefits.0.body": "रो-लेवल सिक्योरिटी बायपास करने वाले जॉब और एडमिन कामों के लिए service key इस्तेमाल करें।",
+  "benefits.1.title": "ज़रूरत पर कच्चा SQL",
+  "benefits.1.body": "query builder के अलावा bf.sql से रिपोर्ट और जटिल क्वेरी चलाएँ।",
+  "benefits.2.title": "हर जगह एक ही SDK",
+  "benefits.2.body": "जहाँ उचित हो, सर्वर और क्लाइंट के बीच डेटा-ऐक्सेस कोड साझा करें।",
+  "faqs.0.question": "क्या मैं basefyio पर बैकग्राउंड जॉब चला सकता हूँ?",
+  "faqs.0.answer": "हाँ। शेड्यूल किए गए जॉब चलाने, webhooks प्रोसेस करने या एडमिन ऑपरेशन के लिए service key वाली Node.js प्रक्रिया इस्तेमाल करें।",
+  "faqs.1.question": "service key और anon key में से कब कौन-सी इस्तेमाल करूँ?",
+  "faqs.1.answer": "service key सिर्फ़ भरोसेमंद सर्वर पर, रो-लेवल सिक्योरिटी बायपास करने वाले ऑपरेशन के लिए इस्तेमाल करें। ब्राउज़र से पहुँच वाली हर चीज़ के लिए anon key।"
+}

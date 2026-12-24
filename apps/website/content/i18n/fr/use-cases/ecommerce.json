@@ -1,0 +1,19 @@
+{
+  "label": "E-commerce",
+  "title": "Un backend pour l’e-commerce : produits, commandes et authentification",
+  "description": "Créez le backend d’une boutique avec basefyio : produits et commandes relationnels, transactions, authentification des clients et API REST pour la vitrine.",
+  "intro": "L’e-commerce est relationnel par nature : produits, variantes, paniers, commandes et clients se référencent mutuellement. basefyio vous fournit une base relationnelle avec transactions et contraintes, pour que votre catalogue et votre tunnel de commande restent cohérents, plus l’authentification et une API pour la vitrine.",
+  "benefits.0.title": "Commande transactionnelle",
+  "benefits.0.body": "Utilisez des transactions de base de données pour qu’une commande et ses lignes soient toutes validées ou toutes annulées : pas de panier à moitié écrit.",
+  "benefits.1.title": "Catalogue relationnel",
+  "benefits.1.body": "Modélisez produits, variantes, catégories et stocks avec de vraies clés étrangères et contraintes plutôt que des documents dénormalisés fragiles.",
+  "benefits.2.title": "Comptes clients intégrés",
+  "benefits.2.body": "Connexion par e-mail et OAuth pour les acheteurs, avec la sécurité au niveau des lignes pour que les clients ne voient que leurs propres commandes.",
+  "benefits.3.title": "Requêtes rapides en vitrine",
+  "benefits.3.body": "Filtrez, triez et paginez le catalogue via l’API REST, et intégrez des données liées, comme les variantes, en une seule requête.",
+  "codeTitle": "Passer une commande de façon atomique",
+  "faqs.0.question": "basefyio peut-il gérer les stocks et les commandes de façon cohérente ?",
+  "faqs.0.answer": "Oui. Les transactions et les contraintes de la base gardent cohérents les commandes, les lignes de commande et les stocks, ce qu’il est difficile de garantir avec une base de documents.",
+  "faqs.1.question": "Comment les clients ne voient-ils que leurs propres commandes ?",
+  "faqs.1.answer": "Activez la sécurité au niveau des lignes et écrivez une politique fondée sur le client authentifié : l’API REST ne renvoie alors que les commandes de ce client."
+}

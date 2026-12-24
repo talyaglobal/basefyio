@@ -1,0 +1,63 @@
+---
+title: "Empfehlungen"
+heading: "Empfehlungen"
+description: "Empfehlungen prüft eine Projektdatenbank auf Sicherheits- und Leistungsprobleme: fehlende Row Level Security, fehlende Indizes, langsame Abfragen – mit Fix."
+nav: "Empfehlungen"
+icon: "shield"
+keywords: ["Empfehlungen","Advisor","Lint","Sicherheitsprüfung","Leistung","langsame Abfragen","pg_stat_statements","Index","RLS deaktiviert","security definer","security invoker","View","Materialized View","doppelter Index","Primärschlüssel"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Empfehlungen liest den Datenbankkatalog Ihres Projekts und listet auf, was voraussichtlich Schaden anrichtet: Daten, die jeder mit Ihrem öffentlichen Schlüssel ändern kann, und Tabellen, die langsam werden. Öffnen Sie **Empfehlungen** im Projektmenü. Eine Prüfung ändert nichts; zu jedem Befund gibt es einen Fix, den Sie kopieren und selbst im SQL-Editor ausführen können.
+
+## So funktioniert eine Prüfung \{#how-a-scan-works\}
+
+- Jede Regel ist eine einzelne, rein lesende Katalogabfrage. Betrachtet werden nur Ihre eigenen Schemas; Schemas, die der Plattform oder der Datenbank-Engine gehören, werden übersprungen, ebenso Tabellen, die zu einer Erweiterung gehören.
+- Eine Regel meldet bis zu 200 Befunde. Erreicht eine Regel diese Obergrenze, zeigt die Seite das an („200+“): Beheben Sie das Aufgelistete und prüfen Sie erneut.
+- Die Befunde sind nach Regel gruppiert, nach Schweregrad sortiert und filterbar. Eine Gruppe kann das gesamte Fix-SQL auf einmal kopieren.
+- Ergebnisse werden je Projekt 60 Sekunden zwischengespeichert; wählen Sie **Aktualisieren**, um erneut zu prüfen.
+- Der Schweregrad ist **Fehler** (jeder mit Ihrem öffentlichen Schlüssel kann Daten lesen oder ändern), **Warnung** oder **Info**.
+
+## Sicherheitsregeln \{#security-rules\}
+
+| Regel | Was geprüft wird | Schweregrad |
+| --- | --- | --- |
+| Row Level Security ist deaktiviert | Eine Tabelle ohne Row Level Security. Wenn `anon` oder `authenticated` darin einfügen, ändern oder löschen dürfen, nennt der Befund, wer die Daten über die API ändern kann. Er sagt auch, wenn die Tabelle Richtlinien hat: Sie werden erst angewendet, wenn Row Level Security aktiviert ist. | Fehler, wenn eine davon schreiben kann, sonst Warnung |
+| Row Level Security ist aktiv, aber es gibt keine Richtlinie | Eine Tabelle mit Row Level Security und ohne Richtlinie: Die Data API liefert keine Zeilen und lehnt jeden Schreibzugriff ab. In Ordnung, wenn das beabsichtigt ist. | Info |
+| View umgeht Row Level Security (`security_definer_view`) | Eine View über eine Tabelle mit Row Level Security, die nicht `security_invoker = true` hat. Die View läuft mit den Rechten ihres Eigentümers, daher werden die Richtlinien der Tabelle nicht auf den Lesenden angewendet. Der Fix ist `ALTER VIEW … SET (security_invoker = true)`; auf Servern vor PostgreSQL 15 entzieht der Fix die View stattdessen den API-Rollen. | Fehler, wenn `anon` sie lesen kann, Warnung, wenn `authenticated` es kann, Info, wenn noch keine der beiden es kann |
+| View liest Row Level Security über eine View, die sie umgeht (`security_definer_view_chain`) | Eine View, die eine Tabelle mit Row Level Security über eine andere View liest, die mit den Rechten ihres Eigentümers läuft. Die äußere View kann mit `security_invoker = true` erstellt sein und trotzdem jede Zeile anzeigen, weil die innere View die Richtlinien überspringt. Setzen Sie `security_invoker = true` auf jeder View in der Kette. | Fehler, wenn `anon` sie lesen kann, Warnung, wenn `authenticated` es kann, Info, wenn noch keiner von beiden es kann |
+| Materialized View zeigt Zeilen, die Richtlinien verbergen (`materialized_view_exposed`) | Eine Materialized View, die direkt oder über andere Views Zeilen einer Tabelle mit Row Level Security speichert und die `anon` oder `authenticated` lesen dürfen. Eine Materialized View hat keine Richtlinien, daher wird jede gespeicherte Zeile zurückgegeben. Der Fix entzieht sie den API-Rollen; Ihr Server kann sie weiterhin mit dem Service-Schlüssel lesen. Lassen Sie sie so, wenn sie nur Summen enthält, die jeder sehen darf. | Fehler, wenn `anon` sie lesen kann, sonst Warnung |
+| Tabelle oder View einer Erweiterung für API-Nutzer lesbar (`extension_relation_exposed`) | Eine Tabelle oder View, die eine Erweiterung in einem Ihrer Schemas angelegt hat (zum Beispiel `pg_stat_statements`, in `public` installiert) und die `anon` oder `authenticated` lesen dürfen, sodass die Data API sie ausliefert. PostGIS-Referenztabellen sind ausgenommen. Der Fix entzieht den API-Rollen den Zugriff; installieren Sie Erweiterungen mit `WITH SCHEMA extensions`, um sie aus der API herauszuhalten. | Fehler, wenn `anon` sie lesen kann, sonst Warnung |
+| SECURITY DEFINER-Funktion ohne festen search_path | Eine Funktion, die mit den Rechten ihres Eigentümers läuft, Namen aber über den `search_path` des Aufrufers auflöst. | Warnung |
+
+Der SQL-Editor warnt auch, wenn ein Skript eine View dieser Art erstellt. Erstellen Sie neue Views mit `CREATE VIEW … WITH (security_invoker = true) AS …`. Zu Richtlinien siehe [Sicherheit und RLS](/docs/security).
+
+## Leistungsregeln \{#performance-rules\}
+
+| Regel | Was geprüft wird | Schweregrad |
+| --- | --- | --- |
+| Fremdschlüssel ohne Index | Ein Fremdschlüssel, für dessen Spalten kein Index existiert, der mit ihnen beginnt: Joins und Löschvorgänge in der referenzierten Tabelle durchsuchen die ganze Tabelle. Der Fix ist ein `CREATE INDEX`; bei einer großen, stark genutzten Tabelle führen Sie ihn als `CREATE INDEX CONCURRENTLY` aus. | Warnung |
+| Ungenutzter Index | Ein nicht eindeutiger Index, den keine Abfrage verwendet hat. Ignoriert werden: Tabellen unter 1 MB, Indizes, die einen Constraint oder Fremdschlüssel stützen, und Datenbanken, deren Statistiken jünger als 7 Tage sind. | Info |
+| Doppelter Index (`duplicate_index`) | Ein Index mit denselben Spalten, derselben Reihenfolge, Bedingung und Methode wie ein anderer auf der Tabelle: Keine Abfrage braucht beide, und jeder Schreibvorgang aktualisiert jeden. Behalten werden Primärschlüssel, Constraints und eindeutige Indizes. | Warnung |
+| Tabelle ohne Primärschlüssel | Zeilen lassen sich nicht einzeln ansprechen; Tabelleneditor, Echtzeit-Updates und logische Replikation brauchen einen Schlüssel. | Info |
+
+## Langsame Abfragen \{#slow-queries\}
+
+Die Karte **Langsame Abfragen** auf der Seite „Empfehlungen“ unterhalb der Befunde listet die 20 Anweisungen mit der höchsten durchschnittlichen Laufzeit in der Datenbank dieses Projekts: Anzahl der Aufrufe, mittlere, maximale und gesamte Zeit sowie zurückgegebene Zeilen. Sie liest `pg_stat_statements` und benötigt daher diese Erweiterung:
+
+- Ist die Erweiterung noch nicht aktiv, aktiviert die Seite sie für Sie. Sie können sie auch unter **Datenbank → Erweiterungen** aktivieren.
+- Lädt der Datenbankserver die Bibliothek nicht beim Start (`shared_preload_libraries`), kann die Erweiterung nichts erfassen, und die Seite sagt das. Auf einem selbst gehosteten Server tragen Sie sie dort ein und starten den Datenbankserver neu.
+- Die eigenen Anweisungen der Plattform (Sitzungseinrichtung, Katalogabfragen, Zugriffe des Tabelleneditors und des Speichers) sind ausgeblendet, damit Ihre Abfragen nicht untergehen; ein Schalter blendet sie ein.
+- Die Statistiken gelten je Datenbank und beginnen mit dem Aktivieren der Erweiterung, daher ist eine frisch aktivierte Liste kurz, bis Datenverkehr eintrifft.
+
+## Über die API \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Beide sind rein lesend und erfordern eine Dashboard-Sitzung oder ein API-Token mit dem Scope `schema:read` (siehe [API-Token](/docs/api-tokens)).

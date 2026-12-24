@@ -1,0 +1,68 @@
+---
+title: "Branch"
+heading: "Branch"
+description: "Branch basefyio: proyek pratinjau sekali pakai yang dibuat dari skema proyek (dan opsional datanya), untuk mencoba migrasi atau fitur tanpa menyentuh yang asli."
+nav: "Branch"
+icon: "database"
+keywords: ["branch pratinjau","staging","salinan","skema","migrasi","pull request","lingkungan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**Branch pratinjau** adalah proyek terpisah dengan database, realm autentikasi, dan API key sendiri, dibuat dari skema proyek lain (dan opsional datanya). Coba migrasi atau fitur di sana; proyek asli tidak pernah tersentuh. Branch dimaksudkan untuk sekali pakai — sebuah pull request, salinan staging, sebuah eksperimen.
+
+## Apa yang disalin branch \{#what-a-branch-copies\}
+
+| Mode | Yang disalin |
+| --- | --- |
+| **Hanya skema** (bawaan) | Tabel, view, fungsi, dan policy, tanpa baris. Cepat pada ukuran berapa pun. |
+| **Skema dan data** | Semua di atas ditambah setiap baris pada saat Anda membuatnya. Ditolak jika database lebih besar dari batas salinan penuh (2 GB secara bawaan) — buat branch hanya skema sebagai gantinya. |
+
+**Tidak disalin:** pengguna autentikasi, file penyimpanan, alur, dan pengaturan realtime. Branch dimulai dengan realm autentikasi kosong dan bucket kosong, serta mendapat API key sendiri.
+
+## Di dashboard \{#in-the-dashboard\}
+
+Buka proyek Anda dan pilih **Branch**.
+
+- **Branch baru** — masukkan nama seperti `pr-42` atau `staging` dan pilih *Hanya skema* atau *Skema dan data*. Branch muncul di daftar selagi diisi dan menampilkan `pending`, `ready`, `partial`, atau `failed`. Extension milik induk (misalnya `vector`) dipasang di branch sebelum penyalinan. `partial` berarti branch ada tetapi sebagian objek tidak tersalin; pesannya menyebutkannya. Kegagalan menampilkan alasannya.
+- Buka branch seperti proyek lain, dengan tabel, key, dan detail koneksinya sendiri.
+- **Perbedaan** — membandingkan skema branch dengan skema induk, hanya baca. Per kategori (tabel, kolom, constraint, indeks, view, fungsi, trigger, policy, enum, extension), ditampilkan apa yang hanya ada di branch, apa yang hanya ada di induk, dan apa yang didefinisikan berbeda, dengan definisi masing-masing sehingga Anda bisa memindahkan perubahan secara manual. Tidak ada yang diterapkan. Setiap daftar menampilkan paling banyak 200 entri dan menyatakan jika ada yang tidak ditampilkan. Diperlukan branch yang aktif dan penyalinannya sudah selesai.
+- **Reset dari induk** — membuang perubahan branch dan menyalin induk lagi, dengan nama dan mode salinan yang sama. Ketik nama branch untuk mengonfirmasi. Branch lama masuk ke sampah dan bisa dipulihkan selama 24 jam, dan branch baru memiliki id, alamat, dan API key sendiri. Induk hanya dibaca. Branch yang masih dibuat tidak bisa di-reset.
+- **Coba lagi** — ditampilkan pada branch yang penyiapannya gagal; menyiapkannya lagi dengan nama yang sama.
+- **Hapus** — memindahkan branch ke sampah, seperti proyek lain. Branch dihapus permanen setelah 24 jam, dan namanya langsung bisa dipakai lagi.
+
+## Aturan dan batas \{#rules-and-limits\}
+
+- Nama terdiri dari 2–40 karakter: huruf kecil, angka, dan tanda hubung, diawali dan diakhiri huruf atau angka. Nama harus unik per proyek induk.
+- Hanya **proyek SQL aktif** yang bisa dibuatkan branch. Proyek NoSQL, proyek pada database dedicated, dan proyek yang tidak aktif ditolak.
+- Branch hanya sedalam satu tingkat: branch tidak bisa dibuatkan branch lagi — buat branch berikutnya dari induk.
+- Secara bawaan paling banyak **3 branch aktif per proyek**; hapus satu untuk membuat yang lain.
+- Branching termasuk hak paket Anda; pembuatan branch ditolak jika paket tidak mencakupnya.
+- **Tidak ada merge**. Branch adalah salinan untuk bereksperimen; untuk membawa perubahan kembali, jalankan migrasi yang sama di proyek induk.
+
+## REST API \{#rest-api\}
+
+Route berada di bawah `{{API_URL}}/api/projects/:projectId/branches`, dengan `:projectId` adalah proyek **induk**. Diperlukan sesi dashboard atau token API platform dengan scope `projects:read` (daftar) atau `projects:write` (buat, hapus).
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/` | Mendaftar branch (nama, status, mode data, status sinkronisasi dan error, waktu dibuat) |
+| POST | `/` | Membuat `{ name, dataMode? }` — `dataMode` adalah `"schema"` (bawaan) atau `"full"` |
+| GET | `/:branchId/schema-diff` | Membandingkan skema branch dengan skema induk: `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Reset dari induk: `{ confirm }` harus mengulang nama branch (`projects:write`); jawabannya branch baru ditambah `previousBranchId` |
+| POST | `/:branchId/retry` | Menyiapkan ulang branch yang penyiapannya gagal (`projects:write`) |
+| DELETE | `/:branchId` | Memindahkan branch ke sampah |
+
+### Contoh \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+Pembuatan dijawab setelah database dan autentikasi milik branch disiapkan, yang biasanya memakan 20 sampai 60 detik, dengan proyek baru dan detail `previewBranch`-nya; penyalinan skema (dan data) berlanjut di latar belakang, jadi lakukan polling daftar sampai status sinkronisasi `ready`. Jika request kehabisan waktu, branch mungkin tetap dibuat: daftar dulu branch sebelum mencoba lagi.

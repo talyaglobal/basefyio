@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + SvelteKit: Svelte ऐप के लिए बैकएंड",
+  "description": "डेटाबेस ऐक्सेस, auth और स्टोरेज के लिए basefyio को SvelteKit के साथ इस्तेमाल करें। basefyio-js SDK load functions, endpoints और components में काम करता है।",
+  "intro": "SvelteKit routing और rendering कवर करता है; basefyio बैकएंड। डेटा लाने और बदलने के लिए load functions और server endpoints में basefyio-js इस्तेमाल करें।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "क्लाइंट/load कोड के लिए anon key के साथ PUBLIC_ env variables इस्तेमाल करें। server-only logic के लिए service keys private env variables में रखें।",
+  "usageTitle": "route के लिए डेटा लोड करें",
+  "benefits.0.title": "load functions में काम करता है",
+  "benefits.0.body": "SSR के दौरान या क्लाइंट पर एक ही SDK कॉल से डेटा लाएँ।",
+  "benefits.1.title": "बैकएंड का boilerplate नहीं",
+  "benefits.1.body": "बुनियादी डेटा ऐक्सेस के लिए एंडपॉइंट लिखना छोड़ें — डेटाबेस को सीधे क्वेरी करें।",
+  "benefits.2.title": "auth और स्टोरेज शामिल",
+  "benefits.2.body": "bf.auth और bf.storage बिना किसी अतिरिक्त काम के साइन-इन और फ़ाइल अपलोड कवर करते हैं।",
+  "faqs.0.question": "क्या मैं SvelteKit server endpoints में basefyio इस्तेमाल कर सकता हूँ?",
+  "faqs.0.answer": "हाँ। भरोसेमंद ऑपरेशन के लिए +server.ts या +page.server.ts में service key वाला सर्वर-साइड क्लाइंट बनाएँ, और ब्राउज़र के लिए पब्लिक क्लाइंट।",
+  "faqs.1.question": "क्या रो-लेवल सिक्योरिटी फिर भी लागू होती है?",
+  "faqs.1.answer": "हाँ। anon key के साथ हर क्वेरी आपकी रो-लेवल सिक्योरिटी policies से सीमित होती है।"
+}

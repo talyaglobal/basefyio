@@ -1,0 +1,113 @@
+---
+title: "Funções: gatilhos de eventos"
+heading: "Gatilhos de funções"
+description: "Execute uma função do basefyio quando uma linha de tabela muda, um arquivo é armazenado ou excluído, ou um usuário se cadastra, entra ou é excluído: a lista de eventos, o payload, a assinatura, as novas tentativas e os limites."
+nav: "Gatilhos"
+icon: "radio"
+keywords: ["funções","gatilhos","eventos","gatilho de banco de dados","eventos de armazenamento","eventos de autenticação","user.created","object.created","novas tentativas","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+Um gatilho executa uma função quando algo acontece no seu projeto, sem que o seu app precise chamá-la. Cada evento é colocado em uma fila e entregue à função como um `POST`, então uma função lenta ou com falha nunca atrasa a escrita, o upload ou o login que o causou. A entrega acontece pelo menos uma vez.
+
+Há três origens:
+
+| Origem | Você escolhe | Eventos | Tipo de evento que a sua função vê |
+| --- | --- | --- | --- |
+| `database` | uma tabela (`public`, a menos que você informe um schema) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | um bucket, ou todos os buckets | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | nada | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+Um gatilho sem `events` escuta todos os eventos da sua origem. Uma função tem no máximo um gatilho por tabela, por bucket (ou todos os buckets) e um para autenticação: altere os eventos dele em vez de adicionar um segundo (`409 TRIGGER_EXISTS`).
+
+## Adicione um gatilho \{#add-a-trigger\}
+
+No painel, abra a função e use a aba Gatilhos. Pelo terminal:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Ou pela API (escopos `functions:write` e `secrets:write`, porque a função é executada com a chave de serviço):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+O corpo é `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. `table` é obrigatório para `database`, `bucket` é opcional para `storage`, `maxAttempts` vai de 1 a 10 (padrão 5) e `enabled: false` cria o gatilho desativado. A leitura de um gatilho traz `id`, `state` (`active`, `paused`, `pending` ou `error`, com um `stateReason`), `keyColumns` e `circuit`. `PATCH .../triggers/:id` altera `events`, `enabled` e `maxAttempts`; `DELETE .../triggers/:id` o remove.
+
+## Eventos de banco de dados \{#database-events\}
+
+Criar um gatilho de banco de dados instala um pequeno gatilho de linha naquela tabela, em um schema chamado `bf_hooks` do banco de dados do seu projeto. Ele registra o tipo de alteração e a chave primária da linha na mesma transação da escrita, então uma escrita revertida não envia nada e uma escrita nunca é bloqueada pela entrega. Regras:
+
+- A tabela precisa de uma **chave primária** (`400 PRIMARY_KEY_REQUIRED`). O evento leva a chave, não a linha: leia a linha com a chave de serviço se a função precisar dela.
+- Views, e tabelas em schemas da plataforma como `auth`, `storage` e `bf_hooks`, não podem ter gatilhos.
+- Enquanto um gatilho está desativado, as alterações não são capturadas.
+- Um evento cujos dados passem de 16 KB é descartado.
+
+## Eventos de armazenamento e de autenticação \{#storage-and-auth-events\}
+
+Os eventos de armazenamento disparam para uploads e exclusões feitos pelas rotas de armazenamento (painel, SDK e API de armazenamento). Movimentações, e uploads ou exclusões feitos diretamente pelo protocolo S3 com uma chave de acesso S3, não enviam nada. Os eventos de autenticação disparam para usuários criados por cadastro, pela API de administração ou por login anônimo, para cada login com senha ou provedor social, e para um usuário excluído.
+
+## O que a sua função recebe \{#what-your-function-receives\}
+
+Um `POST` com um corpo JSON, chamado como a role de serviço, como uma [execução agendada](/docs/functions-scheduled-jobs):
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` depende da origem:
+
+| Origem | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, em que `key` contém as colunas da chave primária |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` e `contentType` para um objeto criado) |
+| `auth` | `{ userId }` |
+
+Cabeçalhos: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (eventos de banco de dados, como `schema.table`) e `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` é o HMAC-SHA256 de `"<t>.<raw body>"` usando como chave a chave de serviço do projeto. Todo cabeçalho `x-bf-*` que um chamador envia a uma função é removido, mas verifique a assinatura quando a função também receber chamadas de outros lugares. Uma função no modo `key` ou `user` aceita a chamada, porque ela leva a chave de serviço. Um exemplo completo de verificação está na [referência da API de Funções](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Novas tentativas e eventos não entregues \{#retries-and-dead-events\}
+
+- Um status abaixo de 400 entrega o evento.
+- Uma resposta `5xx`, `408` ou `429`, um estouro de tempo, uma falha do processo ou um runtime inacessível é tentado novamente após 10 segundos, depois 20, 40 e assim por diante (no máximo 1 hora, com cerca de 20% de variação aleatória), até que `maxAttempts` entregas tenham sido feitas. Então o evento fica `dead`.
+- Qualquer outra resposta `4xx`, ou uma função que não pode ser executada (desativada, sem versão ativa, sem plano ou cota), torna o evento `dead` imediatamente.
+- Uma função que falha 10 vezes seguidas é pausada por 60 segundos, depois por mais tempo (dobrando, até 30 minutos); os eventos dela aguardam nesse período e o gatilho mostra `circuit.open`.
+- Os eventos não têm ordem garantida e podem chegar duas vezes: use `x-bf-event-id` para descartar uma repetição.
+- Eventos entregues são mantidos por 3 dias, os não entregues por 14 dias. Execute-os novamente depois de corrigir a função:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+A API tem `GET .../functions/:slug/events` (`status`, `trigger`, `limit` de 1 a 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` e `POST .../events/retry-dead`. A leitura exige `functions:read`; executar eventos novamente exige `functions:write` e `secrets:write`. Cada entrega é uma chamada da função com o gatilho `event` nas [invocações](/docs/functions-observability) e conta nas chamadas mensais.
+
+## Limites \{#limits\}
+
+| Limite | Free | Planos pagos |
+| --- | --- | --- |
+| Gatilhos por projeto | 5 | 50 |
+| Gatilhos por função | 10 | 10 |
+| Eventos aceitos por minuto | 300 | 3.000 |
+| Eventos aguardando entrega | 10.000 | 100.000 |
+
+Eventos de armazenamento e de autenticação além desses limites são descartados. As alterações no banco de dados, em vez disso, aguardam na outbox do projeto; se mais de 100.000 linhas estiverem aguardando ali, os gatilhos de banco de dados do projeto ficam pausados até o acúmulo cair abaixo de 50.000.
+
+## Chamadas assíncronas \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (ou uma chamada com o cabeçalho `Prefer: respond-async`) enfileira uma chamada da mesma forma: a resposta é `202` com um id de invocação, e a chamada é tentada novamente como um evento. `basefyio functions invocation <id>` mostra como ela terminou. Veja a [CLI](/docs/cli#functions).

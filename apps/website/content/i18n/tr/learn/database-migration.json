@@ -1,0 +1,7 @@
+{
+  "term": "Veritabanı migration'ı",
+  "definition": "Veritabanı migration'ı, bir veritabanı şemasında yapılan (tablo veya sütun eklemek gibi) sürümlenmiş, yinelenebilir bir değişikliktir; ekiplerin şemayı zaman içinde güvenle geliştirmesini sağlar.",
+  "body.0": "Migration'lar şema değişikliklerini sürüm kontrolüne eklenen sıralı betikler olarak kaydeder; böylece her ortam (yerel, hazırlık, canlı) yinelenebilir biçimde aynı duruma getirilebilir.",
+  "body.1": "İyi bir migration pratiği, mümkün olduğunda değişiklikleri geriye uyumlu yapmayı, geri almaları test etmeyi ve migration'ları deploy’un bir parçası olarak çalıştırmayı içerir.",
+  "body.2": "Migration'lar doğrudan veritabanında çalışan SQL olduğundan tescilli bir soyutlamanın arkasına saklanmaz; taşınabilir ve şeffaf kalır."
+}

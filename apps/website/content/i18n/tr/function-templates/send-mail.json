@@ -1,0 +1,5 @@
+{
+  "MAIL_API_URL": "Sağlayıcının gönderim endpoint’i.",
+  "MAIL_API_KEY": "Sağlayıcı anahtarınız; bearer token olarak gönderilir.",
+  "MAIL_FROM": "Gönderen; sağlayıcıda doğruladığınız bir alan adında."
+}

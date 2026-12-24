@@ -1,0 +1,7 @@
+{
+  "term": "Datenbankmigration",
+  "definition": "Eine Datenbankmigration ist eine versionierte, wiederholbare Änderung an einem Datenbankschema (etwa das Hinzufügen einer Tabelle oder Spalte), mit der Teams das Schema über die Zeit sicher weiterentwickeln.",
+  "body.0": "Migrationen halten Schemaänderungen als geordnete Skripte in der Versionsverwaltung fest, sodass sich jede Umgebung — lokal, Staging, Produktion — reproduzierbar auf denselben Stand bringen lässt.",
+  "body.1": "Zur guten Praxis gehört, Änderungen möglichst abwärtskompatibel zu machen, Rollbacks zu testen und Migrationen als Teil des Deployments auszuführen.",
+  "body.2": "Da Migrationen SQL gegen die Datenbank sind, bleiben sie portabel und transparent, statt hinter einer proprietären Abstraktion zu verschwinden."
+}

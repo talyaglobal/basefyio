@@ -1,0 +1,124 @@
+---
+title: "クイックスタート"
+heading: "クイックスタート"
+description: "クイックスタート：basefyioのプロジェクトを作成してテーブルを作り、数分でアプリから読み書きします。"
+nav: "クイックスタート"
+icon: "book"
+keywords: ["はじめに","最初のプロジェクト","プロジェクト作成","チュートリアル","hello world"]
+appliesTo: "Hosted and self-hosted"
+---
+
+何もないところから、数分で動くデータベースAPIを用意します。プロジェクトを作成し、テーブルを追加して、アプリから読み書きします。
+
+## 1. プロジェクトを作成する \{#1-create-a-project\}
+
+[アカウント登録]({{SIGNUP_URL}})してから、ダッシュボードで**新規プロジェクト**を選びます。プロジェクトごとに専用のデータベース、認証レルム、ストレージ、APIキーが用意されます。作成には通常20～60秒かかります。ダイアログには処理の内容と経過時間が表示され、完了すると新しいプロジェクトが開き、プロジェクト一覧にも表示されます。
+
+フォームでは次の項目を入力します。
+
+- **組織** — プロジェクトの所属先です。プランが名前の横に表示されます。
+- **GitHub**（任意） — 後でリポジトリを連携できるように、組織のGitHubアカウントを接続します。
+- **プロジェクト名** — 2～64文字です。
+- **コンピュートサイズ** — *Shared*は共有データベースサーバー上でデータベースを動かします。専有サイズは、プランとリージョンが対応していれば、プロジェクト専用のCPUとメモリを確保します。
+- **データベースパスワード** — 入力するか*生成*を押します。空欄の場合は自動で生成されます。
+- **リージョン** — デフォルトのリージョンです（現在は1つだけです）。
+- **データアクセス** — Data APIを有効にするか、新しいテーブルへのAPIキーの権限を自動で付与するか、新しいテーブルで行レベルセキュリティを最初から有効にするかを選びます。後から「設定」で変更できます。
+- **詳細設定** — 任意の説明と、選んだデータベースの種類です。
+
+## 2. テーブルとポリシーを追加する \{#2-add-a-table-and-a-policy\}
+
+プロジェクトの**SQLエディター**を開いて、次を実行します。テーブルを作成し、行レベルセキュリティを有効にして、公開された投稿を誰でも読めるようにし、2行を追加します。
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+SQLエディターはプロジェクトのオーナーとして実行されるため、`insert`はポリシーに妨げられません。APIキーは違います。ポリシーが許可するものしか見えません。
+
+<Callout tone="note" label="APIが権限エラーを返す場合">
+
+**設定 → データアクセス**を確認してください。テーブルを作成する時点で**新しいテーブルにAPIアクセスを自動で許可**がオンである必要があります。これにより`anon`はテーブルの読み取り、`authenticated`は読み書きができ、どの行を扱えるかはポリシーが決めます。既存のテーブルは作成時の権限のままなので、設定をオンにしてからテーブルを作り直してください。行レベルセキュリティに設定の切り替えは不要です。上の`alter table`がこのテーブルで有効にします。
+
+</Callout>
+
+## 3. キーを取得する \{#3-get-your-keys\}
+
+**接続**ページには、プロジェクトID、anonキー（ブラウザーで使っても安全です）、接続文字列が表示されます。ターミナルでは`basefyio login`と`basefyio link --project-id <uuid>`が、これらを`.env`に書き込みます。[CLI](/docs/cli)のページを参照してください。
+
+## 4. データを読み取る \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+同じテーブルは素のHTTPでも利用できます。
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+どちらも`Hello`の行を返します。下書きは表示されません。anonキーには公開済みの投稿だけを見せるポリシーだからです。ポリシーがなければ、テーブル全体ではなく空の結果が返ります。
+
+## 5. データを書き込む \{#5-write-to-it\}
+
+ここではanonキーで読み取れますが、誰もログインしていないため書き込めません。2つ目のポリシーで、ログインしたユーザーが投稿を追加できるようにします（SQLエディターで実行します）。
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+次に、プロジェクトのユーザーの1人としてログインし、同じクライアントで挿入します。
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+ユーザーは`bf.auth.signUp`で作成します（[認証](/docs/auth)を参照）。メールアドレスを確認していないユーザーは、確認するまでデータに対して`anon`として扱われます（[メール確認](/docs/auth#email-verification)を参照）。サーバーからは、行レベルセキュリティを通らないserviceキーでも書き込めます。このキーは絶対にブラウザーやアプリに入れないでください（[セキュリティとRLS](/docs/security)を参照）。
+
+別の言語を使う場合は、SDKページの[クライアントライブラリ](/docs/sdk#client-libraries)の節に、Python、Go、Dart / Flutter、Swift、Kotlinのインストール手順と最初のクエリがあります。
+
+行をログインユーザーに結び付けるポリシー（`user_id = auth.uid()`）は、[セキュリティとRLS](/docs/security)で説明しています。
+
+## ダッシュボードの言語 \{#dashboard-language\}
+
+ダッシュボードは、英語、トルコ語、スペイン語、ポルトガル語（ブラジル）、フランス語、ドイツ語、ロシア語、簡体字中国語、日本語、韓国語、ヒンディー語、インドネシア語で利用できます。ヘッダーの言語ボタンで選択します。選択はこの端末に記憶され、basefyio.com、ドキュメント、ステータスページ、ダッシュボードで共通です。選択するまでは、ブラウザーと所在地に応じた言語になります。
+
+## 次のステップ \{#next-steps\}
+
+- [認証](/docs/auth) — ユーザーの登録とログインを行います。
+- [ストレージ](/docs/storage) — バケットとファイルのアップロードです。
+- [リアルタイム](/docs/realtime) — 挿入、更新、削除を購読します。
+- [バックアップとポイントインタイムリカバリ](/docs/backups) — 失敗を取り消す方法を確認します。

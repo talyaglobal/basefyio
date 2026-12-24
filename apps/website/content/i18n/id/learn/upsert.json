@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "Upsert menyisipkan sebuah baris, atau memperbaruinya jika baris dengan key yang sama sudah ada — satu operasi yang berarti 'sisipkan atau perbarui'.",
+  "body.0": "Upsert menghindari pola rawan race condition berupa memeriksa keberadaan baris lalu menyisipkan atau memperbarui. Database melakukannya secara atomik dalam satu pernyataan.",
+  "body.1": "Biasanya ini berupa INSERT ... ON CONFLICT, tempat Anda menentukan key yang berkonflik dan apa yang diperbarui. Cocok untuk sinkronisasi data, penghitung, dan penulisan idempoten.",
+  "body.2": "Banyak SDK klien menyediakan upsert secara langsung, sehingga Anda bisa menulis 'buat atau perbarui record ini' tanpa logika transaksi kustom."
+}

@@ -1,0 +1,75 @@
+---
+title: "函数：流式 AI 回答"
+heading: "流式 AI 回答"
+description: "在 basefyio 函数中用你的密钥调用模型 API，并在回答生成的同时把它流式传给 Web、Flutter、iOS 或 Android 应用。密钥绝不会到达应用。"
+nav: "流式 AI 回答"
+icon: "bot"
+keywords: ["函数","ai","大模型","流式","sse","server-sent events","模型","聊天","密钥"]
+appliesTo: "Hosted"
+---
+
+模型提供商的密钥绝不能放在应用里：任何人都能取走它并花掉你的预算。函数把密钥作为 secret 保存，接收用户的提示词，调用提供商，并把回答逐段流式返回，让应用能立刻显示开头的文字。
+
+## 函数 \{#the-function\}
+
+该模板原样透传提供商的流：每个数据块在提供商发出后立即到达应用。当应用断开时，函数也会停止对提供商的调用，这样你不会为没人阅读的令牌继续付费。
+
+<FunctionTemplate id="ai-stream" />
+
+把 `AI_API_URL` 设置为提供商支持 server-sent events 流式输出的聊天端点，把 `AI_API_KEY` 设置为你的密钥。`AI_MODEL` 为可选项。调用的请求体为 `{ "prompt": "..." }`，最多 8,000 个字符。函数以 `--auth user` 部署，因此只有已登录用户才能消耗你的模型预算；客户端库会替你发送已登录用户的令牌。
+
+如果你收窄过[出站允许列表](/docs/functions#outbound-calls-and-the-egress-allow-list)，请把提供商的主机添加进去。
+
+## 对流式很重要的限额 \{#limits-that-matter-for-a-stream\}
+
+- **各套餐的实际耗时限额覆盖整个流，包括响应体**：Free 为 30 秒，付费套餐为 150 秒。到达限额时仍未结束的流会被切断。请把回答控制在限额内，例如要求模型限定长度。
+- 打开的流在整个存续期间都计为一个进行中的调用。默认情况下，一个项目在 Free 上可同时运行 2 个调用，Pro 为 10 个，Enterprise 为 30 个；超出部分得到 429 `rate_limited`。
+- 内存和 CPU 按单次调用计算且很小：模板不会把回答保存在内存中。
+
+完整表格见[限额](/docs/functions-acceptable-use#limits-per-plan)。
+
+## 在应用中读取流 \{#read-the-stream-in-your-app\}
+
+回答按提供商发送的形式到达，通常是 server-sent events（`data: ...` 行）。请按提供商文档的方式解析。
+
+在 Web 或 React Native 中：
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+在 Flutter 中：
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+在 Swift 中：
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+在 Kotlin 中：
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` 代表你自己把文本追加到屏幕的代码。因时间限额或连接丢失而被切断的流会以传输错误结束，绝不会看起来像一个完整的回答。在 React Native 上，`stream` 需要能流式读取响应体的 `fetch`；在做不到的环境中，整个回答会作为一个数据块到达（参见[快速入门](/docs/functions-quickstart#react-native-and-expo)）。
+
+在第一个字节之前发生的失败（例如调用被拒绝或提供商拒绝密钥）会在流开始前作为普通错误返回：当提供商拒绝时，模板返回 502 `upstream_error`。

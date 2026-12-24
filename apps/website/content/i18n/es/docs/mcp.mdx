@@ -1,0 +1,179 @@
+---
+title: "Servidor MCP"
+heading: "Servidor MCP"
+description: "Conecta un agente de IA a basefyio mediante el Model Context Protocol, con un token de API cuyos permisos deciden exactamente qué puede leer y cambiar."
+nav: "Servidor MCP"
+icon: "bot"
+keywords: ["model context protocol","agente de ia","llm","claude","cursor","herramientas","token de api","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio ejecuta un servidor Model Context Protocol (MCP), para que un agente de IA como Claude Code o Cursor pueda trabajar con tus proyectos: listar tablas, leer filas, ejecutar SQL, aplicar migraciones, leer el registro del proyecto, buscar en esta documentación, explorar el almacenamiento, y desplegar y depurar funciones. El agente inicia sesión con un token de API, y los permisos del token deciden qué herramientas ve y qué puede hacer cada llamada, tanto al leer como al escribir.
+
+## 1. Crea un token \{#1-create-a-token\}
+
+En el panel, abre **Cuenta → MCP**, elige **Solo lectura** o **Lectura y escritura** y pulsa **Crear token**. También puedes abrir **Cuenta → Tokens de API** y elegir **Crear token** para un formulario en blanco, donde el botón **Usar ajuste predefinido** de la tarjeta «MCP (solo lectura)» rellena los permisos de lectura. Activa solo los permisos que el agente necesite. El ajuste predefinido **MCP (solo lectura)** selecciona los permisos de lectura de equipos, proyectos, esquema, datos, SQL, almacenamiento, usuarios de autenticación, funciones y logs, y nada que pueda cambiar datos. Deja fuera `secrets:read`, así que `list_s3_keys` y `list_db_roles` permanecen ocultas hasta que actives tú ese permiso. Para desplegar funciones, añade `functions:write` y `secrets:write`. El token se muestra una sola vez; cópialo en ese momento.
+
+## 2. Ponlo en tu entorno \{#2-put-it-in-your-environment\}
+
+Mantén el token fuera de los archivos que subes al repositorio. Guárdalo en el entorno de tu proyecto y deja que el cliente lo lea de ahí:
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+En Windows, defínelo en su lugar para la sesión actual (`export` y `${VAR}` no funcionan en cmd):
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Si el cliente conserva el texto literal `${BASEFYIO_MCP_TOKEN}` en su configuración (cmd lo hace), pasa tú el token real en la cabecera y mantén ese archivo fuera del control de versiones.
+
+## 3. Añade el servidor a tu cliente \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### Clientes configurados con mcpServers \{#clients-configured-with-mcpservers\}
+
+Por ejemplo, un `.mcp.json` en la raíz de tu proyecto. Los clientes que lo admiten rellenan el marcador `${BASEFYIO_MCP_TOKEN}` desde el entorno; consulta la sintaxis en la documentación de tu cliente.
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### Clientes que inician un comando local \{#clients-that-start-a-local-command\}
+
+Algunos clientes, como Claude Desktop, inician un servidor MCP como un comando y no pueden enviar una cabecera. Para ellos, el paquete npm `basefyio-mcp` pasa los mensajes entre el cliente y el servidor alojado (Node.js 18.17 o posterior):
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+Este archivo contiene el propio token, así que mantenlo fuera del control de versiones. En una instalación autoalojada, define además `BASEFYIO_MCP_URL` como `https://<your API host>/api/mcp`.
+
+## Herramientas y el permiso que necesita cada una \{#tools-and-the-permission-each-needs\}
+
+Una herramienta aparece en la lista del agente solo cuando el token tiene su permiso, y el permiso se vuelve a comprobar en cada llamada.
+
+| Herramienta | Permiso | Qué hace |
+| --- | --- | --- |
+| `list_teams` | `team:read` | Tus equipos, tu rol en cada uno y cuántos proyectos tienen |
+| `list_projects` | `projects:read` | Proyectos activos de un equipo, o de todos los equipos a los que llega el token |
+| `get_project` | `projects:read` | Detalles de un proyecto. Las claves y contraseñas nunca se devuelven |
+| `list_tables` | `schema:read` | Tablas con su esquema y número de filas |
+| `describe_table` | `schema:read` | Columnas, tipos, clave primaria y claves foráneas de una tabla |
+| `select_rows` | `data:read` | Una página de filas (hasta 200), con búsqueda de texto libre y ordenación |
+| `insert_row` | `data:write` | Insertar una fila y devolverla tal como se guardó |
+| `update_rows` | `data:write` | Actualizar las filas que coinciden y devolver la primera |
+| `delete_row` | `data:write` | Eliminar la primera fila que coincide |
+| `search_docs` | `projects:read` | Las secciones de esta documentación que mejor coinciden, con enlaces |
+| `query_sql` | `sql:read` | Una sentencia de solo lectura en una transacción de solo lectura que siempre se revierte |
+| `run_sql` | `sql:run` | Cualquier SQL como propietario de la base de datos, incluidas escrituras, DDL y DROP |
+| `list_migrations` | `sql:read` | Migraciones registradas como aplicadas, las más recientes primero |
+| `apply_migration` | `sql:run` | Ejecutar una migración y registrarla, en una sola transacción. Pide `confirm` cuando puede eliminar datos |
+| `rollback_migration` | `sql:run` | Ejecutar el SQL que revierte una migración y quitar su registro. Siempre pide `confirm` |
+| `list_buckets` | `storage:read` | Buckets de almacenamiento de un proyecto |
+| `list_objects` | `storage:read` | Un nivel de carpeta de un bucket (hasta 1000 entradas) |
+| `create_bucket` | `storage:write` | Crear un bucket, privado salvo que public sea true |
+| `delete_bucket` | `storage:write` | Eliminar un bucket y todos sus archivos |
+| `list_s3_keys` | `secrets:read` | Endpoint S3, región, nombres de buckets y claves, nunca un secreto |
+| `create_s3_key` | `secrets:write` | Crear una clave de acceso S3; el secreto solo aparece en esta respuesta |
+| `revoke_s3_key` | `secrets:write` | Revocar una clave de acceso S3 desde su siguiente petición |
+| `list_db_roles` | `secrets:read` | Roles adicionales de base de datos de un proyecto, nunca una contraseña |
+| `create_db_role` | `secrets:write` | Crear un rol adicional de base de datos; la contraseña solo aparece en esta respuesta |
+| `reset_db_role_password` | `secrets:write` | Nueva contraseña generada para un rol de inicio de sesión, solo en esta respuesta |
+| `drop_db_role` | `secrets:write` | Quitar un rol adicional de base de datos; lo que posee pasa al propietario del proyecto |
+| `list_auth_users` | `auth:read` | Usuarios finales de la autenticación del proyecto, 100 por página |
+| `get_project_logs` | `logs:read` | El historial de actividad del proyecto, lo más reciente primero; filtra por texto, tipo y fechas, hasta 200 entradas por página |
+
+### Migraciones \{#migrations\}
+
+Las herramientas de migración y la [CLI](/docs/cli) (`basefyio migration up`) comparten un registro, la tabla `_bf_migrations` de la base de datos de tu proyecto. Cuando un agente aplica `20261222093000_add_orders.sql`, la CLI ve ese archivo como aplicado, siempre que el agente guarde además el SQL con el mismo nombre en tu carpeta `migrations`.
+
+- **Todo o nada.** El SQL y su registro se ejecutan en una sola transacción. Si falla una sentencia, no se conserva nada. Por eso se rechazan `BEGIN` y `COMMIT`, y también las sentencias que PostgreSQL no permite dentro de una transacción, como `CREATE INDEX CONCURRENTLY`.
+- **Una vez.** Un nombre que ya está registrado se rechaza.
+- **Los archivos de la CLI funcionan tal cual.** Con secciones `-- up` y `-- down`, `apply_migration` ejecuta solo la primera y `rollback_migration` solo la segunda. El servidor no guarda el SQL inverso, así que una reversión tiene que aportarlo.
+- **Confirmación.** Una migración que elimine o trunque algo, que borre o actualice todas las filas, o que contenga un bloque `DO` se rechaza hasta que el agente envíe `confirm: true`; una reversión siempre. El rechazo le dice al agente que te pregunte primero. Esto protege de accidentes: un token con `sql:run` puede ejecutar el mismo SQL con `run_sql`, así que concede ese permiso solo a los agentes a los que se lo confíes.
+
+Un token de solo lectura (`sql:read` sin `sql:run`) solo ve `list_migrations`.
+
+### Logs \{#logs\}
+
+`get_project_logs` lee el historial de actividad del proyecto, las mismas entradas que la página **Logs**. Para la salida de tus funciones usa `get_function_logs`. Los logs del servidor PostgreSQL no están disponibles mediante MCP.
+
+### Funciones \{#functions\}
+
+Con estas herramientas, un agente puede escribir, desplegar, llamar y depurar las [funciones](/docs/functions) de un proyecto. Siguen las mismas reglas que la API de funciones: las funciones deben estar activadas para el proyecto, los cambios necesitan el permiso de credenciales del equipo, y una herramienta que instale código o haga que se ejecute con la clave de servicio necesita además `secrets:write`. Una herramienta que necesita dos permisos solo aparece cuando el token tiene ambos.
+
+| Herramienta | Permisos | Qué hace |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | Funciones de un proyecto: nombre, modo de autenticación, activada, versión activa |
+| `get_function` | `functions:read` | Una función y sus versiones guardadas, con el log de compilación más reciente |
+| `deploy_function` | `functions:write` + `secrets:write` | Desplegar archivos fuente como una versión nueva (hasta 200 archivos, 2 MB); crea la función en su primer despliegue |
+| `activate_function_version` | `functions:write` + `secrets:write` | Hacer que una versión guardada sea la que se ejecuta; así se revierte |
+| `delete_function` | `functions:write` | Eliminar una función, sus programaciones y todas las versiones |
+| `invoke_function` | `functions:write` | Llamar a una función con la clave anon del proyecto (o la clave de servicio, que necesita además `secrets:read`); los primeros 32 KB de la respuesta |
+| `get_function_logs` | `functions:read` | Líneas de log por nivel, texto, hora o llamada, 200 como máximo |
+| `get_function_metrics` | `functions:read` | Llamadas, errores, arranques en frío y duraciones en 1h, 24h, 7d o 14d |
+| `list_function_invocations` | `functions:read` | El historial de llamadas, o una llamada con sus líneas de log |
+| `list_function_secrets` | `functions:read` + `secrets:read` | Nombres y resúmenes de secretos, nunca valores |
+| `set_function_secrets` | `functions:write` + `secrets:write` | Crear o sustituir secretos; la respuesta solo contiene nombres y resúmenes |
+| `unset_function_secret` | `functions:write` + `secrets:write` | Quitar un secreto |
+| `list_function_schedules` | `functions:read` | Programaciones cron con su próxima y última ejecución |
+| `create_function_schedule` | `functions:write` + `secrets:write` | Ejecutar una función según una programación cron |
+| `update_function_schedule` | `functions:write` + `secrets:write` | Cambiar el cron, la zona horaria, el payload, los reintentos o el interruptor de una programación |
+| `run_function_schedule` | `functions:write` + `secrets:write` | Ejecutar una programación una vez ahora |
+| `delete_function_schedule` | `functions:write` | Eliminar una programación |
+| `list_function_triggers` | `functions:read` | Disparadores de base de datos, almacenamiento y autenticación de una función |
+| `add_function_trigger` | `functions:write` + `secrets:write` | Llamar a una función ante eventos de base de datos, almacenamiento o autenticación |
+| `remove_function_trigger` | `functions:write` | Quitar un disparador y sus eventos en cola |
+| `list_function_events` | `functions:read` | Entregas de disparadores y llamadas asíncronas, incluidos los dead letters |
+| `retry_function_events` | `functions:write` + `secrets:write` | Volver a ejecutar un evento, o todos los muertos |
+
+Un despliegue recibe los archivos como una lista de rutas y contenidos (`base64` para archivos binarios). Las rutas deben ser relativas: una ruta absoluta, un segmento `..` o una barra invertida se rechazan antes de guardar nada, y después la subida se comprueba como cualquier otra. Despliega las funciones más grandes con la [CLI](/docs/functions-quickstart).
+
+`invoke_function` pasa por la ruta pública de la función exactamente como lo haría una aplicación: se aplican el modo de autenticación, la cuota mensual y los límites de peticiones, y la llamada aparece en el historial de llamadas. No puede enviar cabeceras de credenciales ni de enrutamiento (`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`), envía un cuerpo de 256 KB como máximo, y cualquier clave de proyecto que aparezca en la respuesta se sustituye por `[redacted project key]`.
+
+## Cómo se controla el acceso \{#how-access-is-enforced\}
+
+- **Cada petición se comprueba de nuevo.** El servidor no guarda ninguna sesión: un token revocado o caducado se rechaza en su siguiente petición.
+- **Los proyectos se comprueban en cada llamada.** Una herramienta que nombra un proyecto solo se ejecuta cuando el propietario del token es miembro del equipo de ese proyecto. Un token limitado a un equipo no puede llegar al proyecto de ningún otro equipo.
+- **El SQL de solo lectura lo impone la base de datos.** `query_sql` acepta una sentencia SELECT, WITH, VALUES, TABLE o EXPLAIN, la ejecuta en una transacción de solo lectura y la revierte, así que una escritura oculta dentro de una función también falla.
+- **Sin secretos.** Ninguna herramienta devuelve una contraseña de base de datos, una clave de proyecto ni una cadena de conexión, y ninguna herramienta rota o revela claves de proyecto ni elimina un proyecto. Las excepciones, con `secrets:write`: `create_s3_key` devuelve una vez el secreto de la clave nueva, y `create_db_role` y `reset_db_role_password` devuelven una vez la contraseña del rol, como hace el panel; el registro de auditoría no las conserva. Los valores de los secretos de funciones se escriben y nunca se vuelven a leer: las herramientas de funciones responden solo con nombres y resúmenes.
+- **Derechos de propietario.** Las herramientas de datos y SQL actúan con los derechos del propietario del proyecto, como hace el panel: la seguridad a nivel de fila no las filtra. `run_sql` puede eliminar tablas; concédela solo a agentes a los que confiarías el editor SQL.
+- **Límites.** 120 peticiones por minuto y token, 200 filas por página como máximo, y una respuesta de más de 100.000 caracteres se corta y lo indica.
+- **Auditoría.** Cada llamada a una herramienta se registra con el token, la herramienta, el proyecto y el resultado, nunca los argumentos.
+
+## Detalles del protocolo \{#protocol-details\}
+
+- Endpoint: `POST {{API_URL}}/api/mcp` (Streamable HTTP, sin estado, respuestas JSON)
+- Envía `Accept: application/json, text/event-stream`. Las respuestas son JSON normal con un `Content-Length`, nunca un flujo de eventos
+- Autenticación: `Authorization: Bearer bf_pat_...`; no se aceptan sesiones del panel
+- Un token ausente, revocado o caducado recibe `401`; un token sin ningún permiso MCP recibe `403`; una llamada a una herramienta denegada devuelve un resultado de error que indica el motivo

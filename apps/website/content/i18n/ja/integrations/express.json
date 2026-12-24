@@ -1,0 +1,19 @@
+{
+  "category": "ランタイム",
+  "title": "basefyio + Express：Node.js APIでのバックエンドのデータアクセス",
+  "description": "Expressサーバーからbasefyioを使い、データベースのクエリ、認証、ストレージを扱います。独自API、Webhook、信頼できるサーバー側ロジックに最適です。",
+  "intro": "Express APIを運用していますか？サーバー側でbasefyio-jsを使ってデータベースを読み書きし、行レベルセキュリティを回避する信頼できる操作にはserviceキーを使います。",
+  "setupTitle": "サーバー用クライアントを作成する",
+  "setupNote": "serviceキーはサーバーだけに置きます。信頼できる操作に使い、ブラウザーから到達できるものには、行レベルセキュリティと組み合わせてanonキーを使います。",
+  "usageTitle": "ルートハンドラーで使う",
+  "benefits.0.title": "信頼できるサーバーアクセス",
+  "benefits.0.body": "行レベルセキュリティの回避が必要な操作にはserviceキーを使います。",
+  "benefits.1.title": "独自のAPIを追加",
+  "benefits.1.body": "Expressで独自のエンドポイントを公開し、データ層はbasefyioに任せます。",
+  "benefits.2.title": "生のSQLも利用可能",
+  "benefits.2.body": "クエリビルダーを超えるレポートや複雑なクエリにはbf.sqlを使います。",
+  "faqs.0.question": "Expressでbasefyioの上に独自のREST APIを作れますか？",
+  "faqs.0.answer": "はい。独自のエンドポイントと業務ロジックにはExpressを、データアクセスにはserviceキーを使ったbasefyio-jsを使います。",
+  "faqs.1.question": "Expressではanonキーとserviceキーのどちらを使うべきですか？",
+  "faqs.1.answer": "信頼できるサーバー操作にはserviceキーを使います。エンドユーザーの代わりにリクエストを中継する場合は、行レベルセキュリティが引き続き適用されるようにanonキーを使ってください。"
+}

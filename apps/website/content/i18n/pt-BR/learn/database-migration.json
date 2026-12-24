@@ -1,0 +1,7 @@
+{
+  "term": "Migration de banco de dados",
+  "definition": "Uma migration de banco de dados é uma alteração versionada e repetível no schema de um banco de dados (como adicionar uma tabela ou coluna) que permite às equipes evoluir o schema com segurança ao longo do tempo.",
+  "body.0": "As migrations registram as mudanças de schema como scripts ordenados no controle de versão, de modo que todos os ambientes — local, staging, produção — possam ser levados ao mesmo estado de forma reproduzível.",
+  "body.1": "Boas práticas de migration incluem tornar as mudanças retrocompatíveis sempre que possível, testar rollbacks e executar as migrations como parte do deploy.",
+  "body.2": "Como as migrations são SQL executado no banco de dados, elas continuam portáveis e transparentes, em vez de ficarem escondidas atrás de uma abstração proprietária."
+}

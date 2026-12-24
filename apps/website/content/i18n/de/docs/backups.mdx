@@ -1,0 +1,81 @@
+---
+title: "Backups & PITR"
+heading: "Backups und Point-in-Time-Wiederherstellung"
+description: "Backups und Point-in-Time-Wiederherstellung: nächtliche Basis-Backups, fortlaufende Archivierung und wie Sie ein Projekt auf einen exakten Moment zurücksetzen."
+nav: "Backups & PITR"
+icon: "harddrive"
+keywords: ["Backup","wiederherstellen","Point-in-Time","PITR","Wiederherstellung","WAL","Snapshot","rückgängig"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio schützt jede Projektdatenbank in zwei Schichten: mit einem nächtlichen Backup, aus dem Sie wiederherstellen können, und mit der Point-in-Time-Wiederherstellung (PITR), die die Datenbank auf einen Moment Ihrer Wahl zurücksetzt, sodass ein versehentliches `DELETE` um 14:32 durch eine Wiederherstellung auf 14:31 rückgängig gemacht werden kann.
+
+> **Gehosteter Dienst.** Nächtliche Backups aktiver Projekte laufen automatisch und werden 14 Tage aufbewahrt. Das Wiederherstellen eines Projekts auf eine exakte Sekunde aus dem Dashboard wird im gehosteten Dienst derzeit nicht angeboten: Das Panel „Point-in-Time-Wiederherstellung“ lehnt neue Wiederherstellungen ab, und eine Wiederherstellung landet beim nächstgelegenen nächtlichen Snapshot. Wenn Sie Daten wiederherstellen müssen, schreiben Sie an [support@basefyio.com](mailto:support@basefyio.com), und wir helfen Ihnen sofort. Selbst gehostete Installationen bieten die exakte Wiederherstellung wie unten beschrieben.
+
+## So funktioniert es \{#how-it-works\}
+
+- **Nächtliche Backups** — werden für jedes Projekt automatisch erstellt; nichts zu konfigurieren. Die Backup-Seite eines Projekts listet sie mit ihrem Zustand auf, einschließlich der Angabe, ob das neueste nachweislich wiederherstellbar ist.
+- **Basis-Backups und Änderungsarchiv** — Basis-Backups laufen nächtlich und umfassen den ganzen Datenbank-Cluster, sie können daher nicht je Projekt gestartet werden. Änderungen werden dazwischen fortlaufend archiviert.
+- **Manuelle Exporte** — ein Export, den Sie auf der Backup-Seite starten, wird 24 Stunden aufbewahrt und dann automatisch entfernt; laden Sie ihn vorher herunter. Ein neuer Export löscht den vorherigen nicht, aber ein Export, der älter als 24 Stunden ist, ist bereits weg. Der Download eines abgelaufenen Exports wird mit `410` und einer entsprechenden Meldung beantwortet.
+- **Aufbewahrung** — nächtliche Projekt-Backups und Backups der Dokumentspeicher werden 14 Tage aufbewahrt, gerechnet ab dem Zeitpunkt des Backups, und ältere Kopien werden planmäßig entfernt. Das neueste Backup eines noch existierenden Projekts wird immer behalten, egal wie alt es ist, zum Beispiel wenn das Projekt pausiert ist. Die Backup-Seite zeigt, wann jedes Backup erstellt wurde. Wo die exakte Wiederherstellung angeboten wird (siehe Hinweis oben), beträgt das Fenster für die Point-in-Time-Wiederherstellung 7 Tage. Das Wiederherstellungsfenster wird im Dashboard mit seinem Beginn, dem frühesten Punkt der exakten Wiederherstellung, dem letzten wiederherstellbaren Moment und der Aufbewahrung in Tagen angezeigt.
+
+## Ein Backup wiederherstellen \{#restore-a-backup\}
+
+Öffnen Sie das Projekt, wählen Sie **Backup**, suchen Sie ein Backup aus und stellen Sie es wieder her. Standardmäßig wird in ein **neues Projekt** wiederhergestellt, sodass das Original unangetastet bleibt; zum Überschreiben des bestehenden Projekts müssen Sie zuerst seinen Namen eingeben.
+
+- **Berechtigungen kommen so zurück, wie sie waren.** Tabellen- und Spaltenrechte, Row Level Security und Richtlinien werden exakt wiederhergestellt; eine Tabelle, die Sie für die API geschlossen hatten, bleibt geschlossen. Grants werden auf die Rollen des wiederherstellenden Projekts abgebildet, und ein Grant an eine Rolle außerhalb des Projekts wird übersprungen. Backups von vor dem 7. Dezember 2026 enthalten keine Grants: Ihre Tabellen erhalten die Standard-API-Grants des Projekts, und die Wiederherstellung weist darauf hin.
+- **Überschreiben setzt das Projekt auf das Backup zurück.** Zuerst wird eine Kopie der aktuellen Datenbank in den Cloud-Backups gespeichert (24 Stunden aufbewahrt). Dann werden Tabellen, Views und Sequenzen, die nicht im Backup sind, entfernt, und das Backup wird eingespielt.
+- **Als neues Projekt wiederherstellen** bringt auch die Einstellungen zum Datenzugriff und die Echtzeit-Schalter des ursprünglichen Projekts mit.
+- **Nutzer kommen so zurück, wie sie waren**, wenn das Backup sie enthält: dieselbe ID, sodass `user_id`-Spalten und Richtlinien weiterhin passen, gesperrte Konten weiterhin gesperrt, unbestätigte Adressen weiterhin unbestätigt, Telefonnummer und Metadaten erhalten. Eine Nutzer-ID ist plattformweit eindeutig: Wenn Sie in ein neues Projekt wiederherstellen, während das Original noch existiert, erhalten die Nutzer neue IDs, und die Wiederherstellung nennt ihre Anzahl. Backups von vor dem 23. Dezember 2026 enthalten keine Nutzermetadaten.
+- **Nicht enthalten:** Passwörter der Nutzer (Nutzer melden sich nach einem Zurücksetzen des Passworts an), Abläufe, Webhooks und Secrets.
+
+## Auf einen Zeitpunkt wiederherstellen \{#recover-to-a-point-in-time\}
+
+1. Öffnen Sie **Backup** und suchen Sie das Panel *Point-in-Time-Wiederherstellung*.
+2. Wählen Sie Datum und Uhrzeit für die Wiederherstellung. Die Auswahl umfasst Sekunden, und die Bestätigung zeigt Ihre Zeitzone. Ein Zeitpunkt außerhalb des Wiederherstellungsfensters wird markiert, bevor etwas läuft.
+3. Geben Sie zur Bestätigung `RESTORE` ein und wählen Sie dann **Datenbank wiederherstellen**.
+4. Der Dialog verfolgt die Wiederherstellung Schritt für Schritt: auf einen Platz warten, Backups prüfen, herunterladen, Änderungen nachspielen, Ihre Datenbank extrahieren, zurückschreiben. Das dauert meist mehrere Minuten. Sie können den Dialog schließen; die Wiederherstellung läuft weiter, und das Panel zeigt ihren Status, auch nach einem Neuladen.
+
+Wiederherstellungen laufen im Hintergrund, plattformweit eine nach der anderen, sodass eine Wiederherstellung nie andere Datenbanken ausbremst. Je Projekt kann eine Wiederherstellung gleichzeitig aktiv sein, und ein Projekt kann bis zu drei pro Stunde starten. Das abschließende Schreiben in Ihre Datenbank ist alles oder nichts: Schlägt es fehl oder überschreitet die Wiederherstellung ihr Zeitlimit, wird es zurückgerollt, und Ihre Daten bleiben, wie sie waren. Eine fehlgeschlagene Wiederherstellung nennt den Grund im Dialog und im Aktivitätsprotokoll des Projekts.
+
+### Über die API \{#over-the-api\}
+
+Wo die exakte Wiederherstellung nicht angeboten wird (siehe Hinweis oben), wird `POST /api/projects/{id}/pitr/restore` mit `503` abgelehnt, und das Panel teilt mit, dass die exakte Wiederherstellung derzeit nicht verfügbar ist. Der Rest dieses Abschnitts beschreibt die Route, wenn die Wiederherstellung aktiv ist.
+
+`POST /api/projects/{id}/pitr/restore` mit `{ "targetTime": "2026-11-20T14:31:00Z" }` antwortet mit `202` und einem Job (`jobId`, `status`, `phase`, `message`). Fragen Sie `GET /api/projects/{id}/pitr/restore/{jobId}` ab, bis `status` `succeeded` oder `failed` ist; `GET /api/projects/{id}/pitr/status` liefert den neuesten Job. Eine zweite Wiederherstellung, während eine aktiv ist, wird mit `409` und der ID des aktiven Jobs beantwortet; mehr als drei pro Stunde mit `429`. Token benötigen `backups:write`, um eine Wiederherstellung zu starten, und `backups:read`, um ihren Status zu lesen. Wo die Point-in-Time-Wiederherstellung nicht angeboten wird (siehe Hinweis oben), antwortet `POST /pitr/restore` mit `503` und `Point-in-time recovery is paused by the platform team`; `GET /pitr/status` funktioniert weiterhin. Nichts geht verloren: Die nächtlichen Backups laufen weiter, und eine Wiederherstellung von der Backup-Seite landet beim nächstgelegenen nächtlichen Snapshot.
+
+Die exakte Wiederherstellung reicht bis zum Beginn des fortlaufenden Archivs zurück. Für einen früheren Zeitpunkt wird die Datenbank stattdessen auf den nächstgelegenen Snapshot wiederhergestellt, und das Panel weist darauf hin. Ein neues Projekt hat bis zum ersten nächtlichen Lauf kein Basis-Backup, die Wiederherstellung wird also erst danach verfügbar.
+
+## Externe Kopien \{#off-site-copies\}
+
+Eine externe Kopie ist eine zweite Kopie Ihrer Backups in einem S3-kompatiblen Bucket an einem anderen Ort, sodass beim Verlust des Hosts nicht auch die Backups verloren gehen. Es ist eine Plattformeinstellung, die ausgeschaltet bleibt, bis der Betreiber einen Bucket und einen Verschlüsselungsschlüssel konfiguriert; die Seite **Backup** des Projekts zeigt, ob Kopien aktiviert und verschlüsselt sind, und bei jedem Backup mit Kopie einen Chip **Extern**.
+
+- **Was kopiert wird:** die nächtlichen Projektarchive, die Basis-Backups und Änderungsprotokoll-Segmente des Clusters und die Backups der Dokumentspeicher. Jedes wird direkt nach seiner Erstellung kopiert, und ein nächtlicher Abgleich um 05:00 UTC kopiert, was fehlt.
+- **Verschlüsselung:** Kopien werden mit AES-256-GCM verschlüsselt, bevor sie den Server verlassen. Nichts wird unverschlüsselt hochgeladen, sofern der Betreiber es nicht ausdrücklich erlaubt. Bewahren Sie den Schlüssel außerhalb des Servers auf: Ohne ihn lassen sich die Kopien nicht lesen.
+- **Aufbewahrung:** basefyio löscht Kopien niemals; wie lange sie bleiben, entscheidet die Lifecycle-Regel des Buckets.
+
+Self-Hosting: Setzen Sie `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` und `BACKUP_S3_SECRET_KEY` an der API. Die vollständige Variablenliste, Bucket-Beispiele und das Entschlüsseln einer Kopie finden Sie in [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md).
+
+## Ist ein Backup verschlüsselt? \{#is-a-backup-encrypted\}
+
+Jeder von `GET /api/projects/{id}/backups` zurückgegebene Eintrag hat ein Flag `encrypted`. Es ist `true`, wenn basefyio diese Backup-Datei vor dem Speichern selbst verschlüsselt hat (AES-256-GCM). Das geschieht bei nächtlichen Archiven auf Servern, auf denen der Betreiber einen Backup-Schlüssel gesetzt und die lokale Verschlüsselung eingeschaltet hat; manuelle Exporte sind immer einfache ZIP-Dateien, die Sie herunterladen, daher ist `false` bei ihnen normal. Das Flag beschreibt nicht die Verschlüsselung der darunterliegenden Festplatte oder des Objektspeichers, und basefyio gibt darüber keine Auskunft. Externe Kopien sind eine separate Einstellung und werden wie oben beschrieben verschlüsselt.
+
+## Prüfung der Wiederherstellung \{#restore-verification\}
+
+Ein Backup, das noch niemand wiederhergestellt hat, ist nur eine Hoffnung, deshalb stellt die Plattform eines für Sie wieder her, sofern die Wiederherstellungsprüfung für die Plattform eingeschaltet ist (siehe **SKIPPED** unten). Jeden Tag um 05:00 UTC wählt sie die vier Projekte aus, deren Prüfung am längsten zurückliegt, stellt von jedem das neueste nächtliche Archiv in einer Wegwerf-Datenbank wieder her, vergleicht die Zeilenzahlen der Tabellen mit denen, die beim Backup erfasst wurden, löscht die Wegwerf-Datenbank und hält das Ergebnis fest. Sie rotiert durch die Projekte, vier je Lauf, sodass jedes Projekt mit aktuellem Backup innerhalb von Tagen geprüft wird.
+
+- **PASSED** — keine Wiederherstellungsfehler, und jede Tabelle und Anzahl stimmt überein.
+- **FAILED** — etwas stimmte nicht überein; die Details listen die fehlenden Tabellen, abweichende Anzahlen und die ersten Fehler, und der Betreiber wird alarmiert.
+- **SKIPPED** — die Prüfung lief nicht: Die Plattform hat keine eingeschränkte Replay-Rolle konfiguriert (`BACKUP_VERIFY_REPLAY_USER` und `BACKUP_VERIFY_REPLAY_PASSWORD`; ohne sie läuft gar keine Wiederherstellungsübung), es gibt noch kein Archiv, das Archiv liegt über der Größengrenze, oder es war nicht genug Speicherplatz frei. `Verify now` antwortet dann mit `202` und `{ "status": "SKIPPED", "message": "restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)" }`, und das Panel zeigt weiterhin *für dieses Projekt noch nicht geprüft*. Eine übersprungene Prüfung ist kein Fehler Ihres Backups, sie beweist aber auch nicht, dass das Backup wiederherstellbar ist. Selbst gehostete Installationen setzen die beiden Variablen an der API (siehe [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md)).
+
+Die Seite **Backup** zeigt das letzte Ergebnis und den Verlauf. Wählen Sie **Jetzt prüfen**, um die Prüfung für dieses Projekt sofort auszuführen (die API-Route ist `POST /api/projects/{id}/backups/verify`, beantwortet mit `202`).
+
+## Self-Hosting: Wiederherstellungstreiber für Kubernetes \{#self-hosting-kubernetes-restore-driver\}
+
+Unter Docker Compose nutzt die Point-in-Time-Wiederherstellung Basis-Backups und archivierte Änderungsprotokolle wie oben beschrieben; `scripts/enable-pitr.sh` schaltet sie ein. Für Installationen, die die Datenbank auf Kubernetes mit CloudNativePG betreiben, gibt es einen zweiten Treiber: Er stellt ein einzelnes Projekt auf einen gewählten Zeitpunkt wieder her, ohne andere Projekte zu berühren, und speichert zuvor eine Rollback-Kopie. Er ist standardmäßig aus und wird an der API mit `PITR_CLUSTER_MODE=on` aktiviert; neue Wiederherstellungen lassen sich auch mit `PITR_RESTORE_ENABLED=false` ablehnen (die API antwortet mit `503`). Details: [docs/ops/point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md).
+
+## Gute Praxis \{#good-practice\}
+
+- Exportieren Sie auch selbst, was Ihnen wichtig ist: Die Seite **Export** des Projekts erzeugt eine Kopie, die Sie selbst aufbewahren.
+- Testen Sie eine riskante Migration zuerst auf einem [Branch](/docs/branches).
+- Die Wiederherstellung setzt die gesamte Datenbank zurück. Alles, was nach dem gewählten Moment geschrieben wurde, ist im Ergebnis nicht enthalten.

@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + Next.js：应用的数据库后端",
+  "description": "将 basefyio 与 Next.js 搭配，获得数据库后端、认证、存储和 REST API。通过 basefyio-js SDK 可用于 Server Components、Route Handlers 和客户端。",
+  "intro": "Next.js 负责前端和服务器渲染；basefyio 为它提供后端（数据库、身份认证、存储和 REST API），无需自己搭建服务器。",
+  "setupTitle": "创建客户端",
+  "setupNote": "在浏览器和 Server Components 中使用公开的 anon 密钥（受行级安全限制）。对仅限服务器的可信代码，则改用来自非公开环境变量的服务密钥。",
+  "usageTitle": "在 Server Component 中获取数据",
+  "benefits.0.title": "服务器端和客户端都支持",
+  "benefits.0.body": "SDK 可在 Server Components、Route Handlers 和浏览器中运行，因此在任何地方查询同一个后端。",
+  "benefits.1.title": "无需构建 API 层",
+  "benefits.1.body": "定义一张表就能直接读取，基本 CRUD 无需编写 Next.js API 路由。",
+  "benefits.2.title": "内含认证",
+  "benefits.2.body": "用 bf.auth 添加登录，用行级安全限定数据范围。",
+  "faqs.0.question": "basefyio 支持 Next.js App Router 吗？",
+  "faqs.0.answer": "支持。basefyio-js SDK 可用于 Server Components、Route Handlers 和 Client Components。客户端使用公开的 anon 密钥，服务密钥只用于仅限服务器的代码。",
+  "faqs.1.question": "在 Next.js 中 basefyio 密钥应放在哪里？",
+  "faqs.1.answer": "公开的 anon 密钥放在 NEXT_PUBLIC_ 环境变量中供客户端使用。服务密钥保存在非公开环境变量中，只在服务器端访问。"
+}

@@ -1,0 +1,7 @@
+{
+  "term": "Rate limiting",
+  "definition": "O rate limiting restringe quantas requisições um cliente pode fazer a uma API em um determinado intervalo de tempo, protegendo o backend contra abuso, sobrecarga e custos descontrolados.",
+  "body.0": "Um limitador de taxa conta as requisições por cliente (por chave de API, IP ou usuário) e rejeita ou atrasa as que passam de um limite, muitas vezes retornando a resposta 429 Too Many Requests.",
+  "body.1": "Os algoritmos comuns incluem janelas fixas, janelas deslizantes e token buckets. Os limites protegem recursos compartilhados, garantem justiça entre os clientes e contêm o impacto de chamadores mal-comportados ou maliciosos.",
+  "body.2": "O rate limiting complementa a autenticação e o controle de acesso: as chaves identificam quem chama, as políticas decidem o que pode ser acessado e os limites definem com que frequência se pode pedir."
+}

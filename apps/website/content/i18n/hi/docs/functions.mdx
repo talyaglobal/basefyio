@@ -1,0 +1,182 @@
+---
+title: "फ़ंक्शन"
+heading: "फ़ंक्शन"
+description: "basefyio फ़ंक्शन आपका अपना TypeScript आपके प्रोजेक्ट के पास सर्वर पर चलाते हैं: वेबहुक, भुगतान, push notification, शेड्यूल किए गए जॉब और वे कॉल जिनमें सीक्रेट key चाहिए। Auth mode, सीक्रेट, वर्शन, लॉग, मेट्रिक्स, अलर्ट और शेड्यूल।"
+nav: "फ़ंक्शन ओवरव्यू"
+icon: "cloud"
+keywords: ["फ़ंक्शन","एज फ़ंक्शन","serverless","typescript","deno","वेबहुक","cron","शेड्यूल","सीक्रेट","लॉग","मेट्रिक्स","अलर्ट","वर्शन","rollback"]
+appliesTo: "Hosted"
+---
+
+फ़ंक्शन TypeScript या JavaScript का एक टुकड़ा है जो basefyio पर आपके प्रोजेक्ट के पास चलता है और `/functions/v1/<name>` पर HTTP कॉल का जवाब देता है। इसे उस कोड के लिए इस्तेमाल करें जो आपके ऐप में नहीं रहना चाहिए: आपके पेमेंट प्रोवाइडर का वेबहुक, push notification, सीक्रेट key से किसी model या ईमेल प्रोवाइडर को कॉल, शेड्यूल की गई सफ़ाई।
+
+फ़ंक्शन प्रोजेक्ट-दर-प्रोजेक्ट खोले जा रहे हैं; जहाँ चालू हैं, वहाँ [फ़ंक्शन: लिमिट और स्वीकार्य इस्तेमाल](/docs/functions-acceptable-use) की लिमिट और नियम लागू होते हैं। Free समेत हर प्लान में उन लिमिट तक फ़ंक्शन शामिल हैं।
+
+## सबसे छोटा रास्ता \{#quick-path\}
+
+अपने प्रोजेक्ट को `basefyio link` से एक बार लिंक करें, फिर अपने टर्मिनल से फ़ंक्शन बनाएँ, डिप्लॉय करें और कॉल करें।
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new` `basefyio/functions/hello/index.ts` लिखता है, `deploy` उसे नए वर्शन के रूप में अपलोड करके ऐक्टिव बनाता है, और `invoke` उसे आपके प्रोजेक्ट की anon key से कॉल करता है। फिर वही फ़ंक्शन आपके ऐप से पहुँचा जा सकता है; वेब, React Native, Flutter, iOS और Android क्लाइंट के लिए [क्विकस्टार्ट](/docs/functions-quickstart) देखें। कमांड की पूरी सूची [CLI रेफ़रेंस](/docs/cli) में है।
+
+आप डैशबोर्ड में भी टेम्प्लेट से शुरू करके फ़ंक्शन बना सकते हैं, और वहीं उसे एडिट, टेस्ट और डिप्लॉय कर सकते हैं।
+
+## फ़ंक्शन कैसा दिखता है \{#what-a-function-looks-like\}
+
+कोड को ऐसी डायरेक्टरी में रखें जिसकी root में `index.ts` (या `index.js`, `index.mjs`, `index.tsx`, `index.jsx`) हो। handler या तो `fetch` method वाला object होता है, या `Deno.serve` कॉल:
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+default export किया गया `(req, info)` फ़ंक्शन भी चलता है। जो फ़ंक्शन कोई handler export नहीं करता, वह 500 `no_handler` लौटाता है; जो एरर throw करता है, वह 500 `function_error` लौटाता है, और एरर उसके लॉग में जाता है। `console.log`, `info`, `warn`, `error` और `debug` फ़ंक्शन के लॉग के रूप में इकट्ठे होते हैं। HTTP contract [फ़ंक्शन API रेफ़रेंस](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md) में है।
+
+## पता और कॉल \{#address-and-calls\}
+
+कोई भी HTTP method, sub-path और query string फ़ंक्शन तक पहुँचती है:
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+रिक्वेस्ट बॉडी 10 MB तक पूरी पढ़ी जाती है। जवाब stream होता है, इसलिए Server-Sent Events और chunked बॉडी काम करती हैं। आपका ऐप आमतौर पर फ़ंक्शन को क्लाइंट लाइब्रेरी से कॉल करता है, जो key और साइन इन किए यूज़र का टोकन आपके लिए जोड़ देती है।
+
+## Auth मोड \{#auth-modes\}
+
+हर फ़ंक्शन का एक auth mode होता है, जिसे आप उसे बनाते या डिप्लॉय करते समय सेट करते हैं और बाद में बदल सकते हैं।
+
+| Mode | कॉल में क्या होना चाहिए |
+| --- | --- |
+| `key` (डिफ़ॉल्ट) | प्रोजेक्ट का `apikey` हेडर: anon key या service key |
+| `user` | anon key के साथ साइन इन किए यूज़र का ऐक्सेस टोकन `Authorization: Bearer ...` के रूप में, या service key |
+| `public` | कुछ नहीं; फ़ंक्शन खुद तय करता है कि उसे कौन कॉल कर सकता है (signature जाँचने वाला वेबहुक यही इस्तेमाल करता है) |
+
+डैशबोर्ड का सेशन टोकन या API टोकन (`bf_pat_...`) कॉल path पर कभी स्वीकार नहीं होता और आपके कोड तक कभी नहीं भेजा जाता। mode चुनने के लिए `--auth user` या `--auth public` के साथ डिप्लॉय करें: `basefyio functions deploy <name> --auth user`।
+
+## कॉलर के रूप में डेटा पढ़ना \{#reading-data-as-the-caller\}
+
+फ़ंक्शन को anon key और service key दोनों मिलती हैं। **service key रो-लेवल सिक्योरिटी को बायपास करती है**: उससे की गई क्वेरी हर रो लौटाती है, चाहे फ़ंक्शन किसी ने भी कॉल किया हो। जब फ़ंक्शन कॉल करने वाले यूज़र की ओर से डेटा पढ़े या लिखे, तो उसकी जगह कॉलर का अपना ऐक्सेस टोकन इस्तेमाल करें, ताकि आपकी रो-लेवल सिक्योरिटी पॉलिसी तय करें कि वह यूज़र क्या देख सकता है।
+
+`ctx.asUser(req)` आपको ठीक यही देता है: प्रोजेक्ट का पता, anon key और रिक्वेस्ट के `Authorization: Bearer ...` हेडर से कॉलर का टोकन, क्लाइंट लाइब्रेरी के लिए तैयार।
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)` `{ url, projectId, apiKey, accessToken, headers, fetch }` लौटाता है। `headers` `{ apikey, Authorization }` है; इसे किसी भी क्लाइंट लाइब्रेरी को दें (`@supabase/supabase-js` के साथ: `createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`)।
+- `fetch(path, init)` उन्हीं हेडर के साथ प्रोजेक्ट का API कॉल करता है, जैसे `caller.fetch('/api/rest/v1/todos?select=*')`। यह सिर्फ़ प्रोजेक्ट के अपने API तक पहुँचता है, इसलिए कॉलर का टोकन कभी किसी दूसरे host को नहीं भेजा जाता।
+- बिना टोकन वाली, या टोकन की जगह anon key वाली कॉल **anon** के रूप में चलती है, service role के रूप में कभी नहीं। API टोकन जाँचता है, इसलिए नकली टोकन से कुछ नहीं मिलता। जिस कॉलर ने service key भेजी, उसके पास पहले से मौजूद service role बना रहता है (शेड्यूल इसी तरह कॉल होता है)।
+- साइन इन किया कॉलर अनिवार्य करने के लिए फ़ंक्शन को `--auth user` के साथ डिप्लॉय करें।
+- `Deno.serve(handler)` और `(req) => Response` रूपों में, जिन्हें `ctx` नहीं मिलता, global `basefyio.asUser(req)` इस्तेमाल करें।
+
+`ctx.asService()` (और `basefyio.asService()`) service key के साथ वही आकार देता है। इसे, या `BASEFYIO_SERVICE_ROLE_KEY` को, सिर्फ़ उस काम के लिए इस्तेमाल करें जो किसी कॉलर की ओर से नहीं हो रहा: पेमेंट प्रोवाइडर का वेबहुक, शेड्यूल की गई सफ़ाई, कोई एडमिन काम। इसके नतीजे कभी बिना फ़िल्टर किए कॉलर को न लौटाएँ।
+
+## Environment variable और सीक्रेट \{#environment-variables-and-secrets\}
+
+फ़ंक्शन को प्रोजेक्ट के सीक्रेट और ये variable दिखते हैं, जिन्हें कोई सीक्रेट ओवरराइड नहीं कर सकता:
+
+| Variable | वैल्यू |
+| --- | --- |
+| `BASEFYIO_URL` | प्रोजेक्ट का API base URL |
+| `BASEFYIO_ANON_KEY` | anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | service key: सिर्फ़ सर्वर पर, इसे कभी न लौटाएँ। यह **रो-लेवल सिक्योरिटी को बायपास करती है**; कॉलर की ओर से डेटा पढ़ने के लिए [`ctx.asUser(req)`](#reading-data-as-the-caller) इस्तेमाल करें |
+| `BASEFYIO_PROJECT_ID` | प्रोजेक्ट id |
+| `BASEFYIO_FUNCTION_NAME` | फ़ंक्शन का नाम |
+
+अपने सीक्रेट `basefyio functions secrets set NAME=value` से, `secrets import --env-file <path>` से या डैशबोर्ड में सेट करें। वैल्यू एन्क्रिप्ट करके सेव होती हैं और दोबारा कभी नहीं दिखाई जातीं। बदलाव फ़ंक्शन तक उसकी अगली कॉल पर पहुँचता है। नाम `A-Z`, `0-9` और `_` के 1 से 64 कैरेक्टर के होते हैं; `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_` या `SSL_CERT_` से शुरू होने वाले नाम, और `PATH`, `HOME`, `TMPDIR` और `HTTP_PROXY` जैसे नाम आरक्षित हैं। एक प्रोजेक्ट में ज़्यादा से ज़्यादा 100 सीक्रेट हो सकते हैं, हर एक 32 KB तक।
+
+### सीक्रेट API \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+पढ़ने के लिए API टोकन scope `secrets:read` चाहिए, लिखने और डिलीट करने के लिए `secrets:write` (डैशबोर्ड सेशन भी चलता है)। `PUT` एक map या list लेता है और एक ही transaction में हर सीक्रेट बनाता या बदलता है:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+जवाब में प्रोजेक्ट के हर सीक्रेट के लिए `{ name, digest, createdAt, updatedAt }` आता है। वैल्यू एक बार लिखी जाती है और कभी वापस नहीं पढ़ी जाती; `digest` एक keyed digest है जिसकी आप तुलना कर सकते हैं, वैल्यू नहीं। इन पर रिक्वेस्ट `400` से अस्वीकार होती है: ऐसा नाम जो `A-Z`, `0-9` और `_` के 1 से 64 कैरेक्टर का न हो (अंक से शुरू न हो), आरक्षित नाम या prefix, दो बार भेजा गया नाम, ऐसी वैल्यू जो string न हो या 32 KB (32,768 bytes) से बड़ी हो, और ऐसा प्रोजेक्ट जिसमें 100 से ज़्यादा सीक्रेट हो जाएँ। `DELETE` `{ "deleted": true }` लौटाता है, या अनजान नाम के लिए `404`।
+
+## आउटबाउंड कॉल और egress allow-list \{#outbound-calls-and-the-egress-allow-list\}
+
+फ़ंक्शन प्लेटफ़ॉर्म के egress proxy से इंटरनेट तक पहुँचता है, सिर्फ़ पोर्ट 80 और 443 पर। private, loopback और link-local पते कभी नहीं पहुँचे जा सकते। डिफ़ॉल्ट रूप से कोई भी पब्लिक host अनुमत है; आप डैशबोर्ड के फ़ंक्शन पेज पर, या API के egress route (नीचे) से, सूची को सिर्फ़ उन host तक सीमित कर सकते हैं जो आपके फ़ंक्शन को चाहिए (host नाम या `*.domain`, अधिकतम 50 एंट्री)। सूची से बाहर के host को कॉल विफल होती है; [समस्या निवारण](/docs/functions-troubleshooting#egress-host-not-allowed) देखें।
+
+### Egress allow-list की API \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET` के लिए scope `functions:read` चाहिए और वह `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }` लौटाता है; डिफ़ॉल्ट सूची `["*"]` है, यानी कोई भी पब्लिक host। `PUT` के लिए `functions:write` और `secrets:write` चाहिए और वह पूरी सूची बदल देता है:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+बॉडी `{ "hosts": [...] }` होनी चाहिए जिसमें अधिकतम 50 एंट्री हों, हर एक host नाम या `*.domain` पैटर्न, लोअरकेस में; `["*"]` सूची को फिर खोल देता है। `hosts` के बिना बॉडी, कोई अमान्य एंट्री या 50 से ज़्यादा एंट्री पर `400` मिलता है। जहाँ सर्वर दूसरे पोर्ट पर TCP देता है, वहाँ एंट्री एक सटीक `host:port` भी हो सकती है (ऐसी अधिकतम 20, कोई wildcard नहीं, कभी ईमेल पोर्ट या पोर्ट 80 और 443 नहीं): `tcp.available` बताता है कि ऐसा है या नहीं और `tcp.ports` पोर्ट की सूची देता है। बदलाव हर फ़ंक्शन तक उसकी अगली कॉल पर पहुँचता है।
+
+## वर्शन और rollback \{#versions-and-rollback\}
+
+हर डिप्लॉय एक नया अपरिवर्तनीय वर्शन होता है, जिसका नंबर 1 से शुरू होता है। build हुआ वर्शन तुरंत ऐक्टिव हो जाता है, जब तक आप `--no-activate` के साथ डिप्लॉय न करें। सबसे नए 10 वर्शन रखे जाते हैं। पीछे जाने के लिए कोई पुराना वर्शन ऐक्टिवेट करें:
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+विफल build को उसके build लॉग के साथ विफल वर्शन के रूप में सेव किया जाता है, और ऐक्टिव वर्शन सेवा देता रहता है। हर प्रोजेक्ट में घंटे में 60 डिप्लॉय तक की लिमिट है।
+
+## लॉग, मेट्रिक्स और अलर्ट \{#logs-metrics-and-alerts\}
+
+हर कॉल 14 दिन और उसकी लॉग लाइनें 7 दिन रिकॉर्ड रहती हैं। डैशबोर्ड कॉल हिस्ट्री, चार्ट वाला मेट्रिक्स टैब और लाइव लॉग दिखाता है; CLI वही डेटा `basefyio functions logs` और `basefyio functions stats` से पढ़ता है। जब किसी फ़ंक्शन की एरर दर बढ़े, कोई शेड्यूल किया run विफल हो या महीने की कॉल कम बचें, तो आपको ईमेल या वेबहुक से बताया जा सकता है। [ऑब्ज़र्वेबिलिटी](/docs/functions-observability) देखें।
+
+## शेड्यूल \{#schedules\}
+
+शेड्यूल किसी फ़ंक्शन को cron समय-सारणी पर, आपके चुने टाइम ज़ोन में, वैकल्पिक दोबारा कोशिशों और अभी चलाएँ बटन के साथ कॉल करता है। शेड्यूल किया run एक सामान्य कॉल है जिसमें `x-bf-trigger: cron` हेडर होता है, इसलिए उसे किसी कॉलर से अलग पहचानना आसान है। [शेड्यूल किए गए जॉब](/docs/functions-scheduled-jobs) देखें।
+
+## इवेंट ट्रिगर \{#event-triggers\}
+
+ट्रिगर प्रोजेक्ट में कुछ होने पर फ़ंक्शन चलाता है: कोई रो डाली, अपडेट या डिलीट हो, कोई फ़ाइल सेव या हटाई जाए, या कोई यूज़र साइन अप, साइन इन करे या डिलीट हो। डिलीवरी queue में रखी जाती है और दोबारा कोशिश होती है। इवेंट सूची, payload और दोबारा कोशिश के नियमों के लिए [फ़ंक्शन trigger](/docs/functions-triggers) देखें, और [CLI](/docs/cli#functions) में `basefyio functions triggers`।
+
+## आगे कहाँ जाएँ \{#where-to-go-next\}
+
+- [क्विकस्टार्ट](/docs/functions-quickstart): वेब, React Native, Flutter, iOS या Android ऐप से फ़ंक्शन कॉल करें।
+- तैयार फ़ंक्शन वाली गाइड: [पेमेंट वेबहुक](/docs/functions-payment-webhook), [push notification](/docs/functions-push-notifications), [stream किया AI जवाब](/docs/functions-ai-stream), [OAuth कोड एक्सचेंज](/docs/functions-oauth-exchange), [इमेज प्रोसेसिंग](/docs/functions-image-processing), [शेड्यूल किए गए जॉब](/docs/functions-scheduled-jobs), [अकाउंट डिलीट करना](/docs/functions-account-deletion), [in-app purchase की जाँच](/docs/functions-in-app-purchases) और [ईमेल भेजना](/docs/functions-send-mail)।
+- [लिमिट](/docs/functions-limits) और [स्वीकार्य इस्तेमाल](/docs/functions-acceptable-use)।
+- [कम्पैटिबिलिटी](/docs/functions-compatibility): क्या चलता है और क्या नहीं।
+- [समस्या निवारण](/docs/functions-troubleshooting) और [एरर कोड](/docs/functions-troubleshooting#relay-errors)।

@@ -1,0 +1,75 @@
+---
+title: "Fonctions : réponse d’IA en flux"
+heading: "Réponse d’IA en flux"
+description: "Appelez une API de modèle depuis une Fonction basefyio avec votre clé secrète et diffusez la réponse vers votre application web, Flutter, iOS ou Android à mesure qu’elle est générée. La clé n’atteint jamais l’application."
+nav: "Réponse d’IA en flux"
+icon: "bot"
+keywords: ["fonctions","ia","llm","flux","sse","server-sent events","modèle","chat","clé secrète"]
+appliesTo: "Hosted"
+---
+
+La clé d’un fournisseur de modèle ne doit pas se trouver dans une application : n’importe qui pourrait la prendre et dépenser votre budget. Une fonction conserve la clé comme secret, reçoit le prompt de l’utilisateur, appelle le fournisseur et renvoie la réponse en flux morceau par morceau, pour que l’application puisse afficher les premiers mots immédiatement.
+
+## La fonction \{#the-function\}
+
+Le modèle transmet le flux du fournisseur sans le modifier : chaque fragment atteint l’application dès que le fournisseur l’envoie. Quand l’application s’en va, la fonction arrête aussi l’appel au fournisseur : vous cessez donc de payer des tokens que personne ne lit.
+
+<FunctionTemplate id="ai-stream" />
+
+Définissez `AI_API_URL` avec le point de terminaison de chat de votre fournisseur qui diffuse des server-sent events, et `AI_API_KEY` avec votre clé. `AI_MODEL` est facultatif. Le corps d’un appel est `{ "prompt": "..." }` avec au maximum 8 000 caractères. La fonction est déployée avec `--auth user` : seuls les utilisateurs connectés peuvent donc dépenser votre budget de modèle ; les bibliothèques clientes envoient pour vous le token de l’utilisateur connecté.
+
+Ajoutez l’hôte du fournisseur à votre [liste d’autorisation du trafic sortant](/docs/functions#outbound-calls-and-the-egress-allow-list) si vous l’avez restreinte.
+
+## Les limites qui comptent pour un flux \{#limits-that-matter-for-a-stream\}
+
+- **La durée maximale de chaque offre couvre l’ensemble du flux, corps compris** : 30 s sur Free et 150 s sur les offres payantes. Un flux encore ouvert à la limite est coupé. Gardez les réponses dans cette limite, par exemple en demandant au modèle une longueur bornée.
+- Un flux ouvert compte comme un appel en cours pendant toute sa durée. Un projet peut exécuter simultanément 2 appels sur Free, 10 sur Pro et 30 sur Enterprise (par défaut) ; au-delà, les appels reçoivent 429 `rate_limited`.
+- La mémoire et le CPU sont comptés par appel et sont limités : le modèle ne conserve pas la réponse en mémoire.
+
+Voir les [limites](/docs/functions-acceptable-use#limits-per-plan) pour le tableau complet.
+
+## Lire le flux dans votre application \{#read-the-stream-in-your-app\}
+
+La réponse arrive telle que le fournisseur l’envoie, généralement sous forme de server-sent events (lignes `data: ...`). Analysez-les comme votre fournisseur le documente.
+
+Sur le web ou avec React Native :
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Avec Flutter :
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+En Swift :
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+En Kotlin :
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` désigne votre propre code qui ajoute le texte à l’écran. Un flux interrompu, par la limite de temps ou une connexion perdue, se termine par une erreur de transport et ne ressemble jamais à une réponse terminée. Avec React Native, `stream` nécessite un `fetch` qui diffuse son corps en flux ; quand ce n’est pas le cas, la réponse entière arrive en un seul fragment (voir le [démarrage rapide](/docs/functions-quickstart#react-native-and-expo)).
+
+Un échec avant le premier octet, comme un appel refusé ou le rejet de la clé par le fournisseur, revient sous forme d’erreur ordinaire avant le début du flux : le modèle répond 502 `upstream_error` quand le fournisseur refuse.

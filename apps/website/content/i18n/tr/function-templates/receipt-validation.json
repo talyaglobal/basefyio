@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS: App Store Connect’ten bir In-App Purchase anahtarı (.p8 içeriği).",
+  "APPSTORE_KEY_ID": "iOS: anahtar kimliği.",
+  "APPSTORE_ISSUER_ID": "iOS: issuer kimliği.",
+  "APPSTORE_BUNDLE_ID": "iOS: uygulamanızın bundle kimliği.",
+  "APPSTORE_ENV": "iOS: production veya sandbox (varsayılan sandbox).",
+  "PLAY_SERVICE_ACCOUNT": "Android: Play Console erişimi olan bir hizmet hesabı anahtar dosyası (JSON’un tamamı)."
+}

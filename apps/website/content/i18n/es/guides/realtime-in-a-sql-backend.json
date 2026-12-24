@@ -1,0 +1,21 @@
+{
+  "title": "Datos en tiempo real en un backend centrado en SQL",
+  "description": "Cómo enviar eventos INSERT, UPDATE y DELETE en directo desde un backend SQL a tu app, y qué decidir antes de activar el tiempo real en una tabla.",
+  "answer": "En un backend centrado en SQL, el tiempo real significa que tu aplicación recibe un evento cada vez que se inserta, actualiza o elimina una fila, en lugar de hacer consultas periódicas. En basefyio activas el tiempo real por tabla o colección y luego te suscribes con el SDK o con una simple conexión EventSource.",
+  "sections.0.heading": "Decide qué se difunde",
+  "sections.0.paragraphs.0": "En basefyio no se difunde nada por defecto. Activas el tiempo real para cada tabla o colección desde la página Tiempo real del proyecto. Es una activación explícita a propósito: los eventos de cambio llevan los datos completos de la fila y se entregan a los clientes que tengan una clave de API del proyecto, así que actívalo solo en tablas donde eso sea aceptable.",
+  "sections.1.heading": "Suscribirse desde el cliente",
+  "sections.1.bullets.0": "Con el SDK: suscríbete a una tabla o colección y filtra por tipo de evento (INSERT, UPDATE, DELETE o todos). El SDK se reconecta automáticamente con espera exponencial.",
+  "sections.1.bullets.1": "Sin el SDK: abre una conexión EventSource al flujo de tiempo real. Usa la clave anon; una clave de servicio se rechaza en la cadena de consulta.",
+  "sections.1.bullets.2": "Cada evento lleva un tipo, la entidad, la fila nueva y, en actualizaciones y eliminaciones, los valores anteriores, además de la marca de tiempo del commit.",
+  "sections.2.heading": "Más allá de los eventos de cambio",
+  "sections.2.paragraphs.0": "El mismo flujo transporta también presencia (quién está en un canal) y broadcast entre clientes, así que una sola conexión puede servir datos en directo, quién está conectado y mensajería sencilla.",
+  "faqs.0.question": "¿El tiempo real funciona en todas las tablas?",
+  "faqs.0.answer": "Solo en las tablas y colecciones que actives. Por defecto no se difunde nada.",
+  "faqs.1.question": "¿Necesito el SDK?",
+  "faqs.1.answer": "No. El flujo se puede consumir con un EventSource simple, usando la clave anon como parámetro de consulta.",
+  "faqs.2.question": "¿Es sondeo periódico?",
+  "faqs.2.answer": "No. Los eventos se envían a los clientes conectados en el momento en que ocurre el cambio.",
+  "related.0.0": "Documentación de Tiempo real",
+  "related.1.0": "SDK de JavaScript"
+}

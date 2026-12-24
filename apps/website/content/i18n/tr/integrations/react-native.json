@@ -1,0 +1,19 @@
+{
+  "category": "Mobil",
+  "title": "basefyio + React Native: mobil uygulamalar için backend",
+  "description": "React Native ile basefyio üzerinde iOS ve Android uygulamaları geliştirin. basefyio-js SDK’sı REST API üzerinden veritabanı erişimi, kimlik doğrulama ve depolama sağlar.",
+  "intro": "React Native uygulamalarının doğrudan çağırabilecekleri bir backend’e ihtiyacı vardır. basefyio-js, veritabanını sorgulamak, kullanıcıların kimliğini doğrulamak ve dosya yüklemek için React Native’de çalışır.",
+  "setupTitle": "İstemciyi oluşturun",
+  "setupNote": "Expo ile anon anahtarı için EXPO_PUBLIC_ ortam değişkenlerini kullanın. Mobil istemci yalnızca izin verilen satırları görsün diye kullanıcı verisini satır düzeyinde güvenlikle koruyun.",
+  "usageTitle": "Giriş yapın ve veri yükleyin",
+  "benefits.0.title": "Doğrudan, sunucusuz çağrılar",
+  "benefits.0.body": "Uygulamanız backend ile düz HTTP/JSON üzerinden konuşur; ekran başına bakımı yapılacak sunucu yoktur.",
+  "benefits.1.title": "Kimlik doğrulama yerleşik",
+  "benefits.1.body": "bf.auth ile e-posta, OAuth ve sihirli bağlantı girişi; oturumlar sizin için yönetilir.",
+  "benefits.2.title": "İmzalı URL’li dosyalar",
+  "benefits.2.body": "Medyayı S3 uyumlu depolamaya yükleyin ve erişim denetimli URL’lerle sunun.",
+  "faqs.0.question": "basefyio-js, React Native ve Expo’da çalışır mı?",
+  "faqs.0.answer": "Evet. fetch kullanan standart bir JavaScript SDK’sıdır; bu yüzden React Native ve Expo’da çalışır. anon anahtarı için herkese açık ortam değişkenlerini kullanın.",
+  "faqs.1.question": "Mobil veri nasıl güvende tutulur?",
+  "faqs.1.answer": "Kimlik doğrulama ile satır düzeyinde güvenlik, doğrudan API çağrılarının bile yalnızca oturum açmış kullanıcının erişmesine izin verilen satırları döndürmesini sağlar."
+}

@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + React：Reactアプリのバックエンド",
+  "description": "basefyio-js SDKでReactアプリをbasefyioのデータベースアクセス、認証、ストレージにつなぎます。独自のバックエンドは不要です。",
+  "intro": "Reactアプリに本物のバックエンドを持たせます。basefyio-jsで、コンポーネントから直接データベースにクエリし、ユーザーを認証し、ファイルを保存できます。",
+  "setupTitle": "共有クライアントを作成する",
+  "setupNote": "ブラウザーでは必ず、クライアントで安全に使えるanonキーを使います。各ユーザーが読み書きできる内容は、行レベルセキュリティのポリシーが決めます。",
+  "usageTitle": "コンポーネントでデータを読み込む",
+  "benefits.0.title": "バックエンドと直接やり取り",
+  "benefits.0.body": "絞り込み、並べ替え、ページネーションを備え、コンポーネントからデータベースにクエリします。",
+  "benefits.1.title": "認証状態を組み込みで提供",
+  "benefits.1.body": "bf.auth.onAuthStateChangeで、UIをログインとログアウトに反応させます。",
+  "benefits.2.title": "データベースで保護",
+  "benefits.2.body": "行レベルセキュリティにより、anonキーはブラウザーに配布しても安全です。",
+  "faqs.0.question": "ブラウザーでbasefyioを使うのは安全ですか？",
+  "faqs.0.answer": "はい。anonキーを使い、行レベルセキュリティを有効にすれば安全です。ポリシーはデータベースで実行されるため、ユーザーは許可された行だけを読み書きします。",
+  "faqs.1.question": "独自の認証フックを作れますか？",
+  "faqs.1.answer": "はい。bf.auth.getUserとbf.auth.onAuthStateChangeをReactのコンテキストに包み、現在のユーザーをアプリ全体に公開します。"
+}

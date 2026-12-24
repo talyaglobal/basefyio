@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Nuxt: Datenbank-Backend für Nuxt-Apps",
+  "description": "Nutzen Sie basefyio mit Nuxt 3 für Datenbank, Anmeldung und Speicher. Das SDK basefyio-js funktioniert in Composables, Server-Routen und Plugins.",
+  "intro": "Nuxt übernimmt Rendering und Routing auf Vue-Basis; basefyio liefert das Backend — Datenbank, Anmeldung und Speicher — über das SDK basefyio-js auf Server und Client.",
+  "setupTitle": "Den Client erstellen",
+  "setupNote": "Stellen Sie den anon-Schlüssel für den Client über runtimeConfig.public bereit. Für Server-Routen, die erweiterte Rechte brauchen, lesen Sie stattdessen einen Service-Schlüssel aus der privaten runtimeConfig.",
+  "usageTitle": "Daten in einer Komponente laden",
+  "benefits.0.title": "Server und Client",
+  "benefits.0.body": "Nutzen Sie das SDK mit einer Einrichtung in Composables, Server-Routen (/server/api) und Plugins.",
+  "benefits.1.title": "Kein Backend-Boilerplate",
+  "benefits.1.body": "Fragen Sie die Datenbank direkt ab, statt Server-Routen für einfaches CRUD zu schreiben.",
+  "benefits.2.title": "Anmeldung und Speicher inklusive",
+  "benefits.2.body": "bf.auth und bf.storage decken Anmeldung und Uploads ohne Weiteres ab.",
+  "faqs.0.question": "Funktioniert basefyio mit Server-Routen von Nuxt 3?",
+  "faqs.0.answer": "Ja. Erstellen Sie in /server/api-Routen einen serverseitigen Client mit Service-Schlüssel für vertrauenswürdige Operationen und einen öffentlichen Client für den Browser.",
+  "faqs.1.question": "Wohin gehören basefyio-Schlüssel in Nuxt?",
+  "faqs.1.answer": "Öffentliche anon-Schlüssel gehören in runtimeConfig.public, Service-Schlüssel in die private runtimeConfig, auf die nur in Server-Routen zugegriffen wird."
+}

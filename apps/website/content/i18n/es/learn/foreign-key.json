@@ -1,0 +1,9 @@
+{
+  "term": "Clave foránea",
+  "definition": "Una clave foránea es una columna (o un conjunto de columnas) que hace referencia a la clave primaria de otra tabla y garantiza la integridad referencial entre filas relacionadas.",
+  "body.0": "Las claves foráneas expresan relaciones (un pedido pertenece a un cliente, un mensaje a una conversación) y permiten que la base de datos garantice que esas referencias sigan siendo válidas. No puedes insertar un pedido de un cliente que no existe.",
+  "body.1": "También permiten comportamientos en cascada, como eliminar las filas hijas cuando se elimina la principal, y documentan el modelo de datos directamente en el esquema.",
+  "body.2": "La integridad relacional mediante claves foráneas es una gran ventaja de las bases de datos SQL frente a los almacenes sin esquema, donde las relaciones se deben mantener en el código de la aplicación.",
+  "seeAlso.0.label": "Backend para comercio electrónico",
+  "seeAlso.1.label": "Patrones de base de datos para multitenencia"
+}

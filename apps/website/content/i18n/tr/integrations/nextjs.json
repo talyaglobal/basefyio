@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Next.js: uygulamanız için veritabanı backend’i",
+  "description": "Veritabanı backend’i, kimlik doğrulama, depolama ve REST API için basefyio’yu Next.js ile kullanın. basefyio-js SDK’sı ile Server Component’lerde, Route Handler’larda ve istemcide çalışır.",
+  "intro": "Next.js ön yüzü ve sunucu tarafı render’ı üstlenir; basefyio ona, kendi sunucunuzu kurmadan bir backend (veritabanı, kimlik doğrulama, depolama ve REST API) verir.",
+  "setupTitle": "İstemciyi oluşturun",
+  "setupNote": "Tarayıcıda ve Server Component’lerde herkese açık anon anahtarını (satır düzeyinde güvenlikle korunur) kullanın. Güvenilen, yalnızca sunucuda çalışan kod için herkese açık olmayan bir ortam değişkeninden servis anahtarı kullanın.",
+  "usageTitle": "Server Component’te veri getirin",
+  "benefits.0.title": "Sunucu ve istemciye hazır",
+  "benefits.0.body": "SDK Server Component’lerde, Route Handler’larda ve tarayıcıda çalışır; böylece her yerde aynı backend’i sorgularsınız.",
+  "benefits.1.title": "Kurulacak API katmanı yok",
+  "benefits.1.body": "Bir tablo tanımlayın ve doğrudan okuyun; temel CRUD için Next.js API route’ları yazmayı atlayın.",
+  "benefits.2.title": "Kimlik doğrulama dahil",
+  "benefits.2.body": "bf.auth ile giriş ekleyin ve veriyi satır düzeyinde güvenlikle kapsamlandırın.",
+  "faqs.0.question": "basefyio, Next.js App Router ile çalışır mı?",
+  "faqs.0.answer": "Evet. basefyio-js SDK’sı Server Component’lerde, Route Handler’larda ve Client Component’lerde çalışır. İstemcide herkese açık anon anahtarını, servis anahtarını ise yalnızca sunucuda çalışan kodda kullanın.",
+  "faqs.1.question": "Next.js’te basefyio anahtarlarımı nereye koymalıyım?",
+  "faqs.1.answer": "Herkese açık anon anahtarları istemcide kullanım için NEXT_PUBLIC_ ortam değişkenlerine konur. Servis anahtarlarını herkese açık olmayan, yalnızca sunucuda erişilen ortam değişkenlerinde tutun."
+}

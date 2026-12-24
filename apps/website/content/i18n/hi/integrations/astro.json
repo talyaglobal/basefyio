@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + Astro: कंटेंट और ऐप के लिए बैकएंड",
+  "description": "डायनैमिक डेटा, auth और स्टोरेज के लिए basefyio को Astro के साथ इस्तेमाल करें। basefyio-js SDK Astro components और server endpoints में काम करता है।",
+  "intro": "Astro इंटरैक्टिविटी के islands वाली तेज़ कंटेंट साइट के लिए बढ़िया है। ज़रूरत होने पर basefyio डायनैमिक बैकएंड — डेटाबेस, auth और स्टोरेज — जोड़ता है।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "anon key के लिए PUBLIC_ env variables इस्तेमाल करें। जिन server endpoints को बढ़ा हुआ ऐक्सेस चाहिए, उनके लिए non-public variable की service key लें।",
+  "usageTitle": "पेज में डेटा लाएँ",
+  "benefits.0.title": "build या request के समय डेटा लाएँ",
+  "benefits.0.body": "अपने Astro output mode के हिसाब से SSG या SSR के लिए frontmatter में SDK इस्तेमाल करें।",
+  "benefits.1.title": "बैकएंड थोड़ा-थोड़ा करके जोड़ें",
+  "benefits.1.body": "Astro की कंटेंट रफ़्तार बनाए रखें और basefyio सिर्फ़ वहाँ लें जहाँ डायनैमिक डेटा चाहिए।",
+  "benefits.2.title": "auth और स्टोरेज तैयार",
+  "benefits.2.body": "bf.auth और bf.storage server endpoints में उपलब्ध हैं।",
+  "faqs.0.question": "क्या basefyio Astro SSR और SSG के साथ काम करता है?",
+  "faqs.0.answer": "हाँ। component frontmatter या endpoints में SDK कॉल करें। SSG में डेटा build के समय लाया जाता है; SSR में हर रिक्वेस्ट पर।",
+  "faqs.1.question": "क्या मैं इंटरैक्टिव, ऑथेंटिकेटेड islands जोड़ सकता हूँ?",
+  "faqs.1.answer": "हाँ। ऑथेंटिकेटेड, इंटरैक्टिव components के लिए SDK और anon key के साथ framework island (React, Vue, Svelte) इस्तेमाल करें।"
+}

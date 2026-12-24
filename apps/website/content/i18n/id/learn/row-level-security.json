@@ -1,0 +1,10 @@
+{
+  "term": "Row-Level Security",
+  "aka": "RLS",
+  "definition": "Row-level security (RLS) adalah fitur database yang membatasi baris mana yang bisa dibaca atau diubah pengguna menggunakan policy yang diterapkan database pada setiap query.",
+  "body.0": "Dengan RLS, Anda memasang policy pada tabel. Setiap policy adalah ekspresi SQL yang menentukan baris mana yang terlihat atau bisa ditulis bagi pengguna saat ini. Setelah diaktifkan, database menerapkannya otomatis pada setiap query.",
+  "body.1": "RLS adalah fondasi multi-tenancy yang aman dan akses per pengguna. Satu policy yang berpatokan pada kolom tenant atau pemilik dirancang untuk menjaga tenant tetap terisolasi, apa pun klien yang menjalankan query — API, konsol SQL, atau job latar belakang.",
+  "body.2": "Karena aturannya berada di database, Anda mendefinisikan kontrol akses sekali saja alih-alih memeriksanya ulang di setiap endpoint, menghilangkan satu golongan bug kebocoran data.",
+  "seeAlso.0.label": "Backend untuk aplikasi SaaS",
+  "seeAlso.1.label": "Row-level security: panduan praktis"
+}

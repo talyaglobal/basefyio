@@ -1,0 +1,131 @@
+---
+title: "Kotlin 클라이언트"
+heading: "Android와 JVM용 Kotlin 클라이언트"
+description: "Android 및 JVM 앱용 basefyio Kotlin 클라이언트: Gradle로 설치하고, 테이블을 조회하고, 사용자를 로그인시키고, 스토리지를 사용하고, 타입이 지정된 오류와 Flow 스트리밍 응답으로 함수를 호출합니다."
+nav: "Kotlin"
+icon: "code"
+keywords: ["kotlin","android","jvm","gradle","코루틴","flow","ktor","함수","invoke","스트리밍"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Kotlin 클라이언트는 하나의 프로젝트와 통신합니다. 사용자를 로그인시키고 세션을 유지하며, 테이블을 읽고 쓰고, 바인딩된 값으로 SQL을 실행하고, 스토리지를 관리하고, 함수를 호출합니다. 모든 호출은 `suspend` 함수이고, 스트리밍 응답은 `Flow`이며, JSON은 kotlinx.serialization을 거칩니다. Android와 모든 JVM(Java 8 이상)에서 동작하며, 소스는 basefyio 저장소의 `packages/sdk-kotlin`에 있습니다.
+
+## 설치 \{#install\}
+
+패키지는 Maven Central에 `com.basefyio:basefyio-kotlin`(버전 0.1.0)으로 있습니다. 저장소에 `mavenCentral()`이 있는지 확인한 뒤 모듈에 추가하세요.
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+Android에서는 매니페스트에 `<uses-permission android:name="android.permission.INTERNET" />`를 추가하고 `viewModelScope`나 `lifecycleScope` 같은 코루틴에서 클라이언트를 호출하세요. 대신 소스에서 빌드하려면 `https://github.com/talyaglobal/basefyio`를 클론하고 `settings.gradle.kts`에 `includeBuild("../basefyio/packages/sdk-kotlin")`를 추가하세요(또는 `packages/sdk-kotlin`에서 `./gradlew publishToMavenLocal`을 실행하고 `mavenLocal()`을 사용하세요).
+
+## 클라이언트 만들기 \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+앱에 클라이언트를 하나 만들어 유지하세요. 프로젝트 키는 모든 요청의 `apikey` 헤더에 담기며, 로그인 후에는 사용자의 토큰이 `Authorization: Bearer …`로 추가됩니다. `bf.close()`는 열린 스트림을 중지하고 클라이언트가 만든 HTTP 클라이언트를 닫습니다.
+
+## 테이블 \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+행은 kotlinx.serialization `JsonObject`로 반환되며, `decode<T>()`가 직접 만든 클래스로 변환합니다. 읽기는 요청당 최대 1000개의 행을 반환하므로 `range`나 `offset`으로 페이지를 나누세요. 쿼리의 실수(알 수 없는 필터 연산자, 음수 limit)는 요청을 보내기 전에 `execute()`가 예외로 던집니다.
+
+## 사용자 로그인 \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+만료가 임박한 토큰은 사용 직전에 갱신되며, 여러 호출이 동시에 필요로 해도 한 번만 갱신합니다. 서버가 거부한 갱신은 세션을 종료하고, 네트워크 실패는 세션을 유지하므로 다시 시도할 수 있습니다. `signUp`은 선택적 `firstName`, `lastName`, `captchaToken`을 받습니다.
+
+## 스토리지 \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## 함수 \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+실패한 호출은 `FunctionsException`의 세 하위 클래스 중 하나를 던지므로, 플랫폼의 응답을 함수 자체의 응답으로 혼동하지 않습니다.
+
+| 예외 | 의미 |
+| --- | --- |
+| `FunctionsRelayException` | 함수가 아니라 플랫폼이 응답함. `code`는 릴레이 코드(`function_not_found`, `rate_limited`, `team_capacity`, `function_timeout` 및 [문제 해결 페이지](/docs/functions-troubleshooting)의 나머지)이며 `RelayErrorCode`가 이름을 정의합니다 |
+| `FunctionsHttpException` | 함수가 2xx가 아닌 상태로 응답함. `response`에 상태, 헤더, 본문이 담깁니다 |
+| `FunctionsTransportException` | 응답 없음: 네트워크 실패 또는 시간 초과 |
+
+세 가지 모두 `BasefyioException`이며 `kind`(`RELAY`, `HTTP`, `TRANSPORT`)로도 구분됩니다. 타입 인수가 없으면 `invoke`는 `status`, `headers`, `data`, `text`, `json()`, `decode<T>()`, `value`를 가진 `FunctionResponse`를 반환합니다. 본문은 `FunctionBody.json(...)`(`@Serializable` 값, `JsonElement`, 또는 일반 map과 list), `FunctionBody.text(...)` 또는 `FunctionBody.bytes(bytes, contentType)`입니다. `method`(기본값 `POST`), `query`, `headers`, `timeout`(기본값 150초)을 전달할 수 있습니다. 자동 재시도는 없습니다.
+
+### 스트리밍 응답 \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+`stream`은 헤더가 도착하면 반환되며 `timeout`은 그 대기 시간에만 적용됩니다. `chunks`는 각 조각이 도착하는 대로 전달하는 `Flow<ByteArray>`이며 한 번만 수집할 수 있습니다. 수집을 일찍 멈추거나 스트림을 닫으면 요청이 중지됩니다. 중간에 끊긴 본문은 `FunctionsTransportException`으로 플로우를 끝내며, 완료된 것처럼 끝나는 일은 없습니다. 호출하는 코루틴을 취소하면 다른 코루틴과 마찬가지로 요청이 취소되고 `CancellationException`이 발생합니다.
+
+## HTTP 엔진 \{#http-engine\}
+
+클라이언트는 OkHttp를 사용하는 Ktor를 쓰며, 엔진에 자체 요청 또는 소켓 제한 시간을 설정하지 않으므로 긴 호출이나 조용한 스트림이 끊기지 않습니다. 함수 호출은 자체 제한 시간을 적용합니다. 다른 엔진, 프록시 또는 직접 만든 플러그인을 사용하려면 `httpClient = HttpClient(...)`를 전달하세요. 전달한 클라이언트는 그대로 사용되므로, 제한 시간을 가장 긴 함수 호출보다 짧지 않게 설정하세요.
+
+## 아직 포함되지 않은 것 \{#not-included-yet\}
+
+실시간과 패스키입니다. 이 기능은 [실시간](/docs/realtime)과 [인증](/docs/auth) 문서의 HTTP 라우트를 사용하세요.

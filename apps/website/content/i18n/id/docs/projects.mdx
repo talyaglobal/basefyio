@@ -1,0 +1,60 @@
+---
+title: "Proyek: folder, tag, penonaktifan, dan sampah"
+heading: "Proyek: folder, tag, penonaktifan, dan sampah"
+description: "Rapikan proyek basefyio dengan folder dan tag, jeda sebuah proyek tanpa menghapus apa pun (nonaktifkan, menjawab 423), pulihkan proyek yang dihapus dari sampah, dan ubah spreadsheet menjadi tabel dengan Sheet to App."
+nav: "Proyek"
+icon: "book"
+keywords: ["proyek","folder","tag","sampah","pulihkan","nonaktifkan","aktifkan","423","project_deactivated","sheet to app","blueprint","excel","csv"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Halaman **Proyek** menampilkan daftar proyek organisasi Anda. Halaman ini menjelaskan cara merapikannya, cara menjeda atau menghapus salah satunya, dan cara memulai proyek dari spreadsheet. Siapa boleh melakukan apa ditentukan oleh [izin peran](/docs/teams#role-permissions).
+
+## Folder dan tag \{#folders-tags\}
+
+- **Folder** mengelompokkan proyek. Sebuah proyek berada di satu folder atau tidak di folder mana pun. Pilih folder di daftar sebelah kiri untuk menampilkan proyeknya saja.
+- **Tag** memberi label pada proyek. Sebuah proyek bisa memiliki beberapa tag, dan Anda bisa memfilter daftar menurut satu atau lebih tag.
+
+Keduanya memiliki nama (maksimal 100 karakter) dan warna, serta milik organisasi: semua orang di dalamnya melihat folder dan tag yang sama. Nama folder bersifat unik, begitu pula nama tag. Menghapus folder atau tag melepaskannya dari proyek yang memakainya; proyeknya tetap ada.
+
+Dengan token API platform (`settings:read` dan `settings:write`, lihat [Token API](/docs/api-tokens)):
+
+| Method | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/api/project-folders?teamId=` | Menampilkan daftar folder |
+| POST | `/api/project-folders` | Membuat `{ teamId, name, color? }` |
+| PATCH / DELETE | `/api/project-folders/:id` | Mengganti nama atau warna, atau menghapus |
+| GET, POST | `/api/project-tags` | Sama, untuk tag |
+| PATCH / DELETE | `/api/project-tags/:id` | Sama, untuk tag |
+| PATCH | `/api/projects/:id` | Memasukkan proyek ke folder atau mengatur tagnya: `{ folderId, tags }` (`tags` adalah daftar id tag; `folderId: null` mengeluarkannya dari foldernya). Memerlukan `projects:write` |
+
+## Menonaktifkan proyek \{#deactivate\}
+
+Menonaktifkan berarti menjeda proyek tanpa menghapus apa pun: **Nonaktifkan** di menu proyek, atau pilih beberapa proyek di daftar. Proyek yang dinonaktifkan:
+
+- menjawab setiap request yang membawa key-nya dengan `423` dan `code: "project_deactivated"` (REST, RPC, auth, storage, realtime), dan request tidak membangunkannya. Lihat [Error](/docs/errors). Dashboard tetap berfungsi;
+- menyimpan semua datanya, dan **tidak pernah dibersihkan**;
+- mengembalikan slot paketnya, sehingga tidak dihitung dalam batas proyek.
+
+Temukan proyek tersebut di **Nonaktif** pada daftar Proyek dan tekan **Aktifkan** untuk mengembalikannya. Pengaktifan memeriksa lagi batas proyek pada paket dan ditolak dengan `402` bila organisasi sudah penuh. Tindakan yang sama lewat API adalah `POST /api/projects/:id/deactivate` dan `POST /api/projects/:id/reactivate`, dengan izin `projects:write`. Hanya Pemilik organisasi, pembuat proyek, atau peran yang boleh menghapus proyek yang dapat menonaktifkan proyek.
+
+## Sampah \{#trash\}
+
+**Hapus** di menu proyek memindahkannya ke **Sampah**: Anda memilih alasan dan mengetik nama proyek untuk konfirmasi. Proyek berada di sampah selama **24 jam** lalu dihapus untuk selamanya, beserta database, pengguna, dan datanya. Sampai saat itu:
+
+- **Pulihkan** mengembalikannya sebagai proyek aktif dengan nama aslinya. Proyek itu memakai slot paket lagi, sehingga ditolak dengan error kuota bila batas sudah tercapai. Nama yang sementara itu sudah dipakai proyek lain akan ditolak.
+- **Hapus Permanen** menghapusnya seketika.
+- [Branch pratinjau](/docs/branches) milik proyek ikut masuk ke sampah.
+
+Lewat API: `GET /api/projects/deleted?teamId=` menampilkan isi sampah, `POST /api/projects/:id/restore` memulihkan, dan `DELETE /api/projects/:id/permanent` menghapus untuk selamanya (semuanya dengan sesi dashboard atau token API yang memiliki izin `projects:` yang sesuai). Menghapus memerlukan Pemilik, pembuat proyek, atau peran yang boleh menghapus proyek; memulihkan memerlukan peran yang boleh memulihkannya.
+
+## Sheet to App (blueprint) \{#sheet-to-app\}
+
+**Sheet to App** di menu dashboard mengubah file Excel atau CSV (`.xlsx`, `.xls`, `.csv`) menjadi tabel sungguhan di sebuah proyek.
+
+1. Tekan **Baru dari Excel**, pilih file (atau mulai dari **Templat awal**), beri nama blueprint, lalu tekan **Analisis**. basefyio membaca baris header dan datanya, lalu mengusulkan model data: tabel, kolom, dan tipe.
+2. Buka blueprint dan tekan **Edit** untuk membentuk modelnya: ganti nama tabel dan kolom, ubah tipe, tambah atau hapus kolom, pilih **primary key** tiap tabel (sebuah `id` yang dibuat otomatis, kecuali Anda memilih salah satu kolomnya), dan **tautkan** sebuah kolom ke kolom tabel lain (foreign key; keduanya harus bertipe sama). **Simpan perubahan** memeriksa model. Tekan **Setujui** bila sudah benar.
+3. Pilih **proyek tujuan** dan tekan **Buat tabel**. Centang **Impor barisnya juga** (dan pilih file lagi bila diminta) untuk sekalian memuat datanya. Tabel dengan nama sama yang sudah ada dibiarkan apa adanya.
+4. Saat sheet berubah, tekan **Sinkronkan dari Excel** untuk memperbarui model, lalu **Rencanakan perubahan** di bawah *Migrasi skema*. Rencana itu mencantumkan apa yang akan berubah pada tabel yang sudah dibuat; perubahan yang merusak (tabel atau kolom yang dibuang, perubahan tipe, primary key baru) meminta konfirmasi sebelum Anda menerapkannya.
+
+Menghapus blueprint tidak menghapus tabel yang sudah dibuatnya. Langkah yang sama tersedia untuk token API platform dengan `blueprints:read` dan `blueprints:write`: `POST /api/blueprints/analyze`, `PATCH /api/blueprints/:id` (`dataModel` yang sudah diedit: `primaryKey` tiap tabel, dan `relations` untuk tautannya), `PATCH /api/blueprints/:id/approve`, `POST /api/blueprints/:id/generate`, `POST /api/blueprints/:id/resync`, dan untuk migrasi `POST /api/blueprints/:id/migrations/plan` serta `POST /api/migrations/:runId/apply`.

@@ -1,0 +1,7 @@
+{
+  "term": "ACID işlemleri (transactions)",
+  "definition": "ACID işlemleri, bir grup veritabanı işleminin Atomik, Tutarlı, Yalıtılmış ve Kalıcı (Atomic, Consistent, Isolated, Durable) olmasını garanti eder; böylece ilişkili değişikliklerin ya hepsi başarılı olur ya da hepsi birlikte başarısız olur.",
+  "body.0": "İlişkisel veritabanlarını güvenilir kılan ACID'dir. Atomiklik ya hep ya hiç değişiklikleri sağlar; tutarlılık veriyi geçerli tutar; yalıtım eşzamanlı işlemlerin birbirine karışmasını engeller; kalıcılık ise verinin çökmelerde kaybolmamasını sağlar.",
+  "body.1": "Transaction’lar, bir siparişin ve kalemlerinin birlikte commit edilmesi gereken ödeme adımı gibi işlemler için kritiktir; bu, belge veritabanlarının çoğu zaman sağlayamadığı bir garantidir.",
+  "body.2": "SQL veritabanları tam ACID uyumluluğu sunar; finansal, e-ticaret ve doğruluğun kritik olduğu diğer iş yüklerinde bu yüzden güvenilirler."
+}

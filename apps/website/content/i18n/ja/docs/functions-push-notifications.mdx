@@ -1,0 +1,47 @@
+---
+title: "関数：プッシュ通知"
+heading: "プッシュ通知"
+description: "basefyioの関数から、Firebase Cloud MessagingでAndroid、iOS、Webに、Apple Push Notification serviceでiPhoneにプッシュ通知を送ります。fetchベースのテンプレートを使います。"
+nav: "プッシュ通知"
+icon: "code"
+keywords: ["関数","プッシュ","通知","FCM","Firebase","APNs","Apple","iOS","Android","デバイストークン"]
+appliesTo: "Hosted"
+---
+
+プッシュ通知は、絶対にアプリに含めてはいけない認証情報を使って、バックエンドが送信します。関数はその認証情報をシークレットとして保持し、アプリや別の関数から依頼されたときにメッセージを送ります。
+
+Nodeの`node:http2`クライアントを使うプッシュ用ライブラリーは、関数では動作しません（[互換性](/docs/functions-compatibility)を参照）。下の2つのテンプレートは代わりに、ポート443上の通常の`fetch`とWeb Cryptoを使うため、そのまま動きます。
+
+## Firebase Cloud Messaging（FCM） \{#firebase-cloud-messaging-fcm\}
+
+FCM HTTP v1 APIを通じて、Android、iOS、Webの端末に送信します。関数内でサービスアカウントのトークンに署名し、関数がロードされている間は保持します。
+
+<FunctionTemplate id="push-fcm" />
+
+`FCM_SERVICE_ACCOUNT`には、Firebaseプロジェクトのサービスアカウントキーのファイル全体を1つの値として設定します。たとえばファイルからは：`basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`。
+
+呼び出しの本文は`{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }`です。FCMに拒否されると、502 `fcm_rejected`が返り、`detail`にFCMのステータスが入ります（例：トークンが無効になった場合の`UNREGISTERED`）。そのようなトークンはテーブルから削除してください。
+
+## Apple Push Notification service（APNs） \{#apple-push-notification-service-apns\}
+
+トークンベースの認証でiPhoneやiPadに送信します。関数内で署名したES256プロバイダートークンを、ポート443のHTTPSで送ります。
+
+<FunctionTemplate id="push-apns" />
+
+Apple Developerアカウントのシークレットを設定します：`.p8`キー（`APNS_KEY_P8`）、そのキーID、チームID、アプリのバンドルID。`APNS_ENV`は、`production`に設定しない限り`sandbox`です。TestFlightとApp Storeで配布するビルドには`production`を使ってください。
+
+呼び出しの本文は`{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }`です。拒否された場合は、502 `apns_rejected`とともにAppleの`reason`が返ります。
+
+## 誰が呼び出せるか \{#who-may-call-it\}
+
+どちらのテンプレートも`key`モードでデプロイします。プロジェクトのanonキーを持つ人は誰でも呼び出せ、anonキーはアプリに含まれています。第三者に自分の関数から通知を送られないようにするには、`--auth user`でデプロイしてログインユーザーだけが呼び出せるようにし、ユーザーがどのトークンに通知できるかを関数に判断させてください。最も安全なのは、アプリからプッシュ関数をまったく呼び出さない方法です。何かが起きた後に、データベーストリガー、スケジュール、別の関数がserviceキーで呼び出します。
+
+## アプリからの呼び出し \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+FlutterとiOSのクライアントも同じ本文を受け取ります：Dartでは`bf.functions.invoke('push-fcm', body: {...})`、Swiftでは`bf.functions.invoke("push-apns", body: .json(...))`です。[クイックスタート](/docs/functions-quickstart)を参照してください。

@@ -1,0 +1,37 @@
+---
+title: "फ़ंक्शन: in-app purchase की जाँच"
+heading: "In-app purchase की जाँच"
+description: "App Store या Google Play की खरीद को basefyio फ़ंक्शन से जाँचें, ताकि सब्सक्रिप्शन ऐक्टिव है यह कहने के लिए आपका ऐप अपने डिवाइस पर कभी भरोसा न करे।"
+nav: "In-app purchase जाँच"
+icon: "shield"
+keywords: ["फ़ंक्शन","in-app purchase","रसीद","सब्सक्रिप्शन","app store","google play","storekit","entitlement"]
+appliesTo: "Hosted"
+---
+
+यूज़र के डिवाइस पर चल रहे ऐप में बदलाव किया जा सकता है, इसलिए खरीद असली है या नहीं, यह उसे तय नहीं करना चाहिए। आपका बैकएंड खुद स्टोर से पूछता है। फ़ंक्शन स्टोर के क्रेडेंशियल को सीक्रेट के रूप में रखता है, स्टोर से पूछता है और बताता है कि खरीद वैध और मौजूदा है या नहीं।
+
+## फ़ंक्शन \{#the-function\}
+
+iOS पर फ़ंक्शन transaction id के साथ App Store Server API इस्तेमाल करता है। Android पर package name और purchase token के साथ Google Play Developer API इस्तेमाल करता है; Android की जाँच **सब्सक्रिप्शन** पढ़ती है।
+
+<FunctionTemplate id="receipt-validation" />
+
+जिस प्लेटफ़ॉर्म पर आप ऐप देते हैं उसके सीक्रेट सेट करें। iOS के लिए: App Store Connect की In-App Purchase key (`APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`) और आपके ऐप की bundle id; `APPSTORE_ENV` `sandbox` रहता है जब तक आप उसे `production` पर सेट न करें। Android के लिए: `PLAY_SERVICE_ACCOUNT`, Play Console तक पहुँच वाली service-account key फ़ाइल। ऊपर सभी को वैकल्पिक लिखा गया है क्योंकि आपको सिर्फ़ एक प्लेटफ़ॉर्म का सेट चाहिए।
+
+बॉडी `{ "platform": "ios", "transactionId": "..." }` या `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }` होती है। जवाब `{ valid, productId, expiresAt }` होता है। जब तक खरीद ऐक्टिव है (Android पर grace period के दौरान भी) और रद्द (revoke) नहीं हुई, `valid` true रहता है। जिस खरीद को स्टोर नहीं जानता, उसका जवाब `{ valid: false, reason }` होता है; जिस स्टोर तक पहुँचा न जा सके या जो कॉल अस्वीकार करे, उस पर 502 `store_rejected` मिलता है।
+
+फ़ंक्शन `--auth user` के साथ डिप्लॉय होता है, इसलिए सिर्फ़ साइन इन किया यूज़र ही पूछ सकता है।
+
+## जवाब का इस्तेमाल करें \{#use-the-answer\}
+
+जवाब को सिर्फ़ ऐप में न दिखाएँ। जब `valid` true हो, तो entitlement सर्वर पर रिकॉर्ड करें (आपकी अपनी टेबल में एक रो, जो इस या किसी दूसरे फ़ंक्शन से service key से लिखी गई हो) और अपने डेटाबेस नियमों और फ़ंक्शन को उसे पढ़ने दें। ऐप शुरू होने पर और `expiresAt` बीत जाने पर दोबारा जाँचें। अगर आपको refund और रद्दीकरण होते ही जानना है, तो स्टोर की server notification भी इस्तेमाल करें; यह टेम्प्लेट माँगने पर जाँचता है।
+
+## अपने ऐप से कॉल करें \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+Flutter में `bf.functions.invoke('receipt-validation', body: {...})`; Swift में `bf.functions.invoke("receipt-validation", body: .json(...))`। [क्विकस्टार्ट](/docs/functions-quickstart) देखें।

@@ -1,0 +1,69 @@
+---
+title: "函数：定时任务"
+heading: "定时任务"
+description: "按带时区的 cron 时间表运行 basefyio 函数，支持重试和“立即运行”按钮：运行如何发起、跳过和重试，并以清理任务为例。"
+nav: "定时任务"
+icon: "terminal"
+keywords: ["函数","cron","定时任务","计划任务","时区","timezone","重试","立即运行","清理","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+定时任务按 cron 时间表调用函数：每晚清理旧数据行、发送每日摘要、刷新缓存。定时运行就是对函数的一次普通调用，因此在函数里能做的事，在任务里都能做。
+
+## 示例：每晚清理 \{#an-example-nightly-clean-up\}
+
+该模板删除某张表中超过指定天数的行。它拒绝除定时任务（或携带服务密钥的调用）以外的所有调用者，因此仅凭项目密钥无法启动清理。
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+然后添加定时任务。下面的任务按伊斯坦布尔时区每天 03:15 运行，失败的运行最多重试两次，并传入要清理的表：
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+该函数会删除数据行，请先在表的副本上试用。
+
+## 运行如何发起 \{#how-a-run-is-made\}
+
+- 每次运行以 `POST` 调用函数。JSON 请求体是定时任务的 `payload`（最大 64 KiB），并设置请求头 `x-bf-trigger: cron`。
+- 调用以服务角色运行：请求在 `apikey` 和 `Authorization` 中携带项目的服务密钥。因此 `key` 或 `user` 模式的函数会接受它。需要区分定时任务与其他调用者的函数，可像模板那样检查 `x-bf-trigger`。
+- 运行记录出现在函数的调用记录中，触发方式为 `cron`，并像任何调用一样计入每月调用量和限额。
+- 同一定时任务的上一次运行仍在进行时，本次运行会被**跳过**。
+- 定时任务不会唤醒已暂停或休眠的项目。
+
+## Cron 与时区 \{#cron-and-time-zone\}
+
+表达式有 5 个字段：分钟、小时、日期、月份、星期。它按定时任务的**时区**解读，即 `Europe/Istanbul` 或 `America/New_York` 这样的 IANA 名称；默认为 `UTC`。
+
+夏令时变更随时区而定：不存在的本地时间（春季跳过的那一小时）不会运行，出现两次的本地时间（秋季重复的那一小时）只运行一次。
+
+两次运行之间的最短间隔在 Free 上为 5 分钟，付费套餐为 1 分钟。一个函数最多 10 个定时任务，一个项目最多 100 个。
+
+## 重试 \{#retries\}
+
+定时任务的 `maxRetries` 取值 0 到 3（默认 0）。只重试看起来是暂时性的失败：5xx 响应、超时、崩溃，以及因运行时不可用而被拒绝。你自己代码返回的 4xx 响应**不会**重试，因为再运行一次结果相同。
+
+失败的运行会在 1、2、4 分钟后重试，直到 `maxRetries` 次。定时任务下一次常规运行开始时，待处理的重试会被丢弃。定时任务视图显示当前的 `attempt`、下次重试时间（`retryAt`）和 `lastError`。最后一次重试后仍然失败的运行可以发送[告警](/docs/functions-observability#alerts)。
+
+## 立即运行 \{#run-now\}
+
+“立即运行”马上发起一次运行，使用定时任务的负载和触发方式 `cron`，让你无需等待即可测试任务。控制台（“定时任务”标签页）和 API 都提供：
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+立即运行只尝试一次：失败会显示在 `lastError` 中，但不重试也不发送告警，常规时间表保持不变。如果该定时任务的上一次运行仍在进行，返回 409 `SCHEDULE_RUNNING`。立即运行需要与部署相同的权限，因为它用服务密钥运行你的代码。
+
+## 管理定时任务 \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+删除函数会同时删除它的定时任务。路由和错误代码（`INVALID_CRON`、`INVALID_TIMEZONE`、`INVALID_RETRIES`、`SCHEDULE_INTERVAL_TOO_SHORT`、`TOO_MANY_SCHEDULES`、`PAYLOAD_TOO_LARGE`）见 [Functions API 参考](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules)。

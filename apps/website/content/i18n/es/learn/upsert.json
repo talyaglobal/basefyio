@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "Un upsert inserta una fila, o la actualiza si ya existe una con la misma clave: una sola operación que significa «insertar o actualizar».",
+  "body.0": "Los upserts evitan el patrón propenso a condiciones de carrera de comprobar si existe una fila y después insertarla o actualizarla. La base de datos lo hace de forma atómica en una sola sentencia.",
+  "body.1": "Normalmente es INSERT ... ON CONFLICT, donde indicas la clave en conflicto y qué actualizar. Es ideal para sincronizar datos, contadores y escrituras idempotentes.",
+  "body.2": "Muchos SDK de cliente ofrecen upsert directamente, así que puedes escribir «crea o actualiza este registro» sin lógica de transacciones propia."
+}

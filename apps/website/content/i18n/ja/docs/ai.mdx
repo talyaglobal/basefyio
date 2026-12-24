@@ -1,0 +1,126 @@
+---
+title: "AI／埋め込み"
+heading: "AI／埋め込み"
+description: "basefyioのAI機能：テキストをプロジェクト専用のデータベース（pgvector）にベクトルとして保存し、意味で検索し、ストレージバケット内のドキュメントを対象に検索拡張を実行します。ダッシュボードまたはREST APIから利用できます。"
+nav: "AI／埋め込み"
+icon: "bot"
+keywords: ["埋め込み","ベクトル","pgvector","セマンティック検索","意味検索","RAG","検索拡張","OpenAI","Ollama","Cohere","OpenRouter","Gemini","Voyage","Mistral","namespace"]
+appliesTo: "Hosted and self-hosted"
+---
+
+テキストをプロジェクト専用のデータベース（pgvector）に**ベクトル**として保存し、キーワードではなく意味で検索します。ベクトルは**埋め込みプロバイダー**が生成します。デフォルトはOpenAIで、OpenRouter、Google Gemini、Voyage AI、Mistral AI、Cohere、Ollama（セルフホスト版）も選べます。プラットフォーム単位で指定し、プロジェクトごとに上書きできます。さらに**検索**（リトリーバル）機能は、ストレージバケットにすでにあるファイルをインデックス化し、アプリケーションがそれらを検索して引用できるようにします。
+
+ドキュメントデータをテーブルではなくData Engine（MongoDB）で管理している場合は、各レコードと一緒にベクトル埋め込みをそこに保存できます。自分で計算したベクトルでも、レコードのテキストからプラットフォームが計算したベクトルでもかまいません。エンティティは類似度やテキストクエリで検索できます。[Data Engineのベクトル](/docs/data-engine#vectors)を参照してください。このページのルートはリレーショナルプロジェクト向けで、プラットフォームがテキストを埋め込み、pgvectorで保存します。
+
+## ダッシュボードで使う \{#in-the-dashboard\}
+
+プロジェクトを開き、**AI／埋め込み**を選択します。
+
+- **ベクトル検索（pgvector）**：有効にすると、プロジェクトのデータベースにpgvector拡張機能と埋め込みテーブルが作成されます。無効にしても、削除を指定しない限りテーブルは保持されます（[ベクトル検索をオフにする](#disable-vector-search)を参照）。
+- **埋め込みプロバイダー**：このプロジェクトのプロバイダーとモデルを選びます。モデルを切り替えると、既存のベクトルを再埋め込みできます。
+- **APIキー**：プラットフォームのキーの代わりに、選択したプロバイダー用のプロジェクト固有のキーを使います。
+- **データの送信先**：プロバイダー、モデル、テキストの送信先の国、プロバイダーのデータ保持に関する説明。アプリケーションから、自分のユーザーに同じ情報を表示できます。
+- **APIリファレンス**：エンドポイント、自分のキー、クイックスタートを、コピーしてすぐ使える形で表示します。
+
+### ベクトル検索をオフにする \{#disable-vector-search\}
+
+pgvectorをオフにしても、デフォルトでは何も削除されません。テーブル`kb_embeddings`と`kb_embeddings_store`、および`vector`拡張機能はデータベースに残り、再びオンにすると埋め込みが戻ります。APIでは`DELETE /api/projects/:projectId/embeddings/enable`を呼び出します（チームメンバーのセッション、または`embeddings:write`権限を持つAPIトークン）。
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+2つのテーブルも削除するには、`?dropData=true`を追加します（または`{ "dropData": true }`を送ります）。その場合、応答は`dataPreserved: false`と`tables: []`になり、pgvectorを再びオンにすると空のテーブルが作成されます。この操作は取り消せません。`vector`拡張機能は常に残るため、独自のベクトルカラムは引き続き動作します。
+
+### basefyioのAIアシスタント \{#the-basefyio-ai-assistant\}
+
+ダッシュボードのアシスタントパネル（質問、プラン、エージェントの各モード）は、**Proプラン以上**と、従来から適用が維持されているLegacyプランに含まれます。エージェントモードでは、読み取り専用のクエリは読み取り専用トランザクション内で自動的に実行されます。データやスキーマを変更するステートメントはすべて、まず表示され、承認した場合にのみ順番に実行され、最初のエラーで停止します。回答は実際の結果に基づいて作成され、失敗したステートメントは失敗として報告されます。Freeプランでは、リクエストに`code: "AI_PLAN_REQUIRED"`とアップグレードを案内するメッセージを含む`403`が返り、パネルを開くとすぐにその旨が表示されます。メッセージ入力欄は無効になり、アップグレードへのリンクが表示されるため、回答できない内容が送信されることはありません。拒否やエラーはすべて会話内に表示されます。パネルはこの情報を`GET /api/ai/availability?projectId=<id>`から読み取り、応答は`{ available, code?, message? }`です。判定に使うプランは、開いているプロジェクトのチームのもの、それがなければ現在のアクティブなチームのものです。自分のドキュメントを対象にした埋め込みと検索は、この制限の対象外です。
+
+**自分のキー**。*プロジェクト設定 → AIアシスタントのプロバイダー*で、OpenAI、Google Gemini、Anthropic Claudeのキー（と任意でモデル）を保存できます。キーは保存前に1トークンのリクエストで確認され、暗号化して保存され、二度と表示されません（末尾4文字のみ表示）。キーを保存すると、そのプロジェクトのアシスタントはどのプランでも自分のプロバイダーを使い、料金も自分に請求されるため、Proの条件は適用されません。キーを削除すると、アシスタントはプラットフォームのモデルに戻ります。キーは`PUT /api/projects/:projectId/ai-config`（`{ provider, apiKey, model? }`）で変更し、`GET`で読み取り、`DELETE`で削除します。プロジェクトのチームの認証情報権限が必要です。`POST /api/projects/:projectId/ai-config/test`は、キー（リクエストに含むもの、または保存済みのもの）を保存せずに確認し、失敗した場合はプロバイダーの理由を返します。保存済みのキーが読み取れなくなった場合、アシスタントはその旨を示して再保存を求めます。自動的にプラットフォームのキーに切り替わることはありません。プロバイダーのエラーメッセージは、キーの文字列を除いて表示されます。このキーはアシスタントにのみ適用され、埋め込みには適用されません。
+
+### プランと1日の上限 \{#plans-and-the-daily-limit\}
+
+- **自分のプロバイダーキー：どのプランでも無制限。** 独自のキー（または独自のエンドポイント）を持つプロジェクトは、制限や上限の対象にならず、プロバイダーから直接請求されます。
+- **プラットフォームのキー：Proプラン以上**（Enterpriseのチームを含む）。それ未満のプランでは、リクエストに`EMBEDDING_PLAN_REQUIRED`を含む`403`が返り、プロバイダーには何も送信されません。
+- プラットフォームのキーでは、**プロジェクトごとに1日1,000,000トークン**（UTCの日付単位）までです。超えると、リクエストに`EMBEDDING_DAILY_LIMIT`を含む`429`が返り、本文に残量（`remaining`）とリセット時刻（`resetsAt`）が示されます。
+- これは、ここでの保存、一括処理、検索、再埋め込みと、Data Engineが計算するベクトルに適用されます。`GET /embeddings/status`（serviceキー）は`platformKeyAllowed`と`dailyTokens`（`limit`、`used`、`resetsAt`）を返します。
+
+## テキストを保存して検索する \{#store-and-search-text\}
+
+公開ルートは`{{API_URL}}/api/rest/v1/embeddings`の下にあり、キーは`apikey`ヘッダーで渡します。書き込みには**serviceキー**が必要です。検索には、anonキーとログイン済みユーザーのトークン（またはserviceキー）が必要です。
+
+```bash
+API={{API_URL}}/api/rest/v1
+
+# Store one text (embedded once per content + namespace)
+curl -s -X POST $API/embeddings \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"content":"To reset your password, open Settings > Security.","namespace":"docs","metadata":{"source":"faq"}}'
+
+# Search by meaning
+curl -s -X POST $API/embeddings/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"how do I reset my password","namespace":"docs","limit":10,"threshold":0.5}'
+# [{ id, namespace, content, metadata, distance, score }]
+```
+
+| メソッド | パス | キー | 説明 |
+| --- | --- | --- | --- |
+| POST | `/embeddings` | service | テキスト1件を埋め込んで保存 `{ content, namespace?, metadata? }` |
+| POST | `/embeddings/batch` | service | 複数をまとめて埋め込んで保存 `{ items: [...] }` |
+| POST | `/embeddings/search` | anon + user | 意味検索 `{ query, namespace?, threshold?, limit?, filter? }` |
+| DELETE | `/embeddings` | service | `{ ids }`で削除 |
+| DELETE | `/embeddings/namespace` | service | `{ namespace }`全体を削除 |
+| GET | `/embeddings/status` | anon | pgvectorが有効かどうかとベクトルの次元数。serviceキーの場合はベクトル件数、プロバイダー、モデル、トークン使用量も返す |
+| GET | `/embeddings/disclosure` | anon | プロバイダー、モデル、ベクトルの次元数、国、データ保持 |
+
+`threshold`は最大コサイン距離で、0から2まで（デフォルト0.5）です。`limit`はデフォルト10で上限は100です。`filter`は最大10個の`metadata`キーを持つオブジェクトで、結果はそのすべてが同じ値である必要があります。同じnamespaceに同じテキストをもう一度保存すると、既存のレコードが返ります。
+
+## ドキュメントを対象にした検索 \{#retrieval-over-your-documents\}
+
+> **ホスティング版サービス**。このドキュメントインデックスは、basefyio Cloudではまだ有効になっていません。ルートは`code: "FEATURE_NOT_AVAILABLE"`を含む`503`を返します。上記の埋め込みルートは現在も利用できます。テキストを分割し、`POST /embeddings`で断片を保存して、`POST /embeddings/search`で検索してください。
+
+ストレージバケットにすでにあるファイルを登録すると、バックグラウンドで分割して埋め込まれ、全体を検索できます。ベクトルストアには行レベルのポリシーがないため、これらのルートには**serviceキー**かダッシュボードのセッションが必要で、インデックス化と検索は埋め込みの利用枠として計量されます。
+
+```bash
+API={{API_URL}}/api
+
+# Register a storage object (it must already exist in the bucket)
+curl -s -X POST $API/projects/$PROJECT_ID/rag/documents \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"bucketName":"handbooks","objectKey":"hr/leave-policy.pdf","title":"Leave policy"}'
+
+# Search — each hit names its source so you can cite it
+curl -s "$API/projects/$PROJECT_ID/rag/search?q=how+many+days+of+leave&limit=5" \
+  -H "apikey: $SERVICE_KEY"
+# [{ documentId, chunkIndex, title, text, score, distance, bucketName, objectKey }]
+```
+
+`{{API_URL}}/api/projects/:projectId/rag`の下のルート：
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| POST | `/documents` | ストレージのオブジェクト`{ bucketName, objectKey, title?, granularity?, chunkSize?, chunkOverlap? }`を登録し、インデックス化をキューに追加 |
+| GET | `/documents` | ドキュメントを一覧表示（`status`、`limit` 1～100、`offset`） |
+| GET | `/index/status` | ステータスごとのドキュメント件数 |
+| POST | `/index/reindex` | 1件のドキュメントまたはプロジェクト全体を再インデックス化 |
+| POST | `/index/reindex-incomplete` | `INDEXED`でないすべてのドキュメントをキューに追加 |
+| GET | `/search` | `?q=&limit=&threshold=`。`limit`は1～25（デフォルト8）、`threshold`のデフォルトは0.45 |
+| GET | `/usage` | このプロジェクトのコーパスに使った埋め込みトークン |
+
+ドキュメントは`PENDING → PROCESSING → INDEXED`、または`FAILED`に移行します。元のオブジェクトが変更されると、再インデックス化するまで`STALE`になります。
+
+## 注意事項と上限 \{#notes-limits\}
+
+- ベクトルは固定の1536次元で保存されます。次元が少ないモデルのベクトルはゼロで埋められます（コサイン距離は変わりません）。次元が多いモデルは拒否されます。
+- プロジェクトを別のモデルに切り替えると、プラットフォームが設定した行数の上限まで、既存のベクトルが再埋め込みされます。
+- `No OpenAI API key available`を含む`400`は、選択したプロバイダーのキーがプラットフォームにもプロジェクトにもないことを意味します。
+- anonキーでの書き込みは`403`を返します。namespaceの削除にはserviceキーが必要です。
+- プラットフォームのキーの場合：Proプラン未満では`403 EMBEDDING_PLAN_REQUIRED`、プロジェクトごとに1日1,000,000トークンを超えると`429 EMBEDDING_DAILY_LIMIT`が返ります。自分のキーは一切制限されません。

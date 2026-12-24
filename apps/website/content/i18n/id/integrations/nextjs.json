@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Next.js: Backend Database untuk Aplikasi Anda",
+  "description": "Gunakan basefyio dengan Next.js untuk backend database, autentikasi, penyimpanan, dan REST API. Berfungsi di Server Component, Route Handler, dan klien dengan SDK basefyio-js.",
+  "intro": "Next.js menangani frontend dan server rendering; basefyio memberinya backend — database, autentikasi, penyimpanan, dan REST API — tanpa perlu menyiapkan server sendiri.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Gunakan anon key publik (dijaga row-level security) di browser dan Server Component. Untuk kode tepercaya khusus server, gunakan service key dari variabel env non-publik.",
+  "usageTitle": "Ambil data di Server Component",
+  "benefits.0.title": "Siap untuk server dan klien",
+  "benefits.0.body": "SDK berjalan di Server Component, Route Handler, dan browser, sehingga Anda melakukan query ke backend yang sama di mana saja.",
+  "benefits.1.title": "Tidak perlu membangun lapisan API",
+  "benefits.1.body": "Definisikan tabel dan baca langsung — tidak perlu menulis API route Next.js untuk CRUD dasar.",
+  "benefits.2.title": "Autentikasi sudah termasuk",
+  "benefits.2.body": "Tambahkan login dengan bf.auth dan batasi data dengan row-level security.",
+  "faqs.0.question": "Apakah basefyio berfungsi dengan Next.js App Router?",
+  "faqs.0.answer": "Ya. SDK basefyio-js berfungsi di Server Component, Route Handler, dan Client Component. Gunakan anon key publik di klien dan service key hanya di kode khusus server.",
+  "faqs.1.question": "Di mana saya menaruh key basefyio di Next.js?",
+  "faqs.1.answer": "Anon key publik ditaruh di variabel lingkungan NEXT_PUBLIC_ untuk dipakai klien. Simpan service key di variabel env non-publik, yang hanya diakses di server."
+}

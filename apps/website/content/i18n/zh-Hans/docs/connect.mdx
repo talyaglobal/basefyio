@@ -1,0 +1,229 @@
+---
+title: "外部数据库访问"
+heading: "外部数据库访问"
+description: "从 pgAdmin、DBeaver、DataGrip、TablePlus 或终端等外部工具连接到你的 basefyio 项目数据库。"
+nav: "连接"
+icon: "link"
+keywords: ["数据库 url","postgres","psql","pgadmin","dbeaver","连接字符串","直连"]
+appliesTo: "Hosted and self-hosted"
+---
+
+每个 basefyio 项目都有自己的数据库，可从任何标准 SQL 客户端访问。使用 pgAdmin、DBeaver、DataGrip、TablePlus 或普通的 `psql` 终端皆可——没有厂商锁定。
+
+## 查找连接信息 \{#finding-your-connection-details\}
+
+在 [basefyio 控制台]({{APP_URL}})中打开项目，然后进入侧边栏的 **连接**。你会看到：
+
+| 字段 | 说明 |
+| --- | --- |
+| **主机** | 外部数据库主机名（例如 `db.basefyio.com`） |
+| **端口** | 连接池端口（默认 `6432`） |
+| **数据库** | 项目的数据库名称 |
+| **用户** | 项目的数据库用户名 |
+| **密码** | 数据库密码，在点击 **显示** 或 **复制** 之前以掩码显示（可在连接页面重置） |
+| **连接 URI** | 完整连接字符串，以同样方式掩码——可直接复制粘贴 |
+
+### 显示密码和密钥 \{#revealing-the-password-and-keys\}
+
+数据库密码、只读和额外角色的密码、包含这些密码的 URI 以及服务密钥在连接页面上都是隐藏的。**显示** 展示值，**复制** 将其放入剪贴板；**复制 ENV** 复制带真实值的环境变量块。控制台、API 和 MCP 工具读取的项目详情从不包含它们。
+
+- 团队所有者和管理员可以显示它们，任何拥有*重置数据库密码*权限的角色也可以。其他成员看到的是掩码后的信息。
+- 每次显示都会记录在项目活动日志中，并注明操作者。
+- 服务密钥仅在应用首次使用它之前显示；之后请轮换它，或在 **API 密钥** 下创建 secret 密钥。
+- 连接页面上的 **AI 提示词** 从不包含密码或服务密钥：它只带占位符，因此粘贴给助手并不会交出你的凭据。
+- 脚本可用控制台会话调用 `POST /api/projects/:id/secrets/reveal` 返回这些值；API 令牌会被拒绝。CLI 的 `basefyio link` 和 `basefyio status --show-keys` 使用它。
+
+## pgAdmin \{#pgadmin\}
+
+1. 打开 pgAdmin，右键点击 **Servers** → **Register** → **Server**
+2. 在 **General** 标签页中命名（例如项目名称）
+3. 在 **Connection** 标签页中填写：
+
+   - **Host**：连接页面上的主机
+   - **Port**：`6432`
+   - **Maintenance database**：你的数据库名称
+   - **Username**：你的用户
+   - **Password**：你的密码（勾选 "Save password"）
+4. 点击 **Save**
+
+## DBeaver \{#dbeaver\}
+
+1. 点击 **New Database Connection**（或 <kbd>Ctrl+Shift+N</kbd>）
+2. 选择 **PostgreSQL**，点击 **Next**
+3. 填写：
+
+   - **Host**：你的主机
+   - **Port**：`6432`
+   - **Database**：你的数据库名称
+   - **Username**：你的用户
+   - **Password**：你的密码
+4. 点击 **Test Connection** 验证，然后 **Finish**
+
+## DataGrip / TablePlus \{#datagrip-tableplus\}
+
+两个工具都支持粘贴完整的连接 URI。从连接页面复制 **连接池连接 URI**，粘贴到 "URL" 或 "Import from URL" 字段中。
+
+## 终端（psql） \{#terminal-psql\}
+
+从控制台复制连接 URI 并运行：
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+将 URI 替换为连接页面上实际的 **连接池连接 URI**。
+
+**必须使用 TLS。** 不加密连接 `db.basefyio.com` 会被拒绝。请在每个连接字符串中添加 `sslmode=require`（如本页示例）；主机、端口、用户和密码不变。`require` 会加密连接，但不检查应答方是谁。如需同时检查，请按[验证服务器](#verify-full)所述使用项目的 CA。
+
+## 验证服务器（verify-full） \{#verify-full\}
+
+每个项目都有自己的证书颁发机构（CA），仅为该项目生成。有了 CA，你的客户端会检查自己连接的确实是你项目的数据库，而不是中间的某个第三方。这很重要，因为连接池是在加密连接内部索要密码的：不验证服务器的客户端会把密码交给任何应答者。
+
+连接页面显示 **已验证的连接** 部分（**原始编辑器** 标签页上有一条提示，带打开它的按钮），**设置 → 数据库 TLS** 显示 CA 的指纹和到期时间。项目的只读角色和任何额外数据库用户在各自条目下获得同样经过验证的字符串。当项目拥有证书且验证地址可用时这些内容才会出现；在此之前页面保持原样，上述连接字符串继续照常工作。
+
+1. 点击 **下载 CA 证书**（或在脚本中获取，无需登录）：
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
+   ```
+
+2. 可选：将页面上的 **SHA-256 指纹** 与你的副本比对：
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. 从 **已验证的连接** 部分复制字符串，用 `sslmode=verify-full` 和 `sslrootcert=basefyio-ca.crt` 连接。
+
+该 CA 仅对你项目自己的地址 `<project-id>.db.basefyio.com` 有效，因此无法为任何其他主机担保。服务器证书每年在同一 CA 下自动续期；无需重新下载任何内容。页面上的字符串使用项目自己的地址，而不是 `db.basefyio.com`；旧字符串继续可用。
+
+### 哪些连接可以验证 \{#which-connections-can-be-verified\}
+
+在托管服务上，两种连接都可用项目的 CA 验证，各自位于项目自己的地址：`6432` 端口的 **连接池** 和 `5432` 端口的 **直连**。在 **已验证的连接** 下选择其一。
+
+旧地址 `db.basefyio.com:6432` 继续可用。它出示所有项目共用的一张证书，因此到它的连接是加密的（`sslmode=require`），但无法用项目的 CA 进行检查。要验证连接池，请将主机改为项目的地址并使用 `sslmode=verify-full`；端口、用户、密码和数据库保持不变。
+
+| | 连接池 | 直连 |
+| --- | --- | --- |
+| 端口 | `6432` | `5432` |
+| 用项目 CA 验证 | 是，在项目地址上 | 是 |
+| 连接 | 池化，事务模式 | 直达 PostgreSQL 的单个会话 |
+| 适用场景 | 应用流量 | 迁移、`LISTEN`/`NOTIFY`、咨询锁、会话级预备语句 |
+| 限额 | 套餐的连接池限额 | 每个项目并发会话数有上限，页面上显示 |
+
+应用流量请走连接池：直连会话有限额，避免单个项目耗尽数据库连接。连接页面注明你项目的限额。它按接受直连的每个 API 副本计数，另外还有平台级的直连会话上限，因此请将其视为上限而非保证。超过限额的连接会以 SQLSTATE `53300`（连接过多）拒绝；连接池没有这种上限。仅当项目可用直连时才会出现直连选项。不使用 TLS 的连接，或针对项目之外的角色或数据库的连接，会被拒绝。
+
+### 客户端示例 \{#client-examples\}
+
+示例使用直连；连接池只需把端口改为 `6432`。它们从 `DIRECT_URL` 读取字符串，并要求 `basefyio-ca.crt` 位于启动时所在的文件夹。将 `[YOUR-PASSWORD]` 替换为连接页面上的密码。
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+**Prisma** 请使用另一种字符串形式。给 Prisma `sslmode=verify-full` 时它并不验证服务器；给它 `sslmode=require` 加 `sslcert` 和 `sslaccept=strict` 时它才会验证：
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+相对的 `sslcert` 路径从包含 `schema.prisma` 的文件夹读取，而不是从工作目录读取。`prisma migrate` 和运行时的客户端都是如此（已用 Prisma 5.22 检查）。已部署的应用中 schema 文件可能不随代码一起发布，应使用绝对路径。
+
+**JDBC** 的 pgjdbc 驱动在 URL 中接受同样两个参数（已在 Java 21 上用 pgjdbc 42.7 检查）：
+
+```text
+jdbc:postgresql://<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+用户和密码以驱动属性传入。除非给出完整路径，否则 `sslrootcert` 从工作目录读取。其他项目的 CA 和错误的主机名都会被拒绝。
+
+不要设置 `channel_binding=require`（pgjdbc 中为 `channelBinding=require`）；它在这些端点上不可用，默认值可用。
+
+两个地址还接受 `sslnegotiation=direct`（psql 和 libpq 17 及更高版本）和 `max_protocol_version=latest`（psql 和 libpq 18）。这两个选项都是可选的。
+
+## Prisma、Drizzle 和 ORM \{#prisma-drizzle-and-orms\}
+
+使用连接页面 **原始编辑器** 标签页中的连接字符串。提供两个环境变量：
+
+- `DATABASE_URL` — 连接池（运行时查询）
+- `DIRECT_URL` — 用于迁移和 schema 推送的连接。在托管服务上它与 `DATABASE_URL` 是同一个连接池地址；已验证的连接不会改变这两个变量。需要验证服务器的字符串（连接池或直连），参见[验证服务器](#verify-full)
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+在 Prisma schema 中：
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## 连接池 \{#connection-pooling\}
+
+所有外部连接都经过以**事务模式**运行的连接池。这意味着：
+
+- 数千个客户端连接复用到较少的一组数据库连接上
+- 每个事务在其持续期间独占一个数据库连接
+- 空闲连接自动归还连接池
+
+对大多数场景（查询、ORM、图形工具），连接池是透明的。会话级功能（例如 `LISTEN`/`NOTIFY`、咨询锁、需要跨事务保留的 `SET`、跨事务的预备语句）无法通过连接池使用。当连接页面在 **已验证的连接** 下显示 **直连** 选项时，请为这些功能使用它（见[验证服务器](#verify-full)）。没有时，变更通知请用[实时](/docs/realtime)，schema 变更请用 SQL 编辑器。如果运营方在某个安装上配置了直连端点，连接页面会以 **直连（不经连接池）** 显示它。
+
+**会话限额。** 自 5.4.6 版本起创建的项目中，项目的数据库用户设有 `statement_timeout = 60s` 和 `idle_in_transaction_session_timeout = 5min`：超时的语句会被取消，在未结束事务中空闲的会话会被关闭。会话可以用 `SET statement_timeout = '5min'`（或 `0` 表示不限）提高自己的限额，例如用于耗时较长的迁移。更早的项目没有此限额。
+
+## 密码管理 \{#password-management\}
+
+你可以在控制台的 **连接** 页面重置数据库密码。生成强密码或自行设置。重置后：
+
+- 在 `.env` 文件和所有已连接的工具中更新密码
+- 使用旧密码的活动连接会被断开
+- 新密码立即生效
+
+## 安全 \{#security\}
+
+- 切勿将数据库密码提交到版本控制
+- 本地开发使用 `.env` 文件（已加入 `.gitignore`）
+- 生产部署使用托管平台的密钥管理
+- 连接必须使用 TLS（`sslmode=require`）；明文连接会被拒绝
+- 尽可能用项目的 CA 验证服务器（`sslmode=verify-full`）；见[验证服务器](#verify-full)
+
+---
+
+如需不用数据库客户端而通过 REST API 访问，见 [API 参考](/docs/api)。SDK 集成见 [SDK 文档](/docs/sdk)。

@@ -1,0 +1,80 @@
+---
+title: "Collections und Entitäten im Vergleich"
+heading: "Collections und Entitäten im Vergleich"
+description: "basefyio hat zwei Dokumentspeicher: NoSQL-Collections in der Projektdatenbank und Entitäten der Data Engine. Was sie sind, wie sie sich unterscheiden, welche wann."
+nav: "Collections/Entitäten"
+icon: "database"
+keywords: ["NoSQL-Collection","Entität","Data Engine","Dokumente","JSONB","Vergleich","welche wählen","Unterschied"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Ein basefyio-Projekt kann JSON-Dokumente an zwei Orten speichern. Es sind getrennte Systeme mit getrennten APIs, und sie teilen keine Daten: Ein in das eine geschriebenes Dokument ist im anderen nie sichtbar.
+
+- **NoSQL-Collections** sind JSONB-Tabellen in der eigenen Datenbank Ihres Projekts (Schema `nosql`). Im Dashboard erstellt *Neu → NoSQL-Collection* eine.
+- **Entitäten der Data Engine** liegen im Dokumentspeicher der Plattform und tragen eine deklarierte Feldliste. Im Dashboard erstellt *Neu → Entität* eine. Siehe [Data Engine](/docs/data-engine).
+
+## Welche soll ich verwenden? \{#which-one-should-i-use\}
+
+- **Wählen Sie eine Collection**, wenn eine Browser- oder Mobile-App die Dokumente direkt mit dem anon-Schlüssel liest und schreibt, geschützt durch Row-Level-Security-Richtlinien, oder wenn Sie die Dokumente in Echtzeit, in Datenbank-Backups und Branches oder neben Ihren SQL-Tabellen haben wollen.
+- **Wählen Sie eine Entität** für serverseitige Datensätze, die ein bei jedem Schreibvorgang geprüftes Schema, Versionen mit `If-Match`, Soft Delete und Wiederherstellung oder Vektorsuche neben dem Datensatz brauchen. Entitäten benötigen den Service-Schlüssel, rufen Sie sie also aus Ihrem Backend auf, nie aus einem Browser.
+
+## Gegenüberstellung \{#side-by-side\}
+
+|  | NoSQL-Collection | Entität der Data Engine |
+| --- | --- | --- |
+| Wo sie gespeichert wird | Eine JSONB-Tabelle in der Datenbank Ihres Projekts | Der Dokumentspeicher der Plattform |
+| Öffentliche API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| Erstellen / löschen | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| Schlüssel | Anon-Schlüssel (mit Richtlinien), Nutzer-Token, Service-Schlüssel | Nur Service-Schlüssel oder Dashboard-Sitzung |
+| Zugriffskontrolle | Row-Level-Security-Richtlinien je Rolle | Auf Projektebene: wer den Service-Schlüssel hat |
+| Schema | Schemafrei | Deklarierte Felder, bei jedem Schreibvorgang geprüft |
+| Dokument-ID | UUID in `id`; Ihre Felder unter `data` | `_id`; Ihre Felder auf oberster Ebene neben der `_`-Hülle |
+| Versionen | Nein | `_version`, `ETag`, `If-Match` (409 bei veraltetem Schreibvorgang) |
+| Löschen | Endgültig | Soft Delete mit Wiederherstellung; `?purge=true` für endgültig |
+| Filter | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Sortierung | `sort={"views":-1}` | `sort={"views":-1}` oder `[{"path":"views","direction":"desc"}]`, höchstens 5 Felder |
+| `PATCH` | Führt die obersten Schlüssel von `data` zusammen | Führt Felder der obersten Ebene zusammen |
+| Listenantwort | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Ratenlimit | Öffentliche Routen sind vom Limit je IP ausgenommen | 300 Anfragen pro Minute je IP (`429`); nutzen Sie die Massenrouten |
+| Projektion | `project={"title":1}` | `fields=title,address.city` |
+| Zählen | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| Massenweises Schreiben | `POST` eines Arrays von Dokumenten | `POST …/data/:entity/bulk` (1 bis 500), `POST …/bulk-delete` |
+| Seitengröße | Standard 50, höchstens 1000 | Höchstens 1000; `cursor` oder `offset` |
+| Echtzeit | Ja, `collection:<name>` | Nein (nur Outbox-Ereignisse) |
+| Vektorsuche | Nein | Ja (MongoDB-Speicher) |
+| Backups | Mit der Projektdatenbank (siehe [Backups & PITR](/docs/backups)) | Nächtliches Backup des Dokumentspeichers, 14 Tage aufbewahrt, Wiederherstellung auf Anfrage |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## Dokumente mit dem JS SDK lesen \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users` ist dasselbe wie `bf.collection('users')` (basefyio-js 2.13.0 und neuer).
+
+Echtzeit: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (Collections) und
+`bf.tables.orders.on({ ... })` (SQL-Tabellen) streamen Änderungen. `then` ist dort ein Listener, der bei jeder passenden
+Änderung läuft, bis `unsubscribe()` aufgerufen wird (kein einmaliges Promise; `await sub` wird einmal mit dem nächsten Ereignis aufgelöst). Echtzeit muss für die
+Entität aktiviert sein; der Filter wird im Client angewendet (der Stream kann nicht nach Dokumentfeldern filtern), ein Dokument, das nach einem
+UPDATE nicht mehr passt, wird nicht gemeldet, und `previous` enthält bei einem UPDATE nur den Schlüssel.
+
+## Häufige Fehler \{#common-mistakes\}
+
+- Ein Aufruf der API der Data Engine mit dem Namen einer Collection wird mit `404 Entity "…" is not registered` beantwortet: Eine Collection ist keine Entität. Verwenden Sie dafür `/api/rest/v1/collections`.
+- Ein Aufruf der API der Data Engine mit dem anon-Schlüssel wird auf jeder Route außer `data-engine/health` mit `403` beantwortet. Entitäten sind für Ihr Backend.
+- `PATCH` führt nur Felder der obersten Ebene zusammen, bei Collections wie bei Entitäten: `{ "address": { "city": "Izmir" } }` ersetzt das ganze Objekt `address`, und `address.country` geht verloren. Senden Sie das ganze Objekt oder verwenden Sie `PUT`.
+- Eine ab Release 5.4.6 erstellte Collection lehnt Dokumentschlüssel, die einen Punkt enthalten oder mit `$` beginnen (`{ "a.b": 1 }`, `{ "$x": 1 }`), in jeder Tiefe mit `400 invalid_document_key` ab: Filter, Sortierung und Indizes lesen einen solchen Schlüssel als Pfad oder Operator und könnten ihn nie erreichen. Früher erstellte Collections akzeptieren sie weiterhin.
+- Ein Collection-Index ist ein einfacher Feldindex (`POST …/collections/:name/indexes` mit `{ "fieldPath": "status" }`). Eindeutige Indizes werden nicht unterstützt: Eine Anfrage mit `"unique": true` wird mit `400` abgelehnt („Unique indexes are not supported on collections“), sodass nichts als erzwungen erscheint, was es nicht ist. Um einen Wert eindeutig zu halten, suchen Sie vor dem Einfügen nach einem vorhandenen Dokument oder halten Sie die Daten in einer Tabelle mit einem `UNIQUE`-Constraint.
+
+## Dokumente von einem zum anderen übertragen \{#moving-documents-from-one-to-the-other\}
+
+Es gibt keinen eingebauten Umzug zwischen den beiden Speichern. Um Dokumente zu übertragen, lesen Sie sie seitenweise aus der Quelle (`limit` bis 1000) und schreiben sie ins Ziel: Eine Collection nimmt ein Array in einem `POST` entgegen, eine Entität bis zu 500 Dokumente je `POST …/data/:entity/bulk`. Erstellen Sie zuerst die Felder der Entität, damit jedes Dokument beim Eingang geprüft wird.
+
+## Referenz \{#reference\}
+
+- [Data Engine](/docs/data-engine): Entitäten, Datensätze, Vektoren, Abfragen.
+- [API-Referenz für Collections](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md): jede Collection-Route, jeder Filteroperator und Fehler.
+- [Sicherheit und RLS](/docs/security): Richtlinien für Collections schreiben.

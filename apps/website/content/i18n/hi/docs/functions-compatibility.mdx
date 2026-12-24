@@ -1,0 +1,62 @@
+---
+title: "फ़ंक्शन: कम्पैटिबिलिटी"
+heading: "फ़ंक्शन: कम्पैटिबिलिटी"
+description: "basefyio फ़ंक्शन में क्या चलता है और क्या नहीं: Deno 2 runtime, npm, jsr और node import, deno.json, lockfile, static फ़ाइलें और साझा कोड, और वे काम जो फ़ंक्शन नहीं कर सकता।"
+nav: "कम्पैटिबिलिटी"
+icon: "code"
+keywords: ["फ़ंक्शन","deno","runtime","npm","jsr","node","import","deno.json","deno.lock","lockfile","http2","tcp","डेटाबेस ड्राइवर","websocket","कम्पैटिबिलिटी"]
+appliesTo: "Hosted"
+---
+
+फ़ंक्शन **Deno 2** पर चलते हैं: TypeScript और JavaScript, मानक web API (`fetch`, `Request`, `Response`, `crypto.subtle`, `URL`, stream) और sandbox में अनुमत Deno API के साथ। `fetch`-जैसे handler के लिए लिखा ज़्यादातर सर्वर कोड जैसा है वैसा ही चलता है। यह पेज साफ़-साफ़ बताता है कि क्या काम करता है और क्या नहीं।
+
+## क्या काम करता है \{#what-works\}
+
+- **TypeScript और JavaScript** entrypoint: फ़ंक्शन की root में `index.ts`, `index.js`, `index.mjs`, `index.tsx` या `index.jsx`। JSX आपके `deno.json` के compiler option के साथ compile होता है।
+- `npm:` और `jsr:` पैकेज (`import { z } from 'npm:zod@3'`) और runtime के दिए `node:` module के **import**। पैकेज **डिप्लॉय करते समय** resolve और bundle होते हैं, हर कॉल पर नहीं, इसलिए कॉल को install का इंतज़ार नहीं करना पड़ता। `https:` import सिर्फ़ उन पैकेज registry से काम करता है जहाँ build पहुँच सकता है (जैसे `deno.land` और `esm.sh`), किसी भी host से नहीं; `npm:` और `jsr:` को प्राथमिकता दें। `file:` URL और absolute path अस्वीकार होते हैं।
+- `deno.json` या `deno.jsonc` में **import map** (टिप्पणियाँ और trailing comma अनुमत; दोनों फ़ाइलें एक साथ नहीं)। सिर्फ़ import map (`imports`, `scopes`), JSX compiler option और `minimumDependencyAge` पढ़े जाते हैं; बाकी key हटा दी जाती हैं। registry dependency वाला `package.json` भी पढ़ा जाता है।
+- **lockfile**: फ़ंक्शन की root में `deno.lock` (वर्शन 4 या 5) **frozen** इस्तेमाल होती है। build ठीक वही वर्शन install करता है जो उसमें pin हैं, और lockfile व आपके import में मेल न हो तो `deno.lock does not match the function's imports` के साथ विफल होता है। अपनी मशीन पर `deno install --entrypoint index.ts` से उसे अपडेट करके दोबारा डिप्लॉय करें, या फ़ाइल हटा दें। lockfile में सिर्फ़ पैकेज registry के नाम हो सकते हैं।
+- **Dependency की उम्र**: build `minimumDependencyAge` को एक दिन (`P1D`) पर सेट करता है, जब तक आपका `deno.json` ज़्यादा (जैसे `P3D`) न माँगे। पिछले एक दिन में प्रकाशित पैकेज वर्शन नहीं लिया जाता। कोई dependency lifecycle script नहीं चलती।
+- **Static फ़ाइलें**: फ़ंक्शन की हर गैर-कोड फ़ाइल (JSON, टेक्स्ट, HTML, इमेज, `.wasm`) bundle के साथ **read-only** रूप में जाती है। उन्हें entrypoint के सापेक्ष `new URL('./file.json', import.meta.url)` से पढ़ें।
+- **साझा कोड**: कई फ़ंक्शन में इस्तेमाल होने वाला कोड `functions/_shared/` में रखें और `../_shared/<file>` के रूप में import करें। `basefyio functions deploy` उसे आर्काइव में पैक करता है, इसलिए हर डिप्लॉय अपनी कॉपी ले जाता है। import फ़ंक्शन की अपनी फ़ाइलों और `_shared` तक पहुँच सकता है, और कहीं नहीं।
+- **Handler**: `export default { fetch(req, env, ctx) }`, default export किया फ़ंक्शन, या `Deno.serve(handler)`। `Deno.serve` को पकड़ लिया जाता है: कोई पोर्ट नहीं खुलता।
+- **Stream** होने वाले जवाब, server-sent events समेत।
+
+डिप्लॉय करने से पहले प्लेटफ़ॉर्म के engine से अपनी मशीन पर फ़ंक्शन चलाएँ: `basefyio functions serve` (इसके लिए Deno 2 install होना चाहिए)।
+
+## क्या काम नहीं करता \{#what-does-not-work\}
+
+| उपलब्ध नहीं | इसकी जगह क्या करें |
+| --- | --- |
+| UDP socket, और ऐसे host व पोर्ट पर TCP जिसे प्रोजेक्ट ने grant नहीं किया | TCP क्लाइंट और डेटाबेस ड्राइवर (Postgres, MySQL, Redis क्लाइंट) egress proxy से, TLS के साथ जाते हैं, चाहे `node:net`, `node:tls` या `node:http2` कैसे भी import हो। 80 और 443 के अलावा किसी पोर्ट के लिए सटीक `host:port` grant चाहिए, जहाँ सर्वर यह देता है। वरना प्रोजेक्ट का REST और SQL API HTTPS पर, या `basefyio-js` इस्तेमाल करें। |
+| Subprocess (`Deno.Command`, `child_process`) | काम कोड में करें, या HTTPS पर कोई सेवा कॉल करें। |
+| FFI और native addon | JavaScript या WebAssembly में लिखा पैकेज इस्तेमाल करें। |
+| `Deno.resolveDns` और दूसरी नाम lookup | sandbox के अंदर नाम lookup नहीं है; host नाम पर `fetch` काम करता है, क्योंकि प्लेटफ़ॉर्म का egress proxy उसे resolve करता है। |
+| Private, loopback और link-local पते | सेवा तक पब्लिक पते से पहुँचें। |
+| Inbound WebSocket | फ़ंक्शन HTTP कॉल का जवाब देता है; रीयलटाइम के लिए [रीयलटाइम](/docs/realtime) इस्तेमाल करें। |
+| अपने कोड के बगल में लिखना | कोड read-only है। working directory एक अस्थायी जगह है जो कॉल के बीच हटाई जा सकती है: डिस्क पर कोई state न रखें। |
+| SMTP और दूसरे ईमेल पोर्ट | अपने ईमेल प्रोवाइडर का HTTPS API इस्तेमाल करें, [ईमेल भेजना](/docs/functions-send-mail) देखें। |
+
+## जवाब के बाद का काम \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)` जवाब भेजे जाने के बाद भी promise को चलता रखता है। यह **सीमित** है: फ़ंक्शन process कभी भी रोका जा सकता है, कॉल के बाहर के काम को थोड़ा सा CPU मिलता है, और कॉल की समय व CPU लिमिट फिर भी लागू रहती हैं। इसे छोटे best-effort काम के लिए इस्तेमाल करें, जैसे लॉग लिखना। जो काम होना ही चाहिए, उसे जवाब देने से पहले पूरा करें, या उसे रिकॉर्ड करें और किसी [शेड्यूल किए गए जॉब](/docs/functions-scheduled-jobs) या दूसरी कॉल से करवाएँ।
+
+## कॉल के बीच state \{#state-between-calls\}
+
+फ़ंक्शन कॉल के बीच कुछ देर लोड रहता है और कुछ समय कोई कॉल न आने पर unload हो जाता है। module स्तर का variable एक कॉल से अगली तक बना रह सकता है, जिसे push टेम्प्लेट टोकन दोबारा इस्तेमाल करने के लिए काम में लेते हैं, पर आप उस पर भरोसा नहीं कर सकते: नई कॉल किसी नए process पर पहुँच सकती है, और एक फ़ंक्शन एक साथ एक से ज़्यादा process में चल सकता है। टिकाऊ state अपने डेटाबेस में रखें।
+
+## साझा API host पर जवाब \{#responses-on-the-shared-api-host\}
+
+साझा API host पर किसी फ़ंक्शन को प्लेटफ़ॉर्म के अपने origin के पेज की तरह काम करने की छूट नहीं होनी चाहिए। इसलिए:
+
+- फ़ंक्शन का `Set-Cookie` हटा दिया जाता है, और `Cookie` रिक्वेस्ट हेडर आगे नहीं भेजे जाते।
+- जिस जवाब के type को ब्राउज़र render करे या चलाए (`text/html`, XHTML, SVG, XML, JavaScript, XSL), वह `text/plain` के रूप में दिया जाता है।
+- हर जवाब में `Content-Security-Policy: sandbox; default-src 'none'` और `X-Content-Type-Options: nosniff` होते हैं।
+- पूरे origin पर असर डालने वाले हेडर (`Strict-Transport-Security`, `Alt-Svc`, `Clear-Site-Data`, `Refresh`, `Link` आदि) हटा दिए जाते हैं।
+- `Location` हेडर सिर्फ़ तब रखा जाता है जब वह उसी host का path हो, किसी दूसरी साइट का कभी नहीं।
+
+प्रोजेक्ट के custom domain पर `Set-Cookie` और `Cookie` आगे जाते हैं। फ़ंक्शन से JSON या binary डेटा लौटाएँ; पेज अपने domain से दें।
+
+## एनवायरनमेंट \{#environment\}
+
+Deno वर्शन 2.x है; जब आपका लोकल वर्शन प्लेटफ़ॉर्म के वर्शन से अलग हो, तो `basefyio functions serve` चेतावनी देता है। फ़ंक्शन को हमेशा मिलने वाले environment variable [ओवरव्यू](/docs/functions#environment-variables-and-secrets) में दिए गए हैं।

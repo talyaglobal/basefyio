@@ -1,0 +1,4 @@
+{
+  "ACCOUNT_TABLES": "사용자 id를 담고 있는 table:column 쌍. 예: todos:user_id,profiles:id.",
+  "ACCOUNT_BUCKETS": "선택 사항: <user id>/ 폴더가 사용자의 소유인 버킷."
+}

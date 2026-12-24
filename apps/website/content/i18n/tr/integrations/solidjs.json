@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SolidJS: Solid uygulamaları için backend",
+  "description": "Veritabanı erişimi, kimlik doğrulama ve depolama için basefyio’yu SolidJS ile kullanın. basefyio-js SDK’sı Solid resource ve signal’leriyle temiz bir şekilde eşleşir.",
+  "intro": "SolidJS size ince taneli tepkisellik verir; basefyio ona bir backend verir. Veriyi createResource ve basefyio-js SDK’sı ile yükleyin.",
+  "setupTitle": "İstemciyi oluşturun",
+  "setupNote": "Tarayıcıda anon anahtarını kullanın; satır düzeyinde güvenlik erişimi veritabanında uygular.",
+  "usageTitle": "Bir resource ile veri yükleyin",
+  "benefits.0.title": "Resource’larla çalışır",
+  "benefits.0.body": "createResource, veri getirmede eşzamansız SDK çağrılarıyla doğal biçimde eşleşir.",
+  "benefits.1.title": "Tam backend dahil",
+  "benefits.1.body": "Tek SDK’da veritabanı, kimlik doğrulama ve depolama.",
+  "benefits.2.title": "Standart SQL",
+  "benefits.2.body": "pg_dump ile tamamen taşınabilir, gerçek SQL ve satır düzeyinde güvenlik.",
+  "faqs.0.question": "basefyio-js, SolidStart ile çalışır mı?",
+  "faqs.0.answer": "Evet. SolidStart sunucu ve istemci kodunu destekler ve SDK ikisinde de çalışır. İstemcide anon anahtarını, servis anahtarını ise yalnızca sunucu fonksiyonlarında kullanın.",
+  "faqs.1.question": "SolidJS’te kimlik doğrulamayı nasıl ele alırım?",
+  "faqs.1.answer": "bf.auth’u bir context veya store’a sarın ve geçerli kullanıcıyı tepkisel tutmak için bf.auth.onAuthStateChange kullanın."
+}

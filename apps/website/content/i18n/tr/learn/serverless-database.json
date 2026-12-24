@@ -1,0 +1,9 @@
+{
+  "term": "Sunucusuz veritabanı",
+  "definition": "Sunucusuz veritabanı, işlem gücünü otomatik ölçekler, boştayken sıfıra inebilir ve sürekli açık, sabit bir sunucu yerine gerçek kullanım üzerinden ücretlendirilir.",
+  "body.0": "Sunucusuz veritabanları depolamayı işlem gücünden ayırır ve kaynakları yüke göre açıp kapatır. Trafik durduğunda sıfıra ölçeklenebildikleri için boştayken az öder veya hiç ödemezsiniz.",
+  "body.1": "Bu model ani yükselen veya öngörülemeyen iş yüklerine ve geliştirme ortamlarına uyar. Anında branch’leme gibi özellikler ekiplerin test için veritabanının yalıtılmış kopyalarını oluşturmasını sağlar.",
+  "body.2": "Birçok kısa ömürlü fonksiyonun aynı anda bağlandığı sunucusuz ortamlarda bağlantı yönetimi daha da önemlidir; bu yüzden bağlantı havuzlama önem kazanır.",
+  "seeAlso.0.label": "basefyio ve Neon",
+  "seeAlso.1.label": "basefyio ve Xata"
+}

@@ -1,0 +1,7 @@
+{
+  "term": "Index de base de données",
+  "definition": "Un index de base de données est une structure de données qui accélère les lectures en permettant à la base de trouver des lignes sans parcourir toute la table, au prix d’un stockage supplémentaire et d’écritures plus lentes.",
+  "body.0": "Les index fonctionnent comme l’index d’un livre : au lieu de lire chaque page, la base va directement aux lignes correspondantes. Ils sont essentiels pour filtrer, trier et joindre rapidement de grandes tables.",
+  "body.1": "Les types d’index courants comprennent le B-tree (par défaut, très bon pour les égalités et les intervalles), le GIN (pour le plein texte et le JSON) et les index partiels pour des sous-ensembles de lignes.",
+  "body.2": "Les index comptent aussi à la fois pour la sécurité et les performances : par exemple, indexer les colonnes référencées par les politiques de sécurité au niveau des lignes garde les vérifications rapides."
+}

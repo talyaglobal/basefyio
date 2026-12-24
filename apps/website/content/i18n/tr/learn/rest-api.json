@@ -1,0 +1,10 @@
+{
+  "term": "REST API",
+  "definition": "REST API, kaynakları standart yöntemler (GET, POST, PUT, DELETE) ve JSON kullanarak HTTP üzerinden sunan, veriyi okumayı, önbelleklemeyi ve entegre etmeyi kolaylaştıran bir web arayüzüdür.",
+  "body.0": "REST (Representational State Transfer), API’ler için bir mimari stildir. Kullanıcılar veya siparişler gibi kaynaklar URL’lerle adreslenir ve HTTP fiilleriyle işlenir. Düz HTTP ve JSON olduğu için her dil ve araç onu zaten anlar.",
+  "body.1": "REST'in önemli bir avantajı önbelleklemedir: GET yanıtları ek iş gerektirmeden tarayıcı, CDN ve proxy katmanlarında önbelleğe alınır. Bu da REST API’leri okuma ağırlıklı iş yüklerinde hızlı ve ölçeklenebilir kılar.",
+  "body.2": "Modern REST API’leri doğrudan bir veritabanı şemasından üretilebilir; elle yazılmış denetleyiciler olmadan filtreleme, sıralama, sayfalama ve ilişkili kaynakları gömme eklenir.",
+  "seeAlso.0.label": "Tekrarlayan kod yazmadan veritabanınızda REST API",
+  "seeAlso.1.label": "2026'da REST ve GraphQL",
+  "seeAlso.2.label": "basefyio ve Hasura"
+}

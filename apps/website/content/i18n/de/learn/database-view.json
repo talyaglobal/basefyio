@@ -1,0 +1,7 @@
+{
+  "term": "Datenbank-View",
+  "definition": "Ein Datenbank-View ist eine gespeicherte Abfrage, die sich wie eine virtuelle Tabelle verhält; damit kapseln Sie komplexe Logik und bieten eine vereinfachte, wiederverwendbare Schnittstelle zu Daten.",
+  "body.0": "Ein View speichert eine SELECT-Anweisung unter einem Namen. Eine Abfrage des Views führt die zugrunde liegende Abfrage aus, sodass Sie Joins und Berechnungen hinter einer sauberen, tabellenartigen Oberfläche verbergen können.",
+  "body.1": "Views eignen sich hervorragend für Berichte und zum Aufbereiten von Daten für eine API: Eine Kennzahl oder denormalisierte Form einmal definieren und überall lesen. Materialisierte Views gehen weiter und speichern Ergebnisse für mehr Tempo zwischen.",
+  "body.2": "Mit einer automatisch erzeugten REST-API wird ein View wie eine Tabelle als Endpunkt bereitgestellt, sodass komplexe Abfragen Clients ohne eigenen Code zur Verfügung stehen."
+}

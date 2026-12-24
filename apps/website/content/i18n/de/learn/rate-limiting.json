@@ -1,0 +1,7 @@
+{
+  "term": "Rate Limiting",
+  "definition": "Rate Limiting begrenzt, wie viele Anfragen ein Client in einem Zeitfenster an eine API stellen darf, und schützt das Backend vor Missbrauch, Überlastung und ausufernden Kosten.",
+  "body.0": "Ein Rate Limiter zählt Anfragen pro Client (nach API-Schlüssel, IP oder Nutzer) und lehnt Anfragen über einem Schwellenwert ab oder verzögert sie, oft mit der Antwort 429 Too Many Requests.",
+  "body.1": "Gängige Algorithmen sind feste Fenster, gleitende Fenster und Token Buckets. Limits schützen gemeinsame Ressourcen, sorgen für Fairness zwischen Clients und begrenzen die Wirkung fehlerhafter oder böswilliger Aufrufer.",
+  "body.2": "Rate Limiting ergänzt Authentifizierung und Zugriffskontrolle: Schlüssel identifizieren Aufrufer, Richtlinien entscheiden, was sie anfassen dürfen, und Limits begrenzen, wie oft sie fragen können."
+}

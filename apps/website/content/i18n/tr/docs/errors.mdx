@@ -1,0 +1,115 @@
+---
+title: "Hatalar ve durum kodları"
+heading: "Hatalar ve durum kodları"
+description: "Her basefyio API hatasının döndürdüğü JSON, her durum kodunun anlamı ve eksik anahtar, yanlış anahtar, eksik izin, satır düzeyinde güvenlik ve bekletilen proje durumlarının tam mesajları, her birinin çözümüyle."
+nav: "Hatalar"
+icon: "shield"
+keywords: ["hata", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "satır düzeyinde güvenlik", "rls", "istek sınırı", "statusCode", "sorun giderme"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API'nin döndürdüğü her hata aynı yapıda bir JSON'dur; bu yüzden uygulamanızdaki tek bir işleyici hepsini okuyabilir. Bu sayfa yapıyı, durum kodlarını ve karşılaşma olasılığınız en yüksek mesajları, her birinin nedeni ve neyi değiştirmeniz gerektiğiyle birlikte listeler.
+
+## Hata gövdesi \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message` bir dizgedir veya istek gövdesi doğrulamadan geçemediyse bir dizge listesidir (`"property foo should not exist"`, başarısız olan her kural için bir girdi).
+- Bazı hatalar mesajın yanına sabit bir `code` ekler (örneğin `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Bu alan varsa İngilizce metne göre değil `code` değerine göre dallanın.
+- Bazıları yapılandırılmış bilgi içeren `details` ekler; ne zaman yeniden deneneceğini bilen bir `429` veya `503` ise `Retry-After` başlığı gönderir.
+- Kasıtlı olmayan her hata sunucuda günlüğe yazılır ve `Internal server error` mesajıyla `500` olarak yanıtlanır, başka hiçbir şey dönmez: yığın izi yok, veritabanı hatası yok.
+
+## Durum kodları \{#status-codes\}
+
+| Durum | Anlamı |
+| --- | --- |
+| `400` | İstek hatalı biçimlendirilmiş veya bir kural onu reddetti: doğrulama, hatalı filtre, reddedilen bir SQL kalıbı, hata fırlatan bir fonksiyon. |
+| `401` | Kullanılabilir kimlik bilgisi yok: anahtar veya access token eksik, bilinmiyor ya da süresi dolmuş. |
+| `403` | Kimlik bilgisi geçerli ama burada izinli değil: yanlış anahtar türü, yanlış proje, eksik token izni veya veritabanı izni. |
+| `404` | Adı verilen şey bu çağıran için yok (bir proje, bir bucket, bir nesne, bir tablo). |
+| `409` | Mevcut verilerle çakışma; örneğin zaten alınmış benzersiz bir değer. |
+| `413` | JSON gövdesi 10 MB'tan büyük (`code` `payload_too_large`). |
+| `423` | Proje devre dışı (`code` `project_deactivated`). |
+| `429` | Bir istek sınırı (`code` `rate_limited`, `Retry-After` ile) ya da çok fazla başarısız giriş veya kod (`code` `too_many_attempts`). |
+| `500` | Bizim tarafımızda beklenmeyen bir hata. |
+| `503` | Bir bağımlılık kullanılamıyor veya API eşzamanlılık limitinde (`code` `overloaded`, `Retry-After` ile). |
+
+`Content-Type: application/json` olarak gönderilen ama geçerli JSON olmayan bir gövde, herhangi bir rota çalışmadan önce `400`, `"code": "invalid_json"` ve `Request body is not valid JSON` mesajıyla yanıtlanır. Her hata yanıtı CORS başlıklarını taşır; böylece tarayıcı bir ağ hatası yerine durumu ve gövdeyi görür.
+
+## Missing apikey \{#missing-apikey\}
+
+`401`. İstek, proje anahtarı olmadan bir proje rotasına ulaştı. Anahtarı `apikey` başlığında gönderin (tarayıcıdan veya uygulamadan anon anahtarını, sunucunuzdan bir sunucu anahtarını). Başlık ayarlanamayan yerlerde, örneğin bir `<img src>` içinde, anon anahtarı `?apikey=` olarak da geçirilebilir.
+
+## Invalid API key \{#invalid-api-key\}
+
+`401`. Anahtar gönderildi ama hiçbir projede yok: bir yazım hatası, silinmiş bir projenin anahtarı veya değiştirilmiş (rotate edilmiş) bir anahtar. Güncel anahtarları panelde **Bağlantı → API anahtarları** bölümünden kopyalayın.
+
+## The service key must be sent in the apikey header, not the query string (servis anahtarı sorgu dizgesinde değil apikey başlığında gönderilmeli) \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`. URL'ye bir sunucu anahtarı konmuş. Sunucu anahtarları yalnızca `apikey` başlığında kabul edilir, çünkü adresler günlüklere, tarayıcı geçmişine ve referrer bilgisine düşer. Anahtarı başlığa taşıyın ve sunucunuzda tutun.
+
+## Invalid or expired access token \{#invalid-or-expired-access-token\}
+
+`401`. İstek anon anahtarını ve bir Bearer token taşıyordu, ancak token bu projenin kullanıcılarına ait geçerli ve güncel bir token değil: süresi dolmuş, kullanıcı o oturumdan çıkış yapmış veya token başka bir projeye ait. API, çağıranı anonim saymak yerine isteği reddeder. Oturumu yenileyin (SDK bunu kendiliğinden yapar) veya kullanıcının yeniden giriş yapmasını sağlayın. Proje anahtarının kendisine eşit bir Bearer token hata değildir: pek çok istemci anahtarı `Authorization` içine kopyalar ve bu, anon anahtarı olarak değerlendirilir.
+
+## This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here. (bu rota servis anahtarı gerektirir ve yalnızca sunucunuzdan çağrılmalıdır) \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`. Rota yalnızca sunucu anahtarı kabul eder. Onu backend’inizden, `apikey` başlığında servis anahtarı veya bir secret key ile çağırın; bu anahtarları asla bir tarayıcıya veya uygulamaya göndermeyin.
+
+## This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server. (bu rota giriş yapmış bir kullanıcı gerektirir) \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`. Rota bir kullanıcı adına işlem yapar, istekte ise kullanıcı token'ı olmadan anon anahtarı vardı. Kullanıcının giriş yapmasını sağlayın ve access token'ını anon anahtarının yanında `Authorization: Bearer <token>` olarak gönderin ya da rotayı sunucunuzdan bir sunucu anahtarıyla çağırın.
+
+## This API key does not belong to the requested project (API anahtarı istenen projeye ait değil) \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`. Anahtar geçerli, ancak yolda, gövdede veya sorguda adı geçen projeye değil başka bir projeye ait. Çağırdığınız projenin anahtarlarını kullanın; birden fazla projeniz varsa her istemcinin hangi ortam değişkenini okuduğunu kontrol edin.
+
+## API token is missing required scope(s) \{#api-token-is-missing-required-scopes\}
+
+`403`. Kişisel bir API token'ı (`bf_pat_…`), sahip olmadığı bir izni gerektiren bir yönetim rotasında kullanıldı; mesaj eksik izinlerin adını verir. Bu izinlere sahip bir token oluşturun (bkz. [API token’ları](/docs/api-tokens)).
+
+## API tokens are not accepted on this route; it needs a dashboard session. (bu rota API token’ı değil panel oturumu ister) \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`. Bazı hesap rotaları yalnızca giriş yapılmış bir panel oturumunu kabul eder, API token'ını asla kabul etmez. Bu adımı panelde yapın.
+
+## This API token is limited to another team. (token başka bir ekiple sınırlı) \{#this-api-token-is-limited-to-another-team\}
+
+`403`. Token bir ekip için oluşturulmuş, istek ise başka bir ekibin projesini veya kaynağını adlandırıyor. O ekibe ait bir token kullanın.
+
+## Permission denied by row-level security policy \{#permission-denied-by-row-level-security-policy\}
+
+`403`. REST API üzerinden yapılan bir yazma, satır düzeyinde güvenlik politikası tarafından reddedildi: eklemeye veya değiştirmeye çalıştığınız satır, rolünüz için tablonun politikalarından geçmiyor. Tablonun politikalarını ve isteğin hangi rolle çalıştığını kontrol edin (yalnızca anon anahtarıyla `anon`, kullanıcı token'ıyla `authenticated`). Bkz. [Güvenlik ve RLS](/docs/security).
+
+Bir politikanın engellediği okuma hata değildir: daha az satır döner, çoğu zaman hiç satır dönmez. Anonim bir okuma beklemediğiniz satırlar döndürüyorsa tabloda satır düzeyinde güvenlik açık değildir.
+
+## permission denied for table …: the role has no privilege for this operation (a grant is missing) (rolün tabloda yetkisi yok) \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`. İsteğin çalıştığı rolün tablo üzerinde hiçbir yetkisi yok; politikalara henüz bakılmadan reddedilir. İşlem için role yetki verin (örneğin `GRANT SELECT ON posts TO anon`) veya sunucunuzdan bir sunucu anahtarı kullanın.
+
+## This project is deactivated. A team member can activate it again from the dashboard. (proje devre dışı) \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+
+`423`, `code` `project_deactivated`. Bir ekip üyesi projeyi devre dışı bıraktı; bu yüzden anahtarlı istekler (REST, RPC, auth, storage, realtime) ile herkese açık veya imzalı depolama URL'leri bekletilir ve projeyi uyandırmaz. Bir ekip üyesi projeyi panelden yeniden etkinleştirir.
+
+## too_many_attempts \{#too-many-attempts\}
+
+`429` (bazen `401` veya `403`, aşağıya bakın), `code` `too_many_attempts`. Bir son kullanıcı kimlik doğrulama rotası, tekrarlanan başarısızlıklar nedeniyle isteği reddetti. Mesaj ve `Retry-After` başlığı ne kadar beklenmesi gerektiğini bildirir.
+
+- **Giriş.** Projede belirlenen sayıda yanlış paroladan sonra (yeni projelerde 10) hesap bir süreliğine kilitlenir ve `POST /api/rest/v1/auth/signin`, doğru parola için bile `Retry-After` ile (varsayılan 60 saniye) `429` `Too many failed sign-in attempts. Try again in N seconds.` yanıtını verir. Bekleyin, sonra yeniden deneyin. Limitler **Kimlik doğrulama → Politikalar** altında ayarlanır; bkz. [Parola politikası ve giriş kilidi](/docs/auth#password-policy).
+- **Tek kullanımlık kodlar.** Bir adres için beş yanlış kod ya da bir saat içinde bir adres için üçten fazla (tek bir istemci IP'sinden yirmiden fazla) doğrulama, parola sıfırlama veya sihirli bağlantı e-postası `429` yanıtı alır. E-posta limitleri, hesabı olsun olmasın adresi sayar. Daha sonra yeni bir kod isteyin. Supabase uyumlu API'de e-posta limiti, `code: "over_email_send_rate_limit"` ile `429`'dur.
+- **İkinci faktör.** Çok fazla yanlış kod girilen bir giriş doğrulaması `401` ile sona erer; yenisi için tekrar giriş yapın. `mfa/disable` veya `mfa/recovery-codes` üzerinde 15 dakikada 10'dan fazla yanlış kod `403` yanıtı alır.
+
+## weak_password \{#weak-password\}
+
+`400`, `code` `weak_password`. `POST /api/rest/v1/auth/signup`, parola projenin parola politikasını karşılamadığı için reddetti. (Minimumun altında bir parolayla yapılan parola sıfırlama veya anonim hesap yükseltme de `400` döner, mesajla ama `code` olmadan.) Mesaj başarısız olan kuralın adını verir; örneğin `Password must be at least 8 characters` veya `Password must contain at least 1 digit`. Kullanıcıdan daha güçlü bir parola isteyin; kurallar (minimum uzunluk, büyük harf, küçük harf, rakam, özel karakter, geçmiş) **Kimlik doğrulama → Politikalar** altında ayarlanır ve [Parola politikası ve giriş kilidi](/docs/auth#password-policy) bölümünde açıklanır. `/api/auth/v1` altındaki Supabase uyumlu API'de aynı ret, `code: "weak_password"` ile `422`'dir.
+
+## İlgili sayfalar \{#related-pages\}
+
+- [API başvurusu](/docs/api): başlıklar, anahtarlar ve tüm rotalar.
+- [Güvenlik ve RLS](/docs/security): anahtarlar, roller ve politikalar.
+- [Fiyatlandırma ve limitler](/docs/pricing-and-limits): her plan limitinde ne olur.
