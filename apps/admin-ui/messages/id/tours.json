@@ -296,10 +296,10 @@
       },
       "team-members": {
         "title": "Anggota",
-        "text": "Daftar semua yang punya akses, rolenya, dan undangan yang masih menunggu."
+        "text": "Daftar semua yang punya akses, perannya, dan undangan yang masih menunggu."
       },
       "team-member-role": {
-        "title": "Role",
+        "title": "Peran",
         "text": "Ubah orang ini antara Admin dan Anggota."
       },
       "team-permissions": {

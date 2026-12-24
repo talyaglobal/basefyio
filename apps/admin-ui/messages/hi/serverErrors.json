@@ -416,7 +416,7 @@
   "PASSKEY_NOT_FOUND": "Passkey नहीं मिली",
   "PROJECT_USER_EMAIL_INVALID": "मान्य ईमेल पता डालें, जैसे name@example.com",
   "PROJECT_USER_PHONE_INVALID": "फ़ोन नंबर अंतरराष्ट्रीय फ़ॉर्मैट में डालें, जैसे +905551234567",
-  "PROJECT_USER_FIELD_TOO_LONG": "{field, select, first_name {पहला नाम ज़्यादा से ज़्यादा 100 कैरेक्टर का हो सकता है} last_name {आख़िरी नाम ज़्यादा से ज़्यादा 100 कैरेक्टर का हो सकता है} other {{field} ज़्यादा से ज़्यादा 100 कैरेक्टर का हो सकता है}}",
+  "PROJECT_USER_FIELD_TOO_LONG": "{field, select, first_name {पहला नाम ज़्यादा से ज़्यादा 100 कैरेक्टर का हो सकता है} last_name {उपनाम ज़्यादा से ज़्यादा 100 कैरेक्टर का हो सकता है} other {{field} ज़्यादा से ज़्यादा 100 कैरेक्टर का हो सकता है}}",
   "PROJECT_USER_PASSWORD_SHORT": "पासवर्ड कम से कम {min, number} कैरेक्टर का होना चाहिए",
   "PROJECT_USER_PASSWORD_LONG": "पासवर्ड ज़्यादा से ज़्यादा 128 कैरेक्टर का हो सकता है",
   "AUTH_REALM_ERROR": "इस प्रोजेक्ट की ऑथेंटिकेशन सेवा अभी उपलब्ध नहीं है (realm गड़बड़ी)। हो सकता है कि realm को ठीक करना या दोबारा बनाना पड़े।",

@@ -296,10 +296,10 @@
       },
       "team-members": {
         "title": "Membros",
-        "text": "Lista quem tem acesso, a role de cada um e os convites ainda pendentes."
+        "text": "Lista quem tem acesso, a função de cada um e os convites ainda pendentes."
       },
       "team-member-role": {
-        "title": "Role",
+        "title": "Função",
         "text": "Alterne esta pessoa entre Admin e Membro."
       },
       "team-permissions": {
