@@ -3,5 +3,7 @@
   "to": "Label before a date field: the last day.",
   "timeline": "One line per event of a project.",
   "timeline.category": "Small label above an event: what area it belongs to.",
-  "timeline.by": "Who did it: {name} is a person or “System”."
+  "timeline.by": "Who did it: {name} is a person or “System”.",
+  "timeline.category.agent": "An AI agent of the project (it runs with tools), not a person.",
+  "timeline.category.migration": "Moving a database from another product into the project."
 }
