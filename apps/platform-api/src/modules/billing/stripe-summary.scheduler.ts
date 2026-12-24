@@ -13,7 +13,7 @@ export function isLastDayOfMonth(d: Date): boolean {
   return new Date(d.getTime() + 24 * 3600 * 1000).getUTCDate() === 1;
 }
 
-const SUMMARY_RECIPIENT = process.env.BILLING_SUMMARY_RECIPIENT || 'support@talyasmart.com';
+const SUMMARY_RECIPIENT = process.env.BILLING_SUMMARY_RECIPIENT || 'support@basefyio.com';
 const SETTINGS_KEY = 'email_reports_config';
 
 interface EmailReportsConfig {

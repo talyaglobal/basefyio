@@ -8,7 +8,7 @@ export const GITHUB_URL = "https://github.com/talyaglobal/basefyio";
 
 
 /** Where people reach the team (privacy, Enterprise, support). */
-export const CONTACT_EMAIL = "support@talyasmart.com";
+export const CONTACT_EMAIL = "support@basefyio.com";
 
 /** How a self-hosted install starts, inside a clone of the repository (README, home page). */
 export const SELF_HOST_COMMAND = "scripts/install.sh";

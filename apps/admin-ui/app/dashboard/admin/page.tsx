@@ -1754,7 +1754,7 @@ export default function ManagementPage() {
             <Mail className="h-5 w-5 text-muted-foreground" />
             <div>
               <h2 className="text-base font-semibold">{tReports('title')}</h2>
-              <p className="text-sm text-muted-foreground">{tReports('intro', { email: 'support@talyasmart.com' })}</p>
+              <p className="text-sm text-muted-foreground">{tReports('intro', { email: 'support@basefyio.com' })}</p>
             </div>
           </div>
 

@@ -10,7 +10,7 @@ import { Prose } from "@/ui/prose";
 const TITLE = "KVKK Aydınlatma Metni";
 const DESCRIPTION =
   "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında basefyio tarafından işlenen kişisel verilere ilişkin aydınlatma metni.";
-const UPDATED = "23 Aralık 2026";
+const UPDATED = "24 Aralık 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/kvkk", title: TITLE, description: DESCRIPTION });
@@ -33,7 +33,7 @@ export default function KvkkPage() {
           <h2>1. Veri Sorumlusu</h2>
           <p>
             Kişisel verileriniz, veri sorumlusu olarak Talya Smart tarafından aşağıda
-            açıklanan kapsamda işlenmektedir. İletişim: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            açıklanan kapsamda işlenmektedir. İletişim: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
           <CompanyBlock />
 
@@ -96,7 +96,7 @@ export default function KvkkPage() {
             Kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, işleme
             amacını öğrenme, düzeltilmesini/silinmesini isteme, işleme itiraz etme ve
             zararın giderilmesini talep etme haklarına sahipsiniz. Taleplerinizi
-            <a href="mailto:support@talyasmart.com"> support@talyasmart.com</a> adresine
+            <a href="mailto:support@basefyio.com"> support@basefyio.com</a> adresine
             iletebilirsiniz.
           </p>
 
@@ -108,13 +108,13 @@ export default function KvkkPage() {
 
           <h2>Marketing communications</h2>
           <p>
-            <strong>Data controller:</strong> Talya Smart, <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            <strong>Data controller:</strong> Talya Smart, <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
           <ul>
             <li><strong>Purpose:</strong> sending promotional communications about basefyio and about related products and services operated by the same company, using your name and email address.</li>
             <li><strong>Legal basis (KVKK Art. 5):</strong> your explicit consent, given only by ticking the separate, optional marketing box when you create your account. Creating an account is not consent to marketing, and the box is not ticked by default. We record when and where you consented and the version of the notice in force. Withdrawing consent does not affect service, security, billing, or account notices.</li>
             <li><strong>Recipients:</strong> your data is not sold. It is shared only with the service providers that deliver our email (processing on our behalf) and with authorised public bodies where the law requires it (KVKK Art. 8 and 9).</li>
-            <li><strong>Your rights under KVKK Art. 11:</strong> you may learn whether your data is processed, request information, learn the purpose, request correction or deletion, object to the processing, and claim compensation for damage. You can withdraw your consent and opt out of promotional messages at any time through the unsubscribe option in a message or by writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.</li>
+            <li><strong>Your rights under KVKK Art. 11:</strong> you may learn whether your data is processed, request information, learn the purpose, request correction or deletion, object to the processing, and claim compensation for damage. You can withdraw your consent and opt out of promotional messages at any time through the unsubscribe option in a message or by writing to <a href="mailto:support@basefyio.com">support@basefyio.com</a>.</li>
           </ul>
 
           <p className="text-body-sm text-muted-foreground">

@@ -372,7 +372,7 @@ export default () => {
    */
   careers: {
     /** Comma-separated recipients of the new-application mail (no attachment, no CV). */
-    notifyEmails: process.env.CAREERS_NOTIFY_EMAILS || 'support@talyasmart.com',
+    notifyEmails: process.env.CAREERS_NOTIFY_EMAILS || 'support@basefyio.com',
     /** Days an application is kept (unsuccessful applicants, no talent-pool consent). */
     retentionDays: Math.min(3650, Math.max(1, parseInt(process.env.CAREERS_RETENTION_DAYS || '180', 10) || 180)),
     /** Days an application is kept when the applicant opted into the talent pool. */
@@ -384,7 +384,7 @@ export default () => {
   /** Enterprise inquiries (modules/enterprise): the website form, mailed to sales, nothing stored. */
   enterprise: {
     /** Comma-separated recipients of the inquiry mail; the request fails (502) if none of them gets it. */
-    notifyEmails: process.env.ENTERPRISE_NOTIFY_EMAILS || 'support@talyasmart.com',
+    notifyEmails: process.env.ENTERPRISE_NOTIFY_EMAILS || 'support@basefyio.com',
   },
 
   // State that must never be evicted — queue bookkeeping, the cron lease,

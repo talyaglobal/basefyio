@@ -776,7 +776,7 @@ export class BillingService implements OnModuleInit {
     const colTop = y;
     doc.font('Helvetica-Bold').fontSize(9).fillColor(DARK).text('basefyio (Talya Smart)', 50, y);
     doc.font('Helvetica').fillColor(GREY)
-      .text('support@talyasmart.com', 50, y + 14)
+      .text('support@basefyio.com', 50, y + 14)
       .text('basefyio.com', 50, y + 28);
 
     let by = colTop;
@@ -859,7 +859,7 @@ export class BillingService implements OnModuleInit {
 
     // Footer
     doc.font('Helvetica').fontSize(8).fillColor(MUTE)
-      .text('basefyio by Talya Smart · support@talyasmart.com · basefyio.com', 50, 770, { width: 495, align: 'center' });
+      .text('basefyio by Talya Smart · support@basefyio.com · basefyio.com', 50, 770, { width: 495, align: 'center' });
 
     doc.end();
     return done;

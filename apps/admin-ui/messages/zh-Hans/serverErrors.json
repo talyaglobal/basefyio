@@ -171,7 +171,7 @@
   "FEEDBACK_MEDIA_TYPE": "仅允许图片或视频文件",
   "FEEDBACK_IMAGE_TOO_LARGE": "图片过大（最大 5 MB）",
   "FEEDBACK_VIDEO_TOO_LARGE": "视频过大（最大 20 MB）",
-  "FUNCTIONS_SUSPENDED": "此项目的函数已被暂停。请联系 support@talyasmart.com。",
+  "FUNCTIONS_SUSPENDED": "此项目的函数已被暂停。请联系 support@basefyio.com。",
   "FUNCTIONS_NOT_ENABLED": "此项目未启用函数。",
   "FUNCTIONS_PLAN_REQUIRED": "此团队的套餐不包含函数。",
   "INVALID_RANGE": "range 必须是 1h、24h、7d 或 14d。",

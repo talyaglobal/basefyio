@@ -11,7 +11,7 @@ import { Prose } from "@/ui/prose";
 const TITLE = "Terms of Service";
 const DESCRIPTION =
   "The terms that govern your use of basefyio — accounts, acceptable use, billing, liability, and termination.";
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 24, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/terms", title: TITLE, description: DESCRIPTION });
@@ -96,7 +96,7 @@ export default async function TermsPage() {
 
           <h2>9. Contact</h2>
           <p>
-            Questions: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            Questions: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
 
           <h2>Marketing communications</h2>
@@ -106,7 +106,7 @@ export default async function TermsPage() {
             products and services operated by the same company, only if you ticked the
             separate, optional marketing box when you signed up. You can withdraw that
             consent at any time by using the unsubscribe option in a message or by writing
-            to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>. Service,
+            to <a href="mailto:support@basefyio.com">support@basefyio.com</a>. Service,
             security, billing, and account notices are not marketing and we continue to send
             them.
           </p>
