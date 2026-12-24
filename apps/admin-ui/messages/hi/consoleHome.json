@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "अनुबंधित MRR",
-      "hint": "सिर्फ़ ग्राहक टीम · प्लान सूची कीमत, वसूली नहीं · {teams, plural, one {{teams} टीम में से {paying} भुगतान करती है (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)} other {{teams} टीम में से {paying} भुगतान करती हैं (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)}}",
+      "hint": "सिर्फ़ ग्राहक ऑर्गनाइज़ेशन · प्लान सूची कीमत, वसूली नहीं · {teams, plural, one {{teams} ऑर्गनाइज़ेशन में से {paying} भुगतान करता है (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)} other {{teams} ऑर्गनाइज़ेशन में से {paying} भुगतान करते हैं (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)}}",
       "pastDue": "{count, plural, one {{count} बकाया} other {{count} बकाया}}",
       "pastDueWithAmount": "{count, plural, one {{count} बकाया, इसमें से {amount}} other {{count} बकाया, इसमें से {amount}}}",
       "billedNote": "बिल की गई रकम पेमेंट प्रोवाइडर दिखाता है"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "ऐक्टिव प्रोजेक्ट",
-      "hint": "सिर्फ़ असली प्रोजेक्ट, प्रीव्यू नहीं · {paused} रुके · {deactivated} डीऐक्टिवेटेड · {deleted} ट्रैश में · {gone} हमेशा के लिए डिलीट"
+      "hint": "सिर्फ़ असली प्रोजेक्ट, प्रीव्यू नहीं · {deactivated} डीऐक्टिवेटेड · {deleted} ट्रैश में · {gone} हमेशा के लिए डिलीट"
     },
     "databases": {
       "label": "डेटाबेस",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, one {इकलौता बकेट ({buckets}):} other {सभी {buckets} बकेट:}} {live} लाइव और डीऐक्टिवेटेड प्रोजेक्ट, {deleted} डिलीट किए गए प्रोजेक्ट, {backups} बैकअप, {platform} प्लेटफ़ॉर्म, {orphan} बिना ओनर · {egress} इग्रेस"
     }
   },
-  "internalLine": "आंतरिक (KPI से बाहर): {teams, plural, one {{teams} ऑर्गनाइज़ेशन} other {{teams} ऑर्गनाइज़ेशन}} · {projects, plural, one {{projects} प्रोजेक्ट} other {{projects} प्रोजेक्ट}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} कीमत वाला सब्सक्रिप्शन} other {{subscriptions} कीमत वाले सब्सक्रिप्शन}}} other {}}। ऊपर के पैसे, टीम, प्रोजेक्ट, डेटाबेस और इस्तेमाल के आँकड़े सिर्फ़ ग्राहक ऑर्गनाइज़ेशन के हैं।",
+  "internalLine": "आंतरिक (KPI से बाहर): {teams, plural, one {{teams} ऑर्गनाइज़ेशन} other {{teams} ऑर्गनाइज़ेशन}} · {projects, plural, one {{projects} प्रोजेक्ट} other {{projects} प्रोजेक्ट}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} कीमत वाला सब्सक्रिप्शन} other {{subscriptions} कीमत वाले सब्सक्रिप्शन}}} other {}}। ऊपर के पैसे, ऑर्गनाइज़ेशन, प्रोजेक्ट, डेटाबेस और इस्तेमाल के आँकड़े सिर्फ़ ग्राहक ऑर्गनाइज़ेशन के हैं।",
   "growth": {
     "title": "ग्रोथ",
     "description": "हर महीने के नए यूज़र और नए प्रोजेक्ट",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "प्लान मिक्स",
-    "description": "प्लान की टीम देखने के लिए उस पर क्लिक करें",
+    "description": "प्लान के ऑर्गनाइज़ेशन देखने के लिए उस पर क्लिक करें",
     "plan": "प्लान",
     "price": "कीमत",
-    "teams": "टीम",
-    "paying": "भुगतान",
+    "teams": "ऑर्गनाइज़ेशन",
+    "paying": "भुगतान करने वाले",
     "revenue": "मासिक आय"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, one {{count} टीम} other {{count} टीम}}",
-    "description": "{paying, plural, one {{price} प्रति माह · {paying} भुगतान करती है · इनके प्रोजेक्ट पर इस महीने हमारा अनुमानित खर्च {cost}} other {{price} प्रति माह · {paying} भुगतान करती हैं · इनके प्रोजेक्ट पर इस महीने हमारा अनुमानित खर्च {cost}}}",
-    "team": "टीम",
+    "title": "{plan} · {count, plural, one {{count} ऑर्गनाइज़ेशन} other {{count} ऑर्गनाइज़ेशन}}",
+    "description": "{paying, plural, one {{price} प्रति माह · {paying} भुगतान करता है · इनके प्रोजेक्ट पर इस महीने हमारा अनुमानित खर्च {cost}} other {{price} प्रति माह · {paying} भुगतान करते हैं · इनके प्रोजेक्ट पर इस महीने हमारा अनुमानित खर्च {cost}}}",
+    "team": "ऑर्गनाइज़ेशन",
     "owner": "ओनर",
     "status": "स्टेटस",
     "projects": "प्रोजेक्ट",
@@ -95,7 +95,7 @@
     "ourCost": "हमारी लागत",
     "since": "प्लान पर कब से",
     "renews": "रिन्यू",
-    "showProjects": "इस टीम के प्रोजेक्ट दिखाएँ",
+    "showProjects": "इस ऑर्गनाइज़ेशन के प्रोजेक्ट दिखाएँ",
     "lapsedHint": "बिलिंग अवधि खत्म हो गई और रिन्यू नहीं हुई",
     "lapsed": "{date} को खत्म"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "ऑब्जेक्ट स्टोरेज (S3-संगत स्टोर, इस वॉल्यूम पर नहीं) · {size}",
     "objectStorageMinio": "ऑब्जेक्ट स्टोरेज (MinIO, इस वॉल्यूम पर नहीं) · {size}",
     "unreadable": "पढ़ा नहीं जा सका: {items}।",
-    "unreadableNoDocker": "इस डिप्लॉयमेंट पर मापा नहीं गया (कोई Docker होस्ट नहीं): {items}।"
+    "unreadableNoDocker": "इस डिप्लॉयमेंट पर मापा नहीं गया (कोई Docker होस्ट नहीं): {items}।",
+    "everyHours": "{hours, plural, one {हर घंटे} other {हर # घंटे में}}"
   }
 }

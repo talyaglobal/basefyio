@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "Gagal menyimpan",
     "title": "Edit sumber deck",
-    "description": "Deck dalam bentuk JSON. Tempel atau muat file; diperiksa saat Anda mengetik dan hanya disimpan untuk pengguna root.",
+    "description": "Deck dalam bentuk JSON. Tempel atau muat file; isinya diperiksa saat Anda mengetik. Hanya pengguna Root yang dapat membuka deck yang disimpan.",
     "loadFile": "Muat file .json",
     "valid": "Valid: {slides, plural, other {{slides} slide}}.",
     "validWithGaps": "Valid: {slides, plural, other {{slides} slide}}, {gaps, plural, other {{gaps} input pemilik}} masih terbuka.",
@@ -74,8 +74,8 @@
     "type": "Input tidak valid: diharapkan {expected}, diterima {received}",
     "value": "Input tidak valid: diharapkan {value}",
     "option": "Opsi tidak valid: harus salah satu dari {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {Terlalu kecil: string harus tepat {limit} karakter} array {Terlalu kecil: array harus tepat {limit} item} other {Terlalu kecil: {kind} harus tepat {limit}}}} other {{origin, select, string {Terlalu kecil: string harus >={limit} karakter} array {Terlalu kecil: array harus >={limit} item} other {Terlalu kecil: {kind} harus >={limit}}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {Terlalu besar: string harus tepat {limit} karakter} array {Terlalu besar: array harus tepat {limit} item} other {Terlalu besar: {kind} harus tepat {limit}}}} other {{origin, select, string {Terlalu besar: string harus <={limit} karakter} array {Terlalu besar: array harus <={limit} item} other {Terlalu besar: {kind} harus <={limit}}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Terlalu kecil: string harus tepat {limit} karakter} array {Terlalu kecil: array harus tepat {limit} item} other {Terlalu kecil: nilai harus tepat {limit}}}} other {{origin, select, string {Terlalu kecil: string harus >={limit} karakter} array {Terlalu kecil: array harus >={limit} item} other {Terlalu kecil: nilai harus >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Terlalu besar: string harus tepat {limit} karakter} array {Terlalu besar: array harus tepat {limit} item} other {Terlalu besar: nilai harus tepat {limit}}}} other {{origin, select, string {Terlalu besar: string harus <={limit} karakter} array {Terlalu besar: array harus <={limit} item} other {Terlalu besar: nilai harus <={limit}}}}}",
     "pattern": "String tidak valid: harus cocok dengan pola {pattern}",
     "unknownKeys": "{count, plural, other {Key tidak dikenal: {keys}}}",
     "other": "Input tidak valid"

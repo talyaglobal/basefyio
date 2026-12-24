@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "Proyectos nuevos",
-    "summary": "Las cuentas Free pueden tener Funciones activadas en {count, plural, one {# proyecto} many {# de proyectos} other {# proyectos}} entre sus equipos Free (regla de bolsa común).",
+    "summary": "Las cuentas Free pueden tener Funciones activadas en {count, plural, one {# proyecto} many {# de proyectos} other {# proyectos}} entre sus organizaciones Free (regla de bolsa común).",
     "label": "Crear proyectos nuevos con Funciones activadas",
     "onTitle": "¿Crear los proyectos nuevos con Funciones activadas?",
     "offTitle": "¿Crear los proyectos nuevos con Funciones desactivadas?",
@@ -68,7 +68,7 @@
     "empty": "No hay llamadas este mes.",
     "plan": "Plan",
     "calls": "Llamadas",
-    "ofLimit": "Del límite",
+    "ofLimit": "Parte del límite",
     "compute": "Cómputo",
     "freeShare": "(cuota Free)"
   },

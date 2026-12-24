@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "Vertraglicher MRR",
-      "hint": "Nur Kundenteams · Listenpreis der Tarife, nicht eingezogen · {teams, plural, one {{paying} zahlend von {teams} Team (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)} other {{paying} zahlend von {teams} Teams (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)}}",
+      "hint": "Nur Kundenorganisationen · Listenpreis der Tarife, nicht eingezogen · {teams, plural, one {{paying} zahlend von {teams} Organisation (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)} other {{paying} zahlend von {teams} Organisationen (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)}}",
       "pastDue": "{count, plural, one {{count} überfällig} other {{count} überfällig}}",
       "pastDueWithAmount": "{count, plural, one {{count} überfällig, davon {amount}} other {{count} überfällig, davon {amount}}}",
       "billedNote": "was abgerechnet wurde, zeigt der Zahlungsanbieter"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "Aktive Projekte",
-      "hint": "Nur echte Projekte, keine Previews · {paused} pausiert · {deactivated} deaktiviert · {deleted} im Papierkorb · {gone} endgültig gelöscht"
+      "hint": "Nur echte Projekte, keine Previews · {deactivated} deaktiviert · {deleted} im Papierkorb · {gone} endgültig gelöscht"
     },
     "databases": {
       "label": "Datenbanken",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, one {Der einzige Bucket ({buckets}):} other {Alle {buckets} Buckets:}} {live} aktive und deaktivierte Projekte, {deleted} gelöschte Projekte, {backups} Backups, {platform} Plattform, {orphan} ohne Eigentümer · {egress} Egress"
     }
   },
-  "internalLine": "Intern (nicht in KPIs): {teams, plural, one {{teams} Organisation} other {{teams} Organisationen}} · {projects, plural, one {{projects} Projekt} other {{projects} Projekte}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} Abonnement mit Preis} other {{subscriptions} Abonnements mit Preis}}} other {}}. Die Zahlen zu Geld, Teams, Projekten, Datenbanken und Nutzung oben umfassen nur Kundenorganisationen.",
+  "internalLine": "Intern (nicht in KPIs): {teams, plural, one {{teams} Organisation} other {{teams} Organisationen}} · {projects, plural, one {{projects} Projekt} other {{projects} Projekte}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} Abonnement mit Preis} other {{subscriptions} Abonnements mit Preis}}} other {}}. Die Zahlen zu Geld, Organisationen, Projekten, Datenbanken und Nutzung oben umfassen nur Kundenorganisationen.",
   "growth": {
     "title": "Wachstum",
     "description": "Neue Nutzer und neue Projekte pro Monat",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "Tarifmix",
-    "description": "Klicken Sie auf einen Tarif, um seine Teams zu sehen",
+    "description": "Klicken Sie auf einen Tarif, um seine Organisationen zu sehen",
     "plan": "Tarif",
     "price": "Preis",
-    "teams": "Teams",
+    "teams": "Organisationen",
     "paying": "Zahlend",
     "revenue": "Monatsumsatz"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, one {{count} Team} other {{count} Teams}}",
+    "title": "{plan} · {count, plural, one {{count} Organisation} other {{count} Organisationen}}",
     "description": "{paying, plural, one {{price} pro Monat · {paying} zahlend · ihre Projekte kosten uns diesen Monat hochgerechnet {cost}} other {{price} pro Monat · {paying} zahlend · ihre Projekte kosten uns diesen Monat hochgerechnet {cost}}}",
-    "team": "Team",
+    "team": "Organisation",
     "owner": "Eigentümer",
     "status": "Status",
     "projects": "Projekte",
@@ -95,7 +95,7 @@
     "ourCost": "Unsere Kosten",
     "since": "Im Tarif seit",
     "renews": "Verlängert",
-    "showProjects": "Projekte dieses Teams anzeigen",
+    "showProjects": "Projekte dieser Organisation anzeigen",
     "lapsedHint": "Der Abrechnungszeitraum ist beendet und wurde nicht verlängert",
     "lapsed": "Abgelaufen {date}"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "Objektspeicher (S3-kompatibel, nicht auf diesem Volume) · {size}",
     "objectStorageMinio": "Objektspeicher (MinIO, nicht auf diesem Volume) · {size}",
     "unreadable": "Nicht lesbar: {items}.",
-    "unreadableNoDocker": "In diesem Deployment nicht gemessen (kein Docker-Host): {items}."
+    "unreadableNoDocker": "In diesem Deployment nicht gemessen (kein Docker-Host): {items}.",
+    "everyHours": "{hours, plural, one {stündlich} other {alle # Stunden}}"
   }
 }

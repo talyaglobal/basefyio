@@ -5,8 +5,8 @@
   "warning.stale": "\"Leader\" is the server instance that does the measuring.",
   "warning.noBenchmark": "\"req/s\" is requests per second: keep it.",
   "stats.awake": "ACTIVE, PAUSED, DEACTIVATED are status codes: keep them.",
-  "stats.documentProjects": "Number of projects with a document (NoSQL) database, after a \" · \" separator.",
-  "stats.sampled": "Measured {when}; {when} is e.g. \"3 min ago\" or \"never\".",
+  "stats.documentProjects": "Counts projects (not documents) that use a document (NoSQL) database. Follows other parts after a \" · \".",
+  "stats.sampled": "Measured {when}; {when} is a translated time from consoleShell.time, such as “5 min ago”, “just now” or “never”.",
   "stats.allAwake": "Maximum number of projects if all sleeping projects woke up.",
   "stats.headroom": "Noun: how many more projects fit.",
   "stats.headroomHint": "\"bottleneck\" is the resource that runs out first.",
@@ -38,5 +38,6 @@
   "trend.title": "How much room for growth is left (business term \"runway\").",
   "trend.chart": "Button that switches back to the chart view. Noun.",
   "trend.table": "Button that switches to the table view. Noun.",
-  "units.cores": "Processor cores; {value} is a number with two decimals."
+  "units.cores": "Processor cores; {value} is a number with two decimals.",
+  "meta.data": "Age of the figures; {when} is a translated time from consoleShell.time, such as “5 min ago”, “just now” or “never”."
 }

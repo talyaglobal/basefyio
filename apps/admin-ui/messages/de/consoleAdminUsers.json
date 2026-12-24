@@ -32,7 +32,7 @@
     "email": "E-Mail",
     "signIn": "Anmeldung",
     "organizations": "Organisationen",
-    "package": "Paket",
+    "package": "Tarif",
     "created": "Erstellt",
     "role": "Rolle",
     "status": "Status",
@@ -47,13 +47,13 @@
     "password": "Passwort"
   },
   "package": {
-    "label": "Paket für {email}",
-    "confirmTitle": "Paket ändern",
-    "confirm": "Paket ändern",
-    "confirmDescription": "{email} in das Paket {plan} verschieben? Limits und Abrechnung ändern sich sofort.",
-    "updated": "Paket von {email} aktualisiert",
-    "failed": "Paket konnte nicht aktualisiert werden",
-    "select": "Paket wählen"
+    "label": "Tarif für {email}",
+    "confirmTitle": "Tarif ändern",
+    "confirm": "Tarif ändern",
+    "confirmDescription": "{email} auf den Tarif {plan} umstellen? Limits und Abrechnung ändern sich sofort.",
+    "updated": "Tarif von {email} aktualisiert",
+    "failed": "Tarif konnte nicht aktualisiert werden",
+    "select": "Tarif wählen"
   },
   "role": {
     "label": "Rolle für {email}",

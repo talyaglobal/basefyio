@@ -32,8 +32,8 @@
     "loading": "Konsole wird geladen",
     "failed": "Die Konsole konnte nicht geladen werden.",
     "profileFailed": "Die Konsole konnte Ihr Profil nicht laden.",
-    "stillSignedIn": "Ihre Sitzung ist weiterhin angemeldet.",
-    "retry": "Erneut",
+    "stillSignedIn": "Sie sind weiterhin angemeldet.",
+    "retry": "Erneut versuchen",
     "signInAgain": "Erneut anmelden"
   },
   "alertBar": {
@@ -71,7 +71,7 @@
     "suffix": "basefyio-Konsole",
     "manage": {
       "users": "Nutzer",
-      "plans": "Preistarife",
+      "plans": "Tarife",
       "organizations": "Organisationen",
       "rootAlerts": "Root-Warnungen",
       "audit": "Audit-Logs",

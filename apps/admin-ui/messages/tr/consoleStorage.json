@@ -32,7 +32,7 @@
   },
   "allBuckets": "Tüm bucket’lar",
   "listSummary": "{count, plural, one {# bucket} other {# bucket}} · {size}",
-  "searchPlaceholder": "Bucket, proje veya ekip ara…",
+  "searchPlaceholder": "Bucket, proje veya organizasyon ara…",
   "searchLabel": "Bucket’larda ara",
   "showAll": "Tümünü göster",
   "empty": "Tam bir depolama taraması çalışana kadar envanter boştur. “Şimdi ölç”ü kullanın.",

@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "QuickBooks में खोलें ↗",
   "suspect": {
-    "title": "संदिग्ध पुराने सिंक: {count, plural, one {{count} ({amount})} other {{count} ({amount})}}",
+    "title": "{count, plural, one {संदिग्ध पुराना सिंक: # ({amount})} other {संदिग्ध पुराने सिंक: # ({amount})}}",
     "description": "ये सफल के रूप में दर्ज हुए, पर इनकी कोई QuickBooks रसीद id नहीं है, इसलिए रसीद नहीं बनी। यह सूची सिर्फ़ पढ़ने के लिए है; कुछ भी अपने-आप दोबारा नहीं भेजा जाता। हर इनवॉइस QuickBooks में जाँचें और ज़रूरत हो तो हाथ से दर्ज करें।",
-    "latest": "{count, plural, one {सबसे नया {count} दिख रहा है।} other {सबसे नए {count} दिख रहे हैं।}}",
+    "latest": "{count, plural, one {सबसे नया # सिंक दिख रहा है।} other {सबसे नए # सिंक दिख रहे हैं।}}",
     "receiptElsewhere": "किसी और लॉग रो में इस इनवॉइस की रसीद है",
     "noReceipt": "कोई रसीद दर्ज नहीं"
   },

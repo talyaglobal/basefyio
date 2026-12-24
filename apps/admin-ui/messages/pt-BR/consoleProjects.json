@@ -1,12 +1,12 @@
 {
   "list": {
     "title": "Projetos",
-    "description": "{total, plural, one {{shown} de {total} projeto · nosso custo sobre o preço ao cliente, projetado até o fim do mês · buckets medidos {ago}} many {{shown} de {total} de projetos · nosso custo sobre o preço ao cliente, projetado até o fim do mês · buckets medidos {ago}} other {{shown} de {total} projetos · nosso custo sobre o preço ao cliente, projetado até o fim do mês · buckets medidos {ago}}}",
+    "description": "{total, plural, one {{shown} de {total} projeto · nosso custo em relação ao preço ao cliente, projetado até o fim do mês · buckets medidos {ago}} many {{shown} de {total} de projetos · nosso custo em relação ao preço ao cliente, projetado até o fim do mês · buckets medidos {ago}} other {{shown} de {total} projetos · nosso custo em relação ao preço ao cliente, projetado até o fim do mês · buckets medidos {ago}}}",
     "descriptionEmpty": "Todos os projetos da plataforma",
     "loadFailed": "Não foi possível carregar os projetos",
     "csv": "CSV",
     "refresh": "Atualizar",
-    "searchPlaceholder": "Projeto, equipe ou proprietário",
+    "searchPlaceholder": "Projeto, organização ou proprietário",
     "filter": {
       "ALL": "Todos",
       "ACTIVE": "Ativos",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "Projeto",
-      "teamOwner": "Equipe · dono",
+      "teamOwner": "Organização · proprietário",
       "plan": "Plano",
       "database": "Banco de dados",
       "files": "Arquivos",
@@ -43,7 +43,7 @@
     "costSoFar": "{amount} até agora · {tier}",
     "notBillable": "Não faturável neste estado",
     "priced": "Preço, mês",
-    "teamPays": "A equipe paga {amount} no {plan}",
+    "teamPays": "A organização paga {amount} no {plan}",
     "noSubscription": "Sem assinatura",
     "breakdown": {
       "title": "Detalhamento de custos",
@@ -78,7 +78,7 @@
       "total": "Total"
     },
     "team": {
-      "title": "Equipe",
+      "title": "Organização",
       "description": "{count, plural, one {{team} · {count} projeto} many {{team} · {count} de projetos} other {{team} · {count} projetos}}",
       "plan": "Plano: {plan}",
       "planRenews": "Plano: {plan} · renova em {date}",

@@ -6,7 +6,7 @@
     "viewPublic": "Lihat halaman publik",
     "tabApplications": "Lamaran",
     "tabPostings": "Lowongan",
-    "newCount": "{count} baru",
+    "newCount": "{count, plural, other {# baru}}",
     "summaryFailed": "Tidak dapat memuat ringkasan karier",
     "postingsFailed": "Tidak dapat memuat lowongan",
     "settingFailed": "Tidak dapat mengubah pengaturan",
@@ -72,7 +72,7 @@
       "description": "{count, plural, other {Ini menghapus permanen {count} lamaran yang melewati tanggal retensi, beserta CV dan riwayatnya. Tindakan ini tidak dapat dibatalkan.}}",
       "confirm": "Hapus {count}"
     },
-    "purgePartly": "{deleted} dihapus, tetapi {failed} tidak dapat dihapus. Coba lagi.",
+    "purgePartly": "{deleted, plural, other {# lamaran dihapus}}, tetapi {failed, plural, other {# tidak dapat dihapus}}. Coba lagi.",
     "purged": "{count, plural, other {{count} lamaran kedaluwarsa dihapus}}",
     "expiredNotice": "{count, plural, other {{count} lamaran melewati tanggal retensi. Tidak ada yang dihapus otomatis; hapus saat Anda siap.}}",
     "purgeButton": "{count, plural, other {Hapus {count} lamaran kedaluwarsa}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "Dinilai {rating} dari 5",
     "notRated": "Belum dinilai",
-    "showing": "Menampilkan {count}",
-    "showingOf": "Menampilkan {count} dari {total}",
+    "showing": "{count, plural, other {Menampilkan # lamaran}}",
+    "showingOf": "{total, plural, other {Menampilkan {count, number} dari # lamaran}}",
     "loadMore": "Muat lagi"
   },
   "emptyHint": {

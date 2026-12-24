@@ -20,9 +20,9 @@
     "low": "Rendah"
   },
   "severityCount": {
-    "high": "{count} tinggi",
-    "medium": "{count} sedang",
-    "low": "{count} rendah"
+    "high": "{count, plural, other {# tinggi}}",
+    "medium": "{count, plural, other {# sedang}}",
+    "low": "{count, plural, other {# rendah}}"
   },
   "category": {
     "crawlability": "Keterjangkauan crawl",

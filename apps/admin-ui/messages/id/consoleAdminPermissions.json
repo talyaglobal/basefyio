@@ -1,6 +1,6 @@
 {
   "title": "Matriks Izin Peran",
-  "intro": "Pengguna root dapat mengatur apa yang boleh dilakukan USER dan ADMIN. Izin ROOT tetap. Setiap perubahan disimpan begitu Anda mencentang kotaknya.",
+  "intro": "Pengguna Root dapat mengatur apa yang boleh dilakukan USER dan ADMIN. Izin Root tetap. Setiap perubahan disimpan begitu Anda mencentang kotaknya.",
   "role": "Peran",
   "column": {
     "canAccessManagement": "Akses Admin",

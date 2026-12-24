@@ -13,10 +13,10 @@
   "stats": {
     "projectsServed": "承载项目数",
     "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep}（未删除，含预览）",
-    "documentProjects": "{count, plural, other {{count} 个文档库}}",
+    "documentProjects": "{count, plural, other {# 个使用文档数据库的项目}}",
     "sampled": "采样于 {when}",
     "organizations": "组织",
-    "organizationsHint": "全部团队 · {paying} 个付费（付费套餐，ACTIVE、TRIALING 或 PAST_DUE） · 采样于 {when}",
+    "organizationsHint": "全部组织 · {paying} 个付费（付费套餐，ACTIVE、TRIALING 或 PAST_DUE） · 采样于 {when}",
     "maxProjects": "按当前画像的最大项目数",
     "allAwake": "全部唤醒时 {count}",
     "headroom": "余量",

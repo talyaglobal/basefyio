@@ -32,7 +32,7 @@
     "email": "メール",
     "signIn": "ログイン方法",
     "organizations": "組織",
-    "package": "パッケージ",
+    "package": "プラン",
     "created": "登録日",
     "role": "ロール",
     "status": "ステータス",
@@ -47,13 +47,13 @@
     "password": "パスワード"
   },
   "package": {
-    "label": "{email}のパッケージ",
-    "confirmTitle": "パッケージの変更",
-    "confirm": "パッケージを変更",
-    "confirmDescription": "{email}を{plan}パッケージに移しますか？上限と請求はすぐに変わります。",
-    "updated": "{email}のパッケージを更新しました",
-    "failed": "パッケージを更新できませんでした",
-    "select": "パッケージを選択"
+    "label": "{email}のプラン",
+    "confirmTitle": "プランの変更",
+    "confirm": "プランを変更",
+    "confirmDescription": "{email}を{plan}プランに移しますか？上限と請求はすぐに変わります。",
+    "updated": "{email}のプランを更新しました",
+    "failed": "プランを更新できませんでした",
+    "select": "プランを選択"
   },
   "role": {
     "label": "{email}のロール",

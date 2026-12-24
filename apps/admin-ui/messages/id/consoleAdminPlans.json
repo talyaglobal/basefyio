@@ -3,7 +3,7 @@
     "displayName": "{plan}: nama tampilan kosong",
     "price": "{plan}: masukkan harga bulanan, atau 0 untuk paket gratis",
     "projects": "{plan}: batas proyek harus bilangan bulat, atau kosong untuk tanpa batas",
-    "members": "{plan}: batas anggota tim harus bilangan bulat, atau kosong untuk tanpa batas",
+    "members": "{plan}: batas anggota organisasi harus bilangan bulat, atau kosong untuk tanpa batas",
     "apiRequests": "{plan}: batas request API harus bilangan bulat, atau kosong untuk tanpa batas",
     "storage": "{plan}: batas penyimpanan harus angka, atau kosong untuk tanpa batas",
     "database": "{plan}: batas ukuran database harus angka, atau kosong untuk tanpa batas",

@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Последний прогон",
     "noneYet": "Ещё нет",
-    "skipped": "пропущено: {count}",
+    "skipped": "{count, plural, one {# тест пропущен} few {# теста пропущено} many {# тестов пропущено} other {# теста пропущено}}",
     "version": "Версия {version}",
     "plannedDone": "Выполнено проверок",
     "sprints": "{count, plural, one {# спринт} few {# спринта} many {# спринтов} other {# спринта}}"
@@ -44,7 +44,7 @@
     "progress": "выполнено {done} из {total}",
     "progressFailed": "выполнено {done} из {total}, не пройдено: {failed}"
   },
-  "suiteSummary": "пройдено: {passed}, не пройдено: {failed}, пропущено: {skipped} · {duration}",
+  "suiteSummary": "{passed, plural, one {# пройден} few {# пройдено} many {# пройдено} other {# пройдено}}, {failed, plural, one {# не пройден} few {# не пройдено} many {# не пройдено} other {# не пройдено}}, {skipped, plural, one {# пропущен} few {# пропущено} many {# пропущено} other {# пропущено}} · {duration}",
   "flaky": "Пройден со второй попытки: {name}",
   "duration": {
     "seconds": "{seconds} с",

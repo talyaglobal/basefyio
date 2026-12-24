@@ -1,13 +1,13 @@
 {
   "title": "Role Permission Matrix",
-  "intro": "Root user can configure what USER and ADMIN can do. ROOT permissions stay fixed. Each change is saved the moment you tick the box.",
+  "intro": "Root users can configure what USER and ADMIN can do. Root permissions stay fixed. Each change is saved the moment you tick the box.",
   "role": "Role",
   "column": {
     "canAccessManagement": "Admin Access",
     "canManageUsers": "Manage Users",
     "canManageTeams": "Manage Organizations",
     "canManagePlans": "Manage Plans",
-    "canManageUserPackages": "Manage User Packages",
+    "canManageUserPackages": "Manage User Plans",
     "canModerateFeedback": "Moderate Feedback",
     "canViewAuditLogs": "View Audit Logs",
     "canViewRootAlerts": "View Root Alerts"

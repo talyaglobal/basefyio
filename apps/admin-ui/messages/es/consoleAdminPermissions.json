@@ -1,16 +1,16 @@
 {
   "title": "Matriz de permisos por rol",
-  "intro": "El usuario root puede configurar lo que pueden hacer USER y ADMIN. Los permisos de ROOT son fijos. Cada cambio se guarda en cuanto marcas la casilla.",
+  "intro": "Los usuarios Root pueden configurar lo que pueden hacer USER y ADMIN. Los permisos de Root son fijos. Cada cambio se guarda en cuanto marcas la casilla.",
   "role": "Rol",
   "column": {
-    "canAccessManagement": "Acceso de administración",
+    "canAccessManagement": "Acceso admin",
     "canManageUsers": "Gestionar usuarios",
     "canManageTeams": "Gestionar organizaciones",
     "canManagePlans": "Gestionar planes",
-    "canManageUserPackages": "Gestionar paquetes de usuario",
+    "canManageUserPackages": "Gestionar planes de usuario",
     "canModerateFeedback": "Moderar feedback",
     "canViewAuditLogs": "Ver registros de auditoría",
-    "canViewRootAlerts": "Ver alertas root"
+    "canViewRootAlerts": "Ver alertas Root"
   },
   "grant": {
     "title": "¿Conceder «{permission}» a {role}?",

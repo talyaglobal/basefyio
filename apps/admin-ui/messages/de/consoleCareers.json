@@ -6,7 +6,7 @@
     "viewPublic": "Öffentliche Seite ansehen",
     "tabApplications": "Bewerbungen",
     "tabPostings": "Stellen",
-    "newCount": "{count} neu",
+    "newCount": "{count, plural, one {# neu} other {# neu}}",
     "summaryFailed": "Karriere-Übersicht konnte nicht geladen werden",
     "postingsFailed": "Stellen konnten nicht geladen werden",
     "settingFailed": "Einstellung konnte nicht geändert werden",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {Damit wird {count} Bewerbung nach Ablauf der Aufbewahrungsfrist samt Lebenslauf und Verlauf dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.} other {Damit werden {count} Bewerbungen nach Ablauf der Aufbewahrungsfrist samt Lebensläufen und Verlauf dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.}}",
       "confirm": "{count} löschen"
     },
-    "purgePartly": "Gelöscht: {deleted}; nicht gelöscht: {failed}. Versuchen Sie es erneut.",
+    "purgePartly": "{deleted, plural, one {# Bewerbung gelöscht} other {# Bewerbungen gelöscht}}, aber {failed, plural, one {# konnte nicht gelöscht werden} other {# konnten nicht gelöscht werden}}. Versuchen Sie es erneut.",
     "purged": "{count, plural, one {{count} abgelaufene Bewerbung gelöscht} other {{count} abgelaufene Bewerbungen gelöscht}}",
     "expiredNotice": "{count, plural, one {Bei {count} Bewerbung ist die Aufbewahrungsfrist abgelaufen. Nichts wird automatisch gelöscht; entfernen Sie sie, wenn Sie so weit sind.} other {Bei {count} Bewerbungen ist die Aufbewahrungsfrist abgelaufen. Nichts wird automatisch gelöscht; entfernen Sie sie, wenn Sie so weit sind.}}",
     "purgeButton": "{count, plural, one {{count} abgelaufene Bewerbung löschen} other {{count} abgelaufene Bewerbungen löschen}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "Bewertet mit {rating} von 5",
     "notRated": "Nicht bewertet",
-    "showing": "{count} angezeigt",
-    "showingOf": "{count} von {total} angezeigt",
+    "showing": "{count, plural, one {# Bewerbung angezeigt} other {# Bewerbungen angezeigt}}",
+    "showingOf": "{total, plural, one {{count, number} von # Bewerbung angezeigt} other {{count, number} von # Bewerbungen angezeigt}}",
     "loadMore": "Mehr laden"
   },
   "emptyHint": {

@@ -6,7 +6,7 @@
     "viewPublic": "查看公开页面",
     "tabApplications": "申请",
     "tabPostings": "职位",
-    "newCount": "{count} 条新",
+    "newCount": "{count, plural, other {# 条新申请}}",
     "summaryFailed": "无法加载招聘概况",
     "postingsFailed": "无法加载职位",
     "settingFailed": "无法更改设置",
@@ -72,7 +72,7 @@
       "description": "{count, plural, other {这将永久删除 {count} 条超过保留期限的申请，连同其简历和历史记录。无法撤销。}}",
       "confirm": "删除 {count} 条"
     },
-    "purgePartly": "已删除 {deleted} 条，但有 {failed} 条无法删除。请重试。",
+    "purgePartly": "{deleted, plural, other {已删除 # 条申请}}，但有 {failed, plural, other {# 条无法删除}}。请重试。",
     "purged": "{count, plural, other {已删除 {count} 条过期申请}}",
     "expiredNotice": "{count, plural, other {有 {count} 条申请超过保留期限。系统不会自动删除，准备好后请手动移除。}}",
     "purgeButton": "{count, plural, other {删除 {count} 条过期申请}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "评分 {rating}/5",
     "notRated": "未评分",
-    "showing": "显示 {count} 条",
-    "showingOf": "显示 {count} 条，共 {total} 条",
+    "showing": "{count, plural, other {显示 # 条申请}}",
+    "showingOf": "{total, plural, other {显示 {count, number} 条申请，共 # 条}}",
     "loadMore": "加载更多"
   },
   "emptyHint": {

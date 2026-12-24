@@ -1,7 +1,7 @@
 {
   "back": "Retour à l’accueil de la console",
   "title": "Utilisateurs et facturation",
-  "intro": "Utilisateurs, organisations, offres et paiements, ainsi que journaux d’audit, alertes et rapports de trafic. Le rôle ROOT définit ce que chaque rôle peut ouvrir. Les coûts d’infrastructure se trouvent dans la console.",
+  "intro": "Utilisateurs, organisations, offres et paiements, ainsi que journaux d’audit, alertes et rapports de trafic. Le rôle Root définit ce que chaque rôle peut ouvrir. Les coûts d’infrastructure se trouvent dans la console.",
   "refresh": "Actualiser",
   "refreshing": "Actualisation…",
   "tabs": {
@@ -11,7 +11,7 @@
     "plans": "Offres tarifaires",
     "organizations": "Organisations",
     "deletionReasons": "Motifs de suppression",
-    "rootAlerts": "Alertes ROOT",
+    "rootAlerts": "Alertes Root",
     "audit": "Journaux d’audit",
     "searchConsole": "Search Console",
     "analytics": "Analytics",
@@ -23,7 +23,7 @@
   "sectionFailed": "Impossible de charger cette section : {reason}",
   "retry": "Réessayer",
   "loadFailed": "Impossible de charger les données de gestion",
-  "rootAlertsAll": "Alertes ROOT (toutes)",
+  "rootAlertsAll": "Alertes Root (toutes)",
   "previous": "Préc.",
   "next": "Suiv.",
   "notAvailable": "N/D",

@@ -1,0 +1,158 @@
+{
+  "columns.area": [
+    "024dc204d7ba",
+    "024dc204d7ba"
+  ],
+  "columns.check": [
+    "9d60841e0a78",
+    "685d55a3d8f1"
+  ],
+  "columns.failed": [
+    "031a8f0f659d",
+    "ba86c6156725"
+  ],
+  "columns.passed": [
+    "436fe71bb956",
+    "4d339bbc8248"
+  ],
+  "columns.proves": [
+    "d810035f5849",
+    "d2083955d138"
+  ],
+  "columns.result": [
+    "6e7d50e84f47",
+    "9fbeaf6304a5"
+  ],
+  "columns.run": [
+    "00d60e31a4e6",
+    "00d60e31a4e6"
+  ],
+  "columns.skipped": [
+    "12698ce1ea5c",
+    "baee79bc05c2"
+  ],
+  "columns.started": [
+    "ecbc89cd37a0",
+    "ba40819350ef"
+  ],
+  "columns.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "columns.took": [
+    "168d36c2d331",
+    "dd22ab55ef76"
+  ],
+  "columns.where": [
+    "1daaa38f33cd",
+    "b7370a9f668d"
+  ],
+  "description": [
+    "477e0367cefa",
+    "e24a7c5912f7"
+  ],
+  "duration.minutes": [
+    "c4521614d0a2",
+    "5b83df5a5f29"
+  ],
+  "duration.seconds": [
+    "5307d20dc7c4",
+    "d8ac4556a354"
+  ],
+  "flaky": [
+    "caf381aaf7c7",
+    "1c91e1f8a9ae"
+  ],
+  "loadFailed": [
+    "3ecd6726d449",
+    "bd4ecbaee7ef"
+  ],
+  "refresh": [
+    "0e9161011702",
+    "a96e9f52cb11"
+  ],
+  "runs.caption": [
+    "70b86f32d7b0",
+    "fe9e2fc32433"
+  ],
+  "runs.description": [
+    "097b96c38a8d",
+    "8c510cc4ed49"
+  ],
+  "runs.empty": [
+    "27f8f6afa151",
+    "2c9fa8124544"
+  ],
+  "runs.loadFailed": [
+    "dd291d77cf6b",
+    "33521695ab5a"
+  ],
+  "runs.title": [
+    "848f54e89660",
+    "00d60e31a4e6"
+  ],
+  "sprint.progress": [
+    "1df05863c938",
+    "1bfbbef0a156"
+  ],
+  "sprint.progressFailed": [
+    "36e1f2039a45",
+    "8069de2ce0cd"
+  ],
+  "stats.lastRun": [
+    "512a48218ba2",
+    "482c08edfd32"
+  ],
+  "stats.noneYet": [
+    "adb85cf22bfc",
+    "3ff12232089c"
+  ],
+  "stats.plannedDone": [
+    "55bd6c0cbfd8",
+    "081063dfdba9"
+  ],
+  "stats.skipped": [
+    "daa2ee1d154b",
+    "8307f370da9e"
+  ],
+  "stats.sprints": [
+    "9eee96149082",
+    "f51667d5a627"
+  ],
+  "stats.version": [
+    "a18745121bb8",
+    "91132e2a8f22"
+  ],
+  "status.blocked": [
+    "18f2a0947f9d",
+    "9db1664aadf0"
+  ],
+  "status.failed": [
+    "031a8f0f659d",
+    "ba86c6156725"
+  ],
+  "status.fixed": [
+    "1246fc93bca0",
+    "dd2961872d3f"
+  ],
+  "status.passed": [
+    "436fe71bb956",
+    "4d339bbc8248"
+  ],
+  "status.planned": [
+    "fb6f7c93e6bf",
+    "0a509a372dc8"
+  ],
+  "status.running": [
+    "f4ccae29e1bb",
+    "0436bb346d9b"
+  ],
+  "suiteSummary": [
+    "77ef43a35b2a",
+    "0cf94d1b015d"
+  ],
+  "title": [
+    "e5c9d7030bad",
+    "150cacb51455"
+  ]
+}

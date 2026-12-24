@@ -1,7 +1,7 @@
 {
   "back": "Back to console overview",
   "title": "Users & billing",
-  "intro": "Users, organizations, plans and payments, plus audit logs, alerts and traffic reports. What each role can open is set by ROOT. Infrastructure costs are in the console.",
+  "intro": "Users, organizations, plans and payments, plus audit logs, alerts and traffic reports. What each role can open is set by Root. Infrastructure costs are in the console.",
   "refresh": "Refresh",
   "refreshing": "Refreshing…",
   "tabs": {

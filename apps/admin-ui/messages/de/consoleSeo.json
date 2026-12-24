@@ -20,9 +20,9 @@
     "low": "Niedrig"
   },
   "severityCount": {
-    "high": "{count} hoch",
-    "medium": "{count} mittel",
-    "low": "{count} niedrig"
+    "high": "{count, plural, one {# hoch} other {# hoch}}",
+    "medium": "{count, plural, one {# mittel} other {# mittel}}",
+    "low": "{count, plural, one {# niedrig} other {# niedrig}}"
   },
   "category": {
     "crawlability": "Crawlbarkeit",

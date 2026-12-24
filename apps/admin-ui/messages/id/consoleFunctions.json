@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "Proyek baru",
-    "summary": "Akun Free boleh mengaktifkan Fungsi pada {count, plural, other {# proyek}} di seluruh tim Free-nya (aturan pool-fill).",
+    "summary": "Akun Free boleh mengaktifkan Fungsi pada {count, plural, other {# proyek}} di seluruh organisasi Free-nya (aturan pool-fill).",
     "label": "Mulai proyek baru dengan Fungsi aktif",
     "onTitle": "Mulai proyek baru dengan Fungsi aktif?",
     "offTitle": "Mulai proyek baru dengan Fungsi nonaktif?",
@@ -68,7 +68,7 @@
     "empty": "Tidak ada panggilan bulan ini.",
     "plan": "Paket",
     "calls": "Panggilan",
-    "ofLimit": "Dari batas",
+    "ofLimit": "Porsi batas",
     "compute": "Compute",
     "freeShare": "(porsi Free)"
   },

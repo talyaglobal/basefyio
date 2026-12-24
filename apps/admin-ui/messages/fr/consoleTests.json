@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Dernière exéc.",
     "noneYet": "Aucune",
-    "skipped": "Ignorés : {count}",
+    "skipped": "{count, plural, one {# test ignoré} many {# tests ignorés} other {# tests ignorés}}",
     "version": "Version {version}",
     "plannedDone": "Contrôles prévus faits",
     "sprints": "{count, plural, one {# sprint} many {# sprints} other {# sprints}}"
@@ -44,7 +44,7 @@
     "progress": "{done} sur {total} faits",
     "progressFailed": "{done} sur {total} faits, {failed} en échec"
   },
-  "suiteSummary": "Réussis : {passed}, en échec : {failed}, ignorés : {skipped} · {duration}",
+  "suiteSummary": "{passed, plural, one {# réussi} many {# réussis} other {# réussis}}, {failed, plural, one {# en échec} many {# en échec} other {# en échec}}, {skipped, plural, one {# ignoré} many {# ignorés} other {# ignorés}} · {duration}",
   "flaky": "Réussi au second essai : {name}",
   "duration": {
     "seconds": "{seconds} s",

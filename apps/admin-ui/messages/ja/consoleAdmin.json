@@ -1,7 +1,7 @@
 {
   "back": "コンソールの概要に戻る",
   "title": "ユーザーと請求",
-  "intro": "ユーザー、組織、プラン、支払いに加え、監査ログ、アラート、トラフィックレポートを扱います。各ロールが開ける内容はROOTが設定します。インフラコストはコンソールにあります。",
+  "intro": "ユーザー、組織、プラン、支払いに加え、監査ログ、アラート、トラフィックレポートを扱います。各ロールが開ける内容はRootが設定します。インフラコストはコンソールにあります。",
   "refresh": "更新",
   "refreshing": "更新中…",
   "tabs": {
@@ -11,7 +11,7 @@
     "plans": "料金プラン",
     "organizations": "組織",
     "deletionReasons": "プロジェクト削除理由",
-    "rootAlerts": "ROOTアラート",
+    "rootAlerts": "Rootアラート",
     "audit": "監査ログ",
     "searchConsole": "Search Console",
     "analytics": "アナリティクス",
@@ -23,7 +23,7 @@
   "sectionFailed": "このセクションを読み込めませんでした：{reason}",
   "retry": "再試行",
   "loadFailed": "管理データを読み込めませんでした",
-  "rootAlertsAll": "ROOTアラート（すべて）",
+  "rootAlertsAll": "Rootアラート（すべて）",
   "previous": "前へ",
   "next": "次へ",
   "notAvailable": "なし",

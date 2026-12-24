@@ -69,7 +69,7 @@
       "on": "Novo painel de IA: ligado para mim",
       "try": "Novo painel de IA: testar na minha conta"
     },
-    "enrolled": "{count, plural, one {({count} inscrito)} many {({count} de inscritos)} other {({count} inscritos)}}"
+    "enrolled": "{count, plural, one {(# conta inscrita)} many {(# de contas inscritas)} other {(# contas inscritas)}}"
   },
   "column": {
     "organization": "Organização",
@@ -88,7 +88,7 @@
     "badge": "Interna",
     "markTitle": "Marcar organização como interna",
     "unmarkTitle": "Marcar organização como cliente",
-    "markDescription": "Marcar “{name}” como interna? Ela sai dos KPIs de clientes: MRR contratado, organizações pagantes, contagens de clientes e perfil de capacidade deixam de incluí-la (inclusive seus projetos e assinaturas). Ela continua visível, contada na linha “Internas (excluídas dos KPIs)”, e nada muda no faturamento nem nos membros dela.",
+    "markDescription": "Marcar “{name}” como interna? Ela sai dos KPIs de clientes: MRR contratado, organizações pagantes, contagens de clientes e perfil de capacidade deixam de incluí-la (inclusive seus projetos e assinaturas). Ela continua visível, contada na linha que começa com “Internas (excluídas dos KPIs)”, e nada muda no faturamento nem nos membros dela.",
     "unmarkDescription": "Marcar “{name}” novamente como organização cliente? A partir de agora ela é contada nos KPIs de clientes (MRR contratado, organizações pagantes, contagens de clientes e perfil de capacidade).",
     "markConfirm": "Marcar como interna",
     "unmarkConfirm": "Marcar como cliente",

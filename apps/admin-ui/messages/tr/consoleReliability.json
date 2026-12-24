@@ -100,7 +100,7 @@
   },
   "incidents": {
     "title": "Olaylar",
-    "summary": "{open} açık · {maintenance} duyurulmuş bakım",
+    "summary": "{open, plural, one {# açık olay} other {# açık olay}} · {maintenance, plural, one {# duyurulmuş bakım} other {# duyurulmuş bakım}}",
     "empty": "Açık olay yok, son 30 günde de olmadı.",
     "auto": "otomatik",
     "maintenance": "bakım",

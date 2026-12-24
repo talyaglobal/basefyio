@@ -1,0 +1,390 @@
+{
+  "benchmarks.description": [
+    "3973c12732b3",
+    "e1b4f78331a8"
+  ],
+  "benchmarks.empty": [
+    "d3b2ab806245",
+    "31125dc1dc92"
+  ],
+  "benchmarks.errors": [
+    "cb702378f315",
+    "359bd2133013"
+  ],
+  "benchmarks.scenario": [
+    "2fcb5d374697",
+    "ee8ff9f90c5e"
+  ],
+  "benchmarks.target": [
+    "978354db0c00",
+    "aec52a521aa4"
+  ],
+  "benchmarks.title": [
+    "9f2e7732a695",
+    "368e3ddc1018"
+  ],
+  "benchmarks.when": [
+    "cf9c7aa24a26",
+    "c1934eb4bd82"
+  ],
+  "description": [
+    "35efc9890c26",
+    "cfe2aed33c22"
+  ],
+  "loadFailed": [
+    "784a00f34974",
+    "ac7e4114ce4b"
+  ],
+  "meta.benchmark": [
+    "1132187a4c78",
+    "d02a7773957e"
+  ],
+  "meta.benchmarkNone": [
+    "515051dc29da",
+    "e470bb3dda69"
+  ],
+  "meta.confidence": [
+    "d83074fedafd",
+    "c45568015b97"
+  ],
+  "meta.data": [
+    "010062cfcd36",
+    "7ee8520779d7"
+  ],
+  "meta.hostView": [
+    "e5f42909e922",
+    "2e4f8c8e6808"
+  ],
+  "recommendations.description": [
+    "a276d39dca46",
+    "f4460b601d96"
+  ],
+  "recommendations.title": [
+    "0738ee00b61b",
+    "f772bc6c26ba"
+  ],
+  "services.host": [
+    "4a823118b9ba",
+    "6503f919ec83"
+  ],
+  "services.memory": [
+    "ec083c8a8817",
+    "7fd24673ed91"
+  ],
+  "services.notRead": [
+    "a1ff022ae4fc",
+    "1ccf6dc2929a"
+  ],
+  "services.pooler": [
+    "4d7013291ece",
+    "738fb67f24cb"
+  ],
+  "services.poolerHint": [
+    "a9f4a0267345",
+    "3f2c28d7c558"
+  ],
+  "services.pools": [
+    "3b213317ba9d",
+    "f6334ab62ce2"
+  ],
+  "services.postgresHint": [
+    "2fc2fd1eeeaf",
+    "717e0cb8107f"
+  ],
+  "services.redisHint": [
+    "77b4b29b338f",
+    "c888a71b9733"
+  ],
+  "simulation.description": [
+    "330bfa270e60",
+    "441bfe025e0e"
+  ],
+  "simulation.dialog.confirm": [
+    "1509f561f241",
+    "ea229fedf744"
+  ],
+  "simulation.dialog.description": [
+    "c421d5fd471d",
+    "28e3831c3d0e"
+  ],
+  "simulation.dialog.title": [
+    "0b44f91f0ee4",
+    "3c00030ca927"
+  ],
+  "simulation.failed": [
+    "92ed0ed1a6b3",
+    "0b32bc849fc9"
+  ],
+  "simulation.fields.apiReplicas": [
+    "13db188fd173",
+    "9bb61aa0d217"
+  ],
+  "simulation.fields.awakeShare": [
+    "f30b6e7772c0",
+    "cb0cf21c4240"
+  ],
+  "simulation.fields.dbConnectionsPerProject": [
+    "63cc59cbf0ed",
+    "e504bf4eafd4"
+  ],
+  "simulation.fields.dbGbPerProject": [
+    "72f6e8d11e2c",
+    "b8ef26053fa6"
+  ],
+  "simulation.fields.projects": [
+    "04e2a9728af7",
+    "aaa3121ca69f"
+  ],
+  "simulation.fields.rpsPerProject": [
+    "8b5730e0ca57",
+    "4f0922935003"
+  ],
+  "simulation.fields.sseClientsPerProject": [
+    "c42fa68b3924",
+    "adcf424a8938"
+  ],
+  "simulation.fields.storageGbPerProject": [
+    "6d0f2255e442",
+    "d1077cf39ccc"
+  ],
+  "simulation.first": [
+    "a7937b64b8ca",
+    "d860eff23db3"
+  ],
+  "simulation.fits": [
+    "c2ed7291fd59",
+    "d47dd576d370"
+  ],
+  "simulation.fullAt": [
+    "4c4fea457e25",
+    "309e2b84cb01"
+  ],
+  "simulation.numberField": [
+    "de0409511fc1",
+    "9ab4701c3fad"
+  ],
+  "simulation.over": [
+    "9affbf5b16f9",
+    "04c112d12030"
+  ],
+  "simulation.pgOverride": [
+    "383c9f710903",
+    "c4af175950eb"
+  ],
+  "simulation.presets.customers_100": [
+    "93544af83643",
+    "8f1865d71c53"
+  ],
+  "simulation.presets.customers_1000": [
+    "982cfa925894",
+    "34fb72270071"
+  ],
+  "simulation.presets.customers_500": [
+    "773fb818c5db",
+    "ce9a0de3a517"
+  ],
+  "simulation.presets.customers_5000": [
+    "135a39694970",
+    "42a16574f7a1"
+  ],
+  "simulation.presets.everyone_awake": [
+    "7e7059852b2b",
+    "480ee3338e3f"
+  ],
+  "simulation.presets.today": [
+    "2b065c7c9ce4",
+    "6ab9e75bc4b2"
+  ],
+  "simulation.save": [
+    "0b44f91f0ee4",
+    "3c00030ca927"
+  ],
+  "simulation.saveFailed": [
+    "16efcd21d74f",
+    "0ac2d4d1cf0d"
+  ],
+  "simulation.saved": [
+    "714618449b1f",
+    "e530cef826af"
+  ],
+  "simulation.savedScenario": [
+    "4be387c0e025",
+    "7b523905ecc2"
+  ],
+  "simulation.title": [
+    "45314e97b0c2",
+    "623615533390"
+  ],
+  "stats.allAwake": [
+    "376801eb496f",
+    "55e695a1158c"
+  ],
+  "stats.awake": [
+    "3fbc3cc6847c",
+    "f926d7b01474"
+  ],
+  "stats.documentProjects": [
+    "7ce53cce697c",
+    "ca8ef847b041"
+  ],
+  "stats.headroom": [
+    "51b364035aaf",
+    "ee27d58ae58b"
+  ],
+  "stats.headroomHint": [
+    "10171f68fad6",
+    "6d09cb484ab7"
+  ],
+  "stats.headroomValue": [
+    "89061c21fbb0",
+    "58b8999439fd"
+  ],
+  "stats.maxProjects": [
+    "f87d926fe65d",
+    "1792da3a13d4"
+  ],
+  "stats.organizations": [
+    "2730183d6b77",
+    "a11b55d78cad"
+  ],
+  "stats.organizationsHint": [
+    "c696be0af33b",
+    "bbb4d9701112"
+  ],
+  "stats.projectsServed": [
+    "4f6d5f2a4f65",
+    "fc50306c5468"
+  ],
+  "stats.sampled": [
+    "c82019ff2dc7",
+    "3ab7186a4d65"
+  ],
+  "title": [
+    "ae65d096550f",
+    "7b1fcd3f8241"
+  ],
+  "trend.capacity": [
+    "ae65d096550f",
+    "7b1fcd3f8241"
+  ],
+  "trend.capacityAllAwake": [
+    "94af8cc31eef",
+    "6cc485a5c57b"
+  ],
+  "trend.chart": [
+    "3e5b90ae053f",
+    "8b1fa926fd0c"
+  ],
+  "trend.description": [
+    "a894d2fc8aa9",
+    "c7aa22eac7bd"
+  ],
+  "trend.empty": [
+    "508fea489582",
+    "11d7c7ebbedf"
+  ],
+  "trend.legend": [
+    "7482e374b5bd",
+    "2092fe5b2205"
+  ],
+  "trend.legendCapacity": [
+    "c155e83b7a89",
+    "0583e209fc0f"
+  ],
+  "trend.projects": [
+    "04e2a9728af7",
+    "aaa3121ca69f"
+  ],
+  "trend.table": [
+    "16d1c9050a0b",
+    "73f5b14b90b1"
+  ],
+  "trend.title": [
+    "b735ff99e525",
+    "3943d104d4dd"
+  ],
+  "trend.when": [
+    "cf9c7aa24a26",
+    "c1934eb4bd82"
+  ],
+  "units.cores": [
+    "9dd3ae800101",
+    "6b99030174bb"
+  ],
+  "utilization.assumed": [
+    "f0ca79582b03",
+    "bf66b73e5eb9"
+  ],
+  "utilization.ceiling": [
+    "e24c7c69dd31",
+    "e958580ffbcb"
+  ],
+  "utilization.day": [
+    "a00380040f74",
+    "91c817779764"
+  ],
+  "utilization.description": [
+    "92a88f4a6fcf",
+    "78da0407c6bc"
+  ],
+  "utilization.fullAt": [
+    "f1d67bc0b228",
+    "61d6d2487b3f"
+  ],
+  "utilization.last24h": [
+    "06bf40e7d3c6",
+    "9806bea4cf1b"
+  ],
+  "utilization.noHistory": [
+    "86d9ea452df7",
+    "5912036aed68"
+  ],
+  "utilization.now": [
+    "fe18013d93d2",
+    "1d2a5586fdea"
+  ],
+  "utilization.perProject": [
+    "6a3b53a28842",
+    "faf98e318dc5"
+  ],
+  "utilization.percentTarget": [
+    "780a142f776a",
+    "fe87f990c6d4"
+  ],
+  "utilization.resource": [
+    "eb7a842ff958",
+    "4d160a5676f0"
+  ],
+  "utilization.title": [
+    "dee34f535f3e",
+    "a2ced67bbb9b"
+  ],
+  "utilization.utilization": [
+    "dee34f535f3e",
+    "a2ced67bbb9b"
+  ],
+  "warning.filling": [
+    "d835c1922edc",
+    "cca81c5627f7"
+  ],
+  "warning.incomplete": [
+    "40d85d61d0f3",
+    "03673262f74f"
+  ],
+  "warning.noBenchmark": [
+    "50350ade6488",
+    "104faff9cd0e"
+  ],
+  "warning.samplerOff": [
+    "9c29e2995049",
+    "f4cfe64fa31c"
+  ],
+  "warning.seed": [
+    "d7a2f4e91d8b",
+    "497a6dfc79fe"
+  ],
+  "warning.stale": [
+    "23f26d7c2a1b",
+    "076822c5bc0a"
+  ]
+}

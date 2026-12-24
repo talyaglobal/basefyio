@@ -1,13 +1,13 @@
 {
   "title": "Berechtigungsmatrix der Rollen",
-  "intro": "Der Root-Nutzer kann festlegen, was USER und ADMIN dürfen. Die ROOT-Berechtigungen bleiben fest. Jede Änderung wird gespeichert, sobald Sie das Kästchen anklicken.",
+  "intro": "Root-Nutzer können festlegen, was USER und ADMIN dürfen. Die Root-Berechtigungen bleiben fest. Jede Änderung wird gespeichert, sobald Sie das Kästchen anklicken.",
   "role": "Rolle",
   "column": {
     "canAccessManagement": "Admin-Zugriff",
     "canManageUsers": "Nutzer verwalten",
     "canManageTeams": "Organisationen verwalten",
     "canManagePlans": "Tarife verwalten",
-    "canManageUserPackages": "Nutzerpakete verwalten",
+    "canManageUserPackages": "Nutzertarife verwalten",
     "canModerateFeedback": "Feedback moderieren",
     "canViewAuditLogs": "Audit-Logs ansehen",
     "canViewRootAlerts": "Root-Warnungen ansehen"

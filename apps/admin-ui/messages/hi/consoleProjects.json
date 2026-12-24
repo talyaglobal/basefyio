@@ -6,7 +6,7 @@
     "loadFailed": "प्रोजेक्ट लोड नहीं हो सके",
     "csv": "CSV",
     "refresh": "रीफ़्रेश करें",
-    "searchPlaceholder": "प्रोजेक्ट, टीम या ओनर",
+    "searchPlaceholder": "प्रोजेक्ट, ऑर्गनाइज़ेशन या ओनर",
     "filter": {
       "ALL": "सभी",
       "ACTIVE": "ऐक्टिव",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "प्रोजेक्ट",
-      "teamOwner": "टीम · ओनर",
+      "teamOwner": "ऑर्गनाइज़ेशन · ओनर",
       "plan": "प्लान",
       "database": "डेटाबेस",
       "files": "फ़ाइलें",
@@ -43,7 +43,7 @@
     "costSoFar": "अब तक {amount} · {tier}",
     "notBillable": "इस स्थिति में बिल योग्य नहीं",
     "priced": "कीमत, महीना",
-    "teamPays": "टीम {plan} पर {amount} चुकाती है",
+    "teamPays": "ऑर्गनाइज़ेशन {plan} पर {amount} चुकाता है",
     "noSubscription": "कोई सब्सक्रिप्शन नहीं",
     "breakdown": {
       "title": "लागत का ब्योरा",
@@ -78,7 +78,7 @@
       "total": "कुल"
     },
     "team": {
-      "title": "टीम",
+      "title": "ऑर्गनाइज़ेशन",
       "description": "{count, plural, one {{team} · {count} प्रोजेक्ट} other {{team} · {count} प्रोजेक्ट}}",
       "plan": "प्लान: {plan}",
       "planRenews": "प्लान: {plan} · {date} को रिन्यू",

@@ -12,6 +12,7 @@
   "columns.when": "Column: date and time of the sync.",
   "columns.receipt": "Noun: link to the receipt.",
   "status": "State of one sync, shown as a small badge in lower case.",
-  "suspect.title": "{count} syncs and their total {amount}.",
-  "retry": "Button (verb)."
+  "suspect.title": "Heading: {count} syncs and their total {amount}.",
+  "retry": "Button (verb).",
+  "suspect.latest": "Only the newest {count} of the syncs are in the table."
 }

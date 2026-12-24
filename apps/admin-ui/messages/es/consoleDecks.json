@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "No se pudo guardar",
     "title": "Editar la fuente de la presentación",
-    "description": "La presentación en JSON. Pégala o carga un archivo; se comprueba mientras escribes y solo se guarda para usuarios root.",
+    "description": "La presentación en JSON. Pégala o carga un archivo; se comprueba mientras escribes. Solo los usuarios Root pueden abrir la presentación guardada.",
     "loadFile": "Cargar un archivo .json",
     "valid": "Válida: {slides, plural, one {{slides} diapositiva} many {{slides} de diapositivas} other {{slides} diapositivas}}.",
     "validWithGaps": "Válida: {slides, plural, one {{slides} diapositiva} many {{slides} de diapositivas} other {{slides} diapositivas}}, {gaps, plural, one {{gaps} dato del propietario pendiente} many {{gaps} de datos del propietario pendientes} other {{gaps} datos del propietario pendientes}}.",
@@ -74,8 +74,8 @@
     "type": "Entrada no válida: se esperaba {expected} y se recibió {received}",
     "value": "Entrada no válida: se esperaba {value}",
     "option": "Opción no válida: se esperaba una de {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {Demasiado corto: se esperaba que la cadena tuviera exactamente {limit} caracteres} array {Demasiado corto: se esperaba que la matriz tuviera exactamente {limit} elementos} other {Demasiado corto: se esperaba que {kind} fuera exactamente {limit}}}} other {{origin, select, string {Demasiado corto: se esperaba que la cadena tuviera >={limit} caracteres} array {Demasiado corto: se esperaba que la matriz tuviera >={limit} elementos} other {Demasiado corto: se esperaba que {kind} fuera >={limit}}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {Demasiado largo: se esperaba que la cadena tuviera exactamente {limit} caracteres} array {Demasiado largo: se esperaba que la matriz tuviera exactamente {limit} elementos} other {Demasiado grande: se esperaba que {kind} fuera exactamente {limit}}}} other {{origin, select, string {Demasiado largo: se esperaba que la cadena tuviera <={limit} caracteres} array {Demasiado largo: se esperaba que la matriz tuviera <={limit} elementos} other {Demasiado grande: se esperaba que {kind} fuera <={limit}}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Demasiado corto: se esperaba que la cadena tuviera exactamente {limit} caracteres} array {Demasiado corto: se esperaba que la matriz tuviera exactamente {limit} elementos} other {Demasiado pequeño: se esperaba que el valor fuera exactamente {limit}}}} other {{origin, select, string {Demasiado corto: se esperaba que la cadena tuviera >={limit} caracteres} array {Demasiado corto: se esperaba que la matriz tuviera >={limit} elementos} other {Demasiado pequeño: se esperaba que el valor fuera >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Demasiado largo: se esperaba que la cadena tuviera exactamente {limit} caracteres} array {Demasiado largo: se esperaba que la matriz tuviera exactamente {limit} elementos} other {Demasiado grande: se esperaba que el valor fuera exactamente {limit}}}} other {{origin, select, string {Demasiado largo: se esperaba que la cadena tuviera <={limit} caracteres} array {Demasiado largo: se esperaba que la matriz tuviera <={limit} elementos} other {Demasiado grande: se esperaba que el valor fuera <={limit}}}}}",
     "pattern": "Cadena no válida: debe coincidir con el patrón {pattern}",
     "unknownKeys": "{count, plural, one {Clave no reconocida: {keys}} many {Claves no reconocidas: {keys}} other {Claves no reconocidas: {keys}}}",
     "other": "Entrada no válida"

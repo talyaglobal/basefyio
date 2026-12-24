@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Son çalıştırma",
     "noneYet": "Henüz yok",
-    "skipped": "{count} atlandı",
+    "skipped": "{count, plural, one {# test atlandı} other {# test atlandı}}",
     "version": "Sürüm {version}",
     "plannedDone": "Tamamlanan planlı kontroller",
     "sprints": "{count, plural, one {# sprint} other {# sprint}}"
@@ -44,7 +44,7 @@
     "progress": "{total} kontrolün {done} tanesi tamamlandı",
     "progressFailed": "{total} kontrolün {done} tanesi tamamlandı, {failed} başarısız"
   },
-  "suiteSummary": "{passed} geçti, {failed} başarısız, {skipped} atlandı · {duration}",
+  "suiteSummary": "{passed, plural, one {# geçti} other {# geçti}}, {failed, plural, one {# başarısız} other {# başarısız}}, {skipped, plural, one {# atlandı} other {# atlandı}} · {duration}",
   "flaky": "İkinci denemede geçti: {name}",
   "duration": {
     "seconds": "{seconds}sn",

@@ -32,7 +32,7 @@
     "loading": "コンソールを読み込み中",
     "failed": "コンソールを読み込めませんでした。",
     "profileFailed": "コンソールでプロフィールを読み込めませんでした。",
-    "stillSignedIn": "セッションはログインしたままです。",
+    "stillSignedIn": "ログインしたままです。",
     "retry": "再試行",
     "signInAgain": "もう一度ログイン"
   },
@@ -73,7 +73,7 @@
       "users": "ユーザー",
       "plans": "料金プラン",
       "organizations": "組織",
-      "rootAlerts": "ROOTアラート",
+      "rootAlerts": "Rootアラート",
       "audit": "監査ログ",
       "permissions": "権限",
       "deletionReasons": "プロジェクト削除理由",

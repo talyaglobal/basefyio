@@ -69,7 +69,7 @@
       "on": "Yeni yapay zekâ paneli: bende açık",
       "try": "Yeni yapay zekâ paneli: hesabımda dene"
     },
-    "enrolled": "{count, plural, one {({count} hesapta açık)} other {({count} hesapta açık)}}"
+    "enrolled": "{count, plural, one {(# hesapta açık)} other {(# hesapta açık)}}"
   },
   "column": {
     "organization": "Organizasyon",
@@ -88,7 +88,7 @@
     "badge": "İç",
     "markTitle": "Organizasyonu iç olarak işaretle",
     "unmarkTitle": "Organizasyonu müşteri olarak işaretle",
-    "markDescription": "“{name}” iç organizasyon olarak işaretlensin mi? Müşteri göstergelerinden çıkarılır: sözleşmeli MRR, ödeme yapan organizasyonlar, müşteri sayıları ve kapasite profili artık onu (projeleri ve abonelikleri dahil) içermez. “İç (göstergelere dahil değil)” satırında sayılarak görünür kalır; faturalandırmasında ve üyelerinde hiçbir şey değişmez.",
+    "markDescription": "“{name}” iç organizasyon olarak işaretlensin mi? Müşteri göstergelerinden çıkarılır: sözleşmeli MRR, ödeme yapan organizasyonlar, müşteri sayıları ve kapasite profili artık onu (projeleri ve abonelikleri dahil) içermez. “İç (göstergelere dahil değil)” ile başlayan satırda sayılarak görünür kalır; faturalandırmasında ve üyelerinde hiçbir şey değişmez.",
     "unmarkDescription": "“{name}” yeniden müşteri organizasyonu olarak işaretlensin mi? Bundan sonra müşteri göstergelerinde (sözleşmeli MRR, ödeme yapan organizasyonlar, müşteri sayıları ve kapasite profili) sayılır.",
     "markConfirm": "İç olarak işaretle",
     "unmarkConfirm": "Müşteri olarak işaretle",

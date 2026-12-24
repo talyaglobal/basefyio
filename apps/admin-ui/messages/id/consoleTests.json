@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Run terakhir",
     "noneYet": "Belum ada",
-    "skipped": "{count} dilewati",
+    "skipped": "{count, plural, other {# pengujian dilewati}}",
     "version": "Versi {version}",
     "plannedDone": "Pemeriksaan terencana selesai",
     "sprints": "{count, plural, other {# sprint}}"
@@ -44,7 +44,7 @@
     "progress": "{done} dari {total} selesai",
     "progressFailed": "{done} dari {total} selesai, {failed} gagal"
   },
-  "suiteSummary": "{passed} lulus, {failed} gagal, {skipped} dilewati · {duration}",
+  "suiteSummary": "{passed, plural, other {# lulus}}, {failed, plural, other {# gagal}}, {skipped, plural, other {# dilewati}} · {duration}",
   "flaky": "Lulus pada percobaan kedua: {name}",
   "duration": {
     "seconds": "{seconds} dtk",

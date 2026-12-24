@@ -10,7 +10,7 @@
   "measureNow": "지금 측정",
   "category": {
     "project": {
-      "label": "운영 중인 프로젝트",
+      "label": "기존 프로젝트",
       "hint": "활성 및 비활성화된 프로젝트"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "전체 버킷",
   "listSummary": "{count, plural, other {버킷 #개}} · {size}",
-  "searchPlaceholder": "버킷, 프로젝트 또는 팀 검색…",
+  "searchPlaceholder": "버킷, 프로젝트 또는 조직 검색…",
   "searchLabel": "버킷 검색",
   "showAll": "모두 보기",
   "empty": "전체 스토리지 측정이 실행되기 전까지 목록이 비어 있습니다. “지금 측정”을 사용하세요.",

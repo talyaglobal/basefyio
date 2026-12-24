@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "In QuickBooks öffnen ↗",
   "suspect": {
-    "title": "Verdächtige frühere Synchronisierungen: {count, plural, one {{count} ({amount})} other {{count} ({amount})}}",
+    "title": "{count, plural, one {Verdächtige frühere Synchronisierung: # ({amount})} other {Verdächtige frühere Synchronisierungen: # ({amount})}}",
     "description": "Diese wurden als erfolgreich protokolliert, haben aber keine Beleg-ID aus QuickBooks, also wurde kein Beleg erstellt. Die Liste ist schreibgeschützt; nichts wird automatisch erneut gesendet. Prüfen Sie jede Rechnung in QuickBooks und buchen Sie sie bei Bedarf manuell.",
-    "latest": "{count, plural, one {Die letzten {count} werden angezeigt.} other {Die letzten {count} werden angezeigt.}}",
+    "latest": "{count, plural, one {Die letzte Synchronisierung (#) wird angezeigt.} other {Die letzten # Synchronisierungen werden angezeigt.}}",
     "receiptElsewhere": "Ein anderer Logeintrag hat einen Beleg zu dieser Rechnung",
     "noReceipt": "Kein Beleg erfasst"
   },
@@ -80,6 +80,6 @@
   },
   "noReason": "Kein Grund erfasst",
   "retrying": "Erneuter Versuch…",
-  "retry": "Erneut",
+  "retry": "Wiederholen",
   "intro": "Für jeden erfolgreichen, bezahlten Verkauf wird in QuickBooks ein <b>Sales Receipt</b> erstellt (der korrekte Beleg nach US-Rechnungslegung für eine bereits bezahlte Belastung). Die Live-Daten unten kommen direkt aus QuickBooks."
 }

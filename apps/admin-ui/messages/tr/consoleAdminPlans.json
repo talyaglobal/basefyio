@@ -3,7 +3,7 @@
     "displayName": "{plan}: görünen ad boş",
     "price": "{plan}: aylık fiyatı girin, ücretsiz plan için 0 yazın",
     "projects": "{plan}: proje limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
-    "members": "{plan}: ekip üyesi limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
+    "members": "{plan}: organizasyon üyesi limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
     "apiRequests": "{plan}: API isteği limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
     "storage": "{plan}: depolama limiti sayı olmalı veya sınırsız için boş bırakılmalı",
     "database": "{plan}: veritabanı boyutu limiti sayı olmalı veya sınırsız için boş bırakılmalı",

@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "保存失败",
     "title": "编辑演示稿源码",
-    "description": "JSON 格式的演示稿。粘贴内容或加载文件；输入时即时检查，仅为 Root 用户保存。",
+    "description": "JSON 格式的演示稿。粘贴内容或加载文件；输入时即时检查。只有 Root 用户可以打开已保存的演示稿。",
     "loadFile": "加载 .json 文件",
     "valid": "有效：{slides, plural, other {{slides} 页幻灯片}}。",
     "validWithGaps": "有效：{slides, plural, other {{slides} 页幻灯片}}，{gaps, plural, other {{gaps} 项待负责人填写}}。",
@@ -74,8 +74,8 @@
     "type": "输入无效：应为 {expected}，实际为 {received}",
     "value": "输入无效：应为 {value}",
     "option": "选项无效：应为 {values} 之一",
-    "tooSmall": "{exact, select, yes {{origin, select, string {太短：字符串应正好为 {limit} 个字符} array {太少：数组应正好包含 {limit} 项} other {太小：{kind} 应正好为 {limit}}}} other {{origin, select, string {太短：字符串应 >={limit} 个字符} array {太少：数组应 >={limit} 项} other {太小：{kind} 应 >={limit}}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {太长：字符串应正好为 {limit} 个字符} array {太多：数组应正好包含 {limit} 项} other {太大：{kind} 应正好为 {limit}}}} other {{origin, select, string {太长：字符串应 <={limit} 个字符} array {太多：数组应 <={limit} 项} other {太大：{kind} 应 <={limit}}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {太短：字符串应正好为 {limit} 个字符} array {太少：数组应正好包含 {limit} 项} other {太小：值应正好为 {limit}}}} other {{origin, select, string {太短：字符串应 >={limit} 个字符} array {太少：数组应 >={limit} 项} other {太小：值应 >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {太长：字符串应正好为 {limit} 个字符} array {太多：数组应正好包含 {limit} 项} other {太大：值应正好为 {limit}}}} other {{origin, select, string {太长：字符串应 <={limit} 个字符} array {太多：数组应 <={limit} 项} other {太大：值应 <={limit}}}}}",
     "pattern": "字符串无效：必须匹配模式 {pattern}",
     "unknownKeys": "{count, plural, other {无法识别的键：{keys}}}",
     "other": "输入无效"

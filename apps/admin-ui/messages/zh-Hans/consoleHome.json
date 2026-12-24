@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "合同 MRR",
-      "hint": "仅客户团队 · 套餐标价，非实收 · {teams, plural, other {{teams} 个团队中 {paying} 个付费（付费套餐上状态为 ACTIVE、TRIALING 或 PAST_DUE）}}",
+      "hint": "仅客户组织 · 套餐标价，非实收 · {teams, plural, other {{teams} 个组织中 {paying} 个付费（付费套餐上状态为 ACTIVE、TRIALING 或 PAST_DUE）}}",
       "pastDue": "{count, plural, other {{count} 个逾期}}",
       "pastDueWithAmount": "{count, plural, other {{count} 个逾期，其中金额 {amount}}}",
       "billedNote": "实际开单金额见支付服务商"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "运行中项目",
-      "hint": "仅实际项目，不含预览 · {paused} 已暂停 · {deactivated} 已停用 · {deleted} 在回收站 · {gone} 已永久删除"
+      "hint": "仅实际项目，不含预览 · {deactivated} 已停用 · {deleted} 在回收站 · {gone} 已永久删除"
     },
     "databases": {
       "label": "数据库",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, other {全部 {buckets} 个存储桶：}} 运行中和已停用项目 {live}，已删除项目 {deleted}，备份 {backups}，平台 {platform}，无归属 {orphan} · 出站流量 {egress}"
     }
   },
-  "internalLine": "内部（不计入 KPI）：{teams, plural, other {{teams} 个组织}} · {projects, plural, other {{projects} 个项目}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {{subscriptions} 个付费订阅}}} other {}}。以上金额、团队、项目、数据库和用量数字仅涵盖客户组织。",
+  "internalLine": "内部（不计入 KPI）：{teams, plural, other {{teams} 个组织}} · {projects, plural, other {{projects} 个项目}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {{subscriptions} 个付费订阅}}} other {}}。以上金额、组织、项目、数据库和用量数字仅涵盖客户组织。",
   "growth": {
     "title": "增长",
     "description": "每月新增用户和新增项目",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "套餐分布",
-    "description": "点击套餐查看其团队",
+    "description": "点击套餐查看其组织",
     "plan": "套餐",
     "price": "价格",
-    "teams": "团队",
+    "teams": "组织",
     "paying": "付费",
     "revenue": "月收入"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, other {{count} 个团队}}",
+    "title": "{plan} · {count, plural, other {{count} 个组织}}",
     "description": "{paying, plural, other {每月 {price} · {paying} 个付费 · 其项目本月让我们花费 {cost}（预测）}}",
-    "team": "团队",
+    "team": "组织",
     "owner": "所有者",
     "status": "状态",
     "projects": "项目",
@@ -95,7 +95,7 @@
     "ourCost": "我方成本",
     "since": "加入套餐时间",
     "renews": "续订日期",
-    "showProjects": "显示该团队的项目",
+    "showProjects": "显示该组织的项目",
     "lapsedHint": "计费周期已结束且未续订",
     "lapsed": "{date} 已失效"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "对象存储（兼容 S3 的存储，不在此卷上） · {size}",
     "objectStorageMinio": "对象存储（MinIO，不在此卷上） · {size}",
     "unreadable": "无法读取：{items}。",
-    "unreadableNoDocker": "此部署未测量（没有 Docker 主机）：{items}。"
+    "unreadableNoDocker": "此部署未测量（没有 Docker 主机）：{items}。",
+    "everyHours": "{hours, plural, other {每 # 小时}}"
   }
 }

@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "Open in QuickBooks ↗",
   "suspect": {
-    "title": "Suspect past syncs: {count, plural, one {{count} ({amount})} other {{count} ({amount})}}",
+    "title": "{count, plural, one {Suspect past sync: # ({amount})} other {Suspect past syncs: # ({amount})}}",
     "description": "These were logged as success but have no QuickBooks receipt id, so no receipt was created. This list is read-only; nothing is resent automatically. Check each invoice in QuickBooks and book it by hand if needed.",
-    "latest": "{count, plural, one {Showing the latest {count}.} other {Showing the latest {count}.}}",
+    "latest": "{count, plural, one {Showing the latest # sync.} other {Showing the latest # syncs.}}",
     "receiptElsewhere": "Another log row has a receipt for this invoice",
     "noReceipt": "No receipt on record"
   },

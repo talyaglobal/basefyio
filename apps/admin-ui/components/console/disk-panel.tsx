@@ -184,6 +184,11 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
 export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
   const t = useTranslations('consoleHome.disk');
   const timeAgo = useTimeAgo();
+  /** The API words the schedule in English: "every 6 hours". */
+  const schedule = (text: string) => {
+    const hours = /^every (\d+) hours?$/.exec(text)?.[1];
+    return hours ? t('everyHours', { hours: Number(hours) }) : text;
+  };
   const [disk, setDisk] = useState<ConsoleDisk | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -234,8 +239,8 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
       description={
         disk
           ? disk.breakdown.measuredAt
-            ? t('guardWithBreakdown', { schedule: disk.guard.schedule, percent: disk.guard.criticalPercent, when: timeAgo(disk.breakdown.measuredAt) })
-            : t('guard', { schedule: disk.guard.schedule, percent: disk.guard.criticalPercent })
+            ? t('guardWithBreakdown', { schedule: schedule(disk.guard.schedule), percent: disk.guard.criticalPercent, when: timeAgo(disk.breakdown.measuredAt) })
+            : t('guard', { schedule: schedule(disk.guard.schedule), percent: disk.guard.criticalPercent })
           : t('measuredLive')
       }
       actions={

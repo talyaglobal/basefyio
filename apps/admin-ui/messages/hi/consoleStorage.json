@@ -10,7 +10,7 @@
   "measureNow": "अभी मापें",
   "category": {
     "project": {
-      "label": "लाइव प्रोजेक्ट",
+      "label": "मौजूदा प्रोजेक्ट",
       "hint": "ऐक्टिव और डीऐक्टिवेटेड प्रोजेक्ट"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "सभी बकेट",
   "listSummary": "{count, plural, one {# बकेट} other {# बकेट}} · {size}",
-  "searchPlaceholder": "बकेट, प्रोजेक्ट या टीम खोजें…",
+  "searchPlaceholder": "बकेट, प्रोजेक्ट या ऑर्गनाइज़ेशन खोजें…",
   "searchLabel": "बकेट खोजें",
   "showAll": "सब दिखाएँ",
   "empty": "पूरा स्टोरेज पास चलने तक सूची खाली रहती है। “अभी मापें” इस्तेमाल करें।",

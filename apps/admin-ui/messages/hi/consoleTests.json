@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "आखिरी रन",
     "noneYet": "अभी कोई नहीं",
-    "skipped": "{count} छोड़े गए",
+    "skipped": "{count, plural, one {# टेस्ट छोड़ा गया} other {# टेस्ट छोड़े गए}}",
     "version": "वर्शन {version}",
     "plannedDone": "पूरी हुई योजनाबद्ध जाँचें",
     "sprints": "{count, plural, one {# स्प्रिंट} other {# स्प्रिंट}}"
@@ -44,7 +44,7 @@
     "progress": "{total} में से {done} पूरे",
     "progressFailed": "{total} में से {done} पूरे, {failed} विफल"
   },
-  "suiteSummary": "{passed} पास, {failed} विफल, {skipped} छोड़े गए · {duration}",
+  "suiteSummary": "{passed, plural, one {# पास} other {# पास}}, {failed, plural, one {# विफल} other {# विफल}}, {skipped, plural, one {# छोड़ा गया} other {# छोड़े गए}} · {duration}",
   "flaky": "दूसरी कोशिश में पास: {name}",
   "duration": {
     "seconds": "{seconds} सेकंड",

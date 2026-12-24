@@ -1,13 +1,13 @@
 {
   "title": "Матрица прав ролей",
-  "intro": "Root-пользователь может настроить, что разрешено USER и ADMIN. Права ROOT не меняются. Каждое изменение сохраняется сразу, как только вы ставите флажок.",
+  "intro": "Root-пользователи могут настраивать, что разрешено USER и ADMIN. Права Root не меняются. Каждое изменение сохраняется сразу, как только вы ставите флажок.",
   "role": "Роль",
   "column": {
     "canAccessManagement": "Доступ админа",
     "canManageUsers": "Управление пользователями",
     "canManageTeams": "Управление организациями",
     "canManagePlans": "Управление тарифами",
-    "canManageUserPackages": "Пакеты пользователей",
+    "canManageUserPackages": "Тарифы пользователей",
     "canModerateFeedback": "Модерация отзывов",
     "canViewAuditLogs": "Журналы аудита",
     "canViewRootAlerts": "Root-оповещения"

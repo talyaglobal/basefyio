@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "QuickBooks에서 열기 ↗",
   "suspect": {
-    "title": "의심스러운 과거 동기화: {count, plural, other {{count}건({amount})}}",
+    "title": "{count, plural, other {의심스러운 과거 동기화: #건({amount})}}",
     "description": "성공으로 기록되었지만 QuickBooks 영수증 ID가 없어 영수증이 생성되지 않았습니다. 이 목록은 읽기 전용이며 자동으로 다시 보내지 않습니다. QuickBooks에서 각 청구서를 확인하고 필요하면 직접 기장하세요.",
-    "latest": "{count, plural, other {최근 {count}건을 표시합니다.}}",
+    "latest": "{count, plural, other {최근 동기화 #건을 표시합니다.}}",
     "receiptElsewhere": "다른 로그 행에 이 청구서의 영수증이 있습니다",
     "noReceipt": "기록된 영수증 없음"
   },

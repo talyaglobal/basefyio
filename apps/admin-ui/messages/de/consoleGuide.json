@@ -4,19 +4,19 @@
     "title": "Admin",
     "summary": "Plattformverwaltung für berechtigte Mitarbeitende: Nutzer, Tarife, Organisationen, Warnungen und Berichte.",
     "items": {
-      "1": "Users: Rollen, Tarife, Status und Passwort-Zurücksetzungen",
-      "2": "Permissions: was jede Rolle in diesem Bereich tun darf",
-      "3": "Pricing Plans und Organizations",
-      "4": "ROOT-Warnungen und Audit-Logs",
+      "1": "Nutzer: Rollen, Tarife, Status und Zurücksetzen von Passwörtern",
+      "2": "Berechtigungen: was jede Rolle in diesem Bereich tun darf",
+      "3": "Tarife und Organisationen",
+      "4": "Root-Warnungen und Audit-Logs",
       "5": "Berichte aus Search Console, Analytics und Stripe",
-      "6": "Infrastrukturkosten und E-Mail-Berichte"
+      "6": "QuickBooks und E-Mail-Berichte"
     },
     "tips": {
       "1": "Jeder Tab hat eine eigene Adresse, ein Link öffnet also denselben Tab.",
       "2": "Tabs erscheinen nur für die Berechtigungen Ihrer Rolle."
     },
     "details": {
-      "1": "Dieser Bereich ist für die Betreiber der Plattform. ROOT legt fest, welche Tabs Administratoren nutzen dürfen.",
+      "1": "Dieser Bereich ist für die Betreiber der Plattform. Root legt fest, welche Tabs Administratoren nutzen dürfen.",
       "2": "Änderungen hier betreffen alle Kunden: Eine Änderung von Rolle, Tarif oder Status gilt sofort."
     }
   }

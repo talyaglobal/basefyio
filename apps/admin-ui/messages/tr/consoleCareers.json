@@ -6,7 +6,7 @@
     "viewPublic": "Herkese açık sayfayı gör",
     "tabApplications": "Başvurular",
     "tabPostings": "İlanlar",
-    "newCount": "{count} yeni",
+    "newCount": "{count, plural, one {# yeni} other {# yeni}}",
     "summaryFailed": "Kariyer özeti yüklenemedi",
     "postingsFailed": "İlanlar yüklenemedi",
     "settingFailed": "Ayar değiştirilemedi",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {Saklama süresi geçen {count} başvuru, CV’si ve geçmişiyle birlikte kalıcı olarak silinir. Bu işlem geri alınamaz.} other {Saklama süresi geçen {count} başvuru, CV’leri ve geçmişleriyle birlikte kalıcı olarak silinir. Bu işlem geri alınamaz.}}",
       "confirm": "{count} başvuruyu sil"
     },
-    "purgePartly": "{deleted} silindi, ancak {failed} silinemedi. Tekrar deneyin.",
+    "purgePartly": "{deleted, plural, one {# başvuru silindi} other {# başvuru silindi}}, ancak {failed, plural, one {# başvuru silinemedi} other {# başvuru silinemedi}}. Tekrar deneyin.",
     "purged": "{count, plural, one {Süresi dolan {count} başvuru silindi} other {Süresi dolan {count} başvuru silindi}}",
     "expiredNotice": "{count, plural, one {{count} başvurunun saklama süresi geçti. Hiçbir şey otomatik silinmez; hazır olduğunuzda kaldırın.} other {{count} başvurunun saklama süresi geçti. Hiçbir şey otomatik silinmez; hazır olduğunuzda kaldırın.}}",
     "purgeButton": "{count, plural, one {Süresi dolan {count} başvuruyu sil} other {Süresi dolan {count} başvuruyu sil}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "5 üzerinden {rating} puan",
     "notRated": "Puanlanmadı",
-    "showing": "{count} gösteriliyor",
-    "showingOf": "{total} başvurunun {count} tanesi gösteriliyor",
+    "showing": "{count, plural, one {# başvuru gösteriliyor} other {# başvuru gösteriliyor}}",
+    "showingOf": "{total, plural, one {# başvurunun {count, number} tanesi gösteriliyor} other {# başvurunun {count, number} tanesi gösteriliyor}}",
     "loadMore": "Daha fazla yükle"
   },
   "emptyHint": {
@@ -126,7 +126,7 @@
     "email": "E-posta",
     "phone": "Telefon",
     "location": "Konum",
-    "couldStart": "Başlayabileceği zaman",
+    "couldStart": "Başlama tarihi",
     "website": "Web sitesi",
     "heardFrom": "basefyio’yu nereden duydu",
     "proudOf": "Geliştirdiği ve gurur duyduğu bir şey",

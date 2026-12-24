@@ -1,13 +1,13 @@
 {
   "title": "Rol yetki matrisi",
-  "intro": "Root kullanıcısı USER ve ADMIN rollerinin neler yapabileceğini ayarlayabilir. ROOT yetkileri sabittir. Her değişiklik kutuyu işaretlediğiniz anda kaydedilir.",
+  "intro": "Root kullanıcılar USER ve ADMIN rollerinin neler yapabileceğini ayarlayabilir. Root yetkileri sabittir. Her değişiklik kutuyu işaretlediğiniz anda kaydedilir.",
   "role": "Rol",
   "column": {
     "canAccessManagement": "Yönetim erişimi",
     "canManageUsers": "Kullanıcıları yönetme",
     "canManageTeams": "Organizasyonları yönetme",
     "canManagePlans": "Planları yönetme",
-    "canManageUserPackages": "Kullanıcı paketlerini yönetme",
+    "canManageUserPackages": "Kullanıcı planlarını yönetme",
     "canModerateFeedback": "Geri bildirimleri denetleme",
     "canViewAuditLogs": "Denetim günlüklerini görme",
     "canViewRootAlerts": "Root uyarılarını görme"

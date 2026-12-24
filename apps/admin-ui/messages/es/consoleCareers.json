@@ -6,7 +6,7 @@
     "viewPublic": "Ver página pública",
     "tabApplications": "Solicitudes",
     "tabPostings": "Vacantes",
-    "newCount": "{count} sin ver",
+    "newCount": "{count, plural, one {# nueva} many {# de nuevas} other {# nuevas}}",
     "summaryFailed": "No se pudo cargar el resumen de empleo",
     "postingsFailed": "No se pudieron cargar las vacantes",
     "settingFailed": "No se pudo cambiar el ajuste",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {Esto elimina definitivamente {count} solicitud que ha superado la fecha de conservación, con su CV y su historial. No se puede deshacer.} many {Esto elimina definitivamente {count} de solicitudes que han superado la fecha de conservación, con sus CV y su historial. No se puede deshacer.} other {Esto elimina definitivamente {count} solicitudes que han superado la fecha de conservación, con sus CV y su historial. No se puede deshacer.}}",
       "confirm": "Eliminar {count}"
     },
-    "purgePartly": "Eliminadas: {deleted}. No se pudieron eliminar: {failed}. Vuelve a intentarlo.",
+    "purgePartly": "{deleted, plural, one {Se eliminó # solicitud} many {Se eliminaron # de solicitudes} other {Se eliminaron # solicitudes}}, pero {failed, plural, one {# no se pudo eliminar} many {# no se pudieron eliminar} other {# no se pudieron eliminar}}. Vuelve a intentarlo.",
     "purged": "{count, plural, one {Se eliminó {count} solicitud vencida} many {Se eliminaron {count} de solicitudes vencidas} other {Se eliminaron {count} solicitudes vencidas}}",
     "expiredNotice": "{count, plural, one {{count} solicitud ha superado la fecha de conservación. No se elimina nada automáticamente; elimínala cuando quieras.} many {{count} de solicitudes han superado la fecha de conservación. No se elimina nada automáticamente; elimínalas cuando quieras.} other {{count} solicitudes han superado la fecha de conservación. No se elimina nada automáticamente; elimínalas cuando quieras.}}",
     "purgeButton": "{count, plural, one {Eliminar {count} solicitud vencida} many {Eliminar {count} de solicitudes vencidas} other {Eliminar {count} solicitudes vencidas}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "Valorada con {rating} de 5",
     "notRated": "Sin valorar",
-    "showing": "Mostrando {count}",
-    "showingOf": "Mostrando {count} de {total}",
+    "showing": "{count, plural, one {Mostrando # solicitud} many {Mostrando # de solicitudes} other {Mostrando # solicitudes}}",
+    "showingOf": "{total, plural, one {Mostrando {count, number} de # solicitud} many {Mostrando {count, number} de # de solicitudes} other {Mostrando {count, number} de # solicitudes}}",
     "loadMore": "Cargar más"
   },
   "emptyHint": {

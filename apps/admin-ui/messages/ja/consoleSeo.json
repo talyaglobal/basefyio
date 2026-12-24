@@ -20,9 +20,9 @@
     "low": "低"
   },
   "severityCount": {
-    "high": "高 {count}",
-    "medium": "中 {count}",
-    "low": "低 {count}"
+    "high": "{count, plural, other {高 #}}",
+    "medium": "{count, plural, other {中 #}}",
+    "low": "{count, plural, other {低 #}}"
   },
   "category": {
     "crawlability": "クロール可能性",

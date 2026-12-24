@@ -32,7 +32,7 @@
     "email": "Correo",
     "signIn": "Acceso con",
     "organizations": "Organizaciones",
-    "package": "Paquete",
+    "package": "Plan",
     "created": "Alta",
     "role": "Rol",
     "status": "Estado",
@@ -47,13 +47,13 @@
     "password": "Contraseña"
   },
   "package": {
-    "label": "Paquete de {email}",
-    "confirmTitle": "Cambiar paquete",
-    "confirm": "Cambiar paquete",
-    "confirmDescription": "¿Pasar a {email} al paquete {plan}? Los límites y la facturación cambian de inmediato.",
-    "updated": "Paquete de {email} actualizado",
-    "failed": "No se pudo actualizar el paquete",
-    "select": "Selecciona un paquete"
+    "label": "Plan de {email}",
+    "confirmTitle": "Cambiar plan",
+    "confirm": "Cambiar plan",
+    "confirmDescription": "¿Pasar a {email} al plan {plan}? Los límites y la facturación cambian de inmediato.",
+    "updated": "Plan de {email} actualizado",
+    "failed": "No se pudo actualizar el plan",
+    "select": "Selecciona un plan"
   },
   "role": {
     "label": "Rol de {email}",

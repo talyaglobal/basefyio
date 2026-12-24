@@ -59,7 +59,7 @@
     "filterByPlan": "Plana göre filtrele",
     "allPlans": "Tüm planlar",
     "noPlan": "Plan yok",
-    "teamCount": "{total, plural, one {{total} ekipten} other {{total} ekipten}} {visible} tanesi",
+    "teamCount": "{total, plural, one {{total} organizasyondan {visible} tanesi} other {{total} organizasyondan {visible} tanesi}}",
     "collapseAll": "Tümünü daralt",
     "expandAll": "Tümünü genişlet",
     "noMatchQuery": "“{query}” ile eşleşen organizasyon veya proje yok.",

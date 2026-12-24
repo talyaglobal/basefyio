@@ -36,13 +36,13 @@
   "lift": {
     "title": "Askı kaldırılsın mı?",
     "description": "Proje anahtarı açıksa Fonksiyonlar yeniden yanıt verir.",
-    "action": "Kaldır",
+    "action": "Askıyı kaldır",
     "done": "Askı kaldırıldı",
     "failed": "Askı kaldırılamadı"
   },
   "newProjects": {
     "title": "Yeni projeler",
-    "summary": "Free hesaplarda Fonksiyonlar, Free ekiplerindeki toplam {count, plural, one {# projede} other {# projede}} açık olabilir (havuz doldurma kuralı).",
+    "summary": "Free hesaplarda Fonksiyonlar, Free organizasyonlarındaki toplam {count, plural, one {# projede} other {# projede}} açık olabilir (havuz doldurma kuralı).",
     "label": "Yeni projeleri Fonksiyonlar açık başlat",
     "onTitle": "Yeni projeler Fonksiyonlar açık başlasın mı?",
     "offTitle": "Yeni projeler Fonksiyonlar kapalı başlasın mı?",
@@ -68,14 +68,14 @@
     "empty": "Bu ay çağrı yok.",
     "plan": "Plan",
     "calls": "Çağrı",
-    "ofLimit": "Limitin",
+    "ofLimit": "Limit payı",
     "compute": "Compute",
     "freeShare": "(free payı)"
   },
   "suspended": {
     "title": "Askıdaki projeler",
     "empty": "Yok.",
-    "since": "Tarihten beri",
+    "since": "Başlangıç",
     "reason": "Neden"
   },
   "egress": {

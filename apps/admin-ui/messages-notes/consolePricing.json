@@ -2,5 +2,5 @@
   "title": "Noun: the prices in force during the product launch.",
   "price": "Field labels. \"from\" means the lowest price (\"starting at\").",
   "endMissing": "\"No end date\" is the label of the switch next to the date field (noEndDate).",
-  "chargedPrices": "\"Plans tab\" is a tab of the administration page."
+  "chargedPrices": "The tab is consoleAdmin.tabs.plans: use the same words."
 }

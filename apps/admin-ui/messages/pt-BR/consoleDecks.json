@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "Falha ao salvar",
     "title": "Editar fonte da apresentação",
-    "description": "A apresentação em JSON. Cole o conteúdo ou carregue um arquivo; ele é verificado enquanto você digita e salvo apenas para usuários root.",
+    "description": "A apresentação em JSON. Cole o conteúdo ou carregue um arquivo; ele é verificado enquanto você digita. Só usuários Root podem abrir a apresentação salva.",
     "loadFile": "Carregar um arquivo .json",
     "valid": "Válido: {slides, plural, one {{slides} slide} many {{slides} de slides} other {{slides} slides}}.",
     "validWithGaps": "Válido: {slides, plural, one {{slides} slide} many {{slides} de slides} other {{slides} slides}}, {gaps, plural, one {{gaps} dado do proprietário} many {{gaps} de dados do proprietário} other {{gaps} dados do proprietário}} em aberto.",
@@ -74,8 +74,8 @@
     "type": "Entrada inválida: esperado {expected}, recebido {received}",
     "value": "Entrada inválida: esperado {value}",
     "option": "Opção inválida: esperado um de {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {Muito curto: esperada uma string com exatamente {limit} caracteres} array {Muito pequeno: esperado um array com exatamente {limit} itens} other {Muito pequeno: esperado que {kind} fosse exatamente {limit}}}} other {{origin, select, string {Muito curto: esperada uma string com >={limit} caracteres} array {Muito pequeno: esperado um array com >={limit} itens} other {Muito pequeno: esperado que {kind} fosse >={limit}}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {Muito longo: esperada uma string com exatamente {limit} caracteres} array {Muito grande: esperado um array com exatamente {limit} itens} other {Muito grande: esperado que {kind} fosse exatamente {limit}}}} other {{origin, select, string {Muito longo: esperada uma string com <={limit} caracteres} array {Muito grande: esperado um array com <={limit} itens} other {Muito grande: esperado que {kind} fosse <={limit}}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Muito curto: esperada uma string com exatamente {limit} caracteres} array {Muito pequeno: esperado um array com exatamente {limit} itens} other {Muito pequeno: esperado que o valor fosse exatamente {limit}}}} other {{origin, select, string {Muito curto: esperada uma string com >={limit} caracteres} array {Muito pequeno: esperado um array com >={limit} itens} other {Muito pequeno: esperado que o valor fosse >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Muito longo: esperada uma string com exatamente {limit} caracteres} array {Muito grande: esperado um array com exatamente {limit} itens} other {Muito grande: esperado que o valor fosse exatamente {limit}}}} other {{origin, select, string {Muito longo: esperada uma string com <={limit} caracteres} array {Muito grande: esperado um array com <={limit} itens} other {Muito grande: esperado que o valor fosse <={limit}}}}}",
     "pattern": "String inválida: deve corresponder ao padrão {pattern}",
     "unknownKeys": "{count, plural, one {Chave não reconhecida: {keys}} many {Chaves não reconhecidas: {keys}} other {Chaves não reconhecidas: {keys}}}",
     "other": "Entrada inválida"

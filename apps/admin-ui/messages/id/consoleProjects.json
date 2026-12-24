@@ -6,7 +6,7 @@
     "loadFailed": "Tidak dapat memuat proyek",
     "csv": "CSV",
     "refresh": "Segarkan",
-    "searchPlaceholder": "Proyek, tim, atau pemilik",
+    "searchPlaceholder": "Proyek, organisasi, atau pemilik",
     "filter": {
       "ALL": "Semua",
       "ACTIVE": "Aktif",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "Proyek",
-      "teamOwner": "Tim · pemilik",
+      "teamOwner": "Organisasi · pemilik",
       "plan": "Paket",
       "database": "Database",
       "files": "File",
@@ -43,7 +43,7 @@
     "costSoFar": "{amount} sejauh ini · {tier}",
     "notBillable": "Tidak ditagih dalam status ini",
     "priced": "Harga, bulan",
-    "teamPays": "Tim membayar {amount} pada {plan}",
+    "teamPays": "Organisasi membayar {amount} pada {plan}",
     "noSubscription": "Tanpa langganan",
     "breakdown": {
       "title": "Rincian biaya",
@@ -78,7 +78,7 @@
       "total": "Total"
     },
     "team": {
-      "title": "Tim",
+      "title": "Organisasi",
       "description": "{count, plural, other {{team} · {count} proyek}}",
       "plan": "Paket: {plan}",
       "planRenews": "Paket: {plan} · diperpanjang {date}",
@@ -91,7 +91,7 @@
     },
     "planStatus": {
       "active": "aktif",
-      "past_due": "jatuh tempo",
+      "past_due": "menunggak",
       "canceled": "dibatalkan",
       "trialing": "uji coba"
     },

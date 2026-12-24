@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Last run",
     "noneYet": "None yet",
-    "skipped": "{count} skipped",
+    "skipped": "{count, plural, one {# test skipped} other {# tests skipped}}",
     "version": "Version {version}",
     "plannedDone": "Planned checks done",
     "sprints": "{count, plural, one {# sprint} other {# sprints}}"
@@ -44,7 +44,7 @@
     "progress": "{done} of {total} done",
     "progressFailed": "{done} of {total} done, {failed} failed"
   },
-  "suiteSummary": "{passed} passed, {failed} failed, {skipped} skipped · {duration}",
+  "suiteSummary": "{passed, plural, one {# passed} other {# passed}}, {failed, plural, one {# failed} other {# failed}}, {skipped, plural, one {# skipped} other {# skipped}} · {duration}",
   "flaky": "Passed on the second try: {name}",
   "duration": {
     "seconds": "{seconds}s",

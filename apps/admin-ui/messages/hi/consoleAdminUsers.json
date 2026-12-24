@@ -32,7 +32,7 @@
     "email": "ईमेल",
     "signIn": "साइन इन",
     "organizations": "ऑर्गनाइज़ेशन",
-    "package": "पैकेज",
+    "package": "प्लान",
     "created": "बनाया गया",
     "role": "रोल",
     "status": "स्टेटस",
@@ -47,13 +47,13 @@
     "password": "पासवर्ड"
   },
   "package": {
-    "label": "{email} का पैकेज",
-    "confirmTitle": "पैकेज बदलें",
-    "confirm": "पैकेज बदलें",
-    "confirmDescription": "{email} को {plan} पैकेज पर ले जाएँ? लिमिट और बिलिंग तुरंत बदल जाती हैं।",
-    "updated": "{email} का पैकेज अपडेट किया गया",
-    "failed": "पैकेज अपडेट नहीं हो सका",
-    "select": "पैकेज चुनें"
+    "label": "{email} का प्लान",
+    "confirmTitle": "प्लान बदलें",
+    "confirm": "प्लान बदलें",
+    "confirmDescription": "{email} को {plan} प्लान पर ले जाएँ? लिमिट और बिलिंग तुरंत बदल जाती हैं।",
+    "updated": "{email} का प्लान अपडेट किया गया",
+    "failed": "प्लान अपडेट नहीं हो सका",
+    "select": "प्लान चुनें"
   },
   "role": {
     "label": "{email} का रोल",

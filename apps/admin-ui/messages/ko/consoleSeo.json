@@ -20,9 +20,9 @@
     "low": "낮음"
   },
   "severityCount": {
-    "high": "높음 {count}",
-    "medium": "보통 {count}",
-    "low": "낮음 {count}"
+    "high": "{count, plural, other {높음 #}}",
+    "medium": "{count, plural, other {보통 #}}",
+    "low": "{count, plural, other {낮음 #}}"
   },
   "category": {
     "crawlability": "크롤링 가능성",

@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "契約MRR",
-      "hint": "顧客チームのみ・プランの定価であり回収額ではありません・{teams, plural, other {全{teams}チーム中{paying}チームが有料（有料プランでACTIVE、TRIALING、PAST_DUE）}}",
+      "hint": "顧客の組織のみ・プランの定価であり回収額ではありません・{teams, plural, other {全{teams}組織中{paying}組織が有料（有料プランでACTIVE、TRIALING、PAST_DUE）}}",
       "pastDue": "{count, plural, other {支払い遅延{count}件}}",
       "pastDueWithAmount": "{count, plural, other {支払い遅延{count}件（うち{amount}）}}",
       "billedNote": "実際の請求額は決済事業者で確認できます"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "稼働中プロジェクト",
-      "hint": "実プロジェクトのみ（プレビューを除く）・一時停止{paused}・無効{deactivated}・ごみ箱内{deleted}・完全に削除{gone}"
+      "hint": "実プロジェクトのみ（プレビューを除く）・無効{deactivated}・ごみ箱内{deleted}・完全に削除{gone}"
     },
     "databases": {
       "label": "データベース",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, other {全{buckets}バケット：}}稼働中と無効のプロジェクト{live}、削除済みプロジェクト{deleted}、バックアップ{backups}、プラットフォーム{platform}、所有者なし{orphan}・送信トラフィック{egress}"
     }
   },
-  "internalLine": "社内分（KPIから除外）：{teams, plural, other {組織{teams}件}}・{projects, plural, other {プロジェクト{projects}件}}{hasSubscriptions, select, yes {・{subscriptions, plural, other {有料サブスクリプション{subscriptions}件}}} other {}}。上記の金額、チーム、プロジェクト、データベース、使用量の数値は顧客の組織のみを対象としています。",
+  "internalLine": "社内分（KPIから除外）：{teams, plural, other {組織{teams}件}}・{projects, plural, other {プロジェクト{projects}件}}{hasSubscriptions, select, yes {・{subscriptions, plural, other {有料サブスクリプション{subscriptions}件}}} other {}}。上記の金額、組織、プロジェクト、データベース、使用量の数値は顧客の組織のみを対象としています。",
   "growth": {
     "title": "成長",
     "description": "月ごとの新規ユーザーと新規プロジェクト",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "プラン構成",
-    "description": "プランをクリックするとチームを表示します",
+    "description": "プランをクリックすると組織を表示します",
     "plan": "プラン",
     "price": "価格",
-    "teams": "チーム",
+    "teams": "組織",
     "paying": "有料",
     "revenue": "月間収益"
   },
   "planDialog": {
-    "title": "{plan}・{count, plural, other {{count}チーム}}",
+    "title": "{plan}・{count, plural, other {{count}組織}}",
     "description": "{paying, plural, other {月額{price}・有料{paying}件・これらのプロジェクトの今月の原価は{cost}（予測）}}",
-    "team": "チーム",
+    "team": "組織",
     "owner": "オーナー",
     "status": "ステータス",
     "projects": "プロジェクト",
@@ -95,7 +95,7 @@
     "ourCost": "原価",
     "since": "プラン開始日",
     "renews": "更新日",
-    "showProjects": "このチームのプロジェクトを表示",
+    "showProjects": "この組織のプロジェクトを表示",
     "lapsedHint": "請求期間が終了し、更新されていません",
     "lapsed": "{date}に失効"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "オブジェクトストレージ（S3互換ストア、このボリューム外）・{size}",
     "objectStorageMinio": "オブジェクトストレージ（MinIO、このボリューム外）・{size}",
     "unreadable": "読み取れませんでした：{items}。",
-    "unreadableNoDocker": "このデプロイでは未測定（Dockerホストなし）：{items}。"
+    "unreadableNoDocker": "このデプロイでは未測定（Dockerホストなし）：{items}。",
+    "everyHours": "{hours, plural, other {#時間ごとに}}"
   }
 }

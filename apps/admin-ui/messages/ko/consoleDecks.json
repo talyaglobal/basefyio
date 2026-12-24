@@ -2,7 +2,7 @@
   "investor": {
     "title": "투자자 발표 자료",
     "description": "대외비. 주황색 값은 소유자가 아직 채워야 하는 입력값입니다. PowerPoint, Word, PDF로 내보낼 수 있습니다.",
-    "emptyHint": "저장된 투자자 자료가 없습니다. “Edit source”로 시드 파일(운영자 체크아웃의 docs/internal/decks/investor.json)을 불러오세요."
+    "emptyHint": "저장된 투자자 자료가 없습니다. “소스 편집”로 시드 파일(운영자 체크아웃의 docs/internal/decks/investor.json)을 불러오세요."
   },
   "product": {
     "title": "제품 발표 자료",
@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "저장 실패",
     "title": "자료 소스 편집",
-    "description": "JSON 형식의 자료입니다. 붙여 넣거나 파일을 불러오세요. 입력하는 동안 검사하며 루트 사용자만 저장할 수 있습니다.",
+    "description": "JSON 형식의 자료입니다. 붙여 넣거나 파일을 불러오세요. 입력하는 동안 검사합니다. 저장된 자료는 Root 사용자만 열 수 있습니다.",
     "loadFile": ".json 파일 불러오기",
     "valid": "유효함: {slides, plural, other {슬라이드 {slides}장}}.",
     "validWithGaps": "유효함: {slides, plural, other {슬라이드 {slides}장}}, {gaps, plural, other {소유자 입력 {gaps}건}} 미입력.",
@@ -74,8 +74,8 @@
     "type": "잘못된 입력: 필요한 형식 {expected}, 받은 형식 {received}",
     "value": "잘못된 입력: 필요한 값 {value}",
     "option": "잘못된 옵션: 다음 중 하나여야 합니다: {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {너무 짧음: 문자열은 정확히 {limit}자여야 합니다} array {너무 적음: 배열 항목은 정확히 {limit}개여야 합니다} other {너무 작음: {kind} 값은 정확히 {limit}이어야 합니다}}} other {{origin, select, string {너무 짧음: 문자열은 {limit}자 이상이어야 합니다} array {너무 적음: 배열 항목은 {limit}개 이상이어야 합니다} other {너무 작음: {kind} 값은 >={limit}이어야 합니다}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {너무 김: 문자열은 정확히 {limit}자여야 합니다} array {너무 많음: 배열 항목은 정확히 {limit}개여야 합니다} other {너무 큼: {kind} 값은 정확히 {limit}이어야 합니다}}} other {{origin, select, string {너무 김: 문자열은 {limit}자 이하여야 합니다} array {너무 많음: 배열 항목은 {limit}개 이하여야 합니다} other {너무 큼: {kind} 값은 <={limit}이어야 합니다}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {너무 짧음: 문자열은 정확히 {limit}자여야 합니다} array {너무 적음: 배열 항목은 정확히 {limit}개여야 합니다} other {너무 작음: 값은 정확히 {limit}이어야 합니다}}} other {{origin, select, string {너무 짧음: 문자열은 {limit}자 이상이어야 합니다} array {너무 적음: 배열 항목은 {limit}개 이상이어야 합니다} other {너무 작음: 값은 >={limit}이어야 합니다}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {너무 김: 문자열은 정확히 {limit}자여야 합니다} array {너무 많음: 배열 항목은 정확히 {limit}개여야 합니다} other {너무 큼: 값은 정확히 {limit}이어야 합니다}}} other {{origin, select, string {너무 김: 문자열은 {limit}자 이하여야 합니다} array {너무 많음: 배열 항목은 {limit}개 이하여야 합니다} other {너무 큼: 값은 <={limit}이어야 합니다}}}}",
     "pattern": "잘못된 문자열: {pattern} 패턴과 일치해야 합니다",
     "unknownKeys": "{count, plural, other {알 수 없는 키: {keys}}}",
     "other": "잘못된 입력"

@@ -100,7 +100,7 @@
   },
   "incidents": {
     "title": "インシデント",
-    "summary": "未解決{open}件・告知済みメンテナンス{maintenance}件",
+    "summary": "{open, plural, other {未解決のインシデント#件}}・{maintenance, plural, other {告知済みメンテナンス#件}}",
     "empty": "未解決のものはなく、過去30日間にもありません。",
     "auto": "自動",
     "maintenance": "メンテナンス",

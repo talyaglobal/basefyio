@@ -26,7 +26,7 @@
   },
   "suspend": {
     "title": "Suspendre Fonctions de {name} ?",
-    "description": "Tout appel, toute planification et tout déploiement de ce projet sont refusés dès la requête suivante ; son bac à sable est arrêté. Le propriétaire voit le motif et ne peut pas le réactiver.",
+    "description": "Tout appel, toute planification et tout déploiement de ce projet sont refusés dès la requête suivante ; son bac à sable est arrêté. Le propriétaire voit le motif et ne peut pas réactiver Fonctions.",
     "placeholder": "Motif affiché au propriétaire",
     "action": "Suspendre",
     "done": "Suspendu ; bac à sable arrêté",
@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "Nouveaux projets",
-    "summary": "Les comptes Free peuvent avoir Fonctions activé dans {count, plural, one {# projet} many {# projets} other {# projets}} au total dans leurs équipes Free (règle de remplissage du pool).",
+    "summary": "Les comptes Free peuvent avoir Fonctions activé dans {count, plural, one {# projet} many {# projets} other {# projets}} au total dans leurs organisations Free (règle de remplissage du pool).",
     "label": "Activer Fonctions sur les nouveaux projets",
     "onTitle": "Activer Fonctions sur les nouveaux projets ?",
     "offTitle": "Désactiver Fonctions sur les nouveaux projets ?",
@@ -68,7 +68,7 @@
     "empty": "Aucun appel ce mois-ci.",
     "plan": "Offre",
     "calls": "Appels",
-    "ofLimit": "De la limite",
+    "ofLimit": "Part de la limite",
     "compute": "Calcul",
     "freeShare": "(part gratuite)"
   },

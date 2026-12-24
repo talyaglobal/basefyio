@@ -20,9 +20,9 @@
     "low": "Faible"
   },
   "severityCount": {
-    "high": "Élevée : {count}",
-    "medium": "Moyenne : {count}",
-    "low": "Faible : {count}"
+    "high": "{count, plural, one {# élevé} many {# élevés} other {# élevés}}",
+    "medium": "{count, plural, one {# moyen} many {# moyens} other {# moyens}}",
+    "low": "{count, plural, one {# faible} many {# faibles} other {# faibles}}"
   },
   "category": {
     "crawlability": "Exploration",

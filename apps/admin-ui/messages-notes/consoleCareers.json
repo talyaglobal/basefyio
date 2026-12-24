@@ -1,6 +1,6 @@
 {
   "page.title": "Name of the operator page where job postings and applications are managed.",
-  "page.newCount": "Badge on the Applications tab: how many applications have not been looked at.",
+  "page.newCount": "Badge on the Applications tab: how many applications have not been looked at. The noun left out is “application”.",
   "page.accepting": "Label of an on/off switch.",
   "page.turnOnDialog.confirm": "Button: switches the public application form on.",
   "applicationStatus": "State of one job application. Also shown inside the sentences under event.",
@@ -11,7 +11,7 @@
   "publishHint.other": "{field} is the internal name of a form field.",
   "applications.all": "Filter button: every status.",
   "applications.columns.role": "The job the person applied for.",
-  "applications.showing": "{count} applications are listed.",
+  "applications.showing": "Below the table: how many applications are listed.",
   "application.couldStart": "Label: when the applicant could start working.",
   "application.teamActor": "Shown instead of a person’s name on a note whose author is unknown.",
   "application.retention": "{state} is “due” when the retention date has passed; {days} is the number of days left otherwise.",
@@ -25,5 +25,7 @@
   "editor.delete": "Button (verb).",
   "editor.reopen": "Button (verb).",
   "editor.stateClosed": "Line under the title of a closed posting.",
-  "editor.fixFields": "{fields} are internal field names, separated by commas."
+  "editor.fixFields": "{fields} are internal field names, separated by commas.",
+  "applications.purgePartly": "Some of the expired applications were deleted, the rest could not be.",
+  "applications.showingOf": "{count} applications are listed, {total} exist."
 }

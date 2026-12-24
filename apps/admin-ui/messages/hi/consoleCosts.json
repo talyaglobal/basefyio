@@ -59,7 +59,7 @@
     "filterByPlan": "प्लान से फ़िल्टर करें",
     "allPlans": "सभी प्लान",
     "noPlan": "कोई प्लान नहीं",
-    "teamCount": "{visible} / {total, plural, one {{total} टीम} other {{total} टीम}}",
+    "teamCount": "{total, plural, one {{total} ऑर्गनाइज़ेशन में से {visible}} other {{total} ऑर्गनाइज़ेशन में से {visible}}}",
     "collapseAll": "सब समेटें",
     "expandAll": "सब फैलाएँ",
     "noMatchQuery": "“{query}” से मेल खाता कोई ऑर्गनाइज़ेशन या प्रोजेक्ट नहीं।",

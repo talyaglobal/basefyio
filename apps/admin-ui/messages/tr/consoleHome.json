@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "Sözleşmeli MRR",
-      "hint": "Yalnızca müşteri ekipleri · plan liste fiyatı, tahsil edilen değil · {teams, plural, one {{teams} ekipten {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)} other {{teams} ekipten {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)}}",
+      "hint": "Yalnızca müşteri organizasyonları · plan liste fiyatı, tahsil edilen değil · {teams, plural, one {{teams} organizasyondan {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)} other {{teams} organizasyondan {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)}}",
       "pastDue": "{count, plural, one {{count} gecikmiş} other {{count} gecikmiş}}",
       "pastDueWithAmount": "{count, plural, one {{count} gecikmiş, bunun {amount} kadarı} other {{count} gecikmiş, bunun {amount} kadarı}}",
       "billedNote": "faturalananı ödeme sağlayıcısı gösterir"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "Etkin projeler",
-      "hint": "Yalnızca gerçek projeler, önizlemeler hariç · {paused} duraklatılmış · {deactivated} devre dışı · {deleted} çöp kutusunda · {gone} kalıcı olarak silinmiş"
+      "hint": "Yalnızca gerçek projeler, önizlemeler hariç · {deactivated} devre dışı · {deleted} çöp kutusunda · {gone} kalıcı olarak silinmiş"
     },
     "databases": {
       "label": "Veritabanları",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, one {Tek bucket ({buckets}):} other {Toplam {buckets} bucket:}} {live} etkin ve devre dışı projeler, {deleted} silinmiş projeler, {backups} yedekler, {platform} platform, {orphan} sahipsiz · {egress} giden trafik"
     }
   },
-  "internalLine": "İç (göstergelere dahil değil): {teams, plural, one {{teams} organizasyon} other {{teams} organizasyon}} · {projects, plural, one {{projects} proje} other {{projects} proje}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} ücretli abonelik} other {{subscriptions} ücretli abonelik}}} other {}}. Yukarıdaki para, ekip, proje, veritabanı ve kullanım rakamları yalnızca müşteri organizasyonlarını kapsar.",
+  "internalLine": "İç (göstergelere dahil değil): {teams, plural, one {{teams} organizasyon} other {{teams} organizasyon}} · {projects, plural, one {{projects} proje} other {{projects} proje}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} ücretli abonelik} other {{subscriptions} ücretli abonelik}}} other {}}. Yukarıdaki para, organizasyon, proje, veritabanı ve kullanım rakamları yalnızca müşteri organizasyonlarını kapsar.",
   "growth": {
     "title": "Büyüme",
     "description": "Aylık yeni kullanıcı ve yeni proje sayısı",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "Plan dağılımı",
-    "description": "Ekiplerini görmek için bir plana tıklayın",
+    "description": "Organizasyonlarını görmek için bir plana tıklayın",
     "plan": "Plan",
     "price": "Fiyat",
-    "teams": "Ekipler",
+    "teams": "Organizasyonlar",
     "paying": "Ödeyen",
     "revenue": "Aylık gelir"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, one {{count} ekip} other {{count} ekip}}",
+    "title": "{plan} · {count, plural, one {{count} organizasyon} other {{count} organizasyon}}",
     "description": "{paying, plural, one {Aylık {price} · {paying} ödeyen · projelerinin bu ayki öngörülen maliyeti {cost}} other {Aylık {price} · {paying} ödeyen · projelerinin bu ayki öngörülen maliyeti {cost}}}",
-    "team": "Ekip",
+    "team": "Organizasyon",
     "owner": "Sahip",
     "status": "Durum",
     "projects": "Projeler",
@@ -95,7 +95,7 @@
     "ourCost": "Maliyetimiz",
     "since": "Plana geçiş",
     "renews": "Yenilenme",
-    "showProjects": "Bu ekibin projelerini göster",
+    "showProjects": "Bu organizasyonun projelerini göster",
     "lapsedHint": "Fatura dönemi sona erdi ve yenilenmedi",
     "lapsed": "{date} tarihinde doldu"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "Nesne depolama (S3 uyumlu depo, bu birimde değil) · {size}",
     "objectStorageMinio": "Nesne depolama (MinIO, bu birimde değil) · {size}",
     "unreadable": "Okunamadı: {items}.",
-    "unreadableNoDocker": "Bu kurulumda ölçülmüyor (Docker sunucusu yok): {items}."
+    "unreadableNoDocker": "Bu kurulumda ölçülmüyor (Docker sunucusu yok): {items}.",
+    "everyHours": "{hours, plural, one {her saat} other {# saatte bir}}"
   }
 }

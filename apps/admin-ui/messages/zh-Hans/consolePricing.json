@@ -1,7 +1,7 @@
 {
   "title": "首发定价",
   "description": "结束日期未到时，网站定价页面显示首发优惠价，并附标准价。之后卡片显示标准价。Pro 套餐价格本身（Stripe 实际扣款额）在套餐上编辑，不在此处。",
-  "chargedPrices": "Enterprise 和 Pro 套餐实际收取的价格在“套餐”标签页设置；首发结束后，请在那里改为标准价。",
+  "chargedPrices": "Enterprise 和 Pro 套餐实际收取的价格在“定价套餐”标签页设置；首发结束后，请在那里改为标准价。",
   "loadFailedTitle": "无法加载。",
   "loadFailed": "无法加载首发定价。",
   "nowWithEnd": "当前：{state, select, launch {显示首发优惠价} other {显示标准价}}（结束于 {end} UTC）。",

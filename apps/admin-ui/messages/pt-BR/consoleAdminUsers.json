@@ -32,7 +32,7 @@
     "email": "E-mail",
     "signIn": "Login",
     "organizations": "Organizações",
-    "package": "Pacote",
+    "package": "Plano",
     "created": "Cadastro",
     "role": "Função",
     "status": "Status",
@@ -47,13 +47,13 @@
     "password": "Senha"
   },
   "package": {
-    "label": "Pacote de {email}",
-    "confirmTitle": "Mudar pacote",
-    "confirm": "Mudar pacote",
-    "confirmDescription": "Mover {email} para o pacote {plan}? Os limites e o faturamento mudam imediatamente.",
-    "updated": "Pacote de {email} atualizado",
-    "failed": "Não foi possível atualizar o pacote",
-    "select": "Selecionar pacote"
+    "label": "Plano de {email}",
+    "confirmTitle": "Mudar plano",
+    "confirm": "Mudar plano",
+    "confirmDescription": "Mover {email} para o plano {plan}? Os limites e o faturamento mudam imediatamente.",
+    "updated": "Plano de {email} atualizado",
+    "failed": "Não foi possível atualizar o plano",
+    "select": "Selecionar plano"
   },
   "role": {
     "label": "Função de {email}",

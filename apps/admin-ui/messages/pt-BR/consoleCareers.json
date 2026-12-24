@@ -6,7 +6,7 @@
     "viewPublic": "Ver página pública",
     "tabApplications": "Candidaturas",
     "tabPostings": "Vagas",
-    "newCount": "{count} novas",
+    "newCount": "{count, plural, one {# nova} many {# de novas} other {# novas}}",
     "summaryFailed": "Não foi possível carregar o resumo de carreiras",
     "postingsFailed": "Não foi possível carregar as vagas",
     "settingFailed": "Não foi possível alterar a configuração",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {Isso exclui definitivamente {count} candidatura que passou da data de retenção, com o CV e o histórico. Não pode ser desfeito.} many {Isso exclui definitivamente {count} de candidaturas que passaram da data de retenção, com os CVs e o histórico. Não pode ser desfeito.} other {Isso exclui definitivamente {count} candidaturas que passaram da data de retenção, com os CVs e o histórico. Não pode ser desfeito.}}",
       "confirm": "Excluir {count}"
     },
-    "purgePartly": "{deleted} excluídas, mas não foi possível excluir {failed}. Tente de novo.",
+    "purgePartly": "{deleted, plural, one {# candidatura excluída} many {# de candidaturas excluídas} other {# candidaturas excluídas}}, mas não foi possível excluir {failed, plural, one {#} many {#} other {#}}. Tente de novo.",
     "purged": "{count, plural, one {{count} candidatura vencida excluída} many {{count} de candidaturas vencidas excluídas} other {{count} candidaturas vencidas excluídas}}",
     "expiredNotice": "{count, plural, one {{count} candidatura passou da data de retenção. Nada é excluído automaticamente; remova quando quiser.} many {{count} de candidaturas passaram da data de retenção. Nada é excluído automaticamente; remova quando quiser.} other {{count} candidaturas passaram da data de retenção. Nada é excluído automaticamente; remova quando quiser.}}",
     "purgeButton": "{count, plural, one {Excluir {count} candidatura vencida} many {Excluir {count} de candidaturas vencidas} other {Excluir {count} candidaturas vencidas}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "Nota {rating} de 5",
     "notRated": "Sem nota",
-    "showing": "Mostrando {count}",
-    "showingOf": "Mostrando {count} de {total}",
+    "showing": "{count, plural, one {Mostrando # candidatura} many {Mostrando # de candidaturas} other {Mostrando # candidaturas}}",
+    "showingOf": "{total, plural, one {Mostrando {count, number} de # candidatura} many {Mostrando {count, number} de # de candidaturas} other {Mostrando {count, number} de # candidaturas}}",
     "loadMore": "Carregar mais"
   },
   "emptyHint": {

@@ -1,16 +1,16 @@
 {
   "title": "Matrice des autorisations par rôle",
-  "intro": "L’utilisateur root peut configurer ce que USER et ADMIN peuvent faire. Les autorisations ROOT restent fixes. Chaque modification est enregistrée dès que vous cochez la case.",
+  "intro": "Les utilisateurs Root peuvent configurer ce que USER et ADMIN peuvent faire. Les autorisations Root restent fixes. Chaque modification est enregistrée dès que vous cochez la case.",
   "role": "Rôle",
   "column": {
     "canAccessManagement": "Accès admin",
     "canManageUsers": "Gérer les utilisateurs",
     "canManageTeams": "Gérer les organisations",
     "canManagePlans": "Gérer les offres",
-    "canManageUserPackages": "Gérer les offres utilisateur",
+    "canManageUserPackages": "Gérer les offres utilisateurs",
     "canModerateFeedback": "Modérer les retours",
     "canViewAuditLogs": "Voir les journaux d’audit",
-    "canViewRootAlerts": "Voir les alertes ROOT"
+    "canViewRootAlerts": "Voir les alertes Root"
   },
   "grant": {
     "title": "Accorder « {permission} » à {role} ?",

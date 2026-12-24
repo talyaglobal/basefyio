@@ -32,7 +32,7 @@
     "loading": "Loading the console",
     "failed": "The console could not load.",
     "profileFailed": "The console could not load your profile.",
-    "stillSignedIn": "Your session is still signed in.",
+    "stillSignedIn": "You are still signed in.",
     "retry": "Retry",
     "signInAgain": "Sign in again"
   },

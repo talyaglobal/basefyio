@@ -3,7 +3,7 @@
     "displayName": "{plan}: Der Anzeigename ist leer",
     "price": "{plan}: Geben Sie den Monatspreis ein, oder 0 für einen kostenlosen Tarif",
     "projects": "{plan}: Das Projektlimit muss eine ganze Zahl sein oder leer für unbegrenzt",
-    "members": "{plan}: Das Limit für Teammitglieder muss eine ganze Zahl sein oder leer für unbegrenzt",
+    "members": "{plan}: Das Limit für Organisationsmitglieder muss eine ganze Zahl sein oder leer für unbegrenzt",
     "apiRequests": "{plan}: Das Limit für API-Anfragen muss eine ganze Zahl sein oder leer für unbegrenzt",
     "storage": "{plan}: Das Speicherlimit muss eine Zahl sein oder leer für unbegrenzt",
     "database": "{plan}: Das Limit für die Datenbankgröße muss eine Zahl sein oder leer für unbegrenzt",
@@ -22,7 +22,7 @@
     "creating": "Wird erstellt...",
     "add": "Neuen Tarif hinzufügen"
   },
-  "title": "Preistarife",
+  "title": "Tarife",
   "intro": "Bearbeiten Sie die Zeilen und klicken Sie dann auf „Änderungen speichern“. Ein leeres Limit bedeutet unbegrenzt.",
   "save": "Änderungen speichern",
   "noChanges": "Keine Änderungen",

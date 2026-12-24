@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "在 QuickBooks 中打开 ↗",
   "suspect": {
-    "title": "可疑的历史同步：{count, plural, other {{count} 条（{amount}）}}",
+    "title": "{count, plural, other {可疑的历史同步：# 条（{amount}）}}",
     "description": "这些记录为成功，但没有 QuickBooks 收据 ID，因此并未创建收据。此列表只读；不会自动重发。请在 QuickBooks 中逐一核对账单，必要时手动入账。",
-    "latest": "{count, plural, other {显示最新的 {count} 条。}}",
+    "latest": "{count, plural, other {显示最新的 # 条同步。}}",
     "receiptElsewhere": "另一条日志记录中有此账单的收据",
     "noReceipt": "没有收据记录"
   },

@@ -3,7 +3,7 @@
     "displayName": "{plan}：显示名称为空",
     "price": "{plan}：请输入月价格，免费套餐填 0",
     "projects": "{plan}：项目限额必须是整数，留空表示不限",
-    "members": "{plan}：团队成员限额必须是整数，留空表示不限",
+    "members": "{plan}：组织成员限额必须是整数，留空表示不限",
     "apiRequests": "{plan}：API 请求限额必须是整数，留空表示不限",
     "storage": "{plan}：存储限额必须是数字，留空表示不限",
     "database": "{plan}：数据库大小限额必须是数字，留空表示不限",

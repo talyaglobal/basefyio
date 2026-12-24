@@ -1,7 +1,7 @@
 {
   "back": "Konsol genel bakışına dön",
   "title": "Kullanıcılar ve faturalandırma",
-  "intro": "Kullanıcılar, organizasyonlar, planlar ve ödemeler; ayrıca denetim günlükleri, uyarılar ve trafik raporları. Her rolün neyi açabileceğini ROOT belirler. Altyapı maliyetleri konsoldadır.",
+  "intro": "Kullanıcılar, organizasyonlar, planlar ve ödemeler; ayrıca denetim günlükleri, uyarılar ve trafik raporları. Her rolün neyi açabileceğini Root belirler. Altyapı maliyetleri konsoldadır.",
   "refresh": "Yenile",
   "refreshing": "Yenileniyor…",
   "tabs": {

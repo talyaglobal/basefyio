@@ -13,10 +13,10 @@
   "stats": {
     "projectsServed": "Hizmet verilen proje",
     "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (silinmemiş, önizlemeler dahil)",
-    "documentProjects": "{count, plural, one {{count} belge projesi} other {{count} belge projesi}}",
+    "documentProjects": "{count, plural, one {belge veritabanı olan # proje} other {belge veritabanı olan # proje}}",
     "sampled": "ölçüm: {when}",
     "organizations": "Organizasyonlar",
-    "organizationsHint": "Tüm ekipler · {paying} ödeme yapan (ücretli plan; ACTIVE, TRIALING veya PAST_DUE) · ölçüm: {when}",
+    "organizationsHint": "Tüm organizasyonlar · {paying} ödeme yapan (ücretli plan; ACTIVE, TRIALING veya PAST_DUE) · ölçüm: {when}",
     "maxProjects": "Bugünkü profille en çok proje",
     "allAwake": "Hepsi uyanırsa {count}",
     "headroom": "Kalan kapasite",

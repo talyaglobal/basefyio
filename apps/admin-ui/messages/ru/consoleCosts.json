@@ -59,7 +59,7 @@
     "filterByPlan": "Фильтр по тарифу",
     "allPlans": "Все тарифы",
     "noPlan": "Без тарифа",
-    "teamCount": "{visible} из {total, plural, one {{total} команды} few {{total} команд} many {{total} команд} other {{total} команды}}",
+    "teamCount": "{total, plural, one {{visible} из {total} организации} few {{visible} из {total} организаций} many {{visible} из {total} организаций} other {{visible} из {total} организации}}",
     "collapseAll": "Свернуть все",
     "expandAll": "Развернуть все",
     "noMatchQuery": "Нет организаций или проектов по запросу «{query}».",

@@ -100,7 +100,7 @@
   },
   "incidents": {
     "title": "Incidentes",
-    "summary": "{open} abertos · {maintenance} manutenções anunciadas",
+    "summary": "{open, plural, one {# incidente aberto} many {# de incidentes abertos} other {# incidentes abertos}} · {maintenance, plural, one {# manutenção anunciada} many {# de manutenções anunciadas} other {# manutenções anunciadas}}",
     "empty": "Nada aberto e nada nos últimos 30 dias.",
     "auto": "auto",
     "maintenance": "manutenção",

@@ -20,9 +20,9 @@
     "low": "कम"
   },
   "severityCount": {
-    "high": "{count} ऊँची",
-    "medium": "{count} मध्यम",
-    "low": "{count} कम"
+    "high": "{count, plural, one {# ऊँची} other {# ऊँची}}",
+    "medium": "{count, plural, one {# मध्यम} other {# मध्यम}}",
+    "low": "{count, plural, one {# कम} other {# कम}}"
   },
   "category": {
     "crawlability": "क्रॉलेबिलिटी",

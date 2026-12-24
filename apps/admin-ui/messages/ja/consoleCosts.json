@@ -59,7 +59,7 @@
     "filterByPlan": "プランで絞り込み",
     "allPlans": "すべてのプラン",
     "noPlan": "プランなし",
-    "teamCount": "{visible}/{total, plural, other {{total}チーム}}",
+    "teamCount": "{total, plural, other {全{total}組織中{visible}組織}}",
     "collapseAll": "すべて折りたたむ",
     "expandAll": "すべて展開",
     "noMatchQuery": "「{query}」に一致する組織やプロジェクトはありません。",

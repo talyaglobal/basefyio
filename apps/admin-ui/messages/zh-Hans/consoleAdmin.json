@@ -1,7 +1,7 @@
 {
   "back": "返回管理控制台概览",
   "title": "用户与计费",
-  "intro": "用户、组织、套餐和付款，以及审计日志、告警和流量报告。各角色可打开的内容由 ROOT 设置。基础设施成本在管理控制台中。",
+  "intro": "用户、组织、套餐和付款，以及审计日志、告警和流量报告。各角色可打开的内容由 Root 设置。基础设施成本在管理控制台中。",
   "refresh": "刷新",
   "refreshing": "正在刷新…",
   "tabs": {
@@ -11,7 +11,7 @@
     "plans": "定价套餐",
     "organizations": "组织",
     "deletionReasons": "项目删除原因",
-    "rootAlerts": "ROOT 告警",
+    "rootAlerts": "Root 告警",
     "audit": "审计日志",
     "searchConsole": "Search Console",
     "analytics": "分析",
@@ -23,7 +23,7 @@
   "sectionFailed": "无法加载此分区：{reason}",
   "retry": "重试",
   "loadFailed": "管理数据加载失败",
-  "rootAlertsAll": "ROOT 告警（全部）",
+  "rootAlertsAll": "Root 告警（全部）",
   "previous": "上一页",
   "next": "下一页",
   "notAvailable": "无",

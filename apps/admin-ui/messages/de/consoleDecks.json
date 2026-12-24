@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "Speichern fehlgeschlagen",
     "title": "Quelle der Präsentation bearbeiten",
-    "description": "Die Präsentation als JSON. Fügen Sie den Text ein oder laden Sie eine Datei; die Eingabe wird beim Tippen geprüft und nur für Root-Nutzer gespeichert.",
+    "description": "Die Präsentation als JSON. Fügen Sie den Text ein oder laden Sie eine Datei; die Eingabe wird beim Tippen geprüft. Nur Root-Nutzer können die gespeicherte Präsentation öffnen.",
     "loadFile": ".json-Datei laden",
     "valid": "Gültig: {slides, plural, one {{slides} Folie} other {{slides} Folien}}.",
     "validWithGaps": "Gültig: {slides, plural, one {{slides} Folie} other {{slides} Folien}}, {gaps, plural, one {{gaps} Eigentümerangabe} other {{gaps} Eigentümerangaben}} offen.",
@@ -74,8 +74,8 @@
     "type": "Ungültige Eingabe: {expected} erwartet, {received} erhalten",
     "value": "Ungültige Eingabe: {value} erwartet",
     "option": "Ungültige Option: erwartet wird eine von {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {Zu klein: Zeichenfolge muss genau {limit} Zeichen haben} array {Zu klein: Array muss genau {limit} Elemente haben} other {Zu klein: {kind} muss genau {limit} sein}}} other {{origin, select, string {Zu klein: Zeichenfolge muss >={limit} Zeichen haben} array {Zu klein: Array muss >={limit} Elemente haben} other {Zu klein: {kind} muss >={limit} sein}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {Zu groß: Zeichenfolge muss genau {limit} Zeichen haben} array {Zu groß: Array muss genau {limit} Elemente haben} other {Zu groß: {kind} muss genau {limit} sein}}} other {{origin, select, string {Zu groß: Zeichenfolge darf <={limit} Zeichen haben} array {Zu groß: Array darf <={limit} Elemente haben} other {Zu groß: {kind} muss <={limit} sein}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Zu klein: Zeichenfolge muss genau {limit} Zeichen haben} array {Zu klein: Array muss genau {limit} Elemente haben} other {Zu klein: Wert muss genau {limit} sein}}} other {{origin, select, string {Zu klein: Zeichenfolge muss >={limit} Zeichen haben} array {Zu klein: Array muss >={limit} Elemente haben} other {Zu klein: Wert muss >={limit} sein}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Zu groß: Zeichenfolge muss genau {limit} Zeichen haben} array {Zu groß: Array muss genau {limit} Elemente haben} other {Zu groß: Wert muss genau {limit} sein}}} other {{origin, select, string {Zu groß: Zeichenfolge darf <={limit} Zeichen haben} array {Zu groß: Array darf <={limit} Elemente haben} other {Zu groß: Wert muss <={limit} sein}}}}",
     "pattern": "Ungültige Zeichenfolge: muss dem Muster {pattern} entsprechen",
     "unknownKeys": "{count, plural, one {Unbekannter Schlüssel: {keys}} other {Unbekannte Schlüssel: {keys}}}",
     "other": "Ungültige Eingabe"

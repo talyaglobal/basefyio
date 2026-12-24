@@ -1,14 +1,14 @@
 {
   "back": "Zurück zur Konsolenübersicht",
   "title": "Nutzer und Abrechnung",
-  "intro": "Nutzer, Organisationen, Tarife und Zahlungen sowie Audit-Logs, Warnungen und Traffic-Berichte. Was jede Rolle öffnen kann, legt ROOT fest. Die Infrastrukturkosten stehen in der Konsole.",
+  "intro": "Nutzer, Organisationen, Tarife und Zahlungen sowie Audit-Logs, Warnungen und Traffic-Berichte. Was jede Rolle öffnen kann, legt Root fest. Die Infrastrukturkosten stehen in der Konsole.",
   "refresh": "Aktualisieren",
   "refreshing": "Wird aktualisiert…",
   "tabs": {
     "label": "Admin-Bereiche",
     "users": "Nutzer",
     "permissions": "Berechtigungen",
-    "plans": "Preistarife",
+    "plans": "Tarife",
     "organizations": "Organisationen",
     "deletionReasons": "Gründe für Projektlöschungen",
     "rootAlerts": "Root-Warnungen",

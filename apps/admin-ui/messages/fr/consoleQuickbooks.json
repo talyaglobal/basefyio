@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "Ouvrir dans QuickBooks ↗",
   "suspect": {
-    "title": "Synchronisations passées suspectes : {count, plural, one {{count} ({amount})} many {{count} ({amount})} other {{count} ({amount})}}",
+    "title": "{count, plural, one {Synchronisation passée suspecte : # ({amount})} many {Synchronisations passées suspectes : # ({amount})} other {Synchronisations passées suspectes : # ({amount})}}",
     "description": "Elles ont été enregistrées comme réussies mais n’ont pas d’identifiant de reçu QuickBooks : aucun reçu n’a donc été créé. Cette liste est en lecture seule ; rien n’est renvoyé automatiquement. Vérifiez chaque facture dans QuickBooks et saisissez-la à la main si nécessaire.",
-    "latest": "{count, plural, one {Affichage de la dernière ({count}).} many {Affichage des {count} dernières.} other {Affichage des {count} dernières.}}",
+    "latest": "{count, plural, one {Affichage de la dernière synchronisation (#).} many {Affichage des # dernières synchronisations.} other {Affichage des # dernières synchronisations.}}",
     "receiptElsewhere": "Une autre ligne du journal a un reçu pour cette facture",
     "noReceipt": "Aucun reçu enregistré"
   },

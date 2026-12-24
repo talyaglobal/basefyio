@@ -10,7 +10,7 @@
   "measureNow": "Jetzt messen",
   "category": {
     "project": {
-      "label": "Aktive Projekte",
+      "label": "Bestehende Projekte",
       "hint": "Aktive und deaktivierte Projekte"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "Alle Buckets",
   "listSummary": "{count, plural, one {# Bucket} other {# Buckets}} · {size}",
-  "searchPlaceholder": "Bucket, Projekt oder Team suchen…",
+  "searchPlaceholder": "Bucket, Projekt, Organisation suchen…",
   "searchLabel": "Buckets suchen",
   "showAll": "Alle anzeigen",
   "empty": "Das Verzeichnis bleibt leer, bis ein vollständiger Speicherdurchlauf gelaufen ist. Nutzen Sie „Jetzt messen“.",

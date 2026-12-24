@@ -6,7 +6,7 @@
     "viewPublic": "Voir la page publique",
     "tabApplications": "Candidatures",
     "tabPostings": "Postes",
-    "newCount": "Nouvelles : {count}",
+    "newCount": "{count, plural, one {# nouvelle} many {# nouvelles} other {# nouvelles}}",
     "summaryFailed": "Impossible de charger la synthèse des carrières",
     "postingsFailed": "Impossible de charger les postes",
     "settingFailed": "Impossible de modifier le réglage",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {Ceci supprime définitivement {count} candidature dont la date de conservation est dépassée, avec son CV et son historique. Cette action est irréversible.} many {Ceci supprime définitivement {count} candidatures dont la date de conservation est dépassée, avec leurs CV et leur historique. Cette action est irréversible.} other {Ceci supprime définitivement {count} candidatures dont la date de conservation est dépassée, avec leurs CV et leur historique. Cette action est irréversible.}}",
       "confirm": "Supprimer {count}"
     },
-    "purgePartly": "Supprimées : {deleted}. Suppression impossible : {failed}. Réessayez.",
+    "purgePartly": "{deleted, plural, one {# candidature supprimée} many {# candidatures supprimées} other {# candidatures supprimées}}, mais {failed, plural, one {# n’a pas pu l’être} many {# n’ont pas pu l’être} other {# n’ont pas pu l’être}}. Réessayez.",
     "purged": "{count, plural, one {{count} candidature expirée supprimée} many {{count} candidatures expirées supprimées} other {{count} candidatures expirées supprimées}}",
     "expiredNotice": "{count, plural, one {{count} candidature a dépassé la date de conservation. Rien n’est supprimé automatiquement ; supprimez-la quand vous le souhaitez.} many {{count} candidatures ont dépassé la date de conservation. Rien n’est supprimé automatiquement ; supprimez-les quand vous le souhaitez.} other {{count} candidatures ont dépassé la date de conservation. Rien n’est supprimé automatiquement ; supprimez-les quand vous le souhaitez.}}",
     "purgeButton": "{count, plural, one {Supprimer {count} candidature expirée} many {Supprimer {count} candidatures expirées} other {Supprimer {count} candidatures expirées}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "Note : {rating} sur 5",
     "notRated": "Non notée",
-    "showing": "Affichées : {count}",
-    "showingOf": "Affichées : {count} sur {total}",
+    "showing": "{count, plural, one {# candidature affichée} many {# candidatures affichées} other {# candidatures affichées}}",
+    "showingOf": "{total, plural, one {{count, number} sur # candidature affichée} many {{count, number} sur # candidatures affichées} other {{count, number} sur # candidatures affichées}}",
     "loadMore": "Charger plus"
   },
   "emptyHint": {

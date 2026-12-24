@@ -20,9 +20,9 @@
     "low": "Düşük"
   },
   "severityCount": {
-    "high": "{count} yüksek",
-    "medium": "{count} orta",
-    "low": "{count} düşük"
+    "high": "{count, plural, one {# yüksek} other {# yüksek}}",
+    "medium": "{count, plural, one {# orta} other {# orta}}",
+    "low": "{count, plural, one {# düşük} other {# düşük}}"
   },
   "category": {
     "crawlability": "Taranabilirlik",

@@ -11,5 +11,7 @@
   "columns.check": "Noun: one planned check.",
   "columns.passed": "Number of tests that passed; also the title of a figure.",
   "columns.failed": "Number of tests that failed; also the title of a figure.",
-  "duration": "Short running time of a test run: \"s\" is seconds, \"m\" is minutes."
+  "duration": "Short running time of a test run: \"s\" is seconds, \"m\" is minutes.",
+  "stats.skipped": "Small line under the number of tests that passed.",
+  "suiteSummary": "Counts of tests in one suite; the noun left out is “test”. {duration} is how long it took."
 }

@@ -59,7 +59,7 @@
     "filterByPlan": "플랜으로 필터",
     "allPlans": "전체 플랜",
     "noPlan": "플랜 없음",
-    "teamCount": "{visible}개 표시 / {total, plural, other {전체 팀 {total}개}}",
+    "teamCount": "{total, plural, other {조직 {total}개 중 {visible}개 표시}}",
     "collapseAll": "모두 접기",
     "expandAll": "모두 펼치기",
     "noMatchQuery": "일치하는 조직이나 프로젝트가 없습니다: ‘{query}’",

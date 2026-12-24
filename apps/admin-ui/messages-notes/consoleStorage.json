@@ -1,6 +1,6 @@
 {
   "title": "Name of an operator page about object storage.",
-  "summary": "{size} is the total size. {bucketsText} and {objectsText} are the numbers already formatted (buckets and objects only choose the plural form). {ago} is an English phrase such as \"5 min ago\". A bucket is a container of files (object storage).",
+  "summary": "{size} is the total size. {bucketsText} and {objectsText} are the numbers already formatted (buckets and objects only choose the plural form). {ago} is a translated time from consoleShell.time, such as “5 min ago”, “just now” or “never”. A bucket is a container of files (object storage).",
   "category.platform.label": "Files that belong to the platform itself.",
   "category.orphan.label": "Buckets that belong to nothing.",
   "measureNow": "Button (verb). Also quoted in the empty-state sentence.",

@@ -10,7 +10,7 @@
   "measureNow": "今すぐ測定",
   "category": {
     "project": {
-      "label": "稼働中プロジェクト",
+      "label": "既存のプロジェクト",
       "hint": "稼働中と無効のプロジェクト"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "すべてのバケット",
   "listSummary": "{count, plural, other {バケット#件}}・{size}",
-  "searchPlaceholder": "バケット、プロジェクト、チームを検索…",
+  "searchPlaceholder": "バケット、プロジェクト、組織を検索…",
   "searchLabel": "バケットを検索",
   "showAll": "すべて表示",
   "empty": "ストレージ全体の走査が実行されるまで、一覧は空です。「今すぐ測定」を使ってください。",

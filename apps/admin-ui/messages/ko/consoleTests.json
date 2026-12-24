@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "최근 실행",
     "noneYet": "아직 없음",
-    "skipped": "{count}개 건너뜀",
+    "skipped": "{count, plural, other {테스트 #개 건너뜀}}",
     "version": "버전 {version}",
     "plannedDone": "완료된 계획 검사",
     "sprints": "{count, plural, other {스프린트 #개}}"
@@ -44,7 +44,7 @@
     "progress": "{total}개 중 {done}개 완료",
     "progressFailed": "{total}개 중 {done}개 완료, {failed}개 실패"
   },
-  "suiteSummary": "통과 {passed}, 실패 {failed}, 건너뜀 {skipped} · {duration}",
+  "suiteSummary": "{passed, plural, other {통과 #}}, {failed, plural, other {실패 #}}, {skipped, plural, other {건너뜀 #}} · {duration}",
   "flaky": "두 번째 시도에서 통과: {name}",
   "duration": {
     "seconds": "{seconds}초",

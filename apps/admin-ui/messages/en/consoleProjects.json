@@ -6,7 +6,7 @@
     "loadFailed": "Could not load projects",
     "csv": "CSV",
     "refresh": "Refresh",
-    "searchPlaceholder": "Project, team or owner",
+    "searchPlaceholder": "Project, organization or owner",
     "filter": {
       "ALL": "All",
       "ACTIVE": "Active",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "Project",
-      "teamOwner": "Team · owner",
+      "teamOwner": "Organization · owner",
       "plan": "Plan",
       "database": "Database",
       "files": "Files",
@@ -43,7 +43,7 @@
     "costSoFar": "{amount} so far · {tier}",
     "notBillable": "Not billable in this state",
     "priced": "Priced, month",
-    "teamPays": "Team pays {amount} on {plan}",
+    "teamPays": "Organization pays {amount} on {plan}",
     "noSubscription": "No subscription",
     "breakdown": {
       "title": "Cost breakdown",
@@ -78,7 +78,7 @@
       "total": "Total"
     },
     "team": {
-      "title": "Team",
+      "title": "Organization",
       "description": "{count, plural, one {{team} · {count} project} other {{team} · {count} projects}}",
       "plan": "Plan: {plan}",
       "planRenews": "Plan: {plan} · renews {date}",

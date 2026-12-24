@@ -59,7 +59,7 @@
     "filterByPlan": "按套餐筛选",
     "allPlans": "全部套餐",
     "noPlan": "无套餐",
-    "teamCount": "{visible} / {total, plural, other {{total} 个团队}}",
+    "teamCount": "{total, plural, other {{visible} / {total} 个组织}}",
     "collapseAll": "全部收起",
     "expandAll": "全部展开",
     "noMatchQuery": "没有组织或项目匹配“{query}”。",

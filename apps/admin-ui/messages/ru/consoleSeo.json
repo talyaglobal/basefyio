@@ -20,9 +20,9 @@
     "low": "Низкая"
   },
   "severityCount": {
-    "high": "{count} высоких",
-    "medium": "{count} средних",
-    "low": "{count} низких"
+    "high": "{count, plural, one {# высокое} few {# высоких} many {# высоких} other {# высокого}}",
+    "medium": "{count, plural, one {# среднее} few {# средних} many {# средних} other {# среднего}}",
+    "low": "{count, plural, one {# низкое} few {# низких} many {# низких} other {# низкого}}"
   },
   "category": {
     "crawlability": "Доступность для роботов",

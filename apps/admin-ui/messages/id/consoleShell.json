@@ -32,7 +32,7 @@
     "loading": "Memuat konsol",
     "failed": "Konsol tidak dapat dimuat.",
     "profileFailed": "Konsol tidak dapat memuat profil Anda.",
-    "stillSignedIn": "Sesi Anda masih login.",
+    "stillSignedIn": "Anda masih login.",
     "retry": "Coba lagi",
     "signInAgain": "Login lagi"
   },
@@ -54,7 +54,7 @@
     "active": "Aktif",
     "deactivated": "Nonaktif",
     "deleted": "Dihapus",
-    "pastDue": "Jatuh tempo",
+    "pastDue": "Menunggak",
     "canceled": "Dibatalkan",
     "trialing": "Uji coba"
   },
@@ -73,7 +73,7 @@
       "users": "Pengguna",
       "plans": "Paket harga",
       "organizations": "Organisasi",
-      "rootAlerts": "Peringatan root",
+      "rootAlerts": "Peringatan Root",
       "audit": "Log audit",
       "permissions": "Izin",
       "deletionReasons": "Alasan hapus proyek",

@@ -6,7 +6,7 @@
     "viewPublic": "सार्वजनिक पेज देखें",
     "tabApplications": "आवेदन",
     "tabPostings": "पोस्टिंग",
-    "newCount": "{count} नए",
+    "newCount": "{count, plural, one {# नया} other {# नए}}",
     "summaryFailed": "करियर सारांश लोड नहीं हो सका",
     "postingsFailed": "पोस्टिंग लोड नहीं हो सकीं",
     "settingFailed": "सेटिंग बदली नहीं जा सकी",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {इससे रखने की तारीख पार कर चुका {count} आवेदन, उसके CV और इतिहास के साथ, हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।} other {इससे रखने की तारीख पार कर चुके {count} आवेदन, उनके CV और इतिहास के साथ, हमेशा के लिए डिलीट हो जाएँगे। इसे पहले जैसा नहीं किया जा सकता।}}",
       "confirm": "{count} डिलीट करें"
     },
-    "purgePartly": "{deleted} डिलीट हुए, पर {failed} डिलीट नहीं हो सके। फिर कोशिश करें।",
+    "purgePartly": "{deleted, plural, one {# आवेदन डिलीट हुआ} other {# आवेदन डिलीट हुए}}, पर {failed, plural, one {# डिलीट नहीं हो सका} other {# डिलीट नहीं हो सके}}। फिर कोशिश करें।",
     "purged": "{count, plural, one {अवधि पार {count} आवेदन डिलीट किया गया} other {अवधि पार {count} आवेदन डिलीट किए गए}}",
     "expiredNotice": "{count, plural, one {{count} आवेदन रखने की तारीख पार कर चुका है। कुछ भी अपने-आप डिलीट नहीं होता; जब चाहें, हटा दें।} other {{count} आवेदन रखने की तारीख पार कर चुके हैं। कुछ भी अपने-आप डिलीट नहीं होता; जब चाहें, हटा दें।}}",
     "purgeButton": "{count, plural, one {अवधि पार {count} आवेदन डिलीट करें} other {अवधि पार {count} आवेदन डिलीट करें}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "5 में से {rating} रेटिंग",
     "notRated": "रेटिंग नहीं",
-    "showing": "{count} दिख रहे हैं",
-    "showingOf": "{total} में से {count} दिख रहे हैं",
+    "showing": "{count, plural, one {# आवेदन दिख रहा है} other {# आवेदन दिख रहे हैं}}",
+    "showingOf": "{total, plural, one {# आवेदन में से {count, number} दिख रहा है} other {# आवेदनों में से {count, number} दिख रहे हैं}}",
     "loadMore": "और लोड करें"
   },
   "emptyHint": {

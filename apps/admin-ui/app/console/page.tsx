@@ -118,8 +118,8 @@ export default function ConsoleOverviewPage() {
           icon={Box}
           value={formatCount(counts.projects.active)}
           hint={t('stats.projects.hint', {
-            paused: counts.projects.paused,
-            deactivated: counts.projects.deactivated,
+            // PAUSED and the older DEACTIVATED are one state with one name.
+            deactivated: counts.projects.paused + counts.projects.deactivated,
             deleted: counts.projects.deleted,
             gone: counts.projects.permanentlyDeleted ?? 0,
           })}

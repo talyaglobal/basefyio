@@ -32,7 +32,7 @@
   },
   "allBuckets": "Todos los buckets",
   "listSummary": "{count, plural, one {# bucket} many {# de buckets} other {# buckets}} · {size}",
-  "searchPlaceholder": "Buscar bucket, proyecto o equipo…",
+  "searchPlaceholder": "Buscar bucket, proyecto u organización…",
   "searchLabel": "Buscar buckets",
   "showAll": "Mostrar todo",
   "empty": "El inventario está vacío hasta que se complete una pasada de almacenamiento. Usa «Medir ahora».",

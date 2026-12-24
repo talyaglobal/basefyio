@@ -10,7 +10,7 @@
   "measureNow": "Medir agora",
   "category": {
     "project": {
-      "label": "Projetos em produção",
+      "label": "Projetos existentes",
       "hint": "Projetos ativos e desativados"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "Todos os buckets",
   "listSummary": "{count, plural, one {# bucket} many {# de buckets} other {# buckets}} · {size}",
-  "searchPlaceholder": "Buscar bucket, projeto ou equipe…",
+  "searchPlaceholder": "Buscar bucket, projeto ou organização…",
   "searchLabel": "Buscar buckets",
   "showAll": "Mostrar todos",
   "empty": "O inventário fica vazio até que uma passagem completa de armazenamento tenha rodado. Use “Medir agora”.",

@@ -147,7 +147,7 @@ export default function ConsoleStoragePage() {
               }}
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchLabel')}
-              className="h-8 w-60 text-sm"
+              className="h-8 w-72 max-w-full text-sm"
             />
             {filter !== 'all' && (
               <button onClick={() => setFilter('all')} className="text-xs font-medium text-primary hover:underline">

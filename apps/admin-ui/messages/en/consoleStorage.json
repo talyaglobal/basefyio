@@ -32,7 +32,7 @@
   },
   "allBuckets": "All buckets",
   "listSummary": "{count, plural, one {# bucket} other {# buckets}} · {size}",
-  "searchPlaceholder": "Search bucket, project or team…",
+  "searchPlaceholder": "Search bucket, project or organization…",
   "searchLabel": "Search buckets",
   "showAll": "Show all",
   "empty": "The inventory is empty until a full storage pass has run. Use “Measure now”.",

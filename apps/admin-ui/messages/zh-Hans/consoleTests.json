@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "上次运行",
     "noneYet": "暂无",
-    "skipped": "{count} 个跳过",
+    "skipped": "{count, plural, other {# 个测试已跳过}}",
     "version": "版本 {version}",
     "plannedDone": "已完成的计划检查",
     "sprints": "{count, plural, other {# 个冲刺}}"
@@ -44,7 +44,7 @@
     "progress": "已完成 {done} / {total}",
     "progressFailed": "已完成 {done} / {total}，{failed} 个失败"
   },
-  "suiteSummary": "{passed} 通过，{failed} 失败，{skipped} 跳过 · {duration}",
+  "suiteSummary": "{passed, plural, other {# 通过}}，{failed, plural, other {# 失败}}，{skipped, plural, other {# 跳过}} · {duration}",
   "flaky": "第二次尝试时通过：{name}",
   "duration": {
     "seconds": "{seconds} 秒",

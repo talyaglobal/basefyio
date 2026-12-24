@@ -72,7 +72,7 @@ export default function ConsoleTestsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t('stats.lastRun')} icon={PlayCircle} value={last ? timeAgo(last.startedAt) : t('stats.noneYet')} hint={last?.label} />
-        <StatCard label={t('columns.passed')} icon={CheckCircle2} value={last ? formatCount(last.passed) : '—'} hint={last ? t('stats.skipped', { count: formatCount(last.skipped) }) : undefined} tone={last && !last.failed ? 'good' : 'default'} />
+        <StatCard label={t('columns.passed')} icon={CheckCircle2} value={last ? formatCount(last.passed) : '—'} hint={last ? t('stats.skipped', { count: last.skipped }) : undefined} tone={last && !last.failed ? 'good' : 'default'} />
         <StatCard label={t('columns.failed')} icon={XCircle} value={last ? formatCount(last.failed) : '—'} hint={last?.version ? t('stats.version', { version: last.version }) : undefined} tone={last?.failed ? 'bad' : 'default'} />
         <StatCard label={t('stats.plannedDone')} icon={ListChecks} value={`${done} / ${data.cases.length}`} hint={t('stats.sprints', { count: sprints.length })} />
       </div>

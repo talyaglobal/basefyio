@@ -59,7 +59,7 @@
     "filterByPlan": "Filter by plan",
     "allPlans": "All plans",
     "noPlan": "No plan",
-    "teamCount": "{visible} of {total, plural, one {{total} team} other {{total} teams}}",
+    "teamCount": "{total, plural, one {{visible} of {total} organization} other {{visible} of {total} organizations}}",
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",
     "noMatchQuery": "No organizations or projects match “{query}”.",

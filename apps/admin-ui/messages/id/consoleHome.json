@@ -6,9 +6,9 @@
   "stats": {
     "mrr": {
       "label": "MRR Terkontrak",
-      "hint": "Hanya tim pelanggan · harga daftar paket, bukan yang tertagih · {teams, plural, other {{paying} membayar dari {teams} tim (ACTIVE, TRIALING, atau PAST_DUE pada paket berharga)}}",
-      "pastDue": "{count, plural, other {{count} jatuh tempo}}",
-      "pastDueWithAmount": "{count, plural, other {{count} jatuh tempo, senilai {amount} di antaranya}}",
+      "hint": "Hanya organisasi pelanggan · harga daftar paket, bukan yang tertagih · {teams, plural, other {{paying} membayar dari {teams} organisasi (ACTIVE, TRIALING, atau PAST_DUE pada paket berbayar)}}",
+      "pastDue": "{count, plural, other {{count} menunggak}}",
+      "pastDueWithAmount": "{count, plural, other {{count} menunggak, senilai {amount} di antaranya}}",
       "billedNote": "penyedia pembayaran menampilkan yang telah ditagih"
     },
     "bill": {
@@ -20,7 +20,7 @@
       "hint": "MRR terkontrak (harga daftar) dikurangi tagihan infrastruktur bulanan"
     },
     "priced": {
-      "label": "Pemakaian berharga",
+      "label": "Nilai pemakaian",
       "hint": "Nilai pemakaian pada markup {markup}×, proyeksi"
     },
     "users": {
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "Proyek aktif",
-      "hint": "Hanya proyek nyata, tanpa preview · {paused} dijeda · {deactivated} nonaktif · {deleted} di sampah · {gone} dihapus selamanya"
+      "hint": "Hanya proyek nyata, tanpa preview · {deactivated} nonaktif · {deleted} di sampah · {gone} dihapus selamanya"
     },
     "databases": {
       "label": "Database",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, other {Semua {buckets} bucket:}} {live} proyek aktif dan nonaktif, {deleted} proyek terhapus, {backups} backup, {platform} platform, {orphan} tanpa pemilik · {egress} egress"
     }
   },
-  "internalLine": "Internal (tidak masuk KPI): {teams, plural, other {{teams} organisasi}} · {projects, plural, other {{projects} proyek}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {{subscriptions} langganan berbayar}}} other {}}. Angka uang, tim, proyek, database, dan pemakaian di atas hanya mencakup organisasi pelanggan.",
+  "internalLine": "Internal (tidak masuk KPI): {teams, plural, other {{teams} organisasi}} · {projects, plural, other {{projects} proyek}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {{subscriptions} langganan berbayar}}} other {}}. Angka uang, organisasi, proyek, database, dan pemakaian di atas hanya mencakup organisasi pelanggan.",
   "growth": {
     "title": "Pertumbuhan",
     "description": "Pengguna baru dan proyek baru per bulan",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "Komposisi paket",
-    "description": "Klik paket untuk melihat timnya",
+    "description": "Klik paket untuk melihat organisasinya",
     "plan": "Paket",
     "price": "Harga",
-    "teams": "Tim",
+    "teams": "Organisasi",
     "paying": "Membayar",
     "revenue": "Pendapatan bulanan"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, other {{count} tim}}",
+    "title": "{plan} · {count, plural, other {{count} organisasi}}",
     "description": "{paying, plural, other {{price} per bulan · {paying} membayar · proyek mereka membebani kami {cost} bulan ini, proyeksi}}",
-    "team": "Tim",
+    "team": "Organisasi",
     "owner": "Pemilik",
     "status": "Status",
     "projects": "Proyek",
@@ -95,7 +95,7 @@
     "ourCost": "Biaya kami",
     "since": "Di paket sejak",
     "renews": "Diperpanjang",
-    "showProjects": "Tampilkan proyek tim ini",
+    "showProjects": "Tampilkan proyek organisasi ini",
     "lapsedHint": "Periode penagihan telah berakhir dan tidak diperpanjang",
     "lapsed": "Berakhir {date}"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "Object storage (penyimpanan kompatibel S3, bukan di volume ini) · {size}",
     "objectStorageMinio": "Object storage (MinIO, bukan di volume ini) · {size}",
     "unreadable": "Tidak dapat dibaca: {items}.",
-    "unreadableNoDocker": "Tidak diukur pada deployment ini (tanpa host Docker): {items}."
+    "unreadableNoDocker": "Tidak diukur pada deployment ini (tanpa host Docker): {items}.",
+    "everyHours": "{hours, plural, other {setiap # jam}}"
   }
 }

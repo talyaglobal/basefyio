@@ -4,19 +4,19 @@
     "title": "Admin",
     "summary": "Platform administration for authorised staff: users, plans, organizations, alerts and reports.",
     "items": {
-      "1": "Users: roles, packages, status and password resets",
+      "1": "Users: roles, plans, status and password resets",
       "2": "Permissions: what each role may do in this area",
       "3": "Pricing Plans and Organizations",
       "4": "Root Alerts and Audit Logs",
       "5": "Search Console, Analytics and Stripe reports",
-      "6": "Infrastructure Costs and Email Reports"
+      "6": "QuickBooks and Email Reports"
     },
     "tips": {
       "1": "Each tab has its own address, so a link opens the same tab.",
       "2": "Tabs appear only for the permissions your role has."
     },
     "details": {
-      "1": "This area is for the people who run the platform. ROOT decides which tabs administrators may use.",
+      "1": "This area is for the people who run the platform. Root decides which tabs administrators may use.",
       "2": "Changes here affect every customer: a role, plan or status change applies at once."
     }
   }

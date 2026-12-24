@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Letzter Lauf",
     "noneYet": "Noch keiner",
-    "skipped": "{count} übersprungen",
+    "skipped": "{count, plural, one {# Test übersprungen} other {# Tests übersprungen}}",
     "version": "Version {version}",
     "plannedDone": "Erledigte geplante Prüfungen",
     "sprints": "{count, plural, one {# Sprint} other {# Sprints}}"
@@ -44,7 +44,7 @@
     "progress": "{done} von {total} erledigt",
     "progressFailed": "{done} von {total} erledigt, {failed} fehlgeschlagen"
   },
-  "suiteSummary": "{passed} bestanden, {failed} fehlgeschlagen, {skipped} übersprungen · {duration}",
+  "suiteSummary": "{passed, plural, one {# bestanden} other {# bestanden}}, {failed, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}, {skipped, plural, one {# übersprungen} other {# übersprungen}} · {duration}",
   "flaky": "Beim zweiten Versuch bestanden: {name}",
   "duration": {
     "seconds": "{seconds} s",

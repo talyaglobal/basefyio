@@ -59,7 +59,7 @@
     "filterByPlan": "Filtrer par offre",
     "allPlans": "Toutes les offres",
     "noPlan": "Sans offre",
-    "teamCount": "{visible} sur {total, plural, one {{total} équipe} many {{total} équipes} other {{total} équipes}}",
+    "teamCount": "{total, plural, one {{visible} sur {total} organisation} many {{visible} sur {total} organisations} other {{visible} sur {total} organisations}}",
     "collapseAll": "Tout réduire",
     "expandAll": "Tout développer",
     "noMatchQuery": "Aucune organisation ni aucun projet ne correspond à « {query} ».",

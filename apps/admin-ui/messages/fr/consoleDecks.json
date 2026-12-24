@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "Échec de l’enregistrement",
     "title": "Modifier la source de la présentation",
-    "description": "La présentation au format JSON. Collez-la ou chargez un fichier ; elle est vérifiée pendant la saisie et enregistrée pour les seuls utilisateurs root.",
+    "description": "La présentation au format JSON. Collez-la ou chargez un fichier ; elle est vérifiée pendant la saisie. Seuls les utilisateurs Root peuvent ouvrir la présentation enregistrée.",
     "loadFile": "Charger un fichier .json",
     "valid": "Valide : {slides, plural, one {{slides} diapo} many {{slides} diapos} other {{slides} diapos}}.",
     "validWithGaps": "Valide : {slides, plural, one {{slides} diapo} many {{slides} diapos} other {{slides} diapos}}, {gaps, plural, one {{gaps} donnée propriétaire} many {{gaps} données propriétaire} other {{gaps} données propriétaire}} à compléter.",
@@ -74,8 +74,8 @@
     "type": "Saisie non valide : {expected} attendu, {received} reçu",
     "value": "Saisie non valide : {value} attendu",
     "option": "Option non valide : une des valeurs suivantes est attendue : {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {Trop petit : la chaîne doit avoir exactement {limit} caractères} array {Trop petit : le tableau doit avoir exactement {limit} éléments} other {Trop petit : {kind} doit valoir exactement {limit}}}} other {{origin, select, string {Trop petit : la chaîne doit avoir >={limit} caractères} array {Trop petit : le tableau doit avoir >={limit} éléments} other {Trop petit : {kind} doit être >={limit}}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {Trop grand : la chaîne doit avoir exactement {limit} caractères} array {Trop grand : le tableau doit avoir exactement {limit} éléments} other {Trop grand : {kind} doit valoir exactement {limit}}}} other {{origin, select, string {Trop grand : la chaîne doit avoir <={limit} caractères} array {Trop grand : le tableau doit avoir <={limit} éléments} other {Trop grand : {kind} doit être <={limit}}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Trop petit : la chaîne doit avoir exactement {limit} caractères} array {Trop petit : le tableau doit avoir exactement {limit} éléments} other {Trop petit : la valeur doit être exactement {limit}}}} other {{origin, select, string {Trop petit : la chaîne doit avoir >={limit} caractères} array {Trop petit : le tableau doit avoir >={limit} éléments} other {Trop petit : la valeur doit être >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Trop grand : la chaîne doit avoir exactement {limit} caractères} array {Trop grand : le tableau doit avoir exactement {limit} éléments} other {Trop grand : la valeur doit être exactement {limit}}}} other {{origin, select, string {Trop grand : la chaîne doit avoir <={limit} caractères} array {Trop grand : le tableau doit avoir <={limit} éléments} other {Trop grand : la valeur doit être <={limit}}}}}",
     "pattern": "Chaîne non valide : doit correspondre au motif {pattern}",
     "unknownKeys": "{count, plural, one {Clé non reconnue : {keys}} many {Clés non reconnues : {keys}} other {Clés non reconnues : {keys}}}",
     "other": "Saisie non valide"

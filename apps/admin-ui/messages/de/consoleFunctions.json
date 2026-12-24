@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "Neue Projekte",
-    "summary": "Free-Konten dürfen Funktionen in {count, plural, one {# Projekt} other {# Projekten}} über ihre Free-Teams hinweg aktiviert haben (Pool-Fill-Regel).",
+    "summary": "Free-Konten dürfen Funktionen in {count, plural, one {# Projekt} other {# Projekten}} über ihre Free-Organisationen hinweg aktiviert haben (Pool-Fill-Regel).",
     "label": "Neue Projekte mit aktivierten Funktionen anlegen",
     "onTitle": "Neue Projekte mit aktivierten Funktionen anlegen?",
     "offTitle": "Neue Projekte mit deaktivierten Funktionen anlegen?",
@@ -68,7 +68,7 @@
     "empty": "Keine Aufrufe in diesem Monat.",
     "plan": "Tarif",
     "calls": "Aufrufe",
-    "ofLimit": "Vom Limit",
+    "ofLimit": "Limitanteil",
     "compute": "Rechenzeit",
     "freeShare": "(Free-Anteil)"
   },

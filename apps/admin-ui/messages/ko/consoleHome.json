@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "계약 MRR",
-      "hint": "고객 팀만 · 플랜 정가, 수금액 아님 · {teams, plural, other {팀 {teams}개 중 {paying}개 유료(가격이 있는 플랜에서 ACTIVE, TRIALING 또는 PAST_DUE)}}",
+      "hint": "고객 조직만 · 플랜 정가, 수금액 아님 · {teams, plural, other {조직 {teams}개 중 {paying}개 유료(가격이 있는 플랜에서 ACTIVE, TRIALING 또는 PAST_DUE)}}",
       "pastDue": "{count, plural, other {연체 {count}건}}",
       "pastDueWithAmount": "{count, plural, other {연체 {count}건, 그중 {amount}}}",
       "billedNote": "실제 청구액은 결제 서비스에 표시됩니다"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "활성 프로젝트",
-      "hint": "실제 프로젝트만, 프리뷰 제외 · 일시 중지 {paused} · 비활성화 {deactivated} · 휴지통 {deleted} · 영구 삭제 {gone}"
+      "hint": "실제 프로젝트만, 프리뷰 제외 · 비활성화 {deactivated} · 휴지통 {deleted} · 영구 삭제 {gone}"
     },
     "databases": {
       "label": "데이터베이스",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, other {전체 버킷 {buckets}개:}} 활성·비활성 프로젝트 {live}, 삭제된 프로젝트 {deleted}, 백업 {backups}, 플랫폼 {platform}, 소유자 없음 {orphan} · 송신 {egress}"
     }
   },
-  "internalLine": "내부(KPI 제외): {teams, plural, other {조직 {teams}개}} · {projects, plural, other {프로젝트 {projects}개}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {유료 구독 {subscriptions}건}}} other {}}. 위의 금액, 팀, 프로젝트, 데이터베이스, 사용량 수치는 고객 조직만 포함합니다.",
+  "internalLine": "내부(KPI 제외): {teams, plural, other {조직 {teams}개}} · {projects, plural, other {프로젝트 {projects}개}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {유료 구독 {subscriptions}건}}} other {}}. 위의 금액, 조직, 프로젝트, 데이터베이스, 사용량 수치는 고객 조직만 포함합니다.",
   "growth": {
     "title": "성장",
     "description": "월별 신규 사용자와 신규 프로젝트",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "플랜 구성",
-    "description": "플랜을 클릭하면 해당 팀을 볼 수 있습니다",
+    "description": "플랜을 클릭하면 해당 조직을 볼 수 있습니다",
     "plan": "플랜",
     "price": "가격",
-    "teams": "팀",
+    "teams": "조직",
     "paying": "유료",
     "revenue": "월 매출"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, other {팀 {count}개}}",
+    "title": "{plan} · {count, plural, other {조직 {count}개}}",
     "description": "{paying, plural, other {월 {price} · 유료 {paying}개 · 이번 달 해당 프로젝트의 예상 원가 {cost}}}",
-    "team": "팀",
+    "team": "조직",
     "owner": "소유자",
     "status": "상태",
     "projects": "프로젝트",
@@ -95,7 +95,7 @@
     "ourCost": "원가",
     "since": "플랜 시작일",
     "renews": "갱신일",
-    "showProjects": "이 팀의 프로젝트 보기",
+    "showProjects": "이 조직의 프로젝트 보기",
     "lapsedHint": "청구 기간이 끝났으며 갱신되지 않았습니다",
     "lapsed": "{date} 만료"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "오브젝트 스토리지(S3 호환 저장소, 이 볼륨 아님) · {size}",
     "objectStorageMinio": "오브젝트 스토리지(MinIO, 이 볼륨 아님) · {size}",
     "unreadable": "읽을 수 없음: {items}.",
-    "unreadableNoDocker": "이 배포에서 측정하지 않음(Docker 호스트 없음): {items}."
+    "unreadableNoDocker": "이 배포에서 측정하지 않음(Docker 호스트 없음): {items}.",
+    "everyHours": "{hours, plural, other {#시간마다}}"
   }
 }

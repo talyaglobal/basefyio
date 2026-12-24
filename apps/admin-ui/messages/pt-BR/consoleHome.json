@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "MRR contratado",
-      "hint": "Somente equipes clientes · preço de tabela do plano, não recebido · {teams, plural, one {{paying} pagante de {teams} equipe (ACTIVE, TRIALING ou PAST_DUE em plano pago)} many {{paying} pagantes de {teams} de equipes (ACTIVE, TRIALING ou PAST_DUE em plano pago)} other {{paying} pagantes de {teams} equipes (ACTIVE, TRIALING ou PAST_DUE em plano pago)}}",
+      "hint": "Somente organizações clientes · preço de tabela do plano, não recebido · {teams, plural, one {{paying} pagante de {teams} organização (ACTIVE, TRIALING ou PAST_DUE em plano pago)} many {{paying} pagantes de {teams} de organizações (ACTIVE, TRIALING ou PAST_DUE em plano pago)} other {{paying} pagantes de {teams} organizações (ACTIVE, TRIALING ou PAST_DUE em plano pago)}}",
       "pastDue": "{count, plural, one {{count} em atraso} many {{count} de assinaturas em atraso} other {{count} em atraso}}",
       "pastDueWithAmount": "{count, plural, one {{count} em atraso, {amount} desse total} many {{count} de assinaturas em atraso, {amount} desse total} other {{count} em atraso, {amount} desse total}}",
       "billedNote": "o provedor de pagamento mostra o que foi cobrado"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "Projetos ativos",
-      "hint": "Somente projetos reais, sem previews · {paused} pausados · {deactivated} desativados · {deleted} na lixeira · {gone} excluídos definitivamente"
+      "hint": "Somente projetos reais, sem previews · {deactivated} desativados · {deleted} na lixeira · {gone} excluídos definitivamente"
     },
     "databases": {
       "label": "Bancos de dados",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, one {O único bucket ({buckets}):} many {Todos os {buckets} de buckets:} other {Todos os {buckets} buckets:}} {live} em projetos ativos e desativados, {deleted} em projetos excluídos, {backups} em backups, {platform} da plataforma, {orphan} sem proprietário · {egress} de saída"
     }
   },
-  "internalLine": "Internas (excluídas dos KPIs): {teams, plural, one {{teams} organização} many {{teams} de organizações} other {{teams} organizações}} · {projects, plural, one {{projects} projeto} many {{projects} de projetos} other {{projects} projetos}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} assinatura paga} many {{subscriptions} de assinaturas pagas} other {{subscriptions} assinaturas pagas}}} other {}}. Os números de dinheiro, equipes, projetos, bancos de dados e uso acima abrangem somente organizações clientes.",
+  "internalLine": "Internas (excluídas dos KPIs): {teams, plural, one {{teams} organização} many {{teams} de organizações} other {{teams} organizações}} · {projects, plural, one {{projects} projeto} many {{projects} de projetos} other {{projects} projetos}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} assinatura de plano pago} many {{subscriptions} de assinaturas de plano pago} other {{subscriptions} assinaturas de plano pago}}} other {}}. Os números de dinheiro, organizações, projetos, bancos de dados e uso acima abrangem somente organizações clientes.",
   "growth": {
     "title": "Crescimento",
     "description": "Novos usuários e novos projetos por mês",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "Distribuição de planos",
-    "description": "Clique em um plano para ver as equipes dele",
+    "description": "Clique em um plano para ver as organizações dele",
     "plan": "Plano",
     "price": "Preço",
-    "teams": "Equipes",
+    "teams": "Organizações",
     "paying": "Pagantes",
     "revenue": "Receita mensal"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, one {{count} equipe} many {{count} de equipes} other {{count} equipes}}",
+    "title": "{plan} · {count, plural, one {{count} organização} many {{count} de organizações} other {{count} organizações}}",
     "description": "{paying, plural, one {{price} por mês · {paying} pagante · os projetos delas nos custam {cost} neste mês, projetado} many {{price} por mês · {paying} de pagantes · os projetos delas nos custam {cost} neste mês, projetado} other {{price} por mês · {paying} pagantes · os projetos delas nos custam {cost} neste mês, projetado}}",
-    "team": "Equipe",
+    "team": "Organização",
     "owner": "Proprietário",
     "status": "Status",
     "projects": "Projetos",
@@ -95,7 +95,7 @@
     "ourCost": "Nosso custo",
     "since": "No plano desde",
     "renews": "Renovação",
-    "showProjects": "Mostrar os projetos desta equipe",
+    "showProjects": "Mostrar os projetos desta organização",
     "lapsedHint": "O período de faturamento terminou e não foi renovado",
     "lapsed": "Expirou em {date}"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "Armazenamento de objetos (compatível com S3, fora deste volume) · {size}",
     "objectStorageMinio": "Armazenamento de objetos (MinIO, fora deste volume) · {size}",
     "unreadable": "Não foi possível ler: {items}.",
-    "unreadableNoDocker": "Não medido neste ambiente (sem host Docker): {items}."
+    "unreadableNoDocker": "Não medido neste ambiente (sem host Docker): {items}.",
+    "everyHours": "{hours, plural, one {a cada hora} many {a cada # de horas} other {a cada # horas}}"
   }
 }

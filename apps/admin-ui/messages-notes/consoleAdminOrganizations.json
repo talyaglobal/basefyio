@@ -5,7 +5,7 @@
   "flags.guided_tours.switch": "Read by screen readers: the name of the switch.",
   "flags.nav_v2.hint": "“Phase 1 of the simplification” is the name of a project of ours. ⌘K is a key.",
   "mine": "Buttons that switch a new feature on for the operator’s own account only.",
-  "mine.enrolled": "After the text of a button: how many accounts have the feature.",
+  "mine.enrolled": "After the text of a button: how many accounts have the feature switched on.",
   "sort.label": "Before a menu that chooses the order of the list.",
   "sort.newest": "Order: newest organizations first.",
   "sort.name": "Order: by name.",
@@ -21,5 +21,6 @@
   "projects.hint": "Explains the two numbers in brackets: running projects and deactivated ones.",
   "projects.counts": "{active} is a number without a word.",
   "migrated": "The organization was moved to the new organization model on {date}.",
-  "delete.button": "Button. Verb."
+  "delete.button": "Button. Verb.",
+  "internal.markDescription": "The words in quotes are the start of consoleHome.internalLine and consoleCosts.summary.internal: use the same ones."
 }

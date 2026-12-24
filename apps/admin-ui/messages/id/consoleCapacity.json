@@ -13,10 +13,10 @@
   "stats": {
     "projectsServed": "Proyek dilayani",
     "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (tidak dihapus, termasuk preview)",
-    "documentProjects": "{count, plural, other {{count} dokumen}}",
+    "documentProjects": "{count, plural, other {# proyek dengan database dokumen}}",
     "sampled": "diambil {when}",
     "organizations": "Organisasi",
-    "organizationsHint": "Semua tim · {paying} membayar (paket berharga, ACTIVE, TRIALING, atau PAST_DUE) · diambil {when}",
+    "organizationsHint": "Semua organisasi · {paying} membayar (paket berbayar, ACTIVE, TRIALING, atau PAST_DUE) · diambil {when}",
     "maxProjects": "Maks. proyek pada profil hari ini",
     "allAwake": "{count} jika semua aktif",
     "headroom": "Ruang tersisa",

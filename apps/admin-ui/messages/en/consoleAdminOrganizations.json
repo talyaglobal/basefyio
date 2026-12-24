@@ -69,7 +69,7 @@
       "on": "New AI panel: on for me",
       "try": "New AI panel: try it on my account"
     },
-    "enrolled": "{count, plural, one {({count} enrolled)} other {({count} enrolled)}}"
+    "enrolled": "{count, plural, one {(# account enrolled)} other {(# accounts enrolled)}}"
   },
   "column": {
     "organization": "Organization",
@@ -88,7 +88,7 @@
     "badge": "Internal",
     "markTitle": "Mark organization as internal",
     "unmarkTitle": "Mark organization as customer",
-    "markDescription": "Mark \"{name}\" as internal? It is removed from the customer KPIs: contracted MRR, paying organizations, customer counts and the capacity profile no longer include it (its projects and subscriptions too). It stays visible, counted on the \"Internal (excluded from KPIs)\" line, and nothing about its billing or its members changes.",
+    "markDescription": "Mark \"{name}\" as internal? It is removed from the customer KPIs: contracted MRR, paying organizations, customer counts and the capacity profile no longer include it (its projects and subscriptions too). It stays visible, counted on the line that starts with \"Internal (excluded from KPIs)\", and nothing about its billing or its members changes.",
     "unmarkDescription": "Mark \"{name}\" as a customer organization again? It is counted in the customer KPIs (contracted MRR, paying organizations, customer counts and the capacity profile) from now on.",
     "markConfirm": "Mark internal",
     "unmarkConfirm": "Mark as customer",

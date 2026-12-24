@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "前回の実行",
     "noneYet": "まだなし",
-    "skipped": "スキップ{count}件",
+    "skipped": "{count, plural, other {スキップしたテスト#件}}",
     "version": "バージョン {version}",
     "plannedDone": "完了した予定チェック",
     "sprints": "{count, plural, other {#スプリント}}"
@@ -44,7 +44,7 @@
     "progress": "{total}件中{done}件完了",
     "progressFailed": "{total}件中{done}件完了、{failed}件失敗"
   },
-  "suiteSummary": "成功{passed}、失敗{failed}、スキップ{skipped}・{duration}",
+  "suiteSummary": "{passed, plural, other {成功#}}、{failed, plural, other {失敗#}}、{skipped, plural, other {スキップ#}}・{duration}",
   "flaky": "2回目で成功：{name}",
   "duration": {
     "seconds": "{seconds}秒",

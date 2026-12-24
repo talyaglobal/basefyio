@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "QuickBooksで開く ↗",
   "suspect": {
-    "title": "確認が必要な過去の同期：{count, plural, other {{count}件（{amount}）}}",
+    "title": "{count, plural, other {確認が必要な過去の同期：#件（{amount}）}}",
     "description": "成功と記録されていますが、QuickBooksの領収書IDがないため、領収書は作成されていません。この一覧は読み取り専用で、自動で再送されることはありません。QuickBooksで各請求書を確認し、必要であれば手動で記帳してください。",
-    "latest": "{count, plural, other {最新の{count}件を表示しています。}}",
+    "latest": "{count, plural, other {最新の同期#件を表示しています。}}",
     "receiptElsewhere": "別のログ行にこの請求書の領収書があります",
     "noReceipt": "領収書の記録なし"
   },

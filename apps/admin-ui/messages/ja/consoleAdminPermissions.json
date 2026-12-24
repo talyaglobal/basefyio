@@ -1,16 +1,16 @@
 {
   "title": "ロール権限マトリックス",
-  "intro": "RootユーザーはUSERとADMINができることを設定できます。ROOTの権限は固定です。変更はチェックを入れた時点で保存されます。",
+  "intro": "RootユーザーはUSERとADMINができることを設定できます。Rootの権限は固定です。変更はチェックを入れた時点で保存されます。",
   "role": "ロール",
   "column": {
     "canAccessManagement": "管理画面へのアクセス",
     "canManageUsers": "ユーザー管理",
     "canManageTeams": "組織管理",
     "canManagePlans": "プラン管理",
-    "canManageUserPackages": "ユーザーパッケージ管理",
+    "canManageUserPackages": "ユーザーのプラン管理",
     "canModerateFeedback": "フィードバック管理",
     "canViewAuditLogs": "監査ログの閲覧",
-    "canViewRootAlerts": "ROOTアラートの閲覧"
+    "canViewRootAlerts": "Rootアラートの閲覧"
   },
   "grant": {
     "title": "{role}に「{permission}」を付与しますか？",

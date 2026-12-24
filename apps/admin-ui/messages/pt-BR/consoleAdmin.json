@@ -1,7 +1,7 @@
 {
   "back": "Voltar à visão geral do console",
   "title": "Usuários e faturamento",
-  "intro": "Usuários, organizações, planos e pagamentos, além de logs de auditoria, alertas e relatórios de tráfego. O que cada função pode abrir é definido pelo ROOT. Os custos de infraestrutura ficam no console.",
+  "intro": "Usuários, organizações, planos e pagamentos, além de logs de auditoria, alertas e relatórios de tráfego. O que cada função pode abrir é definido pelo Root. Os custos de infraestrutura ficam no console.",
   "refresh": "Atualizar",
   "refreshing": "Atualizando…",
   "tabs": {
@@ -11,7 +11,7 @@
     "plans": "Planos e preços",
     "organizations": "Organizações",
     "deletionReasons": "Motivos de exclusão",
-    "rootAlerts": "Alertas ROOT",
+    "rootAlerts": "Alertas Root",
     "audit": "Logs de auditoria",
     "searchConsole": "Search Console",
     "analytics": "Analytics",
@@ -23,7 +23,7 @@
   "sectionFailed": "Não foi possível carregar esta seção: {reason}",
   "retry": "Tentar de novo",
   "loadFailed": "Não foi possível carregar os dados de administração",
-  "rootAlertsAll": "Alertas ROOT (todos)",
+  "rootAlertsAll": "Alertas Root (todos)",
   "previous": "Ant.",
   "next": "Próx.",
   "notAvailable": "N/D",

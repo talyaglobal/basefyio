@@ -4,19 +4,19 @@
     "title": "Admin",
     "summary": "Administrasi platform untuk staf berwenang: pengguna, paket, organisasi, peringatan, dan laporan.",
     "items": {
-      "1": "Users: peran, paket, status, dan reset kata sandi",
-      "2": "Permissions: apa yang boleh dilakukan tiap peran di area ini",
-      "3": "Pricing Plans dan Organizations",
-      "4": "Root Alerts dan Audit Logs",
-      "5": "Laporan Search Console, Analytics, dan Stripe",
-      "6": "Infrastructure Costs dan Email Reports"
+      "1": "Pengguna: peran, paket, status, dan reset kata sandi",
+      "2": "Izin: apa yang boleh dilakukan tiap peran di area ini",
+      "3": "Paket Harga dan Organisasi",
+      "4": "Peringatan Root dan Log Audit",
+      "5": "Laporan Search Console, Analitik, dan Stripe",
+      "6": "QuickBooks dan Laporan Email"
     },
     "tips": {
       "1": "Setiap tab punya alamat sendiri, sehingga tautan membuka tab yang sama.",
       "2": "Tab hanya muncul untuk izin yang dimiliki peran Anda."
     },
     "details": {
-      "1": "Area ini untuk orang yang menjalankan platform. ROOT menentukan tab mana yang boleh digunakan administrator.",
+      "1": "Area ini untuk orang yang menjalankan platform. Root menentukan tab mana yang boleh digunakan administrator.",
       "2": "Perubahan di sini memengaruhi setiap pelanggan: perubahan peran, paket, atau status berlaku seketika."
     }
   }

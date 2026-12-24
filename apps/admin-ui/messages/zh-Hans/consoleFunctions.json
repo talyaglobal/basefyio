@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "新项目",
-    "summary": "Free 账户在其 Free 团队中合计最多可在{count, plural, other { # 个项目}}上开启函数（先到先占规则）。",
+    "summary": "Free 账户在其 Free 组织中合计最多可在{count, plural, other { # 个项目}}上开启函数（先到先占规则）。",
     "label": "新项目默认开启函数",
     "onTitle": "让新项目默认开启函数？",
     "offTitle": "让新项目默认关闭函数？",

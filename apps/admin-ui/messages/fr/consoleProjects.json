@@ -6,7 +6,7 @@
     "loadFailed": "Impossible de charger les projets",
     "csv": "CSV",
     "refresh": "Actualiser",
-    "searchPlaceholder": "Projet, équipe ou propriétaire",
+    "searchPlaceholder": "Projet, organisation ou propriétaire",
     "filter": {
       "ALL": "Tous",
       "ACTIVE": "Actifs",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "Projet",
-      "teamOwner": "Équipe · propriétaire",
+      "teamOwner": "Organisation · propriétaire",
       "plan": "Offre",
       "database": "Base de données",
       "files": "Fichiers",
@@ -43,7 +43,7 @@
     "costSoFar": "{amount} à ce jour · {tier}",
     "notBillable": "Non facturable dans cet état",
     "priced": "Tarifé, mois",
-    "teamPays": "L’équipe paie {amount} avec {plan}",
+    "teamPays": "L’organisation paie {amount} avec {plan}",
     "noSubscription": "Aucun abonnement",
     "breakdown": {
       "title": "Détail des coûts",
@@ -78,7 +78,7 @@
       "total": "Total"
     },
     "team": {
-      "title": "Équipe",
+      "title": "Organisation",
       "description": "{count, plural, one {{team} · {count} projet} many {{team} · {count} projets} other {{team} · {count} projets}}",
       "plan": "Offre : {plan}",
       "planRenews": "Offre : {plan} · renouvellement le {date}",

@@ -1,7 +1,7 @@
 {
   "back": "Kembali ke Ringkasan konsol",
   "title": "Pengguna & penagihan",
-  "intro": "Pengguna, organisasi, paket, dan pembayaran, ditambah log audit, peringatan, dan laporan trafik. ROOT menentukan apa yang dapat dibuka tiap peran. Biaya infrastruktur ada di konsol.",
+  "intro": "Pengguna, organisasi, paket, dan pembayaran, ditambah log audit, peringatan, dan laporan trafik. Root menentukan apa yang dapat dibuka tiap peran. Biaya infrastruktur ada di konsol.",
   "refresh": "Segarkan",
   "refreshing": "Menyegarkan…",
   "tabs": {

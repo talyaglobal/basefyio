@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "Contracted MRR",
-      "hint": "Customer teams only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} team (ACTIVE, TRIALING or PAST_DUE on a priced plan)} other {{paying} paying of {teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)}}",
+      "hint": "Customer organizations only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} organization (ACTIVE, TRIALING or PAST_DUE on a priced plan)} other {{paying} paying of {teams} organizations (ACTIVE, TRIALING or PAST_DUE on a priced plan)}}",
       "pastDue": "{count, plural, one {{count} past due} other {{count} past due}}",
       "pastDueWithAmount": "{count, plural, one {{count} past due, {amount} of it} other {{count} past due, {amount} of it}}",
       "billedNote": "the payment provider shows what was billed"
@@ -29,7 +29,7 @@
     },
     "projects": {
       "label": "Active projects",
-      "hint": "Real projects only, no previews · {paused} paused · {deactivated} deactivated · {deleted} in trash · {gone} deleted for good"
+      "hint": "Real projects only, no previews · {deactivated} deactivated · {deleted} in trash · {gone} deleted for good"
     },
     "databases": {
       "label": "Databases",
@@ -40,7 +40,7 @@
       "hint": "{bucketCount, plural, one {The only bucket ({buckets}):} other {All {buckets} buckets:}} {live} live and deactivated projects, {deleted} deleted projects, {backups} backups, {platform} platform, {orphan} no owner · {egress} egress"
     }
   },
-  "internalLine": "Internal (excluded from KPIs): {teams, plural, one {{teams} organization} other {{teams} organizations}} · {projects, plural, one {{projects} project} other {{projects} projects}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} priced subscription} other {{subscriptions} priced subscriptions}}} other {}}. Money, team, project, database and usage figures above cover customer organizations only.",
+  "internalLine": "Internal (excluded from KPIs): {teams, plural, one {{teams} organization} other {{teams} organizations}} · {projects, plural, one {{projects} project} other {{projects} projects}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} priced subscription} other {{subscriptions} priced subscriptions}}} other {}}. Money, organization, project, database and usage figures above cover customer organizations only.",
   "growth": {
     "title": "Growth",
     "description": "New users and new projects per month",
@@ -76,17 +76,17 @@
   },
   "plans": {
     "title": "Plan mix",
-    "description": "Click a plan to see its teams",
+    "description": "Click a plan to see its organizations",
     "plan": "Plan",
     "price": "Price",
-    "teams": "Teams",
+    "teams": "Organizations",
     "paying": "Paying",
     "revenue": "Monthly revenue"
   },
   "planDialog": {
-    "title": "{plan} · {count, plural, one {{count} team} other {{count} teams}}",
+    "title": "{plan} · {count, plural, one {{count} organization} other {{count} organizations}}",
     "description": "{paying, plural, one {{price} a month · {paying} paying · their projects cost us {cost} this month, projected} other {{price} a month · {paying} paying · their projects cost us {cost} this month, projected}}",
-    "team": "Team",
+    "team": "Organization",
     "owner": "Owner",
     "status": "Status",
     "projects": "Projects",
@@ -95,7 +95,7 @@
     "ourCost": "Our cost",
     "since": "On plan since",
     "renews": "Renews",
-    "showProjects": "Show this team's projects",
+    "showProjects": "Show this organization's projects",
     "lapsedHint": "The billing period has ended and was not renewed",
     "lapsed": "Lapsed {date}"
   },
@@ -124,6 +124,7 @@
     "objectStorageS3": "Object storage (S3-compatible store, not on this volume) · {size}",
     "objectStorageMinio": "Object storage (MinIO, not on this volume) · {size}",
     "unreadable": "Could not read: {items}.",
-    "unreadableNoDocker": "Not measured on this deployment (no Docker host): {items}."
+    "unreadableNoDocker": "Not measured on this deployment (no Docker host): {items}.",
+    "everyHours": "{hours, plural, one {every hour} other {every # hours}}"
   }
 }

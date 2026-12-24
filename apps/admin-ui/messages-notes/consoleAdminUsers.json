@@ -18,5 +18,6 @@
   "status.activate": "Button. Verb.",
   "status.deactivate": "Button. Verb.",
   "lock.locked": "State of an account after too many wrong passwords.",
-  "lock.unlock": "Button. Verb."
+  "lock.unlock": "Button. Verb.",
+  "package": "The plan an account is on; the key says “package”, the text never does."
 }

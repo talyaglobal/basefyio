@@ -6,7 +6,7 @@
     "viewPublic": "공개 페이지 보기",
     "tabApplications": "지원서",
     "tabPostings": "공고",
-    "newCount": "신규 {count}",
+    "newCount": "{count, plural, other {신규 #}}",
     "summaryFailed": "채용 요약을 불러올 수 없습니다",
     "postingsFailed": "공고를 불러올 수 없습니다",
     "settingFailed": "설정을 변경할 수 없습니다",
@@ -72,7 +72,7 @@
       "description": "{count, plural, other {보관 기한이 지난 지원서 {count}건을 이력서와 기록까지 영구 삭제합니다. 되돌릴 수 없습니다.}}",
       "confirm": "{count}건 삭제"
     },
-    "purgePartly": "{deleted}건은 삭제했지만 {failed}건은 삭제할 수 없었습니다. 다시 시도하세요.",
+    "purgePartly": "{deleted, plural, other {지원서 #건은 삭제했지만}} {failed, plural, other {#건은 삭제할 수 없었습니다}}. 다시 시도하세요.",
     "purged": "{count, plural, other {만료된 지원서 {count}건 삭제됨}}",
     "expiredNotice": "{count, plural, other {지원서 {count}건이 보관 기한을 지났습니다. 자동으로 삭제되지 않으니 준비되면 삭제하세요.}}",
     "purgeButton": "{count, plural, other {만료된 지원서 {count}건 삭제}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "5점 만점에 {rating}점",
     "notRated": "평점 없음",
-    "showing": "{count}건 표시 중",
-    "showingOf": "{total}건 중 {count}건 표시 중",
+    "showing": "{count, plural, other {지원서 #건 표시 중}}",
+    "showingOf": "{total, plural, other {지원서 #건 중 {count, number}건 표시 중}}",
     "loadMore": "더 불러오기"
   },
   "emptyHint": {

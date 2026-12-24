@@ -1,0 +1,326 @@
+{
+  "asset.kind.AUDIO": [
+    "6ed8919ce204",
+    "2059709cfa97"
+  ],
+  "asset.kind.IMAGE": [
+    "6105d6cc76af",
+    "302bae127938"
+  ],
+  "asset.kind.VIDEO": [
+    "0cab1c961740",
+    "c11734267e6b"
+  ],
+  "asset.renderedImage": [
+    "a8ec5bfbaf27",
+    "25aaaea3a6da"
+  ],
+  "asset.selected": [
+    "57fd7a0cf33f",
+    "3622ad893c69"
+  ],
+  "asset.use": [
+    "b29199652039",
+    "c291b2828c75"
+  ],
+  "back": [
+    "29a40861bafe",
+    "e5fcc3b5e220"
+  ],
+  "campaigns.none": [
+    "e056734effa8",
+    "2adf56fded92"
+  ],
+  "campaigns.pick": [
+    "06a86af34a0c",
+    "5f407bb7739d"
+  ],
+  "campaigns.summary": [
+    "7ed476abfa95",
+    "b3d6f4d8ebde"
+  ],
+  "campaigns.title": [
+    "30e9a089397b",
+    "56368bb221da"
+  ],
+  "detail.defaultVoice": [
+    "47813ba0bdf5",
+    "2858b0ec4a44"
+  ],
+  "detail.deleteLabel": [
+    "9cc18dd2f0f1",
+    "0c8bda230065"
+  ],
+  "detail.imagePrompt": [
+    "84db047a08a9",
+    "1338f6170dd6"
+  ],
+  "detail.noCopy": [
+    "095e3aee126e",
+    "9a09d584516a"
+  ],
+  "detail.recordVoiceover": [
+    "11aec8860921",
+    "0a330bbbcf93"
+  ],
+  "detail.renderImage": [
+    "7053ceefc9b3",
+    "3eba2833972d"
+  ],
+  "detail.renderVideo": [
+    "30c929194235",
+    "b4b92f595a0b"
+  ],
+  "detail.rewrite": [
+    "90f176bc779f",
+    "b9e57e0de712"
+  ],
+  "detail.videoPrompt": [
+    "35b2900e10f2",
+    "08445880da79"
+  ],
+  "detail.voiceLabel": [
+    "7443aea81c7b",
+    "9ade3654d427"
+  ],
+  "detail.voiceover": [
+    "317f3d767d88",
+    "f74593f69919"
+  ],
+  "dialog.deleteConfirm": [
+    "e2d0a54968ea",
+    "6139b6c3ed73"
+  ],
+  "dialog.deleteDescription": [
+    "eded9da0239f",
+    "2f62ed9eede3"
+  ],
+  "dialog.deleteTitle": [
+    "9cc18dd2f0f1",
+    "0c8bda230065"
+  ],
+  "dialog.publishConfirm": [
+    "bf74ddc5486e",
+    "31d45e1dea0b"
+  ],
+  "dialog.publishDescription": [
+    "836591c9ca8f",
+    "fc4035eb5d2f"
+  ],
+  "dialog.publishTitle": [
+    "bf74ddc5486e",
+    "31d45e1dea0b"
+  ],
+  "form.briefLabel": [
+    "34c3d3b43094",
+    "77b962a46ac3"
+  ],
+  "form.briefPlaceholder": [
+    "7bb713c3930f",
+    "d21a57f0edd3"
+  ],
+  "form.channel": [
+    "ce4683e7013a",
+    "a391a59a3eb6"
+  ],
+  "form.copyOff": [
+    "912fdacf74fa",
+    "89431d8fa1ec"
+  ],
+  "form.language": [
+    "a4fe65264ef7",
+    "d870406c5d15"
+  ],
+  "form.name": [
+    "e092a1f87377",
+    "254809a48400"
+  ],
+  "form.noChannels": [
+    "c7d299b8427e",
+    "ea35f3f12a97"
+  ],
+  "form.optional": [
+    "59be71333c96",
+    "c5b155fae6d6"
+  ],
+  "form.pickChannel": [
+    "415882f51eae",
+    "2ea16bafa463"
+  ],
+  "form.pubblerChannel": [
+    "bc45d0cfb263",
+    "0fae3779cb8e"
+  ],
+  "form.submit": [
+    "89ba046186c8",
+    "a557f8148637"
+  ],
+  "form.title": [
+    "23448cb6d1ee",
+    "c2cf91a26b33"
+  ],
+  "form.tone": [
+    "c2c8b72e302e",
+    "e8fd188135a1"
+  ],
+  "intro": [
+    "fd13efadd3d6",
+    "ba3489c21435"
+  ],
+  "pipeline.connected": [
+    "22965568d22a",
+    "90704df74930"
+  ],
+  "pipeline.copy": [
+    "9a11459dae88",
+    "f5b6c0304767"
+  ],
+  "pipeline.publish": [
+    "740ba1e3ad5c",
+    "68f5536c46ae"
+  ],
+  "pipeline.set": [
+    "1f47ffc9633e",
+    "c2aeef5718b3"
+  ],
+  "pipeline.visuals": [
+    "9ab9b443b574",
+    "157d1afc79a7"
+  ],
+  "pipeline.voice": [
+    "d7be6b155c91",
+    "b08eb2c8e8c0"
+  ],
+  "publish.explanation": [
+    "5c682726ec49",
+    "38daadee86fd"
+  ],
+  "publish.feedPost": [
+    "b1d774b4534f",
+    "49ab8bc27c5b"
+  ],
+  "publish.mode.draft": [
+    "7743ce348d92",
+    "145b2413ae27"
+  ],
+  "publish.mode.now": [
+    "ed5eb9a37e2d",
+    "3edbcdf75cda"
+  ],
+  "publish.mode.schedule": [
+    "5f72005e81c4",
+    "a04df23492bd"
+  ],
+  "publish.now": [
+    "bf74ddc5486e",
+    "31d45e1dea0b"
+  ],
+  "publish.postType": [
+    "90de9df32b3b",
+    "3d85ca5b8be0"
+  ],
+  "publish.posted": [
+    "ad30e7286794",
+    "cee1d97d0d1b"
+  ],
+  "publish.sendDraft": [
+    "d9d72f7f0f56",
+    "d894e6859adf"
+  ],
+  "publish.story": [
+    "e9e509dcd358",
+    "69ec5575f841"
+  ],
+  "publish.title": [
+    "859390eb495b",
+    "91b43cb5c3e2"
+  ],
+  "refresh": [
+    "0e9161011702",
+    "8259f9d35351"
+  ],
+  "status.DRAFT": [
+    "7743ce348d92",
+    "145b2413ae27"
+  ],
+  "status.FAILED": [
+    "5d28a90f4498",
+    "2743911f83e1"
+  ],
+  "status.GENERATING": [
+    "941ee53e40d9",
+    "ecd1faae8161"
+  ],
+  "status.PUBLISHED": [
+    "b04e5ea201bb",
+    "4adc556dd69d"
+  ],
+  "status.PUBLISHING": [
+    "a06dfb75557a",
+    "f13538120227"
+  ],
+  "status.READY": [
+    "b24d6d33736e",
+    "f296cb19f0a2"
+  ],
+  "title": [
+    "3a2916f90f12",
+    "ab24e572f525"
+  ],
+  "toast.briefFirst": [
+    "7f3387bd854c",
+    "65e4aadc092d"
+  ],
+  "toast.channelsFailed": [
+    "a8f9cb95d546",
+    "7daed9cfb644"
+  ],
+  "toast.deleteFailed": [
+    "76e162882f7f",
+    "e3f91dbea611"
+  ],
+  "toast.deleted": [
+    "8a380d18f180",
+    "c67ad4b64b8f"
+  ],
+  "toast.draftCreated": [
+    "e223d5119b85",
+    "f97d7e86c62c"
+  ],
+  "toast.imageRendered": [
+    "f9ed74c09e1a",
+    "9597f4179961"
+  ],
+  "toast.loadFailed": [
+    "72e7bcb5af29",
+    "ef97e5fb21c8"
+  ],
+  "toast.published": [
+    "2ef42ec21d93",
+    "4adc556dd69d"
+  ],
+  "toast.rewritten": [
+    "ce0a1114fcfa",
+    "cf704a064851"
+  ],
+  "toast.selectionUpdated": [
+    "4b56a1577754",
+    "d7a3426bbc1d"
+  ],
+  "toast.stepFailed": [
+    "2f7b4c81d9b1",
+    "d1dfeb5375fc"
+  ],
+  "toast.videoRendered": [
+    "6c7293f0045e",
+    "4da940683521"
+  ],
+  "toast.voiceRecorded": [
+    "70c096d7150e",
+    "e1f1deb43812"
+  ],
+  "toast.written": [
+    "20200b12b6af",
+    "f7ef589a4dd2"
+  ]
+}

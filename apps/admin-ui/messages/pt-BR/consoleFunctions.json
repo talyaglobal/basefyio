@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "Novos projetos",
-    "summary": "Contas Free podem ter Funções ligadas em {count, plural, one {# projeto} many {# de projetos} other {# projetos}} somando suas equipes Free (regra de preenchimento do pool).",
+    "summary": "Contas Free podem ter Funções ligadas em {count, plural, one {# projeto} many {# de projetos} other {# projetos}} somando suas organizações Free (regra de preenchimento do pool).",
     "label": "Iniciar novos projetos com Funções ligadas",
     "onTitle": "Iniciar novos projetos com Funções ligadas?",
     "offTitle": "Iniciar novos projetos com Funções desligadas?",
@@ -68,7 +68,7 @@
     "empty": "Nenhuma chamada neste mês.",
     "plan": "Plano",
     "calls": "Chamadas",
-    "ofLimit": "Do limite",
+    "ofLimit": "Parte do limite",
     "compute": "Computação",
     "freeShare": "(cota free)"
   },

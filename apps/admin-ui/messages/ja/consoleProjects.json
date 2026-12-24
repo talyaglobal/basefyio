@@ -6,7 +6,7 @@
     "loadFailed": "プロジェクトを読み込めませんでした",
     "csv": "CSV",
     "refresh": "更新",
-    "searchPlaceholder": "プロジェクト、チーム、オーナー",
+    "searchPlaceholder": "プロジェクト、組織、オーナー",
     "filter": {
       "ALL": "すべて",
       "ACTIVE": "稼働中",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "プロジェクト",
-      "teamOwner": "チーム・オーナー",
+      "teamOwner": "組織・オーナー",
       "plan": "プラン",
       "database": "データベース",
       "files": "ファイル",
@@ -43,7 +43,7 @@
     "costSoFar": "現時点で{amount}・{tier}",
     "notBillable": "この状態では課金されません",
     "priced": "今月の価格換算",
-    "teamPays": "チームは{plan}で{amount}を支払い",
+    "teamPays": "組織は{plan}で{amount}を支払い",
     "noSubscription": "サブスクリプションなし",
     "breakdown": {
       "title": "コストの内訳",
@@ -78,7 +78,7 @@
       "total": "合計"
     },
     "team": {
-      "title": "チーム",
+      "title": "組織",
       "description": "{count, plural, other {{team}・プロジェクト{count}件}}",
       "plan": "プラン：{plan}",
       "planRenews": "プラン：{plan}・{date}に更新",

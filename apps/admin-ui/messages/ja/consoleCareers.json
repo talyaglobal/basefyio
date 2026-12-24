@@ -6,7 +6,7 @@
     "viewPublic": "公開ページを表示",
     "tabApplications": "応募",
     "tabPostings": "ポジション",
-    "newCount": "新着{count}件",
+    "newCount": "{count, plural, other {新着#件}}",
     "summaryFailed": "採用の概要を読み込めませんでした",
     "postingsFailed": "ポジションを読み込めませんでした",
     "settingFailed": "設定を変更できませんでした",
@@ -72,7 +72,7 @@
       "description": "{count, plural, other {保存期限を過ぎた応募{count}件を、履歴書と履歴を含めて完全に削除します。元に戻せません。}}",
       "confirm": "{count}件を削除"
     },
-    "purgePartly": "{deleted}件を削除しましたが、{failed}件は削除できませんでした。もう一度お試しください。",
+    "purgePartly": "{deleted, plural, other {応募#件を削除しました}}が、{failed, plural, other {#件は削除できませんでした}}。もう一度お試しください。",
     "purged": "{count, plural, other {期限切れの応募{count}件を削除しました}}",
     "expiredNotice": "{count, plural, other {{count}件の応募が保存期限を過ぎています。自動では削除されないため、準備ができたら削除してください。}}",
     "purgeButton": "{count, plural, other {期限切れの応募{count}件を削除}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "評価：5点中{rating}点",
     "notRated": "未評価",
-    "showing": "{count}件を表示",
-    "showingOf": "{total}件中{count}件を表示",
+    "showing": "{count, plural, other {応募#件を表示}}",
+    "showingOf": "{total, plural, other {応募#件中{count, number}件を表示}}",
     "loadMore": "さらに読み込む"
   },
   "emptyHint": {

@@ -17,7 +17,7 @@
     "nav_v2": {
       "switch": "Neue Navigation",
       "label": "Neue Navigation (nav_v2) für alle",
-      "hint": "Phase 1 der Vereinfachung: eine Seitenleiste, gruppiertes Projektmenü, Schaltfläche „Connect“, ⌘K. Innerhalb von 30 Sekunden für alle aktiv; Ausschalten bringt die bisherige Navigation zurück.",
+      "hint": "Phase 1 der Vereinfachung: eine Seitenleiste, gruppiertes Projektmenü, Schaltfläche „Verbinden“, ⌘K. Innerhalb von 30 Sekunden für alle aktiv; Ausschalten bringt die bisherige Navigation zurück.",
       "onTitle": "Neue Navigation einschalten?",
       "offTitle": "Neue Navigation ausschalten?",
       "onDone": "Neue Navigation für alle eingeschaltet",
@@ -69,7 +69,7 @@
       "on": "Neues KI-Panel: für mich an",
       "try": "Neues KI-Panel: in meinem Konto testen"
     },
-    "enrolled": "{count, plural, one {({count} aktiviert)} other {({count} aktiviert)}}"
+    "enrolled": "{count, plural, one {(für # Konto aktiviert)} other {(für # Konten aktiviert)}}"
   },
   "column": {
     "organization": "Organisation",
@@ -88,7 +88,7 @@
     "badge": "Intern",
     "markTitle": "Organisation als intern markieren",
     "unmarkTitle": "Organisation als Kunde markieren",
-    "markDescription": "„{name}“ als intern markieren? Sie wird aus den Kunden-KPIs entfernt: vertraglicher MRR, zahlende Organisationen, Kundenzahlen und Kapazitätsprofil enthalten sie nicht mehr (ihre Projekte und Abonnements ebenfalls nicht). Sie bleibt sichtbar, gezählt in der Zeile „Intern (nicht in KPIs)“, und an ihrer Abrechnung und ihren Mitgliedern ändert sich nichts.",
+    "markDescription": "„{name}“ als intern markieren? Sie wird aus den Kunden-KPIs entfernt: vertraglicher MRR, zahlende Organisationen, Kundenzahlen und Kapazitätsprofil enthalten sie nicht mehr (ihre Projekte und Abonnements ebenfalls nicht). Sie bleibt sichtbar, gezählt in der Zeile, die mit „Intern (nicht in KPIs)“ beginnt, und an ihrer Abrechnung und ihren Mitgliedern ändert sich nichts.",
     "unmarkDescription": "„{name}“ wieder als Kundenorganisation markieren? Sie wird ab jetzt in den Kunden-KPIs gezählt (vertraglicher MRR, zahlende Organisationen, Kundenzahlen und Kapazitätsprofil).",
     "markConfirm": "Als intern markieren",
     "unmarkConfirm": "Als Kunde markieren",

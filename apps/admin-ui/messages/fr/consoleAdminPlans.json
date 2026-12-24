@@ -3,7 +3,7 @@
     "displayName": "{plan} : le nom affiché est vide",
     "price": "{plan} : saisissez le prix mensuel, ou 0 pour une offre gratuite",
     "projects": "{plan} : la limite de projets doit être un nombre entier, ou vide pour illimité",
-    "members": "{plan} : la limite de membres de l’équipe doit être un nombre entier, ou vide pour illimité",
+    "members": "{plan} : la limite de membres de l’organisation doit être un nombre entier, ou vide pour illimité",
     "apiRequests": "{plan} : la limite de requêtes API doit être un nombre entier, ou vide pour illimité",
     "storage": "{plan} : la limite de stockage doit être un nombre, ou vide pour illimité",
     "database": "{plan} : la limite de taille de base de données doit être un nombre, ou vide pour illimité",

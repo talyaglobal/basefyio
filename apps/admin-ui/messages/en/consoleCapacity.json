@@ -13,10 +13,10 @@
   "stats": {
     "projectsServed": "Projects served",
     "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (not deleted, previews included)",
-    "documentProjects": "{count, plural, one {{count} document} other {{count} document}}",
+    "documentProjects": "{count, plural, one {# project with a document database} other {# projects with a document database}}",
     "sampled": "sampled {when}",
     "organizations": "Organizations",
-    "organizationsHint": "All teams · {paying} paying (priced plan, ACTIVE, TRIALING or PAST_DUE) · sampled {when}",
+    "organizationsHint": "All organizations · {paying} paying (priced plan, ACTIVE, TRIALING or PAST_DUE) · sampled {when}",
     "maxProjects": "Max projects at today's profile",
     "allAwake": "{count} if everyone woke",
     "headroom": "Headroom",

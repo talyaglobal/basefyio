@@ -32,7 +32,7 @@
     "loading": "कंसोल लोड हो रहा है",
     "failed": "कंसोल लोड नहीं हो सका।",
     "profileFailed": "कंसोल आपकी प्रोफ़ाइल लोड नहीं कर सका।",
-    "stillSignedIn": "आपका सेशन अभी भी साइन इन है।",
+    "stillSignedIn": "आप अभी भी साइन इन हैं।",
     "retry": "फिर कोशिश करें",
     "signInAgain": "फिर से साइन इन करें"
   },
@@ -73,7 +73,7 @@
       "users": "यूज़र",
       "plans": "प्राइसिंग प्लान",
       "organizations": "ऑर्गनाइज़ेशन",
-      "rootAlerts": "रूट अलर्ट",
+      "rootAlerts": "Root अलर्ट",
       "audit": "ऑडिट लॉग",
       "permissions": "अनुमतियाँ",
       "deletionReasons": "प्रोजेक्ट हटाने के कारण",

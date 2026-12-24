@@ -3,7 +3,7 @@
     "displayName": "{plan}: o nome de exibição está vazio",
     "price": "{plan}: informe o preço mensal, ou 0 para um plano gratuito",
     "projects": "{plan}: o limite de projetos deve ser um número inteiro, ou vazio para ilimitado",
-    "members": "{plan}: o limite de membros da equipe deve ser um número inteiro, ou vazio para ilimitado",
+    "members": "{plan}: o limite de membros da organização deve ser um número inteiro, ou vazio para ilimitado",
     "apiRequests": "{plan}: o limite de requisições de API deve ser um número inteiro, ou vazio para ilimitado",
     "storage": "{plan}: o limite de armazenamento deve ser um número, ou vazio para ilimitado",
     "database": "{plan}: o limite de tamanho do banco de dados deve ser um número, ou vazio para ilimitado",

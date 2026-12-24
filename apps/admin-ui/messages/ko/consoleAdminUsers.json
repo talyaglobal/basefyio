@@ -32,7 +32,7 @@
     "email": "이메일",
     "signIn": "로그인 방식",
     "organizations": "조직",
-    "package": "패키지",
+    "package": "플랜",
     "created": "생성일",
     "role": "역할",
     "status": "상태",
@@ -47,13 +47,13 @@
     "password": "비밀번호"
   },
   "package": {
-    "label": "{email}의 패키지",
-    "confirmTitle": "패키지 변경",
-    "confirm": "패키지 변경",
-    "confirmDescription": "{email} 계정의 패키지를 변경할까요? 새 패키지: {plan}. 한도와 결제가 즉시 변경됩니다.",
-    "updated": "{email} 계정의 패키지가 업데이트되었습니다",
-    "failed": "패키지를 업데이트하지 못했습니다",
-    "select": "패키지 선택"
+    "label": "{email}의 플랜",
+    "confirmTitle": "플랜 변경",
+    "confirm": "플랜 변경",
+    "confirmDescription": "{email} 계정의 플랜을 변경할까요? 새 플랜: {plan}. 한도와 결제가 즉시 변경됩니다.",
+    "updated": "{email} 계정의 플랜이 업데이트되었습니다",
+    "failed": "플랜을 업데이트하지 못했습니다",
+    "select": "플랜 선택"
   },
   "role": {
     "label": "{email}의 역할",

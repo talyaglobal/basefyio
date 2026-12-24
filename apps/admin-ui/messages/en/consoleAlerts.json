@@ -8,9 +8,9 @@
     "reopen": "Failed to reopen the alert"
   },
   "indicator": {
-    "open": "{count, plural, one {ROOT alerts: # open} other {ROOT alerts: # open}}",
-    "noneOpen": "ROOT alerts: none open",
-    "title": "ROOT alerts",
+    "open": "{count, plural, one {Root alerts: # open} other {Root alerts: # open}}",
+    "noneOpen": "Root alerts: none open",
+    "title": "Root alerts",
     "counts": "{open, plural, one {# open} other {# open}} · {unread, plural, one {# unread} other {# unread}}",
     "none": "No open alerts.",
     "unread": "Unread:",
@@ -18,8 +18,8 @@
     "all": "All alerts"
   },
   "panel": {
-    "title": "ROOT Alerts",
-    "titleUnread": "ROOT Alerts (Unread)",
+    "title": "Root Alerts",
+    "titleUnread": "Root Alerts (Unread)",
     "markAllReadDone": "Mark read ones done",
     "markAllReadDoneHint": "Mark every alert that was read and is still open as done",
     "refresh": "Refresh",
@@ -35,7 +35,7 @@
       "all": "No alerts."
     },
     "loading": "Loading alerts…",
-    "loadFailed": "Failed to load root alerts",
+    "loadFailed": "Failed to load Root alerts",
     "actor": "Actor:",
     "target": "Target:",
     "resolved": "Done",
@@ -46,7 +46,7 @@
     "bulkFailed": "Failed to mark read alerts as done"
   },
   "details": {
-    "title": "ROOT Alert Details",
+    "title": "Root Alert Details",
     "description": "Full warning/error context including related audit trail.",
     "loadFailed": "Failed to load alert details",
     "kind": "Kind:",

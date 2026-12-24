@@ -100,7 +100,7 @@
   },
   "incidents": {
     "title": "Störungen",
-    "summary": "{open} offen · {maintenance} Wartungen angekündigt",
+    "summary": "{open, plural, one {# offene Störung} other {# offene Störungen}} · {maintenance, plural, one {# angekündigte Wartung} other {# angekündigte Wartungen}}",
     "empty": "Nichts offen und nichts in den letzten 30 Tagen.",
     "auto": "auto",
     "maintenance": "Wartung",

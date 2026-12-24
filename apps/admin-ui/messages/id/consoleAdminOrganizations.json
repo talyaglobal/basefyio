@@ -17,7 +17,7 @@
     "nav_v2": {
       "switch": "Navigasi baru",
       "label": "Navigasi baru (nav_v2) untuk semua",
-      "hint": "Fase 1 penyederhanaan: satu sidebar, menu proyek yang dikelompokkan, tombol Connect, ⌘K. Aktif untuk semua dalam 30 detik; menonaktifkannya mengembalikan navigasi saat ini.",
+      "hint": "Fase 1 penyederhanaan: satu sidebar, menu proyek yang dikelompokkan, tombol “Hubungkan”, ⌘K. Aktif untuk semua dalam 30 detik; menonaktifkannya mengembalikan navigasi saat ini.",
       "onTitle": "Aktifkan Navigasi baru?",
       "offTitle": "Nonaktifkan Navigasi baru?",
       "onDone": "Navigasi baru diaktifkan untuk semua",
@@ -69,7 +69,7 @@
       "on": "Panel AI baru: aktif untuk saya",
       "try": "Panel AI baru: coba di akun saya"
     },
-    "enrolled": "{count, plural, other {({count} terdaftar)}}"
+    "enrolled": "{count, plural, other {(# akun terdaftar)}}"
   },
   "column": {
     "organization": "Organisasi",
@@ -88,7 +88,7 @@
     "badge": "Internal",
     "markTitle": "Tandai organisasi sebagai internal",
     "unmarkTitle": "Tandai organisasi sebagai pelanggan",
-    "markDescription": "Tandai “{name}” sebagai internal? Organisasi ini dikeluarkan dari KPI pelanggan: MRR terkontrak, organisasi berbayar, jumlah pelanggan, dan profil kapasitas tidak lagi mencakupnya (termasuk proyek dan langganannya). Organisasi tetap terlihat, dihitung pada baris “Internal (tidak masuk KPI)”, dan penagihan maupun anggotanya tidak berubah sama sekali.",
+    "markDescription": "Tandai “{name}” sebagai internal? Organisasi ini dikeluarkan dari KPI pelanggan: MRR terkontrak, organisasi berbayar, jumlah pelanggan, dan profil kapasitas tidak lagi mencakupnya (termasuk proyek dan langganannya). Organisasi tetap terlihat, dihitung pada baris yang diawali “Internal (tidak masuk KPI)”, dan penagihan maupun anggotanya tidak berubah sama sekali.",
     "unmarkDescription": "Tandai “{name}” sebagai organisasi pelanggan lagi? Mulai sekarang organisasi ini dihitung dalam KPI pelanggan (MRR terkontrak, organisasi berbayar, jumlah pelanggan, dan profil kapasitas).",
     "markConfirm": "Tandai internal",
     "unmarkConfirm": "Tandai pelanggan",

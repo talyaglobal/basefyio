@@ -8,9 +8,9 @@
     "reopen": "अलर्ट फिर नहीं खोला जा सका"
   },
   "indicator": {
-    "open": "{count, plural, one {ROOT अलर्ट: # खुला} other {ROOT अलर्ट: # खुले}}",
-    "noneOpen": "ROOT अलर्ट: कोई खुला नहीं",
-    "title": "ROOT अलर्ट",
+    "open": "{count, plural, one {Root अलर्ट: # खुला} other {Root अलर्ट: # खुले}}",
+    "noneOpen": "Root अलर्ट: कोई खुला नहीं",
+    "title": "Root अलर्ट",
     "counts": "{open, plural, one {# खुला} other {# खुले}} · {unread, plural, one {# अपठित} other {# अपठित}}",
     "none": "कोई खुला अलर्ट नहीं।",
     "unread": "अपठित:",
@@ -18,8 +18,8 @@
     "all": "सभी अलर्ट"
   },
   "panel": {
-    "title": "ROOT अलर्ट",
-    "titleUnread": "ROOT अलर्ट (अपठित)",
+    "title": "Root अलर्ट",
+    "titleUnread": "Root अलर्ट (अपठित)",
     "markAllReadDone": "पढ़े हुए पूरे करें",
     "markAllReadDoneHint": "हर पढ़े हुए और अब भी खुले अलर्ट को पूरा मार्क करें",
     "refresh": "रीफ़्रेश करें",
@@ -35,18 +35,18 @@
       "all": "कोई अलर्ट नहीं।"
     },
     "loading": "अलर्ट लोड हो रहे हैं…",
-    "loadFailed": "ROOT अलर्ट लोड नहीं हो सके",
+    "loadFailed": "Root अलर्ट लोड नहीं हो सके",
     "actor": "कर्ता:",
     "target": "लक्ष्य:",
     "resolved": "पूरा",
     "resolvedBy": "{name} ने पूरा किया",
     "details": "विवरण",
-    "done": "पूरा",
+    "done": "पूरा करें",
     "bulkDone": "{count, plural, one {# अलर्ट पूरा मार्क हुआ} other {# अलर्ट पूरे मार्क हुए}}",
     "bulkFailed": "पढ़े हुए अलर्ट को पूरा मार्क नहीं किया जा सका"
   },
   "details": {
-    "title": "ROOT अलर्ट का विवरण",
+    "title": "Root अलर्ट का विवरण",
     "description": "चेतावनी/त्रुटि का पूरा संदर्भ, संबंधित ऑडिट ट्रेल सहित।",
     "loadFailed": "अलर्ट का विवरण लोड नहीं हो सका",
     "kind": "प्रकार:",

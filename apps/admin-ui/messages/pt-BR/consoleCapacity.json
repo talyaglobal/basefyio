@@ -13,10 +13,10 @@
   "stats": {
     "projectsServed": "Projetos atendidos",
     "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (não excluídos, previews incluídos)",
-    "documentProjects": "{count, plural, one {{count} de documentos} many {{count} de documentos} other {{count} de documentos}}",
+    "documentProjects": "{count, plural, one {# projeto com banco de documentos} many {# de projetos com banco de documentos} other {# projetos com banco de documentos}}",
     "sampled": "amostrado {when}",
     "organizations": "Organizações",
-    "organizationsHint": "Todas as equipes · {paying} pagantes (plano pago, ACTIVE, TRIALING ou PAST_DUE) · amostrado {when}",
+    "organizationsHint": "Todas as organizações · {paying} pagantes (plano pago, ACTIVE, TRIALING ou PAST_DUE) · amostrado {when}",
     "maxProjects": "Máx. de projetos no perfil de hoje",
     "allAwake": "{count} se todos acordassem",
     "headroom": "Folga",

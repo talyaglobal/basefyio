@@ -8,9 +8,9 @@
     "reopen": "无法重新打开告警"
   },
   "indicator": {
-    "open": "{count, plural, other {ROOT 告警：# 条未处理}}",
-    "noneOpen": "ROOT 告警：无未处理项",
-    "title": "ROOT 告警",
+    "open": "{count, plural, other {Root 告警：# 条未处理}}",
+    "noneOpen": "Root 告警：无未处理项",
+    "title": "Root 告警",
     "counts": "{open, plural, other {# 条未处理}} · {unread, plural, other {# 条未读}}",
     "none": "没有未处理的告警。",
     "unread": "未读：",
@@ -18,8 +18,8 @@
     "all": "全部告警"
   },
   "panel": {
-    "title": "ROOT 告警",
-    "titleUnread": "ROOT 告警（未读）",
+    "title": "Root 告警",
+    "titleUnread": "Root 告警（未读）",
     "markAllReadDone": "将已读项标记为完成",
     "markAllReadDoneHint": "将所有已读但仍未处理的告警标记为已完成",
     "refresh": "刷新",
@@ -35,18 +35,18 @@
       "all": "没有告警。"
     },
     "loading": "正在加载告警…",
-    "loadFailed": "ROOT 告警加载失败",
+    "loadFailed": "Root 告警加载失败",
     "actor": "操作者：",
     "target": "目标：",
     "resolved": "已完成",
     "resolvedBy": "由 {name} 完成",
     "details": "详情",
-    "done": "完成",
+    "done": "标记为已完成",
     "bulkDone": "{count, plural, other {# 条告警已标记为完成}}",
     "bulkFailed": "无法将已读告警标记为完成"
   },
   "details": {
-    "title": "ROOT 告警详情",
+    "title": "Root 告警详情",
     "description": "完整的警告/错误上下文，包括相关审计记录。",
     "loadFailed": "告警详情加载失败",
     "kind": "类型：",

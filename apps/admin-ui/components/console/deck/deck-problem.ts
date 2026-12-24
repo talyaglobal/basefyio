@@ -28,9 +28,9 @@ function sentence(t: T, { code, message, detail }: DeckIssue): string {
       return values.length === 1 ? t('value', { value: values[0] }) : t('option', { values: values.join('|') });
     }
     case 'too_small':
-      return t('tooSmall', { exact: d.exact ? 'yes' : 'no', origin: sized(d.origin), kind: String(d.origin), limit: String(d.minimum) });
+      return t('tooSmall', { exact: d.exact ? 'yes' : 'no', origin: sized(d.origin), limit: String(d.minimum) });
     case 'too_big':
-      return t('tooBig', { exact: d.exact ? 'yes' : 'no', origin: sized(d.origin), kind: String(d.origin), limit: String(d.maximum) });
+      return t('tooBig', { exact: d.exact ? 'yes' : 'no', origin: sized(d.origin), limit: String(d.maximum) });
     case 'invalid_format':
       return t('pattern', { pattern: String(d.pattern) });
     case 'unrecognized_keys':

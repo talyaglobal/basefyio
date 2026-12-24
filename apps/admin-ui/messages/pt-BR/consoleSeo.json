@@ -20,9 +20,9 @@
     "low": "Baixa"
   },
   "severityCount": {
-    "high": "{count} altos",
-    "medium": "{count} médios",
-    "low": "{count} baixos"
+    "high": "{count, plural, one {# alto} many {# de altos} other {# altos}}",
+    "medium": "{count, plural, one {# médio} many {# de médios} other {# médios}}",
+    "low": "{count, plural, one {# baixo} many {# de baixos} other {# baixos}}"
   },
   "category": {
     "crawlability": "Rastreabilidade",

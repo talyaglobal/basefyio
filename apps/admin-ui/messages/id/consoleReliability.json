@@ -29,7 +29,7 @@
     "maintenanceDescription": "Menitnya tidak akan dihitung dalam SLO. Umumkan setidaknya 48 jam sebelumnya.",
     "incidentDescription": "Apa yang terjadi, dalam satu baris. Anda dapat menambahkan pembaruan seiring bertambahnya informasi.",
     "announce": "Umumkan",
-    "open": "Terbuka",
+    "open": "Buka",
     "announced": "Pemeliharaan diumumkan",
     "opened": "Insiden dibuka",
     "saveFailed": "Tidak dapat menyimpan"
@@ -100,7 +100,7 @@
   },
   "incidents": {
     "title": "Insiden",
-    "summary": "{open} terbuka · {maintenance} pemeliharaan diumumkan",
+    "summary": "{open, plural, other {# insiden terbuka}} · {maintenance, plural, other {# pemeliharaan diumumkan}}",
     "empty": "Tidak ada yang terbuka dan tidak ada apa pun dalam 30 hari terakhir.",
     "auto": "otomatis",
     "maintenance": "pemeliharaan",

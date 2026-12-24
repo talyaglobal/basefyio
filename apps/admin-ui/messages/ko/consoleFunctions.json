@@ -18,7 +18,7 @@
   "stats": {
     "server": "서버 및 킬 스위치",
     "open": "열림",
-    "closed": "마감",
+    "closed": "닫힘",
     "enabledProjects": "함수가 켜진 프로젝트",
     "inflight": "처리 중(이 레플리카)",
     "inflightFree": "Free 플랜: {free} / {max}",
@@ -42,7 +42,7 @@
   },
   "newProjects": {
     "title": "새 프로젝트",
-    "summary": "Free 계정은 Free 팀 전체를 합쳐 {count, plural, other {프로젝트 #개}}에서 함수를 켤 수 있습니다(풀 채우기 규칙).",
+    "summary": "Free 계정은 Free 조직 전체를 합쳐 {count, plural, other {프로젝트 #개}}에서 함수를 켤 수 있습니다(풀 채우기 규칙).",
     "label": "새 프로젝트를 함수가 켜진 상태로 시작",
     "onTitle": "새 프로젝트를 함수가 켜진 상태로 시작할까요?",
     "offTitle": "새 프로젝트를 함수가 꺼진 상태로 시작할까요?",
@@ -70,7 +70,7 @@
     "calls": "호출",
     "ofLimit": "한도 대비",
     "compute": "컴퓨트",
-    "freeShare": "(Free 공유분)"
+    "freeShare": "(Free 몫)"
   },
   "suspended": {
     "title": "정지된 프로젝트",

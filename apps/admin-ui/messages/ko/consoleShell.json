@@ -32,7 +32,7 @@
     "loading": "콘솔 불러오는 중",
     "failed": "콘솔을 불러올 수 없습니다.",
     "profileFailed": "콘솔에서 프로필을 불러올 수 없습니다.",
-    "stillSignedIn": "세션은 계속 로그인되어 있습니다.",
+    "stillSignedIn": "로그인 상태가 유지되고 있습니다.",
     "retry": "다시 시도",
     "signInAgain": "다시 로그인"
   },
@@ -73,7 +73,7 @@
       "users": "사용자",
       "plans": "요금제",
       "organizations": "조직",
-      "rootAlerts": "루트 경고",
+      "rootAlerts": "Root 경고",
       "audit": "감사 로그",
       "permissions": "권한",
       "deletionReasons": "프로젝트 삭제 사유",

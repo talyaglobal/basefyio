@@ -59,7 +59,7 @@
     "filterByPlan": "Nach Tarif filtern",
     "allPlans": "Alle Tarife",
     "noPlan": "Kein Tarif",
-    "teamCount": "{visible} von {total, plural, one {{total} Team} other {{total} Teams}}",
+    "teamCount": "{total, plural, one {{visible} von {total} Organisation} other {{visible} von {total} Organisationen}}",
     "collapseAll": "Alle einklappen",
     "expandAll": "Alle ausklappen",
     "noMatchQuery": "Keine Organisationen oder Projekte zu „{query}“.",

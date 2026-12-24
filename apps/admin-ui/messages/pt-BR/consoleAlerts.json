@@ -1,6 +1,6 @@
 {
   "markRead": "Marcar como lido",
-  "markDone": "Marcar como concluído",
+  "markDone": "Concluir",
   "reopen": "Reabrir",
   "failed": {
     "read": "Não foi possível marcar o alerta como lido",
@@ -8,9 +8,9 @@
     "reopen": "Não foi possível reabrir o alerta"
   },
   "indicator": {
-    "open": "{count, plural, one {Alertas ROOT: # aberto} many {Alertas ROOT: # de abertos} other {Alertas ROOT: # abertos}}",
-    "noneOpen": "Alertas ROOT: nenhum aberto",
-    "title": "Alertas ROOT",
+    "open": "{count, plural, one {Alertas Root: # aberto} many {Alertas Root: # de abertos} other {Alertas Root: # abertos}}",
+    "noneOpen": "Alertas Root: nenhum aberto",
+    "title": "Alertas Root",
     "counts": "{open, plural, one {# aberto} many {# de abertos} other {# abertos}} · {unread, plural, one {# não lido} many {# de não lidos} other {# não lidos}}",
     "none": "Nenhum alerta aberto.",
     "unread": "Não lido:",
@@ -18,8 +18,8 @@
     "all": "Todos os alertas"
   },
   "panel": {
-    "title": "Alertas ROOT",
-    "titleUnread": "Alertas ROOT (não lidos)",
+    "title": "Alertas Root",
+    "titleUnread": "Alertas Root (não lidos)",
     "markAllReadDone": "Concluir os lidos",
     "markAllReadDoneHint": "Marcar como concluídos todos os alertas lidos que ainda estão abertos",
     "refresh": "Atualizar",
@@ -35,18 +35,18 @@
       "all": "Nenhum alerta."
     },
     "loading": "Carregando alertas…",
-    "loadFailed": "Não foi possível carregar os alertas root",
+    "loadFailed": "Não foi possível carregar os alertas Root",
     "actor": "Autor:",
     "target": "Alvo:",
     "resolved": "Concluído",
     "resolvedBy": "Concluído por {name}",
     "details": "Detalhes",
-    "done": "Concluído",
+    "done": "Concluir",
     "bulkDone": "{count, plural, one {# alerta marcado como concluído} many {# de alertas marcados como concluídos} other {# alertas marcados como concluídos}}",
     "bulkFailed": "Não foi possível marcar os alertas lidos como concluídos"
   },
   "details": {
-    "title": "Detalhes do alerta ROOT",
+    "title": "Detalhes do alerta Root",
     "description": "Contexto completo do aviso ou erro, incluindo a trilha de auditoria relacionada.",
     "loadFailed": "Não foi possível carregar os detalhes do alerta",
     "kind": "Tipo:",

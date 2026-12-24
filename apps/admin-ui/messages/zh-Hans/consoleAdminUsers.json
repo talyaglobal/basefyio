@@ -32,7 +32,7 @@
     "email": "邮箱",
     "signIn": "登录方式",
     "organizations": "组织",
-    "package": "套餐包",
+    "package": "套餐",
     "created": "创建时间",
     "role": "角色",
     "status": "状态",
@@ -47,13 +47,13 @@
     "password": "密码"
   },
   "package": {
-    "label": "{email} 的套餐包",
-    "confirmTitle": "更改套餐包",
-    "confirm": "更改套餐包",
-    "confirmDescription": "将 {email} 移到 {plan} 套餐包？限额和计费立即变更。",
-    "updated": "{email} 的套餐包已更新",
-    "failed": "更新套餐包失败",
-    "select": "选择套餐包"
+    "label": "{email} 的套餐",
+    "confirmTitle": "更改套餐",
+    "confirm": "更改套餐",
+    "confirmDescription": "将 {email} 移到 {plan} 套餐？限额和计费立即变更。",
+    "updated": "{email} 的套餐已更新",
+    "failed": "更新套餐失败",
+    "select": "选择套餐"
   },
   "role": {
     "label": "{email} 的角色",

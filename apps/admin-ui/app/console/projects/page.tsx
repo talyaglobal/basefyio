@@ -31,8 +31,8 @@ const SORTERS: Record<SortKey, (p: ConsoleProjectRow) => number | string> = {
   price: (p) => p.cost?.projectedPricedUsd ?? -1,
 };
 
-// PAUSED is the deactivated state; the legacy DEACTIVATED rows read the same
-// word and are rare enough not to need a chip of their own.
+// PAUSED is the deactivated state; the legacy DEACTIVATED rows read the same word
+// and are listed under the same chip.
 const STATUSES = ['ALL', 'ACTIVE', 'PAUSED', 'DELETED'] as const;
 
 export default function ConsoleProjectsPage() {
@@ -81,7 +81,8 @@ export default function ConsoleProjectsPage() {
     if (!data) return [];
     const q = query.trim().toLowerCase();
     const filtered = data.projects.filter((p) => {
-      if (status !== 'ALL' && p.status !== status) return false;
+      const state = p.status === 'DEACTIVATED' ? 'PAUSED' : p.status;
+      if (status !== 'ALL' && state !== status) return false;
       if (!q) return true;
       return [p.name, p.slug, p.team.name, p.owner?.email ?? '', p.owner?.name ?? '']
         .some((s) => s.toLowerCase().includes(q));

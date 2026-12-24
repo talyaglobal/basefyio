@@ -3,7 +3,7 @@
     "displayName": "{plan}: the display name is empty",
     "price": "{plan}: enter the monthly price, or 0 for a free plan",
     "projects": "{plan}: the projects limit must be a whole number, or empty for unlimited",
-    "members": "{plan}: the team members limit must be a whole number, or empty for unlimited",
+    "members": "{plan}: the organization members limit must be a whole number, or empty for unlimited",
     "apiRequests": "{plan}: the API requests limit must be a whole number, or empty for unlimited",
     "storage": "{plan}: the storage limit must be a number, or empty for unlimited",
     "database": "{plan}: the database size limit must be a number, or empty for unlimited",

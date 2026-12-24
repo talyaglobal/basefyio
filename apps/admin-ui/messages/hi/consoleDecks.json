@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "सेव विफल",
     "title": "डेक का सोर्स एडिट करें",
-    "description": "JSON के रूप में डेक। इसे पेस्ट करें या फ़ाइल लोड करें; टाइप करते ही जाँच होती है, और सेव सिर्फ़ रूट यूज़र कर सकते हैं।",
+    "description": "JSON के रूप में डेक। इसे पेस्ट करें या फ़ाइल लोड करें; टाइप करते ही जाँच होती है। सेव किया गया डेक सिर्फ़ Root यूज़र खोल सकते हैं।",
     "loadFile": ".json फ़ाइल लोड करें",
     "valid": "वैध: {slides, plural, one {{slides} स्लाइड} other {{slides} स्लाइड}}।",
     "validWithGaps": "वैध: {slides, plural, one {{slides} स्लाइड} other {{slides} स्लाइड}}, {gaps, plural, one {{gaps} ओनर इनपुट} other {{gaps} ओनर इनपुट}} बाकी।",
@@ -74,8 +74,8 @@
     "type": "अमान्य इनपुट: {expected} अपेक्षित था, {received} मिला",
     "value": "अमान्य इनपुट: {value} अपेक्षित",
     "option": "अमान्य विकल्प: इनमें से एक अपेक्षित: {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {बहुत छोटा: स्ट्रिंग में ठीक {limit} कैरेक्टर होने चाहिए} array {बहुत छोटा: ऐरे में ठीक {limit} आइटम होने चाहिए} other {बहुत छोटा: {kind} ठीक {limit} होना चाहिए}}} other {{origin, select, string {बहुत छोटा: स्ट्रिंग में >={limit} कैरेक्टर होने चाहिए} array {बहुत छोटा: ऐरे में >={limit} आइटम होने चाहिए} other {बहुत छोटा: {kind} >={limit} होना चाहिए}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {बहुत बड़ा: स्ट्रिंग में ठीक {limit} कैरेक्टर होने चाहिए} array {बहुत बड़ा: ऐरे में ठीक {limit} आइटम होने चाहिए} other {बहुत बड़ा: {kind} ठीक {limit} होना चाहिए}}} other {{origin, select, string {बहुत बड़ा: स्ट्रिंग में <={limit} कैरेक्टर होने चाहिए} array {बहुत बड़ा: ऐरे में <={limit} आइटम होने चाहिए} other {बहुत बड़ा: {kind} <={limit} होना चाहिए}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {बहुत छोटा: स्ट्रिंग में ठीक {limit} कैरेक्टर होने चाहिए} array {बहुत छोटा: ऐरे में ठीक {limit} आइटम होने चाहिए} other {बहुत छोटा: वैल्यू ठीक {limit} होनी चाहिए}}} other {{origin, select, string {बहुत छोटा: स्ट्रिंग में >={limit} कैरेक्टर होने चाहिए} array {बहुत छोटा: ऐरे में >={limit} आइटम होने चाहिए} other {बहुत छोटा: वैल्यू >={limit} होनी चाहिए}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {बहुत बड़ा: स्ट्रिंग में ठीक {limit} कैरेक्टर होने चाहिए} array {बहुत बड़ा: ऐरे में ठीक {limit} आइटम होने चाहिए} other {बहुत बड़ा: वैल्यू ठीक {limit} होनी चाहिए}}} other {{origin, select, string {बहुत बड़ा: स्ट्रिंग में <={limit} कैरेक्टर होने चाहिए} array {बहुत बड़ा: ऐरे में <={limit} आइटम होने चाहिए} other {बहुत बड़ा: वैल्यू <={limit} होनी चाहिए}}}}",
     "pattern": "अमान्य स्ट्रिंग: पैटर्न {pattern} से मेल होना चाहिए",
     "unknownKeys": "{count, plural, one {अनजान key: {keys}} other {अनजान keys: {keys}}}",
     "other": "अमान्य इनपुट"

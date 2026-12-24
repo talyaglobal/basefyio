@@ -6,7 +6,7 @@
     "loadFailed": "无法加载项目",
     "csv": "CSV",
     "refresh": "刷新",
-    "searchPlaceholder": "项目、团队或所有者",
+    "searchPlaceholder": "项目、组织或所有者",
     "filter": {
       "ALL": "全部",
       "ACTIVE": "运行中",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "项目",
-      "teamOwner": "团队 · 所有者",
+      "teamOwner": "组织 · 所有者",
       "plan": "套餐",
       "database": "数据库",
       "files": "文件",
@@ -43,7 +43,7 @@
     "costSoFar": "目前累计 {amount} · {tier}",
     "notBillable": "此状态下不计费",
     "priced": "本月按价",
-    "teamPays": "团队按 {plan} 支付 {amount}",
+    "teamPays": "组织按 {plan} 支付 {amount}",
     "noSubscription": "无订阅",
     "breakdown": {
       "title": "成本构成",
@@ -78,7 +78,7 @@
       "total": "合计"
     },
     "team": {
-      "title": "团队",
+      "title": "组织",
       "description": "{count, plural, other {{team} · {count} 个项目}}",
       "plan": "套餐：{plan}",
       "planRenews": "套餐：{plan} · {date} 续订",

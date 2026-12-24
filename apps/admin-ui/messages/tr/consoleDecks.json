@@ -29,7 +29,7 @@
   "editor": {
     "saveFailed": "Kaydetme başarısız",
     "title": "Sunum kaynağını düzenle",
-    "description": "JSON olarak sunum. Yapıştırın veya bir dosya yükleyin; siz yazarken denetlenir ve yalnızca root kullanıcılar için kaydedilir.",
+    "description": "JSON olarak sunum. Yapıştırın veya bir dosya yükleyin; siz yazarken denetlenir. Kaydedilen sunumu yalnızca Root kullanıcılar açabilir.",
     "loadFile": ".json dosyası yükle",
     "valid": "Geçerli: {slides, plural, one {{slides} slayt} other {{slides} slayt}}.",
     "validWithGaps": "Geçerli: {slides, plural, one {{slides} slayt} other {{slides} slayt}}, {gaps, plural, one {{gaps} sahip girdisi} other {{gaps} sahip girdisi}} eksik.",
@@ -74,8 +74,8 @@
     "type": "Geçersiz girdi: beklenen {expected}, gelen {received}",
     "value": "Geçersiz girdi: beklenen {value}",
     "option": "Geçersiz seçenek: şunlardan biri beklenir: {values}",
-    "tooSmall": "{exact, select, yes {{origin, select, string {Çok kısa: metin tam {limit} karakter olmalı} array {Çok az: dizide tam {limit} öğe olmalı} other {Çok küçük: {kind} tam {limit} olmalı}}} other {{origin, select, string {Çok kısa: metin >={limit} karakter olmalı} array {Çok az: dizide >={limit} öğe olmalı} other {Çok küçük: {kind} >={limit} olmalı}}}}",
-    "tooBig": "{exact, select, yes {{origin, select, string {Çok uzun: metin tam {limit} karakter olmalı} array {Çok fazla: dizide tam {limit} öğe olmalı} other {Çok büyük: {kind} tam {limit} olmalı}}} other {{origin, select, string {Çok uzun: metin <={limit} karakter olmalı} array {Çok fazla: dizide <={limit} öğe olmalı} other {Çok büyük: {kind} <={limit} olmalı}}}}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Çok kısa: metin tam {limit} karakter olmalı} array {Çok az: dizide tam {limit} öğe olmalı} other {Çok küçük: değer tam {limit} olmalı}}} other {{origin, select, string {Çok kısa: metin >={limit} karakter olmalı} array {Çok az: dizide >={limit} öğe olmalı} other {Çok küçük: değer >={limit} olmalı}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Çok uzun: metin tam {limit} karakter olmalı} array {Çok fazla: dizide tam {limit} öğe olmalı} other {Çok büyük: değer tam {limit} olmalı}}} other {{origin, select, string {Çok uzun: metin <={limit} karakter olmalı} array {Çok fazla: dizide <={limit} öğe olmalı} other {Çok büyük: değer <={limit} olmalı}}}}",
     "pattern": "Geçersiz metin: {pattern} kalıbına uymalı",
     "unknownKeys": "{count, plural, one {Tanınmayan anahtar: {keys}} other {Tanınmayan anahtarlar: {keys}}}",
     "other": "Geçersiz girdi"

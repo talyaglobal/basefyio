@@ -17,7 +17,7 @@
     "nav_v2": {
       "switch": "Nouvelle navigation",
       "label": "Nouvelle navigation (nav_v2) pour tous",
-      "hint": "Phase 1 de la simplification : une seule barre latérale, menu de projet groupé, bouton Connexion, ⌘K. Activée pour tous en 30 secondes ; la désactiver rétablit la navigation actuelle.",
+      "hint": "Phase 1 de la simplification : une seule barre latérale, menu de projet groupé, bouton « Connecter », ⌘K. Activée pour tous en 30 secondes ; la désactiver rétablit la navigation actuelle.",
       "onTitle": "Activer la nouvelle navigation ?",
       "offTitle": "Désactiver la nouvelle navigation ?",
       "onDone": "Nouvelle navigation activée pour tous",
@@ -69,7 +69,7 @@
       "on": "Nouveau panneau IA : activé pour moi",
       "try": "Nouveau panneau IA : essayer sur mon compte"
     },
-    "enrolled": "{count, plural, one {({count} inscrit)} many {({count} inscrits)} other {({count} inscrits)}}"
+    "enrolled": "{count, plural, one {(# compte inscrit)} many {(# comptes inscrits)} other {(# comptes inscrits)}}"
   },
   "column": {
     "organization": "Organisation",
@@ -88,7 +88,7 @@
     "badge": "Interne",
     "markTitle": "Marquer l’organisation comme interne",
     "unmarkTitle": "Marquer l’organisation comme cliente",
-    "markDescription": "Marquer « {name} » comme interne ? Elle est retirée des indicateurs clients : le MRR contracté, les organisations payantes, le nombre de clients et le profil de capacité ne l’incluent plus (ses projets et abonnements non plus). Elle reste visible, comptée sur la ligne « Internes (exclues des KPI) », et rien ne change pour sa facturation ni ses membres.",
+    "markDescription": "Marquer « {name} » comme interne ? Elle est retirée des indicateurs clients : le MRR contracté, les organisations payantes, le nombre de clients et le profil de capacité ne l’incluent plus (ses projets et abonnements non plus). Elle reste visible, comptée sur la ligne qui commence par « Internes (exclues des KPI) », et rien ne change pour sa facturation ni ses membres.",
     "unmarkDescription": "Marquer de nouveau « {name} » comme organisation cliente ? Elle est désormais comptée dans les indicateurs clients (MRR contracté, organisations payantes, nombre de clients et profil de capacité).",
     "markConfirm": "Marquer interne",
     "unmarkConfirm": "Marquer cliente",

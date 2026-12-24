@@ -14,7 +14,7 @@
   "stats": {
     "lastRun": "Última ejecución",
     "noneYet": "Ninguna todavía",
-    "skipped": "{count} omitidas",
+    "skipped": "{count, plural, one {# prueba omitida} many {# de pruebas omitidas} other {# pruebas omitidas}}",
     "version": "Versión {version}",
     "plannedDone": "Comprobaciones planificadas hechas",
     "sprints": "{count, plural, one {# sprint} many {# de sprints} other {# sprints}}"
@@ -44,7 +44,7 @@
     "progress": "{done} de {total} hechas",
     "progressFailed": "{done} de {total} hechas, {failed} fallidas"
   },
-  "suiteSummary": "{passed} superadas, {failed} fallidas, {skipped} omitidas · {duration}",
+  "suiteSummary": "{passed, plural, one {# superada} many {# de superadas} other {# superadas}}, {failed, plural, one {# fallida} many {# de fallidas} other {# fallidas}}, {skipped, plural, one {# omitida} many {# de omitidas} other {# omitidas}} · {duration}",
   "flaky": "Superada al segundo intento: {name}",
   "duration": {
     "seconds": "{seconds} s",

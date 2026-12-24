@@ -6,7 +6,7 @@
     "viewPublic": "View public page",
     "tabApplications": "Applications",
     "tabPostings": "Postings",
-    "newCount": "{count} new",
+    "newCount": "{count, plural, one {# new} other {# new}}",
     "summaryFailed": "Could not load the careers summary",
     "postingsFailed": "Could not load the postings",
     "settingFailed": "Could not change the setting",
@@ -72,7 +72,7 @@
       "description": "{count, plural, one {This permanently deletes {count} application past the retention date, with their CVs and history. It cannot be undone.} other {This permanently deletes {count} applications past the retention date, with their CVs and history. It cannot be undone.}}",
       "confirm": "Delete {count}"
     },
-    "purgePartly": "Deleted {deleted}, but {failed} could not be deleted. Try again.",
+    "purgePartly": "{deleted, plural, one {Deleted # application} other {Deleted # applications}}, but {failed, plural, one {# could not be deleted} other {# could not be deleted}}. Try again.",
     "purged": "{count, plural, one {Deleted {count} expired application} other {Deleted {count} expired applications}}",
     "expiredNotice": "{count, plural, one {{count} application is past the retention date. Nothing is deleted automatically; remove them when you are ready.} other {{count} applications are past the retention date. Nothing is deleted automatically; remove them when you are ready.}}",
     "purgeButton": "{count, plural, one {Delete {count} expired application} other {Delete {count} expired applications}}",
@@ -99,8 +99,8 @@
     },
     "ratedTitle": "Rated {rating} of 5",
     "notRated": "Not rated",
-    "showing": "Showing {count}",
-    "showingOf": "Showing {count} of {total}",
+    "showing": "{count, plural, one {Showing # application} other {Showing # applications}}",
+    "showingOf": "{total, plural, one {Showing {count, number} of # application} other {Showing {count, number} of # applications}}",
     "loadMore": "Load more"
   },
   "emptyHint": {

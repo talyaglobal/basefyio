@@ -10,7 +10,7 @@
   "measureNow": "Mesurer",
   "category": {
     "project": {
-      "label": "Projets actifs",
+      "label": "Projets existants",
       "hint": "Projets actifs et désactivés"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "Tous les buckets",
   "listSummary": "{count, plural, one {# bucket} many {# buckets} other {# buckets}} · {size}",
-  "searchPlaceholder": "Rechercher bucket, projet ou équipe…",
+  "searchPlaceholder": "Bucket, projet ou organisation…",
   "searchLabel": "Rechercher des buckets",
   "showAll": "Tout afficher",
   "empty": "L’inventaire est vide tant qu’aucune passe de stockage complète n’a été exécutée. Utilisez « Mesurer ».",

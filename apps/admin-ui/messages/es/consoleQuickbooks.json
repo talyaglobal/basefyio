@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "Abrir en QuickBooks ↗",
   "suspect": {
-    "title": "Sincronizaciones anteriores sospechosas: {count, plural, one {{count} ({amount})} many {{count} ({amount})} other {{count} ({amount})}}",
+    "title": "{count, plural, one {Sincronización anterior sospechosa: # ({amount})} many {Sincronizaciones anteriores sospechosas: # ({amount})} other {Sincronizaciones anteriores sospechosas: # ({amount})}}",
     "description": "Se registraron como correctas pero no tienen ID de recibo de QuickBooks, así que no se creó ningún recibo. Esta lista es de solo lectura; no se reenvía nada automáticamente. Comprueba cada factura en QuickBooks y contabilízala a mano si hace falta.",
-    "latest": "{count, plural, one {Se muestra la última {count}.} many {Se muestran las últimas {count}.} other {Se muestran las últimas {count}.}}",
+    "latest": "{count, plural, one {Se muestra la última sincronización (#).} many {Se muestran las últimas # de sincronizaciones.} other {Se muestran las últimas # sincronizaciones.}}",
     "receiptElsewhere": "Otra fila del registro tiene un recibo para esta factura",
     "noReceipt": "No consta ningún recibo"
   },

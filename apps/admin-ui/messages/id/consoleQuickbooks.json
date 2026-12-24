@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "Buka di QuickBooks ↗",
   "suspect": {
-    "title": "Sinkron lama yang mencurigakan: {count, plural, other {{count} ({amount})}}",
+    "title": "{count, plural, other {Sinkron lama yang mencurigakan: # ({amount})}}",
     "description": "Ini tercatat berhasil tetapi tidak memiliki id tanda terima QuickBooks, jadi tidak ada tanda terima yang dibuat. Daftar ini hanya-baca; tidak ada yang dikirim ulang otomatis. Periksa tiap tagihan di QuickBooks dan bukukan manual jika perlu.",
-    "latest": "{count, plural, other {Menampilkan {count} terbaru.}}",
+    "latest": "{count, plural, other {Menampilkan # sinkron terbaru.}}",
     "receiptElsewhere": "Baris log lain memiliki tanda terima untuk tagihan ini",
     "noReceipt": "Tidak ada tanda terima tercatat"
   },

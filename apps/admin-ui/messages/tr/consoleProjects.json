@@ -6,7 +6,7 @@
     "loadFailed": "Projeler yüklenemedi",
     "csv": "CSV",
     "refresh": "Yenile",
-    "searchPlaceholder": "Proje, ekip veya sahip",
+    "searchPlaceholder": "Proje, organizasyon veya sahip",
     "filter": {
       "ALL": "Tümü",
       "ACTIVE": "Etkin",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "Proje",
-      "teamOwner": "Ekip · sahip",
+      "teamOwner": "Organizasyon · sahip",
       "plan": "Plan",
       "database": "Veritabanı",
       "files": "Dosyalar",
@@ -43,7 +43,7 @@
     "costSoFar": "Şu ana dek {amount} · {tier}",
     "notBillable": "Bu durumda faturalandırılmaz",
     "priced": "Fiyatlanan, ay",
-    "teamPays": "Ekip {plan} planında {amount} ödüyor",
+    "teamPays": "Organizasyon {plan} planında {amount} ödüyor",
     "noSubscription": "Abonelik yok",
     "breakdown": {
       "title": "Maliyet dökümü",
@@ -78,7 +78,7 @@
       "total": "Toplam"
     },
     "team": {
-      "title": "Ekip",
+      "title": "Organizasyon",
       "description": "{count, plural, one {{team} · {count} proje} other {{team} · {count} proje}}",
       "plan": "Plan: {plan}",
       "planRenews": "Plan: {plan} · yenilenme {date}",

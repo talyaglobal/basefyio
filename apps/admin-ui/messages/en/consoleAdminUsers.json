@@ -32,7 +32,7 @@
     "email": "Email",
     "signIn": "Sign In",
     "organizations": "Organizations",
-    "package": "Package",
+    "package": "Plan",
     "created": "Created",
     "role": "Role",
     "status": "Status",
@@ -47,13 +47,13 @@
     "password": "Password"
   },
   "package": {
-    "label": "Package for {email}",
-    "confirmTitle": "Change package",
-    "confirm": "Change package",
-    "confirmDescription": "Move {email} to the {plan} package? Limits and billing change immediately.",
-    "updated": "{email} package updated",
-    "failed": "Failed to update package",
-    "select": "Select package"
+    "label": "Plan for {email}",
+    "confirmTitle": "Change plan",
+    "confirm": "Change plan",
+    "confirmDescription": "Move {email} to the {plan} plan? Limits and billing change immediately.",
+    "updated": "Plan updated for {email}",
+    "failed": "Failed to update plan",
+    "select": "Select plan"
   },
   "role": {
     "label": "Role for {email}",

@@ -100,7 +100,7 @@
   },
   "incidents": {
     "title": "事件",
-    "summary": "{open} 个未解决 · {maintenance} 个已公告维护",
+    "summary": "{open, plural, other {# 个未解决事件}} · {maintenance, plural, other {已公告 # 次维护}}",
     "empty": "没有未解决事件，最近 30 天内也没有。",
     "auto": "自动",
     "maintenance": "维护",

@@ -32,7 +32,7 @@
     "email": "E-posta",
     "signIn": "Giriş yöntemi",
     "organizations": "Organizasyonlar",
-    "package": "Paket",
+    "package": "Plan",
     "created": "Kayıt tarihi",
     "role": "Rol",
     "status": "Durum",
@@ -47,13 +47,13 @@
     "password": "Parola"
   },
   "package": {
-    "label": "{email} için paket",
-    "confirmTitle": "Paketi değiştir",
-    "confirm": "Paketi değiştir",
-    "confirmDescription": "{email}, {plan} paketine taşınsın mı? Limitler ve faturalandırma hemen değişir.",
-    "updated": "{email} paketi güncellendi",
-    "failed": "Paket güncellenemedi",
-    "select": "Paket seçin"
+    "label": "{email} için plan",
+    "confirmTitle": "Planı değiştir",
+    "confirm": "Planı değiştir",
+    "confirmDescription": "{email}, {plan} planına taşınsın mı? Limitler ve faturalandırma hemen değişir.",
+    "updated": "{email} için plan güncellendi",
+    "failed": "Plan güncellenemedi",
+    "select": "Plan seçin"
   },
   "role": {
     "label": "{email} için rol",

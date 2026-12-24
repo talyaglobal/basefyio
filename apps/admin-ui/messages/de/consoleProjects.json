@@ -1,12 +1,12 @@
 {
   "list": {
     "title": "Projekte",
-    "description": "{total, plural, one {{shown} von {total} Projekt · unsere Kosten über dem Kundenpreis, bis Monatsende hochgerechnet · Buckets gemessen {ago}} other {{shown} von {total} Projekten · unsere Kosten über dem Kundenpreis, bis Monatsende hochgerechnet · Buckets gemessen {ago}}}",
+    "description": "{total, plural, one {{shown} von {total} Projekt · unsere Kosten im Verhältnis zum Kundenpreis, bis Monatsende hochgerechnet · Buckets gemessen {ago}} other {{shown} von {total} Projekten · unsere Kosten im Verhältnis zum Kundenpreis, bis Monatsende hochgerechnet · Buckets gemessen {ago}}}",
     "descriptionEmpty": "Alle Projekte der Plattform",
     "loadFailed": "Projekte konnten nicht geladen werden",
     "csv": "CSV",
     "refresh": "Aktualisieren",
-    "searchPlaceholder": "Projekt, Team oder Eigentümer",
+    "searchPlaceholder": "Projekt, Organisation oder Eigentümer",
     "filter": {
       "ALL": "Alle",
       "ACTIVE": "Aktiv",
@@ -15,7 +15,7 @@
     },
     "columns": {
       "project": "Projekt",
-      "teamOwner": "Team · Eigentümer",
+      "teamOwner": "Organisation · Eigentümer",
       "plan": "Tarif",
       "database": "Datenbank",
       "files": "Dateien",
@@ -43,7 +43,7 @@
     "costSoFar": "{amount} bisher · {tier}",
     "notBillable": "In diesem Zustand nicht abrechenbar",
     "priced": "Zum Preis, Monat",
-    "teamPays": "Team zahlt {amount} im Tarif {plan}",
+    "teamPays": "Organisation zahlt {amount} im Tarif {plan}",
     "noSubscription": "Kein Abonnement",
     "breakdown": {
       "title": "Kostenaufschlüsselung",
@@ -78,7 +78,7 @@
       "total": "Gesamt"
     },
     "team": {
-      "title": "Team",
+      "title": "Organisation",
       "description": "{count, plural, one {{team} · {count} Projekt} other {{team} · {count} Projekte}}",
       "plan": "Tarif: {plan}",
       "planRenews": "Tarif: {plan} · verlängert {date}",

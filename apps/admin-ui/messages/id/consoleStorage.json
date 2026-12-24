@@ -10,7 +10,7 @@
   "measureNow": "Ukur sekarang",
   "category": {
     "project": {
-      "label": "Proyek live",
+      "label": "Proyek yang ada",
       "hint": "Proyek aktif dan nonaktif"
     },
     "deleted_project": {
@@ -32,7 +32,7 @@
   },
   "allBuckets": "Semua bucket",
   "listSummary": "{count, plural, other {# bucket}} · {size}",
-  "searchPlaceholder": "Cari bucket, proyek, atau tim…",
+  "searchPlaceholder": "Cari bucket, proyek, atau organisasi…",
   "searchLabel": "Cari bucket",
   "showAll": "Tampilkan semua",
   "empty": "Inventaris kosong sampai pemeriksaan penyimpanan penuh dijalankan. Gunakan “Ukur sekarang”.",

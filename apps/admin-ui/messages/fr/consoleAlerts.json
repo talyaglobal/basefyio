@@ -8,9 +8,9 @@
     "reopen": "Impossible de rouvrir l’alerte"
   },
   "indicator": {
-    "open": "{count, plural, one {Alertes ROOT : # ouverte} many {Alertes ROOT : # ouvertes} other {Alertes ROOT : # ouvertes}}",
-    "noneOpen": "Alertes ROOT : aucune ouverte",
-    "title": "Alertes ROOT",
+    "open": "{count, plural, one {Alertes Root : # ouverte} many {Alertes Root : # ouvertes} other {Alertes Root : # ouvertes}}",
+    "noneOpen": "Alertes Root : aucune ouverte",
+    "title": "Alertes Root",
     "counts": "{open, plural, one {# ouverte} many {# ouvertes} other {# ouvertes}} · {unread, plural, one {# non lue} many {# non lues} other {# non lues}}",
     "none": "Aucune alerte ouverte.",
     "unread": "Non lue :",
@@ -18,8 +18,8 @@
     "all": "Toutes les alertes"
   },
   "panel": {
-    "title": "Alertes ROOT",
-    "titleUnread": "Alertes ROOT (non lues)",
+    "title": "Alertes Root",
+    "titleUnread": "Alertes Root (non lues)",
     "markAllReadDone": "Traiter les lues",
     "markAllReadDoneHint": "Marquer comme traitées toutes les alertes lues encore ouvertes",
     "refresh": "Actualiser",
@@ -35,18 +35,18 @@
       "all": "Aucune alerte."
     },
     "loading": "Chargement des alertes…",
-    "loadFailed": "Impossible de charger les alertes ROOT",
+    "loadFailed": "Impossible de charger les alertes Root",
     "actor": "Auteur :",
     "target": "Cible :",
     "resolved": "Traitée",
     "resolvedBy": "Traitée par {name}",
     "details": "Détails",
-    "done": "Traitée",
+    "done": "Marquer traitée",
     "bulkDone": "{count, plural, one {# alerte marquée comme traitée} many {# d’alertes marquées comme traitées} other {# alertes marquées comme traitées}}",
     "bulkFailed": "Impossible de marquer les alertes lues comme traitées"
   },
   "details": {
-    "title": "Détails de l’alerte ROOT",
+    "title": "Détails de l’alerte Root",
     "description": "Contexte complet de l’avertissement ou de l’erreur, avec la piste d’audit associée.",
     "loadFailed": "Impossible de charger les détails de l’alerte",
     "kind": "Type :",

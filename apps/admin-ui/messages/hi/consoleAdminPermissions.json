@@ -1,16 +1,16 @@
 {
   "title": "रोल अनुमति मैट्रिक्स",
-  "intro": "रूट यूज़र तय कर सकता है कि USER और ADMIN क्या कर सकते हैं। ROOT की अनुमतियाँ तय रहती हैं। बॉक्स पर टिक करते ही हर बदलाव सेव हो जाता है।",
+  "intro": "Root यूज़र तय कर सकते हैं कि USER और ADMIN क्या कर सकते हैं। Root की अनुमतियाँ तय रहती हैं। बॉक्स पर टिक करते ही हर बदलाव सेव हो जाता है।",
   "role": "रोल",
   "column": {
     "canAccessManagement": "एडमिन एक्सेस",
     "canManageUsers": "यूज़र प्रबंधन",
     "canManageTeams": "ऑर्गनाइज़ेशन प्रबंधन",
     "canManagePlans": "प्लान प्रबंधन",
-    "canManageUserPackages": "यूज़र पैकेज प्रबंधन",
+    "canManageUserPackages": "यूज़र प्लान प्रबंधन",
     "canModerateFeedback": "फ़ीडबैक मॉडरेशन",
     "canViewAuditLogs": "ऑडिट लॉग देखें",
-    "canViewRootAlerts": "रूट अलर्ट देखें"
+    "canViewRootAlerts": "Root अलर्ट देखें"
   },
   "grant": {
     "title": "{role} को “{permission}” अनुमति दें?",

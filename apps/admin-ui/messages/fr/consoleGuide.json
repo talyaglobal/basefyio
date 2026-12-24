@@ -4,19 +4,19 @@
     "title": "Admin",
     "summary": "Administration de la plateforme pour le personnel autorisé : utilisateurs, offres, organisations, alertes et rapports.",
     "items": {
-      "1": "Users : rôles, offres, statut et réinitialisation des mots de passe",
-      "2": "Permissions : ce que chaque rôle peut faire dans cet espace",
-      "3": "Pricing Plans et Organizations",
-      "4": "Alertes ROOT et journaux d’audit",
+      "1": "Utilisateurs : rôles, offres, statut et réinitialisation des mots de passe",
+      "2": "Autorisations : ce que chaque rôle peut faire dans cet espace",
+      "3": "Offres tarifaires et Organisations",
+      "4": "Alertes Root et Journaux d’audit",
       "5": "Rapports Search Console, Analytics et Stripe",
-      "6": "Coûts d’infrastructure et rapports par e-mail"
+      "6": "QuickBooks et Rapports e-mail"
     },
     "tips": {
       "1": "Chaque onglet a sa propre adresse : un lien ouvre donc le même onglet.",
       "2": "Seuls les onglets autorisés pour votre rôle apparaissent."
     },
     "details": {
-      "1": "Cet espace est réservé aux personnes qui exploitent la plateforme. ROOT décide des onglets que les administrateurs peuvent utiliser.",
+      "1": "Cet espace est réservé aux personnes qui exploitent la plateforme. Root décide des onglets que les administrateurs peuvent utiliser.",
       "2": "Les changements faits ici touchent tous les clients : un changement de rôle, d’offre ou de statut s’applique immédiatement."
     }
   }

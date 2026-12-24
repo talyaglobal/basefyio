@@ -63,9 +63,9 @@
   },
   "openInQuickbooks": "QuickBooks’ta aç ↗",
   "suspect": {
-    "title": "Şüpheli geçmiş eşitlemeler: {count, plural, one {{count} ({amount})} other {{count} ({amount})}}",
+    "title": "{count, plural, one {Şüpheli geçmiş eşitleme: # ({amount})} other {Şüpheli geçmiş eşitlemeler: # ({amount})}}",
     "description": "Bunlar başarılı olarak kaydedilmiş ancak QuickBooks makbuz kimliği yok, yani makbuz oluşturulmamış. Bu liste salt okunurdur; hiçbir şey otomatik yeniden gönderilmez. Her faturayı QuickBooks’ta kontrol edin ve gerekirse elle kaydedin.",
-    "latest": "{count, plural, one {En son {count} tanesi gösteriliyor.} other {En son {count} tanesi gösteriliyor.}}",
+    "latest": "{count, plural, one {En son # eşitleme gösteriliyor.} other {En son # eşitleme gösteriliyor.}}",
     "receiptElsewhere": "Başka bir günlük satırında bu faturanın makbuzu var",
     "noReceipt": "Kayıtlı makbuz yok"
   },

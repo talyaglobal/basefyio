@@ -1,7 +1,7 @@
 {
   "back": "Volver al resumen de la consola",
   "title": "Usuarios y facturación",
-  "intro": "Usuarios, organizaciones, planes y pagos, además de registros de auditoría, alertas e informes de tráfico. ROOT define qué puede abrir cada rol. Los costes de infraestructura están en la consola.",
+  "intro": "Usuarios, organizaciones, planes y pagos, además de registros de auditoría, alertas e informes de tráfico. Root define qué puede abrir cada rol. Los costes de infraestructura están en la consola.",
   "refresh": "Actualizar",
   "refreshing": "Actualizando…",
   "tabs": {
@@ -11,7 +11,7 @@
     "plans": "Planes de precios",
     "organizations": "Organizaciones",
     "deletionReasons": "Motivos de eliminación",
-    "rootAlerts": "Alertas root",
+    "rootAlerts": "Alertas Root",
     "audit": "Registros de auditoría",
     "searchConsole": "Search Console",
     "analytics": "Analytics",
@@ -23,7 +23,7 @@
   "sectionFailed": "No se pudo cargar esta sección: {reason}",
   "retry": "Reintentar",
   "loadFailed": "No se pudieron cargar los datos de gestión",
-  "rootAlertsAll": "Alertas root (todas)",
+  "rootAlertsAll": "Alertas Root (todas)",
   "previous": "Ant.",
   "next": "Sig.",
   "notAvailable": "N/D",

@@ -32,7 +32,7 @@
     "email": "E-mail",
     "signIn": "Вход",
     "organizations": "Организации",
-    "package": "Пакет",
+    "package": "Тариф",
     "created": "Создан",
     "role": "Роль",
     "status": "Статус",
@@ -47,13 +47,13 @@
     "password": "Пароль"
   },
   "package": {
-    "label": "Пакет для {email}",
-    "confirmTitle": "Смена пакета",
-    "confirm": "Сменить пакет",
-    "confirmDescription": "Перевести {email} на пакет {plan}? Лимиты и оплата изменятся сразу.",
-    "updated": "Пакет пользователя {email} обновлён",
-    "failed": "Не удалось обновить пакет",
-    "select": "Выберите пакет"
+    "label": "Тариф для {email}",
+    "confirmTitle": "Смена тарифа",
+    "confirm": "Сменить тариф",
+    "confirmDescription": "Перевести {email} на тариф {plan}? Лимиты и оплата изменятся сразу.",
+    "updated": "Тариф пользователя {email} обновлён",
+    "failed": "Не удалось обновить тариф",
+    "select": "Выберите тариф"
   },
   "role": {
     "label": "Роль для {email}",

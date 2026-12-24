@@ -1,7 +1,7 @@
 {
   "title": "Heading of the page. “Billing” is a noun.",
-  "intro": "ROOT is the name of a role: not translated.",
-  "tabs": "Tabs in a row: keep them short.",
+  "intro": "Root is the name of a role: not translated, written “Root”.",
+  "tabs": "Tabs in a row: keep them short. consoleGuide.admin.items, consolePricing.chargedPrices and consoleShell.title.manage name them with the same words.",
   "tabs.searchConsole": "Name of the Google product.",
   "tabs.audit": "The list of recorded actions.",
   "sectionFailed": "{reason} is a sentence, often from the server and in English.",
@@ -12,5 +12,5 @@
   "last": "Button: the last page of a list. Not “the latest”.",
   "notAvailable": "In a table cell: there is no value. Very short.",
   "saving": "On a button while it saves.",
-  "rootAlertsAll": "Heading. “Root” is the name of a role."
+  "rootAlertsAll": "Heading. “Root” is the name of a role: not translated."
 }
