@@ -1,7 +1,6 @@
 import { INTERCEPTORS_METADATA } from '@nestjs/common/constants';
 import { DataImportController } from '../../modules/data-import/data-import.controller';
 import { DataImportService } from '../../modules/data-import/data-import.service';
-import { verificationErrorCode } from '../../modules/projects/backups/backup-verification.service';
 import { ProjectExportService } from '../../modules/projects/project-export.service';
 import { ProjectsController } from '../../modules/projects/projects.controller';
 import { readJobStatus } from '../../modules/source-migration/job/import-jobs';
@@ -13,6 +12,7 @@ import { MssqlMigrationController } from '../../modules/source-migration/sources
 import { MysqlMigrationController } from '../../modules/source-migration/sources/mysql/mysql-migration.controller';
 import { PocketbaseMigrationController } from '../../modules/source-migration/sources/pocketbase/pocketbase-migration.controller';
 import { PostgresMigrationController } from '../../modules/source-migration/sources/postgres/postgres-migration.controller';
+import { restoreCheckCode } from './text-codes';
 import { TextCodesInterceptor } from './text-codes.interceptor';
 
 /** Every answer that carries report lines sends their codes. */
@@ -92,16 +92,16 @@ describe('answers that carry report lines', () => {
   });
 
   it('the reason of a backup check', () => {
-    expect(verificationErrorCode('12 table(s) restored, 11 count(s) compared, 1 missing, 2 row-count mismatch(es), 3 psql error(s)')).toEqual({
+    expect(restoreCheckCode('12 table(s) restored, 11 count(s) compared, 1 missing, 2 row-count mismatch(es), 3 psql error(s)')).toEqual({
       code: 'DRILL_RESULT',
       params: { restored: 12, counts: 'yes', compared: 11, missing: 1, mismatched: 2, errors: 3 },
     });
-    expect(verificationErrorCode('0 table(s) restored, no dump-time counts in this archive')).toEqual({
+    expect(restoreCheckCode('0 table(s) restored, no dump-time counts in this archive')).toEqual({
       code: 'DRILL_RESULT',
       params: { restored: 0, counts: 'no', compared: 0, missing: 0, mismatched: 0, errors: 0 },
     });
-    expect(verificationErrorCode('no auto-backup exists for this project yet')).toEqual({ code: 'DRILL_NO_BACKUP' });
-    expect(verificationErrorCode('ENOSPC: no space left on device')).toBeNull();
-    expect(verificationErrorCode(null)).toBeNull();
+    expect(restoreCheckCode('no auto-backup exists for this project yet')).toEqual({ code: 'DRILL_NO_BACKUP' });
+    expect(restoreCheckCode('ENOSPC: no space left on device')).toBeNull();
+    expect(restoreCheckCode(null)).toBeNull();
   });
 });
