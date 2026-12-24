@@ -465,5 +465,14 @@
    "front matter: summary": "fe0fd22cb11c",
    "new": "d326309be811"
   }
+ },
+ "release-5-25-1": {
+  "source": "0f9021b327b8",
+  "translation": "20be58e31367",
+  "parts": {
+   "front matter: title": "1dfc976f9baa",
+   "front matter: summary": "25a4f1746fbf",
+   "fixed": "65ff6d5b3a96"
+  }
  }
 }
