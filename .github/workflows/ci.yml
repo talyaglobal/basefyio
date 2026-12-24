@@ -616,3 +616,55 @@ jobs:
       - name: Keycloak log on failure
         if: failure()
         run: docker logs kc | tail -n 120
+
+  # The upgrade itself, with synthetic data: 24.0.5 in production mode, then two nodes of the image from docker/keycloak on the
+  # same database, under an API that keeps running. The steps and the assertions are in the test file.
+  keycloak-upgrade:
+    name: Keycloak 24.0.5 to 26 — upgrade under a running API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: keycloak
+          POSTGRES_PASSWORD: keycloak
+          POSTGRES_DB: keycloak
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U keycloak"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      OLD_IMAGE: quay.io/keycloak/keycloak:24.0.5
+      NEW_IMAGE: basefyio-keycloak:ci
+      KEYCLOAK_DB_URL: postgresql://keycloak:keycloak@127.0.0.1:5432/keycloak
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/platform-api/package-lock.json
+      # Side by side: each takes a minute or more.
+      - name: Build the Keycloak image and the API
+        run: |
+          (docker pull -q "$OLD_IMAGE" && docker build -t "$NEW_IMAGE" docker/keycloak) > /tmp/images.log 2>&1 &
+          images=$!
+          (cd packages/data-engine && (npm ci || npm install) && npm run build)
+          (cd apps/platform-api && npm ci && npx prisma generate && npm run build)
+          wait "$images" || { cat /tmp/images.log; exit 1; }
+      - name: Upgrade
+        working-directory: apps/platform-api
+        env:
+          KEYCLOAK_SERVERS: ${{ github.workspace }}/scripts/ci/keycloak-upgrade-servers.sh
+          # The network of the service container above, where the servers reach it as "postgres".
+          DB_NETWORK: ${{ job.services.postgres.network }}
+        run: npm run test:keycloak-upgrade
+      - name: Keycloak logs on failure
+        if: failure()
+        env:
+          DB_NETWORK: ${{ job.services.postgres.network }}
+        run: scripts/ci/keycloak-upgrade-servers.sh logs

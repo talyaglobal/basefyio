@@ -50,6 +50,7 @@
     "organizations:backfill:dry": "ts-node --transpile-only scripts/backfill-organizations.ts --dry",
     "lint": "eslint \"{src,test}/**/*.ts\" --fix",
     "test:keycloak-compat": "node --test test/keycloak-compat.test.mjs",
+    "test:keycloak-upgrade": "node --test --test-reporter=spec test/keycloak-upgrade.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
