@@ -62,6 +62,7 @@ import { api } from '@/lib/api';
 import { formatNumber } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { latestRequest } from '@/lib/latest-request';
+import { PROXY_UPLOAD_LIMIT } from '@/lib/upload-limits';
 import type {
   DataImportColumnType,
   DataImportEncoding,
@@ -97,9 +98,6 @@ const ENCODING_OPTIONS = [
 ] as const;
 
 const ACCEPTED_EXTENSIONS = ['csv', 'tsv', 'txt', 'xlsx', 'xls', 'xlsm', 'json', 'ndjson', 'jsonl'];
-
-/** Files above this size bypass the proxy and go straight to object storage. */
-const PRESIGN_THRESHOLD_BYTES = 50 * 1024 * 1024;
 
 type WizardStep = 'upload' | 'configure' | 'running' | 'done';
 
@@ -366,7 +364,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
      * Returns the InspectImportResultDto so the caller can drive the wizard.
      */
     const uploadOne = async (f: File): Promise<DataImportInspectResult> => {
-      if (f.size <= PRESIGN_THRESHOLD_BYTES) {
+      if (f.size < PROXY_UPLOAD_LIMIT) {
         return api.projects.inspectDataImport(projectId, f, { firstRowIsHeader, encoding });
       }
       // Large file: presign → direct PUT → inspect-staged.
