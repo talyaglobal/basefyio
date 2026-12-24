@@ -1230,7 +1230,7 @@ export default function ProjectsPage() {
               onQuickCreate={quickCreateTag}
             />
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
               <Button
                 variant="outline"
                 size="sm"
@@ -1414,7 +1414,7 @@ export default function ProjectsPage() {
             {showTrash ? (
               /* ── Trash view ────────────────────────────────────────────────────── */
               <div className="p-6">
-                <div className="flex items-center gap-3 mb-6">
+                <div className="relative mb-6 flex items-center gap-3">
                   <button
                     type="button"
                     aria-label={t('trash.back')}
@@ -1427,14 +1427,14 @@ export default function ProjectsPage() {
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold">{t('trash.title')}</h2>
                     <span
-                      className="group relative inline-flex shrink-0 cursor-help items-center"
+                      className="group inline-flex shrink-0 cursor-help items-center sm:relative"
                       tabIndex={0}
                       aria-label={t('trash.policyLabel')}
                     >
                       <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
+                        className="pointer-events-none absolute inset-x-0 top-full z-50 mt-2 hidden rounded-md sm:inset-x-auto sm:left-1/2 sm:w-[22rem] sm:-translate-x-1/2 border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
                       >
                         {t.rich('trash.policy', { strong: (words) => <span className="font-medium">{words}</span> })}
                       </span>
@@ -1535,7 +1535,7 @@ export default function ProjectsPage() {
             ) : showDeactivated ? (
               /* ── Deactivated view ──────────────────────────────────────────────── */
               <div className="p-6">
-                <div className="flex items-center gap-3 mb-6">
+                <div className="relative mb-6 flex items-center gap-3">
                   <button
                     type="button"
                     aria-label={t('trash.back')}
@@ -1548,14 +1548,14 @@ export default function ProjectsPage() {
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold">{t('deactivated.title')}</h2>
                     <span
-                      className="group relative inline-flex shrink-0 cursor-help items-center"
+                      className="group inline-flex shrink-0 cursor-help items-center sm:relative"
                       tabIndex={0}
                       aria-label={t('deactivated.policyLabel')}
                     >
                       <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
+                        className="pointer-events-none absolute inset-x-0 top-full z-50 mt-2 hidden rounded-md sm:inset-x-auto sm:left-1/2 sm:w-96 sm:-translate-x-1/2 border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
                       >
                         {t.rich('deactivated.policy', { strong: (words) => <span className="font-medium">{words}</span> })}
                       </span>
@@ -1804,6 +1804,12 @@ export default function ProjectsPage() {
           onGoDetails={() => { openProject(ctxMenu.project.id); setCtxMenu(null); }}
           onMoveFolder={(fid) => { moveToFolder(ctxMenu.project.id, fid); setCtxMenu(null); }}
           onToggleTag={(tid) => { toggleTag(ctxMenu.project.id, tid); }}
+          onCreateTag={async () => {
+            const { id } = ctxMenu.project;
+            setCtxMenu(null);
+            const created = await quickCreateTag();
+            if (created) await toggleTag(id, created.id);
+          }}
           onMoveTeam={(team) => { setMoveTeamModal({ project: ctxMenu.project, targetTeam: team }); setCtxMenu(null); }}
           onEdit={() => { openEditModal(ctxMenu.project); setCtxMenu(null); }}
           onDeactivate={() => { setDeactivateConfirm(ctxMenu.project); setCtxMenu(null); }}
@@ -2217,7 +2223,7 @@ function ProjectListRow({
         </span>
       )}
       <span className={`status-badge ${STATUS_COLORS[project.status] ?? 'status-pending'}`}>
-        {projectStatusText(project.status, tState, 'badge')}
+        {projectStatusText(project.status, tState)}
       </span>
       {project.databaseType === 'NOSQL' && (
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
@@ -2849,25 +2855,29 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
   onGoDetails: () => void;
   onMoveFolder: (fid: string | null) => void;
   onToggleTag: (tid: string) => void;
+  onCreateTag: () => void;
   onMoveTeam: (team: Team) => void;
   onEdit: () => void;
   onDeactivate: () => void;
   onWake: () => void;
   onDelete: () => void;
-}>(function ContextMenu({ x, y, project, folders, tags, teams, currentTeamId, sub, onSetSub, onClose, onGoDetails, onMoveFolder, onToggleTag, onMoveTeam, onEdit, onDeactivate, onWake, onDelete }, ref) {
+}>(function ContextMenu({ x, y, project, folders, tags, teams, currentTeamId, sub, onSetSub, onClose, onGoDetails, onMoveFolder, onToggleTag, onCreateTag, onMoveTeam, onEdit, onDeactivate, onWake, onDelete }, ref) {
   const t = useTranslations('projects.menu');
+  const tSelection = useTranslations('projects.selection');
   const projectTagIds = (project.tags ?? []).map((t) => t.tag.id);
   const otherTeams = teams.filter((t) => t.id !== currentTeamId);
   const left = Math.min(x, window.innerWidth - 232);
-  const top  = Math.min(y, window.innerHeight - 220);
+  // On a phone the submenus open below their row, not beside it: leave room for them.
+  const room = window.innerWidth < 640 ? 440 : 300;
+  const top  = Math.max(8, Math.min(y, window.innerHeight - room));
 
   return (
     <div ref={ref} className="fixed z-[9999] w-56 rounded-md border bg-card shadow-float animate-fade-in overflow-visible" style={{ left, top }}>
       <div className="p-1">
-        <button onClick={onGoDetails} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
+        <button onClick={onGoDetails} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent transition-colors">
           <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" /> {t('details')}
         </button>
-        <button onClick={onEdit} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
+        <button onClick={onEdit} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent transition-colors">
           <Pencil className="h-3.5 w-3.5 text-muted-foreground" /> {t('edit')}
         </button>
         <div className="my-1 h-px bg-border" />
@@ -2876,14 +2886,14 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
         <div className="relative">
           <button
             onMouseEnter={() => onSetSub('folder')}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${sub === 'folder' ? 'bg-accent' : 'hover:bg-accent'}`}
+            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${sub === 'folder' ? 'bg-accent' : 'hover:bg-accent'}`}
           >
             <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" />
             <span className="flex-1 text-left">{t('moveTo')}</span>
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           {sub === 'folder' && (
-            <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
+            <div className="absolute left-0 top-full z-10 mt-1 w-52 rounded-md border bg-card shadow-float sm:left-full sm:top-0 sm:ml-1 sm:mt-0">
               <div className="p-1">
                 <button onClick={() => onMoveFolder(null)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors ${!project.folderId ? 'text-primary font-medium' : ''}`}>
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> {t('noFolder')}
@@ -2905,15 +2915,23 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
         <div className="relative">
           <button
             onMouseEnter={() => onSetSub('tag')}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${sub === 'tag' ? 'bg-accent' : 'hover:bg-accent'}`}
+            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${sub === 'tag' ? 'bg-accent' : 'hover:bg-accent'}`}
           >
             <Tag className="h-3.5 w-3.5 text-muted-foreground" />
             <span className="flex-1 text-left">{t('addTag')}</span>
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
-          {sub === 'tag' && tags.length > 0 && (
-            <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
+          {sub === 'tag' && (
+            <div className="absolute left-0 top-full z-10 mt-1 w-52 rounded-md border bg-card shadow-float sm:left-full sm:top-0 sm:ml-1 sm:mt-0">
               <div className="p-1">
+                {tags.length === 0 && (
+                  <>
+                    <p className="px-3 py-2 text-xs text-muted-foreground">{tSelection('noTags')}</p>
+                    <button type="button" onClick={onCreateTag} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-primary transition-colors hover:bg-accent">
+                      <Plus className="h-3.5 w-3.5" /> {tSelection('createTag')}
+                    </button>
+                  </>
+                )}
                 {tags.map((tag) => (
                   <button key={tag.id} onClick={() => onToggleTag(tag.id)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors ${projectTagIds.includes(tag.id) ? 'font-medium' : ''}`}>
                     <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: tag.color }} />
@@ -2931,14 +2949,14 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
           <div className="relative">
             <button
               onMouseEnter={() => onSetSub('team')}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${sub === 'team' ? 'bg-accent' : 'hover:bg-accent'}`}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${sub === 'team' ? 'bg-accent' : 'hover:bg-accent'}`}
             >
               <ArrowRightLeft className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="flex-1 text-left">{t('moveToTeam')}</span>
               <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
             {sub === 'team' && (
-              <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
+              <div className="absolute left-0 top-full z-10 mt-1 w-52 rounded-md border bg-card shadow-float sm:left-full sm:top-0 sm:ml-1 sm:mt-0">
                 <div className="p-1">
                   {otherTeams.map((team) => (
                     <button
@@ -2960,15 +2978,15 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
 
         <div className="my-1 h-px bg-border" />
         {project.status === 'PAUSED' ? (
-          <button onClick={onWake} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
+          <button onClick={onWake} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent transition-colors">
             <Power className="h-3.5 w-3.5 text-success-text" /> {t('activate')}
           </button>
         ) : (
-          <button onClick={onDeactivate} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
+          <button onClick={onDeactivate} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent transition-colors">
             <PowerOff className="h-3.5 w-3.5 text-muted-foreground" /> {t('deactivate')}
           </button>
         )}
-        <button onClick={onDelete} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors">
+        <button onClick={onDelete} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors">
           <Trash2 className="h-3.5 w-3.5" /> {t('delete')}
         </button>
       </div>
