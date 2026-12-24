@@ -421,7 +421,7 @@ export function accountExportReadme(email: string, createdAt: Date, auditTruncat
     '  project export: open the project, then Backup & Export in the dashboard.',
     '',
     'This download link expires 7 days after the archive was made; the file is then deleted.',
-    'Questions, or a request to correct or delete data: support@talyasmart.com',
+    'Questions, or a request to correct or delete data: support@basefyio.com',
     '',
   ].join('\n');
 }

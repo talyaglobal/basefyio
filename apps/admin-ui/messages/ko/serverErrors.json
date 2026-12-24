@@ -171,7 +171,7 @@
   "FEEDBACK_MEDIA_TYPE": "이미지 또는 동영상 파일만 사용할 수 있습니다",
   "FEEDBACK_IMAGE_TOO_LARGE": "이미지가 너무 큽니다(최대 5 MB)",
   "FEEDBACK_VIDEO_TOO_LARGE": "동영상이 너무 큽니다(최대 20 MB)",
-  "FUNCTIONS_SUSPENDED": "이 프로젝트의 함수는 정지되었습니다. support@talyasmart.com으로 문의하세요.",
+  "FUNCTIONS_SUSPENDED": "이 프로젝트의 함수는 정지되었습니다. support@basefyio.com으로 문의하세요.",
   "FUNCTIONS_NOT_ENABLED": "이 프로젝트에서는 함수가 활성화되어 있지 않습니다.",
   "FUNCTIONS_PLAN_REQUIRED": "이 팀의 플랜에는 함수가 포함되어 있지 않습니다.",
   "INVALID_RANGE": "range는 1h, 24h, 7d, 14d 중 하나여야 합니다.",

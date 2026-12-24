@@ -64,4 +64,4 @@ export function choiceLabel(field: EnterpriseChoiceField, value: string | null |
 }
 
 export const INQUIRY_NOT_DELIVERED_MESSAGE =
-  'We could not pass your request to our team just now. Your answers are kept on this page; please try again in a few minutes or write to support@talyasmart.com.';
+  'We could not pass your request to our team just now. Your answers are kept on this page; please try again in a few minutes or write to support@basefyio.com.';

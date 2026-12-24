@@ -171,7 +171,7 @@
   "FEEDBACK_MEDIA_TYPE": "使用できるのは画像または動画ファイルのみです",
   "FEEDBACK_IMAGE_TOO_LARGE": "画像が大きすぎます（最大5 MB）",
   "FEEDBACK_VIDEO_TOO_LARGE": "動画が大きすぎます（最大20 MB）",
-  "FUNCTIONS_SUSPENDED": "このプロジェクトの関数は停止されています。support@talyasmart.comにご連絡ください。",
+  "FUNCTIONS_SUSPENDED": "このプロジェクトの関数は停止されています。support@basefyio.comにご連絡ください。",
   "FUNCTIONS_NOT_ENABLED": "このプロジェクトでは関数が有効になっていません。",
   "FUNCTIONS_PLAN_REQUIRED": "このチームのプランには関数が含まれていません。",
   "INVALID_RANGE": "rangeは1h、24h、7d、14dのいずれかにしてください。",

@@ -440,7 +440,7 @@ services:
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       # Careers application form (applications stay refused until ROOT turns the `careers` flag on).
-      CAREERS_NOTIFY_EMAILS: ${CAREERS_NOTIFY_EMAILS:-support@talyasmart.com}
+      CAREERS_NOTIFY_EMAILS: ${CAREERS_NOTIFY_EMAILS:-support@basefyio.com}
       CAREERS_RETENTION_DAYS: ${CAREERS_RETENTION_DAYS:-180}
       CAREERS_TALENT_POOL_DAYS: ${CAREERS_TALENT_POOL_DAYS:-730}
       CAREERS_IP_HASH_SECRET: ${CAREERS_IP_HASH_SECRET:-}

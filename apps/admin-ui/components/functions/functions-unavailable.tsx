@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import type { FunctionsSettings } from '@/lib/functions';
 
-const SUPPORT_EMAIL = 'support@talyasmart.com';
+const SUPPORT_EMAIL = 'support@basefyio.com';
 
 /**
  * Neutral state for a project where Functions is not open: no error. With the project id it says why: suspended by

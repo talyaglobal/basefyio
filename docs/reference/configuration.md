@@ -542,13 +542,13 @@ Details: [REALTIME_API.md](realtime-api.md).
 | `SMTP_USER`, `SMTP_PASSWORD` | unset | yes / yes | Login; no user means no authentication. |
 | `SMTP_SECURE` | `starttls` | yes / yes | `starttls` (upgrade required, usually 587), `tls` (implicit, 465), `none` (plain text; a trusted relay only). |
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | yes / yes | `false` accepts a self-signed server certificate. |
-| `FEEDBACK_NOTIFY_EMAILS` | `support@talyasmart.com` | no / no | Comma-separated recipients of new-feedback notifications. |
-| `CAREERS_NOTIFY_EMAILS` | `support@talyasmart.com` | no / yes | Comma-separated recipients of the new-application mail (role, name, e-mail, location, links, reference, a console link; never the CV or any attachment). The public form refuses applications with `404` `careers_closed` until the runtime flag `features.careers` is on (the "Accepting applications" switch on the console Careers page); CVs are kept in the private bucket `bf-platform-careers`. |
+| `FEEDBACK_NOTIFY_EMAILS` | `support@basefyio.com` | no / no | Comma-separated recipients of new-feedback notifications. |
+| `CAREERS_NOTIFY_EMAILS` | `support@basefyio.com` | no / yes | Comma-separated recipients of the new-application mail (role, name, e-mail, location, links, reference, a console link; never the CV or any attachment). The public form refuses applications with `404` `careers_closed` until the runtime flag `features.careers` is on (the "Accepting applications" switch on the console Careers page); CVs are kept in the private bucket `bf-platform-careers`. |
 | `CAREERS_RETENTION_DAYS` | `180` | no / yes | Days a job application is kept when the applicant did not opt into the talent pool; sets `retain_until` at intake. Expired applications are deleted only when ROOT presses "Delete expired" in the console (`POST /api/admin/careers/applications/purge-expired`); there is no scheduled purge. |
 | `CAREERS_TALENT_POOL_DAYS` | `730` | no / yes | Days a job application is kept when the applicant consented to the talent pool. |
 | `CAREERS_IP_HASH_SECRET` | unset (derived from `DB_CRED_ENC_KEY`) | no / yes | HMAC key of the client-address hash stored with an application (the raw address is never stored). With neither set, no hash is stored. |
-| `ENTERPRISE_NOTIFY_EMAILS` | `support@talyasmart.com` | no / yes | Comma-separated recipients of the Enterprise inquiry mail sent by the public website form (`POST /api/enterprise/inquiries`: name, e-mail, company, what they are building, stack, sizing answers, compliance needs, reference). Nothing is stored; the request answers `502` `inquiry_not_delivered` when none of the recipients got the mail. The requester gets a copy with the reference only. |
-| `BILLING_SUMMARY_RECIPIENT` | `support@talyasmart.com` | no / no | Recipient of the scheduled billing summary mail. |
+| `ENTERPRISE_NOTIFY_EMAILS` | `support@basefyio.com` | no / yes | Comma-separated recipients of the Enterprise inquiry mail sent by the public website form (`POST /api/enterprise/inquiries`: name, e-mail, company, what they are building, stack, sizing answers, compliance needs, reference). Nothing is stored; the request answers `502` `inquiry_not_delivered` when none of the recipients got the mail. The requester gets a copy with the reference only. |
+| `BILLING_SUMMARY_RECIPIENT` | `support@basefyio.com` | no / no | Recipient of the scheduled billing summary mail. |
 
 Every platform mail is sent with an HTML part and a plain-text part made from it (links keep
 their address), from `RESEND_FROM_EMAIL` (or `MAIL_FROM`) with `RESEND_REPLY_TO` as Reply-To.
@@ -868,7 +868,7 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_SITE_URL` | build arg default `https://basefyio.com`; outside a production build `http://localhost:3002` | build arg + yes (`http://localhost:3002`) / no | Canonical URL for metadata, sitemap and Open Graph. |
 | `NEXT_PUBLIC_DOCS_URL` | `https://docs.<site host>` in a production build; unset on localhost (the docs stay under `/docs`) | no / no | Origin the docs are served from. The website's middleware maps `docs.<apex>` to the `/docs` pages and forwards `<apex>/docs/*` there permanently. |
 | `NEXT_PUBLIC_STATUS_URL` | `https://status.<site host>` in a production build; unset on localhost | no / no | Origin of the status page, mapped to `/status` the same way. |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | `support@talyasmart.com` | no / no | Address behind "Report a problem" on the status page. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `support@basefyio.com` | no / no | Address behind "Report a problem" on the status page. |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `G-99MKTVXWZV` (basefyio's own property) | build arg / no | Google Analytics tag. Set it to an empty value at build time to leave the tag out of your build. |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | unset | no / no | Search Console verification meta tag. |
 | `NEXT_PUBLIC_APP_URL` | `https://app.basefyio.com` | no / no | Dashboard link target (sign-up, sign-in). |

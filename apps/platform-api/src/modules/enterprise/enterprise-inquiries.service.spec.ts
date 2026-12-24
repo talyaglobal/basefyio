@@ -153,7 +153,7 @@ describe('EnterpriseInquiriesService.submit', () => {
     const err = await submit(service).catch((e) => e);
     expect(err).toBeInstanceOf(HttpException);
     expect(err.getStatus()).toBe(502);
-    expect(err.getResponse()).toMatchObject({ statusCode: 502, code: 'inquiry_not_delivered', message: expect.stringContaining('support@talyasmart.com') });
+    expect(err.getResponse()).toMatchObject({ statusCode: 502, code: 'inquiry_not_delivered', message: expect.stringContaining('support@basefyio.com') });
     expect(email.sendEnterpriseInquiryReceived).not.toHaveBeenCalled();
   });
 

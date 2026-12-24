@@ -7,7 +7,7 @@ import { Details } from "@/ui/details";
 import { Heading } from "@/ui/heading";
 import { Link } from "@/ui/link";
 
-const CONTACT = <Link href="mailto:support@talyasmart.com">support@talyasmart.com</Link>;
+const CONTACT = <Link href="mailto:support@basefyio.com">support@basefyio.com</Link>;
 
 const NOTICES: { id: string; region: PrivacyRegion; title: string; body: ReactNode }[] = [
   {

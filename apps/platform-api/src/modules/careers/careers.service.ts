@@ -105,7 +105,7 @@ export class CareersService {
   settings(): CareersSettings {
     const c = this.config.get<Partial<CareersSettings>>('careers') ?? {};
     return {
-      notifyEmails: c.notifyEmails ?? 'support@talyasmart.com',
+      notifyEmails: c.notifyEmails ?? 'support@basefyio.com',
       retentionDays: c.retentionDays ?? 180,
       talentPoolDays: c.talentPoolDays ?? 730,
       ipHashSecret: c.ipHashSecret ?? '',
