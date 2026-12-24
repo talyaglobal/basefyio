@@ -112,14 +112,6 @@
       "PROVISIONING": "开通中",
       "FAILED": "设置失败"
     },
-    "badge": {
-      "ACTIVE": "运行中",
-      "PAUSED": "已停用",
-      "DEACTIVATED": "已停用",
-      "DELETED": "已删除",
-      "PROVISIONING": "开通中",
-      "FAILED": "设置失败"
-    },
     "authRecreated": "项目已激活。认证已重新创建；之前的用户和设置无法恢复。"
   },
   "projectStatus": {

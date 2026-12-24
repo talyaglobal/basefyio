@@ -112,14 +112,6 @@
       "PROVISIONING": "Aprovisionando",
       "FAILED": "Error de configuración"
     },
-    "badge": {
-      "ACTIVE": "ACTIVO",
-      "PAUSED": "DESACTIVADO",
-      "DEACTIVATED": "DESACTIVADO",
-      "DELETED": "ELIMINADO",
-      "PROVISIONING": "APROVISIONANDO",
-      "FAILED": "ERROR DE CONFIGURACIÓN"
-    },
     "authRecreated": "Proyecto activado. La autenticación se creó de nuevo; no se pudieron recuperar los usuarios ni los ajustes anteriores."
   },
   "projectStatus": {

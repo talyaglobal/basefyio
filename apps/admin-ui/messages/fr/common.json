@@ -112,14 +112,6 @@
       "PROVISIONING": "En préparation",
       "FAILED": "Échec de création"
     },
-    "badge": {
-      "ACTIVE": "ACTIF",
-      "PAUSED": "DÉSACTIVÉ",
-      "DEACTIVATED": "DÉSACTIVÉ",
-      "DELETED": "SUPPRIMÉ",
-      "PROVISIONING": "EN PRÉPARATION",
-      "FAILED": "ÉCHEC"
-    },
     "authRecreated": "Projet activé. L’authentification a été recréée ; les utilisateurs et paramètres précédents n’ont pas pu être restaurés."
   },
   "projectStatus": {

@@ -22,7 +22,7 @@
     "total": "Projekte gesamt",
     "byStatus": {
       "ACTIVE": "{count, plural, one {# aktiv} other {# aktiv}}",
-      "PAUSED": "{count, plural, one {# pausiert} other {# pausiert}}",
+      "PAUSED": "{count, plural, one {# deaktiviert} other {# deaktiviert}}",
       "DEACTIVATED": "{count, plural, one {# deaktiviert} other {# deaktiviert}}",
       "DELETED": "{count, plural, one {# gelöscht} other {# gelöscht}}",
       "PROVISIONING": "{count, plural, one {# in Einrichtung} other {# in Einrichtung}}",

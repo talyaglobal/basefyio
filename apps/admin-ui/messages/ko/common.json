@@ -112,14 +112,6 @@
       "PROVISIONING": "생성 중",
       "FAILED": "설정 실패"
     },
-    "badge": {
-      "ACTIVE": "활성",
-      "PAUSED": "비활성화됨",
-      "DEACTIVATED": "비활성화됨",
-      "DELETED": "삭제됨",
-      "PROVISIONING": "생성 중",
-      "FAILED": "설정 실패"
-    },
     "authRecreated": "프로젝트를 활성화했습니다. 인증이 새로 생성되었으며 이전 사용자와 설정은 복원할 수 없었습니다."
   },
   "projectStatus": {

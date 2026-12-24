@@ -22,7 +22,7 @@
     "total": "総プロジェクト数",
     "byStatus": {
       "ACTIVE": "{count, plural, other {稼働中#件}}",
-      "PAUSED": "{count, plural, other {一時停止#件}}",
+      "PAUSED": "{count, plural, other {無効#件}}",
       "DEACTIVATED": "{count, plural, other {無効#件}}",
       "DELETED": "{count, plural, other {削除済み#件}}",
       "PROVISIONING": "{count, plural, other {準備中#件}}",

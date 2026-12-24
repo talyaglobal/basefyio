@@ -112,14 +112,6 @@
       "PROVISIONING": "Hazırlanıyor",
       "FAILED": "Kurulum başarısız"
     },
-    "badge": {
-      "ACTIVE": "ETKİN",
-      "PAUSED": "DEVRE DIŞI",
-      "DEACTIVATED": "DEVRE DIŞI",
-      "DELETED": "SİLİNMİŞ",
-      "PROVISIONING": "HAZIRLANIYOR",
-      "FAILED": "KURULUM BAŞARISIZ"
-    },
     "authRecreated": "Proje etkinleştirildi. Kimlik doğrulama yeniden oluşturuldu; önceki kullanıcılar ve ayarlar geri getirilemedi."
   },
   "projectStatus": {

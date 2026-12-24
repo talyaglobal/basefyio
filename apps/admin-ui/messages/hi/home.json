@@ -22,7 +22,7 @@
     "total": "कुल प्रोजेक्ट",
     "byStatus": {
       "ACTIVE": "{count, plural, one {# ऐक्टिव} other {# ऐक्टिव}}",
-      "PAUSED": "{count, plural, one {# रुका} other {# रुके}}",
+      "PAUSED": "{count, plural, one {# डीऐक्टिवेटेड} other {# डीऐक्टिवेटेड}}",
       "DEACTIVATED": "{count, plural, one {# डीऐक्टिवेटेड} other {# डीऐक्टिवेटेड}}",
       "DELETED": "{count, plural, one {# डिलीट हुआ} other {# डिलीट हुए}}",
       "PROVISIONING": "{count, plural, one {# तैयार हो रहा} other {# तैयार हो रहे}}",

@@ -112,14 +112,6 @@
       "PROVISIONING": "Disiapkan",
       "FAILED": "Penyiapan gagal"
     },
-    "badge": {
-      "ACTIVE": "AKTIF",
-      "PAUSED": "NONAKTIF",
-      "DEACTIVATED": "NONAKTIF",
-      "DELETED": "DIHAPUS",
-      "PROVISIONING": "DISIAPKAN",
-      "FAILED": "PENYIAPAN GAGAL"
-    },
     "authRecreated": "Proyek diaktifkan. Autentikasi dibuat ulang; pengguna dan pengaturan sebelumnya tidak dapat dipulihkan."
   },
   "projectStatus": {

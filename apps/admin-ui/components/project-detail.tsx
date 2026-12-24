@@ -370,7 +370,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               className={cn(projectStatusBadgeClass(project.status), 'h-6 cursor-pointer gap-1.5 px-2 pr-1.5')}
             >
               <StatusDot />
-              {projectStatusText(project.status, tState, 'badge')}
+              {projectStatusText(project.status, tState)}
               <ChevronDown className="h-3 w-3" />
             </Badge>
           </button>

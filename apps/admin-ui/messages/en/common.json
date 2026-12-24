@@ -112,14 +112,6 @@
       "PROVISIONING": "Provisioning",
       "FAILED": "Setup failed"
     },
-    "badge": {
-      "ACTIVE": "ACTIVE",
-      "PAUSED": "DEACTIVATED",
-      "DEACTIVATED": "DEACTIVATED",
-      "DELETED": "DELETED",
-      "PROVISIONING": "PROVISIONING",
-      "FAILED": "SETUP FAILED"
-    },
     "authRecreated": "Project activated. Authentication was recreated; previous users and settings could not be restored."
   },
   "projectStatus": {

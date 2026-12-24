@@ -10,17 +10,14 @@ export function knownProjectStatus(status: string | null | undefined): KnownProj
 }
 
 /**
- * The word for a project status in the reader's language: `name` ("Active") or, for a badge in
- * capitals, `badge` ("ACTIVE"). PAUSED and DEACTIVATED are one state to a customer and share a word.
+ * The word for a project status in the reader's language, the same in a list, on a card and on a
+ * badge. PAUSED and DEACTIVATED are one state to a customer and share a word.
  * A status without a message is shown as the API writes it, in English.
  */
 export function projectStatusText(
   status: string | null | undefined,
   t: Translator<'common.projectState'>,
-  form: 'name' | 'badge' = 'name',
 ): string {
   const known = knownProjectStatus(status);
-  if (known) return t(`${form}.${known}`);
-  const label = projectStatusLabel(status);
-  return form === 'badge' ? label.toUpperCase() : label;
+  return known ? t(`name.${known}`) : projectStatusLabel(status);
 }

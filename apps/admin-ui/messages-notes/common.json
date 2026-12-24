@@ -35,7 +35,7 @@
   "ui.used": "Screen reader name of a bar: how much of a limit is used. {label} is the limit, e.g. Storage.",
   "ui.breadcrumb": "Screen reader name of the path of links above a page title.",
   "saveBar": "A bar at the bottom of a form with changes that are not saved. “discard” and “save” are buttons.",
-  "projectState": "Status of a project. “badge” is the same word on a small label: capitals where the language has them.",
+  "projectState": "Status of a project.",
   "projectStatus": "State of a project, on a small label.",
   "importToast": "Small box in the corner while an import runs; little room.",
   "importToast.passwordsKept": "Follows the number of users added; keep the dot and spaces.",

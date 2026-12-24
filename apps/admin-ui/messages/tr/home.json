@@ -22,7 +22,7 @@
     "total": "Toplam proje",
     "byStatus": {
       "ACTIVE": "{count, plural, one {# etkin} other {# etkin}}",
-      "PAUSED": "{count, plural, one {# duraklatılmış} other {# duraklatılmış}}",
+      "PAUSED": "{count, plural, one {# devre dışı} other {# devre dışı}}",
       "DEACTIVATED": "{count, plural, one {# devre dışı} other {# devre dışı}}",
       "DELETED": "{count, plural, one {# silinmiş} other {# silinmiş}}",
       "PROVISIONING": "{count, plural, one {# hazırlanıyor} other {# hazırlanıyor}}",

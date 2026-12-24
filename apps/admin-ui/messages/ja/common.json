@@ -112,14 +112,6 @@
       "PROVISIONING": "準備中",
       "FAILED": "セットアップ失敗"
     },
-    "badge": {
-      "ACTIVE": "稼働中",
-      "PAUSED": "無効",
-      "DEACTIVATED": "無効",
-      "DELETED": "削除済み",
-      "PROVISIONING": "準備中",
-      "FAILED": "セットアップ失敗"
-    },
     "authRecreated": "プロジェクトを有効にしました。認証は作り直されたため、以前のユーザーと設定は復元できませんでした。"
   },
   "projectStatus": {

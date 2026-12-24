@@ -112,14 +112,6 @@
       "PROVISIONING": "Provisionando",
       "FAILED": "Falha na configuração"
     },
-    "badge": {
-      "ACTIVE": "ATIVO",
-      "PAUSED": "DESATIVADO",
-      "DEACTIVATED": "DESATIVADO",
-      "DELETED": "EXCLUÍDO",
-      "PROVISIONING": "PROVISIONANDO",
-      "FAILED": "FALHA NA CONFIGURAÇÃO"
-    },
     "authRecreated": "Projeto ativado. A autenticação foi recriada; não foi possível restaurar os usuários e as configurações anteriores."
   },
   "projectStatus": {

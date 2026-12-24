@@ -112,14 +112,6 @@
       "PROVISIONING": "Wird eingerichtet",
       "FAILED": "Fehlgeschlagen"
     },
-    "badge": {
-      "ACTIVE": "AKTIV",
-      "PAUSED": "DEAKTIVIERT",
-      "DEACTIVATED": "DEAKTIVIERT",
-      "DELETED": "GELÖSCHT",
-      "PROVISIONING": "IN EINRICHTUNG",
-      "FAILED": "FEHLGESCHLAGEN"
-    },
     "authRecreated": "Projekt aktiviert. Die Anmeldung wurde neu angelegt; frühere Nutzer und Einstellungen konnten nicht wiederhergestellt werden."
   },
   "projectStatus": {

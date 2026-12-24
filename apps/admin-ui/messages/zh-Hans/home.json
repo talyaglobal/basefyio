@@ -22,7 +22,7 @@
     "total": "项目总数",
     "byStatus": {
       "ACTIVE": "{count, plural, other {# 个运行中}}",
-      "PAUSED": "{count, plural, other {# 个已暂停}}",
+      "PAUSED": "{count, plural, other {# 个已停用}}",
       "DEACTIVATED": "{count, plural, other {# 个已停用}}",
       "DELETED": "{count, plural, other {# 个已删除}}",
       "PROVISIONING": "{count, plural, other {# 个开通中}}",
