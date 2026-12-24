@@ -1,4 +1,5 @@
 import { migrationRefusal } from '../../modules/source-migration/migration-error-codes';
+import { ACTIVITY_TEXTS, type ActivityDetails } from './activity-texts';
 import { JOB_FAILURES } from './job-failures';
 import { SERVER_TEXTS } from './texts';
 
@@ -15,14 +16,17 @@ export type TextCodes = Record<string, TextCode>;
 
 /** Longer lines are not looked at: every line of the reports is far shorter. */
 const MAX_TEXT = 4_000;
-const MAX_NESTING = 3;
+/** Four: "Including: database, auth, storage, config" is a list in a list. The dashboard reads as deep. */
+const MAX_NESTING = 4;
 /** Most lines of one report that get a code. */
 const MAX_CODES = 2_000;
 
-type Kind = 'text' | 'number' | 'bytes' | 'nested' | 'line';
+type Kind = 'text' | 'number' | 'bytes' | 'nested' | 'line' | 'choice';
 interface Slot {
   name: string;
   kind: Kind;
+  /** The words a `choice` can be, each with what is sent for it. */
+  words?: Map<string, string>;
 }
 interface Template {
   code: string;
@@ -33,13 +37,22 @@ interface Template {
 
 const KINDS: Record<string, Kind> = { '': 'text', '#': 'number', '%': 'bytes', '@': 'nested', '@!': 'line' };
 
-function compile([code, text]: readonly [string, string]): Template {
+/** `a|id=some words` */
+const words = (list: string) =>
+  new Map(
+    list.split('|').map((word) => {
+      const at = word.indexOf('=');
+      return at < 0 ? [word, word] : [word.slice(at + 1), word.slice(0, at)];
+    }),
+  );
+
+function compile([code, text]: readonly [string, string, ...unknown[]]): Template {
   const literals: string[] = [];
   const slots: Slot[] = [];
   let from = 0;
-  for (const m of text.matchAll(/\{(\w+)(#|%|@!|@)?\}/g)) {
+  for (const m of text.matchAll(/\{(\w+)(?:(#|%|@!|@)?|:([^{}]+))\}/g)) {
     literals.push(text.slice(from, m.index));
-    slots.push({ name: m[1], kind: KINDS[m[2] ?? ''] });
+    slots.push(m[3] ? { name: m[1], kind: 'choice', words: words(m[3]) } : { name: m[1], kind: KINDS[m[2] ?? ''] });
     from = m.index! + m[0].length;
   }
   literals.push(text.slice(from));
@@ -47,14 +60,18 @@ function compile([code, text]: readonly [string, string]): Template {
 }
 
 /** The most specific line first: `Table "x": the source stopped ...` before `Table "x": <any error>`. */
-const bySpecificity = (texts: typeof SERVER_TEXTS) =>
+const bySpecificity = (texts: readonly (readonly [string, string, ...unknown[]])[]) =>
   texts.map(compile).sort((a, b) => b.literals.join('').length - a.literals.join('').length);
 const REPORT_TEXTS = bySpecificity(SERVER_TEXTS);
 const FAILURE_TEXTS = bySpecificity(JOB_FAILURES);
 
 const UNITS: Record<string, number> = { B: 1, bytes: 1, KB: 1024, kB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 };
 
-function readValue(kind: Kind, raw: string, depth: number, within: Template[]): { value: string | number; nested?: TextCode } | null {
+function readValue({ kind, words }: Slot, raw: string, depth: number, within: Template[]): { value: string | number; nested?: TextCode } | null {
+  if (kind === 'choice') {
+    const value = words!.get(raw);
+    return value === undefined ? null : { value };
+  }
   if (kind === 'number') return /^\d+$|^\d{1,3}(,\d{3})+$/.test(raw) ? { value: Number(raw.replace(/,/g, '')) } : null;
   if (kind === 'bytes') {
     const m = /^(\d+(?:\.\d+)?) ?([A-Za-z]+)$/.exec(raw);
@@ -77,12 +94,12 @@ function match(t: Template, text: string, depth: number, within: Template[]): Te
   const params: Record<string, string | number> = {};
   const nested: Record<string, TextCode> = {};
   for (let i = 0; i < t.slots.length; i++) {
-    const { name, kind } = t.slots[i];
+    const { name } = t.slots[i];
     const next = t.literals[i + 1];
     const last = i === t.slots.length - 1;
     const end = last ? (text.endsWith(next) ? text.length - next.length : -1) : text.indexOf(next, at);
     if (end < at) return null;
-    const read = readValue(kind, text.slice(at, end), depth, within);
+    const read = readValue(t.slots[i], text.slice(at, end), depth, within);
     if (!read) return null;
     if (Object.prototype.hasOwnProperty.call(params, name) && params[name] !== read.value) return null;
     params[name] = read.value;
@@ -113,6 +130,51 @@ export function textCode(text: unknown): TextCode | null {
 export function jobFailureCode(reason: unknown): TextCode | null {
   if (typeof reason !== 'string' || !reason || reason.length > MAX_TEXT) return null;
   return find(reason, 0, FAILURE_TEXTS);
+}
+
+const RESTORE_CHECK =
+  /^(\d+) table\(s\) restored, (?:(\d+) count\(s\) compared|no dump-time counts in this archive)(?:, (\d+) missing)?(?:, (\d+) row-count mismatch\(es\))?(?:, (\d+) psql error\(s\))?$/;
+
+/** What a restore check of a backup says: the counts of the restore, or one of the known lines. */
+export function restoreCheckCode(result: string | null): TextCode | null {
+  const counts = RESTORE_CHECK.exec(result ?? '');
+  if (!counts) return textCode(result);
+  const [, restored, compared, missing, mismatched, errors] = counts;
+  return {
+    code: 'DRILL_RESULT',
+    params: {
+      restored: Number(restored),
+      counts: compared === undefined ? 'no' : 'yes',
+      compared: Number(compared ?? 0),
+      missing: Number(missing ?? 0),
+      mismatched: Number(mismatched ?? 0),
+      errors: Number(errors ?? 0),
+    },
+  };
+}
+
+const ACTIVITY_TITLES = bySpecificity(ACTIVITY_TEXTS);
+type ReadDetail = (detail: string) => TextCode | null;
+const readDetail = (details: ActivityDetails): ReadDetail => {
+  if (details === 'failure') return jobFailureCode;
+  if (details === 'check') return restoreCheckCode;
+  const lines = bySpecificity(details);
+  return (detail) => find(detail, 0, lines);
+};
+/** By the code of the title. Titles that share a code are one event in the words of two versions. */
+const ACTIVITY_DETAILS = new Map(ACTIVITY_TEXTS.flatMap(([code, , details]) => (details ? [[code, readDetail(details)] as const] : [])));
+
+/**
+ * What a row of the activity log says (activity-texts.ts). Nothing for a title that is not surely ours, and no
+ * `detailCode` for a detail that is a name, SQL or the message of another program: those are shown as they are.
+ */
+export function activityCodes(row: { title: string; detail?: string | null }): { titleCode?: TextCode; detailCode?: TextCode } {
+  if (!row.title || row.title.length > MAX_TEXT) return {};
+  const titleCode = find(row.title, 0, ACTIVITY_TITLES);
+  if (!titleCode) return {};
+  const { detail } = row;
+  const detailCode = detail && detail.length <= MAX_TEXT ? ACTIVITY_DETAILS.get(titleCode.code)?.(detail) : null;
+  return detailCode ? { titleCode, detailCode } : { titleCode };
 }
 
 export function textCodesOf(lines: Iterable<unknown>): TextCodes {

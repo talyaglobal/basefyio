@@ -8,6 +8,7 @@ export const JOB_FAILURES: readonly (readonly [code: string, text: string])[] = 
   // Any job
   ['JOB_IMPORT_FAILED', 'Import failed'],
   ['JOB_EXPORT_FAILED', 'Export failed'],
+  ['JOB_UNKNOWN_ERROR', 'Unknown error'],
   ['JOB_CANCELLED', 'Cancelled by user'],
   ['JOB_CANCELLED', 'Import cancelled by user'],
   ['JOB_CANCELLED', 'Migration cancelled by user'],

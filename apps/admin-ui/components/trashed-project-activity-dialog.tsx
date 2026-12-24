@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { errorText } from '@/lib/i18n/error-text';
+import { useActivityText } from '@/lib/i18n/use-activity-text';
 import type { ProjectActivityItem } from '@/lib/types';
 import { formatDateTime } from '@/lib/format';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -21,6 +22,7 @@ export function TrashedProjectActivityDialog({
 }) {
   const t = useTranslations('projects.activity');
   const tErrors = useTranslations('errors');
+  const say = useActivityText(!!project);
   const [items, setItems] = useState<ProjectActivityItem[] | null>(null);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
 
@@ -53,14 +55,14 @@ export function TrashedProjectActivityDialog({
           <p className="text-sm text-muted-foreground">{t('none')}</p>
         ) : (
           <ul className="divide-y text-sm">
-            {items.map((item) => (
+            {items.map((item) => ({ ...item, ...say(item) })).map((item) => (
               <li key={item.id} className="py-2">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{item.title}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</span>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {item.actorName || t('system')}
+                  {item.userId ? item.actorName || item.userId : t('system')}
                   {item.detail ? ` · ${item.detail}` : ''}
                 </div>
               </li>

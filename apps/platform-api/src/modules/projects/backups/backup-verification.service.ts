@@ -39,7 +39,7 @@ const execFileAsync = promisify(execFile);
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
 import { buildRestorePsqlArgs, minimalPgEnv, writeRestoreScript } from './archive-restore-sql';
 import { coded } from '../../../common/errors/coded';
-import { textCode, type TextCode } from '../../../common/text-codes/text-codes';
+import { restoreCheckCode, type TextCode } from '../../../common/text-codes/text-codes';
 
 const DUMP_ENTRY = 'database/dump.sql';
 /** Throwaway databases are named `bfverify_<unix seconds>_<hex>` so a leftover can be aged. */
@@ -877,7 +877,7 @@ export class BackupVerificationService {
       countsCompared: r.countsCompared,
       details: r.details ?? null,
       error: r.error,
-      errorCode: verificationErrorCode(r.error),
+      errorCode: restoreCheckCode(r.error),
       notConfigured: isVerificationNotConfigured(r.status, r.error),
       requestedBy: r.requestedBy,
       startedAt: r.startedAt.toISOString(),
@@ -885,27 +885,6 @@ export class BackupVerificationService {
       durationMs: r.durationMs,
     };
   }
-}
-
-const DRILL_RESULT =
-  /^(\d+) table\(s\) restored, (?:(\d+) count\(s\) compared|no dump-time counts in this archive)(?:, (\d+) missing)?(?:, (\d+) row-count mismatch\(es\))?(?:, (\d+) psql error\(s\))?$/;
-
-/** What the stored reason of a check says: the counts of a restore that did not match, or one of the known lines. */
-export function verificationErrorCode(error: string | null): TextCode | null {
-  const counts = DRILL_RESULT.exec(error ?? '');
-  if (!counts) return textCode(error);
-  const [, restored, compared, missing, mismatched, errors] = counts;
-  return {
-    code: 'DRILL_RESULT',
-    params: {
-      restored: Number(restored),
-      counts: compared === undefined ? 'no' : 'yes',
-      compared: Number(compared ?? 0),
-      missing: Number(missing ?? 0),
-      mismatched: Number(mismatched ?? 0),
-      errors: Number(errors ?? 0),
-    },
-  };
 }
 
 export interface DiskUsage {

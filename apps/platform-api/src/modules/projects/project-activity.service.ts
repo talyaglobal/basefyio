@@ -5,6 +5,7 @@ import { RealtimeEventsService } from '../../common/realtime/realtime-events.ser
 import { SchemaIndexerService } from '../embedding/schema-indexer.service';
 import { escapeLike } from '../../common/utils/escape-like';
 import { coded } from '../../common/errors/coded';
+import { activityCodes } from '../../common/text-codes/text-codes';
 
 /** Stored in DB `kind` — keep lowercase dot notation for API stability */
 export const ProjectActivityKind = {
@@ -193,6 +194,7 @@ export class ProjectActivityService {
             kind: params.kind,
             title: params.title,
             detail: params.detail ?? null,
+            ...activityCodes(params),
             // The name, so a row that arrives live never shows a bare user id (#27).
             actorName: await this.actorName(params.userId),
           },

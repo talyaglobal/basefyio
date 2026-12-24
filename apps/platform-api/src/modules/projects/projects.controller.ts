@@ -47,7 +47,7 @@ import { ProjectArchiveImportService } from './project-archive-import.service';
 import { streamJobEvents, type JobStreamStatus } from '../../common/utils/job-event-stream';
 import { sendStream } from '../../common/utils/send-stream';
 import { coded } from '../../common/errors/coded';
-import { withTextCodes } from '../../common/text-codes/text-codes';
+import { activityCodes, withTextCodes } from '../../common/text-codes/text-codes';
 import { TextCodesInterceptor } from '../../common/text-codes/text-codes.interceptor';
 
 @Controller('projects')
@@ -403,7 +403,7 @@ export class ProjectsController {
     const to = date(toRaw);
     // A bare date for "to" means the whole day.
     if (to && /^\d{4}-\d{2}-\d{2}$/.test(toRaw ?? '')) to.setUTCHours(23, 59, 59, 999);
-    return this.projectActivity.listForProject(id, user.sub, {
+    const found = await this.projectActivity.listForProject(id, user.sub, {
       limit,
       page,
       q: q?.slice(0, 200),
@@ -411,6 +411,8 @@ export class ProjectsController {
       from: date(fromRaw),
       to,
     });
+    // `title` and `detail` stay as stored; the codes let the dashboard write them in the reader's language.
+    return { ...found, items: found.items.map((item) => ({ ...item, ...activityCodes(item) })) };
   }
 
   /** #331: the setup's status and steps while an async create runs (and after). */

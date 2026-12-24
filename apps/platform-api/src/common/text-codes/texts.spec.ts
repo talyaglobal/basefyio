@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import * as ts from 'typescript';
+import { examples, texts } from '../../../test/source-texts';
+import { ACTIVITY_TEXTS } from './activity-texts';
 import { JOB_FAILURES } from './job-failures';
 import { textCode } from './text-codes';
 import { SERVER_TEXTS } from './texts';
@@ -24,27 +26,6 @@ interface ReportLine {
   text: string;
 }
 
-const code = (node: ts.Node, src: ts.SourceFile) => `{${node.getText(src).replace(/\s+/g, ' ').replace(/[{}]/g, '')}}`;
-
-/** Every text an expression can be: both sides of a condition, and a sum of strings in one piece. */
-function texts(node: ts.Expression, src: ts.SourceFile): string[] {
-  if (ts.isStringLiteralLike(node)) return [node.text];
-  if (ts.isParenthesizedExpression(node)) return texts(node.expression, src);
-  if (ts.isConditionalExpression(node)) return [...texts(node.whenTrue, src), ...texts(node.whenFalse, src)];
-  if (ts.isTemplateExpression(node)) {
-    let out = [node.head.text];
-    for (const span of node.templateSpans) {
-      const values = ts.isConditionalExpression(span.expression) ? texts(span.expression, src) : [code(span.expression, src)];
-      out = out.flatMap((head) => values.map((v) => head + v + span.literal.text));
-    }
-    return out;
-  }
-  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    return texts(node.left, src).flatMap((a) => texts(node.right, src).map((b) => a + b));
-  }
-  return [code(node, src)];
-}
-
 /** A sentence, not a key or a lone placeholder. */
 const isSentence = (text: string) => /[a-z]{3}.* .*/i.test(text.replace(/\{.*?\}/g, ''));
 
@@ -65,7 +46,7 @@ function reportLines(): ReportLine[] {
     const src = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2022, true);
     const add = (node: ts.Expression) => {
       const line = src.getLineAndCharacterOfPosition(node.getStart(src)).line + 1;
-      for (const text of texts(node, src)) if (isSentence(text)) found.push({ file: relative(MODULES, file), line, text });
+      for (const text of texts(node)) if (isSentence(text)) found.push({ file: relative(MODULES, file), line, text });
     };
     const visit = (node: ts.Node, fn: string) => {
       if ((ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) && node.name) fn = node.name.getText(src);
@@ -90,20 +71,6 @@ function reportLines(): ReportLine[] {
 }
 
 const SAMPLES = ['7', '1.5 GB', 'abc', '', 'Document was refused by the document store'];
-
-/**
- * The line as it could read at run time, once for every way to fill in up to four values. Values past the fourth
- * take the sample of the fourth.
- */
-function* examples(text: string): Generator<string> {
-  const parts = text.split(/\{[^{}]*\}/);
-  const slots = Math.min(parts.length - 1, 4);
-  for (let n = 0; n < SAMPLES.length ** slots; n++) {
-    let out = parts[0];
-    for (let i = 1; i < parts.length; i++) out += SAMPLES[Math.floor(n / SAMPLES.length ** Math.min(i - 1, slots - 1)) % SAMPLES.length] + parts[i];
-    yield out;
-  }
-}
 
 /** Lines without a code on purpose. */
 const WITHOUT_CODE: Array<[why: string, is: (l: ReportLine) => boolean]> = [
@@ -150,7 +117,7 @@ describe('SERVER_TEXTS', () => {
     const missing = lines.filter((line) => {
       if (WITHOUT_CODE.some(([, is]) => is(line))) return false;
       const pieces = IN_PIECES.find(([start]) => line.text.startsWith(start));
-      return pieces ? !pieces[1].every((whole) => textCode(whole)) : ![...examples(line.text)].some((e) => textCode(e));
+      return pieces ? !pieces[1].every((whole) => textCode(whole)) : ![...examples(line.text, SAMPLES)].some((e) => textCode(e));
     });
     expect(missing.map((l) => `${l.file}:${l.line} ${l.text}`)).toEqual([]);
   });
@@ -174,8 +141,9 @@ describe('SERVER_TEXTS', () => {
       }
     }
     expect(wrong).toEqual([]);
-    // DRILL_RESULT comes from the columns of a restore check, not from its text.
-    const codes = new Set([...SERVER_TEXTS, ...JOB_FAILURES].map(([code]) => code).concat('DRILL_RESULT'));
+    const activity = ACTIVITY_TEXTS.flatMap(([code, , details]) => [code, ...(Array.isArray(details) ? details.map(([c]) => c) : [])]);
+    // DRILL_RESULT comes from the counts of a restore check, not from a line of a table.
+    const codes = new Set([...SERVER_TEXTS, ...JOB_FAILURES].map(([code]) => code).concat(activity, 'DRILL_RESULT'));
     expect(Object.keys(catalog).filter((code) => !codes.has(code))).toEqual([]);
   });
 });

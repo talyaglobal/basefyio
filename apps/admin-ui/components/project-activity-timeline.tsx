@@ -2,66 +2,43 @@
 
 import { useTranslations } from 'next-intl';
 import type { ProjectActivityItem } from '@/lib/types';
+import type { Translator } from '@/lib/i18n/translator';
+import { useActivityText } from '@/lib/i18n/use-activity-text';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 
-/** A word of the catalog (projectLogs.timeline.category), or the name of a product. */
-type Category = { key: 'supabaseImport' | 'project' | 'credentials' | 'sql' | 'auth' | 'database' | 'storage' | 'dataImport' | 'export' | 'backup' } | { name: string };
+/** The words of the type filter for the kinds it names, else a word of projectLogs.timeline.category, or a name. */
+const CATEGORIES = {
+  supabase_import: 'timeline.category.supabaseImport',
+  project: 'timeline.category.project',
+  compute: 'timeline.category.project',
+  sql: 'timeline.category.sql',
+  data_query: 'timeline.category.dataQuery',
+  auth: 'timeline.category.auth',
+  table: 'timeline.category.database',
+  collection: 'kind.collection',
+  storage: 'timeline.category.storage',
+  data_import: 'timeline.category.dataImport',
+  project_export: 'timeline.category.export',
+  project_backup: 'timeline.category.backup',
+  project_backup_restore: 'timeline.category.backup',
+  custom_domain: 'timeline.category.customDomain',
+  flow: 'kind.flow',
+  functions: 'kind.functions',
+  embeddings: 'kind.embeddings',
+  agent: 'timeline.category.agent',
+} as const;
+const NAMES: Record<string, string> = { github: 'GitHub', vercel: 'Vercel', buildfyio: 'Buildfyio' };
 
-const KIND_LABELS: Record<string, Category> = {
-  'supabase_import.completed': { key: 'supabaseImport' },
-  'supabase_import.failed': { key: 'supabaseImport' },
-  'supabase_import.cancelled': { key: 'supabaseImport' },
-  'project.created': { key: 'project' },
-  'project.updated': { key: 'project' },
-  'project.deleted': { key: 'project' },
-  'project.restored': { key: 'project' },
-  'project.permanent_delete': { key: 'project' },
-  'project.moved_team': { key: 'project' },
-  'project.secrets_revealed': { key: 'credentials' },
-  'sql.executed': { key: 'sql' },
-  'sql.changed': { key: 'sql' },
-  'sql.failed': { key: 'sql' },
-  'integration.github_connected': { name: 'GitHub' },
-  'integration.github_disconnected': { name: 'GitHub' },
-  'integration.vercel_connected': { name: 'Vercel' },
-  'integration.vercel_disconnected': { name: 'Vercel' },
-  'integration.buildfyio_connected': { name: 'Buildfyio' },
-  'integration.buildfyio_disconnected': { name: 'Buildfyio' },
-  'integration.buildfyio_env_synced': { name: 'Buildfyio' },
-  'auth.config_updated': { key: 'auth' },
-  'table.created': { key: 'database' },
-  'table.dropped': { key: 'database' },
-  'table.row_inserted': { key: 'database' },
-  'table.row_updated': { key: 'database' },
-  'table.row_deleted': { key: 'database' },
-  'table.rows_deduplicated': { key: 'database' },
-  'table.column_added': { key: 'database' },
-  'table.column_updated': { key: 'database' },
-  'table.column_deleted': { key: 'database' },
-  'table.foreign_key_added': { key: 'database' },
-  'table.foreign_key_deleted': { key: 'database' },
-  'storage.bucket_created': { key: 'storage' },
-  'storage.bucket_updated': { key: 'storage' },
-  'storage.bucket_deleted': { key: 'storage' },
-  'storage.object_uploaded': { key: 'storage' },
-  'storage.object_deleted': { key: 'storage' },
-  'storage.s3_key_created': { key: 'storage' },
-  'storage.s3_key_revoked': { key: 'storage' },
-  'auth.user_created': { key: 'auth' },
-  'auth.user_updated': { key: 'auth' },
-  'auth.user_password_reset': { key: 'auth' },
-  'auth.user_deleted': { key: 'auth' },
-  'data_import.started': { key: 'dataImport' },
-  'data_import.completed': { key: 'dataImport' },
-  'data_import.failed': { key: 'dataImport' },
-  'project_export.started': { key: 'export' },
-  'project_backup_restore.started': { key: 'backup' },
-  'project.rls_bootstrap': { key: 'project' },
-};
-
-function categoryForKind(kind: string): Category {
-  return KIND_LABELS[kind] ?? { name: kind.split('.')[0] ?? kind };
+/** The label of a kind such as `table.created`; the first part of a kind this version does not know. */
+function categoryLabel(kind: string, t: Translator<'projectLogs'>): string {
+  if (kind === 'project.secrets_revealed') return t('timeline.category.credentials');
+  const [group, event = ''] = kind.split('.');
+  if (Object.hasOwn(CATEGORIES, group)) return t(CATEGORIES[group as keyof typeof CATEGORIES]);
+  if (group.endsWith('_migration')) return t('timeline.category.migration');
+  if (group === 'rag') return 'RAG';
+  if (group === 'integration') return NAMES[event.split('_')[0]] ?? group;
+  return group;
 }
 
 export interface ProjectActivityTimelineProps {
@@ -76,19 +53,19 @@ export function ProjectActivityTimeline({
   className,
   emptyText,
 }: ProjectActivityTimelineProps) {
-  const t = useTranslations('projectLogs.timeline');
-  const label = (category: Category) => ('key' in category ? t(`category.${category.key}`) : category.name);
+  const t = useTranslations('projectLogs');
+  const say = useActivityText();
   if (items.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        {emptyText ?? t('empty')}
+        {emptyText ?? t('timeline.empty')}
       </p>
     );
   }
 
   return (
     <ul className={cn('space-y-0', className)}>
-      {items.map((item) => (
+      {items.map((item) => ({ ...item, ...say(item) })).map((item) => (
         <li
           key={item.id}
           className="relative flex gap-4 border-l border-border pb-6 pl-5 last:pb-0"
@@ -100,7 +77,7 @@ export function ProjectActivityTimeline({
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-xs font-medium text-muted-foreground">
-                {label(categoryForKind(item.kind))}
+                {categoryLabel(item.kind, t)}
               </span>
               <time
                 className="text-xs text-muted-foreground"
@@ -109,7 +86,7 @@ export function ProjectActivityTimeline({
                 {formatDateTime(item.createdAt)}
               </time>
               <span className="text-xs text-muted-foreground">
-                {t('by', { name: item.actorName || (item.userId ? item.userId : t('system')) })}
+                {t('timeline.by', { name: item.userId ? item.actorName || item.userId : t('timeline.system') })}
               </span>
             </div>
             <p className="text-sm font-medium text-foreground">{item.title}</p>
