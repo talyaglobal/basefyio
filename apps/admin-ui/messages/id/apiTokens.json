@@ -111,5 +111,136 @@
     "copyFailed": "Tidak dapat menyalin. Pilih token dan salin secara manual.",
     "mcp": "Memakai token ini dengan agen AI? Dapatkan cara penyiapan dan prompt siap pakai di <link>halaman MCP</link>.",
     "done": "Selesai"
+  },
+  "permissions": {
+    "category": {
+      "account": "Akun",
+      "projects": "Proyek",
+      "database": "Database",
+      "storageAuth": "Penyimpanan & autentikasi",
+      "realtimeAutomation": "Waktu nyata & otomatisasi",
+      "platform": "Platform"
+    },
+    "group": {
+      "account": {
+        "label": "Akun",
+        "description": "Profil, keamanan, dan preferensi Anda",
+        "read": "Membaca profil dan tim Anda",
+        "write": "Memperbarui profil dan preferensi notifikasi Anda"
+      },
+      "team": {
+        "label": "Tim & anggota",
+        "description": "Daftar anggota tim, role, dan undangan",
+        "read": "Menampilkan daftar tim, anggota, dan undangan",
+        "write": "Mengundang dan mengeluarkan anggota serta mengubah role mereka"
+      },
+      "billing": {
+        "label": "Penagihan",
+        "description": "Paket, langganan, tagihan, dan pemakaian",
+        "read": "Membaca paket, langganan, pemakaian, dan tagihan",
+        "write": "Dicadangkan: perubahan paket dan pembayaran memerlukan sesi dashboard, tidak ada rute yang menerima token untuk itu"
+      },
+      "projects": {
+        "label": "Proyek",
+        "description": "Proyek itu sendiri dan siklus hidupnya",
+        "read": "Menampilkan daftar proyek dan detailnya",
+        "write": "Membuat, mengganti nama, menonaktifkan, memulihkan, dan menghapus proyek"
+      },
+      "settings": {
+        "label": "Pengaturan proyek",
+        "description": "Konfigurasi, folder, dan tag",
+        "read": "Membaca pengaturan proyek, folder, dan tag",
+        "write": "Memperbarui pengaturan proyek, folder, dan tag"
+      },
+      "data": {
+        "label": "Data (baris & dokumen)",
+        "description": "Isi tabel dan koleksi",
+        "read": "Membaca baris dan dokumen",
+        "write": "Menyisipkan, memperbarui, dan menghapus baris dan dokumen"
+      },
+      "schema": {
+        "label": "Skema (tabel & koleksi)",
+        "description": "Tabel, koleksi, indeks, trigger, dan fungsi",
+        "read": "Melihat tabel, koleksi, dan objek database",
+        "write": "Membuat, mengubah, dan menghapus tabel, koleksi, dan objek"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Akses SQL langsung ke database proyek",
+        "read": "Menjalankan SQL hanya-baca: satu pernyataan jenis SELECT dalam transaksi hanya-baca yang tidak pernah di-commit",
+        "run": "Menjalankan SQL apa pun sebagai pemilik database, termasuk penulisan dan pernyataan destruktif seperti DROP"
+      },
+      "embeddings": {
+        "label": "Embedding & vektor",
+        "description": "Pencarian semantik dan indeks vektor",
+        "read": "Melakukan kueri embedding dan pencarian vektor",
+        "write": "Membuat dan memperbarui indeks embedding"
+      },
+      "storage": {
+        "label": "Penyimpanan",
+        "description": "Bucket dan objek",
+        "read": "Menampilkan daftar bucket dan objek serta mengunduhnya",
+        "write": "Mengunggah dan menghapus bucket dan objek"
+      },
+      "auth": {
+        "label": "Autentikasi",
+        "description": "Realm auth pengguna akhir, pengguna, dan sesi",
+        "read": "Menampilkan daftar pengguna dan sesi realm",
+        "write": "Membuat, memperbarui, dan mereset pengguna serta memperbaiki realm"
+      },
+      "realtime": {
+        "label": "Waktu nyata",
+        "description": "Siaran perubahan secara langsung",
+        "read": "Menampilkan daftar binding waktu nyata",
+        "write": "Mengaktifkan dan menonaktifkan siaran waktu nyata"
+      },
+      "flows": {
+        "label": "Alur",
+        "description": "Alur otomatisasi dan run-nya",
+        "read": "Menampilkan daftar alur dan riwayat run",
+        "write": "Membuat, mengedit, dan memicu alur"
+      },
+      "functions": {
+        "label": "Edge function",
+        "description": "Fungsi serverless dan pemanggilannya",
+        "read": "Menampilkan daftar fungsi dan log",
+        "write": "Men-deploy, memperbarui, dan memanggil fungsi"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprint yang mengubah spreadsheet menjadi backend",
+        "read": "Menampilkan daftar blueprint",
+        "write": "Menganalisis, menyetujui, dan membuat aplikasi"
+      },
+      "integrations": {
+        "label": "Integrasi",
+        "description": "GitHub, Vercel, dan koneksi lainnya",
+        "read": "Menampilkan daftar integrasi yang terhubung",
+        "write": "Menghubungkan dan memutuskan integrasi"
+      },
+      "backups": {
+        "label": "Backup & ekspor",
+        "description": "Backup, ekspor, dan pemulihan proyek",
+        "read": "Menampilkan daftar backup dan pekerjaan ekspor",
+        "write": "Membuat backup serta mengekspor dan memulihkan proyek"
+      },
+      "secrets": {
+        "label": "API key & secret",
+        "description": "API key proyek dan kredensial koneksi",
+        "read": "Membaca API key proyek dan info koneksi",
+        "write": "Merotasi API key dan kredensial proyek"
+      },
+      "logs": {
+        "label": "Log & aktivitas",
+        "description": "Riwayat aktivitas dan log permintaan",
+        "read": "Membaca riwayat aktivitas dan log"
+      },
+      "feedback": {
+        "label": "Masukan",
+        "description": "Masukan produk: laporan Anda sendiri, atau semua laporan untuk administrator root",
+        "read": "Menampilkan daftar masukan beserta komentar dan riwayatnya",
+        "write": "Mengomentari masukan dan mengubah statusnya"
+      }
+    }
   }
 }

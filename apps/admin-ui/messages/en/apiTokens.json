@@ -111,5 +111,136 @@
     "copyFailed": "Could not copy. Select the token and copy it by hand.",
     "mcp": "Using this token with an AI agent? Get the setup and a ready prompt on the <link>MCP page</link>.",
     "done": "Done"
+  },
+  "permissions": {
+    "category": {
+      "account": "Account",
+      "projects": "Projects",
+      "database": "Database",
+      "storageAuth": "Storage & Auth",
+      "realtimeAutomation": "Realtime & Automation",
+      "platform": "Platform"
+    },
+    "group": {
+      "account": {
+        "label": "Account",
+        "description": "Your profile, security and preferences",
+        "read": "Read your profile and teams",
+        "write": "Update your profile and notification preferences"
+      },
+      "team": {
+        "label": "Teams & Members",
+        "description": "Team roster, roles and invitations",
+        "read": "List teams, members and invitations",
+        "write": "Invite, remove and change member roles"
+      },
+      "billing": {
+        "label": "Billing",
+        "description": "Plan, subscription, invoices and usage",
+        "read": "Read plan, subscription, usage and invoices",
+        "write": "Reserved: plan and payment changes need a dashboard session, no route accepts a token for them"
+      },
+      "projects": {
+        "label": "Projects",
+        "description": "The projects themselves and their lifecycle",
+        "read": "List and inspect projects",
+        "write": "Create, rename, deactivate, restore and delete projects"
+      },
+      "settings": {
+        "label": "Project Settings",
+        "description": "Configuration, folders and tags",
+        "read": "Read project settings, folders and tags",
+        "write": "Update project settings, folders and tags"
+      },
+      "data": {
+        "label": "Data (rows & documents)",
+        "description": "Contents of tables and collections",
+        "read": "Read rows and documents",
+        "write": "Insert, update and delete rows and documents"
+      },
+      "schema": {
+        "label": "Schema (tables & collections)",
+        "description": "Tables, collections, indexes, triggers and functions",
+        "read": "Inspect tables, collections and database objects",
+        "write": "Create/alter/drop tables, collections and objects"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Direct SQL access to the project database",
+        "read": "Run read-only SQL: one SELECT-style statement in a read-only transaction that is never committed",
+        "run": "Run any SQL as the database owner, including writes and destructive statements such as DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings & Vectors",
+        "description": "Semantic search and vector indexes",
+        "read": "Query embeddings and vector search",
+        "write": "Build and update embedding indexes"
+      },
+      "storage": {
+        "label": "Storage",
+        "description": "Buckets and objects",
+        "read": "List and download buckets and objects",
+        "write": "Upload and delete buckets and objects"
+      },
+      "auth": {
+        "label": "Authentication",
+        "description": "End-user auth realm, users and sessions",
+        "read": "List realm users and sessions",
+        "write": "Create/update/reset users and repair the realm"
+      },
+      "realtime": {
+        "label": "Realtime",
+        "description": "Live change broadcasting",
+        "read": "List realtime bindings",
+        "write": "Enable/disable realtime broadcasting"
+      },
+      "flows": {
+        "label": "Flows",
+        "description": "Automation flows and their runs",
+        "read": "List flows and run history",
+        "write": "Create, edit and trigger flows"
+      },
+      "functions": {
+        "label": "Edge Functions",
+        "description": "Serverless functions and their invocations",
+        "read": "List functions and logs",
+        "write": "Deploy, update and invoke functions"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints that turn spreadsheets into backends",
+        "read": "List blueprints",
+        "write": "Analyze, approve and generate apps"
+      },
+      "integrations": {
+        "label": "Integrations",
+        "description": "GitHub, Vercel and other connections",
+        "read": "List connected integrations",
+        "write": "Connect and disconnect integrations"
+      },
+      "backups": {
+        "label": "Backups & Export",
+        "description": "Project backups, exports and restores",
+        "read": "List backups and export jobs",
+        "write": "Create backups, export and restore projects"
+      },
+      "secrets": {
+        "label": "API Keys & Secrets",
+        "description": "Project API keys and connection credentials",
+        "read": "Read project API keys and connection info",
+        "write": "Rotate project API keys and credentials"
+      },
+      "logs": {
+        "label": "Logs & Activity",
+        "description": "Activity history and request logs",
+        "read": "Read activity history and logs"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "description": "Product feedback: your own reports, or every report for a root administrator",
+        "read": "List feedback with its comments and history",
+        "write": "Comment on feedback and change its status"
+      }
+    }
   }
 }

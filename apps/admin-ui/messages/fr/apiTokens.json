@@ -111,5 +111,136 @@
     "copyFailed": "Copie impossible. Sélectionnez le token et copiez-le à la main.",
     "mcp": "Vous utilisez ce token avec un agent IA ? La configuration et une invite prête à l’emploi sont sur la <link>page MCP</link>.",
     "done": "Terminé"
+  },
+  "permissions": {
+    "category": {
+      "account": "Compte",
+      "projects": "Projets",
+      "database": "Base de données",
+      "storageAuth": "Stockage et authentification",
+      "realtimeAutomation": "Temps réel et automatisation",
+      "platform": "Plateforme"
+    },
+    "group": {
+      "account": {
+        "label": "Compte",
+        "description": "Votre profil, votre sécurité et vos préférences",
+        "read": "Lire votre profil et vos équipes",
+        "write": "Modifier votre profil et vos préférences de notification"
+      },
+      "team": {
+        "label": "Équipes et membres",
+        "description": "Membres de l’équipe, rôles et invitations",
+        "read": "Lister les équipes, les membres et les invitations",
+        "write": "Inviter et retirer des membres, et changer leur rôle"
+      },
+      "billing": {
+        "label": "Facturation",
+        "description": "Offre, abonnement, factures et utilisation",
+        "read": "Lire l’offre, l’abonnement, l’utilisation et les factures",
+        "write": "Réservé : les changements d’offre et de paiement demandent une session du tableau de bord ; aucune route n’accepte de token pour cela"
+      },
+      "projects": {
+        "label": "Projets",
+        "description": "Les projets eux-mêmes et leur cycle de vie",
+        "read": "Lister et consulter les projets",
+        "write": "Créer, renommer, désactiver, restaurer et supprimer des projets"
+      },
+      "settings": {
+        "label": "Paramètres du projet",
+        "description": "Configuration, dossiers et tags",
+        "read": "Lire les paramètres, les dossiers et les tags des projets",
+        "write": "Modifier les paramètres, les dossiers et les tags des projets"
+      },
+      "data": {
+        "label": "Données (lignes et documents)",
+        "description": "Contenu des tables et des collections",
+        "read": "Lire les lignes et les documents",
+        "write": "Insérer, modifier et supprimer des lignes et des documents"
+      },
+      "schema": {
+        "label": "Schéma (tables et collections)",
+        "description": "Tables, collections, index, déclencheurs et fonctions",
+        "read": "Consulter les tables, les collections et les objets de la base de données",
+        "write": "Créer, modifier et supprimer des tables, des collections et des objets"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Accès SQL direct à la base de données du projet",
+        "read": "Exécuter du SQL en lecture seule : une seule instruction de type SELECT dans une transaction en lecture seule jamais validée",
+        "run": "Exécuter n’importe quel SQL en tant que propriétaire de la base de données, y compris des écritures et des instructions destructrices comme DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings et vecteurs",
+        "description": "Recherche sémantique et index vectoriels",
+        "read": "Interroger les embeddings et la recherche vectorielle",
+        "write": "Créer et mettre à jour des index d’embeddings"
+      },
+      "storage": {
+        "label": "Stockage",
+        "description": "Buckets et objets",
+        "read": "Lister et télécharger les buckets et les objets",
+        "write": "Importer et supprimer des buckets et des objets"
+      },
+      "auth": {
+        "label": "Authentification",
+        "description": "Realm d’authentification des utilisateurs finaux, utilisateurs et sessions",
+        "read": "Lister les utilisateurs et les sessions du realm",
+        "write": "Créer, modifier et réinitialiser des utilisateurs, et réparer le realm"
+      },
+      "realtime": {
+        "label": "Temps réel",
+        "description": "Diffusion des changements en direct",
+        "read": "Lister les liaisons temps réel",
+        "write": "Activer et désactiver la diffusion en temps réel"
+      },
+      "flows": {
+        "label": "Flux",
+        "description": "Flux d’automatisation et leurs exécutions",
+        "read": "Lister les flux et l’historique des exécutions",
+        "write": "Créer, modifier et déclencher des flux"
+      },
+      "functions": {
+        "label": "Edge Functions",
+        "description": "Fonctions serverless et leurs invocations",
+        "read": "Lister les fonctions et les journaux",
+        "write": "Déployer, mettre à jour et invoquer des fonctions"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints qui transforment des feuilles de calcul en backends",
+        "read": "Lister les blueprints",
+        "write": "Analyser, approuver et générer des applications"
+      },
+      "integrations": {
+        "label": "Intégrations",
+        "description": "GitHub, Vercel et autres connexions",
+        "read": "Lister les intégrations connectées",
+        "write": "Connecter et déconnecter des intégrations"
+      },
+      "backups": {
+        "label": "Sauvegardes et export",
+        "description": "Sauvegardes, exports et restaurations des projets",
+        "read": "Lister les sauvegardes et les exports",
+        "write": "Créer des sauvegardes, exporter et restaurer des projets"
+      },
+      "secrets": {
+        "label": "Clés d’API et secrets",
+        "description": "Clés d’API du projet et identifiants de connexion",
+        "read": "Lire les clés d’API du projet et les informations de connexion",
+        "write": "Renouveler les clés d’API et les identifiants du projet"
+      },
+      "logs": {
+        "label": "Journaux et activité",
+        "description": "Historique d’activité et journaux des requêtes",
+        "read": "Lire l’historique d’activité et les journaux"
+      },
+      "feedback": {
+        "label": "Retours",
+        "description": "Retours sur le produit : les vôtres, ou tous les retours pour un administrateur root",
+        "read": "Lister les retours avec leurs commentaires et leur historique",
+        "write": "Commenter les retours et changer leur statut"
+      }
+    }
   }
 }

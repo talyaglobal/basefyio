@@ -111,5 +111,136 @@
     "copyFailed": "Kopyalanamadı. Token’ı seçip elle kopyalayın.",
     "mcp": "Bu token’ı bir yapay zekâ ajanıyla mı kullanacaksınız? Kurulumu ve hazır istemi <link>MCP sayfasından</link> alın.",
     "done": "Tamam"
+  },
+  "permissions": {
+    "category": {
+      "account": "Hesap",
+      "projects": "Projeler",
+      "database": "Veritabanı",
+      "storageAuth": "Depolama ve kimlik doğrulama",
+      "realtimeAutomation": "Gerçek zamanlı ve otomasyon",
+      "platform": "Platform"
+    },
+    "group": {
+      "account": {
+        "label": "Hesap",
+        "description": "Profiliniz, güvenliğiniz ve tercihleriniz",
+        "read": "Profilinizi ve ekiplerinizi okur",
+        "write": "Profilinizi ve bildirim tercihlerinizi günceller"
+      },
+      "team": {
+        "label": "Ekipler ve üyeler",
+        "description": "Ekip listesi, roller ve davetler",
+        "read": "Ekipleri, üyeleri ve davetleri listeler",
+        "write": "Üye davet eder, çıkarır ve rollerini değiştirir"
+      },
+      "billing": {
+        "label": "Faturalandırma",
+        "description": "Plan, abonelik, faturalar ve kullanım",
+        "read": "Planı, aboneliği, kullanımı ve faturaları okur",
+        "write": "Ayrılmış: plan ve ödeme değişiklikleri panel oturumu ister, hiçbir rota bunlar için token kabul etmez"
+      },
+      "projects": {
+        "label": "Projeler",
+        "description": "Projelerin kendisi ve yaşam döngüsü",
+        "read": "Projeleri listeler ve inceler",
+        "write": "Proje oluşturur, yeniden adlandırır, devre dışı bırakır, geri yükler ve siler"
+      },
+      "settings": {
+        "label": "Proje ayarları",
+        "description": "Yapılandırma, klasörler ve etiketler",
+        "read": "Proje ayarlarını, klasörleri ve etiketleri okur",
+        "write": "Proje ayarlarını, klasörleri ve etiketleri günceller"
+      },
+      "data": {
+        "label": "Veri (satırlar ve belgeler)",
+        "description": "Tabloların ve koleksiyonların içeriği",
+        "read": "Satırları ve belgeleri okur",
+        "write": "Satır ve belge ekler, günceller ve siler"
+      },
+      "schema": {
+        "label": "Şema (tablolar ve koleksiyonlar)",
+        "description": "Tablolar, koleksiyonlar, indeksler, tetikleyiciler ve fonksiyonlar",
+        "read": "Tabloları, koleksiyonları ve veritabanı nesnelerini inceler",
+        "write": "Tablo, koleksiyon ve nesne oluşturur, değiştirir ve siler"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Proje veritabanına doğrudan SQL erişimi",
+        "read": "Salt okunur SQL çalıştırır: hiçbir zaman commit edilmeyen salt okunur bir işlemde tek bir SELECT türü ifade",
+        "run": "Yazma işlemleri ve DROP gibi yıkıcı ifadeler dahil her SQL’i veritabanı sahibi olarak çalıştırır"
+      },
+      "embeddings": {
+        "label": "Embedding’ler ve vektörler",
+        "description": "Anlamsal arama ve vektör indeksleri",
+        "read": "Embedding’leri sorgular ve vektör araması yapar",
+        "write": "Embedding indeksleri oluşturur ve günceller"
+      },
+      "storage": {
+        "label": "Depolama",
+        "description": "Bucket’lar ve nesneler",
+        "read": "Bucket’ları ve nesneleri listeler ve indirir",
+        "write": "Bucket ve nesne yükler ve siler"
+      },
+      "auth": {
+        "label": "Kimlik doğrulama",
+        "description": "Son kullanıcıların auth realm’i, kullanıcılar ve oturumlar",
+        "read": "Realm kullanıcılarını ve oturumlarını listeler",
+        "write": "Kullanıcı oluşturur, günceller ve sıfırlar, realm’i onarır"
+      },
+      "realtime": {
+        "label": "Gerçek zamanlı",
+        "description": "Değişikliklerin canlı yayını",
+        "read": "Gerçek zamanlı bağlamaları listeler",
+        "write": "Gerçek zamanlı yayını açar ve kapatır"
+      },
+      "flows": {
+        "label": "Akışlar",
+        "description": "Otomasyon akışları ve çalıştırmaları",
+        "read": "Akışları ve çalıştırma geçmişini listeler",
+        "write": "Akış oluşturur, düzenler ve tetikler"
+      },
+      "functions": {
+        "label": "Edge function’lar",
+        "description": "Sunucusuz fonksiyonlar ve çağrıları",
+        "read": "Fonksiyonları ve günlükleri listeler",
+        "write": "Fonksiyon deploy eder, günceller ve çağırır"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Elektronik tabloları backend’e dönüştüren blueprint’ler",
+        "read": "Blueprint’leri listeler",
+        "write": "Analiz eder, onaylar ve uygulama üretir"
+      },
+      "integrations": {
+        "label": "Entegrasyonlar",
+        "description": "GitHub, Vercel ve diğer bağlantılar",
+        "read": "Bağlı entegrasyonları listeler",
+        "write": "Entegrasyonları bağlar ve bağlantısını keser"
+      },
+      "backups": {
+        "label": "Yedekler ve dışa aktarma",
+        "description": "Proje yedekleri, dışa aktarmalar ve geri yüklemeler",
+        "read": "Yedekleri ve dışa aktarma işlerini listeler",
+        "write": "Yedek oluşturur, projeleri dışa aktarır ve geri yükler"
+      },
+      "secrets": {
+        "label": "API anahtarları ve secret’lar",
+        "description": "Proje API anahtarları ve bağlantı bilgileri",
+        "read": "Proje API anahtarlarını ve bağlantı bilgilerini okur",
+        "write": "Proje API anahtarlarını ve kimlik bilgilerini yeniler"
+      },
+      "logs": {
+        "label": "Günlükler ve etkinlik",
+        "description": "Etkinlik geçmişi ve istek günlükleri",
+        "read": "Etkinlik geçmişini ve günlükleri okur"
+      },
+      "feedback": {
+        "label": "Geri bildirim",
+        "description": "Ürün geri bildirimleri: kendi kayıtlarınız, root yöneticiler içinse tüm kayıtlar",
+        "read": "Geri bildirimleri yorumları ve geçmişiyle listeler",
+        "write": "Geri bildirimlere yorum yapar ve durumlarını değiştirir"
+      }
+    }
   }
 }

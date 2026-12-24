@@ -111,5 +111,136 @@
     "copyFailed": "No se pudo copiar. Selecciona el token y cópialo a mano.",
     "mcp": "¿Vas a usar este token con un agente de IA? Consigue la configuración y un prompt listo en la <link>página de MCP</link>.",
     "done": "Listo"
+  },
+  "permissions": {
+    "category": {
+      "account": "Cuenta",
+      "projects": "Proyectos",
+      "database": "Base de datos",
+      "storageAuth": "Almacenamiento y autenticación",
+      "realtimeAutomation": "Tiempo real y automatización",
+      "platform": "Plataforma"
+    },
+    "group": {
+      "account": {
+        "label": "Cuenta",
+        "description": "Tu perfil, seguridad y preferencias",
+        "read": "Leer tu perfil y tus equipos",
+        "write": "Actualizar tu perfil y tus preferencias de notificaciones"
+      },
+      "team": {
+        "label": "Equipos y miembros",
+        "description": "Miembros del equipo, roles e invitaciones",
+        "read": "Ver la lista de equipos, miembros e invitaciones",
+        "write": "Invitar y quitar miembros, y cambiar sus roles"
+      },
+      "billing": {
+        "label": "Facturación",
+        "description": "Plan, suscripción, facturas y uso",
+        "read": "Leer el plan, la suscripción, el uso y las facturas",
+        "write": "Reservado: los cambios de plan y de pago requieren una sesión del panel; ninguna ruta acepta un token para ellos"
+      },
+      "projects": {
+        "label": "Proyectos",
+        "description": "Los propios proyectos y su ciclo de vida",
+        "read": "Ver la lista de proyectos y sus detalles",
+        "write": "Crear, renombrar, desactivar, restaurar y eliminar proyectos"
+      },
+      "settings": {
+        "label": "Ajustes del proyecto",
+        "description": "Configuración, carpetas y etiquetas",
+        "read": "Leer los ajustes del proyecto, las carpetas y las etiquetas",
+        "write": "Actualizar los ajustes del proyecto, las carpetas y las etiquetas"
+      },
+      "data": {
+        "label": "Datos (filas y documentos)",
+        "description": "Contenido de tablas y colecciones",
+        "read": "Leer filas y documentos",
+        "write": "Insertar, actualizar y eliminar filas y documentos"
+      },
+      "schema": {
+        "label": "Esquema (tablas y colecciones)",
+        "description": "Tablas, colecciones, índices, disparadores y funciones",
+        "read": "Consultar tablas, colecciones y objetos de la base de datos",
+        "write": "Crear, modificar y eliminar tablas, colecciones y objetos"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Acceso SQL directo a la base de datos del proyecto",
+        "read": "Ejecutar SQL de solo lectura: una sola sentencia de tipo SELECT en una transacción de solo lectura que nunca se confirma",
+        "run": "Ejecutar cualquier SQL como propietario de la base de datos, incluidas escrituras y sentencias destructivas como DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings y vectores",
+        "description": "Búsqueda semántica e índices vectoriales",
+        "read": "Consultar embeddings y usar la búsqueda vectorial",
+        "write": "Crear y actualizar índices de embeddings"
+      },
+      "storage": {
+        "label": "Almacenamiento",
+        "description": "Buckets y objetos",
+        "read": "Ver la lista de buckets y objetos, y descargarlos",
+        "write": "Subir y eliminar buckets y objetos"
+      },
+      "auth": {
+        "label": "Autenticación",
+        "description": "Realm de autenticación de los usuarios finales, usuarios y sesiones",
+        "read": "Ver la lista de usuarios y sesiones del realm",
+        "write": "Crear, actualizar y restablecer usuarios, y reparar el realm"
+      },
+      "realtime": {
+        "label": "Tiempo real",
+        "description": "Difusión de cambios en directo",
+        "read": "Ver la lista de vínculos de tiempo real",
+        "write": "Activar y desactivar la difusión en tiempo real"
+      },
+      "flows": {
+        "label": "Flujos",
+        "description": "Flujos de automatización y sus ejecuciones",
+        "read": "Ver la lista de flujos y el historial de ejecuciones",
+        "write": "Crear, editar y ejecutar flujos"
+      },
+      "functions": {
+        "label": "Edge functions",
+        "description": "Funciones sin servidor y sus invocaciones",
+        "read": "Ver la lista de funciones y los logs",
+        "write": "Desplegar, actualizar e invocar funciones"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints que convierten hojas de cálculo en backends",
+        "read": "Ver la lista de blueprints",
+        "write": "Analizar, aprobar y generar aplicaciones"
+      },
+      "integrations": {
+        "label": "Integraciones",
+        "description": "GitHub, Vercel y otras conexiones",
+        "read": "Ver la lista de integraciones conectadas",
+        "write": "Conectar y desconectar integraciones"
+      },
+      "backups": {
+        "label": "Copias de seguridad y exportación",
+        "description": "Copias de seguridad, exportaciones y restauraciones de proyectos",
+        "read": "Ver la lista de copias de seguridad y exportaciones",
+        "write": "Crear copias de seguridad, y exportar y restaurar proyectos"
+      },
+      "secrets": {
+        "label": "Claves de API y secretos",
+        "description": "Claves de API del proyecto y credenciales de conexión",
+        "read": "Leer las claves de API del proyecto y los datos de conexión",
+        "write": "Rotar las claves de API y las credenciales del proyecto"
+      },
+      "logs": {
+        "label": "Logs y actividad",
+        "description": "Historial de actividad y logs de solicitudes",
+        "read": "Leer el historial de actividad y los logs"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "description": "Feedback del producto: tus propios envíos o, para un administrador root, todos",
+        "read": "Ver la lista de feedbacks con sus comentarios e historial",
+        "write": "Comentar feedbacks y cambiar su estado"
+      }
+    }
   }
 }
