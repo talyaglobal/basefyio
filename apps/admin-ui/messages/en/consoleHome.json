@@ -1,0 +1,129 @@
+{
+  "title": "Overview",
+  "description": "{days, plural, one {Calendar month {month} · {days} days left · updated {updated}} other {Calendar month {month} · {days} days left · updated {updated}}}",
+  "refresh": "Refresh",
+  "loadFailed": "Could not load the overview",
+  "stats": {
+    "mrr": {
+      "label": "Contracted MRR",
+      "hint": "Customer teams only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)} other {{paying} paying of {teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)}}",
+      "pastDue": "{count, plural, one {{count} past due} other {{count} past due}}",
+      "pastDueWithAmount": "{count, plural, one {{count} past due, {amount} of it} other {{count} past due, {amount} of it}}",
+      "billedNote": "the payment provider shows what was billed"
+    },
+    "bill": {
+      "label": "Infrastructure bill",
+      "hint": "Projects take {amount} of it this month (their share, never above the bill)"
+    },
+    "margin": {
+      "label": "Margin vs bill",
+      "hint": "Contracted MRR (list price) minus the monthly infrastructure bill"
+    },
+    "priced": {
+      "label": "Priced usage",
+      "hint": "What usage is worth at {markup}× markup, projected"
+    },
+    "users": {
+      "label": "Users",
+      "hint": "All registered users · +{recent} in 30 days · {active} signed in during the last 30 days"
+    },
+    "projects": {
+      "label": "Active projects",
+      "hint": "Real projects only, no previews · {paused} paused · {deactivated} deactivated · {deleted} in trash · {gone} deleted for good"
+    },
+    "databases": {
+      "label": "Databases",
+      "hint": "ACTIVE + PAUSED projects · {requests} API requests this calendar month (same projects)"
+    },
+    "storage": {
+      "label": "File storage",
+      "hint": "All {buckets} buckets: {live} live and deactivated projects, {deleted} deleted projects, {backups} backups, {platform} platform, {orphan} no owner · {egress} egress"
+    }
+  },
+  "internalLine": "Internal (excluded from KPIs): {teams, plural, one {{teams} organization} other {{teams} organizations}} · {projects, plural, one {{projects} project} other {{projects} projects}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} priced subscription} other {{subscriptions} priced subscriptions}}} other {}}. Money, team, project, database and usage figures above cover customer organizations only.",
+  "growth": {
+    "title": "Growth",
+    "description": "New users and new projects per month",
+    "newUsers": "New users",
+    "newProjects": "New projects"
+  },
+  "fileStorage": {
+    "title": "Where file storage goes",
+    "measured": "All buckets, measured {when}",
+    "notMeasured": "Not measured yet",
+    "bucketsLink": "Buckets",
+    "categories": {
+      "project": "Live and deactivated projects",
+      "deleted_project": "Deleted projects",
+      "backups": "Backups and WAL archive",
+      "platform": "Platform buckets",
+      "orphan": "No owning project"
+    },
+    "reclaimable": "{size} sits in buckets of deleted projects or buckets no project owns, and can likely be reclaimed. Deactivated projects, platform buckets and backups are not counted.",
+    "empty": "The bucket inventory fills in after the next storage pass. Start one from Storage."
+  },
+  "top": {
+    "costTitle": "Most expensive projects",
+    "costDescription": "Our raw cost, projected to month end",
+    "sizeTitle": "Largest projects",
+    "sizeDescription": "Database plus file storage",
+    "ourCost": "Our cost",
+    "priced": "Priced",
+    "total": "Total",
+    "database": "Database",
+    "project": "Project",
+    "empty": "No billable projects yet."
+  },
+  "plans": {
+    "title": "Plan mix",
+    "description": "Click a plan to see its teams",
+    "plan": "Plan",
+    "price": "Price",
+    "teams": "Teams",
+    "paying": "Paying",
+    "revenue": "Monthly revenue"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} team} other {{count} teams}}",
+    "description": "{paying, plural, one {{price} a month · {paying} paying · their projects cost us {cost} this month, projected} other {{price} a month · {paying} paying · their projects cost us {cost} this month, projected}}",
+    "team": "Team",
+    "owner": "Owner",
+    "status": "Status",
+    "projects": "Projects",
+    "members": "Members",
+    "footprint": "Footprint",
+    "ourCost": "Our cost",
+    "since": "On plan since",
+    "renews": "Renews",
+    "showProjects": "Show this team's projects",
+    "lapsedHint": "The billing period has ended and was not renewed",
+    "lapsed": "Lapsed {date}"
+  },
+  "disk": {
+    "title": "Server disk",
+    "overLine": "Over the alert line",
+    "filling": "Filling up",
+    "measuredLive": "Measured live from the host",
+    "guard": "Measured live · guard prunes build cache and old images {schedule} and alerts at {percent}%",
+    "guardWithBreakdown": "Measured live · guard prunes build cache and old images {schedule} and alerts at {percent}% · breakdown {when}",
+    "alertAt": "Alert at {percent}%",
+    "used": "{used} of {total} used",
+    "free": "{size} free",
+    "notMeasured": "Not measured",
+    "refresh": "Refresh",
+    "reading": "Reading filesystems…",
+    "readFailed": "Could not read disk usage",
+    "fills": "What fills the data volume",
+    "loading": "Loading…",
+    "pending": "Measuring what fills the volume… this takes a few seconds the first time.",
+    "other": {
+      "label": "Everything else",
+      "hintDocker": "{volumes, plural, one {{volumes} Docker volumes not measured individually ({dedicated} dedicated database volumes), MongoDB, Redis, Postgres WAL, logs} other {{volumes} Docker volumes not measured individually ({dedicated} dedicated database volumes), MongoDB, Redis, Postgres WAL, logs}}",
+      "hint": "Volumes, WAL, logs"
+    },
+    "objectStorageS3": "Object storage (S3-compatible store, not on this volume) · {size}",
+    "objectStorageMinio": "Object storage (MinIO, not on this volume) · {size}",
+    "unreadable": "Could not read: {items}.",
+    "unreadableNoDocker": "Not measured on this deployment (no Docker host): {items}."
+  }
+}

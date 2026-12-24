@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { ConsoleShell } from '@/components/console/shell';
+import { SegmentMessages } from '@/components/segment-messages';
 import { consoleMetadata } from '@/lib/console-metadata';
 
 // Server layout: the client shell (session, sidebar) lives in components/console/shell. Routes
@@ -8,5 +9,9 @@ import { consoleMetadata } from '@/lib/console-metadata';
 export const metadata: Metadata = consoleMetadata('/console');
 
 export default function ConsoleLayout({ children }: { children: ReactNode }) {
-  return <ConsoleShell>{children}</ConsoleShell>;
+  return (
+    <SegmentMessages namespaces={['consoleShell', 'consoleHome']}>
+      <ConsoleShell>{children}</ConsoleShell>
+    </SegmentMessages>
+  );
 }

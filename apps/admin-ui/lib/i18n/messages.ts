@@ -36,6 +36,9 @@ import consoleDecks from '../../messages/en/consoleDecks.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import consolePricing from '../../messages/en/consolePricing.json';
 import consoleQuickbooks from '../../messages/en/consoleQuickbooks.json';
+import consoleCapacity from '../../messages/en/consoleCapacity.json';
+import consoleHome from '../../messages/en/consoleHome.json';
+import consoleShell from '../../messages/en/consoleShell.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
@@ -129,6 +132,9 @@ const ENGLISH = {
   consoleGuide,
   consolePricing,
   consoleQuickbooks,
+  consoleCapacity,
+  consoleHome,
+  consoleShell,
   contextHelp,
   dataAccess,
   database,
