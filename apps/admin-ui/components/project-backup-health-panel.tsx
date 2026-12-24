@@ -9,6 +9,7 @@ import type { BackupHealth, BackupVerification } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 import { useServerTexts } from '@/lib/i18n/use-server-texts';
 
 function fmt(ts: string | null | undefined) {
@@ -269,7 +270,7 @@ export function ProjectBackupHealthPanel({
                 {health.verifications.map((v) => (
                   <tr key={v.id} className="border-t">
                     <td className="py-1 pr-3 whitespace-nowrap">{fmt(v.startedAt)}</td>
-                    <td className="py-1 pr-3">{v.trigger}</td>
+                    <td className="py-1 pr-3">{known(t, 'trigger', v.trigger, v.trigger)}</td>
                     <td className="py-1 pr-3">
                       <VerificationStatusChip status={v.status} notConfigured={v.notConfigured} />
                     </td>

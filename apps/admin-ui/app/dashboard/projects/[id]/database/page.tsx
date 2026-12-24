@@ -199,11 +199,18 @@ function DatabasePageInner() {
     }
   }
 
+  // The bar scrolls on a phone and in long languages; an opened link must not leave its own tab out of sight.
+  const tabBar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabBar.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [tab]);
+
   const tabBtn = ({ value, tourAnchor }: { value: Tab; tourAnchor: string }) => (
     <button
       key={value}
       type="button"
       data-tour={tourAnchor}
+      data-active={tab === value || undefined}
       onClick={() => {
         if (value === tab) return;
         // Drop the previous tab's rows in the same render, so a tab never draws another tab's rows.
@@ -243,7 +250,7 @@ function DatabasePageInner() {
         }
       />
 
-      <div className="inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/40 p-1">
+      <div ref={tabBar} className="inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/40 p-1">
         {tabBtn({ value: 'schemas', tourAnchor: 'project-database-tab-schemas' })}
         {tabBtn({ value: 'columns', tourAnchor: 'project-database-tab-columns' })}
         {tabBtn({ value: 'enums', tourAnchor: 'project-database-tab-enums' })}
@@ -303,10 +310,10 @@ function DatabasePageInner() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50 text-left">
-                {tab === 'indexes' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.table')}</th><th className="px-3 py-2">{t('columns.size')}</th><th className="px-3 py-2">{t('columns.definition')}</th><th className="sticky right-0 w-12 bg-muted"><span className="sr-only">{t('columns.actions')}</span></th></>}
-                {tab === 'triggers' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.table')}</th><th className="px-3 py-2">{t('columns.enabled')}</th><th className="px-3 py-2">{t('columns.definition')}</th><th className="w-12"><span className="sr-only">{t('columns.actions')}</span></th></>}
-                {tab === 'functions' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.args')}</th><th className="px-3 py-2">{t('columns.returns')}</th><th className="px-3 py-2">{t('columns.language')}</th><th className="px-3 py-2">{t('columns.security')}</th><th className="w-12"><span className="sr-only">{t('columns.actions')}</span></th></>}
-                {tab === 'extensions' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.version')}</th><th className="px-3 py-2">{t('columns.description')}</th><th className="px-3 py-2">{t('columns.enabled')}</th></>}
+                {tab === 'indexes' && <><th className="whitespace-nowrap px-3 py-2">{t('columns.name')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.table')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.size')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.definition')}</th><th className="sticky right-0 w-12 bg-muted"><span className="sr-only">{t('columns.actions')}</span></th></>}
+                {tab === 'triggers' && <><th className="whitespace-nowrap px-3 py-2">{t('columns.name')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.table')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.enabled')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.definition')}</th><th className="w-12"><span className="sr-only">{t('columns.actions')}</span></th></>}
+                {tab === 'functions' && <><th className="whitespace-nowrap px-3 py-2">{t('columns.name')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.args')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.returns')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.language')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.security')}</th><th className="w-12"><span className="sr-only">{t('columns.actions')}</span></th></>}
+                {tab === 'extensions' && <><th className="whitespace-nowrap px-3 py-2">{t('columns.name')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.version')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.description')}</th><th className="whitespace-nowrap px-3 py-2">{t('columns.enabled')}</th></>}
               </tr>
             </thead>
             <tbody>

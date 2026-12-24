@@ -349,7 +349,7 @@ function GitHubCard({
       <div className="flex items-center justify-between p-6 pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-subtle">
-            <Github className="h-5 w-5 text-white" />
+            <Github className="h-5 w-5 text-foreground" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -585,6 +585,7 @@ function GitHubCard({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-auto min-h-8 max-w-full whitespace-normal"
                   onClick={() => openTeamIntegrations(GITHUB_INTEGRATION_ANCHOR)}
                 >
                   <Settings className="h-3.5 w-3.5 mr-1.5" />
@@ -958,6 +959,7 @@ function VercelCard({
               <Button
                 variant="outline"
                 size="sm"
+                className="h-auto min-h-8 max-w-full whitespace-normal"
                 onClick={() => openTeamIntegrations(INTEGRATIONS_ANCHOR)}
               >
                 <Settings className="h-3.5 w-3.5 mr-1.5" />
@@ -1581,10 +1583,10 @@ export default function IntegrationsPage() {
 
       {/* Team integration status banner */}
       {!loadingTeam && activeTeamId && (
-        <div className="rounded-lg border bg-muted/30 px-4 py-3 flex items-center justify-between gap-3" data-tour="project-integrations-status">
+        <div className="rounded-lg border bg-muted/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-tour="project-integrations-status">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-sm font-medium text-muted-foreground">{t('teamConnections')}</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamGitHub?.connected && teamGitHub.expired ? 'border-warning text-warning-text' : teamGitHub?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <Github className="h-3 w-3" />
                 {teamGitHub?.connected ? (teamGitHub.expired ? t('expired', { login: teamGitHub.login ?? '' }) : teamGitHub.login) : t('githubNotConnected')}

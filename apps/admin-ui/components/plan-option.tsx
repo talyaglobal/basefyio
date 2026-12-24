@@ -3,7 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_CONTACT_HREF } from '@/lib/plan-resources';
-import { formatPlanUsd, planLimitRows, type DisplayPlan } from '@/lib/plan-display';
+import { formatPlanPrice } from '@/lib/billing-format';
+import { planLimitRows, type DisplayPlan } from '@/lib/plan-display';
 import type { LaunchPricing } from '@/lib/types';
 
 /**
@@ -54,23 +55,23 @@ export function PlanOption({
         {special ? <span className="mt-1 text-xs font-medium text-brand-text">{t('launchPrice')}</span> : null}
         <span className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
           {enterprise ? <span className="text-xs text-muted-foreground">{t('startingAt')}</span> : null}
-          <span className="text-2xl font-semibold tabular-nums">{free ? '$0' : formatPlanUsd(plan.priceMonthly)}</span>
+          <span className="text-2xl font-semibold tabular-nums">{formatPlanPrice(Math.max(0, plan.priceMonthly))}</span>
           {special && enterprise ? (
             <s className="text-sm tabular-nums text-muted-foreground/70">
               <span className="sr-only">{t('regularStartingPrice')} </span>
-              {formatPlanUsd(launch!.enterpriseRegularFromUsd * 100)}
+              {formatPlanPrice(launch!.enterpriseRegularFromUsd * 100)}
             </s>
           ) : null}
           <span className="text-xs text-muted-foreground">{t('perMonth')}</span>
         </span>
         {special && plan.name === 'pro' ? (
-          <span className="mt-1 text-xs text-muted-foreground">{t('regularPrice', { price: formatPlanUsd(launch!.proRegularUsd * 100) })}</span>
+          <span className="mt-1 text-xs text-muted-foreground">{t('regularPrice', { price: formatPlanPrice(launch!.proRegularUsd * 100) })}</span>
         ) : null}
         {compact ? null : <dl className="mt-3 divide-y divide-border border-y border-border text-xs">
-          {planLimitRows(plan).map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-3 py-1.5">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-medium tabular-nums">{value}</dd>
+          {planLimitRows(plan).map(([limit, value]) => (
+            <div key={limit} className="flex items-baseline justify-between gap-3 py-1.5">
+              <dt className="text-muted-foreground">{t(`limit.${limit}`)}</dt>
+              <dd className="whitespace-nowrap font-medium tabular-nums">{value ?? t('limit.none')}</dd>
             </div>
           ))}
         </dl>}

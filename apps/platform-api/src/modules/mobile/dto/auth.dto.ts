@@ -113,12 +113,10 @@ export class MobileLoginStateDto {
 }
 
 /** Dashboard only: the step after Allow. */
-export class MobileLoginConfirmIdDto {
+export class ConfirmMobileLoginDto {
   @Matches(STATE_RE, { message: 'id is not valid' })
   id!: string;
-}
 
-export class ConfirmMobileLoginDto extends MobileLoginConfirmIdDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(1024)
@@ -128,4 +126,15 @@ export class ConfirmMobileLoginDto extends MobileLoginConfirmIdDto {
   @IsOptional()
   @Matches(/^\d{6,8}$/, { message: 'totp must be the digits of the code' })
   totp?: string;
+
+  /** The human check, when the step before asked for one: a Turnstile token, or without Turnstile the answer to the question. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  turnstileToken?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  captchaAnswer?: string;
 }

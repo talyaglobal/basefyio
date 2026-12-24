@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { oauthLoginError } from '@/lib/oauth-errors';
-import { loginNoticeKey } from '@/lib/session-end';
+import { loginNoticeKey, loginNoticeWarns } from '@/lib/session-end';
 import { pendingMobileLogin } from '@/lib/mobile-authorize';
 import { api } from '@/lib/api';
 import { authRefusal } from '@/lib/i18n/auth-refusal';
@@ -53,6 +53,7 @@ function LoginForm() {
   const t = useTranslations('auth.login');
   const tShared = useTranslations('auth.shared');
   const tErrors = useTranslations('errors');
+  const tSessions = useTranslations('common.sessions');
   const router = useRouter();
   const searchParams = useSearchParams();
   // Where to land after auth: a `?next=` path (must be a same-origin path) or
@@ -123,10 +124,10 @@ function LoginForm() {
 
     // A password change or "Sign out of all devices" ended this session (SEC-61).
     const notice = loginNoticeKey(searchParams.get('notice'));
-    if (notice) {
-      toast.info(t(`notice.${notice}`));
-      window.history.replaceState(null, '', '/login');
-    }
+    const devicesLeft = loginNoticeWarns(searchParams.get('notice'));
+    if (notice) toast.info(t(`notice.${notice}`));
+    if (devicesLeft) toast.warning(tSessions('othersNotEnded'));
+    if (notice || devicesLeft) window.history.replaceState(null, '', '/login');
 
     const hash = window.location.hash.substring(1);
     if (hash) {

@@ -323,6 +323,34 @@
     "74d1c6eabce8",
     "5d9010728956"
   ],
+  "planOption.limit.bandwidth": [
+    "9ee1f392e0ce",
+    "69e1ee565341"
+  ],
+  "planOption.limit.database": [
+    "9632a7120a14",
+    "d3bf53b4bc15"
+  ],
+  "planOption.limit.mau": [
+    "0f29d6a6fa91",
+    "716132ed3b49"
+  ],
+  "planOption.limit.none": [
+    "f7fcff0d8fea",
+    "8dc1a959cc65"
+  ],
+  "planOption.limit.projects": [
+    "04e2a9728af7",
+    "61bc332bf3a6"
+  ],
+  "planOption.limit.requests": [
+    "ffb745ff190d",
+    "ed8fb95859c6"
+  ],
+  "planOption.limit.storage": [
+    "879ebfba113e",
+    "8770eb7d9822"
+  ],
   "planOption.needMore": [
     "b11445c4710c",
     "92c6b19ab11d"

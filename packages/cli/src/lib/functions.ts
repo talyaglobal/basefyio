@@ -132,7 +132,7 @@ async function collect(root: string, rel: string, out: PackFile[], skipped: stri
       if (SKIP_DIRS.has(e.name)) continue;
       await collect(root, relPath, out, skipped);
     } else if (e.isFile()) {
-      if (SKIP_FILES.has(e.name)) continue;
+      if (SKIP_FILES.has(e.name) || e.name.startsWith('._')) continue; // ._x: what macOS leaves beside x on a non-Mac disk
       if (e.name === '.env' || e.name.startsWith('.env.')) {
         skipped.push(relPath); // never upload local secrets; use `functions secrets`
         continue;

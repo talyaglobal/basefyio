@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "Sesuaikan Template {template}",
+      "title": "Sesuaikan template “{template}”",
       "saved": "Template {template} disimpan",
       "variables": "Variabel yang tersedia:",
       "subject": "Subjek",

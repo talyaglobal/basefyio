@@ -30,7 +30,16 @@
     "regularStartingPrice": "标准起价",
     "perMonth": "每月",
     "regularPrice": "标准价每月 {price}",
-    "needMore": "需要超出这些限额？价格随你的需求增长。<link>申请评估</link>"
+    "needMore": "需要超出这些限额？价格随你的需求增长。<link>申请评估</link>",
+    "limit": {
+      "projects": "项目",
+      "database": "数据库大小",
+      "storage": "文件存储",
+      "mau": "月活跃用户",
+      "none": "无限制",
+      "requests": "每月 API 请求",
+      "bandwidth": "每月带宽"
+    }
   },
   "sessions": {
     "othersNotEnded": "无法退出你的其他设备。请使用“退出所有设备”。"

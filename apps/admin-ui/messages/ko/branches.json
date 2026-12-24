@@ -15,7 +15,7 @@
     "empty": "아직 프리뷰 브랜치가 없습니다.",
     "columns": {
       "branch": "브랜치",
-      "copied": "복사됨",
+      "copied": "복사 내용",
       "status": "상태",
       "created": "생성일",
       "actions": "작업"

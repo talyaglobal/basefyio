@@ -59,6 +59,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { formatFixed } from '@/lib/billing-format';
 import { formatNumber } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { latestRequest } from '@/lib/latest-request';
@@ -689,7 +690,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
                       const approxTotalRows = Math.round(
                         inspect.totalRowsApprox * (totalBytes / firstBytes),
                       );
-                      const sizeMb = (totalBytes / 1024 / 1024).toFixed(1);
+                      const sizeMb = formatFixed(totalBytes / 1024 / 1024, 1);
                       return t('footer.batch', {
                         count: batchFiles.length,
                         format: inspect.format.toUpperCase(),
@@ -829,7 +830,7 @@ function UploadStep(props: {
               className="flex items-center justify-between gap-2 rounded border bg-muted/20 px-2 py-1"
             >
               <span className="truncate" title={b.name}>
-                {b.name} <span className="text-muted-foreground">{t('size', { size: (b.size / 1024 / 1024).toFixed(1) })}</span>
+                {b.name} <span className="text-muted-foreground">{t('size', { size: formatFixed(b.size / 1024 / 1024, 1) })}</span>
               </span>
               <span
                 className={

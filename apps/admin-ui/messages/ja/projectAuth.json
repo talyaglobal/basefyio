@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "{template}テンプレートをカスタマイズ",
+      "title": "「{template}」テンプレートをカスタマイズ",
       "saved": "{template}テンプレートを保存しました",
       "variables": "使える変数：",
       "subject": "件名",

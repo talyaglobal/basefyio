@@ -63,6 +63,16 @@ export function redactedQuery(url: string): string | undefined {
     .join('&');
 }
 
+/**
+ * A handler of a request without a signed-in user sets this on the request once it knows whose request it was (the
+ * last step of a mobile sign-in). The body of such a request is not recorded: it can carry a one-time secret.
+ */
+export interface AuditAs {
+  actorUserId: string;
+  /** What the request made or changed, when the address does not name it. */
+  resourceId?: string;
+}
+
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
   private readonly logger = new Logger('AuditLog');
@@ -156,6 +166,8 @@ export class AuditLogInterceptor implements NestInterceptor {
     success: boolean;
     latencyMs: number;
     metadataJson?: Record<string, unknown>;
+    /** Instead of the id in the address. */
+    resourceId?: string;
     /** Redacted request body; kept only for recognised domain actions. */
     requestBody?: unknown;
     domain?: DomainChange | null;
@@ -169,6 +181,7 @@ export class AuditLogInterceptor implements NestInterceptor {
     // Allow-listed console polling reads are not recorded when they succeed (see SKIPPED_POLLING_READS).
     if (isSkippedPollingRead(method, path, input.success)) return;
     const classified = classifyHttpAudit({ method, path, query, success: input.success, statusCode });
+    if (input.resourceId) classified.resourceId = input.resourceId;
 
     if (isPlainRead(method, input.success, classified) && !this.readLimiter.allow(input.actorUserId)) return;
 
@@ -357,6 +370,28 @@ export class AuditLogInterceptor implements NestInterceptor {
     }
     let before: SnapshotState | undefined;
 
+    const auditNamed = (success: boolean, statusCode: number | undefined, latencyMs: number) => {
+      const named = request.auditAs as AuditAs | undefined;
+      if (shouldAudit || !named) return;
+      void this.persistAudit({
+        traceId,
+        ...named,
+        actorRole,
+        action,
+        resourceType,
+        success,
+        latencyMs,
+        metadataJson: {
+          method,
+          url: url.split('?')[0],
+          query: redactedQuery(url),
+          statusCode,
+          ipAddress: request?.ip ?? null,
+          userAgent: request?.headers?.['user-agent'] ?? null,
+        },
+      });
+    };
+
     const handled$: Observable<any> =
       matched && db
         ? from(loadSnapshot(db, matched)).pipe(
@@ -371,6 +406,7 @@ export class AuditLogInterceptor implements NestInterceptor {
       tap(() => {
         const duration = Date.now() - now;
         this.logRequest(method, url, actorUserId, duration);
+        auditNamed(true, response?.statusCode, duration);
         if (shouldAudit && matched && db) {
           void (async () => {
             const after = await loadSnapshot(db, matched, 1000);
@@ -419,6 +455,7 @@ export class AuditLogInterceptor implements NestInterceptor {
       }),
       catchError((err) => {
         const duration = Date.now() - now;
+        auditNamed(false, this.failureStatus(err), duration);
         if (shouldAudit) {
           void this.persistAudit({
             traceId,

@@ -43,5 +43,7 @@
   "exportToast": "Small box in the corner while an export runs; little room.",
   "ui.suggestions": "Screen reader name of the list under a search field of a picker.",
   "toast": "Buttons of a short message. Verbs.",
+  "planOption.limit": "Rows of a plan card: what is limited, with the number beside it.",
+  "planOption.limit.none": "Beside a limit the plan does not have.",
   "projectState.authRecreated": "Short message after a project was activated: its users were gone and the sign-in service starts empty."
 }

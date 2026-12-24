@@ -11,11 +11,11 @@
     "anonymous": "Anonim",
     "saved": "••••••••  (kaydedildi)",
     "noSessions": "Etkin oturum yok",
-    "revoke": "İptal et",
-    "revokeTitle": "Oturumu iptal et",
+    "revoke": "Sonlandır",
+    "revokeTitle": "Oturumu sonlandır",
     "revokeConfirm": "“{name}” bu oturumdan çıkarılsın mı? Yenileme token’ı hemen çalışmayı durdurur.",
     "revokeConfirmUnnamed": "Bu kullanıcı bu oturumdan çıkarılsın mı? Yenileme token’ı hemen çalışmayı durdurur.",
-    "revoked": "Oturum iptal edildi",
+    "revoked": "Oturum sonlandırıldı",
     "firstName": "Ad",
     "lastName": "Soyad",
     "emailRequired": "E-posta *",
@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "{template} şablonunu özelleştir",
+      "title": "“{template}” şablonunu özelleştir",
       "saved": "{template} şablonu kaydedildi",
       "variables": "Kullanılabilir değişkenler:",
       "subject": "Konu",

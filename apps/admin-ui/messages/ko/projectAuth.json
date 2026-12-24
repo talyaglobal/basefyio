@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "{template} 템플릿 사용자 지정",
+      "title": "‘{template}’ 템플릿 사용자 지정",
       "saved": "{template} 템플릿을 저장했습니다",
       "variables": "사용 가능한 변수:",
       "subject": "제목",

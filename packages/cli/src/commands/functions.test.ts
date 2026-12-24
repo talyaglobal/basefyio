@@ -148,11 +148,12 @@ describe('packFunctionDir', () => {
     await expect(packFunctionDir(path.join(tmp, 'g'))).rejects.toThrow(/symbolic link/);
   });
 
-  it('leaves out node_modules, .git, .DS_Store and .env files, and reports the .env files', async () => {
+  it('leaves out node_modules, .git, .DS_Store, ._ and .env files, and reports the .env files', async () => {
     write('f/index.ts');
     write('f/node_modules/x/index.js');
     write('f/.git/HEAD');
     write('f/.DS_Store');
+    write('f/._index.ts'); // macOS on a disk without extended attributes
     write('f/.env');
     write('f/.env.local');
     const r = await packFunctionDir(path.join(tmp, 'f'));

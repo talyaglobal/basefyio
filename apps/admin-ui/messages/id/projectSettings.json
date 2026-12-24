@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com atau yourname.{suffix}",
     "title": "Domain kustom",
     "intro": "Sajikan API proyek ini di hostname milik Anda, dengan sertifikat TLS sendiri. Anda membuktikan menguasai hostname itu dengan record DNS sebelum sertifikat diminta. Maksimal {max} domain per proyek.",
-    "price": "Setiap domain berbiaya ${price} per bulan.",
+    "price": "Setiap domain berbiaya {price} per bulan.",
     "sendRequest": "Kirim permintaan",
     "verify": "Verifikasi",
     "removeLabel": "Hapus {hostname}",
@@ -234,7 +234,7 @@
     "save": "Simpan key",
     "test": "Uji koneksi",
     "using": "Memakai {provider} ({hint})",
-    "usage": "AI platform bulan ini ({month}): ${used} dari ${cap} terpakai dalam {count} {calls, plural, other {panggilan}}. Saat mencapai batas, asisten berhenti sampai bulan depan; tambahkan key Anda sendiri di atas untuk lanjut tanpa batas."
+    "usage": "AI platform bulan ini ({month}): {used} dari {cap} terpakai dalam {count} {calls, plural, other {panggilan}}. Saat mencapai batas, asisten berhenti sampai bulan depan; tambahkan key Anda sendiri di atas untuk lanjut tanpa batas."
   },
   "inactivity": {
     "saved": "Disimpan",

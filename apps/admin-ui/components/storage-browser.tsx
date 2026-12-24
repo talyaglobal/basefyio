@@ -40,7 +40,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { newBucketName } from '@/lib/bucket-name';
 import { checkRename, type RenameCheck } from '@/lib/storage-rename';
 import {
@@ -55,6 +55,7 @@ import {
   sizeToBytes,
   StorageRefusal,
 } from '@/lib/storage-limits';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { FormSelect } from '@/components/ui/form-select';
 
 // ── helpers ──────────────────────────────────────────────
@@ -64,14 +65,6 @@ type PolicyChoice = 'default' | StoragePolicyMode;
 
 /** Why the name clash is asked about: one typed name, or how many files of an upload. */
 type ConflictTitle = { name: string } | { count: number };
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
 
 function copyToClipboard(text: string, done: string) {
   void copyText(text, done);
@@ -749,7 +742,7 @@ function SizeLimitInput({
         onChange={(e) => onValue(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-28 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+        className={`w-36 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
       />
       <FormSelect
         aria-label={t('unitAria')}
@@ -1779,12 +1772,12 @@ function ObjectBrowser({
       )}
 
       {moveSources && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !moving && setMoveSources(null)}>
-          <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-semibold">{t('files.moveTitle', counted(moveSources.length))}</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
+        <Dialog open onOpenChange={(open) => !open && !moving && setMoveSources(null)}>
+          <DialogContent hideClose className="block max-w-md">
+            <DialogTitle>{t('files.moveTitle', counted(moveSources.length))}</DialogTitle>
+            <DialogDescription className="mt-1">
               {t('files.moveHint')}
-            </p>
+            </DialogDescription>
             <div className="mt-3 space-y-2">
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -1814,7 +1807,7 @@ function ObjectBrowser({
                 className="h-9 w-full rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setMoveSources(null)} disabled={moving}>
                 {t('cancel')}
               </Button>
@@ -1822,22 +1815,21 @@ function ObjectBrowser({
                 {moving ? t('files.moving') : t('files.moveHere')}
               </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {renaming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !renameBusy && setRenaming(null)}>
+        <Dialog open onOpenChange={(open) => !open && !renameBusy && setRenaming(null)}>
+          <DialogContent hideClose className="block max-w-md">
           <form
-            className="w-full max-w-md rounded-lg border bg-card p-5"
-            onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               void submitRename();
             }}
           >
-            <h3 className="text-base font-semibold">{t('files.renameTitle')}</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{t('files.renameHint')}</p>
+            <DialogTitle>{t('files.renameTitle')}</DialogTitle>
+            <DialogDescription className="mt-1">{t('files.renameHint')}</DialogDescription>
             <input
               autoFocus
               value={renaming.name}
@@ -1857,7 +1849,7 @@ function ObjectBrowser({
                   : failure(renameError.error, t('files.renameFailed'))}
               </p>
             )}
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)} disabled={renameBusy}>
                 {t('cancel')}
               </Button>
@@ -1866,14 +1858,15 @@ function ObjectBrowser({
               </Button>
             </div>
           </form>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {conflict && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => resolveConflict('cancel')}>
-          <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-semibold">{t('files.conflictTitle')}</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{'name' in conflict.title ? t('files.clashName', conflict.title) : t('files.clashTitle', counted(conflict.title.count))}</p>
+        <Dialog open onOpenChange={(open) => !open && resolveConflict('cancel')}>
+          <DialogContent hideClose className="block max-w-md">
+            <DialogTitle>{t('files.conflictTitle')}</DialogTitle>
+            <DialogDescription className="mt-1">{'name' in conflict.title ? t('files.clashName', conflict.title) : t('files.clashTitle', counted(conflict.title.count))}</DialogDescription>
             <div className="mt-3 max-h-48 space-y-1 overflow-auto rounded-md border bg-muted/20 p-2 text-xs">
               {conflict.names.map((n) => (
                 <div key={n.desired} className="flex items-center justify-between gap-2">
@@ -1888,7 +1881,7 @@ function ObjectBrowser({
                 <> {t.rich('files.conflictReplace', { strong: (chunks) => <strong>{chunks}</strong> })}</>
               )}
             </p>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => resolveConflict('cancel')}>
                 {t('cancel')}
               </Button>
@@ -1904,8 +1897,8 @@ function ObjectBrowser({
                 {t('rename')}
               </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

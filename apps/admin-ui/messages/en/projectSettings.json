@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com or yourname.{suffix}",
     "title": "Custom domains",
     "intro": "Serve this project's API on a hostname of your own, with its own TLS certificate. You prove that you control the hostname with a DNS record before any certificate is requested. Up to {max} domains per project.",
-    "price": "Each domain costs ${price} per month.",
+    "price": "Each domain costs {price} per month.",
     "sendRequest": "Send a request",
     "verify": "Verify",
     "removeLabel": "Remove {hostname}",
@@ -234,7 +234,7 @@
     "save": "Save key",
     "test": "Test connection",
     "using": "Using {provider} ({hint})",
-    "usage": "Platform AI this month ({month}): ${used} of ${cap} used across {count} {calls, plural, one {call} other {calls}}. At the limit the assistant stops until next month; add your own key above to continue without a limit."
+    "usage": "Platform AI this month ({month}): {used} of {cap} used across {count} {calls, plural, one {call} other {calls}}. At the limit the assistant stops until next month; add your own key above to continue without a limit."
   },
   "inactivity": {
     "saved": "Saved",

@@ -81,7 +81,7 @@
   },
   "templates": {
     "hello": {
-      "title": "Hello",
+      "title": "你好",
       "description": "以问候语作答。最小的可运行函数。"
     },
     "payment-webhook": {
@@ -627,6 +627,27 @@
     "noEvents": "还没有事件。",
     "eventsCaption": "此函数的最近事件",
     "answerError": "错误",
-    "runEvent": "重新运行事件 {id}"
+    "runEvent": "重新运行事件 {id}",
+    "eventStatus": {
+      "pending": "等待中",
+      "running": "运行中",
+      "delivered": "已送达",
+      "dead": "已放弃"
+    }
+  },
+  "status": {
+    "ok": "成功",
+    "error": "错误",
+    "timeout": "超时",
+    "crashed": "崩溃",
+    "rejected": "已拒绝",
+    "skipped": "已跳过",
+    "deferred": "已推迟"
+  },
+  "calledBy": {
+    "http": "HTTP 请求",
+    "cron": "定时任务",
+    "event": "事件",
+    "async": "后台调用"
   }
 }

@@ -30,7 +30,16 @@
     "regularStartingPrice": "정상 시작가",
     "perMonth": "/월",
     "regularPrice": "정상가 월 {price}",
-    "needMore": "이 한도보다 더 많이 필요하신가요? 가격은 필요한 규모에 따라 올라갑니다. <link>평가 요청</link>"
+    "needMore": "이 한도보다 더 많이 필요하신가요? 가격은 필요한 규모에 따라 올라갑니다. <link>평가 요청</link>",
+    "limit": {
+      "projects": "프로젝트",
+      "database": "데이터베이스 크기",
+      "storage": "파일 스토리지",
+      "mau": "월간 활성 사용자",
+      "none": "제한 없음",
+      "requests": "월간 API 요청",
+      "bandwidth": "월간 대역폭"
+    }
   },
   "sessions": {
     "othersNotEnded": "다른 기기에서 로그아웃하지 못했습니다. ‘모든 기기에서 로그아웃’ 버튼을 사용하세요."

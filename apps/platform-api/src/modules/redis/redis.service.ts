@@ -15,7 +15,18 @@ export interface DurableCommands {
   /** Every key matching the pattern, walked with SCAN (never blocks the server like KEYS). */
   scan(pattern: string): Promise<string[]>;
   getdel(key: string): Promise<string | null>;
+  /** Sets the key whether or not it exists, and says in the same step whether it is new. */
+  claim(key: string, value: string, ttlSeconds: number): Promise<boolean>;
+  /** Deletes the key only while it holds this value. */
+  release(key: string, value: string): Promise<void>;
 }
+
+export const CLAIM_KEY = `
+local had = redis.call('EXISTS', KEYS[1])
+redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+return had
+`;
+export const RELEASE_KEY = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
 
 /**
  * Count a hit and give the window its end in one step. As two commands, a stop between INCR and
@@ -110,6 +121,10 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
         return [...found];
       },
       getdel: (key) => RedisService.getdelOn(c(), key),
+      claim: async (key, value, ttlSeconds) => Number(await c().eval(CLAIM_KEY, 1, key, value, String(ttlSeconds))) === 0,
+      release: async (key, value) => {
+        await c().eval(RELEASE_KEY, 1, key, value);
+      },
     };
   }
 
@@ -141,8 +156,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
   }
 
   async releaseLock(key: string, token: string): Promise<void> {
-    const script = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
-    await this.durableClient.eval(script, 1, key, token);
+    await this.durableClient.eval(RELEASE_KEY, 1, key, token);
   }
 
   async get(key: string): Promise<string | null> {

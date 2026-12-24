@@ -11,5 +11,5 @@
   "suspendedReason": "Funktionen sind für dieses Projekt gesperrt: {reason}. Wenden Sie sich an {email}.",
   "notInPlan": "Der Tarif dieses Teams enthält keine Funktionen.",
   "freeTier": "Im Free-Tarif {cap, plural, one {können Funktionen in # Projekt pro Konto aktiv sein} other {können Funktionen in # Projekten pro Konto aktiv sein}} (derzeit {used} in anderen Projekten).",
-  "enabled": "Funktionen für dieses Projekt aktiv"
+  "enabled": "Funktionen für dieses Projekt aktivieren"
 }

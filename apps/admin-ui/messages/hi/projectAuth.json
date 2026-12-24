@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "{template} टेम्पलेट बदलें",
+      "title": "“{template}” टेम्पलेट बदलें",
       "saved": "{template} टेम्पलेट सेव हुआ",
       "variables": "उपलब्ध वेरिएबल:",
       "subject": "विषय",

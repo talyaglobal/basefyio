@@ -605,7 +605,7 @@ export default function ProjectExportPage() {
                     </span>
                   )}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {t.rich(b.kind === 'auto' ? 'backups.daily' : 'backups.manual', {
                     size: fmtBytes(b.size),
                     time: formatDateTime(b.takenAt ?? b.lastModified),

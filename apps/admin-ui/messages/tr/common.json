@@ -30,7 +30,16 @@
     "regularStartingPrice": "Normal başlangıç fiyatı",
     "perMonth": "aylık",
     "regularPrice": "Normal fiyat aylık {price}",
-    "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>"
+    "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>",
+    "limit": {
+      "projects": "Projeler",
+      "database": "Veritabanı boyutu",
+      "storage": "Dosya depolama",
+      "mau": "Aylık etkin kullanıcılar",
+      "none": "Limit yok",
+      "requests": "Aylık API isteği",
+      "bandwidth": "Aylık bant genişliği"
+    }
   },
   "sessions": {
     "othersNotEnded": "Diğer cihazlarınızdaki oturumlar kapatılamadı. “Tüm cihazlardan çıkış yap” seçeneğini kullanın."

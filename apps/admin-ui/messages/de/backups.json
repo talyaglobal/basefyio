@@ -109,6 +109,10 @@
       "tables": "Tabellen",
       "mismatches": "Abweichungen",
       "duration": "Dauer"
+    },
+    "trigger": {
+      "manual": "Manuell",
+      "scheduled": "Geplant"
     }
   }
 }

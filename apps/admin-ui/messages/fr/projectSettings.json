@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.com ou votrenom.{suffix}",
     "title": "Domaines personnalisés",
     "intro": "Servez l’API de ce projet sur votre propre nom d’hôte, avec son propre certificat TLS. Vous prouvez que vous contrôlez le nom d’hôte par un enregistrement DNS avant toute demande de certificat. Jusqu’à {max} domaines par projet.",
-    "price": "Chaque domaine coûte ${price} par mois.",
+    "price": "Chaque domaine coûte {price} par mois.",
     "sendRequest": "Envoyer une demande",
     "verify": "Vérifier",
     "removeLabel": "Retirer {hostname}",
@@ -234,7 +234,7 @@
     "save": "Enregistrer la clé",
     "test": "Tester la connexion",
     "using": "Utilise {provider} ({hint})",
-    "usage": "IA de la plateforme ce mois-ci ({month}) : ${used} sur ${cap} utilisés en {count} {calls, plural, one {appel} many {appels} other {appels}}. À la limite, l’assistant s’arrête jusqu’au mois suivant ; ajoutez votre propre clé ci-dessus pour continuer sans limite."
+    "usage": "IA de la plateforme ce mois-ci ({month}) : {used} sur {cap} utilisés en {count} {calls, plural, one {appel} many {appels} other {appels}}. À la limite, l’assistant s’arrête jusqu’au mois suivant ; ajoutez votre propre clé ci-dessus pour continuer sans limite."
   },
   "inactivity": {
     "saved": "Enregistré",

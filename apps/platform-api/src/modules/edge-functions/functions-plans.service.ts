@@ -21,7 +21,7 @@ export const FUNCTIONS_FREE_PROJECT_LIMIT_CODE = 'FUNCTIONS_FREE_PROJECT_LIMIT';
 /** Default of EDGE_FREE_PROJECTS_PER_ACCOUNT. */
 export const DEFAULT_FREE_PROJECTS_PER_ACCOUNT = 2;
 
-type PlanRow = { name: string; features: unknown } | null | undefined;
+type PlanRow = { name: string; displayName?: string; features: unknown } | null | undefined;
 
 function featuresOf(plan: PlanRow): Record<string, unknown> | null {
   const f = plan?.features;
@@ -29,10 +29,11 @@ function featuresOf(plan: PlanRow): Record<string, unknown> | null {
 }
 
 /** A team's plan for Functions purposes; no subscription row counts as Free. */
-function planFacts(sub: { plan?: PlanRow } | null | undefined): { name: string; features: Record<string, unknown> | null; included: boolean; freeTier: boolean } {
+function planFacts(sub: { plan?: PlanRow } | null | undefined): { name: string; displayName: string; features: Record<string, unknown> | null; included: boolean; freeTier: boolean } {
   const name = sub ? String(sub.plan?.name ?? '') : 'free';
   const features = featuresOf(sub?.plan);
-  return { name, features, included: planIncludesFunctions(name, features), freeTier: isFreeTier(name, features) };
+  const displayName = sub ? sub.plan?.displayName || name : 'Free';
+  return { name, displayName, features, included: planIncludesFunctions(name, features), freeTier: isFreeTier(name, features) };
 }
 
 /**
@@ -96,7 +97,7 @@ export class FunctionsPlansService {
   }
 
   private async teamPlan(teamId: string) {
-    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, select: { plan: { select: { name: true, features: true } } } });
+    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, select: { plan: { select: { name: true, displayName: true, features: true } } } });
     return planFacts(sub);
   }
 
@@ -134,6 +135,7 @@ export class FunctionsPlansService {
       suspendedReason: suspension ? suspension.reason || null : null,
       planIncluded: plan.included,
       planName: plan.name,
+      planDisplayName: plan.displayName,
       freeTier: plan.freeTier,
       freeProjects: free ? { used: free.used, cap: free.cap } : null,
       limits: publicLimits(limits),

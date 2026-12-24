@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckCircle, XCircle } from 'lucide-react';
-import { mobileCallback, type MobileCallback } from '@/lib/mobile-authorize';
+import { dropQuery, mobileCallback, type MobileCallback } from '@/lib/mobile-authorize';
 import { Button } from '@/components/ui/button';
 
 /** Seen only when the phone did not hand this link to the app. */
@@ -13,8 +13,8 @@ export function MobileCallbackView({ customScheme }: { customScheme: boolean }) 
 
   useEffect(() => {
     // The code leaves the address bar and the history at once. The second run of a development build finds it gone.
-    const { search, pathname } = window.location;
-    if (search) window.history.replaceState(window.history.state, '', pathname);
+    const { search } = window.location;
+    dropQuery(window);
     setResult((seen) => seen ?? mobileCallback(new URLSearchParams(search)));
   }, []);
 

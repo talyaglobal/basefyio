@@ -190,6 +190,16 @@ describe('Stage 19: the project switch (settings) and the free-account cap', () 
     return { prisma, svc, gates, flags };
   }
 
+  it("names the plan the way people see it, beside its internal name", async () => {
+    const { prisma, svc } = setup({ plans: { 'team-a': 'internal-pilot' } });
+    const plan = { name: 'internal-pilot', displayName: 'Legacy (internal pilot)', features: { edge_functions: true } };
+    prisma.subscription.findUnique = jest.fn(async () => ({ plan }));
+    expect(await svc.settings('proj-a', 'owner-a')).toMatchObject({ planName: 'internal-pilot', planDisplayName: 'Legacy (internal pilot)' });
+    expect(prisma.subscription.findUnique).toHaveBeenCalledWith(expect.objectContaining({ select: { plan: { select: expect.objectContaining({ displayName: true }) } } }));
+    prisma.subscription.findUnique = jest.fn(async () => null);
+    expect(await svc.settings('proj-a', 'owner-a')).toMatchObject({ planName: 'free', planDisplayName: 'Free' });
+  });
+
   it('turns on and off, audits both, and reports the plan facts', async () => {
     const { prisma, svc } = setup({ plans: { 'team-a': 'pro' } });
     const on = await svc.setSwitch('proj-a', true, 'owner-a');

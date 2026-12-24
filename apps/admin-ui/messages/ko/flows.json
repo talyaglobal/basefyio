@@ -98,7 +98,13 @@
     "ok": "정상",
     "failed": "실패",
     "step": "{step}단계",
-    "response": "{step}단계의 응답"
+    "response": "{step}단계의 응답",
+    "status": {
+      "queued": "대기 중",
+      "running": "실행 중",
+      "success": "성공",
+      "failed": "실패"
+    }
   },
   "problem": {
     "name": "플로우 이름을 입력하세요.",

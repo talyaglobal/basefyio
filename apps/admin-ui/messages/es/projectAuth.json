@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "Personalizar la plantilla {template}",
+      "title": "Personalizar la plantilla «{template}»",
       "saved": "Plantilla {template} guardada",
       "variables": "Variables disponibles:",
       "subject": "Asunto",

@@ -44,6 +44,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRightLeft, Check, Download, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
+import { formatMoney } from '@/lib/billing-summary';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { AI_PLAN_REQUIRED } from '@/lib/ai-availability';
 import { planNeededFor, planRowCeiling } from '@/lib/page-size';
@@ -719,11 +720,11 @@ function DataAccessCard({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+      <div className="flex flex-col items-start justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2 sm:flex-row sm:items-center">
+        <p className="min-w-0 text-xs text-muted-foreground">
           {t('tightenText')}
         </p>
-        <Button size="sm" variant="outline" disabled={saving} onClick={() => void tighten()}>
+        <Button size="sm" variant="outline" className="shrink-0" disabled={saving} onClick={() => void tighten()}>
           {t('tighten')}
         </Button>
       </div>
@@ -1379,7 +1380,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
       </div>
       {usage?.enabled && !config?.configured && !planBlocked && (
         <p className="text-sm text-muted-foreground" data-testid="ai-platform-usage">
-          {t('usage', { month: usage.month, used: usage.billedUsd.toFixed(2), cap: usage.capUsd.toFixed(2), count: String(usage.calls), calls: usage.calls })}
+          {t('usage', { month: usage.month, used: formatMoney(usage.billedUsd * 100, 'usd'), cap: formatMoney(usage.capUsd * 100, 'usd'), count: String(usage.calls), calls: usage.calls })}
         </p>
       )}
     </section>

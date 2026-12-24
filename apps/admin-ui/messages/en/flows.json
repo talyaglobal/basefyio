@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "Failed",
     "step": "Step {step}",
-    "response": "Response of step {step}"
+    "response": "Response of step {step}",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "success": "Succeeded",
+      "failed": "Failed"
+    }
   },
   "problem": {
     "name": "Give the flow a name.",

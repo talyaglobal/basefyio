@@ -30,7 +30,16 @@
     "regularStartingPrice": "Regular starting price",
     "perMonth": "per month",
     "regularPrice": "Regular price {price} per month",
-    "needMore": "Need more than these limits? The price grows with what you need. <link>Request an assessment</link>"
+    "needMore": "Need more than these limits? The price grows with what you need. <link>Request an assessment</link>",
+    "limit": {
+      "projects": "Projects",
+      "database": "Database size",
+      "storage": "File storage",
+      "mau": "Monthly active users",
+      "none": "No limit",
+      "requests": "API requests per month",
+      "bandwidth": "Bandwidth per month"
+    }
   },
   "sessions": {
     "othersNotEnded": "We could not sign out your other devices. Use Sign out of all devices."

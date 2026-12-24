@@ -30,7 +30,7 @@
     "exampleWithSuffix": "api.example.comまたはyourname.{suffix}",
     "title": "カスタムドメイン",
     "intro": "このプロジェクトのAPIを、独自のTLS証明書を使う自分のホスト名で提供します。証明書を申請する前に、DNSレコードでホスト名を管理していることを証明します。1プロジェクトにつき最大{max}ドメインです。",
-    "price": "1ドメインにつき月${price}かかります。",
+    "price": "1ドメインにつき月{price}かかります。",
     "sendRequest": "リクエストを送信",
     "verify": "検証",
     "removeLabel": "{hostname}を削除",
@@ -234,7 +234,7 @@
     "save": "キーを保存",
     "test": "接続をテスト",
     "using": "{provider}を使用中（{hint}）",
-    "usage": "今月のプラットフォームAI（{month}）：${cap}中${used}を使用、{count}{calls, plural, other {回の呼び出し}}。上限に達すると翌月までアシスタントは停止します。上で自分のキーを追加すると制限なく続けられます。"
+    "usage": "今月のプラットフォームAI（{month}）：{cap}中{used}を使用、{count}{calls, plural, other {回の呼び出し}}。上限に達すると翌月までアシスタントは停止します。上で自分のキーを追加すると制限なく続けられます。"
   },
   "inactivity": {
     "saved": "保存しました",

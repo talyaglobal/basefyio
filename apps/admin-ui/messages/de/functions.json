@@ -200,7 +200,7 @@
     }
   },
   "test": {
-    "intro": "Sendet eine echte Anfrage an die Live-Adresse dieser Funktion (zählt als Ausführung). Nichts, was Sie hier eingeben, wird gespeichert.",
+    "intro": "Sendet eine echte Anfrage an die Live-Adresse dieser Funktion (zählt als Aufruf). Nichts, was Sie hier eingeben, wird gespeichert.",
     "method": "Methode",
     "subPath": "Unterpfad",
     "queryString": "Query-String",
@@ -230,17 +230,17 @@
     "noAnswer": "Keine Antwort nach 150 Sekunden.",
     "notReached": "Die Anfrage hat das Gateway nicht erreicht (Netzwerkfehler oder vom Browser blockiert).",
     "failed": "Die Anfrage ist fehlgeschlagen.",
-    "invocation": "Ausführung <code>{id}</code>: Sie finden sie in den Tabs „Protokolle“ und „Ausführungen“.",
+    "invocation": "Aufruf <code>{id}</code>: Sie finden ihn in den Tabs „Logs“ und „Aufrufe“.",
     "relayTitle": "Die Plattform hat diesen Aufruf vor oder nach Ihrem Code abgebrochen.",
     "functionErrorTitle": "Ihre Funktion hat mit einem Fehlerstatus geantwortet.",
-    "functionErrorDescription": "Im Tab „Protokolle“ sehen Sie, was sie ausgegeben hat.",
+    "functionErrorDescription": "Im Tab „Logs“ sehen Sie, was sie ausgegeben hat.",
     "responseBody": "Antwort-Body",
     "empty": "(leer)",
     "responseHeaders": "Antwort-Header ({count})",
     "responseHeadersLabel": "Antwort-Header"
   },
   "invocations": {
-    "loadFailed": "Ausführungen konnten nicht geladen werden.",
+    "loadFailed": "Aufrufe konnten nicht geladen werden.",
     "moreFailed": "Weitere konnten nicht geladen werden.",
     "status": "Status",
     "all": "Alle",
@@ -248,46 +248,46 @@
     "failed": "Fehlgeschlagen",
     "refresh": "Aktualisieren",
     "errorTitle": "Etwas ist schiefgelaufen.",
-    "empty": "Noch keine Ausführungen. Aufrufe der Funktion erscheinen hier.",
-    "emptyFiltered": "Keine Ausführung passt zu diesem Filter. Aufrufe der Funktion erscheinen hier.",
-    "caption": "Letzte Ausführungen",
+    "empty": "Noch keine Aufrufe. Sobald die Funktion aufgerufen wird, erscheinen sie hier.",
+    "emptyFiltered": "Kein Aufruf passt zu diesem Filter. Aufrufe der Funktion erscheinen hier.",
+    "caption": "Letzte Aufrufe",
     "time": "Zeit",
     "result": "Ergebnis",
     "duration": "Dauer",
     "trigger": "Auslöser",
     "details": "Details",
-    "openLabel": "Ausführung von {time} öffnen",
+    "openLabel": "Aufruf von {time} öffnen",
     "open": "Öffnen",
     "loadOlder": "Ältere laden",
-    "title": "Ausführung",
+    "title": "Aufruf",
     "loading": "Wird geladen ...",
-    "detailFailed": "Die Ausführung konnte nicht geladen werden.",
+    "detailFailed": "Der Aufruf konnte nicht geladen werden.",
     "httpStatus": "HTTP-Status",
     "durationCpu": "{duration} (CPU {cpu})",
     "error": "Fehler",
-    "logs": "Protokolle",
-    "noLogs": "Diese Ausführung hat keine Protokolle geschrieben.",
-    "logsLabel": "Protokolle der Ausführung"
+    "logs": "Logs",
+    "noLogs": "Dieser Aufruf hat keine Logs geschrieben.",
+    "logsLabel": "Logs des Aufrufs"
   },
   "logLines": {
     "timeZone": "Zeiten in Ihrer lokalen Zeitzone ({zone}). Zeigen Sie auf eine Zeit, um den vollständigen UTC-Zeitstempel zu sehen."
   },
   "logs": {
-    "readFailed": "Protokolle konnten nicht gelesen werden.",
+    "readFailed": "Logs konnten nicht gelesen werden.",
     "resume": "Fortsetzen",
     "pause": "Anhalten",
     "clear": "Leeren",
     "paused": "Angehalten",
     "live": "Live: prüft alle 2 Sekunden, solange diese Seite sichtbar ist",
-    "levels": "Protokollstufen",
-    "searchLabel": "Protokollmeldungen durchsuchen",
+    "levels": "Log-Level",
+    "searchLabel": "Log-Meldungen durchsuchen",
     "searchPlaceholder": "Meldungen suchen",
     "tryingAgain": "{error} Neuer Versuch.",
-    "dropped": "{count, plural, one {# Protokollzeile wurde verworfen.} other {# Protokollzeilen wurden verworfen.}}",
-    "droppedDescription": "Die Funktion hat schneller geschrieben, als das Protokolllimit erlaubt.",
-    "noMatch": "Keine Protokollzeile der letzten Stunde passt zu diesen Filtern.",
-    "empty": "Noch keine Protokolle. Rufen Sie die Funktion auf, dann erscheinen sie hier.",
-    "label": "Funktionsprotokolle"
+    "dropped": "{count, plural, one {# Log-Zeile wurde verworfen.} other {# Log-Zeilen wurden verworfen.}}",
+    "droppedDescription": "Die Funktion hat schneller geschrieben, als das Log-Limit erlaubt.",
+    "noMatch": "Keine Log-Zeile der letzten Stunde passt zu diesen Filtern.",
+    "empty": "Noch keine Logs. Rufen Sie die Funktion auf, dann erscheinen sie hier.",
+    "label": "Logs der Funktion"
   },
   "versions": {
     "loadFailed": "Versionen konnten nicht geladen werden.",
@@ -310,7 +310,7 @@
     "active": "Aktiv",
     "built": "Gebaut",
     "failed": "Fehlgeschlagen",
-    "buildLog": "Build-Protokoll",
+    "buildLog": "Build-Log",
     "rollbackToThis": "Hierhin zurückkehren"
   },
   "secrets": {
@@ -447,8 +447,8 @@
       "metrics": "Metriken",
       "code": "Code",
       "test": "Test",
-      "invocations": "Ausführungen",
-      "logs": "Protokolle",
+      "invocations": "Aufrufe",
+      "logs": "Logs",
       "versions": "Versionen",
       "schedules": "Zeitpläne",
       "triggers": "Trigger",
@@ -511,7 +511,7 @@
     "buildFailed": "Build fehlgeschlagen",
     "active": "Aktiv",
     "notActive": "Nicht aktiv",
-    "buildLog": "Build-Protokoll",
+    "buildLog": "Build-Log",
     "emptyLog": "Der Build hat nichts ausgegeben."
   },
   "schedules": {
@@ -530,7 +530,7 @@
     "stillRunning": "Der vorherige Lauf läuft noch.",
     "runFailed": "Der Lauf konnte nicht gestartet werden.",
     "deleteTitle": "Diesen Zeitplan löschen?",
-    "deleteText": "\"{cron}\" wird nicht mehr ausgeführt. Frühere Läufe bleiben unter „Ausführungen“.",
+    "deleteText": "\"{cron}\" wird nicht mehr ausgeführt. Frühere Läufe bleiben unter „Aufrufe“.",
     "deleteConfirm": "Zeitplan löschen",
     "deleted": "Zeitplan gelöscht",
     "deleteFailed": "Der Zeitplan konnte nicht gelöscht werden.",
@@ -627,6 +627,27 @@
     "noEvents": "Noch keine Ereignisse.",
     "eventsCaption": "Letzte Ereignisse dieser Funktion",
     "answerError": "Fehler",
-    "runEvent": "Ereignis {id} erneut ausführen"
+    "runEvent": "Ereignis {id} erneut ausführen",
+    "eventStatus": {
+      "pending": "Wartend",
+      "running": "Läuft",
+      "delivered": "Zugestellt",
+      "dead": "Unzustellbar"
+    }
+  },
+  "status": {
+    "ok": "Erfolgreich",
+    "error": "Fehler",
+    "timeout": "Zeitüberschreitung",
+    "crashed": "Abgestürzt",
+    "rejected": "Abgelehnt",
+    "skipped": "Übersprungen",
+    "deferred": "Verschoben"
+  },
+  "calledBy": {
+    "http": "HTTP-Anfrage",
+    "cron": "Zeitplan",
+    "event": "Ereignis",
+    "async": "Hintergrundaufruf"
   }
 }

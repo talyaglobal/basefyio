@@ -17,7 +17,7 @@
     "allOffConfirm": "Tout désactiver",
     "allOffDone": "Temps réel désactivé pour toutes les entités",
     "allOffFailed": "Impossible de tout désactiver",
-    "clearAll": "Tout effacer",
+    "clearAll": "Tout désélectionner",
     "kind": {
       "table": "table",
       "collection": "collection"
@@ -136,6 +136,11 @@
     "bytes": "{count} octets",
     "minutes": "{count} min",
     "seconds": "{count} s",
-    "resumeHint": "Un client qui se reconnecte avec Last-Event-ID reçoit ce qu’il a manqué dans cette fenêtre."
+    "resumeHint": "Un client qui se reconnecte avec Last-Event-ID reçoit ce qu’il a manqué dans cette fenêtre.",
+    "source": {
+      "sqlEditor": "Éditeur SQL",
+      "rawSql": "SQL brut exécuté hors de la plateforme",
+      "databaseCode": "déclencheurs et fonctions de la base"
+    }
   }
 }

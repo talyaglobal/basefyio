@@ -479,6 +479,22 @@
     "c924019db208",
     "ce2f30d5ed4c"
   ],
+  "run.status.failed": [
+    "031a8f0f659d",
+    "df33813e4eb8"
+  ],
+  "run.status.queued": [
+    "661ff40a07e0",
+    "8dbda1f0f456"
+  ],
+  "run.status.running": [
+    "f4ccae29e1bb",
+    "282ba9948d13"
+  ],
+  "run.status.success": [
+    "6d9a6f97a5fd",
+    "8e5a2d927c58"
+  ],
   "run.step": [
     "8dd6d7fa83f9",
     "50a55a80ee30"

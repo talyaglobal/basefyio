@@ -11,5 +11,5 @@
   "suspendedReason": "As funções estão suspensas neste projeto: {reason}. Fale com {email}.",
   "notInPlan": "O plano desta equipe não inclui funções.",
   "freeTier": "No plano Free, {cap, plural, one {as funções podem ficar ativas em # projeto por conta} many {as funções podem ficar ativas em # de projetos por conta} other {as funções podem ficar ativas em # projetos por conta}} ({used} em outros projetos agora).",
-  "enabled": "Funções ativadas neste projeto"
+  "enabled": "Ativar Funções neste projeto"
 }

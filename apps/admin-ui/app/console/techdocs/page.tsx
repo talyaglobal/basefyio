@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { BookOpen, ChevronRight, Search } from 'lucide-react';
+import { formatFixed } from '@/lib/billing-format';
 import { api } from '@/lib/api';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { PageHeader, Spinner, ErrorState } from '@/components/console/ui';
@@ -152,7 +153,7 @@ export default function TechDocsPage() {
                 {currentMeta.summary && <p className="mt-1 text-sm text-muted-foreground">{currentMeta.summary}</p>}
                 <p className="mt-2 text-xs text-muted-foreground">
                   {t('updated', { date: formatDate(currentMeta.updatedAt), ago: timeAgo(currentMeta.updatedAt) })}
-                  {currentMeta.sourceCommit && <> · {t('fromCommit', { commit: currentMeta.sourceCommit })}</>} · {(currentMeta.bytes / 1024).toFixed(1)} KB
+                  {currentMeta.sourceCommit && <> · {t('fromCommit', { commit: currentMeta.sourceCommit })}</>} · {formatFixed(currentMeta.bytes / 1024, 1)} KB
                 </p>
               </div>
             )}

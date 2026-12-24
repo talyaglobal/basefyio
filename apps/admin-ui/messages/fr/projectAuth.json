@@ -411,7 +411,7 @@
       }
     },
     "editor": {
-      "title": "Personnaliser le modèle {template}",
+      "title": "Personnaliser le modèle « {template} »",
       "saved": "Modèle {template} enregistré",
       "variables": "Variables disponibles :",
       "subject": "Objet",

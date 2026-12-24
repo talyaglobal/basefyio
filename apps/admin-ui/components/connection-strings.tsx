@@ -1175,7 +1175,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           <ul className="mt-1.5 list-inside list-disc text-muted-foreground space-y-1">
             <li>{t.rich('external.pgadmin', { strong: (c) => <strong>{c}</strong> })}</li>
             <li>{t.rich('external.dbeaver', { strong: (c) => <strong>{c}</strong> })}</li>
-            <li>{t.rich('external.terminal', { uri: maskUri(conn.poolerUri), strong: (c) => <strong>{c}</strong>, code: (c) => <code className="rounded bg-info-subtle px-1 text-xs">{c}</code> })}</li>
+            <li>{t.rich('external.terminal', { uri: maskUri(conn.poolerUri), strong: (c) => <strong>{c}</strong>, code: (c) => <code className="break-all rounded bg-info-subtle px-1 text-xs">{c}</code> })}</li>
           </ul>
         </div>
       </section>

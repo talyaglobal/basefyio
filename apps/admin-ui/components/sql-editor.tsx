@@ -9,6 +9,7 @@ import { errorText } from '@/lib/i18n/error-text';
 import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
+import { formatDateTime } from '@/lib/format';
 import { api } from '@/lib/api';
 import { rowsForJson } from '@/lib/result-json';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -684,13 +685,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
               <ul className="divide-y">
                 {history.map((h) => (
                   <li key={h.id}>
-                    <button type="button" className="flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-muted"
+                    <button type="button" className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-left hover:bg-muted sm:flex-nowrap"
                       onClick={() => openInNewTab(t('history'), h.query)} title={t('openInNewTab')}>
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${h.error ? 'bg-destructive' : 'bg-success'}`} aria-label={h.error ? t('failed') : t('succeeded')} />
                       <span className="min-w-0 flex-1 truncate font-mono text-xs">{queryPreview(h.query)}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="w-full pl-4 text-xs text-muted-foreground sm:w-auto sm:shrink-0 sm:pl-0">
                         {h.error ? t('failed') : h.rowCount != null ? t('rows', { count: h.rowCount }) : t('ok')}
-                        {h.duration != null ? t('duration', { ms: String(h.duration) }) : ''} · {new Date(h.createdAt).toLocaleString()}
+                        {h.duration != null ? t('duration', { ms: String(h.duration) }) : ''} · {formatDateTime(h.createdAt)}
                       </span>
                     </button>
                   </li>

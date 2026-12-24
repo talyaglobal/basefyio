@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { DataTable } from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 
 type Source = FunctionTrigger['source'];
 const EVENT_TONE: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
@@ -162,7 +163,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
           {errorText(error.failure, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       )}
-      <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[12rem_1fr_auto] sm:items-end" autoComplete="off">
+      <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(12rem,auto)_1fr_auto] sm:items-end" autoComplete="off">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="trigger-source">{t('sourceLabel')}</Label>
           <Select value={source} onValueChange={(v) => setSource(v as Source)}>
@@ -268,7 +269,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
               <tr key={e.id} className="border-b last:border-0">
                 <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(e.createdAt)}</td>
                 <td className="px-3 py-2"><code className="text-mono-sm">{e.type}</code></td>
-                <td className="px-3 py-2"><Badge variant={EVENT_TONE[e.status] ?? 'neutral'}>{e.status}</Badge></td>
+                <td className="px-3 py-2"><Badge variant={EVENT_TONE[e.status] ?? 'neutral'}>{known(t, 'eventStatus', e.status, e.status)}</Badge></td>
                 <td className="px-3 py-2">{e.attempts}/{e.maxAttempts}</td>
                 <td className="px-3 py-2" title={e.lastError ?? undefined}>{e.lastHttpStatus ?? (e.lastError ? t('answerError') : '—')}</td>
                 <td className="px-3 py-2 text-right">

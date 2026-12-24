@@ -98,7 +98,13 @@
     "ok": "OK",
     "failed": "Gagal",
     "step": "Langkah {step}",
-    "response": "Response langkah {step}"
+    "response": "Response langkah {step}",
+    "status": {
+      "queued": "Dalam antrean",
+      "running": "Berjalan",
+      "success": "Berhasil",
+      "failed": "Gagal"
+    }
   },
   "problem": {
     "name": "Beri nama alur ini.",

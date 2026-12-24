@@ -21,6 +21,6 @@ describe('data editor page size (feedback #589)', () => {
     expect(planRowCeiling('legacy', true)).toBe(100000);
     expect(planRowCeiling(undefined)).toBe(1000);
     expect(planNeededFor(10000)).toBe('Pro');
-    expect(planNeededFor(100000)).toBe('Business');
+    expect(planNeededFor(100000)).toBe('Enterprise');
   });
 });

@@ -12,7 +12,7 @@
   "signIn.details": "Heading of a small table.",
   "signIn.time": "Row label.",
   "signIn.ipAddress": "Row label.",
-  "signIn.device": "Row label: the browser.",
+  "signIn.device": "Row label: the browser, or the phone or tablet with the app.",
   "signIn.open": "Button.",
   "passwordReset.submit": "Button.",
   "passwordReset.important": "Heading of a notice.",

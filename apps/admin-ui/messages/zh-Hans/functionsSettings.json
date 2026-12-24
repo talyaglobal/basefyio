@@ -11,5 +11,5 @@
   "suspendedReason": "此项目的函数功能已暂停：{reason}。请联系 {email}。",
   "notInPlan": "此团队的套餐不包含函数。",
   "freeTier": "在 Free 套餐下，{cap, plural, other {每个账户最多可在 # 个项目中开启函数}}（目前其他项目中已用 {used} 个）。",
-  "enabled": "此项目已开启函数"
+  "enabled": "在此项目中启用函数"
 }
