@@ -16,7 +16,8 @@
     "selectSection": "En az bir dışa aktarma bölümü seçin",
     "started": "Dışa aktarma başlatıldı",
     "startFailed": "Dışa aktarma başlatılamadı",
-    "projectFallback": "{id} projesi"
+    "projectFallback": "{id} projesi",
+    "needsRole": "Projenin tamamını dışa aktarmak için Sahip ya da Yönetici rolünde olmanız veya projeyi oluşturan kişi olmanız gerekir."
   },
   "queue": {
     "title": "Etkin dışa aktarma kuyruğu",

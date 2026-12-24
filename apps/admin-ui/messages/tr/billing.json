@@ -300,5 +300,6 @@
     "move": "{plan} planına geç",
     "scheduling": "Planlanıyor…",
     "failed": "Plan değiştirilemedi"
-  }
+  },
+  "noAccess": "Rolünüz bu organizasyonun faturalandırmasını görüntüleyemez. Ekip sahibi, rolünüz için faturalandırmayı görüntüleme iznini açabilir."
 }

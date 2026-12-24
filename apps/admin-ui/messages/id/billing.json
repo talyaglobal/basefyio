@@ -300,5 +300,6 @@
     "move": "Pindah ke {plan}",
     "scheduling": "Menjadwalkan…",
     "failed": "Tidak dapat mengubah paket"
-  }
+  },
+  "noAccess": "Peran Anda tidak bisa melihat penagihan organisasi ini. Pemilik bisa mengaktifkan izin melihat penagihan untuk peran Anda."
 }
