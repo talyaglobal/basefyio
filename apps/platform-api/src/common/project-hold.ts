@@ -12,7 +12,7 @@ export const HTTP_LOCKED = 423;
  * again by the next request the project would have answered (owner, 2026-12-24). The difference is the
  * plan slot: a sleeping project kept its slot, so its wake cannot be refused; a held one gave it back
  * (#406), so a request opens it only while the plan has a free slot. Until then, and while its
- * organization is suspended, it stays closed and answers 423. The opening itself is in
+ * organization is suspended or about to move to a smaller plan, it stays closed and answers 423. The opening itself is in
  * `project-wake/project-wake.service.ts`.
  */
 export interface ProjectHoldFields {
@@ -24,13 +24,16 @@ export const PROJECT_DEACTIVATED_MESSAGE =
   'This project is deactivated. The next request with one of its API keys activates it again, or a team member can do it from the dashboard.';
 
 /** Why a request did not open a held project, in `details.reason` of the 423. */
-export type ProjectClosedReason = 'plan_limit' | 'organization_suspended' | 'sign_in_missing';
+export type ProjectClosedReason = 'plan_limit' | 'downgrade_scheduled' | 'organization_suspended' | 'sign_in_missing';
 
 /** What the caller reads: why the project stays closed, and what opens it. */
 export const PROJECT_CLOSED_MESSAGES: Record<ProjectClosedReason, string> = {
   plan_limit:
     'This project is deactivated, and this request could not activate it: its organization already uses every project its plan allows. ' +
     'Deactivate or delete another project, or upgrade the plan; the next request then activates this one.',
+  downgrade_scheduled:
+    'This project is deactivated, and this request could not activate it: its organization moves to a smaller plan at the end of its billing period. ' +
+    'A team member can activate it from the dashboard.',
   organization_suspended:
     'This project is deactivated, and this request could not activate it: its organization is suspended. ' +
     'The owner of the organization finds the reason in the dashboard, under Billing.',

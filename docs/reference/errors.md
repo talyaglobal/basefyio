@@ -144,6 +144,7 @@ It stays closed, and the request answers `423` with
 | `details.reason` | Why | What opens it |
 |---|---|---|
 | `plan_limit` | every project slot of the plan is in use | a free slot (deactivate or delete another project, upgrade), then the next request |
+| `downgrade_scheduled` | the organization moves to a smaller plan at the end of its paid period | **Activate** in the dashboard (`POST /projects/:id/reactivate`), or undoing the move and then the next request |
 | `organization_suspended` | the organization is suspended (`accountStatus` is not `ACTIVE`) | lifting the suspension, then the next request |
 | `sign_in_missing` | the project's sign-in realm is gone | **Activate** in the dashboard (`POST /projects/:id/reactivate`), which builds a new one with new keys |
 

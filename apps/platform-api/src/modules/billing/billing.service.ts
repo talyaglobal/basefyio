@@ -18,6 +18,7 @@ import { RealtimeEventsService } from '../../common/realtime/realtime-events.ser
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
 import { QuickbooksService } from '../quickbooks/quickbooks.service';
+import { scheduledFreeKey, scheduledPlanKey } from './scheduled-change';
 import { PayPalService } from './paypal.service';
 import { PAYFYIO_BLOCKING_STATUSES, PayfyioService, PayfyioWebhookEvent } from './payfyio.service';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
@@ -1909,11 +1910,11 @@ export class BillingService implements OnModuleInit {
    * any other way (older rows, processor events) keeps being billed exactly as before.
    */
   private scheduledDowngradeKey(teamId: string) {
-    return `billing_scheduled_free:${teamId}`;
+    return scheduledFreeKey(teamId);
   }
 
   private scheduledPlanKey(teamId: string) {
-    return `billing_scheduled_plan:${teamId}`;
+    return scheduledPlanKey(teamId);
   }
 
   /** A move to a cheaper paid plan at the end of the paid period, if one is scheduled. */

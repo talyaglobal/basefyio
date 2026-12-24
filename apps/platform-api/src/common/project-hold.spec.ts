@@ -16,7 +16,7 @@ describe('isProjectHeld (#314)', () => {
     expect(err.getResponse()).toMatchObject({ code: 'project_deactivated' });
   });
 
-  it.each(['plan_limit', 'organization_suspended', 'sign_in_missing'] as const)('says why it stays closed: %s', (reason) => {
+  it.each(['plan_limit', 'downgrade_scheduled', 'organization_suspended', 'sign_in_missing'] as const)('says why it stays closed: %s', (reason) => {
     const body = projectDeactivated(reason).getResponse() as any;
     expect(body).toMatchObject({ statusCode: 423, code: 'project_deactivated', details: { reason } });
     expect(body.message).toMatch(/could not activate it: /);

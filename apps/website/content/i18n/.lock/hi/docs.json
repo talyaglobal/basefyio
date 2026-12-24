@@ -320,8 +320,8 @@
   }
  },
  "errors": {
-  "source": "7f806ec69611",
-  "translation": "2e494cf4ed1a",
+  "source": "f16f495b5f4d",
+  "translation": "830bbcda68b4",
   "parts": {
    "front matter: title": "bacec65bd047",
    "front matter: heading": "bacec65bd047",
@@ -343,7 +343,7 @@
    "#this-api-token-is-limited-to-another-team": "54d6070ab9f7",
    "#permission-denied-by-row-level-security-policy": "3e22eec87ede",
    "#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing": "884107f30fae",
-   "#project-deactivated": "b0e939730f0e",
+   "#project-deactivated": "71e7e7a10479",
    "#project-activating": "755b2f1c559b",
    "#too-many-attempts": "ad2c8fa2ce29",
    "#weak-password": "6fbd7ead9f30",
@@ -792,8 +792,8 @@
   }
  },
  "projects": {
-  "source": "52bcd2e2df5f",
-  "translation": "3ad54cf4bb41",
+  "source": "50c925715855",
+  "translation": "ef79996ea3c9",
   "parts": {
    "front matter: title": "388aa19bc195",
    "front matter: heading": "388aa19bc195",
@@ -802,7 +802,7 @@
    "front matter: keywords": "87243d8311bb",
    "#start": "5cf21c6bd4eb",
    "#folders-tags": "ec2bc66fcb83",
-   "#deactivate": "38528002aa07",
+   "#deactivate": "b62d545bb861",
    "#trash": "d164b3c58dc9",
    "#sheet-to-app": "c134111f1647"
   }

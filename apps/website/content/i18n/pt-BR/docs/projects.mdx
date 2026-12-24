@@ -39,7 +39,7 @@ Desativar pausa um projeto sem excluir nada: **Desativar** no menu do projeto, o
 
 Assim, um projeto cujo site, app ou serviço ainda envia requisições volta a ficar ativo em segundos. Uma chave inválida, um arquivo que não existe, uma URL assinada expirada, um agendamento e o seu próprio trabalho no painel não o ativam.
 
-**O limite de projetos do plano continua valendo.** Quando a organização já usa todos os projetos incluídos no plano, o projeto continua fechado e as requisições são respondidas com `423` e `code: "project_deactivated"`; veja [Erros](/docs/errors#project-deactivated).
+**O limite de projetos do plano continua valendo.** Quando a organização já usa todos os projetos incluídos no plano, o projeto continua fechado e as requisições são respondidas com `423` e `code: "project_deactivated"`; veja [Erros](/docs/errors#project-deactivated). As requisições também não o abrem enquanto houver uma mudança para um plano menor agendada, então o que você desativou para caber nesse plano continua fechado; você ainda pode ativá-lo.
 
 **Para manter um projeto fechado**, faça uma destas coisas:
 

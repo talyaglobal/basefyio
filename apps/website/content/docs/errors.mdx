@@ -101,6 +101,7 @@ A read blocked by a policy is not an error: it returns fewer rows, often none. I
 | `details.reason` | Why | What to do |
 | --- | --- | --- |
 | `plan_limit` | The organization already uses every project its plan includes. | Deactivate or delete another project, or upgrade. The next request then activates this one. |
+| `downgrade_scheduled` | The organization moves to a smaller plan at the end of its billing period. | A team member presses **Activate** in the dashboard. |
 | `organization_suspended` | The organization is suspended, for example because of an unpaid invoice. | The owner opens **Billing** in the dashboard. |
 | `sign_in_missing` | The project's sign-in has to be set up again. | A team member presses **Activate** in the dashboard. |
 

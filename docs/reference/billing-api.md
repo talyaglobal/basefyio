@@ -196,8 +196,10 @@ notification with the project count, and a team event that reloads open Projects
 
 An organization over its request or egress limit in `enforce` mode gets `429` before a project is
 opened. A `PAST_DUE` invoice does not keep a project closed; a suspended organization does
-(`423`, `details.reason` `organization_suspended`). While a move to a cheaper plan is scheduled, the
-limit of the current plan applies until the change takes effect.
+(`423`, `details.reason` `organization_suspended`). While a move to a cheaper plan is scheduled, no
+request opens a deactivated project (`423`, `details.reason` `downgrade_scheduled`), so the projects
+closed to fit that plan stay closed. A team member can still activate one, within the limit of the
+current plan, which applies until the change takes effect.
 
 ## Launch pricing
 

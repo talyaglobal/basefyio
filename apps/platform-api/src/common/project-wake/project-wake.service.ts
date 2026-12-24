@@ -14,7 +14,7 @@ import { RealtimeEventsService } from '../realtime/realtime-events.service';
 /** What opening a project touches. Looked up when needed, so this service imports no other module. */
 export interface ProjectWakeDeps {
   keycloak?: Pick<KeycloakAdminService, 'getRealmState' | 'enableRealm' | 'disableRealm'>;
-  quota?: Pick<QuotaService, 'assertCanCreateProject' | 'takePlanSlot'>;
+  quota?: Pick<QuotaService, 'assertCanCreateProject' | 'takePlanSlot' | 'hasScheduledDowngrade'>;
   usage?: Pick<UsageService, 'recalculateTeamUsage'>;
   pgbouncer?: Pick<PgBouncerService, 'regenerateConfig'>;
   s3Keys?: Pick<S3KeysService, 'syncProjectPolicy'>;
@@ -83,7 +83,7 @@ const later = (ms: number) =>
  * and nothing is back-dated.
  *
  * A request opens a project a person deactivated only while the plan has a free slot and the
- * organization is not suspended. Never opened here: a project in the trash, one that was never set up,
+ * organization is neither suspended nor about to move to a smaller plan. Never opened here: a project in the trash, one that was never set up,
  * and a legacy DEACTIVATED row (its realm may be gone, and rebuilding it would replace the project's keys).
  */
 @Injectable()
@@ -236,6 +236,11 @@ export class ProjectWakeService {
 
     // A suspended organization cannot activate a project by hand either (FrozenAccountInterceptor).
     if (row.team && row.team.accountStatus !== 'ACTIVE') throw projectDeactivated('organization_suspended');
+
+    // Projects deactivated to fit the smaller plan wait for a person; a preview branch takes no slot.
+    if (!row.parentProjectId && (await this.dep('quota', QuotaService)?.hasScheduledDowngrade(row.teamId))) {
+      throw projectDeactivated('downgrade_scheduled');
+    }
 
     let result: { opened: boolean; slots: PlanSlots };
     try {

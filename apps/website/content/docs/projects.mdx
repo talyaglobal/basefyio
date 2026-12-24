@@ -39,7 +39,7 @@ Deactivating pauses a project without deleting anything: **Deactivate** in the p
 
 So a project whose website, app or service still sends requests is active again within seconds. An invalid key, an unknown file, an expired signed URL, a schedule and your own work in the dashboard do not activate it.
 
-**The plan's project limit still applies.** When the organization already uses every project its plan includes, the project stays closed and requests are answered with `423` and `code: "project_deactivated"`; see [Errors](/docs/errors#project-deactivated).
+**The plan's project limit still applies.** When the organization already uses every project its plan includes, the project stays closed and requests are answered with `423` and `code: "project_deactivated"`; see [Errors](/docs/errors#project-deactivated). Requests also leave it closed while a move to a smaller plan is scheduled, so what you deactivated to fit that plan stays closed; you can still activate it yourself.
 
 **To keep a project closed**, do one of these:
 

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { scheduledFreeKey, scheduledPlanKey } from './scheduled-change';
 import { UsageService } from './usage.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 import { coded, codedBody, type CodedError } from '../../common/errors/coded';
@@ -114,6 +115,20 @@ export class QuotaService {
     const count = await this.countPlanProjects(teamId, projectId, tx);
     if (plan.maxProjects !== null && plan.maxProjects !== undefined && count >= plan.maxProjects) this.refuseProject(plan);
     return { used: count + 1, max: plan.maxProjects ?? null };
+  }
+
+  /**
+   * Whether the organization moves to a cheaper plan at the end of its paid period. The projects it
+   * deactivated to fit that plan must stay closed until then (owner, 2026-12-24). As in BillingService,
+   * a bare `cancelAtPeriodEnd` without our marker is no scheduled move.
+   */
+  async hasScheduledDowngrade(teamId: string): Promise<boolean> {
+    const [sub, markers] = await Promise.all([
+      this.prisma.subscription.findUnique({ where: { teamId }, select: { cancelAtPeriodEnd: true, stripeSubscriptionId: true } }),
+      this.prisma.systemSetting.findMany({ where: { key: { in: [scheduledFreeKey(teamId), scheduledPlanKey(teamId)] } }, select: { key: true } }),
+    ]);
+    const marked = (key: string) => markers.some((m) => m.key === key);
+    return marked(scheduledPlanKey(teamId)) || (!!sub?.cancelAtPeriodEnd && (!!sub.stripeSubscriptionId || marked(scheduledFreeKey(teamId))));
   }
 
   private refuseProject(plan: { maxProjects: number | null; displayName: string }): never {

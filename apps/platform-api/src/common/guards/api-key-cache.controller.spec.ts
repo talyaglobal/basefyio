@@ -79,7 +79,7 @@ describe('API key cache behind the guards (HTTP)', () => {
       projectSecretKey: { findUnique: jest.fn().mockResolvedValue(null), update: jest.fn() },
     };
     // The organization's plan is full, so a deactivated project stays closed.
-    const full = { assertCanCreateProject: jest.fn().mockRejectedValue(new QuotaExceededException('full', 'projects')), takePlanSlot: jest.fn() };
+    const full = { hasScheduledDowngrade: async () => false, assertCanCreateProject: jest.fn().mockRejectedValue(new QuotaExceededException('full', 'projects')), takePlanSlot: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [DataController],

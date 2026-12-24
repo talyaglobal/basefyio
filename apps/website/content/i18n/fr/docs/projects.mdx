@@ -39,7 +39,7 @@ La désactivation met un projet en pause sans rien supprimer : **Désactiver** 
 
 Un projet dont le site web, l’application ou le service envoie encore des requêtes est donc de nouveau actif en quelques secondes. Une clé invalide, un fichier inconnu, une URL signée expirée, une planification et votre propre travail dans le tableau de bord ne l’activent pas.
 
-**La limite de projets de l’offre s’applique toujours.** Si l’organisation utilise déjà tous les projets compris dans son offre, le projet reste fermé et les requêtes reçoivent `423` et `code: "project_deactivated"` ; voir [Erreurs](/docs/errors#project-deactivated).
+**La limite de projets de l’offre s’applique toujours.** Si l’organisation utilise déjà tous les projets compris dans son offre, le projet reste fermé et les requêtes reçoivent `423` et `code: "project_deactivated"` ; voir [Erreurs](/docs/errors#project-deactivated). Les requêtes ne l’ouvrent pas non plus tant qu’un passage à une offre inférieure est prévu : ce que vous avez désactivé pour respecter cette offre reste donc fermé. Vous pouvez toujours l’activer vous-même.
 
 **Pour garder un projet fermé**, choisissez l’une de ces solutions :
 

@@ -39,7 +39,7 @@ Menonaktifkan berarti menjeda proyek tanpa menghapus apa pun: **Nonaktifkan** di
 
 Jadi, proyek yang situs web, aplikasi, atau layanannya masih mengirim request akan aktif lagi dalam hitungan detik. Key yang tidak valid, file yang tidak dikenal, signed URL yang kedaluwarsa, jadwal, dan pekerjaan Anda sendiri di dashboard tidak mengaktifkannya.
 
-**Batas proyek pada paket tetap berlaku.** Bila organisasi sudah memakai semua proyek yang termasuk dalam paketnya, proyek tetap tertutup dan request dijawab dengan `423` dan `code: "project_deactivated"`; lihat [Error](/docs/errors#project-deactivated).
+**Batas proyek pada paket tetap berlaku.** Bila organisasi sudah memakai semua proyek yang termasuk dalam paketnya, proyek tetap tertutup dan request dijawab dengan `423` dan `code: "project_deactivated"`; lihat [Error](/docs/errors#project-deactivated). Request juga tidak membukanya selama perpindahan ke paket yang lebih kecil dijadwalkan, sehingga proyek yang Anda nonaktifkan agar muat di paket itu tetap tertutup; Anda tetap bisa mengaktifkannya sendiri.
 
 **Agar sebuah proyek tetap tertutup**, lakukan salah satu dari ini:
 

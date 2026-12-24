@@ -7,7 +7,7 @@ import { ProjectWakeService } from './project-wake.service';
  * Projects in memory, answering a tick later like a database, so requests that arrive together really
  * interleave. A transaction holds the advisory lock it took until it ends.
  */
-function world(rows: Array<Record<string, any>>, opts: { max?: number | null; account?: string } = {}) {
+function world(rows: Array<Record<string, any>>, opts: { max?: number | null; account?: string; subscription?: Record<string, unknown>; settings?: string[] } = {}) {
   const db = new Map(
     rows.map((r) => [r.id, { name: r.id, teamId: 't1', status: 'ACTIVE', deactivatedAt: null, parentProjectId: null, keycloakRealm: `bf-${r.id}`, ...r } as any]),
   );
@@ -36,11 +36,15 @@ function world(rows: Array<Record<string, any>>, opts: { max?: number | null; ac
       return { count: hit.length };
     }),
   };
-  const subscription = { findUnique: jest.fn(async () => ({ plan: { maxProjects: opts.max === undefined ? 2 : opts.max, displayName: 'Free' } })) };
+  const subscription = { findUnique: jest.fn(async () => ({ plan: { maxProjects: opts.max === undefined ? 2 : opts.max, displayName: 'Free' }, ...opts.subscription })) };
+  const systemSetting = {
+    findMany: jest.fn(async ({ where }: any) => (opts.settings ?? []).filter((key) => where.key.in.includes(key)).map((key) => ({ key }))),
+  };
   const locks = new Map<string, Promise<void>>();
   const prisma: any = {
     project,
     subscription,
+    systemSetting,
     projectUsage: { updateMany: jest.fn(async () => ({ count: 1 })) },
     projectActivityLog: { create: jest.fn() },
     teamMember: { findMany: jest.fn(async () => [{ userId: 'owner' }, { userId: 'dev' }]) },
@@ -225,6 +229,41 @@ describe('a project that stays closed', () => {
     const w = world([{ id: 'shop', ...HELD }], { account: 'FROZEN' });
     await expect(w.wake.ensureOpen(w.db.get('shop'), 'key')).rejects.toMatchObject(closed('organization_suspended'));
     expect(w.db.get('shop').status).toBe('PAUSED');
+  });
+
+  describe('a move to a smaller plan is scheduled', () => {
+    const scheduled = [
+      ['to a cheaper paid plan', { settings: ['billing_scheduled_plan:t1'] }],
+      ['to Free', { subscription: { cancelAtPeriodEnd: true }, settings: ['billing_scheduled_free:t1'] }],
+      ['at the payment provider', { subscription: { cancelAtPeriodEnd: true, stripeSubscriptionId: 'sub_1' } }],
+    ] as const;
+
+    it.each(scheduled)('%s: a request does not open it, although the plan has a free slot', async (_, opts) => {
+      const w = world([{ id: 'shop', ...HELD }], { ...opts, settings: [...((opts as any).settings ?? [])] });
+      await expect(w.wake.ensureOpen(w.db.get('shop'), 'key')).rejects.toMatchObject(closed('downgrade_scheduled'));
+      expect(w.db.get('shop').status).toBe('PAUSED');
+      expect(w.keycloak.enableRealm).not.toHaveBeenCalled();
+      // A person still can.
+      await expect(w.wake.open(w.db.get('shop'))).resolves.toMatchObject({ opened: true });
+    });
+
+    it('a sleeping project and a preview branch open as always', async () => {
+      const w = world(
+        [{ id: 'asleep', status: 'PAUSED' }, { id: 'branch', parentProjectId: 'asleep', ...HELD }],
+        { settings: ['billing_scheduled_plan:t1'] },
+      );
+      await expect(w.wake.ensureOpen(w.db.get('asleep'), 'key')).resolves.toBe('open');
+      await expect(w.wake.ensureOpen(w.db.get('branch'), 'key')).resolves.toBe('open');
+    });
+
+    it.each([
+      ['another organization', { settings: ['billing_scheduled_plan:t2'] }],
+      ['a flag nobody scheduled', { subscription: { cancelAtPeriodEnd: true } }],
+      ['a marker left after the move was undone', { settings: ['billing_scheduled_free:t1'] }],
+    ])('%s does not keep it closed', async (_, opts) => {
+      const w = world([{ id: 'shop', ...HELD }], opts);
+      await expect(w.wake.ensureOpen(w.db.get('shop'), 'key')).resolves.toBe('open');
+    });
   });
 
   it('its realm is gone: 423, and it is not rebuilt, because that would replace the keys', async () => {
