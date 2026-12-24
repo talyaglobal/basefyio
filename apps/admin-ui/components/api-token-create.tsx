@@ -298,7 +298,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                           <div className="min-w-0">
                             <p className="text-sm font-medium">{g.label}</p>
                             {g.description && (
-                              <p className="truncate text-xs text-muted-foreground">{g.description}</p>
+                              <p className="text-xs text-muted-foreground">{g.description}</p>
                             )}
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -329,7 +329,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                                     </Badge>
                                   )}
                                 </div>
-                                <p className="truncate text-xs text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {s.description}
                                 </p>
                               </div>

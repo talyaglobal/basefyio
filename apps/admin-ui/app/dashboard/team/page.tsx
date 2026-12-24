@@ -260,14 +260,14 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
 
   return (
     <div id={INTEGRATIONS_ANCHOR} className="space-y-4 scroll-mt-4" data-tour="team-integrations">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-lg font-semibold">{t('title')}</h2>
           <p className="text-sm text-muted-foreground">
             {t('description')}
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={loadStatuses} disabled={loading} aria-label={t('refresh')} title={t('refresh')}>
+        <Button variant="outline" size="icon" className="shrink-0" onClick={loadStatuses} disabled={loading} aria-label={t('refresh')} title={t('refresh')}>
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
@@ -282,7 +282,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
           <div id={GITHUB_INTEGRATION_ANCHOR} className="rounded-md border bg-card p-5 space-y-4 scroll-mt-20">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-subtle shrink-0">
-                <Github className="h-5 w-5 text-white" />
+                <Github className="h-5 w-5 text-foreground" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
@@ -962,8 +962,8 @@ function TeamSettingsContent() {
       {/* Team Name — owner or users with canRenameTeam */}
       {hasPermission('canRenameTeam') && (
         <div className="rounded-lg border bg-card p-4 space-y-3" data-tour="team-name">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold">{tName('title', { org })}</h2>
               <p className="text-xs text-muted-foreground">{tName('hint', { org })}</p>
             </div>
@@ -971,6 +971,7 @@ function TeamSettingsContent() {
               <Button
                 variant="outline"
                 size="sm"
+                className="shrink-0"
                 onClick={() => setEditingName(true)}
               >
                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
@@ -1081,8 +1082,8 @@ function TeamSettingsContent() {
 
                     {/* Name + email */}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium truncate">{displayName}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="max-w-full truncate text-sm font-medium">{displayName}</span>
                         {isOwner && (
                           <Badge className="text-xs h-4 px-1.5 bg-warning-subtle text-warning-text border-warning-border">
                             {tRole('OWNER')}
@@ -1105,7 +1106,7 @@ function TeamSettingsContent() {
                             <button
                               type="button"
                               onClick={() => setUserProjectsDialog({ userId: m.id, name: displayName })}
-                              className="inline-flex items-center gap-1 rounded-xs bg-selected px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-selected px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                             >
                               {tMembers('projects', { count })}
                             </button>
@@ -1315,24 +1316,24 @@ function TeamSettingsContent() {
             </p>
           </div>
 
-          <div className="rounded-md border bg-card overflow-hidden" data-tour="team-permissions">
+          <div className="relative overflow-x-auto rounded-md border bg-card" data-tour="team-permissions">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40">
-                  <th className="text-left px-4 py-2.5 font-medium">{tPermissions('column')}</th>
-                  <th className="text-center px-4 py-2.5 font-medium w-24">
+                  <th className="min-w-40 text-left px-4 py-2.5 font-medium">{tPermissions('column')}</th>
+                  <th className="w-24 whitespace-nowrap px-4 py-2.5 text-center font-medium">
                     <div className="flex items-center justify-center gap-1.5">
                       <Crown className="h-3 w-3 text-warning-text" />
                       {tRole('OWNER')}
                     </div>
                   </th>
-                  <th className="text-center px-4 py-2.5 font-medium w-24">
+                  <th className="w-24 whitespace-nowrap px-4 py-2.5 text-center font-medium">
                     <div className="flex items-center justify-center gap-1.5">
                       <Shield className="h-3 w-3 text-muted-foreground" />
                       {tRole('ADMIN')}
                     </div>
                   </th>
-                  <th className="text-center px-4 py-2.5 font-medium w-24">
+                  <th className="w-24 whitespace-nowrap px-4 py-2.5 text-center font-medium">
                     <div className="flex items-center justify-center gap-1.5">
                       <Users className="h-3 w-3 text-muted-foreground" />
                       {tRole('MEMBER')}
@@ -1485,7 +1486,7 @@ function TeamSettingsContent() {
                     </p>
                   </div>
                   <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
-                    {projectStatusText(p.status, tState, 'badge')}
+                    {projectStatusText(p.status, tState)}
                   </Badge>
                 </button>
               ))}
