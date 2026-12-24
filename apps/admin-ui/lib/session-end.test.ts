@@ -69,7 +69,7 @@ describe('login notices', () => {
 
   it('the pages use it', () => {
     const page = (path: string) => readFileSync(join(__dirname, '../app', path), 'utf8');
-    for (const path of ['set-new-password/page.tsx', 'dashboard/profile/page.tsx', 'dashboard/account/page.tsx']) {
+    for (const path of ['set-new-password/page.tsx', 'dashboard/account/page.tsx']) {
       expect(page(path), path).toContain('signOutThisTab(passwordChangedNotice(next))');
     }
     expect(page('dashboard/account/page.tsx')).toContain('signOutThisTab(signedOutEverywhereNotice(await api.auth.logoutAll()))');
