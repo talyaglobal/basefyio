@@ -778,7 +778,7 @@
   "paths": {
     "/api/auth/mobile/exchange": {
       "post": {
-        "description": "Any failure is 404 `login_code_invalid`, and the code is spent either way: start again.",
+        "description": "A refused code is 404 `login_code_invalid`, and it is spent either way: start again. 429 `rate_limited` does not spend it: send it again after `Retry-After`.",
         "operationId": "exchangeMobileCode",
         "parameters": [],
         "requestBody": {

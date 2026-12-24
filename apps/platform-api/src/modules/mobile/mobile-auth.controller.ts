@@ -52,7 +52,8 @@ export class MobileAuthController {
   }
 
   @Get('request')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(120, 60)
   @ApiExcludeEndpoint()
   getMobileLoginRequest(@Query() query: MobileLoginStateDto) {
     return this.login.request(query.state);
@@ -80,7 +81,8 @@ export class MobileAuthController {
 
   @Post('deny')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(120, 60)
   @ApiExcludeEndpoint()
   denyMobileLogin(@Body() dto: MobileLoginStateDto) {
     return this.login.deny(dto.state);
@@ -100,9 +102,12 @@ export class MobileAuthController {
   @Post('exchange')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(120, 60) // per IP, as `start`
   @ApiOperation({
     summary: 'Turn the one-time code into the session of this device',
-    description: 'Any failure is 404 `login_code_invalid`, and the code is spent either way: start again.',
+    description:
+      'A refused code is 404 `login_code_invalid`, and it is spent either way: start again. 429 `rate_limited` does not spend it: send it again after `Retry-After`.',
   })
   @ApiOkResponse({ type: MobileSessionDto })
   async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto, @Req() req: { ip?: string; auditAs?: AuditAs }): Promise<MobileSessionDto> {

@@ -68,6 +68,9 @@ the app never sees a password. No token appears in a URL.
    nonce spends it. When the session was ended while the code waited ("Sign out of all devices", a new password), the
    answer is `login_code_invalid` too, and no device is added.
 
+Limits, a minute for one IP: 120 each for `start` and `exchange`, then 429 `rate_limited` with `Retry-After`. That
+answer to `exchange` does not spend the code: send it again after that time.
+
 `expiresIn` in the answer is what is left of the access token at that moment.
 
 | Code | Status | Meaning |

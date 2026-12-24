@@ -755,6 +755,31 @@ describe('mobile sign-in', () => {
     await post('authorize', { state: 'a'.repeat(32) }, web('u2')).expect(404);
   });
 
+  it('reading and denying a request, and the exchange, are limited to 120 a minute per address', async () => {
+    await start();
+    const state = 'a'.repeat(32);
+    const from = (ip: string) => ({
+      request: (user = 'u1') =>
+        request(h.app.getHttpServer()).get(`/api/auth/mobile/request?state=${state}`).set('Authorization', `Bearer ${web(user)}`).set('X-Forwarded-For', ip),
+      deny: (user = 'u1') => post('deny', { state }, web(user)).set('X-Forwarded-For', ip),
+      exchange: () => post('exchange', { code: 'c'.repeat(43), nonce }).set('X-Forwarded-For', ip),
+    });
+    const [here, elsewhere] = [from('203.0.113.1'), from('203.0.113.2')];
+    for (const route of ['request', 'deny', 'exchange'] as const) {
+      for (let i = 0; i < 120; i++) await here[route]().expect(404);
+      expect((await here[route]('u2').expect(429)).body.code).toBe('rate_limited');
+      await elsewhere[route]().expect(404);
+    }
+  });
+
+  it('an exchange over the limit does not spend the code', async () => {
+    await start();
+    const code = codeOf(await signIn());
+    for (let i = 0; i < 120; i++) await post('exchange', { code: 'c'.repeat(43), nonce }).expect(404);
+    await post('exchange', { code, nonce }).expect(429);
+    await post('exchange', { code, nonce }).set('X-Forwarded-For', '203.0.113.2').expect(200);
+  });
+
   it('switched off: every route answers 404 as if it did not exist', async () => {
     await start({ 'mobile.apiEnabled': false });
     expect(login.enabled).toBe(false);
