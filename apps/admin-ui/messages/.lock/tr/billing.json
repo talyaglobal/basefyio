@@ -495,6 +495,10 @@
     "a2a02526bee8",
     "a698f3c94017"
   ],
+  "downgrade.limitUsed": [
+    "6728aad0012c",
+    "b4ef944ff222"
+  ],
   "downgrade.overLimit": [
     "bdf8c8989c03",
     "a6257802776a"

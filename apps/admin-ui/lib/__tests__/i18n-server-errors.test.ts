@@ -154,9 +154,9 @@ describe('words of our own inside a message', () => {
         { field: 'code', code: 'FIELD_RULE', params: { message: 'Capitals only' } },
       ],
     };
-    expect(await say('tr', 'DOCUMENT_NOT_VALID', details)).toBe('Doğrulama başarısız: title en fazla 5 karakter olmalı; code: Capitals only');
+    expect(await say('de', 'DOCUMENT_NOT_VALID', details)).toBe('Validierung fehlgeschlagen: title darf h\u00f6chstens 5 Zeichen lang sein; code: Capitals only');
     // An API without the codes of the rules: its own words.
-    expect(await say('tr', 'DOCUMENT_NOT_VALID', { reason: details.reason })).toBe(`Doğrulama başarısız: ${details.reason}`);
+    expect(await say('de', 'DOCUMENT_NOT_VALID', { reason: details.reason })).toBe(`Validierung fehlgeschlagen: ${details.reason}`);
   });
 });
 
