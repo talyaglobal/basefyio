@@ -685,7 +685,7 @@ export function Posts() {
     description:
       "Use basefyio from an Express server for database queries, auth, and storage. Ideal for custom APIs, webhooks, and trusted server-side logic.",
     intro:
-      "Running an Express API? Use basefyio-js server-side to read and write database access, with a service key for trusted operations that bypass row-level security.",
+      "Running an Express API? Use basefyio-js server-side to read and write your database, with a service key for trusted operations that bypass row-level security.",
     install: INSTALL,
     setupTitle: "Create a server client",
     setup: `// basefyio.js

@@ -14,7 +14,7 @@ You get email & password, email verification, password reset, magic links, socia
 
 ## Setup
 
-Install the SDK and create a client with your project ID and **anon key** (found under **Overview → API Keys** in the [dashboard]({{APP_URL}})). The anon key is safe to ship in a browser; data access is still governed by your RLS policies.
+Install the SDK and create a client with your project ID and **anon key** (found under **Connection → API Keys** in the [dashboard]({{APP_URL}})). The anon key is safe to ship in a browser; data access is still governed by your RLS policies.
 
 ```bash
 npm install basefyio-js
@@ -170,7 +170,7 @@ await bf.auth.signInWithProvider('github', {
 })
 ```
 
-Your users never see an identity-server page: first and last name are optional and filled from the provider when it has them. When a sign-in cannot finish, the browser still comes back to `redirectTo`, with an error code instead of tokens. Google and GitHub addresses count as verified (`email_verified: true`); turn that off per provider in the Providers panel ("Trust the e-mail address").
+Your users never see an identity-server page: first and last name are optional and filled from the provider when it has them. When a sign-in cannot finish, the browser still comes back to `redirectTo`, with an error code instead of tokens. Google and GitHub addresses count as verified (`email_verified: true`); turn that off per provider in the Providers panel ("Trust the e-mail address from Google", or from GitHub).
 
 ### Signing out of the browser session
 
@@ -250,7 +250,7 @@ You can also ask a user to enroll (Auth → MFA in the dashboard) and make enrol
 
 ## Hosted login page and passkeys \{#hosted-login\}
 
-Social sign-in, passkeys and authenticator-app setup run on your project's**hosted login page**, served by basefyio. Its address is shown under Auth → Settings → **Hosted login page** in the dashboard, with a copy button. Your app never links to a fixed page: each sign-in is started by the SDK (or by `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…` with the anon key, which answers `{ url }` for that attempt), and the browser comes back to `redirect_to`, which must be listed under Providers → Redirect URLs.
+Social sign-in, passkeys and authenticator-app setup run on your project's **hosted login page**, served by basefyio. Its address is shown under Auth → Settings → **Hosted login page** in the dashboard, with a copy button. Your app never links to a fixed page: each sign-in is started by the SDK (or by `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…` with the anon key, which answers `{ url }` for that attempt), and the browser comes back to `redirect_to`, which must be listed under Providers → Redirect URLs.
 
 Passkeys are off by default. Turn them on under Auth → Settings → **Passkeys**; password and social sign-in keep working. A passkey belongs to the hosted login page's host name, so it is used there, never in a form on your own domain.
 
@@ -366,7 +366,7 @@ Give the import your Supabase **database password** (Supabase → Settings → D
 
 ## The auth.users table \{#auth-users-table\}
 
-Your users live in the project's auth service, so a new project has no `auth.users` table. If your schema needs one, for a foreign key or a sign-up trigger, open your project's **Authentication → Settings → auth.users table**, turn it on and save. basefyio creates the table, copies your users into it and keeps it up to date. It is off by default.
+Your users live in the project's auth service, so a new project has no `auth.users` table. If your schema needs one, for a foreign key or a sign-up trigger, open your project's **Auth → Settings → auth.users table**, turn it on and save. basefyio creates the table, copies your users into it and keeps it up to date. It is off by default.
 
 - Treat it as read-only: create, edit and delete users in the dashboard or through the SDK.
 - The `anon` and `authenticated` roles cannot read it; `service_role` can.

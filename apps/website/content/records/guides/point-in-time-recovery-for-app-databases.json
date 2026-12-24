@@ -1,6 +1,6 @@
 {
   "title": "Point-in-time recovery for your app's database",
-  "description": "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio lets you rewind a project database to an exact moment.",
+  "description": "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio backs up project databases and rewinds self-hosted ones.",
   "answer": "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly and keeps each backup for 14 days; on the hosted service a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations.",
   "sections.0.heading": "Backups versus PITR",
   "sections.0.paragraphs.0": "A nightly backup is a snapshot: restoring it loses everything since it was taken. PITR keeps a continuous archive of changes between snapshots, so you can choose the exact time to recover to, within the recovery window.",

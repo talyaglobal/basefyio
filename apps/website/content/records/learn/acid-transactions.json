@@ -3,5 +3,5 @@
   "definition": "ACID transactions guarantee that a group of database operations is Atomic, Consistent, Isolated, and Durable — so related changes either all succeed or all fail together.",
   "body.0": "ACID is what makes relational databases reliable. Atomicity ensures all-or-nothing changes; Consistency keeps data valid; Isolation prevents concurrent transactions from interfering; Durability survives crashes.",
   "body.1": "Transactions are critical for operations like checkout, where an order and its line items must commit together — a guarantee document databases often can't provide.",
-  "body.2": "SQL databases provide full ACID compliance, which is why it's trusted for financial, e-commerce, and other correctness-critical workloads."
+  "body.2": "SQL databases provide full ACID compliance, which is why they are trusted for financial, e-commerce, and other correctness-critical workloads."
 }

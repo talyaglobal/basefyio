@@ -82,7 +82,7 @@ When a user signs in, basefyio issues a JWT containing their user ID, email, and
 
 ## Row-Level Security (RLS)
 
-Every project database has RLS enabled with three pre-installed roles:
+Every project database comes with three pre-installed roles that your RLS policies are written for. RLS itself is switched on per table: for new tables with the **Enable row level security on new tables** switch under **Settings → Data access**, for any other table with the statement under [Enable RLS on a table](#enable-rls-on-a-table). The roles are:
 
 - `anon` — Unauthenticated users (public access)
 - `authenticated` — Signed-in users (JWT verified)
@@ -90,7 +90,7 @@ Every project database has RLS enabled with three pre-installed roles:
 
 The API automatically switches to the correct role based on the request's authentication context using `SET LOCAL ROLE` inside a transaction.
 
-All three are **data** roles: they hold table and function privileges, not schema privileges. None of them — `service_role` included — can run DDL such as `CREATE TABLE` or `CREATE VIEW`, so a project key cannot change your schema even if it leaks. Schema changes belong to the database owner; see[schema migrations](/docs#schema-migrations).
+All three are **data** roles: they hold table and function privileges, not schema privileges. None of them — `service_role` included — can run DDL such as `CREATE TABLE` or `CREATE VIEW`, so a project key cannot change your schema even if it leaks. Schema changes belong to the database owner; see [schema migrations](/docs#schema-migrations).
 
 ### Writing RLS Policies
 
@@ -192,7 +192,7 @@ Over the API, `PATCH /api/projects/:id/data-access` takes `{ dataApi?, autoGrant
 
 ## Network access for direct database connections \{#network-access\}
 
-A project can limit which addresses may open a direct database connection (the host on the Connect page, used by `psql`, pgAdmin and similar tools). Encryption is a separate matter: on the hosted service TLS is always enforced for every project. The dashboard, the REST API and the platform's own access are never blocked by these rules.
+A project can limit which addresses may open a direct database connection (the host on the Connection page, used by `psql`, pgAdmin and similar tools). Encryption is a separate matter: on the hosted service TLS is always enforced for every project. The dashboard, the REST API and the platform's own access are never blocked by these rules.
 
 Open the project's **Settings → Network access**, switch on **Only allow listed addresses**, enter up to 50 IPv4 or IPv6 addresses or ranges (CIDR, one per line) and save. An empty list allows every address. Saving a list that does not contain your own address asks for confirmation first. The same settings are available over the project's `network-restrictions` API route.
 

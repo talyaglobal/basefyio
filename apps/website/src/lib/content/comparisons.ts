@@ -812,7 +812,7 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "Does basefyio have search?",
         answer:
-          "basefyio's REST API supports full-text search filters. Xata's documentation lists Database extensions for text and vector similarity search rather than a separate search engine.",
+          "basefyio's REST API supports full-text search filters. Xata's documentation lists database extensions for text and vector similarity search rather than a separate search engine.",
       },
     ],
   },

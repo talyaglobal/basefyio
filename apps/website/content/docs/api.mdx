@@ -17,7 +17,7 @@ The basefyio REST API is available at `{{API_URL}}/api`. All project-scoped endp
 | `Authorization: Bearer <jwt>` | Platform JWT from login/signup |
 | `apikey: <anon-key \| service-key \| secret-key>` | Project API key for SDK/public endpoints |
 
-The anon key is public. Server keys have full access and belong on your server only: the service key (`bf_service_…`) and any number of secret keys (`bf_secret_…`), which you create, name and revoke under **Connect → API Keys**. A secret key is shown once, when it is created; the service key can be revealed there until an application first uses it, and rotated at any time. The anon key can be rotated there too; apps that ship it then need the new one. Server keys are accepted only in the `apikey` header, never in a query string.
+The anon key is public. Server keys have full access and belong on your server only: the service key (`bf_service_…`) and any number of secret keys (`bf_secret_…`), which you create, name and revoke under **Connection → API Keys**. A secret key is shown once, when it is created; the service key can be revealed there until an application first uses it, and rotated at any time. The anon key can be rotated there too; apps that ship it then need the new one. Server keys are accepted only in the `apikey` header, never in a query string.
 
 ## Public REST API (Auto-generated)
 
@@ -82,7 +82,7 @@ Headers:
 Body: { "id": 7, "done": true }
 ```
 
-`Prefer: return=minimal` answers with no body (201 for an insert, 204 for an update or delete).`limit` is capped at 1000, and a value that is not a whole number is a 400.
+`Prefer: return=minimal` answers with no body (201 for an insert, 204 for an update or delete). `limit` is capped at 1000, and a value that is not a whole number is a 400.
 
 ### Update rows
 
@@ -313,7 +313,7 @@ Requires platform JWT. Base path: `/api/projects`.
 
 ### Async create
 
-Without the flag, `POST /api/projects` answers when the project is ready, as it always has. With `?async=1` (or `"async": true` in the body) the name, permission, plan limit and identity service are checked first, the project is saved with `status: "PROVISIONING"` and the call answers `202` with the project id and a `provisioning` object (`steps`: database, authentication, API; each `pending`, `running`,`done` or `failed`). Poll `GET /api/projects/:id/provisioning` every few seconds until `status` is `ACTIVE`, or `FAILED` with an `error`. A failed setup removes everything created for it; retry it or delete the project. A setup still running after 10 minutes is marked `FAILED`. A `PROVISIONING` project counts toward the plan's project limit, a`FAILED` one does not. While a project is being set up its other routes answer `409`(`PROJECT_PROVISIONING` or `PROJECT_PROVISIONING_FAILED`). Dedicated compute sizes are always created synchronously, so accept both `201` and `202`.
+Without the flag, `POST /api/projects` answers when the project is ready, as it always has. With `?async=1` (or `"async": true` in the body) the name, permission, plan limit and identity service are checked first, the project is saved with `status: "PROVISIONING"` and the call answers `202` with the project id and a `provisioning` object (`steps`: database, authentication, API; each `pending`, `running`, `done` or `failed`). Poll `GET /api/projects/:id/provisioning` every few seconds until `status` is `ACTIVE`, or `FAILED` with an `error`. A failed setup removes everything created for it; retry it or delete the project. A setup still running after 10 minutes is marked `FAILED`. A `PROVISIONING` project counts toward the plan's project limit, a `FAILED` one does not. While a project is being set up its other routes answer `409` (`PROJECT_PROVISIONING` or `PROJECT_PROVISIONING_FAILED`). Dedicated compute sizes are always created synchronously, so accept both `201` and `202`.
 
 ## Table Management
 

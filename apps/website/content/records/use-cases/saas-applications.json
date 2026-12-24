@@ -6,7 +6,7 @@
   "benefits.0.title": "Tenant isolation with RLS",
   "benefits.0.body": "Use row-level security, which is designed to keep each tenant to its own rows, enforced by the database on every query.",
   "benefits.1.title": "Auth that's ready on day one",
-  "benefits.1.body": "Email and OAuth sign-in via its own auth realm — no need to build sessions, password resets, or token rotation yourself.",
+  "benefits.1.body": "Email and OAuth sign-in via each project's own auth realm — no need to build sessions, password resets, or token rotation yourself.",
   "benefits.2.title": "An API that tracks your schema",
   "benefits.2.body": "Add a table and it is available over a filtered, paginated REST API. No CRUD controllers to write or keep in sync.",
   "benefits.3.title": "Predictable, self-hostable",

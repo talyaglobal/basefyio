@@ -46,7 +46,7 @@ export const USE_CASES: UseCase[] = [
       },
       {
         title: "Auth that's ready on day one",
-        body: "Email and OAuth sign-in via its own auth realm — no need to build sessions, password resets, or token rotation yourself.",
+        body: "Email and OAuth sign-in via each project's own auth realm — no need to build sessions, password resets, or token rotation yourself.",
       },
       {
         title: "An API that tracks your schema",

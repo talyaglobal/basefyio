@@ -31,7 +31,7 @@ The values below are the figures of the hosted service as of 2026-11-23. The Bil
 
 - **Region** — the hosted service runs in a single default region today.
 - **Compute** — every project runs on the platform's shared database server, together with other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a stated vCPU and RAM) are planned but **not available yet** on any plan; the New project dialog lists them as disabled. When they open, the Overview shows the size, vCPU and RAM of the container.
-- **Connection** — the host and port on the project's Overview and Connect pages. The host is a DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it), not a fixed IP address: use the name, because the address behind it can change.
+- **Connection** — the host and port on the project's Overview and Connection pages. The host is a DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it), not a fixed IP address: use the name, because the address behind it can change.
 - **Database and file storage against the limit** — the Overview card shows this project's size, the organization's total and the plan's limit. The word *Unlimited* appears only for a plan that has no cap.
 
 ## How storage is billed
@@ -65,7 +65,7 @@ Each of these four limits has a rollout mode, set by the operator for the whole 
 
 A refusal is JSON with `code: "plan_limit_exceeded"`, the `resource`, the `current` and `limit` figures, a `message` and an `upgradeUrl`. Upgrading lifts it within a minute.
 
-Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Limits left empty, and a monthly figure that still belongs to the previous month are never enforced.
+Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Limits left empty, and a monthly figure that still belongs to the previous month, are never enforced.
 
 What the database-size limit cannot stop: connections straight to the database through the connection pooler (`db.basefyio.com:6432`) do not pass through the API, so writes made that way are not refused; they still count toward the size, which is measured every hour. Database functions called over `/rest/v1/rpc` and a `SELECT` that calls a function which writes are not refused either. First sign-ins through an external identity provider (OAuth) are not counted as sign-ups for the MAU limit.
 
@@ -73,7 +73,7 @@ What the database-size limit cannot stop: connections straight to the database t
 
 Paid plans are billed monthly in US dollars at a flat price, on the day you upgraded (a day
 that does not exist in a short month renews on its last day). Prices exclude applicable
-taxes. You can cancel any time in **Dashboard > Billing**; cancellation takes effect at the
+taxes. You can cancel any time on the **Billing** page of the dashboard; cancellation takes effect at the
 end of the paid period. Upgrades are pro-rated.
 
 If a renewal fails, we email the organization owners after each attempt with a link to

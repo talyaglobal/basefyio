@@ -4,7 +4,7 @@
   "answer": "Giving each project its own database means one project's data, load and mistakes cannot reach another's, and each can be backed up, restored or moved on its own. The cost is more databases to run and a little more overhead per project. basefyio creates its own SQL database and an isolated authentication realm for every project.",
   "sections.0.heading": "What you gain",
   "sections.0.bullets.0": "Isolation: there are no shared tables between projects, so a bad query or migration in one project cannot touch another.",
-  "sections.0.bullets.1": "Independent recovery: a project can be restored to a new project or rewound to a point in time without affecting any other.",
+  "sections.0.bullets.1": "Independent recovery: a project can be restored to a new project without affecting any other, and on self-hosted installations rewound to a point in time.",
   "sections.0.bullets.2": "Clear access: each project has its own credentials, and a read-only role for BI and reporting tools.",
   "sections.0.bullets.3": "Simpler compliance conversations: a customer's data lives in its own database.",
   "sections.1.heading": "What it costs",

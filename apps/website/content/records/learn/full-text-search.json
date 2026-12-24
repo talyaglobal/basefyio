@@ -2,8 +2,8 @@
   "term": "Full-Text Search",
   "definition": "Full-text search finds documents matching natural-language queries by indexing words and their variants, ranking results by relevance rather than exact matching.",
   "body.0": "Unlike a simple LIKE query, full-text search understands word boundaries, stemming (matching 'run' and 'running'), and relevance ranking. It's how search boxes return useful results quickly over large text columns.",
-  "body.1": "The database has built-in full-text search using tsvector and tsquery types and GIN indexes, so you can add search to your data without a separate search service for many workloads.",
-  "body.2": "For very search-heavy products, a dedicated search engine may be warranted, but Built-in full-text search covers a wide range of needs with no extra infrastructure.",
+  "body.1": "The database behind a basefyio project has built-in full-text search using tsvector and tsquery types and GIN indexes, so you can add search to your data without a separate search service for many workloads.",
+  "body.2": "For very search-heavy products, a dedicated search engine may be warranted, but built-in full-text search covers a wide range of needs with no extra infrastructure.",
   "seeAlso.0.label": "basefyio vs. Xata",
   "seeAlso.1.label": "Backend for analytics dashboards"
 }

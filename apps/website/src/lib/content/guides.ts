@@ -122,7 +122,7 @@ export const GUIDES: Guide[] = [
         heading: "What you gain",
         bullets: [
           "Isolation: there are no shared tables between projects, so a bad query or migration in one project cannot touch another.",
-          "Independent recovery: a project can be restored to a new project or rewound to a point in time without affecting any other.",
+          "Independent recovery: a project can be restored to a new project without affecting any other, and on self-hosted installations rewound to a point in time.",
           "Clear access: each project has its own credentials, and a read-only role for BI and reporting tools.",
           "Simpler compliance conversations: a customer's data lives in its own database.",
         ],
@@ -283,7 +283,7 @@ export const GUIDES: Guide[] = [
     slug: "point-in-time-recovery-for-app-databases",
     title: "Point-in-time recovery for your app's database",
     description:
-      "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio lets you rewind a project database to an exact moment.",
+      "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio backs up project databases and rewinds self-hosted ones.",
     updated: UPDATED,
     answer:
       "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly and keeps each backup for 14 days; on the hosted service a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations.",

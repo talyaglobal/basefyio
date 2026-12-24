@@ -2,7 +2,7 @@
   "category": "Runtime",
   "title": "basefyio + Express: Backend Data Access in Node.js APIs",
   "description": "Use basefyio from an Express server for database queries, auth, and storage. Ideal for custom APIs, webhooks, and trusted server-side logic.",
-  "intro": "Running an Express API? Use basefyio-js server-side to read and write database access, with a service key for trusted operations that bypass row-level security.",
+  "intro": "Running an Express API? Use basefyio-js server-side to read and write your database, with a service key for trusted operations that bypass row-level security.",
   "setupTitle": "Create a server client",
   "setupNote": "Keep the service key on the server only. Use it for trusted operations; for anything reachable by the browser, use the anon key with row-level security.",
   "usageTitle": "Use it in a route handler",

@@ -24,5 +24,5 @@
   "faqs.0.question": "How does basefyio compare to Xata?",
   "faqs.0.answer": "Xata is a branch-native SQL database platform with copy-on-write branches. basefyio is a full backend with authentication, storage and a REST API around its own database, and it can be self-hosted. Both offer branching: basefyio's preview branches are disposable projects created from a project's schema.",
   "faqs.1.question": "Does basefyio have search?",
-  "faqs.1.answer": "basefyio's REST API supports full-text search filters. Xata's documentation lists Database extensions for text and vector similarity search rather than a separate search engine."
+  "faqs.1.answer": "basefyio's REST API supports full-text search filters. Xata's documentation lists database extensions for text and vector similarity search rather than a separate search engine."
 }

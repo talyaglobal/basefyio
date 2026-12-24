@@ -112,7 +112,7 @@ await bucket.resumeUpload(session.id, file)          // send what is missing, th
 await bucket.abortUpload(session.id)                 // drop the session: { id, status }
 ```
 
-The bucket's [upload limits](#upload-limits) are checked when the session is created, with the size and type you announce. The HTTP routes are listed in the storage reference, under Resumable uploads.
+The bucket's [upload limits](#upload-limits) are checked when the session is created, with the size and type you announce. The HTTP routes are listed in the [storage reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads), under Resumable uploads.
 
 ## Access rules for private buckets \{#access-rules\}
 
@@ -218,7 +218,7 @@ The source must be an image (415 otherwise) of at most 25 MB (413). A render is 
 
 ## Caching public files
 
-Downloads from a **public** bucket carry `Cache-Control: public, max-age=60, stale-while-revalidate=60` on basefyio cloud (300 by default when self-hosting; the operator can change it), an `ETag` and a `Last-Modified`, and answer`304` to a matching `If-None-Match`. Private buckets and any file covered by an access rule answer `private, no-cache`, so a cache in front never serves them to someone else. A file that is replaced can still be served from a cache until its `max-age` ends, and a cache that honours `stale-while-revalidate` may serve the old copy for that many seconds more while it fetches the new one: up to about 120 seconds on basefyio cloud (`max-age` 60 plus 60). With the cache time set to `0` the header is `public, max-age=0, must-revalidate` and every read revalidates. Point your files at a cache host by passing `cdnUrl` to `createClient`: `getPublicUrl()` then returns links on that host.
+Downloads from a **public** bucket carry `Cache-Control: public, max-age=60, stale-while-revalidate=60` on basefyio cloud (300 by default when self-hosting; the operator can change it), an `ETag` and a `Last-Modified`, and answer `304` to a matching `If-None-Match`. Private buckets and any file covered by an access rule answer `private, no-cache`, so a cache in front never serves them to someone else. A file that is replaced can still be served from a cache until its `max-age` ends, and a cache that honours `stale-while-revalidate` may serve the old copy for that many seconds more while it fetches the new one: up to about 120 seconds on basefyio cloud (`max-age` 60 plus 60). With the cache time set to `0` the header is `public, max-age=0, must-revalidate` and every read revalidates. Point your files at a cache host by passing `cdnUrl` to `createClient`: `getPublicUrl()` then returns links on that host.
 
 ```ts
 const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
