@@ -15,7 +15,7 @@
     "empty": "プレビューブランチはまだありません。",
     "columns": {
       "branch": "ブランチ",
-      "copied": "コピーしました",
+      "copied": "コピー内容",
       "status": "状態",
       "created": "作成日時",
       "actions": "操作"

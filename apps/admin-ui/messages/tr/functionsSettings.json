@@ -11,5 +11,5 @@
   "suspendedReason": "Fonksiyonlar bu proje için askıya alındı: {reason}. {email} adresine yazın.",
   "notInPlan": "Bu ekibin planında Fonksiyonlar yok.",
   "freeTier": "Free planda, {cap, plural, one {Fonksiyonlar hesap başına # projede açık olabilir} other {Fonksiyonlar hesap başına # projede açık olabilir}} (şu anda diğer projelerde {used}).",
-  "enabled": "Bu proje için Fonksiyonlar açık"
+  "enabled": "Bu projede Fonksiyonları etkinleştir"
 }

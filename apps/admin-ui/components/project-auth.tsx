@@ -817,6 +817,7 @@ function UserDetailDrawer({
                         onClick={async () => {
                           const ok = await confirmDialog({
                             title: tShared('revokeTitle'),
+                            confirmText: tShared('revoke'),
                             description: user.email ? tShared('revokeConfirm', { name: user.email }) : tShared('revokeConfirmUnnamed'),
                             destructive: true,
                           });
@@ -877,6 +878,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
   async function revoke(id: string, who?: string) {
     const ok = await confirmDialog({
       title: tShared('revokeTitle'),
+      confirmText: tShared('revoke'),
       description: who ? tShared('revokeConfirm', { name: who }) : tShared('revokeConfirmUnnamed'),
       destructive: true,
     });
@@ -959,7 +961,7 @@ function MfaTab({ projectId }: { projectId: string }) {
   useEffect(() => { load(); }, [load]);
 
   async function removeFactor(userId: string, credentialId: string, email: string, source?: string) {
-    if (!(await confirmDialog({ title: t('resetTitle'), description: t('resetConfirm', { email }), destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('resetTitle'), description: t('resetConfirm', { email }), confirmText: t('remove'), destructive: true }))) return;
     setBusy(true);
     try {
       if (source === 'basefyio') await api.projects.removeRealmUserAppMfa(projectId, userId);

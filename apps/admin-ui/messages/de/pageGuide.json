@@ -430,7 +430,7 @@
         "1": "„Übersicht“: Adresse, wer sie aufrufen darf, Deployment und Nutzung",
         "2": "„Code“: Dateien bearbeiten und eine neue Version deployen",
         "3": "„Test“: eine echte Anfrage an die Live-Adresse senden",
-        "4": "„Ausführungen“, „Protokolle“ und „Metriken“",
+        "4": "„Aufrufe“, „Logs“ und „Metriken“",
         "5": "„Versionen“, „Zeitpläne“, „Trigger“ und „Secrets“"
       },
       "tips": {

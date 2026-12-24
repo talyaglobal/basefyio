@@ -15,7 +15,7 @@
     "empty": "Preview-веток пока нет.",
     "columns": {
       "branch": "Ветка",
-      "copied": "Скопировано",
+      "copied": "Что скопировано",
       "status": "Статус",
       "created": "Создана",
       "actions": "Действия"

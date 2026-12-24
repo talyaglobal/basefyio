@@ -11,5 +11,5 @@
   "suspendedReason": "Fungsi ditangguhkan untuk proyek ini: {reason}. Hubungi {email}.",
   "notInPlan": "Paket tim ini tidak menyertakan Fungsi.",
   "freeTier": "Di paket Free, {cap, plural, other {Fungsi bisa diaktifkan di # proyek per akun}} (saat ini {used} di proyek lain).",
-  "enabled": "Fungsi aktif untuk proyek ini"
+  "enabled": "Aktifkan Fungsi untuk proyek ini"
 }

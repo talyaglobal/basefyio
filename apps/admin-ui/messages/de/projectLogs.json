@@ -1,5 +1,5 @@
 {
-  "title": "Projektprotokolle",
+  "title": "Projekt-Logs",
   "description": "Zeitleiste der Aktionen in diesem Projekt (Importe, Änderungen, SQL, GitHub, Vercel, Anmeldeeinstellungen). Details zum Supabase-Import erscheinen unten, sofern vorhanden.",
   "activity": "Aktivität",
   "summary": "{count, plural, one {Neueste zuerst. # Ereignis erfasst. Mit den Seitenschaltern unten blättern Sie durch den gesamten Verlauf des Projekts zurück.} other {Neueste zuerst. # Ereignisse erfasst. Mit den Seitenschaltern unten blättern Sie durch den gesamten Verlauf des Projekts zurück.}}",
@@ -35,8 +35,8 @@
   "previous": "Zurück",
   "next": "Weiter",
   "noTitle": "(ohne Titel)",
-  "loadFailedTitle": "Die Projektprotokolle konnten nicht geladen werden.",
-  "loadFailed": "Projektprotokolle konnten nicht geladen werden",
+  "loadFailedTitle": "Die Projekt-Logs konnten nicht geladen werden.",
+  "loadFailed": "Projekt-Logs konnten nicht geladen werden",
   "tryAgain": "Erneut versuchen",
   "importDetail": "Details zum Supabase-Import",
   "timeline": {

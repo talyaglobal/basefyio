@@ -409,7 +409,7 @@
       }
     },
     "editor": {
-      "title": "自定义{template}模板",
+      "title": "自定义“{template}”模板",
       "saved": "{template}模板已保存",
       "variables": "可用变量：",
       "subject": "主题",

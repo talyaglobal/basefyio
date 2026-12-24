@@ -22,7 +22,7 @@
     "copyHeader": "Salin {header}",
     "filters": "Filter query",
     "body": "Body",
-    "response": "<strong>Response:</strong> <code>{response}</code>",
+    "response": "<strong>Respons:</strong> <code>{response}</code>",
     "copyFetch": "Salin sebagai fetch (JS)",
     "copyCurl": "Salin sebagai curl",
     "fetchSnippet": "cuplikan fetch",

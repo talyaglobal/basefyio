@@ -409,7 +409,7 @@
       }
     },
     "editor": {
-      "title": "Personalizar o modelo {template}",
+      "title": "Personalizar o modelo “{template}”",
       "saved": "Modelo {template} salvo",
       "variables": "Variáveis disponíveis:",
       "subject": "Assunto",

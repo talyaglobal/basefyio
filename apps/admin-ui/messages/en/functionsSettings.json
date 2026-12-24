@@ -11,5 +11,5 @@
   "suspendedReason": "Functions is suspended for this project: {reason}. Contact {email}.",
   "notInPlan": "This team's plan does not include Functions.",
   "freeTier": "On the Free plan, {cap, plural, other {Functions can be on in # projects per account}} ({used} in other projects now).",
-  "enabled": "Functions on for this project"
+  "enabled": "Enable Functions for this project"
 }
