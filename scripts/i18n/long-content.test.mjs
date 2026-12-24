@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { batches, CATALOG_PAGES, compareLong, KINDS, main, outline, renderManifest, sourcePages, translatedPages, verifyLong, withHeadingIds } from './long-content.mjs';
 import { main as verify } from '../i18n-verify.mjs';
+import { checkBold, checkWording } from './wording.mjs';
 
 const EN = `---
 title: "Keys"
@@ -107,6 +108,20 @@ test('a changelog value is printed as written, so it takes no escaped quotes', (
   const entry = (title) => `---\ndate: 2026-12-24\nslug: release-1\ntitle: ${title}\nsummary: Text\n---\n\n## New\n\n- One.\n`;
   assert.equal(errorsOf('changelog', entry('"A name"'), entry('"“Bir” ad"')), '');
   assert.match(errorsOf('changelog', entry('"A name"'), entry('"\\"Bir\\" ad"')), /typographic quotes/);
+});
+
+test('a word piece repeated right after itself is an error', () => {
+  assert.match(errorsOf('docs', EN, TR.replace('Her projenin', 'Her projenin kimlikdoğrulamaoğrulama')), /repeats "[^"]+" right after itself/);
+  assert.match(checkWording('authentificationentification')[0], /right after itself/);
+  assert.deepEqual(checkWording('rata-rata, the data and databases'), []);
+});
+
+test('bold marks that would show as text are a warning', () => {
+  assert.equal(checkBold('これは**重要。**です').length, 1);
+  assert.equal(checkBold('详见**「设置」**页面').length, 2);
+  assert.equal(checkBold('**`code`**の値').length, 1);
+  assert.deepEqual(checkBold('これは**重要**です。 **Note.** Read `a ** b` and (**x**), **`y`** too.'), []);
+  assert.match(compareLong('docs', EN, TR.replace('Her projenin', 'Her**(projenin)**'), 'tr').warnings.join('\n'), /would show as text/);
 });
 
 test('a record keeps its paths', () => {

@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTerms, checkWording, hash } from './wording.mjs';
+import { checkBold, checkTerms, checkWording, hash } from './wording.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -329,6 +329,8 @@ export function compareLong(kind, source, target, locale) {
     const i = at < 0 ? x.shape.length : at;
     errors.push(`the blocks differ from number ${i + 1} on: expected ${x.shape[i] ?? 'the end'}, found ${y.shape[i] ?? 'the end'}`);
   }
+  // Fenced code is printed as written; only the prose is read for marks.
+  warnings.push(...checkBold(b.body.replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[ \t]*$/gm, '')));
   if (x.paragraphs !== y.paragraphs) warnings.push(`${y.paragraphs} paragraphs, the English text has ${x.paragraphs}`);
 
   const parts = Object.values(Object.fromEntries(x.sections.map((s) => [s.id, s.text])));
