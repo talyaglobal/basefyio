@@ -495,9 +495,10 @@ function UsersTab({
             <tr className="border-b bg-muted/50">
               <th className="px-4 py-2 text-left font-medium">{t('column.user')}</th>
               <th className="px-4 py-2 text-left font-medium">{t('column.uid')}</th>
-              <th className="px-4 py-2 text-left font-medium">{t('column.phone')}</th>
+              {/* Phone and date fit from xl on; below it they are in the user's details, one click away. */}
+              <th className="hidden px-4 py-2 text-left font-medium xl:table-cell">{t('column.phone')}</th>
               <th className="px-4 py-2 text-left font-medium">{t('column.confirmed')}</th>
-              <th className="min-w-[120px] whitespace-nowrap px-4 py-2 text-left font-medium">{t('column.created')}</th>
+              <th className="hidden min-w-[120px] whitespace-nowrap px-4 py-2 text-left font-medium xl:table-cell">{t('column.created')}</th>
               <th className="px-4 py-2 text-left font-medium">{t('column.status')}</th>
               <th className="sticky right-0 bg-muted px-4 py-2 text-right font-medium">{t('column.actions')}</th>
             </tr>
@@ -511,7 +512,7 @@ function UsersTab({
               >
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2 font-medium">
-                    {u.email}
+                    <span className="max-w-48 truncate xl:max-w-none" title={u.email}>{u.email}</span>
                     {u.isAnonymous && (
                       <Badge variant="outline" className="text-xs" title={t('anonymousHint')}>
                         {tShared('anonymous')}
@@ -533,7 +534,7 @@ function UsersTab({
                     {copiedId === u.id ? <Check className="h-3 w-3 text-success-text" /> : <Copy className="h-3 w-3" />}
                   </button>
                 </td>
-                <td className="px-4 py-2 text-muted-foreground">{u.phoneNumber || '—'}</td>
+                <td className="hidden px-4 py-2 text-muted-foreground xl:table-cell">{u.phoneNumber || '—'}</td>
                 <td className="px-4 py-2">
                   {u.emailVerified ? (
                     <Badge variant="default" className="bg-success/15 text-success-text hover:bg-success/15">{t('confirmed')}</Badge>
@@ -541,7 +542,7 @@ function UsersTab({
                     <Badge variant="secondary">{t('unconfirmed')}</Badge>
                   )}
                 </td>
-                <td className="min-w-[120px] whitespace-nowrap px-4 py-2 text-muted-foreground">{fmtDateOnly(u.createdTimestamp)}</td>
+                <td className="hidden min-w-[120px] whitespace-nowrap px-4 py-2 text-muted-foreground xl:table-cell">{fmtDateOnly(u.createdTimestamp)}</td>
                 <td className="px-4 py-2">
                   <Badge variant={u.enabled ? 'default' : 'secondary'}>
                     {u.enabled ? tShared('active') : tShared('disabled')}

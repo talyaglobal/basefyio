@@ -430,7 +430,7 @@ export default function ApiExplorerPage() {
       <p className="text-xs text-muted-foreground">
         {t.rich('collections', {
           path: `${restUrl}/collections/<name>`,
-          code: (words) => <code className="bg-muted px-1 rounded">{words}</code>,
+          code: (words) => <code className="break-all bg-muted px-1 rounded">{words}</code>,
         })}
       </p>
 

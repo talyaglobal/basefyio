@@ -86,10 +86,10 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
           <table className="w-full text-sm">
             <thead className="bg-muted text-left">
               <tr>
-                <th className="px-3 py-2">{t('role')}</th>
-                <th className="px-3 py-2">{t('label')}</th>
-                <th className="px-3 py-2">{t('memberOf')}</th>
-                <th className="px-3 py-2">{t('created')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('role')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('label')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('memberOf')}</th>
+                <th className="whitespace-nowrap px-3 py-2">{t('created')}</th>
               </tr>
             </thead>
             <tbody>
@@ -125,9 +125,9 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
             <table className="w-full text-sm">
               <thead className="bg-muted text-left">
                 <tr>
-                  <th className="px-3 py-2">{t('role')}</th>
-                  <th className="px-3 py-2">{t('attributes')}</th>
-                  <th className="px-3 py-2">{t('memberOf')}</th>
+                  <th className="whitespace-nowrap px-3 py-2">{t('role')}</th>
+                  <th className="whitespace-nowrap px-3 py-2">{t('attributes')}</th>
+                  <th className="whitespace-nowrap px-3 py-2">{t('memberOf')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,7 +141,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {roleAttributes(r, tAttributes).map((a) => (
-                          <span key={a} className="rounded bg-muted px-1.5 py-0.5 text-xs">{a}</span>
+                          <span key={a} className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-xs">{a}</span>
                         ))}
                       </div>
                     </td>

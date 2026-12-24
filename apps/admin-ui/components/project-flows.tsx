@@ -448,7 +448,7 @@ function FlowCard({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-3">
           <div className="flex items-center gap-2" data-tour={tourAnchors ? 'project-flows-enabled' : undefined}>
             <Switch checked={flow.enabled} onCheckedChange={toggleEnabled} disabled={busy} aria-label={t('flowEnabled')} />
             <span className="text-xs text-muted-foreground">{flow.enabled ? t('enabled') : t('disabled')}</span>
@@ -919,7 +919,7 @@ function FlowDialog({
               <div key={i} className="space-y-2 rounded-md border p-3">
                 <div className="flex items-center gap-2">
                   <Select value={action.type} onValueChange={(v) => changeActionType(i, v as FlowActionType)}>
-                    <SelectTrigger className="h-8 w-52" aria-label={t('actionType', { number: String(i + 1) })}>
+                    <SelectTrigger className="h-8 w-auto min-w-52 max-w-full" aria-label={t('actionType', { number: String(i + 1) })}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

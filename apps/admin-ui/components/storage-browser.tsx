@@ -742,7 +742,7 @@ function SizeLimitInput({
         onChange={(e) => onValue(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-28 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+        className={`w-36 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
       />
       <FormSelect
         aria-label={t('unitAria')}

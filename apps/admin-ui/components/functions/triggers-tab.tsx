@@ -163,7 +163,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
           {errorText(error.failure, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       )}
-      <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[12rem_1fr_auto] sm:items-end" autoComplete="off">
+      <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(12rem,auto)_1fr_auto] sm:items-end" autoComplete="off">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="trigger-source">{t('sourceLabel')}</Label>
           <Select value={source} onValueChange={(v) => setSource(v as Source)}>
