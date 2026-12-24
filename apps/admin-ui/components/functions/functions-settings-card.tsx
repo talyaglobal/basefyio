@@ -69,7 +69,7 @@ export function FunctionsSettingsCard({ projectId }: { projectId: string }) {
           {t.rich('description', {
             code: (chunks) => <code>{chunks}</code>,
             address: '/functions/v1/<name>',
-            plan: settings.planName,
+            plan: settings.planDisplayName ?? settings.planName,
             functions: l.functions,
             calls: l.invocationsMonth,
             seconds: seconds(l.wallClockMs),

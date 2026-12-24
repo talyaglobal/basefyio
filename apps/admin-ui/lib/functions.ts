@@ -121,6 +121,8 @@ export interface FunctionsSettings {
   suspendedReason: string | null;
   planIncluded: boolean;
   planName: string;
+  /** The plan's name as shown to people ("Pro"); absent on older servers. */
+  planDisplayName?: string;
   freeTier: boolean;
   freeProjects: { used: number; cap: number } | null;
   limits: FunctionsPlanLimits;
