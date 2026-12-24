@@ -1,0 +1,16 @@
+{
+  "title": "Heading of the page. “Billing” is a noun.",
+  "intro": "ROOT is the name of a role: not translated.",
+  "tabs": "Tabs in a row: keep them short.",
+  "tabs.searchConsole": "Name of the Google product.",
+  "tabs.audit": "The list of recorded actions.",
+  "sectionFailed": "{reason} is a sentence, often from the server and in English.",
+  "refresh": "Button. Loads the page’s data again.",
+  "previous": "Button: the page before, in a list with pages. Short.",
+  "next": "Button: the page after, in a list with pages. Short.",
+  "first": "Button: the first page of a list.",
+  "last": "Button: the last page of a list. Not “the latest”.",
+  "notAvailable": "In a table cell: there is no value. Very short.",
+  "saving": "On a button while it saves.",
+  "rootAlertsAll": "Heading. “Root” is the name of a role."
+}

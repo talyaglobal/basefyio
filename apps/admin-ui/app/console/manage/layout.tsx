@@ -6,5 +6,22 @@ import { consoleMetadata } from '@/lib/console-metadata';
 export const metadata = consoleMetadata('/console/manage');
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <SegmentMessages namespaces={['organizations']}>{children}</SegmentMessages>;
+  return (
+    <SegmentMessages
+      namespaces={[
+        'organizations',
+        'consoleAdmin',
+        'consoleAdminAudit',
+        'consoleAdminOrganizations',
+        'consoleAdminPermissions',
+        'consoleAdminPlans',
+        'consoleAdminReports',
+        'consoleAdminStripe',
+        'consoleAdminTraffic',
+        'consoleAdminUsers',
+      ]}
+    >
+      {children}
+    </SegmentMessages>
+  );
 }

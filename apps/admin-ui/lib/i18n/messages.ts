@@ -15,6 +15,15 @@ import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import connectPage from '../../messages/en/connectPage.json';
+import consoleAdmin from '../../messages/en/consoleAdmin.json';
+import consoleAdminAudit from '../../messages/en/consoleAdminAudit.json';
+import consoleAdminOrganizations from '../../messages/en/consoleAdminOrganizations.json';
+import consoleAdminPermissions from '../../messages/en/consoleAdminPermissions.json';
+import consoleAdminPlans from '../../messages/en/consoleAdminPlans.json';
+import consoleAdminReports from '../../messages/en/consoleAdminReports.json';
+import consoleAdminStripe from '../../messages/en/consoleAdminStripe.json';
+import consoleAdminTraffic from '../../messages/en/consoleAdminTraffic.json';
+import consoleAdminUsers from '../../messages/en/consoleAdminUsers.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
@@ -89,6 +98,15 @@ const ENGLISH = {
   changelog,
   common,
   connectPage,
+  consoleAdmin,
+  consoleAdminAudit,
+  consoleAdminOrganizations,
+  consoleAdminPermissions,
+  consoleAdminPlans,
+  consoleAdminReports,
+  consoleAdminStripe,
+  consoleAdminTraffic,
+  consoleAdminUsers,
   consoleAlerts,
   consoleGuide,
   contextHelp,

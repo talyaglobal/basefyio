@@ -1,0 +1,22 @@
+{
+  "export.button": "Button. The users of the customers’ projects, not the users of basefyio.",
+  "export.partial": "After the download of a CSV file.",
+  "password.done": "{email} is the user whose password was changed.",
+  "password.sessionsKept": "“Sign out of all devices” is a button on the account page: use the words of that button.",
+  "password.external": "{provider} is google or github.",
+  "password.reset": "Button. Verb.",
+  "password.nothingToCopy": "Error: the field is empty.",
+  "pager": "{page} and {pages} are numbers: page 1 of 20.",
+  "pagerTotal": "{total} is the number of users.",
+  "signInUnavailable": "“Unknown” is the word shown in the column: signIn.unknown.",
+  "column.signIn": "Column: how the user signs in (Google, GitHub, password). Noun.",
+  "column.package": "Column: the plan the user is on.",
+  "column.created": "Column: the date of the sign-up.",
+  "package.updated": "{email} is a user.",
+  "role.confirmDescription": "{from} and {to} are names of roles (USER, ADMIN, ROOT).",
+  "status.active": "State of an account.",
+  "status.activate": "Button. Verb.",
+  "status.deactivate": "Button. Verb.",
+  "lock.locked": "State of an account after too many wrong passwords.",
+  "lock.unlock": "Button. Verb."
+}

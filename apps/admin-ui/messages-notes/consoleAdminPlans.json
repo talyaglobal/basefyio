@@ -1,0 +1,16 @@
+{
+  "problem": "{plan} is the name of a plan.",
+  "intro": "“Save Changes” is the button: save.",
+  "save": "Button. Verb.",
+  "noChanges": "The same button, switched off, when nothing was edited.",
+  "new.name": "Placeholder. The internal name of a plan: lower case, no spaces.",
+  "new.price": "Placeholder: the price per month in US dollars.",
+  "column.apiRequests": "Column: API requests per month. Short.",
+  "column.public": "Column: whether customers can see the plan.",
+  "column.delete": "Column of the delete buttons.",
+  "field": "Read by screen readers: the name of the plan, then the field of its row.",
+  "unlimited": "Placeholder of an empty limit.",
+  "public": "Answer in the column “Public”.",
+  "delete.button": "Button. Verb.",
+  "delete.done": "{plan} is the name of the deleted plan."
+}
