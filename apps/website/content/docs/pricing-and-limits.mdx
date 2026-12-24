@@ -100,6 +100,20 @@ Under the meters, one line per limit says what happens at the limit today, follo
 
 A meter for a limit with no cap says *Unlimited*, and no line is written for it. A **Functions** card below the meters shows the calls made this month per project that has Functions on, against the plan. **Upgrade** opens Billing. The figures come from `GET /api/billing/usage?teamId=` and the rollout mode of each limit from `GET /api/billing/limits?teamId=`, both with a dashboard session.
 
+## Usage over time \{#usage-over-time\}
+
+The dashboard's **Overview** draws usage over 7, 30 or 90 days or 12 months, for one organization or all of yours: requests, traffic (egress), database size, file storage and, where they are used, calls of Functions. The page of a project shows the same chart for that project.
+
+- **Days are UTC days.** The figures are the ones behind the plan limits: the days of a month add up to what the project used in that month. The running day is included and drawn lighter.
+- **Sizes are not added up.** Database size and file storage show the last measurement of each day.
+- **How far back.** Daily figures are kept for 13 months. Days before they were first recorded are left out, never estimated, and the chart says since when it has them. Earlier months are under **12 months**, from the monthly records.
+- **Compared with the period before.** The percentage appears only when the period before has figures for every day. The running day is not part of the comparison.
+- **Who sees it.** Members whose role includes billing. Others see the Overview without the usage and plan sections.
+
+Deleting a project for good removes its daily figures. The monthly records of the organization stay.
+
 ## Over the API
 
 `GET /api/projects/{id}/resources` (dashboard session only) returns what the Overview card shows: `region`, `compute` (`mode`: `shared` or `dedicated`, with `vcpu` and `memoryGb` for a dedicated container), `plan`, `uncapped`, and `database` and `storage`, each with `projectBytes`, `organizationBytes`, `limitBytes` (`null` = no cap) and `measuredAt`.
+
+`GET /api/billing/usage-history?teamId=&range=` returns the chart: `teamId` is an organization or `all` (or pass `projectId` instead), `range` is `7d`, `30d`, `90d` or `12m`. `GET /api/billing/plan-usage?teamId=` returns what is used of each limit. Both take a dashboard session or a token with `billing:read`.
